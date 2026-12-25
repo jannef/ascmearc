@@ -7,11 +7,10 @@ the results stand at the end, the failures too.
 
 ## The goal
 
-Two voices, each a *kind* of voice and never a named person's:
+The voices, each a *kind* of voice and never a named person's:
 
 - **Woglinde**: clear, bright, strong, modern, with little vibrato, but alive. Hers was "soulless"
   to the owner's ear.
-- **The growl**: low, dark, voiced. Ours was "too rough", like sandpaper.
 - **Wellgunde**, added on the first night: warm, with a vibrato, already "good" to the owner, but like
   "very old LP records": her treble is far weaker than a real mezzo's. She keeps her movement and
   her warmth and is to gain the treble.
@@ -25,7 +24,7 @@ last word is the owner's ear; the score only decides what they hear.
 | Collection | What it is | Licence | Used for |
 |---|---|---|---|
 | VocalSet 1.2 (Wilkins, Seetharaman, Wahl, Pardo; <https://zenodo.org/records/1442513>) | 20 professional singers, one voice at a time, five vowels, 17 techniques | CC BY 4.0 | Woglinde; the score's test |
-| EMVD 1.1 (Tailleur, Pinquier, Millot, Vogel, Lagrange, Marmoret, Pasdeloup; <https://zenodo.org/records/17813678>) | 27 singers' growls and screams with no band and no effects, each file graded 0 to 2 by its authors | CC BY 4.0 | the growl |
+| EMVD 1.1 (Tailleur, Pinquier, Millot, Vogel, Lagrange, Marmoret, Pasdeloup; <https://zenodo.org/records/17813678>) | 27 singers' growls and screams with no band and no effects | CC BY 4.0 | the growl, which was dropped |
 
 The archives are `VocalSet11.zip` (md5 `0c09396242f946e7111ad7d8fc649b81`) and `audio.tar.xz` (md5
 `179f9d3aca33d1f4fb6b3d3c47192e73`). `xtask/voices/<voice>.csv` is the manifest: each excerpt's
@@ -43,14 +42,7 @@ nearness to the kind of voice; what our synth finds easy counts for nothing. All
 |---|---|---|---|
 | Woglinde | f6 of VocalSet, a soprano, her takes with vibrato | bright (1 to 5 kHz as strong as what is below), clean, a vibrato of about 45 cents | f4 (a soprano less steady), f8 (as bright and steady, but a mezzo), f3 (airy, the least steady) |
 | Woglinde, straight | the same f6, belted | the steadiest in tune of the bright ones (9 cents), but she hardly moves within a note: 5 cents, 0.15 dB | |
-| the growl | 4 and 2 of EMVD, professionals, their low growls | 4 is the fullest below 250 Hz, dark, the steadiest in level, and holds a vowel for 5 s; 2 as long, a little less full | 12 (shorter breaths), 8 (brighter, thin at the bottom) |
 | Wellgunde | f5 and f8, mezzos, with vibrato | the only two mezzos | |
-
-The growl's first choice was 26 and 10, for the clearest pitch under the growl. The owner heard an
-amateur in it, and the collection's list says so of both: a clear pitch had been a help to the
-measuring, not a mark of a good growler. The new ones are chosen among the professionals who sing
-low growls "in every live performance" (their own 5 of 5; the authors found that self-rating weak and graded
-each file 0 to 2 themselves, and every take here has a 2).
 
 The straight takes were the first choice, and were then put second: what the builder of our singers
 measured in the phrases the owner heard is that the good voice's pitch moves five times as far as the
@@ -92,17 +84,15 @@ Never sample against sample: no two takes agree. For each excerpt our singer sin
 at the same times on the same vowel. Both are brought to one loudness and measured alike, and each
 measure's difference is divided by how much **real takes of the same singer differ among
 themselves** (the root mean square over pairs of takes of one singer, in one manner, on one vowel, within two
-semitones, from different recordings; for the women over all three manifests' training takes and `spread`, 58 pairs;
-for the growl, which has hardly a pitch, within ten semitones, from four other singers who sang the
-same growl twice, 41 pairs). So
+semitones, from different recordings; for the women over all three manifests' training takes and `spread`, 58 pairs). So
 0 is no difference, and about 1 is what one real take is from another.
 
 | Term | Measures | Why |
 |---|---|---|
 | spectrum | the loudness (power to the 0.3) of 32 mel bands, 60 Hz to 15 kHz, against the whole | the whole colour, as an ear divides it |
-| throat | the first 12 partials against their sum; for the growl the spectral envelope in thirds of an octave | the formants |
+| throat | the first 12 partials against their sum | the formants |
 | noise | how alike a band is to itself a cycle later, in four bands, where the pitch stands stillest; and over six cycles | air, and hoarseness |
-| cycles | one cycle against the next: its length (jitter), its strength (shimmer), its shape; against the second and third next; how the pitch leaps. A growl repeats over several cycles, so how well that pattern repeats stands for jitter, shimmer, and shape | the folds' roughness |
+| cycles | one cycle against the next: its length (jitter), its strength (shimmer), its shape; against the second and third next; how the pitch leaps. | the folds' roughness |
 | movement | how much pitch, level, and brightness move within a note, each at 1.5 to 4, 4 to 9, and 9 to 25 Hz; and where they go from a note's first third to its last | life, vibrato, tremble: how much and how fast, never the course itself |
 | texture | how much each of 16 mel bands moves from frame to frame, through windows of 6, 23, and 93 ms; and the modulation of four wide bands at 20 to 50, 50 to 100, and 100 to 200 Hz | sandpaper against voice |
 | joins | the onset's length and pitch; at a join the slide's length, the dip in level, and the overshoot | how notes begin and meet |
@@ -114,7 +104,7 @@ same growl twice, 41 pairs). So
   verdicts could fit any by luck.
 - What the real take has no measure for (a join in a single note) is left out. What it has and
   ours has not costs 3 usual differences.
-- Ours is heard in a booth as the recordings were (0.15 s, 10 dB under the voice), the growl dry.
+- Ours is heard in a booth as the recordings were (0.15 s, 10 dB under the voice).
 
 **The score's test**, before any search. It must put:
 
@@ -142,7 +132,7 @@ pairs; `cargo xtask voice test` prints them.
 | the usual difference from all the women together | 10 pairs are few for 90 measures, and two voices' scores need one yardstick | 13 |
 | ours is cut where the real take is | a mistake: our release was measured as a part of the note | 12 |
 | the booth | a booth alone moves a steady vibrato's brightness four times as much: the recording room was taken for life | 12 |
-| noise where the pitch is still; a growl by its own pattern | a glide and a growl's pattern both passed for noise | 12 |
+| noise where the pitch is still | a glide passed for noise | 12 |
 | Woglinde's target has vibrato | above | 11 |
 | only takes sung in one manner are pairs | a belted and a covered take differ by more than two takes do | 11 |
 | what stands on a pitch costs at least 3 where there is none | noise's likeness to itself is chance's | 12 |
@@ -154,31 +144,23 @@ another: Wellgunde (2.32) is not before Woglinde A (2.23), and A not before B (2
 doubts at 11 of 14. Against the straight takes A does come before B. The third failure, growl A (2.46) farther than
 noise (2.20) by 4.9 doubts, was a hole: a search would have found it. The last change mends it.
 
-What the growl's score was **not** mended with (`cargo xtask voice strangers`): two other singers'
-growls score 1.17 to 1.44, four other noises 2.50 to 2.80, growl B 1.84, growl A 2.44. The limit, two
-doubts between every growl and every noise, was set before and **was missed**: growl A and a rumble
-lie 1.1 apart. All real growls and growl B keep it.
-
 The test was repeated on the synth's reviewed joins, each excerpt at its own second of the singer's
 slow curves (until then all had sat at the first one, unnoticed): the same 12 of 14, no score moved by more than 0.04.
 
-**With the professionals' growls the test fails again, and so the growl is not searched**
-(2026-12-25). These growls have hardly a pitch at all. Two strangers' growls score 1.65 to 2.39, the
-noises 2.73 to 3.40, but growl B 2.84 and growl A 3.93: ours are too regular in their cycles and too rough,
-and a noise is as near to a real growl as they are. The score knows a real growl from a noise, but a
-search from growl B would begin among the noises.
+**The growl** was the third voice of the first plan. Its score had a hole, noise nearer to real growls than
+growl A, and the last change in the table mended it. Its first two target singers were amateurs, and the owner
+heard it at once; against professionals, whose growls have hardly a pitch, our growl B stood no nearer
+than a rumbling noise. The owner then dropped the growl (2026-12-25), before any search. The rows about it
+stay in the table as they were counted.
 
-**The exception (2026-12-25).** The rule was: no search on a score that fails its test. For Woglinde, and
-after her for the growl, the integrator (not the owner, who had not seen this) set it aside, as an
+**The exception (2026-12-25).** The rule was: no search on a score that fails its test. For the women's
+voices the integrator (not the owner, who had not seen this) set it aside, as an
 **exploration**: the score cannot rank our own voices, but it can tell the way towards real ones. Its terms:
 
 - The criteria below stay as they were written. The verification part **stays sealed**: nothing
   found so is verified.
 - The score does not pick the finalists. They are three that differ (a target, a start, a seed),
   each nearer to real takes than Woglinde A by more than the doubt; if none is, that is said.
-- The growl starts from growl B alone. A result counts only if it is nearer to real growls than B by
-  more than two doubts, has a pitch, and is no nearer to any of the noises than B is; its
-  spectrum and cycles are looked at beside a real growl's before anyone hears it.
 - The owner's ear judges, and each verdict is a new pair for the test.
 
 ## The search
@@ -190,32 +172,50 @@ the middle toward the best, and learns which numbers should move together.
 
 - **The numbers** are those of who sings (above), as `ascmearc_synth::numbers` lists them, each scaled to 0
   to 1 within its bounds, by the logarithm where the bounds lie far apart. The bounds are the
-  voice's config, `xtask/voices/<voice>.toml`, at most the loader's. Outside its bounds a number is
-  sung at the bound and costs a penalty that grows with the distance (the tutorial, B.5).
+  voice's config, `xtask/voices/<voice>.toml`, at most the loader's. Beyond a bound a number is
+  sung as its mirror image; a number that ends at a bound is a finding.
 - **In stages**, since a hundred numbers at once are slow to learn. Each stage starts at the end of
   the one before, and only its own numbers move:
-  1. *the pulse and the mouth*, on held notes alone: the glottal pulse and its tilt, the filters,
+  1. *the pulse and the mouth*: the glottal pulse and its tilt, the filters,
      the breath, the throat, the dips, and how these change with the pitch;
-  2. *what moves*: vibrato, the slow curves, jitter, shimmer, the growl's cycles, the onset, the joins, on
-     all takes;
+  2. *what moves*: vibrato, the slow curves, jitter, shimmer, the onset, the joins;
   3. *all together*, with a small first step.
 - **Held fixed**: what the score cannot hear in one voice (`mouth`, `tuning`, `late`: a section's
   differences; `heart` and its beat, too faint and too slow for takes of a few seconds), and what
   only repeats another number (below).
 - **The simplest singer wins.** At the end each number is put back to its neutral value, one after the other,
   the least missed first; where the validation score loses under a hundredth, it stays there.
-- **A try** sings half of the training excerpts, drawn anew each round and the same for every try
-  of it, at a new place of the singer's slow curves, so that no lucky stretch of them wins. Every 20th
+- **A try** sings all the training excerpts, at a place of the singer's slow curves drawn for the round, so that no lucky stretch of them wins. Every 10th
   round the middle of the crowd sings them all, at four places, the validation's too.
-- **Restarts** (IPOP): populations of 50, 100, and 200, in the last stage also 400, each from a start drawn round
-  the stage's own; the best of them by the training score goes on. Woglinde starts from Woglinde A (two
-  seeds) and from the synth's `neutral` singer, whose controls all do nothing. For the growl the choice of
-  every second or third weak cycle is not a number and `drive` cannot be nothing: both stay growl B's.
-- **A run ends when it has stopped improving**: the best of the last `120 + 30 n / population`
-  rounds no better in the median than before them (Hansen's stagnation rule), or the step size under a
-  thousandth of the start.
+- **Restarts** (IPOP): a crowd of 50 and one of 100 in each stage, each from a start drawn round the
+  stage's own; the best of them by the full training score goes on.
+- **Seeds**: the same config again, only the seed another, and all of them are reported with median and
+  spread. Runs from another start (Woglinde A, or the synth's `neutral` singer whose controls all do nothing) answer
+  another question and have their own table. The seeds' singers are also compared by sound (`apart`):
+  numbers that differ where the sound does not are loose, and can be fixed or dropped.
+- **A run ends when improvement is shown to have ended** (`xtask/src/voice/stop.rs`), below.
 - Each round's best, median, and step size go to a CSV, and every score to a journal from which a
   stopped run goes on.
+
+**The rules changed on 2026-12-25**, after one run's first stage and before any result of the new ones. That
+run stands as `old method`.
+
+| Fault in the method | Mend | What the mend should change |
+|---|---|---|
+| A run ended when improvement could no longer be *shown* (Hansen's stagnation). In noise that is soon: it stopped crowds that may still have been winning 0.03 to 0.06 a hundred rounds | It ends when it is shown that less than 0.01 a hundred rounds is left: the upper end of the one-sided 95 % interval of the rate, over the last 300 rounds or the last half of a longer run, in ten blocks; at three looks a hundred rounds apart; and only once the crowd is narrower than a tenth of the ranges. It judges the crowd's middle on all excerpts at fixed places, not the round's luck | Runs last longer, and end lower |
+| Past the walls of the box a number was sung at the wall for nothing until the middle itself was through it. So a crowd whose best lies at a wall spread out behind it: the step grew from 0.15 to 0.5, and crowds of 100 and 200 ended worse (1.79, 1.87) than the crowd of 50 (1.64) | A number past a wall is its mirror image. The search is told the point as drawn, never as sung | The step does not grow, and 200 ends under 1.64 |
+| Each round heard a half of the excerpts, drawn anew, the same for the whole crowd. A large crowd follows that half's own best, the next round another's, and the strategy takes the wandering for a reason to step further | Every round hears all the excerpts, at twice the cost | The step shrinks at every size of crowd |
+| The first stage heard held notes only, and training has those on "ah" and "ooh" alone; but its numbers shape every vowel. It won 0.23 on training and 0.03 on validation, which holds "eh" and "oh" | Every stage hears every excerpt | Validation falls with training in the first stage too |
+| Only the last round's middle or best was kept | The checkpoint best on all training excerpts is kept too | |
+
+A run stopped by the clock is no proof of anything: it is marked NOT CONVERGED, and can go on from its
+journal. On made-up curves with a wandering noise of 0.02 the rule never ended a run that still fell by 0.03
+a hundred rounds; a flat one it ended after 760 rounds (the median; 1,350 at most). A
+flat of 300 rounds before a new fall never fooled it, one of 2,500 always did: no rule sees what is to come.
+
+**Did the mends do what was foretold?** Same start, same seed, the first stage. The mirror alone did *not*: with it
+and the drawn halves a crowd of 200 spread to 1.28 in 200 rounds. With all excerpts its step shrank from 0.45
+to 0.22 in the first 100. So the halves were the cause, not the walls; the mirror stays, unproven by itself.
 
 **Watching for cheats**: a number at the edge of its range (widened, or explained); one term
 carrying the gain; a good score with an odd spectrum; training falling while validation rises.

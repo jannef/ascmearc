@@ -4,14 +4,14 @@
 //! `.csv` beside it; a PATCH is `FILE.toml:ID`.
 //!
 //! - `test VOICES MATERIAL`: whether the score puts what we know in its order.
-//! - `strangers VOICES MATERIAL`: whether growls and noises it was not mended with fall in theirs.
 //! - `score CONFIG PART MATERIAL PATCH...`: how near each patch is to the real takes of a part.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
 //! - `time CONFIG MATERIAL PATCH`: how long one try takes.
-//! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE]`: one seed's search, a run
-//!   for each crowd of each stage of the config, from PATCH; every round goes to `OUT/<id>-<seed>.csv`, each run's
-//!   patch to `OUT/<id>-<seed>-<crowd>.toml`. It rests while FILE is there; stopped and started again
-//!   with the same words, it goes on.
+//! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS]`: one seed's
+//!   search, a run for each crowd of each stage of the config, from PATCH. The rounds go to
+//!   `OUT/<id>-<seed>.csv`, each run's patch to `OUT/<id>-<seed>-<stage>-<crowd>.toml`. It rests while FILE
+//!   is there, and at SECONDS (since 1970) it stops; started again with the same words, it goes on.
+//! - `apart CONFIG MATERIAL PATCH...`: how far apart the patches sound.
 //! - `numbers CONFIG BEFORE AFTER`: the trained numbers of two patches side by side.
 //! - `excerpts CONFIG PART MATERIAL PATCH OUT.wav`: a part's excerpts sung by PATCH, or as they are
 //!   (`real`), to listen to. Never into the repository.
@@ -22,13 +22,14 @@ mod dsp;
 mod ear;
 mod score;
 mod sing;
+mod stop;
 
 use ascmearc_simulation::rng::Rng;
 use ascmearc_synth::numbers::Number;
 use ascmearc_synth::{File, Vowel};
-use cma::{Cma, unit};
+use cma::{Cma, fold, unit};
 use dsp::{RATE, median};
-use ear::{Kind, Measure, TERMS};
+use ear::{Measure, TERMS};
 use score::{Judge, Take, Terms, total};
 use serde::Deserialize;
 use sing::{Song, Voice};
@@ -43,7 +44,6 @@ use std::sync::{Mutex, PoisonError};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
-    kind: Kind,
     /// The searches, each from where the one before ended; the last word of a seed is the last's.
     #[serde(default)]
     stage: Vec<Stage>,
@@ -61,8 +61,6 @@ struct Stage {
     name: String,
     /// The numbers that move: those whose names begin so.
     moves: Vec<String>,
-    /// Whether it hears the held notes alone.
-    held: bool,
     /// The crowd of each run.
     crowds: Vec<usize>,
     /// The first step, a share of each range.
@@ -117,13 +115,12 @@ const SINGERS: &str = include_str!("../../../crates/ascmearc-synth/tests/singers
 
 type Heard<'a> = Vec<(&'a Take, Vec<Measure>)>;
 
-const USAGE: &str = "usage: cargo xtask voice <test | strangers | score | why | time | train | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
+const USAGE: &str = "usage: cargo xtask voice <test | score | why | time | train | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words[..] {
         ["test", voices, material] => test(Path::new(voices), Path::new(material)),
-        ["strangers", voices, material] => test_strangers(Path::new(voices), Path::new(material)),
         ["score", config, part, material, ref patches @ ..] => {
             let lesson = Lesson::load(config, Path::new(material), &[part])?;
             println!("{:<34}{}", "", heads());
@@ -165,13 +162,18 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 flags.get(at + 1).copied()
             };
             let threads = flag("--threads").map_or(Ok(4), str::parse);
+            let until = flag("--until").map(str::parse).transpose();
             let work = Work {
                 threads: threads.map_err(|_| "--threads N")?,
+                until: until.map_err(|_| "--until SECONDS")?,
                 wait: flag("--wait").map(PathBuf::from),
             };
             let seed = seed.parse().map_err(|_| "SEED is a number")?;
             let lesson = Lesson::load(config, Path::new(material), &["training", "validation"])?;
             train(&lesson, patch, seed, Path::new(out), &work)
+        }
+        ["apart", config, material, ref patches @ ..] => {
+            apart(&Lesson::load(config, Path::new(material), &[])?, patches)
         }
         ["numbers", config, before, after] => numbers(config, before, after),
         ["phrase", patch, song, out] => phrase(patch, song, out),
@@ -252,13 +254,13 @@ impl Lesson {
                 || parts.contains(&take.part.as_str())
             {
                 let x = take.samples(material)?;
-                let measures = ear::hear(&x, &take.song.notes, config.kind);
+                let measures = ear::hear(&x, &take.song.notes);
                 heard.push((take, measures));
             }
         }
         let known = of(&heard, "training").chain(of(&heard, "spread"));
         let known: Heard = known.map(|(t, m)| (t, m.clone())).collect();
-        let judge = Judge::new(config.kind, &known)?;
+        let judge = Judge::new(&known)?;
         Ok(Lesson {
             id: id.into(),
             judge,
@@ -274,18 +276,7 @@ impl Lesson {
         part: &str,
         places: &[f64],
     ) -> Result<(Terms, f64), String> {
-        self.judge_some(voice, part, places, |_| true)
-    }
-
-    /// The same on the takes `which` lets through.
-    fn judge_some(
-        &self,
-        voice: &Voice,
-        part: &str,
-        places: &[f64],
-        which: impl FnMut(&Take) -> bool,
-    ) -> Result<(Terms, f64), String> {
-        Ok(total(&self.each_take(voice, part, places, which)?))
+        Ok(total(&self.each_take(voice, part, places, |_| true)?))
     }
 
     fn each_take(
@@ -362,7 +353,7 @@ impl Lesson {
         let like = self.heard.iter().filter(|(other, _)| {
             other.file != take.file
                 && other.singer == take.singer
-                && (self.judge.kind == Kind::Growl || other.manner == take.manner)
+                && other.manner == take.manner
                 && other.song.vowel == take.song.vowel
                 && (other.song.notes.len() > 1) == (take.song.notes.len() > 1)
         });
@@ -502,99 +493,6 @@ fn doubt(takes: &[Terms], places: usize) -> f64 {
     dsp::spread(&(0..200).map(draw).collect::<Vec<_>>())
 }
 
-/// Noises the score was not mended with: `pink`, a `breath` through three resonances, a `rumble` of
-/// 200 to 500 Hz, and a `rattle`, noise beaten 30 times a second.
-fn noise(which: &str, song: &Song) -> Vec<f64> {
-    let mut rng = Rng::stream(2, which);
-    let bands: &[(f64, f64, f64)] = match which {
-        "breath" => &[(500.0, 5.0, 1.0), (1100.0, 6.0, 0.5), (2600.0, 8.0, 0.25)],
-        "rumble" => &[(320.0, 1.1, 1.0)],
-        _ => &[],
-    };
-    let mut slow = [0.0; 3];
-    let mut held = vec![(0.0, 0.0); bands.len()];
-    let one = |k: usize| {
-        let white = unit(&mut rng) - 0.5;
-        if bands.is_empty() {
-            // Three low-passes a decade and a half apart add up to nearly 3 dB an octave.
-            for (x, share) in slow.iter_mut().zip([0.004, 0.06, 0.6]) {
-                *x += share * (white - *x);
-            }
-            let pink = 4.0 * slow[0] + slow[1] + 0.25 * slow[2];
-            let beat = std::f64::consts::TAU * 30.0 * k as f64 / f64::from(RATE);
-            return if which == "rattle" {
-                pink * (0.55 + 0.45 * beat.sin())
-            } else {
-                pink
-            };
-        }
-        let each = bands
-            .iter()
-            .zip(&mut held)
-            .map(|((hertz, q, gain), (low, band))| {
-                let f = 2.0 * (std::f64::consts::PI * hertz / f64::from(RATE)).sin();
-                *low += f * *band;
-                *band += f * (white - *low - *band / q);
-                gain * *band
-            });
-        each.sum()
-    };
-    (0..(song.end * f64::from(RATE)) as usize)
-        .map(one)
-        .collect()
-}
-
-/// What the score was not mended with: other singers' growls are to be nearer than any noise.
-fn test_strangers(voices: &Path, material: &Path) -> Result<(), String> {
-    let config = voices.join("growl.toml").display().to_string();
-    let lesson = Lesson::load(&config, material, &["validation"])?;
-    let mut growls = Vec::new();
-    for take in score::manifest(&read(&voices.join("growl_strangers.csv"))?)? {
-        let heard = ear::hear(&take.samples(material)?, &take.song.notes, Kind::Growl);
-        let like = of(&lesson.heard, "validation").filter(|(t, _)| t.song.vowel == take.song.vowel);
-        let terms: Vec<Terms> = like
-            .map(|(_, real)| lesson.judge.terms(&heard, real))
-            .collect();
-        growls.push((format!("{} {}", take.singer, take.manner), terms));
-    }
-    growls.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut rows: Vec<(String, Vec<Terms>, usize)> = Vec::new();
-    for (name, terms) in growls {
-        match rows.last_mut().filter(|(last, _, _)| *last == name) {
-            Some((_, all, _)) => all.extend(terms),
-            None => rows.push((name, terms, 1)),
-        }
-    }
-    for id in ["growl_a", "growl_b"] {
-        let voice = find(SINGERS, id)?;
-        let terms = lesson.each_take(&voice, "validation", &PLACES, |_| true)?;
-        rows.push((id.into(), terms, PLACES.len()));
-    }
-    let voices = rows.len();
-    for which in ["pink", "breath", "rumble", "rattle"] {
-        let terms = lesson.judge_other("validation", |song| noise(which, song));
-        rows.push((which.into(), terms, 1));
-    }
-    println!("other growls, other noises\n{:<18}{}", "", heads());
-    let mut found = Vec::new();
-    for (name, takes, places) in &rows {
-        let ((terms, score), sure) = (total(takes), doubt(takes, *places));
-        println!("{name:<18}{} ± {sure:.3}", line(&terms, score));
-        found.push((score, sure));
-    }
-    let far = |(score, sure): &(f64, f64)| score + 2.0 * sure;
-    let last = found[..voices].iter().map(far).fold(f64::MIN, f64::max);
-    let first = found[voices..]
-        .iter()
-        .map(|(score, sure)| score - 2.0 * sure);
-    if last < first.fold(f64::MAX, f64::min) {
-        println!("ok   every growl under every noise, by more than two doubts of each");
-        Ok(())
-    } else {
-        Err("a noise is not clearly behind every growl".into())
-    }
-}
-
 /// The score's test: every line is to be over the next of its voice.
 fn test(voices: &Path, material: &Path) -> Result<(), String> {
     let ours = |id: &str| match id {
@@ -606,7 +504,6 @@ fn test(voices: &Path, material: &Path) -> Result<(), String> {
         ("wellgunde", &["wellgunde"][..]),
         ("woglinde", &["woglinde", "woglinde_b"]),
         ("woglinde_straight", &["woglinde", "woglinde_b"]),
-        ("growl", &["growl_a", "growl_b"]),
     ] {
         let config = voices.join(format!("{config}.toml"));
         let part = "validation";
@@ -639,16 +536,10 @@ fn test(voices: &Path, material: &Path) -> Result<(), String> {
         ("wellgunde wellgunde", "woglinde woglinde"),
         ("woglinde real", "woglinde woglinde"),
         ("woglinde woglinde", "woglinde woglinde_b"),
-        ("growl real", "growl growl_a"),
-        ("growl real", "growl growl_b"),
         ("wellgunde wellgunde", "wellgunde organ"),
         ("wellgunde wellgunde", "wellgunde sandpaper"),
         ("woglinde woglinde_b", "woglinde organ"),
         ("woglinde woglinde_b", "woglinde sandpaper"),
-        ("growl growl_a", "growl organ"),
-        ("growl growl_b", "growl organ"),
-        ("growl growl_a", "growl sandpaper"),
-        ("growl growl_b", "growl sandpaper"),
     ];
     let mut failed = 0;
     for (near, far) in order {
@@ -671,9 +562,16 @@ fn test(voices: &Path, material: &Path) -> Result<(), String> {
 struct Work {
     threads: usize,
     wait: Option<PathBuf>,
+    /// When it is to stop, in seconds since 1970.
+    until: Option<u64>,
 }
 
 impl Work {
+    fn over(&self) -> bool {
+        let now = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.as_secs());
+        self.until.is_some_and(|until| now >= until)
+    }
+
     /// `job` of each of `0..count`.
     fn each<T: Send>(&self, count: usize, job: impl Fn(usize) -> T + Sync) -> Vec<T> {
         while self.wait.as_ref().is_some_and(|file| file.exists()) {
@@ -707,7 +605,7 @@ fn set(voice: &Voice, axes: &[Axis], at: &[f64]) -> Result<Voice, String> {
     let mut voice = voice.clone();
     let list = axes.iter().zip(at).map(|(axis, at)| Number {
         name: axis.name.clone(),
-        value: axis.value(*at),
+        value: axis.value(fold(*at)),
         low: axis.low,
         high: axis.high,
     });
@@ -718,153 +616,205 @@ fn set(voice: &Voice, axes: &[Axis], at: &[f64]) -> Result<Voice, String> {
 /// A setting that cannot be sung scores this.
 const WORST: f64 = 99.0;
 
+/// Everything a run works out by singing, a line each in `<name>.scores`: a run that was stopped is
+/// started again, reads what it knows, and goes on, for the same seed draws the same crowds.
+struct Journal {
+    known: std::vec::IntoIter<Vec<f64>>,
+    file: std::fs::File,
+}
+
+impl Journal {
+    fn open(path: &Path) -> Result<Journal, String> {
+        let text = std::fs::read_to_string(path).unwrap_or_default();
+        let whole = text.rfind('\n').map_or("", |end| &text[..=end]);
+        write_to(path, whole)?;
+        let numbers = |line: &str| line.split(' ').flat_map(str::parse).collect();
+        let known: Vec<Vec<f64>> = whole.lines().map(numbers).collect();
+        let file = std::fs::OpenOptions::new().append(true).open(path);
+        Ok(Journal {
+            known: known.into_iter(),
+            file: file.map_err(|e| e.to_string())?,
+        })
+    }
+
+    /// The next line, `count` long, or what `work` makes of it.
+    fn next(&mut self, count: usize, work: impl FnOnce() -> Vec<f64>) -> Result<Vec<f64>, String> {
+        if let Some(known) = self.known.next() {
+            let right = known.len() == count;
+            return right
+                .then_some(known)
+                .ok_or("the journal is of another search".into());
+        }
+        let new = work();
+        let line: Vec<String> = new.iter().map(f64::to_string).collect();
+        writeln!(self.file, "{}", line.join(" ")).map_err(|e| e.to_string())?;
+        Ok(new)
+    }
+}
+
+/// Why a run ended.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum End {
+    /// It is shown that nothing worth having is left to win (`stop.rs`).
+    Converged,
+    /// The axes or the step were past what numbers can hold.
+    Broken,
+    /// The clock: no proof of anything. Started again, it goes on.
+    NotConverged,
+}
+
 fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Result<(), String> {
     let id = patch.rsplit(':').next().unwrap_or_default();
     let name = format!("{id}-{seed}");
     let mut base = every_control(&voice(patch)?)?;
     std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
-    // Every score is written down as it comes, so a run that was stopped goes on where it was: the
-    // same seed draws the same crowds.
-    let journal = out.join(format!("{name}.scores"));
-    let known = std::fs::read_to_string(&journal).unwrap_or_default();
-    let whole = known.rfind('\n').map_or("", |end| &known[..=end]);
-    write_to(&journal, whole)?;
-    let numbers = |line: &str| -> Vec<f64> { line.split(' ').flat_map(str::parse).collect() };
-    let mut kept_scores = std::fs::OpenOptions::new()
-        .append(true)
-        .open(&journal)
-        .map_err(|e| e.to_string())?;
-    let mut journal = whole.lines().map(numbers);
-    let mut log = String::from("stage,crowd,round,best,median,step,middle,validation");
+    let mut journal = Journal::open(&out.join(format!("{name}.scores")))?;
+    let mut log = String::from(
+        "stage,crowd,round,best,median,longest,middling,training,validation,least rate,most rate",
+    );
     TERMS.iter().for_each(|t| _ = write!(log, ",{t}"));
     log.push('\n');
     let mut rng = Rng::stream(seed, &format!("voice/{id}"));
     for stage in &lesson.config.stage {
-        let axes: Vec<Axis> = (lesson.space(&base)?.into_iter())
-            .filter(|axis| {
-                stage
-                    .moves
-                    .iter()
-                    .any(|m| axis.name.starts_with(m.as_str()))
-            })
-            .collect();
+        let moves = |axis: &Axis| {
+            let begins = |m: &String| axis.name.starts_with(m.as_str());
+            stage.moves.iter().any(begins)
+        };
+        let axes: Vec<Axis> = lesson.space(&base)?.into_iter().filter(moves).collect();
         let list = base.numbers();
         let place = |axis: &Axis| {
             let known = list.iter().find(|n| n.name == axis.name);
             known.map_or(0.5, |n| axis.place(n.value))
         };
         let start: Vec<f64> = axes.iter().map(place).collect();
-        let hears = |take: &Take| !stage.held || take.song.notes.len() == 1;
-        let score = |at: &[f64], part: &str, places: &[f64], drawn: &[usize]| {
-            let mut count = 0;
-            let some = |take: &Take| {
-                count += usize::from(hears(take));
-                hears(take) && (drawn.is_empty() || drawn.contains(&(count - 1)))
-            };
+        // `at` singing the excerpts of `part`, `from` so many seconds.
+        let score = |at: &[f64], part: &str, from: f64| {
             set(&base, &axes, at)
-                .and_then(|v| lesson.judge_some(&v, part, places, some))
-                .unwrap_or(([None; 7], WORST))
+                .and_then(|v| lesson.judge_voice(&v, part, &[from]))
+                .unwrap_or(([None; TERMS.len()], WORST))
         };
-        let (terms, before) = score(&start, "training", &PLACES, &[]);
+        // On every excerpt, at each place: training, validation, and training's terms.
+        const FULL: usize = 2 + TERMS.len();
+        let full = |at: &[f64]| -> Vec<f64> {
+            let each = work.each(2 * PLACES.len(), |k| {
+                score(at, ["training", "validation"][k % 2], PLACES[k / 2])
+            });
+            let of = |which: usize, what: &dyn Fn(&(Terms, f64)) -> f64| {
+                let all: Vec<f64> = each.iter().skip(which).step_by(2).map(what).collect();
+                dsp::mean(&all)
+            };
+            let terms = (0..TERMS.len()).map(|t| of(0, &|(terms, _)| terms[t].unwrap_or(0.0)));
+            [of(0, &|x| x.1), of(1, &|x| x.1)]
+                .into_iter()
+                .chain(terms)
+                .collect()
+        };
+        let show = |full: &[f64]| {
+            let terms: Terms = std::array::from_fn(|t| Some(full[2 + t]));
+            println!("{}   validation {:.3}", line(&terms, full[0]), full[1]);
+        };
+        let before = journal.next(FULL, || full(&start))?;
         println!("{name} {}: {} numbers\n{}", stage.name, axes.len(), heads());
-        println!("{}", line(&terms, before));
+        show(&before);
         // Every run starts from the stage's own start, a little off; the best of them goes on.
-        let mut kept = (before, start.clone());
+        let mut kept = (before[0], start.clone());
         for crowd in &stage.crowds {
             let off = |x: &f64| (x + stage.step * (2.0 * unit(&mut rng) - 1.0)).clamp(0.02, 0.98);
             let mut cma = Cma::new(start.iter().map(off).collect(), stage.step, *crowd);
-            let mut past: Vec<(f64, f64)> = Vec::new();
-            let last = loop {
-                let from = [60.0 * unit(&mut rng)];
+            let run = format!("{name}-{}-{crowd}", stage.name);
+            let mut course: Vec<f64> = Vec::new();
+            // The best middle any checkpoint had, by the full training score.
+            let mut best: (Vec<f64>, Vec<f64>) = (vec![f64::MAX; FULL], start.clone());
+            let mut round = 0;
+            let (end, last) = loop {
+                round += 1;
+                let from = 60.0 * unit(&mut rng);
                 let tried = cma.ask(&mut rng);
-                // Half of the excerpts, the same for every try of the round.
-                let many = of(&lesson.heard, "training")
-                    .filter(|(t, _)| hears(t))
-                    .count();
-                let mut drawn: Vec<usize> = (0..many).collect();
-                rng.shuffle(&mut drawn);
-                drawn.truncate(many.div_ceil(2));
-                let scores = match journal.next() {
-                    Some(known) if known.len() == tried.len() => known,
-                    Some(_) => return Err(format!("{name}.scores is of another search")),
-                    None => {
-                        let one = |k: usize| score(&tried[k], "training", &from, &drawn).1;
-                        let scores = work.each(tried.len(), one);
-                        let line: Vec<String> = scores.iter().map(f64::to_string).collect();
-                        writeln!(kept_scores, "{}", line.join(" ")).map_err(|e| e.to_string())?;
-                        scores
-                    }
-                };
+                // The whole crowd hears all the excerpts. A half drawn for each round makes a large
+                // crowd run after that half's own best, and its step grows without end.
+                let one = |k: usize| score(&tried[k], "training", from).1;
+                let scores = journal.next(*crowd, || work.each(*crowd, one))?;
                 let first = |a: &usize, b: &usize| scores[*a].total_cmp(&scores[*b]);
-                let best = (0..scores.len()).min_by(first).unwrap_or(0);
+                let first = (0..*crowd).min_by(first).unwrap_or(0);
                 cma.tell(&tried, &scores);
-                past.push((scores[best], median(&scores)));
-                let (round, step) = (past.len(), cma.step());
-                let (least, middle) = (scores[best], median(&scores));
-                let row = format!(
-                    "{},{crowd},{round},{least:.4},{middle:.4},{step:.5}",
+                let (longest, middling) = cma.spread();
+                let (least, middle) = (scores[first], median(&scores));
+                let _ = write!(
+                    log,
+                    "{},{crowd},{round},{least:.4},{middle:.4},{longest:.4},{middling:.4}",
                     stage.name
                 );
-                log.push_str(&row);
-                let stop = stagnant(&past, axes.len(), *crowd) || step < 1e-3 * stage.step;
-                if round.is_multiple_of(20) || stop {
-                    let parts = ["training", "validation"];
-                    let both = work.each(2, |k| score(&cma.mean, parts[k], &PLACES, &[]));
-                    let now = set(&base, &axes, &cma.mean)?.toml(&format!("{name}-now"))?;
-                    write_to(&out.join(format!("{name}-now.toml")), now)?;
-                    let _ = write!(log, ",{:.4},{:.4}", both[0].1, both[1].1);
-                    both[0]
-                        .0
-                        .iter()
-                        .for_each(|t| _ = write!(log, ",{:.3}", t.unwrap_or(0.0)));
-                    write_to(&out.join(format!("{name}.csv")), &log)?;
+                let mut end = cma.broken().then_some(End::Broken);
+                if round % stop::EVERY == 0 || end.is_some() {
+                    let now = journal.next(FULL, || full(&cma.mean))?;
+                    course.push(now[0]);
+                    let (least, most) = stop::rate(&course).unwrap_or((f64::NAN, f64::NAN));
+                    let _ = write!(log, ",{:.4},{:.4},{least:.4},{most:.4}", now[0], now[1]);
+                    now[2..].iter().for_each(|t| _ = write!(log, ",{t:.3}"));
+                    if now[0] < best.0[0] {
+                        let file = set(&base, &axes, &cma.mean)?.toml(&run)?;
+                        write_to(&out.join(format!("{run}.toml")), &file)?;
+                        best = (now, cma.mean.clone());
+                    }
+                    if longest < stop::SETTLED && stop::ended(&course) {
+                        end = Some(End::Converged);
+                    }
+                    if round % 100 == 0 {
+                        write_to(&out.join(format!("{name}.csv")), &log)?;
+                    }
                 }
                 log.push('\n');
-                if stop {
-                    break tried[best].clone();
+                if end.is_none() && work.over() {
+                    end = Some(End::NotConverged);
+                }
+                if let Some(end) = end {
+                    break (end, tried[first].clone());
                 }
             };
-            // The middle of the crowd, or the best of the last, whichever holds elsewhere.
-            let ends = [cma.mean.clone(), last];
-            let held = work.each(4, |k| {
-                score(
-                    &ends[k / 2],
-                    ["training", "validation"][k % 2],
-                    &PLACES,
-                    &[],
-                )
-            });
-            let end = usize::from(held[2].1 < held[0].1);
-            let ((terms, train), (_, other)) = (held[2 * end], held[2 * end + 1]);
-            let run = format!("{name}-{}-{crowd}", stage.name);
-            println!("{run}: {} rounds", past.len());
-            println!("{}   validation {other:.3}", line(&terms, train));
-            let file = set(&base, &axes, &ends[end])?.toml(&run)?;
+            write_to(&out.join(format!("{name}.csv")), &log)?;
+            if end == End::NotConverged {
+                println!("{run}: NOT CONVERGED after {round} rounds; the best middle so far:");
+                show(&best.0);
+                return Ok(());
+            }
+            // The middle at its best checkpoint, or the best of the last crowd, on all excerpts.
+            let drawn = journal.next(FULL, || full(&last))?;
+            if drawn[0] < best.0[0] {
+                best = (drawn, last);
+            }
+            println!("{run}: {end:?} after {round} rounds");
+            show(&best.0);
+            let file = set(&base, &axes, &best.1)?.toml(&run)?;
             write_to(&out.join(format!("{run}.toml")), &file)?;
-            if train < kept.0 {
-                kept = (train, ends[end].clone());
+            if best.0[0] < kept.0 {
+                kept = (best.0[0], best.1);
             }
         }
         base = set(&base, &axes, &kept.1)?;
     }
-    write_to(&out.join(format!("{name}.toml")), &base.toml(&name)?)?;
-    write_to(&out.join(format!("{name}.csv")), &log)
+    write_to(&out.join(format!("{name}.toml")), base.toml(&name)?)
 }
 
-/// Hansen's stagnation: over the last rounds neither the best nor the median got better.
-fn stagnant(past: &[(f64, f64)], numbers: usize, crowd: usize) -> bool {
-    let span = (120 + 30 * numbers / crowd).max(past.len() / 5);
-    if past.len() < span {
-        return false;
+/// How far apart the patches sound: each singing the training's songs, in the differences two real
+/// takes of one singer have.
+fn apart(lesson: &Lesson, patches: &[&str]) -> Result<(), String> {
+    let songs: Vec<&Song> = of(&lesson.heard, "training")
+        .map(|(t, _)| &t.song)
+        .collect();
+    let mut heard: Vec<Vec<Vec<Measure>>> = Vec::new();
+    for patch in patches {
+        let sung = sing::takes(&voice(patch)?, &songs, 0.0)?;
+        let each = sung.iter().zip(&songs);
+        heard.push(each.map(|(x, s)| lesson.judge.hear(x, s)).collect());
     }
-    let past = &past[past.len() - span..];
-    let third = span * 3 / 10;
-    let middle = |x: &[(f64, f64)], which: fn(&(f64, f64)) -> f64| {
-        median(&x.iter().map(which).collect::<Vec<_>>())
-    };
-    [|x: &(f64, f64)| x.0, |x: &(f64, f64)| x.1]
-        .iter()
-        .all(|which| middle(&past[span - third..], *which) >= middle(&past[..third], *which) - 1e-3)
+    for (a, patch) in heard.iter().zip(patches) {
+        let far = |b: &Vec<Vec<Measure>>| {
+            let each = a.iter().zip(b).map(|(a, b)| lesson.judge.terms(a, b));
+            format!("{:>7.2}", total(&each.collect::<Vec<_>>()).1)
+        };
+        println!("{}  {patch}", heard.iter().map(far).collect::<String>());
+    }
+    Ok(())
 }
 
 fn write_to(path: &Path, text: impl AsRef<[u8]>) -> Result<(), String> {

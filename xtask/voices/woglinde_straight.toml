@@ -1,27 +1,23 @@
 # Woglinde's search (docs/dev/voice-training.md): cargo xtask voice train. Toward the straight, belted
 # takes: woglinde_straight.csv.
-kind = "clear"
 beside = ["wellgunde", "woglinde"]
 
 [[stage]]
 name = "mouth"
 moves = ["duty", "lowpass", "highpass", "breath.level", "breath.centre", "formants", "singer.size", "singer.width", "singer.ring", "singer.top", "singer.tract", "singer.glottis", "singer.register", "singer.life.jitter", "singer.life.shimmer", "singer.life.puff"]
-held = true
-crowds = [50, 100, 200]
+crowds = [50, 100]
 step = 0.15
 
 [[stage]]
 name = "motion"
 moves = ["attack", "scoop", "breath.onset", "vibrato", "singer.swell", "singer.swing", "singer.waver", "singer.wander", "singer.life", "singer.join", "tremolo"]
-held = false
-crowds = [50, 100, 200]
+crowds = [50, 100]
 step = 0.15
 
 [[stage]]
 name = "all"
 moves = [""]
-held = false
-crowds = [50, 100, 200, 400]
+crowds = [50, 100]
 step = 0.05
 
 [range]

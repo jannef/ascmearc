@@ -1,8 +1,8 @@
 //! CMA-ES: Hansen, "The CMA Evolution Strategy: A Tutorial" (2016), figure 6 and table 1, with the
-//! negative weights, and the box handled by a penalty as in its appendix B.5. The names of the
-//! numbers are the tutorial's.
+//! negative weights; the box's walls are mirrors ([`fold`]). The names of the numbers are the
+//! tutorial's.
 
-use super::dsp::{mean, median};
+use super::dsp::median;
 use ascmearc_simulation::rng::Rng;
 
 /// A number drawn evenly between 0 and 1, neither of them.
@@ -14,6 +14,14 @@ pub(super) fn unit(rng: &mut Rng) -> f64 {
 fn normal(rng: &mut Rng) -> f64 {
     let turn = std::f64::consts::TAU * unit(rng);
     (-2.0 * unit(rng).ln()).sqrt() * turn.cos()
+}
+
+/// A number out of the box 0 to 1 is its mirror image in it. So no ground is flat beyond a wall:
+/// where walls only cost something once the middle is through them, a crowd whose best lies at one
+/// spreads out behind it for nothing.
+pub(super) fn fold(x: f64) -> f64 {
+    let x = x.rem_euclid(2.0);
+    if x > 1.0 { 2.0 - x } else { x }
 }
 
 type Matrix = Vec<Vec<f64>>;
@@ -39,9 +47,6 @@ pub(super) struct Cma {
     b: Matrix,
     d: Vec<f64>,
     rounds: i32,
-    /// The penalty of each number out of the box, and the scores' spread in the last rounds.
-    gamma: Vec<f64>,
-    spreads: Vec<f64>,
 }
 
 impl Cma {
@@ -91,8 +96,6 @@ impl Cma {
             b: one,
             d: vec![1.0; n],
             rounds: 0,
-            gamma: vec![0.0; n],
-            spreads: Vec::new(),
             mean,
         }
     }
@@ -101,12 +104,21 @@ impl Cma {
         self.weights.len()
     }
 
-    /// The longest axis of what is drawn now: under it nothing moves.
-    pub(super) fn step(&self) -> f64 {
-        self.sigma * self.d.iter().copied().fold(0.0, f64::max)
+    /// How far the crowd spreads along its longest axis and its middling one.
+    pub(super) fn spread(&self) -> (f64, f64) {
+        let longest = self.d.iter().copied().fold(0.0, f64::max);
+        (self.sigma * longest, self.sigma * median(&self.d))
     }
 
-    /// The next crowd, not held to the box: what is tried is each number brought back into it.
+    /// The tutorial's guards: axes too unlike for the numbers they are kept in, or a step lost in
+    /// the middle's rounding.
+    pub(super) fn broken(&self) -> bool {
+        let least = self.d.iter().copied().fold(f64::MAX, f64::min);
+        let longest = self.d.iter().copied().fold(0.0, f64::max);
+        longest > 1e7 * least || self.sigma * longest < 1e-10 || !self.sigma.is_finite()
+    }
+
+    /// The next crowd, not held to the box: what is tried is each number [`fold`]ed into it.
     pub(super) fn ask(&self, rng: &mut Rng) -> Vec<Vec<f64>> {
         let n = self.mean.len();
         let one = |_| {
@@ -119,10 +131,10 @@ impl Cma {
         (0..self.crowd()).map(one).collect()
     }
 
-    /// The crowd's scores, less is better: `scores` of each brought back into the box.
+    /// The crowd's scores, less is better. The crowd is given as it was drawn, past the walls too:
+    /// to the search the ground beyond a wall is a mirror image, not a wall.
     pub(super) fn tell(&mut self, crowd: &[Vec<f64>], scores: &[f64]) {
         let n = self.mean.len();
-        let scores = self.punish(crowd, scores);
         let mut order: Vec<usize> = (0..crowd.len()).collect();
         order.sort_by(|a, b| scores[*a].total_cmp(&scores[*b]));
         let steps: Vec<Vec<f64>> = order
@@ -197,40 +209,6 @@ impl Cma {
         self.d = lengths.iter().map(|l| l.max(1e-20).sqrt()).collect();
         self.b = axes;
     }
-
-    /// The scores with what each number out of the box costs (B.5).
-    fn punish(&mut self, crowd: &[Vec<f64>], scores: &[f64]) -> Vec<f64> {
-        let n = self.mean.len();
-        let mut sorted = scores.to_vec();
-        sorted.sort_by(f64::total_cmp);
-        let quarter = |k: usize| sorted[k * (sorted.len() - 1) / 4];
-        let logs: Vec<f64> = (0..n).map(|i| self.c[i][i].ln()).collect();
-        let typical = self.sigma.powi(2) * mean(&logs).exp();
-        self.spreads.push((quarter(3) - quarter(1)) / typical);
-        let kept = self.spreads.len().saturating_sub(20 + 3 * n / self.crowd());
-        self.spreads.drain(..kept);
-        let out = |x: f64| (x - x.clamp(0.0, 1.0)).abs();
-        if self.mean.iter().any(|m| out(*m) > 0.0) {
-            let usual = median(&self.spreads);
-            for (gamma, (m, i)) in self.gamma.iter_mut().zip(self.mean.iter().zip(0..)) {
-                if *gamma == 0.0 {
-                    *gamma = 2.0 * usual;
-                }
-                let own: f64 = self.c[i][i];
-                let far =
-                    3.0 * self.sigma * own.sqrt() * ((n as f64).sqrt() / self.mu_eff).max(1.0);
-                if out(*m) > far {
-                    *gamma *= 1.1_f64.powf((self.mu_eff / (10.0 * n as f64)).max(1.0));
-                }
-            }
-        }
-        let cost = |x: &Vec<f64>| {
-            let each = x.iter().zip(&self.gamma).zip(&logs);
-            let all = each.map(|((x, g), l)| g * out(*x).powi(2) / (0.9 * (l - mean(&logs))).exp());
-            all.sum::<f64>() / n as f64
-        };
-        crowd.iter().zip(scores).map(|(x, s)| s + cost(x)).collect()
-    }
 }
 
 /// The eigenvalues of a symmetric matrix and its axes, a column each (Jacobi's rotations).
@@ -283,7 +261,7 @@ mod tests {
         let mut rng = Rng::stream(1, "cma");
         for round in 0..2000 {
             let crowd = cma.ask(&mut rng);
-            let held = |x: &Vec<f64>| x.iter().map(|x| x.clamp(0.0, 1.0)).collect::<Vec<f64>>();
+            let held = |x: &Vec<f64>| x.iter().map(|x| fold(*x)).collect::<Vec<f64>>();
             let scores: Vec<f64> = crowd.iter().map(|x| cost(&held(x))).collect();
             if scores.iter().any(|s| *s < goal) {
                 return round;
@@ -308,6 +286,26 @@ mod tests {
     fn the_best_at_an_edge_is_found() {
         let cost = |x: &[f64]| x.iter().map(|x| (x + 0.3).powi(2)).sum::<f64>() - 8.0 * 0.09;
         assert!(rounds(cost, 1e-3) < 600);
+    }
+
+    #[test]
+    fn a_crowd_with_its_best_at_the_walls_does_not_spread_out_behind_them() {
+        // Every round leans another way, as a round that hears half of the excerpts does.
+        let mut lean = Rng::stream(3, "lean");
+        let mut rng = Rng::stream(2, "cma");
+        let mut cma = Cma::new(vec![0.5; 20], 0.15, 100);
+        for _ in 0..400 {
+            let off: Vec<f64> = (0..20).map(|_| 0.1 * normal(&mut lean)).collect();
+            let crowd = cma.ask(&mut rng);
+            let cost = |x: &Vec<f64>| {
+                let each = x.iter().zip(&off);
+                each.map(|(x, o)| (fold(*x) + 0.2 + o).abs()).sum::<f64>()
+            };
+            let scores: Vec<f64> = crowd.iter().map(cost).collect();
+            cma.tell(&crowd, &scores);
+        }
+        assert!(cma.spread().0 < 0.1, "{:?}", cma.spread());
+        assert!(cma.mean.iter().all(|m| fold(*m) < 0.1));
     }
 
     #[test]

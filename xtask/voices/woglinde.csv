@@ -1,4 +1,6 @@
 # Taken from VocalSet 1.2 (CC BY 4.0; docs/dev/voice-training.md).
+# Reserved, never scored: her songs f6_caro_*, f6_dona_* and f6_row_* (excerpts/), for listening beside ours.
+# Their pitch, vibrato, and brightness were measured once, when she was chosen.
 file,checksum,singer,technique,vowel,from,to,notes,part
 vocalset/FULL/female6/arpeggios/vibrato/f6_arpeggios_vibrato_a.wav,a287c20443e77713,vocalset-f6,vibrato,ah,0.51,3.45,0.05:60.15 0.97:64.14 1.98:67.15,training
 vocalset/FULL/female6/arpeggios/vibrato/f6_arpeggios_vibrato_a.wav,a287c20443e77713,vocalset-f6,vibrato,ah,3.59,4.38,0.00:71.92,training

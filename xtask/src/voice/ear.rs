@@ -1,18 +1,9 @@
-//! What is heard in a take: a list of measures, always the same ones in the same order for one kind
-//! of voice (`docs/dev/voice-training.md` "The score" says why each). Loudness is taken out first.
+//! What is heard in a take: a list of measures, always the same ones in the same order (`docs/dev/voice-training.md` "The score" says why each). Loudness is taken out first.
 //! What a band or a partial has is its share of the whole's loudness ([`loud`]); lengths and
 //! strengths of movement are natural logarithms, pitches cents.
 
 use super::dsp::{Fourier, RATE, alike, mean, median, period, quarter, spread};
 use std::f64::consts::TAU;
-
-/// A kind of voice: what its throat and folds are measured by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub(super) enum Kind {
-    Clear,
-    Growl,
-}
 
 /// The score's terms.
 pub(super) const TERMS: [&str; 7] = [
@@ -118,7 +109,7 @@ struct Course {
     held: Vec<bool>,
 }
 
-fn course(x: &[f64], notes: &Notes, kind: Kind) -> Course {
+fn course(x: &[f64], notes: &Notes) -> Course {
     let coarse = quarter(x);
     let frames = x.len() / HOP;
     let (mut fourier, mut power) = (Fourier::new(1024), Vec::new());
@@ -130,7 +121,7 @@ fn course(x: &[f64], notes: &Notes, kind: Kind) -> Course {
         note: Vec::new(),
         held: Vec::new(),
     };
-    let reach = 2_f64.powf(if kind == Kind::Growl { 5.0 } else { 3.0 } / 12.0);
+    let reach = 2_f64.powf(3.0 / 12.0);
     for k in 0..frames {
         let time = k as f64 / 100.0;
         let note = notes.iter().rposition(|(at, _)| *at <= time).unwrap_or(0);
@@ -251,12 +242,12 @@ impl List {
 }
 
 /// Everything heard in `x`, a take of `notes` from its first onset on.
-pub(super) fn hear(x: &[f64], notes: &Notes, kind: Kind) -> Vec<Measure> {
+pub(super) fn hear(x: &[f64], notes: &Notes) -> Vec<Measure> {
     let mut list = List(Vec::new());
-    let course = course(x, notes, kind);
+    let course = course(x, notes);
     let held: Vec<usize> = (0..course.held.len()).filter(|k| course.held[*k]).collect();
-    colour(x, notes, kind, &course, &held, &mut list);
-    cycles(x, kind, &course, &held, &mut list);
+    colour(x, notes, &course, &held, &mut list);
+    cycles(x, &course, &held, &mut list);
     let each = [
         ("pitch", &course.cents, 1.0),
         ("level", &course.level, 0.05),
@@ -301,7 +292,7 @@ pub(super) fn hear(x: &[f64], notes: &Notes, kind: Kind) -> Vec<Measure> {
 }
 
 /// The spectrum, the throat, and the noise.
-fn colour(x: &[f64], notes: &Notes, kind: Kind, course: &Course, held: &[usize], list: &mut List) {
+fn colour(x: &[f64], notes: &Notes, course: &Course, held: &[usize], list: &mut List) {
     let n = 4096;
     let (mut fourier, mut power) = (Fourier::new(n), Vec::new());
     let mut whole = vec![0.0; n / 2 + 1];
@@ -319,9 +310,8 @@ fn colour(x: &[f64], notes: &Notes, kind: Kind, course: &Course, held: &[usize],
             *sum += between(&power, (at - 0.3 * first, at + 0.3 * first));
         }
     }
-    // Noise is what is not the same a cycle later (a growl's, one, two, or three: it repeats over
-    // several). A glide is not the same either, so it is measured where the pitch stands stillest
-    // (a vibrato's turns), through a window short beside a vibrato's swing.
+    // Noise is what is not the same a cycle later. A glide is not either, so it is measured where
+    // the pitch stands stillest (a vibrato's turns), through a window short beside its swing.
     let slope = |k: usize| match held.binary_search(&(k + 1)) {
         Ok(_) => (course.cents[k + 1] - course.cents[k]).abs(),
         Err(_) => f64::MAX,
@@ -329,27 +319,21 @@ fn colour(x: &[f64], notes: &Notes, kind: Kind, course: &Course, held: &[usize],
     let mut still = held.to_vec();
     still.sort_by(|a, b| slope(*a).total_cmp(&slope(*b)));
     still.truncate(held.len().div_ceil(4));
-    let (short, times) = match kind {
-        Kind::Clear => (1024, 1..=1),
-        Kind::Growl => (n, 1..=3),
-    };
+    let short = 1024;
     let mut fourier = Fourier::new(short);
     for k in &still {
         fourier.power(x, k * HOP, &mut power);
+        let at = course.cycle[*k] / short as f64;
+        // A Hann window's own likeness to itself so much later.
+        let own = (1.0 - at) * (2.0 + (TAU * at).cos()) / 3.0 + (TAU * at).sin() / TAU;
         for (all, band) in noise.iter_mut().zip(WIDE) {
             let bin = |f: f64| (f * short as f64 / f64::from(RATE)) as usize;
-            let after = |times: u32| {
-                // A Hann window's own likeness to itself so much later.
-                let at = f64::from(times) * course.cycle[*k] / short as f64;
-                let own = (1.0 - at) * (2.0 + (TAU * at).cos()) / 3.0 + (TAU * at).sin() / TAU;
-                let (mut same, mut sum) = (0.0, 1e-20);
-                for (j, p) in power[..bin(band.1)].iter().enumerate().skip(bin(band.0)) {
-                    same += p * (TAU * at * j as f64).cos();
-                    sum += p;
-                }
-                same / sum / own
-            };
-            all.push(times.clone().map(after).fold(-1.0, f64::max));
+            let (mut same, mut sum) = (0.0, 1e-20);
+            for (j, p) in power[..bin(band.1)].iter().enumerate().skip(bin(band.0)) {
+                same += p * (TAU * at * j as f64).cos();
+                sum += p;
+            }
+            all.push((same / sum / own).max(-1.0));
         }
     }
     let total = whole.iter().sum::<f64>();
@@ -359,29 +343,17 @@ fn colour(x: &[f64], notes: &Notes, kind: Kind, course: &Course, held: &[usize],
         let name = format!("mel band {}", k + 1);
         list.push("spectrum", name, AUDIBLE, Some(value));
     }
-    if kind == Kind::Growl {
-        for k in 0..20 {
-            let middle = 100.0 * 2_f64.powf(f64::from(k) / 3.0);
-            let band = (
-                middle * 2_f64.powf(-1.0 / 6.0),
-                middle * 2_f64.powf(1.0 / 6.0),
-            );
-            let value = loud(between(&whole, band), total);
-            list.push("throat", format!("{middle:.0} Hz"), AUDIBLE, Some(value));
-        }
-    } else {
-        let sum = partials.iter().sum::<f64>();
-        let top = notes.iter().map(|(_, key)| hertz(*key)).fold(0.0, f64::max);
-        for (j, p) in partials.iter().enumerate() {
-            let value = loud(*p, sum);
-            let inside = top * ((j + 1) as f64) < 14000.0;
-            list.push(
-                "throat",
-                format!("partial {}", j + 1),
-                AUDIBLE,
-                inside.then_some(value),
-            );
-        }
+    let sum = partials.iter().sum::<f64>();
+    let top = notes.iter().map(|(_, key)| hertz(*key)).fold(0.0, f64::max);
+    for (j, p) in partials.iter().enumerate() {
+        let value = loud(*p, sum);
+        let inside = top * ((j + 1) as f64) < 14000.0;
+        list.push(
+            "throat",
+            format!("partial {}", j + 1),
+            AUDIBLE,
+            inside.then_some(value),
+        );
     }
     // The likeness over two cycles flatters noise, whose best of many lags is always somewhat like;
     // over six it is not.
@@ -421,8 +393,8 @@ fn like_six(x: &[f64], course: &Course, held: &[usize]) -> Option<f64> {
 }
 
 /// One cycle after the other.
-fn cycles(x: &[f64], kind: Kind, course: &Course, held: &[usize], list: &mut List) {
-    let reach = if kind == Kind::Growl { 0.15 } else { 0.05 };
+fn cycles(x: &[f64], course: &Course, held: &[usize], list: &mut List) {
+    let reach = 0.05;
     let (mut off, mut strength, mut shape) = (Vec::new(), Vec::new(), Vec::new());
     let mut later = [const { Vec::new() }; 2];
     let mut last: Option<(usize, f64)> = None;
@@ -451,25 +423,19 @@ fn cycles(x: &[f64], kind: Kind, course: &Course, held: &[usize], list: &mut Lis
     let some = off.len() >= 8;
     let r = mean(&shape);
     let of = |value: f64| some.then_some(value);
-    if kind == Kind::Growl {
-        // Its cycles differ by a pattern of their own: what counts is how well the pattern repeats.
-        let best = later.iter().map(|all| mean(all)).fold(r, f64::max);
-        list.push("cycles", "pattern".into(), 0.15, of((1.0 - best).ln()));
-    } else {
-        list.push(
-            "cycles",
-            "jitter".into(),
-            0.15,
-            of((mean(&off) + 5e-4).ln()),
-        );
-        list.push(
-            "cycles",
-            "shimmer".into(),
-            0.15,
-            of((mean(&strength) + 0.05).ln()),
-        );
-        list.push("cycles", "shape".into(), 0.15, of((1.0 - r + 1e-3).ln()));
-    }
+    list.push(
+        "cycles",
+        "jitter".into(),
+        0.15,
+        of((mean(&off) + 5e-4).ln()),
+    );
+    list.push(
+        "cycles",
+        "shimmer".into(),
+        0.15,
+        of((mean(&strength) + 0.05).ln()),
+    );
+    list.push("cycles", "shape".into(), 0.15, of((1.0 - r + 1e-3).ln()));
     for (all, name) in later.iter().zip(["every second", "every third"]) {
         list.push("cycles", name.into(), 0.02, of(mean(all) - r));
     }
