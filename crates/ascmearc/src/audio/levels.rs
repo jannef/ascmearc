@@ -13,9 +13,12 @@
 //!   Where only one may ([`AT_ONCE`]), the second waits so.
 //! - **Another list**: the piece that sounds plays on if the new list has it, and rises again if
 //!   it was fading; else it fades out over `fade_out` under silence, or `crossfade` under the
-//!   new list's piece.
+//!   new list's piece, which rises over as long. A boss's that begins at its beginning does not
+//!   rise: its first notes stand out over the old one's fade.
 //! - **A list left is remembered** with the place it had got to for `remember` seconds, and
-//!   taken up there.
+//!   taken up there. The place's own is not left while something is heard over it (a boss's list,
+//!   `bosses.rs`, or a performer), however long that is.
+//! - **A list with no end to its silence** plays once through, and is then [`Levels::over`].
 
 use super::music::{gain, mark, set_mono, stop};
 use crate::frontend::{BUS_MUSIC, StreamCommand};
@@ -198,7 +201,8 @@ impl Levels {
 
     /// The list that plays is left where it is.
     fn leave(&mut self, clock: f64) {
-        let Some((list, at)) = self.now.take() else {
+        // One that plays once through is not taken up again.
+        let Some((list, at)) = self.now.take().filter(|(list, _)| list.silence.is_finite()) else {
             return;
         };
         let at = match at {
@@ -212,6 +216,15 @@ impl Levels {
         };
         self.left.retain(|(other, ..)| *other != list);
         self.left.push((list, at, clock));
+    }
+
+    /// Whether nothing more comes of the list that plays: it went through, or none plays.
+    pub fn over(&self) -> bool {
+        match &self.now {
+            Some((_, At::Waiting { until, .. })) => until.is_infinite(),
+            Some(_) => false,
+            None => true,
+        }
     }
 
     /// The deck whose piece plays and is not fading.
@@ -234,14 +247,14 @@ impl Levels {
         }
     }
 
-    /// This frame's commands, with `wanted` the list of the place (none: silence). `quick`: what
-    /// silences it is something else that is heard, and it goes as it would for another list;
-    /// `at_once` is [`AT_ONCE`].
+    /// This frame's commands, with `place` the list of the place (none: silence), and `over` what
+    /// is heard over it, if anything: a boss's list, or none for what is not played here and
+    /// silences it, as quickly as another list would. `at_once` is [`AT_ONCE`].
     pub fn frame(
         &mut self,
         clock: f64,
-        wanted: Option<&List>,
-        quick: bool,
+        place: Option<&List>,
+        over: Option<Option<&List>>,
         mono: bool,
         at_once: usize,
         mix: &MusicMix,
@@ -260,8 +273,15 @@ impl Levels {
                 out.push(stop(SLOTS[k], mix.mute_fade));
             }
         }
+        (self.left).retain(|&(.., since)| clock - since <= mix.levels.remember);
+        for (list, _, since) in &mut self.left {
+            if Some(&*list) == place {
+                *since = clock;
+            }
+        }
+        let wanted = over.unwrap_or(place);
         if wanted != self.now.as_ref().map(|(list, _)| list) {
-            self.change(clock, wanted, quick, mix, &mut out);
+            self.change(clock, wanted, over.is_some(), mix, &mut out);
         }
         let Some((list, at)) = self.now.take() else {
             return out;
@@ -292,10 +312,10 @@ impl Levels {
             } if until <= clock => match (0..2).find(|&k| self.decks[k].is_none()) {
                 Some(k) if self.decks.iter().flatten().count() < at_once => {
                     let piece = list.pieces[index];
-                    // Over another piece, or from the middle, it fades in; its own beginning is
-                    // heard.
-                    let under = self.decks.iter().any(Option::is_some);
-                    let fade = match under || from > 0.0 {
+                    // From the middle it fades in, and a place's over another piece; else its own
+                    // beginning is heard.
+                    let crosses = over.is_none() && self.decks.iter().any(Option::is_some);
+                    let fade = match crosses || from > 0.0 {
                         true => mix.levels.crossfade,
                         false => mix.fade_in,
                     };
@@ -343,7 +363,6 @@ impl Levels {
         out: &mut Vec<StreamCommand>,
     ) {
         self.leave(clock);
-        (self.left).retain(|&(.., since)| clock - since <= mix.levels.remember);
         let mut kept = None;
         if let Some(list) = wanted {
             let left =

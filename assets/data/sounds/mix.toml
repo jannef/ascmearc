@@ -64,7 +64,7 @@ wake = 0.25             # seconds between the set-up thread's wakes, and the lon
 reference = -23.0       # LUFS a patch's root note is brought to: the music's level against the effects' (-40 to -6)
 budget = 12000000       # voice-samples a second one stream may cost: its peak times its rate (1000000 to 1000000000)
 least_rate = 44100      # Hz: a piece is never timed under this rate to fit the budget (8000 to 768000)
-fade_in = 0.0           # seconds a piece fades in over when its place begins it: one that begins from silence needs none (0 to 10)
+fade_in = 0.0           # seconds a piece fades in over when its place begins it from silence, or a boss does: it needs none (0 to 10)
 fade_out = 2.0          # seconds it fades out over when its place is left (0 to 10)
 mute_fade = 0.1         # seconds it fades out over when the Music row reaches 0 or the sound is switched off (0.001 to 2)
 start_delay = 1.0       # seconds of a place before its piece begins (0 to 10)
@@ -106,7 +106,8 @@ glide = 0.25            # seconds its level takes to follow a new place: a step,
 
 [music.levels]          # the levels' music (docs/dev/music.md "The levels' music"), in the player's own time
 fade_out = 15.0         # seconds a piece fades out over in a place with no music (0.1 to 60)
-crossfade = 5.0         # seconds it fades out over under another place's piece, and a piece taken up fades in over (0.1 to 60)
+crossfade = 5.0         # seconds it fades out over under another place's piece, and that piece, or one taken up, fades in over (0.1 to 60)
 ending = 5.0            # seconds the last time through a looped piece fades out over, before its end (0.1 to 60)
 remember = 240.0        # seconds after leaving a place that its music is taken up where it was: later it begins anew (0 to 86400)
 border = [20, 2]        # actions past a region's border before the music follows: on the land, and on the map (1 to 1000)
+lost = 20               # turns a boss is out of sight before its music gives way to the level's (1 to 1000)

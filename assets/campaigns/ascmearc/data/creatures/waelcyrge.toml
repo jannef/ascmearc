@@ -36,6 +36,8 @@ resist = { cold = 25, electricity = 25, necrotic = 50 }
 # A profane corpse: its signature, sure, and three draws.
 on_eat = { message = "The meat of a carrion bird.", gives = "choosers_quickness", profane = { rolls = 3, tiers = { greater = 35, dire = 65 } } }
 blood = "#8a1a2a"
+# The Ride of the Valkyries, for as long as she is fought.
+music = { when_engaged = { pieces = ["walkuere_ride"] } }
 # Her spear twice in one attack: a thrust, and the stroke back.
 [[creature.attack]]
 damage = "4d10"

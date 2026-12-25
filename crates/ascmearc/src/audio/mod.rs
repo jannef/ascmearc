@@ -14,6 +14,7 @@
 //! - `music.rs`: the music: which piece the place cues, as stream commands (docs/design/music.md
 //!   §12.3).
 //! - `levels.rs`: the levels' music: which piece of the place's list plays, and the fades between.
+//! - `bosses.rs`: whose music plays over it: the foes the player fights that name some.
 //!
 //! Each frame [`Sound::frame`] says the levels (from the `[audio]` settings), the mixer's
 //! numbers when they changed (from the content's mix and limits files: the first of them is
@@ -30,6 +31,7 @@
 //! turn is shown, what the last one still had waiting is dropped, but an alert (§5.3). Only the
 //! turn a frame ends on is heard: a frame that applies several actions sounds the last.
 
+mod bosses;
 mod files;
 mod levels;
 mod makers;
@@ -100,6 +102,8 @@ pub struct Sound {
     placed: Option<music::Placed>,
     /// The music the player's place names (`levels.rs`).
     border: levels::Border,
+    /// The foes met that name music (`bosses.rs`).
+    bosses: bosses::Bosses,
     /// When the client first showed each level of the run, by its id, on the schedule's
     /// clock: where a performance there began (`music.rs`).
     levels: BTreeMap<String, f64>,
@@ -129,6 +133,7 @@ impl Sound {
             place: Some(Place::Title),
             placed: None,
             border: levels::Border::default(),
+            bosses: bosses::Bosses::default(),
             levels: BTreeMap::new(),
             music: music::Music::default(),
         }
@@ -149,6 +154,7 @@ impl Sound {
             self.known.clear();
             self.levels.clear();
             self.border = levels::Border::default();
+            self.bosses = bosses::Bosses::default();
             return;
         };
         if self.run.changed(run.made()) {
@@ -158,6 +164,7 @@ impl Sound {
             self.known.clear();
             self.levels.clear();
             self.border = levels::Border::default();
+            self.bosses = bosses::Bosses::default();
         }
         if self.off {
             return;
@@ -180,6 +187,12 @@ impl Sound {
             (view.music()).and_then(|music| levels::List::of(music, &content.2)),
             before.map_or(0, |before| run.applied.saturating_sub(before) as u32),
             content.1.mix().music.levels.border[far],
+        );
+        self.bosses.turn(
+            run.world.turn(),
+            bosses::seen(run, &content.2),
+            &run.fallen_since(before.unwrap_or(0)),
+            content.1.mix().music.levels.lost,
         );
         let since = self.levels.get(level).copied().unwrap_or(self.clock);
         self.placed = music::heard(run, &content.2, since);
@@ -255,10 +268,14 @@ impl Sound {
                 place: self.place,
                 placed: self.placed,
                 border: &self.border,
+                bosses: &self.bosses,
                 open: self.open,
                 quiet,
                 clock: self.clock,
             });
+            if self.music.over() {
+                self.bosses.over();
+            }
         }
         if self.off || !settings.sound {
             self.waiting.clear();
@@ -441,6 +458,8 @@ fn mix_params(content: &GameContent) -> MixParams {
     }
 }
 
+#[cfg(test)]
+mod bosses_tests;
 #[cfg(test)]
 mod files_tests;
 #[cfg(test)]

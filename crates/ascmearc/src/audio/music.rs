@@ -31,14 +31,16 @@
 //!   (`ascmearc_sfx::music::{PAN, MUFFLE}`); and stopped over `fade` when the player no
 //!   longer hears it (the performer gone or not playing, the player out of earshot), over
 //!   `mute_fade` when the row reaches 0. **Priority**: the title's cue
-//!   never plays in a run; a performance heard silences the levels' music for as long, and the
-//!   death screen stops both as its own begins.
+//!   never plays in a run; a boss's music (`bosses.rs`) plays over a performance and the level's,
+//!   a performance heard silences the level's for as long, and the death screen stops them all as
+//!   its own begins.
 //!
 //! In a capture and with frozen visual time nothing plays, as no effect does; `--no-audio` gives
 //! no maker and sends nothing.
 //!
 //! [`MusicMaker`]: super::makers::MusicMaker
 
+use super::bosses::Bosses;
 use super::levels::{AT_ONCE, Border, Levels};
 use super::makers::MUSIC;
 use super::{linear, world};
@@ -111,6 +113,8 @@ pub struct Now<'a> {
     pub placed: Option<Placed>,
     /// What the player's place names, in a run (`levels.rs`).
     pub border: &'a Border,
+    /// The bosses met there, whose music plays over it.
+    pub bosses: &'a Bosses,
     /// Whether a device is open (the host said `AudioOpened`).
     pub open: bool,
     /// A capture's or frozen visual time's: nothing plays.
@@ -150,6 +154,11 @@ pub fn place(run: bool, death: bool) -> Option<Place> {
 }
 
 impl Music {
+    /// Whether nothing more comes of the level's or the boss's list told last ([`Levels::over`]).
+    pub fn over(&self) -> bool {
+        self.levels.over()
+    }
+
     /// This frame's commands.
     pub fn frame(&mut self, now: &Now) -> Vec<StreamCommand> {
         let mut out = Vec::new();
@@ -191,11 +200,14 @@ impl Music {
             return out;
         }
         if let Some((music, loaded, _)) = &mut self.loaded {
-            // The cues' pieces, and those of the place's list and of the one across its border.
+            // The cues' pieces, those of the place's list and of the one across its border, and
+            // the bosses' as soon as they are seen.
             let cued = (music.cues().iter().map(|cue| &cue.piece))
                 .chain(music.performers().iter().map(|p| &p.piece));
             let index = |id: &String| music.all().iter().position(|p| p.id == *id);
-            let needed = (cued.filter_map(index).map(|i| i as u32)).chain(now.border.pieces());
+            let needed = (cued.filter_map(index).map(|i| i as u32))
+                .chain(now.border.pieces())
+                .chain(now.bosses.pieces());
             for piece in needed {
                 if !loaded.contains(&piece) {
                     loaded.push(piece);
@@ -245,7 +257,9 @@ impl Music {
                 }
             }
         }
-        let placed = (now.placed).filter(|_| now.place.is_none() && !muted && !now.quiet);
+        let boss = now.bosses.list();
+        let placed =
+            (now.placed).filter(|_| now.place.is_none() && !muted && !now.quiet && boss.is_none());
         out.extend(self.placed_frame(now, placed, muted));
         out.extend(match now.place {
             _ if muted || now.quiet => self.levels.stop(self.heard, mix.mute_fade),
@@ -253,10 +267,10 @@ impl Music {
             // The title's piece is going.
             None if held < mix.start_delay => Vec::new(),
             None => {
-                // A performance heard is over the level's music.
-                let list = now.border.list().filter(|_| placed.is_none());
-                let (quick, mono) = (placed.is_some(), settings.mono());
-                (self.levels).frame(self.heard, list, quick, mono, AT_ONCE, &mix)
+                // A boss's list is over the level's, and so is a performance heard.
+                let over = boss.map(Some).or(placed.map(|_| None));
+                let (place, mono) = (now.border.list(), settings.mono());
+                (self.levels).frame(self.heard, place, over, mono, AT_ONCE, &mix)
             }
         });
         if now.place == Some(Place::Title) {

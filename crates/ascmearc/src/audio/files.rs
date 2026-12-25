@@ -26,7 +26,12 @@ pub fn load(files: &ContentFiles, content: &Content) -> Result<(Sounds, Pieces),
     };
     let (sounds, music) =
         load().map_err(|e: Refused| files.blame(ContentError::new(&e.file, e.message)))?;
-    let named = content.check_music(|named| {
+    let named = content.check_music(|named, ends| {
+        if ends && (named.repeats == 0 || named.silence > 0) {
+            return Err(
+                "`when_defeated` plays to its end: it has `repeats` and no `silence`".into(),
+            );
+        }
         if named.silence > 0 && named.repeats == 0 {
             return Err("`music` has a `silence` and no `repeats`: it never comes".into());
         }

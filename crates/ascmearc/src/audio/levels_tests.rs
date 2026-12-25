@@ -6,10 +6,13 @@ use super::levels::{Border, Levels, List, Piece};
 use super::music::set_mono;
 use crate::client::watch::Tracked;
 use crate::frontend::{InputEvent, Mark, StreamCommand};
+use crate::game::Game;
 use crate::settings::AudioSettings;
 use crate::test_support::GAME;
 use ascmearc_sfx::files::{LevelsMix, MusicMix, SoundMix};
+use ascmearc_simulation::Pos;
 use ascmearc_simulation::noise::Volume;
+use ascmearc_simulation::perception::CellView;
 
 /// The numbers the cases are written for: none is the mix file's.
 fn mix() -> MusicMix {
@@ -23,6 +26,7 @@ fn mix() -> MusicMix {
             ending: 5.0,
             remember: 100.0,
             border: [20, 2],
+            lost: 20,
         },
         ..SoundMix::default().music
     }
@@ -67,10 +71,23 @@ impl Player {
     /// The commands of `seconds` with `wanted`, each with its second from their start: the
     /// slot, and what it is told (a play with its piece, its place in it, and its fade).
     fn plays(&mut self, seconds: f64, wanted: Option<&List>) -> Vec<(f64, String)> {
+        self.plays_over(seconds, wanted, None)
+    }
+
+    /// The same with `over` heard over the place's list, until nothing more comes of it.
+    fn plays_over(
+        &mut self,
+        seconds: f64,
+        place: Option<&List>,
+        mut over: Option<Option<&List>>,
+    ) -> Vec<(f64, String)> {
         let mut out = Vec::new();
         let start = self.clock;
         while self.clock < start + seconds {
-            let told = (self.levels).frame(self.clock, wanted, false, false, self.at_once, &mix());
+            let told = (self.levels).frame(self.clock, place, over, false, self.at_once, &mix());
+            if over.is_some_and(|list| list.is_some()) && self.levels.over() {
+                over = None;
+            }
             let at = self.clock - start;
             out.extend(told.iter().filter_map(said).map(|said| (at, said)));
             self.clock += FRAME;
@@ -273,7 +290,7 @@ fn what_is_heard_over_it_silences_it_quickly_and_a_stop_leaves_it_to_be_taken_up
     let forge = endless(1);
     let mut player = Player::default();
     player.plays(10.0, Some(&forge));
-    let quick = (player.levels).frame(player.clock, None, true, false, 2, &mix());
+    let quick = (player.levels).frame(player.clock, Some(&forge), Some(None), false, 2, &mix());
     assert_eq!(
         quick.iter().filter_map(said).collect::<Vec<_>>(),
         ["2: to 0 over 4"]
@@ -297,6 +314,67 @@ fn what_is_heard_over_it_silences_it_quickly_and_a_stop_leaves_it_to_be_taken_up
         player.plays(5.0, Some(&forge)),
         &[(0.0, "2: piece 1 from 0 over 0")],
     );
+}
+
+#[test]
+fn a_bosss_list_crosses_with_the_places_which_waits_for_it_however_long() {
+    let (forge, ride) = (endless(1), endless(2));
+    let mut player = Player::default();
+    player.plays(30.0, Some(&forge));
+    told(
+        player.plays_over(300.0, Some(&forge), Some(Some(&ride))),
+        &[
+            (0.0, "2: to 0 over 4"),
+            // Its beginning is heard: only a piece taken up rises.
+            (0.0, "3: piece 2 from 0 over 0"),
+            (4.0, "2: stop over 0.25"),
+        ],
+    );
+    // Three times `remember` later: from where it was.
+    told(
+        player.plays(10.0, Some(&forge)),
+        &[
+            (0.0, "3: to 0 over 4"),
+            (0.0, "2: piece 1 from 30 over 4"),
+            (4.0, "3: stop over 0.25"),
+        ],
+    );
+    // The boss met again, soon: its own too.
+    let again = player.plays_over(10.0, Some(&forge), Some(Some(&ride)));
+    assert_eq!(again[1], (0.0, "3: piece 2 from 300 over 4".into()));
+    // Not a place left behind in the fight for as long.
+    player.plays_over(200.0, None, Some(Some(&ride)));
+    player.plays_over(10.0, Some(&forge), Some(Some(&ride)));
+    let back = player.plays(10.0, Some(&forge));
+    assert_eq!(back[1], (0.0, "2: piece 1 from 0 over 4".into()));
+}
+
+#[test]
+fn a_list_with_no_end_to_its_silence_plays_once_through_and_gives_the_places_back() {
+    let (fire, horn) = (endless(1), list(&[(7, 10.0, 20.0)], 1, f64::INFINITY, 0.0));
+    let mut player = Player::default();
+    player.plays(10.0, Some(&fire));
+    for from in [10.0, 34.5] {
+        let (fire_again, horn_again) = (
+            format!("2: piece 1 from {from} over 4"),
+            "3: piece 7 from 0 over 0",
+        );
+        told(
+            player.plays_over(50.0, Some(&fire), Some(Some(&horn))),
+            &[
+                (0.0, "2: to 0 over 4"),
+                (0.0, horn_again),
+                (4.0, "2: stop over 0.25"),
+                // Its last 5 s, and in the next frame the two cross.
+                (25.0, "3: to 0 over 5"),
+                (25.5, "3: to 0 over 4"),
+                (25.5, &fire_again),
+                (29.5, "3: stop over 0.25"),
+            ],
+        );
+        // It is not taken up again: the next foe's begins anew.
+        assert!(!player.levels.over());
+    }
 }
 
 #[test]
@@ -390,6 +468,128 @@ fn a_run_loads_its_places_piece_and_what_is_heard_over_it_or_stops_the_sound_sto
     assert_eq!(held(&mut sound, &mono).len(), 2);
     sound.place(true, true);
     assert_eq!(frame(&mut sound, &mono), [stop(mix.fade_out)]);
+}
+
+#[test]
+fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_it_is_dead() {
+    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    let mix = content.1.mix().music;
+    let number = |id: &str| content.2.all().iter().position(|p| p.id == id).expect(id) as u32;
+    let (ride, forge) = (number("walkuere_ride"), number("siegfried_forging"));
+    let horn = number("siegfried_horn_call");
+    let world = ascmearc_simulation::World::new(content.0.clone(), "fyrdelf", None).expect("a run");
+    let mut run = Tracked::new(crate::game::Game::from_world(world, "pip-1".into()));
+    let mut sound = Sound::new(false);
+    sound.event(&InputEvent::AudioOpened { rate: 48000 });
+    sound.place(true, false);
+    // The commands of `actions`, the first of which kills `dead`; a frame is 2 s.
+    let turn = |sound: &mut Sound, run: &mut Tracked<Game>, actions: &str, dead: &str| {
+        let actor =
+            run.world.perception().actors().iter().find(|a| {
+                (content.0.creature_id(dead)).is_some_and(|creature| a.creature == creature)
+            });
+        let died = actor.map(|a| (run.applied + 1, a.id));
+        assert_eq!(died.is_some(), !dead.is_empty());
+        for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
+            run.apply(&action);
+        }
+        run.fallen.extend(died);
+        sound.turn(Some(run), &content, false);
+        let streams = sound.frame(&settings, &content, &[], 2.0, false).streams;
+        let told = streams.iter().filter_map(|command| match command {
+            StreamCommand::Load { piece, .. } => Some(format!("load {piece}")),
+            other => said(other),
+        });
+        told.collect::<Vec<_>>()
+    };
+    // The wælcyrge as far off as they see; and the first turns after that have commands.
+    let comes = |sound: &mut Sound, run: &mut Tracked<Game>| {
+        let view = run.world.perception();
+        let open = |p: &Pos| match view.cell(*p) {
+            CellView::Visible(terrain) => content.0.terrain(terrain).walkable,
+            _ => false,
+        };
+        let me = view.viewer();
+        let around = (-9..=9).flat_map(|y| (-9..=9).map(move |x| Pos::new(me.x + x, me.y + y)));
+        let far = around
+            .filter(open)
+            .max_by_key(|p| p.chebyshev(me))
+            .expect("a cell");
+        turn(
+            sound,
+            run,
+            &format!("summon:waelcyrge@{},{}", far.x, far.y),
+            "",
+        )
+    };
+    let fought = |sound: &mut Sound, run: &mut Tracked<Game>| {
+        let mut turns = (0..5).map(|_| turn(sound, run, "wait", ""));
+        turns.find(|told| !told.is_empty()).expect("she sees them")
+    };
+    let over = mix.levels.crossfade;
+    let cross = |piece: u32| {
+        [
+            format!("2: to 0 over {over}"),
+            format!("3: piece {piece} from 0 over {}", mix.fade_in),
+        ]
+    };
+    turn(&mut sound, &mut run, "xp:400000 levelup:auto", "");
+    let level = turn(&mut sound, &mut run, "wait", "");
+    assert_eq!(
+        level,
+        [format!("2: piece {forge} from 0 over {}", mix.fade_in)]
+    );
+    // She has come, and not looked about her yet.
+    let come = comes(&mut sound, &mut run);
+    assert_eq!(come, [format!("load {ride}")]);
+    assert_eq!(fought(&mut sound, &mut run), cross(ride));
+    // A performance heard now goes under it.
+    sound.placed = Some(super::music::Placed {
+        piece: horn,
+        offset: (3, 1),
+        volume: Volume::Loud,
+        seen: true,
+        since: 0.0,
+    });
+    assert!(turn(&mut sound, &mut run, "", "").is_empty());
+    // Dead, on another floor of the same music.
+    let dead = turn(&mut sound, &mut run, "xp:1 travel:fyrdelf:2", "waelcyrge");
+    assert_eq!(
+        dead,
+        [
+            format!("2: to 1 over {over}"),
+            format!("3: to 0 over {over}")
+        ]
+    );
+    // One with a piece for its death alone: once, and the level's again.
+    let frames = |sound: &mut Sound, run: &mut Tracked<Game>, count| {
+        (0..count)
+            .flat_map(|_| turn(sound, run, "", ""))
+            .collect::<Vec<_>>()
+    };
+    frames(&mut sound, &mut run, 3);
+    let come = turn(&mut sound, &mut run, "summon:fire_drake", "");
+    assert_eq!(come, [format!("load {horn}")]);
+    let dead = turn(&mut sound, &mut run, "travel:fyrdelf:3", "fire_drake");
+    assert_eq!(dead, cross(horn));
+    let after = frames(&mut sound, &mut run, 90);
+    let mut plays = after.iter().filter(|said| said.contains("piece"));
+    let again = plays.next().expect("the level's");
+    assert!(
+        again.starts_with(&format!("2: piece {forge} from ")),
+        "{again}"
+    );
+    assert_eq!(plays.next(), None);
+    // The player's own death in a fight stops it all.
+    comes(&mut sound, &mut run);
+    let told = fought(&mut sound, &mut run);
+    assert!(
+        told[1].starts_with(&format!("3: piece {ride} from ")),
+        "{told:?}"
+    );
+    sound.place(true, true);
+    let stop = |slot: u8| format!("{slot}: stop over {}", mix.fade_out);
+    assert_eq!(turn(&mut sound, &mut run, "", ""), [stop(2), stop(3)]);
 }
 
 #[test]

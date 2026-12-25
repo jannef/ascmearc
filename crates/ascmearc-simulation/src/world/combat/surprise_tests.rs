@@ -274,3 +274,43 @@ fn no_draws_while_nothing_is_unaware() {
     }
     assert_eq!(state.hash(), without.state.hash());
 }
+
+/// The music's cue (`SeenActor::engaged`): a foe that names some, up and knowing of the player.
+#[test]
+fn only_a_foe_that_names_music_and_is_set_on_the_player_is_engaged() {
+    let boss = "[[creature]]\nid = \"boss\"\nname = \"boss\"\nglyph = \"B\"\nfg = \"#7ab05a\"\n\
+        weight = 70000\nfaction = \"undead\"\nmusic = { when_engaged = { pieces = [\"theme\"] } }\n";
+    type Change = fn(&mut World, ActorId);
+    let cases: [(&str, Change, Option<bool>); 6] = [
+        ("boss", |_, _| {}, Some(true)),
+        ("goblin", |_, _| {}, Some(false)),
+        (
+            "boss",
+            |w, id| w.state.actors.get_mut(&id).expect("it").noticed.clear(),
+            Some(false),
+        ),
+        ("boss", lull, Some(false)),
+        (
+            "boss",
+            |w, id| {
+                let peaceful = w.content.factions().id("peaceful");
+                let boss = w.state.actors.get_mut(&id).expect("it");
+                boss.rare_mut().faction_override = peaceful;
+            },
+            Some(false),
+        ),
+        ("boss", |w, id| afflict(w, id, "disguised", 1), None),
+    ];
+    for (i, (creature, change, engaged)) in cases.into_iter().enumerate() {
+        let mut w = (scene("#####\n#@.k#\n#####"))
+            .legend('k', &format!("creature = \"{creature}\""))
+            .file("data/creatures/zz_boss.toml", boss)
+            .world();
+        crate::test_support::noticed(&mut w);
+        let foe = goblin(&w, 3);
+        change(&mut w, foe);
+        *w.perception = w.computed_perception();
+        let seen = w.perception().actors().iter().find(|a| a.id == foe);
+        assert_eq!(seen.map(|a| a.engaged), engaged, "case {i}");
+    }
+}
