@@ -1,0 +1,45 @@
+# Creature ranks: what a creature that comes from lesser to elder is at each, whatever creature it
+# is (`[[creature.rank]]`, data/creatures/README.toml). Its entry stands among them by its own level
+# and name; a rank is a type of its own beside it, `<rank>_<entry>` (`elder_fire_elemental`).
+#
+# A rank has the entry's numbers grown from the entry's level to its own: the scores and the dice by
+# the generated types' formulas (data/animated.toml), the hit points by the level, the experience
+# the guideline's (data/experience.toml), and by `[per_level]` what a level adds to its natural
+# armour, the dice of its burst, and how far it throws, rounded to the nearest.
+#
+# [[rank]]
+#   id       the rank's id
+#   name     how it names a creature, `{}` for the creature's own name; other languages:
+#            lexicon/rank.toml
+#   rarity   data/creature_rarities.toml
+#   loot     as a creature's (default 0)
+#   stats    scores that are its level's whatever the entry's, each a number by level as
+#            data/animated.toml's: `base` + `per_level` × level, rounded down
+
+[per_level]
+defence = 0.11
+protection = 0.27
+burst_dice = 0.125
+throw_range = 0.1
+
+[[rank]]
+id = "lesser"
+name = "lesser {}"
+rarity = "common"
+
+# It has a mind of its own.
+[[rank]]
+id = "greater"
+name = "greater {}"
+rarity = "rare"
+loot = 1
+stats.intelligence = { base = 10.5, per_level = 0.4 }
+stats.presence = { base = 10.5, per_level = 0.4 }
+
+[[rank]]
+id = "elder"
+name = "elder {}"
+rarity = "very_rare"
+loot = 3
+stats.intelligence = { base = 10.5, per_level = 0.4 }
+stats.presence = { base = 10.5, per_level = 0.4 }

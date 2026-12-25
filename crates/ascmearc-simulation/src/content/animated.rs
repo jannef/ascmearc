@@ -19,6 +19,7 @@ use super::table::{Ref, Table};
 use super::{Content, ContentError, ContentFiles, ItemClassDef, ObjectDef, ObjectId};
 use super::{ItemClassId, SlotDef, SlotId};
 use crate::damage::Kinds;
+use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -705,10 +706,11 @@ fn family_lines(tier: &Tier, content: &Content) -> Result<Vec<Line>, String> {
 
 impl Content {
     /// Names every creature type before any is read (the id-only first pass): the shared
-    /// files' rows, then the generated types (animated, then mimics) from their files alone, in
-    /// the order [`Animated::specs`] and [`Mimics::specs`](super::mimic::Mimics::specs) give them,
-    /// then each campaign's; and each family by its id (`animated_blade`) for its first member, so
-    /// that populations and quests can name it (a creature file of that id is an error).
+    /// files' rows and their ranks, then the generated types (animated, then mimics) from their
+    /// files alone, in the order [`Animated::specs`] and
+    /// [`Mimics::specs`](super::mimic::Mimics::specs) give them, then each campaign's; and
+    /// each family by its id (`animated_blade`) for its first member, so that populations and
+    /// quests can name it (a creature file of that id is an error).
     pub(super) fn name_creatures(
         &mut self,
         files: &ContentFiles,
@@ -717,13 +719,13 @@ impl Content {
         let campaigns = |f: &Parsed| super::campaign::of_path(f.path).is_some();
         let at = table.iter().position(campaigns).unwrap_or(table.len());
         let (shared, campaigns) = table.split_at(at);
-        self.creatures.name_rows(shared, "creature")?;
+        self.creatures.name_ranked(shared)?;
         let (animated, mut families) = Animated::names(files)?;
         let (mimics, mimic_family) = super::mimic::Mimics::names(files)?;
         for (path, id) in animated.into_iter().chain(mimics) {
             self.creatures.name(path, &id)?;
         }
-        self.creatures.name_rows(campaigns, "creature")?;
+        self.creatures.name_ranked(campaigns)?;
         families.extend(mimic_family);
         for (family, first) in families {
             if self.creature_id(&family).is_some() {
@@ -782,23 +784,43 @@ impl Numbers {
         let factor = (hp_factor * 1000.0).round() as i64;
         let base_hp = starter::cut(25 * i64::from(level) * factor / 10_000, level);
         let base_hp = u16::try_from(base_hp).unwrap_or(u16::MAX);
-        // The curve's target, in tenths: 2 + 0.55 L to L20, then 13 + 0.25 (L − 20).
-        let target = if level <= 20 {
-            20 + 55 * l / 10
-        } else {
-            130 + 25 * (l - 20) / 10
-        };
-        let nearest = (0..LADDER.len())
-            .min_by_key(|&i| (i32::try_from(LADDER[i].1).unwrap_or(0) - target).abs())
-            .unwrap_or(0);
-        let last = i32::try_from(LADDER.len()).unwrap_or(1) - 1;
-        let at = (i32::try_from(nearest).unwrap_or(0) + dice_steps).clamp(0, last);
         Self {
             stats,
             base_hp,
-            dice: LADDER[usize::try_from(at).unwrap_or(0)].0,
+            dice: rung(level, dice_steps),
         }
     }
+}
+
+/// The place on the ladder nearest to the curve at `level`, whose target is, in tenths,
+/// 2 + 0.55 L to L20, then 13 + 0.25 (L − 20).
+fn nearest(level: u8) -> i32 {
+    let l = i32::from(level);
+    let target = if level <= 20 {
+        20 + 55 * l / 10
+    } else {
+        130 + 25 * (l - 20) / 10
+    };
+    let off = |&(_, average): &(&str, u32)| average.cast_signed().abs_diff(target);
+    let nearest = LADDER
+        .iter()
+        .map(off)
+        .enumerate()
+        .min_by_key(|&(_, off)| off);
+    nearest.map_or(0, |(i, _)| i as i32)
+}
+
+/// The ladder's dice `steps` from the curve's at `level`.
+fn rung(level: u8, steps: i32) -> &'static str {
+    let at = (nearest(level) + steps).clamp(0, LADDER.len() as i32 - 1);
+    LADDER[at as usize].0
+}
+
+/// `dice`, those of a creature of level `from`, as many steps from the curve's at level `to`.
+pub(super) fn grown_dice(dice: Dice, from: u8, to: u8) -> Result<Dice, String> {
+    let at = LADDER.iter().position(|&(d, _)| d.parse() == Ok(dice));
+    let at = at.ok_or_else(|| format!("no step of the damage ladder is {dice}"))?;
+    rung(to, at as i32 - nearest(from)).parse()
 }
 
 // Tests: `content/animated_tests.rs`.

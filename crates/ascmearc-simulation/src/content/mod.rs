@@ -186,6 +186,7 @@ mod race;
 mod race_beasts;
 mod rage;
 mod ranged;
+mod rank;
 mod recipe;
 #[cfg(test)]
 mod recipe_tests;
@@ -477,6 +478,7 @@ pub use race::{Bulk, LightBlind, Lineage, Looks, RaceBody, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
 pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};
+pub use rank::Ranked;
 pub use recipe::{
     EnchantKind, InputKind, MOST_CRYSTALS, PartSource, ProfessionText, RecipeCount, RecipeDef,
     RecipeId, RecipeInput, RecipePart, RecipeResult, RecipeSettings, RecipeUse, Recipes,

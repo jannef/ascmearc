@@ -107,6 +107,8 @@ docs file. Then:
 - A generated type (animated objects, mimics) is an ordinary type made at load and checked by
   the creature loader as a written file is. Generation draws nothing. First kills, kill quests, and
   the score take any family as one (`content/family.rs`).
+- **A creature that comes from lesser to elder** is one entry with its ranks, never a file for each
+  (`content/rank.rs`, `data/creature_ranks.toml`).
 - Run `cargo xtask wiki` after changing content.
 
 ### Variance by role

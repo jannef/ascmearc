@@ -13,7 +13,8 @@ use ascmearc_simulation::{Action, Dir, Pos, World};
 use std::path::Path;
 use std::sync::Arc;
 
-/// The longest a fight is followed, in turns; one still going then is no one's win.
+/// The longest a fight is followed, in turns; one still going then is no one's win, nor is one
+/// that kills both.
 const LONGEST: u32 = 400;
 const APART: i32 = 6;
 
@@ -139,6 +140,8 @@ fn between(content: &Arc<Content>, seed: u64, ids: [&str; 2]) -> Option<bool> {
         w.apply(&Action::Wait);
         match them.map(|id| rig::actor(&w, id).is_some()) {
             [true, true] => {}
+            // One dead of the other's death throes.
+            [false, false] => return None,
             [first, _] => return Some(first),
         }
     }

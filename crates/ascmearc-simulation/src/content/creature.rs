@@ -379,6 +379,12 @@ pub(super) struct CreatureSpec {
     pub mimic: bool,
     /// The family it is of ([`super::Family`]), by the id of the type that stands for it.
     pub family: Option<String>,
+    /// The ranks it comes in beside its own ([`super::rank`]).
+    #[serde(default)]
+    pub rank: Vec<super::rank::RankSpec>,
+    /// What makes it one of an entry's ranks; never written.
+    #[serde(skip)]
+    pub ranked: Option<super::Ranked>,
 }
 
 /// A creature file that gives nothing but what it must: each field as serde fills it in
@@ -800,6 +806,7 @@ impl CreatureSpec {
             animated: self.animated,
             mimic: self.mimic,
             family: r.family,
+            ranked: self.ranked,
             weapon_skills: r.weapon_skills,
             gear: Gear::default(),
             gear_spec: GearSpec {
@@ -1082,6 +1089,8 @@ pub struct CreatureDef {
     pub mimic: bool,
     /// Gameplay: the family it is of ([`super::Content::family_of`]).
     pub(super) family: Option<usize>,
+    /// What makes it one of an entry's ranks.
+    pub ranked: Option<super::Ranked>,
     /// Gameplay: the values in weapon skills a creature of this type has. Rules only: never shown.
     /// The player's come from their race and class.
     pub weapon_skills: WeaponSkills,

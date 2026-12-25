@@ -1203,41 +1203,6 @@ you = { text = "jyskytät", of = "095c21" }
 [earth_elemental.throw]
 verb = { text = "sinkoaa", of = "29f535" }
 
-[elder_air_elemental.attack.0]
-verb = { text = "riepottelee", of = "c83702" }
-you = { text = "riepottelet", of = "5f256a" }
-
-[elder_air_elemental.burst]
-verb = { text = "hajoaa ulvovaksi tuulenpuuskaksi", of = "20a068" }
-
-[elder_earth_elemental.attack.0]
-verb = { text = "jyskyttää", of = "bc74c2" }
-you = { text = "jyskytät", of = "095c21" }
-
-[elder_earth_elemental.throw]
-verb = { text = "sinkoaa", of = "29f535" }
-
-[elder_fire_elemental.attack.0]
-verb = { text = "polttaa", of = "15a107" }
-you = { text = "poltat", of = "f910c9" }
-
-[elder_fire_elemental.burst]
-verb = { text = "hajoaa liekeiksi", of = "42fe31" }
-
-[elder_ice_elemental.attack.0]
-verb = { text = "jäädyttää", of = "514e99" }
-you = { text = "jäädytät", of = "40a7e4" }
-
-[elder_ice_elemental.burst]
-verb = { text = "särkyy huurteen ryöpyksi", of = "d11f75" }
-
-[elder_lightning_elemental.attack.0]
-verb = { text = "kärventää", of = "8a7083" }
-you = { text = "kärvennät", of = "f7739b" }
-
-[elder_lightning_elemental.burst]
-verb = { text = "hajoaa räsähtäväksi salamaksi", of = "f15159" }
-
 [elder_troll.attack.0]
 verb = { text = "raastaa", of = "fcd7fc" }
 you = { text = "raastat", of = "a8548e" }
@@ -1254,13 +1219,6 @@ you = { text = "puret", of = "624b7b" }
 
 [elder_vampire.on_eat]
 message = { text = "Kylmää, ja täynnä vuosisatojen vierasta verta.", of = "e70ac7" }
-
-[elder_water_elemental.attack.0]
-verb = { text = "iskee", of = "b49b97" }
-you = { text = "isket", of = "a456c7" }
-
-[elder_water_elemental.burst]
-verb = { text = "murtuu pauhaavaksi aalloksi", of = "7d366e" }
 
 [eldest_vampire]
 first_sight = { text = "Vampyyreista vanhin. Vanhempi kuin kukkulat, ja nälkäisempi.", of = "7f763d" }
@@ -1567,54 +1525,12 @@ you = { text = "puhkot", of = "944765" }
 [great_boar.on_eat]
 message = { text = "Villisianlihaa, ja paljon.", of = "24975e" }
 
-[greater_air_elemental.attack.0]
-verb = { text = "riepottelee", of = "c83702" }
-you = { text = "riepottelet", of = "5f256a" }
-
-[greater_air_elemental.burst]
-verb = { text = "hajoaa ulvovaksi tuulenpuuskaksi", of = "20a068" }
-
-[greater_earth_elemental.attack.0]
-verb = { text = "jyskyttää", of = "bc74c2" }
-you = { text = "jyskytät", of = "095c21" }
-
-[greater_earth_elemental.throw]
-verb = { text = "sinkoaa", of = "29f535" }
-
-[greater_fire_elemental.attack.0]
-verb = { text = "polttaa", of = "15a107" }
-you = { text = "poltat", of = "f910c9" }
-
-[greater_fire_elemental.burst]
-verb = { text = "hajoaa liekeiksi", of = "42fe31" }
-
-[greater_ice_elemental.attack.0]
-verb = { text = "jäädyttää", of = "514e99" }
-you = { text = "jäädytät", of = "40a7e4" }
-
-[greater_ice_elemental.burst]
-verb = { text = "särkyy huurteen ryöpyksi", of = "d11f75" }
-
-[greater_lightning_elemental.attack.0]
-verb = { text = "kärventää", of = "8a7083" }
-you = { text = "kärvennät", of = "f7739b" }
-
-[greater_lightning_elemental.burst]
-verb = { text = "hajoaa räsähtäväksi salamaksi", of = "f15159" }
-
 [greater_shadow]
 first_sight = { text = "Suuri varjo. Sen kosketus imee sinusta voimat.", of = "251b32" }
 
 [greater_shadow.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
-
-[greater_water_elemental.attack.0]
-verb = { text = "iskee", of = "b49b97" }
-you = { text = "isket", of = "a456c7" }
-
-[greater_water_elemental.burst]
-verb = { text = "murtuu pauhaavaksi aalloksi", of = "7d366e" }
 
 [green_hag.attack.0]
 verb = { text = "kynsii", of = "46f960" }
@@ -1860,48 +1776,6 @@ you = { text = "lyöt", of = "b4af6a" }
 [lemure.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
-
-[lesser_air_elemental.attack.0]
-verb = { text = "riepottelee", of = "c83702" }
-you = { text = "riepottelet", of = "5f256a" }
-
-[lesser_air_elemental.burst]
-verb = { text = "hajoaa ulvovaksi tuulenpuuskaksi", of = "20a068" }
-
-[lesser_earth_elemental.attack.0]
-verb = { text = "jyskyttää", of = "bc74c2" }
-you = { text = "jyskytät", of = "095c21" }
-
-[lesser_earth_elemental.throw]
-verb = { text = "sinkoaa", of = "29f535" }
-
-[lesser_fire_elemental.attack.0]
-verb = { text = "polttaa", of = "15a107" }
-you = { text = "poltat", of = "f910c9" }
-
-[lesser_fire_elemental.burst]
-verb = { text = "hajoaa liekeiksi", of = "42fe31" }
-
-[lesser_ice_elemental.attack.0]
-verb = { text = "jäädyttää", of = "514e99" }
-you = { text = "jäädytät", of = "40a7e4" }
-
-[lesser_ice_elemental.burst]
-verb = { text = "särkyy huurteen ryöpyksi", of = "d11f75" }
-
-[lesser_lightning_elemental.attack.0]
-verb = { text = "kärventää", of = "8a7083" }
-you = { text = "kärvennät", of = "f7739b" }
-
-[lesser_lightning_elemental.burst]
-verb = { text = "hajoaa räsähtäväksi salamaksi", of = "f15159" }
-
-[lesser_water_elemental.attack.0]
-verb = { text = "iskee", of = "b49b97" }
-you = { text = "isket", of = "a456c7" }
-
-[lesser_water_elemental.burst]
-verb = { text = "murtuu pauhaavaksi aalloksi", of = "7d366e" }
 
 [lich]
 first_sight = { text = "Kalmanvelho. Velho, joka ei suostunut kuolemaan, eikä ole kuollut.", of = "c3b0ac" }

@@ -120,10 +120,24 @@ impl Content {
         Ok(language)
     }
 
-    /// Names the templated creature types in `language`: each its base's word in the pattern the
-    /// language has for the template (`lexicon/template.toml`: `zombie = "{}|zombi/5"`), the
+    /// Names the ranks and the templated creature types in `language`: each its entry's word in the
+    /// pattern the language has for the rank (`lexicon/rank.toml`: `lesser = "vähäinen/38 {}"`),
+    /// its base's in the template's (`lexicon/template.toml`: `zombie = "{}|zombi/5"`), the
     /// layers in order. One it lacks a word for is named as English names it.
-    fn name_layered(&self, language: &mut Language) {
+    fn name_made(&self, language: &mut Language) {
+        let word = |id: String| language.lexicon().word(&id);
+        let words: Vec<_> = (self.creature_defs().iter())
+            .filter_map(|def| {
+                let ranked = def.ranked.as_ref()?;
+                let name = word(format!("creature:{}", ranked.of))?.base;
+                let pattern = word(format!("rank:{}", self.ranks()[ranked.rank].id))?.base;
+                let name = pattern.replace("{}", &name);
+                Some((format!("creature:{}", def.id), LexWord::new(name)))
+            })
+            .collect();
+        for (id, word) in words {
+            language.add_word(id, word);
+        }
         let word = |id: String| language.lexicon().word(&id);
         let words: Vec<_> = (self.layered_creatures())
             .filter_map(|(_, def)| {
@@ -161,7 +175,7 @@ impl Content {
         for (path, kind, text) in files.in_dir(&format!("lang/{code}/lexicon")) {
             (language.add_lexicon(kind, text)).map_err(|e| ContentError::new(path, e.message()))?;
         }
-        self.name_layered(&mut language);
+        self.name_made(&mut language);
         for (path, kind, text) in files.in_dir(&format!("lang/{code}/data")) {
             (crate::lang::add_data_file(&mut language, path, kind, text))
                 .map_err(|e| ContentError::new(path, e.message()))?;

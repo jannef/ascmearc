@@ -148,6 +148,8 @@ content! {
         pub(super) light_slots: usize,
         /// In `data/creature_rarities.toml` order.
         pub(super) creature_rarities: Table<CreatureRarity>,
+        /// The ranks a creature may come in (`data/creature_ranks.toml`).
+        pub(super) ranks: rank::Ranks,
         /// The campaigns, in [`ContentFiles::campaign_order`].
         pub(super) campaigns: Table<CampaignDef>,
         /// The declared creature traits (`data/traits/`).
@@ -352,6 +354,7 @@ content! {
             content.ground_noise = files.one("data/ground_noise.toml", terrain::parse_noise)?;
             content.creature_rarities =
                 files.one("data/creature_rarities.toml", creature_rarity::parse)?;
+            content.ranks = files.one("data/creature_ranks.toml", rank::parse)?;
             content.skills = SkillBook::parse_table(files.table("skills"))?;
             // `advance:` and an `affinity` name a weapon skill by its id beside the skills:
             // no id may be both.

@@ -131,7 +131,7 @@
 #            burning things), outlaw (every creature of the "outlaws" faction: the footpads
 #            and the four wanted criminals),
 #            elemental (every elemental, with its element's word: fire, earth, air, water,
-#            ice, or lightning; content::elemental_roster_tests checks them),
+#            ice, or lightning),
 #            fey (every creature of the fey courts, seelie or unseelie),
 #            devil (every creature of the "devil" faction: content::devil_roster_tests checks it),
 #            yugoloth (every creature of the "yugoloth" faction), fiend (the fiends of the lower
@@ -173,6 +173,18 @@
 #
 # Families: family (optional): the id of the type that stands for several that are one kind, itself
 # included: one first kill, one kill quest, whichever of them falls.
+#
+# Ranks: [[creature.rank]] (optional, any number): a rank of data/creature_ranks.toml the creature
+# comes in beside the entry itself, a type of its own of the entry's family, named
+# `<rank>_<entry>` (`elder_fire_elemental`). It is the entry with its numbers grown to the rank's
+# level (that file says how) and:
+#   id, level, fg, weight    its rank, and its own of these
+#   to_hit                   of its natural attacks
+#   speed, footsteps, light, glow, wall_defence
+#                            its own (default: the entry's)
+#   burst_radius             its burst's radius (default: the entry's)
+#   sheds                    traits of the entry's it lacks
+#   on_hit                   added to its natural attacks'
 #
 # Uniques: unique = true (default false) for a type a population draws
 # at most once in a run (a boss); a level legend may still place it by hand.
@@ -530,14 +542,15 @@
 # stone giant's 1500); the ogres carry mauls and throw nothing. Glyphs: O the ogres, H the giants,
 # each colour distinct. Medium with huge weights (no large size yet).
 #
-# The elementals (the roster; content::elemental_roster_tests checks the numbers): faction
-# "elemental" (the cinder elemental keeps the delf's "fire"), traits ["elemental", ELEMENT],
-# alignment "neutral", immune to poison, no corpse and no blood. The numbers are the undead roster's
-# formulas (xp, stats, base_hp, dice, to_hit, natural Defence from L20), with the role by element
-# (fire and water standard, earth and ice brute, air and lightning quick; motes small, `e`, size
-# "small"). Each element is immune to its own damage type where it has one and hurt more by its
-# opposite (fire and ice; water by electricity). Earth from the middle rung up is incorporeal with
-# wall_defence 1 + level ÷ 20 (it moves through stone). Glyph `E` but motes `e`.
+# The elementals: faction "elemental" (the cinder elemental keeps the delf's "fire"), traits
+# ["elemental", ELEMENT], alignment "neutral", immune to poison, no corpse and no blood. The
+# numbers are the undead roster's formulas (xp, stats, base_hp, dice, to_hit, natural Defence from
+# L20), with the role by element (fire and water standard, earth and ice brute, air and lightning
+# quick; motes small, `e`, size "small"). Each of the six is one entry with its lesser, greater,
+# and elder rank; the motes and the cinder elemental are creatures of their own. Each element is
+# immune to its own damage type where it has one and hurt more by its opposite (fire and ice; water
+# by electricity). Earth from the middle rung up is incorporeal with wall_defence 1 + level ÷ 20
+# (it moves through stone). Glyph `E` but motes `e`.
 #
 # The fey (the roster; content::fey_roster_tests checks the numbers): factions = { seelie, unseelie
 # } by weight, each creature joining a court when it is made; traits ["fey", ...]. Living: they

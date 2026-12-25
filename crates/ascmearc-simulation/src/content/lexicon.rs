@@ -20,6 +20,7 @@
 //! | `room:<id>` | a special room's `name` ("teeming den", `data/room_effects/`) |
 //! | `skill:<id>` | its `name` in lower case ("open lock") |
 //! | `skill_group:<id>` | a heading of the skills' as written ("Magic") |
+//! | `rank:<id>` | how a rank names its creature, `{}` for the creature's own name ("lesser {}"; `content/languages.rs`) |
 //! | `status:<id>` | its `name` in lower case ("hasted") |
 //! | `trait:<id>` | a creature trait as the player reads it, its hyphens spaces ([`super::spoken`]: "marsh thing") |
 //! | `template:<id>` | how a template names what it is given to, `{}` for the creature's own name ("{} zombie"); a templated creature type's name is made with it (`content/languages.rs`) |
@@ -155,6 +156,8 @@ impl Lexicon for Content {
                 let spoken = super::spoken(key);
                 Some(LexWord::new(&spoken).many(is_plural(&spoken)))
             }
+            // How a rank names a creature: "lesser {}".
+            "rank" => Some(LexWord::new(&*self.ranks()[self.ranks().id(key)?].name)),
             // How a template names a creature it is given to: "{} zombie".
             "template" => {
                 let template = self.templates.template(self.talents.id(key)?)?;

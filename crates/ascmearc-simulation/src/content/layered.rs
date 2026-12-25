@@ -381,7 +381,7 @@ impl CreatureSpec {
             xp_percent: _, callings: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
             corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
-            training: _, animated: _, mimic: _, family: _, race: _, music: _,
+            training: _, animated: _, mimic: _, family: _, rank: _, ranked: _, race: _, music: _,
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
             leavings, area_cooldown, racial_weapon, throw, summon, steals, blinks, fades,
@@ -441,6 +441,7 @@ impl Content {
             {
                 continue;
             }
+            let words = spec.ranked.as_ref().map_or(&spec.id, |r| &r.of);
             let mut made: Vec<Made> = Vec::new();
             for (template, changes) in &templates {
                 let mut more = Vec::new();
@@ -469,10 +470,10 @@ impl Content {
                         base: CreatureId(i as u16),
                         templates: Vec::new(),
                         calling: None,
-                        words: spec.id.clone(),
-                        attack_words: spec.id.clone(),
-                        sight_words: spec.id.clone(),
-                        throw_words: spec.id.clone(),
+                        words: words.clone(),
+                        attack_words: words.clone(),
+                        sight_words: words.clone(),
+                        throw_words: words.clone(),
                     });
                     if under.attack.is_none() && changes.bare_attack.is_some() {
                         layered.attack_words = format!("template.{}", template.id);
@@ -666,25 +667,27 @@ impl Content {
 }
 
 impl CreatureDef {
-    /// The id its body's words are found by: its own, or its base's.
+    /// The id its body's words are found by: its own, its base's, or that of the entry whose rank
+    /// it is.
     pub fn words(&self) -> &str {
-        self.layered.as_ref().map_or(&self.id, |l| &l.words)
+        let own = self.ranked.as_ref().map_or(&self.id, |r| &r.of);
+        self.layered.as_ref().map_or(own, |l| &l.words)
     }
 
     /// The id its natural attacks' words are found by ([`CreatureDef::words`]), or the
     /// template's that gave it one.
     pub fn attack_words(&self) -> &str {
-        self.layered.as_ref().map_or(&self.id, |l| &l.attack_words)
+        (self.layered.as_ref()).map_or(self.words(), |l| &l.attack_words)
     }
 
     /// The id its first-sight line is found by, as [`CreatureDef::attack_words`].
     pub fn sight_words(&self) -> &str {
-        self.layered.as_ref().map_or(&self.id, |l| &l.sight_words)
+        (self.layered.as_ref()).map_or(self.words(), |l| &l.sight_words)
     }
 
     /// The id its throw's words are found by, as [`CreatureDef::attack_words`].
     pub fn throw_words(&self) -> &str {
-        self.layered.as_ref().map_or(&self.id, |l| &l.throw_words)
+        (self.layered.as_ref()).map_or(self.words(), |l| &l.throw_words)
     }
 }
 

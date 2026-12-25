@@ -1,5 +1,4 @@
-# The elemental roster: the lightning line's middle rung. A living stroke of lightning: it is never
-# still, and the air smells of storms about it.
+# A living stroke of lightning: it is never still, and the air smells of storms about it.
 [[creature]]
 id = "lightning_elemental"
 level = 23
@@ -43,3 +42,29 @@ effect = "shatter"
 noun = "lightning"
 verb = "comes apart in a crack of lightning"
 rider = [{ status = "staggered", severity = 1, chance = 50 }]
+# A flickering bolt that keeps its shape.
+[[creature.rank]]
+id = "lesser"
+level = 15
+fg = "#e8e050"
+weight = 5000
+to_hit = 4
+speed = 1400
+burst_radius = 1
+# A great fork of lightning that walks and does not fade.
+[[creature.rank]]
+id = "greater"
+level = 36
+fg = "#c0a0ff"
+weight = 20000
+to_hit = 13
+speed = 1500
+# An old storm's heart: thunder goes with it.
+[[creature.rank]]
+id = "elder"
+level = 52
+fg = "#d0b0ff"
+weight = 40000
+to_hit = 20
+speed = 1600
+burst_radius = 3
