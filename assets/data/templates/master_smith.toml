@@ -1,0 +1,27 @@
+# The smith's calling (../callings/smith.toml): strong as an ox and used to the forge's heat, in chain
+# mail, with the war hammer of the craft, now and then one better made than any other.
+[[template]]
+id = "master_smith"
+layer = "calling"
+name = "Master smith"
+description = "You are master of your people's forge, and its heat hurts you less."
+needs = []
+effects = [{ kind = "resist", damage = "fire", value = 25 }]
+
+[template.creature]
+name = "{} smith"
+class = "smith"
+levels = 2
+fg = "#c87a3a"
+weight_percent = 115
+rarity = "rare"
+loot = 19
+racial_weapon = "war_hammer"
+[[template.creature.gear]]
+chance = 95
+one_of = ["war_hammer"]
+keep = "wield"
+magic = 4
+[[template.creature.gear]]
+chance = 80
+one_of = ["chain_mail"]

@@ -1142,14 +1142,11 @@ message = { text = "Vettynyttä, ja kaupunkia vanhempaa.", of = "fa597d" }
 verb = { text = "piiskaa", of = "4dca04" }
 you = { text = "piiskaat", of = "e20452" }
 
-[duergar_crossbowman.on_eat]
+[duergar.on_eat]
 message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
 
 [duergar_hulk.on_eat]
 message = { text = "Sitkeää ja hapanta, ja aivan liikaa sitä.", of = "bfb23c" }
-
-[duergar_king.on_eat]
-message = { text = "Sitkeää ja hapanta, ja se maistuu raudalta.", of = "158301" }
 
 [duergar_mindbreaker.attack.0]
 verb = { text = "piiskaa", of = "4dca04" }
@@ -1165,14 +1162,8 @@ you = { text = "mojautat", of = "bf702f" }
 [duergar_miner.on_eat]
 message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
 
-[duergar_priest.on_eat]
-message = { text = "Sitkeää ja hapanta, ja karvasta kuin vanha suitsuke.", of = "e56981" }
-
 [duergar_slinger.on_eat]
 message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
-
-[duergar_smith.on_eat]
-message = { text = "Sitkeää ja hapanta, ja se haisee pajalta.", of = "6ad03f" }
 
 [duergar_spider_rider.attack.0]
 verb = { text = "puree", of = "bd3846" }
@@ -1181,17 +1172,8 @@ you = { text = "puret", of = "624b7b" }
 [duergar_spider_rider.on_eat]
 message = { text = "Sitkeää ja hapanta, ja se maistuu hämähäkiltä.", of = "c9f626" }
 
-[duergar_thane.on_eat]
-message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
-
 [duergar_trader.throw]
 verb = { text = "viskaa", of = "29f535" }
-
-[duergar_veteran.on_eat]
-message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
-
-[duergar_warrior.on_eat]
-message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
 
 [dust_devil.burst]
 verb = { text = "puhkeaa", of = "034af8" }
