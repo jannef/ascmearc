@@ -5,6 +5,7 @@ description = "A heavy blow of your blade opens a wound that bleeds more."
 skills = ["daggers", "short_blades", "long_blades", "great_blades"]
 value = 50
 kind = "triggered"
+tags = ["melee"]
 systems = ["weapon_abilities", "weapon_skills", "status"]
 [weapon_ability.power]
 when = "big_hit"

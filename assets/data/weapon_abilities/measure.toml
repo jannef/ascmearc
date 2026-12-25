@@ -5,6 +5,7 @@ description = "Your blade has learned the distance: you parry arrows and thrown 
 skills = ["duelist"]
 value = 100
 kind = "triggered"
+tags = ["guard"]
 systems = ["weapon_abilities", "styles", "defence"]
 [weapon_ability.effect]
 kind = "parry_missiles"

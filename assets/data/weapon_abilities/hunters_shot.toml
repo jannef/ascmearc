@@ -5,6 +5,7 @@ description = "A shot that finds a foe unawares pins it where it stands for a mo
 skills = ["marksman"]
 value = 60
 kind = "triggered"
+tags = ["ranged", "hinder"]
 systems = ["weapon_abilities", "styles", "sneak_attack", "status"]
 [weapon_ability.power]
 when = "sneak_attack"

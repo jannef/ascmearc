@@ -18,7 +18,7 @@
 //! [`Action::Use`]: crate::action::Action::Use
 //! [`Action::UseAt`]: crate::action::Action::UseAt
 
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::action::Event;
 use crate::content::{ActionKind, ClassActive, data_line};
 use crate::geom::{Dir, Pos};
@@ -120,13 +120,10 @@ impl World {
 
     /// Whether the player may use `ability` now: they have it, and it is available; else why not.
     pub(in crate::world) fn may_use(&self, ability: Ability) -> Result<(), Msg> {
-        let me = self.state.player();
-        if !ability.had_by(me, &self.content) {
-            return Err(msg::classes::NO_SUCH_ABILITY.into());
-        }
-        match ability.unavailable(me, &self.content) {
-            Some(why) => Err(self.unavailable_msg(why)),
-            None => Ok(()),
+        match ability.fit(self.state.player(), &self.content) {
+            Fit::Ready => Ok(()),
+            Fit::Blocked(why) => Err(self.unavailable_msg(why)),
+            Fit::No => Err(msg::classes::NO_SUCH_ABILITY.into()),
         }
     }
 

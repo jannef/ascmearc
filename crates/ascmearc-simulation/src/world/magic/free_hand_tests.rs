@@ -2,7 +2,7 @@
 //! component needs a hand that signs, empty or holding a thing made to cast with (a staff);
 //! without one it is refused (no time, no mana, said), and a spoken-only spell still goes.
 
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::object::Stack;
 use crate::test_support::{
     act, learn, no_miscasts, object, outfit, refuses, scene, showcase_caster, spell_id,
@@ -140,10 +140,10 @@ fn every_class_kit_leaves_a_hand_for_its_spells() {
                 .insert(spell, crate::skills::Trained::at(10));
         }
         for spell in spells {
-            let why = Ability::Spell(spell).unavailable(w.state.player(), &content);
+            let why = Ability::Spell(spell).fit(w.state.player(), &content);
             assert_ne!(
                 why,
-                Some(Unavailable::NoFreeHand),
+                Fit::Blocked(Unavailable::NoFreeHand),
                 "{} with {}",
                 class.id,
                 content.spell(spell).id

@@ -471,10 +471,7 @@ mod tests {
         assert!(offer_dialog(&world.perception(), Dir::N).is_none());
         world.apply(&Action::Move(Dir::N));
         assert_eq!(world.perception().viewer(), altar, "it is stood on");
-        let pray = |view: &PerceptionView<'_>| {
-            (view.abilities().iter())
-                .any(|own| own.ability == Ability::Pray && own.unavailable.is_none())
-        };
+        let pray = |view: &PerceptionView<'_>| view.fit(Ability::Pray) == ability::Fit::Ready;
         assert!(pray(&world.perception()));
         world.apply(&Action::Pray);
         let view = world.perception();

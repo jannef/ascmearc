@@ -17,6 +17,7 @@ const ABILITY: &str = "[[weapon_ability]]\nid = \"wt_drive\"\nname = \"Drive\"\n
                        value = 1\nkind = \"active\"\naim = \"direction\"\nstamina = 2\n\
                        energy = { action = \"melee\", percent = 100 }\n\
                        systems = [\"weapon_abilities\", \"stamina\"]\n\
+                       tags = [\"melee\"]\n\
                        [weapon_ability.effect]\nkind = \"knockback\"\ncells = 3\nslam = \"1d6\"\n";
 const STANCE: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 1\n";
 

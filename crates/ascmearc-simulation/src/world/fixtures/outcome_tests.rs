@@ -4,7 +4,7 @@
 //! and a spent altar kept as terrain alone.
 
 use super::outcome::states_on;
-use crate::ability::Ability;
+use crate::ability::{Ability, Source};
 use crate::alignment::Score;
 use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
 use crate::test_support::{builtin, scene, severity, terrain_at, times_said, wear};
@@ -79,7 +79,10 @@ fn befall(w: &mut World, id: &str) {
 
 /// What the place offers beside the player: never Pray, which is the Faith group's.
 fn here(w: &World) -> Vec<Ability> {
-    Ability::here(w.state.current(), &w.content, w.player_pos())
+    (w.perception().abilities().into_iter())
+        .filter(|own| own.source == Source::Place)
+        .map(|own| own.ability)
+        .collect()
 }
 
 #[test]
