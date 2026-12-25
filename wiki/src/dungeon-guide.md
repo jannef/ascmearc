@@ -234,7 +234,7 @@ are the hardest to pick of the three dungeons.
 Who lives there:
 
 - **The [duergar](races.md#race-duergar)** dig here: [miners](creatures.md#creature-duergar-miner),
-  [fighters](creatures.md#creature-duergar), and [smiths](creatures.md#creature-duergar-smith).
+  [fighters](creatures.md#creature-duergar), and [smiths](creatures.md#creature-duergar-master-smith).
 - **Creatures of fire and rock**: [ember beetles](creatures.md#creature-ember-beetle),
   [salamanders](creatures.md#creature-fire-salamander),
   [magma crawlers](creatures.md#creature-magma-crawler),
