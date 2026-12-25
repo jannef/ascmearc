@@ -192,7 +192,7 @@ fn drawn(rare: bool) -> Vec<(String, CreatureId, Vec<CreatureId>, Vec<CreatureId
             let seed = crate::test_support::rig_seed(&format!("companion/{spec}"), |r| {
                 (r.below(1000) < odds) == rare
             });
-            let beast = super::draw(content, seed, &spec).expect("a beast");
+            let beast = super::draw(content, seed, (&spec, &race.id)).expect("a beast");
             let list = rules.start.list_of(&race.id).expect("a list").to_vec();
             (race.id.clone(), beast, list, rules.start.rare.clone())
         })

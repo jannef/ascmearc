@@ -14,7 +14,6 @@ faction = "duergar"
 traits = ["duergar", "caster", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
-vision = "darkvision"
 combat = "caster"
 range = 6
 spells = ["fear", "bind", "flay"]
@@ -26,7 +25,6 @@ stats = { strength = 21, dexterity = 17, toughness = 24, intelligence = 19, will
 base_hp = 36
 skills = { concentration = 97, spellcraft = 102 }
 attack = { damage = "3d8", damage_type = "force", name = "mind-lash", verb = "lashes", to_hit = 4 }
-resist = { poison = 25, cold = 10 }
 on_eat = { message = "Tough and sour, and your head aches.", vomit = 25, train = { willpower = 18 }, skills = { decipher_script = { gives = 9, up_to = 70 } } }
 [[creature.gear]]
 chance = 60

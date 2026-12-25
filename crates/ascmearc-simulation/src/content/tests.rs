@@ -426,7 +426,7 @@ fn a_lair_draws_its_strays_from_the_populations_only() {
 fn builtin_races_classes_and_signs_are_named_and_described() {
     let content = builtin();
     // Every race offers names, and every scenario names its character.
-    for race in &content.races().list {
+    for race in content.races().offered() {
         let names = content.names().offered(&race.id);
         assert!(names.len() >= 10, "{}: {names:?}", race.id);
     }
@@ -438,7 +438,7 @@ fn builtin_races_classes_and_signs_are_named_and_described() {
     }
     for race in &content.races().list {
         assert!(content.vision(&race.vision).is_some(), "{}", race.id);
-        assert!(!race.description.is_empty() && !race.name.is_empty());
+        assert!(!race.name.is_empty());
     }
     for class in content.classes() {
         assert!(!class.description.is_empty() && !class.name.is_empty());
@@ -461,10 +461,9 @@ fn a_scenario_is_refused_for_what_its_character_names() {
     let scenario = |fields: &str| format!("name = \"B\"\nstart_level = \"hub\"\n{fields}\n");
     let rows = [
         (
-            "character = { race = \"orc\", class = \"warrior\" }",
-            "character: unknown race `orc`",
+            "character = { race = \"troll\", class = \"warrior\" }",
+            "character: unknown race `troll`",
         ),
-        ("vision = \"x-ray\"", "vision profile `x-ray`"),
         ("wield = [\"ct_torch\"]", "wield: "),
         ("stats = { willpower = 99 }", "willpower 99"),
         ("spells = [\"ct_spell\"]", "unknown spell `ct_spell`"),

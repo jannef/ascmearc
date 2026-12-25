@@ -19,7 +19,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// What each race adds to the mana, and what each level up to `mana_level` adds of it (half,
 /// before the mental stats' share), sorted by mana, most first, then by name.
 pub(super) fn races(content: &Content) -> String {
-    let mut races: Vec<(&str, i32)> = (content.races().list.iter())
+    let mut races: Vec<(&str, i32)> = (content.races().offered())
         .filter(|r| r.lineage.is_none())
         .map(|r| (r.name.as_str(), r.mana))
         .collect();

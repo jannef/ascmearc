@@ -78,7 +78,7 @@ fn the_shared_sight_is_the_companions_eyes_plus_its_nose() {
     let los = LineOfSight::compute(Pos::new(9, 1), def.sight, |p| {
         level.is_opaque(&w.content, p)
     });
-    let eye = w.content().vision_profiles()[def.vision].clone();
+    let eye = w.state.actors[&hound].eyes(w.content()).into_owned();
     let nose: Vec<Pos> = super::companion::smelt(
         &w.state,
         &w.content,

@@ -238,16 +238,7 @@ impl Content {
                 area_cooldown: creature_spells::area_cooldown(self, &spec).map_err(err)?,
                 faction: self.creature_faction(&spec).map_err(err)?,
                 factions: self.creature_factions(&spec).map_err(err)?,
-                vision: (spec
-                    .vision
-                    .map(Ref::id)
-                    .or_else(|| self.vision_index("normal")))
-                .ok_or_else(|| {
-                    err(format!(
-                        "creature `{}`: no `vision`, and no `normal` one",
-                        spec.id
-                    ))
-                })?,
+                vision: spec.vision.map(Ref::id),
             };
             // An aura's words are lines of data, said by their keys.
             if let Some(aura) = (resolved.presence.aura.as_ref()).filter(|_| i < own) {

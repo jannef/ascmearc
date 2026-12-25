@@ -4,7 +4,6 @@
 //! [`World::template_taken`]), and the lineage a character is of ([`World::lineage`]): the
 //! half-elf is a human holding the `half_elf` template.
 
-use crate::character::CharacterSpec;
 use crate::content::{TalentEffect, TalentId, TemplateDef, data_line};
 use crate::rng::Rng;
 use crate::talent::GrowthEffect;
@@ -65,7 +64,7 @@ impl World {
     pub(in crate::world) fn train_skills(&mut self, actor: ActorId, effects: &[TalentEffect]) {
         let content = self.content.clone();
         let holder = match actor == self.state.player {
-            true => self.lineage_spec().map(|s| s.to_string()),
+            true => self.character().map(|c| c.spec.to_string()),
             false => None,
         }
         .unwrap_or_else(|| format!("actor-{}", actor.0));
@@ -101,14 +100,5 @@ impl World {
     /// story, a talent's `race`).
     pub fn lineage(&self) -> Option<&str> {
         (self.state.character.as_ref()).map(|_| self.state.player().lineage(&self.content))
-    }
-
-    /// The player's character as it was chosen: its spec with its lineage for its race (a
-    /// half-elf's `half_elf`), what the data keyed by race, the draws keyed by the character, and
-    /// a replay (which starts the run again from it) read. `None` without a character.
-    pub fn lineage_spec(&self) -> Option<CharacterSpec> {
-        let mut spec = self.state.character.as_ref()?.spec.clone();
-        spec.race = self.lineage()?.to_string();
-        Some(spec)
     }
 }

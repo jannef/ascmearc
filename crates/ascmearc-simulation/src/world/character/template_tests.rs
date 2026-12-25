@@ -90,10 +90,7 @@ fn template_on_a_kobold() {
 fn half_elf_is_a_human_with_the_template() {
     let w = start("half_elf,bard");
     let player = w.state.player;
-    assert_eq!(
-        w.state.character.as_ref().expect("a character").spec.race,
-        "human"
-    );
+    assert_eq!(w.state.player().own_people(w.content()).id, "human");
     assert!(holds(&w, player, "half_elf"));
 }
 
@@ -164,17 +161,15 @@ fn a_creature_sees_with_its_templates_eyes() {
     let mut w = start_with(FIXTURE.clone(), "human,warrior");
     // A hare sees by little light, never in the dark.
     let hare = summon(&mut w, "hare");
-    let kind = w.content.creature(w.state.actors[&hare].creature);
-    let base = w.content.vision_profiles()[kind.vision].clone();
-    assert_eq!(base.darkvision, 0);
+    let sees = |w: &World| w.state.actors[&hare].eyes(&w.content).darkvision;
+    assert_eq!(sees(&w), 0);
     assert!(w.bestow(hare, "dark_eyed", None));
     let dark = w
         .content
         .vision("darkvision")
         .expect("the profile")
         .darkvision;
-    let eyes = w.state.actors[&hare].eyes(&w.content, &base).darkvision;
-    assert_eq!(eyes, dark);
+    assert_eq!(sees(&w), dark);
 }
 
 /// One made of a template holds it as any bearer does, its gifts in its scores, and no creature is

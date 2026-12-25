@@ -41,7 +41,6 @@
 //!   commoner's one profession): one of its skills picked uniformly, then its dice, from its own
 //!   stream, `character/skill-choice/<race>,<class>`, so again nothing else moves; and the birth sign's
 //!   skills, the animal's and then the element's, from `character/sign-skills/<race>,<class>`.
-//! - **Eyes**: the player's vision profile is the race's.
 //! - **Weapon skills**: the race's starting ranks plus the class's,
 //!   and one set of the class's `weapon_skill_choice` if it has one, at most 10 each. Dice
 //!   among them are rolled from their own stream,
@@ -341,8 +340,6 @@ pub fn default_name(
 pub struct Start {
     /// The starting scores and (hidden) potentials.
     pub stats: Stats,
-    /// The player's vision profile: the race's.
-    pub vision: String,
     /// What the race adds to the hit points (a class adds none).
     pub hp: i32,
     /// What the race adds to the mana (a class adds none).
@@ -381,11 +378,12 @@ impl CharacterSpec {
         self
     }
 
-    /// The race, or why there is none.
+    /// The race, or why there is none: one no one starts as is refused as an unknown one is.
     pub fn race<'c>(&self, content: &'c Content) -> Result<&'c RaceDef, String> {
-        content
-            .race(&self.race)
-            .ok_or_else(|| format!("unknown race `{}`", self.race))
+        match content.race(&self.race) {
+            Some(race) if race.met => Err(format!("race `{}` is met, never chosen", self.race)),
+            race => race.ok_or_else(|| format!("unknown race `{}`", self.race)),
+        }
     }
 
     /// The class, or why there is none.
@@ -450,7 +448,7 @@ impl CharacterSpec {
             skills::roll_grants(&element.skills, &mut skills, &mut rng);
         }
         let (weapon_skills, trained) = self.weapon_skills(content, seed);
-        let mut character = Character {
+        let character = Character {
             name: random_name(content, seed, self, 0).unwrap_or_else(|| NAMELESS.into()),
             spec: self.clone(),
             born,
@@ -461,14 +459,8 @@ impl CharacterSpec {
             bent: PerStat::splat((0, 0)),
         };
         let kit = kit::roll(content, &character, &trained, seed);
-        // A lineage's character is of its race (a half-elf a human), and holds its template from
-        // the start (`World::start_run`).
-        if let Some(lineage) = &race.lineage {
-            character.spec.race = lineage.race.clone();
-        }
         Ok(Start {
             stats: starting_stats(race, by, potential, content.races().base_potential),
-            vision: race.vision.clone(),
             hp: race.hp,
             mana: race.mana,
             skills,
@@ -673,7 +665,7 @@ mod tests {
         files.insert(
             "data/races.toml",
             &format!(
-                "{races}\n[[race]]\nid = \"giant\"\nname = \"Giant\"\ndescription = \"\"\n\
+                "{races}\n[[race]]\nid = \"giant\"\nname = \"Giant\"\ndescription = \"A giant.\"\n\
                  vision = \"normal\"\nage = [20, 20]\nfaith = \"mynster\"\n\
                  stats = {{ strength = 4, dexterity = -2 }}\npotential = {{ strength = 3 }}\n"
             ),
@@ -744,7 +736,6 @@ mod tests {
         assert_eq!(scores(&giant.stats), [17, 8, 12, 7, 11, 10]);
         // Potentials: 15 plus the race's (St +3), never below the score.
         assert_eq!(potentials(&giant.stats), [18, 15, 15, 15, 15, 15]);
-        assert_eq!(giant.vision, "normal");
         let sign = giant.character.sign.as_ref().expect("a sign");
         assert!(giant.character.born_of_element("stone"));
         assert!(giant.character.born_in_year_of("ox"));
@@ -971,19 +962,16 @@ mod tests {
             "unknown birth sign `fire dragon`"
         );
         let mut no_race = c;
-        no_race.spec.race = "orc".into();
-        assert_eq!(no_race.check(&content).unwrap_err(), "unknown race `orc`");
+        no_race.spec.race = "troll".into();
+        assert_eq!(no_race.check(&content).unwrap_err(), "unknown race `troll`");
     }
 
     #[test]
     fn unknown_races_and_classes_are_errors() {
         let content = content();
-        assert_eq!(
-            spec("orc,warrior")
-                .start(&content, 1, start_date())
-                .unwrap_err(),
-            "unknown race `orc`"
-        );
+        let refused = |text: &str| spec(text).start(&content, 1, start_date()).unwrap_err();
+        assert_eq!(refused("troll,warrior"), "unknown race `troll`");
+        assert_eq!(refused("orc,warrior"), "race `orc` is met, never chosen");
         assert_eq!(
             spec("human,necromancer").check(&content).unwrap_err(),
             "unknown class `necromancer`"
@@ -1002,7 +990,7 @@ mod tests {
             Some("`elf,witch` is refused: an elf cannot be a witch")
         );
         // What character creation offers is exactly what is open and not hidden.
-        for race in &content.races().list {
+        for race in content.races().offered() {
             let offered: Vec<&str> = (content.classes_offered(&race.id).iter())
                 .map(|c| c.id.as_str())
                 .collect();
@@ -1019,7 +1007,7 @@ mod tests {
     #[test]
     fn class_limits_name_known_races() {
         let paladin = "data/classes/06-paladin.toml";
-        refused(&[(paladin, "\"goblin\"", "\"orc\"", "unknown race `orc`")]);
+        refused(&[(paladin, "\"goblin\"", "\"troll\"", "unknown race `troll`")]);
     }
 
     /// The skills by name, for a fixture's grants: some of the content's, whatever they do.
@@ -1093,7 +1081,7 @@ mod tests {
         let wizard = content.class("wizard").expect("wizard");
         let evocation = content.skill_id("evocation").expect("evocation");
         let mut checked = 0;
-        for race in &content.races().list {
+        for race in content.races().offered() {
             let (school, _) = wizard.school(&content, &race.id).expect("a school");
             if school == evocation {
                 continue;
@@ -1115,7 +1103,7 @@ mod tests {
     fn a_bard_starts_trained_in_its_spells_school_alone() {
         let content = content();
         let bard = content.class("bard").expect("bard");
-        for race in &content.races().list {
+        for race in content.races().offered() {
             let (school, _) = bard.school(&content, &race.id).expect("a school");
             let start = start(&content, &format!("{},bard", race.id), 7);
             let wanted = BTreeSet::from([content.skill(school).id.clone()]);
@@ -1140,8 +1128,7 @@ mod tests {
         let mut doubled = 0;
         for race in content
             .races()
-            .list
-            .iter()
+            .offered()
             .filter(|r| r.class_skill.is_zero())
         {
             let (school, dice) = wizard.school(&content, &race.id).expect("a school");
@@ -1298,14 +1285,13 @@ mod tests {
     #[test]
     fn every_builtin_combination_starts() {
         let content = content();
-        for race in &content.races().list {
+        for race in content.races().offered() {
             for class in content.classes() {
                 let spec = CharacterSpec::new(&race.id, &class.id);
                 let start = spec.start(&content, 1, start_date()).expect("starts");
                 let stats = &start.stats;
                 let fair = |s: Stat| stats.potential(s) >= stats.score(s);
                 assert!(Stat::ALL.into_iter().all(fair), "{spec} {stats:?}");
-                assert!(content.vision(&start.vision).is_some());
                 assert!(start.character.check(&content).is_ok());
             }
         }

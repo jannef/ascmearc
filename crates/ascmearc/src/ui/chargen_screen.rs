@@ -208,7 +208,7 @@ impl Draft {
     fn race(&self, content: &Content) -> Option<String> {
         (self.chosen.get(Step::Race).map(str::to_string))
             .or_else(|| self.preselect(Step::Race))
-            .or_else(|| content.races().list.first().map(|r| r.id.clone()))
+            .or_else(|| content.races().offered().next().map(|r| r.id.clone()))
     }
 }
 
@@ -281,7 +281,7 @@ impl ChoiceScreen {
     pub fn new(step: Step, content: &Content, draft: &Draft) -> Self {
         let seed = draft.seed();
         let choices: Vec<Choice> = match step {
-            Step::Race => (content.races().list.iter())
+            Step::Race => (content.races().offered())
                 .map(|r| {
                     let eyes = match content.vision(&r.vision) {
                         Some(_) => Arg::from(content.vision_phrase(&r.vision)),
@@ -532,12 +532,8 @@ impl SummaryScreen {
         let sign = (start.as_ref().ok())
             .and_then(|s| s.character.sign_title(content))
             .unwrap_or_default();
-        let eyes = start
-            .as_ref()
-            .map_or(String::new(), |s| match content.vision(&s.vision) {
-                Some(_) => label(content.vision_phrase(&s.vision)),
-                None => s.vision.clone(),
-            });
+        let eyes = (spec.as_ref().and_then(|s| s.race(content).ok()))
+            .map_or(String::new(), |r| label(content.vision_phrase(&r.vision)));
         let alignment = start.as_ref().map_or(String::new(), |s| {
             word(content.alignment().band(s.alignment).name(), "Bare")
         });
@@ -837,7 +833,7 @@ mod tests {
     fn steps_list_every_option_and_preselect_the_scenarios_character() {
         let d = draft(1);
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &d);
-        assert_eq!(race.choices.len(), CONTENT.races().list.len());
+        assert_eq!(race.choices.len(), CONTENT.races().offered().count());
         assert_eq!(race.chosen(), Some("human"), "the showcase's human");
         let class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
         let open = CONTENT.classes_offered("human").len();
@@ -845,7 +841,10 @@ mod tests {
         assert_eq!(class.chosen(), Some("thief"));
         // Without one, the first option.
         let race = ChoiceScreen::new(Step::Race, &CONTENT, &Draft::default());
-        assert_eq!(race.chosen(), Some(CONTENT.races().list[0].id.as_str()));
+        assert_eq!(
+            race.chosen(),
+            CONTENT.races().offered().next().map(|r| r.id.as_str())
+        );
     }
 
     #[test]
@@ -861,7 +860,13 @@ mod tests {
         assert_eq!(press(&mut race, Nav::Back), ScreenAction::Close);
         // Up from the first row is Random, the last.
         let mut race = ChoiceScreen::new(Step::Race, &CONTENT, &Draft::default());
-        let first = CONTENT.races().list[0].id.as_str();
+        let first = CONTENT
+            .races()
+            .offered()
+            .next()
+            .expect("a race")
+            .id
+            .as_str();
         assert_eq!(race.chosen(), Some(first));
         press(&mut race, Nav::Up);
         assert_eq!(race.chosen(), None, "on Random");

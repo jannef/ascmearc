@@ -380,7 +380,7 @@ content! {
             if files.table("classes").next().is_some() {
                 content.classes = ClassDef::parse(files.table("classes"), &content)?;
                 for class in &content.classes {
-                    class.check_races(&content.races().list)?;
+                    class.check_races(content.races())?;
                 }
             }
             // The races' faiths, and the classes' narrowing of them.

@@ -16,7 +16,6 @@ fn world(wearing: bool) -> World {
         .legend('K', "creature = \"kobold\"")
         .legend('r', "creature = \"rat\"")
         .legend('g', "creature = \"gardener\"")
-        .start("vision = \"normal\"")
         .seed(3)
         .world();
     if wearing {

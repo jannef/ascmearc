@@ -24,7 +24,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 - Smoke blocks sight as a wall does. Its near face is seen, as smoke, where light or darkvision shows it; its cells are not visible, and nothing in or behind it is.
 - Creatures and objects are seen only on visible cells. What a creature carries is never seen; what it wears and wields is.
 - Eyes are data (a light threshold, a darkvision radius, UV). Talents may improve the player's eyes.
-- Strong light dazzles light-blind races: sight is cut short and attacks are worse while the light on their own cell is too bright. The game says when it begins and ends, never the numbers. Creatures are never light-blind.
+- Strong light dazzles light-blind peoples, played or met, unless something gave them other eyes (undeath does): sight is cut short and attacks are worse while the light on their own cell is too bright. The game says when it begins and ends, never the numbers.
 - Memory keeps terrain, piles, stains, and known traps per level as last seen. Never creatures, never hidden traps.
 
 ## Floors above the ground

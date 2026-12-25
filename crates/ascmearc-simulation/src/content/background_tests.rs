@@ -139,8 +139,8 @@ fn bad_lines_are_refused() {
                 "unknown talent `no_such`",
             ),
             (
-                "tier = \"common\"\nwhen = { race = [\"orc\"] }",
-                "unknown race `orc`",
+                "tier = \"common\"\nwhen = { race = [\"troll\"] }",
+                "unknown race `troll`",
             ),
             (
                 "tier = \"common\"\nwhen = { animal = [\"dragon\"] }",

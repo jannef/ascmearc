@@ -39,8 +39,7 @@ impl World {
             return self.refuse(Msg::new(msg::turn::NO_VISION_PROFILE_DEV).role("id", Arg::id(id)));
         }
         let name = self.content.vision_phrase(id);
-        self.state.vision = id.to_string();
-        self.state.vision_dev = true;
+        self.state.dev_vision = Some(id.to_string());
         self.say(Msg::new(msg::turn::VISION_DEV).role("name", name));
         Spent::NoTime
     }

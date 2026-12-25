@@ -14,7 +14,6 @@ faction = "duergar"
 traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
-vision = "darkvision"
 speed = 950
 footsteps = 160
 ears = 1
@@ -22,7 +21,6 @@ weight = 250000
 stats = { strength = 26, dexterity = 14, toughness = 26, intelligence = 9, willpower = 18, presence = 9 }
 base_hp = 144
 natural = { defence = 1, name = "grey hide" }
-resist = { poison = 25, cold = 10 }
 on_eat = { message = "Tough and sour, and far too much of it.", vomit = 30, train = { strength = 18 } }
 weapon_skills = { maces = 70 }
 racial_weapon = "maul"

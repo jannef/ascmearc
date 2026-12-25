@@ -175,7 +175,7 @@ pub(super) fn hunger_races(content: &Content) -> String {
         "| Race | Height (cm) | Shape | Average mass | Resting pace |\n|---|---|---:|---:|---:|\n",
     );
     let reference = body::reference(content);
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let Some(shape) = r.body else {
             continue;
         };

@@ -448,7 +448,7 @@ pub(super) fn skill_grants(content: &Content) -> String {
         }
     };
     let mut out = String::from("| Race | Trains | May start with |\n|---|---|---|\n");
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let mut trains = list(&r.skills);
         if !r.class_skill.is_zero() {
             if !trains.is_empty() {
@@ -1037,7 +1037,7 @@ pub(super) fn skill_rolls(content: &Content) -> String {
         rules.base
     );
     out.push_str("\n| Race | Extra rolls a level |\n|---|---:|\n");
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = content.races().offered().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     for r in races {
         let _ = writeln!(out, "| {} | {} |", r.name, r.rolls);
@@ -1064,23 +1064,24 @@ fn affinity_table<'c>(
 ) -> String {
     let mut out = format!("| {head} | Easy to learn | Hard to learn |\n|---|---|---|\n");
     for (name, affinities) in of {
-        let list = |easy: bool| -> String {
-            let mut rows: Vec<_> = affinities.iter().filter(|r| (r.1 > 0) == easy).collect();
-            rows.sort_by_key(|r| std::cmp::Reverse(r.1.abs()));
-            let rows: Vec<String> = (rows.into_iter())
-                .map(|(learnt, value)| {
-                    format!("{} {}", learnt_name(content, learnt), signed(value))
-                })
-                .collect();
-            if rows.is_empty() {
-                "-".into()
-            } else {
-                rows.join(", ")
-            }
-        };
+        let list = |easy| affinity_list(content, affinities, easy);
         let _ = writeln!(out, "| {name} | {} | {} |", list(true), list(false));
     }
     out
+}
+
+/// What `affinities` make easy to learn, or hard, the farthest from plain first; `-` for nothing.
+pub(super) fn affinity_list(content: &Content, affinities: &Affinities, easy: bool) -> String {
+    let mut rows: Vec<_> = affinities.iter().filter(|r| (r.1 > 0) == easy).collect();
+    rows.sort_by_key(|r| std::cmp::Reverse(r.1.abs()));
+    let rows: Vec<String> = (rows.into_iter())
+        .map(|(learnt, value)| format!("{} {}", learnt_name(content, learnt), signed(value)))
+        .collect();
+    if rows.is_empty() {
+        "-".into()
+    } else {
+        rows.join(", ")
+    }
 }
 
 fn learnt_name(content: &Content, learnt: Learnt) -> &str {
@@ -1106,7 +1107,7 @@ fn class_affinities(content: &Content) -> String {
 }
 
 fn race_affinities(content: &Content) -> String {
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = content.races().offered().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     // A lineage (the half-elf) has its race's.
     let rows = (races.iter())

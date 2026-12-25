@@ -109,8 +109,7 @@ fn a_shadow_is_unseen_in_dim_light_but_beside_the_player_and_seen_in_full_light(
 #[test]
 fn darkvision_does_not_show_a_shadow() {
     let (mut w, shadow) = room_with('s', Pos::new(4, 2), 0);
-    w.state.vision = "darkvision".into();
-    w.state.vision_dev = true;
+    w.state.dev_vision = Some("darkvision".into());
     let view = compute(&mut w);
     assert!(view.is_visible(Pos::new(4, 2)), "darkvision sees the cell");
     assert!(!view.shows(shadow));

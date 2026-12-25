@@ -25,7 +25,7 @@ fn downs() -> Scene {
     )
     .level("ambient = [200, 200, 200, 0]")
     .legend('o', "creature = \"kobold\"")
-    .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
+    .start("stats = { strength = 14, dexterity = 14, toughness = 12 }")
     .seed(1)
 }
 

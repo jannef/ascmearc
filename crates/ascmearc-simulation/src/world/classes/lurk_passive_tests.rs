@@ -93,12 +93,7 @@ fn noticed_player(w: &World, id: ActorId) -> bool {
 fn passive(w: &mut World, id: ActorId) -> i32 {
     let rules = notice::rules(&w.content).expect("noticing is on");
     let player = w.state.player;
-    let eye = {
-        let me = &w.state.actors[&id];
-        let def = w.content.creature(me.creature);
-        me.eyes(&w.content, &w.content.vision_profiles()[def.vision])
-            .into_owned()
-    };
+    let eye = w.state.actors[&id].eyes(&w.content).into_owned();
     let at = w.player_pos();
     let World {
         state,

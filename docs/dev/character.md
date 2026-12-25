@@ -129,7 +129,9 @@ through them), then the rules that span modules.
 - What people anyone is of, player or creature: `Inputs::people`, read by `Actor::own_people` for
   a trait (`Actor::body_people` for the body's, a form's too), `Actor::lineage` for whatever names
   a race (a half-elf is a human holding the `half_elf` template; a dwarf holding it is a dwarf).
-  No rule reads `spec.race` after creation.
+  `spec` is what the player chose, never changed: a replay starts from it, no rule asks its race.
+- `Races::offered`: the races to play. Whatever lists them reads it; `Races::list` holds the peoples
+  only met (`met`) too.
 - `character::check_name`: the one check of a name. No rule reads the name.
 - `kit::starting_pack`: the one place the starting pack is put together. Only a run whose
   character the player chose starts with the kit, creation picks, and a story (`WorldState::kit`);

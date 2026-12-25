@@ -146,7 +146,8 @@ fn a_races_natural_armour_adds_to_defence_and_protection() {
 }
 
 /// Beside the brazier, eleven cells from the player in the dim end: a kobold archer's eyes reach
-/// them, a drow crossbowman's, dazzled, only ten cells, and the drow fights worse.
+/// them, a drow crossbowman's, dazzled, only ten cells, and the drow fights worse. The dead drow's eyes
+/// are its undeath's, and nothing dazzles them.
 #[test]
 fn a_creature_of_a_light_blind_people_is_dazzled_too() {
     let met = |kind: &str| {
@@ -161,6 +162,7 @@ fn a_creature_of_a_light_blind_people_is_dazzled_too() {
     };
     assert_eq!(met("kobold_archer"), (true, 0));
     assert_eq!(met("drow_crossbowman"), (false, -1));
+    assert_eq!(met("drow_crossbowman+skeleton").1, 0);
 }
 
 #[test]

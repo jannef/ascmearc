@@ -19,7 +19,6 @@ faction = "merchants"
 grades = false
 alignment = "neutral"
 race = "duergar"
-vision = "darkvision"
 # It keeps to its post by the door: it does not swap places with you there.
 budge = "off_post"
 # Its purse grows with the player, and gold is heavy.

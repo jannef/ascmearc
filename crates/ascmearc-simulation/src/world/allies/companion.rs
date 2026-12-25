@@ -71,12 +71,16 @@ impl Actor {
     }
 }
 
-/// The starting beast a character of `spec` draws in the run of `seed`: at `rare_per_mille` one
-/// of the rares, else one of the race's list (`None` without a list for the race).
+/// The starting beast a character of `spec`, of `race` by now, draws in the run of `seed`: at
+/// `rare_per_mille` one of the rares, else one of the race's list (`None` without a list for it).
 /// Two draws on `companion/<spec>`, and nothing else.
-pub fn draw(content: &Content, seed: u64, spec: &CharacterSpec) -> Option<CreatureId> {
+pub fn draw(
+    content: &Content,
+    seed: u64,
+    (spec, race): (&CharacterSpec, &str),
+) -> Option<CreatureId> {
     let rules = &content.companions().start;
-    let list = rules.list_of(&spec.race)?;
+    let list = rules.list_of(race)?;
     let mut rng = Rng::stream(seed, &format!("companion/{spec}"));
     let rare = rng.below(1000) < rules.rare_per_mille;
     let pool = if rare { rules.rare.as_slice() } else { list };
@@ -145,14 +149,15 @@ impl World {
         if self.companion().is_some() {
             return;
         }
-        // Keyed by the lineage (a half-elf's list), `character/template.rs`.
-        let Some(spec) = self.lineage_spec() else {
+        let Some(spec) = self.character().map(|c| &c.spec) else {
             return;
         };
         if !self.state.player().talent_mods(&content).beast.companion {
             return;
         }
-        let Some(creature) = draw(&content, self.state.seed, &spec) else {
+        // A half-elf's list is their lineage's (`character/template.rs`).
+        let race = self.state.player().lineage(&content);
+        let Some(creature) = draw(&content, self.state.seed, (spec, race)) else {
             return;
         };
         let level = self.state.current_level.clone();

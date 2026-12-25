@@ -12,15 +12,14 @@ expression: shown
 │     Blaze  (birth sign)                                                                         │
 │     Kindled  (birth sign)                                                                       │
 │   Finesse                                                                                       │
-│     Light step                                                                                  │
-│   Weaponcraft                                                                                   │
-│     Sworn foe (spider)                                                                          │
-│   Spellcraft                                                                                    │
-│     Keen mind (fire)                                                                            │
-│   Delver                                                                                        │
-│     Chest-wise                                                                                  │
+│     Opportunist                                                                                 │
+│   Shadow                                                                                        │
+│     Shadow-wise                                                                                 │
+│   Grit                                                                                          │
+│     Lean                                                                                        │
 │   Racial                                                                                        │
 │     Versatile  (race)                                                                           │
+│     Diplomat                                                                                    │
 │   Class abilities                                                                               │
 │     Mesmerise  (class)                                                                          │
 │   Template                                                                                      │
@@ -35,6 +34,7 @@ expression: shown
 │     Family wealth                                                                               │
 │         Needs: to be a new character                                                            │
 │     Father's sword                                                                              │
+│         Needs: Family wealth, to be a new character                                             │
 │                                                                                               ↓ │
 │ Blow after blow at the same foe, each lands more surely than the last.                          │
 │                                                                                                 │

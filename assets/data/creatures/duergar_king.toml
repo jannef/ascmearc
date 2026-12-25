@@ -14,13 +14,12 @@ faction = "duergar"
 traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
-vision = "darkvision"
 footsteps = 140
 ears = 0
 weight = 90000
 stats = { strength = 28, dexterity = 20, toughness = 28, intelligence = 17, willpower = 24, presence = 16 }
 base_hp = 110
-resist = { poison = 25, cold = 10, fire = 25 }
+resist = { fire = 25 }
 on_eat = { message = "Tough and sour, and it tastes of iron.", vomit = 25, train = { toughness = 18 } }
 weapon_skills = { maces = 90, sword_and_board = 40 }
 racial_weapon = "war_hammer"

@@ -18,7 +18,7 @@ impl World {
         let blind = actor.light_blind(&self.content)?;
         let vision = match id == self.state.player {
             true => self.state.base_vision(&self.content),
-            false => self.content.creature(actor.creature).vision,
+            false => actor.own_vision(&self.content),
         };
         let eye = &self.content.vision_profiles()[vision];
         let light = sight::light(&self.state, &self.content, &mut self.lights, actor.pos, eye);

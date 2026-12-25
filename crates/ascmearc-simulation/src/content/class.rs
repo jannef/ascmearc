@@ -16,7 +16,7 @@
 use super::affinity::Affinities;
 use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec, RandomScrolls, RandomScrollsSpec};
-use super::race::RaceDef;
+use super::race::{RaceDef, Races};
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::table::{Keyed, Ref, Table};
 use super::weapon_skill::Ranked;
@@ -332,12 +332,12 @@ impl ClassDef {
     /// Checks the races its `races_not` and raced rows name against `races` (once the
     /// races are read); and, when it has raced rows, that each race it allows (all but
     /// `races_not`) is named by exactly one of them.
-    pub(super) fn check_races(&self, races: &[RaceDef]) -> Result<(), ContentError> {
+    pub(super) fn check_races(&self, races: &Races) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
         if self.raced.is_empty() {
             return Ok(());
         }
-        for race in races.iter().filter(|r| !self.races_not.contains(&r.id)) {
+        for race in races.offered().filter(|r| !self.races_not.contains(&r.id)) {
             let rows = (self.raced.iter())
                 .filter(|(_, r)| r.contains(&race.id))
                 .count();

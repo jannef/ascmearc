@@ -18,7 +18,6 @@ traits = ["kobold", "sapient", "breathing", "opens-doors"]
 grade_words = ["scrawny", "big"]
 alignment = "evil"
 race = "kobold"
-vision = "darkvision"
 # Clumsy and loud, and not the best listener.
 footsteps = 80
 ears = -2

@@ -15,7 +15,6 @@ faction = "drow"
 traits = ["drow", "caster", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "drow"
-vision = "darkvision"
 combat = "caster"
 range = 7
 spells = ["haste", "web", "chain_lightning", "fireball"]

@@ -214,7 +214,7 @@ pub(super) fn heirlooms(content: &Content) -> String {
             else {
                 continue;
             };
-            let mut races: Vec<_> = content.races().list.iter().collect();
+            let mut races: Vec<_> = content.races().offered().collect();
             races.sort_by(|a, b| a.name.cmp(&b.name));
             let mut others = false;
             for race in races {
@@ -322,7 +322,7 @@ pub(super) fn racial(content: &Content) -> String {
     let Some(tree) = book.tree_id("racial") else {
         return "No racial talents yet.\n".to_string();
     };
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = content.races().offered().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     let mut out = String::from("| Race | Talent | Needs | Effect |\n|---|---|---|---|\n");
     for race in races {
@@ -501,7 +501,7 @@ pub(super) fn needs_text(content: &Content, def: &TalentDef) -> String {
         return "given by a class's table, never picked".into();
     }
     if def.granted {
-        let mut races: Vec<String> = (content.races().list.iter())
+        let mut races: Vec<String> = (content.races().offered())
             .filter(|r| r.talents.contains(&def.id))
             .map(|r| r.name.to_lowercase())
             .collect();

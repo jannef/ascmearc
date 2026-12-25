@@ -79,7 +79,7 @@ fn start(c: &Content, character: &str, seed: u64) -> Option<ascmearc_simulation:
 /// their story's things, and the scenario's own: the races and classes in turn, a pair a seed;
 /// `None` for a pair the rules refuse.
 fn burden(c: &Arc<Content>, seed: u64) -> Option<Burden> {
-    let (races, classes) = (&c.races().list, c.classes());
+    let (races, classes) = (c.races().offered().collect::<Vec<_>>(), c.classes());
     let n = usize::try_from(seed).ok()?;
     let race = &races[n / classes.len() % races.len()];
     let pair = format!("{},{}", race.id, classes[n % classes.len()].id);
@@ -204,10 +204,11 @@ pub(super) fn probes() -> Vec<Probe> {
     ]
 }
 
-/// A race and class drawn for seed `seed` from all the content has.
+/// A race and class drawn for seed `seed` from all the content offers.
 fn random_character(c: &Content, seed: u64) -> String {
     let mut rng = Rng::stream(seed, "balance/character");
-    let race = &c.races().list[rng.index(c.races().list.len())].id;
+    let races: Vec<_> = c.races().offered().collect();
+    let race = &races[rng.index(races.len())].id;
     let class = &c.classes()[rng.index(c.classes().len())].id;
     format!("{race},{class}")
 }

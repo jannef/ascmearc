@@ -107,7 +107,8 @@ cannot cast. If it dies as a sheep, what it carried falls with it.
 A [potion of polymorph](potions.md#utility-potions) or a
 [polymorph trap](traps.md#trap-polymorph) changes your race for good. The new race is drawn at
 random among the [races](races.md) you are not, never a half-elf (a human with a
-[template](races.md#half-elves-and-templates), not a race of its own). Nothing turns you back,
+[template](races.md#half-elves-and-templates), not a race of its own). It may also be one of the
+[peoples you can only meet](races.md#peoples-you-can-only-meet), the orcs and the hobgoblins. Nothing turns you back,
 though another potion or trap may change you again. A half-elf who changes keeps the
 *Half-elf* template.
 

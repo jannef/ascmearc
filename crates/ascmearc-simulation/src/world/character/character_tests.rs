@@ -51,7 +51,7 @@ fn the_player_sees_with_their_races_eyes() {
     for race in ["dwarf", "elf", "human"] {
         let w = start(&format!("{race},warrior"), 1);
         let eyes = &CONTENT.race(race).expect("a race").vision;
-        assert_eq!((&w.state.vision, &w.eyes().id), (eyes, eyes), "{race}");
+        assert_eq!(&w.eyes().id, eyes, "{race}");
         assert_eq!(&w.perception().vision().id, eyes, "{race}");
     }
     // A half-elf's are the template's, over the human's (`template.rs`).
@@ -110,7 +110,7 @@ fn a_scenario_that_starts_a_year_later_makes_the_same_character_a_year_later() {
 fn without_a_choice_the_run_is_the_scenarios_character() {
     let w = World::new(CONTENT.clone(), "showcase", None).expect("world");
     assert_eq!(chosen(&w), Some(&spec("human,thief")));
-    assert_eq!(w.state.vision, "normal");
+    assert_eq!(w.eyes().id, "normal");
     // Choosing the same character is the same run.
     let same = start("human,thief", 1);
     assert_eq!(same.state_hash(), w.state_hash());
@@ -160,8 +160,8 @@ fn a_save_of_a_race_or_sign_the_content_lacks_is_refused() {
     };
     for (state, why) in [
         (
-            changed(|c| c.spec = spec("orc,witch")),
-            "unknown race `orc`",
+            changed(|c| c.spec = spec("troll,witch")),
+            "unknown race `troll`",
         ),
         (changed(|c| c.sign = Some(dragon)), "unknown birth sign"),
     ] {
@@ -173,7 +173,7 @@ fn a_save_of_a_race_or_sign_the_content_lacks_is_refused() {
 #[test]
 fn unknown_races_and_classes_cannot_start_a_run() {
     for (character, why) in [
-        ("orc,warrior", "unknown race `orc`"),
+        ("troll,warrior", "unknown race `troll`"),
         ("elf,necromancer", "unknown class `necromancer`"),
     ] {
         let err = World::with_character(CONTENT.clone(), "showcase", None, Some(&spec(character)))

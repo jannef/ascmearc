@@ -11,9 +11,9 @@ pub(super) fn stat_rows(view: &PerceptionView<'_>) -> Vec<String> {
     if let Some(c) = view.character() {
         let spec = &c.spec;
         rows.push(format!("Name {}", c.name));
-        let race = spec
-            .race(content)
-            .map_or(spec.race.as_str(), |r| r.name.as_str());
+        // What they are now, as the character screen's Race row says it.
+        let race = content.species_phrase(view.own_lineage().unwrap_or(&spec.race));
+        let race = crate::messages::english_arg(content, &race.into(), crate::lang::LABEL_FORM);
         // The class as the character screen's Class row says it.
         let class = c.class_arg(content);
         let class = crate::messages::english_arg(content, &class, crate::lang::LABEL_FORM);

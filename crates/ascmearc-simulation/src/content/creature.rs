@@ -180,7 +180,7 @@ pub(super) struct CreatureSpec {
     /// The race it is one of (`data/races.toml`), if any.
     #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     pub race: Option<String>,
-    /// Its eyes: a vision profile in `data/vision.toml`; none: `normal`.
+    /// Its eyes: a vision profile in `data/vision.toml`; none: its people's, else `normal`.
     #[serde(default)]
     pub vision: Option<Ref<super::VisionProfile>>,
     /// How far it sees, in cells.
@@ -650,7 +650,7 @@ pub(super) struct Resolved {
     pub rarity: usize,
     pub faction: Option<FactionId>,
     pub factions: Vec<(FactionId, u32)>,
-    pub vision: usize,
+    pub vision: Option<usize>,
     pub size: Option<usize>,
     pub stats: Stats,
     pub attack: Option<NaturalAttack>,
@@ -865,9 +865,9 @@ pub struct CreatureDef {
     /// Gameplay: the race it is one of (an id in `data/races.toml`), if any: its people
     /// ([`super::Content::people_of`]).
     pub race: Option<String>,
-    /// Its eyes: an index into [`super::Content::vision_profiles`]. The player's eyes come from
-    /// the scenario (and the dev vision switch) instead.
-    pub vision: usize,
+    /// Its eyes, if it names any: an index into [`super::Content::vision_profiles`]
+    /// ([`super::Content::vision_of`]).
+    pub vision: Option<usize>,
     /// How far it sees, in cells (a Euclidean radius, like every radius).
     pub sight: i32,
     /// How it fights. Rules only, like the rest of its behavior.

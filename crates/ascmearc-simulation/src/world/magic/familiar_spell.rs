@@ -56,9 +56,9 @@ impl World {
                 tier: was,
             }) if was == tier => Some((creature, Some(name))),
             _ => {
-                let race = self.lineage_spec().map(|spec| spec.race);
+                let race = self.lineage();
                 let list = (rules.tier(tier))
-                    .and_then(|t| race.and_then(|r| t.list_of(&r).map(<[_]>::to_vec)));
+                    .and_then(|t| race.and_then(|r| t.list_of(r).map(<[_]>::to_vec)));
                 list.and_then(|list| {
                     let mut rng = draw!(self, "familiar/draw/player");
                     let at = rng.below(u32::try_from(list.len()).unwrap_or(u32::MAX));
