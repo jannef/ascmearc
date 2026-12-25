@@ -387,6 +387,7 @@ above.
 | What talents and items do to a spell (a rung, bigger dice, a bonus, a reroll, a rider) | `spellcasting.md#how-a-spell-grows` |
 | Spell shape (bolt, burst, cone, …) | `spellcasting.md#shapes` |
 | Spell components (verbal, somatic, material; words, a gesture), what stops each | `spellcasting.md#components` |
+| Chanting, the noise of a spell of words | `spellcasting.md#words-are-heard` |
 | Spell materials (a gem, herbs, used up as a spell is cast) | `spellcasting.md#materials` |
 | Hindrance, armour that hinders casting, the armoured grip | `spellcasting.md#armour-and-gestures` |
 | Free hand, a spell's gesture and what you hold, a staff to cast with | `spellcasting.md#the-free-hand` |

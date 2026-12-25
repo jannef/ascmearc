@@ -76,7 +76,7 @@ pub(super) fn noises(content: &Content) -> String {
         ("A blow up close".into(), SoundKind::Fighting, MELEE_NOISE),
         ("A shot".into(), SoundKind::Bowstring, SHOT_NOISE),
         ("A throw".into(), SoundKind::Fighting, THROW_NOISE),
-        ("A spell".into(), SoundKind::Chanting, SPELL_NOISE),
+        ("A spell of words".into(), SoundKind::Chanting, SPELL_NOISE),
         ("A dragon's breath".into(), SoundKind::Roar, ROAR_NOISE),
         ("A turn of digging".into(), SoundKind::Digging, DIG_NOISE),
         ("Muttering".into(), SoundKind::Voice, VOICE_NOISE),

@@ -32,15 +32,14 @@
 //! the hostile ([`World::spell_reach_at`], at most its type's `range`), and with none, fights
 //! as a melee creature.
 //!
-//! **What** ([`World::cast_at`]): any caster's cast, but that a creature's chanting is heard (a
-//! spell's noise), a harmful area spell sets its type's `area_cooldown`, and it needs no
-//! material. An `attack` spell's roll adds its level's quarter, as its natural attacks do
-//! ([`World::creature_aim`]). A cast trains nothing. The action costs a `cast`.
+//! **What** ([`World::cast_at`]): any caster's cast, but that a harmful area spell sets its type's
+//! `area_cooldown`, and it needs no material. An `attack` spell's roll adds its level's quarter, as its natural attacks do
+//! ([`World::creature_aim`]). A cast trains nothing.
 //!
 //! **Words**: the player who sees the caster is told what it casts ("The kobold shaman casts
 //! spark at you!", "The lich casts haste."); its blows are said as the player's spells' are
 //! ("The spark shocks you."), a hex on a creature the player sees as theirs ("The goblin is
-//! weakened."), a heal as "The kobold looks better.". Unseen, the chanting is heard.
+//! weakened."), a heal as "The kobold looks better.". Unseen, a spell of words is heard.
 
 use crate::content::{
     ActionKind, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait, harms_an_area,

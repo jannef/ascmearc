@@ -46,6 +46,7 @@ cfg_if! {
         mod buff_hall_tests;
         pub(in crate::world) mod cast_tests;
         mod caster_style_tests;
+        mod chant_tests;
         pub(in crate::world) mod caster_tests;
         mod component_tests;
         mod concentration_tests;
