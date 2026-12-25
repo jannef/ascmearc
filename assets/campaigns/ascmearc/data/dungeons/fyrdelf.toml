@@ -45,6 +45,8 @@ temperature = 10
 # silver, not gold (that stays with Ūtgang, Ælfhām, and Hellegeat); no mithril or adamantium
 # (data/mining.toml).
 ores = ["iron", "copper", "tin", "zinc", "silver"]
+# The duergar at their anvils.
+music = { pieces = ["siegfried_forging"], repeats = 2, silence = 180 }
 danger = 5
 population = [
     "bat", "kobold", "kobold_archer", "kobold_shaman", "kobold_alchemist", "giant_centipede",
@@ -140,4 +142,5 @@ size = [120, 60]
 shops = { chance = 0 }
 temperature = 24
 vaults = ["drakes_hoard"]
+music = { pieces = ["walkuere_magic_fire"], repeats = 2, silence = 120 }
 dread_one_in = 40

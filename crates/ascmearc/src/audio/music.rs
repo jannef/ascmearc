@@ -4,14 +4,15 @@
 //! audio thread plays them; after a device change the host resumes the piece at the same beat
 //! by itself, and the client sends nothing.
 //!
-//! - **Load**: once a device has opened, each piece a cue names, once a content (the bytes core
-//!   packed, with the Music quality setting: `ascmearc_music::request`). Another content (the
+//! - **Load**: once a device has opened, each piece a cue names, and each the levels need when
+//!   they first do, once a content (the bytes core packed, with the Music quality setting:
+//!   `ascmearc_music::request`). Another content (the
 //!   Mods screen's Apply), or another Music quality, stops what plays and forgets the old pieces
 //!   first.
 //! - **Play**: the place's cue in slot 0 on the music bus, once the place has held for
 //!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then mono (the Speakers on Mono).
-//! - **Places** ([`place`]): the title with no run, death while the death screen is open, none
-//!   in a run.
+//! - **Places** ([`place`]): the title with no run, death while the death screen is open; in a
+//!   run, the levels' music (`levels.rs`), its clock standing still while no device is open.
 //! - **Stop**: when the place is left (a run begins or is continued, the death screen leads to
 //!   the title), over `fade_out`; when the Music row reaches 0 or the sound is switched off,
 //!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
@@ -28,15 +29,16 @@
 //!   `[music.placed].glide` and its balance and muffle the stream's own controls
 //!   (`ascmearc_sfx::music::{PAN, MUFFLE}`); and stopped over `fade` when the player no
 //!   longer hears it (the performer gone or not playing, the player out of earshot), over
-//!   `mute_fade` when the row reaches 0. **Priority**: the title's cue never plays in a run;
-//!   the placed piece and a place's cue play side by side in their two slots (a run has no
-//!   place cue yet), and the death screen stops the placed piece as its own begins.
+//!   `mute_fade` when the row reaches 0. **Priority**: the title's cue
+//!   never plays in a run; a performance heard silences the levels' music for as long, and the
+//!   death screen stops both as its own begins.
 //!
 //! In a capture and with frozen visual time nothing plays, as no effect does; `--no-audio` gives
 //! no maker and sends nothing.
 //!
 //! [`MusicMaker`]: super::makers::MusicMaker
 
+use super::levels::{Border, Levels};
 use super::makers::MUSIC;
 use super::{linear, world};
 use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
@@ -91,6 +93,11 @@ pub struct Music {
     playing: Option<(u32, bool)>,
     /// What slot 1, the placed piece's, was told.
     placed: Option<Sent>,
+    /// The levels' music, in slots 2 and 3, with its own clock: the seconds a device was open.
+    levels: Levels,
+    heard: f64,
+    /// The clock at the last frame.
+    last: f64,
 }
 
 /// One frame's view of the client, for the music.
@@ -101,6 +108,8 @@ pub struct Now<'a> {
     pub place: Option<Place>,
     /// The performance the player hears, in a run: [`Placed`].
     pub placed: Option<Placed>,
+    /// What the player's place names, in a run (`levels.rs`).
+    pub border: &'a Border,
     /// Whether a device is open (the host said `AudioOpened`).
     pub open: bool,
     /// A capture's or frozen visual time's: nothing plays.
@@ -144,6 +153,10 @@ impl Music {
     pub fn frame(&mut self, now: &Now) -> Vec<StreamCommand> {
         let mut out = Vec::new();
         let mix = now.content.1.mix().music;
+        if now.open {
+            self.heard += now.clock - self.last;
+        }
+        self.last = now.clock;
         match self.place {
             Some((place, _)) if place == now.place => {}
             _ => self.place = Some((now.place, now.clock)),
@@ -156,42 +169,43 @@ impl Music {
         if !current(&self.loaded) && now.open {
             if let Some((_, pieces, _)) = self.loaded.take() {
                 if self.playing.take().is_some() {
-                    out.push(stop(mix.fade_out));
+                    out.push(stop(SLOT, mix.fade_out));
                 }
                 if self.placed.take().is_some() {
-                    out.push(stop_placed(mix.fade_out));
+                    out.push(stop(PLACED, mix.fade_out));
                 }
+                out.extend(self.levels.stop(self.heard, mix.fade_out));
+                self.levels.forget();
                 out.extend(
                     pieces
                         .into_iter()
                         .map(|piece| StreamCommand::Forget { piece }),
                 );
             }
-            let music = &now.content.2;
-            let mut numbers: Vec<u32> = Vec::new();
-            let cued = (music.cues().iter().map(|cue| &cue.piece))
-                .chain(music.performers().iter().map(|p| &p.piece));
-            for id in cued {
-                let Some(index) = music.all().iter().position(|p| &p.id == id) else {
-                    continue;
-                };
-                let piece = index as u32;
-                if !numbers.contains(&piece) {
-                    numbers.push(piece);
-                    let request = ascmearc_music::request(quality, &music.all()[index].packed);
-                    out.push(StreamCommand::Load {
-                        piece,
-                        kind: MUSIC,
-                        bytes: Arc::from(request),
-                    });
-                }
-            }
-            self.loaded = Some((Arc::clone(&now.content.2), numbers, quality));
+            self.loaded = Some((Arc::clone(&now.content.2), Vec::new(), quality));
         }
         // Nothing is said of a content whose pieces the host has not been given: before the
         // first device, and while none is open for a new content or quality.
         if !current(&self.loaded) {
             return out;
+        }
+        if let Some((music, loaded, _)) = &mut self.loaded {
+            // The cues' pieces, and those of the place's list and of the one across its border.
+            let cued = (music.cues().iter().map(|cue| &cue.piece))
+                .chain(music.performers().iter().map(|p| &p.piece));
+            let index = |id: &String| music.all().iter().position(|p| p.id == *id);
+            let needed = (cued.filter_map(index).map(|i| i as u32)).chain(now.border.pieces());
+            for piece in needed {
+                if !loaded.contains(&piece) {
+                    loaded.push(piece);
+                    let packed = &music.all()[piece as usize].packed;
+                    out.push(StreamCommand::Load {
+                        piece,
+                        kind: MUSIC,
+                        bytes: Arc::from(ascmearc_music::request(quality, packed)),
+                    });
+                }
+            }
         }
         let settings = now.settings;
         let muted = !settings.sound || settings.music == 0;
@@ -206,13 +220,13 @@ impl Music {
         match (self.playing, wanted) {
             (Some((piece, mono)), Some(wanted)) if piece == wanted => {
                 if mono != settings.mono() {
-                    out.push(set_mono(settings.mono()));
+                    out.push(set_mono(SLOT, settings.mono()));
                     self.playing = Some((piece, settings.mono()));
                 }
             }
             (playing, wanted) => {
                 if playing.is_some() {
-                    out.push(stop(if muted { mix.mute_fade } else { mix.fade_out }));
+                    out.push(stop(SLOT, if muted { mix.mute_fade } else { mix.fade_out }));
                     self.playing = None;
                 }
                 let held = self.place.map_or(0.0, |(_, since)| now.clock - since);
@@ -225,13 +239,25 @@ impl Music {
                         fade: mix.fade_in as f32,
                         at: None,
                     });
-                    out.push(set_mono(settings.mono()));
+                    out.push(set_mono(SLOT, settings.mono()));
                     self.playing = Some((piece, settings.mono()));
                 }
             }
         }
         let placed = (now.placed).filter(|_| now.place.is_none() && !muted && !now.quiet);
         out.extend(self.placed_frame(now, placed, muted));
+        out.extend(match now.place {
+            _ if muted || now.quiet => self.levels.stop(self.heard, mix.mute_fade),
+            Some(_) => self.levels.stop(self.heard, mix.fade_out),
+            None => {
+                // A performance heard is over the level's music.
+                let list = now.border.list().filter(|_| placed.is_none());
+                (self.levels).frame(self.heard, list, placed.is_some(), settings.mono(), &mix)
+            }
+        });
+        if now.place == Some(Place::Title) {
+            self.levels.forget();
+        }
         out
     }
 
@@ -248,11 +274,12 @@ impl Music {
         let settings = now.settings;
         let Some(wanted) = wanted else {
             if self.placed.take().is_some() {
-                out.push(stop_placed(if muted {
+                let fade = if muted {
                     mix.music.mute_fade
                 } else {
                     placed.fade
-                }));
+                };
+                out.push(stop(PLACED, fade));
             }
             return out;
         };
@@ -274,11 +301,7 @@ impl Music {
         match self.placed {
             Some(sent) if sent.piece == next.piece => {
                 if sent.gain != next.gain {
-                    out.push(StreamCommand::Gain {
-                        slot: PLACED,
-                        gain: next.gain,
-                        over: placed.glide as f32,
-                    });
+                    out.push(gain(PLACED, next.gain, placed.glide));
                 }
                 if sent.pan != next.pan {
                     out.push(set(PAN, next.pan));
@@ -292,23 +315,17 @@ impl Music {
             }
             sent => {
                 if sent.is_some() {
-                    out.push(stop_placed(placed.fade));
+                    out.push(stop(PLACED, placed.fade));
                 }
                 // Where the performance has got to on its own clock: the seconds since the
                 // level's start, a mark the piece's maker folds into the pass they fall in.
-                let micros = ((now.clock - wanted.since).max(0.0) * 1e6) as u64;
-                let at = ascmearc_music::Mark {
-                    part: Part::First,
-                    frames: micros,
-                    rate: 1_000_000,
-                };
                 out.push(StreamCommand::Play {
                     slot: PLACED,
                     piece: next.piece,
                     bus: BUS_MUSIC,
                     gain: next.gain,
                     fade: placed.fade as f32,
-                    at: Some(Mark(ascmearc_sfx::music::words(at))),
+                    at: Some(mark(now.clock - wanted.since)),
                 });
                 out.push(set(MONO, f32::from(u8::from(next.mono))));
                 out.push(set(PAN, next.pan));
@@ -320,23 +337,33 @@ impl Music {
     }
 }
 
-fn stop_placed(fade: f64) -> StreamCommand {
+/// `seconds` into a piece's playing, as a mark its maker folds into the pass they fall in.
+pub(super) fn mark(seconds: f64) -> Mark {
+    Mark(ascmearc_sfx::music::words(ascmearc_music::Mark {
+        part: Part::First,
+        frames: (seconds.max(0.0) * 1e6) as u64,
+        rate: 1_000_000,
+    }))
+}
+
+pub(super) fn stop(slot: u8, fade: f64) -> StreamCommand {
     StreamCommand::Stop {
-        slot: PLACED,
+        slot,
         fade: fade as f32,
     }
 }
 
-fn stop(fade: f64) -> StreamCommand {
-    StreamCommand::Stop {
-        slot: SLOT,
-        fade: fade as f32,
+pub(super) fn gain(slot: u8, gain: f32, over: f64) -> StreamCommand {
+    StreamCommand::Gain {
+        slot,
+        gain,
+        over: over as f32,
     }
 }
 
-fn set_mono(mono: bool) -> StreamCommand {
+pub(super) fn set_mono(slot: u8, mono: bool) -> StreamCommand {
     StreamCommand::Set {
-        slot: SLOT,
+        slot,
         control: MONO,
         value: if mono { 1.0 } else { 0.0 },
     }

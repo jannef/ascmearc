@@ -305,9 +305,9 @@ every key.
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
 patch, named or not; the performance file and the compile; the join of its halves; the score's
 voices against `channels`; `pack` (each voice's patch, the voice check, a hall); the piece's
-timed size against `piece_kib`; the cues, each naming a piece, and the pieces they name together
-against `music_kib`, which is what the audio side may hold at once. A piece no cue names is
-checked and never sent. Every limit's ceiling lives in the crate that enforces it.
+timed size against `piece_kib`; the cues, each naming a piece; and all the pieces together
+against `music_kib`, for the audio side may come to hold them all: a level may name any, and none
+is let go in a run. Every limit's ceiling lives in the crate that enforces it.
 
 **Warnings** never stop a piece: the game logs them at start-up, and `cargo xtask music
 --check` fails a built-in piece on one. A cue whose creature is not loaded, or does not `perform`,
@@ -344,26 +344,27 @@ chord symbols, lyrics, free text, unplayed fields, unknown decorations), a warni
 provenance, `voices` under the rule, a device rate with no rate in the budget, a piece off "The
 album"'s targets, or a golden hash that moved. The hashes (`tests/music/hashes.txt`) cover each
 piece at every tier and three rates, with loudness and peak beside each, so a changed hash comes
-with a readable reason. `--bless` writes them, deliberately: a PR that moves one says why and posts
-the WAV.
-The hashes made on macOS must match Linux.
+with a readable reason; macOS and Linux must agree. `--bless` writes them, deliberately: a PR that
+moves one says why and posts the WAV.
 
-## The title's music
+## The title's music, and the death screen's
 
-`crates/ascmearc/src/audio/music.rs` is a small state machine read once a frame, which **sends
-stream commands and holds nothing that sounds**: no timing, building, rendering, or freeing on
-the game's thread (`docs/dev/client.md` "The desktop's output"). The maker on the host's set-up
-thread builds and plays the pieces.
+`crates/ascmearc/src/audio/music.rs`, read once a frame, **sends stream commands and holds nothing
+that sounds**: no timing, building, rendering, or freeing on the game's thread
+(`docs/dev/client.md` "The desktop's output"). The title and the death screen are the two places
+of `cues.toml`, from bar 1 each time; its module docs say when each command goes. The Music row
+plays no beep: it is heard in the music. The web sends the same commands to its worker.
 
-- **Places**: the title while there is no run (the main menu and every screen over it); death
-  while the death screen is open; a run has no place cue.
-- **Commands**: `Load` each cued piece once a device opens, at the Music quality; `Play` once
-  the place's cue has held `[music].start_delay`, always from bar 1; `Stop` with a fade when the
-  place is left, and with `mute_fade` when the Music row reaches 0 or the sound is off. Another
-  content or another Music quality stops, forgets, and loads again. A device closed and opened
-  again resumes at the same beat.
-- Captures and frozen visual time play nothing; `--no-audio` gives no maker. The Music row plays
-  no beep: it is heard in the music. The web sends the same commands to its worker.
+## The levels' music
+
+A dungeon, a floor of it, a hand-made level, or a region of the overworld names a list of pieces
+(`music`, `assets/data/dungeons.toml`), and `crates/ascmearc/src/audio/levels.rs` decides from the
+list, the clock, and what was left (its module docs are the rules).
+
+- **The simulation does nothing with the names**: the client's load checks them, no run holds them.
+- **Real time only**: rest and travel shorten no silence and no fade.
+- **What is heard over it** (a performer) gives `Levels::frame` no list; it comes back after.
+- **At most two level pieces sound**, each at full quality: a third waits.
 
 ## A piece placed in the world
 

@@ -26,7 +26,7 @@
 //! or `overworld`) decides what a step there takes; outdoor levels and the
 //! overworld are lit by the sun and the sky by day. Optional
 //! `[[region]]` tables name areas of the level (`name`, `area = [x0, y0, x1, y1]`, inclusive; the
-//! first match wins), shown in the status bar. Optional `[[room]]` tables mark special rooms:
+//! first match wins; its `music`), shown in the status bar. Optional `[[room]]` tables mark special rooms:
 //! `effect` (an id in `data/room_effects/`) over `area = [x0, y0, x1, y1]` (inclusive, walls and
 //! doors included); rooms do not overlap; a top-level `effect` (one that can, never on the
 //! overworld) covers the whole level. Optional `[[shop]]` tables mark shops: `kind` (an id in
@@ -51,6 +51,7 @@ use super::faction::FactionId;
 use super::flow::Flow;
 use super::light::LightId;
 use super::monster_pool::{MonsterPoolSpec, VaultMonsters};
+use super::music::Music;
 use super::object::parse_stacks;
 use super::room_effect::{RoomEffectId, SpecialRoom};
 use super::search::{Secret, SecretSpec, secret_look};
@@ -192,6 +193,8 @@ struct LevelFile {
     /// How strongly the ground's colours vary over the land (presentation-only), scaling every
     /// `data/ground_noise.toml` profile's lean from 1: 0 flat, 1 the default, up to 10.
     ground_noise: Option<f32>,
+    /// What plays there (`content/music.rs`); default its region's on the overworld.
+    music: Option<Music>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -275,6 +278,7 @@ struct RegionSpec {
     name: String,
     /// `[x0, y0, x1, y1]`, inclusive.
     area: [i32; 4],
+    music: Option<Music>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -302,6 +306,8 @@ pub struct Region {
     /// Corners, inclusive.
     pub min: Pos,
     pub max: Pos,
+    /// What plays there, where no level in it says its own.
+    pub music: Option<Music>,
 }
 
 impl Region {
@@ -754,6 +760,8 @@ pub struct LevelTemplate {
     /// How strongly the ground's colours vary over it, in hundredths (100: the profiles as
     /// written): presentation only, no rule reads it.
     pub ground_noise_pct: u16,
+    /// What plays there, for the client.
+    pub music: Option<Music>,
     /// Its seal gates and seal-stones (`world/fixtures/seal.rs`): a generated floor's planned
     /// (`mapgen/seals.rs`) and its vaults', a level file's or a vault file's of the run, by their
     /// legends' `mark` (`seal_run.rs`).
@@ -851,6 +859,7 @@ impl LevelTemplate {
             below: None,
             storey: 0,
             ground_noise_pct: 100,
+            music: None,
             seals: Default::default(),
             no_teleport: false,
         }
@@ -867,12 +876,14 @@ impl LevelTemplate {
         has_key_for(content, lock, holders, within)
     }
 
-    /// The name of the first region containing `p`.
+    /// The first region containing `p`.
+    pub fn region(&self, p: Pos) -> Option<&Region> {
+        self.regions.iter().find(|r| r.contains(p))
+    }
+
+    /// Its name.
     pub fn region_at(&self, p: Pos) -> Option<&str> {
-        self.regions
-            .iter()
-            .find(|r| r.contains(p))
-            .map(|r| r.name.as_str())
+        Some(&self.region(p)?.name)
     }
 }
 
@@ -1279,6 +1290,7 @@ pub(super) fn parse_level(
             name: spec.name,
             min: Pos::new(x0, y0),
             max: Pos::new(x1, y1),
+            music: spec.music,
         });
     }
 
@@ -1503,6 +1515,7 @@ pub(super) fn parse_level(
         below: parsed.below,
         storey: parsed.storey,
         ground_noise_pct,
+        music: parsed.music,
         seals: Default::default(),
         no_teleport: false,
     };

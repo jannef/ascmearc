@@ -5,8 +5,8 @@
 //! voice's patch among the sounds and counts its voices) with the mix's `[music]` numbers and
 //! `limits.toml`'s `voices`, each refusal placed in its file (`voices.rs` for the count's),
 //! and its timed score's size held to the limits (`PackedPiece::timed_size`); then the cues
-//! (`cues.toml`) are read and each piece they name found, and the pieces they name held to
-//! `music_kib` together. Every error names its file, and its line where it has one. A mod
+//! (`cues.toml`) are read and each piece they name found, and all the pieces held to `music_kib`
+//! together. Every error names its file, and its line where it has one. A mod
 //! replaces a file whole.
 //!
 //! A piece packed ahead of the load ([`Prepacked`]: the embedded content's, by ascmearc-assets'
@@ -197,23 +197,19 @@ fn load_packed<'a>(
         table.warnings.extend(one.warnings.iter().cloned());
         table.pieces.push(one.piece.clone());
     }
-    // Every cue's piece is there; the pieces cued are what the audio side may hold at once.
-    let mut cued: Vec<&MusicPiece> = Vec::new();
     for (who, id) in &named {
-        let piece = (table.pieces.iter())
-            .find(|p| &&p.id == id)
-            .ok_or_else(|| no_piece(who, id))?;
-        if !cued.iter().any(|p| p.id == piece.id) {
-            cued.push(piece);
+        if !table.pieces.iter().any(|p| &&p.id == id) {
+            return Err(no_piece(who, id));
         }
     }
-    let total: usize = cued.iter().map(|p| p.timed_size).sum();
+    // The audio side may come to hold them all: a level names any, and none is let go in a run.
+    let total: usize = table.pieces.iter().map(|p| p.timed_size).sum();
     let most = u64::from(limits.music_kib) * 1024;
     if total as u64 > most {
         return Err(Refused::new(
             LIMITS,
             format!(
-                "the cued pieces' timed scores are {} KiB together: the limit `music_kib` is {}",
+                "the pieces' timed scores are {} KiB together: the limit `music_kib` is {}",
                 kib(total),
                 limits.music_kib
             ),
@@ -307,6 +303,8 @@ impl Piece<'_> {
             packed: Arc::from(packed),
             timed_size: size,
             peak,
+            length: (read.length())
+                .map_err(|e| Refused::new(score_path, format!("its length: {e}")))?,
         };
         Ok((piece, warnings))
     }

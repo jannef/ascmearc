@@ -393,6 +393,16 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
             "most_threads = 0",
             "`music.ahead.most_threads` is 0: it goes from 1 to 64",
         ),
+        (
+            "crossfade = 5.0",
+            "crossfade = 0.0",
+            "`music.levels.crossfade` is 0: it goes from 0.1 to 60",
+        ),
+        (
+            "border = [20, 2]",
+            "border = [20, 0]",
+            "`music.levels.border` is 0: it goes from 1 to 1000",
+        ),
     ] {
         assert_eq!(
             refused_with(mix, from, to),

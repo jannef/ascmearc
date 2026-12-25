@@ -183,6 +183,26 @@ pub struct MusicMix {
     pub hall: Option<HallMix>,
     /// A piece placed in the world, a performer's.
     pub placed: PlacedMix,
+    /// The levels' music.
+    pub levels: LevelsMix,
+}
+
+/// `[music.levels]` (docs/dev/music.md "The levels' music"): how the music follows the player from
+/// place to place.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LevelsMix {
+    /// Seconds a piece fades out over in a place with no music.
+    pub fade_out: f64,
+    /// Seconds it fades out over under another place's piece, and that one in; and a piece taken
+    /// up again in.
+    pub crossfade: f64,
+    /// Seconds a looped piece's last time through fades out over, before its end.
+    pub ending: f64,
+    /// Seconds a place's music is remembered after the player leaves: later it begins anew.
+    pub remember: f64,
+    /// Actions past a border, walked over, before the music follows: on the land, and on the map.
+    pub border: [u32; 2],
 }
 
 /// `[music.placed]` (docs/dev/music.md "A piece placed in the world"): how a performer's
@@ -348,6 +368,9 @@ mod range {
     pub(super) const MOST_THREADS: (f64, f64) = (1.0, 64.0);
     pub(super) const PLACED_FADE: (f64, f64) = (0.001, 10.0);
     pub(super) const PLACED_GLIDE: (f64, f64) = (0.001, 2.0);
+    pub(super) const LEVELS_FADE: (f64, f64) = (0.1, 60.0);
+    pub(super) const REMEMBER: (f64, f64) = (0.0, 86_400.0);
+    pub(super) const BORDER: (f64, f64) = (1.0, 1000.0);
 }
 
 /// `value` of the field `name`, if it is in `(min, max)`. A NaN is in no range.
@@ -461,6 +484,18 @@ impl MixFile {
             music.placed.glide,
             range::PLACED_GLIDE,
         )?;
+        let levels = music.levels;
+        within("music.levels.fade_out", levels.fade_out, range::LEVELS_FADE)?;
+        within(
+            "music.levels.crossfade",
+            levels.crossfade,
+            range::LEVELS_FADE,
+        )?;
+        within("music.levels.ending", levels.ending, range::LEVELS_FADE)?;
+        within("music.levels.remember", levels.remember, range::REMEMBER)?;
+        for actions in levels.border {
+            within("music.levels.border", f64::from(actions), range::BORDER)?;
+        }
         let q = music.quality;
         if !q.windows(2).all(|pair| pair[0] <= pair[1]) || q[q.len() - 1] != 1000 {
             return Err(format!(
@@ -583,6 +618,13 @@ impl Default for SoundMix {
                 placed: PlacedMix {
                     fade: 0.5,
                     glide: 0.25,
+                },
+                levels: LevelsMix {
+                    fade_out: 15.0,
+                    crossfade: 5.0,
+                    ending: 5.0,
+                    remember: 240.0,
+                    border: [20, 2],
                 },
             },
         }

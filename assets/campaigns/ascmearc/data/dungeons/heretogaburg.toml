@@ -29,6 +29,7 @@ locks_danger_percent = 25
 loot = [5, 10]
 purse = { gems = { chance = 25 } }
 key = "iron_key"
+music = { pieces = ["goetterdaemmerung_funeral_march"], repeats = 1, silence = 240 }
 danger = { base = 26, per_depth = 2 }
 # The duke's dead, his household, are most of the castle's folk on every floor; with them come a
 # knight's empty panoply standing guard, and what the leak from below has drawn to his halls:

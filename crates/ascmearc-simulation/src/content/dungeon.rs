@@ -170,6 +170,7 @@ use super::faith::FaithDef;
 use super::faith::FaithId;
 use super::generator::{GeneratorDefaults, GeneratorKind, GeneratorSpec};
 use super::level::{HiddenLocation, HiddenSpec};
+use super::music::Music;
 use super::object::ObjectId;
 use super::room_effect::{RoomEffectDef, RoomEffectId, RoomEffects};
 use super::seal::SealScope;
@@ -301,6 +302,8 @@ struct LevelSpec {
     altars: Option<AltarWeights>,
     /// The church (a faith id) its generated altars of that church's side are named for.
     altar_faith: Option<Ref<FaithDef>>,
+    /// What plays there (`content/music.rs`): one value, a row's in place of the template's.
+    music: Option<Music>,
     /// Vaults (by id) stamped on each of these levels, and nowhere else.
     #[serde(default, deserialize_with = "Ref::<super::Vault>::some_names")]
     vaults: Option<Vec<String>>,
@@ -365,6 +368,7 @@ impl LevelSpec {
             shops: shops(&self.shops, &under.shops),
             altars: self.altars.or(under.altars),
             altar_faith: self.altar_faith.or(under.altar_faith),
+            music: self.music.clone().or_else(|| under.music.clone()),
             vaults: self.vaults.clone().or_else(|| under.vaults.clone()),
             hidden: self.hidden.clone().or_else(|| under.hidden.clone()),
         }
@@ -739,6 +743,8 @@ pub struct LevelPlan {
     pub altars: AltarWeights,
     /// The faith its generated altars of that faith's kind belong to.
     pub altar_faith: Option<FaithId>,
+    /// What plays there, for the client.
+    pub music: Option<Music>,
     /// The vaults (ids) it stamps for certain (checked against the vaults by
     /// `Content::load_dungeons`).
     pub vaults: Vec<String>,
@@ -1354,6 +1360,7 @@ impl LevelSpec {
             shop_odds,
             altars,
             altar_faith,
+            music: self.music.clone(),
             vaults: self.vaults.clone().unwrap_or_default(),
             hidden,
         })

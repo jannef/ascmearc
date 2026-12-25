@@ -24,8 +24,8 @@ use crate::blood::Stain;
 use crate::burden::{self, Load};
 use crate::chest::{ChestLook, ChestState};
 use crate::content::{
-    CombatStance, DamageTypeId, DiseaseId, Flow, LevelKind, ObjectId, Place, RoomEffectDef,
-    StairsDir, Stance, StatusId, TerrainId, TrapId, WeaponSkillId, ZoneKind,
+    CombatStance, DamageTypeId, DiseaseId, Flow, LevelKind, Music, ObjectId, Place, Region,
+    RoomEffectDef, StairsDir, Stance, StatusId, TerrainId, TrapId, WeaponSkillId, ZoneKind,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;
@@ -92,17 +92,28 @@ impl<'a> PerceptionView<'a> {
     /// The region the player is in: of the level's own, or on the walk and in a local area,
     /// of the campaign's map at the square they are in (docs/design/continuous-world.md §9.5).
     pub fn region(&self) -> Option<&'a str> {
+        Some(&self.around()?.name)
+    }
+
+    /// The music the place the player is in names (`content/music.rs`): the level's own, else its
+    /// region's. The client's cue; no rule reads it.
+    pub fn music(&self) -> Option<&'a Music> {
+        let place = &self.level.record_at(self.snapshot.viewer).id;
+        (self.content.music(place)).or_else(|| self.around()?.music.as_ref())
+    }
+
+    fn around(&self) -> Option<&'a Region> {
         let map = || self.content.overworld_of(self.campaign);
         let id = self.level.id().as_str();
         let viewer = self.snapshot.viewer;
         if id == crate::content::SURFACE {
             let c = crate::chunk::Chunk::of(viewer);
-            return map()?.region_at(Pos::new(c.x, c.y));
+            return map()?.region(Pos::new(c.x, c.y));
         }
         if let Some(cell) = crate::content::parse_local_area(id) {
-            return map()?.region_at(cell);
+            return map()?.region(cell);
         }
-        self.content.level(id)?.region_at(viewer)
+        self.content.level(id)?.region(viewer)
     }
 
     /// The effect covering the whole place the player is in, which they were told of on arrival.
