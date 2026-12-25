@@ -1,16 +1,16 @@
-//! Entering a cell: what every step of the player's onto a cell does once the step is
-//! decided and priced, shared by the step ([`World::player_moves`], and so a run) and the
-//! warrior's Charge (`charge.rs`), so a new rule of a step is written once.
+//! Entering a cell: what every step onto a cell does once it is decided and priced, shared by the
+//! step (`step.rs`, the player's and a creature's), the warrior's Charge (`charge.rs`), and the
+//! trample (`trample.rs`), so a new rule of a step is written once.
 //!
-//! In order: the player stands there (entering or leaving a shop), lets go of what they held,
-//! dives into deep water, plunges through ice or climbs onto it (and a zone at either end does its
-//! work), makes the step's noise, wades (a disease of the marsh, Swim's mark), trains a deep wade
-//! and a rough step, swaps places with whoever made way, trains survival on the overworld, hears
-//! of stairs, a feature, and what lies there, springs a trap there (or sidesteps one they knew of,
-//! stepping of their own will), and stands on a floor that may give way.
+//! In order: the actor stands there (the player entering or leaving a shop, letting go of what
+//! they held), dives into deep water, plunges through ice or climbs onto it (and a zone at either
+//! end does its work), makes the step's noise, the player wades (a disease of the marsh, Swim's
+//! mark) and trains a deep wade and a rough step, whoever made way swaps places, the player trains
+//! survival on the overworld and hears of stairs, a feature, and what lies there, and a trap there
+//! goes off (or is sidestepped by a player who knew of it, stepping of their own will).
 //!
-//! What a step does before (deciding, the keeper's turn-back, a free blow as they turn to go)
-//! and after (the free blows of stepping up, an encounter on the overworld) is the caller's.
+//! What a step does before (deciding, a free blow as they turn to go) and after (the free blows
+//! of stepping up) is the caller's.
 
 use super::ice::Footing;
 use crate::action::Event;
@@ -21,7 +21,7 @@ use crate::msg;
 use crate::skills::Use;
 use crate::world::{ActorId, World};
 
-/// One step of the player's onto a cell, decided and priced ([`World::enter_cell`]).
+/// One step onto a cell, decided and priced ([`World::enter_cell`]).
 pub(in crate::world) struct Entry {
     pub from: Pos,
     pub to: Pos,
@@ -34,17 +34,21 @@ pub(in crate::world) struct Entry {
     pub noise: u16,
     /// The step's price, for how long a wade lasts.
     pub price: i64,
-    /// Whether the player chose `to` (a known trap there may be sidestepped); not when a
-    /// shopkeeper turned them back.
+    /// Whether the actor chose `to` (the player may sidestep a trap they know of there).
     pub willing: bool,
-    /// Whoever stood at `to` and makes way, swapping places, and whether the player sees them.
-    pub swap: Option<(ActorId, bool)>,
+    /// Whoever stood at `to` and makes way, swapping places.
+    pub swap: Option<ActorId>,
 }
 
 impl World {
-    /// The player enters `entry.to` (the module docs); returns the energy a pit's climb costs on
+    /// Actor `id` enters `entry.to` (the module docs); returns the energy a pit's climb costs on
     /// top of the step.
-    pub(in crate::world) fn enter_cell(&mut self, entry: Entry, events: &mut Vec<Event>) -> i64 {
+    pub(in crate::world) fn enter_cell(
+        &mut self,
+        id: ActorId,
+        entry: Entry,
+        events: &mut Vec<Event>,
+    ) -> i64 {
         let Entry {
             from,
             to,
@@ -55,49 +59,56 @@ impl World {
             willing,
             swap,
         } = entry;
-        let player = self.state.player;
+        let player = id == self.state.player;
         // The terrain as the step found it: what the plunge or a zone makes of it is not waded.
         let onto = self.state.current().terrain[to];
-        self.move_actor(player, to);
-        // Moving, they let go of whatever they held (Drowning grip, `lucky.rs`).
-        self.let_go(player, None);
-        self.dive_in(from, to, matches!(footing, Footing::Broke { .. }));
+        self.move_actor(id, to);
+        if player {
+            // Moving, they let go of whatever they held (Drowning grip, `lucky.rs`).
+            self.let_go(id, None);
+            self.dive_in(from, to, matches!(footing, Footing::Broke { .. }));
+        }
         events.push(Event::ActorMoved {
-            actor: player,
+            actor: id,
             from,
             to,
         });
-        self.after_tread(player, (from, to), footing, events);
+        self.after_tread(id, (from, to), footing, events);
         if fleeing || noise == 100 {
-            self.make_step_noise(player, to, fleeing);
+            self.make_step_noise(id, to, fleeing);
         } else {
-            self.make_noise_at(player, crate::noise::Act::Step(to), u32::from(noise));
+            self.make_noise_at(id, crate::noise::Act::Step(to), u32::from(noise));
         }
-        // An approach unseen counts its steps (`approach.rs`).
-        self.count_unseen_step();
-        // Wading through a marsh may give a disease, by how long the step takes.
-        let speed = self.state.player().speed();
-        self.wade(
-            onto,
-            u64::try_from(price).unwrap_or(0) / u64::from(speed.max(1)),
-        );
-        self.train_wade(onto, footing);
-        self.train_rough_step(onto, to);
-        if let Some((other, seen)) = swap {
-            self.swap_places(other, to, from, Some(seen), events);
+        if player {
+            // An approach unseen counts its steps (`approach.rs`).
+            self.count_unseen_step();
+            // Wading through a marsh may give a disease, by how long the step takes.
+            let speed = self.state.player().speed();
+            self.wade(
+                onto,
+                u64::try_from(price).unwrap_or(0) / u64::from(speed.max(1)),
+            );
+            self.train_wade(onto, footing);
+            self.train_rough_step(onto, to);
         }
-        // A journey on the overworld trains survival.
-        if self.state.current().kind() == LevelKind::Overworld && self.trains(Use::Travel) {
-            self.train(Use::Travel);
+        if let Some(other) = swap {
+            let seen = player.then(|| self.perception.sees_actors_at(to));
+            self.swap_places(other, to, from, seen, events);
         }
-        self.tell_cell(to);
+        if player {
+            // A journey on the overworld trains survival.
+            if self.state.current().kind() == LevelKind::Overworld && self.trains(Use::Travel) {
+                self.train(Use::Travel);
+            }
+            self.tell_cell(to);
+        }
         // A trap there goes off, unless the player knew of it and stepped
         // past it of their own will (`sidestep.rs`); a pit costs the next action too.
-        if willing {
-            self.step_willingly(to, events)
-        } else {
-            self.step_onto_trap(to, player, events)
+        // A creature knows of none.
+        if player && willing && self.sidesteps(to) {
+            return 0;
         }
+        self.step_onto_trap(to, id, events)
     }
 
     /// What stairs up in place `level` say as the player steps onto them: where they lead, by the

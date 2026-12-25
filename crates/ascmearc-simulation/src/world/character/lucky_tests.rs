@@ -158,13 +158,13 @@ fn away(w: &World, id: ActorId) -> Dir {
 
 #[test]
 fn the_deep_ones_hit_is_told_and_what_it_holds_attacks_rather_than_steps() {
-    use crate::world::creatures::ai::Plan;
+    use crate::world::turn::plan::Plan;
     let (mut w, kobold) = gripping();
     w.say_news();
     assert_eq!(last(&w), "The kobold is caught in your grip.");
     let (at, away) = (w.state.actors[&kobold].pos, away(&w, kobold));
     let mut events = Vec::new();
-    w.creature_steps(kobold, away, &mut events);
+    w.step(kobold, away, &mut events);
     assert_eq!(w.state.actors[&kobold].pos, at, "it did not step");
     let attack = Plan::Attack {
         target: w.state.player,

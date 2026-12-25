@@ -128,7 +128,7 @@ impl World {
             willing: false,
             swap: None,
         };
-        let climb = self.enter_cell(entry, events);
+        let climb = self.enter_cell(player, entry, events);
         // At no price, but a pit's climb out is still lost.
         self.pay_energy(player, climb);
         self.action.chain.onward = Some(dir);

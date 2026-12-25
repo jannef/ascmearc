@@ -11,7 +11,7 @@
 //!   see inside a wall by moving into it (`travel.rs`), and a missile that reaches its cell
 //!   attacks it there (`shoot.rs`).
 //! - **Footing**: nothing of it presses down: it sets off no trap and breaks no ice
-//!   (`ai.rs::creature_steps`).
+//!   (`step.rs`).
 //! - **Death**: what it carried falls on the nearest walkable cell ([`World::drop_cell`]).
 //!
 //! Sight needs no rule of its own: the player sees it when they see its cell, as every wall cell

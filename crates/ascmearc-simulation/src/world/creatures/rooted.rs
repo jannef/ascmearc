@@ -13,9 +13,9 @@
 //!
 //! A teleport moves it all the same (`world/magic/teleport.rs`): it then stands where it lands.
 
-use super::ai::Plan;
 use crate::action::AttackKind;
 use crate::content::Trait;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, World};
 
 impl World {

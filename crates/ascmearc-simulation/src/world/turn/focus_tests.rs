@@ -27,10 +27,10 @@ fn a_step_across_a_chunk_line_indexes_the_actor_in_the_new_chunk_at_once() {
     let rat = rat_at(&mut w, Pos::new(CHUNK - 1, 60));
     // The 3 × 3 around (2, 0) holds chunk (1, 0), not (0, 0).
     assert!(!in_focus_around(&mut w, Chunk::new(2, 0)).contains(&rat));
-    let stepped = w.creature_steps(rat, Dir::E, &mut Vec::new());
+    let stepped = w.step(rat, Dir::E, &mut Vec::new());
     assert!(matches!(
         stepped,
-        crate::world::creatures::ai::Stepped::Moved(_)
+        crate::world::levels::step::Stepped::Moved(_)
     ));
     assert_eq!(w.state.actors[&rat].pos, Pos::new(CHUNK, 60));
     assert!(in_focus_around(&mut w, Chunk::new(2, 0)).contains(&rat));

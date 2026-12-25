@@ -10,7 +10,7 @@ use crate::test_support::{
 };
 use crate::time::{Duration, GameTime};
 use crate::weather::Weather;
-use crate::world::creatures::ai::Plan;
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 /// The hall (a pond at x 5 to 7, y 2 to 4; the player at (2, 3)) with Fireball and Frost known.

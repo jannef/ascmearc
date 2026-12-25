@@ -11,7 +11,6 @@
 //! training gets a use ([`Use::Dodge`], as for a dodged attack). A hidden trap, a door's trap
 //! (opening the door sets it off, not the step), and creatures keep the rules of `trap.rs`.
 
-use crate::action::Event;
 use crate::check::check;
 use crate::combat::Category;
 use crate::content::TrapEffect;
@@ -38,19 +37,10 @@ impl World {
         (self.content.trap_avoid()).modifier(self.trap_dodge().saturating_add(skill))
     }
 
-    /// The player has just stepped onto `at` of their own will: a trap they know of there may be
-    /// avoided, else it goes off as any trap does ([`World::step_onto_trap`]). Returns the energy
-    /// a pit's climb costs on top of the step.
-    pub(in crate::world) fn step_willingly(&mut self, at: Pos, events: &mut Vec<Event>) -> i64 {
-        if self.sidesteps(at) {
-            return 0;
-        }
-        self.step_onto_trap(at, self.state.player, events)
-    }
-
-    /// Whether the player avoids a known trap at `at` (module docs); if they do, says so
+    /// Whether the player, just come onto `at` of their own will, avoids a trap they know of there
+    /// (module docs); if they do, says so
     /// and trains Dodge.
-    fn sidesteps(&mut self, at: Pos) -> bool {
+    pub(in crate::world) fn sidesteps(&mut self, at: Pos) -> bool {
         let level = self.state.current();
         // Feet no trap springs under need no sidestep, nor its draw (`trapwise.rs`).
         if level.is_door(&self.content, at) || self.state.player().treads_over_traps(&self.content)

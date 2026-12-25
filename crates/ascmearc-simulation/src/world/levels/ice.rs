@@ -30,7 +30,9 @@ use crate::character::Character;
 use crate::chunk::Chunk;
 use crate::content::StatUse;
 use crate::content::required::FROST_BURST;
-use crate::content::{ActionKind, Climate, Content, Here, RoomEffectId, TerrainId, Trait};
+use crate::content::{
+    ActionKind, Activity, Climate, Content, Here, RoomEffectId, TerrainId, Trait,
+};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
@@ -505,6 +507,7 @@ impl World {
             }
             Footing::Held { climb: true } if id == self.state.player => {
                 self.say(msg::levels::CLIMB_OUT_ONTO_ICE);
+                self.exert(Activity::Climb);
                 self.train_stat(StatUse::Climb);
             }
             _ => {}

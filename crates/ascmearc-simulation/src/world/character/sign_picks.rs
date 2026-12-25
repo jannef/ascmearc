@@ -40,8 +40,8 @@ use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::noise::{self, Act};
 use crate::world::combat::fight::Words;
-use crate::world::creatures::ai::Plan;
 use crate::world::magic::spell::Caster;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, Spent, World};
 
 impl World {

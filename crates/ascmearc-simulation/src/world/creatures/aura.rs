@@ -27,7 +27,6 @@
 //!   the gameplay stream, on its own turn only): a noise of the cry's kind and loudness where it
 //!   stands ([`Act::Cry`]), heard by the hearing rules ("You hear a hiss.", the `sound` layer).
 
-use super::ai::Plan;
 use crate::action::Event;
 use crate::check::check;
 use crate::content::{Content, Stance};
@@ -37,6 +36,7 @@ use crate::lang::{Arg, Phrase};
 use crate::noise::{self, Act, Noise, SoundKind};
 use crate::rng::draw;
 use crate::sight::LineOfSight;
+use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, World};
 
 /// Puts `actor`'s innate statuses on it (module docs): those it lacks, and those that refresh.

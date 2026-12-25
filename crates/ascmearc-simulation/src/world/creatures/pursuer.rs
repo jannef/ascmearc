@@ -3,7 +3,7 @@
 //! **In the world** ([`World::pursuer_turn`]) it always knows where the player is and takes the
 //! shortest way there, whoever stands on it: it strikes who is on its next cell and steps when
 //! the cell is free. A closed door it opens, a locked or wedged one it kicks in
-//! ([`World::creature_steps`]). Nothing turns it aside: it rests for no resting player
+//! ([`World::step`]). Nothing turns it aside: it rests for no resting player
 //! (`world/turn/stride.rs`), shuns no sanctuary, and looks at nothing.
 //!
 //! **It sets out** ([`World::sets_out`]) after a bargain (The Follower, `world/fixtures/boons.rs`):

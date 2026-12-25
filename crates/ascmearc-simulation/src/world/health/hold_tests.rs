@@ -7,7 +7,7 @@ use crate::geom::{Dir, Pos};
 use crate::test_support::{
     Scene, afflict, draws, replays_and_saves, rig_check, said as messages, scene, status,
 };
-use crate::world::creatures::ai::Plan;
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 /// A creature whose bite always holds, with a grip of 40 (a natural 24 alone breaks it), and one

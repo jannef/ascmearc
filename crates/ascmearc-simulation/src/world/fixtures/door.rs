@@ -21,7 +21,7 @@
 
 use crate::action::{Breach, Event};
 use crate::content::Effect as ItemEffect;
-use crate::content::{ActionKind, Role};
+use crate::content::{ActionKind, ObjectId, Role};
 use crate::door::kick_breaks;
 use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
@@ -83,32 +83,43 @@ impl World {
             Some(def) if def.is_open_door() => return self.refuse(msg::doors::ALREADY_OPEN),
             _ => return self.refuse(msg::doors::NOTHING_TO_OPEN),
         }
-        let player = self.state.player;
-        let Some(lock) = self.state.current().locks.get(&p).cloned() else {
-            let price = self.price_of(player, ActionKind::OpenDoor);
-            let wedged = self.state.current().wedged.contains_key(&p);
-            self.swing_open(player, p, events);
-            self.say(match wedged {
-                true => msg::doors::UNWEDGE,
-                false => msg::doors::OPEN,
-            });
-            return Spent::Turn(price);
-        };
-        let Some(key) = self.state.player().key_for(&self.content, &lock) else {
+        let wedged = self.state.current().wedged.contains_key(&p);
+        let Some((price, key)) = self.unlock_and_open(self.state.player, p, events) else {
             let keys = self.state.player().keys(&self.content);
             if let Some(lock) = self.state.current_mut().locks.get_mut(&p) {
                 lock.tried = Some(keys);
             }
             return self.refuse(msg::doors::LOCKED);
         };
-        let price =
-            self.price_of(player, ActionKind::Unlock) + self.price_of(player, ActionKind::OpenDoor);
-        self.state.current_mut().locks.remove(&p);
-        self.swing_open(player, p, events);
-        let key =
-            Phrase::id(format!("object:{}", self.content.object(key).id)).owned_by(self.you());
-        self.say(Msg::new(msg::doors::UNLOCK).role("what", key));
+        self.say(match key {
+            Some(key) => {
+                let key = Phrase::id(format!("object:{}", self.content.object(key).id));
+                Msg::new(msg::doors::UNLOCK).role("what", key.owned_by(self.you()))
+            }
+            None if wedged => msg::doors::UNWEDGE.into(),
+            None => msg::doors::OPEN.into(),
+        });
         Spent::Turn(price)
+    }
+
+    /// Actor `id` opens the closed door at `p`, unlocking it first with a key of its own that fits
+    /// if it is locked; returns the energy price and that key, or `None`, nothing done, without
+    /// one.
+    pub(in crate::world) fn unlock_and_open(
+        &mut self,
+        id: ActorId,
+        p: Pos,
+        events: &mut Vec<Event>,
+    ) -> Option<(i64, Option<ObjectId>)> {
+        let mut price = self.price_of(id, ActionKind::OpenDoor);
+        let mut key = None;
+        if let Some(lock) = self.state.current().locks.get(&p) {
+            key = Some(self.state.actors.get(&id)?.key_for(&self.content, lock)?);
+            price += self.price_of(id, ActionKind::Unlock);
+            self.state.current_mut().locks.remove(&p);
+        }
+        self.swing_open(id, p, events);
+        Some((price, key))
     }
 
     /// Actor `id` swings the closed door at `p` open (unlocked by now): its noise, the terrain

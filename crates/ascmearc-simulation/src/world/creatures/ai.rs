@@ -55,13 +55,15 @@ use super::path::{Cost, Search};
 use super::swing::unseen_by;
 use super::unseen::invisible_to;
 use crate::action::{AttackKind, Event};
-use crate::content::{ActionKind, Combat, Content, SpellId, Stance, Trait};
+use crate::content::{ActionKind, Combat, Content, Stance, Trait};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
 use crate::noise::Heard;
 use crate::sight::{self, LineOfSight};
 use crate::skills::Use;
 use crate::world::combat::notice::{self, Look};
+use crate::world::levels::step::Stepped;
+use crate::world::turn::plan::Plan;
 use crate::world::turn::stride::Coarse;
 use crate::world::{Actor, ActorId, Mind, Patrol, World, WorldState};
 
@@ -79,35 +81,6 @@ pub(in crate::world) const SEARCH_MARGIN: i32 = 12;
 /// ...and at most this far from the creature.
 const SEARCH_LIMIT: i32 = 64;
 
-/// What a creature does with one action.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::world) enum Plan {
-    Attack {
-        target: ActorId,
-        kind: AttackKind,
-    },
-    /// Call forth creatures of its side (`summon.rs`).
-    Summon,
-    /// Breathe its element at the cell a hostile stands on (`breath.rs`).
-    Breathe(Pos),
-    /// Look a hostile in the eye (`gaze.rs`).
-    Gaze(ActorId),
-    /// Blink to the side of the hostile on this cell, its path there blocked (`blink.rs`).
-    Blink(Pos),
-    /// Spin a web on this cell beside it (`spin.rs`).
-    Spin(Pos),
-    /// Swing at this cell beside it, where it heard someone and sees no one (`swing.rs`).
-    Swing(Pos),
-    /// Cast a spell of its list on someone (`creature_cast.rs`).
-    Cast {
-        spell: SpellId,
-        on: ActorId,
-    },
-    Step(Dir),
-    Patrol,
-    Wait,
-}
-
 /// Where a path query leaves a creature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Route {
@@ -118,21 +91,6 @@ pub(in crate::world) enum Route {
     Wait,
     /// No way there.
     Unreachable,
-}
-
-/// What a step does.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::world) enum Stepped {
-    /// Moved, for this energy price.
-    Moved(i64),
-    /// Opened the closed door in the way instead, for this energy price (priced before the door
-    /// swings: a trap on it may kill the opener).
-    Opened(i64),
-    /// Unlocked the locked door in the way with its key, and opened it, for this energy price.
-    Unlocked(i64),
-    /// Bumped into one it does not see on the cell, for the step's price (`swing.rs`).
-    Bumped(i64),
-    Blocked,
 }
 
 /// The cell the newest noise of `heard` whose maker was not seen was placed on (the listener's
@@ -206,32 +164,7 @@ impl World {
         let plan = self.rooted_plan(id, plan);
         // Idle, a spider may spin a web (`spin.rs`).
         let plan = self.spin_plan(id, plan);
-        let price = match plan {
-            Plan::Attack {
-                target,
-                kind: AttackKind::Ranged,
-            } => self.creature_shoots(id, target, events),
-            Plan::Attack {
-                target,
-                kind: AttackKind::Thrown,
-            } => self.creature_hurls(id, target, events),
-            // A vortex bursts where it would strike (`creature_burst.rs`).
-            Plan::Attack {
-                kind: AttackKind::Melee,
-                ..
-            } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
-            Plan::Attack { target, .. } => self.creature_strikes(id, target, events),
-            Plan::Summon => self.creature_summons(id, events),
-            Plan::Breathe(at) => self.creature_breathes(id, at, events),
-            Plan::Gaze(target) => self.creature_gazes(id, target, events),
-            Plan::Blink(at) => self.creature_blinks(id, at, events),
-            Plan::Spin(at) => self.creature_spins(id, at, events),
-            Plan::Swing(_) => self.swings_at_air(id),
-            Plan::Cast { spell, on } => self.creature_casts(id, (spell, on), events),
-            Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
-            Plan::Patrol => self.patrol(id, events),
-            Plan::Wait => self.price_of(id, ActionKind::Wait),
-        };
+        let price = self.carry_out(id, plan, events);
         // Waiting, it is still: harder to notice until it acts again (`notice.rs`).
         self.set_waited(id, plan == Plan::Wait);
         // Going about its routine, it may mutter to itself (`talk.rs`), or cry (`aura.rs`).
@@ -245,7 +178,7 @@ impl World {
     }
 
     /// Creature `id`'s melee attack on `target`; returns its price.
-    pub(super) fn creature_strikes(
+    pub(in crate::world) fn creature_strikes(
         &mut self,
         id: ActorId,
         target: ActorId,
@@ -257,27 +190,6 @@ impl World {
         let price = self.attack_price(id, kind.action(), with, skills);
         self.attack(id, target, events);
         price
-    }
-
-    /// Creature `id` steps in `dir` ([`World::creature_steps`]); returns what it did and its
-    /// price: the step, opening the door in the way, or waiting when blocked.
-    pub(in crate::world) fn step_or_wait(
-        &mut self,
-        id: ActorId,
-        dir: Dir,
-        events: &mut Vec<Event>,
-    ) -> (Stepped, i64) {
-        let stepped = self.creature_steps(id, dir, events);
-        let price = match stepped {
-            Stepped::Moved(price)
-            | Stepped::Opened(price)
-            | Stepped::Unlocked(price)
-            | Stepped::Bumped(price) => price,
-            // Struck down by a free blow as it turned to go, it is gone: nothing to price.
-            Stepped::Blocked if !self.state.actors.contains_key(&id) => 0,
-            Stepped::Blocked => self.price_of(id, ActionKind::Wait),
-        };
-        (stepped, price)
     }
 
     /// Steps 1 to 5 of the module docs: what creature `id`, having `heard` what it heard since it
@@ -660,105 +572,9 @@ impl World {
         }
     }
 
-    /// Creature `id` steps in `dir`: onto a walkable cell no one stands on (or swapping places
-    /// with one who makes way for it, [`World::makes_way_for`]), or, for a creature
-    /// that opens doors, opening a closed door there (unlocking it first if it is locked and the
-    /// creature carries a key that fits; else it is blocked), which sets off a trap on the door
-    /// ([`World::swing_open`]). Either makes noise. An overloaded
-    /// creature opens doors but does not step. A creature hostile to the player does not step
-    /// (or open a door) into a sanctuary ([`World::shuns`]): it waits.
-    pub(in crate::world) fn creature_steps(
-        &mut self,
-        id: ActorId,
-        dir: Dir,
-        events: &mut Vec<Event>,
-    ) -> Stepped {
-        let level = self.state.current();
-        let actor = &self.state.actors[&id];
-        let (from, to) = (actor.pos, actor.pos.step(dir));
-        let Some(def) = level.terrain.get(to).map(|t| self.content.terrain(*t)) else {
-            return Stepped::Blocked;
-        };
-        // Held fast, it cannot step at all (a status that `blocks` steps; `lucky.rs`).
-        let held = actor.effects.blocking(&self.content, ActionKind::Step);
-        if self.shuns(id)(to) || held.is_some() {
-            return Stepped::Blocked;
-        }
-        // An incorporeal creature slips through solid terrain, a closed door too, left shut.
-        let through = actor.is(Trait::Incorporeal) && level.phaseable(&self.content, to);
-        if !through && def.is_closed_door() && actor.is(Trait::OpensDoors) {
-            let open = self.price_of(id, ActionKind::OpenDoor);
-            // A wedged door it cannot open: it kicks at it (`wedge.rs`), and so does a pursuer
-            // at a locked one.
-            let openable = level
-                .locks
-                .get(&to)
-                .is_none_or(|lock| actor.key_for(&self.content, lock).is_some());
-            let kicks = match openable {
-                true => level.wedged.contains_key(&to),
-                false => actor.is(Trait::Pursuer),
-            };
-            if kicks {
-                let price = self.creature_kicks_wedge(id, to, events);
-                return Stepped::Opened(price);
-            }
-            let stepped = match level.locks.get(&to) {
-                None => Stepped::Opened(open),
-                Some(lock) if actor.key_for(&self.content, lock).is_some() => {
-                    Stepped::Unlocked(self.price_of(id, ActionKind::Unlock) + open)
-                }
-                Some(_) => return Stepped::Blocked,
-            };
-            self.state.current_mut().locks.remove(&to);
-            self.swing_open(id, to, events);
-            return stepped;
-        }
-        // An overloaded creature cannot move: it waits.
-        let overloaded = !self.load_of(id).penalty().can_move();
-        if !(self.open_to(id, def) || through) || overloaded {
-            return Stepped::Blocked;
-        }
-        let mut swap = None;
-        if self.state.actor_at(level.id(), to).is_some() {
-            // One it does not see there, it bumps into (`swing.rs`).
-            if let Some(price) = self.bump_into(id, to) {
-                return Stepped::Bumped(price);
-            }
-            swap = self.makes_way_for(id, to);
-            if swap.is_none() {
-                return Stepped::Blocked;
-            }
-        }
-        let fleeing = self.flees(id, to);
-        // Stepping away from beside a hostile opportunist, it is struck as it turns to go
-        // (`free_blow.rs`); struck down, it never steps.
-        if !self.step_away(id, to, events) {
-            return Stepped::Blocked;
-        }
-        // Ice there may give way under it.
-        let footing = self.tread(id, from, to);
-        let price = self.step_price_at(id, to, fleeing) + self.tread_price(id, footing);
-        self.move_actor(id, to);
-        events.push(Event::ActorMoved {
-            actor: id,
-            from,
-            to,
-        });
-        self.after_tread(id, (from, to), footing, events);
-        self.make_step_noise(id, to, fleeing);
-        if let Some(other) = swap {
-            self.swap_places(other, to, from, None, events);
-        }
-        // It knows nothing of traps: one there goes off; a pit costs it its next action.
-        let climb = self.step_onto_trap(to, id, events);
-        // Stepping up beside a hostile gatekeeper, it is struck as it comes (`free_blow.rs`).
-        self.step_up(id, from, events);
-        Stepped::Moved(price + climb)
-    }
-
     /// The routine: the next step of the creature's patrol route; it waits when blocked (or
     /// opens a closed door in the way, if it can) and when it has no route. Returns the price.
-    fn patrol(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
+    pub(in crate::world) fn patrol(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
         let Some(dir) = (self.state.actors[&id].patrol.as_ref()).map(Patrol::next) else {
             return self.price_of(id, ActionKind::Wait);
         };
