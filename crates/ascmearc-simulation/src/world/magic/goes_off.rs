@@ -1,5 +1,5 @@
 //! What a spell does once it goes off ([`World::spell_goes_off`]): one place for the player's
-//! spells, scrolls and wands (`cast.rs`), a creature's spells (`creature_cast.rs`), a unique's
+//! spells, scrolls and wands and a creature's spells (`cast.rs`), a unique's
 //! power (`free_spell.rs`), and a flask's splash (`flask.rs`). Each of them keeps only its own
 //! front: the aim and what refuses it, the choice and the payment, or the flask's flight.
 //!
@@ -9,7 +9,7 @@
 use super::cast::Cast;
 use super::spell::{Caster, burst_cells};
 use crate::action::{Event, SpellShape};
-use crate::content::{Bolt, Burst, Shape, SpellPurpose};
+use crate::content::{Bolt, Burst, Shape, SpellPurpose, Trait};
 use crate::geom::Pos;
 use crate::rng::draw;
 use crate::world::{ActorId, World};
@@ -17,7 +17,7 @@ use crate::world::{ActorId, World};
 impl World {
     /// `cast`, aimed and paid for, does what its kind does, `from` a cell `at` a cell: a buff on
     /// its caster, a heal on whoever stands there, a hex, or harm. The kinds only the player
-    /// casts have their own code (`cast.rs::perform`).
+    /// casts have their own code (`cast.rs::goes_off`).
     pub(in crate::world) fn spell_goes_off(
         &mut self,
         cast: &Cast<'_>,
@@ -55,19 +55,19 @@ impl World {
         }
     }
 
-    /// A heal by touch: its dice back to whoever stands on `at`.
+    /// A heal by touch: its dice back to whoever stands on `at`, or an undead there seared
+    /// (`heal_harm.rs`).
     fn spell_mends(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
         let on = self.state.actor_at(&self.state.current_level, at);
+        if on.is_some_and(|a| a.is(Trait::Undead)) {
+            return self.heal_sears(cast, at, events);
+        }
         let (Some(on), Some(heal)) = (on.map(|a| a.id), cast.roll) else {
             return;
         };
-        let stream = match cast.as_creatures_do() {
-            true => "creature_cast",
-            false => "cast",
-        };
         let mut rng = draw!(
             self,
-            "{stream}/heal/{}/{}",
+            "cast/heal/{}/{}",
             self.state.actors.key(cast.by),
             self.state.actors.key(on)
         );

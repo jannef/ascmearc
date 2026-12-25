@@ -20,6 +20,8 @@ const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
 const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_forging.toml");
+const FOREST: &str = include_str!("../../../../../assets/music/siegfried_forest_murmurs.abc");
+const FOREST_FILE: &str = include_str!("../../../../../assets/music/siegfried_forest_murmurs.toml");
 const MARCH: &str = include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.abc");
 const MARCH_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
@@ -458,6 +460,51 @@ fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
             assert_eq!(bar_of(&channel.id, n), [], "{} {n}", channel.id);
         }
     }
+}
+
+#[test]
+fn the_forest_murmurs_under_one_tune_and_the_birds_answer_each_other() {
+    let s = game_piece(FOREST, FOREST_FILE);
+    // Sixteenths before a bar: the metre changes at 29, 40 and 68.
+    let bar = |n: i64| {
+        let before = match n {
+            ..29 => 12 * (n - 1),
+            29..40 => 12 * 28 + 16 * (n - 29),
+            40..68 => 12 * 28 + 16 * 11 + 12 * (n - 40),
+            _ => 12 * 56 + 16 * 11 + 18 * (n - 68),
+        };
+        Time::new(before, 16).expect("a time")
+    };
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+
+    // It begins with the violas' and cellos' murmur on E, and ends on A over the same low E.
+    assert_eq!(line("Brb", 1, 1), [52, 54].repeat(6));
+    assert_eq!(line("Vcb", 1, 1), [44, 47].repeat(6));
+    assert_eq!(line("V1m", 97, 97), [76, 78].repeat(9));
+    assert_eq!(line("Vca", 97, 97), [61, 57].repeat(9));
+    assert_eq!(line("Vcd", 94, 97), [40]);
+
+    // The first violas and the first cellos have one tune.
+    let tune = line("Bra", 11, 23);
+    assert_eq!(tune[..8], [54, 53, 54, 63, 59, 55, 55, 56]);
+    assert_eq!(line("Vca", 11, 23), tune);
+
+    // The birds: the oboe calls twice, and the clarinet answers a fifth lower.
+    let call = [83, 80, 78, 76, 73, 76, 80, 76, 80, 83];
+    assert_eq!(line("Ob", 86, 86), call);
+    assert_eq!(
+        line("Ob", 88, 88),
+        [83, 80, 78, 76, 73, 76, 80, 83, 83, 83, 83]
+    );
+    let answer: Vec<i64> = call[1..].iter().map(|p| p - 7).collect();
+    assert_eq!(line("Cl", 90, 90)[1..], answer);
+    assert_eq!(line("Fl", 71, 72), line("Fl", 73, 74));
 }
 
 #[test]

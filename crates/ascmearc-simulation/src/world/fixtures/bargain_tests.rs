@@ -290,7 +290,7 @@ fn no_magic_touches_a_hole_in_the_world() {
         assert_eq!(w.heal_by_magic(me, 5, events) > 0, touched, "a heal");
         let sloth = spell_id("curse_of_sloth");
         let caster = w.state.actors[&foe].clone();
-        let cast = Cast::by_creature(&caster, &content, (sloth, content.spell(sloth)));
+        let cast = Cast::echo(&caster, &content, (sloth, content.spell(sloth)));
         w.spell_goes_off(&cast, (EAST, w.player_pos()), events);
         assert_eq!(severity(w, me, "sluggish").is_some(), touched, "a hex");
         assert_eq!(w.teleport_away(me, events), touched, "a teleport");
@@ -350,6 +350,19 @@ fn a_hole_in_the_world_works_no_magic() {
     let me = w.state.player();
     let refused = Ability::Pray.unavailable(me, &w.content);
     assert_ne!(refused, Some(Unavailable::NoMagic));
+}
+
+#[test]
+fn a_creature_that_is_a_hole_in_the_world_casts_nothing() {
+    let mut w = chapel();
+    let (me, here) = (w.state.player, w.player_pos());
+    let shaman = creature_at(&mut w, "kobold_shaman", EAST, Vec::new());
+    w.state.actors.get_mut(&shaman).expect("there").mana = 20;
+    assert!(w.creature_spell(shaman, me, here).is_some());
+    let content = w.content.clone();
+    let it = w.state.actors.get_mut(&shaman).expect("there");
+    it.take_talent(&content, "hole_in_the_world", None);
+    assert_eq!(w.creature_spell(shaman, me, here), None);
 }
 
 /// The magic on them as the bargain falls ends, a form's too; a wound's bleeding does not.

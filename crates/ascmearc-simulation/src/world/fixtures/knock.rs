@@ -10,56 +10,51 @@
 
 use crate::action::Event;
 use crate::geom::Pos;
+use crate::lang::Msg;
 use crate::msg;
-use crate::world::World;
 use crate::world::magic::cast::Cast;
+use crate::world::{ActorId, World};
 
 impl World {
-    /// Knock cast at `at`: the lock there springs open (module docs). Whether it went off
-    /// (`false`: refused, said, nothing spent).
-    pub(in crate::world) fn cast_knock(
-        &mut self,
-        cast: &Cast<'_>,
-        at: Option<Pos>,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let Some(at) = at else {
-            return false;
-        };
+    /// Knock at `at` asks for a lock beside the player, or a mimic they take for a chest.
+    pub(in crate::world) fn may_knock(&self, at: Pos) -> Result<(), Msg> {
         let here = self.player_pos();
         if at == here || here.chebyshev(at) > 1 {
-            self.say(msg::magic::TOUCH_NEXT_TO_YOU);
-            return false;
-        }
-        // At a mimic the player takes for a chest, the spell finds it out (`mimic.rs`): the cast
-        // is paid, and no blow comes (it was no hand).
-        if let Some(mimic) = self.mimic_at(at).filter(|&m| !self.perception.shows(m)) {
-            if self.pay_cast(cast) {
-                self.say_cast_message(cast.def);
-                self.sound_at(cast.def.look.noise, here);
-                let knocked = crate::world::creatures::mimic::Reveal::Knocked;
-                self.reveal_mimic(mimic, knocked, events);
-                self.spell_landed(cast, self.state.player, true);
-            }
-            return true;
+            return Err(msg::magic::TOUCH_NEXT_TO_YOU.into());
         }
         let level = self.state.current();
         let lockable = (level.terrain.get(at)).is_some_and(|t| {
             let def = self.content.terrain(*t);
             def.is_closed_door() || def.is_shut_chest()
         });
-        if !lockable || !level.locks.contains_key(&at) {
-            self.say(msg::fixtures::NO_LOCK_TO_SPRING);
-            return false;
+        if self.taken_for_chest(at).is_some() || lockable && level.locks.contains_key(&at) {
+            return Ok(());
         }
-        if !self.pay_cast(cast) {
-            return true;
+        Err(msg::fixtures::NO_LOCK_TO_SPRING.into())
+    }
+
+    /// The mimic on `at` the player takes for a chest.
+    fn taken_for_chest(&self, at: Pos) -> Option<ActorId> {
+        self.mimic_at(at).filter(|&m| !self.perception.shows(m))
+    }
+
+    /// Knock at `at`: the lock there springs open (module docs).
+    pub(in crate::world) fn cast_knock(
+        &mut self,
+        cast: &Cast<'_>,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) {
+        self.sound_at(cast.def.look.noise, self.player_pos());
+        // At a mimic the player takes for a chest, the spell finds it out (`mimic.rs`), and no
+        // blow comes (it was no hand).
+        if let Some(mimic) = self.taken_for_chest(at) {
+            let knocked = crate::world::creatures::mimic::Reveal::Knocked;
+            self.reveal_mimic(mimic, knocked, events);
+        } else {
+            self.state.current_mut().locks.remove(&at);
+            self.say(msg::fixtures::LOCK_SPRINGS);
         }
-        self.say_cast_message(cast.def);
-        self.sound_at(cast.def.look.noise, here);
-        self.state.current_mut().locks.remove(&at);
-        self.say(msg::fixtures::LOCK_SPRINGS);
         self.spell_landed(cast, self.state.player, true);
-        true
     }
 }

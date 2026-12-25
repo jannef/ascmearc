@@ -1,0 +1,596 @@
+# Forest Murmurs: which patch plays each voice (data/sounds/music.toml), where it sits, how loud it is,
+# and the tempo (the transcriber's: the print has no metronome mark). It loops whole, with no silence:
+# the A major chord over the low E in the last bar falls back to the E major murmur of the first, and
+# that turn is ours.
+#
+# THE SEATS are the Ride's (walkuere_ride.toml): violins left, violas, cellos and basses right, winds in
+# the middle, horns left. The strings' `players` are few: the first pages are for one player of each
+# desk, later ones for a desk or two.
+#
+# THE TUNE goes from hand to hand: clarinet, first violas and cellos, cellos, first horn, the cellos'
+# waves, the solo violin and the second violins' first desk, and from 70 the birds (oboe, flute,
+# clarinet) over the murmur of the strings. Each has a lane that lifts it, by the parts' rendered levels,
+# bar by bar.
+#
+# SIEGFRIED is the horn's patch, in the middle, and only where the orchestra leaves the tune to him
+# (14-16, 23-24, 28-40): his level is ours, as his p and pp are.
+#
+# THE TRILLS (cellos from 76, violins in 81 and 93) are rolls: one step, the main note first.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    1  all           "Maessig (wie zuvor.)": dotted quarter = 54, the score's Q:
+#    1  strings       one player of a desk, muted: `players` 2; no string patch has a mute
+#    8  Cl            "zart": nothing
+#   11  Bra Vca       "sehr zart": nothing
+#   20  Bra Vca       "dolce": nothing; 22 "zart": nothing
+#   29  all           half = dotted quarter: the score's Q:
+#   49  V1a V2m       muted: nothing
+#   56  all           nothing printed: the beat goes on, quarter = 54
+#   60  VS            "zart": the tune's gain
+#   68  strings       mutes off for the murmur: nothing
+#   79  Fl            "marc.": the tune's lane
+#   92  Cl            "dolce": nothing
+
+[score.piece]
+gain = -2.3             # brought to about -22 LUFS
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[score.loop]
+from = "1"
+rest = 0
+
+# THE HUSHES, for the album (#4335): every voice comes up together where one or two parts play alone.
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 3.0 },
+  { at = "8", value = 3.0 },
+  { at = "11", value = 1.0 },
+  { at = "13", value = 1.0 },
+  { at = "14", value = 2.5 },
+  { at = "16", value = 1.0 },
+  { at = "22", value = 1.0 },
+  { at = "23", value = 3.0 },
+  { at = "46", value = 2.0 },
+  { at = "47", value = 0.0 },
+  { at = "71", value = 0.0 },
+  { at = "72", value = 2.0 },
+  { at = "76", value = 1.0 },
+  { at = "84", value = 1.0 },
+  { at = "85", value = 0.0 },
+  { at = "94", value = 0.0 },
+  { at = "95", value = 1.0 },
+  { at = "96", value = 2.5 },
+  { at = "97", value = 3.0 },
+  { at = "97:9", value = 3.0 },
+]
+
+# The first horn leads into 54 and holds a chord from 56.
+[[score.lane]]
+voices = ["Hr1"]
+param = "gain"
+points = [
+  { at = "54", value = 3.0 },
+  { at = "55:6", value = 3.0 },
+  { at = "56", value = -2.0 },
+  { at = "60", value = -6.0 },
+  { at = "67", value = -6.0 },
+  { at = "68", value = -3.0 },
+  { at = "72", value = -3.0 },
+  { at = "73", value = 0.0 },
+]
+
+# The held horns, under the waves.
+[[score.lane]]
+voices = ["Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
+param = "gain"
+points = [
+  { at = "54", value = 0.0 },
+  { at = "56", value = -1.0 },
+  { at = "60", value = -4.0 },
+  { at = "67", value = -4.0 },
+  { at = "68", value = -2.0 },
+  { at = "72", value = -2.0 },
+  { at = "73", value = 0.0 },
+]
+
+# The tune of 40 to 54: the first cellos.
+[[score.lane]]
+voices = ["Vca"]
+param = "gain"
+points = [
+  { at = "39", value = 0.0 },
+  { at = "40", value = 4.0 },
+  { at = "43", value = 4.0 },
+  { at = "44", value = 5.0 },
+  { at = "46", value = 5.0 },
+  { at = "47", value = 2.0 },
+  { at = "54", value = 2.0 },
+  { at = "55", value = 0.0 },
+]
+
+# The second cellos have it with them from 47.
+[[score.lane]]
+voices = ["Vcb"]
+param = "gain"
+points = [
+  { at = "39", value = 0.0 },
+  { at = "40", value = -1.0 },
+  { at = "46", value = -1.0 },
+  { at = "47", value = 2.0 },
+  { at = "54", value = 2.0 },
+  { at = "55", value = 0.0 },
+]
+
+# The other cellos' chords, under both.
+[[score.lane]]
+voices = ["Vcc", "Vcd", "Vcm"]
+param = "gain"
+points = [
+  { at = "39", value = 0.0 },
+  { at = "40", value = -2.0 },
+  { at = "53", value = -2.0 },
+  { at = "55", value = 0.0 },
+]
+
+# The waves of 56 to 59, which are the tune until the solo violin comes.
+[[score.lane]]
+voices = ["Vca", "Vcb", "Vcc", "Vcd"]
+param = "gain"
+points = [
+  { at = "55", value = 0.0 },
+  { at = "56", value = 3.0 },
+  { at = "59:3", value = 3.0 },
+  { at = "60", value = -1.0 },
+  { at = "67", value = -1.0 },
+  { at = "68", value = 0.0 },
+]
+
+# The second violins' first desk answers the solo violin.
+[[score.lane]]
+voices = ["V2a"]
+param = "gain"
+points = [
+  { at = "60", value = 0.0 },
+  { at = "61", value = 6.0 },
+  { at = "67", value = 6.0 },
+  { at = "68", value = 0.0 },
+]
+
+# The other violins and violas: low under it in 64 to 67, and under the climax of 49.
+[[score.lane]]
+voices = ["V1a", "V1b", "V2b", "Bra"]
+param = "gain"
+points = [
+  { at = "48", value = 0.0 },
+  { at = "49", value = -1.0 },
+  { at = "50:6", value = -1.0 },
+  { at = "51", value = 0.0 },
+  { at = "63", value = 0.0 },
+  { at = "64", value = -2.0 },
+  { at = "67", value = -2.0 },
+  { at = "68", value = 0.0 },
+]
+
+# The basses' pedal.
+[[score.lane]]
+voices = ["CB1", "CB2"]
+param = "gain"
+points = [
+  { at = "46", value = 0.0 },
+  { at = "47", value = -2.0 },
+  { at = "55", value = -2.0 },
+  { at = "56", value = -1.0 },
+  { at = "60", value = -3.0 },
+  { at = "67", value = -3.0 },
+  { at = "72", value = -3.0 },
+  { at = "93", value = -3.0 },
+  { at = "94", value = 0.0 },
+]
+
+# The clarinet: held under Siegfried's line in 35, then the bird; its low upbeats of 75, 81 and 91 come up.
+[[score.lane]]
+voices = ["Cl"]
+param = "gain"
+points = [
+  { at = "24", value = 0.0 },
+  { at = "25", value = 0.0 },
+  { at = "34", value = 0.0 },
+  { at = "35", value = -6.0 },
+  { at = "38", value = -6.0 },
+  { at = "74", value = 0.0 },
+  { at = "75", value = 5.0 },
+  { at = "75:9", value = 5.0 },
+  { at = "76", value = 0.0 },
+  { at = "80", value = 0.0 },
+  { at = "81", value = 5.0 },
+  { at = "81:9", value = 5.0 },
+  { at = "82", value = 0.0 },
+  { at = "88", value = 0.0 },
+  { at = "89", value = 1.0 },
+  { at = "91", value = 3.0 },
+  { at = "92", value = 1.0 },
+  { at = "93", value = 0.0 },
+]
+
+# Siegfried's line, with the plucked chords and the held horns.
+[[score.lane]]
+voices = ["Sgf"]
+param = "gain"
+points = [
+  { at = "14", value = 0.0 },
+  { at = "28", value = 0.0 },
+  { at = "28:6", value = 3.0 },
+  { at = "30", value = 3.0 },
+  { at = "31", value = 0.0 },
+  { at = "34", value = 0.0 },
+  { at = "35", value = 2.0 },
+  { at = "37", value = 2.0 },
+  { at = "38", value = 5.0 },
+  { at = "39", value = 2.0 },
+  { at = "40:3", value = 2.0 },
+]
+
+# The oboe's bird: its first call, then the soft bars between the two accented notes.
+[[score.lane]]
+voices = ["Ob"]
+param = "gain"
+points = [
+  { at = "70", value = 4.0 },
+  { at = "70:9", value = 4.0 },
+  { at = "71", value = 0.0 },
+  { at = "85", value = -3.0 },
+  { at = "86", value = 1.0 },
+  { at = "87", value = -3.0 },
+  { at = "88", value = 2.0 },
+]
+
+# The flute's calls: the first over the held horns, and the last.
+[[score.lane]]
+voices = ["Fl"]
+param = "gain"
+points = [
+  { at = "71", value = 3.0 },
+  { at = "72:9", value = 3.0 },
+  { at = "73", value = 0.0 },
+  { at = "78", value = 0.0 },
+  { at = "79", value = 2.0 },
+  { at = "80", value = 2.0 },
+  { at = "80:9", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Fl"
+pan = -0.14
+gain = 5.0
+gm = 73
+
+[[score.voice]]
+id = "Ob"
+pan = 0.06
+gain = 1.0
+gm = 68
+
+[[score.voice]]
+id = "Cl"
+pan = -0.1
+gain = 4.0
+gm = 71
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.58
+gain = 0.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.52
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.46
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.4
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr5"
+pan = -0.34
+gain = -2.0
+gm = 60
+
+[[score.voice]]
+id = "Hr6"
+pan = -0.28
+gain = -2.0
+gm = 60
+
+[[score.voice]]
+id = "Sgf"
+pan = 0.0
+gain = 5.0
+gm = 60
+
+[[score.voice]]
+id = "VS"
+pan = -0.6
+gain = 8.0
+gm = 40
+
+[[score.voice]]
+id = "V1a"
+players = 2
+pan = -0.62
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V1b"
+players = 2
+pan = -0.66
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V1m"
+players = 2
+pan = -0.7
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2a"
+players = 2
+pan = -0.34
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2b"
+players = 2
+pan = -0.3
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2w"
+players = 2
+pan = -0.38
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2m"
+players = 2
+pan = -0.38
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "Bra"
+players = 2
+pan = 0.18
+gain = 0.0
+gm = 41
+
+[[score.voice]]
+id = "Brb"
+players = 2
+pan = 0.22
+gain = 0.0
+gm = 41
+
+[[score.voice]]
+id = "Brc"
+players = 2
+pan = 0.2
+gain = 0.0
+gm = 41
+
+[[score.voice]]
+id = "Vca"
+players = 2
+pan = 0.4
+gain = 0.0
+gm = 42
+
+[[score.voice]]
+id = "Vcb"
+players = 2
+pan = 0.42
+gain = 0.0
+gm = 42
+
+[[score.voice]]
+id = "Vcc"
+players = 2
+pan = 0.44
+gain = 0.0
+gm = 42
+
+[[score.voice]]
+id = "Vcd"
+players = 2
+pan = 0.46
+gain = 0.0
+gm = 42
+
+[[score.voice]]
+id = "Vcm"
+players = 2
+pan = 0.48
+gain = 0.0
+gm = 42
+
+[[score.voice]]
+id = "CB1"
+players = 2
+pan = 0.62
+gain = -1.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 2
+pan = 0.68
+gain = -1.0
+gm = 43
+
+[[score.voice]]
+id = "V2p"
+players = 3
+pan = -0.35
+gain = -2.0
+gm = 45
+
+[[score.voice]]
+id = "Brp"
+players = 3
+pan = 0.2
+gain = -2.0
+gm = 45
+
+[[score.voice]]
+id = "Vcp"
+players = 4
+pan = 0.42
+gain = -3.0
+gm = 45
+
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Fl"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob"
+patch = "oboe"
+
+[[play.voice]]
+id = "Cl"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr5"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr6"
+patch = "horn"
+
+[[play.voice]]
+id = "Sgf"
+patch = "horn"
+
+[[play.voice]]
+id = "VS"
+patch = "violins"
+
+[[play.voice]]
+id = "V1a"
+patch = "violins"
+
+[[play.voice]]
+id = "V1b"
+patch = "violins"
+
+[[play.voice]]
+id = "V1m"
+patch = "violins"
+
+[[play.voice]]
+id = "V2a"
+patch = "violins"
+
+[[play.voice]]
+id = "V2b"
+patch = "violins"
+
+[[play.voice]]
+id = "V2w"
+patch = "violins"
+
+[[play.voice]]
+id = "V2m"
+patch = "violins"
+
+[[play.voice]]
+id = "Bra"
+patch = "violas"
+
+[[play.voice]]
+id = "Brb"
+patch = "violas"
+
+[[play.voice]]
+id = "Brc"
+patch = "violas"
+
+[[play.voice]]
+id = "Vca"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcb"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcc"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcd"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcm"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB1"
+patch = "basses"
+
+[[play.voice]]
+id = "CB2"
+patch = "basses"
+
+[[play.voice]]
+id = "V2p"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato"

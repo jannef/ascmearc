@@ -1,13 +1,13 @@
 //! The spells that each need one small rule, each from its one hook on the cast path:
 //!
 //! - **Leech** ([`World::leech`], from `spell_attack`): a share of the harm done comes back.
-//! - **Benison** ([`World::cast_heal_about`], from `cast_heal`): one roll, for the caster and
+//! - **Benison** ([`World::cast_heal_about`]): one roll, for the caster and
 //!   each of their living allies in the burst about them; every undead in it, friend or foe,
 //!   takes it as harm (`heal_harm.rs`). Living hostiles nothing.
 //! - **Rebuke and Bramble**: `only_tags` ([`World::is_of_tags`]) and `only_terrain`
 //!   ([`World::stands_on`]) filter whom a burst takes; everything else of it stands.
 //! - **Flare**: `only_sighted` ([`World::sees_flash`]) passes the eyeless by: a flash is light.
-//! - **Gale** ([`World::cast_gale`], from `cast_hex`): everyone on the line is driven on, nearest
+//! - **Gale** ([`World::cast_gale`]): everyone on the line is driven on, nearest
 //!   first, and its fires are out. No harm, no roll, no draw; a shut door stands.
 //! - **Blink** ([`World::cast_blink`]): to a free cell in reach, and the statuses it ends end.
 //!   Held, webbed, and pinned block a step, not a cast.
@@ -32,6 +32,11 @@ use crate::noise::{Heard, Volume};
 use crate::rng::draw;
 use crate::weather::{Override, Weather};
 use crate::world::{Actor, ActorId, World};
+
+/// How far a blink of `def` lands.
+fn blink_reach(def: &SpellData) -> i32 {
+    def.effect.blink.as_ref().map_or(0, |b| i32::from(b.cells))
+}
 
 impl World {
     /// `by`'s single-target spell `def` took `harm` hit points: its `leech` share, rounded down,
@@ -79,18 +84,12 @@ impl World {
         })
     }
 
-    /// A heal over a burst about the caster (Benison): one roll, back to the caster and every
-    /// living ally of theirs in it, each said, and harm to every undead in it, friend or foe
-    /// (`heal_harm.rs`). Refused (said, `false`) when none is hurt and no undead is there.
-    pub(super) fn cast_heal_about(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
-        let Some(heal) = cast.roll else {
-            return false;
-        };
-        let content = self.content.clone();
-        let player = self.state.player;
-        let here = self.player_pos();
+    /// Who is hurt in Benison's burst about the player (they and every living ally of theirs), and
+    /// every undead in it but the player, in actor-id order.
+    fn healed_about(&self, cast: &Cast<'_>) -> (Vec<ActorId>, Vec<ActorId>) {
+        let (player, here) = (self.state.player, self.player_pos());
         let level = self.state.current();
-        let opaque = |p: Pos| p != here && level.is_opaque(&content, p);
+        let opaque = |p: Pos| p != here && level.is_opaque(&self.content, p);
         let cells = burst_cells(here, cast.reach.radius.unwrap_or(1), opaque);
         let near = self.state.in_focus(level.id());
         let within: Vec<&Actor> = (self.state.actors.of(&near))
@@ -100,7 +99,7 @@ impl World {
             .filter(|a| a.id != player && a.is(Trait::Undead))
             .map(|a| a.id)
             .collect();
-        let hurt: Vec<ActorId> = (within.iter())
+        let hurt = (within.iter())
             .filter(|a| {
                 a.id == player || a.rare().ally.as_ref().is_some_and(|x| x.master == player)
             })
@@ -108,16 +107,26 @@ impl World {
             .filter(|a| !undead.contains(&a.id))
             .map(|a| a.id)
             .collect();
-        if hurt.is_empty() && undead.is_empty() {
-            self.say(msg::magic::NO_ONE_HERE_HURT);
-            return false;
+        (hurt, undead)
+    }
+
+    /// A heal over a burst about the caster asks for someone hurt or undead in it.
+    pub(super) fn may_heal_about(&self, cast: &Cast<'_>) -> Result<(), Msg> {
+        let (hurt, undead) = self.healed_about(cast);
+        match hurt.is_empty() && undead.is_empty() {
+            true => Err(msg::magic::NO_ONE_HERE_HURT.into()),
+            false => Ok(()),
         }
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
+    }
+
+    /// A heal over a burst about the caster (Benison): one roll, back to the caster and every
+    /// living ally of theirs in it, each said, and harm to every undead in it, friend or foe
+    /// (`heal_harm.rs`).
+    pub(super) fn cast_heal_about(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
+        let (hurt, undead) = self.healed_about(cast);
+        let here = self.player_pos();
         self.sound_at(cast.def.look.noise, here);
-        let back = heal
+        let back = (cast.roll.unwrap_or_default())
             .roll(&mut draw!(self, "spell_rule/heal_all/player"), cast.reroll)
             .max(0);
         for id in hurt {
@@ -125,28 +134,14 @@ impl World {
             self.spell_landed(cast, id, back > 0);
         }
         self.heal_sears_about(cast, (&undead, back, here), events);
-        true
     }
 
     /// A wind down a line toward `at` (Gale): everyone on it, nearest first and each once, is
     /// driven `push` cells straight away from the caster, as far as they will go (no one is
     /// pushed into another, and one a status holds stays), then its fires go out.
-    pub(super) fn cast_gale(
-        &mut self,
-        cast: &Cast<'_>,
-        at: Pos,
-        push: u8,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let range = cast.reach.range.unwrap_or(1);
-        if !self.can_loose_here() || !self.within_reach(at, range, crate::msg::combat::AIM_CAST) {
-            return false;
-        }
+    pub(super) fn cast_gale(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
+        let (range, push) = (cast.reach.range.unwrap_or(1), cast.def.effect.push);
         let here = self.player_pos();
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, here);
         let path = self.bolt_line(here, at, range);
         // A wind of a type that flashes flashes too (`flash.rs`).
@@ -165,7 +160,7 @@ impl World {
             .filter_map(|p| self.state.actor_at(&level, *p).map(|a| a.id))
             .collect();
         for id in caught {
-            let moved = self.driven(id, here, push, events);
+            let moved = self.driven(id, here, push.unwrap_or(0), events);
             // An attack, as a blow is (`provoke.rs`).
             self.provoke(id);
             self.spell_landed(cast, id, moved);
@@ -183,7 +178,6 @@ impl World {
         if !clears.is_empty() {
             (self.state.current_mut()).clear_zone_cells(&path, clears);
         }
-        true
     }
 
     /// `id` is driven up to `cells` cells straight away from `from`, unless a status holds it,
@@ -206,33 +200,29 @@ impl World {
         moved
     }
 
+    /// Blink asks for a cell to land on, and nothing that anchors the player.
+    pub(super) fn may_blink(&self, def: &SpellData) -> Result<(), Msg> {
+        if self.anchored(self.state.player) {
+            return Err(msg::fixtures::TELEPORT_FAILS.into());
+        }
+        match self
+            .blink_cells(self.player_pos(), blink_reach(def))
+            .is_empty()
+        {
+            true => Err(msg::magic::NOWHERE_TO_GO.into()),
+            false => Ok(()),
+        }
+    }
+
     /// Blink: the caster is teleported to a cell within its `cells`, through a wall or not
-    /// (`teleport.rs`: walkable, not their own), one drawn evenly in cell order. Refused (said,
-    /// `false`) with nowhere to go, or anchored.
-    pub(super) fn cast_blink(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
-        let Some(blink) = &cast.def.effect.blink else {
-            return false;
-        };
-        let player = self.state.player;
-        // Anchored, it is refused, said, with nothing spent.
-        if self.held_by_anchor(&[player]) {
-            return false;
-        }
-        let here = self.player_pos();
-        let cells = self.blink_cells(here, i32::from(blink.cells));
-        if cells.is_empty() {
-            self.say(msg::magic::NOWHERE_TO_GO);
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
+    /// (`teleport.rs`: walkable, not their own), one drawn evenly in cell order.
+    pub(super) fn cast_blink(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
+        let (player, here) = (self.state.player, self.player_pos());
         self.sound_at(cast.def.look.noise, here);
+        let cells = self.blink_cells(here, blink_reach(cast.def));
         let to = self.draw_landing(player, &cells).unwrap_or(here);
         self.teleport(&[(player, to)], events);
         self.spell_landed(cast, player, true);
-        true
     }
 
     /// The cells a blink from `here` may land on within `reach`, in cell order.
@@ -243,21 +233,20 @@ impl World {
             .collect()
     }
 
-    /// Cloudburst: the weather is the spell's for its time, as the dev override sets it, only
-    /// under the open sky if the spell says so. Rain begun, every fire and every Burning creature
-    /// under the open sky is put out.
-    pub(super) fn cast_weather(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
+    /// A spell of weather asks for the open sky if its data does.
+    pub(super) fn may_call_down(&self, def: &SpellData) -> Result<(), Msg> {
+        match def.open_sky && !self.under_open_sky() {
+            true => Err(msg::magic::OPEN_SKY.into()),
+            false => Ok(()),
+        }
+    }
+
+    /// Cloudburst: the weather is the spell's for its time, as the dev override sets it. Rain
+    /// begun, every fire and every Burning creature under the open sky is put out.
+    pub(super) fn cast_weather(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
         let Some(weather) = cast.def.effect.weather else {
-            return false;
+            return;
         };
-        if cast.def.open_sky && !self.under_open_sky() {
-            self.say(msg::magic::OPEN_SKY);
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, self.player_pos());
         let over = Override::lasting(
             weather.kind,
@@ -270,7 +259,6 @@ impl World {
             self.rain_begins(events);
         }
         self.spell_landed(cast, self.state.player, true);
-        true
     }
 
     /// Rain falls on the current level: what burns under the open sky goes out (in a place under

@@ -192,7 +192,8 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
         },
         MishapEffect::Refund => "the mana the spell cost comes back (a boon)".into(),
         MishapEffect::Twice => {
-            "the spell goes off a second time at the same target, free (a boon)".into()
+            "the spell goes off again, free, at the same cell, whoever is there by then (a boon)"
+                .into()
         }
         MishapEffect::Swap => {
             format!("you change places with someone within {near} cells in a clear line")

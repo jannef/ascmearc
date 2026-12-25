@@ -5,10 +5,10 @@
 //! Deciding ends in one. A creature's mind does (`creatures/ai.rs`); so does the player's
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
-//! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, or
-//! a throw here; what else they do is still carried out beside `Action`.
+//! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
+//! throw, or a cast here; what else they do is still carried out beside `Action`.
 
-use crate::action::Event;
+use crate::action::{Event, ReadTarget};
 use crate::content::{ActionKind, SpellId};
 use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World};
@@ -46,10 +46,11 @@ pub(in crate::world) enum Plan {
     Spin(Pos),
     /// Swing at this cell beside it, where it heard someone and sees no one (`swing.rs`).
     Swing(Pos),
-    /// Cast a spell of its list on someone (`creature_cast.rs`).
+    /// Cast a spell of its own, for its mana, at a cell or on a stack it carries: its own cell
+    /// for a spell on itself (`magic/cast.rs`).
     Cast {
         spell: SpellId,
-        on: ActorId,
+        at: ReadTarget,
     },
     Step(Dir),
     Patrol,
@@ -69,7 +70,11 @@ impl World {
             id != self.state.player
                 || matches!(
                     plan,
-                    Plan::Step(_) | Plan::Strike(_) | Plan::Shoot(_) | Plan::Throw { .. }
+                    Plan::Step(_)
+                        | Plan::Strike(_)
+                        | Plan::Shoot(_)
+                        | Plan::Throw { .. }
+                        | Plan::Cast { .. }
                 )
         );
         match plan {
@@ -82,7 +87,7 @@ impl World {
             Plan::Blink(at) => self.creature_blinks(id, at, events),
             Plan::Spin(at) => self.creature_spins(id, at, events),
             Plan::Swing(_) => self.swings_at_air(id),
-            Plan::Cast { spell, on } => self.creature_casts(id, (spell, on), events),
+            Plan::Cast { spell, at } => self.cast_at(id, (spell, at), events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),
             Plan::Wait => self.price_of(id, ActionKind::Wait),

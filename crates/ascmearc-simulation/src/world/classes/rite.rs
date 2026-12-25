@@ -25,7 +25,7 @@
 
 use crate::ability::Ability;
 use crate::alignment::Alignment;
-use crate::content::{Altar, AltarKindId, Content};
+use crate::content::{Altar, AltarKindId, Content, SpellData};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -73,36 +73,32 @@ impl World {
         altar_for(self.state.current(), &self.content, self.player_pos())
     }
 
-    /// A spell with a `rite` (Consecrate, Defile): refused, said and free, for a caster who does
-    /// not lean to its side or where there is nothing for it; else paid, and the rite is done
-    /// (module docs). Whether it went off.
-    pub(in crate::world) fn cast_rite(&mut self, cast: &Cast<'_>) -> bool {
-        let Some(rite) = cast.def.effect.rite else {
-            return false;
-        };
+    /// A spell with a `rite` (Consecrate, Defile) asks for a caster who leans to its side, and
+    /// something there for it.
+    pub(in crate::world) fn may_rite(&self, def: &SpellData) -> Result<(), Msg> {
+        let rite = def.effect.rite.ok_or(msg::magic::NOTHING_HAPPENS)?;
         if !self.state.player().leans(rite.side()) {
-            let spell = self.content.spell_phrase(cast.def);
-            self.say(Msg::new(msg::classes::RITE_OFF_ITS_SIDE).role("spell", spell));
-            return false;
+            let spell = self.content.spell_phrase(def);
+            return Err(Msg::new(msg::classes::RITE_OFF_ITS_SIDE).role("spell", spell));
         }
         let has_work = match rite {
             Rite::Consecrate => self.may_consecrate(),
             Rite::Defile => self.rite_altar().is_some() || self.cursable().is_some(),
         };
-        if !has_work {
-            self.say(rite.nothing());
-            return false;
+        match has_work {
+            true => Ok(()),
+            false => Err(rite.nothing().into()),
         }
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
-        match rite {
-            Rite::Consecrate => self.consecrated(),
-            Rite::Defile => self.defiled(),
+    }
+
+    /// The rite of `cast` is done (module docs).
+    pub(in crate::world) fn cast_rite(&mut self, cast: &Cast<'_>) {
+        match cast.def.effect.rite {
+            Some(Rite::Consecrate) => self.consecrated(),
+            Some(Rite::Defile) => self.defiled(),
+            None => {}
         }
         self.spell_landed(cast, self.state.player, true);
-        true
     }
 
     /// The rite is done at the altar at `at`: it becomes an old altar (module docs), the rite's
