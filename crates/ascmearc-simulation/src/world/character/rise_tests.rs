@@ -24,7 +24,7 @@ fn weapon(content: &Content, me: &Actor, id: &str) -> u16 {
 #[test]
 fn a_creature_gains_its_peoples_hit_points_and_mana_for_the_levels_that_come() {
     // A drow, of a race; a wolf, of its own type.
-    for kind in ["drow_mage", "wolf"] {
+    for kind in ["drow_priestess", "wolf"] {
         let (mut w, id) = beside(kind);
         let content = w.content().clone();
         let me = w.state.actors.get_mut(&id).expect("it");

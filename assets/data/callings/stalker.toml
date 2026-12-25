@@ -1,0 +1,13 @@
+# The stalker: whoever goes before their people unheard, and strikes those who have not seen them.
+[[class]]
+id = "stalker"
+name = "Stalker"
+description = "Goes unheard, and strikes whoever has not noticed."
+stats = { strength = 1, dexterity = 6, toughness = -8, intelligence = 1 }
+affinity = { stealth = 2, short_blades = 1, armour = -1 }
+skills = { stealth = 120, spot = 40, listen = 40 }
+practises = ["attack", "stealth"]
+abilities = [
+    { level = 9, talent = "ambusher" },
+    { level = 27, talent = "improved_sneak_attack" },
+]

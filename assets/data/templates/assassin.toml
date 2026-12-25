@@ -1,0 +1,41 @@
+# The stalker's calling (../callings/stalker.toml), its highest rank: a knife in the dark, quicker still,
+# with a sure eye for the opening that kills.
+[[template]]
+id = "assassin"
+layer = "calling"
+name = "Assassin"
+description = "You kill for your people, and are seldom seen at it."
+needs = []
+effects = [{ kind = "footsteps_percent", value = -55 }]
+
+[template.creature]
+name = "{} assassin"
+class = "stalker"
+levels = 18
+fg = "#9a3a5a"
+speed_percent = 140
+weight_percent = 92
+rarity = "rare"
+# Its people's own venom, and a stronger one beside it.
+on_hit = [
+    { status = "poisoned", chance = 25, severity = 4 },
+    { status = "weakened", chance = 15, severity = 1 },
+]
+dread = true
+first_sight = "An assassin. You see it now; you may not see it again."
+loot = 10
+[[template.creature.gear]]
+chance = 70
+one_of = ["studded_leather"]
+magic = 6
+[[template.creature.gear]]
+chance = 80
+one_of = ["wool_cloak"]
+magic = 6
+[[template.creature.gear]]
+chance = 50
+one_of = ["leather_boots"]
+magic = 3
+[[template.creature.gear]]
+chance = 60
+one_of = ["copper_coin*100", "gold_coin*4"]

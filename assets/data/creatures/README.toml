@@ -522,6 +522,12 @@
 # brute 1.6, caster 0.8). Armed with a racial weapon at value 10 x (1 + L/7, rounded down), or (the
 # spider rider, the mindbreaker) a natural attack on the undead's dice with a rider. Glyph h.
 #
+# The drow (content::drow_roster_tests): the common one, whose `callings` are the mage, the archmage,
+# the stalker, the assassin, and the captain; and those with a trick of their own: the crossbowman and
+# the arbalester (their drugged bolts), the blademaster, the priestesses and the matron (the demons
+# they call). Faction "drow", race "drow". Each fights with a natural attack, its venomed weapon, and
+# wields none. Glyph e.
+#
 # The giant tribe (content::giant_roster_tests checks the numbers): faction "giant", traits
 # ["giant", ...] ("ogre" on the ogres, "caster" on the ogre mage and the giant shaman), levels 12 to
 # 50, xp = 5 × level + 10. Stats, base_hp, and dice by the undead roster's formulas for a living

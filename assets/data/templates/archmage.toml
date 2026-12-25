@@ -1,0 +1,42 @@
+# The warcaster's calling (../callings/warcaster.toml), the highest rank of a mage: one who has outlived
+# rivals by the score, with charms that are seldom what they seem.
+[[template]]
+id = "archmage"
+layer = "calling"
+name = "Archmage"
+description = "You are the eldest of those who study magic for your people."
+needs = []
+
+[template.creature]
+name = "{} archmage"
+class = "warcaster"
+levels = 26
+fg = "#e080ff"
+speed_percent = 110
+weight_percent = 92
+rarity = "rare"
+traits = ["caster"]
+combat = "caster"
+range = 7
+spells = ["haste", "web", "chain_lightning", "fireball"]
+mana = 10
+loot = 19
+[[template.creature.gear]]
+chance = 90
+one_of = ["wool_cloak"]
+magic = 13
+[[template.creature.gear]]
+chance = 70
+one_of = ["gold_amulet"]
+magic = 15
+[[template.creature.gear]]
+chance = 40
+one_of = ["silver_ring"]
+magic = 15
+[[template.creature.gear]]
+chance = 80
+one_of = ["gold_coin*8"]
+# What its spells use up.
+[[template.creature.gear]]
+chance = 100
+one_of = ["gem:topaz*2"]
