@@ -306,8 +306,8 @@ fn a_type_that_may_lack_its_spells_gem_is_refused() {
     ]);
     refused(&[(
         "templates",
-        "spells = [\"frost\"",
-        "spells = [\"chain_lightning\", \"frost\"",
+        "spells = [\"evil_eye\"",
+        "spells = [\"chain_lightning\", \"evil_eye\"",
         "+warcaster`: `chain_lightning` uses up a gem worth 100 or more",
     )]);
 }

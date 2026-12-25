@@ -70,7 +70,7 @@ leaves you [frightened](status-list.md#status-frightened) and
 drains your will.
 
 A gazer that sees you within its reach looks you in the eye before anything else except
-summoning. A gaze takes as long as a spell.
+summoning. A gaze takes [as long as a wait](turns.md#what-actions-cost).
 
 The eyes must meet both ways. The gazer needs a [line of sight](sight.md#line-of-sight) to you,
 and you must see it. If it stands in a cell too dark for your eyes, or behind a wall or a closed

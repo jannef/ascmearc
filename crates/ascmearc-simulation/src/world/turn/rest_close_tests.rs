@@ -287,7 +287,7 @@ fn a_missed_arrow_from_afar_stops_a_rest_on_its_turn() {
 #[test]
 fn a_spell_from_afar_stops_a_rest_on_its_turn() {
     let spell = |kind, _| kind == AttackKind::Spell;
-    let (mut w, _, turn) = first_attack_from_afar(PEN, "hobgoblin+warcaster", spell);
+    let (mut w, _, turn) = first_attack_from_afar(PEN, "ogre_mage", spell);
     w.apply(&Action::Rest);
     assert_eq!(w.turn(), turn, "{}", last(&w));
     assert!(
@@ -300,7 +300,7 @@ fn a_spell_from_afar_stops_a_rest_on_its_turn() {
 #[test]
 fn the_rest_stopped_by_an_attack_from_afar_leaves_the_attacker_where_waiting_would() {
     let any = |_, _| true;
-    let (w, attacker, turn) = first_attack_from_afar(PEN, "hobgoblin+warcaster", any);
+    let (w, attacker, turn) = first_attack_from_afar(PEN, "ogre_mage", any);
     let mut waited = w.clone();
     while waited.turn() < turn {
         waited.apply(&Action::Wait);

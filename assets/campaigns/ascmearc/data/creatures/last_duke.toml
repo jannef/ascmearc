@@ -40,6 +40,8 @@ resist = { cold = 50 }
 immune = ["poison", "stiffening"]
 weapon_skills = { long_blades = 90, duelist = 40 }
 blood = "#302818"
+# Hagen's call to the vassals, for as long as he is fought.
+music = { when_engaged = { pieces = ["goetterdaemmerung_hagen_call"] } }
 [creature.attack]
 damage = "4d8"
 damage_type = "bludgeoning"

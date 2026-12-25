@@ -110,13 +110,18 @@ fn kobold(w: &World) -> ActorId {
 
 #[test]
 fn hobnailed_boots_kick_as_if_stronger_and_stop_when_taken_off() {
-    let bare = world().kick_force();
+    let bare = world();
+    let bare = bare.kick_force(bare.state.player);
     let mut w = wearing(player, "leather_boots", "zz_hobnailed", 4);
-    assert_eq!(w.kick_force(), bare + 4);
+    assert_eq!(w.kick_force(w.state.player), bare + 4);
     take(&mut w, "lockbreaker");
-    let both = w.kick_force();
+    let both = w.kick_force(w.state.player);
     act(&mut w, "remove:feet");
-    assert_eq!(w.kick_force(), both - 4, "beside Lockbreaker's");
+    assert_eq!(
+        w.kick_force(w.state.player),
+        both - 4,
+        "beside Lockbreaker's"
+    );
 }
 
 #[test]
