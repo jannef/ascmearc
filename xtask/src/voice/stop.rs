@@ -8,8 +8,18 @@ use super::dsp::mean;
 pub(super) const EVERY: usize = 10;
 /// The least improvement worth another hundred rounds.
 pub(super) const WORTH: f64 = 0.01;
-/// A crowd wider than this along its longest axis (a share of the numbers' ranges) has not settled.
-pub(super) const SETTLED: f64 = 0.1;
+/// A crowd wider than this along its middling axis (a share of the numbers' ranges) has not settled.
+/// Not its longest: numbers the score does not hear drift for ever, and only make that one longer.
+const SETTLED: f64 = 0.1;
+
+/// Whether the crowd, so wide at each checkpoint, is narrow and no longer growing.
+pub(super) fn settled(widths: &[f64]) -> bool {
+    let back = |rounds: usize| widths.iter().rev().nth(rounds / EVERY);
+    let (Some(now), Some(then)) = (back(0), back(100)) else {
+        return false;
+    };
+    *now < SETTLED && *now < 1.5 * then
+}
 
 /// The least and the largest rate (per hundred rounds) at which the score may be falling: the two
 /// ends of its 90 % interval, so each is passed by chance once in twenty. The line goes through the means of ten blocks, for
@@ -85,6 +95,13 @@ mod tests {
             rounds[100], rounds[199]
         );
         assert!(rounds[100] <= 2500, "{}", rounds[100]);
+    }
+
+    #[test]
+    fn a_growing_crowd_has_not_settled() {
+        let grows = |by: f64| (0..30).map(|k| 0.02 * by.powi(k)).collect::<Vec<f64>>();
+        assert!(settled(&grows(1.0)) && settled(&grows(0.9)));
+        assert!(!settled(&grows(1.05)) && !settled(&[0.02; 5]) && !settled(&[0.2; 30]));
     }
 
     #[test]

@@ -9,7 +9,7 @@
 //!   (`tools/voice-net/curves`), a file for each take.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
 //! - `time CONFIG MATERIAL PATCH`: how long one try takes.
-//! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS]`: one seed's
+//! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS] [--curves FOLDER]`: one seed's
 //!   search, a run for each crowd of each stage of the config, from PATCH. The rounds go to
 //!   `OUT/<id>-<seed>.csv`, each run's patch to `OUT/<id>-<seed>-<stage>-<crowd>.toml`. It rests while FILE
 //!   is there, and at SECONDS (since 1970) it stops; started again with the same words, it goes on.
@@ -181,7 +181,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ["train", config, patch, seed, material, out, ref flags @ ..] => {
             let work = Work::of(flags)?;
             let seed = seed.parse().map_err(|_| "SEED is a number")?;
-            let lesson = Lesson::load(config, Path::new(material), &["training", "validation"])?;
+            let mut lesson =
+                Lesson::load(config, Path::new(material), &["training", "validation"])?;
+            if let Some(folder) = flags.iter().position(|f| *f == "--curves") {
+                let folder = flags.get(folder + 1).ok_or("--curves FOLDER")?;
+                let sung =
+                    |take: &&mut (Take, _)| ["training", "validation"].contains(&&*take.0.part);
+                for (take, _) in lesson.heard.iter_mut().filter(sung) {
+                    perform(take, folder)?;
+                }
+            }
             train(&lesson, patch, seed, Path::new(out), &work)
         }
         ["simplify", config, patch, material, out, ref flags @ ..] => {
@@ -644,6 +653,9 @@ fn set(voice: &Voice, axes: &[Axis], at: &[f64]) -> Result<Voice, String> {
     Ok(voice)
 }
 
+/// What it costs to have every number a whole range away from the start.
+const PRICE: f64 = 0.1;
+
 /// A setting that cannot be sung scores this.
 const WORST: f64 = 99.0;
 
@@ -753,7 +765,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
             let off = |x: &f64| (x + stage.step * (2.0 * unit(&mut rng) - 1.0)).clamp(0.02, 0.98);
             let mut cma = Cma::new(start.iter().map(off).collect(), stage.step, *crowd);
             let run = format!("{name}-{}-{crowd}", stage.name);
-            let mut course: Vec<f64> = Vec::new();
+            let (mut course, mut widths) = (Vec::new(), Vec::new());
             // The best middle any checkpoint had, by the full training score.
             let mut best: (Vec<f64>, Vec<f64>) = (vec![f64::MAX; FULL], start.clone());
             let mut round = 0;
@@ -763,7 +775,13 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                 let tried = cma.ask(&mut rng);
                 // The whole crowd hears all the excerpts. A half drawn for each round makes a large
                 // crowd run after that half's own best, and its step grows without end.
-                let one = |k: usize| score(&tried[k], "training", from).1;
+                // Straying from the start has a small price, by the square of the way: what the score
+                // does not hear stays near where an ear once put it.
+                let strays = |at: &Vec<f64>| {
+                    let each = at.iter().zip(&start).map(|(x, y)| (x - y).powi(2));
+                    PRICE * each.sum::<f64>() / start.len() as f64
+                };
+                let one = |k: usize| score(&tried[k], "training", from).1 + strays(&tried[k]);
                 let scores = journal.next(*crowd, || work.each(*crowd, one))?;
                 let first = |a: &usize, b: &usize| scores[*a].total_cmp(&scores[*b]);
                 let first = (0..*crowd).min_by(first).unwrap_or(0);
@@ -779,6 +797,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                 if round % stop::EVERY == 0 || end.is_some() {
                     let now = journal.next(FULL, || full(&cma.mean))?;
                     course.push(now[0]);
+                    widths.push(middling);
                     let (least, most) = stop::rate(&course).unwrap_or((f64::NAN, f64::NAN));
                     let _ = write!(log, ",{:.4},{:.4},{least:.4},{most:.4}", now[0], now[1]);
                     now[2..].iter().for_each(|t| _ = write!(log, ",{t:.3}"));
@@ -787,7 +806,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                         write_to(&out.join(format!("{run}.toml")), &file)?;
                         best = (now, cma.mean.clone());
                     }
-                    if longest < stop::SETTLED && stop::ended(&course) {
+                    if stop::settled(&widths) && stop::ended(&course) {
                         end = Some(End::Converged);
                     }
                     if round % 100 == 0 {
