@@ -190,6 +190,25 @@ fn a_wedge_is_gone_with_the_door_the_player_breaks() {
     assert_eq!(wedged(&w), None);
 }
 
+/// A creature's kick at a door counts what makes the player's mightier: here Mighty kick, on a
+/// draw its bare Strength does not break.
+#[test]
+fn a_creatures_kick_counts_its_talents() {
+    let mut w = world(Some(200));
+    w.apply(&Action::Wedge(Dir::SW));
+    let hob = hobgoblin_at_the_door(&mut w);
+    let content = w.content.clone();
+    let door = content.terrain_id("door_closed").expect("door");
+    let sturdiness = (content.terrain(door).kicked_in).expect("a door that breaks");
+    let n = u32::from(sturdiness) + u32::from(wedged(&w).expect("wedged"));
+    let actor = w.state.actors.get_mut(&hob).expect("there");
+    actor.take_talent(&content, "mighty_kick", None);
+    let strength = u32::from(actor.effective_stats().score(crate::stats::Stat::Strength));
+    crate::test_support::rig(&mut w, "wedge/kick/4,3", |r| r.below(n) == strength);
+    waits(&mut w, 1);
+    assert_eq!(terrain(&w), "floor");
+}
+
 #[test]
 fn a_wedge_and_a_kick_at_it_replay_and_save() {
     let (w, loaded) = replays_and_saves(hall("ranger"), "wedge:SW wait");
