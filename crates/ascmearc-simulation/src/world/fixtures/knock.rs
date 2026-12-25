@@ -45,7 +45,7 @@ impl World {
         at: Pos,
         events: &mut Vec<Event>,
     ) {
-        self.sound_at(cast.def.look.noise, self.player_pos());
+        self.sound_at(cast.noise(), self.player_pos());
         // At a mimic the player takes for a chest, the spell finds it out (`mimic.rs`), and no
         // blow comes (it was no hand).
         if let Some(mimic) = self.taken_for_chest(at) {

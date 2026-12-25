@@ -57,7 +57,7 @@ impl World {
             return;
         };
         let player = self.state.player;
-        self.sound_at(cast.def.look.noise, self.player_pos());
+        self.sound_at(cast.noise(), self.player_pos());
         let give_way = self.giving_way(cast.spell, call.most);
         let mine = self.calls_of(cast.spell).len() - give_way.len();
         for id in give_way {

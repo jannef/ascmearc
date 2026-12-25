@@ -19,8 +19,8 @@ around you hear too.
   [Skulk](class-thief.md#talent-skulk), and [Silent tread](class-thief.md#talent-silent-tread) make your steps and doors harder to hear (see
   [Hide, Quiet, Notice, Listen](skill-uses.md#hide-quiet-notice-listen)).
 - **Fighting.** Attacks are noisy. You may hear fighting, a
-  [bowstring](ranged.md#shooting-and-throwing), or chanting (a [spell](magic.md#the-spells)) where
-  you cannot see it. A [throw](ranged.md#shooting-and-throwing) sounds like fighting, but quieter.
+  [bowstring](ranged.md#shooting-and-throwing), or chanting (a [spell of
+  words](spellcasting.md#words-are-heard), yours or a creature's) where you cannot see it. A [throw](ranged.md#shooting-and-throwing) sounds like fighting, but quieter.
   See [Creatures](creatures.md).
 - **[Digging](digging.md#digging).** Digging into a wall is loud, louder than fighting (see
   [Digging and walls](digging.md)).

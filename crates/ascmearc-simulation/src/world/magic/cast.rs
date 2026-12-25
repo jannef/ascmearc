@@ -48,6 +48,13 @@
 //!   one paid in mana uses it up once its check is made and it goes off (`material.rs`); a
 //!   fizzle keeps it.
 //!
+//! - **Time**: the caster's `cast` for each of the spell's `casts` ([`World::cast_price`]).
+//!
+//! - **Noise**: a cast paid in mana whose spell has words is chanted where its caster stands, as
+//!   loud as [`crate::noise::SPELL_NOISE`], fizzled or not, and heard once the spell is done, the
+//!   bargain's echo with it and before a miscast. One that lays a sleep is heard before it goes
+//!   off instead: its own words wake no one it lulls. A spell of gestures alone makes none.
+//!
 //! - **Miscasts**: a cast paid in mana makes its Spellcraft check as it is paid
 //!   ([`World::pay_cast`]), and a failure rolls on the miscast table (`miscast.rs`): a
 //!   fizzle stops the spell there, its mana and time spent; any other entry follows the
@@ -79,7 +86,7 @@ use crate::action::position_text;
 use crate::action::{AttackKind, Event, ReadTarget, SpellCast, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::{
-    ActionKind, Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose,
+    Component, Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose,
     StatusId, Trait, TrapNoise, harms_an_area, merge_rider,
 };
 use crate::content::{ObjectId, SpellId};
@@ -88,7 +95,7 @@ use crate::dice::Roll;
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::noise::Act;
+use crate::noise::{Act, SoundKind};
 use crate::rng::draw;
 use crate::talent::{MagicMods, ManaPrice};
 use crate::world::combat::blow::Made;
@@ -214,24 +221,23 @@ impl World {
         let mana = Pay::Mana(me.spell_base(&content, def));
         let cast = Cast::settle(me, &content, (spell, def), mana);
         let players = id == self.state.player;
-        let price = match players {
-            true => self.cast_price(id, def),
-            false => self.price_of(id, ActionKind::Cast),
-        };
+        let price = self.cast_price(id, def);
         let goes_off = self.pay_cast(&cast);
-        if !players {
-            // What paces the AI's choice of an area spell (`creature_cast.rs`).
-            if let Some((_, status, degrees)) = cooldown.filter(|_| harms_an_area(def)) {
-                self.afflict(id, status, degrees, None, events);
-            }
-            self.make_noise(id, Act::Attack(AttackKind::Spell));
+        // What paces the AI's choice of an area spell (`creature_cast.rs`).
+        if let Some((_, status, degrees)) = cooldown.filter(|_| !players && harms_an_area(def)) {
+            self.afflict(id, status, degrees, None, events);
         }
         // Whom it is cast at, before it goes off: they may fall or move by it.
         let (here, cell) = (self.state.actors[&id].pos, self.aimed_cell(id, at));
         let on = (self.state.actor_at(&self.state.current_level, cell)).map(|a| a.id);
+        let spoken = def.components.contains(&Component::Verbal);
+        let lulls = (def.effect.laid()).is_some_and(|(status, _)| content.status(status).sleeps);
         self.aside_if_far([Some(id), on], |w| {
             if !players {
                 w.say_cast(id, def, on);
+            }
+            if spoken && lulls {
+                w.make_noise(id, Act::Attack(AttackKind::Spell));
             }
             if goes_off {
                 let from = events.len();
@@ -241,6 +247,11 @@ impl World {
             }
             if players {
                 w.learns_by_cast(&cast, goes_off, events);
+            }
+            // Its words, fizzled or not, once the spell is done: no sleeper it strikes is woken
+            // by them first.
+            if spoken && !lulls {
+                w.make_noise(id, Act::Attack(AttackKind::Spell));
             }
             w.after_cast(id, &cast, at, events);
         });
@@ -1074,9 +1085,14 @@ impl<'c> Cast<'c> {
         self.def.shape == Shape::Burst || matches!(self.pay, Pay::Flask)
     }
 
-    /// What is heard of it where it goes off: of a flask, its breaking alone (`flask.rs`).
-    pub(super) fn noise(&self) -> Option<TrapNoise> {
-        (self.def.look.noise).filter(|_| !matches!(self.pay, Pay::Flask))
+    /// What is heard of it where it goes off: of a flask, its breaking alone (`flask.rs`), and of
+    /// a cast paid in mana no chant, which its caster's words are ([`World::cast_at`]).
+    pub(in crate::world) fn noise(&self) -> Option<TrapNoise> {
+        (self.def.look.noise).filter(|n| match self.pay {
+            Pay::Flask => false,
+            Pay::Mana(_) => n.sound != SoundKind::Chanting,
+            Pay::Scroll(..) | Pay::Wand(..) | Pay::Power | Pay::Echo => true,
+        })
     }
 
     /// What it laid is its work done, whoever comes to it.

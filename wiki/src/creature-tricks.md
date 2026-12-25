@@ -189,7 +189,9 @@ Casters cast real [spells](magic.md), the very ones you may learn. They are roll
 caster's own [stats](stats.md) as yours are at yours, with the same
 [reach and dice](spellcasting.md#how-a-spell-grows), the same [areas](spellcasting.md#shapes),
 [spell types](spell-types.md), and [resistances](damage-types.md#armour-and-resistance).
-A spell that rolls to hit adds a quarter of the caster's level to the roll, as its blows do.
+A spell that rolls to hit adds a quarter of the caster's level to the roll, as its blows do. A
+spell that takes you two casts, such as [Cure wounds](magic.md#spell-cure-wounds), takes a creature
+two as well.
 
 Each cast costs the [mana](mana.md#how-much-mana-you-have) below from the caster's pool, which comes back as
 slowly as anyone's. So a caster casts a handful of spells and then fights with whatever it holds.
@@ -211,7 +213,8 @@ other such spell for 18 seconds, three turns at a normal pace. Meanwhile it cast
 list, or fights. Failing all that, it comes closer, to where its longest spell would reach.
 [Spell reflection](fighting-styles.md#style-ability-spell-reflection) turns its rays and bolts
 back at it, as it turns anyone's. Casters up to level 10 know only the weakest spells and are very
-rare. Unseen, a caster is heard chanting.
+rare. Unseen, a caster is [heard chanting](spellcasting.md#words-are-heard), unless its spell needs
+no words.
 
 {{#include generated/creature-spells.md}}
 

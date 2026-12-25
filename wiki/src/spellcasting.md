@@ -29,8 +29,8 @@ followed by its components, dimmed: **V** for words (verbal), **S** for a gestur
 **M** for a material. Most spells need both words and a gesture (VS).
 
 - **Words only (V):** the blessings and the paladin's spells, and Fear.
-- **A gesture only (S):** the signs and looks: Blink, Evil eye, Mesmerise, Silence, and
-  Thunderclap.
+- **A gesture only (S):** the signs and looks: Blink, Evil eye, Mesmerise, Phantasm, Silence,
+  and Thunderclap.
 - **Material (M):** a few strong spells use up something you carry each time you cast them:
   a [gem](gems.md) worth enough, or [herbs](herbs.md). The three spells aimed at a
   [corpse](food.md#corpses) use the corpse as their material (see
@@ -49,6 +49,22 @@ it says so ("You cannot cast Spark while silenced.") and takes no time and no ma
 caster can still cast a spell of gestures alone, and a webbed one a spell of words alone.
 Creatures follow the same rules: a silenced caster casts only its silent spells, and with none
 left it fights hand to hand.
+
+### Words are heard
+
+Words are chanted aloud, whoever casts the spell, and those near the caster may
+[hear](hearing.md#the-hearing-check) them. A chant is quieter than a blow: it carries 4 cells in
+the open, and hardly through a closed [door](doors.md). It is heard once the spell is done, so a
+sleeper you cast at is not woken before the spell lands. Only
+[Slumber](magic.md#spell-slumber) is heard first, so its words do not wake whoever it puts to
+sleep. A spell that
+[fizzles](miscasts.md#fizzles) is heard too. A spell of gestures alone makes no chant.
+[Stealth](skills.md#skill-stealth) does not quiet your words, but
+[Silent tread](class-thief.md#talent-silent-tread) halves them. Some spells make a noise of their
+own as well, such as the blast of a [fireball](magic.md#spell-fireball).
+
+A [scroll](scrolls.md) or a [wand](wands-and-rods.md) makes no chant like this one, only its
+spell's own noise.
 
 ### Materials
 
