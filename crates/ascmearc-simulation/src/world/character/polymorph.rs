@@ -30,8 +30,8 @@ use crate::stats::{PerStat, Stat};
 use crate::world::World;
 use crate::world::health::form::{adjustment, average, kept_share};
 
-/// The races one of `own` may become, the only met among them. A lineage (the half-elf) is no race of its own: a race and
-/// a template.
+/// The races one of `own` may become, those only met (`RaceDef::met`) too. A lineage (the
+/// half-elf) is no race of its own: a race and a template.
 pub(super) fn other_races<'c>(content: &'c Content, own: Option<&str>) -> Vec<&'c str> {
     (content.races().list.iter())
         .filter(|r| r.lineage.is_none())

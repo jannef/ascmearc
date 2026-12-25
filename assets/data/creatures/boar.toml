@@ -1,5 +1,5 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the
-# forest's pig, loud on its feet and a hard charge, a companion of the humans', half-orcs', and
+# forest's pig, loud on its feet and a hard charge, a companion of the humans', half-orcs', orcs', and
 # lizardfolk's. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "boar"

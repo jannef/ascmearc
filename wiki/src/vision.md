@@ -48,6 +48,8 @@ Your eyes keep their type's name; the talents only change what it does.
 [Drow](races.md#race-drow) eyes are also **light-blind**. In strong light you are dazzled and see
 nothing farther than ten cells, whatever your vision type (see [Races](races.md#the-evil-races)).
 A [Deep-eyed](profane-gifts.md#talent-deep-eyed) drow has other eyes, and no light dazzles them.
+Nor does any dazzle a [half-elf](races.md#half-elves-and-templates) who was
+[changed into a drow](polymorph.md#a-change-for-good): they keep their low-light eyes.
 Strong light means a perceived brightness of 250 or more on your own cell: the
 [sun](sun.md#the-suns-path) well up under a clear sky, or a bright fire close by.
 

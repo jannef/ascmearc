@@ -677,7 +677,7 @@ mod tests {
         });
         files.insert(
             "data/classes/99-brute.toml",
-            "[[class]]\nid = \"brute\"\nname = \"Brute\"\ndescription = \"A giant.\"\n\
+            "[[class]]\nid = \"brute\"\nname = \"Brute\"\ndescription = \"\"\n\
              stats = { strength = \"1d4\", intelligence = -3 }\n",
         );
         // The builtin signs' picks name animals and elements this horoscope lacks.
@@ -691,9 +691,9 @@ mod tests {
         files.insert(
             "data/horoscope.toml",
             "anchor_year = 1\n\
-             [[animal]]\nid = \"ox\"\nname = \"Ox\"\ndescription = \"A giant.\"\n\
+             [[animal]]\nid = \"ox\"\nname = \"Ox\"\ndescription = \"\"\n\
              stats = { toughness = 2, strength = 1 }\n\
-             [[element]]\nid = \"stone\"\nname = \"Stone\"\ndescription = \"A giant.\"\n\
+             [[element]]\nid = \"stone\"\nname = \"Stone\"\ndescription = \"\"\n\
              stats = { willpower = 1 }\n",
         );
         Content::load(&files).expect("valid content")
