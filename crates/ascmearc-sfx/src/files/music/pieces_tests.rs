@@ -31,6 +31,8 @@ const STORM: &str = include_str!("../../../../../assets/music/walkuere_storm.abc
 const STORM_FILE: &str = include_str!("../../../../../assets/music/walkuere_storm.toml");
 const NIBELHEIM: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.abc");
 const NIBELHEIM_FILE: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.toml");
+const VALHALLA: &str = include_str!("../../../../../assets/music/rheingold_valhalla.abc");
+const VALHALLA_FILE: &str = include_str!("../../../../../assets/music/rheingold_valhalla.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -460,6 +462,60 @@ fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
             assert_eq!(bar_of(&channel.id, n), [], "{} {n}", channel.id);
         }
     }
+}
+
+#[test]
+fn valhalla_has_its_theme_the_sword_the_lament_and_the_close_in_unison() {
+    let s = game_piece(VALHALLA, VALHALLA_FILE);
+    // 46 bars of 3/4, 8 of 4/4, then 3/4: a bar's start in quarters.
+    let bar = |n: i64| Time::new(3 * (n - 1) + (n - 47).clamp(0, 8), 4).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // The theme of the castle: the first tenor tuba, and the first horn as Fricka asks its name.
+    let theme = [68, 65, 61, 58, 61, 61, 63, 65];
+    assert_eq!(line("TT1", 1, 2), theme);
+    assert_eq!(line("TT1", 3, 4), theme);
+    // The sword, in C.
+    assert_eq!(line("Tr2", 47, 48), [72, 60, 64, 67, 72, 76]);
+    assert_eq!(line("Tr2", 52, 53), [72, 60, 64, 67, 72, 76]);
+    // The Rhinemaidens' lament, three parts, lowest first.
+    let call = [67, 71, 77, 68, 72, 75];
+    assert_eq!(line("R", 95, 95), call);
+    assert_eq!(line("R", 96, 96), call);
+
+    // Loge's fire: the low strings climb by half steps, every flat and natural of it.
+    assert_eq!(line("VcA", 82, 82), (39..=54).collect::<Vec<i64>>());
+
+    // The close: one line, three octaves of it, over the roll and the repeated chords.
+    let close = line("CP", 151, 154);
+    assert_eq!(
+        close,
+        [37, 41, 44, 49, 53, 56, 53, 49, 44, 41, 42, 44, 41, 37, 39]
+    );
+    for (id, by) in [
+        ("TT1", 12),
+        ("TT2", 12),
+        ("BTr", 12),
+        ("BT", 0),
+        ("VcA", 0),
+        ("CB", -12),
+    ] {
+        assert_eq!(line(id, 151, 154), up(&close, by), "{id}");
+    }
+    // The last bar is D flat major and nothing else, and the end.
+    for channel in &s.channels {
+        for p in line(&channel.id, 165, 165) {
+            assert!([1, 5, 8].contains(&(p % 12)), "{}: {p}", channel.id);
+        }
+    }
+    assert_eq!(s.notes.iter().map(|n| n.onset).max(), Some(bar(165)));
 }
 
 #[test]

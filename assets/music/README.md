@@ -451,3 +451,40 @@ doubt are in the file's header.
 **Performance.** `walkuere_storm.toml`: the low strings' figure over the tremolo, Donner's call in
 the brass over all; a line over the whole orchestra lifts the quiet stretches; it loops whole, with no
 rest, for its last bars swell into the first; no cue yet.
+
+## `rheingold_valhalla.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: the entry of the gods into Valhalla, the
+close of the opera. 165 bars, 46 voices, not quite eight minutes: the castle's theme in the tubas under
+violins and six harps, the sword's trumpet, the Rhinemaidens' lament, and the bridge's theme in all the brass.
+
+**Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 b**, pages 324 to 379, and
+the six harps from its appendix, pages 381 to 397: Sibley Music Library, <https://hdl.handle.net/1802/16222>.
+Read again from the first edition (Schott, [1873]), plate **20800**, pages 297 to 320, and its appendix:
+Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 311-341).
+
+**Bounds:** from the bar of Froh's last word, where 3/4 and the theme in the tubas begin, to the end of the
+opera. Donner's call and the building of the bridge end with the bar before.
+
+**Ours:** the tempo values; the Rhinemaidens' three parts, which carry the melody from 95 to 143, are
+played by the clarinet's patch, their first level ours; Froh, Wotan, Fricka and Loge are left out. Nothing
+is cut or added.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the second time from the
+other print and, but for the six harps, without looking at the first; then **19,390 of its 24,318 notes read
+blind by another**: 33 were wrong, 32 of them flats in chromatic runs. The places the prints leave in doubt
+are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- An accidental holds in its own octave only (`propagate-accidentals octave`), as the prints have it.
+- Two horns, trombones, or woodwinds on one staff are one voice, and so are the three bassoons; each half
+  of a divided string section is a voice; plucked strings have four voices of their own.
+- Trills and tremolo are written out in thirty-seconds; the timpani's rolls are `!trill!`, a voice of their
+  own beside the strokes.
+- The Rhinemaidens and the harp behind the stage are in 9/8 against 3/4, written as triplets.
+
+**Performance.** `rheingold_valhalla.toml`: the tubas over the shimmer, the sword over the tremolo, the
+close broadened; it closes on held chords, so it loops whole after 4 s of silence.
+It is heard at the top of Steorratorr, once, then 300 s of silence.
