@@ -33,6 +33,8 @@ const NIBELHEIM: &str = include_str!("../../../../../assets/music/rheingold_nibe
 const NIBELHEIM_FILE: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.toml");
 const BRIDGE: &str = include_str!("../../../../../assets/music/rheingold_rainbow_bridge.abc");
 const BRIDGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_rainbow_bridge.toml");
+const FAREWELL: &str = include_str!("../../../../../assets/music/walkuere_farewell.abc");
+const FAREWELL_FILE: &str = include_str!("../../../../../assets/music/walkuere_farewell.toml");
 const VALHALLA: &str = include_str!("../../../../../assets/music/rheingold_valhalla.abc");
 const VALHALLA_FILE: &str = include_str!("../../../../../assets/music/rheingold_valhalla.toml");
 const HAGEN: &str = include_str!("../../../../../assets/music/goetterdaemmerung_hagen_call.abc");
@@ -332,6 +334,44 @@ fn the_magic_fire_music_has_wotans_last_words_and_the_slumber_motif() {
     assert_eq!(line("BrA", 73, 73), down(&slumber, 24));
     // Its fourth note is A here.
     assert_eq!(line("VcA", 75, 75), [40, 49, 47, 45, 42]);
+}
+
+#[test]
+fn wotans_farewell_has_his_song_the_sleep_and_the_slumber_motif() {
+    let s = game_piece(FAREWELL, FAREWELL_FILE);
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let down = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p - by).collect() };
+
+    // "Der Augen leuchtendes Paar"; from "zum letzten Mal" the second violins have his line.
+    assert_eq!(line("Wot", 26, 28), [55, 55, 55, 57, 52, 54, 55, 55]);
+    assert_eq!(line("Wot", 43, 46), []);
+    assert_eq!(line("Vl2", 43, 43), [59, 60, 61]);
+
+    // The sleep: the tune comes down by half tones, the bass goes up.
+    let sleep = [76, 75, 74, 73, 72, 71, 70, 69, 68];
+    assert_eq!(line("Vl1b", 66, 70), sleep);
+    assert_eq!(line("Vl1", 66, 68), sleep[..5]);
+    let bass = [36, 39, 42, 43, 44, 47, 50, 51, 52];
+    assert_eq!(line("Vcb", 66, 70), bass);
+
+    // The slumber motif from desk to desk, its fourth note A in the violas and the cellos.
+    let slumber = [64, 73, 71, 68, 66, 64];
+    assert_eq!(line("Vl1", 71, 72), slumber);
+    assert_eq!(line("Br", 72, 72), [52, 61, 59, 57, 54, 52]);
+    assert_eq!(line("Vc", 72, 73), down(&line("Br", 72, 72), 12));
+
+    // The low strings alone lead to the Magic Fire.
+    let spear = line("Vc", 89, 91);
+    assert_eq!(spear, [47, 49, 50, 49, 47, 53, 54, 56, 57, 56, 54, 61]);
+    assert_eq!(line("Vcb", 89, 91), spear);
+    assert_eq!(line("CB", 89, 91), down(&spear, 12));
 }
 
 #[test]

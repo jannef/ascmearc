@@ -22,8 +22,10 @@
 //!   phases drawn from the note's seed.
 //! - **The life** in a held note (`life`): slow curves of gradient noise ([`slow`]) for loudness,
 //!   brightness, pitch, and the vibrato's depth, which mostly go together, since one breath drives
-//!   them. They are the singer's and the player's clock's, so they run on from note to note. What
-//!   differs from cycle to cycle is drawn as each begins.
+//!   them. They are functions of the singer and of the time since the pass's origin, so they run on
+//!   from note to note, and a loop's every pass and a resume sing the same ones. What differs from
+//!   cycle to cycle is drawn as each begins; copies in unison, which each have their own cycles, have
+//!   none of that, nor of the growl.
 //! - **The joins** (`join`): where the written pitch steps within a note, the voice slides.
 //! - **The folds** (`glottis`): how softly they shut, a tilt of the pulse itself, and the first
 //!   formant, higher and wider while they are open, as the lungs load it then (Klatt and Klatt).
@@ -32,13 +34,13 @@
 //!   their rate, so every second or third cycle is strong and those between weaker (Sakakibara,
 //!   Fuks, Imagawa, and Tayama, "Growl voice in ethnic and pop styles", 2004).
 //!
-//! A singer that asks for none of the life, the joins, and the register is set as the note starts and costs nothing more.
-//! Who a singer is (their own tuning, their mouth's size) is the section's draw (`section.rs`), so
-//! it is the same person on every note.
+//! A singer that asks for none of the life, the joins, the swing, and the register is set as the
+//! note starts and costs nothing more. Who a singer is (their own tuning, their mouth's size) is the
+//! section's draw (`section.rs`), so it is the same person on every note.
 
 use core::f64::consts::TAU;
 
-use crate::filter::{Coeffs, Svf, near_top};
+use crate::filter::{Coeffs, Svf, flush, near_top};
 use crate::noise::Rng;
 use crate::osc::sine;
 use crate::phone::{Said, Words, smooth};
@@ -137,7 +139,7 @@ pub(crate) struct Throat {
     opened: Option<Coeffs>,
     is_open: bool,
     /// The join the singer is in: when it began, how long it takes, the semitones it began off and
-    /// those it misses by; and the pitch written at the last sample.
+    /// those it misses by; and the pitch written at the last sample, 0 before the first.
     joined: (f64, f64),
     from: f64,
     miss: f64,
@@ -270,7 +272,7 @@ impl Throat {
 
     /// The note begins, at `pitch` Hz.
     pub(crate) fn begin(&mut self, pitch: f64, rate: f64) {
-        (self.pitch, self.written) = (pitch, pitch);
+        self.pitch = pitch;
         self.left = 0;
         if self.alive {
             self.now = self.read(0.0, pitch, rate);
@@ -342,6 +344,10 @@ impl Throat {
             throat.from * (1.0 - smooth(into / over))
                 + throat.miss * hump((into / (over + throat.join.settle)).clamp(0.0, 1.0))
         };
+        if self.written == 0.0 {
+            // A scoop begins off the note: no step.
+            self.written = pitch;
+        }
         if pitch != self.written {
             let step = 12.0 * libm::log2(pitch / self.written);
             self.written = pitch;
@@ -437,7 +443,7 @@ impl Throat {
         self.is_open = open;
         for (x, last) in x.iter_mut().zip(&mut self.tilted) {
             if self.shut < 1.0 {
-                *last += (*x - *last) * self.shut;
+                *last = flush(*last + (*x - *last) * self.shut);
                 *x = *last;
             } else {
                 *last = *x;
@@ -541,6 +547,11 @@ impl Throat {
         &self.waver
     }
 
+    /// How loud the singer is now.
+    pub(crate) fn loud(&self) -> f64 {
+        self.now.loud
+    }
+
     /// The share of a cycle the glottis is open longer than the layer's duty.
     pub(crate) fn open(&self) -> f64 {
         self.now.open
@@ -596,8 +607,8 @@ impl Throat {
 }
 
 /// What a singer's breath is times at `phase` of a cycle open for `duty` of it: it comes in puffs.
-/// As written the share `shut` of it goes on while the glottis is shut; by the share `puff` it swells and falls
-/// with the opening instead, and none is left between.
+/// As written the share `shut` of it goes on while the glottis is shut; by the share `puff` it swells
+/// and falls with the opening instead, and none is left between.
 #[inline(always)]
 pub(crate) fn puff(throat: Option<&Throat>, phase: f64, duty: f64) -> f64 {
     let open = phase < duty;
@@ -634,12 +645,22 @@ pub(crate) fn hump(x: f64) -> f64 {
     s * s
 }
 
+/// Over a uniform gradient's noise, which seldom passes a quarter and never a half.
+const SCALE: f64 = 3.0;
+
+/// The most a slow curve can reach, though it is mostly within 1.
+pub(crate) fn most(life: &Life) -> f64 {
+    let octaves = i32::from(life.octaves);
+    0.5 * SCALE
+        * (0..octaves)
+            .map(|k| libm::pow(life.fall, f64::from(k)))
+            .sum::<f64>()
+}
+
 /// The slow curve `k` of the singer `who` at `clock` seconds, mostly within -1 to 1: gradient noise
 /// (Perlin, "An image synthesizer", SIGGRAPH 1985) in one dimension, summed in octaves, each at
 /// `step` times the rate of the last and `fall` times as strong. A closed form of the time.
 fn slow(life: &Life, who: u64, k: u64, clock: f64) -> f64 {
-    /// Over a uniform gradient's noise, which seldom passes a quarter.
-    const SCALE: f64 = 3.0;
     let (mut rate, mut share, mut sum) = (life.rate, 1.0, 0.0);
     for octave in 0..u64::from(life.octaves) {
         // No two octaves cross zero together: each starts elsewhere.
@@ -647,7 +668,8 @@ fn slow(life: &Life, who: u64, k: u64, clock: f64) -> f64 {
         let cell = libm::floor(at);
         let x = at - cell;
         let seed = who ^ (k * 16 + octave).wrapping_mul(0xD6E8_FEB8_6659_FD93);
-        let slope = |cell: f64| Rng::new(seed, cell as i64 as usize).unit();
+        // Below zero in a piece's lead.
+        let slope = |cell: f64| Rng::nth(seed, cell as i64 as u64).unit();
         let (from, to) = (slope(cell) * x, slope(cell + 1.0) * (x - 1.0));
         let blend = x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
         sum += share * (from + (to - from) * blend);

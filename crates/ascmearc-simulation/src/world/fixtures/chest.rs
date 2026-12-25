@@ -154,7 +154,7 @@ impl World {
             .and_then(|c| self.content.chests().band_of(c.level))
             .map_or(STURDINESS, |b| b.sturdiness);
         // As a door's kick ([`World::kick_force`]).
-        let force = self.kick_force();
+        let force = self.kick_force(player);
         let broken = kick_breaks(
             force,
             sturdiness,

@@ -92,6 +92,25 @@ fn each_breath_gift_breathes_its_own_type_along_its_line() {
     }
 }
 
+/// What a spell or a dragon's breath of its type leaves on those it harms, a gift's leaves too.
+#[test]
+fn a_breath_leaves_what_its_type_leaves() {
+    for (gift, active, status) in [
+        ("frost_breathed", SignActive::FrostBreath, "sluggish"),
+        ("bile_spitting", SignActive::BileSpit, "corroded"),
+    ] {
+        let mut w = world();
+        give(&mut w, gift);
+        let me = w.player_pos();
+        let at = Pos::new(me.x + 1, me.y);
+        let foe = foe_at(&mut w, at, 500);
+        w.perceive(&mut Vec::new());
+        assert!(w.apply(&Action::Gift(active, Some(at))).took_turn);
+        let status = crate::test_support::status(&w, status);
+        assert!(w.state.actors[&foe].effects.has(status), "{gift}");
+    }
+}
+
 #[test]
 fn bile_spit_reaches_only_a_short_way() {
     let mut w = world();

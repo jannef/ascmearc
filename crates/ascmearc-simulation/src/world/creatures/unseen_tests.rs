@@ -13,8 +13,8 @@ use crate::test_support::{
 use crate::world::*;
 
 /// A room, the player at its west end, then a second room behind a wall (no way between them
-/// but a corridor round the south): `s` a shadow, `d` a duergar warrior, `i` an invisible
-/// stalker, `D` a duergar warrior in the far room.
+/// but a corridor round the south): `s` a shadow, `d` a duergar, `i` an invisible
+/// stalker, `D` a duergar in the far room.
 const ROOM: &str = "\
 ######################
 #@.........#.........#
@@ -30,8 +30,8 @@ fn world_with(map: &str, ambient: u8) -> World {
     let mut w = scene(map)
         .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
         .legend('s', "creature = \"shadow\"")
-        .legend('d', "creature = \"duergar_warrior\"")
-        .legend('D', "creature = \"duergar_warrior\"")
+        .legend('d', "creature = \"duergar\"")
+        .legend('D', "creature = \"duergar\"")
         .legend('i', "creature = \"invisible_stalker\"")
         .seed(7)
         .world();
@@ -271,7 +271,7 @@ fn fading(w: &World, id: ActorId) -> crate::content::Fading {
 /// The far room's duergar faded, put so directly: no time passes.
 fn faded() -> (World, ActorId) {
     let mut w = world_with(ROOM, 255);
-    let duergar = first_of(&w, "duergar_warrior");
+    let duergar = first_of(&w, "duergar");
     let way = fading(&w, duergar);
     w.fade(duergar, way, &mut Vec::new());
     (w, duergar)
@@ -280,7 +280,7 @@ fn faded() -> (World, ActorId) {
 #[test]
 fn a_duergar_out_of_sight_fades_at_its_turn() {
     let mut w = world_with(ROOM, 255);
-    let duergar = first_of(&w, "duergar_warrior");
+    let duergar = first_of(&w, "duergar");
     assert!(!compute(&mut w).shows(duergar), "out of sight");
     run(&mut w, "wait");
     assert!(has(&w, duergar, "invisible"));
@@ -289,7 +289,7 @@ fn a_duergar_out_of_sight_fades_at_its_turn() {
 #[test]
 fn a_duergar_that_fades_takes_its_cooldown() {
     let mut w = world_with(ROOM, 255);
-    let duergar = first_of(&w, "duergar_warrior");
+    let duergar = first_of(&w, "duergar");
     run(&mut w, "wait");
     assert!(has(&w, duergar, "invisibility"));
 }
@@ -322,8 +322,7 @@ fn a_duergar_fades_and_fights_in_the_same_turn_and_is_said_to() {
         .map(|m| m.display())
         .collect();
     assert!(
-        now.iter()
-            .any(|m| m == "The duergar warrior fades from sight."),
+        now.iter().any(|m| m == "The duergar fades from sight."),
         "{now:?}"
     );
     assert!(has(&w, duergar, "invisible"));
@@ -336,7 +335,7 @@ fn a_duergar_fades_and_fights_in_the_same_turn_and_is_said_to() {
 fn a_silenced_duergar_still_fades() {
     // Fading is no spell: Silenced denies spoken spells only (the spell components design §4).
     let mut w = world_with(ROOM, 255);
-    let duergar = first_of(&w, "duergar_warrior");
+    let duergar = first_of(&w, "duergar");
     afflict(&mut w, duergar, "silenced");
     run(&mut w, "wait");
     assert!(has(&w, duergar, "silenced") && has(&w, duergar, "invisible"));
@@ -362,7 +361,7 @@ fn you_can_see_it_again_as_it_ends() {
     assert!(
         said(&w)
             .iter()
-            .any(|m| m == "You can see the duergar warrior again."),
+            .any(|m| m == "You can see the duergar again."),
         "{:?}",
         said(&w)
     );
@@ -395,7 +394,7 @@ fn the_dev_afflict_gives_the_player_invisibility() {
 
 // ---- creature sight -------------------------------------------------------------------------
 
-/// The room with a creature of type `id` (in place of a duergar warrior) on `at`.
+/// The room with a creature of type `id` (in place of a duergar) on `at`.
 fn room_with_type(id: &str, at: Pos) -> (World, ActorId) {
     let (mut w, them) = room_with('d', at, 255);
     let creature = w.content().creature_id(id).expect(id);

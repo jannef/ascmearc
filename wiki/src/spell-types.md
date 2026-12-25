@@ -2,7 +2,8 @@
 
 Every spell of a [damage type](damage-types.md) carries that type's rule, whether it is cast from
 [mana](mana.md#spending-it), a [scroll](scrolls.md#spell-scrolls), or a
-[wand](wands-and-rods.md#wands). The rules belong to magic alone: a
+[wand](wands-and-rods.md#wands). A breath, a dragon's or your own, leaves on those it harms what a
+spell of its type does. The rules belong to magic alone: a
 [Flaming](affixes.md#prefixes) sword's blow follows none of them. They spare no one: you and
 your [allies](allies.md) are struck like anyone else the spell reaches.
 

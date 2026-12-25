@@ -370,7 +370,7 @@ fn rig_kick(w: &mut World, drawn: u32) {
 #[test]
 fn a_kick_that_holds_says_whamm() {
     let mut w = hall("weak");
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     rig_kick(&mut w, force);
     let out = w.apply(&Action::Kick(Dir::E));
     assert!(out.took_turn);
@@ -400,7 +400,7 @@ fn kicking_an_iron_door_draws_nothing() {
 fn a_kick_breaks_a_door_on_a_draw_under_the_kickers_strength() {
     // Strength in sturdiness: the draw below the sturdiness breaks it under the Strength.
     let mut w = hall("average");
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     rig_kick(&mut w, force - 1);
     w.apply(&Action::Kick(Dir::E));
     assert_eq!(terrain_at(&w, EAST), "floor");
@@ -409,7 +409,7 @@ fn a_kick_breaks_a_door_on_a_draw_under_the_kickers_strength() {
 #[test]
 fn a_kick_holds_on_a_draw_of_the_kickers_strength() {
     let mut w = hall("average");
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     rig_kick(&mut w, force);
     w.apply(&Action::Kick(Dir::E));
     assert_eq!(terrain_at(&w, EAST), "doors_door");
@@ -420,18 +420,21 @@ fn athletics_adds_its_kick_effect_to_the_kickers_strength() {
     let mut w = hall("average");
     let content = w.content().clone();
     let athletics = content.skill_id("athletics").expect("athletics");
-    let strength = w.kick_force();
+    let strength = w.kick_force(w.state.player);
     w.edit_player().skills.add(athletics, 100);
     let effect = (w.state.player()).skill_effect(&content, crate::skills::Effect::Kick);
     assert!(effect > 0, "athletics 100 helps a kick");
-    assert_eq!(i32::from(w.kick_force()), i32::from(strength) + effect);
+    assert_eq!(
+        i32::from(w.kick_force(w.state.player)),
+        i32::from(strength) + effect
+    );
 }
 
 #[test]
 fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
     let mut w = hall("average");
     let athletics = w.content().skill_id("athletics").expect("athletics");
-    let strength = u32::from(w.kick_force());
+    let strength = u32::from(w.kick_force(w.state.player));
     w.edit_player().skills.add(athletics, 100);
     rig_kick(&mut w, strength);
     w.apply(&Action::Kick(Dir::E));

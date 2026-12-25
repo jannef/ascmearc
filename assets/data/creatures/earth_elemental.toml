@@ -1,5 +1,5 @@
-# The elemental roster: the earth line's middle rung. A walking hill of rock: slow, but it moves
-# through stone as a man through water, and comes out of the wall to strike.
+# A walking hill of rock: slow, but it moves through stone as a man through water, and comes out
+# of the wall to strike.
 [[creature]]
 id = "earth_elemental"
 level = 13
@@ -37,9 +37,38 @@ on_hit = [{ status = "staggered", chance = 15, severity = 1 }]
 [creature.throw]
 object = "boulder"
 name = "stone"
-damage = "3d4"
+damage = "2d6"
 damage_type = "bludgeoning"
 range = 6
 cost = 1500
 verb = "hurls"
 on_hit = [{ status = "staggered", chance = 15, severity = 1 }]
+# A heap of stone and clay in a rough shape, too coarse to pass through rock.
+[[creature.rank]]
+id = "lesser"
+level = 6
+fg = "#7a6a50"
+weight = 150000
+to_hit = 1
+footsteps = 72
+wall_defence = 0
+sheds = ["incorporeal"]
+# A great shape of bedrock that glides through the walls and the floor alike.
+[[creature.rank]]
+id = "greater"
+level = 24
+fg = "#a89070"
+weight = 1200000
+to_hit = 4
+footsteps = 108
+wall_defence = 2
+# Old stone that remembers being a mountain: it grips what it strikes and holds it fast.
+[[creature.rank]]
+id = "elder"
+level = 40
+fg = "#bca888"
+weight = 3000000
+to_hit = 5
+footsteps = 140
+wall_defence = 3
+on_hit = [{ status = "held", chance = 10, difficulty = 20 }]

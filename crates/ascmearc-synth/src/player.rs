@@ -717,22 +717,15 @@ impl Player {
     /// # Ok::<(), ascmearc_synth::Error>(())
     /// ```
     pub fn note(&mut self, patch: u16, key: f64, length: f64, gain_db: f64, offset: u32) {
-        let note = self.note_start(patch, key, length, gain_db, offset);
+        let note = self.note_start(patch, key, length, gain_db);
         self.start(&note, offset);
     }
 
     /// The [`Start`] that [`Player::note`] plays with the same numbers: no ramps and no curves,
     /// one player, the patch's own seed (its slot 0's, so every such note of a patch has the
-    /// same noise), `length` seconds rounded to samples (at least one), and its pass and grid
-    /// beginning on its first sample. A note of no patch is given seed 0, and is not played.
-    pub fn note_start(
-        &self,
-        patch: u16,
-        key: f64,
-        length: f64,
-        gain_db: f64,
-        offset: u32,
-    ) -> Start {
+    /// same noise), `length` seconds rounded to samples (at least one), and as its pass the
+    /// player's own samples from 0. A note of no patch is given seed 0, and is not played.
+    pub fn note_start(&self, patch: u16, key: f64, length: f64, gain_db: f64) -> Start {
         let seed = self.patches.get(usize::from(patch)).map_or(0, |patch| {
             let sound = &patch.sound;
             slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), 0)
@@ -749,7 +742,7 @@ impl Player {
             ramps: 0..0,
             gain: 0..0,
             pan: 0..0,
-            origin: self.position + u64::from(offset),
+            origin: 0,
             players: 1,
             section: 0,
         }
@@ -788,9 +781,9 @@ impl Player {
         let singers = group.singers;
         let throats = &mut group.throats[free / count * singers..(free / count + 1) * singers];
         let patch = &self.patches[usize::from(note.patch)];
-        // A singer's slow unevenness runs on from note to note: by the player's clock.
-        let since = (begin as f64 - note.age as f64) / f64::from(self.rate);
         let onset = begin as i64 - note.age as i64;
+        // A singer's slow unevenness runs on from note to note, and every pass has the same.
+        let since = (onset - note.origin as i64) as f64 / f64::from(self.rate);
         let (voice, gain_db, dynamic_db, musician, begin) = match player {
             None => {
                 let life = (note.length, note.age);

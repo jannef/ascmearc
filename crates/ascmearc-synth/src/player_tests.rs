@@ -281,14 +281,11 @@ fn a_plain_note_is_the_indexed_note_to_the_bit() {
             ramps: 0..0,
             gain: 0..0,
             pan: 0..0,
-            origin: 100 + u64::from(offset),
+            origin: 0,
             players: 1,
             section: 0,
         };
-        assert_eq!(
-            indexed.note_start(patch, key, seconds, gain_db, offset),
-            start
-        );
+        assert_eq!(indexed.note_start(patch, key, seconds, gain_db), start);
         indexed.start(&start, offset);
         let mut indexed_out = vec![0.0_f32; 2 * frames];
         indexed.render(&Lists::default(), &mut indexed_out);
@@ -314,7 +311,7 @@ fn a_plain_note_of_no_patch_is_silent_and_a_length_is_at_least_a_sample() {
     player.render(&NoTables, &mut out);
     assert!(out.iter().all(|&x| x == 0.0));
     for length in [f64::NAN, -1.0, 0.0] {
-        assert_eq!(player.note_start(0, 60.0, length, 0.0, 0).length, 1);
+        assert_eq!(player.note_start(0, 60.0, length, 0.0).length, 1);
     }
 }
 

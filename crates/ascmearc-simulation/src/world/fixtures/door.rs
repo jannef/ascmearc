@@ -188,7 +188,7 @@ impl World {
         }
         let def = level.terrain.get(at).map(|t| self.content.terrain(*t));
         match def {
-            Some(def) if def.is_closed_door() => self.kick_door(at, events),
+            Some(def) if def.is_closed_door() => Spent::Turn(self.kick_door(player, at, events)),
             Some(def) if def.is_shut_chest() => self.kick_chest(at, events),
             Some(def) if def.statue.is_some() => self.kick_statue(at, events),
             Some(def) if def.case => {
@@ -207,16 +207,11 @@ impl World {
         }
     }
 
-    /// The player kicks the closed door at `p`: a banging noise, and with a chance of their
-    /// Strength in its sturdiness it breaks for good (one draw of the gameplay stream; a door
-    /// that cannot break draws nothing). Their athletics adds to the Strength, and the kick trains
-    /// it. A trap on the door goes off at them as the kick lands, before the door gives way.
-    /// Kicking a door is no attack: neither the combat stance nor attack speed changes its time.
-    /// The Strength the player's kick is rolled against, a door's or a chest's: their
-    /// effective Strength, their athletics, their talents' (Mighty kick,
-    /// Lockbreaker), and what they wear (Hobnailed): as if stronger.
-    pub(in crate::world) fn kick_force(&self) -> u8 {
-        let me = self.state.player();
+    /// The Strength actor `id`'s kick is rolled against, a door's or a chest's: its effective
+    /// Strength, its athletics, its talents' (Mighty kick, Lockbreaker), and what it wears
+    /// (Hobnailed): as if stronger.
+    pub(in crate::world) fn kick_force(&self, id: ActorId) -> u8 {
+        let me = &self.state.actors[&id];
         let strength = me.effective_stats().score(Stat::Strength);
         let athletics = me.skill_effect(&self.content, Effect::Kick);
         let mighty =
@@ -224,30 +219,49 @@ impl World {
         u8::try_from((i32::from(strength) + athletics + mighty).max(0)).unwrap_or(u8::MAX)
     }
 
-    fn kick_door(&mut self, p: Pos, events: &mut Vec<Event>) -> Spent {
-        let player = self.state.player;
-        let price = self.price_of(player, ActionKind::Kick);
-        let def = self.content.terrain(self.state.current().terrain[p]);
-        let force = self.kick_force();
-        let wedge = self.wedge_at(p);
-        let broken = def.kicked_in.is_some_and(|sturdiness| {
+    /// Actor `id` kicks the closed door at `p`: a banging noise, and with a chance of its
+    /// [`World::kick_force`] in the door's sturdiness and its wedge's points it breaks for good
+    /// (one draw of the gameplay stream; a door that cannot break draws nothing). A trap on the
+    /// door goes off at them as the kick lands, before the door gives way. The player's trains
+    /// their athletics and is told of; a creature's is heard. Kicking a door is no attack:
+    /// neither the combat stance nor attack speed changes its price, which it returns.
+    pub(in crate::world) fn kick_door(
+        &mut self,
+        id: ActorId,
+        p: Pos,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let price = self.price_of(id, ActionKind::Kick);
+        let kicked_in = (self.content.terrain(self.state.current().terrain[p])).kicked_in;
+        let (force, wedge) = (self.kick_force(id), self.wedge_at(p));
+        let broken = kicked_in.is_some_and(|sturdiness| {
             let mut rng = draw!(self, "door/kick/{},{}", p.x, p.y);
             kick_breaks(force, sturdiness.saturating_add(wedge), &mut rng)
         });
-        if self.trains(Use::Kick) {
+        let mine = id == self.state.player;
+        if mine && self.trains(Use::Kick) {
             self.train(Use::Kick);
         }
-        self.make_noise(player, Act::Kick(p));
-        self.spring_trap(p, player, events);
+        self.make_noise(id, Act::Kick(p));
+        self.spring_trap(p, id, events);
         // Sindertread's kick sets it alight: it burns rather than breaks
         // (`world/levels/firewalk.rs`).
-        if broken && !self.kick_alight(p) {
+        let caught = broken && self.kick_alight(id, p);
+        let breaks = broken && !caught;
+        if breaks {
             self.break_door(p, events);
-            self.say(msg::doors::CRASHES_OPEN);
         } else {
             events.push(Event::DoorKicked { pos: p });
-            self.say(msg::doors::WHAMM);
         }
-        Spent::Turn(price)
+        if mine {
+            if caught {
+                self.say(msg::uniques::DOOR_CATCHES);
+            }
+            self.say(match breaks {
+                true => msg::doors::CRASHES_OPEN,
+                false => msg::doors::WHAMM,
+            });
+        }
+        price
     }
 }

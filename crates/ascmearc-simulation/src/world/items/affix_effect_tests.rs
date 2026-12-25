@@ -91,7 +91,7 @@ fn read(item: &Stack) -> Vec<String> {
         format!("{} {}", me.worn_spell_cost(c), me.potion_kept(c)),
         format!(
             "{} {}",
-            w.kick_force(),
+            w.kick_force(w.state.player),
             me.weapon_stamina(c, lunge.expect("lunge"))
         ),
         format!("{}", w.disease_modifier(me, Stat::Toughness)),

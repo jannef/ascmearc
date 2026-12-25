@@ -1,5 +1,4 @@
-# The elemental roster: the ice line's middle rung. A walking glacier's shard: its blows chill to
-# the bone, and blades skate off it.
+# A walking glacier's shard: its blows chill to the bone, and blades skate off it.
 [[creature]]
 id = "ice_elemental"
 level = 21
@@ -44,3 +43,28 @@ effect = "frost_burst"
 noun = "frost"
 verb = "shatters in a burst of frost"
 rider = [{ status = "sluggish", severity = 1, chance = 100 }]
+# A shape of old ice that grinds along.
+[[creature.rank]]
+id = "lesser"
+level = 11
+fg = "#80e8f0"
+weight = 200000
+to_hit = 1
+burst_radius = 1
+# A great block of blue ice that walks: the air freezes about it.
+[[creature.rank]]
+id = "greater"
+level = 33
+fg = "#40c8e0"
+weight = 1500000
+to_hit = 4
+speed = 900
+# Ice from the world's first winter, that has never thawed.
+[[creature.rank]]
+id = "elder"
+level = 48
+fg = "#a0f8ff"
+weight = 3000000
+to_hit = 6
+speed = 950
+burst_radius = 3

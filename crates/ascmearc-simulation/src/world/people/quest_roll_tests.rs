@@ -194,6 +194,37 @@ fn only_the_branches_the_player_can_enter_are_drawn() {
 }
 
 #[test]
+fn a_family_is_one_target_wherever_any_of_it_lives() {
+    let of = "id = \"cave_lizard\"\nfamily = \"cave_lizard\"";
+    let content = scene("")
+        .edit("creatures", "id = \"cave_lizard\"", of)
+        .edit(
+            "creatures",
+            "id = \"rat\"",
+            "id = \"rat\"\nfamily = \"cave_lizard\"",
+        )
+        .edit(
+            "creatures",
+            "id = \"bat\"",
+            "id = \"bat\"\nfamily = \"cave_lizard\"",
+        )
+        .file("campaigns/ascmearc/data/quests/roll_test.toml", BOUNTY)
+        .content();
+    let bounty = content.quest(content.quest_id("bounty").expect("a quest"));
+    let drawn = bounty.candidates(&content, &|branch| branch == "cealdhlaw");
+    let count = |id: &str| drawn.iter().filter(|c| c.target == id).count();
+    // Rats and bats live there, no lizard.
+    assert_eq!(["cave_lizard", "rat", "bat"].map(count), [1, 0, 0]);
+    let [lizard, rat, wolf] =
+        ["cave_lizard", "rat", "wolf"].map(|id| content.creature_id(id).expect(id));
+    let target = crate::content::KillTarget::Creature(lizard);
+    assert_eq!(
+        [lizard, rat, wolf].map(|c| target.has(&content, c)),
+        [true, true, false]
+    );
+}
+
+#[test]
 fn kills_before_the_giving_do_not_count() {
     let mut w = town(3);
     // Two of every type the bounty may draw, killed before it is given.

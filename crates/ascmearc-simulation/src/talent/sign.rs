@@ -4,7 +4,8 @@
 //! [`SignMods::add`] here, its wiki text in `xtask/src/wiki/talents/sign.rs`, and its one read.
 
 use crate::content::{
-    Content, DamageTypeDef, DamageTypeId, LightId, LightPreset, Ref, StatusDef, StatusId,
+    Affliction, Content, DamageTypeDef, DamageTypeId, Gaze, LightId, LightPreset, OnHit, Ref,
+    StatusDef, StatusId,
 };
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -214,7 +215,7 @@ impl SignMods {
                 });
             }
             SignEffect::Stare {
-                range: _,
+                range,
                 status,
                 severity,
                 cooldown,
@@ -223,6 +224,7 @@ impl SignMods {
                 // Two stares: the larger severity.
                 if self.stare.is_none_or(|held| severity > held.severity) {
                     self.stare = Some(Stare {
+                        range,
                         status: status.id(),
                         severity,
                         cooldown: cooldown.id(),
@@ -231,6 +233,29 @@ impl SignMods {
                 }
             }
         }
+    }
+
+    /// The Transfixing stare as a gaze, if it has it: one that always catches the eyes it meets.
+    /// With Petrifying gaze it holds longer and rests sooner.
+    pub(crate) fn gaze(&self) -> Option<Gaze> {
+        let stare = self.stare?;
+        let (severity, degrees) = (self.petrifying_gaze).unwrap_or((stare.severity, stare.degrees));
+        Some(Gaze {
+            range: stare.range,
+            chance: 100,
+            status: stare.cooldown,
+            degrees,
+            averted: false,
+            glance: 0,
+            riders: vec![OnHit {
+                what: Affliction::Status {
+                    status: stare.status,
+                    severity,
+                    check: None,
+                },
+                chance: 100,
+            }],
+        })
     }
 
     /// Whether it has the birth sign's active `active`.
@@ -293,6 +318,7 @@ pub struct HornsGrace {
 /// the creature stared at, then a cooldown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stare {
+    pub range: i32,
     pub status: StatusId,
     pub severity: u16,
     pub cooldown: StatusId,

@@ -389,7 +389,7 @@ fn pinned_keeps_the_longer_and_blocks_a_step() {
     assert_eq!(severity(&w, player, "pinned"), 3, "never added");
     let from = w.player_pos();
     // The step is a struggle (`hold.rs`): failed, they stay.
-    rig(&mut w, "hold/slip/player", |r| {
+    rig(&mut w, "hold/struggle/player", |r| {
         crate::combat::roll_natural(r) == crate::combat::FUMBLE
     });
     w.apply(&Action::Move(Dir::E));
