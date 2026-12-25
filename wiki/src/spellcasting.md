@@ -80,8 +80,9 @@ herbs"), and trying it takes no time and no mana. The menu's description of the
 spell says what it uses up and how many casts your pack holds it for. It counts gems only if
 you can tell what a gem is worth (the [Gem lore](talents-origins.md#talent-gem-lore) talent).
 
-Only your own casts need materials. A [scroll](scrolls.md), a [wand](wands-and-rods.md), and a
-creature's spell use none.
+[Creatures](creature-tricks.md#spells) pay the same way. One that knows such a spell carries a few
+gems for it and uses one up with each cast. Once they are gone it casts something else. What it has
+not used lies where it dies. A [scroll](scrolls.md) and a [wand](wands-and-rods.md) use none.
 
 > **Example: the cheapest gem goes.** You cast Sunfire (a gem worth at least 500 gold) carrying
 > a medium ruby (300 × 4 = 1200), a large garnet (60 × 15 = 900), and a small garnet (60). The

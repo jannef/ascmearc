@@ -77,8 +77,8 @@ and surprise are `combat.md`.
 - What is shown is what is cast: the cast, the menu, the dumps, and the aiming mode read the
   same sum.
 - A status's `denies` is read in one place, `Effects::denying`. A somatic spell needs a free
-  hand. A material is spent only for a cast paid in mana, after the check. Scrolls, wands,
-  rods, flasks, powers, and creatures ask for no component or material.
+  hand. A material is spent only for a cast paid in mana, whoever casts, after the check.
+  Scrolls, wands, rods, flasks, and powers ask for no component or material.
 - A touch's reach is always 1, whatever the hooks say.
 - A critical rolls the damage again, and nothing holds it.
 - A reflected spell goes back with no mana, no marks, no triggers, and no benefit. The flight

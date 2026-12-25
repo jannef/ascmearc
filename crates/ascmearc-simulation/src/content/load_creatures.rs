@@ -405,11 +405,13 @@ impl Content {
         let gear = (self.every_creature())
             .map(|c| {
                 let gear = gear::resolve(&c.gear_spec, self);
-                let gear = gear.map_err(|m| self.creatures.err(&c.id, m))?;
+                let gear = gear.map_err(|m| self.creature_err(c, m))?;
                 if c.id == "player" && !gear.is_empty() {
                     let m = "the player's gear is their starting kit";
-                    return Err(self.creatures.err(&c.id, m));
+                    return Err(self.creature_err(c, m));
                 }
+                creature_spells::check_materials(self, c, &gear)
+                    .map_err(|m| self.creature_err(c, m))?;
                 Ok(gear)
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -426,7 +428,7 @@ impl Content {
             .map(|c| {
                 let spec = c.summon_spec.as_ref();
                 (spec.map(|s| summon::resolve(self, c, s)).transpose())
-                    .map_err(|m| self.creatures.err(&c.id, m))
+                    .map_err(|m| self.creature_err(c, m))
             })
             .collect::<Result<Vec<_>, _>>()?;
         for (c, summon) in self.every_creature_mut().zip(summons) {

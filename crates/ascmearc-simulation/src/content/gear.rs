@@ -12,7 +12,7 @@
 
 use super::kit::Keep;
 use super::table::Ref;
-use super::{Content, ObjectDef, ObjectId, object};
+use super::{Content, ObjectDef, ObjectId, SpellMaterial, object};
 use crate::equipment::{self, Equipment};
 use crate::object::Stack;
 use serde::Deserialize;
@@ -65,6 +65,14 @@ pub struct Gear {
 impl Gear {
     pub fn is_empty(&self) -> bool {
         self.lines.is_empty()
+    }
+
+    /// Whether whoever has it carries `material` for certain: one line gives it, whatever is
+    /// drawn.
+    pub fn surely_holds(&self, content: &Content, material: SpellMaterial) -> bool {
+        let gives = |stacks: &[Stack]| material.picks(content, stacks).is_some();
+        (self.lines.iter())
+            .any(|line| line.chance >= 100 && line.one_of.iter().all(|(stacks, _)| gives(stacks)))
     }
 }
 

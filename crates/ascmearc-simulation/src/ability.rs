@@ -1308,7 +1308,7 @@ impl Ability {
                     .or_else(|| full().then_some(Unavailable::NoFreeHand))
                     .or_else(|| {
                         (def.material)
-                            .filter(|&m| actor.material_picks(content, m).is_none())
+                            .filter(|&m| m.picks(content, &actor.inventory).is_none())
                             .map(Unavailable::NoMaterial)
                     })
             }),

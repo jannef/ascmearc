@@ -312,23 +312,24 @@ fn gear_names_known_objects_and_draws_from_a_list() {
     }
 }
 
-/// `text` without its gear: the `racial_weapon` line and each `[[creature.gear]]` block (up to
-/// the next blank line).
+/// `text` without its gear: the `racial_weapon` line and each `[[creature.gear]]` block (up to the
+/// next blank line or block) but the gems that spells use up, without which no caster of them loads.
 pub(in crate::world) fn without_gear(text: &str) -> String {
     let mut out = String::new();
-    let mut in_gear = false;
-    for line in text.lines() {
-        if in_gear {
-            in_gear = !line.trim().is_empty();
-            continue;
+    let mut gear: Option<String> = None;
+    for line in text.lines().chain([""]) {
+        if (line.trim().is_empty() || line.starts_with("[["))
+            && let Some(block) = gear.take().filter(|b| b.contains("[\"gem:"))
+        {
+            out.push_str(&block);
         }
         if line == "[[creature.gear]]" {
-            in_gear = true;
-            continue;
+            gear = Some(String::new());
         }
         if !line.starts_with("racial_weapon") {
-            out.push_str(line);
-            out.push('\n');
+            let to = gear.as_mut().unwrap_or(&mut out);
+            to.push_str(line);
+            to.push('\n');
         }
     }
     out

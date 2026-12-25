@@ -10,7 +10,7 @@
 //!
 //! **When** ([`World::creature_spell`], asked in `ai.rs::fight` after a summoning, a throw,
 //! and a breath): the first spell of its list, in its order, that it may cast now (it has the
-//! mana, its casting is not blocked (Raging, a unique's hush, a hole in the world's), no status of its denies a
+//! mana and the spell's material, its casting is not blocked (Raging, a unique's hush, a hole in the world's), no status of its denies a
 //! component the spell needs (Silenced a spoken one, Webbed a gesture; the spell components
 //! design §11), its hands leave one free for a gesture (`magic/free_hand.rs`), it is not on the
 //! overworld) and that goes from where it stands:
@@ -33,7 +33,7 @@
 //! as a melee creature.
 //!
 //! **What** ([`World::cast_at`]): any caster's cast, but that a harmful area spell sets its type's
-//! `area_cooldown`, and it needs no material. An `attack` spell's roll adds its level's quarter, as its natural attacks do
+//! `area_cooldown`. An `attack` spell's roll adds its level's quarter, as its natural attacks do
 //! ([`World::creature_aim`]). A cast trains nothing.
 //!
 //! **Words**: the player who sees the caster is told what it casts ("The kobold shaman casts
@@ -74,7 +74,7 @@ impl World {
 
     /// Whether creature `id` may cast `def` now: no status of its denies a component it needs
     /// (Silenced a spoken one), it has a free hand for a gesture (`free_hand.rs`), it has the
-    /// mana, and, a harmful area spell, its area cooldown is off.
+    /// mana and the material, and, a harmful area spell, its area cooldown is off.
     fn affords(&self, id: ActorId, def: &SpellData) -> bool {
         let me = &self.state.actors[&id];
         let cooling = || {
@@ -84,6 +84,7 @@ impl World {
         (me.effects.denying(&self.content, &def.components)).is_none()
             && !me.hands_full_for(&self.content, def)
             && me.mana >= me.spell_cost(&self.content, def)
+            && (def.material).is_none_or(|m| m.picks(&self.content, &me.inventory).is_some())
             && !cooling()
     }
 

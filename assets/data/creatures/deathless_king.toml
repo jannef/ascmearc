@@ -43,3 +43,10 @@ on_hit = [{ drain = "willpower", points = 2, chance = 15, difficulty = 25 }]
 chance = 100
 one_of = ["long_sword", "iron_helm"]
 magic = 100
+# What its spells use up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*2"]
+[[creature.gear]]
+chance = 100
+one_of = ["gem:diamond:fine"]

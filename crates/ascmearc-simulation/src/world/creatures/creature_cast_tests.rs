@@ -145,7 +145,8 @@ fn a_hex_falls_once_then_the_harm_follows() {
 
 #[test]
 fn a_buff_first_then_the_heaviest_spell_that_goes() {
-    let mut w = world(HALL, "lich", "kobold");
+    // With the gem its lightning uses up.
+    let mut w = fresh(HALL, "lich", "kobold");
     let lich = first_of(&w, "lich");
     let hasted = status(&w, "hasted");
     run(&mut w, "wait");
