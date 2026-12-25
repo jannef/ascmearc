@@ -108,8 +108,8 @@ fn id(rank: &str, of: &str) -> String {
 }
 
 impl Table<CreatureDef> {
-    /// Names the entries of `files` and their ranks, in the order [`Content::with_ranks`] gives
-    /// them ([`Table::name_rows`]).
+    /// Names the entries of `files` and their ranks, in the order [`Content::add_with_ranks`]
+    /// gives them ([`Table::name_rows`]).
     pub(super) fn name_ranked(&mut self, files: &[Parsed]) -> Result<(), ContentError> {
         for file in files {
             for row in file.rows("creature") {
@@ -135,29 +135,26 @@ impl Content {
         &self.ranks.defs
     }
 
-    /// The entries of `specs`, each followed by its ranks.
-    pub(super) fn with_ranks<'a>(
+    /// Adds `entry`, of file `path`, to `specs`, and its ranks after it.
+    pub(super) fn add_with_ranks<'a>(
         &self,
-        specs: Vec<(&'a str, CreatureSpec)>,
-    ) -> Result<Vec<(&'a str, CreatureSpec)>, ContentError> {
-        let mut all = Vec::with_capacity(specs.len());
-        for (path, mut entry) in specs {
-            let ranks = std::mem::take(&mut entry.rank);
-            if ranks.is_empty() {
-                all.push((path, entry));
-                continue;
-            }
+        path: &'a str,
+        mut entry: CreatureSpec,
+        specs: &mut Vec<(&'a str, CreatureSpec)>,
+    ) -> Result<(), ContentError> {
+        let ranks = std::mem::take(&mut entry.rank);
+        if !ranks.is_empty() {
             entry.family = Some(entry.id.clone());
-            let of = entry.clone();
-            all.push((path, entry));
-            for rank in ranks {
-                let made = self.ranked(&of, rank).map_err(|m| {
-                    ContentError::new(path, format!("creature `{}`: rank: {m}", of.id))
-                })?;
-                all.push((path, made));
-            }
         }
-        Ok(all)
+        let at = specs.len();
+        specs.push((path, entry));
+        for rank in ranks {
+            let of = &specs[at].1;
+            let made = (self.ranked(of, rank))
+                .map_err(|m| ContentError::new(path, format!("creature `{}`: rank: {m}", of.id)))?;
+            specs.push((path, made));
+        }
+        Ok(())
     }
 
     /// `entry` as it is at `rank`.
