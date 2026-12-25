@@ -1748,6 +1748,8 @@ mod tests {
         let sword = Stack::one(object(&w, "long_sword"));
         outfit(&mut w, goblin, [sword]);
         let stamina = content.everyone_resource().expect("stamina");
+        let full = w.state().actors[&goblin].resource_max(&content, stamina);
+        assert!(w.spend_resource(goblin, stamina, full, &mut Vec::new()));
         assert_eq!(fit(&w), Fit::Blocked(Unavailable::Short(stamina)));
         w.grant_resource(goblin, stamina);
         assert_eq!(fit(&w), Fit::Ready);
