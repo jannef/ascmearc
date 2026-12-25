@@ -138,12 +138,11 @@ fn top_rung_templates(spell: &str, lean: i32) -> Vec<String> {
     w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(lean));
     run(&mut w, &format!("use:{spell}"));
     let id = w.familiar().expect("a familiar");
-    let content = w.content().clone();
-    (w.state.actors[&id].rare().boons.iter())
-        .filter(|b| {
-            (content.talents().id(&b.id)).is_some_and(|t| content.templates().template(t).is_some())
-        })
-        .map(|b| b.id.clone())
+    let familiar = &w.state.actors[&id];
+    let layered = w.content().creature(familiar.creature).layered.as_ref();
+    (layered.iter().flat_map(|l| &l.templates))
+        .map(|&t| w.content().talents().get(t).id.clone())
+        .filter(|t| familiar.rare().boons.iter().any(|b| b.id == *t))
         .collect()
 }
 

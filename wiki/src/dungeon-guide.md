@@ -169,6 +169,8 @@ Who lives there:
   [wraiths](creatures.md#creature-wraith) that drink your life. [Stone haunts](creatures.md#creature-stone-haunt)
   drift through the minster's walls.
 - **The cult** that came to the ruin: [cultists](creatures.md#creature-cultist) and their priests.
+  From the fifth floor down, where the altars are the Dark's,
+  [infernal wargs](creatures.md#creature-warg-infernal) hunt too.
   Somewhere in the dark is the [bog hag](creatures.md#creature-bog-hag), whom you meet once in your
   life.
 - **Fey of the damp** haunt the cellars: [pixies](creatures.md#creature-pixie),
@@ -310,8 +312,10 @@ the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 
 to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
 and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
 chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
-drow, trolls, elementals of stone and water, and the dead of old cave-ins live there. Some of those
-dead kept their wits: the [duergar veteran wight](creatures.md#creature-duergar-veteran-wight) and the
+drow, trolls, elementals of stone and water, and the dead of old cave-ins live there: the skeletons
+of [drow warriors](creatures.md#creature-drow-warrior-skeleton) and
+[drow stalkers](creatures.md#creature-drow-stalker-skeleton), and
+[troll zombies](creatures.md#creature-troll-zombie). Some of the dead kept their wits: the [duergar veteran wight](creatures.md#creature-duergar-veteran-wight) and the
 [drow priestess wight](creatures.md#creature-drow-priestess-wight).
 Secret doors and [chests](chests.md) are commoner than elsewhere, and its rock gives only silver
 and gold for ore, so a [miner](mining.md) finds [gems](gems.md) more often. The eleventh floor's
@@ -388,7 +392,7 @@ nothing strays in from elsewhere. What lives there came in through the rock or n
 [rust monsters](creatures.md#creature-rust-monster),
 [earth elementals](creatures.md#creature-earth-elemental),
 [knockers](creatures.md#creature-knocker), [trolls](creatures.md#creature-troll) and
-[hill troll zombies](creatures.md#creature-hill-troll-zombie),
+[troll zombies](creatures.md#creature-troll-zombie),
 [basilisks](creatures.md#creature-basilisk), [meenlocks](creatures.md#creature-meenlock),
 [black puddings](creatures.md#creature-black-pudding),
 [duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [fetches](creatures.md#creature-fetch),

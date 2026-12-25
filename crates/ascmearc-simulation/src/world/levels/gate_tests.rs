@@ -150,7 +150,8 @@ fn letting_fiends_through_costs_the_gate_nothing() {
 fn a_rift_lets_through_its_pool() {
     let (w, _, g) = let_through();
     let rift = w.content().creature(w.state.actors[&g].creature);
-    let pool = &rift.summon.as_ref().expect("a rift summons").pool;
+    let summon = rift.summon.as_ref().expect("a rift summons");
+    let pool = summon.pool(w.content(), rift, Some(w.campaign()));
     for fiend in called(&w, g) {
         assert!(pool.contains(&fiend.creature));
     }

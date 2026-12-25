@@ -39,7 +39,9 @@ danger = { base = 12, per_depth = 4, player = { percent = 50, from = 10, max = 4
 population = ["lemure", "dretch", "imp", "quasit", "hell_hound", "bearded_devil", "nightmare",
   "mezzoloth", "balgura", "barbed_devil", "incubus", "succubus", "chasme", "canoloth", "hezrou",
   "bone_devil", "night_hag", "vrock", "nycaloth", "erinyes", "cambion", "marilith", "chain_devil",
-  "glabrezu", "arcanaloth"]
+  "glabrezu", "arcanaloth",
+  # The hounds hell has bred for itself.
+  "dire_warg+infernal"]
 stray = 0
 above_danger = 10
 # A forgotten floor keeps no trade, as Grundlēas's.

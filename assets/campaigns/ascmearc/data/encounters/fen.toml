@@ -40,6 +40,15 @@ weight = 1
 when = { phase = ["night"] }
 group = [{ creature = "will_o_wisp", count = "1" }]
 
+# The drowned minster's stones are hallowed still, and what grazes by them has changed.
+[[table.entry]]
+id = "fen_hart"
+name = "a celestial deer"
+weight = 1
+stance = "wildlife"
+when = { phase = ["day"] }
+group = [{ creature = "deer+celestial", count = "1" }]
+
 [[table]]
 id = "fen_cult"
 when = { regions = ["Micelfenn"], quest_active = "fen_minster" }
