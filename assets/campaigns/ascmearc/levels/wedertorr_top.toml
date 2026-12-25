@@ -14,6 +14,7 @@
 # storm-caller's roof, facing the weather's way. No traps and no population: a home.
 name = "The Top of Wedertorr"
 kind = "outdoor"
+music = { pieces = ["walkuere_storm"], repeats = 2, silence = 180 }
 # The tower's doors, sconces, stairs, and furniture stand on its stone floor.
 ground = "tower_floor"
 map = '''

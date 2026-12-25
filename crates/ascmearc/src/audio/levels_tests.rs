@@ -356,7 +356,7 @@ fn no_time_passes_while_no_device_is_open() {
     sound
         .border
         .cross("wood", Some(list(&[(0, 0.0, 20.0)], 1, 9.0, 0.0)), 0, 1);
-    let mut minute = |sound: &mut Sound| -> usize {
+    let minute = |sound: &mut Sound| -> usize {
         let settings = AudioSettings::default();
         let mut told = |_| (sound.frame(&settings, &content, &[], 1.0, false).streams).len();
         (0..60).map(&mut told).sum()

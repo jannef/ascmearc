@@ -346,8 +346,6 @@ impl Levels {
             let decks = self.playing().into_iter().chain(0..2);
             let sounds = decks.filter_map(|k| Some((k, on(k)?))).next();
             let at = match (left, sounds) {
-                // It was left in its silence, which goes on.
-                (Some(at @ At::Waiting { until, .. }), _) if until > clock => at,
                 (left, Some((k, index))) => {
                     kept = Some(k);
                     if let Some(deck) = &mut self.decks[k]
@@ -364,6 +362,7 @@ impl Levels {
                     let end = list.end(index, self.position(k, clock));
                     At::Playing { index, round, end }
                 }
+                // Taken up, or its silence goes on.
                 (Some(at), None) => at,
                 (None, None) => At::Waiting {
                     index: 0,
