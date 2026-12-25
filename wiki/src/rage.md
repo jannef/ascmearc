@@ -60,9 +60,6 @@ While you are Raging you cannot:
 Trying takes no time: you are told you cannot. Throwing is still fine, whatever you throw, a
 [flask](potions.md#flasks) too. A rage cannot be ended early: it lasts until it burns out.
 
-A raging creature neither shoots nor casts, just as you cannot. It closes in and fights with what it
-has in hand, and it can still throw.
-
 ## How long it lasts
 
 Rage wears off a point every base turn (6 seconds), starting with the turn of the rage itself,

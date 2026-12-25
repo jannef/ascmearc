@@ -97,7 +97,7 @@ pub(in crate::world) struct MeleeAttack {
 }
 
 impl MeleeAttack {
-    /// `by`'s attack of one blow, `first`, at `at`, which the player `seen` or not.
+    /// The player's attack of one blow, `first`, at `at`, which they `seen` or not.
     pub(in crate::world) fn single(by: ActorId, at: ActorId, seen: bool, first: MeleeBlow) -> Self {
         Self {
             by,
