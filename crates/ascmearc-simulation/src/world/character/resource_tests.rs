@@ -3,7 +3,7 @@
 //! once, building from events, spending, abilities' costs, what the player is shown, saves,
 //! and replays.
 
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::action::AttackKind;
 use crate::combat::Strike;
 use crate::content::{Build, ClassActive, ResourceId};
@@ -376,10 +376,9 @@ fn a_class_active_that_costs_a_resource_is_unavailable_without_it_and_spends_it(
     let rage = Ability::Class(ClassActive::Rage);
     let poise = id(&w, "poise");
     let me = w.state.player();
-    assert!(rage.had_by(me, w.content()));
     assert_eq!(
-        rage.unavailable(me, w.content()),
-        Some(Unavailable::Short(poise))
+        rage.fit(me, w.content()),
+        Fit::Blocked(Unavailable::Short(poise))
     );
     assert_eq!(
         crate::test_support::english_of(
@@ -395,12 +394,12 @@ fn a_class_active_that_costs_a_resource_is_unavailable_without_it_and_spends_it(
     run(&mut w, "resource:poise");
     set(&mut w, "poise", 5);
     assert_eq!(
-        rage.unavailable(w.state.player(), w.content()),
-        Some(Unavailable::Short(poise)),
+        rage.fit(w.state.player(), w.content()),
+        Fit::Blocked(Unavailable::Short(poise)),
         "too little"
     );
     set(&mut w, "poise", 7);
-    assert_eq!(rage.unavailable(w.state.player(), w.content()), None);
+    assert_eq!(rage.fit(w.state.player(), w.content()), Fit::Ready);
     assert!(w.apply(&"use:rage".parse().expect("action")).took_turn);
     // The rage began, and 6 poise went; a wait's time brought one back.
     let raging = w.content().status_id("raging").expect("raging");

@@ -94,10 +94,12 @@ listed by neither Controls nor `?`. How rebinding works: `settings.md` "Key bind
 of their own**: they go into the one abilities menu (`a`).
 
 - `ascmearc_simulation::ability` is the one registry. **A new ability** is a variant of `Ability`, a
-  line in `Ability::every` (menu order: by source, then as listed), who has it (`had_by`), and
-  when it cannot be used (`unavailable`, with its reason). Presentation reads
-  `PerceptionView::abilities`; the `abilities` dump layer and the wiki's table read the same.
-  Alignment never makes an ability unavailable.
+  line in `Ability::every` (menu order: by source, then as listed), who has it (`had_by`), what it
+  is good for and why no creature considers it, if none does (`purpose`: its tags and
+  `player_only = "why"`, in its data file where it has one), and why it cannot be used now
+  (`unavailable`). `Fit` is the one answer to whether it can: ready, blocked with the reason, or no,
+  it does not belong here. Presentation reads `PerceptionView::abilities`; the `abilities` dump
+  layer and the wiki's table read the same. Alignment never makes an ability unavailable.
 - `ScreenAction::UseAbility` is the one way an ability is used: from the menu, its own key, or
   the quick repeat `X`. `Gameplay::use_ability` aims it (`Aim::Direction` through
   `Gameplay::beside`, `Aim::Cell` in the targeting mode, `Aim::Nothing` at once); one that

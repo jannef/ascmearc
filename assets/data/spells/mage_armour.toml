@@ -10,6 +10,7 @@ school = "conjuration"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+tags = ["guard"]
 components = ["verbal", "somatic"]
 effect = { status = "mage_armoured" }
 

@@ -23,6 +23,11 @@
 #                 style, and stance counted; shoot: the shot's; wait), so none is instant
 #   cooldown      (active, optional) a status given as it is used, while which
 #                 it is unavailable; none in the catalogue: the stamina pool is the limiter
+#   tags          what it is good for, at least one: the menus place an ability by them, and a
+#                 creature chooses by them. melee, ranged, area (several at once), magic, heal,
+#                 guard (harder to harm), strengthen (better at something), hinder (a foe worse
+#                 off), flee (getting away), summon, explore, craft, dealings
+#   player_only   (optional) `"why"`: no creature ever considers it, and why not
 #   systems       the talent table's systems it touches (the ids of talents/systems/)
 #   [weapon_ability.power]    (triggered) when it fires, and what it does then:
 #     when        a moment, or a list: hit, critical, big_hit, kill, sneak_attack

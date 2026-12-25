@@ -5,6 +5,7 @@ description = "Your best shots pin a foe where it stands for a moment."
 skills = ["marksman"]
 value = 40
 kind = "triggered"
+tags = ["ranged", "hinder"]
 systems = ["weapon_abilities", "styles", "status"]
 [weapon_ability.power]
 when = "critical"

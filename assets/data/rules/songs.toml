@@ -21,6 +21,8 @@
 #   on           "self": the singer suffers `status`; "hearers": each hostile creature that hears it
 #                rolls `check` (a stat) against `difficulty` (0 to 30) plus the singer's Music's song
 #                craft, and failed, suffers `status`
+#   tags         what it is good for (../weapon_abilities/README.toml), at least one
+#   player_only  why no creature ever considers it, if none does
 #   status       a status (status/), at `severity` degrees (default 1, 1 to 10) plus the singer's
 #                Music's song degrees, at most the status's `max`
 #   resource, cost   what it costs: `cost` (1 to 100) of an alternative `resource`, unusable while
@@ -33,6 +35,8 @@ id = "inspire"
 name = "Inspire"
 description = "Sing yourself to courage, paid in inspiration, which your own kills build and time wears away: a while surer to hit and quicker to dodge, longer the better you sing."
 on = "self"
+tags = ["strengthen"]
+player_only = "singing is still written for the player alone"
 status = "inspired"
 resource = "inspiration"
 cost = 3
@@ -45,6 +49,8 @@ name = "Lullaby"
 description = "A slow song for those who mean you harm, paid in mana: every foe that hears it and cannot shake it off grows drowsy, slow in all it does, a while."
 least = 50
 on = "hearers"
+tags = ["hinder", "area"]
+player_only = "singing is still written for the player alone"
 status = "drowsy"
 mana = 6
 check = "willpower"

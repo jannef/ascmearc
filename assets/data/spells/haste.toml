@@ -8,6 +8,7 @@ school = "transmutation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+tags = ["strengthen", "flee"]
 components = ["verbal", "somatic"]
 effect = { status = "hasted" }
 

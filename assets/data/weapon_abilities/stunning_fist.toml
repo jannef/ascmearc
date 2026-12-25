@@ -5,6 +5,7 @@ description = "Your best blows with bare hands leave the foe staggered, slow to 
 skills = ["serpent_style"]
 value = 40
 kind = "triggered"
+tags = ["melee", "hinder"]
 systems = ["weapon_abilities", "styles", "status"]
 [weapon_ability.power]
 when = "critical"

@@ -24,7 +24,7 @@
 
 use super::knockback::Knock;
 use super::melee::{Leaves, MeleeAttack, MeleeBlow};
-use crate::ability::Ability;
+use crate::ability::{Ability, Fit};
 use crate::action::{AttackKind, Event};
 use crate::combat::{Profile, Target};
 use crate::content::Effect as ItemEffect;
@@ -137,7 +137,7 @@ impl World {
         let Some(active) = def.active else {
             return self.refuse(msg::combat::FIRES_BY_ITSELF);
         };
-        if let Some(why) = Ability::Weapon(skill, id).unavailable(me, &content) {
+        if let Fit::Blocked(why) = Ability::Weapon(skill, id).fit(me, &content) {
             return self.refuse(Msg::new(msg::combat::REASON).role("reason", why.reason(&content)));
         }
         let effect = def.effect;

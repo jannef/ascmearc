@@ -5,6 +5,7 @@ description = "A spell aimed at you that your shield turns goes back at its cast
 skills = ["sword_and_board"]
 value = 100
 kind = "triggered"
+tags = ["guard"]
 systems = ["weapon_abilities", "styles", "spells"]
 [weapon_ability.power]
 when = "spell_blocked"

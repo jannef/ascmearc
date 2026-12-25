@@ -5,6 +5,7 @@ description = "A foe that steps up beside you takes a shot or a throw as it come
 skills = ["bows", "crossbows", "slings", "thrown"]
 value = 50
 kind = "triggered"
+tags = ["ranged"]
 systems = ["weapon_abilities", "weapon_skills", "free_blows"]
 [weapon_ability.power]
 when = "approaches"

@@ -5,6 +5,7 @@ description = "A dagger that finds a foe unawares finds the vein: it bleeds."
 skills = ["daggers"]
 value = 50
 kind = "triggered"
+tags = ["melee"]
 systems = ["weapon_abilities", "weapon_skills", "sneak_attack", "status"]
 [weapon_ability.power]
 when = "sneak_attack"

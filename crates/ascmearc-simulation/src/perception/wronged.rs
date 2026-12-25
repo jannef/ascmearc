@@ -9,7 +9,7 @@
 //! of an unknown type counts as a plain missile, whatever it is.
 
 use super::{PerceptionView, SeenActor};
-use crate::ability::Ability;
+use crate::ability::{Ability, Fit};
 use crate::action::{Action, ReadTarget};
 use crate::content::{
     ActionKind, ClassActive, OnlyTerrain, RodShape, Shape, SignActive, SpellData, SpellPurpose,
@@ -177,7 +177,7 @@ impl<'a> PerceptionView<'a> {
 
     /// Whether the player has `ability` and nothing keeps them from using it now.
     fn can_use(&self, ability: Ability) -> bool {
-        (self.abilities().iter()).any(|own| own.ability == ability && own.unavailable.is_none())
+        self.fit(ability) == Fit::Ready
     }
 
     /// The cell `p`, if a creature the rules let the player strike stands there.

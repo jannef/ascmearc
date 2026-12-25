@@ -81,7 +81,7 @@
 
 use super::spell::mark_cast;
 use super::spell_rung::CastBy;
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::action::position_text;
 use crate::action::{AttackKind, Event, ReadTarget, SpellCast, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
@@ -177,27 +177,27 @@ impl World {
         let (content, me) = (&self.content, self.state.player());
         let spell = content.spell_id(name).ok_or(msg::magic::NO_SUCH_ABILITY)?;
         let def = content.spell(spell);
-        let ability = Ability::Spell(spell);
-        if !ability.had_by(me, content) {
-            return Err(msg::magic::NO_SUCH_ABILITY.into());
-        }
-        if let Some(why) = ability.unavailable(me, content) {
-            return Err(match why {
-                // Said of the spell: a status may deny only some (Silenced the spoken ones).
-                Unavailable::While(status) => Msg::new(msg::magic::CANNOT_CAST_WHILE)
-                    .role("spell", content.spell_phrase(def))
-                    .role("status", content.status_phrase(status)),
-                // Said of the spell: only a gestured one needs the hand (`free_hand.rs`).
-                Unavailable::NoFreeHand => {
-                    Msg::new(msg::magic::HANDS_FULL).role("spell", content.spell_phrase(def))
-                }
-                other => Msg::new(msg::magic::CANNOT_REASON).role("reason", other.reason(content)),
-            });
+        match Ability::Spell(spell).fit(me, content) {
+            Fit::Ready => {}
+            Fit::No => return Err(msg::magic::NO_SUCH_ABILITY.into()),
+            Fit::Blocked(why) => {
+                return Err(match why {
+                    // Said of the spell: a status may deny only some (Silenced the spoken ones).
+                    Unavailable::While(status) => Msg::new(msg::magic::CANNOT_CAST_WHILE)
+                        .role("spell", content.spell_phrase(def))
+                        .role("status", content.status_phrase(status)),
+                    // Said of the spell: only a gestured one needs the hand (`free_hand.rs`).
+                    Unavailable::NoFreeHand => {
+                        Msg::new(msg::magic::HANDS_FULL).role("spell", content.spell_phrase(def))
+                    }
+                    Unavailable::NoMana => msg::magic::TOO_LITTLE_MANA.into(),
+                    other => {
+                        Msg::new(msg::magic::CANNOT_REASON).role("reason", other.reason(content))
+                    }
+                });
+            }
         }
         let mana = me.spell_base(content, def);
-        if me.mana < me.mana_cost(content, mana) {
-            return Err(msg::magic::TOO_LITTLE_MANA.into());
-        }
         let at = cast_aim(def, target, &format!("use:{name}"), me.pos)?;
         let cast = Cast::settle(me, content, (spell, def), Pay::Mana(mana));
         self.may_go_off(&cast, at)?;

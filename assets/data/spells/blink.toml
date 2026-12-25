@@ -9,6 +9,7 @@ school = "conjuration"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+tags = ["flee"]
 components = ["somatic"]
 effect = { blink = { cells = 5 } }
 
