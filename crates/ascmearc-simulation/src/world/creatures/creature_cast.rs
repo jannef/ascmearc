@@ -10,10 +10,10 @@
 //!
 //! **When** ([`World::creature_spell`], asked in `ai.rs::fight` after a summoning, a throw,
 //! and a breath): the first spell of its list, in its order, that it may cast now (it has the
-//! mana and the spell's material, its casting is not blocked (Raging, a unique's hush, a hole in the world's), no status of its denies a
-//! component the spell needs (Silenced a spoken one, Webbed a gesture; the spell components
-//! design §11), its hands leave one free for a gesture (`magic/free_hand.rs`), it is not on the
-//! overworld) and that goes from where it stands:
+//! mana and the spell's material, its casting is not blocked (Raging, a unique's hush, a hole in
+//! the world's), no status of its denies a component the spell needs (Silenced a spoken one,
+//! Webbed a gesture; the spell components design §11), its hands leave one free for a gesture
+//! (`magic/free_hand.rs`), it is not on the overworld) and that goes from where it stands:
 //! - a **buff** it does not have yet, on itself;
 //! - a **heal** by touch on itself or a friend beside it below half its hit points (itself first);
 //! - a **hex** at the hostile it fights, which does not have its status yet and whose type is
