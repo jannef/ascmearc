@@ -35,8 +35,9 @@
 # A template with a `[template.creature]` changes what kind of creature its bearer is, so each
 # creature type it fits is, with it, a type of its own, made as the content loads (`content/layered.rs`):
 # `wolf+skeleton`, by the base's id and the templates' in the layers' order. A population, an
-# encounter, a quest, or `summon:` names it as any type; no draw brings one that nothing names. None
-# is made of a unique, a named, or a training creature.
+# encounter, a quest, or `summon:` names it as any type; no draw brings one that nothing names,
+# and a pool drawn by a trait (a vault's, a summoner's `tag`) takes those a branch's population
+# names. None is made of a unique, a named, or a training creature.
 #
 # What a template does to its bearer's numbers are `effects`, as for the player. `[template.creature]`
 # holds only what a body's kind is, over the base's own entry (../creatures/README.toml); its level,

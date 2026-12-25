@@ -52,6 +52,8 @@ population = [
     "sprite", "quickling", "satyr",
     "water_mote", "frost_mote", "lesser_ice_elemental",
     "stone_haunt", "pale_drinker", "mummy",
+    # The Dark's hounds: of level 7, so from the fifth floor down, where the cult keeps the altars.
+    "warg+infernal",
 ]
 # How many: 20 a thousand walkable cells, 25 to 80. A minster floor has about 2,000 walkable
 # cells (the old rooms floors 350 to 700, which got the least, 25): the default 35 would put 70

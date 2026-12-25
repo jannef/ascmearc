@@ -25,7 +25,7 @@ nose = 6
 rung_grade = 2
 graded_rungs = 2
 
-# The template a familiar called at a rung above the graded ones takes (`World::bestow`;
+# The template a familiar called at a rung above the graded ones takes (`Content::with_template`;
 # templates/), by its caster's lean (`Actor::leans`): `good` for a score of 1 or more, `evil` for
 # -1 or less, none at exactly 0 or without a score. A template's own `needs` still holds: a body
 # it does not fit (a fiend's, a rat's) takes none.

@@ -301,8 +301,10 @@
 #   summon    it calls forth creatures of its side (enemy-only):
 #             [creature.summon] with its pool, creatures (ids, each as likely; one named twice is
 #             twice as likely: ["goblin", "goblin", "warg"]; one with its templates,
-#             "wolf+skeleton") or tag and levels (every type of a file with the trait with a level
-#             within [lowest, highest], uniques and itself left out), or both (a shared type calls
+#             "wolf+skeleton") or tag and levels (every type with the trait with a level
+#             within [lowest, highest], uniques and itself left out; a templated one only where some
+#             branch of the campaign names it, and by what its templates made of it, "undead", not
+#             by the people it was of), or both (a shared type calls
 #             shared types only, a campaign's its own too; a list may name the type itself, a
 #             breeder), count (dice: how many at once, 1 to 12: "1d3"), cooldown (seconds before
 #             the next, 6 to 600: the `summoning` status of status/, a degree per 6 s), mana (what

@@ -2115,9 +2115,7 @@ fn pool_cell(
     spec: &MonsterPoolSpec,
     content: &Content,
 ) -> Result<VaultMonsters, String> {
-    let mut group = spec
-        .resolve(content)
-        .map_err(|m| format!("monsters: {m}"))?;
+    let mut group = spec.resolve().map_err(|m| format!("monsters: {m}"))?;
     if let Some(specs) = &detail.status {
         group.status = parse_statuses(specs, content).map_err(|m| format!("status: {m}"))?;
     }

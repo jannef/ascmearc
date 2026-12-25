@@ -971,13 +971,15 @@ pub(super) fn creature_summons(content: &Content) -> String {
         "| Creature | Calls forth | At once | Every | Mana | Within | Appear within | At most |\n\
          |---|---|:---:|---:|---:|---:|---:|---:|\n",
     );
+    let campaign = order::campaigns(content).first().map(|c| c.id.as_str());
     for (_, c) in listed(content) {
         let Some(summon) = &c.summon else {
             continue;
         };
+        let called = summon.pool(content, c, campaign);
         // The pool by name, each with its share when some are likelier than others.
         let mut names: Vec<(String, usize)> = Vec::new();
-        for &p in &summon.pool {
+        for &p in &called {
             let name = content.creature(p).name.clone();
             match names.iter_mut().find(|(n, _)| *n == name) {
                 Some((_, k)) => *k += 1,
@@ -985,7 +987,7 @@ pub(super) fn creature_summons(content: &Content) -> String {
             }
         }
         names.sort();
-        let total = summon.pool.len();
+        let total = called.len();
         let even = names.iter().all(|(_, k)| *k == names[0].1);
         let pool: Vec<String> = (names.iter())
             .map(|(n, k)| match even {

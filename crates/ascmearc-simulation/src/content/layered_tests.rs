@@ -1,7 +1,9 @@
 //! Creatures made of a creature and templates (`content/layered.rs`), over every base a template
 //! fits.
 
-use crate::content::{BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, PowerDef, Trait};
+use crate::content::{
+    BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Layer, PowerDef, Trait,
+};
 use crate::lang::Phrase;
 use crate::object::Stack;
 use crate::rot::Stage;
@@ -38,7 +40,8 @@ fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
             met += 1;
             let made = content.creature(made);
             assert_eq!((made.level, made.xp), (base.level, base.xp), "{}", made.id);
-            assert!(made.traits.has(Trait::Undead), "{}", made.id);
+            let dead = made.traits.has(Trait::Undead);
+            assert_eq!(dead, template.layer == Layer::Undeath, "{}", made.id);
             assert!(made.attack.is_some(), "{}", made.id);
             for (own, now) in base.natural_attacks().zip(made.natural_attacks()) {
                 assert_eq!(
@@ -101,14 +104,13 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
     let finnish = content.shown_language("fi").expect("fi");
     for (_, made) in content.layered_creatures() {
         let base = content.creature(made.layered.as_ref().expect("layered").base);
-        assert!(made.name.starts_with(&base.name), "{}", made.name);
+        assert!(made.name.contains(&base.name), "{}", made.name);
         let phrase = Phrase::id(format!("creature:{}", made.id));
         let said = finnish.phrase(&phrase, "gen", content.lexicon());
-        let ends = ["luurangon", "zombin", "kalmon"]
-            .iter()
-            .any(|w| said.ends_with(w));
+        let ends = (["luurangon", "zombin", "kalmon"].iter()).any(|w| said.ends_with(w));
+        let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
         assert!(
-            ends && !said.contains(['|', '/', '*']),
+            (ends || starts) && !said.contains(['|', '/', '*']),
             "{}: {said}",
             made.id
         );
@@ -120,6 +122,9 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
     assert_eq!(said("wolf+skeleton", "nom"), "susiluuranko");
     assert_eq!(said("kobold+zombie", "par"), "kärmäläiszombia");
     assert_eq!(said("dark_wizard+wight", "nom"), "pimeyden velhokalmo");
+    assert_eq!(said("warg+infernal", "gen"), "hornan hukan");
+    assert_eq!(said("black_hound+infernal", "gen"), "hornan mustan hurtan");
+    assert_eq!(said("warg+infernal+zombie", "par"), "hornan hukkazombia");
     assert_eq!(def(&content, "wolf+skeleton").name, "wolf skeleton");
 }
 

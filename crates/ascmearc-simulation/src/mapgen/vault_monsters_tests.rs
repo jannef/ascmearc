@@ -86,6 +86,28 @@ fn a_tag_pool_draws_only_its_tribe_never_a_unique_at_the_floor_s_danger() {
     }
 }
 
+/// The dead a branch lists stand among the undead of a vault, at its danger, and never among the
+/// tribe they were of.
+#[test]
+fn a_tag_pool_draws_the_templated_creatures_a_branch_lists() {
+    let vault = |tag: &str| {
+        let pool = format!("monsters = {{ pool = \"{tag}\", count = 12 }}");
+        let listing = "[[dungeon]]\nid = \"mound\"\nname = \"Mound\"\ndepth = 1\n\
+             [dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\n\
+             danger = 2\npopulation = [\"kobold+zombie\"]\n";
+        let content = (crowded(&vault_file(&pool), 2, NAMED))
+            .file("data/dungeons/mound.toml", listing)
+            .content();
+        let dead = content.creature_id("kobold+zombie").expect("the zombie");
+        let floors: Vec<_> = (1..=8).map(|seed| floor(&content, seed)).collect();
+        let all: Vec<_> = floors.iter().flat_map(drawn).map(|s| s.creature).collect();
+        assert!(all.len() > 12, "{tag}: they came");
+        all.contains(&dead)
+    };
+    assert!(vault("undead"));
+    assert!(!vault("kobold"));
+}
+
 #[test]
 fn a_pool_s_draws_are_armed_with_the_rest() {
     let (_, floors) = goblins();
