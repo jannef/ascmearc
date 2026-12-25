@@ -435,14 +435,16 @@ impl Content {
                     })
                     .map(|m| (&m.spec, Some(&m.layered)));
                 for (under, layered) in [(spec, None)].into_iter().chain(below) {
-                    let traits = self.traits.whole(&under.traits);
                     // An attack struck beside a weapon is a body's only one of its own.
                     let bites = under.attack.is_some()
                         && changes.bare_attack.as_ref().is_some_and(|b| b.armed);
                     let called = under.callings.iter().find(|c| c.id == template.id);
                     let takes = match template.layer {
                         Layer::Calling => called.is_some(),
-                        _ => template.fits(|t| traits.has(t)),
+                        _ => {
+                            let traits = self.traits.whole(&under.traits);
+                            template.fits(|t| traits.has(t))
+                        }
                     };
                     if bites || !takes {
                         continue;

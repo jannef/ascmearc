@@ -66,7 +66,7 @@
 #   first_sight      said the first time one is seen, in place of the base's (required of a dread one)
 # A `calling` is taken by the creatures that list it (`callings`, ../creatures/README.toml), not by
 # every body that fits; what it makes is drawn wherever a written type of its traits is. It has
-# these besides, of which a people may have its own `levels`, `gear`, and `racial_weapon`:
+# these besides, of which a people may have its own `class`, `levels`, `gear`, and `racial_weapon`:
 #   class            the calling it is, of ../callings/ (required): its stats, skills, and talents.
 #                    Several templates may be one calling's ranks (the sergeant, the captain)
 #   levels           how many levels it stands above its people (required). Each creature rises
