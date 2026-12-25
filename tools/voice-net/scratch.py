@@ -10,7 +10,9 @@ The sound is read along its own pitch, so that a vibrato's partials stand still.
 And first, for the whole sound:
   timing    % of a cycle that the partials' places jump, faster than 60 Hz
   shared    how much of that all partials do together, 0 to 1. Breath moves each partial by itself: real voices have
-            0.1. A pulse that comes early or late (`life.jitter`) moves them all: a voice of that has 0.5 and more.
+            0.1. A pulse that comes early or late (`life.jitter`) moves them all: a voice of that has 0.4 and more.
+            Both are the middle of windows of 0.1 s.
+  above     dB of 4.5 to 14 kHz over 2.5 to 4.5 kHz. Real sopranos have -14 to -12; near 0 the treble lies bare.
 """
 
 import sys
@@ -63,7 +65,7 @@ def scratch(path):
     pitch = np.interp(seconds[::POINTS][:whole] * 100, np.arange(len(straight)), straight)
     hertz = 440 * 2 ** ((pitch - 69) / 12)
     sung = loud[np.minimum((100 * seconds[::POINTS][:whole]).astype(int), len(loud) - 1)]
-    out = {"timing": timing(y[: whole * POINTS].reshape(whole, POINTS), hertz, sung)}
+    out = {"above": above(x), "timing": timing(y[: whole * POINTS].reshape(whole, POINTS), hertz, sung)}
     for low, high in BANDS:
         where = (bins[None] / CYCLES * first[:, None] >= low) & (bins[None] / CYCLES * first[:, None] < high)
         t, g = (power * (where & tone)).sum(1), (power * (where & gap)).sum(1) * CYCLES / (CYCLES // 2 + 1)
@@ -103,23 +105,36 @@ def swing(course, hertz, sung, low, high):
 
 def timing(cycles, hertz, sung):
     """How much the partials' places jump, in % of a cycle, and how much of it they do together."""
-    jumps, together, all_ = [], 0.0, 0.0
+    jumps, shares = [], []
     for a, b, rate, rim in stretches(sung, hertz):
         n = np.arange(1, min(40, int(8000 / rate) + 1))
         c = np.fft.rfft(cycles[a:b])[:, n]
         phase = between(np.unwrap(np.angle(c), axis=0), rate, 60, rate)[rim:-rim]
         weight = (np.abs(c) ** 2).mean(0) ** 0.3  # about as loud as each is heard
         late = (phase * n * weight).sum(1) / (n * n * weight).sum()
-        jumps.append(late / (2 * np.pi) * 100)
-        together += ((late[:, None] * n) ** 2 * weight).sum()
-        all_ += (phase**2 * weight).sum()
-    return (float(np.sqrt(np.mean(np.concatenate(jumps) ** 2))), together / all_) if jumps else (np.nan, np.nan)
+        together, all_ = ((late[:, None] * n) ** 2 * weight).sum(1), (phase**2 * weight).sum(1)
+        size = int(0.1 * rate)
+        for k in range(0, len(late) - size, size):
+            jumps.append(np.sqrt(np.mean(late[k : k + size] ** 2)) / (2 * np.pi) * 100)
+            shares.append(together[k : k + size].sum() / all_[k : k + size].sum())
+    # The middle one: a breath's few cycles of beginning and end would else outweigh all its held notes.
+    return (float(np.median(jumps)), float(np.median(shares))) if jumps else (np.nan, np.nan)
+
+
+def above(x):
+    """dB of 4.5 to 14 kHz over 2.5 to 4.5 kHz, where a singer's ring lies."""
+    n = 2048
+    power = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, n)[:: measure.HOP] * np.hanning(n))) ** 2
+    whole, f = power.sum(1), np.fft.rfftfreq(n, 1 / measure.RATE)
+    power = power[whole > np.percentile(whole, 80) / 30].mean(0)
+    return float(10 * np.log10(power[(f >= 4500) & (f < 14000)].sum() / power[(f >= 2500) & (f < 4500)].sum()))
 
 
 if __name__ == "__main__":
-    print(f"{'':44}{'timing':>8}{'shared':>7}" + "".join(f"{f'{a}-{b} Hz':>22}" for a, b in BANDS))
-    print(f"{'':59}" + f"{'between':>8}{'slow':>7}{'fast':>7}" * len(BANDS))
+    print(f"{'':44}{'timing':>8}{'shared':>7}{'above':>7}" + "".join(f"{f'{a}-{b} Hz':>22}" for a, b in BANDS))
+    print(f"{'':66}" + f"{'between':>8}{'slow':>7}{'fast':>7}" * len(BANDS))
     for path in sys.argv[1:]:
         got = scratch(path)
         a, b = got.pop("timing")
-        print(f"{Path(path).stem[:44]:44}{a:8.3f}{b:7.2f}" + "".join(f"{a:8.1f}{b:7.2f}{c:7.2f}" for a, b, c in got.values()))
+        c = got.pop("above")
+        print(f"{Path(path).stem[:44]:44}{a:8.3f}{b:7.2f}{c:7.1f}" + "".join(f"{a:8.1f}{b:7.2f}{c:7.2f}" for a, b, c in got.values()))
