@@ -174,7 +174,7 @@ impl World {
             plan,
             Plan::Strike(_)
                 | Plan::Shoot(_)
-                | Plan::Hurl(_)
+                | Plan::Throw { .. }
                 | Plan::Swing(_)
                 | Plan::Summon
                 | Plan::Breathe(_)

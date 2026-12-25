@@ -5,13 +5,22 @@
 //! Deciding ends in one. A creature's mind does (`creatures/ai.rs`); so does the player's
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
-//! a replay, many steps under one key, the dev actions. The player plans a step, a blow, or a shot
-//! here; what else they do is still carried out beside `Action`.
+//! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, or
+//! a throw here; what else they do is still carried out beside `Action`.
 
 use crate::action::Event;
 use crate::content::{ActionKind, SpellId};
 use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World};
+
+/// What a throw throws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::world) enum Throws {
+    /// One of the stack at this position in its pack.
+    Carried(usize),
+    /// What its type throws (`[creature.throw]`: a giant's boulder).
+    Own,
+}
 
 /// What an actor does with one action (module docs).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,8 +29,11 @@ pub(in crate::world) enum Plan {
     Strike(ActorId),
     /// Shoot at a cell with the missile weapon and ammunition it has ready (`combat/shoot.rs`).
     Shoot(Pos),
-    /// Throw at someone what its type throws (`combat/hurl.rs`).
-    Hurl(ActorId),
+    /// Throw something at a cell (`combat/hurl.rs`).
+    Throw {
+        what: Throws,
+        at: Pos,
+    },
     /// Call forth creatures of its side (`summon.rs`).
     Summon,
     /// Breathe its element at the cell a hostile stands on (`breath.rs`).
@@ -55,12 +67,15 @@ impl World {
         // The rest is still the creatures' own way of doing it (module docs).
         debug_assert!(
             id != self.state.player
-                || matches!(plan, Plan::Step(_) | Plan::Strike(_) | Plan::Shoot(_))
+                || matches!(
+                    plan,
+                    Plan::Step(_) | Plan::Strike(_) | Plan::Shoot(_) | Plan::Throw { .. }
+                )
         );
         match plan {
             Plan::Strike(target) => self.strike(id, target, events),
             Plan::Shoot(at) => self.shoot(id, at, events),
-            Plan::Hurl(target) => self.creature_hurls(id, target, events),
+            Plan::Throw { what, at } => self.throw_at(id, what, at, events),
             Plan::Summon => self.creature_summons(id, events),
             Plan::Breathe(at) => self.creature_breathes(id, at, events),
             Plan::Gaze(target) => self.creature_gazes(id, target, events),

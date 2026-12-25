@@ -30,7 +30,6 @@ use super::blow::Made;
 use super::fight::{End, creature, death_message, word};
 use super::free_blow::FreeBlows;
 use super::powers::{CombatPower, Moments, Situation};
-use super::shoot::Loose;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
 use crate::content::{
@@ -406,29 +405,14 @@ impl World {
             return;
         };
         let loose = match fired.made.kind {
-            AttackKind::Ranged => {
-                let Some(shot) = me.shot(&content) else {
-                    return;
-                };
-                shot
-            }
+            AttackKind::Ranged => me.shot(&content),
             AttackKind::Thrown => {
-                let Some(item) = me.ready_to_throw(&content) else {
-                    return;
-                };
-                let (Some(profile), Some(range)) =
-                    (me.thrown(item, &content), me.throw_range(item, &content))
-                else {
-                    return;
-                };
-                Loose {
-                    kind: AttackKind::Thrown,
-                    item,
-                    profile,
-                    range,
-                }
+                (me.ready_to_throw(&content)).and_then(|item| me.throw(item, &content))
             }
-            AttackKind::Melee | AttackKind::Spell => return,
+            AttackKind::Melee | AttackKind::Spell => None,
+        };
+        let Some(loose) = loose else {
+            return;
         };
         if by != self.state.player {
             self.loose(by, at, loose, events);

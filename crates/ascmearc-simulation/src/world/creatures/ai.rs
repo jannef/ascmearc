@@ -63,7 +63,7 @@ use crate::sight::{self, LineOfSight};
 use crate::skills::Use;
 use crate::world::combat::notice::{self, Look};
 use crate::world::levels::step::Stepped;
-use crate::world::turn::plan::Plan;
+use crate::world::turn::plan::{Plan, Throws};
 use crate::world::turn::stride::Coarse;
 use crate::world::{Actor, ActorId, Mind, Patrol, World, WorldState};
 
@@ -324,7 +324,8 @@ impl World {
         }
         // A creature that throws (`hurl.rs`) throws whenever it can from where it stands.
         if self.hurls_at(id, target, at) {
-            return Plan::Hurl(target);
+            let what = Throws::Own;
+            return Plan::Throw { what, at };
         }
         // A dragon (`breath.rs`) breathes whenever it may; else it fights in melee below.
         if self.breathes_at(id, target, at) {
