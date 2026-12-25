@@ -112,6 +112,12 @@ impl World {
         def.walkable || self.opens_to(id)(def)
     }
 
+    /// Whether actor `id` may step onto terrain `def`: open to it, or deep water for the player,
+    /// who takes the risk of it (`at_the_shore`); a creature that does not swim keeps out.
+    pub(in crate::world) fn may_step_on(&self, id: ActorId, def: &TerrainDef) -> bool {
+        self.open_to(id, def) || def.swim && id == self.state.player
+    }
+
     /// [`World::open_to`] for creature `id` over many cells (a path search): whether it swims
     /// or is afloat is asked once, not once per cell.
     pub(in crate::world) fn opens_to(&self, id: ActorId) -> impl Fn(&TerrainDef) -> bool + '_ {

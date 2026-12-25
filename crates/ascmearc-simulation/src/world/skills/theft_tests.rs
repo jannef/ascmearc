@@ -355,7 +355,7 @@ fn a_blink_dog_hemmed_in_blinks_beside_its_target_then_walks_on_its_cooldown() {
     w.perceive(&mut Vec::new());
     assert_eq!(
         w.fight(dog, player, me),
-        crate::world::creatures::ai::Plan::Blink(me)
+        crate::world::turn::plan::Plan::Blink(me)
     );
     let mut events = Vec::new();
     w.creature_blinks(dog, me, &mut events);
@@ -368,13 +368,13 @@ fn a_blink_dog_hemmed_in_blinks_beside_its_target_then_walks_on_its_cooldown() {
     w.state.actors.get_mut(&dog).expect("dog").pos = Pos::new(me.x + 4, me.y);
     assert_eq!(
         w.fight(dog, player, me),
-        crate::world::creatures::ai::Plan::Wait
+        crate::world::turn::plan::Plan::Wait
     );
     // Its cooldown eased, it blinks again.
     clear_status(&mut w, dog, "blink");
     assert_eq!(
         w.fight(dog, player, me),
-        crate::world::creatures::ai::Plan::Blink(me)
+        crate::world::turn::plan::Plan::Blink(me)
     );
 }
 
@@ -389,7 +389,7 @@ fn an_anchored_blink_dog_never_blinks() {
     w.perceive(&mut Vec::new());
     assert_eq!(
         w.fight(dog, player, me),
-        crate::world::creatures::ai::Plan::Wait
+        crate::world::turn::plan::Plan::Wait
     );
 }
 
@@ -402,7 +402,7 @@ fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
     let dog = hemmed(&mut w, Pos::new(me.x + 4, me.y), false);
     assert!(matches!(
         w.fight(dog, player, me),
-        crate::world::creatures::ai::Plan::Step(_)
+        crate::world::turn::plan::Plan::Step(_)
     ));
     w.state.actors.retain(|&id, _| id == player);
     // Too far: no cell beside the player lies within six of it.
@@ -410,7 +410,7 @@ fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
     assert!(w.blink_landings(far, me).is_empty());
     assert_eq!(
         w.fight(far, player, me),
-        crate::world::creatures::ai::Plan::Wait
+        crate::world::turn::plan::Plan::Wait
     );
     w.state.actors.retain(|&id, _| id == player);
     // Out of its sight: a wall across the room (a door it cannot open, for all it knows)
@@ -425,7 +425,7 @@ fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
     assert!(w.blink_landings(shut, me).is_empty());
     assert_eq!(
         w.fight(shut, player, me),
-        crate::world::creatures::ai::Plan::Wait
+        crate::world::turn::plan::Plan::Wait
     );
 }
 

@@ -570,10 +570,10 @@ fn marks_the_snow(kind: &str) -> bool {
     lay(&mut w, 20);
     let (from, to) = (Pos::new(6, 2), Pos::new(7, 2));
     let id = creature_at(&mut w, from, kind);
-    let stepped = w.creature_steps(id, crate::geom::Dir::E, &mut Vec::new());
+    let stepped = w.step(id, crate::geom::Dir::E, &mut Vec::new());
     assert!(matches!(
         stepped,
-        crate::world::creatures::ai::Stepped::Moved(_)
+        crate::world::levels::step::Stepped::Moved(_)
     ));
     assert_eq!(w.state.actors[&id].pos, to);
     w.state.current().snow_marks.contains_key(&to)

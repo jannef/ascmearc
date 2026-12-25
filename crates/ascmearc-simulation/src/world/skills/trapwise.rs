@@ -20,7 +20,7 @@
 use super::search::Hidden;
 use crate::content::{Barefoot, Content, Power, TrapId};
 use crate::geom::Pos;
-use crate::lang::Msg;
+use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::world::{Actor, ActorId, World};
 
@@ -51,18 +51,23 @@ impl World {
     /// Actor `victim` has stepped onto `at`: whether a trap there stays unsprung under their
     /// feet (the module docs). The player finds it and is told so.
     pub(in crate::world) fn treads_safely(&mut self, at: Pos, victim: ActorId) -> bool {
-        let Some(kind) = self.state.current().traps.get(&at).map(|t| t.kind) else {
-            return false;
-        };
-        let content = self.content.clone();
-        let safe = (self.state.actors.get(&victim)).is_some_and(|a| a.treads_over_traps(&content));
-        if safe && victim == self.state.player {
-            self.know_trap(at);
-            self.state.current_mut().trap_memory.insert(at, kind);
-            let trap = content.trap_phrase(kind);
-            self.say(Msg::new(msg::uniques::TREAD_OVER_TRAP).role("trap", trap));
+        let safe = self.state.current().traps.contains_key(&at)
+            && (self.state.actors.get(&victim)).is_some_and(|a| a.treads_over_traps(&self.content));
+        if safe {
+            self.trod_over(at, victim, msg::uniques::TREAD_OVER_TRAP);
         }
         safe
+    }
+
+    /// The trap at `at` stayed unsprung under `victim`: the player finds it, told so by `line`.
+    pub(in crate::world) fn trod_over(&mut self, at: Pos, victim: ActorId, line: MessageId) {
+        if victim == self.state.player
+            && let Some(kind) = self.know_trap(at)
+        {
+            self.state.current_mut().trap_memory.insert(at, kind);
+            let trap = self.content.trap_phrase(kind);
+            self.say(Msg::new(line).role("trap", trap));
+        }
     }
 
     /// After the player's turn: the hidden traps their Trapwise reach or their bare feet find

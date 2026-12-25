@@ -49,7 +49,7 @@ const LOUDNESS: u16 = 150;
 
 impl World {
     /// Whether creature `id` bursts instead of striking (a vortex).
-    pub(super) fn bursts_on_touch(&self, id: ActorId) -> bool {
+    pub(in crate::world) fn bursts_on_touch(&self, id: ActorId) -> bool {
         let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
@@ -59,7 +59,11 @@ impl World {
 
     /// Creature `id`, a vortex beside its target, bursts and dies of it. Returns the price: a
     /// melee attack's.
-    pub(super) fn creature_bursts(&mut self, id: ActorId, events: &mut Vec<Event>) -> i64 {
+    pub(in crate::world) fn creature_bursts(
+        &mut self,
+        id: ActorId,
+        events: &mut Vec<Event>,
+    ) -> i64 {
         let kind = AttackKind::Melee;
         let skills = self.skills_of(id, kind, None);
         let price = self.attack_price(id, kind.action(), None, skills);

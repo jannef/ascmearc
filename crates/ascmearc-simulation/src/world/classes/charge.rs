@@ -124,7 +124,7 @@ impl World {
                 willing: true,
                 swap: None,
             };
-            let climb = self.enter_cell(entry, events);
+            let climb = self.enter_cell(player, entry, events);
             time += price + climb;
             let sprung = (self.state.current().traps.get(&to)).is_some_and(|t| t.known);
             if self.state.death.is_some() || self.player_pos() != to || climb > 0 || sprung {

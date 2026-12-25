@@ -10,6 +10,10 @@ generated tables show them (`xtask/src/wiki/creatures.rs`).
 - `world/creatures/ai.rs` is the AI: `creature_turn`, then `decide` (look, fight, search the last
   seen cell, look into the newest unseen noise, back to the post, patrol). A gimmick is one line
   or one branch there, never a second AI.
+- What an actor does with an action is a `Plan`, carried out by `World::carry_out`
+  (`world/turn/plan.rs`) for whoever it is given. A rule of the step goes in `levels/step.rs` or
+  `levels/enter.rs`; what only the player is asked, told, or refused in words comes before it, in
+  `travel.rs::player_moves`.
 - No creature behaviour draws randomness: ties break by distance, direction order, and actor id.
   The rules' rolls come after the AI decided, on keyed streams.
 - `travel::make_creature` is the one way a creature is made (a spawn, a population, a level file,

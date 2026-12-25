@@ -10,7 +10,7 @@ use crate::geom::{Dir, Pos};
 use crate::ice::Shock;
 use crate::noise::{Act, plain_noise};
 use crate::test_support::{Scene, rig, run, scene};
-use crate::world::creatures::ai::Stepped;
+use crate::world::levels::step::Stepped;
 use crate::world::{ActorId, World};
 
 /// A heavy flyer and its walking twin: heavy, so thin ice gives way under the walker for
@@ -98,7 +98,7 @@ fn step_onto(kind: &str, to: Pos) -> (World, ActorId, Stepped, Vec<Event>) {
     let mut w = hall();
     let id = at(&mut w, kind, Pos::new(to.x - 1, to.y));
     let mut events = Vec::new();
-    let stepped = w.creature_steps(id, Dir::E, &mut events);
+    let stepped = w.step(id, Dir::E, &mut events);
     (w, id, stepped, events)
 }
 
@@ -173,7 +173,7 @@ fn the_water_never_quenches_a_flyer() {
         let burning = w.content.status_id("burning").expect("burning");
         w.afflict(id, burning, 1, None, &mut Vec::new());
         assert!(w.state.actors[&id].effects.has(burning));
-        w.creature_steps(id, Dir::E, &mut Vec::new());
+        w.step(id, Dir::E, &mut Vec::new());
         assert_eq!(w.state.actors[&id].pos, WATER);
         assert_eq!(
             !w.state.actors[&id].effects.has(burning),
@@ -249,7 +249,7 @@ fn slips(kind: &str) -> bool {
     rig(&mut w, &format!("zone/trip/{key}"), |rng| {
         crate::combat::roll_natural(rng) == crate::combat::FUMBLE
     });
-    w.creature_steps(id, Dir::E, &mut Vec::new());
+    w.step(id, Dir::E, &mut Vec::new());
     assert_eq!(w.state.actors[&id].pos, FLOOR);
     let staggered = w.content.ids().staggered.expect("staggered");
     w.state.actors[&id].effects.has(staggered)

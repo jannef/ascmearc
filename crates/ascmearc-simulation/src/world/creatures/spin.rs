@@ -27,7 +27,7 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
-use crate::world::creatures::ai::Plan;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -91,7 +91,12 @@ impl World {
 
     /// Creature `id` spins a web on `at` (its plan saw to it that it may). Returns the price: a
     /// wait's.
-    pub(super) fn creature_spins(&mut self, id: ActorId, at: Pos, events: &mut Vec<Event>) -> i64 {
+    pub(in crate::world) fn creature_spins(
+        &mut self,
+        id: ActorId,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) -> i64 {
         let price = self.price_of(id, ActionKind::Wait);
         let me = &self.state.actors[&id];
         let (here, creature) = (me.pos, me.creature);

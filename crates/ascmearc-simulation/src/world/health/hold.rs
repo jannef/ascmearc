@@ -110,10 +110,10 @@ impl World {
     pub(in crate::world) fn struggle_first(
         &mut self,
         id: ActorId,
-        plan: crate::world::creatures::ai::Plan,
+        plan: crate::world::turn::plan::Plan,
         events: &mut Vec<Event>,
-    ) -> crate::world::creatures::ai::Plan {
-        use crate::world::creatures::ai::Plan;
+    ) -> crate::world::turn::plan::Plan {
+        use crate::world::turn::plan::Plan;
         if !matches!(plan, Plan::Step(_) | Plan::Patrol) {
             return plan;
         }

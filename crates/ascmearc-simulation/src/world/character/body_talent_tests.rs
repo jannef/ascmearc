@@ -11,6 +11,7 @@ use crate::damage::Damage;
 use crate::equipment::Equipment;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, last, run, said, take};
+use crate::world::test_actors::{Noticed, spawn_at};
 use crate::world::turn::scratch::Long;
 use crate::world::*;
 
@@ -362,6 +363,27 @@ fn light_step_keeps_traps_from_going_off_under_the_player() {
     let dir = beside_a_pit(&mut w);
     assert!(!sprung(&mut w, dir));
     assert_eq!(last(&w), "You step lightly off a pit.");
+}
+
+#[test]
+fn light_step_keeps_a_pit_from_a_creature_too() {
+    for talent in [None, Some("light_step")] {
+        let mut w = world();
+        let dir = beside_a_pit(&mut w);
+        let at = w.player_pos().step(dir);
+        let kobold = spawn_at(&mut w, "kobold", at, 10, Noticed::Each);
+        if let Some(talent) = talent {
+            let content = w.content.clone();
+            let me = w.state.actors.get_mut(&kobold).expect("the kobold");
+            me.take_talent(&content, talent, None);
+        }
+        let mut events = Vec::new();
+        w.step_onto_trap(at, kobold, &mut events);
+        let sprung = (events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }));
+        assert_eq!(sprung, talent.is_none(), "{talent:?}");
+        let known = w.state.current().traps[&at].known;
+        assert!(sprung || !known, "the player learns nothing of it");
+    }
 }
 
 #[test]

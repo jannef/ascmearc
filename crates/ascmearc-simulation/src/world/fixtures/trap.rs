@@ -43,7 +43,6 @@ use crate::content::StatUse;
 use crate::content::{ActionKind, Bolt, Effect, ObjectId, Trait, TrapEffect, TrapId};
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
-use crate::lang::Msg;
 use crate::msg;
 use crate::object::Stack;
 use crate::perception::VIEW_RADIUS;
@@ -112,20 +111,19 @@ impl World {
         }
     }
 
-    /// Whether the player, `victim`, steps onto the trap at `at` without setting it off (Light
-    /// step): a pit never catches them; else a Dexterity
-    /// check against the trap's difficulty (two draws of the gameplay stream, only with the
-    /// talent and a trap there). Either way the trap stays, and is found.
+    /// Whether actor `victim` steps onto the trap at `at` without setting it off (Light step): a
+    /// pit never catches it; else a Dexterity check against the trap's difficulty (two draws of
+    /// the gameplay stream, only with the talent and a trap there). Either way the trap stays; the
+    /// player finds it.
     fn steps_lightly(&mut self, at: Pos, victim: ActorId) -> bool {
-        if victim != self.state.player {
-            return false;
-        }
         let Some(kind) = self.state.current().traps.get(&at).map(|t| t.kind) else {
             return false;
         };
         let content = self.content.clone();
-        let player = self.state.player();
-        let talents = player.talent_mods(&content);
+        let Some(actor) = self.state.actors.get(&victim) else {
+            return false;
+        };
+        let talents = actor.talent_mods(&content);
         if !talents.delving.sure_step && !talents.delving.pit_proof {
             return false;
         }
@@ -133,18 +131,15 @@ impl World {
         let pit = matches!(def.effect, TrapEffect::Pit { .. });
         let light = (talents.delving.pit_proof && pit)
             || (talents.delving.sure_step && {
-                let dexterity = player.check_modifier(&content, Stat::Dexterity);
+                let dexterity = actor.check_modifier(&content, Stat::Dexterity);
                 check(
-                    &mut draw!(self, "trap/sure_step/player"),
+                    &mut draw!(self, "trap/sure_step/{}", actor.key),
                     dexterity,
                     i32::from(def.difficulty),
                 )
             });
         if light {
-            self.know_trap(at);
-            self.state.current_mut().trap_memory.insert(at, kind);
-            let trap = self.content.trap_phrase(kind);
-            self.say(Msg::new(msg::fixtures::STEP_LIGHTLY_OFF).role("trap", trap));
+            self.trod_over(at, victim, msg::fixtures::STEP_LIGHTLY_OFF);
         }
         light
     }

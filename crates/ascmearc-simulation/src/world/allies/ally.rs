@@ -60,7 +60,8 @@ use crate::noise::Act;
 use crate::skills::Use;
 use crate::time::{Duration, GameTime};
 use crate::world::combat::fight;
-use crate::world::creatures::ai::{Plan, Route};
+use crate::world::creatures::ai::Route;
+use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, Mind, Spent, World, WorldState, stance_between};
 use serde::{Deserialize, Serialize};
 

@@ -19,6 +19,7 @@ pub(in crate::world) mod level;
 pub(in crate::world) mod patrol;
 mod perceive;
 pub(in crate::world) mod phrase;
+pub(in crate::world) mod plan;
 pub(in crate::world) mod record;
 pub(in crate::world) mod rest;
 mod room_index;

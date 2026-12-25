@@ -8,7 +8,7 @@
 //! (`stride.rs`).
 
 use crate::content::Trait;
-use crate::world::creatures::ai::Plan;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, World};
 
 impl World {
