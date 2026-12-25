@@ -14,9 +14,10 @@
 //! [`validate_patch`](crate::validate_patch) do.
 
 use crate::sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Part, Partial,
-    Pluck, Reverb, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel, Wave,
+    Breath, Curve, Echo, FORMANTS, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Part,
+    Partial, Pluck, Reverb, Say, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel, Wave,
 };
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -323,23 +324,23 @@ impl Out {
                 out.f64(value);
             }
         });
-        self.option(layer.singer, |out, singer| {
+        self.option(layer.singer.clone(), |out, mut singer| {
+            // One without its formants is written with zeros, which no check lets by.
+            let none = [[0.0; 3]; FORMANTS];
+            singer.formants.get_or_insert(none);
+            for say in &mut singer.vowels {
+                say.formants.get_or_insert(none);
+            }
+
             out.u8(singer.part as u8);
             out.u8(singer.vowel as u8);
-            for value in [
-                singer.ring,
-                singer.top,
-                singer.mouth,
-                singer.tuning,
-                singer.late,
-                singer.swell,
-                singer.waver,
-                singer.size,
-                singer.partial,
-                singer.growl,
-            ] {
-                out.f64(value);
+            out.u8(singer.life.octaves);
+            out.u8(singer.growl.every);
+            out.len(singer.vowels.len());
+            for say in &singer.vowels {
+                out.u8(say.vowel as u8);
             }
+            singer.numbers(&mut |_, _, value, _| out.f64(*value));
         });
     }
 }
@@ -579,33 +580,47 @@ impl In<'_> {
                     lowest: input.f64()?,
                 })
             })?,
-            singer: self.option(|input| {
-                Ok(Singer {
-                    part: match input.u8()? {
-                        0 => Part::Soprano,
-                        1 => Part::Alto,
-                        2 => Part::Tenor,
-                        3 => Part::Bass,
-                        value => return Err(Damage::NoSinger { value }),
-                    },
-                    vowel: match input.u8()? {
-                        0 => Vowel::Ah,
-                        1 => Vowel::Ooh,
-                        value => return Err(Damage::NoSinger { value }),
-                    },
-                    ring: input.f64()?,
-                    top: input.f64()?,
-                    mouth: input.f64()?,
-                    tuning: input.f64()?,
-                    late: input.f64()?,
-                    swell: input.f64()?,
-                    waver: input.f64()?,
-                    size: input.f64()?,
-                    partial: input.f64()?,
-                    growl: input.f64()?,
-                })
-            })?,
+            singer: self.option(Self::singer)?,
         })
+    }
+
+    fn vowel(&mut self) -> Result<Vowel, Damage> {
+        Ok(match self.u8()? {
+            0 => Vowel::Ah,
+            1 => Vowel::Ooh,
+            2 => Vowel::Oh,
+            3 => Vowel::Eh,
+            4 => Vowel::Ee,
+            value => return Err(Damage::NoSinger { value }),
+        })
+    }
+
+    fn singer(&mut self) -> Result<Box<Singer>, Damage> {
+        let part = match self.u8()? {
+            0 => Part::Soprano,
+            1 => Part::Alto,
+            2 => Part::Tenor,
+            3 => Part::Bass,
+            value => return Err(Damage::NoSinger { value }),
+        };
+        let mut singer = Singer::new(part, self.vowel()?);
+        singer.formants = Some([[0.0; 3]; FORMANTS]);
+        singer.life.octaves = self.u8()?;
+        singer.growl.every = self.u8()?;
+        for _ in 0..self.len()? {
+            singer.vowels.push(Say {
+                at: 0.0,
+                vowel: self.vowel()?,
+                over: 0.0,
+                formants: Some([[0.0; 3]; FORMANTS]),
+            });
+        }
+        let mut damage = Ok(());
+        singer.numbers(&mut |_, _, value, _| match self.f64() {
+            Ok(read) => *value = read,
+            Err(error) => damage = Err(error),
+        });
+        damage.map(|()| Box::new(singer))
     }
 
     fn formants(&mut self) -> Result<[Option<Formant>; MAX_FORMANTS], Damage> {

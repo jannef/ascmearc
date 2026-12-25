@@ -537,15 +537,27 @@ fn two_lanes_of_a_centred_section_are_its_one_lane_to_the_bit() {
     let patch = narrow();
     for rate in [44100, 48000, 96000] {
         let length = u64::from(rate) / 4;
-        let mut one =
-            NoteVoice::<1>::new(&patch, rate, 7, (length, 0), &crate::section::Vary::NONE);
-        let mut two =
-            NoteVoice::<2>::new(&patch, rate, 7, (length, 0), &crate::section::Vary::NONE);
-        let mut lines = [];
+        let mut one = NoteVoice::<1>::new(
+            &patch,
+            rate,
+            7,
+            (length, 0),
+            &crate::section::Vary::NONE,
+            &mut [],
+        );
+        let mut two = NoteVoice::<2>::new(
+            &patch,
+            rate,
+            7,
+            (length, 0),
+            &crate::section::Vary::NONE,
+            &mut [],
+        );
+        let mut store = crate::singer::Store::of(&mut []);
         let mut heard = false;
         while !one.finished() {
-            let [mono] = one.next_at(1.1, -6.0, &mut lines);
-            let [l, r] = two.next_at(1.1, -6.0, &mut lines);
+            let [mono] = one.next_at(1.1, -6.0, &mut store);
+            let [l, r] = two.next_at(1.1, -6.0, &mut store);
             assert_eq!((mono.to_bits(), mono.to_bits()), (l.to_bits(), r.to_bits()));
             heard |= mono != 0.0;
         }

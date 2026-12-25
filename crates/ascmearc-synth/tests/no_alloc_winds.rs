@@ -5,9 +5,18 @@
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::{
-    Breath, Formant, Layer, Move, Onset, Part, Scoop, Singer, Sound, Vibrato, Voice, Vowel, Wave,
+    Breath, Formant, Growl, Layer, Life, Move, Onset, Part, Say, Scoop, Singer, Sound, Vibrato,
+    Voice, Vowel, Wave,
 };
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
+
+const FORMS: ascmearc_synth::Formants = [
+    [600.0, 0.0, 60.0],
+    [1040.0, -7.0, 70.0],
+    [2250.0, -9.0, 110.0],
+    [2450.0, -9.0, 120.0],
+    [2750.0, -20.0, 130.0],
+];
 
 #[global_allocator]
 static ALLOCATOR: AllocDisabler = AllocDisabler;
@@ -68,7 +77,8 @@ fn layers() -> Vec<Layer> {
             let mut layer = Layer::new(Wave::Glottal);
             layer.freq = Some(Move::fixed(220.0));
             layer.hold = 0.1;
-            layer.singer = Some(Singer {
+            layer.singer = Some(Box::new(Singer {
+                formants: Some(FORMS),
                 part: Part::Bass,
                 vowel: Vowel::Ah,
                 ring: 0.0,
@@ -79,9 +89,25 @@ fn layers() -> Vec<Layer> {
                 swell: 0.1,
                 waver: 5.0,
                 size: 1.0,
+                width: 1.5,
                 partial: 1.0,
-                growl: 0.5,
-            });
+                vowels: vec![Say {
+                    at: 0.01,
+                    vowel: Vowel::Oh,
+                    over: 0.02,
+                    formants: Some(FORMS),
+                }],
+                life: Life {
+                    level: 1.0,
+                    jitter: 0.01,
+                    ..Life::STILL
+                },
+                growl: Growl {
+                    depth: 0.5,
+                    ..Growl::NONE
+                },
+                ..Singer::new(Part::Bass, Vowel::Ah)
+            }));
             layer
         },
     ]
@@ -93,8 +119,9 @@ fn a_voice_with_the_brass_and_woodwind_fields_allocates_nothing() {
     let mut block = [0.0_f32; 256];
     let mut heard = 0.0_f32;
     for rate in [8000, 48000, 768_000] {
+        // Made, it holds its singers, as it does a pluck's line.
+        let mut voice = Voice::new(&sound, rate, 3).expect("the sound is accepted");
         assert_no_alloc(|| {
-            let mut voice = Voice::new(&sound, rate, 3).expect("the sound is accepted");
             while !voice.finished() {
                 voice.render(&mut block);
                 heard = block.iter().fold(heard, |peak, x| peak.max(x.abs()));

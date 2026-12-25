@@ -10,7 +10,7 @@ use crate::voice::Voice;
 
 /// `count` samples of a note of `patch` at its root.
 fn note(patch: &Sound, rate: u32, length: u64, age: u64, count: usize) -> Vec<f64> {
-    let mut voice = NoteVoice::new(patch, rate, 3, (length, age), &Vary::NONE);
+    let mut voice = NoteVoice::new(patch, rate, 3, (length, age), &Vary::NONE, &mut []);
     (0..count).map(|_| voice.next(1.0, &mut [])).collect()
 }
 
@@ -153,7 +153,7 @@ fn a_short_note_falls_from_where_its_rise_reached() {
 fn a_released_note_falls_from_now() {
     let patch = sine();
     let rate = 48000;
-    let mut voice = NoteVoice::new(&patch, rate, 3, (48000, 0), &Vary::NONE);
+    let mut voice = NoteVoice::new(&patch, rate, 3, (48000, 0), &Vary::NONE, &mut []);
     for _ in 0..4800 {
         voice.next(1.0, &mut []);
     }
@@ -166,8 +166,8 @@ fn a_released_note_falls_from_now() {
     }
     assert_eq!(count, tail);
     // The same as a note 4800 samples long.
-    let mut released = NoteVoice::new(&patch, rate, 3, (48000, 0), &Vary::NONE);
-    let mut short = NoteVoice::new(&patch, rate, 3, (4800, 0), &Vary::NONE);
+    let mut released = NoteVoice::new(&patch, rate, 3, (48000, 0), &Vary::NONE, &mut []);
+    let mut short = NoteVoice::new(&patch, rate, 3, (4800, 0), &Vary::NONE, &mut []);
     for index in 0..4800 + tail {
         if index == 4800 {
             released.release();
@@ -200,7 +200,7 @@ fn a_note_started_at_an_age_is_the_uninterrupted_note_from_there() {
     let level = rms(&late[1440..1920]) / rms(&whole[242_440..242_920]);
     assert!((level - 1.0).abs() < 0.01, "{level}");
     // A note started past its life makes nothing.
-    let mut over = NoteVoice::new(&patch, rate, 3, (100, 100_000), &Vary::NONE);
+    let mut over = NoteVoice::new(&patch, rate, 3, (100, 100_000), &Vary::NONE, &mut []);
     assert!(over.finished());
     assert_eq!(over.next(1.0, &mut []), 0.0);
 }

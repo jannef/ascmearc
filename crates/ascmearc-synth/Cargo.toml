@@ -50,6 +50,10 @@ name = "percussion"
 required-features = ["serde"]
 
 [[test]]
+name = "singers"
+required-features = ["serde"]
+
+[[test]]
 name = "pool_cost"
 required-features = ["serde"]
 

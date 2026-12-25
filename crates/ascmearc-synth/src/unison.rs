@@ -94,14 +94,15 @@ impl Copies {
     }
 
     /// The copies' sum in each of `N` lanes (one, or left and right) at the layer's step `step`
-    /// (its pitch over `rate`), a pulse at `duty`.
+    /// (its pitch over `rate`), a pulse at `duty`, a
+    /// glottal one also as round as `round`.
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(
         &mut self,
         wave: Wave,
         step: f64,
         rate: f64,
-        duty: f64,
+        (duty, round): (f64, f64),
     ) -> [f64; N] {
         let mut sum = [0.0; N];
         for copy in 0..self.count {
@@ -118,7 +119,7 @@ impl Copies {
                 Wave::Sine => osc::sine(phase),
                 Wave::Triangle => osc::triangle(phase, width),
                 Wave::Saw => osc::saw(phase, width),
-                Wave::Glottal => osc::glottal(phase, width, duty),
+                Wave::Glottal => osc::glottal(phase, width, (duty, round)),
                 _ => osc::pulse(phase, width, duty),
             };
             for (lane, sum) in sum.iter_mut().enumerate() {

@@ -19,20 +19,24 @@ use toml::Spanned;
 use toml::de::{DeString, DeTable, DeValue, Error, ValueDeserializer};
 
 use crate::{Category, GameSound, Mix};
-use ascmearc_synth::Sound;
+use ascmearc_synth::{Sound, VowelRow};
 
 /// A sound file: its `[[sound]]` entries, in the file's order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct File {
     pub sounds: Vec<GameSound>,
+    /// The formants singers' vowels name: its `[[vowel]]` entries.
+    pub vowels: Vec<VowelRow>,
 }
 
-/// A file's shape: nothing beside its `[[sound]]` list.
+/// A file's shape: nothing beside its `[[sound]]` and `[[vowel]]` lists.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Shape {
     #[serde(rename = "sound", default)]
     _sounds: Vec<toml::Table>,
+    #[serde(rename = "vowel", default)]
+    vowels: Vec<VowelRow>,
 }
 
 /// The mix's fields of an entry.
@@ -67,7 +71,8 @@ impl File {
             error
         };
         let root = DeTable::parse(text)?;
-        Shape::deserialize(ValueDeserializer::from(table(root.clone()))).map_err(shown)?;
+        let shape =
+            Shape::deserialize(ValueDeserializer::from(table(root.clone()))).map_err(shown)?;
         let mut sounds = Vec::new();
         for (key, value) in root.into_inner() {
             if let ("sound", DeValue::Array(entries)) = (key.get_ref().as_ref(), value.into_inner())
@@ -77,7 +82,10 @@ impl File {
                 }
             }
         }
-        Ok(File { sounds })
+        Ok(File {
+            sounds,
+            vowels: shape.vowels,
+        })
     }
 }
 

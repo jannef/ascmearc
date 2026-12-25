@@ -32,8 +32,9 @@ use serde::{Deserialize, Serialize};
 use crate::check::{Error, Problem};
 use crate::sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
-    Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Wave,
+    Scoop, Singer, Sound, Tremolo, Unison, Vibrato, VowelRow, Wave,
 };
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -45,6 +46,9 @@ pub struct File {
     /// The sounds, each a `[[sound]]` entry.
     #[serde(rename = "sound", default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,
+    /// The formants its singers' vowels name, each a `[[vowel]]` entry: [`Singer::give`].
+    #[serde(rename = "vowel", default, skip_serializing_if = "Vec::is_empty")]
+    pub vowels: Vec<VowelRow>,
 }
 
 /// Whether a number is 0: a field that is 0 when left out is not written.
@@ -165,7 +169,7 @@ struct LayerForm {
     #[serde(skip_serializing_if = "Option::is_none")]
     pluck: Option<Pluck>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    singer: Option<Singer>,
+    singer: Option<Box<Singer>>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -450,7 +454,7 @@ impl LayerForm {
             partials: layer.partials.clone(),
             unison: layer.unison,
             pluck: layer.pluck,
-            singer: layer.singer,
+            singer: layer.singer.clone(),
         }
     }
 }

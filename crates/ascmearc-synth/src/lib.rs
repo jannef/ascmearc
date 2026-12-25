@@ -159,6 +159,9 @@ pub mod level;
 pub mod loudness;
 mod noise;
 mod note;
+pub mod numbers;
+#[cfg(test)]
+mod numbers_tests;
 mod osc;
 mod partials;
 pub mod place;
@@ -192,9 +195,9 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds, tail_us};
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset, Part,
-    Partial, PatchLimits, Pluck, Reverb, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel,
-    Wave,
+    Breath, Curve, Echo, FORMANTS, Formant, Formants, Glottis, Growl, Jitter, Join, Jump, Layer,
+    Life, Limits, MAX_PARTIALS, Move, Onset, Part, Partial, PatchLimits, Pluck, Reverb, Say, Scoop,
+    Singer, Sound, Tract, Tremolo, Unison, Vibrato, Vowel, VowelRow, Wander, Wave,
 };
 pub use space::Hall;
 pub use voice::{Measured, Rendering, Voice, render, render_muffled, render_unlevelled};

@@ -106,6 +106,9 @@ pub(crate) struct Svf {
 }
 
 impl Svf {
+    /// Silence.
+    pub(crate) const REST: Svf = Svf { s1: 0.0, s2: 0.0 };
+
     /// One sample in; the low-pass and the high-pass outputs.
     pub(crate) fn tick(&mut self, c: &Coeffs, x: f64) -> (f64, f64) {
         let v3 = x - self.s2;

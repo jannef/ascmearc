@@ -10,7 +10,7 @@
 use crate::check::MAX_JUMPS;
 use crate::osc::sine;
 use crate::singer::Waver;
-use crate::sound::{Curve, Jump, Layer, Move, Singer, Tremolo, Vibrato, Wave};
+use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato, Wave};
 
 /// The PC speaker's timer (the 8253's input clock), in Hz. Its pitches are this over a whole
 /// divisor.
@@ -52,8 +52,6 @@ pub(crate) struct Pitch {
     vibrato: Option<Vibrato>,
     /// Turns the vibrato starts at: 0 but for a section's player (`section.rs`).
     phase: f64,
-    /// A singer's unsteadiness (`singer.rs`).
-    waver: Option<Waver>,
     repeat: Option<f64>,
     pit: bool,
     /// The pitch, when nothing moves it: no formula is worked each sample then.
@@ -94,7 +92,6 @@ impl Pitch {
             jump_count,
             vibrato: layer.vibrato,
             phase: 0.0,
-            waver: None,
             repeat: layer.repeat,
             pit: layer.pit,
             fixed,
@@ -107,22 +104,9 @@ impl Pitch {
         self.phase = phase;
     }
 
-    /// The singer's own tuning, `share` (-1 to 1) of theirs.
-    pub(crate) fn set_tuning(&mut self, singer: &Singer, share: f64) {
-        if let Some(waver) = &mut self.waver {
-            waver.set_tuning(singer, share);
-        }
-    }
-
     /// The note's pitch in Hz as written, at rest, times `ratio`.
     pub(crate) fn written(&self, ratio: f64) -> f64 {
         self.from * ratio
-    }
-
-    /// Its pitch as a singer holds it.
-    pub(crate) fn set_waver(&mut self, waver: Waver) {
-        self.waver = Some(waver);
-        self.fixed = None;
     }
 
     /// The pitch in Hz, `time` seconds into the layer.
@@ -135,8 +119,17 @@ impl Pitch {
     /// The pitch in Hz, `time` seconds into the layer, times `ratio` before the speaker's steps
     /// snap it: a note's transposition and its pitch ramps. At a `ratio` of 1 it is `Pitch::at`, to
     /// the bit.
+    #[inline(always)]
     pub(crate) fn scaled(&mut self, time: f64, ratio: f64) -> f64 {
-        if let Some(fixed) = self.fixed {
+        self.held(time, ratio, None)
+    }
+
+    /// [`Pitch::scaled`], as a singer holds it.
+    #[inline(always)]
+    pub(crate) fn held(&mut self, time: f64, ratio: f64, waver: Option<&Waver>) -> f64 {
+        if waver.is_none()
+            && let Some(fixed) = self.fixed
+        {
             if ratio == 1.0 {
                 return fixed;
             }
@@ -155,7 +148,7 @@ impl Pitch {
             && time >= vibrato.after
         {
             let turns = vibrato.rate * (time - vibrato.after) + self.phase;
-            semitones += match &self.waver {
+            semitones += match waver {
                 Some(waver) => {
                     let (off, depth) = waver.vibrato(time - vibrato.after);
                     vibrato.depth * depth * sine(turns + off)
@@ -163,7 +156,7 @@ impl Pitch {
                 None => vibrato.depth * sine(turns),
             };
         }
-        if let Some(waver) = &self.waver {
+        if let Some(waver) = waver {
             semitones += waver.off(time);
         }
         let octaves = share * self.octaves + semitones * (1.0 / 12.0);

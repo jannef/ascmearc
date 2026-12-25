@@ -188,9 +188,8 @@ impl Entry {
     }
 }
 
-/// A note voice's own differences from its patch as written: a player's vibrato, a singer's mouth and
-/// tuning. `NONE` is the
-/// patch as written, to the bit.
+/// A note voice's own differences from its patch as written: a player's vibrato, a singer's
+/// mouth and tuning, and who sings and since when. `NONE` is the patch as written, to the bit.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Vary {
     pub(crate) vibrato_rate: f64,
@@ -198,6 +197,10 @@ pub(crate) struct Vary {
     pub(crate) vibrato_phase: f64,
     pub(crate) mouth: f64,
     pub(crate) pitch: f64,
+    /// The player's clock at the note's start, in seconds, and the singer's own seed: a singer's
+    /// slow unevenness is theirs, not the note's.
+    pub(crate) since: f64,
+    pub(crate) who: u64,
 }
 
 impl Vary {
@@ -207,5 +210,7 @@ impl Vary {
         vibrato_phase: 0.0,
         mouth: 0.0,
         pitch: 0.0,
+        since: 0.0,
+        who: 0,
     };
 }

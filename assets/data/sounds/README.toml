@@ -8,6 +8,7 @@
 #   limits.toml     what the content may ask for ([limits]); required once there is a sound
 #   mix.toml        how the sounds are put together; required once there is a sound
 #   map.toml        the event map: which happening plays which sound (its own comments say how)
+#   vowels.toml     the formants of sung vowels, which the patches' singers name
 #   music.toml      the patches, sounds of category "music": the instruments of music/'s pieces
 #   organ.toml      the portative organ's patch, the tavern's set's (a patch may stand in any file)
 #
@@ -133,7 +134,9 @@
 #   singer       "glottal" only: the wave through a throat and mouth, and how a singer holds a note.
 #                What follows the note's loudness is `lowpass` and `bright`, the air is `breath`
 #                  part     "soprano", "alto", "tenor", "bass": whose formants
-#                  vowel    "ah", "ooh"
+#                  vowel    "ah", "ooh", "oh", "eh", "ee": the row of vowels.toml it is sung with
+#                  formants five [Hz, dB against the first, Hz of width] in the row's place (100 to
+#                           8000, -80 to 12, 10 to 1000)
 #                  ring     dB on the third to fifth formant (-24 to 24): up a soloist, down a choir
 #                  top      dB of all above the fifth (-80 to 0)
 #                  mouth    share a section's singers differ in size, either way (0 to 0.2)
@@ -142,6 +145,71 @@
 #                  swell    seconds the vibrato takes to its depth (0.0005 to 4)
 #                  waver    cents the pitch flutters at most (0 to 50)
 #                  size     times the formants: above 1 young, below 1 dark (0.7 to 1.4; default 1)
+#                  width    times the formants' widths: above 1 no one partial rules (0.5 to 4;
+#                           default 1)
 #                  partial  the first formant stays over this partial of the note (1 to 2; default
 #                           1); 2 is a belted chest voice
-#                  growl    roughness: every other cycle weaker, all uneven (0 to 1; default 0)
+#                  vowels   up to 6 { at, vowel, over }, `at` rising: from `at` seconds (0 to 60) the
+#                           mouth moves to the vowel over `over` seconds (0.0005 to 4); its own
+#                           `formants` if given
+#                The tables below may each be left out, and any field of one: the defaults hold a
+#                note still, as the choir sings it.
+#                  life     what goes on in a held note. Slow curves (gradient noise in octaves) that
+#                           run on from note to note, all but a little of each one "effort"
+#                    rate     Hz of the slowest octave (0.1 to 5; default 1)
+#                    octaves  how many (1 to 6; default 4)
+#                    step     times the last one's rate each is (1.5 to 3; default 2.07)
+#                    fall     times its strength (0 to 1; default 0.5)
+#                    own      share of each curve that is not the effort's (0 to 1; default 0.3)
+#                    level    dB the loudness moves (0 to 6; default 0, as all below but beat, pulse,
+#                             and skip)
+#                    tilt     dB the formants over the first move with it (0 to 12)
+#                    open     share of a cycle the glottis shuts sooner with it (0 to 0.2)
+#                    pitch    cents the pitch rises with it (0 to 50)
+#                    vibrato  share the vibrato deepens with it (0 to 1)
+#                    mouth    share the formants wander (0 to 0.1)
+#                    heart    cents of a bump in pitch at each heartbeat (0 to 20)
+#                    beat     Hz of the heartbeats (0.5 to 3; default 1.15)
+#                    pulse    share of a heartbeat the bump lasts (0.05 to 1; default 0.333)
+#                    skip     share of a heartbeat it comes early or late (0 to 0.5; default 0.15)
+#                    slide    seconds of the vibrato's swell a slide of a semitone costs (0 to 4)
+#                    jitter   share one cycle's length differs, either way (0 to 0.1)
+#                    shimmer  share one cycle's strength differs, either way (0 to 0.5)
+#                    puff     share of the breath that comes only with the open glottis (0 to 1)
+#                  growl    the folds above the vocal folds beat too, at a half or third of their rate
+#                    depth    share the cycles between two strong ones are weaker (0 to 1; default 0:
+#                             no growl)
+#                    every    2 or 3: every which cycle is strong (default 2)
+#                    third    of 3, the last cycle's weakness as a share of the second's (0 to 1;
+#                             default 0.6)
+#                    uneven   share the strong cycle is longer (0 to 0.3; default 0.05)
+#                    sway     share the depth sways with the effort (0 to 1; default 0.2)
+#                    torn     share of a cycle's strength that is chance, whatever the depth (0 to 1;
+#                             default 0)
+#                    jitter   share of its length that is chance, the same (0 to 0.3; default 0)
+#                    rough    times more chance as the note begins (0 to 8; default 2)
+#                    settle   seconds in which that settles (0.01 to 2; default 0.1)
+#                  tract    how the mouth follows the note
+#                    over     times `partial` times the note, the first formant's least (0.5 to 1.5;
+#                             default 1.05)
+#                    apart    times the first, the second's least (1.05 to 3; default 1.25)
+#                    upper    times the fifth, the one peak for all above it (1.05 to 2.5; default
+#                             1.45)
+#                    spread   that peak's width, a share of its hertz (0.05 to 2; default 0.7)
+#                  glottis  the pulse, beside the layer's `duty`
+#                    round    how much sooner the air's flow tops (-1 to 2; default 0): above 0 softer
+#                    tone     share of the pulse that is heard beside the breath (0 to 1; default 1)
+#                    shut     share of the breath that goes on while it is shut (0 to 1; default 0.5)
+#                  join     how two notes of one breath are joined, where the pitch steps in a note
+#                    over     seconds a slide takes (0 to 0.5; default 0: the pitch as written)
+#                    vary     share it may be quicker or slower (0 to 0.9; default 0.25)
+#                    miss     cents a new note is met over or under, at most (0 to 100; default 0)
+#                    settle   seconds past the slide until that is right (0.01 to 0.5; default 0.15)
+#                    dip      dB lighter a slide is (0 to 12; default 0)
+#                  wander   how the pitch wanders however still the singer stands
+#                    first, second, third  Hz of the flutter's sines (0.05 to 20; default 12.7, 7.1,
+#                             4.7)
+#                    turns    turns the vibrato is ahead or behind (0 to 1; default 0.08), changing at
+#                             turns_rate Hz (0.05 to 20; default 0.7)
+#                    depth    share its depth differs (0 to 1; default 0.2), changing at depth_rate Hz
+#                             (0.05 to 20; default 0.45)

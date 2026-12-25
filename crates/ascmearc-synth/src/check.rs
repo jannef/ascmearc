@@ -153,22 +153,6 @@ pub mod range {
     pub const Q: Range = Range::new(0.5, 16.0);
     /// dB: a formant's `gain`, a peak above 0 and a dip below.
     pub const FORMANT_GAIN: Range = Range::new(-24.0, 24.0);
-    /// dB: `singer.ring`.
-    pub const RING: Range = Range::new(-24.0, 24.0);
-    /// dB: `singer.top`.
-    pub const TOP: Range = Range::new(-80.0, 0.0);
-    /// A share: `singer.mouth`.
-    pub const MOUTH: Range = Range::new(0.0, 0.2);
-    /// Cents: `singer.tuning`.
-    pub const SINGER_TUNING: Range = Range::new(0.0, 50.0);
-    /// Seconds: `singer.late`.
-    pub const LATE: Range = Range::new(0.0, 0.5);
-    /// Times the vowel's formants: `singer.size`.
-    pub const SINGER_SIZE: Range = Range::new(0.7, 1.4);
-    /// The partial the first formant follows: `singer.partial`.
-    pub const SINGER_PARTIAL: Range = Range::new(1.0, 2.0);
-    /// Cents: `singer.waver`.
-    pub const WAVER: Range = Range::new(0.0, 50.0);
 }
 
 /// The most jumps a layer may have.
@@ -283,7 +267,7 @@ impl fmt::Display for Error {
             Problem::Count { count, min, max } => {
                 write!(f, "{count} `{field}`, outside {min} to {max}")
             }
-            Problem::NotRising => write!(f, "`{field}` must rise from one jump to the next"),
+            Problem::NotRising => write!(f, "`{field}` must rise from one to the next"),
             Problem::Reaches { value, range } => write!(
                 f,
                 "`{field}` reaches {value} Hz with its jumps and vibrato, outside {} to {}",
@@ -405,6 +389,7 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
         // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
         let mut layer = slot::scaled(written, &Shift::NONE);
         layer.hold = range::HOLD.max;
+        layer.singer = written.singer.clone();
         check_layer(&layer, &written.jumps, 1.0).map_err(at)?;
         check_partials(written, 1.0).map_err(at)?;
     }
@@ -469,7 +454,9 @@ fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
 /// Every layer and the sound's length, with the numbers as `shift` makes them.
 fn check_at(sound: &Sound, shift: &Shift, length: Range) -> Result<(), Error> {
     for (index, layer) in sound.layers.iter().enumerate() {
-        check_layer(&slot::scaled(layer, shift), &layer.jumps, shift.time)
+        let mut scaled = slot::scaled(layer, shift);
+        scaled.singer = layer.singer.clone();
+        check_layer(&scaled, &layer.jumps, shift.time)
             .and_then(|()| check_partials(layer, shift.time))
             .map_err(|(field, problem)| Error {
                 layer: Some(index + 1),
@@ -649,7 +636,6 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     }
     check_stages(layer)?;
     crate::winds::check(layer)?;
-    crate::singer::check(layer)?;
     check_strings(layer)?;
 
     // What changes a pitch means nothing where there is none.
@@ -703,6 +689,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     let (below, above) = crate::winds::scoop_reach(layer);
     lowest += below;
     highest += above;
+    crate::singer::check(layer)?;
     let unsteady = crate::singer::reach(layer);
     lowest -= unsteady;
     highest += unsteady;

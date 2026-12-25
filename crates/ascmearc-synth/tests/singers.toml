@@ -1,0 +1,244 @@
+# The singers so far (`singer.rs`; tests/singers.rs holds them): the choir, whose sound is settled,
+# and the soloists and the growls, which are where a search for better numbers begins. The fields
+# are assets/data/sounds/README.toml's.
+
+# The choir: a patch for each part on "ah" and "ooh", played by a section.
+
+[[sound]]
+id = "choir_soprano_ah"
+root = "D5"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 587.33
+duty = 0.58
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "soprano", vowel = "ah", ring = 6, top = -37, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_soprano_ooh"
+root = "D5"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 587.33
+duty = 0.58
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "soprano", vowel = "ooh", ring = 0, top = -54, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_alto_ah"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440.0
+duty = 0.55
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "alto", vowel = "ah", ring = 6, top = -37, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_alto_ooh"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440.0
+duty = 0.55
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "alto", vowel = "ooh", ring = 0, top = -54, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_tenor_ah"
+root = "D4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 293.665
+duty = 0.5
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "tenor", vowel = "ah", ring = 0, top = -37, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_tenor_ooh"
+root = "D4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 293.665
+duty = 0.5
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "tenor", vowel = "ooh", ring = -8, top = -54, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_bass_ah"
+root = "D3"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 146.832
+duty = 0.48
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "bass", vowel = "ah", ring = 0, top = -37, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+[[sound]]
+id = "choir_bass_ooh"
+root = "D3"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 146.832
+duty = 0.48
+unison = { voices = 5, detune = 24, spread = 0.4 }
+vibrato = { depth = 0.3, rate = 5.6, after = 0.35 }
+attack = 0.11
+decay = 0.28
+lowpass = { from = 3000, to = 8000, over = 0.25 }
+bright = 0.04
+scoop = { semitones = -0.6, over = 0.12 }
+breath = { level = -38, centre = 3500, q = 0.5, onset = { level = -28, fall = 0.12 } }
+singer = { part = "bass", vowel = "ooh", ring = -8, top = -54, mouth = 0.045, tuning = 11, late = 0.05, swell = 0.8, waver = 6, size = 1, partial = 1 }
+
+# The soloists. Their vowels move as in the phrases they were heard in.
+
+# The high one: clear and bright. Begun from too still a voice; every number wellgunde lives by is
+# open to her too.
+[[sound]]
+id = "woglinde"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440
+duty = 0.6
+vibrato = { depth = 0.12, rate = 5.8, after = 1.0 }
+attack = 0.035
+decay = 0.22
+lowpass = { from = 8000, to = 12000, over = 0.25 }
+bright = 0.07
+scoop = { semitones = -0.25, over = 0.045 }
+breath = { level = -44, centre = 3000, q = 0.5, onset = { level = -30, fall = 0.08 } }
+singer = { part = "tenor", vowel = "ah", ring = 2, top = -32, mouth = 0, tuning = 0, late = 0, swell = 0.8, waver = 2, size = 1.3, width = 3, partial = 1.35, vowels = [{ at = 0.95, vowel = "oh", over = 0.12 }, { at = 1.6, vowel = "ah", over = 0.35 }, { at = 3, vowel = "oh", over = 0.14 }, { at = 3.4, vowel = "ooh", over = 0.5 }], life = { level = 1.9, tilt = 2.6, open = 0.04, pitch = 7, vibrato = 0.35, mouth = 0.015, heart = 0, slide = 1, jitter = 0.013, shimmer = 0.035, puff = 0.9 } }
+
+# The middle one: warm, covered, an early even vibrato.
+[[sound]]
+id = "wellgunde"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440
+duty = 0.7
+vibrato = { depth = 0.45, rate = 5.5, after = 0.15 }
+attack = 0.14
+decay = 0.35
+lowpass = { from = 1800, to = 3600, over = 0.25 }
+bright = 0.08
+scoop = { semitones = -0.7, over = 0.14 }
+breath = { level = -37, centre = 2500, q = 0.5, onset = { level = -28, fall = 0.15 } }
+singer = { part = "alto", vowel = "ah", ring = 2, top = -50, mouth = 0, tuning = 0, late = 0, swell = 0.35, waver = 3, size = 0.92, width = 2.5, partial = 1, vowels = [{ at = 0.5, vowel = "oh", over = 0.2 }, { at = 1.25, vowel = "ah", over = 0.4 }, { at = 3, vowel = "oh", over = 0.3 }, { at = 3.6, vowel = "ooh", over = 0.6 }], life = { level = 2.1, tilt = 2.4, open = 0.04, pitch = 6, vibrato = 0.35, mouth = 0.02, heart = 0, slide = 0.35, jitter = 0.013, shimmer = 0.035, puff = 0.9 } }
+
+# The low one: a chest voice, its vibrato late.
+[[sound]]
+id = "flosshilde"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440
+duty = 0.54
+vibrato = { depth = 0.5, rate = 5.1, after = 0.85 }
+attack = 0.04
+decay = 0.25
+lowpass = { from = 4500, to = 6500, over = 0.25 }
+bright = 0.07
+scoop = { semitones = -0.5, over = 0.07 }
+breath = { level = -38, centre = 3000, q = 0.5, onset = { level = -24, fall = 0.08 } }
+singer = { part = "alto", vowel = "ah", ring = 8, top = -40, mouth = 0, tuning = 0, late = 0, swell = 0.5, waver = 3, size = 0.88, width = 2.6, partial = 1.5, vowels = [{ at = 0.3, vowel = "oh", over = 0.15 }, { at = 1.1, vowel = "ah", over = 0.2 }, { at = 3.1, vowel = "oh", over = 0.2 }, { at = 3.75, vowel = "eh", over = 0.35 }], life = { level = 2.2, tilt = 2.8, open = 0.04, pitch = 6, vibrato = 0.35, mouth = 0.015, heart = 0, slide = 1.2, jitter = 0.016, shimmer = 0.045, puff = 0.9 }, growl = { depth = 0.05, every = 2, uneven = 0.02, sway = 1, torn = 0.02, jitter = 0.0025, rough = 2, settle = 0.12 } }
+
+# A growl whose every other cycle is weaker, nearly alike each time.
+[[sound]]
+id = "growl_a"
+root = "D2"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 73.416
+duty = 0.5
+drive = 4
+vibrato = { depth = 0.02, rate = 4, after = 0 }
+attack = 0.03
+decay = 0.12
+lowpass = { from = 1500, to = 3000, over = 0.25 }
+bright = 0.06
+scoop = { semitones = 0.01, over = 0.01 }
+breath = { level = -16, centre = 1100, q = 0.5, onset = { level = -6, fall = 0.12 } }
+singer = { part = "bass", vowel = "ooh", ring = 0, top = -50, mouth = 0, tuning = 0, late = 0, swell = 1, waver = 12, size = 0.82, width = 1.5, partial = 1, vowels = [{ at = 0.03, vowel = "oh", over = 0.12 }, { at = 0.22, vowel = "ah", over = 0.3 }, { at = 1.798, vowel = "oh", over = 0.35 }], life = { level = 1.5, tilt = 2, open = 0.03, pitch = 25, vibrato = 0.35, mouth = 0.03, heart = 0, slide = 0, jitter = 0.004, shimmer = 0.02, puff = 1 }, growl = { depth = 0.65, every = 2, uneven = 0.06, sway = 0.3, torn = 0.065, jitter = 0.0078, rough = 4, settle = 0.12 } }
+
+# A growl whose every third cycle is strong, more of it chance.
+[[sound]]
+id = "growl_b"
+root = "D2"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 73.416
+duty = 0.42
+drive = 7
+vibrato = { depth = 0.02, rate = 4, after = 0 }
+attack = 0.03
+decay = 0.12
+lowpass = { from = 2000, to = 3600, over = 0.25 }
+bright = 0.06
+scoop = { semitones = 0.01, over = 0.01 }
+breath = { level = -9, centre = 1100, q = 0.5, onset = { level = -6, fall = 0.12 } }
+singer = { part = "bass", vowel = "ooh", ring = 2, top = -50, mouth = 0, tuning = 0, late = 0, swell = 1, waver = 12, size = 0.87, width = 1.5, partial = 1, vowels = [{ at = 0.03, vowel = "oh", over = 0.12 }, { at = 0.22, vowel = "ah", over = 0.3 }, { at = 1.798, vowel = "oh", over = 0.35 }], life = { level = 1.5, tilt = 2, open = 0.03, pitch = 25, vibrato = 0.35, mouth = 0.03, heart = 0, slide = 0, jitter = 0.004, shimmer = 0.02, puff = 1 }, growl = { depth = 0.7, every = 3, uneven = 0.1, sway = 0.6, torn = 0.168, jitter = 0.0245, rough = 3, settle = 0.2 } }

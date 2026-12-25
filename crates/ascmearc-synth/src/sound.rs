@@ -17,6 +17,7 @@
 //! are `#[non_exhaustive]` too: a match on one needs an arm for the waves still to come.
 
 use alloc::borrow::ToOwned;
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -278,7 +279,7 @@ pub struct Layer {
     /// A `Pluck` layer's string. `None` on a pluck: [`Pluck::DEFAULT`].
     pub pluck: Option<Pluck>,
     /// A `Glottal` layer's singer: the vowel, and how the pitch is unsteady.
-    pub singer: Option<Singer>,
+    pub singer: Option<Box<Singer>>,
 }
 
 /// The most formants a layer may have: a voice holds them inline.
@@ -485,8 +486,27 @@ impl Pluck {
     }
 }
 
-/// Who sings a layer, and the vowel (`singer.rs`).
+/// How many formants a vowel has.
+pub const FORMANTS: usize = 5;
+
+/// A vowel's formants: each its hertz, its dB against the first, and its hertz of width.
+pub type Formants = [[f64; 3]; FORMANTS];
+
+/// The formants of one vowel sung by one kind of voice: a row of data ([`Singer::give`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct VowelRow {
+    /// Who sings it.
+    pub part: Part,
+    /// The vowel.
+    pub vowel: Vowel,
+    /// Its formants.
+    pub formants: Formants,
+}
+
+/// Who sings a layer, and the vowel (`singer.rs`).
+#[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Singer {
@@ -494,6 +514,13 @@ pub struct Singer {
     pub part: Part,
     /// The vowel sung.
     pub vowel: Vowel,
+    /// Its formants, given by its row ([`Singer::give`]) unless the patch has its own. A singer
+    /// needs them.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub formants: Option<Formants>,
     /// dB on the third to the fifth formant: above 0 a soloist's ring, below a choir's blend.
     pub ring: f64,
     /// dB against the first formant: what the throat still carries above the fifth, one wide peak.
@@ -512,20 +539,375 @@ pub struct Singer {
     /// darker one.
     #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
     pub size: f64,
+    /// The formants' widths are times this: above 1 more partials stand near each one, and none
+    /// rules.
+    #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
+    pub width: f64,
     /// The partial the first formant is never under, 1 or 2: 1 as trained singers sing, 2 as a
     /// belted chest voice does, whose second partial is its strongest.
     #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
     pub partial: f64,
-    /// A share: how rough the folds beat, every other cycle weaker and none quite like the last. 0
-    /// is a clean voice, 1 a growl.
+    /// The vowels sung after the first.
     #[cfg_attr(feature = "serde", serde(default))]
-    pub growl: f64,
+    pub vowels: Vec<Say>,
+    /// How the voice lives while a note holds.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub life: Life,
+    /// How the folds growl.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub growl: Growl,
+    /// How the mouth follows the note, and the throat above the fifth formant.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub tract: Tract,
+    /// The shape of the glottal pulse.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub glottis: Glottis,
+    /// How the notes of one breath are joined.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub join: Join,
+    /// How the vibrato and the pitch under it wander.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub wander: Wander,
 }
 
 impl Singer {
+    /// A singer of `part` on `vowel` with nothing of their own: no vibrato's swell to wait for, no
+    /// ring, and next to nothing above the fifth formant.
+    pub fn new(part: Part, vowel: Vowel) -> Singer {
+        Singer {
+            part,
+            vowel,
+            formants: None,
+            ring: 0.0,
+            top: -60.0,
+            mouth: 0.0,
+            tuning: 0.0,
+            late: 0.0,
+            swell: 0.5,
+            waver: 0.0,
+            size: 1.0,
+            width: 1.0,
+            partial: 1.0,
+            vowels: Vec::new(),
+            life: Life::STILL,
+            growl: Growl::NONE,
+            tract: Tract::PLAIN,
+            glottis: Glottis::PLAIN,
+            join: Join::PLAIN,
+            wander: Wander::PLAIN,
+        }
+    }
+
     #[cfg(feature = "serde")]
     fn one() -> f64 {
         1.0
+    }
+}
+
+/// A vowel a singer moves to within a note.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Say {
+    /// Seconds into the layer the mouth begins to move.
+    pub at: f64,
+    /// Where it moves to.
+    pub vowel: Vowel,
+    /// Seconds the move takes.
+    pub over: f64,
+    /// Its formants, as the first vowel's.
+    #[cfg_attr(
+        feature = "serde",
+        serde(default, skip_serializing_if = "Option::is_none")
+    )]
+    pub formants: Option<Formants>,
+}
+
+/// What a voice does while a note holds: slow curves that run on from note to note, all but a
+/// little of each one effort's, which swells and falls; and what differs from one cycle of the
+/// folds to the next. The default is a voice that does none of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Life {
+    /// Hz: the slowest of the curves' octaves.
+    pub rate: f64,
+    /// How many octaves are summed, 1 to 6.
+    pub octaves: u8,
+    /// Each octave's rate over the last's, and its strength.
+    pub step: f64,
+    /// Each octave's strength over the last's.
+    pub fall: f64,
+    /// A share: how much of each curve is its own and not the effort's.
+    pub own: f64,
+    /// dB the loudness moves with the effort.
+    pub level: f64,
+    /// dB the formants over the first move with it.
+    pub tilt: f64,
+    /// A share of a cycle: how much sooner the glottis shuts with it.
+    pub open: f64,
+    /// Cents the pitch rises with it.
+    pub pitch: f64,
+    /// A share: how much deeper the vibrato is with it.
+    pub vibrato: f64,
+    /// A share the formants wander, the first apart from the others.
+    pub mouth: f64,
+    /// Cents of a small bump in pitch at each heartbeat.
+    pub heart: f64,
+    /// Hz: the heartbeats.
+    pub beat: f64,
+    /// A share of a heartbeat the bump lasts.
+    pub pulse: f64,
+    /// A share of a heartbeat it may come early or late.
+    pub skip: f64,
+    /// Seconds of the vibrato's swell that a slide of one semitone costs.
+    pub slide: f64,
+    /// A share: how much one cycle's length may differ, either way.
+    pub jitter: f64,
+    /// A share: how much one cycle's strength may differ, either way.
+    pub shimmer: f64,
+    /// A share: how much of the breath comes only with the open glottis.
+    pub puff: f64,
+}
+
+impl Life {
+    /// None of it.
+    pub const STILL: Life = Life {
+        rate: 1.0,
+        octaves: 4,
+        step: 2.07,
+        fall: 0.5,
+        own: 0.3,
+        level: 0.0,
+        tilt: 0.0,
+        open: 0.0,
+        pitch: 0.0,
+        vibrato: 0.0,
+        mouth: 0.0,
+        heart: 0.0,
+        beat: 1.15,
+        pulse: 1.0 / 3.0,
+        skip: 0.15,
+        slide: 0.0,
+        jitter: 0.0,
+        shimmer: 0.0,
+        puff: 0.0,
+    };
+
+    /// Whether anything of it is asked for.
+    pub(crate) fn lives(&self) -> bool {
+        [
+            self.level,
+            self.tilt,
+            self.open,
+            self.pitch,
+            self.vibrato,
+            self.mouth,
+            self.heart,
+            self.slide,
+            self.jitter,
+            self.shimmer,
+        ]
+        .iter()
+        .any(|&value| value > 0.0)
+    }
+}
+
+impl Default for Life {
+    fn default() -> Life {
+        Life::STILL
+    }
+}
+
+/// A growled voice: the folds above the vocal folds beat with them, at a half or a third of their
+/// rate.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Growl {
+    /// A share: how much weaker the cycles between two strong ones are. 0 is a clean voice.
+    pub depth: f64,
+    /// Every which cycle is strong: 2 or 3.
+    pub every: u8,
+    /// The third cycle's weakness as a share of the second's, when every third is strong.
+    pub third: f64,
+    /// A share: how much longer the strong cycle is.
+    pub uneven: f64,
+    /// A share: how much the depth sways with the effort.
+    pub sway: f64,
+    /// A share of each cycle's strength that is chance, whatever the depth.
+    pub torn: f64,
+    /// A share of each cycle's length that is chance, whatever the depth.
+    pub jitter: f64,
+    /// How many times more chance there is as a note begins.
+    pub rough: f64,
+    /// Seconds in which that settles.
+    pub settle: f64,
+}
+
+impl Growl {
+    /// A clean voice.
+    pub const NONE: Growl = Growl {
+        depth: 0.0,
+        every: 2,
+        third: 0.6,
+        uneven: 0.05,
+        sway: 0.2,
+        torn: 0.0,
+        jitter: 0.0,
+        rough: 2.0,
+        settle: 0.1,
+    };
+}
+
+impl Growl {
+    /// Whether one cycle differs from the next.
+    pub(crate) fn beats(&self) -> bool {
+        self.depth > 0.0 || self.torn > 0.0 || self.jitter > 0.0
+    }
+}
+
+impl Default for Growl {
+    fn default() -> Growl {
+        Growl::NONE
+    }
+}
+
+/// A singer's mouth over the note, and the throat above the fifth formant.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Tract {
+    /// The first formant is at least this times `partial` times the note.
+    pub over: f64,
+    /// The second formant is at least this times the first.
+    pub apart: f64,
+    /// The one wide peak for every resonance above the fifth (a tube has one every kilohertz or
+    /// so): its hertz over the fifth's.
+    pub upper: f64,
+    /// That peak's width, a share of its hertz.
+    pub spread: f64,
+}
+
+impl Tract {
+    /// As the choir sings.
+    pub const PLAIN: Tract = Tract {
+        over: 1.05,
+        apart: 1.25,
+        upper: 1.45,
+        spread: 0.7,
+    };
+}
+
+impl Default for Tract {
+    fn default() -> Tract {
+        Tract::PLAIN
+    }
+}
+
+/// How a singer joins one note of a breath to the next, where the pitch steps within a held note.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Join {
+    /// Seconds a slide takes. 0: no joining, the pitch is as written.
+    pub over: f64,
+    /// A share a slide may be quicker or slower.
+    pub vary: f64,
+    /// Cents a new note is met over or under, at most.
+    pub miss: f64,
+    /// Seconds past the slide until that is put right.
+    pub settle: f64,
+    /// dB lighter a slide is.
+    pub dip: f64,
+}
+
+impl Join {
+    /// As written: the pitch steps.
+    pub const PLAIN: Join = Join {
+        over: 0.0,
+        vary: 0.25,
+        miss: 0.0,
+        settle: 0.15,
+        dip: 0.0,
+    };
+}
+
+impl Default for Join {
+    fn default() -> Join {
+        Join::PLAIN
+    }
+}
+
+/// The shape of a singer's glottal pulse, beside the layer's `duty`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Glottis {
+    /// How much sooner the air's flow is at its most: 0 as KLGLOTT88 has it, above 0 a rounder, softer
+    /// pulse, below a sharper one.
+    pub round: f64,
+    /// A share: how much of the pulse itself is heard. 0 leaves the breath alone.
+    pub tone: f64,
+    /// A share: how much of the breath goes on while the glottis is shut.
+    pub shut: f64,
+}
+
+impl Glottis {
+    /// KLGLOTT88's pulse.
+    pub const PLAIN: Glottis = Glottis {
+        round: 0.0,
+        tone: 1.0,
+        shut: 0.5,
+    };
+}
+
+impl Default for Glottis {
+    fn default() -> Glottis {
+        Glottis::PLAIN
+    }
+}
+
+/// How a singer's pitch wanders however still they stand: the flutter's three sines (Klatt and
+/// Klatt, "Analysis, synthesis, and perception of voice quality variations", JASA 87(2), 1990), and
+/// the vibrato's rate and depth.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Wander {
+    /// Hz: the flutter's first sine.
+    pub first: f64,
+    /// Hz: its second.
+    pub second: f64,
+    /// Hz: its third.
+    pub third: f64,
+    /// Turns the vibrato may be ahead or behind.
+    pub turns: f64,
+    /// Hz: how fast that changes.
+    pub turns_rate: f64,
+    /// A share: how much deeper or shallower the vibrato may be.
+    pub depth: f64,
+    /// Hz: how fast that changes.
+    pub depth_rate: f64,
+}
+
+impl Wander {
+    /// As the choir sings: a vibrato up to 6 % off its rate at 6 Hz (Prame, "Measurements of the
+    /// vibrato rate of ten singers", JASA 96(4), 1994, has 8).
+    pub const PLAIN: Wander = Wander {
+        first: 12.7,
+        second: 7.1,
+        third: 4.7,
+        turns: 0.08,
+        turns_rate: 0.7,
+        depth: 0.2,
+        depth_rate: 0.45,
+    };
+}
+
+impl Default for Wander {
+    fn default() -> Wander {
+        Wander::PLAIN
     }
 }
 
@@ -555,6 +937,12 @@ pub enum Vowel {
     Ah,
     /// As in "moon".
     Ooh,
+    /// As in "more".
+    Oh,
+    /// As in "bed".
+    Eh,
+    /// As in "see".
+    Ee,
 }
 
 impl Layer {

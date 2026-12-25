@@ -1,11 +1,13 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
-//! (`[[sound]]`, in the synthesiser's form), two files of numbers, `limits.toml` and `mix.toml`,
+//! (`[[sound]]`, in the synthesiser's form; and `[[vowel]]`, the
+//! formants singers name), two files of numbers, `limits.toml` and `mix.toml`,
 //! and the event map, `map.toml`, the three in the base folder alone. A mod replaces whole
 //! files. Every error names its file. The patches (category `music`) are kept apart, and checked
 //! as patches by the music's loader.
 
 use super::{Refused, SoundLimits, SoundMap, SoundMix, Sounds};
 use crate::{Category, File, validate, validate_mix};
+use ascmearc_synth::VowelRow;
 use std::collections::BTreeMap;
 
 const LIMITS: &str = "data/sounds/limits.toml";
@@ -56,9 +58,22 @@ impl Sounds {
         }
         table.limits = limits.unwrap_or_default();
         table.mix = mix.unwrap_or_default();
+        // The vowels every file's singers name, in whichever file.
+        let mut vowels: Vec<VowelRow> = Vec::new();
+        for (path, family) in &families {
+            for row in &family.vowels {
+                if (vowels.iter()).any(|other| (other.part, other.vowel) == (row.part, row.vowel)) {
+                    let (part, vowel) = (row.part, row.vowel);
+                    let message = format!("a second row for the vowel {vowel:?} of a {part:?}");
+                    return Err(Refused::new(path, message));
+                }
+                vowels.push(*row);
+            }
+        }
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, family) in families {
-            for sound in family.sounds {
+            for mut sound in family.sounds {
+                sound.sound.give_vowels(&vowels);
                 let id = &sound.sound.id;
                 if let Some(first) = seen.insert(id.clone(), path) {
                     let also = match first == path {

@@ -24,6 +24,9 @@ const REFERENCE_BAND: f64 = REFERENCE_RATE / 2.0;
 pub(crate) struct Rng(u64);
 
 impl Rng {
+    /// A generator nothing draws from.
+    pub(crate) const REST: Rng = Rng(0x9E37_79B9_7F4A_7C15);
+
     pub(crate) fn new(seed: u64, layer: usize) -> Rng {
         let mut z = seed.wrapping_add(
             (layer as u64)
