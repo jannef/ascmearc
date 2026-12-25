@@ -199,7 +199,7 @@ best once every ten turns.
 
 [Creatures](creatures.md) use actives too, from the same [stamina](resources.md#stamina): one that
 has the skill value and holds the right weapon knows every active it teaches. You read which one it
-uses: "The orc warlord uses mighty swing." In each of its turns in a fight, if at least one active
+uses: "The hobgoblin warlord uses mighty swing." In each of its turns in a fight, if at least one active
 is ready and suits the moment, there is a 25% chance that it uses one instead of a plain attack, each
 as likely as another:
 

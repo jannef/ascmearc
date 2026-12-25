@@ -708,6 +708,7 @@ fn a_false_lead_is_spent_by_one_attack() {
         (Category::Parry, 5),
         (Category::Armour, 3),
     ]);
+    w.action.technique.by = Some(player);
     w.action.technique.ignores = (crate::content::Categories::default())
         .with(Category::Parry)
         .with(Category::Shield);

@@ -135,10 +135,15 @@ fn a_sweep_waits_for_two_foes() {
     let (mut w, goblin) = armed(&[("staff_fighter", 70)], &["quarterstaff"]);
     assert_eq!(chosen(&mut w, goblin), [""; 0]);
     let at = w.state.actors[&goblin].pos;
-    let dog = w.content.creature_id("dog").expect("dog");
+    let wolf = w.content.creature_id("wolf").expect("wolf");
     let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
-    w.make_ally(dog, at.step(Dir::E), source, None);
+    let wolf = w.make_ally(wolf, at.step(Dir::E), source, None);
     noticed(&mut w);
+    // It counts only those it has noticed.
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+    let key = w.state.actors[&wolf].key;
+    let goblin_now = w.state_mut().actors.get_mut(&goblin).expect("it");
+    goblin_now.noticed.insert(key, 0);
     assert_eq!(chosen(&mut w, goblin), ["staff_sweep"]);
 }
 

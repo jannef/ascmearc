@@ -63,7 +63,7 @@ pub(in crate::world) const ALL_PROTECTION: i32 = 1_000;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(in crate::world) struct Technique {
     /// Whose it is.
-    by: Option<ActorId>,
+    pub(super) by: Option<ActorId>,
     /// The Defence categories their next attack is rolled without (False lead): taken by that
     /// attack.
     pub(super) ignores: Categories,

@@ -196,6 +196,23 @@ impl World {
         actor.rare_mut().resources.set(resource, value.max(start));
     }
 
+    /// A creature's pool of what everyone holds is written down no more once it is full
+    /// ([`Actor::held`]).
+    pub(in crate::world) fn forget_full_pool(&mut self, id: ActorId) {
+        let Some(pool) = self.content.everyone_resource() else {
+            return;
+        };
+        let written = (self.state.actors.get(&id))
+            .and_then(|a| a.rare().resources.get(pool))
+            .map(|p| p.value);
+        if id != self.state.player
+            && written.is_some_and(|value| value >= self.resource_max(id, pool))
+            && let Some(actor) = self.state.actors.get_mut(&id)
+        {
+            actor.rare_mut().resources.remove(pool);
+        }
+    }
+
     /// The player holds the resource every character holds (`everyone`: stamina), if content
     /// has one, at least at its start ([`World::grant_resource`]): at creation, and again once
     /// the creation picks are taken (`World::start_run`).

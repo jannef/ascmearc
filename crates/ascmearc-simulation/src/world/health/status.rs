@@ -467,6 +467,7 @@ impl World {
         if id == self.state.player {
             self.appraise_hours(start, seconds);
         }
+        self.forget_full_pool(id);
         // Nothing to live through (and nothing in its pack that rots).
         if self.untouched_by(id, start, seconds) {
             if let Some(actor) = self.state.actors.get_mut(&id) {
@@ -520,16 +521,7 @@ impl World {
                 heal(actor, left, rate);
                 mana::regain(actor, left, mana_rate);
                 if !actor.rare().resources.is_empty() {
-                    let pools = &mut actor.rare_mut().resources;
-                    crate::resource::pass(pools, &content, &paces, left);
-                    // A creature's full pool is not written down (`Actor::held`).
-                    if id != state.player
-                        && let Some(r) = content.everyone_resource()
-                        && let Some(pace) = paces.iter().find(|p| p.resource == r)
-                        && pools.get(r).is_some_and(|p| p.value >= pace.max)
-                    {
-                        pools.remove(r);
-                    }
+                    crate::resource::pass(&mut actor.rare_mut().resources, &content, &paces, left);
                 }
                 return;
             }
