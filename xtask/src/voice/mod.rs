@@ -522,17 +522,26 @@ fn noise(which: &str, song: &Song) -> Vec<f64> {
             }
             let pink = 4.0 * slow[0] + slow[1] + 0.25 * slow[2];
             let beat = std::f64::consts::TAU * 30.0 * k as f64 / f64::from(RATE);
-            return if which == "rattle" { pink * (0.55 + 0.45 * beat.sin()) } else { pink };
+            return if which == "rattle" {
+                pink * (0.55 + 0.45 * beat.sin())
+            } else {
+                pink
+            };
         }
-        let each = bands.iter().zip(&mut held).map(|((hertz, q, gain), (low, band))| {
-            let f = 2.0 * (std::f64::consts::PI * hertz / f64::from(RATE)).sin();
-            *low += f * *band;
-            *band += f * (white - *low - *band / q);
-            gain * *band
-        });
+        let each = bands
+            .iter()
+            .zip(&mut held)
+            .map(|((hertz, q, gain), (low, band))| {
+                let f = 2.0 * (std::f64::consts::PI * hertz / f64::from(RATE)).sin();
+                *low += f * *band;
+                *band += f * (white - *low - *band / q);
+                gain * *band
+            });
         each.sum()
     };
-    (0..(song.end * f64::from(RATE)) as usize).map(one).collect()
+    (0..(song.end * f64::from(RATE)) as usize)
+        .map(one)
+        .collect()
 }
 
 /// What the score was not mended with: other singers' growls are to be nearer than any noise.
@@ -543,7 +552,9 @@ fn test_strangers(voices: &Path, material: &Path) -> Result<(), String> {
     for take in score::manifest(&read(&voices.join("growl_strangers.csv"))?)? {
         let heard = ear::hear(&take.samples(material)?, &take.song.notes, Kind::Growl);
         let like = of(&lesson.heard, "validation").filter(|(t, _)| t.song.vowel == take.song.vowel);
-        let terms: Vec<Terms> = like.map(|(_, real)| lesson.judge.terms(&heard, real)).collect();
+        let terms: Vec<Terms> = like
+            .map(|(_, real)| lesson.judge.terms(&heard, real))
+            .collect();
         growls.push((format!("{} {}", take.singer, take.manner), terms));
     }
     growls.sort_by(|a, b| a.0.cmp(&b.0));
@@ -573,7 +584,9 @@ fn test_strangers(voices: &Path, material: &Path) -> Result<(), String> {
     }
     let far = |(score, sure): &(f64, f64)| score + 2.0 * sure;
     let last = found[..voices].iter().map(far).fold(f64::MIN, f64::max);
-    let first = found[voices..].iter().map(|(score, sure)| score - 2.0 * sure);
+    let first = found[voices..]
+        .iter()
+        .map(|(score, sure)| score - 2.0 * sure);
     if last < first.fold(f64::MAX, f64::min) {
         println!("ok   every growl under every noise, by more than two doubts of each");
         Ok(())
@@ -765,7 +778,9 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                 let from = [60.0 * unit(&mut rng)];
                 let tried = cma.ask(&mut rng);
                 // Half of the excerpts, the same for every try of the round.
-                let many = of(&lesson.heard, "training").filter(|(t, _)| hears(t)).count();
+                let many = of(&lesson.heard, "training")
+                    .filter(|(t, _)| hears(t))
+                    .count();
                 let mut drawn: Vec<usize> = (0..many).collect();
                 rng.shuffle(&mut drawn);
                 drawn.truncate(many.div_ceil(2));
@@ -812,7 +827,12 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
             // The middle of the crowd, or the best of the last, whichever holds elsewhere.
             let ends = [cma.mean.clone(), last];
             let held = work.each(4, |k| {
-                score(&ends[k / 2], ["training", "validation"][k % 2], &PLACES, &[])
+                score(
+                    &ends[k / 2],
+                    ["training", "validation"][k % 2],
+                    &PLACES,
+                    &[],
+                )
             });
             let end = usize::from(held[2].1 < held[0].1);
             let ((terms, train), (_, other)) = (held[2 * end], held[2 * end + 1]);

@@ -121,8 +121,9 @@ pub(super) fn sing(
     let samples = |seconds: f64| (seconds * f64::from(rate)).round() as i64;
     let mut patches: Vec<Sound> = Vec::new();
     let mut ramps = Ramps(Vec::new());
-    let mut starts: Vec<(u64, Start, usize)> = Vec::new();
-    let mut now = samples(from) as u64;
+    let mut starts: Vec<(u64, Start, usize, u64)> = Vec::new();
+    let base = samples(from) as u64;
+    let mut now = base;
     for (k, song) in songs.iter().enumerate() {
         let patch = voice.on(song)?;
         let index = patches.iter().position(|p| *p == patch).unwrap_or_else(|| {
@@ -175,11 +176,13 @@ pub(super) fn sing(
                 ramps: first..ramps.0.len() as u32,
                 gain: 0..0,
                 pan: 0..0,
-                origin: begin,
+                // The slow curves count from the player's first second, not from the note.
+                origin: 0,
                 players: 1,
                 section: 0,
             },
             samples(song.end + tail) as usize,
+            begin,
         ));
         now += samples(song.end + tail) as u64;
     }
@@ -193,17 +196,18 @@ pub(super) fn sing(
         players: Players::DEFAULT,
     };
     let mut player = Player::new(&setup, rate).map_err(|e| e.to_string())?;
-    let mut out = vec![0.0_f32; 2 * now as usize];
+    let mut out = vec![0.0_f32; 2 * (now - base) as usize];
+    player.reset_at(base);
     let mut waiting = starts.iter().peekable();
     for (k, block) in out.chunks_mut(512).enumerate() {
-        let begin = k as u64 * 256;
-        while let Some((_, start, _)) = waiting.next_if(|(_, s, _)| s.origin < begin + 256) {
-            player.start(start, (start.origin - begin) as u32);
+        let begin = base + k as u64 * 256;
+        while let Some((_, start, _, at)) = waiting.next_if(|(_, _, _, at)| *at < begin + 256) {
+            player.start(start, (at - begin) as u32);
         }
         player.render(&ramps, block);
     }
-    let cut = |(at, _, long): &(u64, Start, usize)| {
-        let frames = out[2 * *at as usize..]
+    let cut = |(at, _, long, _): &(u64, Start, usize, u64)| {
+        let frames = out[2 * (*at - base) as usize..]
             .as_chunks::<2>()
             .0
             .iter()
@@ -216,4 +220,28 @@ pub(super) fn sing(
 /// `songs` at the rate the measures are taken at.
 pub(super) fn takes(voice: &Voice, songs: &[&Song], from: f64) -> Result<Vec<Vec<f64>>, String> {
     sing(voice, songs, from, RATE, SHORT_TAIL)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn another_second_of_the_player_is_another_stretch_of_the_singers_life() {
+        let voice = super::super::find(super::super::SINGERS, "woglinde").expect("a singer");
+        let song = Song {
+            notes: vec![(0.0, 69.0)],
+            end: 0.6,
+            vowel: VOWELS[0].1,
+            says: Vec::new(),
+            loud: Vec::new(),
+        };
+        let at = |from| takes(&voice, &[&song], from).expect("sung").swap_remove(0);
+        let (first, again, later) = (at(0.0), at(0.0), at(11.3));
+        assert_eq!(first, again);
+        assert_eq!(first.len(), later.len());
+        let off: f64 = first.iter().zip(&later).map(|(a, b)| (a - b).abs()).sum();
+        let all: f64 = first.iter().map(|a| a.abs()).sum();
+        assert!(off > 0.05 * all, "{off} of {all}");
+    }
 }

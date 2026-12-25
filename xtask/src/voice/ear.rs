@@ -407,7 +407,14 @@ fn like_six(x: &[f64], course: &Course, held: &[usize]) -> Option<f64> {
         let (cycle, half) = (course.cycle[*k] / 4.0, (0.75 * course.cycle[*k]) as usize);
         let start = (k * HOP / 4).saturating_sub(half);
         let (short, long) = (0.8 * cycle, 1.25 * cycle + 1.0);
-        period(&coarse, start, 2 * half, (short as usize).max(2), long as usize).1
+        period(
+            &coarse,
+            start,
+            2 * half,
+            (short as usize).max(2),
+            long as usize,
+        )
+        .1
     });
     let six: Vec<f64> = six.collect();
     (held.len() >= 8).then(|| mean(&six).clamp(0.001, 0.9999))
