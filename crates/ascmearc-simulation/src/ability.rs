@@ -987,14 +987,16 @@ impl Ability {
     /// What it is good for, and why no creature ever considers it, if none does.
     pub fn purpose(self, content: &Content) -> (Tags, Option<&str>) {
         use ClassActive as C;
-        use Tag::{Area, Craft, Dealings, Explore, Flee, Guard, Heal, Hinder, Melee};
+        use Tag::{Area, Craft, Dealings, Explore, Flee, Guard, Heal, Hinder, Magic, Melee};
         use Tag::{Ranged, Strengthen};
         // The reasons `player_only` is said for more than once; the first waits for its code to be
         // written for anyone.
         const YET: &str = "it is still written for the player alone";
         const MAKING: &str = "no AI can choose what to make, mend, or take apart";
         const LOOKING: &str = "no AI has a use for doors, locks, and traps yet";
-        const PLAYERS: &str = "who is robbed or tamed answers to the player alone";
+        const LEADS: &str = "only the player leads allies";
+        // The deed is anyone's already (`Plan::Gaze`, `Plan::Breathe`).
+        const GIFT: &str = "no AI chooses the stare or the breath of a gift yet";
         let (tags, player_only): (&[Tag], &str) = match self {
             Ability::Weapon(_, id) => {
                 let purpose = &content.weapon_ability(id).purpose;
@@ -1011,7 +1013,7 @@ impl Ability {
             Ability::Class(active) => match active {
                 C::Rage => (&[Strengthen], YET),
                 C::WarCry => (&[Hinder, Area], YET),
-                C::LayOnHands => (&[Heal], YET),
+                C::LayOnHands => (&[Heal, Magic], YET),
                 C::Smite | C::QuiveringPalm => (&[Melee], YET),
                 C::StunningStrike => (&[Melee, Hinder], YET),
                 C::HolyWrath => (&[Melee, Area, Strengthen], YET),
@@ -1019,19 +1021,19 @@ impl Ability {
                 C::StepOfTheWind => (&[Strengthen, Flee], YET),
                 C::Stillness => (&[Heal, Flee], YET),
                 C::Charge => (&[Melee, Ranged], YET),
-                C::Sic => (&[Dealings, Ranged], PLAYERS),
-                C::Cackle => (&[Hinder, Area], YET),
+                C::Sic => (&[Dealings, Ranged], LEADS),
+                C::Cackle => (&[Hinder, Area, Magic], YET),
             },
             Ability::Sign(active) => match active {
                 SignActive::HornsGrace => (&[Heal], YET),
-                SignActive::TransfixingStare => (&[Hinder], YET),
-                SignActive::Blaze => (&[Melee, Area], YET),
+                SignActive::TransfixingStare => (&[Hinder], GIFT),
+                SignActive::Blaze => (&[Melee, Area, Magic], YET),
                 SignActive::HoundsBay => (&[Hinder, Area, Flee], YET),
                 SignActive::FireBreath
                 | SignActive::FrostBreath
                 | SignActive::BileSpit
                 | SignActive::RotBreath
-                | SignActive::ThunderBreath => (&[Ranged], YET),
+                | SignActive::ThunderBreath => (&[Ranged, Area, Magic], GIFT),
             },
             Ability::Vigour => (&[Heal], YET),
             Ability::BloodMagic => (&[Strengthen], YET),
@@ -1059,14 +1061,13 @@ impl Ability {
             | Ability::Salvage
             | Ability::MakeDo
             | Ability::FieldForge
-            | Ability::Rig
-            | Ability::Scribe => (&[Craft], MAKING),
+            | Ability::Rig => (&[Craft], MAKING),
+            Ability::Scribe => (&[Craft, Magic], MAKING),
             Ability::Drink => (&[Heal], "no AI seeks out a spring yet"),
             Ability::Pray => (&[Dealings], "only the player stands in a god's favour"),
-            Ability::Steal | Ability::Tame => (&[Dealings], PLAYERS),
-            Ability::Heel | Ability::Hold | Ability::SetOn | Ability::Give => {
-                (&[Dealings], "only the player leads allies")
-            }
+            Ability::Steal => (&[Dealings], "a thieving creature robs by a blow of its own"),
+            Ability::Tame => (&[Dealings], "only the player keeps a beast"),
+            Ability::Heel | Ability::Hold | Ability::SetOn | Ability::Give => (&[Dealings], LEADS),
         };
         (Tags::of(tags), Some(player_only))
     }
@@ -1715,7 +1716,8 @@ mod tests {
         }
     }
 
-    /// Every ability says what it is good for, and one no creature considers says why.
+    /// Every ability says what it is good for, and one no creature considers says why. What a hole
+    /// in the world refuses is magic, and a spell that harms several is of an area.
     #[test]
     fn every_ability_says_what_it_is_good_for() {
         let content = crate::test_support::builtin();
@@ -1723,6 +1725,13 @@ mod tests {
             let (tags, player_only) = ability.purpose(&content);
             assert!(!tags.is_empty(), "{ability:?}");
             assert_ne!(player_only, Some(""), "{ability:?}");
+            let magic = ability != Ability::Pray
+                && matches!(ability.cost(), Some(ActionKind::Cast | ActionKind::Scribe));
+            assert!(!magic || tags.has(Tag::Magic), "{ability:?}");
+            if let Ability::Spell(spell) = ability {
+                let several = crate::content::harms_an_area(content.spell(spell));
+                assert!(!several || tags.has(Tag::Area), "{ability:?}");
+            }
         }
     }
 
@@ -1741,9 +1750,10 @@ mod tests {
         let strike = Ability::Weapon(blades, id("vital_strike"));
         let fit = |w: &crate::World| strike.fit(&w.state().actors[&goblin], &content);
         outfit(&mut w, goblin, []);
-        weapon_values(&mut w, goblin, &[("long_blades", 80)]);
+        let value = content.weapon_ability(id("vital_strike")).value;
+        weapon_values(&mut w, goblin, &[("long_blades", value - 1)]);
         assert_eq!(fit(&w), Fit::No);
-        weapon_values(&mut w, goblin, &[("long_blades", 90)]);
+        weapon_values(&mut w, goblin, &[("long_blades", value)]);
         assert_eq!(fit(&w), Fit::Blocked(Unavailable::NotSoHeld));
         let sword = Stack::one(object(&w, "long_sword"));
         outfit(&mut w, goblin, [sword]);
