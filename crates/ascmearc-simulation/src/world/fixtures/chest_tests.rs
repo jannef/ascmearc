@@ -213,7 +213,7 @@ fn rig_kist_kick(w: &mut World, drawn: u32) {
 fn kist_kick_that_holds() -> World {
     let mut w = world(WEAK);
     below(&mut w, 5);
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     rig_kist_kick(&mut w, force);
     w
 }
@@ -246,7 +246,7 @@ fn a_kick_at_a_chest_that_holds_leaves_it_shut_full_and_locked() {
 fn a_kick_at_a_chest_bursts_it_on_a_draw_under_the_kickers_strength() {
     let mut w = world(WEAK);
     below(&mut w, 5);
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     rig_kist_kick(&mut w, force - 1);
     w.apply(&Action::Kick(Dir::N));
     assert!(times_said(&w, "The kist bursts apart!") > 0);

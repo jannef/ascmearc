@@ -9,7 +9,7 @@
 //!   a creature wearing it neither flees fire nor goes round it (`World::fireproof`). A spell's
 //!   fire, a breath, and a burning blow still burn, less what the wearer resists.
 //! - **The kick burns**: every kick adds the power's `kick` rider (2d6 fire; `Actor::kick`),
-//!   and a closed door the player kicks catches fire ([`World::kick_alight`]) as burnable
+//!   and a closed door its wearer kicks catches fire ([`World::kick_alight`]) as burnable
 //!   terrain catches (`fire.rs`): alight, it burns rather than breaks (its break is still
 //!   rolled, so the kick draws as ever), and burnt out it is the ground the door stood on.
 //! - **The trail**: every cell its wearer steps off (`after_tread`, the player and a creature
@@ -24,7 +24,6 @@
 use crate::action::Event;
 use crate::content::{Content, Firewalk, LevelKind, Power, TerrainDef, ZoneKind};
 use crate::geom::Pos;
-use crate::msg;
 use crate::world::magic::zone::TURN_SECONDS;
 use crate::world::{Actor, ActorId, World};
 
@@ -53,19 +52,15 @@ impl World {
         (walk.terrains.iter()).any(|&t| self.content.terrain(t).id == def.id)
     }
 
-    /// The player's kick lands on the closed door at `p`: with a Firewalk power, it catches
-    /// fire (what burns there burns, `fire.rs`), said if it does. Whether it did: a door
-    /// alight burns rather than breaks.
-    pub(in crate::world) fn kick_alight(&mut self, p: Pos) -> bool {
-        if !self.walks_fire(self.state.player) || self.state.current().is_burning(p) {
+    /// Actor `id`'s kick lands on the closed door at `p`: with a Firewalk power, it catches
+    /// fire (what burns there burns, `fire.rs`). Whether it did: a door alight burns rather than
+    /// breaks.
+    pub(in crate::world) fn kick_alight(&mut self, id: ActorId, p: Pos) -> bool {
+        if !self.walks_fire(id) || self.state.current().is_burning(p) {
             return false;
         }
         self.catch_fire(&[p]);
-        let caught = self.state.current().is_burning(p);
-        if caught {
-            self.say(msg::uniques::DOOR_CATCHES);
-        }
-        caught
+        self.state.current().is_burning(p)
     }
 
     /// Actor `id` stepped off `from`: with a Firewalk power, a weak fire is left there (module

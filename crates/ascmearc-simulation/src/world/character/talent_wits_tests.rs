@@ -391,9 +391,9 @@ fn lockbreaker_kicks_doors_harder_and_half_as_loud() {
         let made = noise::noise(w.content(), level, me, Burden::Unburdened, Act::Kick(at));
         made.expect("a bang").loudness
     };
-    let (force, noise) = (w.kick_force(), loud(&w));
+    let (force, noise) = (w.kick_force(w.state.player), loud(&w));
     take(&mut w, "lockbreaker");
-    assert!(w.kick_force() > force);
+    assert!(w.kick_force(w.state.player) > force);
     assert_eq!(loud(&w), noise / 2);
 }
 

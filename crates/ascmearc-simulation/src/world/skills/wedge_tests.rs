@@ -165,7 +165,7 @@ fn wedged_and_kicked(drawn: impl Fn(u32) -> u32) -> World {
     let sturdiness = (w.content().terrain(door).kicked_in).expect("a door that breaks");
     let wedge = wedged(&w).expect("wedged");
     assert!(wedge > 0);
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     let n = u32::from(sturdiness) + u32::from(wedge);
     crate::test_support::rig(&mut w, "door/kick/4,3", |r| r.below(n) == drawn(force));
     w.apply(&Action::Kick(Dir::SW));
@@ -204,7 +204,7 @@ fn a_creatures_kick_counts_its_talents() {
     let actor = w.state.actors.get_mut(&hob).expect("there");
     actor.take_talent(&content, "mighty_kick", None);
     let strength = u32::from(actor.effective_stats().score(crate::stats::Stat::Strength));
-    crate::test_support::rig(&mut w, "wedge/kick/4,3", |r| r.below(n) == strength);
+    crate::test_support::rig(&mut w, "door/kick/4,3", |r| r.below(n) == strength);
     waits(&mut w, 1);
     assert_eq!(terrain(&w), "floor");
 }

@@ -5,7 +5,7 @@ use crate::ability::Ability;
 use crate::geom::Dir;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    Scene, draws, refused_files, rig_check, rig_each, said, scene, severity, skill_marks, status,
+    Scene, draws, refused_files, rig, rig_check, said, scene, severity, skill_marks, status,
     trained,
 };
 use crate::time::Duration;
@@ -56,23 +56,20 @@ fn told(w: &World, line: &str) {
     assert!(said(w).iter().any(|m| m == line), "{line}: {:?}", said(w));
 }
 
-/// The bonds, the draw of their check, and the lines of one made and of one failed.
-const BONDS: [(&str, &str, &str, &str); 3] = [
+/// The bonds, and the lines of one made and of one failed.
+const BONDS: [(&str, &str, &str); 3] = [
     (
         "webbed",
-        "hold/slip/player",
         "You tear free of the web.",
         "You struggle, but you are still caught in a web.",
     ),
     (
         "pinned",
-        "hold/slip/player",
         "You can move again.",
         "You struggle, but you are still pinned.",
     ),
     (
         "held",
-        "hold/struggle/player",
         "You break free.",
         "You struggle, but cannot break free.",
     ),
@@ -83,11 +80,8 @@ const BONDS: [(&str, &str, &str, &str); 3] = [
 fn struggling(id: &str, skill: Option<u8>, made: bool) -> World {
     let mut w = world(skill);
     suffer(&mut w, id);
-    let label = (BONDS.iter())
-        .find(|b| b.0 == id)
-        .map_or("hold/slip/player", |b| b.1);
     let (modifier, difficulty) = odds(&w, id);
-    rig_check(&mut w, label, modifier, difficulty, made);
+    rig_check(&mut w, "hold/struggle/player", modifier, difficulty, made);
     w
 }
 
@@ -107,7 +101,7 @@ fn trained_or_not_the_menu_has_no_row() {
 
 #[test]
 fn a_struggle_made_takes_the_step_and_one_failed_only_its_time() {
-    for (id, _, freed, caught) in BONDS {
+    for (id, freed, caught) in BONDS {
         for (skill, made) in [
             (None, true),
             (None, false),
@@ -228,17 +222,18 @@ fn a_check_made_or_not_marks_escape_artist_of_the_trained_and_the_stats() {
     }
 }
 
-/// Webbed and held at once, barely trained (+0), each struggle's first draw rigged to a natural
-/// 24: the first attempt frees the player of one of them.
+/// The player's next struggle rigged to a natural 24.
+fn rig_free(w: &mut World) {
+    let made = |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) == crate::combat::HIGHEST;
+    rig(w, "hold/struggle/player", made);
+}
+
+/// Webbed and held at once, barely trained (+0): the first attempt frees the player of one.
 fn doubly_bound() -> World {
     let mut w = world(Some(1));
     suffer(&mut w, "webbed");
     suffer(&mut w, "held");
-    let made = |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) == crate::combat::HIGHEST;
-    rig_each(
-        &mut w,
-        &[("hold/slip/player", &made), ("hold/struggle/player", &made)],
-    );
+    rig_free(&mut w);
     w
 }
 
@@ -258,7 +253,9 @@ fn freed_of_one_bond_the_other_refuses_the_step_for_no_time() {
 fn the_next_attempt_struggles_against_the_other_bond() {
     let mut w = doubly_bound();
     let start = w.player_pos();
-    crate::test_support::run(&mut w, "move:W*2");
+    w.apply(&Action::Move(Dir::W));
+    rig_free(&mut w);
+    w.apply(&Action::Move(Dir::W));
     assert!(!suffers(&w, "webbed") && !suffers(&w, "held"));
     assert_eq!(skill_marks(&w, "escape_artist"), Some(10), "a check each");
     assert_eq!(w.player_pos(), start.step(Dir::W), "the step taken");
@@ -266,7 +263,7 @@ fn the_next_attempt_struggles_against_the_other_bond() {
 
 #[test]
 fn freed_and_refused_by_a_wall_the_player_is_told_and_shown_free() {
-    for (bond, _, line, _) in BONDS.into_iter().filter(|b| b.0 != "pinned") {
+    for (bond, line, _) in BONDS.into_iter().filter(|b| b.0 != "pinned") {
         let mut w = struggling(bond, Some(1), true);
         w.perceive(&mut Vec::new());
         assert_eq!(w.perception().own_effects().count(), 1, "{bond} shows");

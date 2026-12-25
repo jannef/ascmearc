@@ -235,7 +235,7 @@ fn kick_the_spear_coffer(smash: bool) -> (World, Vec<Event>) {
             .expect("band")
             .sturdiness,
     );
-    let force = u32::from(w.kick_force());
+    let force = u32::from(w.kick_force(w.state.player));
     let drawn = if smash { force - 1 } else { force };
     crate::test_support::rig(&mut w, "chest/kick/7,1", |r| r.below(sturdiness) == drawn);
     let outcome = w.apply(&Action::Kick(Dir::N));

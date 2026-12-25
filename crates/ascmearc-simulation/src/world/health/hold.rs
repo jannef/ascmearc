@@ -18,7 +18,7 @@
 //!   attack's `difficulty` (its `on_hit` entry), else the hold's own. Made, the hold ends and the
 //!   step goes ahead; failed, the turn is spent, a step's price ("You struggle, but the ghast
 //!   holds you fast."). Two draws of the gameplay stream. A held creature struggles by the same
-//!   check ([`World::creature_struggles`], asked by `World::struggle_first`, `lucky.rs`) when
+//!   check ([`World::struggles`], asked by `World::struggle_first`, `lucky.rs`) when
 //!   it would step, unless it fights a hostile holder beside it instead.
 //! - **Bonds** (the owner: "any action that gets blocked by the webs, should instead be converted
 //!   into attempt to break free"): a status that is no hold carries `escape` as its difficulty in
@@ -27,7 +27,7 @@
 //!   status ends with its own `end` line and the action goes ahead at its price; failed, the
 //!   action's price ("You struggle, but you are still caught in a web."). Holding still is no
 //!   struggle: the bonds ease as their status does. A creature in bonds struggles by the same
-//!   check when it would step ([`World::creature_struggles`]). A status that blocks and is neither a hold
+//!   check when it would step ([`World::struggles`]). A status that blocks and is neither a hold
 //!   nor bonds (Raging, Silenced) is refused by `why_blocked`, no time, as is a second status
 //!   blocking the same action, which asks on the next attempt.
 //! - **Escape artist** (no action, no ability row: the check is part of the attempt, the owner's
@@ -104,7 +104,7 @@ impl World {
 
     /// What creature `id`, held fast (a status of its `blocks` what `plan`'s step is, a door
     /// opened or a step: [`World::step_kind`]), does instead: it attacks whoever holds it if that
-    /// one is hostile and beside it; else it struggles ([`World::creature_struggles`]): free, its
+    /// one is hostile and beside it; else it struggles ([`World::struggles`]): free, its
     /// plan stands; still caught, it waits. Any other plan stands.
     pub(in crate::world) fn struggle_first(
         &mut self,
@@ -132,7 +132,7 @@ impl World {
         if let Some(h) = holder {
             return Plan::Strike(h.id);
         }
-        if !self.creature_struggles(id, status, events) {
+        if !self.struggles(id, status, events) {
             return Plan::Wait;
         }
         // Free of that, another status may still block its steps.
@@ -152,23 +152,20 @@ impl World {
     ) -> Option<Spent> {
         let kind = self.kind_of(action)?;
         let content = self.content.clone();
+        let player = self.state.player;
         let me = self.state.player();
         let trained = me.skills.trains_effect(&content, SkillEffect::Escape);
         if let Some(status) = me.effects.blocking(&content, kind) {
-            let odds = self.struggle_odds(me, status)?;
-            let free = match content.status(status).hold {
-                Some(_) => self.struggle_hold(status, odds),
-                None => self.slip(status, odds, events),
-            };
+            self.struggle_odds(me, status)?;
+            let free = self.struggles(player, status, events);
             self.action.freed = free;
-            return (!free).then(|| Spent::Turn(self.price_of(self.state.player, kind)));
+            return (!free).then(|| Spent::Turn(self.price_of(player, kind)));
         }
         let status = (me.effects.iter().map(|e| e.status)).find(|&s| {
             let def = content.status(s);
             trained && def.escape.is_some() && def.cost > 100
         })?;
-        let odds = self.struggle_odds(me, status)?;
-        self.action.freed = self.slip(status, odds, events);
+        self.action.freed = self.struggles(player, status, events);
         None
     }
 
@@ -200,92 +197,74 @@ impl World {
         Some((modifier, difficulty))
     }
 
-    /// The player's struggle against hold `status` by its odds ([`World::struggle_odds`]).
-    /// Whether they broke free.
-    fn struggle_hold(&mut self, status: StatusId, (modifier, difficulty): (i32, i32)) -> bool {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some(effect) = self.state.player().effects.get(status).copied() else {
-            return false;
-        };
-        let name = (effect.by.and_then(|by| self.state.actors.get(&by)))
-            .filter(|h| self.perception.sees_actors_at(h.pos))
-            .map(|h| self.called_phrase(h));
-        // Know your enemy (Knowledge, `knowledge.rs`): the holder's.
-        let modifier = modifier.saturating_add(self.resisting(player, effect.by));
-        let free = check(
-            &mut draw!(self, "hold/struggle/player"),
-            modifier,
-            difficulty,
-        );
-        self.struggled();
-        if free {
-            self.player_mut().edit(&content).effects.remove(status);
-            self.say(match name {
-                Some(name) => Msg::new(msg::health::BREAK_FREE_OF).role("who", name),
-                None => msg::health::BREAK_FREE.into(),
-            });
-            // Said as it is: the status's own end ("You are free to move.") would repeat it.
-            return true;
-        }
-        self.say(match name {
-            Some(name) => Msg::new(msg::health::STRUGGLE_HELD).role("who", name),
-            None => msg::health::STRUGGLE_FREE.into(),
-        });
-        false
-    }
-
-    /// The player's check against bonds `status` that are no hold, of `modifier` against
-    /// `difficulty`. Made, it ends with its own `end` line; failed, its `seen` says so. Whether it
-    /// was made.
-    fn slip(
-        &mut self,
-        status: StatusId,
-        (modifier, difficulty): (i32, i32),
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let free = check(&mut draw!(self, "hold/slip/player"), modifier, difficulty);
-        self.struggled();
-        if free {
-            self.end_statuses(self.state.player, &[status], events);
-        } else if let Some(seen) = self.content.seen_phrase(status) {
-            self.say(Msg::new(msg::health::STRUGGLE_STILL).role("status", seen));
-        }
-        free
-    }
-
-    /// Creature `id`, its steps blocked by `status`, struggles as the player does, by the same
-    /// odds ([`World::struggle_odds`]). Two draws of the gameplay stream
-    /// (`hold/struggle/<actor key>`); a status that is neither a hold nor bonds (Rooted) is no
-    /// struggle and draws nothing. Made, the status ends (a seen creature "breaks free"), and its
-    /// step goes ahead; failed, it stays where it is. Creatures do not train, and Knowledge is the
-    /// player's alone. Whether it broke free.
-    pub(in crate::world) fn creature_struggles(
+    /// Actor `id` struggles against `status`, a hold or bonds, by its odds
+    /// ([`World::struggle_odds`]) and what Knowledge gives against the holder (`knowledge.rs`;
+    /// the player's alone). Two draws of the gameplay stream; a status that is neither (Rooted) is
+    /// no struggle and draws nothing. Made, the status ends; failed, it stays. Whether it broke
+    /// free.
+    pub(in crate::world) fn struggles(
         &mut self,
         id: ActorId,
         status: StatusId,
         events: &mut Vec<Event>,
     ) -> bool {
-        let Some(me) = (self.state.actors.get(&id)).filter(|a| a.effects.has(status)) else {
+        let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
         let Some((modifier, difficulty)) = self.struggle_odds(me, status) else {
             return false;
         };
-        let (key, pos) = (me.key, me.pos);
-        if !check(
-            &mut draw!(self, "hold/struggle/{}", key),
-            modifier,
-            difficulty,
-        ) {
-            return false;
+        let hold = self.content.status(status).hold.is_some();
+        let by = (me.effects.get(status).and_then(|e| e.by)).filter(|_| hold);
+        let modifier = modifier.saturating_add(self.resisting(id, by));
+        let key = self.state.actors.key(id);
+        let mut rng = draw!(self, "hold/struggle/{}", key);
+        let free = check(&mut rng, modifier, difficulty);
+        if id == self.state.player {
+            self.struggled();
+            self.you_struggled(status, by, free, events);
+        } else if free {
+            self.end_statuses(id, &[status], events);
+            let me = &self.state.actors[&id];
+            if self.perception.sees_actors_at(me.pos) {
+                let who = self.called_phrase(me);
+                self.say(Msg::new(msg::health::BREAKS_FREE).role("who", who));
+            }
         }
-        self.end_statuses(id, &[status], events);
-        if self.perception.sees_actors_at(pos) {
-            let who = self.called_phrase(&self.state.actors[&id]);
-            self.say(Msg::new(msg::health::BREAKS_FREE).role("who", who));
+        free
+    }
+
+    /// The player struggled against `status`, `by` whom they see holding them named: told whether
+    /// they are `free`, and the status ends if they are. Bonds end with their own line; a hold's
+    /// ("You are free to move.") would repeat what is said here.
+    fn you_struggled(
+        &mut self,
+        status: StatusId,
+        by: Option<ActorId>,
+        free: bool,
+        events: &mut Vec<Event>,
+    ) {
+        let content = self.content.clone();
+        if content.status(status).hold.is_none() {
+            if free {
+                self.end_statuses(self.state.player, &[status], events);
+            } else if let Some(seen) = content.seen_phrase(status) {
+                self.say(Msg::new(msg::health::STRUGGLE_STILL).role("status", seen));
+            }
+            return;
         }
-        true
+        let holder = (by.and_then(|by| self.state.actors.get(&by)))
+            .filter(|h| self.perception.sees_actors_at(h.pos))
+            .map(|h| self.called_phrase(h));
+        if free {
+            self.player_mut().edit(&content).effects.remove(status);
+        }
+        self.say(match (free, holder) {
+            (true, Some(who)) => Msg::new(msg::health::BREAK_FREE_OF).role("who", who),
+            (true, None) => msg::health::BREAK_FREE.into(),
+            (false, Some(who)) => Msg::new(msg::health::STRUGGLE_HELD).role("who", who),
+            (false, None) => msg::health::STRUGGLE_FREE.into(),
+        });
     }
 
     /// The harm a tick of each hold on actor `id` costs where its holder's attack names its own
