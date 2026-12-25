@@ -28,7 +28,7 @@ const SLOTS: [&str; 6] = ["main_hand", "off_hand", "body", "head", "hands", "fee
 const LONGEST: u32 = 400;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Side {
+pub(super) enum Side {
     Warrior,
     Wizard,
     Party,
@@ -37,7 +37,8 @@ enum Side {
 /// What a character of a level brings: the values of a warrior's blade and style or a wizard's
 /// spell and spellcraft (the growth probes'), points over their starting stats, arms, the spell,
 /// and the party.
-struct Kit {
+#[derive(Clone, Copy)]
+pub(super) struct Kit {
     level: u8,
     skill: u8,
     stats: i32,
@@ -95,6 +96,19 @@ const KITS: [Kit; 3] = [
     },
 ];
 
+/// What a character of `level` brings: the best kit of no higher a level, or the first, its skill
+/// three points a level away from it.
+pub(super) fn kit(level: u8) -> Kit {
+    let kit = KITS.iter().rfind(|k| k.level <= level).unwrap_or(&KITS[0]);
+    let skill = i32::from(kit.skill) + 3 * (i32::from(level) - i32::from(kit.level));
+    let skill = skill.clamp(0, 200) as u8;
+    Kit {
+        level,
+        skill,
+        ..*kit
+    }
+}
+
 /// The shop: a stone hall that is all shop floor, the keeper by its east end.
 pub(super) fn insert(files: &mut ContentFiles) {
     let wall = "#".repeat(20);
@@ -151,7 +165,7 @@ pub(super) fn probes() -> Vec<Probe> {
 
 /// Whether the player won, and the turns it took.
 fn duel(content: &Arc<Content>, seed: u64, side: Side, kit: &Kit) -> Option<(bool, u32)> {
-    let mut w = armed(content, seed, side, kit);
+    let mut w = armed(content, (SHOP, seed), side, kit);
     match side {
         Side::Warrior => {}
         Side::Wizard => rig::act(&mut w, "goto:8,5"),
@@ -190,12 +204,17 @@ fn duel(content: &Arc<Content>, seed: u64, side: Side, kit: &Kit) -> Option<(boo
     None
 }
 
-/// A run in the shop, the character at `kit`'s level with its arms (a wizard in a robe with a
-/// staff), skills, and potions, at full hit points and mana.
-fn armed(content: &Arc<Content>, seed: u64, side: Side, kit: &Kit) -> World {
+/// A run in a scenario (the shop's), the character at `kit`'s level with its arms (a wizard in a
+/// robe with a staff), skills, and potions, at full hit points and mana.
+pub(super) fn armed(
+    content: &Arc<Content>,
+    (scenario, seed): (&str, u64),
+    side: Side,
+    kit: &Kit,
+) -> World {
     let wizard = side == Side::Wizard;
     let class = if wizard { "wizard" } else { "warrior" };
-    let mut w = rig::start(content, SHOP, seed, &format!("human,{class}"));
+    let mut w = rig::start(content, scenario, seed, &format!("human,{class}"));
     // Experience is refused while a level's choices are due: each step spends them.
     while w.player_level() < kit.level {
         let xp = u32::from(w.player_level()) * 20;
