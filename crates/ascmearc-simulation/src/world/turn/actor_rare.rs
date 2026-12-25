@@ -106,6 +106,9 @@ pub struct Rare {
     /// What its unique boots have gathered (Lēohtfōt's momentum, Fǣgerfōt's Dodge,
     /// `world/combat/gather.rs`); `None` for everyone else.
     pub gathered: Option<Gathered>,
+    /// Its steps in a row unseen by anyone hostile to it, while it wears an Approach power
+    /// (`world/combat/approach.rs`).
+    pub unseen_steps: u8,
     /// The spells its shield has turned back since its last action (`world/combat/reflect.rs`).
     pub reflected: u8,
     /// Whether it has checked against a unique's Parley, and whether it holds its hand
@@ -165,6 +168,7 @@ static EMPTY: Rare = Rare {
     },
     planted: None,
     gathered: None,
+    unseen_steps: 0,
     reflected: 0,
     truce: None,
     shield: None,

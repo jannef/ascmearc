@@ -34,18 +34,23 @@ fn kobold(w: &World) -> ActorId {
         .expect("the kobold")
 }
 
+/// The player's unseen steps counted so far.
+fn count(w: &World) -> u8 {
+    w.state.player().rare().unseen_steps
+}
+
 #[test]
 fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
     let mut w = hall().world();
     run(&mut w, "move:E");
-    assert_eq!(w.state.unseen_steps, 0, "nothing counts without the power");
+    assert_eq!(count(&w), 0, "nothing counts without the power");
     shod(&mut w);
     run(&mut w, "move:E");
-    assert_eq!(w.state.unseen_steps, 1);
+    assert_eq!(count(&w), 1);
     run(&mut w, "wait wait");
-    assert_eq!(w.state.unseen_steps, 1, "standing counts nothing");
+    assert_eq!(count(&w), 1, "standing counts nothing");
     run(&mut w, "move:E move:E move:E");
-    assert_eq!(w.state.unseen_steps, 3, "up to three");
+    assert_eq!(count(&w), 3, "up to three");
     // Out of its closet, the kobold sees down the lit hall: the next step is seen.
     let foe = kobold(&w);
     let to = w.player_pos().step(Dir::E).step(Dir::E);
@@ -53,7 +58,7 @@ fn steps_unseen_count_to_the_power_s_three_and_a_step_seen_starts_again() {
     // It has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(&mut w);
     run(&mut w, "move:W");
-    assert_eq!(w.state.unseen_steps, 0);
+    assert_eq!(count(&w), 0);
 }
 
 #[test]
@@ -64,9 +69,9 @@ fn an_attack_spell_spends_the_steps() {
     let beside = w.player_pos().step(Dir::E);
     w.state.actors.get_mut(&foe).expect("kobold").pos = beside;
     learn(&mut w, "ray_of_frost");
-    w.state.unseen_steps = 3;
+    w.player_mut().rare_mut().unseen_steps = 3;
     cast_untrained(&mut w, "ray_of_frost", beside, Some(foe));
-    assert_eq!(w.state.unseen_steps, 0);
+    assert_eq!(count(&w), 0);
 }
 
 #[test]
@@ -85,10 +90,10 @@ fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
         if stampers {
             shod(&mut w);
         }
-        w.state.unseen_steps = steps;
+        w.player_mut().rare_mut().unseen_steps = steps;
         w.attack(player, foe, &mut Vec::new());
         assert_eq!(w.sneak_log, [(player, foe, sneak)], "{stampers}, {steps}");
-        assert!(!stampers || w.state.unseen_steps == 0, "{steps}: spent");
+        assert!(!stampers || count(&w) == 0, "{steps}: spent");
     }
 }
 
@@ -108,4 +113,47 @@ fn the_stampers_steps_are_silent_while_unburdened() {
     assert!(loud(&w).is_some());
     shod(&mut w);
     assert_eq!(loud(&w), None);
+}
+
+/// Anyone in the boots approaches unseen: the kobold's steps count while the player does not see
+/// where they end, one they see starts again, and its blow then is one surprise, not two when it
+/// comes from out of their sight besides.
+#[test]
+fn a_creatures_unseen_steps_count_against_the_player() {
+    for (row, booted, steps, seen_step, noticed, surprise) in [
+        ("three", true, 3, false, true, true),
+        ("two", true, 2, false, true, false),
+        ("seen at the end", true, 3, true, true, false),
+        ("no boots", false, 3, false, true, false),
+        ("unnoticed besides", true, 3, false, false, true),
+    ] {
+        let mut w = hall().world();
+        let (player, foe) = (w.state.player, kobold(&w));
+        let boots = CONTENT.unique("stampers").expect("the Stampers");
+        outfit(&mut w, foe, booted.then(|| boots.stack.clone()));
+        // Back and forth in its closet.
+        for dir in [Dir::E, Dir::W, Dir::E].into_iter().take(steps) {
+            w.step(foe, dir, &mut Vec::new());
+        }
+        let beside = w.player_pos().step(Dir::E);
+        let at = if seen_step {
+            beside.step(Dir::E)
+        } else {
+            beside
+        };
+        w.state.actors.get_mut(&foe).expect("kobold").pos = at;
+        if noticed {
+            crate::test_support::noticed(&mut w);
+        }
+        *w.perception = w.computed_perception();
+        if seen_step {
+            w.step(foe, Dir::W, &mut Vec::new());
+        }
+        w.sneak_log.clear();
+        w.player_mut().hp = 1000;
+        w.attack(foe, player, &mut Vec::new());
+        w.attack(foe, player, &mut Vec::new());
+        let sneaks: Vec<bool> = w.sneak_log.iter().map(|&(_, _, sneak)| sneak).collect();
+        assert_eq!(sneaks, [surprise, false], "{row}");
+    }
 }

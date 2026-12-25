@@ -2,15 +2,15 @@
 //! docs/dev/items.md "Unique items").
 //!
 //! - **The steps counted** ([`World::count_unseen_step`], from `enter.rs::enter_cell` after the
-//!   step's noise): while the player wears the power, each step they take is unseen when no
-//!   hostile creature on the level sees them at its end: one whose eyes see the cell
-//!   (`surprise.rs`'s `sees_now`) and that is not unaware of them (asleep, disguised, or slipped
-//!   past). An unseen step adds one to `WorldState::unseen_steps` (up to the power's count;
-//!   saved); a seen one sets it to 0. Turns spent standing count nothing either way.
-//! - **The blow** ([`World::spend_approach`], asked in `World::resolve`): the player's melee
-//!   blow after that many unseen steps counts as unaware, a sneak attack whatever its target
-//!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's, an attack
-//!   spell too (`cast.rs::spell_attack`), spends the count.
+//!   step's noise): while an actor wears the power, each step it takes is unseen when no one
+//!   hostile to it on the level sees it at its end ([`World::watches`]). An unseen step adds one
+//!   to its `Rare::unseen_steps` (up to the power's count; saved); a seen one sets it to 0. Turns
+//!   spent standing count nothing either way.
+//! - **The blow** ([`World::spend_approach`], asked in `World::resolve`): its melee blow after that
+//!   many unseen steps counts as unaware, a sneak attack whatever its target knows, hunting it or
+//!   not (`ambush.rs::sneaks`). Any attack of its own, an attack spell too
+//!   (`cast.rs::spell_attack`), spends the count: so does a blow that finds its target unaware
+//!   anyway, one surprise and not two.
 //! - **Silent steps**: the wearer's steps make no sound while Unburdened (`noise::noise`, as
 //!   Silent tread's).
 //!
@@ -31,36 +31,56 @@ impl Actor {
 }
 
 impl World {
-    /// The player has stepped: an unseen step counts toward their approach, a seen one ends it
+    /// Actor `id` has stepped: an unseen step counts toward its approach, a seen one ends it
     /// (module docs).
-    pub(in crate::world) fn count_unseen_step(&mut self) {
-        let Some(steps) = self.state.player().approach(&self.content) else {
+    pub(in crate::world) fn count_unseen_step(&mut self, id: ActorId) {
+        // The step may have killed it (a trap, a fire).
+        let me = self.state.actors.get(&id);
+        let Some(steps) = me.and_then(|a| a.approach(&self.content)) else {
             return;
         };
-        let player = self.state.player;
         let near = self.state.in_focus(&self.state.current_level);
         let hostiles: Vec<ActorId> = (self.state.actors.of(&near))
-            .filter(|a| a.id != player)
+            .filter(|a| a.id != id)
             .map(|a| a.id)
-            .filter(|&id| self.stance(id, player) == Stance::Hostile)
+            .filter(|&other| self.stance(other, id) == Stance::Hostile)
             .collect();
-        let seen = hostiles
-            .into_iter()
-            .any(|id| self.sees_now(id, player) && !self.unaware(id, player));
-        self.state.unseen_steps = match seen {
-            true => 0,
-            false => self.state.unseen_steps.saturating_add(1).min(steps),
-        };
+        let seen = hostiles.into_iter().any(|other| self.watches(other, id));
+        if let Some(me) = self.state.actors.get_mut(&id) {
+            let count = match seen {
+                true => 0,
+                false => me.rare().unseen_steps.saturating_add(1).min(steps),
+            };
+            me.rare_mut().unseen_steps = count;
+        }
     }
 
-    /// Whether `attacker`'s attack of `kind` is the blow of an approach (module docs): the
-    /// player's melee blow with their count of unseen steps full. Any attack of theirs spends it.
+    /// Whether `watcher` sees actor `id` where it stands now and is aware of it (not asleep,
+    /// disguised, or slipped past): a creature by its own eyes (`surprise.rs`'s `sees_now`), the
+    /// player by what they last perceived.
+    fn watches(&mut self, watcher: ActorId, id: ActorId) -> bool {
+        let sees = match watcher == self.state.player {
+            true => {
+                let at = self.state.actors[&id].pos;
+                self.perception.sees_actors_at(at) && !self.perception.conceals(id)
+            }
+            false => self.sees_now(watcher, id),
+        };
+        sees && !self.unaware(watcher, id)
+    }
+
+    /// Whether `attacker`'s attack of `kind` is the blow of an approach (module docs): its melee
+    /// blow with its count of unseen steps full. Any attack of its own spends it.
     pub(in crate::world) fn spend_approach(&mut self, attacker: ActorId, kind: AttackKind) -> bool {
-        if attacker != self.state.player {
+        let Some(me) = self.state.actors.get_mut(&attacker) else {
+            return false;
+        };
+        let count = me.rare().unseen_steps;
+        if count == 0 {
             return false;
         }
-        let count = std::mem::take(&mut self.state.unseen_steps);
-        let steps = self.state.player().approach(&self.content);
+        me.rare_mut().unseen_steps = 0;
+        let steps = me.approach(&self.content);
         kind == AttackKind::Melee && steps.is_some_and(|s| count >= s)
     }
 }
