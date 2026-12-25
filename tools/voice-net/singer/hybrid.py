@@ -15,6 +15,7 @@ import math
 import torch
 from torch import nn
 
+import measure
 import singer
 from ceiling import NAMES, SPACE, START, raw
 from measure import HOP, RATE
@@ -253,11 +254,11 @@ class Full(nn.Module):
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
-    def __init__(self, kind, singers, chance=0, press=False, **size):
-        """`chance`: so many white noises among the controls, for the network to make slow life of. The energy
+    def __init__(self, kind, singers, chance=0, press=False, still=0, **size):
+        """`chance`: so many noises among the controls, all white but the first `still`, which hold through the sound, for the network to make slow life of. The energy
         distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
-        self.kind, self.chance = kind, chance
+        self.kind, self.chance, self.still, self.heat = kind, chance, still, 1.0
         if chance:
             size["chance"] = chance
         if press:
@@ -266,7 +267,11 @@ class Voice(nn.Module):
 
     def controls(self, *curves):
         c = controls(*curves)
-        return torch.cat([c, torch.randn(*c.shape[:-1], self.chance, device=c.device)], -1) if self.chance else c
+        if not self.chance:
+            return c
+        z = torch.randn(*c.shape[:-1], self.chance, device=c.device)
+        z[..., : self.still] = z[..., :1, : self.still]
+        return torch.cat([c, self.heat * z], -1)
 
     def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):
         """The sound; with `twice`, a second one too, which differs only in what is drawn: breath, and life."""
@@ -291,6 +296,21 @@ class Voice(nn.Module):
             return sound(self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air, length)
 
         return (once(), once()) if twice else once()
+
+
+def moves(x, count=20, lags=(5, 10, 20, 40, 80)):
+    """How the strength of `count` bands changes over 25 to 400 ms, in nepers: a list, one for each lag."""
+    power = torch.stft(x, 1024, HOP, window=torch.hann_window(1024, device=x.device), return_complex=True).abs() ** 2
+    bands = torch.log(measure.mel_bands(1024, count, device=x.device).T @ power + 1e-3) / 2
+    return [bands[..., lag:] - bands[..., :-lag] for lag in lags]
+
+
+def movement(ours, real, other):
+    """The energy distance of the movement alone. `distance` hears every moment by itself: to it a voice that is
+    different and one that keeps changing are the same, if they are as far off at each moment."""
+    a, b, c = moves(ours), moves(real), moves(other)
+    apart = lambda x, y: sum((p - q).abs().mean() for p, q in zip(x, y)) / len(x)
+    return apart(a, b) + apart(c, b) - apart(a, c)
 
 
 def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096)):

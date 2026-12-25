@@ -47,7 +47,7 @@ def on_frames(curves, vowels, end):
 
 def load(checkpoint):
     state = torch.load(checkpoint)
-    voice = hybrid.Voice(state["kind"], len(state["singers"]), state.get("chance", 0), state.get("press", False)).cuda().eval()
+    voice = hybrid.Voice(state["kind"], len(state["singers"]), state.get("chance", 0), state.get("press", False), state.get("still", 0)).cuda().eval()
     voice.load_state_dict(state["net"])
     return voice, state["singers"]
 
@@ -87,6 +87,7 @@ def main():
     parser.add_argument("--who")
     parser.add_argument("--performed")
     parser.add_argument("--lift", type=float, default=0, help="dB of loudness more: 25.84 makes again what was sung until 2026-12-26 01:32, by a fault")
+    parser.add_argument("--heat", type=float, default=1.0, help="how much of the chance a network with life is given")
     parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
     parser.add_argument("--dull", action="store_true")
     parser.add_argument("--chance", type=int, default=1, help="another breath, and another start of the cycles")
@@ -94,6 +95,7 @@ def main():
     torch.cuda.set_per_process_memory_fraction(0.12)
     shared, out = pathlib.Path(a.shared), pathlib.Path(a.out)
     voice, singers = load(a.checkpoint)
+    voice.heat = a.heat
     rows = {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}
     made, begun = 0, time.time()
     for name in a.takes + a.sung:
