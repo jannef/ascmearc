@@ -9,7 +9,7 @@ stacking = "highest"
 eases = 6
 tick = 6
 damage = 4
-blocks = ["step", "shoot", "throw", "read", "cast"]
+blocks = ["step", "open_door", "close_door", "shoot", "throw", "read", "cast"]
 hold = { check = "strength", difficulty = 14, turns = "2d4" }
 start = "It swallows you whole."
 end = "You cut your way out."

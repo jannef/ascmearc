@@ -401,9 +401,6 @@ pub struct WorldState {
     /// The drop pool's uniques the run has found, wherever they came (`magic/drop_pool.rs`):
     /// each once. Written only by [`WorldState::note_dropped`].
     pub(crate) uniques_dropped: BTreeSet<String>,
-    /// The player's steps in a row unseen by any hostile, while they wear an Approach power
-    /// (`world/combat/approach.rs`).
-    pub(crate) unseen_steps: u8,
     /// The dark ground the player's exploring found last (`world/turn/explore.rs`).
     pub(crate) gloom: turn::explore::Gloom,
     /// Every profane gift the player has ever taken, by talent id, held or lost since: none is
@@ -971,7 +968,6 @@ impl World {
             wares: BTreeMap::new(),
             uniques_offered: BTreeSet::new(),
             uniques_dropped: BTreeSet::new(),
-            unseen_steps: 0,
             gloom: Default::default(),
             gifts_received: BTreeSet::new(),
             stipend: classes::stipend::Stipend::default(),
@@ -1044,6 +1040,7 @@ impl World {
                 tallies: Default::default(),
                 planted: None,
                 gathered: None,
+                unseen_steps: 0,
                 reflected: 0,
                 truce: None,
                 shield: None,

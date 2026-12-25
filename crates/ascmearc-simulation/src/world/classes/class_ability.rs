@@ -196,15 +196,14 @@ impl World {
         self.palm_blow(dir, palm, None, events)
     }
 
-    /// The hostiles beside the player, clockwise from the north, each with whether the player
+    /// The hostiles beside actor `id`, clockwise from the north, each with whether the player
     /// sees it.
-    pub(in crate::world) fn hostiles_beside(&self) -> Vec<(ActorId, bool)> {
-        let player = self.state.player;
-        let here = self.player_pos();
+    pub(in crate::world) fn hostiles_beside(&self, id: ActorId) -> Vec<(ActorId, bool)> {
+        let here = self.state.actors[&id].pos;
         let level = self.state.current().id();
         (Dir::ALL.iter())
             .filter_map(|&d| self.state.actor_at(level, here.step(d)))
-            .filter(|a| self.may_strike(player, a.id))
+            .filter(|a| self.may_strike(id, a.id))
             .map(|a| (a.id, self.perception.sees_actors_at(a.pos)))
             .collect()
     }

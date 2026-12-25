@@ -3,7 +3,7 @@
 //! Enemy and ally alike; no player ability.
 //!
 //! **When**: a **vortex** (`when = "touches"`) bursts **instead of attacking**: wherever its AI
-//! would strike in melee (`ai.rs::creature_turn`, every melee plan), it bursts, and dies of it.
+//! would strike in melee ([`World::strike`]), it bursts, and dies of it.
 //! It has no attack of its own (`content` refuses one). Killed, it goes quietly: the burst is
 //! never a death's. **Death throes** (`when = "dies"`) go off where the creature dies, however
 //! it dies ([`World::death_throes`], from `fight.rs::dies`), on the player's level only.
@@ -31,7 +31,7 @@
 //! creature harmed, in actor id order, all from the gameplay stream; the ruin's draws are its
 //! own stream's. Nothing is saved: the burst is a type's data.
 
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::content::{Burst, BurstWhen, CreatureId, TrapNoise};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -57,18 +57,10 @@ impl World {
             .is_some_and(|b| b.when == BurstWhen::Touches)
     }
 
-    /// Creature `id`, a vortex beside its target, bursts and dies of it. Returns the price: a
-    /// melee attack's.
-    pub(in crate::world) fn creature_bursts(
-        &mut self,
-        id: ActorId,
-        events: &mut Vec<Event>,
-    ) -> i64 {
-        let kind = AttackKind::Melee;
-        let skills = self.skills_of(id, kind, None);
-        let price = self.attack_price(id, kind.action(), None, skills);
+    /// Creature `id`, a vortex beside its target, bursts and dies of it.
+    pub(in crate::world) fn creature_bursts(&mut self, id: ActorId, events: &mut Vec<Event>) {
         let Some((here, creature)) = self.state.actors.get(&id).map(|a| (a.pos, a.creature)) else {
-            return price;
+            return;
         };
         self.go_off(id, here, creature, events);
         // A Restore power near may undo its death (`restore.rs`).
@@ -79,7 +71,6 @@ impl World {
             }
             self.dies(id, None, None, self.state.time, events);
         }
-        price
     }
 
     /// Creature `id` of type `creature` just died on cell `at` of level `level`: its death

@@ -1219,7 +1219,7 @@ fn a_player_in_a_form_with_two_natural_attacks_strikes_with_both() {
     crate::world::test_actors::sheep(&mut w, player);
     w.state.actors.get_mut(&kobold).expect("a kobold").hp = 1000;
     let mut events = Vec::new();
-    w.player_attacks(kobold, true, &mut events);
+    w.attack(w.state.player, kobold, &mut events);
     let struck: Vec<Option<u8>> = (events.iter())
         .filter_map(|e| match e {
             Event::Attacked {

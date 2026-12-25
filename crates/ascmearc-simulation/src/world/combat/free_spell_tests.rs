@@ -198,7 +198,7 @@ fn a_bash_casts_at_the_one_bashed() {
     rig_blow(&mut w, (player, kobold), Rolled::Hit);
     // The attack alone: the kobold's own blow, blocked, would bring the fire too.
     let mut events = Vec::new();
-    w.player_attacks(kobold, true, &mut events);
+    w.attack(w.state.player, kobold, &mut events);
     w.say_news();
     // The flames fan toward the one bashed: it is burnt.
     let flames = (events.iter())
@@ -238,7 +238,7 @@ fn a_bash_with_the_plain_shield_beside_it_casts_nothing() {
     wear(&mut w, "off_hand", "test_sure_fire");
     let (player, kobold) = (w.player_id(), kobold_at(&w, Pos::new(3, 2)));
     let mut events = Vec::new();
-    w.player_attacks(kobold, true, &mut events);
+    w.attack(w.state.player, kobold, &mut events);
     let bashed = |e: &Event| matches!(e, Event::Attacked { attacker, .. } if *attacker == player);
     assert!(events.iter().any(bashed));
     assert_eq!(spell_blows(&events, player), []);

@@ -6,7 +6,7 @@
 
 use super::commit::Unmade;
 use super::wriggle::Wriggled;
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
@@ -77,28 +77,12 @@ impl World {
         self.lights.terrain_changed(level, &self.content, p);
     }
 
-    /// The player strikes at `target`, which they `seen` or not, in melee, moving against it.
-    fn strike_at(&mut self, target: ActorId, seen: bool, events: &mut Vec<Event>) -> Spent {
-        let player = self.state.player;
-        let me = self.state.player();
-        let melee = me.attack_skills(&self.content, AttackKind::Melee, None);
-        let with = me.blow_item(&self.content);
-        // Priced as the attack begins (every attack is), before the blows and the exertion,
-        // which may burn enough to leave the player hungrier.
-        let price = self.attack_price(player, ActionKind::Melee, with, melee);
+    /// The player strikes at `target` in melee, moving against it.
+    fn strike_at(&mut self, target: ActorId, events: &mut Vec<Event>) -> Spent {
         self.strike_at_unseen(target);
-        // Holy wrath's swing strikes every hostile beside, from the one attacked (`holy_wrath.rs`).
-        match self.wrath_around(target) {
-            Some(around) => {
-                let (here, there) = (self.player_pos(), self.state.actors[&target].pos);
-                let from = Dir::from_delta(there.x - here.x, there.y - here.y).unwrap_or(Dir::N);
-                self.strike_around(around, from, 0, events);
-            }
-            None => {
-                self.player_attacks(target, seen, events);
-            }
-        }
-        self.exert(crate::content::Activity::Fight);
+        // Exerted after the blows and their price: that may leave the player hungrier.
+        let price = self.carry_out(self.state.player, Plan::Strike(target), events);
+        self.exert(Activity::Fight);
         Spent::Turn(price)
     }
 
@@ -124,7 +108,7 @@ impl World {
             && self.perception.sees_actors_at(to)
             && self.may_strike(self.state.player, other.id)
         {
-            return self.strike_at(other.id, true, events);
+            return self.strike_at(other.id, events);
         }
         if def.is_closed_door() || def.is_shut_chest() {
             return self.open_door(to, events);
@@ -159,7 +143,7 @@ impl World {
             let player = self.state.player;
             // A target dummy is struck too (`dummy.rs`).
             if self.may_strike(player, target) || self.dummy(target).is_some() {
-                return self.strike_at(target, seen, events);
+                return self.strike_at(target, events);
             }
             // One that swims may take the swimmer's place in the water (`swim.rs`).
             let water = self.swimming() && !self.has_trait(target, Trait::Aquatic);

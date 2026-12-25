@@ -23,7 +23,7 @@
 //!   to its paths, so it never routes around one (that would tell it the cell); it bumps into it.
 
 use crate::action::AttackKind;
-use crate::content::{ActionKind, Content};
+use crate::content::Content;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -52,10 +52,9 @@ impl World {
             return None;
         }
         match self.state.actor_at(&self.state.current_level, spot) {
-            Some(them) if unseen_by(&self.state, &self.content, me, them) => Some(Plan::Attack {
-                target: them.id,
-                kind: AttackKind::Melee,
-            }),
+            Some(them) if unseen_by(&self.state, &self.content, me, them) => {
+                Some(Plan::Strike(them.id))
+            }
             Some(_) => None,
             None => {
                 let open = (self.state.current().terrain.get(spot))
@@ -68,14 +67,9 @@ impl World {
     /// Creature `id` swings at empty air (the module docs): its noise, told where the player
     /// sees it. Returns its price, a blow's.
     pub(in crate::world) fn swings_at_air(&mut self, id: ActorId) -> i64 {
-        let skills = self.skills_of(id, AttackKind::Melee, None);
-        let Some(me) = self.state.actors.get(&id) else {
-            return 0;
-        };
-        let with = me.blow_item(&self.content);
-        let price = self.attack_price(id, ActionKind::Melee, with, skills);
+        let price = self.blow_price(id);
         if self.perception.shows(id) {
-            let who = self.called_phrase(me);
+            let who = self.called_phrase(&self.state.actors[&id]);
             self.say(Msg::new(msg::creatures::SWINGS_AT_AIR).role("who", who));
         }
         self.make_noise(id, Act::Attack(AttackKind::Melee));

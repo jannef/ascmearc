@@ -5,10 +5,10 @@
 //! Deciding ends in one. A creature's mind does (`creatures/ai.rs`); so does the player's
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
-//! a replay, many steps under one key, the dev actions. The player plans only a step here; what else
-//! they do is still carried out beside `Action`.
+//! a replay, many steps under one key, the dev actions. The player plans a step or a blow here;
+//! what else they do is still carried out beside `Action`.
 
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::content::{ActionKind, SpellId};
 use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World};
@@ -16,10 +16,12 @@ use crate::world::{ActorId, World};
 /// What an actor does with one action (module docs).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Plan {
-    Attack {
-        target: ActorId,
-        kind: AttackKind,
-    },
+    /// Strike one beside it in melee, by its own way of striking (`combat/melee.rs`).
+    Strike(ActorId),
+    /// Shoot at someone with the missile weapon it has ready (`combat/shoot.rs`).
+    Shoot(ActorId),
+    /// Throw at someone what its type throws (`combat/hurl.rs`).
+    Hurl(ActorId),
     /// Call forth creatures of its side (`summon.rs`).
     Summon,
     /// Breathe its element at the cell a hostile stands on (`breath.rs`).
@@ -51,22 +53,11 @@ impl World {
         events: &mut Vec<Event>,
     ) -> i64 {
         // The rest is still the creatures' own way of doing it (module docs).
-        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_)));
+        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_) | Plan::Strike(_)));
         match plan {
-            Plan::Attack {
-                target,
-                kind: AttackKind::Ranged,
-            } => self.creature_shoots(id, target, events),
-            Plan::Attack {
-                target,
-                kind: AttackKind::Thrown,
-            } => self.creature_hurls(id, target, events),
-            // A vortex bursts where it would strike (`creature_burst.rs`).
-            Plan::Attack {
-                kind: AttackKind::Melee,
-                ..
-            } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
-            Plan::Attack { target, .. } => self.creature_strikes(id, target, events),
+            Plan::Strike(target) => self.strike(id, target, events),
+            Plan::Shoot(target) => self.creature_shoots(id, target, events),
+            Plan::Hurl(target) => self.creature_hurls(id, target, events),
             Plan::Summon => self.creature_summons(id, events),
             Plan::Breathe(at) => self.creature_breathes(id, at, events),
             Plan::Gaze(target) => self.creature_gazes(id, target, events),

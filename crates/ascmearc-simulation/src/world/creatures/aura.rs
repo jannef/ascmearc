@@ -172,7 +172,9 @@ impl World {
     pub(super) fn cry(&mut self, id: ActorId, plan: Plan) {
         if matches!(
             plan,
-            Plan::Attack { .. }
+            Plan::Strike(_)
+                | Plan::Shoot(_)
+                | Plan::Hurl(_)
                 | Plan::Swing(_)
                 | Plan::Summon
                 | Plan::Breathe(_)

@@ -39,7 +39,7 @@ use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
 impl World {
     /// Roundhouse's refusal before its stamina is spent: nobody hostile stands beside the player.
     pub(super) fn may_roundhouse(&self) -> Result<(), Msg> {
-        match self.hostiles_beside().is_empty() {
+        match self.hostiles_beside(self.state.player).is_empty() {
             true => Err(msg::classes::NOBODY_BESIDE_TO_KICK.into()),
             false => Ok(()),
         }
@@ -54,7 +54,7 @@ impl World {
         let unarmed = self.content.weapon_skills().of_role(Role::Unarmed);
         let price = self.attack_price(player, ActionKind::Kick, None, AttackSkills::only(unarmed));
         self.exert(crate::content::Activity::Fight);
-        for (target, seen) in self.hostiles_beside() {
+        for (target, seen) in self.hostiles_beside(self.state.player) {
             if self.state.death.is_some() {
                 break;
             }

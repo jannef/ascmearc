@@ -282,7 +282,7 @@ fn the_hunt_leaves_a_nearer_foe_for_its_quarry() {
     put(&mut w, far, Pos::new(8, 6));
     let plan = w.ally_decides(id);
     assert!(
-        matches!(plan, Plan::Attack { target, .. } if target == far),
+        matches!(plan, Plan::Strike(target) if target == far),
         "{plan:?}"
     );
 }
@@ -365,7 +365,7 @@ fn the_companion_goes_for_a_gate_on_its_own_and_when_set_on_it() {
         let id = pet(&w);
         put(&mut w, id, Pos::new(10, 6));
         let plan = w.ally_decides(id);
-        let struck = matches!(plan, Plan::Attack { target, .. } if target == gate);
+        let struck = matches!(plan, Plan::Strike(target) if target == gate);
         assert!(struck, "set on it {set_on}: {plan:?}");
     }
 }
