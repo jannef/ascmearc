@@ -192,8 +192,7 @@ impl World {
         };
         let main = content.hand_slots().next();
         if stack.is_cursed(&content) && main.is_some_and(|s| content.fits(stack.object, s)) {
-            let throwing = me.attack_skills(&content, AttackKind::Thrown, Some(stack.object));
-            let price = self.attack_price(self.state.player, ActionKind::Throw, None, throwing);
+            let price = self.throw_price(self.state.player, Throws::Carried(item), stack.object);
             return self.throw_cursed(item, price);
         }
         let flies = content.object(stack.object).shatters() || me.thrown(item, &content).is_some();
