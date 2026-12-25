@@ -14,6 +14,7 @@ use crate::content::{ActionKind, SignActive, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -59,7 +60,7 @@ impl World {
             (SignActive::Blaze, _) => self.blaze(events),
             (SignActive::HoundsBay, _) => self.hounds_bay(events),
             // The rest are the breaths, one per damage type (`sign_picks.rs`).
-            (breath, Some(at)) => self.breathe(breath, at, events),
+            (breath, Some(at)) => self.breathe_gift(breath, at, events),
             (_, None) => self.refuse(msg::character::WHERE_TO),
         }
     }
@@ -98,30 +99,19 @@ impl World {
         if heal > 0 {
             self.heal_by_magic(player, heal, events);
         }
-        self.gift_cooldown(grace.cooldown, degrees, events);
+        self.gift_cooldown(player, grace.cooldown, degrees, events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 
-    /// The Transfixing stare at `at`: a hostile there, within its talent's `range` (more under a
-    /// full moon), that the player sees and that sees them now suffers the stare's status, and the
-    /// player its cooldown; one that does not see them is not caught, and the cooldown waits.
-    /// Silent; the time of a wait. Refused, taking no time, at the player's own cell, out of reach, where they see no
-    /// one, and at anyone not hostile.
+    /// The Transfixing stare at `at`: the player gazes (`creatures/gaze.rs`) at a hostile there,
+    /// within its talent's `range` (more under a full moon), that they see. Refused, taking no
+    /// time, at the player's own cell, out of reach, where they see no one, and at anyone not
+    /// hostile.
     fn transfixing_stare(&mut self, at: Pos, events: &mut Vec<Event>) -> Spent {
-        let content = self.content.clone();
         let ability = Ability::Sign(SignActive::TransfixingStare);
         let player = self.state.player;
-        let mods = self.state.player().talent_mods(&content);
-        let Some(stare) = mods.sign.stare else {
-            return Spent::Nothing;
-        };
-        // Petrifying gaze (`sign_picks.rs`): held longer, rested sooner.
-        let (severity, degrees) = mods
-            .sign
-            .petrifying_gaze
-            .unwrap_or((stare.severity, stare.degrees));
         // A full moon lengthens it (the flavour).
-        let Some(range) = ability.reach_at(&content, self.state.time) else {
+        let Some(range) = ability.reach_at(&self.content, self.state.time) else {
             return Spent::Nothing;
         };
         if !self.within_reach(at, range, crate::msg::combat::AIM_STARE) {
@@ -132,19 +122,11 @@ impl World {
         let Some(target) = target.filter(|_| self.perception.sees_actors_at(at)) else {
             return self.refuse(msg::character::NO_ONE_TO_STARE_AT);
         };
-        let who = self.called_phrase(&self.state.actors[&target]);
         if !self.may_strike(player, target) {
+            let who = self.called_phrase(&self.state.actors[&target]);
             return self.refuse(Msg::new(msg::character::MEANS_NO_HARM).role("who", who));
         }
-        let price = self.price_of(player, ActionKind::Wait);
-        if !self.sees_now(target, player) {
-            self.say(Msg::new(msg::character::DOES_NOT_MEET_GAZE).role("who", who));
-            return Spent::Turn(price);
-        }
-        self.afflict(target, stare.status, severity, Some(player), events);
-        self.say(Msg::new(msg::character::FREEZES_UNDER_GAZE).role("who", who));
-        self.gift_cooldown(stare.cooldown, degrees, events);
-        Spent::Turn(price)
+        Spent::Turn(self.carry_out(player, Plan::Gaze(target), events))
     }
 
     /// `profile`, a blow of `kind` by `attacker` at `target`, with Relentless's to-hit: +1 for

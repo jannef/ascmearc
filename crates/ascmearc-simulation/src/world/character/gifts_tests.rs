@@ -349,6 +349,20 @@ fn the_transfixing_stare_slows_a_foe_that_sees_you() {
     assert_eq!(last(&w), "You are still spent-eyed.");
 }
 
+/// A look catches no one without eyes, whoever looks.
+#[test]
+fn the_eyeless_never_meet_the_stare() {
+    let mut w = born("showcase", Some(("wood", "basilisk")));
+    let me = w.player_pos();
+    let at = Pos::new(me.x + 2, me.y);
+    let worm = spawn_at(&mut w, "grave_worm", at, 50, Noticed::Each);
+    w.perceive(&mut Vec::new());
+    let out = w.apply(&Action::Gift(SignActive::TransfixingStare, Some(at)));
+    assert!(out.took_turn);
+    assert!(!suffers(&w, worm, "transfixed"));
+    assert!(!suffers(&w, w.state.player, "spent_eyed"), "it waits");
+}
+
 #[test]
 fn the_stare_spares_the_harmless() {
     let mut w = born("showcase", Some(("wood", "basilisk")));

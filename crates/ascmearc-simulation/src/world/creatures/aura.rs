@@ -177,7 +177,7 @@ impl World {
                 | Plan::Throw { .. }
                 | Plan::Swing(_)
                 | Plan::Summon
-                | Plan::Breathe(_)
+                | Plan::Breathe { .. }
                 | Plan::Cast { .. }
         ) {
             return;
