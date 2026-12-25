@@ -61,13 +61,9 @@ impl World {
         let (Some(on), Some(heal)) = (on.map(|a| a.id), cast.roll) else {
             return;
         };
-        let stream = match cast.by == self.state.player {
-            true => "cast",
-            false => "creature_cast",
-        };
         let mut rng = draw!(
             self,
-            "{stream}/heal/{}/{}",
+            "cast/heal/{}/{}",
             self.state.actors.key(cast.by),
             self.state.actors.key(on)
         );
