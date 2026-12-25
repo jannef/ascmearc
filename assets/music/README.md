@@ -472,7 +472,7 @@ played by the clarinet's patch, their first level ours; Froh, Wotan, Fricka and 
 is cut or added.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from the
-other print and, but for the six harps, without looking at the first; then **19,390 of its 24,321 notes read
+other print and, but for the six harps, without looking at the first; then **19,390 of its 24,318 notes read
 blind by another**: 33 were wrong, 32 of them flats in chromatic runs. The places the prints leave in doubt
 are in the file's header.
 
