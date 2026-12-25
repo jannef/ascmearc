@@ -177,7 +177,7 @@ class Work:
                 s = slice(now, now + len(c["key"]))
                 now = s.stop
                 one = torch.nn.functional.one_hot(torch.tensor([self.singers.index(c["who"])]), len(self.singers)).float().cuda()
-                p.append({k: v[0] for k, v in self.voice.net.numbers(hybrid.controls(f0[s][None], tensor(level[s])[None], tensor(bright[s])[None], torch.ones_like(f0[s])[None], tensor(shares[s])[None]), f0[s][None], tensor(level[s])[None], one).items()})
+                p.append({k: v[0] for k, v in self.voice.net.numbers(self.voice.controls(f0[s][None], tensor(level[s])[None], tensor(bright[s])[None], torch.ones_like(f0[s])[None], tensor(shares[s])[None]), f0[s][None], tensor(level[s])[None], one).items()})
         p = {k: torch.cat([x[k] for x in p]) for k in p[0]}
         ours = mouth.render(p, laid, 0.0, RATE, HOP, many=2, short=self.short, usual=-7.3, seed=seed, touch=touch(laid.held) if touch else None)
         a, b = bands(ours)[: len(count)], bands(tensor(real))[: len(count)]

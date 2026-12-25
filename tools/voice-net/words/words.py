@@ -142,7 +142,7 @@ class Singer:
         if not self.louder:
             hybrid.known(f0, tensor(level), tensor(bright), torch.ones_like(f0))
         with torch.no_grad():
-            p = self.voice.net.numbers(hybrid.controls(f0, tensor(level), tensor(bright), torch.ones_like(f0), tensor(said)), f0, tensor(level), self.who)
+            p = self.voice.net.numbers(self.voice.controls(f0, tensor(level), tensor(bright), torch.ones_like(f0), tensor(said)), f0, tensor(level), self.who)
         return {k: v[0] for k, v in p.items()}
 
 
@@ -173,6 +173,7 @@ def main():
     x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
     for k, laid in enumerate(breaths):
         begin, *given = curves(laid, net, ask.who, ask.manner, ask.seed + k)
+        torch.manual_seed(ask.seed + k)
         with torch.no_grad():
             y = mouth.render(singer.numbers(*given), laid, begin, RATE, HOP, short=singer.short, usual=BESIDE, seed=ask.seed + k).cpu().numpy()
         at = int(begin * RATE)
