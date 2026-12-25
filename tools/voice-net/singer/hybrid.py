@@ -19,7 +19,9 @@ import singer
 from ceiling import NAMES, SPACE, START, raw
 from measure import HOP, RATE
 
-SIZE, SPAN = 2048, 1024
+SPAN = 1024
+# The transforms' length for each rung: today's mouth needs no finer grid, and is dear on one.
+SIZES = {"plain": 1024, "free": 2048, "full": 2048}
 VOWELS = 5
 CONTROLS = 4 + VOWELS
 
@@ -58,38 +60,38 @@ def window(device):
     return WINDOW.setdefault(device, torch.hann_window(SPAN, device=device))
 
 
-def spectrum(x):
+def spectrum(x, size):
     """[B, frames, bins]."""
-    s = torch.stft(x, SIZE, HOP, SPAN, window(x.device), return_complex=True, pad_mode="constant")
+    s = torch.stft(x, size, HOP, SPAN, window(x.device), return_complex=True, pad_mode="constant")
     return s.transpose(1, 2)[:, : math.ceil(x.shape[1] / HOP)]
 
 
 def sound(s, length):
     s = torch.cat([s, s[:, -1:]], 1).transpose(1, 2)
-    return torch.istft(s, SIZE, HOP, SPAN, window(s.device), length=length)
+    return torch.istft(s, 2 * (s.shape[1] - 1), HOP, SPAN, window(s.device), length=length)
 
 
-def hertz(device):
-    return torch.linspace(0, RATE / 2, SIZE // 2 + 1, device=device).clamp(min=20)
+def hertz(size, device):
+    return torch.linspace(0, RATE / 2, size // 2 + 1, device=device).clamp(min=20)
 
 
-def mel_share(knots, device, top=20000.0):
+def mel_share(knots, size, device, top=20000.0):
     """[bins, knots]: straight between `knots` points even on the mel scale."""
-    at = torch.log(1 + hertz(device) / 700) / math.log(1 + top / 700) * (knots - 1)
+    at = torch.log(1 + hertz(size, device) / 700) / math.log(1 + top / 700) * (knots - 1)
     return (1 - (at.clamp(max=knots - 1)[:, None] - torch.arange(knots, device=device)).abs()).clamp(min=0)
 
 
 def minimum_phase(log_gain):
     """The complex response of least delay with this log magnitude (its cepstrum folded forward)."""
-    ceps = torch.fft.irfft(log_gain, SIZE)
-    fold = torch.zeros(SIZE, device=log_gain.device)
-    fold[0] = fold[SIZE // 2] = 1
-    fold[1 : SIZE // 2] = 2
-    return torch.exp(torch.fft.rfft(ceps * fold, SIZE))
+    size = 2 * (log_gain.shape[-1] - 1)
+    fold = torch.full((size,), 2.0, device=log_gain.device)
+    fold[0] = fold[size // 2] = 1
+    fold[size // 2 + 1 :] = 0
+    return torch.exp(torch.fft.rfft(torch.fft.irfft(log_gain, size) * fold, size))
 
 
 class Trunk(nn.Module):
-    """Two recurrent layers both ways, or `deep` of them; the singer is added to every frame."""
+    """Two recurrent layers, both ways; the singer's place is added to every frame."""
 
     def __init__(self, singers, nodes, out, who=16):
         super().__init__()
@@ -130,7 +132,7 @@ class Plain(nn.Module):
 
     def filters(self, c, f0, level, who):
         p = self.numbers(c, f0, level, who)
-        freq = hertz(f0.device)[None, None]
+        freq = hertz(SIZES["plain"], f0.device)[None, None]
         mouth = singer.mouth(freq, p, RATE)
         gain = 10 ** (p["gain"][..., None] / 20)
         n = freq / f0[..., None]
@@ -154,9 +156,10 @@ class Free(nn.Module):
     def filters(self, c, f0, level, who):
         x = self.trunk(c, who)
         mouth, noise, own, pulse, puff = x.split([self.KNOTS, self.NOISE, self.OWN, 2, 4], -1)
-        freq = hertz(f0.device)
+        size = SIZES["free"]
+        freq = hertz(size, f0.device)
         slope = -torch.log(1 + freq / 1500)
-        log = 5 * mouth @ mel_share(self.KNOTS, f0.device).T + slope + (level[..., None] - 25) * math.log(10) / 20
+        log = 5 * mouth @ mel_share(self.KNOTS, size, f0.device).T + slope + (level[..., None] - 25) * math.log(10) / 20
         n = freq / f0[..., None]
         # The first partials' own strengths, which belong to the pulse and not to a frequency.
         at = (n - 1).clamp(0, self.OWN - 1)
@@ -167,7 +170,7 @@ class Free(nn.Module):
         opening = 0.3 + 0.65 * torch.sigmoid(pulse[..., 0] + 0.2)
         shape = singer.source(n.clamp(min=0.5), opening, torch.tanh(pulse[..., 1]), f0, precise=False)
         tone = 2 * shape * minimum_phase(log) * torch.exp(2 * each * fade) * (n > 0.5)
-        air = 5 * noise @ mel_share(self.NOISE, f0.device).T + (level[..., None] - 45) * math.log(10) / 20
+        air = 5 * noise @ mel_share(self.NOISE, size, f0.device).T + (level[..., None] - 45) * math.log(10) / 20
         swell = 0.5 * torch.tanh(puff)
 
         def puffs(phase):
@@ -199,7 +202,7 @@ class Full(nn.Module):
     def __init__(self, singers, nodes=256, width=384, depth=8):
         super().__init__()
         self.free = Free(singers, nodes)
-        bins = SIZE // 2 + 1
+        bins = SIZES["full"] // 2 + 1
         self.bins = bins
         self.into = nn.Linear(2 * 128 + CONTROLS + 16, width)
         self.blocks = nn.ModuleList(Block(width) for _ in range(depth))
@@ -209,7 +212,7 @@ class Full(nn.Module):
         nn.init.zeros_(self.out.bias)
 
     def finish(self, tone, air, c, level, who):
-        share = mel_share(128, tone.device)
+        share = mel_share(128, SIZES["full"], tone.device)
         norm = share / share.sum(0).clamp(min=1e-3)
         quiet = lambda s: torch.log(s.abs() @ norm + 1e-4) - level[..., None] * math.log(10) / 20
         place = (who @ self.free.trunk.who.weight)[:, None].expand(-1, c.shape[1], -1)
@@ -242,8 +245,9 @@ class Voice(nn.Module):
         maker = self.net.free if self.kind == "full" else self.net
         tone, air, puffs = maker.filters(c, f0, level, who)
         phase, comb = excite(f0, start)
-        tone = spectrum(comb) * tone
-        air = spectrum(noise * puffs(phase)) * air
+        size = SIZES[self.kind]
+        tone = spectrum(comb, size) * tone
+        air = spectrum(noise * puffs(phase), size) * air
         both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
         return sound(both, length)
 
