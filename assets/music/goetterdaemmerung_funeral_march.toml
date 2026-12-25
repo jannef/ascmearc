@@ -24,7 +24,7 @@
 #   75  all            "Noch etwas zurueckhaltend": the second ramp
 
 [score.piece]
-gain = -10.3          # the whole orchestra at ff: brought to about -22 LUFS, as the other pieces are
+gain = -10.3          # the whole orchestra at ff: the great bars at -16 LUFS
 
 [score.ornament]
 trill = { step = 1, from = "main" }
@@ -129,6 +129,59 @@ at = "73"
 voices = ["BTr"]
 gain = 6.0
 
+# THE FADERS (docs/dev/music.md "The album"): the hushed bars are lifted, all together, so that they
+# are heard over the game; the great bars stay where they were. It still comes out of the dark: the
+# death rhythm alone some 16 dB under the climax, the end sinking back.
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 10.0 },
+  { at = "3:4", value = 9.0 },
+  { at = "4", value = 5.0 },
+  { at = "6", value = 5.0 },
+  { at = "7", value = 7.0 },
+  { at = "11", value = 5.0 },
+  { at = "12", value = 9.0 },
+  { at = "13", value = 12.0 },
+  { at = "14", value = 11.0 },
+  { at = "15", value = 8.0 },
+  { at = "16", value = 1.5 },
+  { at = "17", value = 1.5 },
+  { at = "18", value = 3.0 },
+  { at = "20", value = 3.0 },
+  { at = "22", value = 0.0 },
+  { at = "24", value = 0.0 },
+  { at = "25", value = 3.5 },
+  { at = "31", value = 3.5 },
+  { at = "33", value = 1.0 },
+  { at = "35", value = 3.0 },
+  { at = "39", value = 3.0 },
+  { at = "41", value = 0.0 },
+  { at = "47", value = 0.0 },
+  { at = "48", value = 2.0 },
+  { at = "50", value = 2.0 },
+  { at = "51", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "65", value = 1.5 },
+  { at = "70", value = 1.5 },
+  { at = "71", value = 3.5 },
+  { at = "end", value = 3.5 },
+]
+
+[[score.lane]]          # their low murmur between the strokes
+voices = ["Br", "Vc"]
+param = "gain"
+points = [
+  { at = "1", value = 5.0 },
+  { at = "3:4", value = 5.0 },
+  { at = "4", value = 0.0 },
+  { at = "7:4", value = 0.0 },
+  { at = "8", value = 3.0 },
+  { at = "8:4", value = 3.0 },
+  { at = "9", value = 0.0 },
+]
+
 # THE LEADING VOICE is brought to about 3 dB under the whole orchestra, measured on the parts rendered
 # alone (K-weighted, bar by bar): the tune is raised and what covers it lowered. The tune is
 # 26 to 29 TrA with BTr; 41 (last quaver) to 44 the sword, TrA alone; 48 to 50 HrA, HrB and BTr;
@@ -137,6 +190,10 @@ gain = 6.0
 voices = ["HrA", "HrB"]
 param = "gain"
 points = [
+  { at = "35:4", value = 0.0 },
+  { at = "36", value = 1.0 },
+  { at = "40:4", value = 1.0 },
+  { at = "41", value = 0.0 },
   { at = "41:4", value = 0.0 },
   { at = "42", value = -3.0 },
   { at = "44:4", value = -3.0 },
@@ -274,8 +331,8 @@ points = [
   { at = "35:4", value = 6.0 },
   { at = "37", value = 0.0 },
   { at = "64", value = 0.0 },
-  { at = "64:2", value = 8.0 },
-  { at = "71:3", value = 8.0 },
+  { at = "64:2", value = 9.0 },
+  { at = "71:3", value = 9.0 },
   { at = "72", value = 0.0 },
 ]
 

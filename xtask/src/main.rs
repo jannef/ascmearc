@@ -90,6 +90,7 @@ mod licence_files;
 mod licenses;
 mod msrv;
 mod music;
+mod music_album;
 mod music_bench;
 mod music_check;
 mod music_compare;
