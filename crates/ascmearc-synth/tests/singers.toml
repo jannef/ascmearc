@@ -242,3 +242,28 @@ bright = 0.06
 scoop = { semitones = 0.01, over = 0.01 }
 breath = { level = -9, centre = 1100, q = 0.5, onset = { level = -6, fall = 0.12 } }
 singer = { part = "bass", vowel = "ooh", ring = 2, top = -50, mouth = 0, tuning = 0, late = 0, swell = 1, waver = 12, size = 0.87, width = 1.5, partial = 1, vowels = [{ at = 0.03, vowel = "oh", over = 0.12 }, { at = 0.22, vowel = "ah", over = 0.3 }, { at = 1.798, vowel = "oh", over = 0.35 }], life = { level = 1.5, tilt = 2, open = 0.03, pitch = 25, vibrato = 0.35, mouth = 0.03, heart = 0, slide = 0, jitter = 0.004, shimmer = 0.02, puff = 1 }, growl = { depth = 0.7, every = 3, uneven = 0.1, sway = 0.6, torn = 0.168, jitter = 0.0245, rough = 3, settle = 0.2 } }
+
+# Every number there is, at no effect or next to none: a search over the whole list can begin from its
+# fields added to another's. The three formants are free dips or peaks (the throat's gap at 4 to 5 kHz,
+# the nose's), the tremolo a roughness with a rate of its own. A `drive` has no setting that does
+# nothing: it is left out.
+
+[[sound]]
+id = "neutral"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440.0
+duty = 0.6
+vibrato = { depth = 0, rate = 5.5, after = 0 }
+attack = 0.05
+decay = 0.2
+tremolo = { depth = 0, rate = 30 }
+lowpass = 20000
+highpass = 20
+bright = 0
+scoop = { semitones = 0, over = 0.05 }
+breath = { level = -60, centre = 3000, q = 0.5, onset = { level = -60, fall = 0.1 } }
+formants = [{ freq = 500, gain = 0, q = 2 }, { freq = 2500, gain = 0, q = 2 }, { freq = 4500, gain = 0, q = 2 }]
+singer = { part = "alto", vowel = "ah", ring = 0, top = -40, mouth = 0, tuning = 0, late = 0, swell = 0.5, waver = 0 }

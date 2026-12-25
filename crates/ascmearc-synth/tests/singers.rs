@@ -65,3 +65,35 @@ fn the_choir_sounds_as_it_did() {
         .collect();
     insta::assert_snapshot!(hashes.join("\n"));
 }
+
+#[test]
+fn the_neutral_singer_does_nothing_with_all_its_numbers() {
+    let singers = singers();
+    let neutral = singers
+        .iter()
+        .find(|s| s.id == "neutral")
+        .expect("it is there");
+    let mut bare = neutral.clone();
+    let layer = &mut bare.layers[0];
+    (layer.vibrato, layer.tremolo, layer.scoop, layer.breath) = (None, None, None, None);
+    (layer.lowpass, layer.highpass, layer.bright) = (None, None, None);
+    layer.formants = [None; 3];
+    // The two edge filters turn the phase a little: the levels are compared.
+    let power = |x: &[f32]| (x.iter().map(|&x| f64::from(x) * f64::from(x))).sum::<f64>();
+    let ratio = power(&heard(neutral)) / power(&heard(&bare));
+    assert!((0.95..1.05).contains(&ratio), "{ratio}");
+    // It has every number any other singer has, vowels to move to and a drive apart.
+    let names = |sound: &Sound| -> Vec<String> {
+        numbers(sound)
+            .into_iter()
+            .map(|number| number.name)
+            .collect()
+    };
+    let all = names(neutral);
+    for name in singers.iter().flat_map(names) {
+        let apart = [".vowels.", ".drive", ".lowpass."]
+            .iter()
+            .any(|x| name.contains(x));
+        assert!(apart || all.contains(&name), "{name}");
+    }
+}

@@ -216,10 +216,8 @@ impl<const N: usize> LayerVoice<N> {
             .freq
             .as_ref()
             .map(|freq| Pitch::stretched(layer, freq, &written.jumps, time));
-        let throat = (written.singer.as_ref()).map(|singer| {
-            let after = layer.vibrato.map_or(0.0, |vibrato| vibrato.after);
-            Throat::new(singer, after, &mut rng)
-        });
+        let throat =
+            (written.singer.as_ref()).map(|singer| Throat::new(singer, layer.vibrato, &mut rng));
         let rough = layer.crush_rate.is_some() || layer.drive.is_some();
         let voice = LayerVoice {
             at: layer.at,
@@ -414,10 +412,12 @@ impl<const N: usize> LayerVoice<N> {
                 [gain * fade * value; N]
             }
         };
-        let tone = match throat.as_deref() {
-            Some(throat) => tone.map(|x| x * throat.tone()),
-            None => tone,
-        };
+        let mut tone = tone;
+        if let Some(throat) = &mut throat {
+            // Copies in unison open each in its own time: their first formant stays as it is.
+            let open = self.copies.is_none() && f64::from(self.phase) / TURN < duty();
+            throat.source(&mut tone, open);
+        }
         match &mut self.breath {
             Some(breath) => {
                 let mut breath = gain * breath.tick(time);

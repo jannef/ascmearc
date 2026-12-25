@@ -689,8 +689,8 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     let (below, above) = crate::winds::scoop_reach(layer);
     lowest += below;
     highest += above;
-    crate::singer::check(layer)?;
-    let unsteady = crate::singer::reach(layer);
+    crate::singer_numbers::check(layer)?;
+    let unsteady = crate::singer_numbers::reach(layer);
     lowest -= unsteady;
     highest += unsteady;
     // The copies reach half the detune either side (`unison.rs`).
