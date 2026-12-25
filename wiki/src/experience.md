@@ -166,7 +166,8 @@ again. A level gives them what it gives you, by the same rules:
 - **[Hit points](hit-points.md#hit-points)**, up to level 50: half their
   [race](races.md)'s plus their [Toughness](stats.md#stat-toughness)'s share, at least 1. A beast has
   no race: it gets about an eighth of what its kind has beyond Toughness, and Toughness's share.
-- **[Mana](mana.md#how-much-mana-you-have)**, up to level 60, by the same sum.
+- **[Mana](mana.md#how-much-mana-you-have)**, up to level 60: half their race's plus what the best of
+  their Intelligence, Willpower, and Presence adds. A beast's share is an eighth here too.
 - **[Skill rolls](skills.md#improving-a-skill)**, as many as a level gives you: two, one more for a
   human, and more for a high [Intelligence](stats.md#stat-intelligence).
 
