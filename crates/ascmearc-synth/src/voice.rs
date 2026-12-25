@@ -441,11 +441,15 @@ impl<const N: usize> LayerVoice<N> {
     /// Each lane through the layer's filters and its rough stages, in the vocabulary's order:
     /// a stage's coefficients worked once, its state a lane's own.
     fn stages(&mut self, mut x: [f64; N], time: f64, rate: f64, store: &mut Store) -> [f64; N] {
+        let voice = x;
         if let Some(lowpass) = &mut self.lowpass {
             lowpass.lanes(&mut x, time, rate);
         }
         if let Some(bright) = &mut self.bright {
             bright.lanes(&mut x, time, rate, self.dynamic);
+        }
+        if let Some(index) = self.throat {
+            store.throats[usize::from(index)].clear(voice, &mut x);
         }
         if let Some(highpass) = &mut self.highpass {
             highpass.lanes(&mut x, time, rate);

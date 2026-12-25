@@ -473,9 +473,7 @@ impl Throat {
         let first = shape[0][0];
         let mut top = self.top;
         if let Some(words) = &mut self.words {
-            let highest = shape[FORMANTS - 1][1];
-            words.bend(&mut shape, size, (first, pitch, rate));
-            top += shape[FORMANTS - 1][1] - highest;
+            top -= words.bend(&mut shape, size, (first, pitch, rate));
         }
         let low = shape[0][0] + self.glottis.lift;
         let (lift, widen) = (self.glottis.lift, self.glottis.widen);
@@ -503,6 +501,14 @@ impl Throat {
             };
             self.steps[k] = (gain - now) / f64::from(GRID);
             *peak = Some((Coeffs::new(freq, freq / width, rate), now));
+        }
+    }
+
+    /// The voice through the layer's low-pass, `dark`: a singer's words undo some of it.
+    #[inline(always)]
+    pub(crate) fn clear<const N: usize>(&mut self, voice: [f64; N], dark: &mut [f64; N]) {
+        if let Some(words) = &mut self.words {
+            words.clear(voice, dark);
         }
     }
 
@@ -536,7 +542,7 @@ impl Throat {
             }
         }
         if let Some(words) = &mut self.words {
-            words.lanes(&given, x);
+            words.lanes(&given, x, self.is_open);
         }
     }
 
