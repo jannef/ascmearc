@@ -1280,6 +1280,9 @@ description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaiv
 [wyrms_hunger]
 description = { text = "Nälkä tulee sinulle paljon aiemmin kuin pitäisi, vaikka mikään ateria ei tee sinusta hidastunutta.", of = "f12c28" }
 
+[vampire]
+description = { text = "Kuollut, nopea ja janoinen: puret aseesi iskun lisäksi, ja silmäsi pitävät elävät aloillaan, pimeä ei kätke sinulta mitään, myrkky ei löydä sinusta sammutettavaa elämää, ja tuli on turmiosi.", of = "ef7d28" }
+
 [wight]
 description = { text = "Kuollut, mutta yhä oma herrasi: haudan kylmyys puree jokaisessa iskussasi, pimeä ei kätke sinulta mitään, myrkky ei löydä sinusta sammutettavaa elämää, eivätkä elävät hevin taivuta tahtoasi.", of = "7324a8" }
 

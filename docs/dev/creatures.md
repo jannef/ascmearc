@@ -94,7 +94,8 @@ docs file. Then:
 - **Its hide**: `natural.protection` is the body rule's at its level, by its `body`; a type off
   its rule shows in the wiki's generated exceptions table.
 - **Riders ride natural attacks only**, never a wielded weapon (only a unique's power rides on
-  gear): a people that poisons fights with a natural attack named for its weapon.
+  gear): a people that poisons fights with a natural attack named for its weapon. One that bites
+  beside a weapon (a vampire) marks the attack `armed` (`world/combat/natural.rs`).
 - **A dragon**: `combat = "dragon"`, a `[creature.breath]` with a burst effect of its element,
   `[[creature.attack]]`s, and the trait `dragon`. **A caster** and **a summoner**: below.
 - **Where it is met**: a branch's or a vault's population names it; a hostile type in none still

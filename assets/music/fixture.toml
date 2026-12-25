@@ -10,6 +10,9 @@ id = "Lo"
 pan = -0.25
 gain = -3.0
 
+[score.piece]
+gain = 3.0            # two sines: brought to the album's loudness
+
 [score.loop]
 from = "1"
 rest = 1

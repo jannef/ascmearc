@@ -2721,6 +2721,13 @@ message = { text = "Se maistuu joltakin, jolle et löydä nimeä.", of = "7faf28
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
 
+[template.vampire]
+first_sight = { text = "Vampyyri. Sen herra ei voi olla kaukana.", of = "91e4a2" }
+
+[template.vampire.attack.0]
+verb = { text = "puree", of = "bd3846" }
+you = { text = "puret", of = "624b7b" }
+
 [template.wight.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
@@ -2800,16 +2807,6 @@ you = { text = "puret", of = "624b7b" }
 
 [vampire_lord.on_eat]
 message = { text = "Kylmää, ja sakeaa kuin vanha viini.", of = "10f061" }
-
-[vampire_spawn]
-first_sight = { text = "Vampyyrin sikiö. Sen herra ei voi olla kaukana.", of = "9192e6" }
-
-[vampire_spawn.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire_spawn.on_eat]
-message = { text = "Kylmää, ja täynnä jonkun toisen verta.", of = "624ea5" }
 
 [vrock]
 touch = { text = "{subject:Ela} vyöryy kauhua.", of = "73a8c9" }

@@ -90,6 +90,7 @@ impl ThrowSpec {
         let supply = self.supply;
         let attack = NaturalAttackSpec {
             share: 0,
+            armed: false,
             damage: self.damage.unwrap_or_default(),
             damage_type: self.damage_type,
             name: self.name.unwrap_or_else(|| object.name.clone()),

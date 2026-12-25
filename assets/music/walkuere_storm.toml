@@ -1,0 +1,603 @@
+# The storm that opens Die Walkuere: which patch plays each voice (data/sounds/music.toml), where it
+# sits, how loud it is, and the loop: from the first bar, with no silence before it, for the cellos'
+# crescendo in 120 and 121 leads into the f of bar 1. The tempo is the score's Q: (ours).
+#
+# THE SEATS are the Ride's (walkuere_ride.toml), and the tenor and bass tubas sit between the horns and
+# the middle, as in wagner_death.toml. The strings' `players` are a note's share of a section.
+#
+# THE LEVELS are balanced for the marks' map of #4337 (pp -10.5 dB, p -8): under a steeper one the
+# hushes are lower.
+#
+# THE TUNE is the low strings' figure, under the tremolo of second violins and violas. By the parts'
+# rendered levels, bar by bar, it is 2 to 11 dB over the tremolo in every bar of 1 to 60. At the climax
+# the tune is Donner's call (bass tubas 62, tenor tubas 66, trombones 70, bass trumpet and trombones 73,
+# trumpets and trombones 75): the brass is louder than any other group in every bar of 62 to 79 but 67,
+# where it is level with the figure.
+#
+# THE TIMPANI'S ROLLS are one step of a trill, the main note held, as wagner_death.toml's.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    1  all           "Stuermisch": the score's Q:
+#    1  Vl2 Br        always on two strings: nothing, the section's players are the doubling
+#    1  Vc CB1        the figure: the lanes and gains below
+#   62  Vc CB         "immer ff": nothing, the ff of 61 holds
+#   86  strings       "pizz.": the one chord has voices of its own (Vl1p to CBp) on a plucked patch
+#  100  Pk1 Vc CB     "immer abnehmend": the score's !diminuendo(!
+
+[score.piece]
+gain = -12.2           # brought to about -22 LUFS
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[score.loop]
+from = "1"
+rest = 0
+
+# THE HUSHES, for the album (#4335): every voice comes up together where only low strings, tremolo or
+# timpani are left (to 36, 53 to 60, 92 to the end). The climax (61 to 88) is left alone, but for a
+# little off its loudest bars (73 to 79), to keep the peak down.
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 3.4 },
+  { at = "8", value = 3.4 },
+  { at = "9", value = 6.2 },
+  { at = "16", value = 4.4 },
+  { at = "17", value = 3.4 },
+  { at = "24", value = 3.4 },
+  { at = "25", value = 6.2 },
+  { at = "36", value = 4.9 },
+  { at = "37", value = 0.0 },
+  { at = "45", value = 0.0 },
+  { at = "53", value = 6.2 },
+  { at = "60", value = 4.9 },
+  { at = "61", value = 0.0 },
+  { at = "72", value = 0.0 },
+  { at = "73", value = -1.5 },
+  { at = "76", value = -1.5 },
+  { at = "79", value = -1.0 },
+  { at = "82", value = 0.0 },
+  { at = "88", value = 0.0 },
+  { at = "92", value = 2.4 },
+  { at = "94", value = 4.4 },
+  { at = "97", value = 4.4 },
+  { at = "98", value = 1.9 },
+  { at = "100", value = 0.4 },
+  { at = "110", value = 2.9 },
+  { at = "114", value = 5.4 },
+  { at = "119", value = 5.4 },
+  { at = "121:3", value = 3.4 },
+]
+
+# The figure: back a little where it is alone at f (37 to 42), forward where it is alone at the end
+# (from 114), so that the storm dies away and is still heard: most where the
+# cellos only walk (115, 117 to 119).
+[[score.lane]]
+voices = ["Vc", "CB1", "CB2"]
+param = "gain"
+points = [
+  { at = "36:3", value = 0.0 },
+  { at = "37", value = -3.0 },
+  { at = "42:2", value = -3.0 },
+  { at = "43", value = 0.0 },
+  { at = "108", value = 0.0 },
+  { at = "110", value = 0.8 },
+  { at = "113", value = -1.0 },
+  { at = "114", value = 2.5 },
+  { at = "115", value = 5.0 },
+  { at = "116", value = 2.0 },
+  { at = "116:3", value = 3.0 },
+  { at = "117", value = 6.5 },
+  { at = "120", value = 7.0 },
+  { at = "121:3", value = 4.0 },
+]
+
+# Second violins and violas have the runs from 61, no longer the tremolo.
+[[score.lane]]
+voices = ["Vl2", "Br"]
+param = "gain"
+points = [
+  { at = "61", value = 0.0 },
+  { at = "61:2", value = 11.0 },
+]
+
+# The long held E of the winds (37 to 45) under the figure.
+[[score.lane]]
+voices = ["Fl1", "Fl2", "Ob1", "Ob2", "EH", "Cl1", "Cl2", "Fg1", "Fg2", "Hr1", "Hr2"]
+param = "gain"
+points = [
+  { at = "37", value = -2.0 },
+  { at = "41", value = -2.0 },
+  { at = "43", value = -6.0 },
+  { at = "45:2", value = -6.0 },
+  { at = "46", value = 0.0 },
+]
+
+# The roll under the dying figure.
+[[score.lane]]
+voices = ["Pk1", "Pk2"]
+param = "gain"
+points = [
+  { at = "97", value = 0.0 },
+  { at = "98", value = -4.0 },
+  { at = "110", value = -6.0 },
+  { at = "118", value = -8.0 },
+]
+
+# Donner's call.
+[[score.lane]]
+voices = ["Tr1", "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "Pos4", "TTb1", "TTb2", "BTb1", "BTb2"]
+param = "gain"
+points = [
+  { at = "61", value = 3.5 },
+  { at = "69", value = 3.0 },
+  { at = "79", value = 3.0 },
+]
+
+[[score.voice]]
+id = "Pic"
+pan = 0.0
+gain = -7.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.12
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.1
+gain = -1.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -4.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.1
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.14
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.18
+gain = -2.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.14
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -2.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.22
+gain = 0.0
+gm = 71
+
+[[score.voice]]
+id = "Fg1"
+pan = 0.14
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg2"
+pan = 0.17
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg3"
+pan = 0.2
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.58
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.52
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.46
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.4
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.2
+gain = 2.0
+gm = 56
+
+[[score.voice]]
+id = "Tr2"
+pan = 0.24
+gain = 2.0
+gm = 56
+
+[[score.voice]]
+id = "Tr3"
+pan = 0.28
+gain = 2.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = 3.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos4"
+pan = 0.56
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "TTb1"
+pan = -0.3
+gain = 4.0
+gm = 58
+
+[[score.voice]]
+id = "TTb2"
+pan = -0.26
+gain = 4.0
+gm = 58
+
+[[score.voice]]
+id = "BTb1"
+pan = -0.22
+gain = 4.0
+gm = 58
+
+[[score.voice]]
+id = "BTb2"
+pan = -0.18
+gain = 4.0
+gm = 58
+
+[[score.voice]]
+id = "CBT"
+pan = 0.6
+gain = 2.0
+gm = 58
+
+[[score.voice]]
+id = "Pk1"
+pan = 0.04
+gain = 3.0
+gate = 1
+gm = 47
+
+[[score.voice]]
+id = "Pk2"
+pan = -0.04
+gain = 3.0
+gate = 1
+gm = 47
+
+[[score.voice]]
+id = "Vl1"
+players = 3
+pan = -0.65
+gain = 11.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+players = 3
+pan = -0.35
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "Br"
+players = 3
+pan = 0.2
+gain = 2.0
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+players = 4
+pan = 0.42
+gain = 12.0
+gm = 42
+
+[[score.voice]]
+id = "CB1"
+players = 2
+pan = 0.62
+gain = 10.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 2
+pan = 0.68
+gain = 10.0
+gm = 43
+
+[[score.voice]]
+id = "Vl1p"
+players = 3
+pan = -0.65
+gain = 2.0
+gm = 45
+
+[[score.voice]]
+id = "Vl2p"
+players = 3
+pan = -0.35
+gain = 2.0
+gm = 45
+
+[[score.voice]]
+id = "Brp"
+players = 3
+pan = 0.2
+gain = 4.0
+gm = 45
+
+[[score.voice]]
+id = "Vcp"
+players = 4
+pan = 0.42
+gain = 3.0
+gm = 45
+
+[[score.voice]]
+id = "CBp"
+players = 4
+pan = 0.65
+gain = 1.0
+gm = 45
+
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fg1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr2"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr3"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos4"
+patch = "trombone"
+
+[[play.voice]]
+id = "TTb1"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "TTb2"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BTb1"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "BTb2"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk1"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Pk2"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB1"
+patch = "basses"
+
+[[play.voice]]
+id = "CB2"
+patch = "basses"
+
+[[play.voice]]
+id = "Vl1p"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Vl2p"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato"

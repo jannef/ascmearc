@@ -512,7 +512,6 @@ two_headed_troll = "kaksi|päinen/38 peikko/1*A"
 ultroloth = "ultrolotti/5*C"
 vampire = "vampyyri/6"
 vampire_lord = "vampyyri|ruhtinas/41"
-vampire_spawn = "vampyyrin|sikiö/3"
 villager = "kyläläinen/38"
 vrock = "vrokki/5*A"
 waelcyrge = { word = "Valitsija Wælcyrge", proper = true }

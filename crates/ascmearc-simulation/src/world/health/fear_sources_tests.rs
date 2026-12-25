@@ -61,14 +61,14 @@ fn rebuke_takes_the_mindless_dead_with_no_check() {
     assert_eq!(draws(&w), before, "no draw");
 }
 
-/// A vampire spawn (one of the dead that think) beside the player with Willpower 10, Rebuke's
+/// A vampire (one of the dead that think) beside the player with Willpower 10, Rebuke's
 /// Willpower check against its difficulty (`fear/<source>/<spawn>`) rigged to be `made` at its
 /// edge or failed by one: how it took the fright.
 fn rebuked_thinking_dead(made: bool) -> Fright {
     let mut w = world("berserker");
     let player = w.state.player;
     let at = w.player_pos().step(Dir::E);
-    let spawn = foe_at(&mut w, "vampire_spawn", at, 10);
+    let spawn = foe_at(&mut w, "vampire", at, 10);
     assert!(!w.has_trait(spawn, Trait::Mindless));
     let f = spell_fear(&w, "rebuke");
     let modifier = w.state.actors[&spawn].check_modifier(w.content(), Stat::Willpower);

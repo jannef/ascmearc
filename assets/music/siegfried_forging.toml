@@ -10,7 +10,8 @@
 #
 # SIEGFRIED'S MELODY is a tenor's, C3 to A4. It is played on the bass trumpet's patch, whose range
 # it is, 8 dB over the orchestra's own bass trumpet. By the parts' rendered levels the tune is then
-# some 12 dB over the plucked verses and 3 dB under the whole orchestra in the refrains.
+# some 8 to 10 dB over the plucked verses ([[lane]] below) and
+# 3 dB under the whole orchestra in the refrains.
 #
 # THE HAMMER is the `anvil`: every stroke at F5, an octave over the print's one note, where the patch
 # has its root.
@@ -30,7 +31,7 @@
 # THE TIMPANI'S TRILLS are rolls, as wagner_death.toml's: one step, the main note held.
 
 [score.piece]
-gain = -8.0           # the whole orchestra at f and ff: brought to about -22 LUFS, as the other pieces are
+gain = -8.0           # the whole orchestra at f and ff: brought to the album's -22 LUFS
 
 [score.ornament]
 trill = { step = 1, from = "main" }
@@ -101,6 +102,30 @@ points = [
   { at = "67", value = 3.0 },
   { at = "69:4", value = 3.0 },
   { at = "70", value = 0.0 },
+]
+
+[[score.lane]]          # the hush between two verses, lifted to be heard over the game
+voices = "all"
+param = "gain"
+points = [
+  { at = "37", value = 0.0 },
+  { at = "38", value = 5.5 },
+  { at = "48", value = 5.5 },
+  { at = "49", value = 0.0 },
+]
+
+[[score.lane]]          # the plucked verses: the song stays well over them
+voices = ["Sgf"]
+param = "gain"
+points = [
+  { at = "14:4", value = 0.0 },
+  { at = "15", value = 2.0 },
+  { at = "18:4", value = 2.0 },
+  { at = "19", value = 0.0 },
+  { at = "62:4", value = 0.0 },
+  { at = "63", value = 2.0 },
+  { at = "66:4", value = 2.0 },
+  { at = "67", value = 0.0 },
 ]
 
 [[score.voice]]
