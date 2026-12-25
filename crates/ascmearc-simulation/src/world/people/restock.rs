@@ -2,13 +2,13 @@
 //! `data/rules/restock.toml`, `content/restock.rs`; a town's bonuses its `[town.restock]`,
 //! `content/town.rs`).
 //!
-//! - **When** ([`World::restock_shops`], one line in
-//!   `experience.rs::rise_by_experience` and one after each level is first made): every shop on
-//!   every level made so far catches up to the player's level, one restock for
-//!   each level from the one after its `stocked` (or 2) to the player's, then `stocked` is the player's level. Every level made is kept in the world state,
-//!   so a level-up restocks the shops of levels the player is away from at once, with the
-//!   bonuses of that moment; a level made later catches up as it is made. A level lost and gained
-//!   again restocks nothing: each level counts once. Only a shop whose keeper trades restocks.
+//! - **When** ([`World::restock_shops`], one line in `experience.rs::rise_by_experience` and one
+//!   after each level is first made): every shop on every level made so far catches up to the
+//!   player's level, one restock for each level from the one after its `stocked` (or 2) to the
+//!   player's, then `stocked` is the player's level. Every level made is kept in the world state,
+//!   so a level-up restocks the shops of levels the player is away from at once, with the bonuses
+//!   of that moment; a level made later catches up as it is made. A level lost and gained again
+//!   restocks nothing: each level counts once. Only a shop whose keeper trades restocks.
 //! - **A restock** ([`World::restock`]): from its own stream, `restock/<level>/<shop>/<player
 //!   level>`, so what comes does not depend on when or whether the player looks: `gone` stacks
 //!   of its goods, wherever they lie (`goods.rs`; never its kind's `always`), leave,
