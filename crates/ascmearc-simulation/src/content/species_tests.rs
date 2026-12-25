@@ -164,5 +164,5 @@ fn a_type_has_its_peoples_size_unless_it_names_its_own() {
             .id
             .as_str()
     };
-    assert_eq!((size("goblin"), size("goblin_chief")), ("small", "medium"));
+    assert_eq!((size("orc"), size("orc_runt")), ("medium", "small"));
 }

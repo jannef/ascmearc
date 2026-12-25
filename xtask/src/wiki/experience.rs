@@ -228,7 +228,7 @@ pub(super) fn experience_scaling(content: &Content) -> String {
 /// One creature's XP at several player levels: the kobold shaman, if there is one.
 pub(super) fn experience_example(content: &Content) -> String {
     let rules = content.experience();
-    let Some(id) = content.creature_id("kobold_shaman") else {
+    let Some(id) = content.creature_id("kobold+shaman") else {
         return String::new();
     };
     let shaman = content.creature(id);

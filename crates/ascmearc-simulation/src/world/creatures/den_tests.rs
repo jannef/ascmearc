@@ -215,7 +215,7 @@ depth = 1
 generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 3
-population = ["kobold", "kobold_archer", "kobold_shaman", "rat"]
+population = ["kobold", "kobold+archer", "kobold+shaman", "rat"]
 room_effects = { chance = 100, per_level = 1, favoured = { teeming = 100 } }
 "#;
 

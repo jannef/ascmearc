@@ -7,33 +7,31 @@ use crate::test_support::{
 };
 use crate::world::*;
 
-/// The shipped creature `text` of id `id` as `new`, of the kobolds' side but undead (its `traits`
-/// line replaced): a kobold that died and walks.
-fn undead_kobold(text: &str, (id, new): (&str, &str), tags: &str) -> String {
-    let name = |s: &str| format!("name = \"{}\"", s.replace('_', " "));
-    (text.replacen(&format!("id = \"{id}\""), &format!("id = \"{new}\""), 1))
-        .replacen(&name(id), &name(new), 1)
-        .replacen(
-            tags,
-            "traits = [\"kobold\", \"undead\", \"opens-doors\"]",
-            1,
-        )
+/// The shipped kobold as `new`, still of the kobolds' side but undead, with `more` of its fields: a
+/// kobold that died and walks, of no calling.
+fn undead_kobold(new: &str, more: &str) -> String {
+    let text = include_str!("../../../../../assets/data/creatures/kobold.toml");
+    let (head, rest) = text.split_once("callings = [\n").expect("its callings");
+    let (_, rest) = rest.split_once("\n]\n").expect("their end");
+    format!("{head}{rest}")
+        .replacen("id = \"kobold\"", &format!("id = \"{new}\"\n{more}"), 1)
+        .replacen("name = \"kobold\"", &format!("name = \"{new}\""), 1)
+        .replacen("\"sapient\", \"breathing\"", "\"undead\"", 1)
 }
 
 /// The spell types' lit hall, the player (a wizard) at (2, 3) knowing the healing spells, with
 /// mana, and an undead kobold and kobold shaman among the creature types.
 fn world(seed: u64) -> World {
-    let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    let shaman = include_str!("../../../../../assets/data/creatures/kobold_shaman.toml");
-    let wight = undead_kobold(
-        kobold,
-        ("kobold", "kobold_wight"),
-        "traits = [\"kobold\", \"sapient\", \"breathing\", \"opens-doors\"]",
-    );
-    let tags = "traits = [\"kobold\", \"caster\", \"sapient\", \"breathing\", \"opens-doors\"]";
-    let wight_shaman = undead_kobold(shaman, ("kobold_shaman", "wight_shaman"), tags);
-    let hall = (pond_hall().file("data/creatures/kobold_wight.toml", &wight))
-        .file("data/creatures/wight_shaman.toml", &wight_shaman);
+    let casts = "combat = \"caster\"\nrange = 5\nspells = [\"mend\", \"spark\"]";
+    let hall = (pond_hall())
+        .file(
+            "data/creatures/kobold_wight.toml",
+            &undead_kobold("kobold_wight", ""),
+        )
+        .file(
+            "data/creatures/wight_shaman.toml",
+            &undead_kobold("wight_shaman", casts),
+        );
     let mut w = wizard_in(hall, seed);
     for spell in ["cure_wounds", "mend", "benison", "grave_feast"] {
         w.player_mut()
@@ -144,7 +142,7 @@ fn benison_goes_off_with_only_undead_about() {
 #[test]
 fn a_creature_healer_never_heals_an_undead() {
     let mut w = world(3);
-    let shaman = put(&mut w, "kobold_shaman", (8, 0), 30);
+    let shaman = put(&mut w, "kobold+shaman", (8, 0), 30);
     let friend = put(&mut w, "kobold", (9, 0), 30);
     for id in [shaman, friend] {
         let a = w.state.actors.get_mut(&id).expect("there");
@@ -166,7 +164,7 @@ fn a_creature_healer_never_heals_an_undead() {
 #[test]
 fn a_creatures_heal_on_an_undead_sears_it() {
     let mut w = world(3);
-    let shaman = put(&mut w, "kobold_shaman", (8, 0), 30);
+    let shaman = put(&mut w, "kobold+shaman", (8, 0), 30);
     let skeleton = put(&mut w, "skeleton", (9, 0), 1000);
     w.state.actors.get_mut(&shaman).expect("there").mana = 20;
     w.state.actors.get_mut(&skeleton).expect("there").hp = 500;

@@ -100,7 +100,7 @@ the +2; the quest stays done.
 ## Sorts of creatures
 
 Some kill quests ask for a whole **sort** of creature: "Kill 100 goblins: goblins, goblin
-archers, and goblin chiefs." Any creature of a kind that is of that sort counts, wherever you
+archers, and goblin war chiefs." Any creature of a kind that is of that sort counts, wherever you
 kill it. Every level, every dungeon, and the overworld all add up, unless the quest names a place.
 A named monster of the sort counts by its death, whoever or whatever killed it. If the quest names
 a place, though, a named monster counts only when you kill it yourself, there.

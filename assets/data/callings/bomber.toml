@@ -1,0 +1,8 @@
+# The bomber: whoever brews or steals what bursts, and throws it. Those still alive at it are tough.
+# Its flasks are its template's `throw`; it practises the weapon it keeps for whoever comes too near.
+[[class]]
+id = "bomber"
+name = "Bomber"
+description = "Throws flasks that burst, and fights on with a weapon."
+stats = { dexterity = 2, toughness = 4, intelligence = 1 }
+practises = ["attack"]

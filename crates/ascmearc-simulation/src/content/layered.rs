@@ -21,6 +21,7 @@ use super::gear::GearLineSpec;
 use super::object::kinds;
 use super::status::OnHitSpec;
 use super::table::Ref;
+use super::throw::ThrowSpec;
 use super::{
     ClassDef, Combat, Content, ContentError, CreatureDef, CreatureId, CreatureRarity, DamageTypeId,
     FactionDef, ObjectDef, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
@@ -84,6 +85,8 @@ pub struct Layered {
     attack_words: String,
     /// Whose first-sight line it has: the base's id, or `template.<id>` for one the template gave.
     sight_words: String,
+    /// Whose words its throw is told with, likewise.
+    throw_words: String,
 }
 
 /// What a template makes of a creature's entry (`[template.creature]`,
@@ -109,6 +112,7 @@ pub struct Changes {
     pub mana: u16,
     pub loot: Option<u8>,
     pub racial_weapon: Option<Ref<ObjectDef>>,
+    pub(super) throw: Option<ThrowSpec>,
     /// Its gear, in place of the base's.
     #[serde(default)]
     pub(super) gear: Vec<GearLineSpec>,
@@ -168,6 +172,10 @@ pub(super) struct CallingSpec {
     id: String,
     class: Option<String>,
     levels: Option<NonZeroU8>,
+    weight_percent: Option<u32>,
+    #[serde(default)]
+    scores: BTreeMap<Stat, u8>,
+    spells: Option<Vec<Ref<SpellData>>>,
     racial_weapon: Option<Ref<ObjectDef>>,
     gear: Option<Vec<GearLineSpec>>,
 }
@@ -191,6 +199,11 @@ impl CallingSpec {
         let mut own = changes.clone();
         own.class = self.class.clone().or(own.class);
         own.levels = self.levels.map_or(own.levels, NonZeroU8::get);
+        own.weight_percent = self.weight_percent.unwrap_or(own.weight_percent);
+        own.scores.extend(&self.scores);
+        if let Some(spells) = &self.spells {
+            own.spells.clone_from(spells);
+        }
         own.racial_weapon = self.racial_weapon.or(own.racial_weapon);
         if let Some(gear) = &self.gear {
             own.gear.clone_from(gear);
@@ -235,7 +248,6 @@ impl Changes {
         }
         spec.alignment = self.alignment.unwrap_or(spec.alignment);
         spec.sight = self.sight.unwrap_or(spec.sight);
-        spec.stats.extend(&self.scores);
         spec.blood = self.blood.clone().or(spec.blood.take());
         if let (None, Some(bare)) = (&spec.attack, &self.bare_attack) {
             spec.attack = Some(NaturalAttacks(vec![bare.at(spec.level)?]));
@@ -257,6 +269,7 @@ impl Changes {
         if let Some(class) = self.class.as_ref().and_then(|c| content.callings.named(c)) {
             self.call(class, spec, content)?;
         }
+        spec.stats.extend(&self.scores);
         // What the body is now decides what it can still do.
         let now = content.traits.whole(&spec.traits);
         if now.has(Trait::Mindless) {
@@ -327,7 +340,10 @@ impl Changes {
         spec.spells.extend(&self.spells);
         spec.mana += self.mana;
         spec.loot = self.loot.unwrap_or(spec.loot);
+        spec.throw = self.throw.clone().or(spec.throw.take());
         spec.gear.clone_from(&self.gear);
+        // Its people's torch goes with their arms.
+        spec.light.take_if(|_| spec.torch.take().is_some());
         Ok(())
     }
 }
@@ -456,12 +472,16 @@ impl Content {
                         words: spec.id.clone(),
                         attack_words: spec.id.clone(),
                         sight_words: spec.id.clone(),
+                        throw_words: spec.id.clone(),
                     });
                     if under.attack.is_none() && changes.bare_attack.is_some() {
                         layered.attack_words = format!("template.{}", template.id);
                     }
                     if changes.first_sight.is_some() {
                         layered.sight_words = format!("template.{}", template.id);
+                    }
+                    if changes.throw.is_some() {
+                        layered.throw_words = format!("template.{}", template.id);
                     }
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
@@ -658,6 +678,11 @@ impl CreatureDef {
     /// The id its first-sight line is found by, as [`CreatureDef::attack_words`].
     pub fn sight_words(&self) -> &str {
         self.layered.as_ref().map_or(&self.id, |l| &l.sight_words)
+    }
+
+    /// The id its throw's words are found by, as [`CreatureDef::attack_words`].
+    pub fn throw_words(&self) -> &str {
+        self.layered.as_ref().map_or(&self.id, |l| &l.throw_words)
     }
 }
 

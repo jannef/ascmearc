@@ -18,8 +18,8 @@ use crate::world::*;
 /// cult chymist), the player with plenty of hit points.
 fn hall(map: &str) -> World {
     scene(map)
-        .legend('k', "creature = \"kobold_alchemist\"")
-        .legend('g', "creature = \"goblin_firebomber\"")
+        .legend('k', "creature = \"kobold+alchemist\"")
+        .legend('g', "creature = \"goblin+firebomber\"")
         .legend('c', "creature = \"cult_chymist\"")
         .world()
 }
@@ -37,7 +37,7 @@ fn lying(w: &World, object: &str) -> bool {
 #[test]
 fn the_kobold_alchemist_hurls_oil_and_the_floor_goes_slick_by_its_hand() {
     let mut w = hall("#########\n#@.....k#\n#########\n");
-    let kobold = first_of(&w, "kobold_alchemist");
+    let kobold = first_of(&w, "kobold+alchemist");
     let oil = w.content.object_id("flask_of_oil").expect("oil");
     run(&mut w, "wait*4");
     let said = texts(&w);
@@ -63,7 +63,7 @@ fn the_kobold_alchemist_hurls_oil_and_the_floor_goes_slick_by_its_hand() {
 #[test]
 fn the_firebombers_blast_hurts_and_is_no_attack_roll() {
     let mut w = hall("#########\n#@.....g#\n#########\n");
-    let (bomber, player) = (first_of(&w, "goblin_firebomber"), w.state.player);
+    let (bomber, player) = (first_of(&w, "goblin+firebomber"), w.state.player);
     let before = w.state.player().hp;
     let events = events(&mut w, "wait*4");
     assert!(w.state.player().hp < before, "the blast struck");
@@ -81,7 +81,7 @@ fn the_firebombers_blast_hurts_and_is_no_attack_roll() {
 #[test]
 fn a_bomber_beside_its_foe_fights_in_melee() {
     let mut w = hall("#########\n#@k.....#\n#########\n");
-    let (kobold, player) = (first_of(&w, "kobold_alchemist"), w.state.player);
+    let (kobold, player) = (first_of(&w, "kobold+alchemist"), w.state.player);
     let events = events(&mut w, "wait*4");
     let blows = attacks(&events, kobold, player);
     assert!(!blows.is_empty(), "{events:?}");
@@ -144,7 +144,7 @@ fn throws(w: &World) -> usize {
 #[test]
 fn a_firebomber_placed_with_no_kit_carries_its_flasks() {
     let w = hall("#########\n#@.....g#\n#########\n");
-    let bomber = first_of(&w, "goblin_firebomber");
+    let bomber = first_of(&w, "goblin+firebomber");
     let throw = (w
         .content()
         .creature(w.state.actors[&bomber].creature)
@@ -161,7 +161,7 @@ fn a_firebomber_throws_then_not_again_until_its_cooldown_is_over() {
     // The player walks away down a long hall, the firebomber after them.
     let mut w =
         hall("#######################\n#..................@..g#\n#######################\n");
-    let bomber = first_of(&w, "goblin_firebomber");
+    let bomber = first_of(&w, "goblin+firebomber");
     give(&mut w, bomber, "flask_of_fire", 6);
     let thrown = w.content.status_id("thrown").expect("the cooldown status");
     run(&mut w, "wait");
@@ -191,7 +191,7 @@ fn a_firebomber_throws_then_not_again_until_its_cooldown_is_over() {
 fn with_its_flasks_spent_a_firebomber_clubs_and_its_leftovers_fall_where_it_dies() {
     let mut w = hall("#########\n#@.....g#\n#########\n");
     let content = w.content.clone();
-    let bomber = first_of(&w, "goblin_firebomber");
+    let bomber = first_of(&w, "goblin+firebomber");
     give(&mut w, bomber, "flask_of_fire", 1);
     run(&mut w, "wait");
     assert_eq!(throws(&w), 1);
@@ -238,7 +238,7 @@ fn a_bombers_throws_replay_and_save() {
 #[test]
 fn skill_at_throwing_hurries_no_flask() {
     let w = hall("#########\n#@.....k#\n#########\n");
-    let kobold = first_of(&w, "kobold_alchemist");
+    let kobold = first_of(&w, "kobold+alchemist");
     for (id, what) in [(w.state.player, Throws::Carried(0)), (kobold, Throws::Own)] {
         let price = |value| {
             let mut w = w.clone();

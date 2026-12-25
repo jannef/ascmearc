@@ -18,6 +18,26 @@ traits = ["kobold", "sapient", "breathing", "opens-doors"]
 grade_words = ["scrawny", "big"]
 alignment = "evil"
 race = "kobold"
+callings = [
+    "alchemist",
+    { id = "archer", racial_weapon = "short_bow", gear = [
+        { chance = 95, one_of = ["arrow*12", "arrow*20"] },
+        { chance = 20, one_of = ["leather_cap"], magic = 1 },
+    ] },
+    # Small even for a kobold, with a knife for the rites.
+    {
+        id = "shaman",
+        levels = 2,
+        weight_percent = 72,
+        scores = { toughness = 4, intelligence = 12, willpower = 13 },
+        spells = ["mend", "spark"],
+        racial_weapon = "dagger",
+        gear = [
+            { chance = 60, one_of = ["bone_amulet"], magic = 4 },
+            { chance = 30, one_of = ["copper_coin*5", "copper_coin*12"] },
+        ],
+    },
+]
 # Clumsy and loud, and not the best listener.
 footsteps = 80
 ears = -2

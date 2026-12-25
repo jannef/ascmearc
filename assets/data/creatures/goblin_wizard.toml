@@ -39,7 +39,7 @@ one_of = ["copper_coin*10", "copper_coin*20"]
 # Its kin (a goblin twice as likely as any other), an archer, a hobgoblin, or a warg: one to
 # three at a time, every half a minute while its mana lasts, six of them at most.
 [creature.summon]
-creatures = ["goblin", "goblin", "goblin_archer", "hobgoblin", "warg"]
+creatures = ["goblin", "goblin", "goblin+archer", "hobgoblin", "warg"]
 count = "1d3"
 cooldown = 30
 mana = 8

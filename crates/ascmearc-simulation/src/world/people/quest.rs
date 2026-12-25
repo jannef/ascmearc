@@ -709,7 +709,7 @@ fn rolled_asks(content: &Content, def: &QuestDef, rolled: &Rolled) -> String {
 
 /// What quest `def` asks as its first breadcrumb in the log: "Sister Hild wants you to
 /// bring a silver chalice.", "Wat wants you to kill 100 goblins: goblins, goblin archers, and
-/// goblin chiefs.".
+/// goblin war chiefs.".
 fn wants(content: &Content, def: &QuestDef) -> Msg {
     Msg::new(msg::people::WANTS)
         .role("giver", speaker(content, def.giver))

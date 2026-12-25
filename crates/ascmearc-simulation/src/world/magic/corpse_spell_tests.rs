@@ -354,7 +354,7 @@ fn a_corpse_rises_with_the_template_its_remains_call_for() {
         ("ogre", false, "ogre+zombie"),
         ("ogre", true, "ogre+skeleton"),
         ("ogre+zombie", false, "ogre+skeleton"),
-        ("kobold_shaman", false, "kobold_shaman+zombie"),
+        ("kobold+shaman", false, "kobold+zombie"),
         ("large_spider", false, "large_spider+zombie"),
     ] {
         let mut w = world(1);

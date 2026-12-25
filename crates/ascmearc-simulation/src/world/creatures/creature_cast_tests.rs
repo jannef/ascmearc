@@ -63,8 +63,8 @@ fn attacks_by(outs: &[Outcome], by: ActorId) -> Vec<AttackKind> {
 
 #[test]
 fn a_shaman_casts_spark_through_the_spell_code_and_pays_mana() {
-    let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = first_of(&w, "kobold_shaman");
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
     let mana = w.state.actors[&shaman].mana;
     let hp = w.state.player().hp;
     let outs = run(&mut w, "wait");
@@ -92,8 +92,8 @@ fn casts(outs: &[Outcome]) -> Vec<Option<crate::action::SpellCast>> {
 
 #[test]
 fn a_seen_casters_spark_is_told_as_its_cast_in_its_school() {
-    let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = first_of(&w, "kobold_shaman");
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
     let outs = run(&mut w, "wait");
     let spark = w.content.spell(w.content.spell_id("spark").expect("spark"));
     let by = crate::action::SpellCast {
@@ -106,8 +106,8 @@ fn a_seen_casters_spark_is_told_as_its_cast_in_its_school() {
 #[test]
 fn an_unseen_casters_spark_is_seen_but_not_who_cast_it() {
     // An invisible shaman's spark is light itself and seen, but not the shaman casting it.
-    let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = first_of(&w, "kobold_shaman");
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
     w.afflict(shaman, status(&w, "invisible"), 1, None, &mut Vec::new());
     let mana = w.state.actors[&shaman].mana;
     let outs = run(&mut w, "wait");
@@ -118,8 +118,8 @@ fn an_unseen_casters_spark_is_seen_but_not_who_cast_it() {
 
 #[test]
 fn out_of_mana_a_caster_closes_in_and_fights_never_idle() {
-    let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = first_of(&w, "kobold_shaman");
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
     w.state.actors.get_mut(&shaman).expect("there").mana = 0;
     let outs = run(&mut w, "wait*8");
     let pos = w.state.actors[&shaman].pos;
@@ -165,7 +165,7 @@ fn a_healer_mends_a_hurt_friend_beside_it() {
 #..........#
 ############
 ";
-    let mut w = world(map, "kobold_shaman", "kobold");
+    let mut w = world(map, "kobold+shaman", "kobold");
     let kobold = first_of(&w, "kobold");
     let max = w.state.actors[&kobold].max_hp();
     let k = w.state.actors.get_mut(&kobold).expect("there");
@@ -268,8 +268,8 @@ fn every_caster_has_an_area_cooldown_and_only_a_caster() {
 
 #[test]
 fn silenced_it_casts_nothing() {
-    let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = first_of(&w, "kobold_shaman");
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
     let silenced = status(&w, "silenced");
     let mut events = Vec::new();
     w.afflict(shaman, silenced, 50, None, &mut events);
@@ -316,8 +316,8 @@ fn a_silenced_caster_casts_only_its_silent_spells() {
 /// (the spell components design §11).
 #[test]
 fn hands_full_a_caster_casts_no_gestured_spell() {
-    let mut w = world(HALL, "kobold_shaman", "kobold");
-    let shaman = first_of(&w, "kobold_shaman");
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
     let (player, at) = (w.state.player, w.player_pos());
     for id in ["long_sword", "small_shield"] {
         let held = crate::object::Stack::one(object(&w, id));

@@ -1190,7 +1190,7 @@ fn the_stances_to_hit_counts_in_the_attack_roll() {
 #[test]
 fn a_second_blow_never_falls_on_the_dead_player() {
     let mut w = scene("#####\n#@g.#\n#####")
-        .legend('g', "creature = \"goblin_chief\"")
+        .legend('g', "creature = \"goblin+war_chief\"")
         .world();
     let content = w.content.clone();
     let (player, chief) = (w.state.player, ActorId(1));

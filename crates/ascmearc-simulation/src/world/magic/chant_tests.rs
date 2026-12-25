@@ -23,7 +23,7 @@ const HALL: &str = "\
 fn hall() -> Scene {
     scene(HALL)
         .level("ambient = [200, 200, 200, 0]")
-        .legend('s', "creature = \"kobold_shaman\"")
+        .legend('s', "creature = \"kobold+shaman\"")
         .legend('a', "creature = \"kobold\"")
         .legend('b', "creature = \"kobold\"")
         .character("human,wizard")
@@ -35,7 +35,7 @@ fn hall() -> Scene {
 fn world() -> World {
     let mut w = hall().world();
     noticed(&mut w);
-    for id in [w.state.player, first_of(&w, "kobold_shaman")] {
+    for id in [w.state.player, first_of(&w, "kobold+shaman")] {
         w.state.actors.get_mut(&id).expect("a caster").mana = 500;
     }
     w
@@ -43,7 +43,7 @@ fn world() -> World {
 
 /// The player and the shaman of `w`.
 fn casters(w: &World) -> [ActorId; 2] {
-    [w.state.player, first_of(w, "kobold_shaman")]
+    [w.state.player, first_of(w, "kobold+shaman")]
 }
 
 /// Who stands at `(x, y)`.
