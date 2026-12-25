@@ -17,7 +17,9 @@ alignment = "evil"
 race = "drow"
 combat = "caster"
 range = 7
-spells = ["cure_wounds", "silence", "web", "leech"]
+# A warrior of her level who crosses to her under Leech and two demons at a time hardly ever arrives:
+# she flays from afar, which bleeds but heals her nothing, and calls one demon at a time.
+spells = ["cure_wounds", "silence", "web", "flay"]
 footsteps = 70
 ears = -1
 weight = 56000
@@ -51,12 +53,12 @@ magic = 15
 chance = 80
 one_of = ["gold_coin*10"]
 # The greater demons (every demon of level 24 to 44, uniques left out; the demons it calls
-# join the drow), 1d2 at a time, every 30 seconds while its mana lasts, 4 of them at most.
+# join the drow), one at a time, every 30 seconds while its mana lasts, 2 of them at most.
 [creature.summon]
 tag = "demon"
 levels = [24, 44]
-count = "1d2"
+count = "1"
 cooldown = 30
 mana = 16
-most = 4
+most = 2
 verb = "calls forth"
