@@ -67,7 +67,7 @@ impl Content {
                 let splits = splits.as_ref().map(|s| self.resolve_splits(s)).transpose();
                 let into = dies_into.as_ref().map(|d| self.resolve_dies_into(c, d));
                 (splits.and_then(|s| Ok((s, into.transpose()?))))
-                    .map_err(|m| self.creatures.err(&c.id, m))
+                    .map_err(|m| self.creature_err(c, m))
             })
             .collect::<Result<Vec<_>, _>>()?;
         for (c, (splits, dies_into)) in self.every_creature_mut().zip(resolved) {
