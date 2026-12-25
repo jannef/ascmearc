@@ -12,8 +12,11 @@ Two voices, each a *kind* of voice and never a named person's:
 - **Woglinde**: clear, bright, strong, modern, with little vibrato, but alive. Hers was "soulless"
   to the owner's ear.
 - **The growl**: low, dark, voiced. Ours was "too rough", like sandpaper.
+- **Wellgunde**, added on the first night: warm, with a vibrato, already "good" to the owner, but like
+  "very old LP records": her treble is far weaker than a real mezzo's. She keeps her movement and
+  her warmth and is to gain the treble.
 
-The choir and Wellgunde are good and are not touched. The numbers are the only outcome: no
+The choir is good and is not touched. The numbers are the only outcome: no
 recording, and nothing made from one that could be played, is in the repository or the game. The
 last word is the owner's ear; the score only decides what they hear.
 
@@ -40,8 +43,14 @@ nearness to the kind of voice; what our synth finds easy counts for nothing. All
 |---|---|---|---|
 | Woglinde | f6 of VocalSet, a soprano, her takes with vibrato | bright (1 to 5 kHz as strong as what is below), clean, a vibrato of about 45 cents | f4 (a soprano less steady), f8 (as bright and steady, but a mezzo), f3 (airy, the least steady) |
 | Woglinde, straight | the same f6, belted | the steadiest in tune of the bright ones (9 cents), but she hardly moves within a note: 5 cents, 0.15 dB | |
-| the growl | 26 and 10 of EMVD, together | the clearest pitch under the growl (76 to 95 Hz), dark, even | 4 (more air), 16 (quiet), 12 |
-| Wellgunde, for the score's test alone | f5 and f8, mezzos, with vibrato | the only two mezzos | |
+| the growl | 4 and 2 of EMVD, professionals, their low growls | 4 is the fullest below 250 Hz, dark, the steadiest in level, and holds a vowel for 5 s; 2 as long, a little less full | 12 (shorter breaths), 8 (brighter, thin at the bottom) |
+| Wellgunde | f5 and f8, mezzos, with vibrato | the only two mezzos | |
+
+The growl's first choice was 26 and 10, for the clearest pitch under the growl. The owner heard an
+amateur in it, and the collection's list says so of both: a clear pitch had been a help to the
+measuring, not a mark of a good growler. The new ones are chosen among the professionals who sing
+low growls "in every live performance" (their own 5 of 5; the authors found that self-rating weak and graded
+each file 0 to 2 themselves, and every take here has a 2).
 
 The straight takes were the first choice, and were then put second: what the builder of our singers
 measured in the phrases the owner heard is that the good voice's pitch moves five times as far as the
@@ -84,7 +93,8 @@ at the same times on the same vowel. Both are brought to one loudness and measur
 measure's difference is divided by how much **real takes of the same singer differ among
 themselves** (the root mean square over pairs of takes of one singer, in one manner, on one vowel, within two
 semitones, from different recordings; for the women over all three manifests' training takes and `spread`, 58 pairs;
-for the growl, which has hardly a pitch, within ten semitones and in either register, 12 pairs). So
+for the growl, which has hardly a pitch, within ten semitones, from four other singers who sang the
+same growl twice, 41 pairs). So
 0 is no difference, and about 1 is what one real take is from another.
 
 | Term | Measures | Why |
@@ -151,6 +161,12 @@ lie 1.1 apart. All real growls and growl B keep it.
 
 The test was repeated on the synth's reviewed joins, each excerpt at its own second of the singer's
 slow curves (until then all had sat at the first one, unnoticed): the same 12 of 14, no score moved by more than 0.04.
+
+**With the professionals' growls the test fails again, and so the growl is not searched**
+(2026-12-25). These growls have hardly a pitch at all. Two strangers' growls score 1.65 to 2.39, the
+noises 2.73 to 3.40, but growl B 2.84 and growl A 3.93: ours are too regular in their cycles and too rough,
+and a noise is as near to a real growl as they are. The score knows a real growl from a noise, but a
+search from growl B would begin among the noises.
 
 **The exception (2026-12-25).** The rule was: no search on a score that fails its test. For Woglinde, and
 after her for the growl, the integrator (not the owner, who had not seen this) set it aside, as an

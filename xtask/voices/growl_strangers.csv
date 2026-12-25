@@ -1,9 +1,14 @@
 # Growls of singers the search never hears, for the score's test: EMVD 1.1 (CC BY 4.0), graded 2 by its authors.
 file,checksum,singer,technique,vowel,from,to,notes,part
-emvd/audio/Singer12_DeathGrowl_Low_u.wav,bad070eae97f92d5,emvd-12,growl low,ooh,0.01,2.21,0:44.16,stranger
-emvd/audio/Singer12_DeathGrowl_Low_i.wav,e1f44abea3c67627,emvd-12,growl low,ee,0.02,2.22,0:44.09,stranger
-emvd/audio/Singer12_DeathGrowl_Mid_u.wav,d03c37a7b215534d,emvd-12,growl mid,ooh,0.02,2.22,0:39.66,stranger
-emvd/audio/Singer12_DeathGrowl_Mid_u.wav,d03c37a7b215534d,emvd-12,growl mid,ooh,2.42,4.62,0:39.66,stranger
-emvd/audio/Singer16_DeathGrowl_Low_u.wav,8867a52a1e8eaeb3,emvd-16,growl low,ooh,0.00,2.20,0:35.51,stranger
-emvd/audio/Singer16_DeathGrowl_Low_i.wav,d44e24a085256ca7,emvd-16,growl low,ee,0.00,2.06,0:36.00,stranger
-emvd/audio/Singer16_DeathGrowl_Mid_i.wav,12daecaa60485bab,emvd-16,growl mid,ee,0.01,1.91,0:41.90,stranger
+emvd/audio/Singer14_DeathGrowl_Low_i.wav,94cac0bfa6e3b965,emvd-14,growl low,ee,0.10,2.30,0:40.62,stranger
+emvd/audio/Singer14_DeathGrowl_Low_i.wav,94cac0bfa6e3b965,emvd-14,growl low,ee,2.50,4.70,0:40.62,stranger
+emvd/audio/Singer14_DeathGrowl_Low_u.wav,a7554dfe14193e06,emvd-14,growl low,ooh,0.10,2.30,0:37.37,stranger
+emvd/audio/Singer14_DeathGrowl_Low_u.wav,a7554dfe14193e06,emvd-14,growl low,ooh,2.50,4.70,0:37.37,stranger
+emvd/audio/Singer14_DeathGrowl_Mid_i.wav,ad6c850d01d8d767,emvd-14,growl mid,ee,0.10,2.30,0:35.33,stranger
+emvd/audio/Singer14_DeathGrowl_Mid_i.wav,ad6c850d01d8d767,emvd-14,growl mid,ee,2.50,4.70,0:35.33,stranger
+emvd/audio/Singer17_DeathGrowl_Low_i.wav,8f6cda18d5c5f2c8,emvd-17,growl low,ee,0.10,2.30,0:43.46,stranger
+emvd/audio/Singer17_DeathGrowl_Low_i.wav,8f6cda18d5c5f2c8,emvd-17,growl low,ee,2.50,4.70,0:43.46,stranger
+emvd/audio/Singer17_DeathGrowl_Low_u.wav,f1d23e7a2ecf50b6,emvd-17,growl low,ooh,0.10,2.30,0:46.94,stranger
+emvd/audio/Singer17_DeathGrowl_Low_u.wav,f1d23e7a2ecf50b6,emvd-17,growl low,ooh,2.50,4.70,0:46.94,stranger
+emvd/audio/Singer17_DeathGrowl_Mid_u.wav,a732e874f7ee69e0,emvd-17,growl mid,ooh,0.10,2.30,0:44.12,stranger
+emvd/audio/Singer17_DeathGrowl_Mid_u.wav,a732e874f7ee69e0,emvd-17,growl mid,ooh,2.50,4.69,0:44.12,stranger

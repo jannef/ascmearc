@@ -134,15 +134,14 @@ impl Judge {
                     .collect::<Vec<_>>(),
             )
         };
-        // A growl has hardly a pitch, and one take of each manner is all there is.
+        // A growl has hardly a pitch.
         let growl = kind == Kind::Growl;
         let near = if growl { 10.0 } else { 2.0 };
         let mut pairs = Vec::new();
         for (k, (a, heard)) in takes.iter().enumerate() {
             for (b, other) in &takes[..k] {
-                let same = a.singer == b.singer
-                    && a.song.vowel == b.song.vowel
-                    && (growl || a.manner == b.manner);
+                let same =
+                    a.singer == b.singer && a.song.vowel == b.song.vowel && a.manner == b.manner;
                 let shape = (a.song.notes.len() > 1) == (b.song.notes.len() > 1);
                 if same && shape && a.file != b.file && (key(a) - key(b)).abs() <= near {
                     pairs.push((heard, other));
