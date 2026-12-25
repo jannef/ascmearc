@@ -11,6 +11,8 @@
 //!   search, a run for each crowd of each stage of the config, from PATCH. The rounds go to
 //!   `OUT/<id>-<seed>.csv`, each run's patch to `OUT/<id>-<seed>-<stage>-<crowd>.toml`. It rests while FILE
 //!   is there, and at SECONDS (since 1970) it stops; started again with the same words, it goes on.
+//! - `simplify CONFIG PATCH MATERIAL OUT.toml [--threads N]`: what each number is worth, and the patch
+//!   with those that are worth nothing put back to the neutral singer's.
 //! - `apart CONFIG MATERIAL PATCH...`: how far apart the patches sound.
 //! - `numbers CONFIG BEFORE AFTER`: the trained numbers of two patches side by side.
 //! - `excerpts CONFIG PART MATERIAL PATCH OUT.wav`: a part's excerpts sung by PATCH, or as they are
@@ -115,7 +117,7 @@ const SINGERS: &str = include_str!("../../../crates/ascmearc-synth/tests/singers
 
 type Heard<'a> = Vec<(&'a Take, Vec<Measure>)>;
 
-const USAGE: &str = "usage: cargo xtask voice <test | score | why | time | train | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
+const USAGE: &str = "usage: cargo xtask voice <test | score | why | time | train | simplify | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -157,20 +159,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
             lesson.why(patch, part)
         }
         ["train", config, patch, seed, material, out, ref flags @ ..] => {
-            let flag = |name: &str| {
-                let at = flags.iter().position(|f| *f == name)?;
-                flags.get(at + 1).copied()
-            };
-            let threads = flag("--threads").map_or(Ok(4), str::parse);
-            let until = flag("--until").map(str::parse).transpose();
-            let work = Work {
-                threads: threads.map_err(|_| "--threads N")?,
-                until: until.map_err(|_| "--until SECONDS")?,
-                wait: flag("--wait").map(PathBuf::from),
-            };
+            let work = Work::of(flags)?;
             let seed = seed.parse().map_err(|_| "SEED is a number")?;
             let lesson = Lesson::load(config, Path::new(material), &["training", "validation"])?;
             train(&lesson, patch, seed, Path::new(out), &work)
+        }
+        ["simplify", config, patch, material, out, ref flags @ ..] => {
+            let lesson = Lesson::load(config, Path::new(material), &[])?;
+            simplify(&lesson, patch, Path::new(out), &Work::of(flags)?)
         }
         ["apart", config, material, ref patches @ ..] => {
             apart(&Lesson::load(config, Path::new(material), &[])?, patches)
@@ -567,6 +563,20 @@ struct Work {
 }
 
 impl Work {
+    fn of(flags: &[&str]) -> Result<Work, String> {
+        let flag = |name: &str| {
+            let at = flags.iter().position(|f| *f == name)?;
+            flags.get(at + 1).copied()
+        };
+        let threads = flag("--threads").map_or(Ok(4), str::parse);
+        let until = flag("--until").map(str::parse).transpose();
+        Ok(Work {
+            threads: threads.map_err(|_| "--threads N")?,
+            until: until.map_err(|_| "--until SECONDS")?,
+            wait: flag("--wait").map(PathBuf::from),
+        })
+    }
+
     fn over(&self) -> bool {
         let now = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.as_secs());
         self.until.is_some_and(|until| now >= until)
@@ -793,6 +803,56 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
         base = set(&base, &axes, &kept.1)?;
     }
     write_to(&out.join(format!("{name}.toml")), base.toml(&name)?)
+}
+
+/// The full training score a simpler singer may lose in all.
+const SPARE: f64 = 0.01;
+
+/// Puts back each number to the neutral singer's, the least missed first, while the training score
+/// loses less than [`SPARE`]; and says what each number is worth by itself.
+fn simplify(lesson: &Lesson, patch: &str, out: &Path, work: &Work) -> Result<(), String> {
+    let id = patch.rsplit(':').next().unwrap_or_default();
+    let mut voice = every_control(&voice(patch)?)?;
+    let axes = lesson.space(&voice)?;
+    let plain = every_control(&find(SINGERS, "neutral")?)?.numbers();
+    let without = |from: &Voice, axis: &Axis| {
+        let known = plain.iter().find(|n| n.name == axis.name);
+        let place = axis.place(known.ok_or("the neutral singer lacks a number")?.value);
+        set(from, std::slice::from_ref(axis), &[place])
+    };
+    let score = |voice: &Voice| {
+        let each = work.each(PLACES.len(), |k| {
+            let heard = lesson.judge_voice(voice, "training", &[PLACES[k]]);
+            heard.map_or(WORST, |x| x.1)
+        });
+        dsp::mean(&each)
+    };
+    let whole = score(&voice);
+    let alone = work.each(axes.len(), |k| {
+        let heard = without(&voice, &axes[k]).and_then(|v| {
+            let heard = lesson.judge_voice(&v, "training", &PLACES)?;
+            Ok(heard.1)
+        });
+        heard.unwrap_or(WORST) - whole
+    });
+    let mut order: Vec<usize> = (0..axes.len()).collect();
+    order.sort_by(|a, b| alone[*a].total_cmp(&alone[*b]));
+    let mut put_back = 0;
+    for k in order {
+        let simpler = without(&voice, &axes[k])?;
+        let fits = alone[k] < SPARE && score(&simpler) < whole + SPARE;
+        let word = if fits { "put back" } else { "" };
+        println!("{:<30}{:>8.4}  {word}", axes[k].name, alone[k]);
+        if fits {
+            (voice, put_back) = (simpler, put_back + 1);
+        }
+    }
+    let now = score(&voice);
+    println!(
+        "{put_back} of {} put back: {whole:.4} -> {now:.4}",
+        axes.len()
+    );
+    write_to(out, &voice.toml(id)?)
 }
 
 /// How far apart the patches sound: each singing the training's songs, in the differences two real

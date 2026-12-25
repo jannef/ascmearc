@@ -54,7 +54,7 @@
 //!   (`lang.rs`).
 //! - `style ID [--gens N]`: train the net of a cave style, write its weights as data, and show a
 //!   floor of it beside the one that ships (`style.rs`; a release build is much faster).
-//! - `voice <test | score | why | time | train | apart | numbers | excerpts | phrase> ...`: fit a singer's numbers to recordings of
+//! - `voice <test | score | why | time | train | simplify | apart | numbers | excerpts | phrase> ...`: fit a singer's numbers to recordings of
 //!   real singers (`voice/mod.rs`).
 //! - `sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check]`: render
 //!   sounds with the synthesiser into `target/sfx`: WAVs, sheets, one page that plays them

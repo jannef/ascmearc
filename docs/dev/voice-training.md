@@ -184,7 +184,8 @@ the middle toward the best, and learns which numbers should move together.
   differences; `heart` and its beat, too faint and too slow for takes of a few seconds), and what
   only repeats another number (below).
 - **The simplest singer wins.** At the end each number is put back to its neutral value, one after the other,
-  the least missed first; where the validation score loses under a hundredth, it stays there.
+  the least missed first, while the training score loses under a hundredth in all (`simplify`). Validation
+  has no part in it.
 - **A try** sings all the training excerpts, at a place of the singer's slow curves drawn for the round, so that no lucky stretch of them wins. Every 10th
   round the middle of the crowd sings them all, at four places, the validation's too.
 - **Restarts** (IPOP): a crowd of 50 and one of 100 in each stage, each from a start drawn round the
@@ -216,6 +217,16 @@ flat of 300 rounds before a new fall never fooled it, one of 2,500 always did: n
 **Did the mends do what was foretold?** Same start, same seed, the first stage. The mirror alone did *not*: with it
 and the drawn halves a crowd of 200 spread to 1.28 in 200 rounds. With all excerpts its step shrank from 0.45
 to 0.22 in the first 100. So the halves were the cause, not the walls; the mirror stays, unproven by itself.
+
+**Every series answers one question, written here before it starts.** When two series in a row gain no more than
+the spread between seeds, the searching stops: then the synth or the score is the limit.
+
+| Series | Question | What settles it |
+|---|---|---|
+| 1. Woglinde, vibrato, from Woglinde A, seeds 1 to 3 | Is what the search finds more than luck? | The seeds' spread in training score against what they won, and their distance by sound against that of two real takes |
+| 2. Woglinde, belted, from A | Does her other manner give another singer worth hearing? | Its own validation, and its distance by sound from series 1 |
+| 3. Wellgunde, from Wellgunde, seeds 1 and 2 | Does a voice already liked come nearer to real mezzos without losing her movement? | Validation; no term worse than before |
+| 4. Woglinde from `neutral` | Does the start decide the end? | Its distance by sound from series 1 against the seeds' own |
 
 **Watching for cheats**: a number at the edge of its range (widened, or explained); one term
 carrying the gain; a good score with an odd spectrum; training falling while validation rises.
