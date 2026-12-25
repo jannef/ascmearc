@@ -52,8 +52,7 @@ use crate::msg;
 use crate::rng::draw;
 use crate::skills::{Effect as SkillEffect, Use};
 use crate::stats::Stat;
-use crate::world::Actor;
-use crate::world::{ActorId, Spent, World};
+use crate::world::{Actor, ActorId, Patrol, Spent, World};
 
 impl World {
     /// The degrees a dose of hold `status` on actor `id` lasts: its `turns` drawn (within 1 and
@@ -103,10 +102,10 @@ impl World {
         h.level == me.level && h.pos.chebyshev(me.pos) == 1 && !bound
     }
 
-    /// What creature `id`, held fast (a status of its `blocks` its steps), does instead of
-    /// `plan`'s step: it attacks whoever holds it if that one is hostile and beside it; else it
-    /// struggles ([`World::creature_struggles`]): free, its plan stands; still caught, it waits.
-    /// Any other plan stands.
+    /// What creature `id`, held fast (a status of its `blocks` what `plan`'s step is, a door
+    /// opened or a step: [`World::step_kind`]), does instead: it attacks whoever holds it if that
+    /// one is hostile and beside it; else it struggles ([`World::creature_struggles`]): free, its
+    /// plan stands; still caught, it waits. Any other plan stands.
     pub(in crate::world) fn struggle_first(
         &mut self,
         id: ActorId,
@@ -114,13 +113,16 @@ impl World {
         events: &mut Vec<Event>,
     ) -> crate::world::turn::plan::Plan {
         use crate::world::turn::plan::Plan;
-        if !matches!(plan, Plan::Step(_) | Plan::Patrol) {
-            return plan;
-        }
         let Some(me) = self.state.actors.get(&id) else {
             return plan;
         };
-        let Some(status) = me.effects.blocking(&self.content, ActionKind::Step) else {
+        let dir = match plan {
+            Plan::Step(dir) => Some(dir),
+            Plan::Patrol => me.patrol.as_ref().map(Patrol::next),
+            _ => return plan,
+        };
+        let kind = dir.map_or(ActionKind::Step, |d| self.step_kind(id, me.pos.step(d)));
+        let Some(status) = me.effects.blocking(&self.content, kind) else {
             return plan;
         };
         let holder = (me.effects.get(status).and_then(|e| e.by))
@@ -135,14 +137,7 @@ impl World {
         }
         // Free of that, another status may still block its steps.
         match self.state.actors.get(&id) {
-            Some(me)
-                if me
-                    .effects
-                    .blocking(&self.content, ActionKind::Step)
-                    .is_none() =>
-            {
-                plan
-            }
+            Some(me) if me.effects.blocking(&self.content, kind).is_none() => plan,
             _ => Plan::Wait,
         }
     }

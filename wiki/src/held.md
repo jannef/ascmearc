@@ -83,7 +83,8 @@ of its Strength and Dexterity plus what the skill gives, as for you).
 - Failed: it stays where it is, and its turn is gone.
 
 A creature held by an enemy beside it fights that enemy instead of struggling, as one held in
-your Drowning grip fights you. A creature that does not try to step does not struggle.
+your Drowning grip fights you. A creature that does not try to step does not struggle. One held
+beside a closed door can still open it, as you can.
 
 ## Engulfed, swallowed, latched
 
@@ -103,10 +104,10 @@ and the endings above. But each lasts **2d4 turns** at most, and costs hit point
 - Swallowed: 4 every 6 seconds for each turn it has left.
 - Latched: 1 every 12 seconds for each turn it has left.
 
-So the harm is heaviest at the start. Engulfed and Swallowed also stop you shooting, throwing, and
-reading. Your blows still work, so you can hack your way out of what holds you. Engulfed, you
-cannot speak: only a spell of gestures alone goes (see [Components](spellcasting.md#components)).
-Swallowed, no spell goes at all.
+So the harm is heaviest at the start. Engulfed and Swallowed also stop you opening and closing
+doors, shooting, throwing, and reading. Your blows still work, so you can hack your way out of what
+holds you. Engulfed, you cannot speak: only a spell of gestures alone goes (see
+[Components](spellcasting.md#components)). Swallowed, no spell goes at all.
 
 See also: [Status effects](status-effects.md), [How creatures fight](creature-bodies.md), and
 [What skills give](skill-benefits.md).

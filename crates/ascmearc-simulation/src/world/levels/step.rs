@@ -8,7 +8,7 @@
 use super::enter::Entry;
 use crate::action::Event;
 use crate::content::{ActionKind, Trait};
-use crate::geom::Dir;
+use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World};
 
 /// What a step does.
@@ -40,6 +40,25 @@ impl World {
         (stepped, price)
     }
 
+    /// Whether actor `id`, incorporeal, slips through what is solid at `to`, a closed door too,
+    /// left shut.
+    fn slips_through(&self, id: ActorId, to: Pos) -> bool {
+        self.state.actors[&id].is(Trait::Incorporeal)
+            && self.state.current().phaseable(&self.content, to)
+    }
+
+    /// What a step of actor `id` onto `to` is: opening the closed door there, for one who opens
+    /// doors, or a step.
+    pub(in crate::world) fn step_kind(&self, id: ActorId, to: Pos) -> ActionKind {
+        let terrain = self.state.current().terrain.get(to);
+        let shut = terrain.is_some_and(|t| self.content.terrain(*t).is_closed_door());
+        if shut && self.state.actors[&id].is(Trait::OpensDoors) && !self.slips_through(id, to) {
+            ActionKind::OpenDoor
+        } else {
+            ActionKind::Step
+        }
+    }
+
     /// Actor `id` steps in `dir`: onto ground it may step on ([`World::may_step_on`]) where no one
     /// stands, or one who makes way for it and swaps places ([`World::makes_way_for`]). One that
     /// opens doors opens a closed one there instead ([`World::unlock_and_open`]). An overloaded
@@ -57,14 +76,15 @@ impl World {
         let Some(def) = level.terrain.get(to).map(|t| self.content.terrain(*t)) else {
             return Stepped::Blocked;
         };
-        // Held fast, it cannot step at all (a status that `blocks` steps; `lucky.rs`).
-        let held = actor.effects.blocking(&self.content, ActionKind::Step);
+        // Held fast, it cannot step, but its hands are free (a status that `blocks` the one or
+        // the other; `lucky.rs`).
+        let kind = self.step_kind(id, to);
+        let held = actor.effects.blocking(&self.content, kind);
         if self.shuns(id)(to) || held.is_some() {
             return Stepped::Blocked;
         }
-        // An incorporeal creature slips through solid terrain, a closed door too, left shut.
-        let through = actor.is(Trait::Incorporeal) && level.phaseable(&self.content, to);
-        if !through && def.is_closed_door() && actor.is(Trait::OpensDoors) {
+        let through = self.slips_through(id, to);
+        if kind == ActionKind::OpenDoor {
             // A wedged door it cannot open: it kicks at it (`wedge.rs`), and so does a pursuer
             // at a locked one.
             let locked_out = (level.locks.get(&to))
