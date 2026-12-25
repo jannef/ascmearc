@@ -74,14 +74,13 @@ fn portal(w: &mut World) {
     let player = w.state.player;
     let spell = CONTENT.spell_id("spark").expect("spark");
     let me = w.state.actors[&player].clone();
-    let cast =
-        crate::world::magic::cast::Cast::by_creature(&me, &CONTENT, (spell, CONTENT.spell(spell)));
+    let cast = crate::world::magic::cast::Cast::echo(&me, &CONTENT, (spell, CONTENT.spell(spell)));
     let entry = (CONTENT.miscasts().iter())
         .find(|m| m.id == "pit")
         .cloned()
         .expect("the pit row");
-    let aim = crate::world::magic::miscast::Aim::Player(None);
-    w.miscast(player, &cast, aim, &entry, &mut Vec::new());
+    let at = crate::action::ReadTarget::Cell(w.player_pos());
+    w.miscast(player, &cast, at, &entry, &mut Vec::new());
 }
 
 /// The player arrives on level `id` directly, as if by a staircase.

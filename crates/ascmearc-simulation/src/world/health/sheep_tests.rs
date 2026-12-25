@@ -29,7 +29,7 @@ fn sheep_turns_the_player_into_a_sheep_for_a_while() {
     let content = w.content().clone();
     let spell = content.spell_id("sheep").expect("the sheep spell");
     let (here, at) = (w.state.actors[&hag].pos, w.player_pos());
-    let cast = Cast::by_creature(
+    let cast = Cast::echo(
         &w.state.actors[&hag],
         &content,
         (spell, content.spell(spell)),

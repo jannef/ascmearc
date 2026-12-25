@@ -57,12 +57,12 @@ fn a_creatures_fizzled_spark_harms_nothing_and_spends_its_mana() {
     let spark = c.spell_id("spark").expect("spark");
     let cost = w.state.actors[&shaman].spell_cost(&c, c.spell(spark));
     *w.perception = w.computed_perception();
-    let player = w.state.player;
+    let at = crate::action::ReadTarget::Cell(w.player_pos());
     let hp = w.state.player().hp;
     // One cast: Spark never misses (`resolution = "auto"`) and its 2d4 does 2 at the least, so a
     // spark that went off would strike.
     w.state.actors.get_mut(&shaman).expect("the kobold").mana = 40;
-    w.creature_casts(shaman, (spark, player), &mut Vec::new());
+    w.cast_at(shaman, (spark, at), &mut Vec::new());
     assert_eq!(w.state.actors[&shaman].mana, 40 - cost, "its mana is spent");
     assert_eq!(w.state.player().hp, hp, "the spark never struck");
     assert!(

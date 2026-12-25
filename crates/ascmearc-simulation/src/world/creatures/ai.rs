@@ -54,7 +54,7 @@
 use super::path::{Cost, Search};
 use super::swing::unseen_by;
 use super::unseen::invisible_to;
-use crate::action::{AttackKind, Event};
+use crate::action::{AttackKind, Event, ReadTarget};
 use crate::content::{ActionKind, Combat, Content, Stance, Trait};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
@@ -337,7 +337,8 @@ impl World {
         }
         // A caster (`creature_cast.rs`) casts whatever of its list goes from where it stands.
         if let Some((spell, on)) = self.creature_spell(id, target, at) {
-            return Plan::Cast { spell, on };
+            let at = ReadTarget::Cell(self.state.actors[&on].pos);
+            return Plan::Cast { spell, at };
         }
         let close_in = || match self.route_to_shore(id, at, 1) {
             Route::Step(dir) => Plan::Step(dir),

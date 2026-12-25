@@ -3,7 +3,7 @@
 //! caster's side, as allies ([`crate::world::Ally`]) that follow and fight for them until their time
 //! runs out or they are slain.
 //!
-//! **The cast** ([`World::cast_summon`], the summon arm of `cast.rs::perform`, after the cast
+//! **The cast** ([`World::cast_summon`], the summon arm of `cast.rs::goes_off`, after the cast
 //! path's own refusals): refused, with no time and no mana, on the
 //! overworld (which has no creatures), with no free cell within the call's `spread`
 //! (`World::summon_cells`, the enemy summoner's), and at the global cap (`[allies] most` of the

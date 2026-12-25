@@ -26,9 +26,8 @@
 //!   [`World::teleport_away`], stat marks, a [`Drain`] (`times` over, each its
 //!   own draw and check), stat damage that mends (`miscast_stat_damage`), a summon beside the
 //!   caster, harm through [`World::resisted`] and [`World::hurt`], the mana refunded, the spell
-//!   again (already paid, aimed as it was: [`Cast::echo`], [`Cast::by_creature`]), a swap of
-//!   places (a creature's never with the
-//!   player), a boon on someone near, a thunderclap's sound of the entry's loudness on the
+//!   again (already paid, at the cell it was aimed at, whoever stands there now:
+//!   [`Cast::echo`]), a swap of places (a creature's never with the player), a boon on someone near, a thunderclap's sound of the entry's loudness on the
 //!   caster's cell ([`World::sound_at`]), a zone around the caster (`zone.rs`; none on the
 //!   overworld), the spell's value lost or the spell forgotten (`forget.rs`), and a Pit opened
 //!   beside the caster with a gate at its mouth (`pit.rs`; the gate alone where refused). "Near" is
@@ -64,15 +63,6 @@ use crate::stats::Stat;
 use crate::world::combat::fight::Harm;
 use crate::world::levels::pit::Refused;
 use crate::world::{Actor, ActorId, Cause, World};
-
-/// What a cast was aimed at, so a miscast's echo goes the same way.
-#[derive(Clone, Copy, Debug)]
-pub(in crate::world) enum Aim {
-    /// The player's cast, at its cell or stack (or none).
-    Player(Option<ReadTarget>),
-    /// A creature's cast at actor `on`.
-    Creature(ActorId),
-}
 
 impl Actor {
     /// The bonus of its Spellcraft check on a cast of `spell` (module docs): 0 without the
@@ -155,14 +145,14 @@ impl World {
         fizzled
     }
 
-    /// The entry `caster`'s check drew for `cast` ([`World::check_cast`]), aimed by `aim`,
+    /// The entry `caster`'s check drew for `cast` ([`World::check_cast`]), aimed at `at`,
     /// befalls it now: a fizzle in the spell's place, any other once the spell went off. Nothing
     /// without one, or for a dead caster.
     pub(in crate::world) fn after_cast(
         &mut self,
         caster: ActorId,
         cast: &Cast<'_>,
-        aim: Aim,
+        at: ReadTarget,
         events: &mut Vec<Event>,
     ) {
         let Some(entry) = cast.checked.take() else {
@@ -174,7 +164,7 @@ impl World {
         if !self.state.actors.get(&caster).is_some_and(|a| a.hp > 0) {
             return;
         }
-        self.miscast(caster, cast, aim, &entry, events);
+        self.miscast(caster, cast, at, &entry, events);
     }
 
     /// Miscast `entry` befalls `caster` after `cast` (module docs): said, then done.
@@ -182,7 +172,7 @@ impl World {
         &mut self,
         caster: ActorId,
         cast: &Cast<'_>,
-        aim: Aim,
+        at: ReadTarget,
         entry: &Miscast,
         events: &mut Vec<Event>,
     ) {
@@ -313,7 +303,7 @@ impl World {
                     }
                 }
             }
-            MishapEffect::Twice => self.miscast_echo(caster, cast, aim, events),
+            MishapEffect::Twice => self.miscast_echo(caster, cast, at, events),
             MishapEffect::Swap => {
                 // A creature's swap never drags the player in among its friends.
                 let mut near = self.near_caster(caster);
@@ -429,31 +419,23 @@ impl World {
     }
 
     /// The spell goes off again at what it was aimed at, already paid for, with no check of its
-    /// own.
+    /// own. The player's may be refused as any cast of theirs.
     fn miscast_echo(
         &mut self,
         caster: ActorId,
         cast: &Cast<'_>,
-        aim: Aim,
+        at: ReadTarget,
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
         let Some(me) = self.state.actors.get(&caster) else {
             return;
         };
-        let spell = (cast.spell, cast.def);
-        match aim {
-            Aim::Player(target) => {
-                self.perform(&Cast::echo(me, &content, spell), target, events);
-            }
-            Aim::Creature(on) => {
-                let here = me.pos;
-                let Some(at) = self.state.actors.get(&on).map(|a| a.pos) else {
-                    return;
-                };
-                let echo = Cast::by_creature(me, &content, spell);
-                self.spell_goes_off(&echo, (here, at), events);
-            }
+        let echo = Cast::echo(me, &content, (cast.spell, cast.def));
+        if caster == self.state.player {
+            self.perform(&echo, at, events);
+        } else {
+            self.goes_off(&echo, at, events);
         }
     }
 

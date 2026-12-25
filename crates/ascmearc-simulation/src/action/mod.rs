@@ -601,7 +601,7 @@ pub enum Meal {
     Floor(usize),
 }
 
-/// What a scroll is read at ([`Action::Read`]).
+/// What a scroll is read at ([`Action::Read`]), or a spell cast at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReadTarget {
