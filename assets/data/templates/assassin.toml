@@ -16,6 +16,11 @@ fg = "#9a3a5a"
 speed_percent = 140
 weight_percent = 92
 rarity = "rare"
+# Its people's own venom, and a stronger one beside it.
+on_hit = [
+    { status = "poisoned", chance = 25, severity = 4 },
+    { status = "weakened", chance = 15, severity = 1 },
+]
 dread = true
 first_sight = "An assassin. You see it now; you may not see it again."
 loot = 10
