@@ -35,6 +35,9 @@ const BRIDGE: &str = include_str!("../../../../../assets/music/rheingold_rainbow
 const BRIDGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_rainbow_bridge.toml");
 const VALHALLA: &str = include_str!("../../../../../assets/music/rheingold_valhalla.abc");
 const VALHALLA_FILE: &str = include_str!("../../../../../assets/music/rheingold_valhalla.toml");
+const HAGEN: &str = include_str!("../../../../../assets/music/goetterdaemmerung_hagen_call.abc");
+const HAGEN_FILE: &str =
+    include_str!("../../../../../assets/music/goetterdaemmerung_hagen_call.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -574,6 +577,50 @@ fn valhalla_has_its_theme_the_sword_the_lament_and_the_close_in_unison() {
         }
     }
     assert_eq!(s.notes.iter().map(|n| n.onset).max(), Some(bar(165)));
+}
+
+#[test]
+fn hagens_call_has_three_keys_of_horns_and_the_theme_that_closes_the_loop() {
+    let s = game_piece(HAGEN, HAGEN_FILE);
+    // Quarters before a bar: 3/4 but for 14, 15, 22, 23, 26 and 27 in 4/4, and 2/4 from 54 to 120.
+    let bar = |n: i64| {
+        let longer = [14, 15, 22, 23, 26, 27].iter().filter(|b| **b < n).count();
+        let shorter = (n - 54).clamp(0, 67);
+        let long = i64::try_from(longer).expect("a few");
+        Time::new(3 * (n - 1) + long - shorter, 4).expect("a time")
+    };
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+
+    // Each steer horn has one note, a half tone from the next: C, D flat, D.
+    for (id, pitch, calls) in [("StH", 60, 5), ("StL", 61, 2), ("StR", 62, 2)] {
+        assert_eq!(line(id, 1, 122), vec![pitch; calls], "{id}");
+    }
+    // "Hoiho! Hoihohoho!", and the same again.
+    let hoiho = [61, 60, 61, 60, 60, 60];
+    assert_eq!(line("Hag", 10, 13), hoiho);
+    assert_eq!(line("Hag", 44, 47), hoiho);
+
+    // The low strings lead from the horns' theme back to the call: 122, then the C of 4.
+    let down = [54, 52, 50, 48, 47, 45, 43];
+    for (id, by) in [("Vc", 0), ("CB", 12)] {
+        let run: Vec<i64> = line(id, 122, 122).iter().map(|p| p + by).collect();
+        assert_eq!(run, down, "{id}");
+    }
+    let theme = [67, 60, 62, 64, 67, 67];
+    for id in ["Hr1", "Hr3"] {
+        assert_eq!(line(id, 24, 25), theme, "{id}");
+        assert_eq!(line(id, 121, 122), theme, "{id}");
+    }
+    // The strings' running, in unison over four octaves.
+    let run = line("Vl1", 73, 88);
+    assert!(run.len() > 100);
+    assert_eq!(line("Vl2", 73, 88), run);
 }
 
 #[test]
