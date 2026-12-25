@@ -1,0 +1,25 @@
+# The legionnaire's calling (../callings/legionnaire.toml): the line, a spear, a large shield, and
+# mail, fighting as it drills, behind the shield.
+[[template]]
+id = "legionnaire"
+layer = "calling"
+name = "Legionnaire"
+description = "You hold the line for your people."
+needs = []
+
+[template.creature]
+name = "{} legionnaire"
+class = "legionnaire"
+levels = 3
+fg = "#a0a8b8"
+loot = 6
+racial_weapon = "spear"
+[[template.creature.gear]]
+chance = 70
+one_of = ["large_shield"]
+[[template.creature.gear]]
+chance = 80
+one_of = ["chain_mail", "scale_mail"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["iron_helm"]

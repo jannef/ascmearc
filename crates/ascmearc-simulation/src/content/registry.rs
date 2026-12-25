@@ -192,6 +192,8 @@ content! {
         /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
         pub(super) names: Names,
         pub(super) classes: Table<ClassDef>,
+        /// The callings (`data/callings/`): classes of creatures ([`Content::callings`]).
+        pub(super) callings: Table<ClassDef>,
         pub(super) horoscope: Loaded<Horoscope>,
         /// Background stories (`data/background.toml`, `data/background/`).
         pub(super) background: Loaded<Background>,
@@ -382,6 +384,10 @@ content! {
                 for class in &content.classes {
                     class.check_races(content.races())?;
                 }
+            }
+            if files.table("callings").next().is_some() {
+                content.callings = ClassDef::parse(files.table("callings"), &content)?;
+                (content.callings.iter()).try_for_each(ClassDef::check_calling)?;
             }
             // The races' faiths, and the classes' narrowing of them.
             content.resolve_faiths()?;

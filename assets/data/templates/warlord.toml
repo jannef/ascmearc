@@ -1,0 +1,32 @@
+# The officer's calling (../callings/officer.toml) at the head of a host: a great sword in both
+# hands, heavy armour, and a war chest. Not unique: a host may have more than one, and no quest
+# waits for one.
+[[template]]
+id = "warlord"
+layer = "calling"
+name = "Warlord"
+description = "You lead a host of your people."
+needs = []
+
+[template.creature]
+name = "{} warlord"
+class = "officer"
+levels = 15
+fg = "#ff4040"
+speed_percent = 105
+rarity = "very_rare"
+loot = 20
+racial_weapon = "great_sword"
+[[template.creature.gear]]
+chance = 95
+one_of = ["banded_mail", "plate_armour"]
+magic = 8
+[[template.creature.gear]]
+chance = 85
+one_of = ["great_helm"]
+[[template.creature.gear]]
+chance = 50
+one_of = ["gauntlets"]
+[[template.creature.gear]]
+chance = 80
+one_of = ["gold_coin*8", "gold_coin*15"]

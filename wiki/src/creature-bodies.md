@@ -221,6 +221,27 @@ The exact numbers are on [Creatures in numbers](creature-numbers.md).
 See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tricks.md), and
 [Held](held.md).
 
+## Callings
+
+Some creatures are more than a common one of their people. A
+[hobgoblin captain](creatures.md#creature-hobgoblin-captain) is a hobgoblin with a **calling**: a
+trade, much like your [class](classes.md). The calling gives it some [stats](stats.md) and
+[skills](skills.md), its arms and armour, and for a warcaster its [spells](magic.md). It also
+stands some levels above a common one of its people.
+
+It has risen those levels as you would. Each gives it hit points and
+[skill rolls](skills.md). It spends the rolls on its calling's skills in a fixed order, each to
+mastery before the next. It gets the calling's [talents](talents.md) at their levels. If it rises
+further, it goes on the same way.
+
+Sergeants, captains, and warlords have the same calling, the officer's. The rank is the level.
+
+{{#include generated/callings.md}}
+
+The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. So
+far only the hobgoblins have callings. A creature with a calling leaves the
+[corpse](food.md#corpses) of a common one of its people. What rises from it is a common one too.
+
 ## The dead of other creatures
 
 Some of the dead were something else once. A [wolf skeleton](creatures.md#creature-wolf-skeleton)
@@ -235,9 +256,10 @@ the same [experience](experience.md). What changed is what being dead changes:
   blow may give [grave rot](diseases.md#disease-grave-rot). The corpse it leaves is rotten.
 - A **[wight](races.md#talent-wight)** is a thinking creature that died and kept its wits. It
   fights with the same arms, casts the same [spells](magic.md), and uses the same tricks as in
-  life, and its will is stronger. Every blow it strikes, armed or not, does
-  [cold](damage-types.md#damage-cold) damage besides, and cold does it half damage or less. Its
-  natural attack may [drain](stats.md#drained-stats) your Toughness. It leaves no corpse.
+  life, and its will is stronger. A captain's wight keeps its [calling](#callings). Every blow it
+  strikes, armed or not, does [cold](damage-types.md#damage-cold) damage besides, and cold does it
+  half damage or less. Its natural attack may [drain](stats.md#drained-stats) your Toughness. It
+  leaves no corpse.
 
 - A **[vampire](races.md#talent-vampire)** also keeps its wits, its arms, and its tricks. It is
   quicker and stronger. With a weapon in hand it strikes with the weapon, then **bites** as well,
@@ -248,7 +270,8 @@ the same [experience](experience.md). What changed is what being dead changes:
 
 All of them see in the dark and shrug off [poison](damage-types.md#damage-poison). The skeleton and
 the zombie have [no mind](#minds-and-eyes). They have forgotten every spell, [skill](skills.md),
-and trick they knew, and they carry no arms: the skeleton of a caster only claws at you.
+and trick they knew, and they carry no arms: the skeleton of a caster only claws at you. One that
+had a [calling](#callings) keeps the hit points of its levels, and nothing else of it.
 
 ### What a corpse rises as
 

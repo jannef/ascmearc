@@ -902,9 +902,9 @@ fn a_weapon_readied_to_throw_does_not_parry_and_nothing_readied_takes_no_time() 
 #[test]
 fn a_status_that_stops_a_shot_stops_a_creatures_too() {
     for (kind, status, looses) in [
-        ("hobgoblin_archer", None, true),
-        ("hobgoblin_archer", Some("swallowed"), false),
-        ("hobgoblin_archer", Some("raging"), false),
+        ("hobgoblin+archer", None, true),
+        ("hobgoblin+archer", Some("swallowed"), false),
+        ("hobgoblin+archer", Some("raging"), false),
         ("hill_giant", None, true),
         ("hill_giant", Some("engulfed"), false),
         ("hill_giant", Some("raging"), true),

@@ -13,7 +13,7 @@
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
 //! the order (adventurers first, then everyday folk) and a new class picks its place.
 
-use super::affinity::Affinities;
+use super::affinity::{Affinities, SkillRef};
 use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec, RandomScrolls, RandomScrollsSpec};
 use super::race::{RaceDef, Races};
@@ -69,6 +69,8 @@ struct ClassSpec {
     random_scrolls: Option<RandomScrollsSpec>,
     #[serde(default)]
     abilities: Vec<AbilitySpec>,
+    #[serde(default)]
+    practises: Vec<String>,
     school_dice: Option<Dice>,
     #[serde(default, deserialize_with = "Ref::<RaceDef>::names")]
     races_not: Vec<String>,
@@ -135,7 +137,15 @@ fn table_rows(rows: Vec<AbilitySpec>) -> (Vec<(u8, String)>, Raced) {
     (abilities, raced)
 }
 
-/// A class, in the order offered.
+/// What a level's skill rolls go to where nobody chooses (`practises`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Practised {
+    /// Whatever it attacks with (`"attack"`).
+    Attack,
+    Skill(SkillRef),
+}
+
+/// A class, in the order offered; or a calling, a creature's ([`Content::callings`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClassDef {
     pub id: String,
@@ -190,6 +200,9 @@ pub struct ClassDef {
     /// Its raced rows (`races` on a row): each talent given only to those races, by
     /// race id, in table order.
     pub raced: Vec<(String, Vec<String>)>,
+    /// What its levels' skill rolls go to where nobody chooses, each to mastery before the next
+    /// (a calling's; none: [`crate::world::Actor::grow_to`]'s own order).
+    pub practises: Vec<Practised>,
     /// The dice by which a raced row that gives a spell trains the spell's school, added to
     /// [`ClassDef::skills`]'s (`school_dice`; none: no school).
     pub school_dice: Option<Dice>,
@@ -287,6 +300,17 @@ impl ClassDef {
             )));
         }
         let (abilities, raced) = table_rows(spec.abilities);
+        let practises = (spec.practises.iter())
+            .map(|name| {
+                let skill = (content.skill_id(name).map(SkillRef::Skill))
+                    .or_else(|| weapon_table.id(name).map(SkillRef::Weapon));
+                match name.as_str() {
+                    "attack" => Ok(Practised::Attack),
+                    _ => (skill.map(Practised::Skill))
+                        .ok_or_else(|| err(format!("class `{id}`: practises: no skill `{name}`"))),
+                }
+            })
+            .collect::<Result<_, _>>()?;
         if let Some(b) = &spec.creation_bonus {
             if !(1..=8).contains(&b.count) {
                 return Err(err(format!(
@@ -320,6 +344,7 @@ impl ClassDef {
             random_scrolls: None,
             abilities,
             raced,
+            practises,
             school_dice: spec.school_dice,
             races_not: spec.races_not,
             hidden: spec.hidden,
@@ -327,6 +352,33 @@ impl ClassDef {
             faith: None,
             file: file.to_string(),
         })
+    }
+
+    /// Refuses what a calling would leave unread: the choices, the dice, and the kit of a new
+    /// character (a creature's gear is its template's).
+    pub(super) fn check_calling(&self) -> Result<(), ContentError> {
+        let unread = [
+            ("optional_skills", !self.optional_skills.is_empty()),
+            ("skill_choice", self.skill_choice.is_some()),
+            ("weapon_skill_choice", !self.weapon_skill_choice.is_empty()),
+            ("style_choice", !self.style_choice.is_empty()),
+            ("creation_talents", self.creation_talents != 0),
+            ("creation_bonus", self.creation_bonus.is_some()),
+            ("kit", !self.kit_spec.is_empty()),
+            ("random_scrolls", self.random_scrolls_spec.is_some()),
+            ("school_dice", self.school_dice.is_some()),
+            ("races_not", !self.races_not.is_empty()),
+            ("hidden", self.hidden),
+            ("alignment", self.alignment != 0),
+            ("faith", self.faith_spec.is_some()),
+        ];
+        match unread.iter().find(|(_, given)| *given) {
+            Some((field, _)) => {
+                let m = format!("calling `{}`: `{field}` is a player's class's", self.id);
+                Err(ContentError::new(&self.file, m))
+            }
+            None => Ok(()),
+        }
     }
 
     /// Checks the races its `races_not` and raced rows name against `races` (once the
@@ -570,7 +622,7 @@ impl ClassActive {
 /// those would put abilities in the way of).
 #[cfg(test)]
 pub fn strip_tables(files: &mut super::ContentFiles) {
-    let classes: Vec<(String, String)> = (files.table("classes"))
+    let classes: Vec<(String, String)> = (files.table("classes").chain(files.table("callings")))
         .map(|(path, text)| {
             let mut skipping = false;
             let mut kept = String::new();

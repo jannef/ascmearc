@@ -238,13 +238,7 @@ herrick_corpse = { word = "kersantti Herrickin ruumis/41", forms = { material = 
 hide_tunic = { word = "vuota|paita/9*F", forms = { material = "nahkainen" } }
 hill_giant_corpse = { word = "mäkijättiläisen ruumis/41", forms = { material = "lihainen" } }
 hill_troll_corpse = { word = "mäkipeikon ruumis/41", forms = { material = "lihainen" } }
-hobgoblin_archer_corpse = { word = "isohiisijousimiehen ruumis/41", forms = { material = "lihainen" } }
-hobgoblin_captain_corpse = { word = "isohiisikapteenin ruumis/41", forms = { material = "lihainen" } }
 hobgoblin_corpse = { word = "isohiiden ruumis/41", forms = { material = "lihainen" } }
-hobgoblin_legionnaire_corpse = { word = "isohiisilegioonalaisen ruumis/41", forms = { material = "lihainen" } }
-hobgoblin_sergeant_corpse = { word = "isohiisikersantin ruumis/41", forms = { material = "lihainen" } }
-hobgoblin_warcaster_corpse = { word = "isohiisisotaloitsijan ruumis/41", forms = { material = "lihainen" } }
-hobgoblin_warlord_corpse = { word = "isohiisisotaherran ruumis/41", forms = { material = "lihainen" } }
 hobnailed_boots = { word = "nasta|saapas/41*B", plural_only = true, forms = { material = "nahkainen" } }
 holy_water = { word = "vihkivesi|pullo/1", forms = { material = "lasinen" } }
 hound_corpse = { word = "koiran raato/1*F", forms = { material = "lihainen" } }

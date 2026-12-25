@@ -18,7 +18,7 @@ fn facing(kind: &str, weapon: Option<&str>) -> (World, ActorId) {
     (w, foe)
 }
 
-const VAMPIRE: &str = "hobgoblin_sergeant+vampire";
+const VAMPIRE: &str = "hobgoblin+sergeant+vampire";
 
 /// It bites once either way: beside its weapon after the weapon's blow, or in its stead.
 #[test]
