@@ -263,14 +263,15 @@ fn a_bank_that_is_not_the_vocabulary_is_refused() {
         let error = validate(&sound([layer]), &LIMITS).expect_err("refused");
         (error.field, error.problem)
     };
-    // A noise has no pitch to take a ratio of.
-    let noise = Layer {
-        partials: vec![ringing(1.0, 0.0)],
-        ..Layer::new(Wave::White)
-    };
-    let (field, problem) = refused(noise);
-    assert_eq!(field, "partials");
-    assert!(matches!(problem, Problem::Needs { .. }));
+    // A noise has no pitch to take a ratio of, and a bank no glottis.
+    let mut glottal = Layer::new(Wave::Glottal);
+    glottal.freq = Some(Move::fixed(220.0));
+    for mut layer in [Layer::new(Wave::White), glottal] {
+        layer.partials = vec![ringing(1.0, 0.0)];
+        let (field, problem) = refused(layer);
+        assert_eq!(field, "partials");
+        assert!(matches!(problem, Problem::Needs { .. }));
+    }
     // Too many.
     let many = vec![ringing(1.0, 0.0); MAX_PARTIALS + 1];
     let (field, problem) = refused(bank(Wave::Sine, 440.0, 0.1, &many));

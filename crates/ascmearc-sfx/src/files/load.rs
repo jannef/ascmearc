@@ -1,8 +1,7 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
-//! (`[[sound]]`, in the synthesiser's form; and `[[vowel]]`, the
-//! formants singers name), two files of numbers, `limits.toml` and `mix.toml`,
-//! and the event map, `map.toml`, the three in the base folder alone. A mod replaces whole
-//! files. Every error names its file. The patches (category `music`) are kept apart, and checked
+//! (`[[sound]]`, in the synthesiser's form; and `[[vowel]]`, the formants singers name), two files
+//! of numbers, `limits.toml` and `mix.toml`, and the event map, `map.toml`, the three in the base
+//! folder alone. A mod replaces whole files. Every error names its file. The patches (category `music`) are kept apart, and checked
 //! as patches by the music's loader.
 
 use super::{Refused, SoundLimits, SoundMap, SoundMix, Sounds};

@@ -197,7 +197,7 @@ pub(crate) struct Vary {
     pub(crate) vibrato_phase: f64,
     pub(crate) mouth: f64,
     pub(crate) pitch: f64,
-    /// The player's clock at the note's start, in seconds, and the singer's own seed: a singer's
+    /// Seconds from the pass's origin to the note's start, and the singer's own seed: a singer's
     /// slow unevenness is theirs, not the note's.
     pub(crate) since: f64,
     pub(crate) who: u64,

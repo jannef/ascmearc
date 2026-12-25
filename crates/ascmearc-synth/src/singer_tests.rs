@@ -17,7 +17,7 @@ const RATE: f64 = 48000.0;
 
 /// The game's vowels.
 fn rows() -> Vec<VowelRow> {
-    let text = include_str!("../../../assets/data/sounds/vowels.toml");
+    let text = include_str!("../tests/vowels.toml");
     toml::from_str::<crate::File>(text)
         .expect("the rows read")
         .vowels
@@ -274,6 +274,23 @@ fn a_joined_note_slides_where_the_written_pitch_steps() {
     assert!(offs[9700..].iter().all(|off| (off - 12.0).abs() < 1e-9));
     let steps = offs.windows(2).map(|w| (w[1] - w[0]).abs());
     assert!(steps.fold(0.0, f64::max) < 0.01, "it never jumps");
+}
+
+#[test]
+fn a_scoop_is_no_step_to_join() {
+    let mut singer = singer(Part::Alto, Vowel::Ah);
+    (singer.waver, singer.join.over) = (0.0, 0.1);
+    let mut throat = Throat::new(&singer, None, &mut Rng::new(1, 0));
+    throat.begin(220.0, RATE);
+    for n in 0..4800 {
+        let left = 1.0 - f64::from(n) / 4800.0;
+        throat.live(
+            f64::from(n) / RATE,
+            RATE,
+            220.0 * (-left * left / 12.0).exp2(),
+        );
+        assert_eq!(throat.waver().off(0.0), 0.0, "sample {n}");
+    }
 }
 
 #[test]

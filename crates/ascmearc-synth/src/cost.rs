@@ -54,8 +54,9 @@ const MOVING_CORNER: u32 = 320;
 const FORMANT: u32 = 75;
 /// A breath: a draw and its band (measured 44).
 const BREATH: u32 = 50;
-/// A singer's six resonances and unsteady pitch.
-const SINGER: u32 = 6 * FORMANT + 60;
+/// A singer's six resonances, unsteady pitch, and life (a growl with every control on: measured 1.83 to
+/// 1.96 for the whole voice).
+const SINGER: u32 = 6 * FORMANT + 160;
 /// A tremolo (measured 128).
 const TREMOLO: u32 = 130;
 /// A crush or a drive (not measured; a patch has none yet): priced as a tremolo.

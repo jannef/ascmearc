@@ -543,7 +543,7 @@ pub struct Singer {
     /// rules.
     #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
     pub width: f64,
-    /// The partial the first formant is never under, 1 or 2: 1 as trained singers sing, 2 as a
+    /// The partial the first formant is never under, 1 to 2: 1 as trained singers sing, 2 as a
     /// belted chest voice does, whose second partial is its strongest.
     #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
     pub partial: f64,
@@ -642,7 +642,7 @@ pub struct Life {
     pub rate: f64,
     /// How many octaves are summed, 1 to 6.
     pub octaves: u8,
-    /// Each octave's rate over the last's, and its strength.
+    /// Each octave's rate over the last's.
     pub step: f64,
     /// Each octave's strength over the last's.
     pub fall: f64,
@@ -732,7 +732,7 @@ impl Default for Life {
 }
 
 /// A growled voice: the folds above the vocal folds beat with them, at a half or a third of their
-/// rate.
+/// rate. Not in unison, nor are [`Life`]'s jitter and shimmer: the copies have no one cycle.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
