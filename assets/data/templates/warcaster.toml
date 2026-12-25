@@ -1,5 +1,6 @@
 # The warcaster's calling (../callings/warcaster.toml): it calls its curses from behind the line and
 # keeps a quarterstaff for whoever gets past it. A dull red flicker where its spells land.
+# Its spells are mild: a warrior of its level has a fair chance to cross open ground to it.
 [[template]]
 id = "warcaster"
 layer = "calling"
@@ -16,7 +17,7 @@ rarity = "rare"
 traits = ["caster"]
 combat = "caster"
 range = 5
-spells = ["frost", "arcane_bolt", "magic_missile"]
+spells = ["evil_eye", "hex_of_weakness", "ray_of_frost"]
 mana = 16
 loot = 13
 racial_weapon = "quarterstaff"
