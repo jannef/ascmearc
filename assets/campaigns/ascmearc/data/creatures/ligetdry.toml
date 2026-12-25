@@ -47,3 +47,7 @@ name = "staff"
 verb = "strikes"
 to_hit = 8
 on_hit = [{ status = "stunned", chance = 15, severity = 1 }]
+# What its spells use up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*4"]
