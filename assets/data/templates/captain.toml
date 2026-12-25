@@ -1,0 +1,29 @@
+# The officer's calling (../callings/officer.toml) at the head of a war band: the best mail of the
+# band, now and then of a better make than it looks, their people's own weapon, and the band's pay.
+[[template]]
+id = "captain"
+layer = "calling"
+name = "Captain"
+description = "You lead a band of your people."
+needs = []
+
+[template.creature]
+name = "{} captain"
+class = "officer"
+levels = 10
+fg = "#f0c040"
+rarity = "rare"
+loot = 15
+[[template.creature.gear]]
+chance = 85
+one_of = ["small_shield", "large_shield"]
+[[template.creature.gear]]
+chance = 90
+one_of = ["scale_mail", "banded_mail"]
+magic = 4
+[[template.creature.gear]]
+chance = 80
+one_of = ["iron_helm", "great_helm"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["gold_coin*3", "gold_coin*6"]

@@ -38,6 +38,9 @@ description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat 
 [arcane_training]
 description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi.", of = "bb38dd" }
 
+[archer]
+description = { text = "Ammut kansasi puolesta.", of = "76f1df" }
+
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
 
@@ -151,6 +154,9 @@ description = { text = "Kutsu erämaa avuksesi (loitsu, maksaa manaa): susi tule
 
 [call_the_elements]
 description = { text = "Kutsu alkuvoimat avuksesi (loitsu, maksaa manaa): maa, vesi, ilma tai tuli, sen mukaan kuin erämaa valitsee, nousee suureksi alkuhengeksi taistelemaan rinnallasi muutamaksi minuutiksi.", of = "642527" }
+
+[captain]
+description = { text = "Johdat kansasi sotajoukkiota.", of = "82ff05" }
 
 [cause_wounds]
 description = { text = "Kosketus, joka avaa haavoja vierelläsi olevaan olentoon (loitsu, maksaa manaa), jos se osuu.", of = "8f4ff3" }
@@ -623,6 +629,9 @@ description = { text = "Nälkä tulee sinulle hitaammin, eikä raskas työ kulut
 [leech]
 description = { text = "Nälän säde (maksaa manaa): puolet siitä, mitä se vie, korjaa sinua.", of = "3929ac" }
 
+[legionnaire]
+description = { text = "Pidät rintamaa kansasi puolesta.", of = "cea590" }
+
 [light_step]
 description = { text = "Astut kevyesti: ansa, jolle astut, ei ehkä laukea allasi, ja löydät sen, eikä kuoppa koskaan nappaa sinua. Askeliasi on vaikeampi kuulla.", of = "72ee0a" }
 
@@ -941,6 +950,9 @@ description = { text = "Puolituiset syövät hyvin ja usein: mahaasi mahtuu kaks
 [second_rising]
 description = { text = "Feeniks nousee kahdesti: voit nousta tuhkastasi vielä kerran.", of = "a15934" }
 
+[sergeant]
+description = { text = "Pidät kansasi rivin järjestyksessä.", of = "616c6e" }
+
 [serpent_stance]
 description = { text = "Osaat käärmeasennon, kiertyneen ja tarkan: iskusi osuvat useammin mutta hieman kevyemmin. Sitä taistellaan paljain käsin, ja siinä opit käärmetaistelun.", of = "fb8914" }
 
@@ -1208,8 +1220,14 @@ description = { text = "Saat taikasauvasta enemmän kuin sen tekijä siihen pani
 [war_cry]
 description = { text = "Karjaise raivosi (kyky, raivotessasi): viholliset, jotka kuulevat ja näkevät sinut, pakenevat sinua hetken, elleivät pidä päätään; se kuuluu kauas.", of = "ce948b" }
 
+[warcaster]
+description = { text = "Loitsit kansasi puolesta.", of = "a626ce" }
+
 [warden_of_the_gate]
 description = { text = "Kukaan ei poistu viereltäsi rankaisematta: vihollinen, joka astuu pois vierestäsi, saa iskun lähtiessään. Suojaus +1, ja mitä vaivasi vievät ominaisuuksistasi, puolittuu.", of = "61ce8c" }
+
+[warlord]
+description = { text = "Johdat kansasi sotajoukkoa.", of = "b791c6" }
 
 [waste_not]
 description = { text = "Käsissäsi ei mene hukkaan mitään paitsi aika: purkamasi antaa enemmän takaisin, epäonnistunut työ ei menetä aineksiaan, eikä epäonnistunut karkaisu pilaa mitään.", of = "4d9445" }

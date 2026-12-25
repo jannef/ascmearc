@@ -1,0 +1,15 @@
+# The warcaster: whoever throws spells for a war band from behind its line, in light armour,
+# and is no soldier: a blow that lands tells.
+[[class]]
+id = "warcaster"
+name = "Warcaster"
+description = "Throws spells from behind the line."
+stats = { dexterity = 2, toughness = -7, intelligence = 5, willpower = 5, presence = 2 }
+affinity = { spellcraft = 2, concentration = 2, melee = -1 }
+skills = { concentration = 50, spellcraft = 26 }
+# Light armour as its staff: it eases the studded leather's hindrance on its spells.
+weapon_skills = { staves = 30, light_armour = 30 }
+practises = ["spellcraft", "concentration"]
+abilities = [
+    { level = 14, talent = "clear_mind" },
+]

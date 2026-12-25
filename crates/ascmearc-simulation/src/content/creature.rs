@@ -174,6 +174,10 @@ pub(super) struct CreatureSpec {
     /// Where it stands between good and evil; neutral by default.
     #[serde(default)]
     pub alignment: Alignment,
+    /// The callings its people take, templates of the `calling` layer (`data/templates/`): with
+    /// each it is a type of its own (`content/layered.rs`).
+    #[serde(default, deserialize_with = "Ref::<super::TalentDef>::names")]
+    pub callings: Vec<String>,
     /// The race it is one of (`data/races.toml`), if any.
     #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     pub race: Option<String>,

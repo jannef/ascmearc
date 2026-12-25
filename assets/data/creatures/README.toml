@@ -154,7 +154,9 @@
 # spawn another). Killing it, and eating its corpse, moves the player's alignment by it
 # (alignment.toml); good folk greet an evil character coldly. race: the race it is one of (an id
 # in races.toml), if any: its people, whose resistances, eyes for strong light, and other traits
-# it has beside its own; to a character of that race, eating its corpse is eating kin.
+# it has beside its own; to a character of that race, eating its corpse is eating kin. callings:
+# the callings its people take (templates of the `calling` layer, ../templates/README.toml), each
+# making a type of its own beside it: `hobgoblin+captain`.
 #
 # Experience (the player sees only the XP and level they earn): level
 # (default 1) and xp (what a kill by the player is worth when the player is at that level, default 0;
@@ -497,13 +499,10 @@
 # electricity 50; no corpse (the body falls to ash), a dark ichor for blood. Their numbers follow
 # the undead roster's formulas by level and role. Glyph "&", a colour each.
 #
-# The hobgoblins (content::hobgoblin_roster_tests checks the numbers): the goblin tribe's second
-# tier, above the goblin chief. Faction "goblins", traits ["goblin", "hobgoblin", ...] (with
-# "archer" or "caster" for those roles), alignment "evil", vision "darkvision", medium, opens doors.
-# xp = 5 × level + 10; stats from the undead's base for aware creatures (In 9 + 0.2L, Wp 10 + 0.3L,
-# Pr 8 + 0.25L), base_hp = 2.5 × level × role (soldier 1.0, archer 0.9, caster 0.8, officer 1.1).
-# They fight with gear (a racial weapon and mail), not a natural attack. Glyph g in reds, steel,
-# violet, and gold, apart from the goblins' green, ochre, and orange.
+# The hobgoblins: the goblin tribe's second tier, above the goblin chief. One entry, the common
+# soldier; the archer, the legionnaire, the warcaster, and the officers are its `callings`. They
+# fight with gear (a racial weapon and mail), not a natural attack. Glyph g in reds, steel, violet,
+# and gold, apart from the goblins' green, ochre, and orange.
 #
 # The duergar (content::duergar_roster_tests checks the numbers): the delf wave's miner, warrior,
 # and smith and nine more, levels 8 to 40. Faction "duergar", traits ["duergar", ...] ("archer",

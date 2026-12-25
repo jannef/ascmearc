@@ -246,6 +246,8 @@ through them), then the rules that span modules.
   its own of each base (`content/layered.rs`): a creature gains one by becoming that type
   (`Content::with_template`), whatever gives it, and holds the template's talent as any bearer
   does. Neither that nor a new template is a rule of its own for monsters.
+- A calling (`data/callings/`, a `ClassDef`) is a creature's class. Its levels are risen by
+  `Actor::grow_to` as the creature is made, never written into the type.
 - A wrath's Forsaken never draws a profane bane.
 - A gift's `needs = "slots"` effects lie dormant in a body without slots; the gift stays held.
 - The craving: what a row does later is read off the rows' talents held (a row's talent is never

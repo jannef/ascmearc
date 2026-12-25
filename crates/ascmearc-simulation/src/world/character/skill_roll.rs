@@ -116,15 +116,16 @@ impl Affinity {
     }
 }
 
-/// How easily a player of `character` with talents `mods` learns `skill`: the affinities of
-/// their class, race, and birth sign, a trade's, and what a template teaches.
+/// How easily `player` of `character` with talents `mods` learns `skill`: the affinities of
+/// their class (a creature's calling), race, and birth sign, a trade's, and what a template teaches.
 pub fn affinity(
     content: &Content,
     (player, character): (&Actor, Option<&Character>),
     mods: &TalentMods,
     skill: SkillRef,
 ) -> Affinity {
-    let class = character.and_then(|c| c.spec.class(content).ok());
+    let class = (character.and_then(|c| c.spec.class(content).ok()))
+        .or_else(|| content.calling_of(content.creature(player.true_type())));
     let race = player.own_people(content);
     let sign = character.and_then(|c| content.horoscope().parts(c.sign.as_ref()?));
     let rules = content.skill_rolls();

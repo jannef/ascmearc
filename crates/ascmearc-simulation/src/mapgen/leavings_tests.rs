@@ -46,7 +46,7 @@ fn terrain_is(content: &Content, level: &LevelTemplate, p: Pos, leaving: Leaving
 
 /// Every draw dread: the basilisks, with hobgoblins for the statues to be of.
 fn basilisks() -> Content {
-    content("\"basilisk\", \"hobgoblin_legionnaire\"", 16, 1, None)
+    content("\"basilisk\", \"hobgoblin+legionnaire\"", 16, 1, None)
 }
 
 /// The basilisks' floor from the first seed that lays statues.
@@ -75,7 +75,7 @@ fn with_every_draw_dread_basilisks_are_drawn() {
 fn a_statue_is_of_a_nobody_of_the_floor_s_holding_nothing() {
     let content = basilisks();
     let legionnaire = content
-        .creature_id("hobgoblin_legionnaire")
+        .creature_id("hobgoblin+legionnaire")
         .expect("a type");
     let level = with_statues(&content);
     for (&p, statue) in &level.statues {

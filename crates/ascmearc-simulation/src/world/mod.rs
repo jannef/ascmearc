@@ -1085,8 +1085,8 @@ impl World {
         // A lineage's template is given after this (below), so the race chosen is the one its
         // raced rows read (a half-elf's).
         let race = chosen.map_or("", |s| s.race.as_str());
-        let given =
-            classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
+        let class = chosen.and_then(|s| s.class(&content).ok());
+        let given = classes::class::grant(&content, (class, race), &mut player, 1);
         player.hp = player.max_hp();
         player.mana = player.max_mana();
         (player.edit(&content).inventory).change_each(&content, |_, s| {

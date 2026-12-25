@@ -845,12 +845,14 @@ pub(in crate::world) fn make_creature(
             skills: def.skills.clone(),
             effects: Default::default(),
             people: content.people_of(spawn.creature),
-            own_level: def.level,
+            own_level: content.born_level(def),
             grade,
         }),
         derived: Default::default(),
     };
     actor.rederive(content);
+    // Its calling's levels, risen as anyone rises.
+    actor.grow_to(content, def.level);
     // The templates it is made of, held as a player holds theirs.
     for &template in def.layered.iter().flat_map(|l| &l.templates) {
         let template = content.talents().get(template);

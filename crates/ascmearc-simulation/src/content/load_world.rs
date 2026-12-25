@@ -506,17 +506,18 @@ impl Content {
             lives.entry(campaign).or_default().extend(kinds);
         }
         let shared = lives.get(&None).cloned().unwrap_or_default();
+        let strays: Vec<CreatureId> = (0..self.creatures.len())
+            .map(|i| CreatureId(i as u16))
+            .chain(self.called())
+            .filter(|&c| self.may_stray(c))
+            .collect();
         let generic = |campaign: &Option<String>, pool: danger::StrayPool| -> Vec<CreatureId> {
             let own = lives.get(campaign).into_iter().flatten();
             let mut all: BTreeSet<CreatureId> = own.chain(&shared).copied().collect();
             if pool == danger::StrayPool::All {
-                let strays = (0..self.creatures.len())
-                    .map(|i| CreatureId(i as u16))
-                    .filter(|&c| {
-                        campaign::ours(self.creature(c).campaign.as_deref(), campaign.as_deref())
-                    })
-                    .filter(|&c| self.may_stray(c));
-                all.extend(strays);
+                all.extend(strays.iter().filter(|&&c| {
+                    campaign::ours(self.creature(c).campaign.as_deref(), campaign.as_deref())
+                }));
             }
             all.into_iter().collect()
         };

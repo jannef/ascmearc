@@ -234,6 +234,7 @@ above.
 | Name | `character.md#name` |
 | Age, birthday, birth sign | `character.md#age-birthday-and-sign`, `horoscope.md#what-a-sign-does` |
 | Race | `races.md` (a race: its row) |
+| Calling (an archer, a captain of a people) | `creature-bodies.md#callings` |
 | A skeleton, a zombie, or a wight of another creature | `creature-bodies.md#the-dead-of-other-creatures` |
 | Template, lineage, a half-elf being a human with a template | `races.md#half-elves-and-templates` (a template: its row) |
 | Peoples you can only meet (orcs and hobgoblins as a race) | `races.md#peoples-you-can-only-meet` (a people: its column) |
