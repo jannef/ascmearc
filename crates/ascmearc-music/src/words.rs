@@ -349,7 +349,7 @@ impl<'a> Layer<'a> {
             let shorter = singer.shorter(REFERENCE, &self.ipa.vowels) / singer.size;
             let places = phone.mouth.iter_mut().map(|formant| &mut formant[0]);
             places
-                .chain([&mut phone.nose[0], &mut phone.dip[0]])
+                .chain([&mut phone.nose[0], &mut phone.dip[0], &mut phone.noise[0]])
                 .for_each(|place| *place *= shorter);
         }
         self.made.push((singer, sign));
