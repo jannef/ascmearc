@@ -107,8 +107,12 @@ docs file. Then:
 - A generated type (animated objects, mimics) is an ordinary type made at load and checked by
   the creature loader as a written file is. Generation draws nothing. First kills, kill quests, and
   the score take any family as one (`content/family.rs`).
-- **A creature that comes from lesser to elder** is one entry with its ranks, never a file for each
-  (`content/rank.rs`, `data/creature_ranks.toml`).
+- **A stronger one of the same kind** is never a file of its own. Ask what makes it stronger:
+  - what it has learnt, one of a people with a trade, gear, and skills: a **calling** and its levels
+    (`hobgoblin+captain`; `callings`, `data/templates/README.toml`);
+  - what was done to it, whatever it was before (the dead, a bloodline): a **template**;
+  - nothing but its own body, grown (an elder elemental): a **rank** (`[[creature.rank]]`,
+    `data/creature_ranks.toml`).
 - Run `cargo xtask wiki` after changing content.
 
 ### Variance by role
