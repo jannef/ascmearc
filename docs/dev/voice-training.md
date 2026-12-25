@@ -45,7 +45,8 @@ nearness to the kind of voice; what our synth finds easy counts for nothing. All
 
 The straight takes were the first choice, and were then put second: what the builder of our singers
 measured in the phrases the owner heard is that the good voice's pitch moves five times as far as the
-soulless one's, and a singer who stands as still would teach just that. Both targets are searched.
+soulless one's, and a singer who stands as still would teach just that. Both targets are searched. The owner then heard all four women and found f6 the best, so she is the
+target by the owner's choice too.
 
 ## Who sings, and what is sung
 
@@ -147,6 +148,9 @@ What the growl's score was **not** mended with (`cargo xtask voice strangers`): 
 growls score 1.17 to 1.44, four other noises 2.50 to 2.80, growl B 1.84, growl A 2.44. The limit, two
 doubts between every growl and every noise, was set before and **was missed**: growl A and a rumble
 lie 1.1 apart. All real growls and growl B keep it.
+
+The test was repeated on the synth's reviewed joins, each excerpt at its own second of the singer's
+slow curves (until then all had sat at the first one, unnoticed): the same 12 of 14, no score moved by more than 0.04.
 
 **The exception (2026-12-25).** The rule was: no search on a score that fails its test. For Woglinde, and
 after her for the growl, the integrator (not the owner, who had not seen this) set it aside, as an
