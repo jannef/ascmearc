@@ -352,6 +352,19 @@ fn a_hole_in_the_world_works_no_magic() {
     assert_ne!(refused, Some(Unavailable::NoMagic));
 }
 
+#[test]
+fn a_creature_that_is_a_hole_in_the_world_casts_nothing() {
+    let mut w = chapel();
+    let (me, here) = (w.state.player, w.player_pos());
+    let shaman = creature_at(&mut w, "kobold_shaman", EAST, Vec::new());
+    w.state.actors.get_mut(&shaman).expect("there").mana = 20;
+    assert!(w.creature_spell(shaman, me, here).is_some());
+    let content = w.content.clone();
+    let it = w.state.actors.get_mut(&shaman).expect("there");
+    it.take_talent(&content, "hole_in_the_world", None);
+    assert_eq!(w.creature_spell(shaman, me, here), None);
+}
+
 /// The magic on them as the bargain falls ends, a form's too; a wound's bleeding does not.
 #[test]
 fn a_hole_in_the_world_sheds_the_magic_on_it() {

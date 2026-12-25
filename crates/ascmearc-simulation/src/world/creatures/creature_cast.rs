@@ -10,7 +10,7 @@
 //!
 //! **When** ([`World::creature_spell`], asked in `ai.rs::fight` after a summoning, a throw,
 //! and a breath): the first spell of its list, in its order, that it may cast now (it has the
-//! mana, its casting is not blocked (Raging, a unique's hush), no status of its denies a
+//! mana, its casting is not blocked (Raging, a unique's hush, a hole in the world's), no status of its denies a
 //! component the spell needs (Silenced a spoken one, Webbed a gesture; the spell components
 //! design §11), its hands leave one free for a gesture (`magic/free_hand.rs`), it is not on the
 //! overworld) and that goes from where it stands:
@@ -62,12 +62,14 @@ impl World {
         (self.state.actors.get(&id)).map_or(0, |a| i32::from(a.own_level) / 4)
     }
 
-    /// Whether creature `id` may cast at all now: its casting is not blocked, it stands in no
-    /// unique's silence (`hush.rs`), and it is not on the overworld.
+    /// Whether creature `id` may cast at all now: its casting is not blocked, it is no hole in
+    /// the world (`hole.rs`), it stands in no unique's silence (`hush.rs`), and it is not on the
+    /// overworld.
     fn casts_now(&self, id: ActorId) -> bool {
         let me = &self.state.actors[&id];
         self.state.current().kind() != LevelKind::Overworld
             && (me.effects.blocking(&self.content, ActionKind::Cast)).is_none()
+            && !me.hole_refuses(&self.content, ActionKind::Cast)
             && !self.hushed(id)
     }
 
