@@ -1,14 +1,14 @@
 //! A creature type's summoning: `[creature.summon]`, the enemy-only
 //! ability to call forth creatures of its side. The rules are `world/creatures/summon.rs`.
 //!
-//! The pool is a list of creature ids (`creatures`; one with its templates too, `wolf+skeleton`),
-//! or every type as written carrying a tag within a level window (`tag`, `levels`), uniques and
-//! the summoner itself left out, in creature order, or both, each as likely. A list may name the
-//! summoner's own type: a breeder, whose `most` is the cap. `mana` may be left out, for a
-//! summoning that costs none (its cooldown is limit enough). It resolves once every creature type
-//! is known ([`resolve`]): a shared summoner may call only shared types, a campaign's its own and
-//! shared ones. The cooldown is a status (as every ability limit is, `ability.rs`): [`STATUS`],
-//! given `ceil(cooldown / eases)` degrees.
+//! The pool ([`Summon::pool`]) is a list of creature ids (`creatures`; one with its templates too,
+//! `wolf+skeleton`), or every type a tag draws where the run is ([`Content::drawn_by`]) within a
+//! level window (`tag`, `levels`), uniques and the summoner itself left out, or both, each as
+//! likely. A list may name the summoner's own type: a breeder, whose `most` is the cap. `mana` may
+//! be left out, for a summoning that costs none (its cooldown is limit enough). It is checked once
+//! every creature type is known ([`resolve`]): a shared summoner may call only shared types, a
+//! campaign's its own and shared ones. The cooldown is a status (as every ability limit is,
+//! `ability.rs`): [`STATUS`], given `ceil(cooldown / eases)` degrees.
 
 use super::campaign::ours;
 use super::creature::CreatureDef;
@@ -44,8 +44,10 @@ pub(super) struct SummonSpec {
 /// A creature type's summoning, resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Summon {
-    /// What may come, each as likely (a type may stand twice, and is then twice as likely).
-    pub pool: Vec<CreatureId>,
+    /// The types it names, each as likely (one may stand twice, and is then twice as likely).
+    creatures: Vec<CreatureId>,
+    /// The tag it calls besides, and the lowest and highest level of what comes by it.
+    tag: Option<(String, [u8; 2])>,
     /// How many come at once (at least 1).
     pub count: Dice,
     /// Seconds before it summons again.
@@ -66,6 +68,30 @@ pub struct Summon {
     /// The faction the summoned come in (a gate's fiends `loosed`) while the summoner is
     /// of its type's faction; `None`, or a summoner set on another side: the summoner's.
     pub faction: Option<FactionId>,
+}
+
+/// Whether summoner `def`'s file may name `other`: shared types, and its own campaign's.
+fn may_call(def: &CreatureDef, other: &CreatureDef) -> bool {
+    ours(other.campaign.as_deref(), def.campaign.as_deref())
+}
+
+impl Summon {
+    /// What may come to its summoner, of type `def`, in a run of campaign `campaign`.
+    pub fn pool(
+        &self,
+        content: &Content,
+        def: &CreatureDef,
+        campaign: Option<&str>,
+    ) -> Vec<CreatureId> {
+        let tagged = self.tag.iter().flat_map(|(tag, [lo, hi])| {
+            content.drawn_by(tag, campaign).filter(move |&c| {
+                let other = content.creature(c);
+                let fits = !other.unique && (*lo..=*hi).contains(&other.level);
+                fits && other.id != def.id && may_call(def, other)
+            })
+        });
+        tagged.chain(self.creatures.iter().copied()).collect()
+    }
 }
 
 impl SummonSpec {
@@ -90,21 +116,12 @@ pub(super) fn resolve(
     def: &CreatureDef,
     spec: &SummonSpec,
 ) -> Result<Summon, String> {
-    // Whether the summoner's file may name `other`: shared types, and its own campaign's.
-    let may_call = |other: &CreatureDef| ours(other.campaign.as_deref(), def.campaign.as_deref());
-    let mut pool: Vec<CreatureId> = Vec::new();
-    if let (Some(tag), Some([lo, hi])) = (&spec.tag, spec.levels) {
-        pool.extend(content.kinds_tagged(tag).filter(|&c| {
-            let other = content.creature(c);
-            let fits = !other.unique && (lo..=hi).contains(&other.level);
-            fits && other.id != def.id && may_call(other)
-        }));
-    }
+    let mut creatures: Vec<CreatureId> = Vec::new();
     for name in &spec.creatures {
         let c = (content.creature_id(name))
             .ok_or_else(|| format!("summon: unknown creature `{name}`"))?;
         let other = content.creature(c);
-        if !may_call(other) {
+        if !may_call(def, other) {
             return Err(format!(
                 "summon: creature `{name}` is campaign `{}`'s",
                 other.campaign.as_deref().unwrap_or_default()
@@ -114,10 +131,7 @@ pub(super) fn resolve(
         if name == "player" {
             return Err(format!("summon: `{name}` cannot be summoned"));
         }
-        pool.push(c);
-    }
-    if pool.is_empty() {
-        return Err("summon: no creature fits the pool".into());
+        creatures.push(c);
     }
     let faction = spec.faction.map(Ref::id);
     let mana = spec.mana.unwrap_or(0);
@@ -136,8 +150,9 @@ pub(super) fn resolve(
                 spec.cooldown
             )
         })?;
-    Ok(Summon {
-        pool,
+    let summon = Summon {
+        creatures,
+        tag: spec.tag.clone().zip(spec.levels),
         count: spec.count,
         cooldown: spec.cooldown,
         status,
@@ -148,7 +163,14 @@ pub(super) fn resolve(
         most: spec.most.unwrap_or(6),
         verb: spec.verb.clone().unwrap_or_else(|| "summons".into()),
         faction,
-    })
+    };
+    if summon
+        .pool(content, def, def.campaign.as_deref())
+        .is_empty()
+    {
+        return Err("summon: no creature fits the pool".into());
+    }
+    Ok(summon)
 }
 
 #[cfg(test)]

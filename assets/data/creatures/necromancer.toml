@@ -41,13 +41,11 @@ one_of = ["wool_cloak"]
 chance = 60
 one_of = ["bone_amulet"]
 magic = 8
-# The lesser dead (every undead type of level 3 to 12, and the beasts and soldiers he has dug up),
+# The lesser dead (every undead type of level 3 to 12 that lives in the land, and some beasts and
+# soldiers only he digs up),
 # one to four at a time, every half a minute while his mana lasts, eight of them at most.
 [creature.summon]
-creatures = [
-    "wolf+skeleton", "orc_warrior+zombie", "hobgoblin+skeleton", "duergar_warrior+skeleton",
-    "bear+zombie", "ogre+zombie",
-]
+creatures = ["orc_warrior+zombie", "hobgoblin+skeleton", "bear+zombie"]
 tag = "undead"
 levels = [3, 12]
 count = "1d4"

@@ -751,8 +751,9 @@ fn check_lexicon(code: &str, files: &LangFiles, morphology: &dyn Morphology, rep
                     let Some(word) = lexicon.word(id) else {
                         continue;
                     };
-                    // A name without a class (`proper = true`) inflects as a name.
-                    if word.proper && !word.base.contains('/') {
+                    // A name without a class (`proper = true`) inflects as a name, and a template's
+                    // pattern that ends with the creature's own word ("hornan {}") as that word.
+                    if (word.proper && !word.base.contains('/')) || word.base.ends_with("{}") {
                         continue;
                     }
                     if let Err(e) = morphology.parse_word(&word.base) {

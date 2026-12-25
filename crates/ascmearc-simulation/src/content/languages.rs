@@ -132,7 +132,11 @@ impl Content {
                 for &template in &layered.templates {
                     let id = &self.talents().get(template).id;
                     let pattern = word(format!("template:{id}"))?.base;
-                    name = pattern.replace("{}", &language.morphology().first_part(&name));
+                    // A word before it ("hornan {}") leaves it the last part, which inflects.
+                    if !pattern.ends_with("{}") {
+                        name = language.morphology().first_part(&name);
+                    }
+                    name = pattern.replace("{}", &name);
                 }
                 Some((format!("creature:{}", def.id), LexWord::new(name)))
             })

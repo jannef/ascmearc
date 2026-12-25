@@ -8,7 +8,7 @@
 //!
 //! **What** ([`World::creature_summons`]): it pays the mana (`World::spend_mana`), takes the
 //! cooldown status, makes a spell's noise, and rolls `count` on the gameplay stream; then each
-//! creature is one of the pool (`below(pool.len())`), made (`travel::make_creature`, its gear
+//! creature is one of the pool ([`Summon::pool`](crate::content::Summon::pool), `below(len)`), made (`travel::make_creature`, its gear
 //! rolled as a spawn's) on the next of the free cells ([`World::summon_cells`]). Fewer cells than
 //! the roll, or than `most` leaves room for: fewer come. The summoned take the summoning's
 //! `faction`, else the summoner's (a gate's fiends come `loosed`); a summoner set on
@@ -122,9 +122,11 @@ impl World {
             .roll(&mut draw!(self, "summon/count/{}", me.key));
         let count = how_many(rolled, self.live_summons(id), summon.most.into());
         let level = self.state.current_level.clone();
+        let def = content.creature(me.creature);
+        let pool = summon.pool(&content, def, Some(&self.state.campaign));
         let mut came: Vec<(CreatureId, Pos)> = Vec::new();
         for &at in cells.iter().take(count) {
-            let creature = self.summon_draw(id, &summon.pool);
+            let creature = self.summon_draw(id, &pool);
             let own = content.creature(creature).faction;
             let spawn = CreatureSpawn {
                 faction: faction.filter(|&f| Some(f) != own),

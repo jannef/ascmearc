@@ -263,8 +263,24 @@ The spell [Rouse the dead](allies.md#the-risen) raises a corpse, and so does a
 [necromancer](creatures.md#creature-necromancer) needs no corpse: he calls up dead of his own
 ([what each summoner calls](creature-powers.md)).
 
-[The dungeons' tables](dungeons.md#the-dungeons) say where each lives. The
+[The dungeons' tables](dungeons.md#the-dungeons) say where each lives. Whatever draws its creatures
+from the undead at large, such as a [vault](dungeons.md#a-floor-starts-full) or the necromancer, may bring any of
+those too, at the levels it draws from. The
 [templates' table](races.md#half-elves-and-templates) gives the exact numbers.
+
+### Celestial and infernal beasts
+
+A few beasts are touched by a power, and are named for it. Each has its kind's level, bite, and
+[experience](experience.md), sees 5 cells farther in the dark, and shrugs off some harm of a few
+kinds ([exactly](races.md#half-elves-and-templates)).
+
+- An **infernal** beast is evil and red as embers. It sides with the
+  [fiends](creatures.md#factions), and you cannot [tame](companions.md#taming) it. The Pits have
+  them, and so do the lower floors of [Fennmynster](dungeon-guide.md#fennmynster).
+- A **celestial** beast is good and shines pale gold. It otherwise lives as its kind does: the
+  [celestial deer](creatures.md#creature-deer-celestial) that grazes in Micelfenn by day runs from
+  you like any other. But killing one that means you no harm is no hunt: it is as
+  [evil](alignment.md#what-moves-you) as killing a good person.
 
 ## Minds and eyes
 
