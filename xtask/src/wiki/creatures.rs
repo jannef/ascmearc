@@ -1671,29 +1671,29 @@ fn blocks(content: &Content, kinds: &[ActionKind]) -> String {
 /// The creatures with a craft for surprise, by name: their Stealth with the Hide (and Quiet) it
 /// gives, their Spot with the Notice it gives on their noticing check (both read through
 /// `Actor::skill_effect`), whether they lurk, and their sneak multiplier when their own `sneak`
-/// raises it. Every creature sneak-attacks as the player does (`surprise::surprise_rules`).
+/// or a talent of their calling's raises it. Every creature sneak-attacks as the player does (`surprise::surprise_rules`).
 pub(super) fn creature_surprise(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Stealth | Spot | Lurks | Sneak attack |\n\
          |---|:---:|:---:|:---:|:---:|\n",
     );
-    // Everyone's sneak multiplier, which a creature's own `sneak` adds to.
     let everyone = content.surprise().multiplier;
     for (id, c) in listed(content) {
         let (stealth, spot) = (
             skill_value(content, c, "stealth"),
             skill_value(content, c, "spot"),
         );
-        if stealth == 0 && spot == 0 && !c.traits.has(Trait::Lurker) && c.sneak == 0 {
+        let actor = bare(content, id);
+        let deeper = c.sneak + actor.talent_mods(content).stealth.sneak_step;
+        if stealth == 0 && spot == 0 && !c.traits.has(Trait::Lurker) && deeper == 0 {
             continue;
         }
-        let actor = bare(content, id);
         // A value and, in brackets, what it gives.
         let cell = |value: u16, effect: Effect| match value {
             0 => "-".to_string(),
             v => format!("{v} ({})", points(actor.skill_effect(content, effect))),
         };
-        let sneak = match c.sneak {
+        let sneak = match deeper {
             0 => "-".to_string(),
             n => format!("×{}", everyone.saturating_add(n)),
         };
