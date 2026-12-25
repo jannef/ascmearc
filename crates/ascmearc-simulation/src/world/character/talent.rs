@@ -105,7 +105,7 @@ impl World {
                 .growth
                 .extra_picks_at(level);
             // A level lost and gained again brings no choices: they were made the first time.
-            let again = level <= self.state.progress.peak;
+            let again = level <= self.state.player().rare().peak;
             // A pickable the class gives now that was picked before: a pick in its place.
             let held = match again {
                 true => Vec::new(),
@@ -138,18 +138,13 @@ impl World {
                 });
             }
             // What the talents held grow by, then what this level's class abilities give.
-            let mods = self.state.player().talent_mods(&content);
-            let hp = mods.vigour.hp_at(level) - mods.vigour.hp_at(level - 1);
-            let mana = mods.magic.mana_at(level) - mods.magic.mana_at(level - 1);
-            let player = self.player_mut();
-            player.grow_hp_base(&content, hp);
-            player.grow_mana_base(&content, mana);
+            self.player_mut().grow_talents(&content, level);
             self.grant_class(level, !again);
             if !again {
                 self.check_stats();
             }
         }
-        // The companion's grade follows its master's level (`companion.rs`).
+        // The companion's level follows its master's level (`companion.rs`).
         self.grow_companion();
         self.pace_keepers();
         self.settle_due();

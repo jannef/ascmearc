@@ -19,6 +19,7 @@ traits = ["deep-gnome", "sapient", "breathing", "shopkeeper"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 alignment = "good"
+race = "gnome"
 vision = "darkvision"
 size = "small"
 # It keeps to its post by the door: it does not swap places with you there.
@@ -29,7 +30,7 @@ sight = 20
 footsteps = 35
 ears = 1
 weight = 40000
-stats = { strength = 22, dexterity = 18, toughness = 22, intelligence = 15, willpower = 15, presence = 13 }
+stats = { strength = 40, dexterity = 18, toughness = 32, intelligence = 15, willpower = 15, presence = 13 }
 base_hp = 240
 resist = { fire = 50, cold = 50, electricity = 50, acid = 50 }
 regen = 300

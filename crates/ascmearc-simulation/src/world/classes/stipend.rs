@@ -173,11 +173,11 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
 impl World {
     /// The player rose from level `before` to their level now: each level reached adds to the
     /// stipend, if they have the ability (the module docs), but one lost and gained again
-    /// (`Progress::peak`): it paid the first time.
+    /// (`Rare::peak`): it paid the first time.
     pub(in crate::world) fn grow_stipend(&mut self, before: u8, after: u8) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content).clone();
-        let before = before.max(self.state.progress.peak);
+        let before = before.max(self.state.player().rare().peak);
         if !mods.fortune.stipend || after <= before {
             return;
         }

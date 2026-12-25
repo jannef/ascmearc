@@ -156,4 +156,24 @@ whatever the class, one more for a [human](races.md#race-human), and more for a 
 [spells you know](learning-spells.md#how-well-you-know-a-spell), before you do anything else. How much each roll adds depends on how much you have used the skill
 since its last roll (see [Skills](skills.md#improving-a-skill)).
 
+## How creatures rise
+
+Most creatures stay at the level of their kind. A few rise as you do: your
+[companion](companions.md#how-a-companion-grows) and your [familiar](familiars.md), every
+[shopkeeper](shops.md#fighting-a-shopkeeper), and the [bands](encounters.md) you meet again and
+again. A level gives them what it gives you, by the same rules:
+
+- **[Hit points](hit-points.md#hit-points)**, up to level 50: half their
+  [race](races.md)'s plus their [Toughness](stats.md#stat-toughness)'s share, at least 1. A beast has
+  no race: it gets about an eighth of what its kind has beyond Toughness, and Toughness's share.
+- **[Mana](mana.md#how-much-mana-you-have)**, up to level 60, by the same sum.
+- **[Skill rolls](skills.md#improving-a-skill)**, as many as a level gives you: two, one more for a
+  human, and more for a high [Intelligence](stats.md#stat-intelligence).
+
+They choose nothing. Every roll goes to the [weapon skill](weapon-skills.md) they know best, until
+it stands at 100, then to the next best, and last to their other [skills](skills.md). One who knows
+no weapon practises its bite or claws, which count as [Unarmed](weapon-skills.md#weapon-skill-unarmed).
+A roll counts as one with 25 [training marks](skills.md#improving-a-skill), and adds the average of
+its dice. A level brings them no [talents](talents.md), and never raises their stats.
+
 See also: [Talents](talents.md) and [Skills](skills.md).

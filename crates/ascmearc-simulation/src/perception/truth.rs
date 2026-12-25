@@ -1377,7 +1377,7 @@ impl<'a> PerceptionView<'a> {
     /// Where a level's skill rolls come from now: the level-up screen names
     /// it (the owner's call: numbers on that screen).
     pub fn roll_count(&self) -> RollCount {
-        world::roll_count(self.content, self.player, self.character)
+        world::roll_count(self.content, self.player)
     }
 
     /// What a level-up roll on trained skill `skill` would be: the dice and what set them (the

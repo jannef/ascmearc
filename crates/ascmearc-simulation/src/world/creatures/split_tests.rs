@@ -101,6 +101,24 @@ fn a_cut_leaves_a_half_beside_it_and_nothing_else_does() {
 }
 
 #[test]
+fn a_half_cut_off_a_risen_creature_is_of_its_level() {
+    let mut w = world_with("charnel_heap", "long_sword");
+    let heap = first_of(&w, "charnel_heap");
+    let content = w.content().clone();
+    let me = w.state.actors.get_mut(&heap).expect("it");
+    let level = me.own_level + 9;
+    me.grow_to(&content, level);
+    let most = me.max_hp();
+    cut(&mut w, heap, "slashing");
+    let heaps = all_of(&w, "charnel_heap");
+    assert_eq!(heaps.len(), 2);
+    for half in heaps {
+        let half = &w.state.actors[&half];
+        assert_eq!((half.own_level, half.max_hp()), (level, most));
+    }
+}
+
+#[test]
 fn the_first_split_says_what_to_do_once() {
     let mut w = world_with("charnel_heap", "long_sword");
     let heap = first_of(&w, "charnel_heap");

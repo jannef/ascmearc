@@ -233,11 +233,8 @@ pub(super) fn keeper_growth(content: &Content) -> String {
     for level in [1, 10, 20, 30, 40, 50] {
         let mut actor = bare(content, keeper.creature);
         let (carry, worn) = (keeper.carry.clone(), keeper.equipment.clone());
-        let own = content.creature(keeper.creature).level;
-        let mut edit = actor.edit(content);
-        edit.inventory.replace(carry, worn, content);
-        edit.own_level = keeper.growth.grade(level, own);
-        drop(edit);
+        (actor.edit(content).inventory).replace(carry, worn, content);
+        actor.grow_to(content, keeper.level(level));
         let blow = actor.melee(content);
         let _ = writeln!(
             out,

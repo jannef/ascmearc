@@ -52,8 +52,7 @@ fn a_keeper_counts_at_the_level_it_has_risen_to() {
     let content = w.content().clone();
     let def = content.creature(w.state.actors[&id].creature);
     level_to(&mut w, 30);
-    let rules = &content.shops().keeper.growth;
-    let level = rules.grade(30, def.level);
+    let level = content.shops().keeper.level(30);
     assert!(level > def.level, "the premise");
     assert_eq!(w.level_of(id), level);
     assert_eq!(w.creature_aim(id), i32::from(level) / 4);

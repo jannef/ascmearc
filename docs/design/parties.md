@@ -104,8 +104,7 @@ numbers in `data/encounters.toml`, `[band]`: `known = 2`, `recruit_days = 7`, `r
 - **Levels:** the strongest member is brought to the player's level, the others by as many levels.
   A **known** band, one the player has met and either side got away from, is brought `known` levels
   higher. A band never sinks: below its creatures' own level it stays at theirs, and what it has
-  gained it keeps. The rules are the animal companion's (`[growth]` in `data/companions.toml`), read
-  through `Actor::grade_above`, which gets a second source.
+  gained it keeps. It rises as any actor does (`Actor::grow_to`).
 - **Losses:** the dead stay dead. One recruit joins for each `recruit_days` since `met`, up to the
   most the entry's dice allow. After a day the wounded are healed.
 - **Gear:** survivors keep theirs, and what they have picked up. A recruit's is rolled at the band's

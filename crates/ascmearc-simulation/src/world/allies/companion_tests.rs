@@ -5,7 +5,6 @@
 use super::*;
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
-use crate::combat::Category;
 use crate::content::{Content, Stance, Trait};
 use crate::test_support::{
     CONTENT as BUILTIN, Rolled, Scene, english_of, first_of, keep, last, level_to,
@@ -346,45 +345,6 @@ fn a_kept_beast_grows_with_its_masters_level() {
         assert_eq!(beast.hp, beast.max_hp(), "whole at its new hit points");
         assert_eq!(times_said(&w, "Snel grows stronger."), 1);
     }
-}
-
-#[test]
-fn a_beasts_levels_above_its_type_make_it_stronger() {
-    // Every rate apart. The point of a score moves no modifier, but Toughness' is a hit point.
-    let growth = "[growth]\ngrade_percent = 100\nhp_per_level = 3\nto_hit_every = 4\n\
-                  damage_bonus_every = 6\ndamage_dice_every = 12\ndefence_every = 5\n\
-                  stat_every = 12\n";
-    let rates = |file: &str| {
-        let (start, rest) = file.split_once("[growth]").expect("the growth");
-        let names = rest.find("\n[").map_or("", |at| &rest[at..]);
-        format!("{start}{growth}{names}")
-    };
-    let mut w = hall(EMPTY).rewrite("companions", rates).world();
-    run(&mut w, "ally:cp_hound");
-    let hound = adopt(&mut w, "cp_hound");
-    let content = w.content().clone();
-    let at_level = |w: &mut World, level: u8| {
-        w.edit_actor(hound).unwrap().own_level = level;
-        let beast = &w.state.actors[&hound];
-        let blow = beast.melee(&content);
-        let dice = i32::try_from(blow.damage.groups()[0].count()).unwrap();
-        let score = |stat| i32::from(beast.effective_stats().score(stat));
-        [
-            beast.max_hp(),
-            blow.to_hit,
-            blow.bonus,
-            dice,
-            w.defence_of(hound).bonus(Category::Natural),
-            score(Stat::Strength),
-            score(Stat::Dexterity),
-            score(Stat::Toughness),
-            score(Stat::Willpower),
-        ]
-    };
-    let young = at_level(&mut w, 1);
-    let grown = at_level(&mut w, 13);
-    let gained: Vec<i32> = grown.iter().zip(young).map(|(g, y)| g - y).collect();
-    assert_eq!(gained, [36 + 1, 3, 2, 1, 2, 1, 1, 1, 0]);
 }
 
 #[test]

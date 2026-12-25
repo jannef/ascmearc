@@ -62,6 +62,19 @@ pub struct RollCount {
 }
 
 impl RollCount {
+    /// What a level gives `actor`: everyone's base, their people's, Intelligence's (the score as
+    /// the character screen shows it without status effects), and their talents' (Quick learner).
+    pub(super) fn of(content: &Content, actor: &Actor) -> Self {
+        let rules = content.skill_rolls();
+        let talents = actor.talent_mods(content).growth.skill_rolls;
+        Self {
+            base: rules.base,
+            race: actor.own_people(content).rolls,
+            intelligence: rules.for_intelligence(actor.raised_stats().score(Stat::Intelligence)),
+            talents: u8::try_from(talents.max(0)).unwrap_or(0),
+        }
+    }
+
     /// The rolls a level gives.
     pub fn total(&self) -> u8 {
         (self.base)
@@ -71,23 +84,12 @@ impl RollCount {
     }
 }
 
-/// The skill rolls a level gives `player` (of `character`): everyone's base, their race's, Intelligence's (the
-/// score as the character screen shows it without status effects), and their talents' (Quick
-/// learner); none while they are trained in no skill.
-pub fn roll_count(content: &Content, player: &Actor, character: Option<&Character>) -> RollCount {
-    if player.skills.is_empty() {
-        return RollCount::default();
-    }
-    let (base, race) = match character {
-        Some(_) => (content.skill_rolls().base, player.own_people(content).rolls),
-        None => (0, 0),
-    };
-    let score = player.raised_stats().score(Stat::Intelligence);
-    RollCount {
-        base,
-        race,
-        intelligence: content.skill_rolls().for_intelligence(score),
-        talents: u8::try_from(player.talent_mods(content).growth.skill_rolls.max(0)).unwrap_or(0),
+/// The skill rolls a level gives `player` ([`RollCount::of`]); none while they are trained in no
+/// skill.
+pub fn roll_count(content: &Content, player: &Actor) -> RollCount {
+    match player.skills.is_empty() {
+        true => RollCount::default(),
+        false => RollCount::of(content, player),
     }
 }
 
@@ -171,8 +173,7 @@ pub fn skill_roll(content: &Content, affinity: Affinity, trained: Trained) -> Sk
 impl World {
     /// The skill rolls a level gives the player ([`roll_count`]).
     pub(super) fn level_rolls(&self) -> u8 {
-        let character = self.state.character.as_ref();
-        roll_count(&self.content, self.state.player(), character).total()
+        roll_count(&self.content, self.state.player()).total()
     }
 
     /// `advance:SKILL` ([`crate::action::Action::Advance`]): one of the level's skill rolls on

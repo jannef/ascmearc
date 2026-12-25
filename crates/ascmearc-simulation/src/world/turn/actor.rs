@@ -402,9 +402,7 @@ impl Actor {
     /// [`Actor::effective_stats`], worked out afresh from its inputs (`actor_derived.rs`).
     pub(super) fn stats_afresh(&self, content: &Content) -> Stats {
         let mods = self.mods();
-        // A creature's levels above its type's raise its Strength, Dexterity, and Toughness
-        // (`companion.rs`).
-        let raised = (self.raised_with(mods)).raised(|stat| self.growth_stat(content, stat));
+        let raised = self.raised_with(mods);
         // A form's table in place of its own (`world/health/form.rs`).
         let raised = match &self.rare().underneath {
             Some(u) => raised.raised(|stat| u.shift[stat]),
@@ -518,14 +516,9 @@ impl Actor {
     pub(super) fn max_hp_from(&self, content: &Content, stats: &Stats) -> i32 {
         let mods = self.mods();
         let toughness = stats.score(Stat::Toughness);
-        // Its levels above its type's (`companion.rs`).
-        let grown = self.growth_hp(content);
         let max = self.frail(
             content,
-            combat::max_hp(
-                toughness,
-                self.hp_base + mods.get(ItemEffect::MaxHp) + grown,
-            ),
+            combat::max_hp(toughness, self.hp_base + mods.get(ItemEffect::MaxHp)),
         );
         crate::grade::hp(max, self.graded())
     }
@@ -687,15 +680,7 @@ impl Actor {
         // Talents: Dodge adds up like any Dodge; natural armour (Thick
         // skin) comes on top of whichever natural armour is best, the race's or creature type's
         // hide ([`Actor::hide`]) or a magic item's, or stands alone.
-        // Its levels above its type's add natural Defence to its hide's, or stands as one
-        // (`companion.rs`).
-        let own = match (
-            self.hide(content).map(|hide| hide.defence),
-            self.growth_defence(content),
-        ) {
-            (None, 0) => None,
-            (own, grown) => Some(own.unwrap_or(0) + grown),
-        };
+        let own = self.hide(content).map(|hide| hide.defence);
         let magic_natural = Some(mods.get(ItemEffect::Natural)).filter(|&n| n != 0);
         let added = talents.defence.natural;
         let natural: Vec<(Category, i32)> = match (own, magic_natural) {
@@ -1472,8 +1457,6 @@ impl Actor {
         } else if fists {
             profile.on_hit = talents.offence.unarmed_on_hit.clone();
         }
-        // Its levels above its type's sharpen its blow (`companion.rs`).
-        profile = self.grown(content, profile);
         // A greater or lesser one's blow (`grade.rs`).
         profile = crate::grade::sharpen(profile, self.graded());
         if self.off_hand(content).is_some() {

@@ -4,9 +4,7 @@
 //! traps or by other creatures are worth nothing. The level
 //! ([`Inputs::own_level`](crate::world::Inputs::own_level)) follows from the total and the
 //! character's experience factor (thresholds in `data/experience.toml`, times their race's
-//! `experience`). Each level gained, up to the file's `hp_level`, adds `max(1, race hp ÷ 2 + the
-//! Toughness modifier)` to the player's maximum hit points and to their current ones, and each up
-//! to `mana_level` adds mana (`world/magic/mana.rs`).
+//! `experience`). What a level gives is `rise.rs`'s, for everyone.
 //!
 //! **Discovery** (`[discovery]`): the player's first kill of each creature type is worth the
 //! type's XP once more, unscaled ("You learn something of kobolds."), and their first arrival on
@@ -15,12 +13,13 @@
 //! overworld, local areas, and every level without a danger (a town, a crypt) give none. Neither draws anything at
 //! random. The creature types are remembered in [`Progress`], the places arrived in with the
 //! quests ([`crate::world::Quests::been_to`]).
+//!
+//! [`Content::floor_danger`]: crate::content::Content::floor_danger
 
 use crate::content::StatUse;
-use crate::content::{Content, CreatureId, Factor};
+use crate::content::{CreatureId, Factor};
 use crate::lang::Msg;
 use crate::msg;
-use crate::stats::Stat;
 use crate::talent::TalentMods;
 use crate::world::combat::fight;
 use crate::world::{Due, Spent, World};
@@ -34,10 +33,6 @@ pub struct Progress {
     pub(crate) discovered: Discovered,
     /// The choices levels still ask for, the lowest level's first (`world/character/talent.rs`).
     pub(crate) due: Vec<Due>,
-    /// The highest level the player has lost (Unmade,
-    /// `World::lose_level`): a level up to it, gained again, gives back its hit points and mana
-    /// but not its choices or its stipend, which came the first time. 0: none lost.
-    pub(crate) peak: u8,
     /// The highest danger of any place the player arrived on, as arrival paid for it
     /// ([`World::discover_level`]): the score's danger term (`perception/score.rs`). A
     /// player-scaled area's danger at arrival is kept here, since read again at the end it
@@ -85,7 +80,6 @@ impl Progress {
     pub fn is_empty(&self) -> bool {
         self.discovered.is_empty()
             && self.due.is_empty()
-            && self.peak == 0
             && self.peak_danger == 0
             && self.empathy_broken.is_empty()
             && self.once.is_empty()
@@ -121,7 +115,7 @@ impl Discovered {
 }
 
 impl World {
-    /// The player's level: where their experience stands on the curve, as [`World::rise_from`]
+    /// The player's level: where their experience stands on the curve, as [`World::rise_by_experience`]
     /// found it.
     pub fn player_level(&self) -> u8 {
         self.state.player().own_level
@@ -181,6 +175,8 @@ impl World {
     /// danger for a player of their level ([`Content::floor_danger`]: still rising on an endless
     /// branch); a level without a danger, the overworld, and its local areas nothing. Said after
     /// the arrival's own messages, as the turn is perceived. The score's highest danger rises to it.
+    ///
+    /// [`Content::floor_danger`]: crate::content::Content::floor_danger
     pub(in crate::world) fn discover_level(&mut self, id: &str) {
         let danger = self.content.floor_danger(id, self.player_level());
         // The score's danger reached (`perception/score.rs`): the danger as arrival read it.
@@ -221,32 +217,22 @@ impl World {
     /// The player gains exactly `gain` experience, and any levels that earns (no talent
     /// scales it: [`World::grant_xp`] has).
     pub(in crate::world) fn add_xp(&mut self, gain: u32) {
-        let before = self.player_level();
         self.state.experience = self.state.experience.saturating_add(gain);
-        self.rise_from(before);
+        self.rise_by_experience();
     }
 
-    /// The player was at level `before` and their experience or their cap has changed: every
-    /// level they have now reached beyond it comes, with its hit points (up to `hp_level`, each
-    /// [`World::level_hp`]), its mana, its news, and what the level hands out
-    /// ([`World::level_up`]); the stipend grows and the shops restock by it. Nothing
-    /// when they are still at `before`.
-    pub(in crate::world) fn rise_from(&mut self, before: u8) {
+    /// The player's experience has changed: they rise to the level it has reached
+    /// ([`Actor::rise_to`](crate::world::Actor::rise_to)), with its news and what it hands out
+    /// ([`World::level_up`]); the stipend grows and the shops restock by it. Nothing when it has
+    /// reached none.
+    fn rise_by_experience(&mut self) {
         let content = self.content.clone();
-        let rules = content.experience();
-        let after = rules.level_for(self.state.experience, self.experience_factor());
-        if after <= before {
+        let before = self.player_level();
+        let after =
+            (content.experience()).level_for(self.state.experience, self.experience_factor());
+        if !self.player_mut().rise_to(&content, after) {
             return;
         }
-        self.edit_player().own_level = after;
-        let hp: i32 = (before + 1..=after)
-            .filter(|&l| l <= rules.hp_level())
-            .map(|_| self.level_hp(&content))
-            .sum();
-        if let Some(player) = self.state.actors.get_mut(&self.state.player) {
-            player.grow_hp_base(&content, hp);
-        }
-        self.level_up_mana(before, after);
         self.action
             .news
             .push(msg::character::FEEL_MORE_EXPERIENCED.into());
@@ -255,22 +241,6 @@ impl World {
         self.level_up(before, after);
         self.grow_stipend(before, after);
         self.restock_shops();
-    }
-
-    /// What a level adds to the player's hit points: half the hit points of their race (the
-    /// scenario's `hp` without a character; a class adds none) plus the Toughness
-    /// modifier, at least 1.
-    pub(in crate::world) fn level_hp(&self, content: &Content) -> i32 {
-        let race_hp = match &self.state.character {
-            Some(_) => self.state.player().own_people(content).hp,
-            None => content
-                .scenario(&self.state.scenario)
-                .map_or(0, |s| i32::from(s.hp)),
-        };
-        // Toughness as what the player wears raises it, but not as a status effect lowers it:
-        // the penalty passes, these hit points stay.
-        let toughness = (self.state.player().raised_stats()).modifier(Stat::Toughness);
-        (race_hp / 2 + toughness).max(1)
     }
 
     /// Says what the player's kills earned them, after the attack's own messages, then the

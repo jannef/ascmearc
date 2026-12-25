@@ -436,15 +436,17 @@ fn spending_is_refused_when_short_and_the_dev_drain_spends() {
 }
 
 #[test]
-fn levels_add_half_the_class_mana_and_the_better_mind_up_to_mana_level() {
-    // Half of 100 and Intelligence 14's +2 (better than Willpower 10's 0): 52 a level, for
-    // levels 2 and 3 only.
+fn levels_add_half_the_peoples_mana_and_the_better_mind_up_to_mana_level() {
+    // Half of the people's and Intelligence 14's +2 (better than Willpower 10's 0), for levels 2
+    // and 3 only.
     let mut w = world();
+    let people = w.state().player().own_people(w.content()).mana;
+    let gained = 2 * (people / 2 + 2);
     let to_five = w.content().experience().threshold(5);
     w.grant_xp(to_five);
     assert_eq!(w.player_level(), 5);
     let me = w.state().player();
-    assert_eq!((me.mana_base, me.mana), (100 + 2 * 52, 102 + 2 * 52));
+    assert_eq!((me.mana_base, me.mana), (100 + gained, 102 + gained));
 }
 
 /// The mana the player's base gains as they go from level `level - 1` to `level`.

@@ -9,7 +9,7 @@
 //!   by the roll, for good (a Toughness rise brings its hit points at once).
 //! - **Unmade** ([`World::lose_level`]): experience to the start of the level below; the hit
 //!   points and mana the lost level gave are taken back (never the last hit point), and its
-//!   choices still due are dropped. Choices already made stay, so [`Progress::peak`] remembers
+//!   choices still due are dropped. Choices already made stay, so [`Rare::peak`] remembers
 //!   the level: gained again, it gives its hit points and mana back but no choices and no stat
 //!   checks.
 //! - **Forsaken** ([`World::bestow_flaw`]): one of the flaw talents (a birth sign's `flaw`) the
@@ -18,7 +18,7 @@
 //!
 //! The draws are from the gameplay stream.
 //!
-//! [`Progress::peak`]: crate::world::Progress
+//! [`Rare::peak`]: crate::world::Rare::peak
 
 use crate::action::Event;
 use crate::content::{Content, TalentDef, TalentEffect, TalentId};
@@ -94,27 +94,9 @@ impl World {
             return had;
         }
         let below = level - 1;
-        let progress = &mut self.state.progress;
-        progress.peak = progress.peak.max(level);
-        progress.due.retain(|d| d.level < level);
-        // What the level gave: its own hit points and mana, and the talents' growth.
-        let mods = self.state.player().talent_mods(&content).clone();
-        let mut hp = mods.vigour.hp_at(level) - mods.vigour.hp_at(below);
-        if level <= rules.hp_level() {
-            hp += self.level_hp(&content);
-        }
-        let mut mana = mods.magic.mana_at(level) - mods.magic.mana_at(below);
-        if level <= rules.mana_level() {
-            mana += self.level_mana(&content);
-        }
+        self.state.progress.due.retain(|d| d.level < level);
         self.state.experience = rules.threshold_for(below, factor);
-        let me = self.player_mut();
-        me.edit(&content).own_level = below;
-        me.edit(&content).hp_base = (me.hp_base - hp).max(1);
-        me.edit(&content).mana_base = (me.mana_base - mana).max(0);
-        let (max_hp, max_mana) = (me.max_hp(), me.max_mana());
-        me.hp = me.hp.min(max_hp).max(1);
-        me.mana = me.mana.min(max_mana).max(0);
+        self.player_mut().lose_level(&content);
         (self.action.news)
             .push(Msg::new(msg::fixtures::LEVEL_AGAIN).role("level", i64::from(below)));
         true
