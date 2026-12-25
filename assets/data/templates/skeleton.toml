@@ -24,7 +24,7 @@ shine = 0.25
 facets = 1
 weight_percent = 20
 faction = "undead"
-traits = ["undead", "skeleton", "no-corpse"]
+traits = ["undead", "mindless", "skeleton", "no-corpse"]
 sheds = [
     "breathing", "sapient", "beast", "vermin", "airborne", "tameable", "opens-doors", "archer",
     "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard",

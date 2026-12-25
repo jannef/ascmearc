@@ -10,7 +10,7 @@ use crate::content::{
     Affliction, Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
     Ref, Role, StatusDef, StatusId, WeaponAbility, WeaponSkillId,
 };
-use crate::damage::Kinds;
+use crate::damage::{Kinds, Rider};
 use crate::world::FreeBlows;
 use serde::Deserialize;
 
@@ -20,6 +20,9 @@ use serde::Deserialize;
 pub enum OffenceEffect {
     /// Damage added to every melee blow (the main hand's and the off hand's).
     MeleeDamage { value: i32 },
+    /// Its melee blows, with a weapon or without, do these dice besides, as a status's `blows` (a
+    /// wight's cold).
+    Blows(Rider),
     /// All the harm it deals, this percent more: its blows, shots, spells, and what the statuses
     /// it causes do (Glass saint).
     HarmDealtPercent { value: i32 },
@@ -214,6 +217,8 @@ impl WayAttacks {
 pub struct OffenceMods {
     /// Added to every melee blow's damage.
     pub melee_damage: i32,
+    /// What every melee blow does besides, by kind.
+    pub blows: Vec<Rider>,
     /// Percent more harm it deals.
     pub harm_dealt_percent: i32,
     /// The kills its wed weapon's first growth takes, if it is wed to one.
@@ -294,6 +299,7 @@ impl OffenceMods {
     pub(crate) fn add(&mut self, content: &Content, effect: OffenceEffect, choice: Option<&str>) {
         match effect {
             OffenceEffect::MeleeDamage { value } => self.melee_damage += value,
+            OffenceEffect::Blows(rider) => self.blows.push(rider),
             OffenceEffect::HarmDealtPercent { value } => self.harm_dealt_percent += value,
             OffenceEffect::WedWeapon { kills } => self.wed_kills = Some(kills),
             OffenceEffect::Ferocity { value } => self.ferocity += value,

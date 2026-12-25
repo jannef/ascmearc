@@ -1,4 +1,4 @@
-# The undead roster (batch 5). The king laid under the greatest barrow, the wight lords' own lord: a
+# The undead roster (batch 5). The king laid under the greatest barrow, lord of its wights: a
 # caster whose cold touch drinks the living's Toughness, for good unless the body holds on (a
 # temple's mending gives it back). It bears the enchanted sword it was buried with, among other
 # things worth taking, and opens doors. Not yet in any dungeon's population.
@@ -14,7 +14,6 @@ fg = "#3a6a5a"
 speed = 1100
 faction = "undead"
 traits = ["undead", "caster", "opens-doors", "no-corpse"]
-lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12

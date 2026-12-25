@@ -221,7 +221,7 @@ The exact numbers are on [Creatures in numbers](creature-numbers.md).
 See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tricks.md), and
 [Held](held.md).
 
-## Skeletons and zombies of other creatures
+## The dead of other creatures
 
 Some of the dead were something else once. A [wolf skeleton](creatures.md#creature-wolf-skeleton)
 is a wolf's bones, still walking. It has the wolf's level, its bite, and its size, and it is worth
@@ -233,10 +233,15 @@ the same [experience](experience.md). What changed is what being dead changes:
   skeleton.
 - A **[zombie](races.md#talent-zombie)** is stronger, tougher, clumsier, and never fast. Its first
   blow may give [grave rot](diseases.md#disease-grave-rot). The corpse it leaves is rotten.
+- A **[wight](races.md#talent-wight)** is a thinking creature that died and kept its wits. It
+  fights with the same arms, casts the same [spells](magic.md), and uses the same tricks as in
+  life, and its will is stronger. Every blow it strikes, armed or not, does
+  [cold](damage-types.md#damage-cold) damage besides, and cold does it half damage or less. Its
+  natural attack may [drain](stats.md#drained-stats) your Toughness. It leaves no corpse.
 
-Both see in the dark, shrug off [poison](damage-types.md#damage-poison), and have [no
-mind](#minds-and-eyes). They have forgotten every [spell](magic.md), [skill](skills.md), and trick
-they knew, and they carry no arms: the skeleton of a caster only claws at you.
+All three see in the dark and shrug off [poison](damage-types.md#damage-poison). The skeleton and
+the zombie have [no mind](#minds-and-eyes). They have forgotten every spell, [skill](skills.md),
+and trick they knew, and they carry no arms: the skeleton of a caster only claws at you.
 
 ### What a corpse rises as
 
@@ -250,6 +255,8 @@ Whatever raises a [corpse](food.md#corpses), the corpse alone decides what stand
 Some corpses never rise: those of a unique or named creature and of a
 [shopkeeper](shops.md#fighting-a-shopkeeper), and of anything that did not breathe, as the other
 undead do not. A rotten corpse with no bones in it, such as a spider's, does not rise either.
+
+Nothing raises a corpse as a wight.
 
 The spell [Rouse the dead](allies.md#the-risen) raises a corpse, and so does a
 [cursed room](cursed-and-hallowed.md#cursed-rooms). A
@@ -269,7 +276,7 @@ does not touch them, so you cannot [intimidate](skill-uses.md#intimidating) them
 [charm](allies.md#the-charmed) takes them. Most of the undead (skeletons, zombies, ghouls,
 shadows, and the like), constructs, vermin (rats, worms, and the like), the black pudding, and
 every [animated object](animated.md) have no mind. The undead that think do have one: vampires,
-liches, mummy priests and kings, ghosts, wraiths, and the knights and lords of the dead.
+liches, wights, mummy priests and kings, ghosts, wraiths, and the knights and lords of the dead.
 Elementals and beasts have one too.
 
 Some creatures have **no eyes**. A [gaze](creature-powers.md#gazes) never finds them, a

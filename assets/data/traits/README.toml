@@ -2,7 +2,7 @@
 # notes below: a file of comments defines nothing (docs/dev/creatures.md "Chokepoints").
 #
 # A trait is one yes-or-no fact about what a creature is, never shown in the game (the wiki lists
-# them). Every word a creature's `traits` or `lacks`, a `grants`, or a rule's list names is
+# them). Every word a creature's `traits`, a `grants`, or a rule's list names is
 # declared here: a word with no file is a load error, so a typo cannot pass.
 #
 #   id       the word: lower-case words joined by hyphens, singular (`goblin`, `marsh-thing`), no
@@ -10,9 +10,8 @@
 #            in quests, comes from ../plurals.toml (default the word plus "s")
 #   means    one sentence, the wiki's words for a quality (`airborne`). A kind (`goblin`, `undead`)
 #            has none and the wiki lists it by its creatures; that is the whole difference
-#   implies  the traits every bearer also has: `undead` implies `mindless`. Followed however
-#            far, and closed once at load; a circle is a load error. A creature type refuses
-#            one with `lacks` (creatures/README.toml)
+#   implies  the traits every bearer also has: `undead` implies `lifeless`. Followed however
+#            far, and closed once at load; a circle is a load error
 #
 # The rules ask for some traits by name (`Trait` in
 # crates/ascmearc-simulation/src/content/traits.rs, each with the rule's reading of it): their files

@@ -1,9 +1,8 @@
 //! Creature traits (docs/dev/creatures.md "Chokepoints"): one declared yes-or-no fact about
 //! what a creature is (`airborne`, `undead`, `goblin`), each a file of `data/traits/` with the
-//! traits it implies. A creature type lists its `traits` (and `lacks`, to refuse an implied
-//! one); statuses, worn uniques, and talents grant more (`grants`). A rule asks one question,
-//! `World::has_trait`, of the actor's effective set (`world/turn/actor_derived.rs`), or
-//! [`Content::kind_has`] of a type.
+//! traits it implies. A creature type lists its `traits`; statuses, worn uniques, and talents
+//! grant more (`grants`). A rule asks one question, `World::has_trait`, of the actor's effective
+//! set (`world/turn/actor_derived.rs`), or [`Content::kind_has`] of a type.
 //!
 //! A [`TraitId`] is a place in a [`TraitSet`]: the traits the rules name ([`Trait`]) first, in
 //! the enum's order, then the rest in file path order. Places are never saved or hashed.
@@ -255,14 +254,14 @@ impl Traits {
         let mut traits = Self { defs };
         for i in 0..traits.defs.len() {
             let me = TraitId(i as u8);
-            if (traits.defs[i].implies.iter()).any(|&t| traits.close(&[t], &[]).has(me)) {
+            if (traits.defs[i].implies.iter()).any(|&t| traits.close(&[t]).has(me)) {
                 let m = format!(
                     "trait `{}`: its implications come back to it",
                     traits.defs[i].id
                 );
                 return Err(ContentError::new(traits.defs.file(me), m));
             }
-            let closure = traits.close(&[me], &[]);
+            let closure = traits.close(&[me]);
             traits.defs[i].closure = closure;
         }
         Ok(traits)
@@ -273,12 +272,12 @@ impl Traits {
         self.defs.id(id)
     }
 
-    /// `listed` and everything they imply, never passing through one of `lacks`.
-    fn close(&self, listed: &[TraitId], lacks: &[TraitId]) -> TraitSet {
+    /// `listed` and everything they imply.
+    fn close(&self, listed: &[TraitId]) -> TraitSet {
         let mut set = TraitSet::NONE;
         let mut todo: Vec<TraitId> = listed.to_vec();
         while let Some(t) = todo.pop() {
-            if !set.has(t) && !lacks.contains(&t) {
+            if !set.has(t) {
                 set.insert(t);
                 todo.extend(&self.defs[t.place()].implies);
             }
@@ -294,22 +293,10 @@ impl Traits {
             .collect()
     }
 
-    /// The set a source's `grants` give: each with what it implies.
-    pub(super) fn granted(&self, names: &[String]) -> TraitSet {
-        self.close(&self.ids(names), &[])
-    }
-
-    /// A creature type's set: its `traits` closed, less its `lacks`, each of which must refuse
-    /// a trait the type would have by implication and does not list.
-    pub(super) fn of_kind(&self, traits: &[String], lacks: &[String]) -> Result<TraitSet, String> {
-        let listed = self.ids(traits);
-        let lacks = self.ids(lacks);
-        let whole = self.close(&listed, &[]);
-        if let Some(&stale) = (lacks.iter()).find(|t| listed.contains(t) || !whole.has(**t)) {
-            let id = &self.defs[stale.place()].id;
-            return Err(format!("lacks: `{id}` is not implied by its traits"));
-        }
-        Ok(self.close(&listed, &lacks))
+    /// The set `names` give (a creature type's `traits`, a source's `grants`): each with what it
+    /// implies.
+    pub(super) fn whole(&self, names: &[String]) -> TraitSet {
+        self.close(&self.ids(names))
     }
 }
 

@@ -77,7 +77,7 @@ deeper than any found so far:
 - [grave knights](creatures.md#creature-grave-knight) and
   [headless knights](creatures.md#creature-headless-knight) in their armour,
   [bodachs](creatures.md#creature-bodach), [banshees](creatures.md#creature-banshee),
-  [wight lords](creatures.md#creature-wight-lord), [dread wraiths](creatures.md#creature-dread-wraith),
+  [dread wraiths](creatures.md#creature-dread-wraith),
   and [vampires](creatures.md#creature-vampire) that drink your life, the
   [charnel heaps](creatures.md#creature-charnel-heap) and [wormhosts](creatures.md#creature-wormhost),
   the [bones of drakes](creatures.md#creature-bone-drake) and

@@ -85,10 +85,9 @@ A new type is one file in `assets/data/creatures/` (or a campaign's), named by i
 to its tribe's conventions in `README.toml`. A new tribe writes its conventions there, not in a
 docs file. Then:
 
-- **Give it its traits** (`assets/data/traits/README.toml`): its kinds and its nature, and
-  `lacks` for an implied one it has not. A new kind is a new file there, never the faction. A
-  kind Sworn foe and the banes offer is listed in `data/rules/foes.toml`; a quality, role,
-  element, campaign group, or narrower kind stays out.
+- **Give it its traits** (`assets/data/traits/README.toml`): its kinds and its nature. A new
+  kind is a new file there, never the faction. A kind Sworn foe and the banes offer is listed in
+  `data/rules/foes.toml`; a quality, role, element, campaign group, or narrower kind stays out.
 - **A new faction** goes into `data/factions/` by group, never at the end. Four test fixtures
   write their own factions file (the equip, magic, object, and read tests in `world/`): list every
   shipped faction id there too, or the types naming it fail to load.

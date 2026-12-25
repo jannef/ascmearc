@@ -828,7 +828,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         immune,
         resist: spec.resist,
         bash,
-        grants: content.traits.granted(&spec.grants),
+        grants: content.traits.whole(&spec.grants),
         douse: spec.douse,
         silence: spec.silence,
         strain_decay,

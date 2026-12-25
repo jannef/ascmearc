@@ -58,5 +58,5 @@
 #                    damage its level's
 #   on_hit           added to its first natural attack's
 # A trait says the rest: a `mindless` body forgets its skills, spells, gear, and every trick of a
-# mind; one that is not `breathing` has no breath; a `lifeless` one heals and is worded as the dead
-# are and leaves its base's corpse, rotten.
+# mind (without it, all of them stay); one that is not `breathing` has no breath; a `lifeless` one
+# heals and is worded as the dead are and leaves its base's corpse, rotten.

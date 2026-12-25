@@ -82,6 +82,8 @@
 #   dodge { value }               Defence in the Dodge category (bonuses add up)
 #   natural { value }             natural armour, on top of the actor's own or an item's
 #   melee_damage { value }        damage added to every blow up close (both hands)
+#   blows { damage, damage_type } every blow up close, armed or not, does those dice of that
+#                                 kind besides (`{ damage = "1d6", damage_type = "cold" }`)
 #   ferocity { value }            damage added to every attack while below a third of its hit
 #                                 points
 #   threat { value }              every attack threatens a critical that many points lower

@@ -13,7 +13,6 @@ fg = "#c8d0d8"
 speed = 1200
 faction = "undead"
 traits = ["undead", "spirit", "incorporeal", "no-corpse"]
-lacks = ["mindless"]
 wall_defence = 3
 alignment = "evil"
 vision = "darkvision"

@@ -1,3 +1,3 @@
 [[trait]]
 id = "undead"
-implies = ["mindless", "lifeless", "unholy"]
+implies = ["lifeless", "unholy"]
