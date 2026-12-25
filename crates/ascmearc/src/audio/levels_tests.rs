@@ -476,7 +476,7 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
     let mix = content.1.mix().music;
     let number = |id: &str| content.2.all().iter().position(|p| p.id == id).expect(id) as u32;
     let (ride, forge) = (number("walkuere_ride"), number("siegfried_forging"));
-    let horn = number("siegfried_horn_call");
+    let (farewell, horn) = (number("walkuere_farewell"), number("siegfried_horn_call"));
     let world = ascmearc_simulation::World::new(content.0.clone(), "fyrdelf", None).expect("a run");
     let mut run = Tracked::new(crate::game::Game::from_world(world, "pip-1".into()));
     let mut sound = Sound::new(false);
@@ -541,7 +541,7 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
     );
     // She has come, and not looked about her yet.
     let come = comes(&mut sound, &mut run);
-    assert_eq!(come, [format!("load {ride}")]);
+    assert_eq!(come, [format!("load {ride}"), format!("load {farewell}")]);
     assert_eq!(fought(&mut sound, &mut run), cross(ride));
     // A performance heard now goes under it.
     sound.placed = Some(super::music::Placed {
@@ -552,14 +552,13 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
         since: 0.0,
     });
     assert!(turn(&mut sound, &mut run, "", "").is_empty());
-    // Dead, on another floor of the same music.
+    // Dead, on another floor of the same music: her farewell, on the deck the level's gives up.
     let dead = turn(&mut sound, &mut run, "xp:1 travel:fyrdelf:2", "waelcyrge");
+    assert_eq!(dead, [format!("3: to 0 over {over}")]);
+    let farewells = turn(&mut sound, &mut run, "", "");
     assert_eq!(
-        dead,
-        [
-            format!("2: to 1 over {over}"),
-            format!("3: to 0 over {over}")
-        ]
+        farewells.last(),
+        Some(&format!("2: piece {farewell} from 0 over 0"))
     );
     // One with a piece for its death alone: once, and the level's again.
     let frames = |sound: &mut Sound, run: &mut Tracked<Game>, count| {
