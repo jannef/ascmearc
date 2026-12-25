@@ -254,7 +254,7 @@ fn limits_follow_strength_toughness_and_size() {
 #[test]
 fn a_met_duergar_shrugs_off_burdened_as_a_played_one_does() {
     let mut w = world(yard());
-    let smith = creature_at(&mut w, "duergar_smith", Pos::new(1, 1), Vec::new());
+    let smith = creature_at(&mut w, "duergar+master_smith", Pos::new(1, 1), Vec::new());
     assert!(w.actor_load(smith).expect("the smith").ignores_burdened);
 }
 

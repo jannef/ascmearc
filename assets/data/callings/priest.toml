@@ -1,0 +1,15 @@
+# The priest: whoever serves their people's god in mail, praying from behind the warriors, with a
+# weapon for the rest: strong in will and trained to pray in armour, but no soldier.
+[[class]]
+id = "priest"
+name = "Priest"
+description = "Prays in mail behind the line, and fights when it breaks."
+stats = { dexterity = 3, toughness = -8, intelligence = 7, willpower = 7, presence = 3 }
+affinity = { spellcraft = 2, concentration = 2, armour = 1 }
+skills = { concentration = 50, spellcraft = 20 }
+# Heavy armour as their weapon: it eases the mail's hindrance on their spells.
+weapon_skills = { attack = 30, heavy_armour = 30 }
+practises = ["spellcraft", "concentration"]
+abilities = [
+    { level = 14, talent = "clear_mind" },
+]

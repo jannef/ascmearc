@@ -3,8 +3,9 @@
 
 use super::vitals_tests::{one, world};
 use crate::action::AttackKind;
+use crate::content::Role;
 use crate::object::Stack;
-use crate::test_support::{object, wear};
+use crate::test_support::{actor_at, object, scene, wear};
 use crate::world::*;
 
 /// The player's weapon skill `name` at `value`.
@@ -69,10 +70,29 @@ fn the_step_is_the_attacks_skill_a_thrown_dagger_none() {
 fn a_creatures_own_step_is_its_types() {
     let mut w = world();
     let goblin = one(&w, "goblin");
-    let assassin = w.content.creature_id("drow_assassin").expect("its type");
-    let own = w.content.creature(assassin).sneak;
+    let sluagh = w.content.creature_id("sluagh").expect("its type");
+    let own = w.content.creature(sluagh).sneak;
     assert!(own > 0);
-    w.edit_actor(goblin).expect("goblin").creature = assassin;
+    w.edit_actor(goblin).expect("goblin").creature = sluagh;
     let everyone = w.content.surprise().multiplier;
     assert_eq!(w.sneak_multiplier(goblin, None), everyone + own);
+}
+
+/// Those with a calling fight on with their people's sword: Unarmed is what they practise, and an
+/// assassin's blow on the unwary cuts deeper than a stalker's, a stalker's than a mage's.
+#[test]
+fn a_called_drow_practises_the_blow_it_strikes() {
+    let of = |id: &str| {
+        let map = scene("#####\n#@.d#\n#####\n");
+        let w = map.legend('d', &format!("creature = \"{id}\"")).world();
+        let drow = actor_at(&w, 3, 1);
+        let unarmed = w.content().weapon_skills().of_role(Role::Unarmed);
+        let skills = &w.state().actors[&drow].weapon_skills;
+        let practised = skills.value(unarmed.expect("Unarmed"));
+        (practised, w.sneak_multiplier(drow, None))
+    };
+    let (common, mage) = (of("drow"), of("drow+mage"));
+    let (stalker, assassin) = (of("drow+stalker"), of("drow+assassin"));
+    assert!(common.0 < stalker.0 && stalker.0 < assassin.0);
+    assert!(mage.1 < stalker.1 && stalker.1 < assassin.1);
 }

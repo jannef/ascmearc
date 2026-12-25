@@ -71,7 +71,7 @@ pub(super) fn guild_draws(content: &Content) -> String {
                         let Some(id) = content.creature_id(&c.target) else {
                             continue;
                         };
-                        let lives = lives_in(content, branches, |t| t == id);
+                        let lives = lives_in(content, branches, |t| content.family(t) == id);
                         (capital(&content.creature(id).name), "—".into(), lives)
                     }
                     Rolled::Pick(Pick::Tags(_)) => {

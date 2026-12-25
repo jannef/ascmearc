@@ -40,7 +40,13 @@ impl Content {
             .collect();
         // Every type was named in the first pass ([`Content::name_creatures`]).
         let shared = |p: &&str| campaign::of_path(p).is_none();
-        let mut specs = read_rows(table, |f: CreatureFile| f.creature)?;
+        let mut specs = Vec::with_capacity(table.len());
+        for file in table {
+            let path = file.path;
+            for entry in file.read::<CreatureFile>()?.creature {
+                self.add_with_ranks(path, entry, &mut specs)?;
+            }
+        }
         let at = (specs.iter().position(|(p, _)| !shared(p))).unwrap_or(specs.len());
         specs.splice(at..at, generated);
         // The templated types after them all, read as they are.
@@ -78,7 +84,6 @@ impl Content {
                     spec.id
                 )));
             }
-            let id = CreatureId(i as u16);
             // A creature of speed 0 never gains the energy to act, and the scheduler would wait
             // on it for ever.
             if spec.speed == 0 {
@@ -201,12 +206,10 @@ impl Content {
                 let hinder = self.status_defs().iter().filter(|s| s.hinders());
                 immune.extend(hinder.filter_map(|s| self.status_id(&s.id)));
             }
-            if let Some(animated) = &mut spec.animated {
-                animated.family = CreatureId(id.0 - u16::from(animated.member));
-            }
-            if let Some(mimic) = &mut spec.mimic {
-                mimic.family = CreatureId(id.0 - u16::from(mimic.member));
-            }
+            let family = (spec.family.as_deref())
+                .map(|family| self.join_family(family, spec.level))
+                .transpose()
+                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             // A rider with no check of its own takes its status's at this level.
             let riders = (attack.iter_mut().chain(&mut more_attacks))
                 .flat_map(|a| &mut a.on_hit)
@@ -222,6 +225,7 @@ impl Content {
             super::status::fear_riders(self, riders)
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let resolved = creature::Resolved {
+                family,
                 blood,
                 rarity,
                 size,
@@ -300,6 +304,10 @@ impl Content {
                 def.layered = made_of.next();
                 self.layered.push(def);
             }
+        }
+        let mut heads = self.families.iter().map(|f| self.creature(f.head));
+        if let Some(head) = heads.find(|head| head.family.is_none()) {
+            return Err(self.creature_err(head, "it stands for a `family`, so it names it too"));
         }
         if self.creature_id("player").is_none() {
             return Err(ContentError::new(

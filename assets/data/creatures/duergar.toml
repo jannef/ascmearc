@@ -1,0 +1,47 @@
+# The common duergar (content::duergar_roster_tests), the fighter who guards the delf's halls: a hand
+# axe (its people's own weapon), a small shield, and chain mail, now and then of a better make than it
+# looks. Its eyes and what it resists are its race's. Its priests serve a grudging god.
+[[creature]]
+id = "duergar"
+level = 11
+xp = 65
+rarity = "uncommon"
+loot = 8
+name = "duergar"
+glyph = "h"
+fg = "#7c8894"
+faction = "duergar"
+traits = ["duergar", "sapient", "breathing", "opens-doors"]
+alignment = "evil"
+race = "duergar"
+callings = [
+    "crossbowman", "master_smith", "priest",
+    # Frail for a lord: the great axe makes up for it.
+    { id = "thane", scores = { toughness = 11 } },
+    # The strongest of them all.
+    { id = "king", scores = { strength = 25 } },
+    # Grown grey in the delf's wars with the goblins' kin.
+    { id = "veteran", levels = 6, racial_weapon = "battle_axe", gear = [
+        { chance = 80, one_of = ["scale_mail"], magic = 3 },
+        { chance = 70, one_of = ["iron_helm"], magic = 1 },
+        { chance = 60, one_of = ["small_shield"] },
+    ] },
+]
+footsteps = 110
+ears = 0
+weight = 70000
+stats = { strength = 17, dexterity = 12, toughness = 17, intelligence = 10, willpower = 13, presence = 8 }
+base_hp = 22
+weapon_skills = { axes = 40 }
+on_eat = { message = "Tough and sour, like old leather.", vomit = 25 }
+racial_weapon = "hand_axe"
+[[creature.gear]]
+chance = 70
+one_of = ["small_shield"]
+[[creature.gear]]
+chance = 60
+one_of = ["chain_mail"]
+magic = 1
+# It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
+[creature.fades]
+cooldown = 300

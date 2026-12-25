@@ -38,8 +38,6 @@ pub struct Gaze {
     pub range: i32,
     /// The chance in percent that eyes that meet it are caught: one draw, made only below 100.
     pub chance: u8,
-    /// Seconds before it gazes again.
-    pub cooldown: u32,
     /// The cooldown status, and the degrees of it a gaze gives.
     pub status: StatusId,
     pub degrees: u16,
@@ -90,7 +88,6 @@ impl GazeSpec {
         Ok(Gaze {
             range: self.range,
             chance,
-            cooldown,
             status: found,
             degrees,
             averted: self.averted,
@@ -108,7 +105,6 @@ mod tests {
         Gaze {
             range: 6,
             chance,
-            cooldown: 12,
             status: StatusId(0),
             degrees: 2,
             averted,

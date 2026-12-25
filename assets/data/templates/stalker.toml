@@ -1,0 +1,30 @@
+# The stalker's calling (../callings/stalker.toml), a scout and cutpurse: quick and nearly soundless, in
+# a leather jerkin.
+[[template]]
+id = "stalker"
+layer = "calling"
+name = "Stalker"
+description = "You go before your people, unheard."
+needs = []
+effects = [{ kind = "footsteps_percent", value = -55 }]
+
+[template.creature]
+name = "{} stalker"
+class = "stalker"
+levels = 5
+fg = "#5a4a80"
+speed_percent = 125
+weight_percent = 92
+rarity = "uncommon"
+loot = 5
+[[template.creature.gear]]
+chance = 70
+one_of = ["leather_jerkin"]
+magic = 3
+[[template.creature.gear]]
+chance = 80
+one_of = ["wool_cloak"]
+magic = 3
+[[template.creature.gear]]
+chance = 60
+one_of = ["copper_coin*30", "copper_coin*50"]

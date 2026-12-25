@@ -81,7 +81,10 @@ Some gifts are things you do rather than rules that hold. You use them from the
   passes.
 - The Unicorn's **[Horn's grace](abilities.md#ability-horns-grace)** and the Basilisk's
   **[Transfixing stare](abilities.md#ability-transfixing-stare)**. Each then rests for a while (a
-  [status](status-effects.md#how-they-work) that wears off) before you can use it again.
+  [status](status-effects.md#how-they-work) that wears off) before you can use it again. The
+  stare catches only a foe that sees you, so never one without
+  [eyes](creature-bodies.md#minds-and-eyes). One that does not meet it costs you the turn, not
+  the rest.
 
 The [abilities](abilities.md) table lists them with everything else you can use.
 
@@ -115,7 +118,9 @@ Most of these picks make one of your gifts stronger. The Hydra's
 *[Second rising](horoscope.md#talent-second-rising)* rises from the ashes once more. Two are things
 you do, used from the [abilities menu](abilities.md#the-abilities-menu) under *Birth sign*: the
 Wyvern's **[Fire breath](abilities.md#ability-fire-breath)** and the Barghest's
-**[Hound's bay](abilities.md#ability-hounds-bay)**. Each rests a while after use.
+**[Hound's bay](abilities.md#ability-hounds-bay)**. Each rests a while after use. The breath sets
+one in four of those it harms [burning](status-list.md#status-burning), as every
+[fire spell](spell-types.md) does.
 
 {{#include generated/horoscope-talents.md}}
 

@@ -78,6 +78,7 @@ mod faith;
 #[cfg(test)]
 mod faith_tests;
 mod familiar;
+mod family;
 mod feint;
 #[cfg(test)]
 mod fey_roster_tests;
@@ -185,6 +186,7 @@ mod race;
 mod race_beasts;
 mod rage;
 mod ranged;
+mod rank;
 mod recipe;
 #[cfg(test)]
 mod recipe_tests;
@@ -374,6 +376,7 @@ pub use experience::{
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
 pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
 pub use familiar::{FamiliarPowers, FamiliarRules, FamiliarTemplates};
+pub use family::Family;
 pub use feint::FeintRules;
 pub use files::ContentFiles;
 pub use fire::FireRules;
@@ -475,6 +478,7 @@ pub use race::{Bulk, LightBlind, Lineage, Looks, RaceBody, RaceDef, Races};
 pub use race_beasts::RaceBeasts;
 pub use rage::RageRules;
 pub use ranged::{RangeBand, RangedRules};
+pub use rank::Ranked;
 pub use recipe::{
     EnchantKind, InputKind, MOST_CRYSTALS, PartSource, ProfessionText, RecipeCount, RecipeDef,
     RecipeId, RecipeInput, RecipePart, RecipeResult, RecipeSettings, RecipeUse, Recipes,

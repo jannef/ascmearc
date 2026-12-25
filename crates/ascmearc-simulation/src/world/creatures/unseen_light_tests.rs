@@ -99,8 +99,8 @@ fn a_creatures_own_light_goes_out_while_it_is_invisible() {
 
 #[test]
 fn glowing_gear_goes_dark_on_the_invisible() {
-    let mut w = room("duergar_warrior");
-    let duergar = first_of(&w, "duergar_warrior");
+    let mut w = room("duergar");
+    let duergar = first_of(&w, "duergar");
     let content = w.content().clone();
     let mut me = w.edit_actor(duergar).expect("it");
     me.inventory.set_equipment(Default::default(), &content);
@@ -113,8 +113,8 @@ fn glowing_gear_goes_dark_on_the_invisible() {
 #[test]
 fn a_statuss_light_goes_out_while_invisible() {
     for lit in ["lit", "burning", "fire_cloaked"] {
-        let mut w = room("duergar_warrior");
-        let duergar = first_of(&w, "duergar_warrior");
+        let mut w = room("duergar");
+        let duergar = first_of(&w, "duergar");
         afflict(&mut w, duergar, lit);
         goes_out_and_back(&mut w, duergar);
     }

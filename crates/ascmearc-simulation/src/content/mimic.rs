@@ -56,15 +56,6 @@ pub struct MimicBand {
     pub weight: u32,
 }
 
-/// What makes a creature type a mimic (`CreatureDef::mimic`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MimicDef {
-    /// The family's first type (`mimic_1`).
-    pub family: CreatureId,
-    /// Its place in the family, 0 for the first (its level less the family's least).
-    pub member: u8,
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FamilyFile {
@@ -257,10 +248,7 @@ impl Mimics {
                 ..OnHitSpec::default()
             }];
         }
-        spec.mimic = Some(MimicDef {
-            family: CreatureId(0),
-            member: level - self.levels[0],
-        });
+        (spec.mimic, spec.family) = (true, Some(self.family.clone()));
         Ok(spec)
     }
 }
@@ -285,7 +273,7 @@ impl Content {
 
     /// Whether creature type `creature` is a mimic.
     pub fn is_mimic(&self, creature: CreatureId) -> bool {
-        self.creature(creature).mimic.is_some()
+        self.creature(creature).mimic
     }
 }
 

@@ -1,0 +1,31 @@
+# The archer's calling (../callings/archer.toml) with a crossbow, slow to load and hard-hitting, and a
+# case of bolts: one of the watch, in studded leather, with a hand axe for the last few steps.
+[[template]]
+id = "crossbowman"
+layer = "calling"
+name = "Crossbowman"
+description = "You keep your people's watch with a crossbow."
+needs = []
+
+[template.creature]
+name = "{} crossbowman"
+class = "archer"
+levels = 4
+fg = "#909060"
+rarity = "uncommon"
+traits = ["archer"]
+sight = 12
+combat = "ranged"
+range = 10
+loot = 6
+racial_weapon = "crossbow"
+[[template.creature.gear]]
+chance = 95
+one_of = ["bolt*12", "bolt*20"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["hand_axe"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["studded_leather"]
+magic = 1

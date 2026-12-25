@@ -16,7 +16,8 @@
 #                 sets it loose)
 #   practises     the skills its levels' rolls go to, in order, each to mastery
 #                 (../skills.toml `[rolls.creature]` `most`) before the next: skill, weapon skill,
-#                 and style ids, and `"attack"`, the skill of its kind's own weapon
+#                 and style ids, and `"attack"`, the skill of its kind's own weapon (Unarmed for a
+#                 people whose weapon is a natural attack)
 #   name, description
 #                 for the wiki
 # What belongs to the making of a player's character is refused: `kit`, `random_scrolls`, `faith`,

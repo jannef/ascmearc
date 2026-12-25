@@ -1,6 +1,6 @@
 # The duergar's Invisibility (races.toml `talents`): they fade from sight as the duergar monsters
-# do, by the same rule and on the same five-minute cooldown as their `[creature.invisible]`
-# (creatures/duergar_warrior.toml; docs/dev/creatures.md "The unseen").
+# do, by the same rule and on the same five-minute cooldown as their `[creature.fades]`
+# (creatures/duergar.toml; docs/dev/creatures.md "The unseen").
 [[talent]]
 id = "duergar_invisibility"
 name = "Invisibility"

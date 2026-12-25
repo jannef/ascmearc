@@ -56,7 +56,9 @@ Meeting something new teaches you a little.
 
 - The first time you kill a kind of creature yourself, it is worth its XP once more, however far
   below you it is ("You learn something of kobolds."). The dead of a kind, a zombie or a
-  skeleton of it, are the same kind: after the first kobold, a kobold zombie is nothing new.
+  skeleton of it, are the same kind: after the first kobold, a kobold zombie is nothing new. So are
+  the lesser, plain, greater, and elder [elementals](creature-bodies.md#elementals) of one element:
+  only the first of them you kill teaches you.
 - The first time you arrive on a level, or in a place of its own on the surface (a wizard's
   tower), you gain 5 XP for each point of its
   [danger](dungeons.md#who-lives-there-and-how-many) ("You gain 10 experience for finding your way
