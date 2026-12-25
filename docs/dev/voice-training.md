@@ -188,8 +188,9 @@ real takes one fault at a time; `voice resung` holds a folder of re-sung takes a
 Of 18 pairs, which share files, it puts 12 right, the first score 7, Meta's Audiobox Aesthetics (CC BY 4.0) 9 by
 enjoyment and 8 by quality.
 
-- *Rough* can be trusted: 34 real recordings, each without its singer's other takes, read 0.2 to 1.3; every voice the owner
-  called scratchy or an old record reads 1.8 or more.
+- *Rough* can be trusted to find scratch: 34 real recordings, each without its singer's other takes, read 0.2 to 1.3; every voice the owner
+  called scratchy or an old record reads 1.8 or more. It tells rough from clean, not which of two rough ones
+  is worse: the searched singer, to the owner "way more" scratchy than A with the network, reads 1.8 against 2.7.
 - **It does not tell the hybrid from Woglinde A mended by hand**: it says 0.98 against 0.86, the wrong way round, where the
   owner heard "a very wide margin". Audiobox errs the same way. The ear decides there.
 - Our best sound as near as real singers do, so a lower score than a real take's means nothing.
