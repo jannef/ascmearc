@@ -7,15 +7,15 @@
 #
 # THE TEMPO: 69 quarters a minute for the great song of the orchestra, driven to 76 and held back to 56 before
 # its crest (13), which is 66; 62 for Wotan's song and the sleep, with the printed "poco rall." at 23 and 42
-# down to 56 and 54, and one of ours at the kiss (59 to 61) to 52.
+# down to 56 and 54, and one of ours at the kiss (59 to 61) to 52; the sleep (62) is at 62 again.
 #
 # WOTAN (Wot) sings on the horn's patch, in the middle: round enough for the tenderest page he has. The
 # orchestra's horns sit at the left. The seats are those of the other Wagner pieces.
 #
 # THE LEVELS were measured part by part, each group rendered alone, bar by bar. Woodwinds and strings share the
-# great tune (13 to 20); Wotan stands 2 to 5 dB over what accompanies him, but where the whole orchestra swells up
-# (35, 39 to 41, 51); the second violins stand over the rest where they have his line; the slumber motif over
-# the held chords.
+# great tune (13 to 20); Wotan stands 2 to 5 dB over all that accompanies him, and level with it where the whole
+# orchestra swells up (34 to 42, 47 to 53; 3 dB under it at 51); the second violins stand over the rest where
+# they have his line; the slumber motif over the held chords.
 #
 # THE TIMPANI: the strokes and the rolls are a voice each. A roll is the score's !trill!, one held note.
 # There are no mutes: the muted halves of the sleep play as the others do.
@@ -27,10 +27,11 @@
 #   25               "Langsam": the score's Q:
 #   54  EH Hr1       "ausdrucksvoll", "sehr weich": the farewell's lane
 #   77  Vl2          "sehr zart und ausdrucksvoll": the slumber motif's lane
-#   87  winds        "+" (stopped horns), "ten.": nothing
+#   87  Hr2 Hr3      "+": 4 dB softer ([[score.expression]]); there is no stopped patch
+#   87  winds        "ten.": nothing
 
 [score.piece]
-gain = -9.0
+gain = -9.6
 
 [score.ornament]
 trill = { step = 1, from = "main" }
@@ -64,6 +65,12 @@ from = "59"
 to = "62"
 bpm = 52
 step = "1/4"
+
+[[score.expression]]
+word = "+"
+at = "87:3"
+voices = ["Hr2", "Hr3"]
+gain = -4.0
 
 [score.loop]
 from = "1"
@@ -132,15 +139,62 @@ points = [
   { at = "22", value = 0.0 },
 ]
 
-# The song over the last swell
+# The song over the swells: he is lifted, and what swells beside him held back (the next three)
 [[score.lane]]
 voices = ["Wot"]
 param = "gain"
 points = [
-  { at = "42", value = 0.0 },
-  { at = "49", value = 0.0 },
-  { at = "50", value = 2.0 },
-  { at = "52", value = 2.0 },
+  { at = "33", value = 0.0 },
+  { at = "34", value = 3.0 },
+  { at = "37", value = 3.0 },
+  { at = "38", value = 1.5 },
+  { at = "39", value = 2.5 },
+  { at = "42", value = 3.0 },
+  { at = "43", value = 0.0 },
+  { at = "46", value = 0.0 },
+  { at = "47", value = 1.5 },
+  { at = "49", value = 2.0 },
+  { at = "50", value = 3.5 },
+  { at = "51", value = 4.5 },
+  { at = "52", value = 4.5 },
+  { at = "53", value = 1.0 },
+  { at = "55", value = 1.0 },
+  { at = "56", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fg1", "Fg2", "Fg3", "BCl", "Hr1", "Hr2", "Hr3", "Hr4"]
+param = "gain"
+points = [
+  { at = "33", value = 0.0 },
+  { at = "34", value = -3.0 },
+  { at = "37", value = -3.0 },
+  { at = "38", value = 0.0 },
+  { at = "48:3", value = 0.0 },
+  { at = "49", value = -2.0 },
+  { at = "50", value = -3.0 },
+  { at = "52", value = -3.0 },
+  { at = "53", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Vc", "Vcb"]
+param = "gain"
+points = [
+  { at = "38", value = 0.0 },
+  { at = "39", value = -3.0 },
+  { at = "42", value = -3.0 },
+  { at = "43", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["CB"]
+param = "gain"
+points = [
+  { at = "48", value = 0.0 },
+  { at = "49", value = -2.0 },
+  { at = "50", value = -3.0 },
+  { at = "52", value = -3.0 },
   { at = "53", value = 0.0 },
 ]
 
@@ -213,7 +267,8 @@ voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
 param = "gain"
 points = [
   { at = "69", value = 0.0 },
-  { at = "70", value = -2.0 },
+  { at = "70", value = -4.0 },
+  { at = "72", value = -4.0 },
   { at = "73", value = -2.0 },
   { at = "75", value = 0.0 },
 ]

@@ -433,7 +433,7 @@ rest. It is heard in and about Wedertorr after the *Walküre*'s storm, and at th
 ## `walkuere_farewell.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: Wotan's farewell and the sleep, the scene
-before the Magic Fire. 91 bars, 42 voices, a little over six minutes: the great song of the whole orchestra, Wotan's
+before the Magic Fire. 91 bars, 42 voices, a little under six minutes: the great song of the whole orchestra, Wotan's
 "Der Augen leuchtendes Paar" with a horn for the singer, and the slumber motif from desk to desk.
 
 **Source.** The study score (Schott, about 1900), plate **27002 c**, pages 990 to 1012: University of Toronto,
@@ -447,9 +447,8 @@ bewegt", the first of `walkuere_magic_fire.abc`.
 **Ours:** the tempo values; Wotan's line, which a horn plays from "Der Augen" to "die Gottheit von dir", but
 not where the second violins sing it with him (43 to 46), and its *mf*. Nothing is cut or added.
 
-**Status: transcribed and read twice by one reader**, every bar of every voice, the second time without
-looking at the first; bars 33 to 41 were read again beside the first reading, from the other print. The places
-the prints leave in doubt are in the file's header.
+**Status: transcribed and read twice by one reader, then read whole by a second**, every bar of every voice, who
+had seen neither reading. The places the prints leave in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
