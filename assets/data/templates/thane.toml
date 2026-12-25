@@ -1,0 +1,30 @@
+# The officer's calling (../callings/officer.toml), a lord's rank: a thane (Old English þegn), who holds
+# a hall in their king's name: a great axe, banded mail and a great helm often of a better make than
+# they look, and the hall's gold.
+[[template]]
+id = "thane"
+layer = "calling"
+name = "Thane"
+description = "You hold a hall in your king's name."
+needs = []
+
+[template.creature]
+name = "{} thane"
+class = "officer"
+levels = 23
+fg = "#d8d8e0"
+weight_percent = 120
+rarity = "rare"
+loot = 19
+racial_weapon = "great_axe"
+[[template.creature.gear]]
+chance = 85
+one_of = ["banded_mail"]
+magic = 8
+[[template.creature.gear]]
+chance = 70
+one_of = ["great_helm"]
+magic = 5
+[[template.creature.gear]]
+chance = 80
+one_of = ["gold_coin*5", "gold_coin*12"]

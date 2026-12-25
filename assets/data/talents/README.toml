@@ -395,7 +395,7 @@
 #                                 cooldown status (an id in ../status/)
 #   fade { cooldown }             the racial active Invisibility (the duergar's, `use:fade`): it
 #                                 fades from sight by the duergar monsters' rule, a creature's
-#                                 `[creature.invisible]` (../creatures/README.toml): Invisible,
+#                                 `[creature.fades]` (../creatures/README.toml): Invisible,
 #                                 then Invisibility spent for cooldown seconds (at most 600), while
 #                                 which it cannot again; no time, no mana; Silenced, it cannot
 #   blaze { radius, damage, damage_type, spell, fire, burns, cooldown }   a birth sign's active

@@ -1,0 +1,34 @@
+# The officer's calling (../callings/officer.toml), its highest rank: a king, to whom the thanes bend
+# the knee: a war hammer, plate armour, a great helm, and a large shield, all often of a better make
+# than they look, and a king's gold. Not unique: a people under the hills may have several.
+[[template]]
+id = "king"
+layer = "calling"
+name = "King"
+description = "You rule your people, and their thanes bend the knee to you."
+needs = []
+
+[template.creature]
+name = "{} king"
+class = "officer"
+levels = 29
+fg = "#f0d040"
+weight_percent = 130
+rarity = "very_rare"
+loot = 100
+racial_weapon = "war_hammer"
+[[template.creature.gear]]
+chance = 90
+one_of = ["plate_armour"]
+magic = 13
+[[template.creature.gear]]
+chance = 80
+one_of = ["great_helm"]
+magic = 8
+[[template.creature.gear]]
+chance = 70
+one_of = ["large_shield"]
+magic = 8
+[[template.creature.gear]]
+chance = 100
+one_of = ["gold_coin*15", "gold_coin*30"]

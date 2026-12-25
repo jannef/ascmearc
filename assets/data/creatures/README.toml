@@ -512,9 +512,11 @@
 # fight with gear (a racial weapon and mail), not a natural attack. Glyph g in reds, steel, violet,
 # and gold, apart from the goblins' green, ochre, and orange.
 #
-# The duergar (content::duergar_roster_tests checks the numbers): the delf wave's miner, warrior,
-# and smith and nine more, levels 8 to 40. Faction "duergar", traits ["duergar", ...] ("archer",
-# "caster", "priest" by role), alignment "evil", race "duergar", whose eyes and resistances
+# The duergar (content::duergar_roster_tests): the common one, whose `callings` are the crossbowman,
+# the smith, the veteran, the priest, the thane, and the king; and those with a body or a trick of
+# their own, or below the common one's level: the slinger, the miner, the hulk, the spider rider, and
+# the mindbreaker. Faction "duergar", traits ["duergar", ...] ("archer", "caster", "priest" by
+# role), alignment "evil", race "duergar", whose eyes and resistances
 # (poison 25, cold 10) they have. xp = 5 × level + 10; St and To 12 + 0.4L, Dx 10 + 0.25L, In 9 + 0.2L, Wp 12 + 0.3L, Pr 6
 # + 0.25L, by role; base_hp = 2.5 × level × role (archer and standard 1.0, officer 1.1, quick 0.9,
 # brute 1.6, caster 0.8). Armed with a racial weapon at value 10 x (1 + L/7, rounded down), or (the

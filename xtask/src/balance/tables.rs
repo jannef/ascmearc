@@ -144,7 +144,7 @@ pub(super) fn probes() -> Vec<Probe> {
             gear(c, seed, "orc+archer", &["arrow"])
         }),
         share("gear_crossbow_and_bolts_duergar_crossbowman", |c, seed| {
-            gear(c, seed, "duergar_crossbowman", &["crossbow", "bolt"])
+            gear(c, seed, "duergar+crossbowman", &["crossbow", "bolt"])
         }),
         share("weather_clear_year", |c, seed| {
             year(c, seed, Weather::Clear)

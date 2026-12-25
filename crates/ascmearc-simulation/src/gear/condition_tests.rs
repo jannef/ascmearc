@@ -78,7 +78,7 @@ fn a_piece_takes_the_condition_its_draw_falls_in() {
     for id in [
         "skeleton_warrior",
         "kobold",
-        "duergar_warrior",
+        "duergar",
         "hobgoblin",
         "footpad",
     ] {

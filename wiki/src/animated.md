@@ -144,7 +144,7 @@ so you see it coming. There are only a few gaps:
 - The drowned minster of [Fennmynster](ascmearc.md#the-places) keeps its candlesticks, books,
   lanterns, and rugs.
 - Blades dance in the barrow's lower floors and all through [Fyrdelf](ascmearc.md#the-places),
-  where the [duergar smiths'](creatures.md#creature-duergar-smith) work wakes. Empty suits of
+  where the [duergar smiths'](creatures.md#creature-duergar-master-smith) work wakes. Empty suits of
   armour walk Fyrdelf's deeper floors (they are of level 12 at least).
 - Blades and empty suits also walk [Ūtgang](dungeon-guide.md#ūtgang), the way up from the drake's
   deep.

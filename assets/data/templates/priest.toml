@@ -1,0 +1,32 @@
+# The priest's calling (../callings/priest.toml): it mutters its god's curses from behind the warriors,
+# and keeps a mace and chain mail for the rest. A dull red spark where its curses land.
+[[template]]
+id = "priest"
+layer = "calling"
+name = "Priest"
+description = "You serve your people's god."
+needs = []
+
+[template.creature]
+name = "{} priest"
+class = "priest"
+levels = 8
+fg = "#c05068"
+rarity = "rare"
+traits = ["caster", "priest"]
+combat = "caster"
+range = 6
+spells = ["cure_wounds", "blessing", "flay", "cause_wounds"]
+loot = 13
+racial_weapon = "mace"
+[[template.creature.gear]]
+chance = 70
+one_of = ["chain_mail"]
+magic = 3
+[[template.creature.gear]]
+chance = 50
+one_of = ["jade_amulet"]
+magic = 5
+[[template.creature.gear]]
+chance = 40
+one_of = ["copper_coin*20", "gold_coin*2"]
