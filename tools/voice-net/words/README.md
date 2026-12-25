@@ -18,4 +18,22 @@ of notes with syllables (`signs.py`); the signs are `assets/data/sounds/ipa.toml
 | Pulse, breath, dips | the hybrid | the hybrid; an open glottis takes the voice away |
 
 The time is the table's: the vowel is on the beat, and what stands before it takes at most half of the vowel before.
-A breath that begins or ends without voice has no voice before or after it.
+When there is too little, all but the stops shrink to a half first. Two consonants of one place are one, half as long
+again.
+
+## How words end and join, as trained singers do it
+
+Each number stands beside its rule in `signs.py` and `mouth.py`, and was measured with the tools below.
+
+- The voice softens for 90 ms before the folds part, is a few dB down as the last consonant begins, and gone 30 ms in.
+- A breath's last hum is twice as long as another, a last hiss 1.3 times; part of it lies in the rest.
+- A last t, k, p is silence, a tick 20 to 25 dB under the vowel, and a breath that falls 230 dB a second.
+- The pitch steps down as a consonant begins, up when half of it is over, and sags in b, d, ɡ, and a little in ɹ.
+
+## Measuring
+
+| | |
+|---|---|
+| `align.py` | labels for songs whose text is known, by a small net taught with hand-labelled singing |
+| `ends.py`, `steps.py`, `colour.py` | the end of a word; the pitch through a consonant; its bands and course: sung ones, and ours |
+| `lengths.py` | whether the length of a consonant can be told from more than the table. On a song unseen a net is no better than the table (72 to 80 % off, 73); on singers unseen it seems to be (39 %), since it knows the three songs by heart |

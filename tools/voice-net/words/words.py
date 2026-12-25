@@ -87,6 +87,9 @@ def curves(laid, net, who, manner, seed):
     # The performer knows nothing under -30: from there the voice comes and goes as steeply as it can.
     sung = at[x[:, 1] > -29]
     level = np.where((t >= sung[0]) & (t <= sung[-1]), level, np.maximum(-29 - STEEP * np.maximum(sung[0] - t, t - sung[-1]), -100))
+    for h in laid.held:
+        long, sag = h.to - h.at, signs.SAGS.get(h.ipa, 0.0) * min(h.pace, 1.0)
+        key = key - sag * np.sin(np.pi * np.clip((t - h.at) / long, 0, 1)) ** 2
     return begin, key, level, bright, shares(laid, t)
 
 

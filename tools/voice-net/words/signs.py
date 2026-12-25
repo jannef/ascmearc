@@ -17,7 +17,12 @@ from dataclasses import dataclass, field
 VOWELS = ("ah", "eh", "ee", "oh", "ooh")
 MARKS = "ˈˌː~"
 REST = "ə"  # what a mouth relaxes to
-LAST = {"hum": 1.8, "hiss": 1.3, "stop": 1.0}  # so much longer a breath's last consonants are, as sung
+LAST = {"hum": 2.0, "hiss": 1.3, "stop": 1.0}  # so much longer a breath's last consonants are, as sung
+# Of the time the consonants before a note take, when its pitch is stepped to: at once if it falls, late if it rises.
+RISES = 0.5
+# Semitones a voice sags while the mouth is shut or narrow, the air's push on the folds being less.
+SAGS = {"b": 1.4, "d": 1.4, "ɡ": 1.4, "ɹ": 0.5}
+LEAST = 0.5  # of its length a sung consonant that is no stop keeps, before the stops shrink too
 BEFORE = 0.4  # and this share of them lies before the note's written end, the rest in the rest
 
 
@@ -73,6 +78,11 @@ class Table:
         row = self.signs[sign].get("consonant", {})
         return "stop" if "burst" in row else "hiss" if "noise" in row else "hum"
 
+    def same(self, one, two):
+        """Whether two consonants are of one kind, made at one place."""
+        a, b = (self.signs[s].get("consonant") for s in (one, two))
+        return bool(a and b) and self.kind(one) == self.kind(two) and all(x[:2] == y[:2] for x, y in zip(a["mouth"][1:3], b["mouth"][1:3]))
+
     def shares(self, sign):
         return [self.signs[sign]["vowel"].get(v, 0.0) for v in VOWELS]
 
@@ -104,9 +114,18 @@ def read(text):
     return out
 
 
+def squeezed(long, firm, room):
+    """Seconds of sounds that would last `long`, in `room`: the `firm` ones, stops, give way last."""
+    stops = sum(x for x, f in zip(long, firm) if f)
+    others = sum(long) - stops
+    soft = min(1.0, max((room - stops) / others, LEAST)) if others else 1.0
+    all_ = min(1.0, room / max(stops + soft * others, 1e-9))
+    return [x * all_ * (1.0 if f else soft) for x, f in zip(long, firm)]
+
+
 def lay(breaths, table):
     """Each breath's sounds in time. The vowel is on the beat; what stands between two vowels takes its time
-    from the first, at most `share` of it, and shrinks alike when it needs more; before the first it goes
+    from the first, at most `share` of it, and shrinks when it needs more; before the first it goes
     into the rest."""
     out, free = [], 0.0
     for number, breath in enumerate(breaths):
@@ -122,28 +141,40 @@ def lay(breaths, table):
             ending = said[k - 1][2][said[k - 1][3] + 1 :] if k else []
             coming = said[k][2][: said[k][3]] if k < len(said) else []
             place = said[k][1] if k < len(said) else end
-            sounds = ending + coming
-            open_ = not sounds or "vowel" in table.signs[sounds[-1]]
-            need = sum(table.signs[s]["hold"] for s in sounds) + (table.glide if open_ and 0 < k < len(said) else 0)
+            last = k == len(said)
+            sounds, ended = [], len(ending)
+            for i, x in enumerate(ending + coming):
+                if sounds and table.same(sounds[-1][0], x):
+                    # Shut once and let go once: "und die", "still like".
+                    sounds[-1] = [x, 1.5 * table.signs[x]["hold"]]
+                    ended -= i < len(ending)
+                else:
+                    sounds.append([x, table.signs[x]["hold"] * (LAST[table.kind(x)] if last else 1.0)])
+            firm = [table.kind(x) == "stop" for x, _ in sounds]
+            long = [x for _, x in sounds]
+            if 0 < k < len(said) and (not sounds or "vowel" in table.signs[sounds[-1][0]]):
+                long, firm = long + [table.glide], firm + [False]
+            most = table.share * ((said[k][1] if not last else end) - said[k - 1][1]) if k else 0
             if k == 0:
                 own = (said[1][1] if len(said) > 1 else end) - place
-                at = max(place - need, min(free, place))
-                to = place + min(need - (place - at), table.share * own)
+                before = max(min(sum(long), place - free), 0.0)
+                long = squeezed(long, firm, before + table.share * own)
+                at = place - min(before, sum(long))
+            elif last:
+                room = 0.8 * max(coming_ - end, 0.0)
+                long = squeezed(long, firm, most + room)
+                at = place - max(BEFORE * sum(long), sum(long) - room)
             else:
-                at, to = place - min(need, table.share * (place - said[k - 1][1])), place
-            pace = (to - at) / need if need else 1.0
-            longer = [LAST[table.kind(s)] if k == len(said) else 1.0 for s in sounds]
-            if k == len(said) and need:
-                need = sum(table.signs[s]["hold"] * more for s, more in zip(sounds, longer))
-                room = max(coming_ - end, 0.0)
-                pace = min(1.0, (table.share * (place - said[k - 1][1]) + 0.8 * room) / need)
-                at = place - max(BEFORE * need * pace, need * pace - 0.8 * room)
-                to = at + need * pace
+                long = squeezed(long, firm, most)
+                at = place - sum(long)
+            to = at + sum(long)
             run, now = at, at
-            for i, s in enumerate(sounds):
-                if i == len(ending) and 0 < k < len(said):
-                    laid.leaves[said[k][0]] = now
-                row, until = table.signs[s], min(now + pace * longer[i] * table.signs[s]["hold"], to)
+            for i, (s, _) in enumerate(sounds):
+                if i == ended and 0 < k < len(said):
+                    n = said[k][0]
+                    laid.leaves[n] = now + RISES * (to - now) * (breath[n][2] > breath[n - 1][2])
+                row, until = table.signs[s], now + long[i]
+                pace = long[i] / row["hold"]
                 if "vowel" in row:
                     laid.vowels.append((s, now, until - now, table.shares(s)))
                     run = until
@@ -151,7 +182,7 @@ def lay(breaths, table):
                     laid.held.append(Sound(s, now, until, pace, row["consonant"], k == len(said)))
                 now = until
             if 0 < k < len(said):
-                if len(ending) == len(sounds):
+                if ended == len(sounds):
                     laid.leaves[said[k][0]] = now
                 vowel = said[k][2][said[k][3]]
                 laid.vowels.append((vowel, run, to - run, table.shares(vowel)))

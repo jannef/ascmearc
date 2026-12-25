@@ -1,6 +1,7 @@
 """How sung words end: level, brightness, harmonicity, and pitch around the end of the last vowel, by what follows it.
 
     ends.py lem METADATA.jsonl WAVS [--count 150] [--inside]       a labelled corpus (its phones: ARPAbet)
+    ends.py songs ALIGNED ALIGNED_TOO MATERIAL SPLIT.csv [--who f] songs aligned twice by align.py
     ends.py ours OUT.wav...                                        our own, with the .json words.py writes
 
 Medians, against the vowel's own middle; seconds are after the vowel's end. Prints a table for each last sound.
@@ -8,7 +9,9 @@ Medians, against the vowel's own middle; seconds are after the vowel's end. Prin
 
 import argparse
 import collections
+import csv
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -23,7 +26,7 @@ from measure import RATE, level_and_bright, pitch, read
 AT = [-0.3, -0.2, -0.15, -0.1, -0.05, -0.025, 0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4]
 FULL = "aa ah ax ae eh er ey ay oy ow aw ao ih iy uw uh rr".split()
 QUIET = "SP exh q AP".split()
-KIND = {k: name for name, all_ in {"m n ng l": "m n ng l m̩ ŋ", "b d g": "b d g ɡ", "t k p": "t k p", "z v": "z v dh ð", "s f sh": "s f sh th ʃ θ", "ts ks": ""}.items() for k in all_.split()}
+KIND = {k: name for name, all_ in {"m n ng l": "m n ng l m̩ ŋ", "b d g": "b d g ɡ", "t k p": "t k p tʃ", "z v": "z v dh ð", "s f sh": "s f sh th ʃ θ", "ts ks": ""}.items() for k in all_.split()}
 
 
 def fine(x):
@@ -80,6 +83,32 @@ def lem(metadata, wavs, count, inside):
             yield kind, long[k + 1] if after else 0.0, of(read(Path(wavs) / f"{name}.wav"), at[k], at[k + 1], 75, 600)
 
 
+def songs(one, two, material, split, who, inside):
+    """The songs `align.py` aligned with two nets, where the two agree within 40 ms; no words of the test part."""
+    rows = {r["id"]: r for r in csv.DictReader(open(split))}
+    for file in sorted(Path(one).glob(f"{who}*.json")):
+        a, b = (json.loads((Path(d) / file.name).read_text()) for d in (one, two))
+        row = rows[file.stem]
+        if a["use"] != "train" or [s["ipa"] for s in a["sounds"] if s["ipa"]] != [s["ipa"] for s in b["sounds"] if s["ipa"]]:
+            continue
+        other = [s for s in b["sounds"] if s["ipa"]]
+        sure = [s | {"sure": abs(s["at"] - o["at"]) < 0.04 and abs(s["to"] - o["to"]) < 0.04} for s, o in zip([s for s in a["sounds"] if s["ipa"]], other)]
+        x = read(Path(material) / row["file"])
+        vowel = lambda s: s["ipa"][0] in "aɑɛeəiɪoɔuʊʌæɜ"
+        for k, s in enumerate(sure):
+            if not vowel(s) or s["to"] - s["at"] < 0.2:
+                continue
+            after = []
+            while k + 1 + len(after) < len(sure) and not vowel(sure[k + 1 + len(after)]) and sure[k + 1 + len(after)]["at"] - sure[k + len(after)]["to"] < 0.03:
+                after.append(sure[k + 1 + len(after)])
+            last = after[-1] if after else s
+            nearest = sure[k + 1 + len(after)]["at"] if k + 1 + len(after) < len(sure) else math.inf
+            if (nearest - last["to"] < 0.03) != inside or len(after) > 1 or not all(z["sure"] for z in [s, *after]) or not after and inside:
+                continue
+            kind = KIND.get(after[0]["ipa"], after[0]["ipa"]) if after else "vowel"
+            yield kind, last["to"] - s["to"], of(x, s["at"], s["to"], 90, 1200)
+
+
 def ours(files):
     for file in files:
         x = read(file)
@@ -92,13 +121,15 @@ def ours(files):
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("what", choices=["lem", "ours"])
+    ask.add_argument("what", choices=["lem", "songs", "ours"])
     ask.add_argument("files", nargs="+")
     ask.add_argument("--count", type=int, default=150)
+    ask.add_argument("--who", default="f", help="songs: whose names begin so")
     ask.add_argument("--inside", action="store_true", help="before another vowel, not before a rest")
     ask = ask.parse_args()
     found = collections.defaultdict(list)
-    for kind, long, x in lem(*ask.files, ask.count, ask.inside) if ask.what == "lem" else ours(ask.files):
+    each = {"lem": lambda: lem(*ask.files, ask.count, ask.inside), "songs": lambda: songs(*ask.files, ask.who, ask.inside), "ours": lambda: ours(ask.files)}
+    for kind, long, x in each[ask.what]():
         found[kind].append((long, x))
     print("s after the vowel's end ", "".join(f"{1000 * t:7.0f}" for t in AT))
     for kind, all_ in sorted(found.items()):

@@ -1,0 +1,5 @@
+# The pitch through consonants, up and down.
+tempo 72
+A4:1=dɑ F4:1=dɑ A4:1=ɡɑ E4:1=bɑ z:1 C5:1=nɑ A4:1=mɑ C5:1=lɑ G4:1=nɑ z:1
+A4:1=ɹɑ A4:1=ɹɑ D5:1=ɹɑ B4:1=ɹɑ z:1 E4:1=mɑ A4:1=dɑ C5:1=bɑ F4:1=ɡɑ z:1
+A4:1=zɑ F4:1=vɑ B4:1=zɑ G4:1=ðɑ z:1 F4:1=lɑ B4:1=mɑ F4:1=nɑ B4:1=lɑ
