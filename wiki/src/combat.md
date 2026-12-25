@@ -277,6 +277,15 @@ Moving into a creature that is not hostile does not attack it. But any attack th
 counts, whatever you use: a kick, an arrow, a thrown dagger, a spell, a rod, a cloud you made, or a
 blow in [blind fury](rage.md). A miss counts too, and so does a kill.
 
+The game [asks first](controls-prompts.md#prompts): "Really attack the deer?" It asks when your kick, shot, throw,
+spell or breath would reach someone you see who is not hostile, or an ally, an area's edge
+included. If you answer no, nothing happens and no time passes. It does not ask:
+
+- about someone you do not see;
+- when the spell does them no harm, such as a healing touch on the living, or darkness;
+- about what follows by chance: lightning that leaps on from its target, or someone who walks into
+  your cloud later.
+
 - **One of a town's folk:** the whole town turns on you at the first blow, and never forgives (see
   [The town turns on you](altars-forges-springs.md#the-town-turns-on-you)).
 - **Your own [ally](allies.md):** it leaves your side and turns on you. One you summoned still

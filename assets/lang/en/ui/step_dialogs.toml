@@ -1,7 +1,7 @@
 # The dialogs input opens before an action (`crates/ascmearc/src/ui/step_dialogs.rs`): a step
 # into deep water, onto a known trap, hungry on the overworld, or into a
-# feature that offers something; the Heal ability's choice; and a burst that
-# may catch the reader. Each is the one dialog: a title, a question, and its options. Ids
+# feature that offers something; the Heal ability's choice; a deed that would hurt someone
+# peaceful; and a burst that may catch the reader. Each is the one dialog: a title, a question, and its options. Ids
 # alphabetical.
 #
 # The dialog sizes itself to its text (docs/dev/localization.md "UI text").
@@ -9,6 +9,10 @@
 # A burst that may catch the reader, the option that aims again.
 [aim_again]
 text = "Aim again"
+
+# A deed that would hurt someone peaceful, the option that goes on.
+[attack]
+text = "Attack"
 
 # A spell whose burst may catch the caster: `noun`, the burst ("fireball").
 [burst_cast]
@@ -74,6 +78,10 @@ text = "What do you tend to?"
 [heal_title]
 text = "Heal"
 
+# A deed that would hurt someone peaceful, the option that does not.
+[hold_back]
+text = "Hold back"
+
 # A feature that offers something, the option that leaves it.
 [leave_it]
 text = "Leave it"
@@ -128,6 +136,11 @@ text = "Really step onto {trap:the}?"
 
 [trap_title]
 text = "Trap"
+
+# A deed (a kick, a shot, a spell) that would hurt someone the player sees who is not hostile, or
+# an ally: `who`, them. Before `burst_*` where the burst may catch the player too.
+[wrong_ask]
+text = "Really attack {who:the}?"
 
 [zap_it]
 text = "Zap it"

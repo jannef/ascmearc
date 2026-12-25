@@ -19,8 +19,9 @@ Some commands ask a question on the [message line](the-screen.md#messages) befor
 Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any other command also
 cancels the prompt.
 
-A few things ask first, in a small window over the map: quitting, and stepping onto a trap you know
-(see [Traps](traps.md)). The window lists its answers, each with the keys that choose it.
+A few things ask first, in a small window over the map: quitting, stepping onto a trap you know
+(see [Traps](traps.md)), and [attacking someone who is not your
+enemy](combat.md#attacking-someone-who-is-not-your-enemy). The window lists its answers, each with the keys that choose it.
 `y` picks the yes answer, `n` the no answer, and `Esc` the one that backs out. You can also move
 with the arrow keys and press `Enter`. The safe answer is selected at first, so pressing `Enter`
 alone never does something you might regret. The yes and no keys are their own: you can rebind

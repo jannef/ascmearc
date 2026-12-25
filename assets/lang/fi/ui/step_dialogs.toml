@@ -5,6 +5,10 @@
 of = "9ea0ce"
 text = "Tähtää uudelleen"
 
+[attack]
+of = "df0b99"
+text = "Hyökkää"
+
 [burst_cast]
 of = "e93fd0"
 text = "{noun:Nom} voi osua sinuunkin. Loitsitko silti?"
@@ -77,6 +81,10 @@ text = "Mitä hoidat?"
 of = "f7e033"
 text = "Paranna"
 
+[hold_back]
+of = "be19bc"
+text = "Jätä rauhaan"
+
 [leave_it]
 of = "e78262"
 text = "Jätä"
@@ -140,6 +148,10 @@ text = "Astutko todella {trap:ill}?"
 [trap_title]
 of = "5c68a6"
 text = "Ansa"
+
+[wrong_ask]
+of = "fc8bda"
+text = "Hyökkäätkö todella {who:gen} kimppuun?"
 
 [zap_it]
 of = "83e945"

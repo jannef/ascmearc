@@ -236,7 +236,7 @@ impl PerceptionView<'_> {
     }
 
     /// The terrain the player sees or remembers at `p`.
-    fn known(&self, p: Pos) -> Option<crate::content::TerrainId> {
+    pub(crate) fn known(&self, p: Pos) -> Option<crate::content::TerrainId> {
         match self.cell(p) {
             CellView::Visible(t) | CellView::Remembered(t) => Some(t),
             CellView::Unknown => None,

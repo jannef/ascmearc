@@ -39,6 +39,7 @@ mod wriggle;
 cfg_if! {
     if #[cfg(test)] {
         mod beside_tests;
+        mod wronged_tests;
         mod blood_dev_tests;
         mod branch_tests;
         mod commit_tests;

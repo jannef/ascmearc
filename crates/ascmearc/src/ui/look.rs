@@ -669,6 +669,20 @@ fn creature(view: &PerceptionView<'_>, actor: &SeenActor) -> Arg {
     }
 }
 
+/// A seen creature as a question names it: a kept beast or a person by name, any other ally as
+/// the player's ("your wolf"), anyone else by its type.
+pub(super) fn called(view: &PerceptionView<'_>, actor: &SeenActor) -> Phrase {
+    let content = view.content();
+    if let Some((_, kept)) = view.kept().find(|(a, _)| a.id == actor.id) {
+        return Phrase::literal(&kept.name);
+    }
+    match proper_name(content, actor) {
+        Some(name) => name,
+        None if actor.ally => kind(content, actor).owned_by(you()),
+        None => kind(content, actor),
+    }
+}
+
 /// The proper name a seen creature goes by, if any: a unique character's or a named monster's.
 fn proper_name(content: &Content, actor: &SeenActor) -> Option<Phrase> {
     let name = &content.creature(actor.creature).name;

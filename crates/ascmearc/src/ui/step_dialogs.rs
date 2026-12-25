@@ -1,6 +1,7 @@
 //! The dialogs and screens input opens before an action: what a step asks first
 //! (deep water, a known trap, a hungry journey, an offer, an anvil's screen), the
-//! Heal ability's choice, a burst that may catch the reader, the rite on a priced altar, and leaving the campaign by an ending.
+//! Heal ability's choice, a deed that would hurt someone peaceful, a burst that may catch the
+//! reader, the rite on a priced altar, and leaving the campaign by an ending.
 //! `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
@@ -9,7 +10,7 @@ use crate::ui::{Aim, AimKind, Dialog, ScreenAction, ScreenName};
 use ascmearc_simulation::ability::Ability;
 use ascmearc_simulation::content::{LevelKind, Offer, RecipeUse, TerrainId};
 use ascmearc_simulation::hunger::Hunger;
-use ascmearc_simulation::lang::Phrase;
+use ascmearc_simulation::lang::{Arg, Phrase};
 use ascmearc_simulation::perception::{CellView, PerceptionView};
 use ascmearc_simulation::{Action, Dir};
 
@@ -94,9 +95,22 @@ fn asked(title: String, action: Action) -> Dialog {
         .cancel(ui(T::LEAVE_IT), ScreenAction::Close)
 }
 
+/// The question before `action` hurts someone the player sees who means them no harm
+/// ([`PerceptionView::wronged`]): go on, or hold back (the safe answer, selected first, and Esc's;
+/// it takes no time).
+pub(crate) fn wrong_dialog(view: &PerceptionView<'_>, action: &Action) -> Option<Dialog> {
+    let who = Arg::from(super::look::called(view, view.wronged(action)?));
+    let code = super::text::language_code();
+    let title = ascmearc_simulation::messages::arg_in(view.content(), &code, &who, "Bare");
+    let ask = ui_with(T::WRONG_ASK, &[("who", who)]);
+    let (yes, no) = (ui(T::ATTACK), ui(T::HOLD_BACK));
+    Some(Dialog::yes_no(title, ask, yes, action.clone(), no))
+}
+
 /// The question before `aim` looses a burst that may catch the player too (a scroll read, a flask
 /// thrown, a wand zapped, a spell cast), as far as they know ([`Aim::catches_reader`]): loose it
-/// anyway, aim again (back at the same cell), or not.
+/// anyway, aim again (back at the same cell), or not. One that would hurt someone peaceful too
+/// asks both in one ([`wrong_dialog`]).
 pub(crate) fn burst_dialog(view: &PerceptionView<'_>, aim: Aim) -> Option<Dialog> {
     // The burst's noun ("fireball"), `spell_noun:<id>`.
     let noun = ("noun", aim.catches_reader(view)?.into());
@@ -117,8 +131,12 @@ pub(crate) fn burst_dialog(view: &PerceptionView<'_>, aim: Aim) -> Option<Dialog
         let id = &view.content().object(object).id;
         args.push(("item", Phrase::id(format!("object:{id}")).into()));
     }
+    let mut text = ui_with(ask, &args);
+    if let Some(wrong) = wrong_dialog(view, &action) {
+        text = format!("{} {text}", wrong.text);
+    }
     Some(
-        Dialog::new(ui(T::TOO_CLOSE), ui_with(ask, &args))
+        Dialog::new(ui(T::TOO_CLOSE), text)
             .accept(ui(yes), action)
             .decline(ui(T::AIM_AGAIN), ScreenAction::AimAgain(aim))
             .cancel(ui(no), ScreenAction::Close),
@@ -347,6 +365,24 @@ mod tests {
             world.apply(&action);
         }
         world
+    }
+
+    /// One deed, one question: a burst over the reader and someone peaceful asks of both.
+    #[test]
+    fn a_burst_over_the_reader_and_a_deer_asks_once() {
+        let at = Pos::new(8, 9);
+        let walk = "wish:scroll_of_fireball identify summon:deer@8,9";
+        let world = walked_to("courtyard", walk);
+        let view = world.perception();
+        let fireball = view.content().object_id("scroll_of_fireball");
+        let item = (view.inventory().iter()).position(|s| Some(s.object) == fireball);
+        let kind = AimKind::Read(item.expect("the scroll"));
+        let text = burst_dialog(&view, Aim { kind, at }).expect("it asks").text;
+        assert_eq!(
+            text,
+            "Really attack the deer? The fireball may catch you too. Read the scroll of fireball \
+             anyway?"
+        );
     }
 
     #[test]

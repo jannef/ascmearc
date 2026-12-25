@@ -23,6 +23,11 @@ impl<T: Send + Sync + 'static> Queue<T> {
         self.0.iter()
     }
 
+    /// Takes back what was asked last.
+    pub fn take_back(&mut self) -> Option<T> {
+        self.0.pop()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

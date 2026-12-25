@@ -689,7 +689,7 @@ impl ScreenStack {
     }
 
     /// The top screen's name, if any screen is open.
-    fn top(&self) -> Option<ScreenName> {
+    pub(crate) fn top(&self) -> Option<ScreenName> {
         self.screens.last().map(Screen::name)
     }
 
