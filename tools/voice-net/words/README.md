@@ -37,3 +37,7 @@ Each number stands beside its rule in `signs.py` and `mouth.py`, and was measure
 | `align.py` | labels for songs whose text is known, by a small net taught with hand-labelled singing |
 | `ends.py`, `steps.py`, `colour.py` | the end of a word; the pitch through a consonant; its bands and course: sung ones, and ours |
 | `lengths.py` | whether the length of a consonant can be told from more than the table. On a song unseen a net is no better than the table (72 to 80 % off, 73); on singers unseen it seems to be (39 %), since it knows the three songs by heart |
+| `touch.py` | whether the hybrid can learn more at consonants than the rules say: real passages sung again, a song kept back |
+
+`--louder 25.84` asks the hybrid for more than it ever learned, as all samples before 2026-12-26, 01:40, did by a fault;
+it sounds like full force, and is what was judged good.

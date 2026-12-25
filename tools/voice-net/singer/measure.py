@@ -127,3 +127,26 @@ def bands(x, count=40, size=1024):
     window = torch.hann_window(size, device=x.device)
     power = torch.stft(x, size, HOP, window=window, return_complex=True).abs() ** 2 / (window ** 2).sum()
     return 10 * torch.log10(power.T @ mel_bands(size, count, device=x.device) + 1e-12)
+
+
+SCRATCH = (200, 1000, 2500, 4000, 5500, 8000, 13000)
+
+
+def scratch(x):
+    """How much of each band (dB) is no partial, where the sound is loud and its pitch stands still:
+    breath, and what a chance from cycle to cycle makes of the partials."""
+    f0 = refine(x, yin(x)[0])
+    _, tone, rest = split(x, f0, int(14500 / float(f0.median())))
+    window = torch.hann_window(2048, device=x.device)
+    of = lambda y: torch.stft(y[: len(tone)], 2048, HOP, window=window, return_complex=True).abs()[:, : len(f0)] ** 2
+    whole, noise = of(x), of(rest)
+    loud = 10 * torch.log10(whole.sum(0) + 1e-9)
+    slope = torch.zeros_like(f0)
+    slope[1:-1] = (1200 * torch.log2(f0[2:] / f0[:-2])).abs() / 2
+    still = (loud > loud.max() - 12) & (slope < 4)
+    at = torch.linspace(0, RATE / 2, 1025, device=x.device)
+    out = []
+    for low, high in zip(SCRATCH, SCRATCH[1:]):
+        inside = (at >= low) & (at < high)
+        out.append(round(float(10 * torch.log10(noise[inside][:, still].sum() / whole[inside][:, still].sum())), 1))
+    return out

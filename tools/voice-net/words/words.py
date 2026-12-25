@@ -120,11 +120,12 @@ def write(path, x, rate=RATE):
 class Singer:
     """Who sings: the hybrid's numbers for curves and vowels, and this throat's length."""
 
-    def __init__(self, checkpoint, shared, who):
+    def __init__(self, checkpoint, shared, who, louder=0.0):
         self.voice, singers = load(checkpoint)
+        self.louder = louder
         self.who = place(who, singers)
         rows = {r["id"]: r for r in csv.DictReader(open(Path(shared) / "split.csv"))}
-        self.usual = np.array([usual(Path(shared), rows, who, v) for v in signs.VOWELS])
+        self.usual = np.array([usual(Path(shared), rows, who, v) for v in signs.VOWELS]) + [louder, 0]
         t = np.zeros(200)
         found = {}
         for k, v in enumerate(signs.VOWELS):
@@ -135,11 +136,13 @@ class Singer:
     def numbers(self, key, level, bright, said):
         """Level and brightness are off each vowel's own usual."""
         tensor = lambda y: torch.tensor(np.asarray(y), dtype=torch.float32, device="cuda")[None]
-        level = np.maximum(level + said @ self.usual[:, 0], -60)
+        level = np.maximum(level + said @ self.usual[:, 0], -34)
         bright = bright + said @ self.usual[:, 1]
         f0 = tensor(440 * 2 ** ((key - 69) / 12))
+        if not self.louder:
+            hybrid.known(f0, tensor(level), tensor(bright), torch.ones_like(f0))
         with torch.no_grad():
-            p = self.voice.net.numbers(hybrid.controls(f0, tensor(level), tensor(bright), torch.ones_like(f0), tensor(said)), f0, tensor(level), self.who)
+            p = self.voice.net.numbers(self.voice.controls(f0, tensor(level), tensor(bright), torch.ones_like(f0), tensor(said)), f0, tensor(level), self.who)
         return {k: v[0] for k, v in p.items()}
 
 
@@ -154,6 +157,7 @@ def main():
     ask.add_argument("--manner", default="vibrato")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--hiss", type=float, default=0.0, help="dB more for s, z, and ʃ")
+    ask.add_argument("--louder", type=float, default=0.0, help="dB the hybrid is asked for above what it learned (25.84: as the samples before 2026-12-26, 01:40)")
     ask.add_argument("--up", type=int, default=0, help="semitones the whole is sung higher")
     ask.add_argument("--memory", type=float, default=1.0, help="GB of the card at most")
     ask = ask.parse_args()
@@ -164,11 +168,12 @@ def main():
     breaths = signs.lay(signs.read(Path(ask.score).read_text()), table)
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
-    singer = Singer(ask.voice, ask.shared, ask.who)
+    singer = Singer(ask.voice, ask.shared, ask.who, ask.louder)
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, "ah", "vibrato")[0][0]), "cpu")
     x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
     for k, laid in enumerate(breaths):
         begin, *given = curves(laid, net, ask.who, ask.manner, ask.seed + k)
+        torch.manual_seed(ask.seed + k)
         with torch.no_grad():
             y = mouth.render(singer.numbers(*given), laid, begin, RATE, HOP, short=singer.short, usual=BESIDE, seed=ask.seed + k).cpu().numpy()
         at = int(begin * RATE)

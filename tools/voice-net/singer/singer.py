@@ -13,14 +13,15 @@ FRAMES = 200
 FORMANTS = 6
 
 
-def source(harmonics, opening, roundness, f0, reach=48000.0):
+def source(harmonics, opening, roundness, f0, reach=48000.0, precise=True):
     """The Fourier coefficients of `osc::glottal`: x(2-3x) + r·2x(1-x)(1-2x) over the open share.
 
     Integrated by parts the polynomial leaves its derivatives' values at both ends. The step at the
     end is smoothed by a triangle one sample of 48 kHz either side (PolyBLEP): sinc squared.
     """
     n = harmonics
-    o, r, f0 = (x[..., None].double() for x in (opening, roundness, f0))
+    # In half the bits only from the first partial on: under it the terms all but cancel.
+    o, r, f0 = (x[..., None].double() if precise else x[..., None] for x in (opening, roundness, f0))
     w = 2 * math.pi * n * o
     turn = torch.exp(-1j * w)
     iw = 1j * w
@@ -68,10 +69,12 @@ def tract(freq, p, rate):
 
 
 def tilt(freq, db, rate):
-    """`Throat::fold`: a one-pole low-pass `db` down at 3 kHz."""
-    corner = 3000 / torch.sqrt(torch.clamp(10 ** (db / 10) - 1, min=1e-6))
+    """`Throat::fold`: a one-pole low-pass `db` down at 3 kHz. Under 0 dB, which the Rust singer does not have, the
+    folds shut harder than its pulse: the same filter turned over, so much up at 3 kHz."""
+    corner = 3000 / torch.sqrt(torch.clamp(10 ** (db.abs() / 10) - 1, min=1e-6))
     left = torch.exp(-2 * math.pi * corner / rate)
-    return (1 - left) / (1 - left * torch.exp(-2j * math.pi * freq / rate))
+    down = (1 - left) / (1 - left * torch.exp(-2j * math.pi * freq / rate))
+    return torch.where(db < 0, 1 / down, down)
 
 
 def mouth(freq, p, rate):

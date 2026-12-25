@@ -11,10 +11,11 @@ class Listener(nn.Module):
     def forward(self, x):
         heard = []
         x = self.view(x)
-        for layer in self.layers:
-            x = leaky_relu(layer(x), 0.1)
-            heard.append(x)
-        return self.last(x), heard
+        with torch.autocast("cuda", torch.bfloat16):
+            for layer in self.layers:
+                x = leaky_relu(layer(x), 0.1)
+                heard.append(x)
+            return self.last(x).float(), heard
 
 
 class Folded(Listener):
@@ -75,5 +76,5 @@ class Listeners(nn.Module):
                 known = one(real)[1]
             said, heard = one(ours)
             fool = fool - said.mean()
-            match = match + sum((a - b).abs().mean() / b.abs().mean().clamp(min=1e-3) for a, b in zip(heard, known)) / len(known)
+            match = match + sum((a - b).float().abs().mean() / b.float().abs().mean().clamp(min=1e-3) for a, b in zip(heard, known)) / len(known)
         return fool / len(self.all), match / len(self.all)

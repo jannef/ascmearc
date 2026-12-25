@@ -2,13 +2,15 @@
 
     python train.py MATERIAL.pt OUT_DIR NAME KIND SEED [--from CHECKPOINT] [--only SINGER] [--steps N] [--listeners]
 
-Every 1000 steps the distance on the same 64 seconds of validation takes is written to NAME.csv and
-the best network kept. It ends when the best has not fallen by half a percent for 12 looks, or at
-`--steps`; which of the two is written at the end.
+Every 500 steps the distance on the same 256 seconds of validation takes is written to NAME.csv and
+the best network kept. The rate stands until it is shown that less than `WORTH` in 10,000 steps is left
+to win; then it falls to a fifth, and when that is shown again, the run has ended. A run stopped at
+`--steps`, or by hand, has not, and says so.
 """
 import argparse
 import csv
 import glob
+import math
 import pathlib
 import time
 
@@ -18,15 +20,37 @@ import hybrid
 from measure import HOP, RATE
 
 LONG = 2 * RATE // HOP
+EVERY = 500
+WORTH = 0.005
+
+
+def fastest(course):
+    """The largest rate (in 10,000 steps) at which the distance may still be falling: the upper end of
+    the one-sided 95 % interval of a line through ten blocks, over the last 30 looks or the last half
+    (the search's own test, `xtask/src/voice/stop.rs` of #4384)."""
+    block = max(len(course) // 2, 30) // 10
+    if len(course) < 10 * block:
+        return math.inf
+    means = [sum(course[k : k + block]) / block for k in range(len(course) - 10 * block, len(course), block)]
+    at = [(k - 4.5) * block * EVERY / 10000 for k in range(10)]
+    level, wide = sum(means) / 10, sum(a * a for a in at)
+    rise = sum(a * (m - level) for a, m in zip(at, means)) / wide
+    rest = sum((m - level - rise * a) ** 2 for a, m in zip(at, means))
+    return -rise + 1.86 * math.sqrt(rest / 8 / wide)
+
+
+def ended(course):
+    """Shown now, and also 10 and 20 looks ago: asked often enough, a test passes once by luck."""
+    return len(course) > 20 and all(fastest(course[: len(course) - back]) < WORTH for back in (0, 10, 20))
 
 
 class Takes:
-    """All takes on the card; excerpts are drawn by their length, so that every second counts alike."""
+    """All takes; excerpts are drawn by their length, so that every second counts alike."""
 
     def __init__(self, takes, singers):
         takes = [t for t in takes if t["vowel"] != "song"]
         self.takes, self.singers = takes, singers
-        self.sound = torch.cat([t["sound"] for t in takes]).cuda()
+        self.sound = torch.cat([t["sound"] for t in takes])  # two gigabytes: not on the card
         join = lambda key: torch.cat([t[key] for t in takes]).cuda()
         self.f0, self.level, self.bright, self.unlike = (join(k) for k in ("f0", "level", "bright", "unlike"))
         self.at = torch.tensor([0] + [len(t["sound"]) for t in takes]).cumsum(0)
@@ -42,13 +66,13 @@ class Takes:
     def cut(self, which, start, frames):
         f = (self.frame[which] + start)[:, None] + torch.arange(frames)
         s = (self.at[which] + start * HOP)[:, None] + torch.arange(frames * HOP)
-        f, s = f.cuda(), s.cuda()
+        f = f.cuda()
         vowel = torch.tensor(["aeiou".index(self.takes[k]["vowel"]) for k in which])
         who = torch.tensor([self.singers.index(self.takes[k]["singer"]) for k in which])
         shares = torch.nn.functional.one_hot(vowel, hybrid.VOWELS).float().cuda()[:, None].expand(-1, frames, -1)
         given = (self.f0[f].float(), self.level[f], self.bright[f], (self.unlike[f] < 0.25).float(), shares,
                  torch.nn.functional.one_hot(who, len(self.singers)).float().cuda())
-        return self.sound[s].float() / 32767, given
+        return self.sound[s].cuda().float() / 32767, given
 
 
 def main():
@@ -60,9 +84,14 @@ def main():
     parser.add_argument("--only")
     parser.add_argument("--steps", type=int, default=200000)
     parser.add_argument("--batch", type=int, default=16)
+    parser.add_argument("--frames", type=int, default=LONG, help="of an excerpt, 200 a second")
     parser.add_argument("--rate", type=float, default=1e-3)
     parser.add_argument("--memory", type=float, default=5.0, help="GB at most")
     parser.add_argument("--listeners", action="store_true")
+    parser.add_argument("--press", action="store_true", help="folds that may shut harder than today's")
+    parser.add_argument("--still", type=int, default=0, help="so many of them hold through an excerpt")
+    parser.add_argument("--movement", type=float, default=0, help="the weight of the movement's own distance")
+    parser.add_argument("--chance", type=int, default=0, help="noises among the controls, to make life of")
     a = parser.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -70,16 +99,20 @@ def main():
     torch.backends.cudnn.benchmark = True
     torch.cuda.set_per_process_memory_fraction(a.memory / 16)  # the card is shared
     takes = [t for part in sorted(glob.glob(a.material + ".*")) for t in torch.load(part)]
+    for t in takes:
+        if t.get("scale") != "shared":
+            t["level"] = t["level"] + hybrid.ZERO  # material measured before 2026-12-26 01:32
     singers = sorted({t["singer"] for t in takes})
     if a.only:
         takes = [t for t in takes if t["singer"] == a.only]
     learn, check = (Takes([t for t in takes if t["part"] == part], singers) for part in ("train", "val"))
     del takes
     generator = torch.Generator().manual_seed(0)
-    exam = [check.draw(16, generator) for _ in range(2)]
-    voice = hybrid.Voice(a.kind, len(singers)).cuda()
+    exam = [check.draw(16, generator) for _ in range(8)]
+    voice = hybrid.Voice(a.kind, len(singers), a.chance, a.press, a.still).cuda()
     if a.start:
-        known = torch.load(a.start)["net"]
+        before = torch.load(a.start)
+        known = before["net"]
         if a.kind == "full" and not any(k.startswith("net.free.") for k in known):
             known = {k.replace("net.", "net.free.", 1): v for k, v in known.items()}
         print("taken over:", voice.load_state_dict(known, strict=False).missing_keys[:4], "... are new")
@@ -90,23 +123,31 @@ def main():
         import listeners as heard
 
         listeners = heard.Listeners().cuda()
+        if a.start and "listeners" in before:
+            listeners.load_state_dict(before["listeners"])
         hear = torch.optim.AdamW(listeners.parameters(), 2e-4, (0.8, 0.99))
     decay = 0.9999 if a.kind == "full" else 0.999
     kept = {k: v.detach().clone() for k, v in voice.state_dict().items()}
-    log = csv.writer(open(out / f"{a.name}.csv", "w"))
-    log.writerow(["step", "seconds", "training", "validation", "listeners", "match"])
-    best, since, total, begun = 1e9, 0, [0.0, 0.0, 0.0], time.time()
-    ended = "stopped at the last step: NOT shown to have ended"
+    file = open(out / f"{a.name}.csv", "w")
+    log = csv.writer(file)
+    log.writerow(["step", "seconds", "training", "validation", "fastest", "listeners", "match"])
+    best, course, slow, total, begun = 1e9, [], 1.0, [0.0, 0.0, 0.0], time.time()
+    end = "STOPPED at the last step, not shown to have ended;"
     warm = 1000
     for step in range(1, a.steps + 1):
         for group in adam.param_groups:
-            group["lr"] = a.rate * min(1, step / warm) * 0.5 ** (step / 60000)
-        real, given = learn.draw(a.batch)
-        ours = voice(*given)
-        loss = near = hybrid.distance(ours, real)
+            group["lr"] = a.rate * min(1, step / warm) * slow
+        real, given = learn.draw(a.batch, frames=a.frames)
+        ours, other = voice(*given, twice=True)
+        loss = near = hybrid.distance(ours, real, other)
+        if a.movement:
+            course_of = hybrid.movement(ours, real, other)
+            loss = loss + a.movement * course_of
+            total[2] += float(course_of)
         if listeners is not None:
-            # Both cut to the middle: the ends have no context.
-            cut = slice(20 * HOP, 20 * HOP + 32768 * 2)
+            # Three quarters of a second, not at the ends, which have no context.
+            begin = int(torch.randint(20 * HOP, (a.frames - 20) * HOP - 32768, ()))
+            cut = slice(begin, begin + 32768)
             told = listeners.teach(real[:, cut], ours[:, cut].detach())
             hear.zero_grad()
             told.backward()
@@ -128,31 +169,40 @@ def main():
             for k, v in voice.state_dict().items():
                 if v.is_floating_point():
                     kept[k].lerp_(v, 1 - min(decay, step / (step + 100)))
-        if step % 1000 == 0:
+        if step % EVERY == 0:
             now = {k: v.clone() for k, v in voice.state_dict().items()}
             voice.load_state_dict(kept)
             voice.eval()
             with torch.no_grad():
                 torch.manual_seed(1)
-                far = sum(float(hybrid.distance(voice(*given), real)) for real, given in exam) / len(exam)
+                far = 0
+                for real, given in exam:
+                    ours, other = voice(*given, twice=True)
+                    far += float(hybrid.distance(ours, real, other)) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
-            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "singers": singers, "step": step, "validation": far}
+            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "press": a.press, "still": a.still, "singers": singers, "step": step, "validation": far}
+            if listeners is not None:
+                state["listeners"] = {k: v.cpu() for k, v in listeners.state_dict().items()}
             torch.save(state, out / f"{a.name}.last.pt")
             voice.load_state_dict(now)
             voice.train()
-            log.writerow([step, round(time.time() - begun)] + [round(x, 4) for x in (total[0] / 1000, far, total[1] / 1000, total[2] / 1000)])
-            print(step, round(time.time() - begun), f"{total[0] / 1000:.4f} {far:.4f} {total[1] / 1000:.3f} {total[2] / 1000:.3f}", flush=True)
+            course.append(far)
+            row = [round(x, 4) for x in (total[0] / EVERY, far, fastest(course), total[1] / EVERY, total[2] / EVERY)]
+            log.writerow([step, round(time.time() - begun)] + row)
+            file.flush()
+            print(step, round(time.time() - begun), *row, flush=True)
             total = [0.0, 0.0, 0.0]
-            if far < best * 0.995:
-                best, since = far, 0
+            if far < best:
+                best = far
                 torch.save(state, out / f"{a.name}.pt")
-            else:
-                since += 1
-                # With listeners the distance is no longer the aim, and no reason to end.
-                if since >= 12 and listeners is None:
-                    ended = "ended: no better for 12 looks"
+            # With listeners the distance is no longer the aim, and no reason to end.
+            if listeners is None and ended(course):
+                if slow < 1:
+                    end = "ENDED: shown that nothing worth having is left;"
                     break
-    print(ended, "best", round(best, 4), flush=True)
+                print("the rate falls to a fifth", flush=True)
+                slow, course = 0.2, []
+    print(end, "best", round(best, 4), flush=True)
 
 
 if __name__ == "__main__":
