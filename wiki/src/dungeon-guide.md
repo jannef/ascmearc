@@ -310,7 +310,9 @@ the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 
 to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
 and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
 chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
-drow, trolls, elementals of stone and water, and the dead of old cave-ins live there.
+drow, trolls, elementals of stone and water, and the dead of old cave-ins live there. Some of those
+dead kept their wits: the [duergar veteran wight](creatures.md#creature-duergar-veteran-wight) and the
+[drow priestess wight](creatures.md#creature-drow-priestess-wight).
 Secret doors and [chests](chests.md) are commoner than elsewhere, and its rock gives only silver
 and gold for ore, so a [miner](mining.md) finds [gems](gems.md) more often. The eleventh floor's
 stairs down lead to [Gimmwīc](ascmearc.md#gimmwīc), the deep gnomes' town.
@@ -322,8 +324,8 @@ south-east corner, at the end of a causeway from the lake's west shore. It is op
 Its eight floors are the most dangerous the march has outside the endless deep:
 [danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
 on the eighth, the roof. Most of what lives there is the dead duke's household, risen: grave
-knights and wight lords by the gate, bone drakes and headless knights a floor or two up, and above
-them ghoul lords, draugr lords, mummy lords, white ladies, and worse. [Animated
+knights and [dark wizard wights](creatures.md#creature-dark-wizard-wight) by the gate, bone drakes
+and headless knights a floor or two up, and above them ghoul lords, draugr lords, mummy lords, white ladies, and worse. [Animated
 panoplies](creatures.md#creature-animated-panoply-20), a knight's full kit with no knight inside,
 walk the halls on every floor. Something from below has come up into the castle too:
 fiends on every floor, and from the fourth floor up, [elementals](creature-bodies.md#elementals) of air, ice, fire, and earth. No

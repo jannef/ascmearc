@@ -12,6 +12,11 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
     let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         OffenceEffect::MeleeDamage { value } => format!("melee damage {}", signed(value)),
+        OffenceEffect::Blows(r) => format!(
+            "melee blows do {} {} damage besides, armed or not",
+            r.dice,
+            content.damage_type(r.kind).name.to_lowercase()
+        ),
         OffenceEffect::HarmDealtPercent { value } => format!(
             "all the damage you deal {} %: blows, shots, spells, and what the bleeding and poison \
              you cause do",

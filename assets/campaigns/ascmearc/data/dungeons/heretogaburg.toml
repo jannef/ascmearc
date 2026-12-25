@@ -37,8 +37,9 @@ danger = { base = 26, per_depth = 2 }
 # without those the gate (26) and the floor above it (28) were left empty.
 population = [
     # The dead.
-    "revenant", "fetch", "mummy_priest", "bodach", "grave_knight", "banshee", "wight_lord",
-    "vampire", "bone_drake", "dread_wraith", "headless_knight", "rotting_drake", "greater_shadow",
+    "revenant", "fetch", "mummy_priest", "bodach", "grave_knight", "banshee",
+    "dark_wizard+wight", "vampire", "bone_drake", "dread_wraith", "headless_knight",
+    "rotting_drake", "greater_shadow",
     "ghoul_lord", "black_shuck", "draugr_lord", "nosferatu", "mummy_lord", "screaming_skull",
     "church_grim", "white_lady", "bone_colossus", "wraith_lord",
     # A construct: the animated panoply, at every floor's danger.

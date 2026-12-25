@@ -80,9 +80,8 @@
 # Traits (never shown to the player; the wiki lists them): what the creature is, one word each,
 # `traits = ["goblin", "archer", "opens-doors"]`. Every word is a file of ../traits/ (a word with
 # none is a load error), and a trait brings the traits its file `implies`: an `undead` type is
-# mindless, lifeless, and unholy without saying so. `lacks = ["mindless"]` refuses an implied one
-# (the ghost, an undead with a mind); it must name a trait the type would otherwise have by
-# implication. A status, a worn unique, or a talent may grant an actor more for a while (`grants`);
+# lifeless and unholy without saying so. It is not mindless: the walking dead without a mind say
+# `mindless` too. A status, a worn unique, or a talent may grant an actor more for a while (`grants`);
 # the rules ask the actor, not its type (docs/dev/creatures.md "Chokepoints"). **Give every new
 # creature** the qualities and kinds below that it is:
 #   qualities, which a rule reads (each file's `means` says what it does):
@@ -447,7 +446,7 @@
 # Peaceful by type: they never fight, and you swap places with them when they are in your way.
 #
 # The undead (the roster; content::undead_roster_tests checks the numbers): faction "undead", traits
-# ["undead", ...] (with "skeleton" or "spirit" where they are one), alignment "evil", vision
+# ["undead", ...] (with "mindless", "skeleton" or "spirit" where they are one), alignment "evil", vision
 # "darkvision", immune to poison; they do not train and have no on_eat stat gifts (a trait's, caster
 # or troll, switched off with train = { ... = 0 }). xp = 5 × level + 10. Stats, base_hp, dice, and
 # speed come from the level and a role (shambler, brute, standard, quick, spirit, caster, small),

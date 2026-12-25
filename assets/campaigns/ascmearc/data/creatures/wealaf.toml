@@ -21,7 +21,6 @@ fg = "#c8b0ff"
 speed = 1050
 faction = "layer_keepers"
 traits = ["undead", "summoner", "opens-doors", "everlasting"]
-lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12

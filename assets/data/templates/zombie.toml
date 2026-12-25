@@ -22,7 +22,7 @@ raised_from = "flesh"
 fg = "#8a9a6a"
 speed_most = 800
 faction = "undead"
-traits = ["undead"]
+traits = ["undead", "mindless"]
 sheds = [
     "breathing", "sapient", "beast", "vermin", "tameable", "opens-doors", "archer",
     "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard",

@@ -10,7 +10,7 @@ impl Content {
         let named = std::mem::take(&mut self.statuses);
         let (healing, mut list) = status::parse_table(table, named)?;
         for def in list.iter_mut() {
-            def.grants = self.traits.granted(&def.grants_spec);
+            def.grants = self.traits.whole(&def.grants_spec);
         }
         self.healing = healing;
         self.statuses = list;

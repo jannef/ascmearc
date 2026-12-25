@@ -1488,6 +1488,7 @@ impl Actor {
         mods.sharpen(&mut profile);
         // A status's fire on the blade (Brand), a rider beside the affixes'.
         profile.riders.extend(self.effects.blows(content));
+        profile.riders.extend(&talents.offence.blows);
         profile.bonus += talents.offence.melee_damage;
         if self.main_weapon(content).is_some() {
             let grown = self.wed_growth(content);
@@ -1558,6 +1559,7 @@ impl Actor {
         mods.sharpen(&mut profile);
         profile.riders.extend(self.effects.blows(content));
         let talents = self.talent_mods(content);
+        profile.riders.extend(&talents.offence.blows);
         // Tentacles (a Kraken's pick): the off hand's blows harder.
         profile.bonus += talents.offence.melee_damage + talents.offence.off_hand_damage;
         profile.penetration += talents.offence.penetration_for(&profile.kinds);

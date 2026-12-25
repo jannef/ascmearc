@@ -1,0 +1,32 @@
+# The wight: one that died and would not lie down, its wits, its craft, and its grave goods about it.
+# The grave's cold goes into every blow it strikes; its bare hand drinks the living's Toughness
+# besides. It keeps all its mind did, so nothing here strips a skill, a spell, or gear; its people's
+# eyes give way to the dead's, and it is no one's man any longer (`sheds`). It crumbles as it falls:
+# no second rising, and no `raised_from`, for nothing raises one. Its look is its own but for the
+# colour: the mail and scales it wore shine as they did.
+[[template]]
+id = "wight"
+layer = "undeath"
+name = "Wight"
+description = "Dead, and still your own master: the grave's cold bites in every blow you strike, the dark hides nothing from you, poison finds no life in you to end, and the living cannot easily bend your will."
+needs = ["breathing", "sapient"]
+refuses = ["no-corpse", "shopkeeper"]
+effects = [
+    { kind = "vision", profile = "darkvision" },
+    { kind = "blows", damage = "1d6", damage_type = "cold" },
+    { kind = "stat", stat = "toughness", value = 2 },
+    { kind = "stat", stat = "willpower", value = 4 },
+    { kind = "immune", to = "poison" },
+    { kind = "resist", damage = "cold", value = 50 },
+]
+
+[template.creature]
+name = "{} wight"
+fg = "#90c0b0"
+faction = "undead"
+traits = ["undead", "no-corpse"]
+sheds = ["breathing", "cultist", "outlaw", "tower_wizard"]
+alignment = "evil"
+blood = "none"
+bare_attack = { damage_type = "cold", name = "touch", verb = "touches" }
+on_hit = [{ drain = "toughness", points = 1, chance = 10, check = "toughness", difficulty = 16 }]

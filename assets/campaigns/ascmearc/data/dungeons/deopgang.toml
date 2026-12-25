@@ -47,7 +47,8 @@ population = [
     "basilisk", "drow_crossbowman", "meenlock", "duergar_veteran", "hill_troll+zombie",
     "black_pudding", "ogre_mage", "drow_stalker", "duergar_priest", "fetch", "revenant",
     "troll_shaman", "drow_mage", "duergar_hulk", "grave_knight", "invisible_stalker",
-    "greater_earth_elemental", "drow_priestess", "stone_giant", "wight_lord",
+    "greater_earth_elemental", "drow_priestess", "stone_giant",
+    "duergar_veteran+wight", "drow_priestess+wight",
     "duergar_spider_rider", "stone_troll",
 ]
 # As deep and as dangerous as Fyrdelf's lowest floors and below: the dread come oftener,
