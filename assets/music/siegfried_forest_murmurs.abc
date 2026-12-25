@@ -16,10 +16,9 @@
 %   murmur begins, to the second bar of page 217, before the harmony leaves for his talk with the bird.
 %   It is the scene of the opera, not the concert piece made of it.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark) and the quicker beat from 56; the
-%   turn from the last bar to the first; Siegfried's line given to a horn, with its p and pp (a
-%   singer's line has no dynamics). Nothing is cut or added; the words and the stage directions are
-%   left out.
+% WHAT IS OURS: the tempo values (the print has no metronome mark); the turn from the last bar to the
+%   first; Siegfried's line given to a horn, with its p and pp (a singer's line has no dynamics).
+%   Nothing is cut or added; the words and the stage directions are left out.
 %
 % SIEGFRIED'S LINE is here only where the orchestra leaves the tune to him, 14-16, 23-24 and 28-40.
 %   In 10-13, 17-22 and 44-57 violas and cellos have the tune while he speaks over it, and from 93
@@ -72,9 +71,12 @@
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
 %   - 24 V2p: the one thick head on the ledger line is two, D natural and B
 %   - 39 horns: the arcs lead out of the bar, but they rest in 40: they end
-%   - 56 and 68: no equation is printed where 6/8 goes to 3/4 and 3/4 to 9/8. The beat is kept, as 29
-%     prints it and as 3/4 and 9/8 share a bar from 68; not the eighth
-%   - 59 Vcd: the first note might be B: G, as the figure
+%   - 40, 56 and 68: neither an equation nor a tempo word is printed. The beat is one from 1 to 97, as
+%     29 prints it: from 68 the murmur's 9/8 shares its bars with 3/4, so its dotted quarter is their
+%     quarter, and it is the murmur of 1-23, six sixteenths a beat. Not the eighth
+%   - 59 Vcd: the print begins the bar on B, the pitch of the note after it: G, as 57, 61, 63, 65 and
+%     67 begin
+%   - 72: "piu p" stands under the held strings only (V1a V1b V2b Bra); the murmur goes on pp
 %   - 63-64 V2m: the arc between the two Gs is a tie
 %   - 80 Fl: the marks beside the heads are the staccato dots of the notes between
 %   - 81-82 murmur: the slurs start again over the turn of the page
@@ -142,10 +144,10 @@ z16 | z16 | z16 | [M:6/8][Q:3/8=54] z12 | % bar 37
 z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
-z12 | z12 | z12 | [M:3/4][Q:1/4=58] z12 | % bar 53
+z12 | z12 | z12 | [M:3/4][Q:1/4=54] z12 | % bar 53
 z12 | z12 | z12 | z12 | % bar 57
 z12 | z12 | z12 | z12 | % bar 61
-z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=58] z18 | % bar 65
+z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=54] z18 | % bar 65
 z18 | z18 | z10 !>(! (e'2- e'3 !>)! !p! b c' g | !<(! b f g e f c e2) !<)! z10 | % bar 69
 z10 !>(! (e'2- e'3 !>)! !p! b c' g | !<(! b f g e f c !<)! !>(! e2) !>)! z10 | z18 | z18 | % bar 73
 z18 | z18 | z9 !p! c'3- c'2 .c' .c' .c' .c' | .f'3/2 .c'3/2 .f'3/2 .c'3/2 .f'3/2 c'9/2- c'2 c' c' c'2 | % bar 77
@@ -172,7 +174,7 @@ z12 | z12 | z12 | [M:3/4] z12 | % bar 53
 z12 | z12 | z12 | z12 | % bar 57
 z12 | z12 | z12 | z12 | % bar 61
 z12 | z12 | z12 | [K:E][M:9/8] z18 | % bar 65
-z18 | z6 !p! {/c'} !<(! (.b3/2 .b3/2 .b3/2 .b3/2 .b3/2 .b3/2 .b3 !<)! | !>(! c'6-) c'3 !>)! z9 | z18 | % bar 69
+z18 | z6 !p! {/c'} (.b3/2 .b3/2 !<(! .b3/2 .b3/2 .b3/2 .b3/2 .b3 !<)! | !>(! c'6-) c'3 !>)! z9 | z18 | % bar 69
 z18 | z18 | z18 | z18 | % bar 73
 z18 | z18 | z18 | z18 | % bar 77
 z18 | z18 | z18 | z18 | % bar 81
@@ -272,7 +274,7 @@ z16 | z16 | !pp! E,16 | [M:6/8] z12 | % bar 37
 z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
-z12 | !p! F,12- | F,12 | [M:3/4] D,12- | % bar 53
+z12 | !p! F,12- | (F,12 | [M:3/4] D,12-) | % bar 53
 D,12- | D,12- | D,12 | G,12- | % bar 57
 G,12- | G,12- | G,12- | G,12- | % bar 61
 G,12- | G,12- | G,12 | [K:E][M:9/8] !pp! E,18- | % bar 65
@@ -484,7 +486,7 @@ z12 | z12 | z12 | [M:3/4] z12 | % bar 53
 z12 | z12 | z12 | z12 | % bar 57
 z12 | z12 | z12 | z12 | % bar 61
 z12 | z12 | z12 | [K:E][M:9/8] !pp! (EFEFEF EFEFEF EFEFEF | % bar 65
-GAGAGA GAGAGA GAGA GF) | (EFEFEF EFEFEF EFEFEF | GAGAGA GAGAGA GAGAGA) | !ppp! (BcBcBc BcBcBc BcBc BA | % bar 69
+GAGAGA GAGAGA GAGA GF) | (EFEFEF EFEFEF EFEFEF | GAGAGA GAGAGA GAGAGA) | (BcBcBc BcBcBc BcBc BA | % bar 69
 GAGAGA GAGAGA GAGAGA) | (BcBcBc BcBcBc BcBcBc | dedede dedede dedede) | (fefefe fefefe fefefe | % bar 73
 gagaga gagaga gagaga) | (bababa bababa bababa | bc'bc'bc' bc'bc'bc' bc'bc'bc') | (d'c'd'c'd'c' d'c'd'c'd'c' d'c'd'c'd'c' | % bar 77
 bgbgbg bgbgbg bgbgbg) | (c'ac'ac'a c'ac'ac'a c'ac'ac'a) | (be'be'be' be'be'be' be'be'be' | c'e'c'e'c'e' c'e'c'e'c'e' c'e'c'e'c'e') | % bar 81
@@ -588,7 +590,7 @@ z12 | z12 | z12 | [M:3/4] z12 | % bar 53
 z12 | z12 | z12 | z12 | % bar 57
 z12 | !p! ((3:2:3C2 E2 A2 G2 E2 C2 G,2 | C4 E4 G4-) | ((3:2:3G2 c2 =f2 e2 c2 G2 E2 | % bar 61
 C4 E4 G4) | ((3:2:3C2 E2 A2 G2 E2 C2 G,2) | z12 | [K:E][M:9/8] !pp! (B,CB,CB,C B,CB,CB,C B,CB,CB,C | % bar 65
-ECECEC ECECEC ECECEC) | (B,CB,CB,C B,CB,CB,C B,CB,CB,C | ECECEC ECECEC ECECEC) | !ppp! (EGEGEG EGEGEG EGEG EC | % bar 69
+ECECEC ECECEC ECECEC) | (B,CB,CB,C B,CB,CB,C B,CB,CB,C | ECECEC ECECEC ECECEC) | (EGEGEG EGEGEG EGEG EC | % bar 69
 ECECEC ECECEC ECECEC) | (EGEGEG EGEGEG EGEGEG | BGBGBG BGBGBG BGBGBG) | (AcAcAc AcAcAc AcAcAc | % bar 73
 GEGEGE GEGEGE GEGEGE) | (AcAcAc AcAcAc AcAcAc | BGBGBG BGBGBG BGBGBG) | (AcAcAc AcAcAc AcAcAc | % bar 77
 BcBcBc BcBcBc BcBcBc) | (AEAEAE AEAEAE AEAEAE) | (GEGEGE GEGEGE GEGEGE | AEAEAE AEAEAE AEAEAE) | % bar 81
@@ -635,12 +637,12 @@ z16 | z16 | z16 | z16 | % bar 33
 z16 | z16 | z16 | [M:6/8] z12 | % bar 37
 z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | !pp! !crescendo(! (C,6 E,6-) | E,12- | % bar 45
-(E,4 =F,2 ^C,2 D,2 _E,2) !crescendo)! | !f! !diminuendo(! (E,12 | F,12 !diminuendo)! | !p! E,2) z10 | % bar 49
+(E,4 =F,2 ^C,2 D,2 _E,2 !crescendo)! | !f! !diminuendo(! (E,12) | F,12 !diminuendo)! | !p! E,2) z10 | % bar 49
 z12 | z12 | z12 | [M:3/4] z12 | % bar 53
 z12 | z12 | z12 | !p! ((3:2:3E,2 G,2 D2 C2 G,2 E,2 C,2 | % bar 57
 E,4 G,4 C4) | (E4 C4 G,4 | E,4 G,4 C4) | (E4 C4 G,4 | % bar 61
 E,4 G,4 C4 | E4 C4 G,4 | E,4 G,4 C4) | [K:E][M:9/8] !pp! (G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,A, | % bar 65
-G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,A,) | (G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,A, | G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,F,) | !ppp! (G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E,G,E, | % bar 69
+G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,A,) | (G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,A, | G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E, G,F,) | (G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E,G,E, | % bar 69
 G,E,G,E,G,E, G,E,G,E,G,E, G,E,G,E,G,E,) | (G,B,G,B,G,B, G,B,G,B,G,B, G,B,G,B,G,B, | E,G,E,G,E,G, E,G,E,G,E,G, E,G,E,G,E,G,) | (E,A,E,A,E,A, E,A,E,A,E,A, E,A,E,A,E,A, | % bar 73
 E,G,E,G,E,G, E,G,E,G,E,G, E,G,E,G,E,G,) | (E,A,E,A,E,A, E,A,E,A,E,A, E,A,E,A,E,A, | E,G,E,G,E,G, E,G,E,G,E,G, E,G,E,G,E,G,) | (E,A,E,A,E,A, E,A,E,A,E,A, E,A,E,A,E,A, | % bar 77
 E,B,E,B,E,B, E,B,E,B,E,B, E,B,E,B,E,B,) | (E,A,E,A,E,A, E,A,E,A,E,A, E,A,E,A,E,A,) | (E,G,E,G,E,G, E,G,E,G,E,G, E,G,E,G,E,G, | E,A,E,A,E,A, E,A,E,A,E,A, E,A,E,A,E,A,) | % bar 81
@@ -687,8 +689,8 @@ z16 | z16 | z16 | z16 | % bar 33
 z16 | z16 | z16 | [M:6/8] !pp! (G,6- G,4 ^G,2 | % bar 37
 A,6- !<(! A,4 B,2 | C4 ^C2 E4 D2 !<)! | !>(! C6 B,4 =F,2 !>)! | A,6 G,4 C,2 | % bar 41
 =F,12 | A,6- A,2 G,4) | !p! (G,6- !<(! G,4 ^G,2 | A,6- A,4 B,2 | % bar 45
-C4 ^C2 E4 _E2 !<)! | !f! !diminuendo(! D6 ^C4 G,2 | B,6 A,4 D,2 !diminuendo)! | !p! G,12) | % bar 49
-(B,6- B,2 A,4- | !pp! A,2) z10 | z12 | [M:3/4] z12 | % bar 53
+C4 ^C2 E4 _E2 !<)! | !f! !diminuendo(! D6 ^C4 G,2 | B,6 A,4 D,2) !diminuendo)! | !p! (G,12 | % bar 49
+B,6- B,2 A,4-) | !pp! A,2 z10 | z12 | [M:3/4] z12 | % bar 53
 z12 | z12 | !p! ((3:2:3G,2 B,2 E2 D2 B,2 G,2 D,2 | E,4 G,4 C4 | % bar 57
 E4 C4 G,4) | (E,4 G,4 C4 | E4 C4 G,4) | (E,4 G,4 C4 | % bar 61
 E4 C4 G,4 | E,4 G,4 C4 | E4 C4 G,4) | [K:E][M:9/8] !pp! B,18- | % bar 65
@@ -738,9 +740,9 @@ z12 | z12 | z12 | z12 | % bar 21
 z16 | z16 | z16 | z16 | % bar 33
 z16 | z16 | z16 | [M:6/8] !pp! (C,6- C,4 B,,2 | % bar 37
 A,,6- !<(! A,,4 ^G,,2 | A,,4 _B,,2 A,,6 !<)! | !>(! D,12 !>)! | C,12 | % bar 41
-G,,12 | B,,12) | !p! C,12- | !crescendo(! C,12 | % bar 45
-B,,6 _B,,6 !crescendo)! | !f! !diminuendo(! A,,12 | D,12 !diminuendo)! | !p! D,12 | % bar 49
-E,12 | !pp! F,2 z10 | z12 | [M:3/4] z12 | % bar 53
+G,,12 | B,,12) | !p! C,12- | !crescendo(! (C,12 | % bar 45
+B,,6 _B,,6 !crescendo)! | !f! !diminuendo(! (A,,12) | D,12) !diminuendo)! | !p! (D,12 | % bar 49
+E,12) | !pp! F,2 z10 | z12 | [M:3/4] z12 | % bar 53
 !p! ((3:2:3B,,2 D,2 A,2 G,2 D,2 B,,2 G,,2 | B,,4 D,4 G,4 | B,4 G,4 D,4) | (C,4 E,4 G,4 | % bar 57
 C4 G,4 E,4) | (C,4 E,4 G,4 | C4 G,4 E,4) | (C,4 E,4 G,4 | % bar 61
 C4 G,4 E,4 | C,4 E,4 G,4 | C4 G,4 E,4) | [K:E][M:9/8] !pp! B,,18- | % bar 65
@@ -763,10 +765,10 @@ z12 | z12 | z12 | z12 | % bar 21
 [M:4/4] z16 | z16 | z16 | z16 | % bar 29
 z16 | z16 | z16 | z16 | % bar 33
 z16 | z16 | z16 | [M:6/8] !pp! C,,12- | % bar 37
-C,,12- | !<(! C,,6 =F,,6 !<)! | !>(! G,,12- !>)! | G,,6 (C,6- | % bar 41
-C,6 B,,4 A,,2 | G,,4 F,,2 =F,,4 D,,2 | C,,2) z4 !p! C,6- | !crescendo(! C,12 | % bar 45
-B,,6 _B,,6 !crescendo)! | !f! !diminuendo(! A,,12- | A,,12- !diminuendo)! | !p! A,,12 | % bar 49
-^C,12 | !pp! D,2 z10 | z12 | [M:3/4] !p! ((3:2:3G,,2 B,,2 E,2 D,2 B,,2 G,,2 D,,2 | % bar 53
+C,,12- | !<(! (C,,6 =F,,6 !<)! | !>(! G,,12-) !>)! | G,,6 (C,6- | % bar 41
+C,6 B,,4 A,,2 | G,,4 F,,2 =F,,4 D,,2 | C,,2) z4 !p! C,6- | !crescendo(! (C,12 | % bar 45
+B,,6 _B,,6 !crescendo)! | !f! !diminuendo(! A,,12-) | A,,12- !diminuendo)! | !p! (A,,12 | % bar 49
+^C,12 | !pp! D,2) z10 | z12 | [M:3/4] !p! ((3:2:3G,,2 B,,2 E,2 D,2 B,,2 G,,2 D,,2 | % bar 53
 G,,4 B,,4 D,4 | G,4 D,4 B,,4 | G,,4 B,,4 D,4) | (G,4 E,4 C,4 | % bar 57
 G,,4 C,4 E,4) | (G,4 E,4 C,4 | G,,4 C,4 E,4) | (G,4 E,4 C,4 | % bar 61
 G,,4 C,4 E,4 | G,4 E,4 C,4 | G,,4 C,4 E,4) | [K:E][M:9/8] !pp! E,,18- | % bar 65
@@ -816,8 +818,8 @@ E,,12- | (E,,12 | F,,2) z10 | z12 | % bar 21
 z16 | z16 | z16 | z16 | % bar 33
 z16 | z16 | z16 | [M:6/8] z12 | % bar 37
 z12 | z6 !pp! (=F,,,6 | G,,,12-) | G,,,12- | % bar 41
-G,,,12- | G,,,2 z10 | !pp! C,,12- | !crescendo(! C,,12 | % bar 45
-B,,,6 _B,,,6 !crescendo)! | !f! !>(! A,,,6- A,,,2 !>)! z4 | z12 | z12 | % bar 49
+G,,,12- | G,,,2 z10 | !pp! C,,12- | !crescendo(! (C,,12 | % bar 45
+B,,,6 _B,,,6 !crescendo)! | !f! !>(! A,,,6-) A,,,2 !>)! z4 | z12 | z12 | % bar 49
 z12 | !pp! (D,,6- D,,4 ^C,,2 | B,,,6- B,,,4 A,,,2 | [M:3/4] G,,,2) z10 | % bar 53
 z12 | z12 | z12 | !p! C,,12- | % bar 57
 C,,12- | C,,12- | C,,12- | C,,12- | % bar 61

@@ -25,7 +25,7 @@
 #   20  Bra Vca       "dolce": nothing; 22 "zart": nothing
 #   29  all           half = dotted quarter: the score's Q:
 #   49  V1a V2m       muted: nothing
-#   56  all           nothing printed: the beat goes on, a little faster (ours), quarter = 58
+#   56  all           nothing printed: the beat goes on, quarter = 54
 #   60  VS            "zart": the tune's gain
 #   68  strings       mutes off for the murmur: nothing
 #   79  Fl            "marc.": the tune's lane
@@ -248,11 +248,14 @@ points = [
   { at = "88", value = 2.0 },
 ]
 
-# The flute's last call.
+# The flute's calls: the first over the held horns, and the last.
 [[score.lane]]
 voices = ["Fl"]
 param = "gain"
 points = [
+  { at = "71", value = 3.0 },
+  { at = "72:9", value = 3.0 },
+  { at = "73", value = 0.0 },
   { at = "78", value = 0.0 },
   { at = "79", value = 2.0 },
   { at = "80", value = 2.0 },
