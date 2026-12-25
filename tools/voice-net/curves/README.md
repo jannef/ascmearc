@@ -145,11 +145,15 @@ takes' own curves):
 |---|---|---|
 | movement, richer network, three seeds | 0.131, 0.124, 0.118 | 0.126, 0.137, 0.145 |
 | the same of other real takes | 0.129 | 0.126 |
-| `plain`: dB off a band, the middle over takes | 4.3 | 4.1 |
-| the same, 2.4 to 3.6 kHz | 1.9 | 3.0 |
-| `plain`: noise between the partials against the take, 1.2 to 3 kHz | -9.3 dB | -11.6 dB |
+| `plain`: dB off a band, the middle over takes | 2.6 | 2.4 |
+| the same, 2.4 to 3.6 kHz | 2.1 | 1.5 |
+| `plain`: noise between the partials against the take, 0.2 to 1.2 kHz | -9.0 dB | -5.6 dB |
+| the same, 1.2 to 3 kHz | -3.7 dB | -6.6 dB |
 
-- The synth's pulse stands at its hardest for men at every pitch: tilt 0.3 dB, open share 0.32, roundness -0.95. A
-  pressed voice needs a pulse that closes harder.
-- More `level` alone changes no timbre; brightness has to go with it.
+The rows of `plain` were first measured with the hybrid's level 25.84 dB too high (4.3 and 4.1 dB off a band); these are
+with its commit dc416901e.
+
+- The pulse's tilt stands at its hardest in about nine tenths of the men's frames; its open share and roundness come
+  near their bounds on low notes only. A pressed voice needs a pulse that closes harder.
+- More `level` alone adds no ring (from -6 to +12 dB a tenor blend's falls by 3 dB); brightness has to go with it.
 - The tenors have 396 s of lessons from E4 up, 68 s from F sharp 4, and none from G sharp 4.
