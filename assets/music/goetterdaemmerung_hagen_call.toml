@@ -1,0 +1,760 @@
+# Hagen's call to the vassals (Goetterdaemmerung, act 2) as our synthesiser plays it: the performance file
+# for goetterdaemmerung_hagen_call.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
+#
+# THE LOOP: from the last bar, where the bass runs down to G, back to the C of bar 4, Hagen's horn call,
+# without a rest. The three bars of climb are heard once.
+#
+# THE STEER HORNS: Hagen's is near, in the middle, on a patch of its own (`steer_horn`: raw, slow to find its
+# note). The two that answer in D flat (38, 50) and D (42, 52) are behind the stage: `steer_horn_far`, the
+# same horn without its top, at the far left and the far right. So the three half tones clash in the room
+# and not in one place.
+#
+# HAGEN (Hag) sings on the bass trumpet's patch, the vassals (Ch) on the trombone's, each part from a
+# side of its own, for they come running down different paths.
+#
+# THE OTHER SEATS are the orchestra's of the other Wagner pieces: horns left, trumpets and trombones right,
+# violins from the left, low strings right.
+#
+# THE LEVELS were measured part by part, each group rendered alone, bar by bar. The call stands over the
+# held chords and the shimmer; only the low strings, who have a tune of their own under it, are as loud,
+# and from 36 to 43, at "Noth!", where the whole orchestra breaks in, a lane keeps Hagen level with it.
+#
+# THE VOICES: 93 sound at once at the highest quality, so the sections have two or three players.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    1  Fg Vc CB   "sehr kraeftig": the score's ff
+#   10, 102        "immer f", "immer ff": the score's marks
+#   48             "immer staerker": the score's hairpin
+#   54, 121        the tempo's proportions: the score's Q:, and the ramp below, ours
+
+[score.piece]
+gain = -12.3
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[[score.tempo.ramp]]    # ours: back to the call's three beats
+from = "121:2"
+to = "122:3"
+bpm = 100
+step = "1/4"
+
+[score.loop]
+from = "4"
+rest = 0
+
+# "piu f": the voice's level and 1 dB, to its next mark
+[[score.expression]]
+word = "piu f"
+at = "4"
+voices = ["Vc", "CB"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "35"
+voices = ["Pos3", "Pos4"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "36"
+voices = ["Vl1", "Vl2", "Br", "Vc", "CB"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "43"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "52"
+voices = ["Fg1", "Fg2", "Fg3"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "77"
+voices = ["Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "Hr1", "Hr2", "Hr3", "Hr4"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "81"
+voices = ["Fg1", "Fg2", "Fg3", "BT", "CBT", "Vl1", "Vl2", "Br", "Vc", "CB"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "85"
+voices = ["Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "Hr1", "Hr2", "Hr3", "Hr4"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "87"
+voices = ["Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "Hr1", "Hr2", "Hr3", "Hr4"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "89"
+voices = ["Tr1", "Tr2", "Tr3", "BTr", "Vl1", "Br"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "104"
+voices = ["PkR"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "118:2"
+voices = ["Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "Fg1", "Fg2", "Fg3", "Tr1", "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "Pos4", "CBT", "PkR"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "120"
+voices = ["Pk"]
+gain = 1.0
+
+# THE HUSH where the men come one by one, and the crowd from 89 on over all before, the whole orchestra together
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "53:3", value = 0.0 },
+  { at = "54", value = 0.5 },
+  { at = "55", value = 2.0 },
+  { at = "66", value = 2.0 },
+  { at = "72", value = 1.0 },
+  { at = "73", value = 0.0 },
+  { at = "88", value = 0.0 },
+  { at = "89", value = 0.5 },
+  { at = "101", value = 0.5 },
+  { at = "102", value = 1.0 },
+  { at = "105", value = 1.0 },
+  { at = "106", value = 0.5 },
+  { at = "120", value = 0.5 },
+  { at = "121", value = 0.0 },
+]
+
+# The woodwinds' held and beaten chords under the horn call (4), under Hagen's "Noth!" (36), under the men's shouts (73) and under the brass's tune (89 to 101)
+[[score.lane]]
+voices = ["Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3"]
+param = "gain"
+points = [
+  { at = "3:3+2/3", value = 0.0 },
+  { at = "4", value = -2.0 },
+  { at = "9:3", value = -2.0 },
+  { at = "10", value = 0.0 },
+  { at = "35:3", value = 0.0 },
+  { at = "36", value = -2.0 },
+  { at = "42", value = -2.0 },
+  { at = "44", value = 0.0 },
+  { at = "71", value = 0.0 },
+  { at = "72", value = -3.0 },
+  { at = "88", value = -3.0 },
+  { at = "89", value = -8.0 },
+  { at = "101:2", value = -8.0 },
+  { at = "102", value = 0.0 },
+  { at = "120", value = 0.0 },
+]
+
+# The horns: back as a held chord (4, 55), forward with the riders' theme (24 to 33)
+[[score.lane]]
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+param = "gain"
+points = [
+  { at = "3:3+2/3", value = 0.0 },
+  { at = "4", value = -2.5 },
+  { at = "9:3", value = -2.5 },
+  { at = "10", value = 0.0 },
+  { at = "24", value = 2.0 },
+  { at = "33:3", value = 2.0 },
+  { at = "34", value = 0.0 },
+  { at = "54", value = -2.0 },
+  { at = "55", value = -5.0 },
+  { at = "65", value = -5.0 },
+  { at = "66", value = 0.0 },
+  { at = "89", value = -1.0 },
+  { at = "101", value = -1.0 },
+  { at = "102", value = 1.0 },
+  { at = "120", value = 0.0 },
+]
+
+# The low strings: under Hagen's call (44; in 10 to 35 the print's f does it), over the hush, and less so where the men shout
+[[score.lane]]
+voices = ["Vc", "CB"]
+param = "gain"
+points = [
+  { at = "43:3+1/2", value = 0.0 },
+  { at = "44", value = -3.0 },
+  { at = "53:3", value = -3.0 },
+  { at = "54", value = 3.0 },
+  { at = "55", value = 6.0 },
+  { at = "68:2", value = 6.0 },
+  { at = "69", value = 4.0 },
+  { at = "72", value = 4.0 },
+  { at = "73", value = 1.0 },
+  { at = "88", value = 1.0 },
+  { at = "89", value = 2.0 },
+  { at = "104", value = 2.0 },
+  { at = "106", value = -1.0 },
+  { at = "114", value = -1.0 },
+  { at = "115", value = 0.0 },
+]
+
+# The running in the strings, from 54 on
+[[score.lane]]
+voices = ["Vl1", "Vl2"]
+param = "gain"
+points = [
+  { at = "54", value = 3.0 },
+  { at = "55", value = 6.0 },
+  { at = "72", value = 7.0 },
+  { at = "73", value = 7.0 },
+  { at = "80", value = 8.0 },
+  { at = "88", value = 8.0 },
+  { at = "89", value = 2.0 },
+  { at = "101", value = 2.0 },
+  { at = "102", value = 0.0 },
+]
+
+# The violas run with them, and their chords stand back at "Noth!" (36 to 40)
+[[score.lane]]
+voices = ["Br"]
+param = "gain"
+points = [
+  { at = "35:3", value = 3.0 },
+  { at = "36", value = 1.0 },
+  { at = "40:3", value = 1.0 },
+  { at = "41", value = 3.0 },
+  { at = "54", value = 3.0 },
+  { at = "55", value = 6.0 },
+  { at = "72", value = 7.0 },
+  { at = "73", value = 7.0 },
+  { at = "80", value = 8.0 },
+  { at = "88", value = 8.0 },
+  { at = "89", value = 2.0 },
+  { at = "101", value = 2.0 },
+  { at = "102", value = 0.0 },
+]
+
+# The first men, one by one, and their shouts over the strings (69 on)
+[[score.lane]]
+voices = ["ChT1", "ChT2", "ChB1", "ChB2"]
+param = "gain"
+points = [
+  { at = "54", value = 0.0 },
+  { at = "55", value = 1.0 },
+  { at = "68:2", value = 1.0 },
+  { at = "69", value = 4.0 },
+  { at = "72", value = 4.0 },
+  { at = "73", value = 2.0 },
+  { at = "88", value = 2.0 },
+]
+
+# The trombones' tune, answered from bar to bar
+[[score.lane]]
+voices = ["Pos1", "Pos2", "Pos3", "Pos4"]
+param = "gain"
+points = [
+  { at = "88:2", value = 0.0 },
+  { at = "89", value = 3.0 },
+  { at = "101", value = 3.0 },
+  { at = "102", value = 0.0 },
+]
+
+# Hagen's "Noth!" and "Wehe!": as loud as the whole orchestra which breaks in
+[[score.lane]]
+voices = ["Hag"]
+param = "gain"
+points = [
+  { at = "35:3", value = 0.0 },
+  { at = "36", value = 3.0 },
+  { at = "43:3", value = 3.0 },
+  { at = "44", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Pic"
+pan = 0.0
+gain = -9.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.12
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.1
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.04
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.07
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.1
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.13
+gain = -4.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.13
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.16
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Fg1"
+pan = 0.14
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg2"
+pan = 0.17
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg3"
+pan = 0.2
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.6
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.54
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.48
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.42
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "H56"
+pan = -0.36
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "H78"
+pan = -0.32
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "StH"
+pan = 0.0
+gain = 8.0
+gm = 60
+
+[[score.voice]]
+id = "StL"
+pan = -0.9
+gain = 6.0
+gm = 60
+
+[[score.voice]]
+id = "StR"
+pan = 0.9
+gain = 6.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.22
+gain = -2.0
+gm = 56
+
+[[score.voice]]
+id = "Tr2"
+pan = 0.26
+gain = -2.0
+gm = 56
+
+[[score.voice]]
+id = "Tr3"
+pan = 0.3
+gain = -2.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.1
+gain = 1.0
+gm = 56
+
+[[score.voice]]
+id = "Hag"
+pan = 0.02
+gain = 8.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos4"
+pan = 0.56
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "ChT1"
+pan = -0.75
+gain = 2.0
+gm = 57
+
+[[score.voice]]
+id = "ChT2"
+pan = 0.35
+gain = 2.0
+gm = 57
+
+[[score.voice]]
+id = "ChB1"
+pan = -0.3
+gain = 2.0
+gm = 57
+
+[[score.voice]]
+id = "ChB2"
+pan = 0.75
+gain = 2.0
+gm = 57
+
+[[score.voice]]
+id = "TT"
+pan = -0.28
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "BT"
+pan = -0.2
+gain = 1.0
+gm = 58
+
+[[score.voice]]
+id = "CBT"
+pan = -0.12
+gain = 0.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 0.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = 0.04
+gain = 4.0
+gm = 47
+
+[[score.voice]]
+id = "Bk"
+pan = 0.08
+gain = 2.0
+gm = 49
+
+[[score.voice]]
+id = "Vl1"
+pan = -0.6
+gain = 2.0
+players = 3
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+pan = -0.34
+gain = 2.0
+players = 2
+gm = 40
+
+[[score.voice]]
+id = "Br"
+pan = 0.2
+gain = 3.0
+players = 2
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+pan = 0.43
+gain = 4.0
+players = 3
+gm = 42
+
+[[score.voice]]
+id = "CB"
+pan = 0.65
+gain = 4.0
+players = 2
+gm = 43
+
+[play]
+hall = true
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Fg1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "H56"
+patch = "horn"
+
+[[play.voice]]
+id = "H78"
+patch = "horn"
+
+[[play.voice]]
+id = "StH"
+patch = "steer_horn"
+
+[[play.voice]]
+id = "StL"
+patch = "steer_horn_far"
+
+[[play.voice]]
+id = "StR"
+patch = "steer_horn_far"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr2"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr3"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Hag"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos4"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "ChT1"
+patch = "trombone"
+
+[[play.voice]]
+id = "ChT2"
+patch = "trombone"
+
+[[play.voice]]
+id = "ChB1"
+patch = "trombone"
+
+[[play.voice]]
+id = "ChB2"
+patch = "trombone"
+
+[[play.voice]]
+id = "TT"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BT"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Bk"
+patch = "cymbals"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"
