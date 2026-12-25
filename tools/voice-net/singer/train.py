@@ -88,6 +88,7 @@ def main():
     parser.add_argument("--rate", type=float, default=1e-3)
     parser.add_argument("--memory", type=float, default=5.0, help="GB at most")
     parser.add_argument("--listeners", action="store_true")
+    parser.add_argument("--chance", type=int, default=0, help="noises among the controls, to make life of")
     a = parser.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -102,7 +103,7 @@ def main():
     del takes
     generator = torch.Generator().manual_seed(0)
     exam = [check.draw(16, generator) for _ in range(8)]
-    voice = hybrid.Voice(a.kind, len(singers)).cuda()
+    voice = hybrid.Voice(a.kind, len(singers), a.chance).cuda()
     if a.start:
         before = torch.load(a.start)
         known = before["net"]
@@ -169,7 +170,7 @@ def main():
                     ours, other = voice(*given, twice=True)
                     far += float(hybrid.distance(ours, real, other)) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
-            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "singers": singers, "step": step, "validation": far}
+            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "singers": singers, "step": step, "validation": far}
             if listeners is not None:
                 state["listeners"] = {k: v.cpu() for k, v in listeners.state_dict().items()}
             torch.save(state, out / f"{a.name}.last.pt")

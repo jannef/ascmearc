@@ -63,7 +63,7 @@ def dressed(voice, given, who, breath=0.0, share=0.0, top=0.0, chance=1):
         db = db + share * life(frames, chance) @ between(freq).T
     gain = torch.tensor(10 ** (db / 20), dtype=torch.float32, device="cuda")
     torch.manual_seed(chance)
-    tone, air, puffs = voice.net.filters(hybrid.controls(f0, level, bright, voiced, vowel), f0, level, who)
+    tone, air, puffs = voice.net.filters(voice.controls(f0, level, bright, voiced, vowel), f0, level, who)
     phase, comb = hybrid.excite(f0, torch.zeros(1, device="cuda"))
     noise = torch.randn(1, frames * HOP, device="cuda") * math.sqrt(0.5 * RATE / 48000) * puffs(phase)
     air = hybrid.spectrum(noise, size) * air * 10 ** (breath / 20)

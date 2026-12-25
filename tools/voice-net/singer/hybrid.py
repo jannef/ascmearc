@@ -93,11 +93,11 @@ def minimum_phase(log_gain):
 class Trunk(nn.Module):
     """Two recurrent layers, both ways; the singer's place is added to every frame."""
 
-    def __init__(self, singers, nodes, out, who=16):
+    def __init__(self, singers, nodes, out, who=16, chance=0):
         super().__init__()
         self.who = nn.Embedding(singers, who)
         nn.init.normal_(self.who.weight, std=0.3)
-        self.into = nn.Sequential(nn.Linear(CONTROLS + who, nodes), nn.GELU())
+        self.into = nn.Sequential(nn.Linear(CONTROLS + chance + who, nodes), nn.GELU())
         self.run = nn.GRU(nodes, nodes // 2, 2, batch_first=True, bidirectional=True)
         self.out = nn.Linear(nodes, out)
         nn.init.normal_(self.out.weight, std=1e-3)
@@ -112,9 +112,9 @@ class Trunk(nn.Module):
 class Plain(nn.Module):
     """Today's singer, its numbers turned by a network of 256 nodes."""
 
-    def __init__(self, singers, nodes=128):
+    def __init__(self, singers, nodes=128, chance=0):
         super().__init__()
-        self.trunk = Trunk(singers, nodes, len(NAMES) + 1)
+        self.trunk = Trunk(singers, nodes, len(NAMES) + 1, chance=chance)
         self.register_buffer("start", torch.tensor([raw(n, START[n]) for n in NAMES]))
 
     def numbers(self, c, f0, level, who):
@@ -229,28 +229,40 @@ class Full(nn.Module):
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
-    def __init__(self, kind, singers, **size):
+    def __init__(self, kind, singers, chance=0, **size):
+        """`chance`: so many white noises among the controls, for the network to make slow life of. The energy
+        distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
-        self.kind = kind
+        self.kind, self.chance = kind, chance
+        if chance:
+            size["chance"] = chance
         self.net = {"plain": Plain, "free": Free, "full": Full}[kind](singers, **size)
 
+    def controls(self, *curves):
+        c = controls(*curves)
+        return torch.cat([c, torch.randn(*c.shape[:-1], self.chance, device=c.device)], -1) if self.chance else c
+
     def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):
-        """The sound; with `twice`, a second one too, which differs only in the draw of its breath."""
+        """The sound; with `twice`, a second one too, which differs only in what is drawn: breath, and life."""
         length = f0.shape[1] * HOP
-        c = controls(f0, level, bright, voiced, vowel)
         if start is None:
             start = torch.rand(len(f0), device=f0.device)
         maker = self.net.free if self.kind == "full" else self.net
-        tone, air, puffs = maker.filters(c, f0, level, who)
-        phase, comb = excite(f0, start)
         size = SIZES[self.kind]
-        tone = spectrum(comb, size) * tone
-        loud = puffs(phase) * math.sqrt(0.5 * RATE / 48000)
+        phase, comb = excite(f0, start)
+        comb = spectrum(comb, size)
+
+        def drawn():
+            c = self.controls(f0, level, bright, voiced, vowel)
+            return c, *maker.filters(c, f0, level, who)
+
+        same = None if self.chance else drawn()
 
         def once():
-            breath = spectrum(torch.randn_like(loud) * loud, size) * air
-            both = self.net.finish(tone, breath, c, level, who) if self.kind == "full" else tone + breath
-            return sound(both, length)
+            c, tone, air, puffs = same or drawn()
+            noise = torch.randn(len(f0), length, device=f0.device) * math.sqrt(0.5 * RATE / 48000)
+            tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air
+            return sound(self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air, length)
 
         return (once(), once()) if twice else once()
 

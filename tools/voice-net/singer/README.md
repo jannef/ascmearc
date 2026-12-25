@@ -131,3 +131,17 @@ Expected of `plain` trained so (`plain-e1`), at 8,000 steps against the 8,000 of
 and steps; only the distance differs): 4 to 8 dB more noise between the partials on the pair's phrase, `shared` still under 0.15.
 If the noise rises by less than 2 dB, the distance was not what held the breath down. Whether more breath sounds better is the ear's
 to say: the owner liked the clean one.
+
+Result of `plain-e1` at 8,000 steps: 9 to 17 dB more noise on the pair's phrase, `shared` 0.04: the expected direction, twice the
+expected size. Take by take against the real, `measure.scratch` finds it within 1 dB (48 takes), the finer `../scratch.py` 2 to 8 dB
+too loud (12 takes). Before, by the same two, 5 to 8 and 6 to 13 dB too little.
+
+#### Life, learned (2026-12-26 01:06, before any result)
+
+Real takes differ from `plain` on their own curves by 0.4 to 1.6 dB (rms) in each of ten bands, at each range of rates from 1 to
+20 Hz; two draws of `plain` by 0.04 at most. `plain-z1` has eight white noises among its controls (`--chance 8`), else it is
+`plain-e1`. The guess: with no other chance to use, the energy distance took breath for what is life.
+
+- It holds if at 10,000 steps the surplus by `scratch.py` under 6 kHz is at least 2 dB smaller than `plain-e1`'s at 10,000.
+- Life is learned if two draws differ by at least half of what real takes differ from `plain`, at 1 to 20 Hz.
+- Under 0.1 dB between two draws, the network pays the chance no heed, and the ear must choose life laid on by hand (`dress.py`).
