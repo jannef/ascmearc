@@ -329,7 +329,7 @@ impl World {
         }
         // A dragon (`breath.rs`) breathes whenever it may; else it fights in melee below.
         if self.breathes_at(id, target, at) {
-            return Plan::Breathe(at);
+            return Plan::Breathe { gift: None, at };
         }
         // A thief beside the player with its theft ready (`snatch.rs`) strikes to steal.
         if self.snatches_at(id, target) {

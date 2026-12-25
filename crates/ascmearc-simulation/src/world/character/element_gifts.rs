@@ -86,7 +86,7 @@ impl World {
         let words = Words::of_kind_or_burns(noun, blaze.kind, &content);
         self.say_spell(words, made, events);
         if self.state.death.is_none() {
-            self.gift_cooldown(blaze.cooldown, 1, events);
+            self.gift_cooldown(self.state.player, blaze.cooldown, 1, events);
         }
         Spent::Turn(price)
     }

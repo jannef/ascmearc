@@ -129,21 +129,23 @@ impl World {
         profile
     }
 
-    /// The player, having used a birth sign's active, suffers `degrees` of its cooldown
-    /// `status`: the one place a sign active applies its cooldown. In the birth month it lasts
-    /// the flavour's `birth_month_cooldown` percent as long (rounded up to the second): fewer
-    /// degrees, the last of them partly worn already.
-    pub(super) fn gift_cooldown(
+    /// Actor `id`, having used a power (a birth sign's active, a gaze, a breath), suffers
+    /// `degrees` of its cooldown `status`. In the player's birth month theirs lasts the flavour's
+    /// `birth_month_cooldown` percent as long (rounded up to the second): fewer degrees, the last
+    /// of them partly worn already.
+    pub(in crate::world) fn gift_cooldown(
         &mut self,
+        id: ActorId,
         status: StatusId,
         degrees: u16,
         events: &mut Vec<Event>,
     ) {
-        let player = self.state.player;
-        self.afflict(player, status, degrees, None, events);
+        self.afflict(id, status, degrees, None, events);
         let now = self.state.time;
         let percent = match (self.content.flavour(), self.state.character.as_ref()) {
-            (Some(f), Some(c)) if c.born.month == now.month() => f.birth_month_cooldown,
+            (Some(f), Some(c)) if id == self.state.player && c.born.month == now.month() => {
+                f.birth_month_cooldown
+            }
             _ => return,
         };
         let content = self.content.clone();

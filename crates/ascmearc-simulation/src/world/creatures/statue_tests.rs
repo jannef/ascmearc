@@ -260,7 +260,7 @@ fn a_gaze_that_catches_and_a_failed_check_stiffen_the_player() {
         let catch = format!("gaze/{}", w.state.actors.key(basilisk));
         let caught_by = move |rng: &mut crate::rng::Rng| rng.chance(chance) == caught;
         rig_resist(&mut w, &[(&catch, &caught_by)], made);
-        w.creature_gazes(basilisk, player, &mut Vec::new());
+        w.gaze_at(basilisk, player, &mut Vec::new());
         assert_eq!(severity(&w, player), stiff, "caught {caught}, made {made}");
     }
 }
@@ -271,7 +271,7 @@ fn the_gorgons_breath_stiffens_one_who_fails_the_check() {
     for (made, stiff) in [(false, Some(1)), (true, None)] {
         let (mut w, gorgon) = hall_of("gorgon");
         rig_resist(&mut w, &[], made);
-        w.creature_breathes(gorgon, w.player_pos(), &mut Vec::new());
+        w.breathe(gorgon, None, w.player_pos(), &mut Vec::new());
         assert_eq!(severity(&w, w.state.player), stiff);
         assert_eq!(times_said(&w, "The gorgon breathes a grey vapour!"), 1);
     }

@@ -216,7 +216,10 @@ Some gifts change more than your numbers:
   you a breath of your own, used from the abilities menu like
   [Fire breath](horoscope.md#talent-fire-breath): Frost breath (cold), Bile spit (acid, a short
   way), Rot breath (necrotic), and Thunder breath (lightning). You aim each at a cell, and it hits
-  everyone on the line toward it, as far as its length. Every breath leaves you
+  everyone on the line toward it, as far as its length. What a [spell](spell-types.md) of its
+  type leaves on those it harms, it leaves too: Frost breath makes them
+  [Sluggish](status-list.md#status-sluggish), and Bile spit leaves them
+  [Corroded](status-list.md#status-corroded). Every breath leaves you
   [Drained](status-list.md#status-drained), and while you are you can use none of them, fire
   included.
 - **Rage.** [Kinbane](#talent-fury-hearted) gives you the berserker's

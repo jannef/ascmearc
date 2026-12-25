@@ -1104,6 +1104,7 @@ pub(super) fn creature_gazes(content: &Content) -> String {
         let Some(gaze) = &c.gaze else {
             continue;
         };
+        let eases = content.status(gaze.status).eases.unwrap_or(0);
         let averted = match gaze.averted {
             true => format!("forced; {}%", gaze.chance_against(true)),
             false => "—".to_string(),
@@ -1115,7 +1116,7 @@ pub(super) fn creature_gazes(content: &Content) -> String {
             gaze.range,
             gaze.chance,
             riders(content, &gaze.riders).join(", "),
-            gaze.cooldown
+            u32::from(gaze.degrees) * eases
         );
     }
     out
