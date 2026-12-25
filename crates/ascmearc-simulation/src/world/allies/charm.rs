@@ -2,7 +2,7 @@
 //! "Allies"): a hex with `[spell.effect] charm` (Beguile) makes the creature it falls on the
 //! player's ally for a while, against its own band, and then it is itself again where it stands.
 //!
-//! - **The cast** ([`World::cast_charm`], the `charm` arm of `cast.rs::cast_hex`): the target is
+//! - **The cast** ([`World::cast_charm`], refused by [`World::may_charm`]): the target is
 //!   a hex's (`hex_target`: one the player sees within the spell's range, hostile to them). No
 //!   check and no level limit. Refused, with no time and no mana, on a unique or an npc, an
 //!   animated thing, a creature with no mind (the trait `mindless`, or a risen

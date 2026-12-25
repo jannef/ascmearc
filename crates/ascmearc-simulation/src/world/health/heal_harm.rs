@@ -1,9 +1,8 @@
 //! Healing harms the undead: a healing spell
-//! (a `heal` that does not feed on a corpse, `World::cast_heal`: Cure wounds, Mend, and
-//! Benison, never Grave feast) that lands on an `undead` creature does its roll as
+//! (a `heal` that does not feed on a corpse: Cure wounds, Mend, and Benison, never Grave feast) that lands on an `undead` creature does its roll as
 //! harm instead of hit points back.
 //!
-//! - **The touch** (Cure wounds, Mend; `cast_heal`): aimed at an undead beside the caster, it is
+//! - **The touch** (Cure wounds, Mend; [`World::heal_sears`]): aimed at an undead beside the caster, it is
 //!   an attack: the touch's attack roll against its Defence, as Cause wounds', the heal's roll
 //!   (its rung, rank, and hooks: [`Cast::roll`]) the harm, a critical rolling it again. Living
 //!   creatures, friend or foe, are healed as before.

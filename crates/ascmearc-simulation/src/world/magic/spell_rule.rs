@@ -1,13 +1,13 @@
 //! The spells that each need one small rule, each from its one hook on the cast path:
 //!
 //! - **Leech** ([`World::leech`], from `spell_attack`): a share of the harm done comes back.
-//! - **Benison** ([`World::cast_heal_about`], from `cast_heal`): one roll, for the caster and
+//! - **Benison** ([`World::cast_heal_about`]): one roll, for the caster and
 //!   each of their living allies in the burst about them; every undead in it, friend or foe,
 //!   takes it as harm (`heal_harm.rs`). Living hostiles nothing.
 //! - **Rebuke and Bramble**: `only_tags` ([`World::is_of_tags`]) and `only_terrain`
 //!   ([`World::stands_on`]) filter whom a burst takes; everything else of it stands.
 //! - **Flare**: `only_sighted` ([`World::sees_flash`]) passes the eyeless by: a flash is light.
-//! - **Gale** ([`World::cast_gale`], from `cast_hex`): everyone on the line is driven on, nearest
+//! - **Gale** ([`World::cast_gale`]): everyone on the line is driven on, nearest
 //!   first, and its fires are out. No harm, no roll, no draw; a shut door stands.
 //! - **Blink** ([`World::cast_blink`]): to a free cell in reach, and the statuses it ends end.
 //!   Held, webbed, and pinned block a step, not a cast.
