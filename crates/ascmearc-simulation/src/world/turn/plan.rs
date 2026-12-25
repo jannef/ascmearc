@@ -6,10 +6,10 @@
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
 //! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
-//! throw, or a cast here; what else they do is still carried out beside `Action`.
+//! throw, a cast, a gaze, or a breath here; what else they do is still carried out beside `Action`.
 
 use crate::action::{Event, ReadTarget};
-use crate::content::{ActionKind, SpellId};
+use crate::content::{ActionKind, SignActive, SpellId};
 use crate::geom::{Dir, Pos};
 use crate::world::{ActorId, World};
 
@@ -36,8 +36,12 @@ pub(in crate::world) enum Plan {
     },
     /// Call forth creatures of its side (`summon.rs`).
     Summon,
-    /// Breathe its element at the cell a hostile stands on (`breath.rs`).
-    Breathe(Pos),
+    /// Breathe at a cell: its body's own breath, or the one a `gift` of its talents gives
+    /// (`breath.rs`).
+    Breathe {
+        gift: Option<SignActive>,
+        at: Pos,
+    },
     /// Look a hostile in the eye (`gaze.rs`).
     Gaze(ActorId),
     /// Blink to the side of the hostile on this cell, its path there blocked (`blink.rs`).
@@ -75,6 +79,8 @@ impl World {
                         | Plan::Shoot(_)
                         | Plan::Throw { .. }
                         | Plan::Cast { .. }
+                        | Plan::Gaze(_)
+                        | Plan::Breathe { .. }
                 )
         );
         match plan {
@@ -82,8 +88,8 @@ impl World {
             Plan::Shoot(at) => self.shoot(id, at, events),
             Plan::Throw { what, at } => self.throw_at(id, what, at, events),
             Plan::Summon => self.creature_summons(id, events),
-            Plan::Breathe(at) => self.creature_breathes(id, at, events),
-            Plan::Gaze(target) => self.creature_gazes(id, target, events),
+            Plan::Breathe { gift, at } => self.breathe(id, gift, at, events),
+            Plan::Gaze(target) => self.gaze_at(id, target, events),
             Plan::Blink(at) => self.creature_blinks(id, at, events),
             Plan::Spin(at) => self.creature_spins(id, at, events),
             Plan::Swing(_) => self.swings_at_air(id),
