@@ -1,6 +1,6 @@
 """Teaches the performer.
 
-    train.py SHARED OUT --seed N [--hidden 128] [--layers 2] [--only f6 --from FILE]
+    train.py SHARED OUT --seed N [--hidden 128] [--layers 2] [--only f6 --from FILE] [--without TAKE,TAKE]
 
 A rate of learning holds until the validation loss is shown to have stopped falling (`stopped`), then the
 next lower one begins; the run ends when the last has stopped. OUT gets loss.csv, best.pt, and run.json.
@@ -8,6 +8,7 @@ next lower one begins; the run ends when the last has stopped. OUT gets loss.csv
 
 import argparse
 import copy
+import csv
 import json
 import os
 import time
@@ -82,6 +83,7 @@ def main():
     ask.add_argument("--rates", type=float, nargs="+", default=[2e-3, 6e-4, 2e-4])
     ask.add_argument("--only")
     ask.add_argument("--from", dest="start", type=Path)
+    ask.add_argument("--without", default="", help="takes it shall not have heard, nor their kin: `group` in split.csv")
     ask.add_argument("--most", type=int, default=60000)
     ask = ask.parse_args()
     ask.out.mkdir(parents=True, exist_ok=True)
@@ -91,6 +93,10 @@ def main():
     device = "cuda"
     torch.cuda.set_per_process_memory_fraction(0.12)
     lessons, exam = load(ask.shared, {"train"}), load(ask.shared, {"val"})
+    if ask.without:
+        group = {r["id"]: r["group"] for r in csv.DictReader(open(Path(ask.shared) / "split.csv"))}
+        out = {group[take] for take in ask.without.split(",")}
+        lessons = [p for p in lessons if group[p.id.split("#")[0]] not in out]
     if ask.only:
         lessons, exam = ([p for p in x if SINGERS[p.singer] == ask.only] for x in (lessons, exam))
     net = Performer(lessons[0].score.shape[1], ask.hidden, ask.layers, drop=ask.drop).to(device)
