@@ -13,7 +13,7 @@ use crate::combat::{Category, Strike};
 use crate::content::Trigger;
 use crate::object::Stack;
 use crate::test_support::{
-    Rolled, Scene, actor_at, blow_label, draws, kobold_at, learn, level_to_spent,
+    Rolled, Scene, actor_at, afflict, blow_label, draws, kobold_at, learn, level_to_spent,
     replays_and_saves, rig, rig_blow, rig_each, rig_trial, run, said, scene, showcase_caster,
     times_said, times_said_part, weapon_values as values, wear,
 };
@@ -649,20 +649,27 @@ fn brace_of_steel_staggers_a_braced_foe() {
 }
 
 #[test]
-fn point_blank_shoots_only_with_ammunition_ready() {
-    // An archer with arrows, and one without.
-    for (map, shots) in [
-        ("######\n#.@a.#\n######\n", 1),
-        ("######\n#.@A.#\n######\n", 0),
+fn point_blank_shoots_only_with_ammunition_ready_and_the_arms_free() {
+    // An archer with arrows, and one without; one closed over, and one raging.
+    let (armed, without) = ("######\n#.@a.#\n######\n", "######\n#.@A.#\n######\n");
+    for (map, status, shots) in [
+        (armed, None, 1),
+        (without, None, 0),
+        (armed, Some("engulfed"), 0),
+        (armed, Some("swallowed"), 0),
+        (armed, Some("raging"), 1),
     ] {
         let mut w = world(map);
         let (player, archer) = (w.player_id(), actor_at(&w, 3, 1));
+        if let Some(status) = status {
+            afflict(&mut w, archer, status, 5);
+        }
         let (from, before) = (Pos::new(1, 1), draws(&w));
         let mut events = Vec::new();
         w.step_up(player, from, &mut events);
         let shot =
             |e: &&Event| matches!(e, Event::Attacked { attacker, .. } if *attacker == archer);
-        assert_eq!(events.iter().filter(shot).count(), shots);
+        assert_eq!(events.iter().filter(shot).count(), shots, "{status:?}");
         assert_eq!(draws(&w) > before, shots > 0, "nothing shot, nothing drawn");
     }
 }

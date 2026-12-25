@@ -33,8 +33,8 @@ use super::powers::{CombatPower, Moments, Situation};
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
 use crate::content::{
-    Content, ExtraDice, FreeBlowKind, LevelKind, On, Power, PowerDef, PowerDoes, StatusId, Trigger,
-    Ways, WeaponAbilityId, WeaponDoes, WeaponSkillId,
+    ActionKind, Content, ExtraDice, FreeBlowKind, LevelKind, On, Power, PowerDef, PowerDoes,
+    StatusId, Trigger, Ways, WeaponAbilityId, WeaponDoes, WeaponSkillId,
 };
 use crate::damage::Damage;
 use crate::dice::{Dice, Roll};
@@ -392,7 +392,9 @@ impl World {
     /// A `free_shot` effect (Point-blank): actor `by` looses what it has ready at the one that
     /// stepped up beside it, free (no time, no exertion): a shot with its missile weapon and the
     /// ammunition it has ready for an attack of [`AttackKind::Ranged`], else a throw of what it
-    /// has ready to throw. Nothing without (no draw), on the overworld, or in a shop (the player).
+    /// has ready to throw. Nothing without (no draw), on the overworld, in a shop (the player), or
+    /// with the arms bound, by a status that stops a throw (Engulfed); one that stops only the
+    /// aimed shot (Raging) does not stop this.
     fn free_shot(&mut self, by: ActorId, fired: Situation, events: &mut Vec<Event>) {
         let content = self.content.clone();
         if self.state.current().kind() == LevelKind::Overworld {
@@ -404,6 +406,9 @@ impl World {
         ) else {
             return;
         };
+        if me.effects.blocking(&content, ActionKind::Throw).is_some() {
+            return;
+        }
         let loose = match fired.made.kind {
             AttackKind::Ranged => me.shot(&content),
             AttackKind::Thrown => {
