@@ -115,6 +115,10 @@ pub struct Rare {
     /// (`world/health/shield.rs`). Read through [`Actor::shield_at`]; `None` for one that holds
     /// none.
     pub shield: Option<Shield>,
+    /// The highest level it has lost ([`Actor::lose_level`]): a level up to it, gained again, gives
+    /// back its hit points and mana, but not what it learnt or was handed the first time. 0: none
+    /// lost.
+    pub peak: u8,
     /// What of its rare fields its derived numbers are made from (`world/turn/actor_derived.rs`):
     /// its form, stat damage, ally, hunger, and talents, read as its own fields (it derefs to
     /// them), changed only through [`Actor::edit`].
@@ -164,6 +168,7 @@ static EMPTY: Rare = Rare {
     reflected: 0,
     truce: None,
     shield: None,
+    peak: 0,
     inputs: Locked::new(RareInputs::NONE),
 };
 

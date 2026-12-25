@@ -27,7 +27,7 @@ sight = 20
 footsteps = 60
 ears = 2
 weight = 70000
-stats = { strength = 22, dexterity = 18, toughness = 22, intelligence = 13, willpower = 16, presence = 11 }
+stats = { strength = 40, dexterity = 18, toughness = 32, intelligence = 13, willpower = 16, presence = 11 }
 base_hp = 240
 resist = { fire = 50, cold = 50, electricity = 50, acid = 50 }
 regen = 300

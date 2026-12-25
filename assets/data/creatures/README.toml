@@ -105,7 +105,7 @@
 #            it are each surprise.toml's `[sneak] no_vitals_less` less, never below x1),
 #            tameable, no-corpse, everlasting, web-proof, unyielding, deathless, pursuer,
 #            shopkeeper (whoever keeps a shop: it keeps pace with the player, shops.toml's
-#            `[keeper.growth]`)
+#            `[keeper]`)
 #   sapient  thinking, speaking kinds: the people and their kin, the goblins,
 #            kobolds, orcs, drow, duergar, and deep gnomes, every named person, the giants,
 #            ogres, trolls, and hags, the talking fey, and the fiends who speak; never a beast,

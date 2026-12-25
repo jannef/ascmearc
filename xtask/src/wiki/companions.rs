@@ -154,7 +154,6 @@ pub(super) fn growth(content: &Content) -> String {
 /// `beasts` at the cadence levels, as a kept beast of that grade would be (a companion's table,
 /// a familiar's: one rule).
 pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
-    let rules = content.companions();
     let mut out = String::from("| Beast | Level |");
     for grade in GRADES {
         let _ = write!(out, " At {grade} |");
@@ -176,7 +175,6 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
             let mut actor = bare(content, id);
             let master = actor.id;
             let mut edit = actor.edit(content);
-            edit.own_level = rules.growth.grade(grade, def.level);
             edit.rare().ally = Some(Ally {
                 master,
                 source: AllySource::Companion(CompanionData {
@@ -191,6 +189,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
                 rooted: false,
             });
             drop(edit);
+            actor.grow_to(content, grade);
             let hp = actor.max_hp();
             let blow = actor.melee(content);
             let defence = actor.defence(content, Burden::Unburdened);
@@ -231,7 +230,6 @@ fn body_formula(rule: ascmearc_simulation::content::BodyRule) -> String {
 /// The companion's rules in words and numbers.
 pub(super) fn rules(content: &Content) -> String {
     let r = content.companions();
-    let g = r.growth;
     let body = content.tuning().body;
     let rows = [
         (
@@ -243,32 +241,7 @@ pub(super) fn rules(content: &Content) -> String {
         ),
         (
             "Its level",
-            format!(
-                "{} % of yours, never below its kind's own, re-set at every level you gain",
-                g.grade_percent
-            ),
-        ),
-        (
-            "Hit points",
-            format!("+{} per level above its kind's", g.hp_per_level),
-        ),
-        (
-            "To hit",
-            format!("+1 per {} levels above its kind's", g.to_hit_every),
-        ),
-        (
-            "Damage",
-            format!(
-                "+1 per {} levels above its kind's, and one more die of its attack per {}",
-                g.damage_bonus_every, g.damage_dice_every
-            ),
-        ),
-        (
-            "Defence",
-            format!(
-                "+1 natural armour per {} levels above its kind's",
-                g.defence_every
-            ),
+            "yours, never below its kind's own, re-set at every level you gain".to_string(),
         ),
         (
             "Protection",
@@ -279,10 +252,6 @@ pub(super) fn rules(content: &Content) -> String {
                 body_formula(body.bony),
                 body_formula(body.armoured)
             ),
-        ),
-        (
-            "Strength, Dexterity, Toughness",
-            format!("+1 per {} levels above its kind's", g.stat_every),
         ),
         (
             "Names",

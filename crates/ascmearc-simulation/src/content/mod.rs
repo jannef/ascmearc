@@ -330,9 +330,7 @@ pub use chest::{ChestBand, ChestLoot, ChestRules};
 #[cfg(test)]
 pub(crate) use class::strip_tables as strip_class_tables;
 pub use class::{ClassActive, ClassDef};
-pub use companion::{
-    CHAPTER as COMPANION_CHAPTER, CompanionRules, Growth as CompanionGrowth, TameRules,
-};
+pub use companion::{CHAPTER as COMPANION_CHAPTER, CompanionRules, TameRules};
 pub use craving::{
     CravingRules, Surrender as CravingSurrender, TREE as CRAVING_TREE,
     Threshold as CravingThreshold, UNSCALED as CRAVING_UNSCALED,

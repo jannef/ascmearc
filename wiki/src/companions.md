@@ -83,10 +83,10 @@ chances:
 A companion's level is **yours**. Whatever its kind's own level, it is raised to your level when it
 becomes yours and every time you gain a level ("Snel grows stronger."), and it never falls.
 
-Above its kind's level it gains hit points every level. Now and then it also gains a surer bite,
-more damage and another die of it, natural armour, and Strength, Dexterity, and Toughness. Its
-tougher hide is its body's Protection at its level, as the
-[hide rule](creature-bodies.md#hides-and-bodies) gives every creature. Its speed, senses, size, and
+Each level above its kind's gives it hit points and practice, as it gives
+[any creature that rises](experience.md#how-creatures-rise): its bite or claws grow surer, quicker,
+and harder. Its tougher hide is its body's Protection at its level, as the
+[hide rule](creature-bodies.md#hides-and-bodies) gives every creature. Its stats, senses, size, and
 resistances stay its kind's. Summons do not grow: their power is their spell's. The exact table, as
 the game computes it:
 

@@ -295,7 +295,8 @@ meet at your level. Only a very strong character who comes well prepared has a c
 
 - **They keep up with you.** Their level is twice the highest you have reached (at least 18), at
   once and wherever they are. A keeper you met long ago is as strong as one you meet today. Losing a
-  level does not weaken them. The table below has the numbers.
+  level does not weaken them. A level gives them what it gives
+  [any creature that rises](experience.md#how-creatures-rise). The table below has the numbers.
 - **They are quick.** They act [faster](turns.md#speed) than you and [heal](healing.md) fast.
   Running in the open does not save you.
 - **They hurl daggers** up to 20 cells, so you gain nothing by shooting from afar or from across

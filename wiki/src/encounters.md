@@ -148,8 +148,8 @@ on the land, it is the same band, with the same people in it.
 
 - **It keeps up with you.** As it comes, its strongest member fights at your
   [level](experience.md), and the others rise by as many levels. If you have met the band before,
-  its strongest is two levels above you. Nobody in it ever gets weaker. What a level gives them is
-  what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
+  its strongest is two levels above you. Nobody in it ever gets weaker. A level gives them
+  what it gives [any creature that rises](experience.md#how-creatures-rise).
 - **What counts as meeting them.** You have met if you fought, or if you saw them while they knew
   of you: watching them unnoticed, or lying in wait while they pass, does not count. On the map,
   giving them the slip or talking your way past after you have both seen each other counts too,

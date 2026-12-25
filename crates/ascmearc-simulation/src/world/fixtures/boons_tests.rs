@@ -102,7 +102,7 @@ fn unmade_takes_a_level_back_and_the_level_regained_gives_no_choices() {
     assert!(w.due().is_none(), "no second set of choices");
     // A save keeps the level lost.
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
-    assert_eq!(loaded.state.progress.peak, 3);
+    assert_eq!(loaded.state.player().rare().peak, 3);
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 

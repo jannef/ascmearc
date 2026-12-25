@@ -128,7 +128,7 @@ fn the_check_is_the_will_the_skill_the_food_and_a_talent_against_the_beasts_leve
     let rules = "[tame]\nturns = 1\ndifficulty = 50\nper_level = 100\nfood = 7\n";
     let odds = |file: &str| {
         let (start, rest) = file.split_once("[tame]").expect("the taming");
-        let after = rest.find("\n[").expect("a table after it");
+        let after = rest.find("\n[").unwrap_or(rest.len());
         format!("{start}{rules}{}", &rest[after..])
     };
     let nook = nook.character("human,commoner").rewrite("companions", odds);

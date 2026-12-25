@@ -88,9 +88,11 @@ fn pups_left(world: &World) -> usize {
         .count()
 }
 
-/// What one level adds for this world's player: half the scenario's 8, plus the Toughness modifier.
+/// What one level adds for this world's player: half their people's, plus the Toughness modifier.
 fn per_level(world: &World) -> i32 {
-    (4 + world.state().player().stats.modifier(Stat::Toughness)).max(1)
+    let player = world.state().player();
+    let people = player.own_people(world.content()).hp;
+    (people / 2 + player.stats.modifier(Stat::Toughness)).max(1)
 }
 
 /// The pups' row: the player at its west end, four pups east of them.
@@ -459,8 +461,8 @@ fn hit_points_and_mana_are_the_races_whatever_the_class() {
             let got = (
                 start.hp,
                 start.mana,
-                w.level_hp(&content),
-                w.level_mana(&content),
+                w.state.player().level_hp(&content),
+                w.state.player().level_mana(&content),
             );
             seen.entry(got)
                 .or_insert_with(Vec::new)

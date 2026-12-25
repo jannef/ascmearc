@@ -513,6 +513,7 @@ impl crate::world::Rare {
             alignment_override: _,
             faith: _,
             free_blows: _,
+            peak: _,
             boons: _,
             npc: _,
             talk: _,

@@ -2,7 +2,7 @@
 //!
 //! A character with the Stipend class ability (`FortuneMods::stipend`, the aristocrat's from
 //! level 1) has their family put something by at every level they reach
-//! ([`World::grow_stipend`], one line in `experience.rs::rise_from`): one loot roll at the
+//! ([`World::grow_stipend`], one line in `experience.rs::rise_by_experience`): one loot roll at the
 //! level as item level with the file's luck (Landed noble's magic odds added), kept when magic
 //! or rare or of a `keep` class, and apart from it the gold and the loose gems of
 //! `data/rules/stipend.toml`'s `purse` ([`wealth::purse`]; a gem is kept with the items). Both
@@ -173,11 +173,11 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
 impl World {
     /// The player rose from level `before` to their level now: each level reached adds to the
     /// stipend, if they have the ability (the module docs), but one lost and gained again
-    /// (`Progress::peak`): it paid the first time.
+    /// (`Rare::peak`): it paid the first time.
     pub(in crate::world) fn grow_stipend(&mut self, before: u8, after: u8) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content).clone();
-        let before = before.max(self.state.progress.peak);
+        let before = before.max(self.state.player().rare().peak);
         if !mods.fortune.stipend || after <= before {
             return;
         }

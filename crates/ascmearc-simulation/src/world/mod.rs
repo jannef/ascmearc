@@ -1051,6 +1051,7 @@ impl World {
                 free_blows: FreeBlows::default(),
                 boons: Vec::new(),
                 stat_marks: Default::default(),
+                peak: 0,
                 inputs: Locked::new(RareInputs {
                     satiation: Some(Satiation::new(content.hunger().start)),
                     ..RareInputs::NONE
