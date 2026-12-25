@@ -1032,35 +1032,11 @@ message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of 
 [drow_arbalester.throw]
 verb = { text = "ampuu", of = "fb2639" }
 
-[drow_archmage.attack.0]
-verb = { text = "pistää", of = "53a2f4" }
-you = { text = "pistät", of = "3b4840" }
-
-[drow_archmage.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_assassin]
-first_sight = { text = "Tummahaltiasalamurhaaja. Nyt näet sen; et ehkä näe enää toiste.", of = "efc702" }
-
-[drow_assassin.attack.0]
-verb = { text = "pistää", of = "53a2f4" }
-you = { text = "pistät", of = "3b4840" }
-
-[drow_assassin.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
 [drow_blademaster.attack.0]
 verb = { text = "sivaltaa", of = "7d0821" }
 you = { text = "sivallat", of = "73e821" }
 
 [drow_blademaster.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_captain.attack.0]
-verb = { text = "viiltää", of = "a9ec69" }
-you = { text = "viillät", of = "562d35" }
-
-[drow_captain.on_eat]
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
 
 [drow_crossbowman.attack.0]
@@ -1083,13 +1059,6 @@ message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of 
 [drow_high_priestess.summon]
 verb = { text = "kutsuu esiin", of = "163877" }
 
-[drow_mage.attack.0]
-verb = { text = "pistää", of = "53a2f4" }
-you = { text = "pistät", of = "3b4840" }
-
-[drow_mage.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
 [drow_matron.attack.0]
 verb = { text = "piiskaa", of = "4dca04" }
 you = { text = "piiskaat", of = "e20452" }
@@ -1110,18 +1079,11 @@ message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of 
 [drow_priestess.summon]
 verb = { text = "kutsuu esiin", of = "163877" }
 
-[drow_stalker.attack.0]
-verb = { text = "pistää", of = "53a2f4" }
-you = { text = "pistät", of = "3b4840" }
-
-[drow_stalker.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_warrior.attack.0]
+[drow.attack.0]
 verb = { text = "viiltää", of = "a9ec69" }
 you = { text = "viillät", of = "562d35" }
 
-[drow_warrior.on_eat]
+[drow.on_eat]
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
 
 [drowned.attack.0]
@@ -2639,6 +2601,9 @@ verb = { text = "sinkoaa", of = "29f535" }
 [template.skeleton.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
+
+[template.assassin]
+first_sight = { text = "Salamurhaaja. Nyt näet sen; et ehkä näe enää toiste.", of = "bba0fa" }
 
 [template.vampire]
 first_sight = { text = "Vampyyri. Sen herra ei voi olla kaukana.", of = "91e4a2" }

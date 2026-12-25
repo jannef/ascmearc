@@ -1,0 +1,33 @@
+# The warcaster's calling (../callings/warcaster.toml) of a people who study magic at home: a mage in a
+# dark cloak, hung with charms, who holds a foe off with a web.
+[[template]]
+id = "mage"
+layer = "calling"
+name = "Mage"
+description = "You study magic for your people."
+needs = []
+
+[template.creature]
+name = "{} mage"
+class = "warcaster"
+levels = 8
+fg = "#b070e0"
+weight_percent = 92
+rarity = "rare"
+traits = ["caster"]
+combat = "caster"
+range = 6
+spells = ["web", "scorching_ray"]
+mana = 10
+loot = 10
+[[template.creature.gear]]
+chance = 80
+one_of = ["wool_cloak"]
+magic = 5
+[[template.creature.gear]]
+chance = 50
+one_of = ["jade_amulet"]
+magic = 10
+[[template.creature.gear]]
+chance = 60
+one_of = ["copper_coin*80", "gold_coin*2"]

@@ -1,18 +1,31 @@
-# The drow (content::drow_roster_tests checks the numbers). The rank and file of a drow house: light
-# mail, a dark cloak, and a short sword whose edge is dark with venom.
+# The common drow (content::drow_roster_tests), the rank and file of a house: light mail, a dark cloak,
+# and a short sword whose edge is dark with venom. The sword is a natural attack, for the venom's sake,
+# so its callings practise Unarmed and none of them wields a weapon.
 [[creature]]
-id = "drow_warrior"
+id = "drow"
 level = 14
 xp = 80
 rarity = "common"
 loot = 3
-name = "drow warrior"
+name = "drow"
 glyph = "e"
 fg = "#8a7ab8"
 faction = "drow"
 traits = ["drow", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "drow"
+callings = [
+    "mage", "stalker",
+    { id = "archmage", scores = { dexterity = 22, intelligence = 28, willpower = 28 } },
+    { id = "assassin", scores = { strength = 24 } },
+    # A noble of a house, who leads its soldiers in its colours.
+    { id = "captain", levels = 23, scores = { strength = 26 }, gear = [
+        { chance = 90, one_of = ["chain_mail"], magic = 10 },
+        { chance = 70, one_of = ["wool_cloak"], magic = 6 },
+        { chance = 60, one_of = ["leather_boots"], magic = 4 },
+        { chance = 80, one_of = ["copper_coin*200", "gold_coin*6"] },
+    ] },
+]
 footsteps = 70
 ears = -1
 weight = 60000

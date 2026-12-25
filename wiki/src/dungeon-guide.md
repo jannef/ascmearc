@@ -317,7 +317,7 @@ to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, lon
 and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
 chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
 drow, trolls, elementals of stone and water, and the dead of old cave-ins live there: the skeletons
-of [drow warriors](creatures.md#creature-drow-warrior-skeleton) and
+of [drow](creatures.md#creature-drow-skeleton) and
 [drow stalkers](creatures.md#creature-drow-stalker-skeleton), and
 [troll zombies](creatures.md#creature-troll-zombie). Some of the dead kept their wits: the [duergar veteran wight](creatures.md#creature-duergar-veteran-wight) and the
 [drow priestess wight](creatures.md#creature-drow-priestess-wight).
