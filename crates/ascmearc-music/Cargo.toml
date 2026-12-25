@@ -27,7 +27,7 @@ default = ["std"]
 # The standard library: the band's threads (`band`) need it; without it the crate is
 # `#![no_std]` and needs only `alloc`.
 std = ["ascmearc-score/std", "ascmearc-synth/std", "serde?/std"]
-serde = ["dep:serde", "ascmearc-score/serde"]
+serde = ["dep:serde", "ascmearc-score/serde", "ascmearc-synth/serde"]
 
 [dev-dependencies]
 # tests/no_alloc.rs: the stream's render and reset allocate nothing (design §15.4).

@@ -391,3 +391,30 @@ fn a_register_changes_the_voice_by_the_octave_and_at_its_turn() {
     );
     assert!((lost - 12.0).abs() < 1.0, "{lost}");
 }
+
+/// A consonant written for an alto's mouth is moved to the singer's own, by their vowels as they
+/// are sung: neither by their size alone nor by their part.
+#[test]
+fn a_singers_throat_is_told_by_their_vowels() {
+    let sized = |part, size| Singer {
+        size,
+        ..singer(part, Vowel::Ah)
+    };
+    // The second formant of a d before "ah": the place is 2088 Hz, the vowel's share 0.42.
+    let d = |singer: &Singer| {
+        let vowel = singer.formants.expect("given")[1][0] * singer.size;
+        0.42 * vowel + 0.58 * 2088.0 * singer.shorter(Part::Alto, &rows())
+    };
+    let woglinde = d(&sized(Part::Tenor, 1.3));
+    assert!((woglinde / 1801.0 - 1.0).abs() < 0.06, "{woglinde}");
+    let wellgunde = sized(Part::Alto, 0.92).shorter(Part::Alto, &rows());
+    assert!((wellgunde - 0.92).abs() < 1e-9, "{wellgunde}");
+    let bass = sized(Part::Bass, 1.0);
+    let shorter = bass.shorter(Part::Alto, &rows());
+    assert!((shorter - 0.747).abs() < 0.001, "{shorter}");
+    // One of the five vowels sung a tenth higher than its row.
+    let mut own = bass;
+    (own.formants.iter_mut().flatten()).for_each(|formant| formant[0] *= 1.1);
+    let moved = own.shorter(Part::Alto, &rows()) / shorter;
+    assert!((moved - libm::pow(1.1, 0.2)).abs() < 1e-9, "{moved}");
+}

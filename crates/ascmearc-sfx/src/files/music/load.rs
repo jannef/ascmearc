@@ -17,7 +17,7 @@
 use super::super::{Refused, Sounds};
 use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
-use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack};
+use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack_sung};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
@@ -279,8 +279,14 @@ impl Piece<'_> {
             // Given to a piece whose `[play]` asks for it.
             hall: mix.music.hall.map(|hall| hall.reverb()),
         };
-        let packed = pack(score, file.play.get_ref(), sounds.patches(), &playback)
-            .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
+        let packed = pack_sung(
+            score,
+            file.play.get_ref(),
+            sounds.patches(),
+            &playback,
+            &sounds.ipa,
+        )
+        .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
         // Read once, for the peak and the timed score's size (`pack` read it back to check it).
         let read = PackedPiece::read(&packed)
             .map_err(|e| Refused::new(score_path, format!("cannot be read back: {e}")))?;

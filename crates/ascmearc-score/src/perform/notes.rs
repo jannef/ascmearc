@@ -26,7 +26,7 @@ use super::{Fault, Origin, voice_list};
 use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
-use crate::score::{Note, NoteParam, NoteRamp};
+use crate::score::{Note, NoteParam, NoteRamp, Word};
 use crate::time::{Share, Time};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -117,6 +117,8 @@ pub(crate) struct Built {
     /// ([`Limits::notes`]).
     pub limit: u32,
     pub ramps: Vec<NoteRamp>,
+    /// The syllables sung ([`super::words`]), and their lines' places.
+    pub words: Vec<(Word, Span)>,
     /// The stretches under fermatas, with the written mark's place.
     pub fermatas: Vec<(Time, Time, Span)>,
 }
@@ -197,7 +199,7 @@ struct Hairpin {
     span: Span,
 }
 
-fn overflow(span: Span) -> Fault {
+pub(super) fn overflow(span: Span) -> Fault {
     Fault::score(
         span,
         "4.14",
@@ -218,6 +220,7 @@ pub(crate) fn build(
         spans: Vec::new(),
         limit: limits.notes,
         ramps: Vec::new(),
+        words: Vec::new(),
         fermatas: Vec::new(),
     };
     for (c, voice) in timeline.voices.iter().enumerate() {
@@ -700,9 +703,10 @@ fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>)
 }
 
 /// Sorts the notes by (onset, channel, pitch, the place written, length) and gives each its
-/// index as its id; the ramps follow their notes and are sorted by (note, from). The spans come
-/// back in the notes' new order.
-pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>, Vec<Span>) {
+/// index as its id; the ramps and the words follow their notes and are sorted by (note, from).
+/// The spans come back in the notes' new order.
+#[allow(clippy::type_complexity)]
+pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>, Vec<(Word, Span)>, Vec<Span>) {
     let mut placed: Vec<(Note, Span)> = built.notes.into_iter().zip(built.spans).collect();
     placed.sort_by_key(|(n, span)| (n.onset, n.channel, n.pitch, span.start, n.length));
     let (mut notes, spans): (Vec<Note>, Vec<Span>) = placed.into_iter().unzip();
@@ -717,5 +721,10 @@ pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>, Vec<Span>) {
         r.note = new_id[r.note as usize];
     }
     ramps.sort_by_key(|r| (r.note, r.from, r.param));
-    (notes, ramps, spans)
+    let mut words = built.words;
+    for (w, _) in &mut words {
+        w.note = new_id[w.note as usize];
+    }
+    words.sort_by_key(|(w, _)| (w.note, w.at));
+    (notes, ramps, words, spans)
 }
