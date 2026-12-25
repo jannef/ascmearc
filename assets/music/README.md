@@ -430,6 +430,38 @@ in doubt are in the file's header.
 stroke; then the bridge's theme in horns, cellos and violas under six harps; it loops whole, with no
 rest. It is heard in and about Wedertorr after the *Walküre*'s storm, and at the tower's top before it.
 
+## `walkuere_farewell.abc`
+
+Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: Wotan's farewell and the sleep, the scene
+before the Magic Fire. 91 bars, 42 voices, a little over six minutes: the great song of the whole orchestra, Wotan's
+"Der Augen leuchtendes Paar" with a horn for the singer, and the slumber motif from desk to desk.
+
+**Source.** The study score (Schott, about 1900), plate **27002 c**, pages 990 to 1012: University of Toronto,
+<https://archive.org/details/diewalkre00wagn_0>. Second print: the first edition (Schott, [1874]), plate
+**21170**, pages 426 to 436: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-2,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11176021-9> (scans 440-450).
+
+**Bounds:** from the bar where the orchestra takes over from Wotan's "Gott!" to the bar before "Mäßig
+bewegt", the first of `walkuere_magic_fire.abc`.
+
+**Ours:** the tempo values; Wotan's line, which a horn plays from "Der Augen" to "die Gottheit von dir", but
+not where the second violins sing it with him (43 to 46), and its *mf*. Nothing is cut or added.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the second time without
+looking at the first; bars 33 to 41 were read again beside the first reading, from the other print. The places
+the prints leave in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- An accidental holds in its own octave only (`propagate-accidentals octave`), as the prints have it.
+- From 66 the print divides every string section into two staves, muted and not: a voice each. We have no mutes.
+- What is plucked has voices of its own; tremolo is written out in thirty-seconds; the timpani's rolls are
+  `!trill!`.
+
+**Performance.** `walkuere_farewell.toml`: slow, the tide of the first page up to its crest at 13 and 17, then
+down to the song; the sleep is lifted all together. It ends on the low strings alone, who climb into the
+Magic Fire, or after 2 s of silence back to the beginning.
+
 ## `walkuere_magic_fire.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: the Magic Fire Music, the close

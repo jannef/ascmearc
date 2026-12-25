@@ -1,0 +1,651 @@
+# Wotan's Farewell (Die Walkuere, act 3) as our synthesiser plays it: the performance file for
+# walkuere_farewell.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
+#
+# THE LOOP: a turn of ours. In the opera the low strings' climb (89 to 91) goes on into the Magic Fire
+# (walkuere_magic_fire, whose first bar is the next); a level's list may play that after it. Alone, the piece
+# begins again after 2 s of silence.
+#
+# THE TEMPO: 69 quarters a minute for the great song of the orchestra, driven to 76 and held back to 56 before
+# its crest (13), which is 66; 62 for Wotan's song and the sleep, with the printed "poco rall." at 23 and 42
+# down to 56 and 54, and one of ours at the kiss (59 to 61) to 52.
+#
+# WOTAN (Wot) sings on the horn's patch, in the middle: round enough for the tenderest page he has. The
+# orchestra's horns sit at the left. The seats are those of the other Wagner pieces.
+#
+# THE LEVELS were measured part by part, each group rendered alone, bar by bar. Woodwinds and strings share the
+# great tune (13 to 20); Wotan stands 2 to 5 dB over what accompanies him, but where the whole orchestra swells up
+# (35, 39 to 41, 51); the second violins stand over the rest where they have his line; the slumber motif over
+# the held chords.
+#
+# THE TIMPANI: the strokes and the rolls are a voice each. A roll is the score's !trill!, one held note.
+# There are no mutes: the muted halves of the sleep play as the others do.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#   10, 12, 23, 42   "poco accel.", "rallent.", "poco rall.": the ramps below
+#   13               "a tempo": the score's Q:
+#   21, 73  strings  "dolce": nothing, the patches are soft at p
+#   25               "Langsam": the score's Q:
+#   54  EH Hr1       "ausdrucksvoll", "sehr weich": the farewell's lane
+#   77  Vl2          "sehr zart und ausdrucksvoll": the slumber motif's lane
+#   87  winds        "+" (stopped horns), "ten.": nothing
+
+[score.piece]
+gain = -9.0
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[[score.tempo.ramp]]    # 10 "poco accel.": to the crest of the wave
+from = "10"
+to = "12"
+bpm = 76
+step = "1/4"
+
+[[score.tempo.ramp]]    # 12 "rallent.": into the great E major
+from = "12"
+to = "13"
+bpm = 56
+step = "1/4"
+
+[[score.tempo.ramp]]    # 23 "poco rall.": into the song
+from = "23"
+to = "25"
+bpm = 56
+step = "1/4"
+
+[[score.tempo.ramp]]    # 42 "poco rall."
+from = "42"
+to = "43"
+bpm = 54
+step = "1/4"
+
+[[score.tempo.ramp]]    # ours: the kiss
+from = "59"
+to = "62"
+bpm = 52
+step = "1/4"
+
+[score.loop]
+from = "1"
+rest = 2
+
+# THE HUSHES, the whole orchestra together: the last kiss (43), the god's turning away (52), the sleep (60 to the end)
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "24", value = 0.0 },
+  { at = "25", value = 1.0 },
+  { at = "33", value = 0.5 },
+  { at = "34", value = 0.0 },
+  { at = "41", value = 0.0 },
+  { at = "43", value = 2.0 },
+  { at = "47", value = 2.0 },
+  { at = "49", value = 0.0 },
+  { at = "51", value = 0.0 },
+  { at = "52", value = 1.5 },
+  { at = "58", value = 2.0 },
+  { at = "60", value = 2.5 },
+  { at = "66", value = 2.0 },
+  { at = "69", value = 2.5 },
+  { at = "71", value = 1.5 },
+  { at = "77", value = 1.5 },
+  { at = "79", value = 3.0 },
+  { at = "80", value = 2.0 },
+  { at = "81", value = 0.0 },
+  { at = "82", value = 0.5 },
+  { at = "84", value = 2.0 },
+  { at = "86", value = 2.0 },
+  { at = "89", value = 3.0 },
+  { at = "89:4", value = 3.0 },
+  { at = "90", value = 8.0 },
+  { at = "91:4", value = 8.0 },
+]
+
+# The held chords of 3 and 7, under the strings' climbing figures
+[[score.lane]]
+voices = ["Pic", "Fl1", "Fl23", "Ob1", "Ob23", "EH", "Cl1", "Cl23", "Hr1", "Hr2", "Hr3", "Hr4", "Fg1", "Fg2", "Fg3", "BCl"]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "2:4", value = 0.0 },
+  { at = "3", value = -4.0 },
+  { at = "4:3", value = -3.0 },
+  { at = "5", value = 0.0 },
+  { at = "6:4", value = 0.0 },
+  { at = "7", value = -4.0 },
+  { at = "8:3", value = -3.0 },
+  { at = "9", value = 0.0 },
+]
+
+# The strings' figures (3 to 12), and their share of the great tune in unison with the woodwinds (13 to 20)
+[[score.lane]]
+voices = ["Vl1", "Vl2", "Br", "Vc", "CB"]
+param = "gain"
+points = [
+  { at = "2:4", value = 0.0 },
+  { at = "3", value = 4.0 },
+  { at = "8:4", value = 4.0 },
+  { at = "12", value = 3.0 },
+  { at = "13", value = 2.0 },
+  { at = "20", value = 2.0 },
+  { at = "22", value = 0.0 },
+]
+
+# The song over the last swell
+[[score.lane]]
+voices = ["Wot"]
+param = "gain"
+points = [
+  { at = "42", value = 0.0 },
+  { at = "49", value = 0.0 },
+  { at = "50", value = 2.0 },
+  { at = "52", value = 2.0 },
+  { at = "53", value = 0.0 },
+]
+
+# The brass chords under Wotan's song, and under the horn's and the English horn's farewell (54)
+[[score.lane]]
+voices = ["Pos1", "Pos2", "Pos3", "Pos4", "Tub"]
+param = "gain"
+points = [
+  { at = "25", value = 0.0 },
+  { at = "26", value = -4.0 },
+  { at = "33", value = -4.0 },
+  { at = "41", value = -4.0 },
+  { at = "43", value = 0.0 },
+  { at = "52", value = 0.0 },
+  { at = "53", value = -4.0 },
+  { at = "58", value = -4.0 },
+  { at = "59", value = 0.0 },
+]
+
+# The farewell, 54 to 58: in the English horn and the first horn
+[[score.lane]]
+voices = ["EH", "Hr1", "Hr2"]
+param = "gain"
+points = [
+  { at = "53", value = 0.0 },
+  { at = "54", value = 4.0 },
+  { at = "58:3", value = 4.0 },
+  { at = "59", value = 0.0 },
+]
+
+# "Zum letzten Mal": the second violins sing Wotan's line
+[[score.lane]]
+voices = ["Vl2"]
+param = "gain"
+points = [
+  { at = "42", value = 0.0 },
+  { at = "43", value = 5.0 },
+  { at = "46:3", value = 5.0 },
+  { at = "47", value = 0.0 },
+]
+
+# The bassoons' chords under that line
+[[score.lane]]
+voices = ["Fg1", "Fg2", "Fg3"]
+param = "gain"
+points = [
+  { at = "42", value = 0.0 },
+  { at = "43", value = -3.0 },
+  { at = "47", value = -3.0 },
+  { at = "48", value = 0.0 },
+]
+
+# The slumber motif, from desk to desk
+[[score.lane]]
+voices = ["Vl1", "Vl2", "Br", "Vc"]
+param = "gain"
+points = [
+  { at = "70", value = 0.0 },
+  { at = "71", value = 4.5 },
+  { at = "80", value = 4.5 },
+  { at = "81", value = 1.0 },
+  { at = "82", value = 2.0 },
+  { at = "88", value = 4.0 },
+  { at = "89", value = 0.0 },
+]
+
+# The horns' chords under the motif
+[[score.lane]]
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+param = "gain"
+points = [
+  { at = "69", value = 0.0 },
+  { at = "70", value = -2.0 },
+  { at = "73", value = -2.0 },
+  { at = "75", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Pic"
+pan = -0.02
+gain = -6.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -1.0
+gm = 73
+
+[[score.voice]]
+id = "Fl23"
+pan = -0.11
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -2.0
+gm = 68
+
+[[score.voice]]
+id = "Ob23"
+pan = 0.12
+gain = -3.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.18
+gain = -1.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -1.0
+gm = 71
+
+[[score.voice]]
+id = "Cl23"
+pan = -0.17
+gain = -2.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.22
+gain = 0.0
+gm = 71
+
+[[score.voice]]
+id = "Fg1"
+pan = 0.14
+gain = 0.0
+gm = 70
+
+[[score.voice]]
+id = "Fg2"
+pan = 0.17
+gain = 0.0
+gm = 70
+
+[[score.voice]]
+id = "Fg3"
+pan = 0.2
+gain = 0.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.58
+gain = 0.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.54
+gain = 0.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.5
+gain = 0.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.46
+gain = 0.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.2
+gain = 0.0
+gm = 56
+
+[[score.voice]]
+id = "Tr2"
+pan = 0.24
+gain = 0.0
+gm = 56
+
+[[score.voice]]
+id = "Tr3"
+pan = 0.28
+gain = 0.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = 1.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.42
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.45
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.48
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos4"
+pan = 0.52
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Tub"
+pan = 0.6
+gain = 1.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 3.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = 0.04
+gain = 1.0
+gm = 47
+
+[[score.voice]]
+id = "Ha"
+pan = -0.72
+gain = 0.0
+gm = 46
+
+[[score.voice]]
+id = "Wot"
+pan = 0.0
+gain = 7.0
+gm = 60
+
+[[score.voice]]
+id = "Vl1"
+pan = -0.65
+gain = 5.0
+players = 4
+gm = 40
+
+[[score.voice]]
+id = "Vl1b"
+pan = -0.58
+gain = 4.0
+players = 2
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+pan = -0.38
+gain = 4.0
+players = 3
+gm = 40
+
+[[score.voice]]
+id = "Vl2b"
+pan = -0.32
+gain = 3.0
+players = 2
+gm = 40
+
+[[score.voice]]
+id = "Br"
+pan = 0.16
+gain = 5.0
+players = 2
+gm = 41
+
+[[score.voice]]
+id = "Brb"
+pan = 0.22
+gain = 5.0
+players = 2
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+pan = 0.38
+gain = 5.0
+players = 2
+gm = 42
+
+[[score.voice]]
+id = "Vcb"
+pan = 0.44
+gain = 5.0
+players = 2
+gm = 42
+
+[[score.voice]]
+id = "CB"
+pan = 0.65
+gain = 3.0
+players = 3
+gm = 43
+
+[[score.voice]]
+id = "Vp"
+pan = -0.5
+gain = 0.0
+gm = 45
+
+[[score.voice]]
+id = "Brp"
+pan = 0.18
+gain = 0.0
+gm = 45
+
+[[score.voice]]
+id = "Vcp"
+pan = 0.4
+gain = 2.0
+gm = 45
+
+[[score.voice]]
+id = "CBp"
+pan = 0.65
+gain = 3.0
+gm = 45
+
+[play]
+hall = true
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl23"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob23"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl23"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fg1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr2"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr3"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos4"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "Tub"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Ha"
+patch = "harp"
+
+[[play.voice]]
+id = "Wot"
+patch = "horn"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl1b"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2b"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Brb"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcb"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"
+
+[[play.voice]]
+id = "Vp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato"
