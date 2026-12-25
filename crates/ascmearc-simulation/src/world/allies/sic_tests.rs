@@ -9,7 +9,7 @@ use crate::test_support::{
     Noticed, Rolled, Scene, first_of, held, in_retinue, last, replays_and_saves, rig_blow, run,
     scene, severity, spawn_at, take, times_said_part,
 };
-use crate::world::creatures::ai::Plan;
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 const ME: Pos = Pos::new(7, 6);

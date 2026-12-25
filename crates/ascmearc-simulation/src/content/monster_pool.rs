@@ -4,9 +4,10 @@
 //! next.
 //!
 //! `pool` is `"level"`, the floor's own population with its strays, or one tag or a list of them
-//! (`"goblin"`, `["orc", "troll"]`: a tribe is its tag). A tag's types are those that may come as
-//! strays ([`Content::may_stray`]: hostile to the player, no unique, no animated object) but
-//! mimics (a vault places none), so a draw stays in the tribe and only reaches deeper in it.
+//! (`"goblin"`, `["orc", "troll"]`: a tribe is its tag). A tag's types ([`Content::drawn_by`]) are
+//! those that may come as strays ([`Content::may_stray`]: hostile to the player, no unique, no
+//! animated object) but mimics (a vault places none), and the templated ones among them that some
+//! branch of the campaign names, so a draw stays in the tribe and only reaches deeper in it.
 //! `count` monsters come, each on a different marked cell of the entry; without one, every marked
 //! cell gets one.
 //!
@@ -15,12 +16,12 @@
 //! vault's lock: `check_keys` counts it within reach when every marked cell is), and `route` (each
 //! draw walks it from its cell, checked from every marked cell as a placed creature's is).
 
-use super::campaign::ours;
 use super::de::OneOrMany;
 use super::{Content, CreatureId, StatusId};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
 use serde::Deserialize;
+use std::collections::BTreeSet;
 
 /// The word in a pool for the floor's own population.
 const LEVEL: &str = "level";
@@ -38,19 +39,22 @@ pub(super) struct MonsterPoolSpec {
 pub enum MonsterPool {
     /// The floor's own: its population, now and then a stray ([`super::danger::draw`]).
     Level,
-    /// The types of its tags, sorted, each of its campaign or none where it is drawn.
-    Tags(Vec<CreatureId>),
+    /// The types of its tags ([`MonsterPool::types`]).
+    Tags(Vec<String>),
 }
 
 impl MonsterPool {
-    /// The types of a tag pool a branch of `campaign` may draw; none for [`MonsterPool::Level`].
+    /// The types of a tag pool a branch of `campaign` may draw, sorted (none for a tag no type that
+    /// may be drawn carries); none for [`MonsterPool::Level`].
     pub fn types(&self, content: &Content, campaign: Option<&str>) -> Vec<CreatureId> {
-        let MonsterPool::Tags(types) = self else {
+        let MonsterPool::Tags(tags) = self else {
             return Vec::new();
         };
-        (types.iter().copied())
-            .filter(|&c| ours(content.creature(c).campaign.as_deref(), campaign))
-            .collect()
+        let types: BTreeSet<CreatureId> = (tags.iter())
+            .flat_map(|tag| content.drawn_by(tag, campaign))
+            .filter(|&c| content.may_stray(c) && !content.is_mimic(c))
+            .collect();
+        types.into_iter().collect()
     }
 }
 
@@ -71,15 +75,18 @@ pub struct VaultMonsters {
 
 impl MonsterPoolSpec {
     /// The pool it names, with no cells yet; refuses a `count` of 0, which stands for every
-    /// cell inside.
-    pub(super) fn resolve(&self, content: &Content) -> Result<VaultMonsters, String> {
+    /// cell inside, and `level` among tags, which would be read as one.
+    pub(super) fn resolve(&self) -> Result<VaultMonsters, String> {
         if self.count == Some(0) {
             return Err("`count` must be at least 1".into());
         }
         let names = self.pool.as_slice();
         let pool = match names {
             [only] if only == LEVEL => MonsterPool::Level,
-            _ => MonsterPool::Tags(tagged(content, names)?),
+            _ if names.iter().any(|n| n == LEVEL) => {
+                return Err(format!("`{LEVEL}` stands alone in a pool, not with tags"));
+            }
+            _ => MonsterPool::Tags(names.to_vec()),
         };
         Ok(VaultMonsters {
             pool,
@@ -101,26 +108,6 @@ impl VaultMonsters {
         }
         self
     }
-}
-
-/// The types of tags `names`, sorted (none for a tag no type that may be drawn carries); refuses
-/// `level` among tags, which would be read as a tag.
-fn tagged(content: &Content, names: &[String]) -> Result<Vec<CreatureId>, String> {
-    let of_tag = |tag: &str| -> Vec<CreatureId> {
-        (0..content.creature_defs().len())
-            .map(|i| CreatureId(i as u16))
-            .filter(|&c| content.may_stray(c) && !content.is_mimic(c))
-            .filter(|&c| content.kind_is(c, tag))
-            .collect()
-    };
-    let mut types = std::collections::BTreeSet::new();
-    for name in names {
-        if name == LEVEL {
-            return Err(format!("`{LEVEL}` stands alone in a pool, not with tags"));
-        }
-        types.extend(of_tag(name));
-    }
-    Ok(types.into_iter().collect())
 }
 
 // Tests: `mapgen/vault_monsters_tests.rs`.

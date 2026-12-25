@@ -56,7 +56,7 @@ impl World {
 
     /// Creature `id` breathes at the cell `at` (its AI saw to it that it can). Returns the
     /// price: a `cast`.
-    pub(super) fn creature_breathes(
+    pub(in crate::world) fn creature_breathes(
         &mut self,
         id: ActorId,
         at: Pos,

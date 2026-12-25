@@ -1,0 +1,82 @@
+//! What an actor does with one action, whoever it is: a [`Plan`] says what, and
+//! [`World::carry_out`] does it for the actor it is given, at its price, by its rules, with its
+//! events.
+//!
+//! Deciding ends in one. A creature's mind does (`creatures/ai.rs`); so does the player's
+//! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
+//! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
+//! a replay, many steps under one key, the dev actions. The player plans only a step here; what else
+//! they do is still carried out beside `Action`.
+
+use crate::action::{AttackKind, Event};
+use crate::content::{ActionKind, SpellId};
+use crate::geom::{Dir, Pos};
+use crate::world::{ActorId, World};
+
+/// What an actor does with one action (module docs).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::world) enum Plan {
+    Attack {
+        target: ActorId,
+        kind: AttackKind,
+    },
+    /// Call forth creatures of its side (`summon.rs`).
+    Summon,
+    /// Breathe its element at the cell a hostile stands on (`breath.rs`).
+    Breathe(Pos),
+    /// Look a hostile in the eye (`gaze.rs`).
+    Gaze(ActorId),
+    /// Blink to the side of the hostile on this cell, its path there blocked (`blink.rs`).
+    Blink(Pos),
+    /// Spin a web on this cell beside it (`spin.rs`).
+    Spin(Pos),
+    /// Swing at this cell beside it, where it heard someone and sees no one (`swing.rs`).
+    Swing(Pos),
+    /// Cast a spell of its list on someone (`creature_cast.rs`).
+    Cast {
+        spell: SpellId,
+        on: ActorId,
+    },
+    Step(Dir),
+    Patrol,
+    Wait,
+}
+
+impl World {
+    /// Actor `id` does `plan`; returns its energy price.
+    pub(in crate::world) fn carry_out(
+        &mut self,
+        id: ActorId,
+        plan: Plan,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        // The rest is still the creatures' own way of doing it (module docs).
+        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_)));
+        match plan {
+            Plan::Attack {
+                target,
+                kind: AttackKind::Ranged,
+            } => self.creature_shoots(id, target, events),
+            Plan::Attack {
+                target,
+                kind: AttackKind::Thrown,
+            } => self.creature_hurls(id, target, events),
+            // A vortex bursts where it would strike (`creature_burst.rs`).
+            Plan::Attack {
+                kind: AttackKind::Melee,
+                ..
+            } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
+            Plan::Attack { target, .. } => self.creature_strikes(id, target, events),
+            Plan::Summon => self.creature_summons(id, events),
+            Plan::Breathe(at) => self.creature_breathes(id, at, events),
+            Plan::Gaze(target) => self.creature_gazes(id, target, events),
+            Plan::Blink(at) => self.creature_blinks(id, at, events),
+            Plan::Spin(at) => self.creature_spins(id, at, events),
+            Plan::Swing(_) => self.swings_at_air(id),
+            Plan::Cast { spell, on } => self.creature_casts(id, (spell, on), events),
+            Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
+            Plan::Patrol => self.patrol(id, events),
+            Plan::Wait => self.price_of(id, ActionKind::Wait),
+        }
+    }
+}

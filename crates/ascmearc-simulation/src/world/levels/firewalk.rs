@@ -1,7 +1,7 @@
 //! Firewalk (Sindertread's power; docs/dev/items.md "Unique items"), worn:
 //!
 //! - **Lava as floor**: the power's terrains (lava) are open to its wearer's steps, the player's
-//!   ([`World::walks_on`] in `player_moves`) and a creature's (`World::open_to`), at a step's
+//!   and a creature's ([`World::walks_on`], in `World::open_to`), at a step's
 //!   own price; nothing on them harms the wearer. Taking the boots off on lava strands no one:
 //!   the wearer stands where they stand, and steps off as onto any cell.
 //! - **Fire on the ground** never burns its wearer ([`World::walks_fire`]): burning terrain

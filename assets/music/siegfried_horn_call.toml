@@ -18,7 +18,7 @@
 #   35  Hr   "immer staerker": the score's crescendo runs on
 
 [score.piece]
-gain = 3.5             # one horn alone for most of it: brought to about -24 LUFS, as the tavern set is
+gain = 2.5             # one horn alone for most of it: about -23 LUFS, a little under the orchestra's pieces
 
 [score.gate]
 wedge = "3/5"
@@ -74,6 +74,16 @@ at = "18:6"
 voices = ["Hr"]
 gain = -1.5
 gate = 1
+
+[[score.lane]]          # the tubas under the horn's last run: 6 dB under it
+voices = ["BT", "CBT"]
+param = "gain"
+points = [
+  { at = "43:6", value = 0.0 },
+  { at = "44", value = -3.0 },
+  { at = "54:6", value = -3.0 },
+  { at = "55", value = 0.0 },
+]
 
 [[score.voice]]
 id = "Hr"

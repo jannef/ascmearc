@@ -5,7 +5,6 @@
 //! the dispatch lines.
 
 use super::commit::Unmade;
-use super::enter::Entry;
 use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
@@ -26,6 +25,7 @@ use crate::world::creatures::spawn::Spawner;
 use crate::world::fixtures::graves::bury;
 use crate::world::fixtures::graveyard::name_statues;
 use crate::world::people::talk::Refusal;
+use crate::world::turn::plan::Plan;
 use crate::world::{
     Actor, ActorId, ActorKind, LevelState, Patrol, Shop, Spent, World, WorldError, WorldState,
 };
@@ -102,6 +102,9 @@ impl World {
         Spent::Turn(price)
     }
 
+    /// The player's key for a step in `dir`: what it comes to (a blow, a door, a barter, a refusal
+    /// in words), or a step, asked and answered, which is carried out as anyone's is
+    /// ([`World::step`]).
     pub(in crate::world) fn player_moves(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let from = self.player_pos();
         let to = from.step(dir);
@@ -132,7 +135,7 @@ impl World {
         {
             return self.barter(Some(to), events);
         }
-        if !def.walkable && !def.swim && !self.walks_on(self.state.player, def) {
+        if !self.may_step_on(self.state.player, def) {
             let what = Phrase::id(format!("terrain:{}", def.id));
             return self.refuse(Msg::new(msg::levels::WAY_BLOCKED).role("what", what));
         }
@@ -150,7 +153,6 @@ impl World {
             return spent;
         }
         let level = self.state.current();
-        let mut swap = None;
         if let Some(other) = self.state.actor_at(level.id(), to) {
             let target = other.id;
             let seen = self.perception.sees_actors_at(to);
@@ -175,13 +177,12 @@ impl World {
                     Wriggled::Past => {}
                 }
             }
-            swap = Some((target, seen));
         }
         if self.refused_overloaded() {
             return Spent::Nothing;
         }
         // A step is a walk, a stroke in deep water a swim, climbing out onto ice a climb
-        // (`hunger.rs`): the hardest counts.
+        // (`ice.rs::after_tread`): the hardest counts (`hunger.rs`).
         let activity = if self.swimming() {
             Activity::Swim
         } else {
@@ -192,49 +193,15 @@ impl World {
         if let Some(price) = self.swim_stroke(events) {
             return Spent::Turn(price);
         }
-        let player = self.state.player;
-        let fleeing = self.flees(player, to);
-        // Stepping away from beside a hostile opportunist, they are struck as they turn to go
-        // (`free_blow.rs`), and may not live to take the step.
-        if !self.step_away(player, to, events) {
-            return Spent::Turn(self.step_price_at(player, to, fleeing));
-        }
-        // Ice there may give way (then it is a step into the water); climbing out onto it from
-        // the water takes longer.
-        let footing = self.tread(player, from, to);
-        if footing == (super::ice::Footing::Held { climb: true }) {
-            self.exert(Activity::Climb);
-        }
-        let step = self.step_price_at(player, to, fleeing);
-        // Slip away: a step out of reach, cheaper.
-        let step = self.slipped(player, to, step) + self.tread_price(player, footing);
-        let overworld = self.state.current().kind() == LevelKind::Overworld;
+        let price = self.carry_out(self.state.player, Plan::Step(dir), events);
         self.state.last_step = Some(dir);
-        // A step on the map goes on from the surface held below (`walk_map.rs`).
-        if overworld {
+        // On the map, they go on from the surface held below (`walk_map.rs`), and what walks after
+        // them walks too.
+        if self.state.current().kind() == LevelKind::Overworld {
             self.let_walk_go();
+            self.pursuers_journey(to, price);
         }
-        // Everything a step onto a cell does (`enter.rs`).
-        let entry = Entry {
-            from,
-            to,
-            footing,
-            fleeing,
-            noise: 100,
-            price: step,
-            willing: true,
-            swap,
-        };
-        let climb = self.enter_cell(entry, events);
-        // Stepping up beside a hostile that braces or shoots point-blank (weapon abilities,
-        // `weapon_ability.rs`), they are met as they come, as a creature is (`free_blow.rs`).
-        if self.state.death.is_none() {
-            self.step_up(player, from, events);
-        }
-        if overworld {
-            self.pursuers_journey(to, step);
-        }
-        Spent::Turn(step + climb)
+        Spent::Turn(price)
     }
 
     /// What a level is called in messages; a dungeon branch goes by the branch's name (lexicon

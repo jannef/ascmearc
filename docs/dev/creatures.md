@@ -10,6 +10,10 @@ generated tables show them (`xtask/src/wiki/creatures.rs`).
 - `world/creatures/ai.rs` is the AI: `creature_turn`, then `decide` (look, fight, search the last
   seen cell, look into the newest unseen noise, back to the post, patrol). A gimmick is one line
   or one branch there, never a second AI.
+- What an actor does with an action is a `Plan`, carried out by `World::carry_out`
+  (`world/turn/plan.rs`) for whoever it is given. A rule of the step goes in `levels/step.rs` or
+  `levels/enter.rs`; what only the player is asked, told, or refused in words comes before it, in
+  `travel.rs::player_moves`.
 - No creature behaviour draws randomness: ties break by distance, direction order, and actor id.
   The rules' rolls come after the AI decided, on keyed streams.
 - `travel::make_creature` is the one way a creature is made (a spawn, a population, a level file,
@@ -171,7 +175,9 @@ the blow-side ones) whose docs are its rules:
   by the cell it acts at (`World::danger_at`), never by depth.
 - A vault's monster pools draw first and stand outside the spawner's cap, so a full floor still
   refills and an avoided vault never stops its respawning; a den's sleepers count.
-- Templated types ("wolf skeleton", `content/layered.rs`) come only where a place names them.
+- Templated types ("wolf skeleton", `content/layered.rs`) come only where a place names them. A
+  combination is written once, in a branch's population; the pools drawn by a trait (a vault's, a
+  summoner's `tag`) take it from there, as they do strays (`Content::drawn_by`).
 - **The generic list is derived** (the owner, 2026-10-27: anything the campaign knows may come,
   the exploding out-of-depth draw bringing even the deepest to a first floor at astronomical
   odds): every hostile type of the campaign or of none, no unique, no animated object, not

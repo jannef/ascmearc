@@ -26,6 +26,7 @@ mod quick_leave;
 mod reveal;
 pub(in crate::world) mod snow;
 mod stair_followers;
+pub(in crate::world) mod step;
 pub(in crate::world) mod surface;
 pub(in crate::world) mod swim;
 pub(in crate::world) mod talk_past;

@@ -68,6 +68,9 @@ name = { by = "slot.form", gen = "hukkuneiden", par = "hukkuneita", else = "jouk
 [ascmearc.fen_frogs]
 name = { by = "slot.form", gen = "jättisammakoiden", par = "jättisammakoita", else = "joukko jättisammakoita", of = "d291a0" }
 
+[ascmearc.fen_hart]
+name = { by = "slot.form", gen = "taivaan peuran", par = "taivaan peuraa", else = "taivaan peura", of = "2d187c" }
+
 [ascmearc.fen_leeches]
 name = { by = "slot.form", gen = "jätti-iilimatojen", par = "jätti-iilimatoja", else = "joukko jätti-iilimatoja", of = "22978a" }
 

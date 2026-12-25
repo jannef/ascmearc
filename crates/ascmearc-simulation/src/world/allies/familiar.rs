@@ -15,8 +15,8 @@
 //!   hers on the target at its own degree (a hex that stacks by refreshing): her hexes stick, and
 //!   everything that reads "a hex of hers" (Cackle, the tithe) sees them;
 //! - **the top rung's template** (in [`World::make_familiar`]): called at a rung above the
-//!   graded ones, it is given the template of its caster's lean (`familiars.toml`'s `[template]`,
-//!   [`World::bestow`]), if its body fits it;
+//!   graded ones, it comes as its kind with the template of its caster's lean (`familiars.toml`'s
+//!   `[template]`, `Content::with_template`), if its body fits it;
 //! - **its tier's powers** ([`powers`]; `familiars.toml`'s `[[tier]]`, each adding to the tiers
 //!   below): a greater familiar's senses are its master's (`perception/seeing.rs`), and its blow
 //!   bites harder at what she has hexed ([`World::familiar_bite`]); a fiend familiar's master is
@@ -114,12 +114,11 @@ impl World {
             scent: None,
             quarry: None,
         };
-        let id = self.make_ally(creature, at, AllySource::Familiar(data), None);
         let me = self.state.player();
         let lean = (me.leans(Alignment::Good), me.leans(Alignment::Evil));
-        if let Some(template) = content.familiars().template(rung, lean.0, lean.1) {
-            self.bestow(id, template, None);
-        }
+        let template = content.familiars().template(rung, lean.0, lean.1);
+        let kind = (template.and_then(|t| content.with_template(creature, t))).unwrap_or(creature);
+        let id = self.make_ally(kind, at, AllySource::Familiar(data), None);
         let back = returning.is_some();
         let name = returning.unwrap_or_else(|| name_for(&content, self.state.seed, id));
         if let Some(actor) = self.state.actors.get_mut(&id) {
@@ -143,7 +142,7 @@ impl World {
                 tier,
             });
         }
-        let kind = fight::creature(content.creature(creature));
+        let kind = fight::creature(content.creature(kind));
         let arrives = content.familiars().arrives(creature);
         let said = match (back, arrives) {
             (true, _) => Msg::new(msg::allies::FAMILIAR_BACK),

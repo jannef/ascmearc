@@ -155,8 +155,8 @@ fn an_ally_spins_nothing() {
     );
     rig_spin(&mut w, id, true);
     let before = draws(&w);
-    let plan = w.spin_plan(id, crate::world::creatures::ai::Plan::Wait);
-    assert_eq!(plan, crate::world::creatures::ai::Plan::Wait);
+    let plan = w.spin_plan(id, crate::world::turn::plan::Plan::Wait);
+    assert_eq!(plan, crate::world::turn::plan::Plan::Wait);
     assert_eq!(draws(&w), before);
     assert!(webs_around(&w, at).is_empty());
 }
@@ -171,10 +171,10 @@ fn it_spins_on_no_one_and_toward_the_foe_it_saw() {
     // It saw a foe off to the north-west, beyond the kobold.
     w.state.actors.get_mut(&id).expect("there").mind.last_seen = Some(Pos::new(at.x - 3, at.y - 2));
     rig_spin(&mut w, id, true);
-    let plan = w.spin_plan(id, crate::world::creatures::ai::Plan::Wait);
+    let plan = w.spin_plan(id, crate::world::turn::plan::Plan::Wait);
     assert_eq!(
         plan,
-        crate::world::creatures::ai::Plan::Spin(at.step(Dir::NW)),
+        crate::world::turn::plan::Plan::Spin(at.step(Dir::NW)),
         "the free cell nearest the foe"
     );
 }

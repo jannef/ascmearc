@@ -45,7 +45,7 @@ impl World {
 
     /// Creature `id` gazes at `target` (its AI saw to it that it can). Returns the price: a
     /// `cast`.
-    pub(super) fn creature_gazes(
+    pub(in crate::world) fn creature_gazes(
         &mut self,
         id: ActorId,
         target: ActorId,

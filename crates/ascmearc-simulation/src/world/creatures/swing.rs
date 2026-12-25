@@ -13,7 +13,7 @@
 //!   (`Mind::noise` cleared), said "The kobold swings at empty air." where the player sees the
 //!   creature. At the cell it last saw one on (`Mind::last_seen`) it strikes only at one unseen
 //!   there. A cell where it sees someone is looked into from beside it: nothing to swing at.
-//! - **The bump** ([`World::bump_into`], from `ai.rs::creature_steps`): a step into a cell where
+//! - **The bump** ([`World::bump_into`], from `step.rs`): a step into a cell where
 //!   one unseen by it stands spends the step and moves nothing; both notice each other (by
 //!   `notice.rs`'s sets, the player's only of a hostile), and it knows the cell (`Mind::noise`,
 //!   newest knowledge: `Mind::last_seen` goes), so its next action, beside it, is a swing at it.
@@ -29,9 +29,9 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
 use crate::world::combat::notice;
-use crate::world::creatures::ai::Plan;
 use crate::world::creatures::unseen::invisible_to;
 use crate::world::turn::phrase::something;
+use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, ActorKind, World, WorldState};
 
 /// Whether creature `me` does not see `other`, a hostile to it, for its being invisible to it or
