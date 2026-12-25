@@ -6,7 +6,7 @@ use crate::character::CharacterSpec;
 use crate::content::{CreatureId, Sign, Stance};
 use crate::lang::{Lexicon, Phrase, Word};
 use crate::stats::Stat;
-use crate::test_support::{kobold_at, scene, status, times_said};
+use crate::test_support::{kobold_at, lay_terrain, scene, status, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -189,16 +189,21 @@ fn reborn_whole_takes_back_own_body() {
 }
 
 #[test]
-fn beast_body_refuses_reading() {
-    let mut w = showcase();
-    shape(&mut w, "bear_form");
-    w.apply(&Action::Read {
+fn beast_body_refuses_what_takes_hands_or_words() {
+    let read = Action::Read {
         item: 999,
         target: None,
-    });
-    assert!(
-        times_said(&w, "You cannot read as a bear.") > 0,
-        "{:?}",
-        w.messages()
-    );
+    };
+    for (action, line) in [
+        (read, "You cannot read as a bear."),
+        (Action::Open(Dir::E), "You cannot open chests as a bear."),
+        (Action::Move(Dir::E), "You cannot open chests as a bear."),
+    ] {
+        let mut w = showcase();
+        let beside = w.player_pos().step(Dir::E);
+        lay_terrain(&mut w, beside, "chest");
+        shape(&mut w, "bear_form");
+        w.apply(&action);
+        assert!(times_said(&w, line) > 0, "{line}: {:?}", w.messages());
+    }
 }

@@ -26,7 +26,7 @@
 
 use crate::action::{Action, Event};
 use crate::content::{ActionKind, StatusId, TalentActive};
-use crate::geom::Dir;
+use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
 use crate::status::Effect;
@@ -64,7 +64,10 @@ impl World {
             Action::UseTalent(TalentActive::Fade) => ActionKind::Cast,
             Action::UseTalent(TalentActive::Vigour) => ActionKind::HoldBack,
             Action::Rest | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
-            Action::Open(_) => ActionKind::OpenDoor,
+            Action::Open(dir) => {
+                let to = self.player_pos().step(*dir);
+                self.shut_at(to).unwrap_or(ActionKind::OpenDoor)
+            }
             Action::Close(_) => ActionKind::CloseDoor,
             Action::Kick(_) => ActionKind::Kick,
             Action::PickLock(_) => ActionKind::PickLock,
@@ -161,18 +164,25 @@ impl World {
         })
     }
 
-    /// What a step in `dir` would be for the player: an attack on a hostile creature there,
-    /// opening a closed door, or a step.
-    fn move_kind(&self, dir: Dir) -> ActionKind {
-        let level = self.state.current();
-        let to = self.player_pos().step(dir);
-        let Some(&terrain) = level.terrain.get(to) else {
-            return ActionKind::Step;
-        };
-        if self.content.terrain(terrain).is_closed_door() {
-            return ActionKind::OpenDoor;
+    /// What opening what is shut at `to` would be for the player, if anything is: a chest (or a
+    /// mimic they take for one) or a door.
+    fn shut_at(&self, to: Pos) -> Option<ActionKind> {
+        let def = self.content.terrain(*self.state.current().terrain.get(to)?);
+        let mimic = (self.mimic_at(to)).is_some_and(|m| !self.perception.shows(m));
+        if def.is_shut_chest() || mimic {
+            return Some(ActionKind::OpenChest);
         }
-        match self.state.actor_at(level.id(), to) {
+        def.is_closed_door().then_some(ActionKind::OpenDoor)
+    }
+
+    /// What a step in `dir` would be for the player: opening a closed door or a shut chest, an
+    /// attack on a hostile creature there, or a step.
+    fn move_kind(&self, dir: Dir) -> ActionKind {
+        let to = self.player_pos().step(dir);
+        if let Some(opening) = self.shut_at(to) {
+            return opening;
+        }
+        match self.state.actor_at(self.state.current().id(), to) {
             Some(other) if self.may_strike(self.state.player, other.id) => ActionKind::Melee,
             _ => ActionKind::Step,
         }

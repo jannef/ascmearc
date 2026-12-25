@@ -10,7 +10,7 @@ leaves you held. How hard it is grows with the creature's level (see
 [Resisting a creature's attack](status-list.md#resisting-a-creatures-attack)).
 
 While **held** you cannot step away. You can still fight, and the one holding you is the obvious
-target.
+target. Your hands are free too: you can open a door or a chest beside you without a struggle.
 
 Each step you try is a **struggle** to break free. It is a check of your
 [Strength](stats.md#stat-strength): 2d12 plus its modifier, rolled like an
@@ -104,11 +104,13 @@ and the endings above. But each lasts **2d4 turns** at most, and costs hit point
 - Swallowed: 4 every 6 seconds for each turn it has left.
 - Latched: 1 every 12 seconds for each turn it has left.
 
-So the harm is heaviest at the start. Engulfed and Swallowed also stop you opening and closing
-doors, shooting, throwing, and reading. Your blows still work, so you can hack your way out of what
-holds you. Engulfed, you cannot speak: only a spell of gestures alone goes (see
-[Components](spellcasting.md#components)). Swallowed, no spell goes at all. A creature caught this
-way opens no door either, and it neither shoots nor throws.
+So the harm is heaviest at the start. Engulfed and Swallowed also stop most of what your hands do:
+you cannot open or close doors, open [chests](chests.md), pick locks, pick anything up, shoot,
+throw, or read, and you loose no free [Point-blank](weapon-skills.md#weapon-ability-point-blank)
+shot. Your blows still work, so you can hack your way out of what holds you. Engulfed, you cannot
+speak: only a spell of gestures alone goes (see [Components](spellcasting.md#components)).
+Swallowed, no spell goes at all. A creature caught this way opens no door either, and it neither
+shoots nor throws.
 
 See also: [Status effects](status-effects.md), [How creatures fight](creature-bodies.md), and
 [What skills give](skill-benefits.md).
