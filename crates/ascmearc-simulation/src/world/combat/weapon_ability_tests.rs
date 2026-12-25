@@ -955,7 +955,8 @@ fn a_creatures_spell_the_player_blocks_is_turned_back_at_it() {
     let bolt = content.spell_id("arcane_bolt").expect("the bolt");
     let cast = |w: &mut World| -> Blows {
         let mut events = Vec::new();
-        w.creature_casts(kobold, (bolt, player), &mut events);
+        let at = crate::action::ReadTarget::Cell(w.player_pos());
+        w.cast_at(kobold, (bolt, at), &mut events);
         spell_blows(&events)
     };
     rig_trial(&mut w, cast, |_, blows| blocked_first(&blows));

@@ -40,7 +40,7 @@ impl World {
         let echo = Cast::echo(me, &content, (cast.spell, def));
         if !def.aimed() {
             self.say(msg::magic::SPELL_ECHOES);
-            self.perform(&echo, None, events);
+            self.perform(&echo, ReadTarget::Cell(self.player_pos()), events);
             return;
         }
         let (player, here) = (me.id, me.pos);
@@ -80,7 +80,7 @@ impl World {
         if on == player && turns {
             self.miscast_backfire(player, &echo, true, events);
         } else if outward {
-            self.perform(&echo, Some(ReadTarget::Cell(at)), events);
+            self.perform(&echo, ReadTarget::Cell(at), events);
         } else {
             self.spell_goes_off(&echo, (here, at), events);
         }

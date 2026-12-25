@@ -2,7 +2,7 @@
 //! familiar = { tier = N } }` calls the caster's familiar (`world/allies/familiar.rs`), one at a
 //! time, a higher tier mightier.
 //!
-//! **The cast** ([`World::cast_familiar`], the summon arm of `cast.rs::perform`, after the cast
+//! **The cast** ([`World::cast_familiar`], the summon arm of `cast.rs::goes_off`, after the cast
 //! path's own refusals):
 //!
 //! - refused, with no time and no mana, while a familiar of this tier or a higher lives,

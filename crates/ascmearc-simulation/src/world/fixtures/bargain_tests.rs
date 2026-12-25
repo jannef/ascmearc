@@ -290,7 +290,7 @@ fn no_magic_touches_a_hole_in_the_world() {
         assert_eq!(w.heal_by_magic(me, 5, events) > 0, touched, "a heal");
         let sloth = spell_id("curse_of_sloth");
         let caster = w.state.actors[&foe].clone();
-        let cast = Cast::by_creature(&caster, &content, (sloth, content.spell(sloth)));
+        let cast = Cast::echo(&caster, &content, (sloth, content.spell(sloth)));
         w.spell_goes_off(&cast, (EAST, w.player_pos()), events);
         assert_eq!(severity(w, me, "sluggish").is_some(), touched, "a hex");
         assert_eq!(w.teleport_away(me, events), touched, "a teleport");

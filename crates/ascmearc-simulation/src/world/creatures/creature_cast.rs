@@ -1,9 +1,7 @@
 //! Creatures' spells: a `combat = "caster"`
-//! creature casts the spells of its type's `spells` list (`content/creature_spells.rs`) through
-//! the player's spell code: the same reach, roll, and degrees at its own stats
-//! ([`Cast::by_creature`]), and what it does ([`World::spell_goes_off`]). Enemy-only as a choice
-//! of its AI; an ally
-//! caster casts the same way at its master's enemies.
+//! creature casts the spells of its type's `spells` list (`content/creature_spells.rs`) as the
+//! player casts theirs ([`World::cast_at`]), at its own stats. This is its AI's choice of one; an
+//! ally caster casts the same way at its master's enemies.
 //!
 //! **Paid in mana**: each cast spends the spell's cost ([`crate::world::Actor::spell_cost`], through
 //! [`World::spend_mana`]); a creature's pool is its type's `mana` and its mental stats', and
@@ -34,19 +32,16 @@
 //! the hostile ([`World::spell_reach_at`], at most its type's `range`), and with none, fights
 //! as a melee creature.
 //!
-//! **What** ([`World::creature_casts`]): the mana is spent, a harmful area spell's cooldown taken
-//! (its type's `area_cooldown`), its Spellcraft check made as the player's is (`miscast.rs`), the
-//! chanting heard (a spell's noise), and the cast said; then the spell does what the player's
-//! would, unless it fizzled, and a failed check's miscast follows. An `attack` spell's
-//! roll adds its level's quarter, as its natural attacks do ([`World::creature_aim`]). A cast
-//! trains nothing. The action costs a `cast`.
+//! **What** ([`World::cast_at`]): any caster's cast, but that a creature's chanting is heard (a
+//! spell's noise), a harmful area spell sets its type's `area_cooldown`, and it needs no
+//! material. An `attack` spell's roll adds its level's quarter, as its natural attacks do
+//! ([`World::creature_aim`]). A cast trains nothing. The action costs a `cast`.
 //!
 //! **Words**: the player who sees the caster is told what it casts ("The kobold shaman casts
 //! spark at you!", "The lich casts haste."); its blows are said as the player's spells' are
 //! ("The spark shocks you."), a hex on a creature the player sees as theirs ("The goblin is
 //! weakened."), a heal as "The kobold looks better.". Unseen, the chanting is heard.
 
-use crate::action::{AttackKind, Event};
 use crate::content::{
     ActionKind, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait, harms_an_area,
 };
@@ -54,8 +49,6 @@ use crate::fov::radius2;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::noise::Act;
-use crate::world::magic::cast::Cast;
 use crate::world::magic::spell::{burst_cells, cone_cells};
 use crate::world::{ActorId, World};
 
@@ -244,64 +237,23 @@ impl World {
         })
     }
 
-    /// Creature `id` casts `spell` on `on` (its AI saw to it that it can). Returns the price: a
-    /// `cast`.
-    pub(in crate::world) fn creature_casts(
+    /// Does `act`, which `of` have a part in (a cast: its caster, and whom it is cast at). By the
+    /// player or near them it stops a rest; one farther off is only told: what it says meanwhile
+    /// is held, then logged. A hurt to the player stops a rest all the same (`rest.rs`,
+    /// `World::stirs`).
+    pub(in crate::world) fn aside_if_far(
         &mut self,
-        id: ActorId,
-        (spell, on): (SpellId, ActorId),
-        events: &mut Vec<Event>,
-    ) -> i64 {
-        let content = self.content.clone();
-        let price = self.price_of(id, ActionKind::Cast);
-        let def = content.spell(spell);
-        let (Some(me), Some(at)) = (
-            self.state.actors.get(&id),
-            self.state.actors.get(&on).map(|a| a.pos),
-        ) else {
-            return price;
-        };
-        let here = me.pos;
-        let cast = Cast::by_creature(me, &content, (spell, def));
-        let cooldown = content.creature(me.creature).area_cooldown;
-        if !self.spend_mana(id, me.spell_base(&content, def)) {
-            return price;
+        of: [Option<ActorId>; 2],
+        act: impl FnOnce(&mut Self),
+    ) {
+        if of.into_iter().flatten().any(|id| self.near_player(id)) {
+            return act(self);
         }
-        // Its Spellcraft check, as it is paid (`miscast.rs`): a fizzle stops the spell.
-        let fizzled = self.check_cast(id, &cast);
-        if let Some((_, status, degrees)) = cooldown.filter(|_| harms_an_area(def)) {
-            self.afflict(id, status, degrees, None, events);
-        }
-        self.make_noise(id, Act::Attack(AttackKind::Spell));
-        // A spell at the player or cast near them stops a rest; one farther off is only told: what
-        // it says meanwhile is held, then logged. A hurt to the player stops a rest all the same
-        // (`rest.rs`, `World::stirs`).
-        let far = on != self.state.player && !self.near_player(id) && !self.near_player(on);
-        let mut goes_off = |w: &mut Self| {
-            w.say_cast(id, def, on);
-            if !fizzled {
-                let from = events.len();
-                w.spell_goes_off(&cast, (here, at), events);
-                let by = crate::action::SpellCast {
-                    by: id,
-                    school: def.school,
-                };
-                crate::world::magic::spell::mark_cast(&mut events[from..], here, by);
-            }
-            // The miscast its check drew, if any: in its place, or after it (`miscast.rs`).
-            let aim = crate::world::magic::miscast::Aim::Creature(on);
-            w.after_cast(id, &cast, aim, events);
-        };
-        if !far {
-            goes_off(self);
-            return price;
-        }
-        let lines = self.aside(goes_off);
+        let lines = self.aside(act);
         match &mut self.action.held {
             Some(outer) => outer.extend(lines),
             None => lines.into_iter().for_each(|line| self.note(line)),
         }
-        price
     }
 
     /// Whether actor `id` stands within [`World::stop_within`] of the player.
@@ -311,8 +263,9 @@ impl World {
         (self.state.actors.get(&id)).is_some_and(|a| a.pos.chebyshev(here) <= close)
     }
 
-    /// What the player is told of creature `id` casting `def` on `on`, if they see it.
-    fn say_cast(&mut self, id: ActorId, def: &SpellData, on: ActorId) {
+    /// What the player is told of creature `id` casting `def` at `on` (`None`: no one), if they
+    /// see it.
+    pub(in crate::world) fn say_cast(&mut self, id: ActorId, def: &SpellData, on: Option<ActorId>) {
         let me = &self.state.actors[&id];
         if !self.perception.sees_actors_at(me.pos) {
             return;
@@ -320,12 +273,13 @@ impl World {
         let who = self.called_phrase(me);
         let name = self.content.spell_phrase(def);
         let player = self.state.player;
-        let them = (self.state.actors.get(&on))
-            .filter(|a| on == player || self.perception.sees_actors_at(a.pos))
+        let them = on
+            .and_then(|on| self.state.actors.get(&on))
+            .filter(|a| a.id == player || self.perception.sees_actors_at(a.pos))
             .map(|a| self.called_phrase(a));
         let line = match (on, them) {
-            _ if on == id => Msg::new(msg::creatures::CASTS),
-            _ if on == player => Msg::new(msg::creatures::CASTS_AT_YOU),
+            _ if on == Some(id) => Msg::new(msg::creatures::CASTS),
+            _ if on == Some(player) => Msg::new(msg::creatures::CASTS_AT_YOU),
             (_, Some(them)) if def.kind == SpellPurpose::Heal => {
                 Msg::new(msg::creatures::CASTS_ON).role("target", them)
             }
