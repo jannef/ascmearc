@@ -164,6 +164,12 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "kersantin",
             "sotaloitsijan",
             "sotaherran",
+            "ampujan",
+            "berserkin",
+            "päällikön",
+            "ryöstäjän",
+            "tietäjän",
+            "veteraanin",
         ];
         let ends = ends.iter().any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
@@ -179,6 +185,7 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
     };
     assert_eq!(said("wolf+skeleton", "nom"), "susiluuranko");
     assert_eq!(said("hobgoblin+archer", "gen"), "isohiisijousimiehen");
+    assert_eq!(said("orc+war_chief", "gen"), "örkkisotapäällikön");
     assert_eq!(
         said("hobgoblin+captain+wight", "nom"),
         "isohiisikapteenikalmo"

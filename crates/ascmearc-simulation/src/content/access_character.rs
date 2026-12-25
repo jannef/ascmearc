@@ -51,9 +51,7 @@ impl Content {
 
     /// The calling creature type `def` rises by, if it has one and its wits still.
     pub fn calling_of(&self, def: &CreatureDef) -> Option<&ClassDef> {
-        let templates = def.layered.as_ref()?.templates.iter();
-        let id = (templates.filter_map(|&t| self.templates.template(t)?.creature.as_ref()))
-            .find_map(|c| c.class.as_ref())?;
+        let id = def.layered.as_ref()?.calling.as_ref()?;
         (self.callings.named(id)).filter(|_| !def.traits.has(super::Trait::Mindless))
     }
 

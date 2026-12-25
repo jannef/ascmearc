@@ -1,0 +1,30 @@
+# The archer's calling (../callings/archer.toml), its higher rank: a war band's best shot, with a
+# composite bow of horn and sinew, a full quiver, studded leather, and a scimitar for close work.
+[[template]]
+id = "bowman"
+layer = "calling"
+name = "Bowman"
+description = "You are your people's best shot."
+needs = []
+
+[template.creature]
+name = "{} bowman"
+class = "archer"
+levels = 12
+fg = "#c8c070"
+rarity = "uncommon"
+traits = ["archer"]
+sight = 13
+combat = "ranged"
+range = 8
+loot = 8
+racial_weapon = "composite_bow"
+[[template.creature.gear]]
+chance = 95
+one_of = ["arrow*20", "arrow*30"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["studded_leather"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["scimitar"]

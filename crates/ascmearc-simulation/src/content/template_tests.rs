@@ -1,5 +1,56 @@
 //! The templates' loader (`content/template.rs`).
 
+/// A people's entry of level 1, with `more` of its fields.
+fn folk(more: &str) -> String {
+    format!(
+        "[[creature]]\nid = \"folk\"\nname = \"folk\"\nglyph = \"F\"\nfg = \"#7ab05a\"\n\
+         weight = 70000\nfaction = \"goblins\"\ntraits = [\"sapient\"]\nbase_hp = 10\n{more}\n"
+    )
+}
+
+/// A people's own class, levels, weapon, and gear stand in place of the template's; what the calling
+/// knows of its `attack` is of the weapon it has then, and with none it is refused.
+#[test]
+fn a_people_ranks_and_arms_a_calling_its_own_way() {
+    let hewer = "id = \"hewer\"\nname = \"Hewer\"\ndescription = \"Hews.\"\n";
+    let with = |more: &str| {
+        let class = format!(
+            "[[class]]\n{hewer}weapon_skills = {{ attack = 40 }}\n\
+             [[class]]\nid = \"brute\"\nname = \"Brute\"\ndescription = \"Hews harder.\"\n\
+             weapon_skills = {{ attack = 60 }}\n"
+        );
+        let template = format!(
+            "[[template]]\n{hewer}layer = \"calling\"\nneeds = []\n[template.creature]\n\
+             name = \"{{}} hewer\"\nclass = \"hewer\"\nlevels = 3\n\
+             gear = [{{ chance = 100, one_of = [\"club\"] }}]\n"
+        );
+        crate::test_support::scene("")
+            .file("data/callings/zz_hewer.toml", &class)
+            .file("data/templates/zz_hewer.toml", &template)
+            .file("data/creatures/zz_folk.toml", &folk(more))
+            .load()
+    };
+    let own = "{ id = \"hewer\", class = \"brute\", levels = 5, \
+               racial_weapon = \"battle_axe\", gear = [] }";
+    // The racial weapon is a line of its own.
+    for (called, class, level, skill, value, lines) in [
+        ("\"hewer\"", "hewer", 4, "spears", 40, 2),
+        (own, "brute", 6, "axes", 60, 1),
+    ] {
+        let content = with(&format!("racial_weapon = \"spear\"\ncallings = [{called}]"));
+        let content = content.expect("it loads");
+        let def = content.creature(content.creature_id("folk+hewer").expect("made"));
+        assert_eq!((def.level, def.gear.lines.len()), (level, lines));
+        let calling = content.calling_of(def).map(|c| c.id.as_str());
+        assert_eq!(calling, Some(class));
+        let skill = content.weapon_skills().id(skill).expect(skill);
+        assert_eq!(def.weapon_skills.trained().count(), 1);
+        assert_eq!(def.weapon_skills.value(skill), value);
+    }
+    let unarmed = with("callings = [\"hewer\"]").expect_err("refused");
+    assert!(unarmed.to_string().contains("needs a `racial_weapon`"));
+}
+
 #[test]
 fn the_loader_refuses_templates_that_leave_a_rule_unsaid() {
     let head = "[[template]]\nid = \"gilded\"\nname = \"Gilded\"\ndescription = \"Bright.\"\n\
@@ -43,6 +94,23 @@ fn the_loader_refuses_templates_that_leave_a_rule_unsaid() {
             "[[class]]\nid = \"idler\"\nname = \"Idler\"\ndescription = \"Idles.\"\npractises = [\"naps\"]\n"
                 .to_string(),
             "practises: no skill `naps`",
+        ),
+        (
+            "data/classes/zz_extra.toml",
+            "[[class]]\nid = \"idler\"\nname = \"Idler\"\ndescription = \"Idles.\"\n\
+             weapon_skills = { attack = 20 }\n"
+                .to_string(),
+            "`attack` and `practises` are a calling's",
+        ),
+        (
+            "data/creatures/zz_folk.toml",
+            folk("racial_weapon = \"spear\"\ncallings = [{ id = \"archer\", rank = 2 }]"),
+            "unknown field `rank`",
+        ),
+        (
+            "data/creatures/zz_folk.toml",
+            folk("racial_weapon = \"spear\"\ncallings = [{ id = \"archer\", levels = 0 }]"),
+            "nonzero",
         ),
     ]);
 }

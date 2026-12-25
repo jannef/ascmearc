@@ -83,6 +83,9 @@ description = { text = "Lähellä näkemäsi olento pitää sinua hetken ystäv�
 [benison]
 description = { text = "Siunaus kaikille vierelläsi (maksaa manaa): osumapisteitä takaisin sinulle ja liittolaisillesi.", of = "babbb2" }
 
+[berserker]
+description = { text = "Taistelet kansasi puolesta raivon vallassa.", of = "6b5e3a" }
+
 [big_hands]
 description = { text = "Työhön tehdyt kädet lyövät lujaa: teet enemmän vahinkoa nuijilla ja kurikoilla sekä paljain käsin.", of = "93b790" }
 
@@ -109,6 +112,9 @@ description = { text = "Veresi on voimaa: anna osumapisteitäsi, et koskaan viim
 
 [blood_scent]
 description = { text = "Haistat verta vuotavat olennot pimeässä paljon kauempaa kuin pimeänäkösi ulottuu, ja tiedät, missä kukin on.", of = "f3c76f" }
+
+[bowman]
+description = { text = "Olet kansasi paras ampuja.", of = "c91e58" }
 
 [brace_of_steel]
 description = { text = "Vastaanottava asentosi kohtaa vihollisen varmemmin, ja isku jättää sen horjumaan, hitaaksi toimimaan seuraavaksi.", of = "f08aa9" }
@@ -488,6 +494,9 @@ description = { text = "Tiedät, mikä on hyvää syötäväksi: pilaantunut ruo
 [hex_of_weakness]
 description = { text = "Noidu lähellä näkemäsi vihollinen (loitsu, maksaa manaa): kaksi minuuttia heikentyneenä se on heikompi ja kömpelömpi.", of = "470163" }
 
+[high_shaman]
+description = { text = "Puhut kansasi jumalien puolesta.", of = "49bfce" }
+
 [hill_thewed]
 description = { text = "Leveät hartiat: olet vahvempi kuin ennen.", of = "e5511e" }
 
@@ -860,6 +869,9 @@ description = { text = "Paljain käsin lyöty isku (kyky), joka jättää haavoi
 [rage]
 description = { text = "Raivostu (kyky): vahvempi ja sitkeämpi, liian hurja lukemaan, syömään, juomaan, ampumaan tai loitsimaan (heittää voi), ja taistelu pitää tulen yllä; sen jälkeen uupunut, eikä raivoa ennen kuin uupumus on ohi.", of = "ad0dc4" }
 
+[raider]
+description = { text = "Ryöstelet kansasi sotajoukon edellä.", of = "f6d763" }
+
 [rapid_reload]
 description = { text = "Lataat varsijousen nopeammin.", of = "92d8bc" }
 
@@ -961,6 +973,9 @@ description = { text = "Taisteluasennon vaihtaminen vie sinulta hetken.", of = "
 
 [shadow_wise]
 description = { text = "Osaat pysytellä varjoissa: katseet liukuvat ohitsesi helpommin.", of = "1f41d0" }
+
+[shaman]
+description = { text = "Kansasi jumalat kuulevat sinua.", of = "71a003" }
 
 [sharp_eyed]
 description = { text = "Harva asia jää silmältäsi huomaamatta: huomaat näkyvistä pysyttelevät aiemmin.", of = "ba8033" }
@@ -1208,6 +1223,9 @@ description = { text = "Myrkkyhampaat: paljain käsin lyömäsi iskut voivat myr
 [versatile]
 description = { text = "Ihminen taipuu mihin tahansa: yksi kyky lisää, kun sinut luodaan, ja yksi lisää tasolla 30.", of = "c5ade3" }
 
+[veteran]
+description = { text = "Olet palannut kotiin monelta ryöstöretkeltä.", of = "c1a7dd" }
+
 [vigour]
 description = { text = "Kiivaimman taistelun keskellä voit vetää henkeä: osa osumapisteistäsi takaisin heti (kyky), sitten olet hengästynyt vartin ajan.", of = "023dcf" }
 
@@ -1216,6 +1234,9 @@ description = { text = "Laulusi kohoavat korkeammalle ja kestävät pidempään,
 
 [wand_mastery]
 description = { text = "Saat taikasauvasta enemmän kuin sen tekijä siihen pani: käyttämäsi taikasauvat loitsivat askelmaa ylempänä.", of = "5e126a" }
+
+[war_chief]
+description = { text = "Johdat kansasi sotajoukkoa taisteluun.", of = "417241" }
 
 [war_cry]
 description = { text = "Karjaise raivosi (kyky, raivotessasi): viholliset, jotka kuulevat ja näkevät sinut, pakenevat sinua hetken, elleivät pidä päätään; se kuuluu kauas.", of = "ce948b" }

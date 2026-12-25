@@ -23,7 +23,7 @@ use super::status::OnHitSpec;
 use super::table::Ref;
 use super::{
     ClassDef, Combat, Content, CreatureDef, CreatureId, CreatureRarity, DamageTypeId, FactionDef,
-    ObjectDef, SpellData, TalentId, Trait, TraitDef, VisionProfile,
+    ObjectDef, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
 };
 use crate::alignment::Alignment;
 use crate::color::Rgb;
@@ -37,7 +37,9 @@ use crate::talent::TalentMods;
 use crate::time::GameTime;
 use crate::{msg, rot};
 use serde::Deserialize;
+use serde::de::Error as _;
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroU8;
 
 /// The number of the first templated creature type.
 pub(super) const FIRST: u16 = 0x8000;
@@ -72,6 +74,9 @@ pub struct Layered {
     pub base: CreatureId,
     /// Its templates, in the layers' order.
     pub templates: Vec<TalentId>,
+    /// The calling it rises by ([`Content::calling_of`]): its calling template's, or its people's
+    /// own in place of that.
+    pub(super) calling: Option<String>,
     /// Whose words its body is told with: the base's id.
     words: String,
     /// Whose words its natural attack is told with: the base's id, or `template.<id>` for one the
@@ -154,6 +159,46 @@ pub struct BareAttack {
     pub armed: bool,
 }
 
+/// A calling a people takes: a template of the `calling` layer by its id, or a table of its `id`
+/// and what is this people's own in place of the template's.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct CallingSpec {
+    #[serde(deserialize_with = "Ref::<TalentDef>::name")]
+    id: String,
+    class: Option<String>,
+    levels: Option<NonZeroU8>,
+    racial_weapon: Option<Ref<ObjectDef>>,
+    gear: Option<Vec<GearLineSpec>>,
+}
+
+impl CallingSpec {
+    /// Reads a list of them, each by its shape.
+    pub(super) fn list<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Self>, D::Error> {
+        let read = |value| match value {
+            toml::Value::String(id) => {
+                toml::Value::Table([("id".to_string(), id.into())].into_iter().collect())
+            }
+            table => table,
+        };
+        (Vec::<toml::Value>::deserialize(d)?.into_iter())
+            .map(|value| read(value).try_into().map_err(D::Error::custom))
+            .collect()
+    }
+
+    /// `changes`, its template's, as they are for this people.
+    fn over(&self, changes: &Changes) -> Changes {
+        let mut own = changes.clone();
+        own.class = self.class.clone().or(own.class);
+        own.levels = self.levels.map_or(own.levels, NonZeroU8::get);
+        own.racial_weapon = self.racial_weapon.or(own.racial_weapon);
+        if let Some(gear) = &self.gear {
+            own.gear.clone_from(gear);
+        }
+        own
+    }
+}
+
 impl Changes {
     /// What the changes refuse to be, beyond what their fields' types do.
     pub(super) fn check(&self, layer: Layer, content: &Content) -> Result<(), String> {
@@ -210,7 +255,7 @@ impl Changes {
             }
         }
         if let Some(class) = self.class.as_ref().and_then(|c| content.callings.named(c)) {
-            self.call(class, spec, content);
+            self.call(class, spec, content)?;
         }
         // What the body is now decides what it can still do.
         let now = content.traits.whole(&spec.traits);
@@ -241,7 +286,12 @@ impl Changes {
     /// Gives `spec` calling `class` as a new character is given their class: its dice at their
     /// average, added to what the people have. The levels it stands higher come to each creature
     /// of the type as it is made ([`Content::born_level`]).
-    fn call(&self, class: &ClassDef, spec: &mut CreatureSpec, content: &Content) {
+    fn call(
+        &self,
+        class: &ClassDef,
+        spec: &mut CreatureSpec,
+        content: &Content,
+    ) -> Result<(), String> {
         let guideline = content.experience().guideline();
         let level = spec.level.saturating_add(self.levels);
         spec.xp += guideline.xp(level).saturating_sub(guideline.xp(spec.level));
@@ -257,8 +307,16 @@ impl Changes {
             let value = spec.skills.entry(Ref::of(id)).or_insert(0);
             *value = known(*value, dice);
         }
+        spec.racial_weapon = self.racial_weapon.or(spec.racial_weapon);
+        let own = spec
+            .racial_weapon
+            .and_then(|w| content.object(w.id()).skill);
+        let attack = match (class.attack_skill, own) {
+            (Some(_), None) => return Err("its calling's `attack` needs a `racial_weapon`".into()),
+            (dice, own) => own.zip(dice),
+        };
         let weapons = &mut spec.weapon_skills.0;
-        for &(id, dice) in class.weapon_skills.iter().chain(&class.styles) {
+        for &(id, dice) in (class.weapon_skills.iter().chain(&class.styles)).chain(&attack) {
             match weapons.iter_mut().find(|(known, _)| *known == id) {
                 Some((_, value)) => *value = known(*value, dice),
                 None => weapons.push((id, known(0, dice))),
@@ -269,8 +327,8 @@ impl Changes {
         spec.spells.extend(&self.spells);
         spec.mana += self.mana;
         spec.loot = self.loot.unwrap_or(spec.loot);
-        spec.racial_weapon = self.racial_weapon.or(spec.racial_weapon);
         spec.gear.clone_from(&self.gear);
+        Ok(())
     }
 }
 
@@ -381,8 +439,9 @@ impl Content {
                     // An attack struck beside a weapon is a body's only one of its own.
                     let bites = under.attack.is_some()
                         && changes.bare_attack.as_ref().is_some_and(|b| b.armed);
+                    let called = under.callings.iter().find(|c| c.id == template.id);
                     let takes = match template.layer {
-                        Layer::Calling => under.callings.contains(&template.id),
+                        Layer::Calling => called.is_some(),
                         _ => template.fits(|t| traits.has(t)),
                     };
                     if bites || !takes {
@@ -391,6 +450,7 @@ impl Content {
                     let mut layered = layered.cloned().unwrap_or_else(|| Layered {
                         base: CreatureId(i as u16),
                         templates: Vec::new(),
+                        calling: None,
                         words: spec.id.clone(),
                         attack_words: spec.id.clone(),
                         sight_words: spec.id.clone(),
@@ -404,7 +464,11 @@ impl Content {
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
                     spec.id = format!("{}{JOIN}{}", spec.id, template.id);
-                    (changes.lay(&mut spec, self))
+                    let own = called.map(|c| c.over(changes));
+                    let changes = own.as_ref().unwrap_or(changes);
+                    layered.calling = changes.class.clone().or(layered.calling);
+                    (changes.check(template.layer, self))
+                        .and_then(|()| changes.lay(&mut spec, self))
                         .map_err(|m| format!("creature `{}`: {m}", spec.id))?;
                     more.push(Made {
                         base: i,

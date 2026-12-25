@@ -371,17 +371,8 @@ nymph_corpse = { word = "nymfin ruumis/41", forms = { material = "lihainen" } }
 ogre_corpse = { word = "isohisen ruumis/41", forms = { material = "lihainen" } }
 ogre_mage_corpse = { word = "isohismaagin ruumis/41", forms = { material = "lihainen" } }
 ogre_mauler_corpse = { word = "isohismurskaajan ruumis/41", forms = { material = "lihainen" } }
-orc_archer_corpse = { word = "örkkijousimiehen ruumis/41", forms = { material = "lihainen" } }
-orc_berserker_corpse = { word = "örkkiberserkin ruumis/41", forms = { material = "lihainen" } }
-orc_bowman_corpse = { word = "örkkijousiampujan ruumis/41", forms = { material = "lihainen" } }
-orc_high_shaman_corpse = { word = "örkkiylitietäjän ruumis/41", forms = { material = "lihainen" } }
-orc_raider_corpse = { word = "örkkiryöstäjän ruumis/41", forms = { material = "lihainen" } }
+orc_corpse = { word = "örkin ruumis/41", forms = { material = "lihainen" } }
 orc_runt_corpse = { word = "örkkirääpäleen ruumis/41", forms = { material = "lihainen" } }
-orc_shaman_corpse = { word = "örkkitietäjän ruumis/41", forms = { material = "lihainen" } }
-orc_veteran_corpse = { word = "örkkiveteraanin ruumis/41", forms = { material = "lihainen" } }
-orc_war_chief_corpse = { word = "örkkisotapäällikön ruumis/41", forms = { material = "lihainen" } }
-orc_warlord_corpse = { word = "örkkisotaherran ruumis/41", forms = { material = "lihainen" } }
-orc_warrior_corpse = { word = "örkkisoturin ruumis/41", forms = { material = "lihainen" } }
 ordgar_corpse = { word = "mestari Ordgarin ruumis/41", forms = { material = "lihainen" } }
 organist_corpse = { word = "urkurin ruumis/41", forms = { material = "lihainen" } }
 ore = { word = "malmi|kimpale/48", forms = { made = "compound" } }

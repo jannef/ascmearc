@@ -1,0 +1,14 @@
+# The berserker: a giant of their people who fights unarmoured, in a frenzy. A big wound sets the rage
+# loose by itself; a creature never chooses to rage.
+[[class]]
+id = "berserker"
+name = "Berserker"
+description = "Fights unarmoured, in a frenzy."
+stats = { strength = 8, toughness = 8, intelligence = 1, willpower = 3, presence = 1 }
+affinity = { melee = 2, great_weapon = 2 }
+weapon_skills = { attack = 30 }
+styles = { great_weapon = 10 }
+practises = ["attack", "great_weapon"]
+abilities = [
+    { level = 12, talent = "rage" },
+]
