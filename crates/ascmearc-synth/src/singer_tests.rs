@@ -17,7 +17,7 @@ const RATE: f64 = 48000.0;
 
 /// The game's vowels.
 fn rows() -> Vec<VowelRow> {
-    let text = include_str!("../../../assets/data/sounds/vowels.toml");
+    let text = include_str!("../tests/vowels.toml");
     toml::from_str::<crate::File>(text)
         .expect("the rows read")
         .vowels
