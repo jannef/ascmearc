@@ -187,6 +187,14 @@ fn an_archer_s_shots_spare_its_friends() {
     assert_eq!(chosen(&mut w, archer), [""; 0]);
 }
 
+#[test]
+fn one_for_the_player_alone_is_never_considered() {
+    let (mut w, goblin) = armed(&[("wind_style", 40)], &[]);
+    let id = w.content.weapon_ability_id("wind_step").expect("it");
+    assert!(w.content.weapon_ability(id).purpose.player_only.is_some());
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+}
+
 /// A run with creatures that use them replays, and goes on the same from a save.
 #[test]
 fn techniques_replay_and_survive_saves() {
