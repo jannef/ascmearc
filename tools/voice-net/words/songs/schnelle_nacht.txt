@@ -1,0 +1,6 @@
+# Word ends in German: t, st, cht, ft, n, l, s, a vowel, before a rest and inside.
+tempo 76
+E4:.5=de A4:1.5=vɪnt B4:.5=ɪst C5:1.5=kʰalt z:1
+C5:.5=ʊnt D5:1=vaɪ̯t C5:.5=ʊnt B4:1.5=ʃtɪl z:1
+A4:.5=das C5:1=lant B4:.5=ɪst A4:2=laŋ z:1
+E4:.5=ɛs A4:1=ɪst B4:.5=ʃpɛt G4:.5=ɪm A4:2=haʊ̯s z:1

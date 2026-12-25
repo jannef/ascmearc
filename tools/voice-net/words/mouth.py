@@ -22,20 +22,36 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
+def obstruent(held):
+    """Whether it shuts the voice off or hisses: no hum, l, r, or glide."""
+    return held.row["mouth"][2][2] >= 25 or "breath" in held.row
+
+
 def near(held, t, into, out, after):
     into = min(into * held.pace, held.at - after)
     away = torch.where(t < held.at, (held.at - t) / max(into, 1e-4), torch.where(t > held.to, (t - held.to) / max(out * held.pace, 1e-4), 0 * t))
     return smooth(1 - away)
 
 
+def shut(held, t):
+    """How much of its loss there is. As sung (`ends.py`): the voice is 3 dB down 25 ms before the lips or the
+    tongue have closed, some 15 as the consonant begins, and gone 30 ms in; it comes back quicker."""
+    close, open_ = (0.055, 0.025) if obstruent(held) else (max(2 * held.row["shut"], 0.03),) * 2
+    pace = min(held.pace, 1.0)
+    came = smooth((t - held.at) / (close * pace) + 0.27)
+    return torch.minimum(came, smooth((held.to - t) / (open_ * pace) + 0.4))
+
+
 def hiss(held, t):
-    """How much of its hiss there is: within its own time, or a burst as it lets go."""
-    burst = held.row.get("burst", 0.0) * held.pace
-    long, since, left = held.to - held.at, t - held.at, held.to - t
-    inside = (since > 0) & (left > 0)
+    """How much of its hiss there is: soon there, and level; or a burst as it lets go."""
+    burst = held.row.get("burst", 0.0) * min(held.pace, 1.0)
+    since, left = t - held.at, held.to - t
     if burst:
-        return torch.where(inside & (left < burst), left / burst, 0 * t)
-    return torch.where(inside, smooth(1.5 * since / long) * smooth(3 * left / long), 0 * t)
+        # A last one lets go at its end, and its breath goes on.
+        return torch.where((left < burst / 3) & (left > -2 * burst / 3), smooth(left / burst + 2 / 3), 0 * t)
+    long = held.to - held.at
+    rise, fall = min(0.035, long / 3), min(0.1 if held.final else 0.025, long / 2)
+    return smooth(since / rise) * smooth(left / fall + (0.3 if held.final else 0.0))
 
 
 def beaten(held, t, dice):
@@ -60,29 +76,32 @@ def bend(p, held, t, short=1.0, seed=1):
     freq = list(p["freq"].unbind(-1))
     lost = [0 * t for _ in range(5)]
     q = dict(p, first=vowel[:, 0])
-    nose, dip, open_ = [270.0, -99.0, 100.0], [1000.0, 1000.0], 0 * t
-    nose, dip = [torch.full_like(t, x) for x in nose], [torch.full_like(t, x) for x in dip]
+    open_ = 0 * t
+    nose, dip = [torch.full_like(t, x) for x in (270.0, -99.0, 100.0)], [torch.full_like(t, x) for x in (1000.0, 1000.0)]
     clear, beats, voice, breath = 0 * t, 0 * t, 1 + 0 * t, 0 * t
-    after, quick = -10.0, math.inf
+    after = -10.0
     for h in held:
         row = h.row
         come = near(h, t, row["into"], row["out"], after)
-        shut = near(h, t, min(row["shut"], quick), row["shut"], after)
-        after, quick = h.at, row["shut"]
+        gone = shut(h, t)
+        after = h.at
         clear = torch.maximum(clear, come)
         for k, (place, lean, loss) in enumerate(row["mouth"]):
             place = place * short
             freq[k] = freq[k] + come * (place + lean * (vowel[:, k] - place) - freq[k])
-            lost[k] = lost[k] + shut * (loss - lost[k])
-        open_ = open_ + shut * (float("nose" in row) - open_)
+            lost[k] = lost[k] + gone * (loss - lost[k])
+        open_ = open_ + gone * (float("nose" in row) - open_)
         if "nose" in row:
-            here = shut > 0
+            here = gone > 0
             nose = [torch.where(here, x * m, old) for x, m, old in zip(row["nose"], (short, 1, 1), nose)]
             dip = [torch.where(here, x * m, old) for x, m, old in zip(row["dip"], (short, 1), dip)]
         beats = beats + beaten(h, t, dice)
         db, share = row.get("breath", (0, 0))
-        voice = voice * (1 - shut * share)
-        breath = breath + shut * share * 10 ** (db / 20)
+        if h.final and obstruent(h):
+            # The folds have parted: a last b, d, z, or v soon has no voice (sung, and in German always).
+            voice = voice * (1 - smooth((t - h.at) / (0.4 * (h.to - h.at))))
+        voice = voice * (1 - gone * share)
+        breath = breath + gone * share * 10 ** (db / 20)
     freq[0] = torch.maximum(freq[0], torch.minimum(pitch, vowel[:, 0]))
     level = list(p["level"].unbind(-1))
     for k in range(5):
@@ -138,14 +157,25 @@ def strength(c, voiced=1.0):
     return 10 * torch.log10((c.abs() ** 2).sum(-1) / 2 * voiced + 1e-12)
 
 
-def render(p, held, rate=44100, hop=220, many=4, short=1.0, usual=0.0, seed=1, parts=False):
-    """The sound of the numbers `p` (a frame every `hop` samples) with `held` consonants. `usual`: dB of the vowel
-    the table's hisses were set beside, at no gain (`beside`)."""
+OUT = (-20.0, 230.0)  # dB from the vowel of the breath that leaves as the folds part at a breath's end, and dB a second it falls
+
+
+def leaving(laid, t):
+    """The breath at a breath's end, 0 to 1 and falling: the folds part rather than stop."""
+    last = laid.held[-1] if laid.held and laid.held[-1].final else None
+    end = laid.end - 0.012 if last and "burst" in last.row else laid.end
+    return smooth((t - end) / 0.05 + 0.8) * 10 ** (-OUT[1] * (t - end).clamp(min=0) / 20)
+
+
+def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, seed=1, parts=False):
+    """The sound of the numbers `p` (a frame every `hop` samples from `begin` seconds on) with a breath's consonants.
+    `usual`: dB of the vowel the table's hisses were set beside, at no gain (`beside`)."""
+    held = laid.held
     device = p["f0"].device
     count = len(p["f0"]) * hop
     p = {k: stretch(v, many) for k, v in p.items()}
     fine = hop // many
-    t = torch.arange(len(p["f0"]), device=device) * fine / rate
+    t = begin + torch.arange(len(p["f0"]), device=device) * fine / rate
     dice = torch.Generator(device).manual_seed(seed)
     q = bend(p, held, t, short, seed)
     n = torch.arange(1, int(0.45 * rate / float(p["f0"].min())) + 1, device=device)
@@ -165,22 +195,31 @@ def render(p, held, rate=44100, hop=220, many=4, short=1.0, usual=0.0, seed=1, p
     aspirate = noise() * math.sqrt(2 / 3) * draw(q["breath"])
     air = singer.filtered((own + aspirate) * 10 ** (draw(p["gain"]) / 20), tract(grid, q, rate).abs(), fine)
     rush = torch.zeros(count, device=device)
-    samples = torch.arange(count, device=device) / rate
+    samples = begin + torch.arange(count, device=device) / rate
     for h in held:
         place, lean, db, width = h.row.get("noise", (0, 0, 0, 0))
         if not width:
             continue
-        a, b = max(int(h.at * rate) - 32, 0), min(int(h.to * rate) + 32, count)
+        a, b = max(int((h.at - begin) * rate), 0), min(int((h.to + 0.06 - begin) * rate), count)
         # Against the vowel it leads into; at a breath's end, the one it comes from.
         near_ = [vowel[(t > lo) & (t < hi)] for lo, hi in ((h.to + 0.05, h.to + 0.25), (h.at - 0.25, h.at - 0.05))]
         beside = max(float(x.median()) if len(x) else -200.0 for x in near_)
-        second = float(p["freq"][min(int(h.to * rate / fine), len(t) - 1), 1])
+        second = float(p["freq"][min(int((h.to - begin) * rate / fine), len(t) - 1), 1])
         hertz = place * short + lean * (second - place * short)
+        db -= 3.0 if h.final and "burst" in h.row else 0.0
         x = band_noise(b - a, hertz, width, rate, dice, device) * hiss(h, samples[a:b]) * 10 ** ((db + beside - usual) / 20)
         if h.row["mouth"][0][2] < 40:  # the folds beat under it, and on its hiss
             x = x * torch.where(phase[a:b].float() % 1 < draw(p["open"])[a:b], 1.0, 0.5)
         rush[a:b] += x
-    return (tone, air, rush, vowel) if parts else tone + air + rush
+    # What leaves at the end, in the mouth as it relaxes.
+    flow = leaving(laid, samples)
+    out = singer.filtered(noise() * flow, tract(grid, dict(q, level=p["level"]), rate).abs(), fine)
+    end = int((laid.end - begin) * rate)
+    core = vowel[(t > laid.notes[-1][0]) & (t < laid.end - 0.1)]
+    here = slice(max(end - 400, 0), end + 1600)
+    share = (flow[here].square().mean() / out[here].square().mean().clamp(min=1e-12)).sqrt()
+    out = out * share * 10 ** ((float(core.median()) + OUT[0]) / 20)
+    return (tone, air, rush, out, vowel) if parts else tone + air + rush + out
 
 
 def throat(formants):

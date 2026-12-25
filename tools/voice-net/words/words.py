@@ -58,6 +58,10 @@ def notes_of(laid):
             break
         first = h.at
     notes[0, 0] = first
+    # The voice goes on to the breath's last sound that has one: a consonant without shuts it off itself.
+    last = [h for h in laid.held if h.final]
+    voiced = [h for h in last if not mouth.obstruent(h)]
+    notes[-1, 1] = voiced[-1].to - 0.06 if voiced else last[0].at + 0.03 if last else laid.end
     return notes
 
 
@@ -73,35 +77,26 @@ def performed(laid, net, who, manner, seed):
     return first / 100, frames(perform(net, [phrase], seed, 1.0, "cpu", mean)[0])
 
 
-def curves(breaths, end, net, who, manner, seed):
-    """All breaths on the hybrid's frames: seconds, key, level (dB, -60 where nothing sings), bright, shares."""
-    t = np.arange(int(end * RATE) // HOP) * HOP / RATE
-    key, level, bright, said = np.full(len(t), np.nan), np.full(len(t), -60.0), np.zeros(len(t)), np.zeros((len(t), 5))
-    for k, laid in enumerate(breaths):
-        begin, x = performed(laid, net, who, manner, seed + k)
-        at = begin + np.arange(len(x)) / 100
-        inside = (t >= at[0]) & (t <= at[-1])
-        y = np.stack([np.interp(t[inside], at, c) for c in x.T], 1)
-        # A breath that begins or ends without voice has none before it or after.
-        silent = lambda h: h.row["mouth"][0][2] >= 40
-        if laid.held and silent(laid.held[0]) and laid.held[0].at < laid.notes[0][0]:
-            y[t[inside] < laid.held[0].to, 1] = -60
-        if laid.held and silent(laid.held[-1]) and laid.held[-1].at > laid.vowels[-1][1]:
-            y[t[inside] > laid.held[-1].at + 0.01, 1] = -60
-        louder = y[:, 1] > level[inside]
-        use = np.flatnonzero(inside)[louder]
-        key[use], level[use], bright[use] = y[louder].T
-        until = breaths[k + 1].notes[0][0] - 0.3 if k + 1 < len(breaths) else end
-        span = (t >= (0 if k == 0 else begin - 0.3)) & (t < max(until, at[-1]))
-        said[span] = shares(laid, t)[span]
-    known = np.isfinite(key)
-    key = np.interp(t, t[known], key[known])
+def curves(laid, net, who, manner, seed):
+    """A breath on the hybrid's frames: when it begins (s), key, level (dB), brightness, and the vowels' shares."""
+    first, x = performed(laid, net, who, manner, seed)
+    begin = min([first] + [h.at for h in laid.held]) - 0.1
+    t = begin + np.arange(int((laid.end + 0.6 - begin) * RATE) // HOP) * HOP / RATE
+    at = first + np.arange(len(x)) / 100
+    key, level, bright = (np.interp(t, at, c) for c in x.T)
     # The performer knows nothing under -30: from there the voice comes and goes as steeply as it can.
-    sung = np.flatnonzero(level > -29)
-    away = np.abs(t - t[sung[np.clip(np.searchsorted(sung, np.arange(len(t))), 0, len(sung) - 1)]])
-    away = np.minimum(away, np.abs(t - t[sung[np.clip(np.searchsorted(sung, np.arange(len(t)), "right") - 1, 0, len(sung) - 1)]]))
-    level = np.where(level > -29, level, np.maximum(-29 - STEEP * away, -60))
-    return t, key, level, bright, said
+    sung = at[x[:, 1] > -29]
+    level = np.where((t >= sung[0]) & (t <= sung[-1]), level, np.maximum(-29 - STEEP * np.maximum(sung[0] - t, t - sung[-1]), -60))
+    return begin, key, level, bright, shares(laid, t)
+
+
+def heard(x, breaths):
+    """Refuses a sound in which a sung vowel is missing."""
+    loud = lambda a, b: 10 * np.log10(np.mean(x[int(a * RATE) : int(b * RATE)] ** 2) + 1e-12)
+    each = [(a, loud(a + 0.3 * (b - a), a + 0.6 * (b - a))) for laid in breaths for a, b, _ in laid.notes]
+    middle = np.median([level for _, level in each])
+    missing = [f"{a:.2f} s" for a, level in each if level < middle - 25]
+    assert not missing, f"nothing is sung at {missing}"
 
 
 def loudness(path):
@@ -162,17 +157,21 @@ def main():
     breaths = signs.lay(signs.read(Path(ask.score).read_text()), signs.Table(ask.ipa))
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
-    end = breaths[-1].notes[-1][1] + 0.6
     singer = Singer(ask.voice, ask.shared, ask.who)
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, "ah", "vibrato")[0][0]), "cpu")
-    t, key, level, bright, said = curves(breaths, end, net, ask.who, ask.manner, ask.seed)
-    held = [h for laid in breaths for h in laid.held]
-    with torch.no_grad():
-        x = mouth.render(singer.numbers(key, level, bright, said), held, RATE, HOP, short=singer.short, usual=BESIDE, seed=ask.seed)
-    write(ask.out, x.cpu().numpy())
+    x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
+    for k, laid in enumerate(breaths):
+        begin, *given = curves(laid, net, ask.who, ask.manner, ask.seed + k)
+        with torch.no_grad():
+            y = mouth.render(singer.numbers(*given), laid, begin, RATE, HOP, short=singer.short, usual=BESIDE, seed=ask.seed + k).cpu().numpy()
+        at = int(begin * RATE)
+        y, at = y[max(-at, 0) :], max(at, 0)
+        x[at : at + len(y)] += y[: len(x) - at]
+    heard(x, breaths)
+    write(ask.out, x)
     sounds = [{"notes": b.notes, "vowels": [v[:3] for v in b.vowels], "consonants": [(h.ipa, h.at, h.to) for h in b.held]} for b in breaths]
     ask.out.with_suffix(".json").write_text(json.dumps(sounds, ensure_ascii=False, indent=1))
-    print(ask.out.name, f"{end:.1f} s, throat {singer.short:.3f}")
+    print(ask.out.name, f"{len(x) / RATE:.1f} s, throat {singer.short:.3f}")
 
 
 if __name__ == "__main__":

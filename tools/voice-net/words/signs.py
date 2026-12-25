@@ -9,12 +9,16 @@ A score is text: `tempo 80` (quarters a minute), then a token for each note, `<n
 `z` is a rest and parts two breaths; a note with no syllable holds the vowel. `#` begins a comment.
 """
 
+import math
 import re
 import tomllib
 from dataclasses import dataclass, field
 
 VOWELS = ("ah", "eh", "ee", "oh", "ooh")
 MARKS = "ˈˌː~"
+REST = "ə"  # what a mouth relaxes to
+LAST = 1.4  # a breath's last consonants are so much longer than the others, but for the stops (sung ones: 1.2 to 1.9)
+BEFORE = 0.4  # and this share of them lies before the note's written end, the rest in the rest
 
 
 @dataclass
@@ -26,6 +30,7 @@ class Sound:
     to: float
     pace: float
     row: dict
+    final: bool = False  # after the breath's last vowel
 
 
 @dataclass
@@ -37,6 +42,7 @@ class Laid:
     leaves: list = field(default_factory=list)
     held: list = field(default_factory=list)
     vowels: list = field(default_factory=list)
+    end: float = 0.0  # when its last sound ends
 
 
 class Table:
@@ -99,7 +105,8 @@ def lay(breaths, table):
     from the first, at most `share` of it, and shrinks alike when it needs more; before the first it goes
     into the rest."""
     out, free = [], 0.0
-    for breath in breaths:
+    for number, breath in enumerate(breaths):
+        coming_ = breaths[number + 1][0][0] - 0.1 if number + 1 < len(breaths) else math.inf
         laid = Laid([list(n[:3]) for n in breath], [n[0] for n in breath])
         said = [(k, n[0], *table.read(n[3])) for k, n in enumerate(breath) if n[3]]
         assert said and said[0][0] == 0, "a breath begins with a syllable"
@@ -121,6 +128,12 @@ def lay(breaths, table):
             else:
                 at, to = place - min(need, table.share * (place - said[k - 1][1])), place
             pace = (to - at) / need if need else 1.0
+            if k == len(said) and need:
+                room = max(coming_ - end, 0.0)
+                pace = min(LAST, (table.share * (place - said[k - 1][1]) + 0.8 * room) / need)
+                pace = min(pace, 1.0) if any("burst" in table.signs[s] for s in sounds) else pace
+                at = place - max(BEFORE * need * pace, need * pace - 0.8 * room)
+                to = at + need * pace
             run, now = at, at
             for i, s in enumerate(sounds):
                 if i == len(ending) and 0 < k < len(said):
@@ -130,13 +143,14 @@ def lay(breaths, table):
                     laid.vowels.append((s, now, until - now, table.shares(s)))
                     run = until
                 else:
-                    laid.held.append(Sound(s, now, until, pace, row["consonant"]))
+                    laid.held.append(Sound(s, now, until, pace, row["consonant"], k == len(said)))
                 now = until
             if 0 < k < len(said):
                 if len(ending) == len(sounds):
                     laid.leaves[said[k][0]] = now
                 vowel = said[k][2][said[k][3]]
                 laid.vowels.append((vowel, run, to - run, table.shares(vowel)))
-        free = end
+        free = laid.end = max([end] + [h.to for h in laid.held])
+        laid.vowels.append(("", laid.end - 0.03, 0.2, table.shares(REST)))
         out.append(laid)
     return out
