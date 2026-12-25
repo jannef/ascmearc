@@ -2,8 +2,8 @@
 //! skill uses them as the player does, for its own stamina.
 //!
 //! Where it would strike, close in, or shoot ([`World::fight`]), with the chance of
-//! `[weapon_active]` in `data/rules/tuning.toml`, it uses one of those that are ready ([`Ability::fit`]) and that its
-//! tags say suit the moment, each as likely as another:
+//! `[weapon_active]` in `data/rules/tuning.toml`, it uses one of those that are ready
+//! ([`Ability::fit`]) and that its tags say suit the moment, each as likely as another:
 //!
 //! - `ranged`: a shot, with no friend of its on the line;
 //! - `area`: a sweep, with two foes it knows of beside it;
