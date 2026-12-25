@@ -35,6 +35,15 @@ rheingold_vorspiel hall 96000 27064615 bad06178b9a55a35 -28.15LUFS 0.2758053
 rheingold_vorspiel medium 48000 1440000 b987bcb16bdf9a76 -21.07LUFS 0.38461828
 rheingold_vorspiel high 48000 1440000 70ad618d9a82862a -21.12LUFS 0.3736213
 rheingold_vorspiel max 48000 1440000 1e3be812e87a5367 -21.03LUFS 0.32072932
+siegfried_forest_murmurs low 44100 11358706 0fe4f8a9db296477 -22.31LUFS 0.5022436
+siegfried_forest_murmurs low 48000 12363218 a479b97a08c6717c -22.30LUFS 0.50393087
+siegfried_forest_murmurs low 96000 24726436 ff1ab8e4dc26035d -22.30LUFS 0.5033216
+siegfried_forest_murmurs hall 44100 11358706 8994f11a0bc0f3d5 -28.94LUFS 0.21135953
+siegfried_forest_murmurs hall 48000 12363218 c0a1d538e8ff930a -28.95LUFS 0.20782298
+siegfried_forest_murmurs hall 96000 24726436 7773391c09808fde -28.92LUFS 0.20922707
+siegfried_forest_murmurs medium 48000 1440000 6dd273f50833a499 -19.70LUFS 0.42888752
+siegfried_forest_murmurs high 48000 1440000 6dd273f50833a499 -19.70LUFS 0.42888752
+siegfried_forest_murmurs max 48000 1440000 6dd273f50833a499 -19.70LUFS 0.42888752
 siegfried_forging low 44100 9667770 7f48785643a146bb -22.16LUFS 0.519486
 siegfried_forging low 48000 10522742 c6a68d805c53033d -22.15LUFS 0.51632726
 siegfried_forging low 96000 21045485 d31ca9b41915d664 -22.15LUFS 0.5259898

@@ -256,6 +256,35 @@ horn's 6/8 ("half = dotted half") is written in 6/8, as `wagner_death.abc` does 
 **Performance.** `siegfried_horn_call.toml`: the horn in the middle, since the print has it on the
 stage; fermatas three times their length ("sehr lang"); looped whole with 3 s of rest; no cue yet.
 
+## `siegfried_forest_murmurs.abc`
+
+Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 2, scene 2: the Forest Murmurs (Waldweben) as
+they stand in the opera, not the concert piece made of them. 97 bars, 31 voices, a little over four
+minutes.
+
+**Source.** The first edition (Schott, [1875], full score), plate **21544**, pages 210 to 217, from
+"Mässig (wie zuvor)" to the second bar of page 217: the volume of `siegfried_horn_call.abc` (scans
+224-231), with the same terms.
+
+**Ours:** the tempo values, the turn from the last bar back to the first, and the instrument of
+Siegfried's line, a horn, with its level. It plays only where the orchestra leaves the tune to him
+(14-16, 23-24, 28-40).
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the second time blind,
+and the two compared note by note. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- One voice a printed part; the strings' voices follow the line of the music where the print changes
+  the players.
+- The murmur, printed as pairs of dotted notes, is written out in sixteenths.
+- From 68 the print has 9/8, 3/4 and 4/4 at once: all are in 9/8, at their exact lengths.
+- The strings' trills are `!trill!`.
+
+**Performance.** `siegfried_forest_murmurs.toml`: the murmur soft and even beneath, and the tune over it
+wherever it goes, to the birds of oboe, flute and clarinet; a line over the whole orchestra lifts the
+stretches of one or two parts; it loops whole, with no rest; no cue yet.
+
 ## `siegfried_forging.abc`
 
 Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 1, scene 3: the hammer's half of the forging
