@@ -135,7 +135,7 @@ fn at_the_tortoise(w: &mut World, rolled: Rolled) -> ActorId {
 fn punch(w: &mut World, tortoise: ActorId) -> Option<Strike> {
     let mut events = Vec::new();
     w.state.messages = Default::default();
-    w.player_attacks(tortoise, true, &mut events);
+    w.attack(w.state.player, tortoise, &mut events);
     events.iter().find_map(|e| match e {
         Event::Attacked { strike, .. } => *strike,
         _ => None,

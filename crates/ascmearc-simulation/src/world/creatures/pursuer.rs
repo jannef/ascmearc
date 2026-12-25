@@ -32,6 +32,7 @@ use crate::world::creatures::ai::{DOOR, WEDGE};
 use crate::world::creatures::path::{Cost, Search};
 use crate::world::levels::encounter_area::nearest;
 use crate::world::levels::travel::make_creature;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
 
@@ -69,8 +70,8 @@ impl World {
         let next = from.step(dir);
         let there = self.state.actor_at(&self.state.current_level, next);
         match there.map(|a| a.id) {
-            Some(target) => self.creature_strikes(id, target, events),
-            None => self.step_or_wait(id, dir, events).1,
+            Some(target) => self.carry_out(id, Plan::Strike(target), events),
+            None => self.carry_out(id, Plan::Step(dir), events),
         }
     }
 

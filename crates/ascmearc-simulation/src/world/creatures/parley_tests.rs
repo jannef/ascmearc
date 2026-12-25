@@ -216,7 +216,7 @@ fn a_struck_creature_that_held_its_hand_turns_hostile_in_play() {
     run(&mut w, "move:E");
     assert_eq!(truce(&w, kobold), Some(Truce::Holds));
     // Struck, it is a foe again.
-    w.player_attacks(kobold, true, &mut Vec::new());
+    w.attack(w.state.player, kobold, &mut Vec::new());
     assert_eq!(truce(&w, kobold), Some(Truce::Refused));
     assert_eq!(w.stance(kobold, player), Stance::Hostile);
 }

@@ -13,7 +13,6 @@
 //!
 //! A teleport moves it all the same (`world/magic/teleport.rs`): it then stands where it lands.
 
-use crate::action::AttackKind;
 use crate::content::Trait;
 use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, World};
@@ -26,10 +25,9 @@ impl World {
             Plan::Step(_) | Plan::Patrol | Plan::Blink(_) if self.has_trait(id, Trait::Rooted) => {
                 Plan::Wait
             }
-            Plan::Attack {
-                kind: AttackKind::Melee,
-                ..
-            } if self.has_trait(id, Trait::Rooted) && self.strikes_nothing(id) => Plan::Wait,
+            Plan::Strike(_) if self.has_trait(id, Trait::Rooted) && self.strikes_nothing(id) => {
+                Plan::Wait
+            }
             plan => plan,
         }
     }

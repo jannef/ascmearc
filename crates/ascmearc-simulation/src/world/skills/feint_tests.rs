@@ -97,7 +97,7 @@ fn attack_draws(w: &World, target: ActorId, bluff: Option<u8>) -> u64 {
     let mut w = w.clone();
     trained(&mut w, "bluff", bluff);
     let before = draws(&w);
-    w.player_attacks(target, true, &mut Vec::new());
+    w.attack(w.state.player, target, &mut Vec::new());
     draws(&w) - before
 }
 
@@ -190,11 +190,11 @@ fn a_bump_attack_feints_after_its_blows() {
     // Rigged so the kobold falls for it.
     rig_trial(
         &mut w,
-        |w| w.player_attacks(kobold, true, &mut Vec::new()),
+        |w| w.attack(w.state.player, kobold, &mut Vec::new()),
         |w, _| staggered(w, kobold),
     );
     w.state.messages = Default::default();
-    w.player_attacks(kobold, true, &mut Vec::new());
+    w.attack(w.state.player, kobold, &mut Vec::new());
     let lines = said(&w);
     assert!(lines.len() >= 2, "the blow, then the feint: {lines:?}");
     assert_eq!(

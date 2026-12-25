@@ -1,19 +1,18 @@
 //! One melee attack from beginning to end, whoever makes it ([`World::melee_attack`]): the first
 //! blow, what it leaves at once, the further blows, what the end of an attack brings, the feint.
 //!
-//! Every attack goes through it: a plain one ([`World::attack`], the player's
-//! [`World::player_attacks`]), a kick, a smite, a palm's blow, a weapon technique's. What an
-//! attack leaves out on purpose stands in its [`MeleeAttack`]: only a plain attack strikes
-//! further blows, and only it and a kick feint. A free blow is no attack of its own: it is
-//! struck alone (`free_blow.rs`).
+//! Every attack goes through it: a plain one ([`World::attack`]), a kick, a smite, a palm's blow,
+//! a weapon technique's. What an attack leaves out on purpose stands in its [`MeleeAttack`]: only
+//! a plain attack strikes further blows, and only it and a kick feint. A free blow is no attack of
+//! its own: it is struck alone (`free_blow.rs`).
 
 use super::blow::Made;
 use super::free_blow;
 use super::hands::Hand;
 use super::knockback::Knock;
-use crate::action::Event;
+use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Content, Role};
+use crate::content::{ActionKind, Content, Role};
 use crate::geom::Dir;
 use crate::lang::MessageId;
 use crate::talent::PalmBlow;
@@ -98,7 +97,7 @@ pub(in crate::world) struct MeleeAttack {
 }
 
 impl MeleeAttack {
-    /// The player's attack of one blow, `first`, at `at`, which they `seen` or not.
+    /// `by`'s attack of one blow, `first`, at `at`, which the player `seen` or not.
     pub(in crate::world) fn single(by: ActorId, at: ActorId, seen: bool, first: MeleeBlow) -> Self {
         Self {
             by,
@@ -191,6 +190,36 @@ impl World {
         self.resolve(by, at, blow.made, blow.profile, noisy, events)
     }
 
+    /// Actor `id` strikes at `target` beside it (`Plan::Strike`) in its own way: a vortex bursts
+    /// (`creature_burst.rs`), Holy wrath's swing takes every hostile beside, from the one attacked
+    /// (`holy_wrath.rs`), anyone else makes a plain attack. Returns the price, set as the attack
+    /// begins (every attack's is), before the blows.
+    pub(in crate::world) fn strike(
+        &mut self,
+        id: ActorId,
+        target: ActorId,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let price = self.blow_price(id);
+        if self.bursts_on_touch(id) {
+            self.creature_bursts(id, events);
+        } else if let Some(around) = self.wrath_around(id, target) {
+            let (here, there) = (self.state.actors[&id].pos, self.state.actors[&target].pos);
+            let from = Dir::from_delta(there.x - here.x, there.y - here.y).unwrap_or(Dir::N);
+            self.strike_around(id, around, from, 0, events);
+        } else {
+            self.attack(id, target, events);
+        }
+        price
+    }
+
+    /// The energy price of actor `id`'s melee attack, with what it strikes with.
+    pub(in crate::world) fn blow_price(&self, id: ActorId) -> i64 {
+        let with = self.state.actors[&id].blow_item(&self.content);
+        let skills = self.skills_of(id, AttackKind::Melee, None);
+        self.attack_price(id, ActionKind::Melee, with, skills)
+    }
+
     /// Actor `by`'s plain attack on `at` in melee: a blow with what it wields (else its natural
     /// attack, else its bare hands) and all that may follow. Returns the first blow, if one was
     /// struck.
@@ -200,28 +229,10 @@ impl World {
         at: ActorId,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
-        self.plain_attack((by, at), false, events)
-    }
-
-    /// The player's plain attack on `target`, which they `seen` or not. Whether its first blow
-    /// hit.
-    pub(in crate::world) fn player_attacks(
-        &mut self,
-        target: ActorId,
-        seen: bool,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let player = self.state.player;
-        (self.plain_attack((player, target), seen, events)).is_some_and(|b| b.strike.is_hit())
-    }
-
-    fn plain_attack(
-        &mut self,
-        (by, at): (ActorId, ActorId),
-        seen: bool,
-        events: &mut Vec<Event>,
-    ) -> Option<Blow> {
         let first = MeleeBlow::plain(self.state.actors.get(&by)?, &self.content);
+        let seen = self
+            .perception
+            .sees_actors_at(self.state.actors.get(&at)?.pos);
         let attack = MeleeAttack {
             more: true,
             feints: true,

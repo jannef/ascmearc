@@ -6,7 +6,7 @@
 //!   the player's.
 //! - **When**: once per weapon attack action, at its target, after the action's blows, hit or
 //!   miss, at no cost in time ([`World::feint_rider`]): the player's melee attack at any reach,
-//!   bare hands included ([`World::player_attacks`]), a kick, a shield bash, and a creature's
+//!   bare hands included ([`World::attack`]), a kick, a shield bash, and a creature's
 //!   melee attack ([`World::attack`]). Two weapons or a flurry feint once. Shots, throws, and
 //!   spells never feint, and neither do the free blows outside an attack action (a riposte, an
 //!   opportunist's).

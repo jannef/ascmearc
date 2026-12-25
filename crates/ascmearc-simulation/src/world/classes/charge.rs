@@ -2,7 +2,7 @@
 //! creature the player sees ([`crate::action::Action::UseAt`], `use:charge:12,5`). The player
 //! rushes along the straight line to it ([`Pos::line_between`], the line a missile flies) and
 //! ends in the last cell before it, then strikes it once, as a step into it would
-//! ([`World::player_attacks`]: the off hand's blow, a cleave, a riposte follow as ever).
+//! ([`World::attack`]: the off hand's blow, a cleave, a riposte follow as ever).
 //!
 //! - **The way**: every cell between must be open ground, decided before anything moves:
 //!   walkable terrain that is no deep water, no ice, no trap the player knows of, and nobody the
@@ -139,8 +139,8 @@ impl World {
             from = to;
         }
         if self.state.actors.contains_key(&target) && self.state.death.is_none() {
-            let hit = self.player_attacks(target, true, events);
-            if let Some(onset) = onset.filter(|_| hit) {
+            let blow = self.attack(player, target, events);
+            if let Some(onset) = onset.filter(|_| blow.is_some_and(|b| b.strike.is_hit())) {
                 self.onset_drives(target, onset.knockback, events);
             }
             self.exert(crate::content::Activity::Fight);

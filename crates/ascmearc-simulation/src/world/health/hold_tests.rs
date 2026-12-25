@@ -395,3 +395,42 @@ fn a_held_creature_that_waits_does_not_struggle() {
     let plan = w.struggle_first(g, Plan::Wait, &mut Vec::new());
     assert_eq!((plan, draws(&w)), (Plan::Wait, before));
 }
+
+/// A hold stops the feet, not the hands: the held open the door beside them and stay held, a
+/// creature as the player does. The engulfed and the swallowed, their struggle failed, reach none.
+#[test]
+fn the_held_open_a_door_and_the_swallowed_do_not() {
+    for (name, opens) in [
+        ("held", true),
+        ("webbed", true),
+        ("engulfed", false),
+        ("swallowed", false),
+    ] {
+        for (who, dir) in [("player", Dir::W), ("kobold", Dir::E)] {
+            let mut w = scene("######\n#+@k+#\n######\n")
+                .legend('k', "creature = \"kobold\"")
+                .world();
+            let player = who == "player";
+            let id = match player {
+                true => w.state.player,
+                false => crate::test_support::actor_at(&w, 3, 1),
+            };
+            let bonds = status(&w, name);
+            afflict(&mut w, id, name, 5);
+            let me = &w.state.actors[&id];
+            let door = me.pos.step(dir);
+            let (modifier, difficulty) = w.struggle_odds(me, bonds).expect("a struggle");
+            let label = format!("hold/struggle/{}", w.state.actors.key(id));
+            rig_check(&mut w, &label, modifier, difficulty, false);
+            if player {
+                w.apply(&Action::Move(dir));
+            } else {
+                let plan = w.struggle_first(id, Plan::Step(dir), &mut Vec::new());
+                w.carry_out(id, plan, &mut Vec::new());
+            }
+            let open = (w.content().terrain(w.state.current().terrain[door])).is_open_door();
+            let left = w.state.actors[&id].effects.has(bonds);
+            assert_eq!((open, left), (opens, true), "{who}, {name}");
+        }
+    }
+}

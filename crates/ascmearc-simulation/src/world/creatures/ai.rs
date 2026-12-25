@@ -177,21 +177,6 @@ impl World {
         }
     }
 
-    /// Creature `id`'s melee attack on `target`; returns its price.
-    pub(in crate::world) fn creature_strikes(
-        &mut self,
-        id: ActorId,
-        target: ActorId,
-        events: &mut Vec<Event>,
-    ) -> i64 {
-        let kind = AttackKind::Melee;
-        let skills = self.skills_of(id, kind, None);
-        let with = self.state.actors[&id].blow_item(&self.content);
-        let price = self.attack_price(id, kind.action(), with, skills);
-        self.attack(id, target, events);
-        price
-    }
-
     /// Steps 1 to 5 of the module docs: what creature `id`, having `heard` what it heard since it
     /// last acted, does now. Updates its mind.
     fn decide(&mut self, id: ActorId, heard: &[Heard]) -> Plan {
@@ -329,7 +314,6 @@ impl World {
     pub(in crate::world) fn fight(&self, id: ActorId, target: ActorId, at: Pos) -> Plan {
         let me = &self.state.actors[&id];
         let def = self.content.creature(me.creature);
-        let attack = |kind| Plan::Attack { target, kind };
         // A summoner (`summon.rs`) summons whenever it may.
         if self.summons_at(id, at) {
             return Plan::Summon;
@@ -340,7 +324,7 @@ impl World {
         }
         // A creature that throws (`hurl.rs`) throws whenever it can from where it stands.
         if self.hurls_at(id, target, at) {
-            return attack(AttackKind::Thrown);
+            return Plan::Hurl(target);
         }
         // A dragon (`breath.rs`) breathes whenever it may; else it fights in melee below.
         if self.breathes_at(id, target, at) {
@@ -348,7 +332,7 @@ impl World {
         }
         // A thief beside the player with its theft ready (`snatch.rs`) strikes to steal.
         if self.snatches_at(id, target) {
-            return attack(AttackKind::Melee);
+            return Plan::Strike(target);
         }
         // A caster (`creature_cast.rs`) casts whatever of its list goes from where it stands.
         if let Some((spell, on)) = self.creature_spell(id, target, at) {
@@ -362,7 +346,7 @@ impl World {
         };
         let melee = || {
             if me.pos.chebyshev(at) <= 1 {
-                attack(AttackKind::Melee)
+                Plan::Strike(target)
             } else {
                 close_in()
             }

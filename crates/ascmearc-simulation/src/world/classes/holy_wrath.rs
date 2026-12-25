@@ -6,9 +6,10 @@
 //!   `wrath_short`). **Used again**, it ends, taking no time.
 //! - **Its price** ([`upkeep`], from `World::live`): each tick of the status (a base turn) takes
 //!   its stamina and its mana; when either cannot be paid, the status ends, said.
-//! - **While on**: a melee attack on a hostile beside the player, with another hostile beside,
-//!   strikes them all, clockwise from the one attacked ([`World::wrath_around`], Whirl's loop,
-//!   `World::strike_around`), and its die falls on the unholy (`World::holy_wrathed`, `smite.rs`).
+//! - **While on**: a melee attack ([`World::strike`]) on a hostile beside its bearer, with another
+//!   hostile beside, strikes them all, clockwise from the one attacked ([`World::wrath_around`],
+//!   Whirl's loop, `World::strike_around`), and its die falls on the unholy
+//!   (`World::holy_wrathed`, `smite.rs`).
 
 use crate::action::Event;
 use crate::content::{ActionKind, Content};
@@ -35,15 +36,19 @@ impl World {
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 
-    /// The hostiles beside the player that a melee attack on `target` strikes, when Holy wrath is
-    /// on and `target` is one of two or more of them; `None` for an ordinary attack.
-    pub(in crate::world) fn wrath_around(&self, target: ActorId) -> Option<Vec<(ActorId, bool)>> {
-        let me = self.state.player();
+    /// The hostiles beside actor `id` that its melee attack on `target` strikes, when its Holy
+    /// wrath is on and `target` is one of two or more of them; `None` for an ordinary attack.
+    pub(in crate::world) fn wrath_around(
+        &self,
+        id: ActorId,
+        target: ActorId,
+    ) -> Option<Vec<(ActorId, bool)>> {
+        let me = self.state.actors.get(&id)?;
         let wrath = me.talent_mods(&self.content).faith.holy_wrath?;
         if !me.effects.has(wrath.status) || !held(&self.content, me) {
             return None;
         }
-        let around = self.hostiles_beside();
+        let around = self.hostiles_beside(id);
         (around.len() > 1 && around.iter().any(|&(id, _)| id == target)).then_some(around)
     }
 }
