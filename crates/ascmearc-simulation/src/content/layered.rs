@@ -15,7 +15,7 @@
 //! brings one that no place names.
 
 use super::animated::Numbers;
-use super::creature::{Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
+use super::creature::{BodyKind, Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
 use super::object::kinds;
 use super::status::OnHitSpec;
 use super::table::Ref;
@@ -93,6 +93,9 @@ pub struct Changes {
     pub traits: Vec<String>,
     #[serde(default, deserialize_with = "Ref::<TraitDef>::names")]
     pub sheds: Vec<String>,
+    /// The bodies whose natural armour it takes from the base ([`BodyKind`]).
+    #[serde(default)]
+    pub sheds_armour: Vec<BodyKind>,
     pub alignment: Option<Alignment>,
     pub sight: Option<i32>,
     #[serde(default)]
@@ -147,6 +150,7 @@ impl Changes {
             first.on_hit.extend(self.on_hit.iter().cloned());
         }
         spec.traits.retain(|t| !self.sheds.contains(t));
+        (spec.natural).take_if(|h| self.sheds_armour.contains(&h.body));
         for t in &self.traits {
             if !spec.traits.contains(t) {
                 spec.traits.push(t.clone());

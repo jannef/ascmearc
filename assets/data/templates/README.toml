@@ -52,6 +52,8 @@
 #   weight_percent   its weight, in percent of the base's (default 100)
 #   scores           the stats it has whatever the base's
 #   traits, sheds    the traits it gains, and those of the base it loses
+#   sheds_armour     the bodies (`natural`'s `body`, ../creatures/README.toml) whose natural armour
+#                    the base loses
 #   bare_attack      the natural attack of a base with none (`damage_type`, `name`, `verb`), its
 #                    damage its level's
 #   on_hit           added to its first natural attack's

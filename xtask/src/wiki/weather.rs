@@ -1,5 +1,6 @@
 //! Weather: the chances by month, what each weather does, snow, and the leaves' year.
 
+use super::order;
 use super::util::word;
 use ascmearc_simulation::content::{AirDef, CampaignKind, Content, Trait, YearDef};
 use ascmearc_simulation::light::{Sky, Sun};
@@ -30,11 +31,10 @@ fn mm(um: u64) -> String {
 /// The creatures that fly, and so touch neither the ground nor the water (the trait
 /// `airborne`; the terrain page's "Flying"), by name.
 pub(super) fn fliers(content: &Content) -> String {
-    let mut fliers: Vec<&str> = (content.creature_defs().iter())
-        .filter(|c| c.traits.has(Trait::Airborne))
-        .map(|c| c.name.as_str())
+    let mut fliers: Vec<&str> = (order::creatures(content).into_iter())
+        .filter(|(_, c)| c.traits.has(Trait::Airborne))
+        .map(|(_, c)| c.name.as_str())
         .collect();
-    fliers.sort_unstable();
     fliers.dedup();
     match fliers.is_empty() {
         true => "Nothing flies.\n".to_string(),

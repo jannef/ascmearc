@@ -31,6 +31,8 @@ sheds = [
 ]
 alignment = "evil"
 sight = 10
+# Bones have no skin, fur, or scales; stone and iron-hard armour stays.
+sheds_armour = ["hide", "bony"]
 scores = { intelligence = 2, presence = 2 }
 blood = "none"
 bare_attack = { damage_type = "slashing", name = "claw", verb = "claws" }

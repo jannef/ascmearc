@@ -1,7 +1,7 @@
 //! Creatures made of a creature and templates (`content/layered.rs`), over every base a template
 //! fits.
 
-use crate::content::{Combat, Content, CreatureDef, CreatureId, Trait};
+use crate::content::{BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Trait};
 use crate::lang::Phrase;
 use crate::rot::Stage;
 use crate::stats::Stat;
@@ -161,6 +161,25 @@ fn a_template_that_leaves_the_mind_keeps_what_the_base_does_and_says() {
     assert!(said.contains(line), "{said}");
     let made = def(w.content(), "caller+marked");
     assert!(made.splits.is_some() && made.dies_into.is_some());
+}
+
+/// Bones have no armour of flesh and keep a stone one; a zombie keeps either.
+#[test]
+fn bones_keep_no_armour_of_flesh() {
+    let content = builtin();
+    let (mut bare, mut kept) = (0, 0);
+    for (_, made) in content.layered_creatures() {
+        let base = content.creature(made.layered.as_ref().expect("layered").base);
+        let stone = |h: &&Hide| matches!(h.body, BodyKind::Armoured | BodyKind::None);
+        let left = match made.id.ends_with("+skeleton") {
+            true => base.natural.as_ref().filter(stone),
+            false => base.natural.as_ref(),
+        };
+        assert_eq!(made.natural.as_ref(), left, "{}", made.id);
+        bare += usize::from(base.natural.is_some() && left.is_none());
+        kept += usize::from(left.is_some());
+    }
+    assert!(bare > 10 && kept > 10, "{bare} bare, {kept} kept");
 }
 
 /// The layers are laid in one order, whichever template a creature was given first.

@@ -469,6 +469,25 @@ mod tests {
         );
     }
 
+    /// The lists of what flies, what swims, and what no web catches name templated creatures.
+    #[test]
+    fn the_trait_lists_name_templated_creatures() {
+        let mut files = ascmearc_assets::files();
+        let level = "campaigns/ascmearc/levels/drytorr.toml";
+        let (_, text) = (files.under("campaigns/ascmearc/levels").into_iter())
+            .find(|(path, _)| path.ends_with("drytorr.toml"))
+            .expect("drytorr");
+        let placed = "population = [\"bat+zombie\", \"toad+zombie\", ";
+        let text = text.replacen("population = [", placed, 1);
+        files.insert(level, &text);
+        let content = Content::load(&files).expect("the fixture loads");
+        let name = |id| &content.creature(content.creature_id(id).expect(id)).name;
+        let (bat, toad) = (name("bat+zombie"), name("toad+zombie"));
+        assert!(weather::fliers(&content).contains(bat));
+        assert!(terrain::webs(&content).contains(bat));
+        assert!(swimming::swim_rules(&content).contains(toad));
+    }
+
     #[test]
     fn tables_are_deterministic() {
         assert_eq!(*GENERATED, generate(util::builtin()));

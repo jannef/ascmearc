@@ -1,6 +1,7 @@
 //! Swimming in deep water: the Swim check's numbers, its odds, and the creatures that swim
 //! (`data/rules/swim.toml`, the creatures' `swims`).
 
+use super::order;
 use ascmearc_simulation::check::makes;
 use ascmearc_simulation::combat::DIE;
 use ascmearc_simulation::content::{Content, SwimRules, Trait};
@@ -21,11 +22,10 @@ fn kg(grams: u64) -> String {
 /// The rules of the check, what failing costs, and what swims.
 pub(super) fn swim_rules(content: &Content) -> String {
     let rules = content.swim();
-    let mut swimmers: Vec<String> = (content.creature_defs().iter())
-        .filter(|c| c.traits.has(Trait::Aquatic))
-        .map(|c| c.name.clone())
+    let mut swimmers: Vec<String> = (order::creatures(content).into_iter())
+        .filter(|(_, c)| c.traits.has(Trait::Aquatic))
+        .map(|(_, c)| c.name.clone())
         .collect();
-    swimmers.sort();
     swimmers.dedup();
     let harm = rules.harm;
     let rows = [
