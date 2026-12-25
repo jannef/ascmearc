@@ -27,7 +27,7 @@
 //!   oracle the expander is compared with (needs Node.js; `abc_oracle.rs`, docs/dev/music.md).
 //! - `balance [--seeds N] [--only TEXT] [--strict]`: the balance probes, named scenarios run over
 //!   seeds 1 to N and compared with their expected ranges; a local report, never run by CI
-//!   (`balance/mod.rs`, docs/dev/balance.md).
+//!   (`balance/mod.rs`, docs/dev/balance.md); `balance duel OLD=NEW...` sets creatures on each other.
 //! - `music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`: compile the
 //!   game's pieces (or the named ones), print their event lists, export them as `.mid`, and
 //!   render them to `.wav`, into `target/music` (`music.rs`, docs/dev/music.md).
@@ -149,7 +149,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | style ID [--gens N] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | balance duel OLD=NEW... [--seeds N] [--as SPEC[:SPELL]] [--creatures DIR] [--content-dir DIR] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | style ID [--gens N] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

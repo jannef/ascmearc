@@ -7,7 +7,7 @@
 //! the save format, no hook in the game).
 
 use ascmearc_simulation::action::parse_actions;
-use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::{Content, ContentFiles};
 use ascmearc_simulation::world::{Actor, ActorId};
 use ascmearc_simulation::{Pos, World, WorldState};
 use std::collections::BTreeMap;
@@ -26,7 +26,11 @@ pub(super) const PIT: &str = "balance_pit";
 
 /// The built-in content and the fixture levels, the thief without Skulk.
 pub(super) fn content() -> Result<Arc<Content>, String> {
-    let mut files = ascmearc_assets::files();
+    content_of(ascmearc_assets::files())
+}
+
+/// [`content`] of `files`.
+pub(super) fn content_of(mut files: ContentFiles) -> Result<Arc<Content>, String> {
     for (id, ambient, closet) in [
         (DARK, 0, false),
         (DIM, 50, false),
