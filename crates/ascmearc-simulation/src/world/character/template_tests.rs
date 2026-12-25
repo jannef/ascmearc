@@ -172,6 +172,21 @@ fn a_creature_sees_with_its_templates_eyes() {
     assert_eq!(sees(&w), dark);
 }
 
+/// Blood adds to the eyes a beast was born with (a familiar's celestial template): the hare's low
+/// light and the dark too.
+#[test]
+fn a_celestial_beast_sees_in_the_dark_and_by_the_light_it_did() {
+    for template in ["celestial", "infernal"] {
+        let mut w = start("human,warrior");
+        let hare = summon(&mut w, "hare");
+        let eyes = |w: &World| w.state.actors[&hare].eyes(&w.content).into_owned();
+        let born = eyes(&w);
+        assert!(w.bestow(hare, template, None));
+        assert_eq!(eyes(&w).threshold, born.threshold, "{template}");
+        assert!(eyes(&w).darkvision > born.darkvision, "{template}");
+    }
+}
+
 /// One made of a template holds it as any bearer does, its gifts in its scores, and no creature is
 /// given what would make another kind of it.
 #[test]
