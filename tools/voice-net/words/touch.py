@@ -68,7 +68,6 @@ def cut(ask):
                 continue
             key = np.interp(t, at[known], c["key"][known])
             level, bright = (np.interp(t, at[known & vowel], c[n][known & vowel]) for n in ("level", "bright"))
-            level = level - 25.84  # as `words.py`'s COUNTED
             held = []
             for s in run[1:-1]:
                 parts = [(s["ipa"], s["at"], s["to"])]

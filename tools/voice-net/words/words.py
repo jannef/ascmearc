@@ -35,8 +35,6 @@ SOPRANOS = "f1,f2,f3,f4,f6,f7,f9"
 # dB of an "ah" of the two voices the table's hisses were set beside (Woglinde A, Wellgunde), E4 to D5, at no gain.
 BESIDE = -7.3
 STEEP = 300.0  # dB a second
-# The shared curves count a level so many dB higher than the hybrid's lessons did (its window's sum of squares, 384).
-COUNTED = 25.84
 
 
 def shares(laid, t):
@@ -124,9 +122,10 @@ class Singer:
 
     def __init__(self, checkpoint, shared, who, louder=0.0):
         self.voice, singers = load(checkpoint)
+        self.louder = louder
         self.who = place(who, singers)
         rows = {r["id"]: r for r in csv.DictReader(open(Path(shared) / "split.csv"))}
-        self.usual = np.array([usual(Path(shared), rows, who, v) for v in signs.VOWELS]) + [louder - COUNTED, 0]
+        self.usual = np.array([usual(Path(shared), rows, who, v) for v in signs.VOWELS]) + [louder, 0]
         t = np.zeros(200)
         found = {}
         for k, v in enumerate(signs.VOWELS):
@@ -137,9 +136,11 @@ class Singer:
     def numbers(self, key, level, bright, said):
         """Level and brightness are off each vowel's own usual."""
         tensor = lambda y: torch.tensor(np.asarray(y), dtype=torch.float32, device="cuda")[None]
-        level = np.maximum(level + said @ self.usual[:, 0], -60)
+        level = np.maximum(level + said @ self.usual[:, 0], -34)
         bright = bright + said @ self.usual[:, 1]
         f0 = tensor(440 * 2 ** ((key - 69) / 12))
+        if not self.louder:
+            hybrid.known(f0, tensor(level), tensor(bright), torch.ones_like(f0))
         with torch.no_grad():
             p = self.voice.net.numbers(hybrid.controls(f0, tensor(level), tensor(bright), torch.ones_like(f0), tensor(said)), f0, tensor(level), self.who)
         return {k: v[0] for k, v in p.items()}
@@ -156,7 +157,7 @@ def main():
     ask.add_argument("--manner", default="vibrato")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--hiss", type=float, default=0.0, help="dB more for s, z, and ʃ")
-    ask.add_argument("--louder", type=float, default=0.0, help="dB the hybrid is asked for above what it learned (25.84: as the first samples were)")
+    ask.add_argument("--louder", type=float, default=0.0, help="dB the hybrid is asked for above what it learned (25.84: as the samples before 2026-12-26, 01:40)")
     ask.add_argument("--up", type=int, default=0, help="semitones the whole is sung higher")
     ask.add_argument("--memory", type=float, default=1.0, help="GB of the card at most")
     ask = ask.parse_args()
