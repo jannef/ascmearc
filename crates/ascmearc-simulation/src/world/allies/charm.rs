@@ -24,7 +24,7 @@
 //! Nothing here draws from any stream.
 
 use super::ally::{Ally, AllySource, Order};
-use crate::content::{SpellCharm, Trait, data_line};
+use crate::content::{Trait, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -33,40 +33,34 @@ use crate::world::magic::cast::Cast;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// A charm hex at `at` (the module docs). Returns whether the action took its time.
-    pub(in crate::world) fn cast_charm(
-        &mut self,
-        cast: &Cast<'_>,
-        charm: &SpellCharm,
-        at: Pos,
-    ) -> bool {
-        let rules = self.content.allies().clone();
-        let level = self.state.current_level.clone();
-        let seen = (self.state.actor_at(&level, at))
+    /// A charm hex at `at` within `range` (the module docs) asks for a mind it may take, and room
+    /// for one more at the player's side.
+    pub(in crate::world) fn may_charm(&self, at: Pos, range: i32) -> Result<(), Msg> {
+        let seen = (self.state.actor_at(&self.state.current_level, at))
             .filter(|_| self.perception.sees_actors_at(at))
-            .map(|a| a.id);
-        if let Some(id) = seen
-            && self.master_of(id).is_some()
-        {
-            let who = self.called_phrase(&self.state.actors[&id]);
-            self.say(Msg::new(msg::allies::ALREADY_AT_SIDE).role("who", who));
-            return false;
+            .filter(|a| self.master_of(a.id).is_some());
+        if let Some(ally) = seen {
+            let who = self.called_phrase(ally);
+            return Err(Msg::new(msg::allies::ALREADY_AT_SIDE).role("who", who));
         }
-        let Some(target) = self.hex_target(at, cast.reach.range.unwrap_or(1)) else {
-            return false;
-        };
+        let target = self.hex_target(at, range)?.id;
         if let Some(line) = self.uncharmable(target) {
-            self.say(line);
-            return false;
+            return Err(line);
         }
+        let most = usize::from(self.content.allies().most);
+        if self.allies_here(self.state.player).len() >= most {
+            return Err(msg::allies::LEAD_NO_MORE.into());
+        }
+        Ok(())
+    }
+
+    /// The charm `cast` takes the creature on `at` (the module docs).
+    pub(in crate::world) fn cast_charm(&mut self, cast: &Cast<'_>, at: Pos) {
+        let target = (self.state.actor_at(&self.state.current_level, at)).map(|a| a.id);
+        let (Some(charm), Some(target)) = (&cast.def.effect.charm, target) else {
+            return;
+        };
         let player = self.state.player;
-        if self.allies_here(player).len() >= usize::from(rules.most) {
-            self.say(msg::allies::LEAD_NO_MORE);
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
         let minutes = u64::from(cast.degrees.unwrap_or(charm.minutes).max(1));
         let until = self.state.time + Duration::minutes(minutes);
         let faction = self.state.player().faction(&self.content);
@@ -98,7 +92,6 @@ impl World {
             );
         }
         self.spell_landed(cast, target, true);
-        true
     }
 
     /// Why creature `id` cannot be charmed, as the player is told; `None` when it can.

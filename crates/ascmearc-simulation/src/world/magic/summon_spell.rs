@@ -37,53 +37,40 @@ use crate::world::combat::fight;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// The player's summon spell `cast` (module docs); whether it went off.
-    pub(super) fn cast_summon(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
+    /// A summon spell asks for a place that answers, room beside the player, and room for one
+    /// more at their side.
+    pub(super) fn may_summon(&self, cast: &Cast<'_>) -> Result<(), Msg> {
+        let call = (cast.def.effect.summon.as_ref()).ok_or(msg::magic::NOTHING_HAPPENS)?;
+        if self.state.current().kind() == LevelKind::Overworld {
+            return Err(msg::magic::NOTHING_ANSWERS_OUT_HERE.into());
+        }
+        if (self.summon_cells(self.state.player, call.spread)).is_empty() {
+            return Err(msg::magic::NO_ROOM_BESIDE_YOU.into());
+        }
+        self.may_lead_another(cast.spell, call.most)
+    }
+
+    /// The player's summon spell `cast` (module docs).
+    pub(super) fn cast_summon(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(call) = cast.def.effect.summon.as_ref() else {
-            return false;
+            return;
         };
-        let rules = content.allies();
-        if self.state.current().kind() == LevelKind::Overworld {
-            self.say(msg::magic::NOTHING_ANSWERS_OUT_HERE);
-            return false;
-        }
         let player = self.state.player;
-        if self.summon_cells(player, call.spread).is_empty() {
-            self.say(msg::magic::NO_ROOM_BESIDE_YOU);
-            return false;
-        }
-        let most = usize::from(call.most).max(1);
-        let mut mine = self.calls_of(cast.spell);
-        // So many of this spell's own give way, the oldest first, that one more fits.
-        let give_way = (mine.len() + 1).saturating_sub(most);
-        let level = self.state.current_level.clone();
-        let freed_here = (mine.iter().take(give_way))
-            .filter(|id| {
-                let a = &self.state.actors[id];
-                a.level == level && !a.in_retinue()
-            })
-            .count();
-        let global = usize::from(rules.most);
-        if self.allies_here(player).len() - freed_here >= global {
-            self.say(msg::magic::CANNOT_LEAD_MORE);
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, self.player_pos());
-        for id in mine.drain(..give_way) {
+        let give_way = self.giving_way(cast.spell, call.most);
+        let mine = self.calls_of(cast.spell).len() - give_way.len();
+        for id in give_way {
             self.gives_way(id, events);
         }
         let mut rng = draw!(self, "summon_spell/count/player");
         let rolled = cast.roll.map_or(1, |r| r.roll(&mut rng, cast.reroll));
         let cells = self.summon_cells(player, call.spread);
-        let room = global.saturating_sub(self.allies_here(player).len());
+        let room =
+            usize::from(content.allies().most).saturating_sub(self.allies_here(player).len());
         let count = usize::try_from(rolled.max(1))
             .unwrap_or(1)
-            .min(most - mine.len())
+            .min(usize::from(call.most).max(1) - mine)
             .min(room)
             .min(cells.len());
         let minutes = cast.degrees.unwrap_or(call.minutes).max(1);
@@ -118,7 +105,6 @@ impl World {
             (0..n).for_each(|_| self.player_summoned(creature));
         }
         self.spell_landed(cast, player, true);
-        true
     }
 
     /// The player's allies called by spell `spell`, on any level and in the retinue, oldest
@@ -131,6 +117,32 @@ impl World {
                     .is_some_and(|a| a.source == AllySource::Summoned { spell: Some(spell) })
             })
             .collect()
+    }
+
+    /// Those of the player's calls by spell `spell` that give way, the oldest first, so that one
+    /// more fits among the `most` it keeps.
+    pub(super) fn giving_way(&self, spell: SpellId, most: impl Into<usize>) -> Vec<ActorId> {
+        let mut mine = self.calls_of(spell);
+        mine.truncate((mine.len() + 1).saturating_sub(most.into().max(1)));
+        mine
+    }
+
+    /// Whether the player may lead one more by spell `spell`, which keeps `most`: those that give
+    /// way to it here make room.
+    pub(super) fn may_lead_another(
+        &self,
+        spell: SpellId,
+        most: impl Into<usize>,
+    ) -> Result<(), Msg> {
+        let freed_here = (self.giving_way(spell, most).iter())
+            .map(|id| &self.state.actors[id])
+            .filter(|a| a.level == self.state.current_level && !a.in_retinue())
+            .count();
+        let led = self.allies_here(self.state.player).len() - freed_here;
+        match led >= usize::from(self.content.allies().most) {
+            true => Err(msg::magic::CANNOT_LEAD_MORE.into()),
+            false => Ok(()),
+        }
     }
 
     /// Ally `id` gives way to a new call of its spell: it departs as a lapsed one does where the

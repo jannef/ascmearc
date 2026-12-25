@@ -40,22 +40,14 @@ pub(super) fn harm_of(def: &SpellData, content: &Content) -> SpellData {
 
 impl World {
     /// The player's healing touch `cast` on the undead at `at`, beside them: an attack with the
-    /// heal's roll as fire (module docs). Whether it went off.
+    /// heal's roll as fire (module docs).
     pub(in crate::world) fn heal_sears(
         &mut self,
         cast: &Cast<'_>,
         at: Pos,
         events: &mut Vec<Event>,
-    ) -> bool {
-        let Some(roll) = cast.roll else {
-            return false;
-        };
-        if !self.can_loose_here() {
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
+    ) {
+        let roll = cast.roll.unwrap_or_default();
         let content = self.content.clone();
         let harm = harm_of(cast.def, &content);
         let player = self.state.player;
@@ -73,7 +65,6 @@ impl World {
             self.spell_lands(turned.reflector, (&harm, &cast.riders), back, None, events);
         }
         events.append(&mut answers);
-        true
     }
 
     /// Benison's `back` on the undead `undead` in its burst about the player at `here`: each
