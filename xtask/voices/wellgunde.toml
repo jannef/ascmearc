@@ -1,0 +1,6 @@
+# Only the score's test reads this one: Wellgunde is not trained. Her takes: wellgunde.csv.
+kind = "clear"
+crowds = []
+step = 0.15
+
+[range]

@@ -39,6 +39,19 @@ choice is by measure:
 - The growl: death growl, low or mid; the most voiced (the likeness of one cycle to the next), the
   least level in the rough modulations (30 to 150 a second), a low centre of the spectrum.
 
+## Who sings, and what is sung
+
+The far goal is a singer who sings any language, so the two are kept apart:
+
+- **Who sings** is fitted: the pulse, the throat's size, widths, and upper resonances, the registers, the life, the
+  vibrato, the joins. One set for a singer, the same on every vowel, fitted on all vowels at once.
+- **What is sung** is a table all singers share: a vowel's formants
+  (`assets/data/sounds/vowels.toml`), which the singer's throat moves. It is not fitted. If a row must
+  move, it is said here, and it moves for everybody.
+
+The check of it: one vowel, "ee", is **held wholly out of the training**. How well the singer sings it in
+validation, from the table alone, is reported beside the vowels it was trained on.
+
 ## The split
 
 Fixed and committed before the first search.
@@ -50,7 +63,8 @@ Fixed and committed before the first search.
 
 A take is one file and stands in one part. So does a phrase: the same exercise, key, and vowel of
 one singer, whatever the technique. Near-duplicates (the same bytes, or level and spectrum running
-alike) count as one. Verification also holds *another* singer of the same kind, so that a voice
+alike) count as one. Every part has notes at several pitches, so that what changes with the pitch
+(the register) can be learned and checked. Verification also holds *another* singer of the same kind, so that a voice
 fitted to one throat's accidents shows.
 
 ## The score
@@ -93,11 +107,22 @@ recombination, both evolution paths, rank-one and rank-mu updates with the negat
 step size by the path's length. In plain words: it draws a crowd of settings round a middle, moves
 the middle toward the best, and learns which numbers should move together.
 
-- **The numbers** are those of the patch (`ascmearc_synth::numbers`), and the five formants of each
-  vowel, each scaled to 0 to 1 within its bounds, frequencies, widths, and times by their logarithm. The bounds are
-  the voice's config, `xtask/voices/<voice>.toml`, at most the loader's. Numbers that only repeat others
-  (`size`, `width`, and `ring` beside free formants) stay fixed. Outside its bounds a number is
+- **The numbers** are those of who sings (above), as `ascmearc_synth::numbers` lists them, each scaled to 0
+  to 1 within its bounds, by the logarithm where the bounds lie far apart. The bounds are the
+  voice's config, `xtask/voices/<voice>.toml`, at most the loader's. Outside its bounds a number is
   sung at the bound and costs a penalty that grows with the distance (the tutorial, B.5).
+- **In stages**, since a hundred numbers at once are slow to learn. Each stage starts at the end of
+  the one before, and only its own numbers move:
+  1. *the pulse and the mouth*, on held notes alone: the glottal pulse and its tilt, the filters,
+     the breath, the throat, the dips, and how these change with the pitch;
+  2. *what moves*: vibrato, the slow curves, jitter, shimmer, the growl's cycles, the onset, the joins, on
+     all takes;
+  3. *all together*, with a small first step.
+- **Held fixed**: what the score cannot hear in one voice (`mouth`, `tuning`, `late`: a section's
+  differences; `heart` and its beat, too faint and too slow for takes of a few seconds), and what
+  only repeats another number (below).
+- **The simplest singer wins.** At the end each number is put back to its neutral value, one after the other,
+  the least missed first; where the validation score loses under a hundredth, it stays there.
 - **A try** sings every training excerpt, each at another place of the singer's slow curves, the
   same places for every try of a round and new ones each round, so that no lucky stretch of them wins.
 - **Restarts** (IPOP): populations of 50, 100, 200, and 400, each from a start drawn round the present
