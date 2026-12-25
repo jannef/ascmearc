@@ -21,7 +21,7 @@ impl World {
                 continue;
             }
             if self.state.progress.sighted.insert(def.id.clone()) {
-                self.say(data_line::said(data_line::first_sight(def.words())));
+                self.say(data_line::said(data_line::first_sight(def.sight_words())));
             }
         }
     }

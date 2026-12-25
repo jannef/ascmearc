@@ -1388,34 +1388,37 @@ impl Actor {
     /// combat stance. With a weapon in each hand this is the main hand's blow, at the main hand's
     /// penalty, less what the style eases ([`Actor::off_hand_blow`] is the other).
     pub fn melee(&self, content: &Content) -> Profile {
-        self.melee_with(content, content.creature(self.creature).attack.as_ref())
+        let natural = content.creature(self.creature).attack.as_ref();
+        self.melee_with(content, self.weapon_item(content), natural)
     }
 
     /// What its natural attacks after the first do (`[[creature.attack]]`: a dragon's claws
     /// and bite), each as [`Actor::melee`] makes the first's, by its index among them all
-    /// ([`crate::content::CreatureDef::natural_attacks`]); none while it wields a weapon, whose
-    /// blow stands in for the first.
+    /// ([`crate::content::CreatureDef::natural_attacks`]); while it wields a weapon, whose blow
+    /// stands in for the first, or bashes with a shield in each hand, those it keeps beside one
+    /// (`armed`: a vampire's bite), the first too.
     pub fn more_natural_blows(&self, content: &Content) -> Vec<(u8, Profile)> {
-        if self.weapon_item(content).is_some() {
-            return Vec::new();
-        }
+        let armed = self.weapon_item(content).is_some();
+        let beside = self.blow_item(content).is_some();
         let def = content.creature(self.creature);
-        (def.more_attacks.iter().enumerate())
-            .map(|(i, natural)| {
-                let index = u8::try_from(i + 1).unwrap_or(u8::MAX);
-                (index, self.melee_with(content, Some(natural)))
-            })
+        (0..)
+            .zip(def.natural_attacks())
+            .filter(|(i, natural)| (*i > 0 && !armed) || (natural.armed && beside))
+            .map(|(i, natural)| (i, self.melee_with(content, None, Some(natural))))
             .collect()
     }
 
-    /// [`Actor::melee`] with `natural` as its natural attack.
+    /// [`Actor::melee`] with the weapon at `held` of its inventory, or with `natural` as its
+    /// natural attack: whatever its hands hold, none of it counts.
     fn melee_with(
         &self,
         content: &Content,
+        held: Option<usize>,
         natural: Option<&crate::content::NaturalAttack>,
     ) -> Profile {
         let mods = self.mods();
-        let weapon = self.weapon_item(content).map(|i| &self.inventory[i]);
+        let weapon = held.map(|i| &self.inventory[i]);
+        let beside = held.is_none() && self.weapon_item(content).is_some();
         let talents = self.talent_mods(content);
         // Bare hands roll the die of their Unarmed value.
         let unarmed = || {
@@ -1441,7 +1444,11 @@ impl Actor {
         };
         // Bare hands: no weapon, or a wielded thing that is none (a shield in the main hand).
         let fists = natural.is_none() && weapon.is_none_or(|s| s.attack(content).is_none());
-        let benefit = self.attack_benefit(content, AttackKind::Melee, None);
+        let benefit = if beside {
+            self.benefit(content, content.weapon_skills().of_role(Role::Unarmed))
+        } else {
+            self.attack_benefit(content, AttackKind::Melee, None)
+        };
         let mut profile = Profile::melee(&attack, &self.effective_stats()).with(&benefit);
         profile.penetration = penetration;
         // A natural attack's own `on_hit` (a giant rat's poison), first of what a hit causes:
@@ -1460,7 +1467,7 @@ impl Actor {
         }
         // A greater or lesser one's blow (`grade.rs`).
         profile = crate::grade::sharpen(profile, self.graded());
-        if self.off_hand(content).is_some() {
+        if !beside && self.off_hand(content).is_some() {
             let main = content.weapon_skills().two_weapons().main;
             profile.to_hit += TwoWeapons::eased(main, benefit.ease_main);
         }
@@ -1473,7 +1480,7 @@ impl Actor {
         profile.riders.extend(self.effects.blows(content));
         profile.riders.extend(&talents.offence.blows);
         profile.bonus += talents.offence.melee_damage;
-        if self.main_weapon(content).is_some() {
+        if !beside && self.main_weapon(content).is_some() {
             let grown = self.wed_growth(content);
             profile.to_hit += grown;
             profile.bonus += grown;

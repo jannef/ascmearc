@@ -45,7 +45,7 @@ Only enemies have these; the player never does.
 - Blink: a melee creature whose way is blocked appears beside its target. It never blinks away.
 - A disarming blow knocks the player's weapon onto a nearby cell. A Dexterity check resists it, helped by weapon skill and grip.
 - Casters cast real spells through the player's own spell rules, paid in mana, in their list's order of preference. Casters are rare and weak at low levels.
-- Several natural attacks: each blow is rolled on its own, and the whole set costs one attack. A creature wielding a weapon strikes with the weapon instead of its first natural attack.
+- Several natural attacks: each blow is rolled on its own, and the whole set costs one attack. A creature wielding a weapon strikes with the weapon instead of its first natural attack; one its type keeps beside a weapon (a vampire's bite) follows the blows of its hands.
 
 ## Allies
 

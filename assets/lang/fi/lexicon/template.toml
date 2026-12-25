@@ -4,5 +4,6 @@
 celestial = "taivaan {}"
 infernal = "hornan {}"
 skeleton = "{}|luuranko/1*G"
+vampire = "{}|vampyyri/6"
 wight = "{}|kalmo/1"
 zombie = "{}|zombi/5"

@@ -1023,11 +1023,16 @@ pub fn first_sight(id: &str) -> String {
     format!("creature:{id}.first_sight")
 }
 
-/// The creatures' lines: a type's first sight.
+/// The creatures' lines: a type's first sight, and the one a template gives.
 fn creature_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in content.creature_defs() {
         if let Some(line) = &def.first_sight {
             add(first_sight(&def.id), line);
+        }
+    }
+    for template in content.templates().iter() {
+        if let Some(line) = (template.creature.as_ref()).and_then(|c| c.first_sight.as_ref()) {
+            add(first_sight(&format!("template.{}", template.id)), line);
         }
     }
 }

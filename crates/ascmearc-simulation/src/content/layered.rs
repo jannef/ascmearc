@@ -16,12 +16,13 @@
 
 use super::animated::Numbers;
 use super::creature::{BodyKind, Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
+use super::gaze::GazeSpec;
 use super::object::kinds;
 use super::status::OnHitSpec;
 use super::table::Ref;
 use super::{
-    Combat, Content, CreatureDef, CreatureId, DamageTypeId, FactionDef, TalentId, Trait, TraitDef,
-    Traits, VisionProfile,
+    Combat, Content, CreatureDef, CreatureId, CreatureRarity, DamageTypeId, FactionDef, TalentId,
+    Trait, TraitDef, Traits, VisionProfile,
 };
 use crate::alignment::Alignment;
 use crate::color::Rgb;
@@ -71,6 +72,8 @@ pub struct Layered {
     /// Whose words its natural attack is told with: the base's id, or `template.<id>` for one the
     /// template gave.
     attack_words: String,
+    /// Whose first-sight line it has: the base's id, or `template.<id>` for one the template gave.
+    sight_words: String,
 }
 
 /// What a template makes of a creature's entry (`[template.creature]`,
@@ -85,6 +88,8 @@ pub struct Changes {
     pub fg: Option<Rgb>,
     pub shine: Option<f32>,
     pub facets: Option<u8>,
+    #[serde(default = "super::de::n_u32::<100>")]
+    pub speed_percent: u32,
     pub speed_most: Option<u32>,
     #[serde(default = "super::de::n_u32::<100>")]
     pub weight_percent: u32,
@@ -104,6 +109,11 @@ pub struct Changes {
     pub bare_attack: Option<BareAttack>,
     #[serde(default)]
     pub(super) on_hit: Vec<OnHitSpec>,
+    pub(super) gaze: Option<GazeSpec>,
+    pub rarity: Option<Ref<CreatureRarity>>,
+    #[serde(default)]
+    pub dread: bool,
+    pub first_sight: Option<String>,
 }
 
 /// The natural attack of a body that has none of its own; its damage is its level's, the undead
@@ -115,6 +125,9 @@ pub struct BareAttack {
     pub damage_type: Kinds,
     pub name: String,
     pub verb: String,
+    /// Struck beside a wielded weapon too ([`NaturalAttackSpec`]).
+    #[serde(default)]
+    pub armed: bool,
 }
 
 impl Changes {
@@ -133,7 +146,8 @@ impl Changes {
         spec.fg = self.fg.unwrap_or(spec.fg);
         spec.shine = self.shine.unwrap_or(spec.shine);
         spec.facets = self.facets.unwrap_or(spec.facets);
-        spec.speed = spec.speed.min(self.speed_most.unwrap_or(u32::MAX));
+        spec.speed =
+            (spec.speed * self.speed_percent / 100).min(self.speed_most.unwrap_or(u32::MAX));
         spec.weight = (spec.weight * self.weight_percent / 100).max(1);
         if let Some(faction) = self.faction {
             spec.faction = Some(faction);
@@ -149,6 +163,10 @@ impl Changes {
         if let Some(first) = spec.attack.as_mut().and_then(|a| a.0.first_mut()) {
             first.on_hit.extend(self.on_hit.iter().cloned());
         }
+        spec.gaze = self.gaze.clone().or(spec.gaze.take());
+        spec.rarity = self.rarity.or(spec.rarity);
+        spec.dread |= self.dread;
+        spec.first_sight = self.first_sight.clone().or(spec.first_sight.take());
         spec.traits.retain(|t| !self.sheds.contains(t));
         (spec.natural).take_if(|h| self.sheds_armour.contains(&h.body));
         for t in &self.traits {
@@ -186,6 +204,7 @@ impl BareAttack {
         Ok(NaturalAttackSpec {
             damage: Numbers::of(level, &BTreeMap::new(), 1.0, 0).dice.parse()?,
             share: 0,
+            armed: self.armed,
             damage_type: self.damage_type,
             name: self.name.clone(),
             verb: self.verb.clone(),
@@ -284,7 +303,10 @@ impl Content {
                     .map(|m| (&m.spec, Some(&m.layered)));
                 for (under, layered) in [(spec, None)].into_iter().chain(below) {
                     let traits = self.traits.whole(&under.traits);
-                    if !template.fits(|t| traits.has(t)) {
+                    // An attack struck beside a weapon is a body's only one of its own.
+                    let bites = under.attack.is_some()
+                        && changes.bare_attack.as_ref().is_some_and(|b| b.armed);
+                    if bites || !template.fits(|t| traits.has(t)) {
                         continue;
                     }
                     let mut layered = layered.cloned().unwrap_or_else(|| Layered {
@@ -292,9 +314,13 @@ impl Content {
                         templates: Vec::new(),
                         words: spec.id.clone(),
                         attack_words: spec.id.clone(),
+                        sight_words: spec.id.clone(),
                     });
                     if under.attack.is_none() && changes.bare_attack.is_some() {
                         layered.attack_words = format!("template.{}", template.id);
+                    }
+                    if changes.first_sight.is_some() {
+                        layered.sight_words = format!("template.{}", template.id);
                     }
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
@@ -461,6 +487,11 @@ impl CreatureDef {
     /// template's that gave it one.
     pub fn attack_words(&self) -> &str {
         self.layered.as_ref().map_or(&self.id, |l| &l.attack_words)
+    }
+
+    /// The id its first-sight line is found by, as [`CreatureDef::attack_words`].
+    pub fn sight_words(&self) -> &str {
+        self.layered.as_ref().map_or(&self.id, |l| &l.sight_words)
     }
 }
 

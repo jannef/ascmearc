@@ -19,17 +19,23 @@ fn def<'a>(content: &'a Content, name: &str) -> &'a CreatureDef {
     content.creature(id(content, name))
 }
 
-/// Every fitting pair is a type, its body's own attack the base's.
+/// Every fitting pair is a type, its body's own attack the base's. A template with an attack struck
+/// beside a weapon fits no body with one of its own, which would never bite (a drow's blade).
 #[test]
 fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
     let content = builtin();
     let (mut met, mut minds) = (0, 0);
-    for template in content.templates().iter().filter(|t| t.creature.is_some()) {
+    for template in content.templates().iter() {
+        let Some(changes) = &template.creature else {
+            continue;
+        };
+        let bites = changes.bare_attack.as_ref().is_some_and(|b| b.armed);
         for base in content.creature_defs() {
             let at = id(&content, &base.id);
             let made = content.with_template(at, &template.id);
             let named = base.unique || base.training.is_some() || base.id == "player";
-            if named || !template.fits(|t| base.traits.has(t)) {
+            let taken = bites && base.attack.is_some();
+            if named || taken || !template.fits(|t| base.traits.has(t)) {
                 assert_eq!(made, None, "{}", base.id);
                 continue;
             }
@@ -97,6 +103,42 @@ fn a_wights_blow_is_cold_armed_or_not() {
     }
 }
 
+/// A vampire keeps its wits and gains a gaze and speed.
+#[test]
+fn a_vampire_holds_eyes_still_and_is_seldom_met() {
+    let content = builtin();
+    let (living, dead) = ("hobgoblin_sergeant", "hobgoblin_sergeant+vampire");
+    let (living, dead) = (def(&content, living), def(&content, dead));
+    assert_eq!(mind(living), mind(dead));
+    assert!(living.gaze.is_none() && dead.gaze.is_some());
+    assert!(!living.dread && dead.dread);
+    assert_eq!(dead.speed, living.speed * 120 / 100);
+    let rarity = |def: &CreatureDef| {
+        content
+            .creature_rarities()
+            .get(def.rarity)
+            .map(|t| t.id.as_str())
+    };
+    assert_eq!(
+        (rarity(living), rarity(dead)),
+        (Some("uncommon"), Some("rare"))
+    );
+}
+
+/// The template's own first-sight line is said, not the base's.
+#[test]
+fn a_vampire_seen_is_named_by_its_templates_line() {
+    let mut w = scene("#####\n#@.v#\n#####\n")
+        .legend('v', "creature = \"hobgoblin_sergeant+vampire\"")
+        .world();
+    run(&mut w, "wait");
+    let said = said(&w).join("\n");
+    assert!(
+        said.contains("A vampire. Its master cannot be far."),
+        "{said}"
+    );
+}
+
 /// Each is named in both languages by its base's name in its template's pattern, inflected.
 #[test]
 fn a_templated_creature_is_named_by_its_base_and_its_template() {
@@ -107,7 +149,8 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
         assert!(made.name.contains(&base.name), "{}", made.name);
         let phrase = Phrase::id(format!("creature:{}", made.id));
         let said = finnish.phrase(&phrase, "gen", content.lexicon());
-        let ends = (["luurangon", "zombin", "kalmon"].iter()).any(|w| said.ends_with(w));
+        let ends =
+            (["luurangon", "zombin", "kalmon", "vampyyrin"].iter()).any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
         assert!(
             (ends || starts) && !said.contains(['|', '/', '*']),
@@ -144,13 +187,11 @@ fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
         assert_eq!(dead.traits.has(t), has, "{named}");
     }
     assert_eq!(dead.speed, 800);
-    // Never faster than it was.
+    // Nothing mindless is faster than it was.
     let slow = def(&content, "zombie").speed;
     assert!(content.layered_creatures().all(|(_, c)| {
-        c.speed
-            <= content
-                .creature(c.layered.as_ref().expect("layered").base)
-                .speed
+        let base = content.creature(c.layered.as_ref().expect("layered").base);
+        (c.speed <= base.speed || !c.traits.has(Trait::Mindless))
             && (!c.id.ends_with("+zombie") || c.speed <= slow)
     }));
 }

@@ -25,6 +25,8 @@ const MARCH_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
 const MAGIC_FIRE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.abc");
 const MAGIC_FIRE_FILE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.toml");
+const STORM: &str = include_str!("../../../../../assets/music/walkuere_storm.abc");
+const STORM_FILE: &str = include_str!("../../../../../assets/music/walkuere_storm.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -72,11 +74,11 @@ fn gated(written: Time) -> Time {
     written.checked_scale(23, 25).expect("fits")
 }
 
-/// The fields the ABC standard defines (§4.14's dynamics and `mf` before any mark) are the
-/// score crate's `Defaults::standard`'s in the game's `defaults.toml`, which keeps its own copy
-/// and may tune the rest: a note before any mark and one under each mark sound alike with both.
+/// The game's `defaults.toml` plays the ABC standard's dynamics (§4.14, the score crate's
+/// `Defaults::standard`) flatter: each mark is as loud as the one before it or louder, none is under
+/// the standard's, and a note before any mark is `mf`, as the standard has it.
 #[test]
-fn the_shipped_defaults_play_the_standards_dynamics() {
+fn the_shipped_defaults_flatten_the_standards_dynamics_and_keep_their_order() {
     let abc = "%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\n\
                C !pppp!C !ppp!C !pp!C !p!C !mp!C !mf!C !f!C !ff!C !fff!C !ffff!C|]\n";
     let perf = "[[voice]]\nid = \"1\"\n";
@@ -92,7 +94,14 @@ fn the_shipped_defaults_play_the_standards_dynamics() {
     .score;
     let gains = |s: &Score| s.notes.iter().map(|n| n.gain).collect::<Vec<_>>();
     assert_eq!(shipped.notes.len(), 11);
-    assert_eq!(gains(&shipped), gains(&standard));
+    let (shipped, standard) = (gains(&shipped), gains(&standard));
+    assert_eq!(shipped[0], shipped[6], "no mark is mf");
+    assert!(shipped[1..].is_sorted(), "{shipped:?}");
+    let flatter = shipped
+        .iter()
+        .zip(&standard)
+        .all(|(ours, theirs)| ours >= theirs);
+    assert!(flatter, "{shipped:?} under {standard:?}");
 }
 
 #[test]
@@ -129,8 +138,8 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
         }
         reached += 1;
         assert_eq!((a.onset, a.pitch), (b.onset, b.pitch));
-        assert_eq!(a.gain, db(-60));
-        assert_eq!(b.gain, db(-100));
+        assert_eq!(a.gain, db(-48));
+        assert_eq!(b.gain, db(-88));
         assert!(b.length >= a.length);
         if b.length > a.length {
             assert_eq!(a.length, gated(b.length));
@@ -196,7 +205,7 @@ fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
     let mut strengths: Vec<Fixed> = hammer.iter().map(|n| n.3).collect();
     strengths.sort_unstable();
     strengths.dedup();
-    assert_eq!(strengths, [db(-130), db(-60), db(-10)]);
+    assert_eq!(strengths, [db(-80), db(-48), db(-10)]);
 
     let roll: Vec<_> = line("Pk").into_iter().filter(|n| n.0 >= bar(84)).collect();
     assert_eq!(roll.len(), 1);
@@ -312,6 +321,54 @@ fn the_magic_fire_music_has_wotans_last_words_and_the_slumber_motif() {
     assert_eq!(line("BrA", 73, 73), down(&slumber, 24));
     // Its fourth note is A here.
     assert_eq!(line("VcA", 75, 75), [40, 49, 47, 45, 42]);
+}
+
+#[test]
+fn the_storm_has_its_bass_figure_and_donners_call_rising_through_the_brass() {
+    let s = game_piece(STORM, STORM_FILE);
+    let bar = |n: i64| Time::new(3 * (n - 1), 2).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // The figure under the tremolo: the first basses at the cellos' pitch, from 17 all an octave below.
+    let figure = [38, 40, 41, 43, 45, 46, 45, 43, 41, 40];
+    assert_eq!(line("Vc", 1, 1), figure);
+    assert_eq!(line("CB1", 1, 16), line("Vc", 1, 16));
+    assert_eq!(line("CB1", 17, 109), up(&line("Vc", 17, 109), -12));
+    assert_eq!(line("CB2", 17, 113), up(&line("Vc", 17, 113), -12));
+    assert_eq!(line("Vl2", 1, 60), [62; 60 * 18]);
+    assert_eq!(line("Br", 1, 60), [50; 60 * 18]);
+
+    // Donner's call, higher each time.
+    let call = [53, 58, 53, 62, 53, 58];
+    assert_eq!(line("BTb1", 62, 64), call);
+    assert_eq!(line("TTb1", 66, 68), up(&call, 2));
+    assert_eq!(line("Pos3", 70, 72), up(&call, 4));
+    assert_eq!(line("BTr", 73, 74), up(&call, 5));
+    assert_eq!(line("Pos1", 73, 74), up(&call, 5));
+
+    // The one plucked chord has voices of its own: the bow does not play it.
+    for (bowed, plucked, chord) in [
+        ("Vl1", "Vl1p", vec![65, 74, 82]),
+        ("Vl2", "Vl2p", vec![68, 77]),
+        ("Br", "Brp", vec![65, 74]),
+        ("Vc", "Vcp", vec![65]),
+        ("CB1", "CBp", vec![53]),
+    ] {
+        assert_eq!(line(plucked, 1, 121), chord);
+        assert_eq!(line(bowed, 86, 86), []);
+    }
+
+    // The storm dies away to the cellos and the timpani.
+    assert_eq!(line("Vc", 116, 116), figure);
+    assert_eq!(line("CB1", 110, 120), [28]);
+    assert_eq!(line("CB2", 114, 120), []);
 }
 
 #[test]

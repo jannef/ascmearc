@@ -24,15 +24,15 @@
 #
 # THE TURN (design §12.2): the prelude has no ending of its own, so its last bars sink back into
 # the depths. From bar 125 the tempo slows to 52, the upper voices fade out over the last bars,
-# the highest first, and the drone and the tubas go last, to nothing, as bar 136 ends; then four
+# the highest first, and the drone and the tubas go last, into the dark, as bar 136 ends; then three
 # seconds of silence and bar 1, the low E-flat alone, entering from nothing. The lanes' first
 # points (0 dB) hold from bar 1 of every pass, so each pass is heard whole.
 #
 # THE PERFORMANCE NOTES of the score's header, each read here (design §3.4):
-#   113  Tr1 Tr2 Tr3 BTr  "sehr zart"  the [[expression]] below: 5 dB softer and fully joined
+#   113  Tr1 Tr2 Tr3 BTr  "sehr zart"  the [[expression]] below: a little softer and fully joined
 
 [score.piece]
-gain = 2.5             # the horns and bassoons came down (the seating above): the whole back to the death music's loudness
+gain = -2.0            # brought to the album's -22 LUFS
 
 [score.dynamics]
 hairpin = 2.5           # the swells from bar 129 are waves, not a staircase: each climbs a little
@@ -45,13 +45,13 @@ step = "3/8"
 
 [score.loop]
 from = "1"
-rest = 4
+rest = 3
 
 [[score.expression]]
 word = "sehr zart"
 at = "113"
 voices = ["Tr1", "Tr2", "Tr3", "BTr"]
-gain = -5.0
+gain = -1.5
 gate = 1
 
 [[score.lane]]          # the highest first: flutes, oboes, clarinets, violins, trumpets
@@ -59,7 +59,7 @@ voices = ["Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "Cl1", "Cl2", "Cl3", "Vl1", 
 param = "gain"
 points = [
   { at = "125", value = 0.0 },
-  { at = "131", value = -60.0 },
+  { at = "132", value = -40.0 },
 ]
 
 [[score.lane]]          # then the middle: the cor anglais, the violas, the first horns, bass trumpet, trombone 1
@@ -67,7 +67,7 @@ voices = ["EH", "Br", "Hr1", "Hr2", "Hr3", "Hr4", "BTr", "Pos1"]
 param = "gain"
 points = [
   { at = "126", value = 0.0 },
-  { at = "133", value = -60.0 },
+  { at = "134", value = -40.0 },
 ]
 
 [[score.lane]]          # then the low: the other horns, the cellos, bassoons, bass clarinet, trombones
@@ -75,15 +75,16 @@ voices = ["Hr5", "Hr6", "Hr7", "Hr8", "Vc", "Fag1", "Fag2", "Fag3", "BCl", "Pos2
 param = "gain"
 points = [
   { at = "128", value = 0.0 },
-  { at = "135", value = -60.0 },
+  { at = "end", value = -30.0 },
 ]
 
-[[score.lane]]          # last, the drone and its fifth's floor: to nothing as the last bar ends
+[[score.lane]]          # last, the drone and its fifth's floor: into the dark as the last bar ends
 voices = ["CB1", "CB2", "CBP", "CBT"]
 param = "gain"
 points = [
-  { at = "130", value = 0.0 },
-  { at = "end", value = -60.0 },
+  { at = "133", value = 0.0 },
+  { at = "135", value = -5.0 },
+  { at = "end", value = -30.0 },
 ]
 
 [[score.voice]]

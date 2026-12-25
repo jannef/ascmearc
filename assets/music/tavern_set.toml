@@ -17,7 +17,7 @@
 # NO PERFORMANCE NOTES: the score's header lists no printed word for this file to read.
 
 [score.piece]
-gain = 1.5            # a small organ, a little under the orchestra's pieces (about -24 LUFS against their -22)
+gain = 0.3            # a small organ, a little under the orchestra's pieces (about -24 LUFS against their -22)
 
 [score.loop]
 from = "1@1"

@@ -51,13 +51,27 @@ at = "12"
 voices = ["Pk2"]
 gate = 1
 
-[[score.lane]]          # the Walkuere bars are printed p and pp against the close's ff: lifted 6 dB, as a
+[[score.lane]]          # the Walkuere bars are printed p and pp against the close's ff: lifted 4 dB, as a
 voices = "all"          # recording would, so they are heard; the bridge brings them to the close's level
 param = "gain"
 points = [
-  { at = "1", value = 6.0 },
-  { at = "13", value = 6.0 },
+  { at = "1", value = 4.0 },
+  { at = "13", value = 4.0 },
   { at = "16", value = 0.0 },
+]
+
+[[score.lane]]          # the timpani's strokes, alone between the tubas' phrases
+voices = ["Pk1"]
+param = "gain"
+points = [
+  { at = "2:4", value = 0.0 },
+  { at = "3", value = 9.0 },
+  { at = "4:4", value = 9.0 },
+  { at = "5", value = 0.0 },
+  { at = "6:4", value = 0.0 },
+  { at = "7", value = 9.0 },
+  { at = "8:4", value = 9.0 },
+  { at = "9", value = 0.0 },
 ]
 
 [[score.lane]]
