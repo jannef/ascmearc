@@ -422,3 +422,11 @@ ceiling. The highest mouth value is 6.5; 10 more in one frame of a thousand and 
 `train.py` now keeps the whole state at every look (`NAME.state.pt`), goes on from it with `--resume`, writes at the first bad step what stood where and keeps it (`NAME.broken-STEP.pt`), and stops with an error after 20
 bad steps in a row. A resumed run is not the unbroken one to the bit: after 500 and 500 steps weights lie up to 0.05 from those of 1,000 straight; how much of that two straight runs differ by is not measured.
 The same command was begun again at 07:53, same seed. If it breaks, the kept state tells; a ceiling is laid on the exponentials if they are the cause, and before any longer run.
+
+**It broke again, at step 8,880, with its papers** (08:14): the distance is an everyday one (1.25), the largest weight 1.63, the optimiser's numbers normal, but the slopes are 1e22 to 1e35, led by the recurrent layers and what
+feeds them. So it is not the exponential, where the sound would go first. The coordinator and I read it alike: slopes that grow from frame to frame back through a recurrence.
+
+*Is a recurrence that lets small things grow the cause of the jumps as well?* (08:15; a first, cruder form of the test was already running, its output not yet seen.) In held notes of training takes the state of each recurrent layer, forwards
+and backwards by itself, is pushed by a billionth; the growth is the mean change of the logarithm of the difference from 20 to 120 frames after, in nepers a second. A network's figure is the most of its four. Eight networks,
+their jumps a minute known (women and men, mean). The two go together if the ranks agree by 0.8 or more (Spearman) **and** every network with over twice the real jumps grows (above 0) and the
+mended `plain` does not. Then the trunk is mended and both should go; if not, the plainest remedy for the slopes alone.
