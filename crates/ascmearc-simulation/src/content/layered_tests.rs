@@ -204,7 +204,10 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
     );
     assert_eq!(said("drow+archmage", "gen"), "tummahaltia-arkkivelhon");
     assert_eq!(said("kobold+zombie", "par"), "kärmäläiszombia");
-    assert_eq!(said("cultist+diabolist+wight", "nom"), "lahkolaisdiabolistikalmo");
+    assert_eq!(
+        said("cultist+diabolist+wight", "nom"),
+        "lahkolaisdiabolistikalmo"
+    );
     assert_eq!(said("warg+infernal", "gen"), "hornan hukan");
     assert_eq!(said("black_hound+infernal", "gen"), "hornan mustan hurtan");
     assert_eq!(said("warg+infernal+zombie", "par"), "hornan hukkazombia");
