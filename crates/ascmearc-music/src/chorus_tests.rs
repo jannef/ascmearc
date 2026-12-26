@@ -176,7 +176,7 @@ fn what_is_kept_is_not_performed_again() {
     let mut later = 0;
     watched(&timed, 2, 12, |chorus, _, _| {
         for coming in chorus.coming.iter().filter(|c| c.origin > 0) {
-            assert!(!coming.making.as_ref().is_some_and(|m| m.rehearsed()));
+            assert!(coming.first.is_some());
             later += 1;
         }
         assert!(chorus.kept.all.len() <= 2);

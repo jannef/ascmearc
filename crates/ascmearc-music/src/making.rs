@@ -73,11 +73,6 @@ impl Making {
         Some(())
     }
 
-    /// Whether it has no performance yet.
-    pub(crate) fn rehearsed(&self) -> bool {
-        matches!(self.stage, Stage::Rehearsed(_))
-    }
-
     pub(crate) fn done(&self) -> bool {
         matches!(self.stage, Stage::Done)
     }
