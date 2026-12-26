@@ -154,7 +154,7 @@ fn phrase() -> Result<(), String> {
     let notes: Vec<Note> = (0..11).map(note).collect();
     let start = Instant::now();
     let asked = Asked {
-        manner: &[0.0; 16],
+        manner: &[0.0; 11 * 16],
         place: &[0.0; 8],
         loud: 0.0,
         brighter: 1.0,
