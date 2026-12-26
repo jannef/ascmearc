@@ -290,6 +290,20 @@ class Full(nn.Module):
         return tone * torch.exp(torch.complex(3 * torch.tanh(a), 3 * b)) + air * torch.exp(3 * torch.tanh(d)) + near * torch.complex(re, im)
 
 
+USUAL, FREE, MORE = 4.7, 9.0, 3.0  # dB: `free`'s frames over the asked loudness; how much more passes; how much more yet, at the end
+
+
+def guarded(spec, level):
+    """A rare draw, or curves far from the lessons, can make a frame any strength at all: here never more than 12 dB over the
+    usual. One frame in some thousands of an everyday song is touched, by a dB or two."""
+    n = spec.shape[1]
+    asked = nn.functional.max_pool1d(level[:, None], 21, 1, 10)[:, 0]  # a frame's window hears its neighbours' loudness
+    asked = nn.functional.pad(asked, (0, max(0, n - asked.shape[1])), mode="replicate")[:, :n]
+    over = 10 * torch.log10(spec.abs().square().sum(-1) + 1e-20) - asked - USUAL - FREE
+    cut = torch.where(over > 0, MORE * torch.tanh(over / MORE) - over, 0 * over)
+    return spec * 10 ** (cut / 20)[..., None]
+
+
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
@@ -301,6 +315,7 @@ class Voice(nn.Module):
         self.stray = 1.0  # as `heat`, for the noises that hold still: how far one sound may lie from the usual
         self.rest = 0.0  # where the usual voice stands among them: a number for each, chosen after the training
         self.slow = 0.0  # when singing: the chance smoothed over so many frames, as strong as before
+        self.guard = False  # when singing: no frame much louder than it was asked to be
         self.breath = 0.0  # dB laid on the breath by hand, not learned
         if chance:
             size["chance"] = chance
@@ -348,7 +363,8 @@ class Voice(nn.Module):
             c, tone, air, puffs = same or drawn()
             noise = torch.randn(len(f0), length, device=f0.device) * math.sqrt(0.5 * RATE / 48000)
             tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air * 10 ** (self.breath / 20)
-            return sound(self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air, length)
+            both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
+            return sound(guarded(both, level) if self.guard else both, length)
 
         return (once(), once()) if twice else once()
 
