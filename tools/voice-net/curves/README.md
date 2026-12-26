@@ -215,3 +215,29 @@ than it would let them, and differ by 4 to 7 dB from singer to singer, where one
   with no mark breaths under 1.3 s lay 3.4 dB over the others (1.5 allowed). The curves are right. An open vowel is louder than a closed one, as
   in the lessons, and the short breaths were shouts on open ones; that is left as it is.
 - **Live** (`../live/src/performer.rs`): 1.3 % of a thread of an M5, the same bits on ARM, x86-64 and wasm.
+
+## Singing together (2026-12-26)
+
+Each of our singers sings alone, however many there are. Twelve students of singing in one room, each with a microphone, were
+measured (nothing learned from them), and ours on the same notes. They are a small choir, not soloists.
+
+| | the choir | ours, each alone |
+|---|---|---|
+| vibrato, half width, notes from 0.8 s | 18-21 cents | **102 cents** |
+| the interval between two singers wanders inside a held chord | 28 cents | **94-104 cents** |
+| a singer from the section's middle: entries, changes, releases | 23, 20, 30 ms | **10, 10, 0 ms** |
+| two of a section on one note, held | 15 cents apart | 19 cents |
+| a held chord from the tempered one | 20-23 cents | **14 cents** |
+| vibratos in step | no | no |
+
+- **Nobody tunes to the others.** After an entry a singer moves by 0.04 of the neighbour's error, and by 0.02 of the neighbour's
+  in another take. They mend their own error in 0.2 to 0.3 s, as ours do. So there is no pull towards the chord, and no just
+  intonation: ours are truer than they are already.
+- **The rule** (`together.py`, numbers in `together.toml`): on notes sung with others half of the vibrato is left for a trio, a
+  fifth for a choir, and moments shared with another singer are drawn from a spread, on the score, so that words go along.
+- **A fifth is measured, a half is chosen**: at a fifth ours have the choir's vibrato (19 cents) and its wandering (24-28). We have no
+  measure of three soloists; professional sopranos alone are published at 71 cents, so our lessons' vibrato is wide even for one.
+- **Tried on a trio of the Rhinemaidens**, criterion written before: vibrato 102 -> 50 cents (40-60 asked), wandering 100 -> 54 (a third less
+  asked), two maids 40 ms apart at shared moments (40-65 asked; trained duos are published at 52-56). A step takes 50 -> 60 ms.
+  One narrow miss: a held note's middle moves by 5.6 cents at nine of ten, where 5 were allowed.
+- Not wired into `../words/words.py`, and not in the Rust trial. `check_together.py` tests it.
