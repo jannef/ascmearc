@@ -25,7 +25,7 @@ use super::table::Ref;
 use super::throw::ThrowSpec;
 use super::{
     ClassDef, Combat, Content, ContentError, CreatureDef, CreatureId, CreatureRarity, DamageTypeId,
-    FactionDef, ObjectDef, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
+    FactionDef, ObjectDef, Role, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
 };
 use crate::alignment::Alignment;
 use crate::color::Rgb;
@@ -276,7 +276,7 @@ impl Changes {
             }
         }
         if let Some(class) = self.class.as_ref().and_then(|c| content.callings.named(c)) {
-            self.call(class, spec, content)?;
+            self.call(class, spec, content);
         }
         spec.stats.extend(&self.scores);
         // What the body is now decides what it can still do.
@@ -308,12 +308,7 @@ impl Changes {
     /// Gives `spec` calling `class` as a new character is given their class: its dice at their
     /// average, added to what the people have. The levels it stands higher come to each creature
     /// of the type as it is made ([`Content::born_level`]).
-    fn call(
-        &self,
-        class: &ClassDef,
-        spec: &mut CreatureSpec,
-        content: &Content,
-    ) -> Result<(), String> {
+    fn call(&self, class: &ClassDef, spec: &mut CreatureSpec, content: &Content) {
         let guideline = content.experience().guideline();
         let level = spec.level.saturating_add(self.levels);
         spec.xp += guideline.xp(level).saturating_sub(guideline.xp(spec.level));
@@ -330,13 +325,11 @@ impl Changes {
             *value = known(*value, dice);
         }
         spec.racial_weapon = self.racial_weapon.or(spec.racial_weapon);
-        let own = spec
-            .racial_weapon
-            .and_then(|w| content.object(w.id()).skill);
-        let attack = match (class.attack_skill, own) {
-            (Some(_), None) => return Err("its calling's `attack` needs a `racial_weapon`".into()),
-            (dice, own) => own.zip(dice),
+        let own = match spec.racial_weapon {
+            Some(weapon) => content.object(weapon.id()).skill,
+            None => content.weapon_skills().of_role(Role::Unarmed),
         };
+        let attack = own.zip(class.attack_skill);
         let weapons = &mut spec.weapon_skills.0;
         for &(id, dice) in (class.weapon_skills.iter().chain(&class.styles)).chain(&attack) {
             match weapons.iter_mut().find(|(known, _)| *known == id) {
@@ -354,7 +347,6 @@ impl Changes {
         spec.gear.clone_from(&self.gear);
         // Its people's torch goes with their arms.
         spec.light.take_if(|_| spec.torch.take().is_some());
-        Ok(())
     }
 }
 
