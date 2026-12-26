@@ -295,12 +295,12 @@ volume; the loop is not exported; a unison or a note with its own ramps takes a 
 
 `crates/ascmearc-sfx/src/files/music/` loads `assets/music/` after the sounds, whose music-category
 patches it plays; the client loads both at start, beside the content
-(`crates/ascmearc/src/audio/files.rs`). The simulation reads neither. A piece is `<id>.abc` with
-`<id>.toml`; one without the other, a folder under `music/`, or a score named `limits`, `defaults`,
-`cues`, or `README` fails the load. `limits.toml` and `defaults.toml` are required once there is a
-piece; `cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
-`performer`, a creature type), each once. `assets/music/README.toml` is the authors' reference to
-every key.
+(`crates/ascmearc/src/audio/files.rs`), and the simulation reads neither. A piece is `<id>.abc` with
+`<id>.toml`; one without the other, a folder, or a score named as one of the folder's own files
+fails the load. `limits.toml` and `defaults.toml` are required once there is a piece; `cues.toml`
+says which piece plays where: a `place` or a `performer`, each once. Pieces a cue names with `+` are
+joined at load into one score, over the seams of `seams.toml`: no player knows of a seam.
+`assets/music/README.toml` is the authors' reference to every key.
 
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
 patch, named or not; the performance file and the compile; the join of its halves; the score's

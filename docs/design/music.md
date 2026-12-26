@@ -1204,7 +1204,7 @@ notes that begin in a block, then `render` for that block.
 # assets/music/limits.toml: each number required, each under a ceiling in the code
 [limits]
 voices = 112        # note voices sounding at once (128). Provisional: see below
-channels = 48       # voices of one score (64). The *Vorspiel* has 37
+channels = 48       # voices of one score (256). The *Vorspiel* has 37
 patch_layers = 2    # layers of a sound used as a patch (4)
 notes = 200000      # notes of one unrolled piece (1000000)
 bars = 4000         # bars of one unrolled piece (20000)

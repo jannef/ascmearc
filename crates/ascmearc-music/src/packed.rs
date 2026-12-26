@@ -88,7 +88,7 @@ pub const BEND: (i64, i64) = (-48 * ONE, 48 * ONE);
 pub const PAN: (i64, i64) = (-ONE, ONE);
 
 /// The most channels a piece has.
-pub const CHANNELS: usize = 64;
+pub const CHANNELS: usize = 256;
 
 /// The most notes of one piece: the score's ceiling ([`Limits::CEILING`]), so a piece the score
 /// unrolls within it packs. The build's steps are measured at it.

@@ -1,0 +1,33 @@
+# Where one piece runs on into another without a break. A cue that names pieces with "+" between them
+# (cues.toml) plays them as one: each leads into the next over their seam, and the last one's loop
+# leads back to the first's beginning. A seam says only what stands on the page; which pieces play is
+# the cue's. A mod replaces the file whole. Unknown fields are errors.
+#
+#   [[seam]]            at most one from a piece into another
+#     from              the piece left. What its performance does from its [score.loop] `turn` on, for
+#                       its own loop, is left out on this way
+#     leave             the bar line it is left at: a bar, or "end". Its later bars are not played
+#     into              the piece entered
+#     enter             the bar line it is entered at
+#     tied              voices of `from` whose last note is held over the line: `into` begins with a
+#                       note of the same voice at the same pitch, which is that note going on
+#     voices            [voice of `from`, voice of `into`] pairs that are one player under two names;
+#                       voices of one name need no pair. Their patch and players must be the same
+
+[[seam]]
+from = "rheingold_vorspiel"
+leave = "end"
+into = "rheingold_rhinemaidens"
+enter = "1"
+# The other horns and the cellos begin anew, with the print's p (rheingold_rhinemaidens.abc says so).
+tied = ["Hr5", "Hr8"]
+
+[[seam]]
+from = "rheingold_rainbow_bridge"
+leave = "62"
+into = "rheingold_valhalla"
+enter = "1"
+# Nothing is tied: horns, bassoons, violas and cellos step from B flat to D under one slur.
+voices = [
+  ["Hr12", "HrA"], ["Hr34", "HrB"], ["Fg1", "Fg"], ["TT", "TT1"], ["Tr", "Tr1"], ["Po", "Po12"],
+]
