@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use crate::chance::Chance;
 use crate::curves::sin_cos;
-use crate::performer::{Moment, Note, middle};
+use crate::performer::{Moment, Note, among, off};
 
 /// How a player's fast notes are put right.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,26 +20,24 @@ pub struct Strokes {
 
 impl Strokes {
     /// Puts a phrase right that [`crate::Phrase::sung`] gave for these notes; `seed` for the
-    /// strokes' unevenness.
+    /// strokes' unevenness. The notes are in order, as they were for the phrase.
+    ///
+    /// It allocates, and never belongs on the thread that must not wait.
     pub fn apply(&self, notes: &[Note], sung: &mut [Moment], seed: u64) {
-        if sung.is_empty() {
-            return;
-        }
         self.land(notes, sung);
         self.part(notes, sung, &mut Chance(seed));
     }
 
-    /// Brings every note's middle to its key but for what is free, straight between the notes'
-    /// middles, so that slides and vibrato stay.
+    /// Brings the middle of every note of 30 ms or more to its key but for what is free, straight
+    /// between the notes' middles, so that slides and vibrato stay.
     fn land(&self, notes: &[Note], sung: &mut [Moment]) {
         let free = self.free.max(0.0);
         // What moves one note moves its neighbours' slides too, so a few times.
         for _ in 0..3 {
-            let off = notes.iter().map(|note| {
-                let at = |share: f32| note.on + share * (note.off - note.on);
-                let keys = among(sung, at(0.35), at(0.8)).iter().map(|x| x.key);
-                let off = middle(keys.collect()) - note.key;
-                (at(0.5), off - off.clamp(-free, free))
+            let off = notes.iter().filter_map(|note| {
+                let off = off(note, sung, time)?;
+                let middle = note.on + 0.5 * (note.off - note.on);
+                Some((middle, off - off.clamp(-free, free)))
             });
             let off: Vec<(f32, f32)> = off.collect();
             for (k, moment) in sung.iter_mut().enumerate() {
@@ -56,21 +54,23 @@ impl Strokes {
             |a: &Note, b: &Note| a.key == b.key && b.on - a.off < 0.02 && brief(a) && brief(b);
         for run in notes.chunk_by(again).filter(|run| run.len() > 1) {
             let top = |note: &Note| {
-                let levels = among(sung, note.on, note.off).iter().map(|x| x.level);
-                let top = levels.fold(-f32::INFINITY, f32::max);
-                (0.5 * (note.on + note.off), top)
+                let levels = among(sung, time, note.on, note.off).iter();
+                let top = levels.map(|x| x.level).reduce(f32::max)?;
+                Some((0.5 * (note.on + note.off), top))
             };
-            let tops: Vec<(f32, f32)> = run.iter().map(top).collect();
+            let tops: Vec<(f32, f32)> = run.iter().filter_map(top).collect();
+            let (Some((first, _)), Some((last, _))) = (tops.first(), tops.last()) else {
+                continue;
+            };
             let [low, high] = self.depth;
             let dip = |pair: &[Note]| {
                 let half = 0.5 * (pair[0].off - pair[0].on).min(pair[1].off - pair[1].on);
                 (pair[1].on, half, low + (high - low) * chance.even())
             };
             let dips: Vec<(f32, f32, f32)> = run.windows(2).map(dip).collect();
-            let (first, last) = (tops[0].0, tops[tops.len() - 1].0);
             for (k, moment) in sung.iter_mut().enumerate() {
                 let t = time(k);
-                if t >= first && t < last {
+                if t >= *first && t < *last {
                     let deep = dips.iter().fold(0.0_f32, |deep, (on, half, depth)| {
                         let near = ((t - on).abs() / half).min(1.0);
                         deep.max(depth * (0.5 + 0.5 * sin_cos(0.5 * near).1))
@@ -85,13 +85,6 @@ impl Strokes {
 /// The time of a moment, in seconds.
 fn time(k: usize) -> f32 {
     k as f32 / 100.0
-}
-
-/// The moments from `a` to `b` seconds, one at the least.
-fn among(sung: &[Moment], a: f32, b: f32) -> &[Moment] {
-    let at = |t: f32| (libm::ceilf(100.0 * t).max(0.0) as usize).min(sung.len());
-    let a = at(a).min(sung.len() - 1);
-    &sung[a..at(b).max(a + 1)]
 }
 
 /// What a line through `points` is at `t`; before the first and after the last as they are.
@@ -110,6 +103,7 @@ fn between(points: &[(f32, f32)], t: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::performer::middle;
     use crate::test_support::hash;
 
     const STROKES: Strokes = Strokes {
@@ -144,10 +138,11 @@ mod tests {
         let mut flat = sung(100, |t| 60.0 + 4.0 * t);
         STROKES.apply(&notes, &mut flat, 1);
         for note in &notes {
-            let at = |share: f32| note.on + share * 0.125;
-            let keys = among(&flat, at(0.35), at(0.8)).iter().map(|x| x.key);
-            let off = middle(keys.collect()) - note.key;
-            assert!(off.abs() < 0.5, "{off} semitones off {}", note.key);
+            let inside = note.on + 0.35 * 0.125..note.on + 0.8 * 0.125;
+            let keys = flat.iter().enumerate();
+            let keys = keys.filter(|(k, _)| inside.contains(&time(*k)));
+            let off = middle(keys.map(|(_, x)| x.key).collect()) - note.key;
+            assert!(off.abs() < 0.3, "{off} semitones off {}", note.key);
         }
 
         let held = run(0.1, 0.8, &[60.0]);
@@ -155,6 +150,24 @@ mod tests {
         let mut true_ = sung(100, vibrato);
         STROKES.apply(&held, &mut true_, 1);
         assert!(true_ == sung(100, vibrato));
+    }
+
+    #[test]
+    fn what_was_not_sung_moves_nothing() {
+        // A true note, and one that begins where the sound ends.
+        let mut notes = run(0.0, 1.0, &[60.0]);
+        notes.extend(run(1.0, 0.5, &[72.0]));
+        let mut x = sung(100, |_| 60.0);
+        STROKES.apply(&notes, &mut x, 1);
+        assert!(x == sung(100, |_| 60.0));
+        // A tremolo that goes on after it: as the same tremolo cut there.
+        let with = |strokes: usize| {
+            let mut x = sung(100, |_| 60.0);
+            STROKES.apply(&run(0.75, 0.125, &[60.0; 9][..strokes]), &mut x, 1);
+            x
+        };
+        assert!(with(9).iter().all(|x| x.level.is_finite()));
+        assert!(with(9)[..93] == with(2)[..93]);
     }
 
     #[test]
@@ -178,20 +191,26 @@ mod tests {
         notes.extend(run(0.6, 0.1, &[62.0]));
         notes.extend(run(0.7, 0.4, &[60.0; 2]));
         let mut x = sung(160, |t| if (0.6..0.7).contains(&t) { 62.0 } else { 60.0 });
+        // The third stroke is lost, and the others are not alike.
+        let tops = [1.0, 3.0, -9.0, 2.0, 1.0];
+        for (k, x) in x[10..60].iter_mut().enumerate() {
+            x.level = tops[k / 10];
+        }
         let before = x.clone();
         STROKES.apply(&notes, &mut x, 1);
-        for k in [20, 30, 40, 50] {
-            let dip = 1.0 - x[k].level;
-            assert!((4.0..=8.0).contains(&dip), "{dip} dB at {k}");
+        for (k, top) in tops.iter().enumerate() {
+            let level = x[15 + 10 * k].level;
+            assert!((level - top).abs() < 0.1, "stroke {k}: {level} dB");
         }
-        for k in [15, 25, 35, 45, 55] {
-            assert!((x[k].level - 1.0).abs() < 0.1, "{} dB at {k}", x[k].level);
+        for (k, pair) in tops.windows(2).enumerate() {
+            let dip = 0.5 * (pair[0] + pair[1]) - x[20 + 10 * k].level;
+            assert!((3.9..=8.1).contains(&dip), "{dip} dB after stroke {k}");
         }
         assert!(x[..15].iter().chain(&x[56..]).all(|x| x.level == 1.0));
         assert!(x.iter().zip(&before).all(|(a, b)| a.bright == b.bright));
 
         let all: Vec<f32> = x.iter().flat_map(|x| [x.key, x.level]).collect();
         let hash = hash(&all);
-        assert_eq!(hash, 0x65c1_5cf1_0f1a_5eae, "{hash:#x}");
+        assert_eq!(hash, 0x672e_b2be_4f9a_d0a5, "{hash:#x}");
     }
 }
