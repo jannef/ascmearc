@@ -11,6 +11,10 @@
 //! The mouth is a closed form of the time, worked every few samples (`singer.rs`), and only for a
 //! note with words.
 
+use alloc::format;
+use alloc::string::String;
+use core::ops::RangeInclusive;
+
 use crate::filter::{Coeffs, Svf, near_top};
 use crate::noise::Rng;
 use crate::singer::{GRID, hump};
@@ -73,26 +77,65 @@ impl Phone {
         self.mouth[0][2] < 40.0
     }
 
-    /// Whether it can be a vowel: every resonance has a width.
-    pub fn opens(&self) -> bool {
-        self.mouth.iter().all(|peak| peak[2] > 0.0)
+    /// Whether a mouth can make it, as a vowel or as a consonant, or which number is out of its range.
+    pub fn check(&self, vowel: bool) -> Result<(), String> {
+        for [place, lean, loss] in self.mouth {
+            within("a place", place, HERTZ)?;
+            if vowel {
+                within("a level", lean, DB)?;
+                within("a width", loss, HERTZ)?;
+            } else {
+                within("a lean", lean, 0.0..=1.0)?;
+                within("a loss", loss, DB)?;
+            }
+        }
+        if vowel {
+            return Ok(());
+        }
+        for (name, x) in [("into", self.into), ("out", self.out), ("shut", self.shut)] {
+            within(name, x, 0.001..=1.0)?;
+        }
+        let ([place, db, width], [dip, swallowed]) = (self.nose, self.dip);
+        within("the nose's dB", db, DB)?;
+        for (name, place, width) in [("nose", place, width), ("dip", dip, swallowed)] {
+            if [place, width] != [0.0; 2] {
+                within(name, place, HERTZ)?;
+                within(name, width, HERTZ)?;
+            }
+        }
+        let [place, lean, db, width] = self.noise;
+        if self.noise != [0.0; 4] {
+            within("the noise's place", place, HERTZ)?;
+            within("the noise's lean", lean, 0.0..=1.0)?;
+            within("the noise's dB", db, DB)?;
+            within("the noise's width", width, HERTZ)?;
+        }
+        within("burst", self.burst, 0.0..=0.5)?;
+        let [times, db, differ, up] = self.beats;
+        if self.beats != [0.0; 4] {
+            within("the beats a second", times, 5.0..=100.0)?;
+            within("the beats' dB", db, DB)?;
+            within("the beats' share of difference", differ, 0.0..=0.9)?;
+            within("the beats' share up", up, 0.05..=1.0)?;
+        }
+        let [db, share] = self.breath;
+        within("the breath's dB", db, DB)?;
+        within("the breath's share", share, 0.0..=1.0)?;
+        Ok(())
     }
+}
 
-    /// Whether a mouth can make it: every number is one, no place under 20 Hz, no width or time
-    /// below nothing.
-    pub fn holds(&self) -> bool {
-        let mut numbers = *self;
-        numbers.numbers().all(|x| (-30000.0..=30000.0).contains(x))
-            && self.mouth.iter().all(|peak| peak[0] >= 20.0)
-            && ([self.into, self.out, self.shut].iter()).all(|x| *x >= 0.0)
-            && self.nose[2] >= 0.0
-            && self.dip[1] >= 0.0
-            && self.noise[3] >= 0.0
-            && self.burst >= 0.0
-            && (0.0..=100.0).contains(&self.beats[0])
-            && (self.beats[0] == 0.0 || self.beats[3] > 0.0)
-            && (0.0..=1.0).contains(&self.breath[1])
+/// What a number of a sound may be, in hertz and in dB.
+const HERTZ: RangeInclusive<f64> = 5.0..=40000.0;
+const DB: RangeInclusive<f64> = -100.0..=100.0;
+
+/// Whether `x` is in `range`; the error says what it is.
+pub fn within(what: &str, x: f64, range: RangeInclusive<f64>) -> Result<(), String> {
+    if range.contains(&x) {
+        return Ok(());
     }
+    let (from, to) = (range.start(), range.end());
+    Err(format!("{what}: {x} is not from {from} to {to}"))
 }
 
 /// A consonant in its place: held from `from` to `to` seconds, its times `pace` times its own.

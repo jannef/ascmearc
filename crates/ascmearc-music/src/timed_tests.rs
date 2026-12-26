@@ -399,6 +399,9 @@ fn what_the_fuzzer_found_is_refused() {
     let packed = &bytes[1..];
     assert!(PackedPiece::read(packed).is_err());
     assert!(TimedScore::build(packed, 48_000, Quality::Auto).is_err());
+    // A consonant whose dip is at 0 Hz played what is no number.
+    let bytes = include_bytes!("../regressions/dip-at-nothing.bin");
+    assert!(PackedPiece::read(&bytes[1..]).is_err());
 }
 
 #[test]

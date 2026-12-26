@@ -626,9 +626,6 @@ impl PackedPiece {
                 ));
             }
         }
-        if !self.phones.iter().all(Phone::holds) {
-            return fail("a sound of no mouth".into());
-        }
         if self.notes.len() > NOTES {
             return fail(format!("{} notes, past {NOTES}", self.notes.len()));
         }
@@ -673,11 +670,14 @@ impl PackedPiece {
             within(i64::from(value), range, || {
                 format!("note ramp {k}: a value")
             })?;
-            let opens = || self.phones[(i64::from(value) / ONE) as usize].opens();
-            if r.param == RampParam::Vowel && !opens() {
-                return fail(format!("note ramp {k}: a vowel of no mouth"));
-            }
         }
+        let phone = |value: i32| self.phones[(i64::from(value) / ONE) as usize];
+        let sound = match r.param {
+            RampParam::Vowel => (phone(r.start).check(true)).and(phone(r.end).check(true)),
+            RampParam::Consonant => phone(r.start).check(false),
+            _ => Ok(()),
+        };
+        sound.map_err(|why| Error::damaged(format!("note ramp {k}: {why}")))?;
         Ok(())
     }
 

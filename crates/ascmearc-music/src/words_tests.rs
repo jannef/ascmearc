@@ -24,6 +24,9 @@ fn alphabet() -> Alphabet {
         hold,
         consonant: Phone {
             mouth: [[place, 0.0, 6.0]; 5],
+            into: 0.03,
+            out: 0.03,
+            shut: 0.01,
             ..Phone::default()
         },
         ..Sign::default()
