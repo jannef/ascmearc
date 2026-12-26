@@ -185,3 +185,18 @@ kept song movement 1.11 / 1.18, starts 0.33 / 0.31, colour at rest 1.89 / 2.11: 
 3. *Too little to learn from*: quick wide leaps, and everything low. Wider shapes halve the fault; made-up lines are the next step.
 4. A network for each kind, or a larger one for all: at equal steps the horn loses 0.4 dB by sharing.
 
+## Trombones, Wagner tubas, trumpets, tuba: one network together, or one each? (26.12, 20:29)
+
+Written while the first figures were being computed and before any was read. A first look, no polishing, one seed.
+
+**brass** has already heard every one of them, each player with a place of its own, so it is asked first: trumpet, trombone and tuba, each on its kept song by the player's own curves and on its kept single notes, beside today's patch
+(a, b) and the patch through a learned filter (b+one+n) on the same takes. For one kind the shared network **does** if
+
+1. colour in time and at rest are both under b+one+n's; 2. starts are at most half of a's; 3. each noise is within 3 dB; 4. kept single notes at rest are at most 3 dB in the soft, middle and loud third.
+
+Movement is told and not counted: horns alone cured it there, so a failure says "teach by itself", not "cannot".
+
+- All four hold: the kind goes into a shared network in the last round.
+- Anything fails: that kind is taught alone, one run, and judged by the same four. Alone is taken if it mends what failed or is over 0.3 dB better in "all".
+- The *Wagner tuba* has no recording of its own. It is played by horn players with horn mouthpieces, so it stays the horns' network's, darker by data; nothing here can say how near that is.
+
