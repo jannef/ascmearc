@@ -196,7 +196,7 @@ pub use chorus::Artists;
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
 pub use playback::{PlayVoice, Playback, Refusal, fit};
-pub use render::{render, render_rears};
+pub use render::{render, render_rears, render_stream};
 pub use stream::MusicStream;
 pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};
 pub use words::{Alphabet, Language, WeakStop};

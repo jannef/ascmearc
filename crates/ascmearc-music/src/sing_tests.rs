@@ -56,6 +56,7 @@ pub(crate) fn artist(words: bool) -> Artist {
         manner: Vec::new(),
         zero: Usual::default(),
         gain: 0.0,
+        apart: 0.0,
     }
 }
 

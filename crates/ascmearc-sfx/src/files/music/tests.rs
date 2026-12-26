@@ -642,10 +642,10 @@ fn a_voice_names_a_patch() {
         message.starts_with("9:9: voice A: no patch is named `ophicleide`"),
         "{message}"
     );
-    // The game has no network yet, and a voice is played by something.
-    let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "network = \"x\"");
+    // The game plays none yet, not an artist's either.
+    let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "network = \"woglinde\"");
     assert!(
-        message.starts_with("9:11: voice A: no network is named `x`"),
+        message.starts_with("9:11: voice A: the game plays no networks yet, and `woglinde` is one"),
         "{message}"
     );
     let voice = "[[play.voice]]";

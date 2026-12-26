@@ -101,6 +101,8 @@ pub(crate) struct Chorus {
     position: u64,
     /// The breaths in the order in which their work begins: of the first pass, and of a later one.
     order: [Vec<u32>; 2],
+    /// See [`moved`].
+    moved: Vec<i64>,
     /// The pass that is met now, whether it is a later one, and the next place in its order.
     origin: u64,
     carry: u128,
@@ -151,7 +153,9 @@ impl Chorus {
             order
         };
         let origins = timed.origins();
+        let apart = |network: u16| artists[&networks.names[usize::from(network)]].apart;
         Ok(Some(Self {
+            moved: moved(timed, apart),
             order: [order(0), order(timed.breaths_body())],
             studios,
             networks,
@@ -245,7 +249,7 @@ impl Chorus {
                 let Some(breath) = timed.breath(index) else {
                     return;
                 };
-                let at = self.origin as i64 + breath.at;
+                let at = self.origin as i64 + breath.at + self.moved[index as usize];
                 if at - lead(&breath) >= until {
                     return;
                 }
@@ -323,6 +327,43 @@ impl Chorus {
             Stage::Done => {}
         }
     }
+}
+
+/// How many samples each breath sounds after its time, or before it, all of it as one: by its own
+/// chance up to its artist's `apart`, and no more than a quarter of the voice's rest on either side.
+/// What a breath of the lead has before the loop, or one of the body before its turn, is a rest too.
+fn moved<B: AsRef<[u8]>>(timed: &TimedScore<B>, apart: impl Fn(u16) -> f64) -> Vec<i64> {
+    let (origin, body) = (timed.origins().origin as i64, timed.breaths_body());
+    let end = match timed.looped() {
+        true => timed.loop_length() as i64,
+        false => i64::MAX,
+    };
+    // How far each may go, and each voice's last one so far with its end.
+    let mut most: Vec<i64> = Vec::new();
+    let mut far = Vec::new();
+    for (part, from, to) in [(0..body, -origin, 0), (body..timed.breaths(), 0, end)] {
+        let mut last = BTreeMap::new();
+        for breath in part.filter_map(|k| timed.breath(k)) {
+            let ends = breath.at + breath.length as i64;
+            let before = last.insert(breath.channel, (most.len(), ends));
+            let rest = breath.at - before.map_or(from, |(_, ends)| ends);
+            if let Some((k, _)) = before {
+                most[k] = most[k].min(rest);
+            }
+            most.push(rest);
+            // From -1 to 1.
+            let chance = (breath.seed >> 32) as f64 / f64::from(1_u32 << 31) - 1.0;
+            far.push((chance * apart(breath.network) * f64::from(timed.rate())) as i64);
+        }
+        for (k, ends) in last.into_values() {
+            most[k] = most[k].min(to - ends);
+        }
+    }
+    let within = |(far, most): (i64, i64)| {
+        let most = most.max(0) / 4;
+        far.clamp(-most, most)
+    };
+    far.into_iter().zip(most).map(within).collect()
 }
 
 /// Samples more than [`AHEAD`] before a breath that its work begins.

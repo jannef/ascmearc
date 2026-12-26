@@ -376,7 +376,7 @@ mod range {
 }
 
 /// `value` of the field `name`, if it is in `(min, max)`. A NaN is in no range.
-fn within(name: &str, value: f64, (min, max): (f64, f64)) -> Result<(), String> {
+pub(super) fn within(name: &str, value: f64, (min, max): (f64, f64)) -> Result<(), String> {
     if value >= min && value <= max {
         Ok(())
     } else {

@@ -333,10 +333,15 @@ fn render_wav(
         None => once,
     };
     let out = if dry {
-        ascmearc_music::render(&packed, (rate, quality), &[512], frames)
-            .map_err(|e| e.to_string())?
+        let stream = crate::sfx::stream(timed.clone(), sounds)?;
+        ascmearc_music::render_stream(stream, &[512], frames).map_err(|e| e.to_string())?
     } else {
-        crate::music_surround::mixed(&timed.clone().shared(), &params, 2, frames as usize)?
+        crate::music_surround::mixed(
+            &timed.clone().shared(),
+            (sounds, &params),
+            2,
+            frames as usize,
+        )?
     };
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
@@ -557,7 +562,12 @@ mod tests {
         let timed = TimedScore::build(packed, 48_000, low).expect("it is timed");
         assert!(timed.hall().is_some(), "a piece with a hall");
         let frames = 3 * 48_000;
-        let stereo = mixed(&timed.shared(), &params(music.limits(), &sounds), 2, frames);
+        let stereo = mixed(
+            &timed.shared(),
+            (&sounds, &params(music.limits(), &sounds)),
+            2,
+            frames,
+        );
         let front = ascmearc_music::render(packed, (48_000, low), &[512], frames as u64);
         let same = |file: Vec<u8>, out: &[f32]| file == encoded(out);
         assert!(
