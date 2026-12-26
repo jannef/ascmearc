@@ -1,9 +1,11 @@
 # The Rhinemaidens' performance (docs/design/music.md §6, §12.2): which patch plays each voice of the
-# score, where it sits, and how loud it is. The orchestra alone: the maidens are not in it yet
-# (README.md "Sung lines"), so nothing here makes room for them.
+# score, where it sits, and how loud it is.
 #
 # The orchestra keeps the Vorspiel's seats, levels, and tempo (rheingold_vorspiel.toml says why): this
 # scene goes straight on from it. The plucked cellos and basses sit with their bowed sections.
+#
+# THE MAIDENS sit in the middle, Woglinde left and Flosshilde right, and the lower a voice the louder, for the
+# orchestra covers it sooner.
 #
 # THE TURN is ours: where Alberich would call, the G minor of 46-48 goes on sinking through the second
 # half of bar 48 instead; then two seconds of silence, and the violins' rocking of bar 1 again.
@@ -180,8 +182,31 @@ pan = 0.65
 gain = 1.0
 gm = 45
 
-# Which patch plays each voice of the score (data/sounds/music.toml).
+[[score.voice]]
+id = "Woglinde"
+words = true
+pan = -0.35
+gain = 0.0
+gm = 52
+
+[[score.voice]]
+id = "Wellgunde"
+words = true
+pan = 0.0
+gain = 1.0
+gm = 52
+
+[[score.voice]]
+id = "Flosshilde"
+words = true
+pan = 0.35
+gain = 1.5
+gm = 52
+
+# Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
+# (data/sounds/artists.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -287,3 +312,15 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Woglinde"
+network = "woglinde"
+
+[[play.voice]]
+id = "Wellgunde"
+network = "wellgunde"
+
+[[play.voice]]
+id = "Flosshilde"
+network = "flosshilde"

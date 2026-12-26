@@ -1,7 +1,6 @@
 %abc-2.1
 % Das Rheingold (WWV 86A), scene 1, the Rhinemaidens' opening song: the orchestra in sounding pitch, one
-% voice per printed part. The three singers' staves are in sung/rheingold_rhinemaidens.abc, which the
-% game does not load (README.md "Sung lines"). This is the score, not a performance.
+% voice per printed part, and the three singers last. This is the score, not a performance.
 %
 % SOURCE: the study score of the S: field, which is the Vorspiel's (rheingold_vorspiel.abc gives the full
 %   reference): plate 27001a, score pages 32-41 (PDF pages 40-49 of the Sibley scan,
@@ -29,6 +28,15 @@
 %   - plucked cellos and basses are voices of their own (Vcp, CBp). "pizz." (30, 34) starts them, and
 %     "immer pizz." (basses, 46) keeps them; "(Bog.)" (cellos, 46) is the voice Vc.
 %   - the violas' wedge-shaped dots (46-48) are !wedge!.
+%
+% THE SINGERS (README.md "Sung lines" has the form of their words):
+%   - every note, slur, and rest is the print's; both prints agree but for spelling, where the words are the
+%     study score's, and for Wellgunde's last rest in 18, which the study score lacks. Neither has a dynamic, a
+%     breath mark, or a tempo word on these staves
+%   - OURS are Woglinde's two !breath!, before 3 and 5, between two slurs. The slur of her 5-7 is the print's:
+%     one breath to the end of "weia!"
+%   - the second line of words, which is sung, is the stage German of about 1880: the r of the tongue, a clear
+%     l, "ei" as ae
 %
 % MACHINE-READABLE ONLY: the stage directions are not transcribed. No printed word is left for the
 % performance layer.
@@ -88,6 +96,9 @@ V:Br name="Violas"
 V:Vc name="Cellos"
 V:Vcp name="Cellos, plucked"
 V:CBp name="Contrabasses, plucked"
+V:Woglinde name="Woglinde"
+V:Wellgunde name="Wellgunde"
+V:Flosshilde name="Flosshilde"
 %
 [V:Fl1] % Flute 1
 z6 | z6 | z6 | z6 | % bar 1
@@ -452,3 +463,71 @@ z6 | !f!B,,,2z z3 | z6 | z6 | % bar 33
 z6 | B,,,2z z3 | z6 | z6 | % bar 37
 z6 | z3 z!p!=A,,=A,,, | z3 z=A,,!<(!=A,,, | z3 z=A,,=A,,, | % bar 41
 z3 z=A,,=A,,,!<)! | z!f!G,,G,,, zG,,G,,, | zG,,G,,, z!>(!G,,G,,, | zG,,G,,, zG,,G,,,!>)! |] % bar 45
+%
+[V:Woglinde] % Woglinde
+(f2e) (c2B) | (AEA B2A) | !breath!(cAc e2c) | (fec a2e) | % bar 1
+w: Wei- a! Wa- ga! | Wo- ge, du Wel- le, | wal- le zur Wie- ge! | wa- ga- la wei- a! |
+w: vae̯ a va ɡa | vo ɡə du vɛ lə | va lə tsʊr vi ɡə | va ɡa la vae̯ a |
+!breath!(c>AE e>cA | f6 | e3-e2) z | z6 | % bar 5
+w: wal- la- la wei- a- la | wei- | a! _ |  |
+w: va la la vae̯ a la | vae̯ | a _ |  |
+z6 | z3 z2 c | f c>A FAc | e2z z3 | % bar 9
+w:  | Mit | Well- gun- de wär' ich zu | zwei! |
+w:  | mɪt | vɛl ɡʊn də vɛr ɪç tsu | tsvae̯ |
+z3 f>dB | g2z z3 | z6 | z6 | % bar 13
+w: Si- cher vor | dir! |  |  |
+w: zɪ çər for | dir |  |  |
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 |] % bar 45
+%
+[V:Wellgunde] % Wellgunde
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+f3 c2B | AFA c2z | z6 | z2B e2B/B/ | % bar 9
+w: Wog- lin- de, | wachst du al- lein? |  | Lass' seh'n, wie du |
+w: vok lɪn də | vaxst du a lae̯n |  | las zen vi du |
+c2z z3 | z6 | z6 | z6 | % bar 13
+w: wachst! |  |  |  |
+w: vaxst |  |  |  |
+z6 | ge>G B2z | eB>E G2z | BGE e>BG | % bar 17
+w:  | Floss- hil- de, schwimm'! | Wog- lin- de flieht: | hilf mir die Flie- ssen- de |
+w:  | flɔs hɪl də ʃvɪm | vok lɪn də flit | hɪlf mir di fli sən də |
+g3 Gz2 | z6 | z6 | z6 | % bar 21
+w: fan- gen! |  |  |  |
+w: faŋ ən |  |  |  |
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 |] % bar 45
+%
+[V:Flosshilde] % Flosshilde
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | B>GE e2B | % bar 13
+w:  |  |  | Hei- a- la wei- a! |
+w:  |  |  | hae̯ a la vae̯ a |
+e>BG c2B | z6 | z6 | z6 | % bar 17
+w: wil- des Ge- schwi- ster! |  |  |  |
+w: vɪl dəs ɡə ʃvɪ stər |  |  |  |
+z6 | z2G c2e | d3-d2z | G3-Gce | % bar 21
+w:  | Des Gol- des | Schlaf _ | hü- _ tet ihr |
+w:  | dɛs ɡɔl dəs | ʃlaf _ | hy _ tət ir |
+d2z z3 | ecB =A2B | c>=Bc ezc | e2c =g>ec | % bar 25
+w: schlecht! | Bes- ser be- wacht des | schlum- mern- den Bett, sonst | büsst ihr bei- de das |
+w: ʃlɛçt | bɛ sər bə vaxt dɛs | ʃlʊ mərn dən bɛt zɔnst | byst ir bae̯ də das |
+=A3 z3 | z6 | z6 | z6 | % bar 29
+w: Spiel! |  |  |  |
+w: ʃpil |  |  |  |
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 |] % bar 45

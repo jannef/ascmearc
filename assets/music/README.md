@@ -45,23 +45,23 @@ stays out of the repository.
 
 ## Sung lines
 
-A piece's singers have a file of their own, `sung/ID.abc`, that the game does not load: a voice a
-singer, with the bars, meters, and `Q:` fields of `ID.abc`. Two `w:` lines stand under each line of
-music: the words as printed, then the same syllables in the phonetic alphabet, in the stage German of
-the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). `sung/fixture.abc` shows the form.
+Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
+phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
+last is what is sung. `rheingold_rhinemaidens.abc` has its singers in it. Those of a piece that is played
+without them have a file of their own, `sung/ID.abc`, that the game does not load: a voice a singer, with the
+bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
 and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewell` has both).
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are ten beside the fixture, each with its source, its singers, and what plays them today in its
+There are nine beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_rainbow_bridge` | Donner, Froh |
-| `rheingold_rhinemaidens` | Woglinde, Wellgunde, Flosshilde |
 | `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
@@ -150,8 +150,8 @@ set against the parts that play the same notes.
 ## `rheingold_rhinemaidens.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the Rhinemaidens at play in the green
-depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices,
-a minute and a half. The orchestra alone; the three maidens are in `sung/rheingold_rhinemaidens.abc`.
+depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices
+and the three maidens, a minute and a half.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 32 to 41:
 Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
