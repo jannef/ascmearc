@@ -5,7 +5,7 @@
 
 Without a graphics card it runs on the processor (`CPU=1`). With `MORE=6` train.py hears of each lesson six more, each at
 another key (3 semitones either way) and another pace (8 % either way), its loudness and brightness moving up to a quarter
-more or less: half an hour of playing is few lessons.
+more or less: half an hour of playing is few lessons. With `OWN=1` a lesson begins on its own first note, and not on the one before, which still sounds.
 """
 
 import os
@@ -51,6 +51,24 @@ def more(many):
     phrases.load = load
 
 
+def own():
+    """`phrases.load`, whose breaths begin on their own first note's pitch."""
+    import numpy as np
+
+    plain = phrases.load
+
+    def load(*asked):
+        out = plain(*asked)
+        for p in out:
+            on = round(p.notes[0, 0] / phrases.STEP)
+            near = np.flatnonzero(np.abs(p.curves[on : on + 4, 0] - p.notes[0, 2]) < 0.6)
+            come = on + (near[0] if len(near) else 3)
+            p.curves[:come, 0] = p.curves[come, 0] if len(near) else p.notes[0, 2]
+        return out
+
+    phrases.load = load
+
+
 def on_processor():
     """`cuda` read as `cpu` by the scripts, which name it."""
     import torch
@@ -78,6 +96,8 @@ def on_processor():
 if __name__ == "__main__":
     if os.environ.get("CPU"):
         on_processor()
+    if os.environ.get("OWN"):
+        own()
     if os.environ.get("MORE"):
         more(int(os.environ["MORE"]))
     sys.argv = sys.argv[1:]
