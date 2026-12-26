@@ -78,9 +78,30 @@ impl Position {
         Ok(Position::At { bar, pass, beat })
     }
 
-    /// Whether it names a bar line: no beat.
-    pub(crate) fn is_bar_line(&self) -> bool {
-        matches!(self, Position::End | Position::At { beat: None, .. })
+    /// The bar line `text` names (a bar with no beat, or the end) and its time; `what` says what
+    /// wants one.
+    pub(crate) fn bar_line(
+        text: &str,
+        what: &str,
+        bars: &[Bar],
+        length: Time,
+    ) -> Result<Time, String> {
+        let position = Position::parse(text)?;
+        if let Position::At { beat: Some(_), .. } = position {
+            return Err(format!(
+                "{what} is \"{text}\": it must be a bar line, a bar with no beat"
+            ));
+        }
+        position.time(bars, length)
+    }
+
+    /// Whether it is in the written bar `first` or a later one.
+    pub(crate) fn reaches(&self, first: &Position) -> bool {
+        match (self, first) {
+            (Position::End, _) => true,
+            (_, Position::End) => false,
+            (Position::At { bar, .. }, Position::At { bar: first, .. }) => bar >= first,
+        }
     }
 
     /// Every time it names, in order: one for each pass of its bar it reaches.

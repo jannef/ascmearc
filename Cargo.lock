@@ -337,6 +337,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-neural"
+version = "0.29.1"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "ascmearc-pump"
 version = "0.29.1"
 dependencies = [
@@ -3985,6 +3992,7 @@ dependencies = [
  "ascmearc-icon",
  "ascmearc-lang",
  "ascmearc-music",
+ "ascmearc-neural",
  "ascmearc-score",
  "ascmearc-sfx",
  "ascmearc-simulation",

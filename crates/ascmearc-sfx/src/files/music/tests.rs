@@ -214,6 +214,140 @@ fn a_cue_names_a_piece_of_the_folder_and_a_place_once() {
     assert_eq!(refusal(&none).0, "music/cues.toml");
 }
 
+/// [`files`] with the piece `u` beside `t`, a seam from `t` into it, and the cue `t+u`. A note of `t`'s
+/// B is held into `u`'s, whose A is on another patch.
+fn programme(seam: &str) -> Files {
+    let mut files = files(&SCORE.replace("G,,4 |]", "C,4 |]"), PERFORMANCE);
+    let other = PERFORMANCE.replacen("patch = \"sine\"", "patch = \"violins\"", 1);
+    insert(&mut files, "music/u.abc", SCORE);
+    insert(&mut files, "music/u.toml", &other);
+    let seam = format!("[[seam]]\nfrom = \"t\"\ninto = \"u\"\n{seam}\n");
+    insert(&mut files, "music/seams.toml", &seam);
+    let cue = "[[cue]]\nplace = \"title\"\npiece = \"t+u\"\n";
+    insert(&mut files, "music/cues.toml", cue);
+    files
+}
+
+#[test]
+fn a_programme_is_one_piece_more_of_its_pieces_joined() {
+    let files = programme("leave = \"end\"\nenter = \"1\"\ntied = [\"B\"]");
+    let pieces = loaded(&files).expect("loads");
+    let ids: Vec<&str> = pieces.all().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["t", "t+u", "u"]);
+    let (index, piece) = pieces.cue(Place::Title).expect("the cue");
+    assert_eq!((index, piece.length), (1, (8000, 0)));
+    let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("reads");
+    // Seven notes each, the held one once; `u`'s A is no player of `t`'s.
+    assert_eq!((read.notes.len(), read.channels.len()), (13, 3));
+}
+
+#[test]
+fn a_seam_names_what_is_in_its_pieces() {
+    let end = "leave = \"end\"\nenter = \"1\"\n";
+    for (seam, says) in [
+        ("leave = \"9\"\nenter = \"1\"".into(), "no bar 9"),
+        (
+            "leave = \"2:3\"\nenter = \"1\"".into(),
+            "must be a bar line",
+        ),
+        (format!("{end}tied = [\"Q\"]"), "`t` has no voice `Q`"),
+        (
+            format!("{end}tied = [\"A\"]"),
+            "voice A is tied, and no voice of `u`",
+        ),
+        (
+            format!("{end}voices = [[\"A\", \"Q\"]]"),
+            "`u` has no voice `Q`",
+        ),
+        (
+            format!("{end}voices = [[\"A\", \"A\"]]"),
+            "`voices` names A and A, whose patches or players differ",
+        ),
+        (
+            format!("{end}voices = [[\"B\", \"B\"], [\"A\", \"B\"]]"),
+            "`voices` names A and B, and one of them is in another pair",
+        ),
+        (
+            "leave = \"end\"\nenter = \"2\"\ntied = [\"B\"]".into(),
+            "none of its notes held to the line begins again",
+        ),
+        (
+            format!("{end}[[seam]]\nfrom = \"t\"\ninto = \"u\"\n{end}"),
+            "two seams into `u`",
+        ),
+    ] {
+        let (file, message) = refusal(&programme(&seam));
+        assert_eq!(file, "music/seams.toml", "{message}");
+        assert!(message.contains(says), "{message}");
+    }
+    // The cue's pieces the other way about have none.
+    let mut files = programme(end);
+    let cue = "[[cue]]\nplace = \"title\"\npiece = \"u+t\"\n";
+    insert(&mut files, "music/cues.toml", cue);
+    assert!(refusal(&files).1.contains("no such seam"));
+    insert(&mut files, "music/cues.toml", &cue.replace("u+t", "t+v"));
+    assert!(refusal(&files).1.contains("there is no music/v.abc"));
+}
+
+#[test]
+fn a_middle_piece_is_entered_before_it_is_left() {
+    let three = |enter: &str, leave: &str| {
+        let mut files = programme(&format!(
+            "leave = \"end\"\nenter = \"{enter}\"\n\
+             [[seam]]\nfrom = \"u\"\ninto = \"t\"\nleave = \"{leave}\"\nenter = \"1\""
+        ));
+        let cue = "[[cue]]\nplace = \"title\"\npiece = \"t+u+t\"\n";
+        insert(&mut files, "music/cues.toml", cue);
+        files
+    };
+    let pieces = loaded(&three("1", "2")).expect("loads");
+    assert_eq!(
+        pieces.cue(Place::Title).expect("the cue").1.length,
+        (10000, 0)
+    );
+    let (file, message) = refusal(&three("2", "2"));
+    assert_eq!(file, "music/seams.toml");
+    let says = "`t` into `u`: entered at bar line 2, where `u` has already been left";
+    assert!(message.contains(says), "{message}");
+}
+
+#[test]
+fn a_programme_past_the_limit_is_named() {
+    let mut files = programme(
+        "leave = \"end\"\nenter = \"1\"\n\
+         [[seam]]\nfrom = \"u\"\ninto = \"t\"\nleave = \"end\"\nenter = \"1\"",
+    );
+    let id = ["t+u"; 4].join("+");
+    let cue = format!("[[cue]]\nplace = \"title\"\npiece = \"{id}\"\n");
+    insert(&mut files, "music/cues.toml", &cue);
+    // Enough for each piece alone, and not for the eight.
+    let limits = LIMITS.lines().map(|l| match l.starts_with("piece_kib") {
+        true => "piece_kib = 2\n".to_string(),
+        false => format!("{l}\n"),
+    });
+    insert(&mut files, "music/limits.toml", &limits.collect::<String>());
+    let (file, message) = refusal(&files);
+    assert_eq!(file, "music/seams.toml");
+    let says = format!("the timed score of `{id}` is");
+    assert!(message.contains(&says), "{message}");
+}
+
+#[test]
+fn every_shipped_seam_joins_its_pieces() {
+    let mut files = shipped_files("music");
+    let seams = seams::read(&files[&(false, "music/seams.toml".to_string())]).expect("reads");
+    assert!(!seams.is_empty());
+    let cues: String = (seams.iter())
+        .map(|s| {
+            let id = format!("{}+{}", s.from, s.into);
+            format!("[[cue]]\nperformer = \"{id}\"\npiece = \"{id}\"\n")
+        })
+        .collect();
+    insert(&mut files, "music/cues.toml", &cues);
+    let music = Pieces::load(under(&files, "music/"), &shipped(), &[]).expect("they join");
+    assert_eq!(music.performers().len(), seams.len());
+}
+
 #[test]
 fn a_performers_cue_names_a_creature_and_a_piece() {
     let whole = "[[cue]]\nperformer = \"organist\"\npiece = \"t\"\n";
@@ -360,7 +494,7 @@ fn every_limit_is_held_to_its_range() {
             "voices = 129",
             "`voices` is 129: its ceiling is 128",
         ),
-        ("channels = 48", "channels = 65", "its ceiling is 64"),
+        ("channels = 48", "channels = 257", "its ceiling is 256"),
         ("patch_layers = 2", "patch_layers = 5", "its ceiling is 4"),
         (
             "notes = 200000",
@@ -546,7 +680,7 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
             "piece_kib = 1",
             "music/t.abc",
             format!(
-                "its timed score is {} KiB: the limit `piece_kib` is 1",
+                "the timed score of `t` is {} KiB: the limit `piece_kib` is 1",
                 size.div_ceil(1024)
             ),
         ),

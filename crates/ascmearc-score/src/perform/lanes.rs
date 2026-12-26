@@ -16,10 +16,10 @@ use crate::time::Time;
 use alloc::vec::Vec;
 
 /// A lane's points, rising: (position, value in raw fixed point as a fraction).
-type Knots = Vec<(Time, Time)>;
+pub(crate) type Knots = Vec<(Time, Time)>;
 
 /// The value of a lane just before `t` (from the left), and at `t` (from the right).
-fn value(knots: &Knots, t: Time, right: bool) -> Option<Time> {
+pub(crate) fn value(knots: &Knots, t: Time, right: bool) -> Option<Time> {
     let k = if right {
         knots.partition_point(|k| k.0 <= t)
     } else {

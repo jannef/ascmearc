@@ -8,6 +8,7 @@ This product includes the following crates of Ascmearc:
     ascmearc-floors
     ascmearc-lang
     ascmearc-music
+    ascmearc-neural
     ascmearc-score
     ascmearc-synth
 
