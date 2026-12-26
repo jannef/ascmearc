@@ -5,6 +5,7 @@ use crate::burden::Burden;
 use crate::chunk::CHUNK;
 use crate::content::{Content, CreatureId, Trait};
 use crate::geom::{Dir, Pos};
+use crate::object::Stack;
 use crate::test_support::{builtin, learn, refuses, run, shop};
 use crate::world::test_actors::{creature_at, level_to};
 use crate::world::test_casters::wizard_in;
@@ -63,6 +64,32 @@ fn a_keeper_counts_at_the_level_it_has_risen_to() {
     let (player, now, before) = (w.state.player, w.state.time, w.player_xp());
     w.dies(id, Some(player), None, now, &mut Vec::new());
     assert_eq!(w.player_xp() - before, kill + first);
+}
+
+#[test]
+fn a_keeper_arms_itself_as_its_trade_can_pay_for() {
+    let mut w = shop().world();
+    let id = keeper(&w);
+    let content = w.content().clone();
+    let shops = content.shops();
+    let of = |w: &World, worn: bool| -> Vec<Stack> {
+        let me = &w.state.actors[&id];
+        (me.inventory.iter().enumerate())
+            .filter(|&(i, _)| me.equipment().holds(i) == worn)
+            .map(|(_, s)| s.clone())
+            .collect()
+    };
+    let (first, last) = (shops.keeper.kit(1), shops.keeper.kit(u8::MAX));
+    assert_ne!(first, last, "the premise");
+    assert_eq!(of(&w, true), first);
+    let loose = |w: &World| -> Vec<Stack> {
+        let mut pack = of(w, false);
+        pack.retain(|s| s.object != shops.currency && !s.is_for_sale());
+        pack
+    };
+    level_to(&mut w, content.experience().max_level());
+    assert_eq!(of(&w, true), last);
+    assert_eq!(loose(&w), [], "the old arms are gone");
 }
 
 /// Every creature type that keeps a shop anywhere: the shared one, each branch's, each level's.

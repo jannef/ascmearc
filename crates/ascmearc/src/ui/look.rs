@@ -1710,11 +1710,14 @@ map = '''
         );
         let content = Arc::new(Content::load(&files).expect("content"));
         let w = World::new(content, "hall", None).expect("hall");
-        assert_eq!(
-            describe(&w.perception(), Pos::new(2, 1), true),
-            "A shopkeeper (unhurt), on stone floor. The shopkeeper watches your hands with the \
-             calm of someone who has buried thieves."
+        let told = describe(&w.perception(), Pos::new(2, 1), true);
+        assert!(
+            told.starts_with("A shopkeeper (unhurt), wielding "),
+            "{told}"
         );
+        let hint =
+            "The shopkeeper watches your hands with the calm of someone who has buried thieves.";
+        assert!(told.ends_with(hint), "{told}");
     }
 
     #[test]

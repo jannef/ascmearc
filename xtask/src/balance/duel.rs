@@ -4,11 +4,14 @@
 //! `cargo xtask balance duel OLD=NEW...`: what a change of creatures does to a fight
 //! (docs/dev/balance.md). It sets the two types of each pair on each other, their sides and which
 //! of them comes first swapped from seed to seed, then each on a character who walks up to it.
+//! `duel --levels 10,20 ID...`: what rises with the player (a shopkeeper, a beast one could keep,
+//! a band's member), raised for a player of each level, on a warrior of that level.
 
 use super::keeper::{self, Side};
 use super::rig::{self, LIT, PIT, START};
 use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::content::Content;
+use ascmearc_simulation::world::Actor;
 use ascmearc_simulation::{Action, Dir, Pos, World};
 use std::path::Path;
 use std::sync::Arc;
@@ -21,13 +24,20 @@ const APART: u8 = 6;
 pub(super) fn run(args: &[String]) -> Result<(), String> {
     let (mut seeds, mut files) = (200, ascmearc_assets::files());
     let (mut added, mut hero, mut pairs) = (Vec::new(), None, Vec::new());
-    let mut from = APART;
+    let (mut from, mut levels, mut risen) = (APART, Vec::new(), Vec::new());
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} needs a value"));
         match arg.as_str() {
             "--seeds" => seeds = value()?.parse().map_err(|_| "--seeds needs a count")?,
             "--from" => from = value()?.parse().map_err(|_| "--from needs cells")?,
+            "--levels" => {
+                levels = (value()?
+                    .split(',')
+                    .map(str::parse)
+                    .collect::<Result<_, _>>())
+                .map_err(|_| "--levels needs levels")?;
+            }
             "--as" => {
                 let who = value()?.as_str();
                 hero = Some(
@@ -45,6 +55,7 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
                     added.push(std::fs::read_to_string(path).map_err(|e| e.to_string())?);
                 }
             }
+            _ if !levels.is_empty() => risen.push(arg.as_str()),
             _ => pairs.push(
                 arg.split_once('=')
                     .ok_or(format!("`{arg}` is no OLD=NEW"))?,
@@ -55,7 +66,7 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
         files.insert(&format!("data/creatures/zz_{i}.toml"), text);
     }
     let content = rig::content_of(files)?;
-    for id in pairs.iter().flat_map(|&(old, new)| [old, new]) {
+    for id in (pairs.iter().flat_map(|&(old, new)| [old, new])).chain(risen.iter().copied()) {
         content
             .creature_id(id)
             .ok_or(format!("no creature `{id}`"))?;
@@ -64,6 +75,10 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
         content
             .spell_id(spell)
             .ok_or(format!("no spell `{spell}`"))?;
+    }
+    if !risen.is_empty() {
+        rising(&content, seeds, &risen, &levels);
+        return Ok(());
     }
     let who = hero.map_or("Warrior", |h| h.0);
     println!(
@@ -102,6 +117,88 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+/// The table of `ids` raised for a player of each of `levels`.
+fn rising(content: &Arc<Content>, seeds: u64, ids: &[&str], levels: &[u8]) {
+    println!(
+        "| Creature | Player's level | Its level | Hit points | To hit | Damage | Defence | \
+         Warrior won | Their hit points left | Its hit points left | Turns |\n\
+         |---|---|---|---|---|---|---|---|---|---|---|"
+    );
+    for (id, &level) in ids
+        .iter()
+        .flat_map(|id| levels.iter().map(move |l| (id, l)))
+    {
+        let fights: Vec<Risen> = (1..=seeds)
+            .filter_map(|s| rise(content, s, id, level))
+            .collect();
+        let Some(first) = fights.first() else {
+            continue;
+        };
+        let mean = |n: fn(&Risen) -> f64| mean(fights.iter().map(n));
+        println!(
+            "| `{id}` | {level} | {} | {:.0} | {:.1} | {} | {:.1} | {:.0} % | {:.0} % | {:.0} % | {:.0} |",
+            first.level,
+            mean(|f| f.numbers[0]),
+            mean(|f| f.numbers[1]),
+            first.damage,
+            mean(|f| f.numbers[3]),
+            100.0 * mean(|f| f64::from(u8::from(f.left[0] > 0.0))),
+            100.0 * mean(|f| f.left[0]),
+            100.0 * mean(|f| f.left[1]),
+            mean(|f| f.turns),
+        );
+    }
+}
+
+/// One fight of a creature raised for the player's level: its numbers (as [`numbers`]'), its
+/// first one's damage in words, and the part of the warrior's and of its hit points left.
+struct Risen {
+    level: u8,
+    numbers: [f64; 4],
+    damage: String,
+    left: [f64; 2],
+    turns: f64,
+}
+
+/// Creature `id`, raised to `level` (a shopkeeper keeps pace by itself), outraged, against a
+/// warrior of `level` who walks up to it. `None`: neither fell.
+fn rise(content: &Arc<Content>, seed: u64, id: &str, level: u8) -> Option<Risen> {
+    let mut w = keeper::armed(content, (LIT, seed), Side::Warrior, &keeper::kit(level));
+    let at = Pos::new(START.x + i32::from(APART), START.y);
+    rig::act(&mut w, &format!("summon:{id}@{},{}", at.x, at.y));
+    let (foe, player) = (rig::at(&w, at)?, w.player_id());
+    let outraged = content.factions().id("outraged");
+    let mut w = rig::edit(w, |actors| {
+        let them = actors.get_mut(&foe).expect("it stands");
+        them.rare_mut().faction_override = outraged;
+        them.grow_to(content, level);
+        rig::ungrade(content, actors, player);
+    });
+    let them = rig::actor(&w, foe)?;
+    let (level, numbers) = (them.own_level, of(content, them));
+    let damage = format!("{}+{}", them.melee(content).damage, numbers[2]);
+    for turn in 1..=LONGEST {
+        let part = |a: &Actor| f64::from(a.hp) / f64::from(a.max_hp());
+        let me = rig::actor(&w, player)?;
+        let them = rig::actor(&w, foe);
+        if w.run_over() || them.is_none() {
+            let mine = if w.run_over() { 0.0 } else { part(me) };
+            return Some(Risen {
+                level,
+                numbers,
+                damage,
+                left: [mine, them.map_or(0.0, part)],
+                turns: f64::from(turn),
+            });
+        }
+        let step = Action::Move(Dir::toward(me.pos, them?.pos)?);
+        if !w.apply(&step).took_turn {
+            w.apply(&Action::Wait);
+        }
+    }
+    None
+}
+
 fn mean(of: impl Iterator<Item = f64>) -> f64 {
     super::mean(&of.collect::<Vec<_>>()).unwrap_or(f64::NAN)
 }
@@ -112,10 +209,14 @@ fn numbers(content: &Arc<Content>, seed: u64, id: &str) -> [f64; 4] {
     let at = Pos::new(16, 5);
     let w = summoned(content, seed, &[(id, at)]);
     let made = rig::at(&w, at).and_then(|a| rig::actor(&w, a));
-    let made = made.expect("it stands");
-    let blow = made.melee(content);
-    let defence = made.defence(content, Burden::Unburdened).total();
-    [made.max_hp(), blow.to_hit, blow.bonus, defence].map(f64::from)
+    of(content, made.expect("it stands"))
+}
+
+/// The [`numbers`] of `actor`.
+fn of(content: &Content, actor: &Actor) -> [f64; 4] {
+    let blow = actor.melee(content);
+    let defence = actor.defence(content, Burden::Unburdened).total();
+    [actor.max_hp(), blow.to_hit, blow.bonus, defence].map(f64::from)
 }
 
 /// A run in the pit with `creatures` standing in it, plain and unhurt.
