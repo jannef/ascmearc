@@ -1,0 +1,513 @@
+# Dawn (Goetterdaemmerung, the prologue) as our synthesiser plays it: the performance file for
+# goetterdaemmerung_dawn.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
+#
+# THE LOOP: in the opera Bruennhilde begins to sing where this ends, in full day; it begins in the dark. The last
+# chord falls as printed, the tempo and the level fall with it (the turn, 61), and after 2 s of silence the Fate
+# motif is there again.
+#
+# THE TEMPO: 52 quarters a minute for the end of the Norns' scene, 63 for "Sehr ruhig, ohne zu schleppen", 72 for
+# "Etwas belebter" (41), driven to 80 by the sunrise (49), 66 for "Etwas zurueckhaltend" (52), 74 for "Im
+# Zeitmaass" (54).
+#
+# THE LEVEL: the piece grows from one section at pp to the whole orchestra at ff. The first bars are lifted by 5.5 dB,
+# the dark after them by 3, which go by the sunrise (37 to 47).
+#
+# THE SEATS are the orchestra's of the other Wagner pieces.
+#
+# THE WEDGES last half their notes, not a quarter as elsewhere: they mark the hero's call, broad and strong.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    5  Vc            muted to 13: nothing, there are no mutes
+#   27  Hr1-Hr6       "kraeftig": the wedges and accents of the score
+#   30, 32, 37, 39    "sehr weich": nothing, the patches are soft at p
+#   37  CBp           "d. 1en": one player for all the plucked notes
+#   51, 52            "piu f": the voice's level and 1 dB, to its next mark
+#   54  Vc CB         "sehr gehalten": their gate
+
+[score.piece]
+gain = -8.5
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[score.gate]
+wedge = "1/2"
+
+[[score.tempo.ramp]]    # ours: into the sunrise
+from = "45"
+to = "49"
+bpm = 80
+step = "1/4"
+
+[[score.tempo.ramp]]    # ours, the loop's: the light goes
+from = "61"
+to = "end"
+bpm = 50
+step = "1/4"
+
+[[score.lane]]    # ours: the dark is lifted, to be heard in a game, and the last chord fades
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 5.5 },
+  { at = "9", value = 5.5 },
+  { at = "12", value = 3.0 },
+  { at = "37", value = 3.0 },
+  { at = "47", value = 0.0 },
+  { at = "61", value = 0.0 },
+  { at = "end", value = -8.0 },
+]
+
+[score.loop]
+from = "1"
+rest = 2
+turn = "61"
+
+[[score.expression]]
+word = "piu f"
+at = "51"
+voices = ["Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "BCl", "Fg1", "Fg2", "Fg3", "Br", "Vc", "CB"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "51:2"
+voices = ["Cl2", "Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6", "Hr7", "Hr8"]
+gain = 1.0
+
+[[score.expression]]
+word = "piu f"
+at = "52"
+voices = ["Cl3", "Vl1", "Vl2"]
+gain = 1.0
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.12
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.1
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.04
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.07
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.1
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.13
+gain = -4.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.13
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.16
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.18
+gain = -2.0
+gm = 71
+
+[[score.voice]]
+id = "Fg1"
+pan = 0.14
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg2"
+pan = 0.17
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg3"
+pan = 0.2
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.6
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.56
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.52
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.48
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr5"
+pan = -0.44
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr6"
+pan = -0.4
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr7"
+pan = -0.36
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr8"
+pan = -0.32
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.22
+gain = -2.0
+gm = 56
+
+[[score.voice]]
+id = "Tr2"
+pan = 0.26
+gain = -2.0
+gm = 56
+
+[[score.voice]]
+id = "Tr3"
+pan = 0.3
+gain = -2.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.34
+gain = 0.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "CBP"
+pan = 0.56
+gain = -1.0
+gm = 57
+
+[[score.voice]]
+id = "CBT"
+pan = -0.12
+gain = 0.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 0.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = 0.04
+gain = 4.0
+gm = 47
+
+[[score.voice]]
+id = "Hrf"
+pan = -0.45
+gain = 2.0
+gm = 46
+
+[[score.voice]]
+id = "Vl1"
+pan = -0.6
+gain = 2.0
+players = 4
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+pan = -0.34
+gain = 2.0
+players = 2
+gm = 40
+
+[[score.voice]]
+id = "Br"
+pan = 0.2
+gain = 3.0
+players = 2
+gm = 41
+
+[[score.voice]]
+id = "Brb"
+pan = 0.26
+gain = 3.0
+players = 1
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+pan = 0.43
+gain = 4.0
+players = 3
+gm = 42
+
+[[score.voice]]
+id = "CB"
+pan = 0.65
+gain = 4.0
+players = 2
+gm = 43
+
+[[score.voice]]
+id = "CBb"
+pan = 0.6
+gain = 4.0
+players = 1
+gm = 43
+
+[[score.voice]]
+id = "CBp"
+pan = 0.62
+gain = 0.0
+players = 1
+gm = 43
+
+[play]
+hall = true
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fg1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr5"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr6"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr7"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr8"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr2"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr3"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "CBP"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Hrf"
+patch = "harp"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Brb"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"
+
+[[play.voice]]
+id = "CBb"
+patch = "basses"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato_low"

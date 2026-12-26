@@ -604,6 +604,34 @@ are in the file's header.
 close broadened; it closes on held chords, so it loops whole after 4 s of silence.
 It is heard at the top of Steorratorr, once, then 300 s of silence.
 
+## `goetterdaemmerung_dawn.abc`
+
+Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), the prologue: the Norns have vanished, the day
+greys ("Tagesgrauen") and grows, and the sun rises. 61 bars, 42 voices, a little under four minutes: the
+cellos alone, Siegfried's call on far horns, Brünnhilde's tune from the clarinet to the violins, and
+the whole orchestra in E flat.
+
+**Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 26 (from the last three
+bars of its first system) to 30: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5> (scans 40-44).
+
+**Bounds:** from the bar after the first Norn's "Hinab!" to the bar before Brünnhilde's "Zu neuen Thaten".
+Nobody sings between them.
+
+**Ours:** the tempo values, and the end's fading, which leads back into the dark. Nothing is cut or added.
+
+**Status: transcribed and read twice by one reader** from the one print. The places the print leaves in
+doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- An accidental holds in its own octave only (`propagate-accidentals octave`), as the print has it.
+- Every wind player is a voice; the violas and the double basses are two each while they are divided.
+- Tremolo and the violas' one trill are written out; the timpani's rolls are `!trill!`, a voice of their own.
+
+**Performance.** `goetterdaemmerung_dawn.toml`: very calm, livelier from 41, broad at the sunrise. After its last
+chord and 2 s of silence it begins again.
+
 ## `goetterdaemmerung_hagen_call.abc`
 
 Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 2: Hagen calls the vassals to arms with a
