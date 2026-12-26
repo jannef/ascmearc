@@ -53,7 +53,7 @@ Added to tell what can be asked at all: `floor.py`, two real takes of one tune.
 | 1. movement | 0.95 | 0.15 | 0.89 | 0.17 | 0.64 | 1.04 | 0.09 | 0.66 | 0.10 |
 | 2. starts | 1.03 | 0.17 | 0.83 | 0.18 | 0.61 | 0.87 | 0.17 | 0.63 | 0.19 |
 | 3. colour in time, dB | 9.2 | 8.2 | 8.7 | 7.8 | 8.0 | 8.0 | 5.6 | 7.9 | 5.2 |
-| 4. noise off by, mean of the six, dB | 14.6 | 14.0 | 11.6 | 11.1 | 9.6 | 12.6 | 12.3 | 8.6 | 11.0 |
+| 4. noise off by, mean of the six, dB | 14.6 | 14.0 | 11.7 | 10.8 | 9.6 | 12.6 | 12.3 | 8.6 | 11.0 |
 | 5. colour at rest, dB | 7.9 | 7.2 | 4.9 | 4.6 | 4.9 | 5.2 | 4.2 | 2.9 | 2.1 |
 | 6. all, dB | 12.0 | 10.9 | 10.1 | 8.9 | 9.5 | 9.6 | 7.0 | 8.4 | 5.6 |
 
@@ -67,3 +67,32 @@ twice); the chorales the clarinet was not tried on give the same answer (8.9, 8.
   noise is 2.7 dB worse than a's where 2 were allowed. a is noisier only because its five copies beat: a1, one copy, has 12.6.
   **The network was gone on with although the rule missed by 0.7 dB**, by the coordinator's decision, not by the rule.
 - **The noise is missing in every version of ours.** Held notes have 11 to 20 dB less between the partials than the recordings.
+
+## The instrument network, d (2026-12-26 12:12, before any result)
+
+The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
+brightness of a take it makes the strengths of partials and bands of noise. Asked of it as of b: the player's own curves of a take it never heard.
+
+    train.py MATERIAL OUT NAME free SEED --chance 8 --still 4 --movement 1 --reach --ceiling --steps 10000
+
+One network an instrument, seeds 1 and 2; each is judged at step 10,000, whatever its validation says, and its standing noises are chosen as
+for the voice (the best of 48 sets and the zero one, on learned takes, by colour and noise). No guard while it learns; the guard when it plays.
+
+**What it learns.** Violin: the learned pieces of the performer's split. Clarinet: the chorale player, and two of the three players of the other
+tune, for the chorales have nothing above the 74th key and that tune goes to 82. So the clarinet has two tests: *chorale* (two parts by a
+player it knows, a tune it does not) and *stranger* (a player it does not know, a tune it knows from others; sung in the place of the
+one of the two with more takes, loudness and brightness moved by one number each to that one's middle). Violin: three pieces never heard, a known player.
+
+**It succeeds** if the mean of the two seeds, on the middle breath, in each of the tests:
+
+1. *Colour in time* (measure 3) is at most 0.75 of b's (clarinet; two real players of one tune are 5.0 to 5.5 dB apart), and for the violin, whose b has the
+   curves' worth already, at least 0.5 dB under b's.
+2. *All* (measure 6) is under b+eq's, whose filter is fitted to the very recording: a network that is worth no more than a filter is not worth having.
+3. *Noise*: each of the six numbers within 3 dB of the recording's.
+4. *Jumps* in held notes, as for the voice (the treble 8 dB off between the 150 ms before and after): a minute at most twice the recordings', or the
+   most their count allows (the upper 95 % limit of a Poisson count) if that is more.
+5. *Movement and starts* (1 and 2) at most 0.1 over b's: the curves are obeyed.
+6. No frame's loudness more than 12 dB over the asked.
+
+Told beside it: the same on learned takes (what it knows by heart), each seed alone, and what one seed's draws differ by. A distance less than that of two real takes is
+no fault here by itself, since the curves are the take's own; one under 2 dB is one until explained.

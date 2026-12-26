@@ -3,7 +3,9 @@
     teach.py train.py SHARED OUT --seed 1 ...        its own words after the script's name
     teach.py judge.py SHARED val OUT ... --only v
 
-Without a graphics card it runs on the processor (`CPU=1`).
+Without a graphics card it runs on the processor (`CPU=1`). With `MORE=6` train.py hears of each lesson six more, each at
+another key (3 semitones either way) and another pace (8 % either way), its loudness and brightness moving up to a quarter
+more or less: half an hour of playing is few lessons.
 """
 
 import os
@@ -20,6 +22,33 @@ PLAYERS = ["v1", "v2", "c1", "cP5", "cP6", "cP10", "o1"]
 phrases.SINGERS[: len(PLAYERS)] = PLAYERS
 phrases.VOWELS[:3] = ["violin", "clarinet", "oboe"]
 phrases.MANNERS[:2] = ["normal", "exaggerated"]
+
+
+def more(many):
+    """`phrases.load`, whose lessons come in `many` more shapes."""
+    import numpy as np
+
+    plain = phrases.load
+
+    def load(shared, parts, only=""):
+        out = plain(shared, parts, only)
+        if set(parts) != {"train"}:
+            return out
+        dice = np.random.default_rng(7)
+        for p in list(out):
+            vowel = phrases.VOWELS[int(p.score[0, -10 - len(phrases.VOWELS) : -10].argmax())]
+            manner = phrases.MANNERS[int(p.score[0, -10:].argmax())]
+            for _ in range(many):
+                up, pace = int(dice.integers(-3, 4)), dice.uniform(0.92, 1.08)
+                notes = p.notes * [pace, pace, 1] + [0, 0, up]
+                count = int(len(p.now) * pace)
+                score, now = phrases.knows(notes, count * phrases.STEP, vowel, manner)
+                t = np.arange(count) / pace
+                x = np.stack([np.interp(t, np.arange(len(p.curves)), c) for c in p.curves.T], 1) * [1, *dice.uniform(0.75, 1.25, 2)] + [up, 0, 0]
+                out.append(phrases.Phrase(p.id, p.part, p.group, p.singer, notes, score, now, x.astype(np.float32), p.begin))
+        return out
+
+    phrases.load = load
 
 
 def on_processor():
@@ -49,6 +78,8 @@ def on_processor():
 if __name__ == "__main__":
     if os.environ.get("CPU"):
         on_processor()
+    if os.environ.get("MORE"):
+        more(int(os.environ["MORE"]))
     sys.argv = sys.argv[1:]
     sys.argv[0] = str(CURVES / sys.argv[0])
     runpy.run_path(sys.argv[0], run_name="__main__")
