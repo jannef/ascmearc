@@ -26,9 +26,10 @@ def play(ask):
     from breath import DRAWS, stray
     from judge import frames, open_net, perform
     from phrases import SINGERS, STEP, Phrase, breaths, knows
+    from tuning import levelled, tuned
 
     assert teach.PLAYERS
-    torch.cuda.set_per_process_memory_fraction(0.12)
+    torch.cuda.set_per_process_memory_fraction(0.2)
     torch.set_num_threads(2)
     score = json.load(open(ask.notes))["notes"]
     shares = {k: float(v) for k, v in (w.split("=") for w in ask.players.split(","))}
@@ -51,6 +52,7 @@ def play(ask):
         got = min(perform(net, [p] * DRAWS, 1000 * ask.seed + k, 1.0, "cpu", who), key=lambda y: stray(own, y))
         worst = max(worst, stray(own, got))
         got = frames(got)
+        got[:, 0] = tuned(own, got[:, 0])
         # The score's loudness, straight from note to note; the brightness goes with it as in the lessons.
         swell = np.interp(np.arange(len(got)), own[:, :2].mean(1), gains[at : at + len(own)])
         got[:, 1] += np.where(got[:, 1] > -29, swell, 0)
@@ -60,6 +62,9 @@ def play(ask):
         off[a : a + len(got)] = got[:, 1] < -29
         at += len(own)
     print(f"{at} notes; the breath furthest astray, {worst:.2f} semitones in all")
+    even = np.where(off, 0, levelled(line, x[:, 1]))
+    x[:, 1] += even
+    x[:, 2] += ask.brighter * even
     held = np.flatnonzero(~off)
     x[:, 0] = np.interp(np.arange(count), held, x[held, 0])
     voice, names, _ = calm.load(ask.checkpoint)
@@ -75,8 +80,14 @@ def play(ask):
     vowel[:, 0] = 1
     level = torch.where(quiet, torch.tensor(-34.0), level) + float(middle[0])
     given = [v.float().cuda()[None] for v in (440 * 2 ** ((key - 69) / 12), level, bright + float(middle[1]), ~quiet, vowel)]
-    y = instrument.play(voice, [*given, place.cuda()], ask.seed)
-    np.save(f"{ask.out}.npy", y.cpu().numpy())
+    # In stretches of 30 s and what is left to the next rest: the card's memory.
+    y, begin, rests = [], 0, np.flatnonzero(quiet.numpy())
+    while begin < len(t):
+        later = rests[rests >= begin + 30 * instrument.RATE // instrument.HOP]
+        end = int(later[0]) + 1 if len(later) else len(t)
+        y.append(instrument.play(voice, [*(v[:, begin:end] for v in given), place.cuda()], ask.seed + begin).cpu().numpy()[: (end - begin) * instrument.HOP])
+        begin = end
+    np.save(f"{ask.out}.npy", np.concatenate(y))
     np.savez(f"{ask.out}.curves.npz", x=x, notes=line)
 
 

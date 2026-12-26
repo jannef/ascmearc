@@ -17,6 +17,7 @@ sys.path[:0] = [str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
 def draw(run, shared, seed, folder, *ids):
     import judge
     from breath import DRAWS, stray
+    from tuning import tuned
 
     plain, lost = judge.perform, []
 
@@ -25,6 +26,7 @@ def draw(run, shared, seed, folder, *ids):
         for k, p in enumerate(phrases):
             out.append(min(plain(net, [p] * DRAWS, 1000 * seed + k, heat, device, who), key=lambda x: stray(p.notes, x)))
             t = np.arange(len(out[-1])) * 2 + 0.5
+            out[-1][:, 0] = tuned([[(on - 0.5) / 2, (end - 0.5) / 2, key] for on, end, key in p.notes], out[-1][:, 0])
             for on, end, key in p.notes:
                 inside = (t >= on + 0.35 * (end - on)) & (t < max(on + 0.8 * (end - on), on + 0.35 * (end - on) + 2))
                 lost.append(abs(np.median(out[-1][inside, 0]) - key))

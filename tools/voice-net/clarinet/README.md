@@ -140,3 +140,21 @@ tunes tell when to stop; the tenth, the chorale test, and the slow tune by the t
 5. Jumps as asked before; no note of the 16 breaths over a semitone astray in its middle. 6. No frame more than 12 dB over the asked.
 
 The slow tune by the third player is told beside it: the performer knows that tune from two others.
+
+### The performer's first seed, and two rules for the piece (26.12, 18:10)
+
+Judged in the state best on the validation breaths (the training still ran, its later states are worse), through the new network, chorale / Mozart; `b` is our patch with the player's own curves, `own` the network with them:
+
+| | asked | performer |
+|---|---|---|
+| movement | ≤ 1.09 in the chorale | 0.85 / 0.91 |
+| starts | under `a`'s 1.91 / 0.82 | 0.51 / 0.37 |
+| noise, mean miss | ≤ 1 dB over own's 1.04 / 5.98 | 1.19 / 7.17: Mozart misses by 0.2 |
+| colour at rest | ≤ +0.5 over own's 1.96 / 1.80 | 2.43 / 2.15 |
+| jumps | ≤ 3 / 12 | 0 / 0 |
+| a note over a semitone astray | none | none, the furthest 0.5 |
+| the loudest frame | ≤ 12 dB | 3.1 |
+
+*Tuning (a rule made after this look, so not a test passed).* Half a semitone is too much: real players hold a note 0.085 semitones off (standard deviation, 892 notes), the performer 0.155, and further on keys it never heard. `tuning.py` leaves 0.55 of each note's miss, at most 0.17. The table hardly moves (movement 0.85 / 0.89, starts 0.53 / 0.36, noise 1.16 / 7.12, one jump in Mozart).
+
+*Loudness, written before it is played.* In our piece the score's marks come on top of the performer's own rise and fall: the loudest frame of the line stands 18.9 dB over its middle, where 22 real takes have at most 10.0, and the bird's solo fails our loudness check. Rule: every note's level shrunk to the real spread (0.66), none more than 9.7 dB over the middle. It holds if the solo passes `limit.py` and the line's loudest frame is under 12 dB; it is not set a second time.
