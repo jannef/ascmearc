@@ -38,7 +38,7 @@ Each number stands beside its rule in `signs.py` and `mouth.py`, and was measure
   little in ɹ. With the marks at 0.3 and 0.7 ours is at 57 and 51 (short, long), and at 20 and 36; before (0 and 0.5) at 90 and 77, and at 27 and 65. Words are neither clearer nor
   less clear for it (36 new sentences: English +0.01 ± 0.04 and -0.02 ± 0.06, German -0.02 ± 0.08 and 0.00 ± 0.08). One consonant takes 70 ms of a note under 0.25 s, 43 % of it, so ours take
   no more than real ones. `words.rs` still has the old marks.
-- `loud -3` before a breath makes that breath alone so much louder, dB; the performer does it, brightness too.
+- `loud -3` before a breath: how loud that breath alone is sung, in the dB of the game's dynamics, where a voice with no mark is at -4.8 (`UNMARKED` in `signs.py`; no line means that); the performer does it, brightness too.
 
 ## On trial
 

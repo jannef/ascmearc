@@ -25,19 +25,27 @@ SCALES = ([2, 2, 1, 2, 2, 2, 1], [2, 1, 2, 2, 1, 3, 1], [4, 3, 5], [3, 4, 5], [3
 
 
 def line(dice):
-    """Notes in seconds: a run, a tremolo, or strokes with rests, often with ordinary notes about them."""
-    kind, out, t, key = dice.choice(["run", "tremolo", "strokes"], p=[0.45, 0.3, 0.25]), [], 0.0, int(dice.integers(56, 90))
+    """Notes in seconds: a run, a figure over and over (a broken chord, a leap), a tremolo, or strokes with rests, often with ordinary notes about them."""
+    kind, out, t, key = dice.choice(["run", "figure", "tremolo", "strokes"], p=[0.25, 0.2, 0.2, 0.35]), [], 0.0, int(dice.integers(56, 90))
     add = lambda long, k, rest=0.0: out.append([t, t + long, float(np.clip(k, 55, 96))])
     if dice.random() < 0.5:
         add(long := dice.uniform(0.2, 1.2), key)
         t += long
     if kind == "run":
-        pace, scale, way, at = dice.uniform(0.055, 0.14), SCALES[dice.integers(len(SCALES))], dice.choice([-1, 1]), int(dice.integers(7))
+        pace, scale, way, at = dice.uniform(0.04, 0.12), SCALES[dice.integers(len(SCALES))], dice.choice([-1, 1]), int(dice.integers(7))
         for _ in range(int(dice.integers(5, 28))):
             key, at = key + way * scale[at % len(scale)], at + way
             way = -way if dice.random() < 0.12 or not 56 < key < 92 else way
             add(pace, key)
             t += pace
+    elif kind == "figure":
+        pace, wide = dice.uniform(0.04, 0.13), dice.choice([5, 9, 16])
+        figure = np.concatenate([[0], dice.integers(-wide, wide + 1, int(dice.integers(1, 7)))])
+        for _ in range(int(dice.integers(2, 6))):
+            for step in figure:
+                add(pace, key + step)
+                t += pace
+            key += int(dice.integers(-4, 5)) * int(dice.random() < 0.6)
     elif kind == "tremolo":
         pace = dice.uniform(0.05, 0.14)
         for _ in range(int(dice.integers(1, 5))):
@@ -46,14 +54,29 @@ def line(dice):
                 t += pace
             key += int(dice.integers(-5, 6))
     else:
-        for _ in range(int(dice.integers(1, 9))):
-            long, rest = dice.choice([dice.uniform(0.03, 0.05), dice.uniform(0.05, 0.2)]), dice.uniform(0.04, 0.14)
-            add(long, key)
-            t += long + rest
-            key += int(dice.integers(-7, 8)) * int(dice.random() < 0.6)
+        few, wide = dice.random() < 0.3, dice.choice([1, 2, 5, 12])
+        beat, short = dice.uniform(0.09, 0.3), dice.uniform(0.2, 0.7)  # often as even as a written figure is
+        for _ in range(int(dice.integers(1, 4) if few else dice.integers(4, 20))):
+            if few:
+                beat, short = dice.uniform(0.09, 0.35), dice.uniform(0.2, 0.7)
+            add(max(0.03, beat * short), key)
+            t += beat
+            key += int(dice.integers(-wide, wide + 1)) * int(dice.random() < 0.8)
     if kind != "strokes" and dice.random() < 0.5:
         add(dice.uniform(0.3, 1.5), key + int(dice.integers(-4, 5)))
     return np.array(out)
+
+
+def placed(x, notes, free=0.3):
+    """A detached stroke's pitch stands from the middle of the rest before it to the middle of the rest after: the finger is down before the bow."""
+    x = x.copy()
+    for i, (on, end, key) in enumerate(notes):
+        before = on - notes[i - 1][1] if i else 0.1
+        after = notes[i + 1][0] - end if i + 1 < len(notes) else 0.4
+        if end - on < 0.2 and before > 0.03 and after > 0.03:
+            here = slice(max(int(100 * (on - min(before, 0.2) / 2)), 0), int(100 * (end + min(after, 0.4) / 2)) + 1)
+            x[here, 0] = key + np.clip(x[here, 0] - key, -free, free)
+    return x
 
 
 def plans(strokes, held, tremolos, out):
@@ -110,11 +133,17 @@ def lines(performer, real, out, count, seed):
         flat = np.zeros(len(notes))
         score = np.concatenate([score, teach.told(notes, length, flat, flat, flat + section.STEADY)], 1)
         p = Phrase("made", "train", "made", k % 2, notes, score, now, None)
-        x = frames(min(perform(net, [p] * 16, 100 * k, 1.0, "cpu"), key=lambda x: stray(notes, x) + teach.astray(notes, x)))
+        own = min(perform(net, [p] * 16, 100 * k, 1.0, "cpu"), key=lambda x: stray(notes, x) + teach.astray(notes, x))
+        own[:, 1] = np.maximum(own[:, 1], -30)
         mine = [[a / 100, b / 100, key] for a, b, key in notes]
-        x = section.struck(section.bowed(section.drawn(x, mine), mine, dice, plans=bows), mine, dice, plans=real["strokes"])
+        # What a rule changes is added in the performer's own steps, so that nothing else is worn down; the pitch again and again, for brief notes are two steps long.
+        steps = lambda x: x.reshape(-1, STEP, 3).mean(1)
+        for _ in range(6):
+            x = frames(own)
+            own = own + steps(section.drawn(x, mine, free=0.15) - x)
+        x = frames(own)
+        x = own + steps(placed(section.struck(section.bowed(x, mine, dice, plans=bows), mine, dice, plans=real["strokes"]), mine) - x)
         x[:, 1] = np.maximum(x[:, 1], -30)
-        x = x[: len(x) // STEP * STEP].reshape(-1, STEP, 3).mean(1)
         lessons.append(np.concatenate([[[len(notes), 0, 0]], notes, x]).astype(np.float32))
     np.savez(out, *lessons)
     print(count, "lines,", round(sum(len(m) for m in lessons) / 50 / 60, 1), "minutes")
@@ -141,7 +170,7 @@ def judge(performer, kept):
             for i, (on, off, key) in enumerate(notes):
                 a, b = int(on + 0.35 * (off - on)), int(on + 0.8 * (off - on)) + 1
                 if off - on < 13:
-                    of["true"].append(abs(np.median(f[a:b, 0]) - key) < 0.5)
+                    of["true"].append((off - on, abs(np.median(f[a:b, 0]) - key) < 0.5))
                 after = notes[i + 1] if i + 1 < n else [off + 40, 0, 0]
                 if after[2] == key and after[0] - off < 2 and max(off - on, after[1] - after[0]) < 14:
                     of["dip"].append(min(f[int(on) : int(off), 1].max(), f[int(off) : int(after[1]), 1].max()) - f[int(off) - 3 : int(off) + 4, 1].min())
@@ -149,7 +178,9 @@ def judge(performer, kept):
                     piece = f[int(on) - 4 : int(min(after[0] - 1, off + 40)), 1]
                     of["wide"].append(10 * (piece > piece.max() - 6).sum())
     for who, of in found.items():
-        print(f"{who:8} {len(of['true'])} brief notes within 50 cents {np.mean(of['true']):.0%}; {len(of['dip'])} dips {np.quantile(of['dip'], [0.1, 0.5, 0.9]).round(1)} dB; {len(of['wide'])} strokes over half their strength {np.quantile(of['wide'], [0.1, 0.5, 0.9]).round()} ms")
+        long, true = np.array(of["true"], float).T
+        print(who, "within 50 cents by length:", ", ".join(f"{a * 10}-{b * 10} ms {true[(long >= a) & (long < b)].mean():.0%}" for a, b in ((4, 5), (5, 6), (6, 7), (7, 9), (9, 13))))
+        print(f"{who:8} {len(of['true'])} brief notes within 50 cents {true.mean():.0%}; {len(of['dip'])} dips {np.quantile(of['dip'], [0.1, 0.5, 0.9]).round(1)} dB; {len(of['wide'])} strokes over half their strength {np.quantile(of['wide'], [0.1, 0.5, 0.9]).round()} ms")
 
 
 if __name__ == "__main__":
