@@ -20,6 +20,7 @@ traits = ["deep-gnome", "sapient", "breathing", "shopkeeper"]
 grades = false
 alignment = "good"
 race = "gnome"
+class = "shopkeeper"
 vision = "darkvision"
 size = "small"
 # It keeps to its post by the door: it does not swap places with you there.

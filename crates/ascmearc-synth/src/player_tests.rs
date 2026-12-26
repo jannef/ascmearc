@@ -49,6 +49,7 @@ fn player(patches: &[Sound], voices: usize, rate: u32) -> Player {
             })
             .collect(),
         voices,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: crate::section::Players::DEFAULT,
     };
@@ -686,6 +687,7 @@ fn groups_do_not_matter() {
             })
             .collect(),
         voices,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: crate::section::Players::DEFAULT,
     };
@@ -710,6 +712,51 @@ fn groups_do_not_matter() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn a_pool_has_as_many_lines_as_it_is_told_and_uses_each_again() {
+    let mut string = sine();
+    string.layers[0].wave = Wave::Pluck;
+    let setup = |plucked: usize| Setup {
+        patches: [string.clone(), sine()]
+            .map(|sound| Patch { sound, level: 0.0 })
+            .to_vec(),
+        voices: 8,
+        plucked,
+        steal_fade: 0.008,
+        players: crate::section::Players::DEFAULT,
+    };
+    let of = |patch: u16, pitch: f64| Start {
+        patch,
+        ..note(pitch, 2000)
+    };
+    let tables = Lists::default();
+    let heard = |plucked: usize, groups: usize, notes: &[(u64, Start)]| {
+        let mut player = Player::new_in(&setup(plucked), 48000, groups).expect("a player");
+        let first = play_in((&mut player, groups), &tables, notes, 60_000, &[512]);
+        player.reset();
+        let again = play_in((&mut player, groups), &tables, notes, 60_000, &[512]);
+        assert!(first == again, "a reset gives every line back");
+        first
+    };
+    // Two strings at once, twice, among plain notes; the second two take the first two's lines.
+    let two = [
+        (0, of(0, 60.0)),
+        (0, of(1, 64.0)),
+        (100, of(0, 67.0)),
+        (200, of(1, 70.0)),
+        (40_000, of(0, 62.0)),
+        (40_100, of(0, 69.0)),
+    ];
+    for groups in [1, 3] {
+        assert!(heard(2, groups, &two) == heard(usize::MAX, groups, &two));
+        // A third at once finds no line, and is not played: the others are as they were.
+        let mut three = two.to_vec();
+        three.insert(3, (150, of(0, 72.0)));
+        assert!(heard(2, groups, &three) == heard(2, groups, &two));
+        assert!(heard(3, groups, &three) != heard(2, groups, &two));
     }
 }
 
@@ -835,6 +882,7 @@ fn a_setup_out_of_its_ranges_is_refused() {
             level,
         }],
         voices,
+        plucked: usize::MAX,
         steal_fade,
         players: crate::section::Players::DEFAULT,
     };

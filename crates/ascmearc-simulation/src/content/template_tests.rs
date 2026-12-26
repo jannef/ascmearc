@@ -126,5 +126,10 @@ fn the_loader_refuses_templates_that_leave_a_rule_unsaid() {
             folk("racial_weapon = \"spear\"\ncallings = [{ id = \"archer\", levels = 0 }]"),
             "nonzero",
         ),
+        (
+            "data/creatures/zz_folk.toml",
+            folk("class = \"warrior\""),
+            "no calling `warrior`",
+        ),
     ]);
 }

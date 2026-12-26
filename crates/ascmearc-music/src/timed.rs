@@ -23,7 +23,8 @@
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
 //! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall (a
 //! byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without), the count of the phones,
-//! the count of the breaths, how many of them are the lead's, and the bytes of the networks (four `u32`).
+//! the count of the breaths, how many of them are the lead's, and the bytes of the networks (four `u32`);
+//! last, the most plucked voices that sound at once (`u32`).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`TimedScore::new`]); a record asked for by an index outside its table reads as nothing.
@@ -51,7 +52,7 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 10;
+pub(crate) const KIND: u16 = 11;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -60,11 +61,13 @@ const PLAYERS_AT: usize = 128;
 const HALL_AT: usize = 192;
 
 /// The header's size in bytes.
-pub(crate) const HEADER: usize = 249;
+pub(crate) const HEADER: usize = 253;
 /// Where the count of the phones is.
 const PHONES_AT: usize = 233;
 /// Where the networks' counts are: their breaths, the lead's among them, their names' and signs' bytes.
 const BREATHS_AT: usize = 237;
+/// Where the most plucked voices at once is.
+const PLUCKED_AT: usize = 249;
 const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 26;
@@ -414,6 +417,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             return fail("its voices");
         }
         if self.peak() as usize > ascmearc_synth::player::VOICES
+            || self.plucked() > self.peak()
             || usize::from(self.bytes()[TIER_AT]) >= TIERS
             || self.players().check().is_err()
         {
@@ -557,6 +561,13 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     /// the player's pool.
     pub fn peak(&self) -> u32 {
         u32_at(self.bytes(), 14)
+    }
+
+    /// The most voices of plucked patches that sound at once, counted as [`TimedScore::peak`] is:
+    /// the player's delay lines. A voice that gives way ends no later than it would have, so it
+    /// is enough for a pool that steals too.
+    pub fn plucked(&self) -> u32 {
+        u32_at(self.bytes(), PLUCKED_AT)
     }
 
     /// The quality tier the piece was timed at: 0 to [`TIERS`] − 1.
@@ -740,6 +751,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 .map(|(sound, level)| Patch { sound, level })
                 .collect(),
             voices: self.peak().max(1) as usize,
+            plucked: self.plucked() as usize,
             steal_fade: self.steal_fade(),
             players: self.players(),
         })
@@ -913,8 +925,8 @@ struct Work {
     gain: Range<u32>,
     /// The first curve of the current channel's current param.
     first: u32,
-    /// Each note's sample, its life, and its players, for the peak.
-    lives: Vec<(i64, u64, u16)>,
+    /// Each note's life, for the peak.
+    lives: Vec<Life>,
     /// The sample after the last voice's last.
     end: u64,
     levels: Vec<f64>,
@@ -1088,7 +1100,7 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
             },
             Phase::Peak(mut peak) => match peak.step(&w.lives) {
                 None => Phase::Peak(peak),
-                Some(peak) => {
+                Some([peak, plucked]) => {
                     if peak as usize > ascmearc_synth::player::VOICES {
                         return Err(Error::invalid(format!(
                             "{peak} voices sound at once at {} Hz, the pool is {}",
@@ -1097,7 +1109,7 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
                         )));
                     }
                     let work = self.work.take().expect("the build's work");
-                    return Ok(Some(work.finish(peak)?));
+                    return Ok(Some(work.finish(peak, plucked)?));
                 }
             },
         };
@@ -1231,7 +1243,11 @@ impl Work {
         self.end = self.end.max(last.max(0) as u64);
         if k < self.piece.played {
             let players = self.players[usize::from(n.channel)];
-            self.lives.push((at, length + tail, players));
+            let plucked = match self.piece.channels[usize::from(n.channel)].by {
+                By::Patch(patch) if self.piece.patches[usize::from(patch)].plucked() => players,
+                _ => 0,
+            };
+            self.lives.push((at, length + tail, [players, plucked]));
         }
         let out = &mut self.notes;
         out.i64(at);
@@ -1316,7 +1332,7 @@ impl Work {
     /// The header, the levels, and the patches written; every table checked to have filled its
     /// place exactly. The timed score is built, so only its layout is read back: the full
     /// check of [`TimedScore::new`] is for bytes from elsewhere.
-    fn finish(mut self, peak: u32) -> Result<TimedScore<Vec<u8>>, Error> {
+    fn finish(mut self, peak: u32, plucked: u32) -> Result<TimedScore<Vec<u8>>, Error> {
         let starts = self.sizes.starts();
         if self.cursors != [starts[1], starts[2], starts[3], starts[4]] {
             return Err(Error::invalid(
@@ -1358,6 +1374,7 @@ impl Work {
         out.len(self.piece.notes.len() - self.piece.played);
         out.len(self.bodies[1]);
         out.len(self.sizes.cast);
+        out.u32(plucked);
         debug_assert_eq!(out.0.len(), HEADER);
         for &level in &self.levels {
             out.f64(level);
@@ -1409,13 +1426,17 @@ fn panned(lanes: &[Ramp], last: &mut Option<u32>) -> usize {
     count
 }
 
-/// The most of the voices `lives` (each note's sample from its pass's origin, and its life) that
-/// sound at once, in samples: a voice occupies `[a, a + life)`. The lead (the notes before
-/// `body`) and the first two passes as they are placed; and, when the piece loops, every pair of
-/// passes after, at each length a turn has (`q`, and `q + 1` when the pass is not whole).
-/// [`Peak`]'s steps run to the end: the build takes them one at a time.
+/// A note as the peak counts it: its sample from its pass's origin, its life in samples, and its
+/// voices, all of them and the plucked ones.
+type Life = (i64, u64, [u16; 2]);
+
+/// The most of the voices `lives` that sound at once, and the most of the plucked ones: a voice
+/// occupies `[a, a + life)`, in samples. The lead (the notes before `body`) and the first two
+/// passes as they are placed; and, when the piece loops, every pair of passes after, at each
+/// length a turn has (`q`, and `q + 1` when the pass is not whole). [`Peak`]'s steps run to the
+/// end: the build takes them one at a time.
 #[cfg(test)]
-pub(crate) fn most(lives: &[(i64, u64, u16)], body: usize, o: Origins, looped: bool) -> u32 {
+pub(crate) fn most(lives: &[Life], body: usize, o: Origins, looped: bool) -> [u32; 2] {
     let mut peak = Peak::new(lives.len(), body, o, looped);
     loop {
         if let Some(most) = peak.step(lives) {
@@ -1446,11 +1467,11 @@ pub(crate) struct Peak {
     sweep: usize,
     /// The next voice of each of the sweep's two passes.
     next: [usize; 2],
-    /// The notes sounding: each one's end and its players, the soonest on top.
-    ends: BinaryHeap<Reverse<(i64, u16)>>,
-    /// Their players, together.
-    sounding: u32,
-    most: u32,
+    /// The notes sounding: each one's end and its voices, the soonest on top.
+    ends: BinaryHeap<Reverse<(i64, [u16; 2])>>,
+    /// Their voices, together, and the plucked ones.
+    sounding: [u32; 2],
+    most: [u32; 2],
 }
 
 impl Peak {
@@ -1484,13 +1505,13 @@ impl Peak {
             sweep: 0,
             next: [0, 0],
             ends: BinaryHeap::new(),
-            sounding: 0,
-            most: 0,
+            sounding: [0; 2],
+            most: [0; 2],
         }
     }
 
     /// At most [`STEP`] voices swept; the peak once every sweep is done.
-    pub(crate) fn step(&mut self, lives: &[(i64, u64, u16)]) -> Option<u32> {
+    pub(crate) fn step(&mut self, lives: &[Life]) -> Option<[u32; 2]> {
         let mut swept = 0;
         while self.sweep < self.count {
             let passes = self.sweeps[self.sweep];
@@ -1505,7 +1526,7 @@ impl Peak {
                 }
                 let first = start(0, self.next[0]);
                 let second = start(1, self.next[1]);
-                let (a, life, players) = match (first, second) {
+                let (a, life, voices) = match (first, second) {
                     (None, None) => break,
                     (Some(x), Some(y)) if y.0 < x.0 => {
                         self.next[1] += 1;
@@ -1524,17 +1545,21 @@ impl Peak {
                     && end <= a
                 {
                     self.ends.pop();
-                    self.sounding -= u32::from(gone);
+                    for (sounding, gone) in self.sounding.iter_mut().zip(gone) {
+                        *sounding -= u32::from(gone);
+                    }
                 }
-                self.ends.push(Reverse((a + life as i64, players)));
-                self.sounding += u32::from(players);
-                self.most = self.most.max(self.sounding);
+                self.ends.push(Reverse((a + life as i64, voices)));
+                for (k, voices) in voices.into_iter().enumerate() {
+                    self.sounding[k] += u32::from(voices);
+                    self.most[k] = self.most[k].max(self.sounding[k]);
+                }
                 swept += 1;
             }
             self.sweep += 1;
             self.next = [0, 0];
             self.ends.clear();
-            self.sounding = 0;
+            self.sounding = [0; 2];
         }
         Some(self.most)
     }

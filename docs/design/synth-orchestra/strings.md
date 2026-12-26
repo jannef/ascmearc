@@ -14,7 +14,7 @@ current facts, this file is why.
 |---|---|
 | The same bits everywhere | `libm` only (`exp2`, `exp`, `sin`, `cos`, `atan`, `sqrt`, `pow`, `floor`, `ceil`, all on the allowlist); no fused multiply-add; every draw from the layer's seeded generator |
 | Old sounds unchanged | both fields default to none; a layer without them takes exactly the code path it took before. The golden hashes of the plain waves, the first sounds, and the single notes did not move |
-| No allocation in render | a pluck's delay line is sized when its owner is made: a sound's `Voice` allocates it with the voice, as it does an echo's lines; the `Player` allocates one per place of its pool, so a note allocates nothing (`tests/no_alloc.rs`) |
+| No allocation in render | a pluck's delay line is sized when its owner is made: a sound's `Voice` allocates it with the voice, as it does an echo's lines; the `Player` allocates one for each plucked voice that may sound at once (`Setup::plucked`) and lends it to the voice, so a note allocates nothing (`tests/no_alloc.rs`) |
 | No subnormals | every state of the loop, and every value written back into the line, under 10⁻²⁰ is written as zero |
 | The same tone at every rate (#2357: nothing spans a number of samples) | detune in cents; a string's loss in seconds (`ring`) and hertz (`damp`); the burst's brightness in hertz; the burst drawn as a function of the phase, so a faster device draws the same numbers and samples them more finely |
 | Sounds and patches | both checked by `validate` and `validate_patch`; a patch's `unison.spread` makes its note two lanes (#2451, `lanes.rs`) |
@@ -106,10 +106,10 @@ the output.
   several notes, or several pluck layers.
 
 **Memory.** A line is `⌈rate / lowest⌉ + 4` samples of `f32`. For a harp with `lowest` 30 Hz:
-6.4 kB at 48 kHz, 102 kB at 768 kHz. The player holds, for each of its places (twice its
-voices), the most line any one of its patches needs; a setup with no pluck holds none. With
-80 voices of a 30 Hz harp: 1 MB at 48 kHz, 16 MB at 768 kHz. `lowest` is the patch author's
-knob for that: a lute or a pizzicato section that never goes under 60 Hz holds half.
+6.4 kB at 48 kHz, 102 kB at 768 kHz. The player holds, for each plucked voice that may
+sound at once (`Setup::plucked`; a timed piece counts its own), the most line any one of its
+patches needs; a setup with no pluck holds none. With 80 voices of a 30 Hz harp at once: 0.5 MB
+at 48 kHz, 8 MB at 768 kHz. `lowest` is the patch author's knob for that: a lute or a pizzicato section that never goes under 60 Hz holds half.
 
 ## What a voice costs
 

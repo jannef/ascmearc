@@ -76,9 +76,6 @@ pub struct Layered {
     pub base: CreatureId,
     /// Its templates, in the layers' order.
     pub templates: Vec<TalentId>,
-    /// The calling it rises by ([`Content::calling_of`]): its calling template's, or its people's
-    /// own in place of that.
-    pub(super) calling: Option<String>,
     /// Whose words its body is told with: the base's id.
     words: String,
     /// Whose words its natural attack is told with: the base's id, or `template.<id>` for one the
@@ -313,6 +310,7 @@ impl Changes {
         let level = spec.level.saturating_add(self.levels);
         spec.xp += guideline.xp(level).saturating_sub(guideline.xp(spec.level));
         spec.level = level;
+        spec.class = Some(class.id.clone());
         let average = |dice: Dice| (dice.min() + dice.max()) / 2;
         let known =
             |value: u16, dice| (i32::from(value) + average(dice)).clamp(0, MAX_VALUE.into()) as u16;
@@ -380,7 +378,7 @@ impl CreatureSpec {
             size: _, weight: _, speed: _, footsteps: _, sight: _, vision: _, ears: _, natural: _,
             wall_defence: _, unburdened: _, faction: _, factions: _, traits: _,
             alignment: _, stats: _, potential: _, base_hp: _, regen: _, level: _, xp: _,
-            xp_percent: _, callings: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
+            xp_percent: _, callings: _, class: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
             corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
             training: _, animated: _, mimic: _, family: _, rank: _, ranked: _, race: _, music: _,
@@ -471,7 +469,6 @@ impl Content {
                     let mut layered = layered.cloned().unwrap_or_else(|| Layered {
                         base: CreatureId(i as u16),
                         templates: Vec::new(),
-                        calling: None,
                         words: words.clone(),
                         attack_words: words.clone(),
                         sight_words: words.clone(),
@@ -497,7 +494,6 @@ impl Content {
                     spec.id = format!("{}{JOIN}{}", spec.id, template.id);
                     let own = called.map(|c| c.over(changes));
                     let changes = own.as_ref().unwrap_or(changes);
-                    layered.calling = changes.class.clone().or(layered.calling);
                     (changes.check(template.layer, self))
                         .and_then(|()| changes.lay(&mut spec, self))
                         .map_err(|m| format!("creature `{}`: {m}", spec.id))?;

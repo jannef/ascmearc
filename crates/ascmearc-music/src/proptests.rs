@@ -13,11 +13,12 @@
 //!   samples and no subnormal one.
 
 use crate::Quality;
-use ascmearc_synth::Player;
+use ascmearc_synth::player::Setup;
+use ascmearc_synth::{InTurn, Player, Wave};
 use proptest::prelude::*;
 
 use crate::clock::Origins;
-use crate::cursor::Cursor;
+use crate::cursor::{Cursor, Mark};
 use crate::packed::{PackedPiece, PlaybackLimits, pack};
 use crate::playback::Playback;
 use crate::render::render;
@@ -250,10 +251,10 @@ proptest! {
         // Their most is the build's count of those lives, exactly, when the three passes hold
         // a turn of each length (a pass that is not whole turns at q or q + 1, the q one
         // maybe only many passes in); never more.
-        let shorter: Vec<(i64, u64, u16)> = (0..timed.notes())
-            .map(|k| (timed.at(k), timed.life(k) - 1, 1))
+        let shorter: Vec<_> = (0..timed.notes())
+            .map(|k| (timed.at(k), timed.life(k) - 1, [1, 0]))
             .collect();
-        let counted = most(&shorter, timed.body() as usize, timed.origins(), timed.looped());
+        let [counted, _] = most(&shorter, timed.body() as usize, timed.origins(), timed.looped());
         prop_assert!(counted <= timed.peak());
         let (marks, every) = placed(&timed, frames);
         let expected: Vec<u32> = marks.iter().map(|&(t, _)| covering(&marks, t)).collect();
@@ -269,6 +270,51 @@ proptest! {
             prop_assert!(fewer.iter().all(|&n| n < timed.peak()));
             prop_assert!(fewer.iter().zip(&expected).any(|(n, e)| n < e));
         }
+    }
+
+    /// A line for as many plucked voices as sound at once is enough: the piece is, to the bit,
+    /// what it is with a line for every place, from its start and from a mark inside it, in a
+    /// pool of its peak and in smaller ones, whose voices give way; sections of players too.
+    #[test]
+    fn no_plucked_note_lacks_a_line(
+        seed in any::<u64>(),
+        rate in prop::sample::select(vec![8000, 44_100]),
+        fewer in 0_usize..3,
+        groups in 1_usize..4,
+        players in [1_u32..4, 1_u32..4],
+    ) {
+        let (abc, mut perf, playback) = generated(seed);
+        for (voice, players) in players.iter().enumerate() {
+            let id = format!("id = \"{voice}\"\n");
+            perf = perf.replace(&id, &format!("{id}players = {players}\n"));
+        }
+        let mut patches = patches();
+        for patch in patches.iter_mut().filter(|patch| patch.id != "short") {
+            patch.layers[0].wave = Wave::Pluck;
+        }
+        let packed = pack(&score(&abc, &perf), &playback, &patches, &PlaybackLimits::DEFAULT)
+            .expect("the piece packs");
+        let timed = TimedScore::build(&packed, rate, Quality::Auto).expect("it times");
+        let mut setup = timed.setup().expect("a setup");
+        setup.voices = setup.voices.saturating_sub(fewer).max(1);
+        let frames = 3 * timed.origins().q.max(timed.end()) as usize;
+        let played = |plucked: usize, mark: Option<Mark>| {
+            let setup = Setup { plucked, ..setup.clone() };
+            let mut player = Player::new_in(&setup, timed.rate(), groups).expect("a player");
+            let mut cursor = match mark {
+                None => Cursor::new(&timed),
+                Some(mark) => Cursor::at(&timed, mark, &mut player).expect("a cursor"),
+            };
+            let mut out = vec![0.0_f32; 2 * frames];
+            let (first, rest) = out.split_at_mut(2 * (frames / 5));
+            cursor.block_with(&timed, &mut player, &mut InTurn(groups), first);
+            let inside = cursor.mark(timed.rate());
+            cursor.block_with(&timed, &mut player, &mut InTurn(groups), rest);
+            (out, inside)
+        };
+        let (counted, inside) = played(setup.plucked, None);
+        prop_assert!(counted == played(usize::MAX, None).0);
+        prop_assert!(played(setup.plucked, Some(inside)).0 == played(usize::MAX, Some(inside)).0);
     }
 
     #[test]
@@ -307,10 +353,10 @@ proptest! {
 
     /// The build's peak, a sweep of starts in order with a heap of ends taken a step at a
     /// time, is the plain one: every start and end as an event, sorted and summed, each note
-    /// as many voices as its players.
+    /// as many voices as its players; and so is that of the plucked notes among them.
     #[test]
     fn the_stepwise_peak_is_the_sorted_sweeps(
-        gaps in prop::collection::vec((0_i64..40, 1_u64..120, 1_u16..5), 0..9000),
+        gaps in prop::collection::vec((0_i64..40, 1_u64..120, 1_u16..5, any::<bool>()), 0..9000),
         lead in 0_usize..50,
         a in 0_u128..5000,
         p in 1_u128..400_000,
@@ -318,9 +364,9 @@ proptest! {
         looped in any::<bool>(),
     ) {
         let mut at = -30;
-        let lives: Vec<(i64, u64, u16)> = gaps.iter().map(|&(gap, life, players)| {
+        let lives: Vec<_> = gaps.iter().map(|&(gap, life, players, plucked)| {
             at += gap;
-            (at, life, players)
+            (at, life, [players, if plucked { players } else { 0 }])
         }).collect();
         let body = lead.min(lives.len());
         let o = match Origins::of(a, p.max(den), den) {
@@ -328,7 +374,11 @@ proptest! {
             _ => Origins::ONCE,
         };
         let looped = looped && o != Origins::ONCE;
-        prop_assert_eq!(most(&lives, body, o, looped), sorted(&lives, body, o, looped));
+        let of = |k: usize| {
+            let lives: Vec<_> = lives.iter().map(|&(at, life, voices)| (at, life, voices[k])).collect();
+            sorted(&lives, body, o, looped)
+        };
+        prop_assert_eq!(most(&lives, body, o, looped), [of(0), of(1)]);
     }
 
     #[test]

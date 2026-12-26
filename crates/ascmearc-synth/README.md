@@ -107,6 +107,7 @@ sound.root = Some(57); // A3 as a MIDI key
 let setup = Setup {
     patches: vec![Patch { sound, level: 0.0 }],
     voices: 8,
+    plucked: 8, // a delay line for each, since the patch is a string
     steal_fade: 0.01,
     players: Players::DEFAULT,
 };
