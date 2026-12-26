@@ -165,6 +165,20 @@ Found (12:46). The first phrase has no note over 68, so "high" there is its own 
 - **The network overshoots in joins**, by up to 2.6 semitones: over one semitone past the notes about it 1.0 % of the time, the players 0.4. `--within` stops it at 0.6. Its treble dips as deep and as often as the players'.
 - By the criterion: wobble holds; noise on the high phrase is within 3 dB in the bodies but for the lowest band of c (6), and in the last 0.15 s 4 to 6 dB too strong at 2 to 4.5 kHz: **not wholly mended**. The ear decides.
 
+All measured again with the mended tool and the noise by height (13:00; violin 91 breaths, clarinet 145):
+
+| | violin a | b | a+n | b+n | clarinet a | b | a+n | b+n |
+|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.64 | 0.13 | 0.64 | 0.13 | 0.95 | 0.17 | 0.94 | 0.17 |
+| 2. starts | 0.61 | 0.23 | 0.57 | 0.23 | 1.02 | 0.25 | 0.88 | 0.23 |
+| 3. colour in time, dB | 8.0 | 5.7 | 8.0 | 5.6 | 9.2 | 8.2 | 9.1 | 8.2 |
+| 6. all, dB | 9.5 | 7.0 | 9.1 | 6.8 | 12.0 | 10.8 | 11.9 | 10.8 |
+| 4. noise, mean miss, dB | 9.6 | 13.3 | 2.17 | 4.18 | 14.6 | 15.0 | 4.8 | 6.0 |
+
+- The fault had not made b look worse, as was thought, but a little better: the per-frame correction also followed the curves closer. The verdicts stand but for one: **with the noise the violin's b now
+  stands on the line of condition 4**: 2.01 dB worse than a+n, where 2 were allowed. 1, 2 and 3 hold (3: 0.70). What is over is the noise at changes of note.
+- c with both repairs: movement 0.41, 0.40, 0.38 against a's 0.60, 0.37 asked: **fails, narrowly, in each seed**; what was said above (0.36, 0.37) had the fault's help. Starts 0.31 to 0.33: holds.
+
 ## The instrument network, d (2026-12-26 12:10, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
