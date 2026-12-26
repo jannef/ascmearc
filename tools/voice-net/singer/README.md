@@ -664,3 +664,17 @@ Movement passes in both. (`free-e4` has learned the held takes, `free-e5` has no
 
 **A short room about the leaps: the distance refuses it too** (read 11:47). The performer agent's question: does the training's distance want the old note ringing on? Noise falling by 60 dB in 0.10, 0.15 or 0.20 s, 13 to 22 dB under the voice, on `free-e4`, only in windows of 0.25 s about changes of 3 to 14 semitones; 183 batches of men, 144 of women. **In all 24 cases the distance grows**, the more the louder the room: men +0.004 to +0.035, women +0.007 to +0.060, each at least 7 standard errors; the same between 100 and 1500 Hz alone. The mildest costs least.
 So training with a room would not be asked for by this distance. It does not say there is no room in the recordings: the test's room is plain noise with one decay for all pitches, and it says nothing of a room under -22 dB.
+
+#### How high and how low (26.12, 11:49, before any result)
+
+The songs being written ask for more than our samples so far: sopranos to C6, basses to B flat 2, tenors on A4. The question: *from which note upward and downward does each voice break, and what goes wrong there?* Nothing is trained for it.
+
+- **Voices:** the three Rhinemaids as in `singers.toml`; Siegfried (m2 0.4, m11 0.4, m1 0.2) and Alberich (m10 0.45, m8 0.3, m4 0.25) from the men's trial; a bass (m8 0.5, m10 0.25, m4 0.25); a high soprano (f4 0.5, f2 0.25, f3 0.25: the three with the most over A5). On `free-e4-rest` and on `plain-weia`.
+- **Sung:** each semitone by itself, women F3 to F6, men F1 to F5, 1.6 s with a vibrato of 5.5 a second and 60 cents to either side; ah, ee and ooh; at the singers' usual loudness and 6 dB over it.
+- **Measured** on each note: noise between the partials in four bands (`../scratch.py`, held notes); ten bands of colour, how far from the nearest real held note of that sex and vowel within 2 semitones (over the highest and under the lowest real ones: from those at the edge); how much louder than asked; jumps (a band moving by over 6 dB in 10 ms).
+- **Bounds:** what 95 % of real held notes of the lessons keep, women and men apart, those within 3 semitones; for the colour, each real note against those of the *other* singers. For loudness 3 dB, for jumps the real rate's 95 %.
+- **It breaks** at the first note outward from C5 (women) or A3 (men) from which two semitones in a row are out of bounds in the same measure, by the middle of the three vowels. Told apart for usual loudness and for 6 dB over.
+- Beside it: seconds of lessons at each note, in all singers of that sex and in the voice's own.
+- **Gestures**, each beside the same one a fifth lower (women) or higher (basses): octave leaps of 0.24 s up to C6, a whole-tone trill of 2 s at 6 a second about B5, A flat 5 held 6.4 s, B flat 2 held 3 s. Out of bounds if the loudest or the softest 10 ms, against the middle, is over 3 dB farther out than in the lower one, or the noise more than 3 dB.
+
+The colour's bound says little over the last real note: it then only says how unlike the edge a note is, and a real C6 is unlike a real G5 too. Where only that fails, the note is called *unknown*, not broken.
