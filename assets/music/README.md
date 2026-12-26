@@ -55,8 +55,7 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
 There are eleven beside the fixture, each with its source, its singers, and what plays them today in its
-header. **Status: transcribed, reviewed once (`rheingold_alberich` not yet), and sung by nobody yet**, so no
-singer has tried the phonetic lines:
+header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
@@ -184,9 +183,10 @@ eleven minutes and a half. The orchestra alone; the four who sing are in `sung/r
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 20 to 46: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 34-60).
 
-**Ours:** the tempo values.
+**Ours:** the tempo values, and the loop's turn with its rest.
 
-**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too. The places
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, then **read by a
+second**: two notes, a chromatic run's sign in two bars, and hairpins that came a bar late were put right. The places
 the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the Rhinemaidens': plucked violins, violas, and cellos are voices too (`Vp`, `Brp`, `Vcp`);
