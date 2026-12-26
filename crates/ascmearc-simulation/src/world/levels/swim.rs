@@ -130,7 +130,7 @@ impl World {
     /// Whether actor `id` is in deep water. A creature that does not swim gets there only when
     /// the ice goes from under it (a fall through, a burst, a thaw, a square loaded in another
     /// season); there it swims as the player does, untrained, until it climbs out (module docs).
-    fn afloat_in(&self, id: ActorId) -> bool {
+    pub(in crate::world) fn afloat_in(&self, id: ActorId) -> bool {
         let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
