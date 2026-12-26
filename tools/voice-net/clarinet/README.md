@@ -1,6 +1,6 @@
 # The clarinet on a network, gone on with
 
-**Where it stands (2026-12-26): proven for calm music only.** In chorales both performer seeds hold; in Mozart the second moves worse than today's patch, and quick notes still slide. Next, once the card is free: the two
+**Where it stands (2026-12-26): chosen by the owner** ("network again stomps the previous implementation", on the bird of the Forest Murmurs), **and by measure proven for calm music only.** In chorales both performer seeds hold; in Mozart the second moves worse than today's patch, and quick notes still slide. Next, once the card is free: the two
 rules for fast notes that mended the violin's performer (`../instruments/section.py`, `fast.py`), before any new training, judged on both seeds.
 
 Part of #4393. What went before (the proof, our patch a and b, the network d, its six conditions, and the measures' names) is in `../instruments/README.md`; nothing here changes its
