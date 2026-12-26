@@ -2529,26 +2529,6 @@ first_sight = { text = "Ultrolotti. Älä katso sitä silmiin.", of = "53c472" }
 verb = { text = "lyö", of = "6fdbe3" }
 you = { text = "lyöt", of = "b4af6a" }
 
-[vampire]
-first_sight = { text = "Vampyyri. Varo sen puremaa, ja varo sen silmiä.", of = "67d8fd" }
-
-[vampire.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire.on_eat]
-message = { text = "Kylmää, ja täynnä vierasta verta.", of = "0848f9" }
-
-[vampire_lord]
-first_sight = { text = "Vampyyriruhtinas. Se haluaa vain verta, ja se haluaa sinun vertasi.", of = "d295a3" }
-
-[vampire_lord.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire_lord.on_eat]
-message = { text = "Kylmää, ja sakeaa kuin vanha viini.", of = "10f061" }
-
 [vrock]
 touch = { text = "{subject:Ela} vyöryy kauhua.", of = "73a8c9" }
 

@@ -63,7 +63,7 @@ You cannot summon this way.
 
 ## Gazes
 
-Some creatures harm with a look. A [vampire](creatures.md#creature-vampire)'s stare holds you
+Some creatures harm with a look. A [vampire](creatures.md#creature-human-thane-vampire)'s stare holds you
 [transfixed](status-list.md#status-transfixed). A [sea hag](creatures.md#creature-sea-hag)'s
 leaves you [frightened](status-list.md#status-frightened) and
 [drains](stats.md#drained-stats) your Toughness. A [spectre](creatures.md#creature-spectre)'s
