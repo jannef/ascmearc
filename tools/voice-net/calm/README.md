@@ -34,3 +34,41 @@ But only two of the women's 74 held notes there were without vibrato. So 15 of t
 There the tremble is just a quarter over, and goes. In the scales the quiet tone spoils the women's note starts (0.14 to 0.29, 0.05 allowed), all over 50 ms too (0.25); the clarinet's rule does not (0.15). **Chosen for the women: the clarinet's rule as it is.**
 
 **To be judged once (written 16:31, before it is sung):** the women's arpeggios, where nothing may be lost, and other long learned takes of theirs (straight, soft, loud, swelling; other vowels), where it must gain; the conditions are those above. If one fails, no change is made.
+
+## The women, judged (16:38): no change
+
+| women | arpeggios: as it is | clarinet's rule | other long notes: as it is | clarinet's rule | asked |
+|---|---|---|---|---|---|
+| held notes, of them without vibrato | 231, 34 | | 93, 15 | | |
+| 1. movement | 0.05 | 0.05 | 0.06 | 0.05 | 0.03 less: **fails** |
+| tremble without vibrato, cents (recordings 1.27 and 1.49) | 1.95 | 1.15 | 1.83 | 1.25 | half of the excess gone: holds |
+| tremble of all held notes (7.90 and 6.19) | 7.63 | 7.52 | 6.39 | 6.04 | |
+| 3. colour in time, dB | 3.09 | 3.07 | 2.65 | 2.63 | holds |
+| the vibrato's colour: size, miss in dB | 0.98, 1.05 | 0.98, 1.05 | 1.02, 0.82 | 1.03, 0.82 | holds |
+| noise at a start | 0.28 | 0.33 | 0.20 | 0.21 | at the edge |
+
+The fault is there, 0.3 to 0.7 cents of it, in the few notes that women sing without vibrato, and the rule takes it away with no harm. But the movement does not come nearer as a whole, for it is as near already as two halves of the
+recordings are likely to be, and by the criterion that is no gain. Our singers' performer gives nearly every long note its vibrato, where the rule does nothing. So the singers stay as they are; no words were heard and nothing was made for the ear.
+Should straight singing be wanted from the women one day (a boy's voice, a choir without vibrato), the rule is worth taking up again. For men it is not.
+
+## The violin, choosing (both seeds, six learned takes, 91 held notes): no change
+
+Sung by the pitch that a performer would imitate (`takes.py`'s reading):
+
+| seeds 1, 2 | recordings | as it is | clarinet's rule | quiet phases | quiet tone | all over 50 ms |
+|---|---|---|---|---|---|---|
+| tremble, middle, cents | 3.08 | 3.51 3.33 | 3.03 3.11 | 3.17 3.13 | 3.10 3.03 | 2.91 3.03 |
+| 1. movement | | 0.15 0.12 | 0.10 0.10 | 0.12 0.11 | 0.11 0.09 | 0.10 0.12 |
+| of it the tremble | | 0.37 0.28 | 0.08 0.10 | 0.12 0.10 | 0.16 0.06 | 0.10 0.09 |
+| flicker, over the real one's | 1 | 1.00 0.96 | **0.90 0.89** | 1.02 0.97 | **0.88 0.86** | **0.86 0.88** |
+| 3. colour in time, dB | | 5.03 4.97 | 4.96 4.92 | 5.05 4.99 | 4.95 4.78 | 4.93 4.91 |
+| the vibrato's colour, missed by, dB | | 1.14 1.12 | 1.15 1.13 | 1.14 1.13 | **1.28** 1.10 | 1.14 1.13 |
+
+- The tremble is 14 and 8 % over the player's, under the quarter that was asked: by the letter nothing to cure. A bowed note trembles by 3 cents by itself, a clarinet's by 0.4; the half cent that the filters add is lost in it.
+- The clarinet's rule makes the violin too still: its bands flicker as the player's do now, and by a tenth less with it. That is a loss by the criterion.
+- The mildest, *quiet phases* (strengths with their life, phases from the network without chance), loses nothing by these figures and brings the movement 0.03 and 0.01 nearer, less than asked in one seed. A small thing to know of, should a held note without vibrato ever sound unquiet.
+- *Worth having at once, and free:* the violin was judged so far by the pitch that `voice.py` reads by the partials' phases. With `takes.py`'s pitch its movement is 0.15 and 0.12 instead of 0.17 and 0.15. That is the measure's fault and not the instrument's; a performer's drawn pitch has it not.
+- The three opened tests were not looked at, as there was nothing to judge.
+
+**Why the clarinet gained and these do not:** it is played without vibrato and almost without unrest, so half a cent of false movement was most of what there was. In a voice or a violin the players' own movement is ten times as large.
+In the live port nothing changes. (Had it come to that: the clarinet's rule hears 75 ms ahead, or 105 with its gate, within the 1.33 s that the network waits anyway; the quiet phases need the network twice.)
