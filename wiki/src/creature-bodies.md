@@ -257,7 +257,8 @@ The [templates' table](races.md#half-elves-and-templates) says how many levels e
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
 far the cultists, the drow, the duergar, the footpads, the frost giants, the goblins, the hill giants,
-the hobgoblins, the humans, the kobolds, the ogres, and the orcs have callings.
+the hill trolls, the hobgoblins, the humans, the kobolds, the ogres, the orcs, and the trolls have
+callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.

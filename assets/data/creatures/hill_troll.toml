@@ -15,6 +15,14 @@ traits = ["troll", "sapient", "breathing"]
 alignment = "evil"
 vision = "darkvision"
 sight = 8
+callings = [
+    # Whom several bands of trolls follow, in mail taken from someone large.
+    { id = "war_chief", levels = 22, racial_weapon = "great_axe", gear = [
+        { chance = 80, one_of = ["great_axe"], keep = "wield", magic = 10 },
+        { chance = 60, one_of = ["scale_mail"], magic = 6 },
+        { chance = 60, one_of = ["iron_helm"] },
+    ] },
+]
 footsteps = 160
 ears = 1
 weight = 350000

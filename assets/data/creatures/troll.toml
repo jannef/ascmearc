@@ -15,6 +15,16 @@ faction = "troll"
 traits = ["troll", "sapient", "breathing"]
 alignment = "evil"
 vision = "darkvision"
+callings = [
+    # Older and quieter than the rest, with herbs and stones on strings.
+    {
+        id = "shaman",
+        levels = 8,
+        scores = { intelligence = 11, willpower = 15 },
+        spells = ["cure_wounds", "rime", "lightning_bolt"],
+        gear = [{ chance = 50, one_of = ["ironwood_staff"], keep = "wield" }],
+    },
+]
 footsteps = 150
 ears = 1
 weight = 300000
