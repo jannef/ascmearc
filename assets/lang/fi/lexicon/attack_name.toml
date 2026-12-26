@@ -154,9 +154,7 @@
 "ghoul_lord.0" = { word = "kynsi/28", many = true }
 "giant_centipede.0" = "puraisu/2"
 "giant_frog.0" = "puraisu/2"
-"giant_jarl.0" = "suur|kirves/41"
 "giant_leech.0" = "imu|suu/18"
-"giant_shaman.0" = "sauva/9"
 "gibbering_shade.0" = "kosketus/39"
 "gilded_likeness.0" = "nyrkki/5*A"
 "glabrezu.0" = { word = "pihti/5*F", plural_only = true }
@@ -296,8 +294,6 @@
 "nycaloth.0" = { word = "kynsi/28", many = true }
 "nymph.0" = "kosketus/39"
 "ogre.0" = "nyrkki/5*A"
-"ogre_mage.0" = "nyrkki/5*A"
-"ogre_mauler.0" = "nyrkki/5*A"
 "pale_drinker.0" = "kosketus/39"
 "panther.0" = { word = "kynsi/28", many = true }
 "pit_fiend.0" = "puraisu/2"

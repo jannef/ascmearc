@@ -12,6 +12,8 @@ repository.workspace = true
 [dependencies]
 # The music stream's controls and mark as the engine's seam carries them (src/music.rs).
 ascmearc-music.workspace = true
+# The networks' files are read into it (src/files/artists.rs).
+ascmearc-neural = { workspace = true, optional = true }
 # The scores the pieces are compiled from (src/files/music/).
 ascmearc-score = { workspace = true, features = ["serde"], optional = true }
 ascmearc-synth.workspace = true
@@ -21,7 +23,7 @@ serde = { workspace = true, optional = true }
 toml = { workspace = true, optional = true }
 
 [features]
-serde = ["dep:serde", "dep:toml", "dep:ascmearc-score", "ascmearc-music/serde", "ascmearc-synth/serde"]
+serde = ["dep:serde", "dep:toml", "dep:ascmearc-neural", "dep:ascmearc-score", "ascmearc-music/serde", "ascmearc-synth/serde"]
 
 [dev-dependencies]
 insta.workspace = true
