@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
 
 
 def draw(run, shared, seed, folder, *ids):
