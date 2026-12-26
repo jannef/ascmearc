@@ -43,6 +43,10 @@ recogniser makes out, and what it (Whisper) and a German recogniser that spells 
 
 `sentences.txt`: English 91, 88, 82 % before, 96, 94, 85 % now; German 88, 81, 83 %, then 87, 88, 87 %.
 
+The rows of l, w, m, h and ɹ came from `search_words.py`. On 20 English sentences never tuned on Whisper gained +0.26 ± 0.08
+by them, over the timing. l and m lie 0.01 to 0.02 further from the sung ones than was allowed beforehand. The same search on θ ð f v n ŋ w b
+gained +0.09 ± 0.05 on 24 others: less than the two standard errors asked for, so none of those rows is here.
+
 What did not help German: vowels as 41 women read them; more lip in ü (the two judges disagree); the ten vowels'
 mixtures searched together; ç and x as read; louder b and ɡ; a shorter s in ts. Real readers moved to this pitch and
 pace are far clearer (-1.0 and -0.9 against our -2.0 and -2.1), so neither is the excuse. Worst heard: ɡ, b, r after a
@@ -59,6 +63,9 @@ vowel, m, ö.
 | `vowels.py` | which mixture of the five vowels a sung vowel is: fitted on half of the singers, judged on the others. Only that of "row" was wrong: it is oʊ, not əʊ |
 | `hears.py` | how many words a speech recogniser makes out in sung sentences: `trials.txt` to tune on, `sentences.txt` only to check; `german_trials.txt` and `german.txt` the same for German alone (the second is used once: write new ones next time). English and German, mean of three seeds: 63 and 57 % in the first round, 85 and 84 % now |
 | `sure.py` | how probable the same recogniser finds the words that were sung: one table against another, sentence by sentence. Steadier than counting words (a known worse k: -0.62 ± 0.18; seeds differ by 0.15). `soft.txt`: sentences full of s, ʃ, z, h, w, v, l, m, n, to tune on |
+| `sure2.py`, `letters.py` | the same by another family of recogniser, wav2vec 2.0, which spells and knows no words by heart: "Row, row" by real women -0.24, by ours before the trial rows -2.1. And which letters it hears |
+| `sung.py`, `sung_songs.py`, `near.py` | how far a consonant is from sung ones. It hardly knows θ from ð or n from ŋ, and has no sung ɡ |
+| `search_words.py`, `search_vowel.py`, `agree.py` | consonants' numbers, or a vowel's mixture, searched on how clearly their own letters are heard, and held near the sung ones; what three seeds agree on. `tune_soft.txt`, `tune_rest.txt`: to tune on. `english.txt` has judged once, its first 20 lines and its last 24: write new ones next time |
 
 `--louder 25.84` asks the hybrid for more than it ever learned, as all samples before 2026-12-26, 01:40, did by a fault;
 it sounds like full force, and is what was judged good.
