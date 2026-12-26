@@ -512,3 +512,15 @@ into a loop ("log, log, log"), where a sentence counts as lost whole, but it fal
 Without smoothing 0.73 dB. Second attempt (rule unchanged, seeds the same), and beside it the steadier `words/sure.py` (how probable the true words are to the recogniser): the way is good by it if it lies no more than two standard errors under `words.py`.
 
 Game cost of `free-e4` (counted, and measured on one processor thread, 5 s of sound): 618,082 weights, 124 million multiplications a second of sound; the network 0.3 % of a thread (`free-e1` 1.5 %: convolutions run together, a recurrence step by step), with the sound's making 4.9 % (6.0 %). It must know 1.27 s ahead. Baked 58 kB a second.
+
+Result of the second attempt (10:01): **better, still not good by the rule.** Words made out, English and German, middle of three seeds, and the true words' log probability against `words.py` (a standard error over 17 sentences):
+
+| | English | German | against `words.py` |
+|---|---|---|---|
+| `words.py`, mended `plain` | 67 % | 61 % | |
+| the plain voice this way, smoothed over 430 Hz | 41 | 61 | -0.118 ± 0.044 |
+| the plain voice this way, not smoothed | 57 | 54 | -0.077 ± 0.024 |
+| `free-e3`, not smoothed | 41 | 54 | -0.238 ± 0.075 |
+| `free-e4-rest`, not smoothed | 44 | 41 | -0.218 ± 0.056 |
+
+So `free` is not yet fit for words: about a third of its loss is the way's, two thirds its own. Its songs can be listened to; for words that must be understood the mended `plain` stays the better.
