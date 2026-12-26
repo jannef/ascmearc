@@ -2,11 +2,13 @@
 //! stamina, when the moment suits the ability's tags.
 
 use crate::ability::{Ability, Fit, Unavailable};
+use crate::action::Event;
 use crate::geom::Dir;
 use crate::object::Stack;
 use crate::test_support::{
-    Noticed, Rolled, beside, lull, noticed, object, outfit, replays_and_saves, rig, rig_blow, run,
-    said, scene, spawn_at, times_said_part, weapon_values,
+    Noticed, Rolled, Wanted, beside, blow_label, english_of, lull, noticed, object, outfit,
+    replays_and_saves, rig, rig_blow, rig_each, run, said_in_order, scene, spawn_at,
+    times_said_part, weapon_values,
 };
 use crate::world::combat::weapon_active::Aimed;
 use crate::world::turn::plan::Plan;
@@ -112,22 +114,64 @@ fn a_creature_s_stamina_is_spent_refused_and_comes_back() {
     assert!(w.state.actors[&goblin].rare().resources.is_empty());
 }
 
+/// Told in the order it happened: the rush, its blow, and the drive.
 #[test]
 fn a_shield_rush_drives_the_player_back() {
     let (mut w, goblin) = armed(&[("sword_and_board", 70)], &["short_sword", "small_shield"]);
-    let player = w.state.player;
     let from = w.player_pos();
-    rig_blow(&mut w, (goblin, player), Rolled::Hit);
-    let id = w.content.weapon_ability_id("shield_rush").expect("it");
-    let rush = Plan::Technique {
-        id,
-        aim: Aimed::Dir(Dir::W),
-    };
-    w.carry_out(goblin, rush, &mut Vec::new());
+    let technique = format!("technique/{}", w.state.actors[&goblin].key);
+    let blow = blow_label(&w, goblin, w.state.player);
+    let chance = w.content.tuning().weapon_active.creature_percent;
+    let wanted: [Wanted<'_>; 2] = [
+        (&technique, &|rng| rng.chance(chance)),
+        (&blow, &|rng| Rolled::Hit.rolls(rng)),
+    ];
+    rig_each(&mut w, &wanted);
+    run(&mut w, "wait");
     assert_eq!(w.player_pos(), from.step(Dir::W));
-    assert!(said(&w).iter().any(|l| l == "You are driven back."));
     let staggered = crate::test_support::status(&w, "staggered");
     assert!(w.state.player().effects.has(staggered));
+    said_in_order(&w, "The goblin uses shield rush.", "The goblin bashes you");
+    said_in_order(&w, "The goblin bashes you", "You are driven back.");
+}
+
+/// What the player is told of `events`.
+fn told(w: &World, events: &[Event]) -> Vec<String> {
+    let (reports, _) = w.perceive_events(&mut events.to_vec());
+    (reports.iter())
+        .map(|(line, _)| english_of(&w.content, line))
+        .collect()
+}
+
+#[test]
+fn one_unseen_is_not_named_for_its_technique_wherever_it_stood() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let at = Pos::new(8, 3);
+    let ability = w.content.weapon_ability_id("lunge").expect("it");
+    let uses = [Event::Technique {
+        by: goblin,
+        at,
+        ability,
+    }];
+    assert_eq!(told(&w, &uses), ["The goblin uses lunge."]);
+    let invisible = crate::test_support::status(&w, "invisible");
+    w.afflict(goblin, invisible, 1, None, &mut Vec::new());
+    w.look_again();
+    assert!(w.perception.sees_actors_at(at));
+    assert_eq!(told(&w, &uses), [""; 0]);
+}
+
+#[test]
+fn a_player_in_the_dark_knows_they_are_driven_back_and_slammed() {
+    let w = scene(HALL).level("ambient = [0, 0, 0, 0]").world();
+    let (actor, far) = (w.state.player, Pos::new(10, 5));
+    assert!(!w.perception.sees_actors_at(far));
+    let events = [
+        Event::Driven { actor, from: far },
+        Event::Slammed { actor, at: far },
+    ];
+    let lines = ["You are driven back.", "You crash to a halt."];
+    assert_eq!(told(&w, &events), lines);
 }
 
 /// Fire cloak answers the blow, and the one who struck it dies in the middle of its own active.
@@ -229,14 +273,29 @@ fn one_for_the_player_alone_is_never_considered() {
     assert_eq!(chosen(&mut w, goblin), [""; 0]);
 }
 
-/// A run with creatures that use them replays, and goes on the same from a save.
+/// A run in which a creature uses one replays, and goes on the same from a save with its stamina
+/// partly spent.
 #[test]
 fn techniques_replay_and_survive_saves() {
     let hall = HALL.replacen("@.", "@w", 1);
-    let w = scene(&hall)
-        .level("ambient = [200, 200, 200, 0]")
-        .legend('w', "creature = \"orc+warlord\"")
-        .start("hp = 400")
-        .world();
-    replays_and_saves(w, "wait*30");
+    let begun = |seed| {
+        scene(&hall)
+            .level("ambient = [200, 200, 200, 0]")
+            .legend('w', "creature = \"orc+warlord\"")
+            .start("hp = 400")
+            .seed(seed)
+            .world()
+    };
+    let used = |w: &World| times_said_part(w, "The orc warlord uses sunder.") > 0;
+    let w = (0..200).map(begun).find(|w| {
+        let mut w = w.clone();
+        run(&mut w, "wait*3");
+        used(&w)
+    });
+    let (w, loaded) = replays_and_saves(w.expect("one uses it"), "wait*3");
+    assert!(used(&w));
+    let pool = w.content.everyone_resource().expect("stamina");
+    let warlord = (loaded.state.actors.values()).find(|a| a.id != w.state.player);
+    let warlord = warlord.expect("it").id;
+    assert!(stamina(&loaded, warlord) < loaded.resource_max(warlord, pool));
 }

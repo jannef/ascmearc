@@ -208,7 +208,14 @@ impl World {
         aim: Aimed,
         events: &mut Vec<Event>,
     ) -> i64 {
-        self.say_technique(by, id);
+        if by != self.state.player {
+            let at = self.state.actors[&by].pos;
+            events.push(Event::Technique {
+                by,
+                at,
+                ability: id,
+            });
+        }
         let effect = self.content.weapon_ability(id).effect;
         let done = match (effect, aim) {
             (WeaponDoes::Sweep { to_hit }, _) => {
@@ -226,19 +233,6 @@ impl World {
             (_, Aimed::Nothing) => None,
         };
         done.unwrap_or_else(|| self.price_of(by, ActionKind::Wait))
-    }
-
-    /// What the player is told of a creature's weapon active `id`, if they see it: their own needs
-    /// no line.
-    fn say_technique(&mut self, by: ActorId, id: WeaponAbilityId) {
-        let me = &self.state.actors[&by];
-        if by == self.state.player || !self.perception.sees_actors_at(me.pos) {
-            return;
-        }
-        let line = Msg::new(msg::creatures::USES_TECHNIQUE)
-            .role("who", self.called_phrase(me))
-            .role("ability", self.content.weapon_ability_phrase(id));
-        self.say(line);
     }
 
     /// Actor `by` pays weapon active `id`'s stamina (and its cooldown, if it has one).

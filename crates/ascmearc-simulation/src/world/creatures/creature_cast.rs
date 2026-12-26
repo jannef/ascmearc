@@ -269,7 +269,7 @@ impl World {
     /// see it.
     pub(in crate::world) fn say_cast(&mut self, id: ActorId, def: &SpellData, on: Option<ActorId>) {
         let me = &self.state.actors[&id];
-        if !self.perception.sees_actors_at(me.pos) {
+        if !self.sees_doer(id, me.pos) {
             return;
         }
         let who = self.called_phrase(me);

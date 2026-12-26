@@ -131,7 +131,7 @@ impl World {
         }
         self.make_noise(id, Act::Roar);
         let me = &self.state.actors[&id];
-        if self.perception.sees_actors_at(me.pos) {
+        if self.sees_doer(id, me.pos) {
             let def = self.content.creature(me.creature);
             let line = Msg::new(msg::creatures::BREATHES).role("who", fight::creature(def));
             let verb = crate::content::data_word::creature_verb(def.words(), "breath");

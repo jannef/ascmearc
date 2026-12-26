@@ -12,10 +12,12 @@
 //!   (`weapon_ability/slam/<striker>/<foe>`), doubled when the blow was a critical (a critical
 //!   Protection soaked whole is none), of the ability's `damage` kind (else the blow's),
 //!   resisted but never soaked. "The orc crashes to a halt." Without `slam`, nothing.
+//! - **The words**: the player's own are said at once, as their blow is; a creature's are told from
+//!   [`Event::Driven`] and [`Event::Slammed`], after its blow.
 //! - **The status**: moved or slammed, and still alive, it suffers the ability's `status` (one
 //!   degree); held where it stood, it suffers nothing.
 
-use super::fight::{Harm, death_message, driven_message};
+use super::fight::{Harm, death_message, driven_message, slammed_message};
 use super::weapon_active::Stopped;
 use crate::action::Event;
 use crate::combat::{Blow, Strike};
@@ -23,8 +25,6 @@ use crate::content::{DamageTypeId, StatusId, WeaponDoes};
 use crate::damage::Damage;
 use crate::dice::Dice;
 use crate::geom::Dir;
-use crate::lang::Msg;
-use crate::msg;
 use crate::rng::draw;
 use crate::world::{ActorId, World};
 
@@ -98,11 +98,15 @@ impl World {
                 }
             }
         }
-        if let Some(from) = first
-            && self.perception.sees_actors_at(from)
-        {
-            let who = self.end_of(target, true);
-            self.say(driven_message(&who));
+        if let Some(from) = first {
+            if by != self.state.player {
+                events.push(Event::Driven {
+                    actor: target,
+                    from,
+                });
+            } else if self.perception.sees_actors_at(from) {
+                self.say(driven_message(&self.end_of(target, true)));
+            }
         }
         let slammed = match (stopped, knock.slam) {
             (Some(Stopped::Hard), Some(dice)) => {
@@ -148,17 +152,21 @@ impl World {
         let rolled: i32 = (0..cells).map(|_| dice.roll(&mut rng).max(0)).sum();
         let amount = if critical { 2 * rolled } else { rolled };
         let amount = self.resisted(target, Damage { amount, kind });
-        let seen = self.perception.sees_actors_at(at);
+        // A creature's is told by the events (`perceive_events`).
+        let tells = by == self.state.player;
+        let seen = !tells || self.perception.sees_actors_at(at);
         let end = self.end_of(target, seen);
-        if seen {
-            self.say(Msg::new(msg::combat::SLAMS).role("who", end.phrase()));
+        if !tells {
+            events.push(Event::Slammed { actor: target, at });
+        } else if seen {
+            self.say(slammed_message(&end));
         }
         if amount <= 0 {
             return;
         }
         let mut made = Vec::new();
         let died = self.hurt(target, amount, Harm::Actor(by), &mut made);
-        if died && seen && target != self.state.player {
+        if died && seen && tells {
             let dies = self.content.creature(type_id).dies_arg();
             self.say(death_message(&end, dies));
             self.action.told.push(target);

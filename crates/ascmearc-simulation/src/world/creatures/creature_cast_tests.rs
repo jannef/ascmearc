@@ -114,6 +114,15 @@ fn an_unseen_casters_spark_is_seen_but_not_who_cast_it() {
     assert!(!w.perception.shows(shaman), "unseen");
     assert!(w.state.actors[&shaman].mana < mana, "it cast");
     assert_eq!(casts(&outs), [None]);
+    // Nor is it named when it casts from where it went since the player looked.
+    let content = w.content.clone();
+    let spark = content.spell(content.spell_id("spark").expect("spark"));
+    let corner = Pos::new(1, 1);
+    w.move_actor(shaman, corner);
+    assert!(w.perception.sees_actors_at(corner));
+    let lines = w.messages().len();
+    w.say_cast(shaman, spark, None);
+    assert_eq!(w.messages().len(), lines);
 }
 
 #[test]

@@ -75,13 +75,13 @@ maximum at once.
 Such an item never **grants** a pool: it does nothing for someone who does not hold it. Who holds
 which pool:
 
-- **Stamina:** every character, from the start.
+- **Stamina:** everyone, from the start.
 - **Rage:** a [raging](status-list.md#status-raging) [berserker](class-berserker.md), only while
   the rage lasts.
 - **Inspiration:** anyone trained in [Music](skills.md#skill-music), a [bard](class-bard.md) from level 1.
 
-A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) never hold
-a pool, so such gear does nothing for them, only for whoever takes it from them.
+A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) hold only
+stamina: gear for it works for them as it does for you, and any other does nothing for them.
 
 {{#include generated/resources.md}}
 
