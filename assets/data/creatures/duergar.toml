@@ -15,7 +15,7 @@ traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 callings = [
-    "crossbowman", "master_smith", "priest",
+    "crossbowman", "master_smith", "priest", "stone_slinger",
     # Frail for a lord: the great axe makes up for it.
     { id = "thane", scores = { toughness = 11 } },
     # The strongest of them all.

@@ -1,0 +1,30 @@
+# The archer's calling (../callings/archer.toml) with a sling and a pouch of stones: one of the young,
+# who keep to the back of the line, with a hand axe half the time for whoever comes close.
+[[template]]
+id = "stone_slinger"
+layer = "calling"
+name = "Stone slinger"
+description = "You sling stones for your people."
+needs = []
+
+[template.creature]
+name = "{} slinger"
+class = "archer"
+levels = 1
+fg = "#d8c890"
+rarity = "uncommon"
+traits = ["archer"]
+sight = 12
+combat = "ranged"
+range = 8
+loot = 4
+racial_weapon = "sling"
+[[template.creature.gear]]
+chance = 95
+one_of = ["sling_stone*12", "sling_stone*20"]
+[[template.creature.gear]]
+chance = 50
+one_of = ["hand_axe"]
+[[template.creature.gear]]
+chance = 40
+one_of = ["leather_cap"]

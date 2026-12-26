@@ -155,7 +155,7 @@ fn causing<'a>(
     found
 }
 
-/// [`causing`] in words: "the giant rat's bite (10%, 2 degrees)", "the drow crossbowman's
+/// [`causing`] in words: "the giant rat's bite (10%, 2 degrees)", "the drow sharpshooter's
 /// poisoned bolt (20%, 1 degree)".
 fn attacks_causing(content: &Content, what: impl Fn(&Affliction) -> Option<String>) -> Vec<String> {
     (causing(content, what).iter())

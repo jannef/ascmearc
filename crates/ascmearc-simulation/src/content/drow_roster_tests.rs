@@ -30,9 +30,9 @@ fn is_told(w: &World, line: &str) {
 
 /// A poisoned bolt from afar that sends the player to sleep.
 #[test]
-fn a_drow_crossbowmans_bolt_and_its_drug_are_told() {
-    let w = first_turn(FAR, "drow_crossbowman", |w| has(w, "drowsy"));
-    is_told(&w, "The drow crossbowman shoots a poisoned bolt.");
+fn a_drow_sharpshooters_bolt_and_its_drug_are_told() {
+    let w = first_turn(FAR, "drow+sharpshooter", |w| has(w, "drowsy"));
+    is_told(&w, "The drow sharpshooter shoots a poisoned bolt.");
     is_told(&w, "You feel terribly drowsy.");
 }
 

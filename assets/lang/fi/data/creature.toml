@@ -1022,32 +1022,12 @@ you = { text = "kynsit", of = "25052a" }
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
 
-[drow_arbalester.attack.0]
-verb = { text = "viiltää", of = "a9ec69" }
-you = { text = "viillät", of = "562d35" }
-
-[drow_arbalester.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_arbalester.throw]
-verb = { text = "ampuu", of = "fb2639" }
-
 [drow_blademaster.attack.0]
 verb = { text = "sivaltaa", of = "7d0821" }
 you = { text = "sivallat", of = "73e821" }
 
 [drow_blademaster.on_eat]
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_crossbowman.attack.0]
-verb = { text = "viiltää", of = "a9ec69" }
-you = { text = "viillät", of = "562d35" }
-
-[drow_crossbowman.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_crossbowman.throw]
-verb = { text = "ampuu", of = "fb2639" }
 
 [drow_high_priestess.attack.0]
 verb = { text = "piiskaa", of = "4dca04" }
@@ -1122,9 +1102,6 @@ verb = { text = "mojauttaa", of = "cfb499" }
 you = { text = "mojautat", of = "bf702f" }
 
 [duergar_miner.on_eat]
-message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
-
-[duergar_slinger.on_eat]
 message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
 
 [duergar_spider_rider.attack.0]
@@ -2469,8 +2446,14 @@ message = { text = "Se maistuu joltakin, jolle et löydä nimeä.", of = "7faf28
 [template.alchemist.throw]
 verb = { text = "sinkoaa", of = "29f535" }
 
+[template.arbalester.throw]
+verb = { text = "ampuu", of = "fb2639" }
+
 [template.firebomber.throw]
 verb = { text = "sinkoaa", of = "29f535" }
+
+[template.sharpshooter.throw]
+verb = { text = "ampuu", of = "fb2639" }
 
 [template.skeleton.attack.0]
 verb = { text = "kynsii", of = "46f960" }
