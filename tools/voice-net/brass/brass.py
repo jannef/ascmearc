@@ -1,4 +1,4 @@
-"""The strings' and reeds' tools (`../instruments`) with the brass's patches and ranges; the tools themselves stay as they are.
+"""The strings' and reeds' tools (`../instruments`) with the patches and ranges of brass and winds; the tools themselves stay as they are.
 
     brass.py takes LIST OUT               `takes.py`
     brass.py proof PLAY PATCHES ...       `proof.py`
@@ -27,14 +27,16 @@ import takes  # noqa: E402
 from near import measure  # noqa: E402
 
 # Hz: the pitch looked for; the noise between partials looked at
-REACH = {"horn": (55, 800), "trumpet": (140, 1300), "flugelhorn": (140, 1000), "trombone": (40, 800), "baritone": (55, 600), "tuba": (27, 400)}
+REACH = {"horn": (55, 800), "trumpet": (140, 1300), "flugelhorn": (140, 1000), "trombone": (40, 800), "baritone": (55, 600), "tuba": (27, 400),
+         "flute": (240, 2600), "oboe": (220, 1800), "english_horn": (150, 1200), "bassoon": (54, 700)}
 # These run in every worker too, since a worker reads this file again.
 takes.REACH |= REACH
 proof.RANGE |= {k: (max(a, 60), b) for k, (a, b) in REACH.items()}
-proof.PATCH |= {"horn": "horn", "trumpet": "trumpet", "trombone": "trombone", "tuba": "tuba"}
-LOW = {"trombone", "tuba"}
-if any(k in sys.argv for k in ("horn",)):
-    noise.HEIGHTS = [55, 59, 63, 67, 71]
+proof.PATCH |= {"horn": "horn", "trumpet": "trumpet", "trombone": "trombone", "tuba": "tuba", "flute": "flute", "oboe": "oboe", "english_horn": "cor_anglais", "bassoon": "bassoon"}
+LOW = {"trombone", "tuba", "bassoon"}
+HEIGHTS = {"horn": [55, 59, 63, 67, 71], "flute": [67, 73, 79, 85, 91], "oboe": [61, 67, 73, 79, 85], "english_horn": [54, 60, 66, 72, 78]}
+for kind in HEIGHTS.keys() & set(sys.argv):
+    noise.HEIGHTS = HEIGHTS[kind]
 
 
 gaps = noise.held
