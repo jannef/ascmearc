@@ -22,6 +22,8 @@
 
 mod artists;
 #[cfg(test)]
+mod artists_tests;
+#[cfg(test)]
 mod finish_tests;
 mod limits;
 mod load;

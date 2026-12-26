@@ -14,11 +14,6 @@
 #   swing      dB between a long note's loudest and softest moment
 #   clearer    how far a vowel goes to the mouth's: one they learned, and one between a front and a back vowel
 #
-# [together]: what changes for singers who sing at the same time:
-#   vibrato    the share of their own vibrato that is taken away
-#   apart      how far each lies from a moment they share, where a breath begins, changes its note, and ends:
-#              seconds, a standard deviation
-#
 # [[artist]]:
 #   voice, performer, mouth   where it stands in each network
 #   size       a mouth so much larger than those of the lessons
@@ -37,10 +32,6 @@ stray = 0.5
 loud = -4.8
 swing = 0.0
 clearer = [0.5, 1.0]
-
-[together]
-vibrato = 0.5
-apart = [0.035, 0.030, 0.045]
 
 [[artist]]
 id = "woglinde"
@@ -113,22 +104,3 @@ throat = 0.8345
 usual = [[23.89, -7.1], [24.57, -0.99], [22.18, 2.99], [24.26, -9.05], [22.35, -8.68]]
 breath = 0.0
 gain = 0.0
-
-[[artist]]
-id = "helmwige"
-lessons = "singers"
-voice = [
-    -0.1393, -0.0217, -0.0012, -0.3874, -0.1429, -0.0003, 0.1879, -0.2172,
-    0.3342, -0.0857, 0.0536, 0.083, -0.2491, -0.0448, -0.2204, 0.0728,
-]
-performer = [0.2503, 0.2015, 0.0897, -0.0421, -0.2047, -0.041, 0.0582, 0.2097]
-mouth = [
-    -0.1352, 0.017, -0.0143, -0.4599, -0.1322, 0.0008, 0.3726, -0.2394,
-    0.3718, 0.0551, 0.0745, 0.0026, 0.0024, 0.0143, -0.1617, 0.1333,
-]
-size = 1.0
-throat = 0.9906
-usual = [[22.02, -15.37], [21.54, -5.5], [23.97, -8.61], [23.12, -18.2], [25.65, -18.2]]
-breath = 0.0
-gain = 0.0
-

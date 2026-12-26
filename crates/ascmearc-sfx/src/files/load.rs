@@ -1,9 +1,9 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
 //! (`[[sound]]`, in the synthesiser's form; and `[[vowel]]`, the formants singers name), two files
-//! of numbers, `limits.toml` and `mix.toml`, the event map, `map.toml`, and the signs of sung words,
-//! `ipa.toml`, and those who sing and play by networks, `artists.toml`, the five in the base folder alone. A mod replaces whole files. Every error names its
-//! file. The patches (category `music`) are kept apart, and checked
-//! as patches by the music's loader.
+//! of numbers, `limits.toml` and `mix.toml`, the event map, `map.toml`, the signs of sung words,
+//! `ipa.toml`, and those who sing and play by networks, `artists.toml`, the five in the base folder
+//! alone. A mod replaces whole files. Every error names its file. The patches (category `music`) are
+//! kept apart, and checked as patches by the music's loader.
 
 use super::{Refused, SoundLimits, SoundMap, SoundMix, Sounds};
 use crate::{Category, File, validate, validate_mix};
@@ -80,7 +80,6 @@ impl Sounds {
             }
         }
         table.ipa.vowels = vowels.clone();
-        table.ipa.together = table.artists.together;
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, family) in families {
             for mut sound in family.sounds {

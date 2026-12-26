@@ -7,9 +7,9 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use ascmearc_music::Artists;
 use ascmearc_music::sing::{Artist, Mouth};
 use ascmearc_music::told::Usual;
-use ascmearc_music::{Artists, Together};
 use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
 use serde::Deserialize;
 
@@ -22,9 +22,6 @@ use super::{Refused, Sounds};
 pub(super) struct ArtistsFile {
     #[serde(default)]
     lessons: BTreeMap<String, Lessons>,
-    /// How they sing together.
-    #[serde(default)]
-    pub(super) together: Together,
     #[serde(default)]
     artist: Vec<Row>,
 }
