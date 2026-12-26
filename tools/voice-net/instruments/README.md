@@ -231,3 +231,34 @@ Step 10,000 (training 0.66, validation 0.777, flat since 3,500), standing set 40
 - *What is left of its 3.2 dB* (13:15; chorale, 105 held notes, after their first 80 ms: 3.18 dB, 10.1 squared): 12 % is a pitch's mean colour missed, all that more material could mend; 35 % is that notes of one pitch differ, and it does
   not know how (the player's differ by 3.7 dB, by 3.0 with loudness and brightness taken out; the network leaves 1.9 of it, and two draws of it differ by 0.3); 53 % is movement within the notes, two fifths of it mere chance of the breath.
   A fourth curve could tell the second part; a slow chance for each note would only make it less even.
+
+### The violin, first seed (13:45)
+
+Step 10,000 (validation 1.196, flat since 5,000), standing set 7. The middle breath, mean of two draws (they lie within 0.1 dB):
+
+| | never heard, three pieces: a | b | b+noise | b+eq | **d** | asked | learned: d |
+|---|---|---|---|---|---|---|---|
+| 3. colour in time, dB | 8.1 | 5.49 | 5.32 | 5.15 | **4.97** | 4.99 | 4.8 |
+| 5. colour at rest, dB | 4.8 | 3.9 | 3.8 | 2.0 | **1.8** | | 1.4 |
+| 6. all, dB | 9.5 | 6.9 | 6.6 | 5.54 | **5.34** | 5.54 | 5.0 |
+| 4. noise, mean miss, dB (worst single one) | 10.8 | 13.9 | 5.1 | 13.2 | **0.9 (2.3)** | each 3 | 1.9 |
+| jumps in 76 s (recordings 13) | 3 | 9 | 8 | | **20, 13** | 26 | |
+| 1. movement | 0.60 | 0.11 | 0.11 | 0.12 | **0.15** | 0.21 | 0.24 |
+| 2. starts | 0.94 | 0.20 | 0.20 | 0.25 | **0.15** | 0.30 | 0.21 |
+| loudest frame over the asked, dB | | | | | **7.1** | 12 | 13.0 |
+
+- All six hold, **the first by 0.02 dB**, which is less than two draws differ by: one draw alone passes and the other does not. The second seed decides.
+- Against b with noise and against b with the filter the colour in time is only 0.35 and 0.2 dB better. What the network brings the violin is the noise, right where the note changes too, and the
+  colour at rest without a filter fitted to the recording; not, by this measure, a livelier colour. On pieces it learned it is hardly better (4.8): so more material would not help here either.
+- One frame of a learned piece lies 13.0 dB over the asked. The condition is on the tests, so it holds, but a game would need its limiter.
+
+## The performer through the instrument network, c on d (criteria 13:50, before anything was played)
+
+The performer as taught (seeds 1, 2, 3, no clamp, nothing changed) draws the curves of the three pieces from their notes alone; the violin's network makes the sound, with
+loudness and brightness brought to the player's own middle on learned takes. No number of the recordings goes in but the notes' times. The performer is known to miss its own first condition narrowly on our patch,
+and no instrument can mend that, so what is asked is whether the network can be *driven* by drawn curves. In each performer's seed:
+
+1. Movement at most 0.1 over the same curves' on our patch. 2. Starts under a's. 3. Noise: each of the six within 3 dB of the recordings'. 4. Colour at rest at most 0.5 dB over d's.
+5. Jumps as for d. 6. No frame more than 12 dB over the asked.
+
+Colour in time says nothing here: another playing is another playing.
