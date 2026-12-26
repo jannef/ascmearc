@@ -36,3 +36,10 @@ takes off it (a+eq). If the filter takes more, the timbre is the larger part eve
 half the way from a to other real breaths in each seed, no held note jumps (over 100 cents or 6 dB in 30 ms, more a minute
 than in the real ones), and by 2 it is nearer than a. The held-out pieces are looked at once.
 The phrase for the ear comes from a held-out piece and is picked before (c) is heard or measured.
+
+**Changed after three violin pieces and four clarinet ones had been looked at (2026-12-26), the rule itself untouched**: in b each
+note is now a voice of its own that rings on for the patch's release, as in the game. As one long note, b had lost the
+patch's own ring where notes change (14 dB less between the partials there than a), which was a fault of the test and not
+of the curves; the old way is still told as b1. The three violin pieces are the try-out; **the violin is judged by the others,
+which nobody has looked at**, the clarinet by the chorales not looked at, and by all.
+Added to tell what can be asked at all: `floor.py`, two real takes of one tune.

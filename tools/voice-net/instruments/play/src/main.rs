@@ -1,9 +1,10 @@
 //! `play FILE.toml:ID solo|section NOTES OUT.wav [CURVES]`: one line on a patch of the game, 48 kHz mono.
 //!
-//! NOTES: a line a note, `on,off,key,gain` (seconds, MIDI number, dB). `section` leaves the patch its unison, as the
+//! NOTES: a line a note, `on,off,key,gain` (seconds, MIDI number, dB) and, where a hairpin moves it, its gain at the end. `section` leaves the patch its unison, as the
 //! game plays a voice with no `players`; `solo` folds it into one player.
-//! CURVES: a line a hundredth of a second, `seconds,key,dB,dB of brightness`. The whole line is then one note moved by the
-//! curves; of its own movement the patch keeps none. Brightness is a shelf from 1500 Hz up, laid on the sound here:
+//! CURVES: a line a hundredth of a second, `seconds,key,dB,dB of brightness`. Each note is moved by the curves
+//! from 30 ms before its written start, so a slide belongs to the note it goes to, and the note before rings on at its own pitch
+//! for the patch's own release; with one note in NOTES the whole line is one. Of its own movement the patch keeps none. Brightness is a shelf from 1500 Hz up, laid on the sound here:
 //! the synth has `Param::Bright` for singers only. Nothing of the game is changed.
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
@@ -24,11 +25,13 @@ impl Tables for Ramps {
     }
 }
 
-fn rows(path: &str) -> Vec<[f64; 4]> {
+/// A line's numbers; a missing last one is the one before again.
+fn rows(path: &str) -> Vec<[f64; 5]> {
     let text = std::fs::read_to_string(path).expect("a table");
     let row = |line: &str| {
-        let numbers: Vec<f64> = (line.split(',')).map(|x| x.trim().parse().expect("a number")).collect();
-        <[f64; 4]>::try_from(numbers).expect("four numbers a line")
+        let mut numbers: Vec<f64> = (line.split(',')).map(|x| x.trim().parse().expect("a number")).collect();
+        numbers.extend(numbers.last().copied().filter(|_| numbers.len() == 4));
+        <[f64; 5]>::try_from(numbers).expect("four or five numbers a line")
     };
     text.lines().map(row).collect()
 }
@@ -42,12 +45,11 @@ fn still(patch: &mut Sound) {
     for layer in &mut patch.layers {
         (layer.vibrato, layer.scoop, layer.tremolo, layer.bright) = (None, None, None, None);
         layer.attack = layer.attack.min(0.005);
-        layer.decay = layer.decay.min(0.03);
     }
 }
 
 /// The shelf: what is over 1500 Hz, its gain drawn from point to point.
-fn shelve(sound: &mut [f64], curves: &[[f64; 4]]) {
+fn shelve(sound: &mut [f64], curves: &[[f64; 5]]) {
     let g = (std::f64::consts::PI * 1500.0 / f64::from(RATE)).tan();
     let (a1, k) = (1.0 / (1.0 + g * (g + std::f64::consts::SQRT_2)), std::f64::consts::SQRT_2);
     let (mut s1, mut s2) = (0.0, 0.0);
@@ -70,6 +72,8 @@ fn main() {
     let words: Vec<String> = std::env::args().skip(1).collect();
     let (file, id) = words[0].rsplit_once(':').expect("FILE:ID");
     let text = std::fs::read_to_string(file).expect("the patches");
+    // The game's own two fields, which are none of the synth's.
+    let text: String = text.lines().filter(|l| !l.starts_with("category") && !l.starts_with("spatial")).flat_map(|l| [l, "\n"]).collect();
     let file: File = toml::from_str(&text).expect("patches");
     let mut patch = file.sounds.into_iter().find(|sound| sound.id == id).expect("the patch");
     if words[1] == "solo" {
@@ -94,20 +98,29 @@ fn main() {
     };
     let mut starts = Vec::new();
     if curves.is_empty() {
-        for (k, [on, off, key, gain]) in notes.iter().enumerate() {
-            starts.push((samples(*on), start(*on, *off, *key, *gain, 0x5eed + k as u64, 0..0)));
+        for (k, [on, off, key, gain, end]) in notes.iter().enumerate() {
+            let k = k as u32;
+            ramps.0.push(Ramp { from: 0, to: samples(off - on), start: 0.0, end: end - gain, param: Param::Gain });
+            starts.push((samples(*on), start(*on, *off, *key, *gain, 0x5eed + u64::from(k), k..k + 1)));
         }
     } else {
         still(&mut patch);
-        let key = curves[curves.len() / 2][1].round();
-        for pair in curves.windows(2) {
-            let (a, b) = (pair[0], pair[1]);
-            for (k, base, param) in [(1, key, Param::Pitch), (2, 0.0, Param::Gain)] {
-                ramps.0.push(Ramp { from: samples(a[0]), to: samples(b[0]), start: a[k] - base, end: b[k] - base, param });
+        const EARLY: f64 = 0.03;
+        let last = curves[curves.len() - 1][0];
+        for (k, note) in notes.iter().enumerate() {
+            let on = if k == 0 { 0.0 } else { note[0] - EARLY };
+            // A rest between two notes is in the curves: the note before lasts through it, or it would be cut off there.
+            let off = notes.get(k + 1).map_or(last, |next| next[0] - EARLY);
+            let first = ramps.0.len() as u32;
+            for pair in curves.windows(2).filter(|pair| pair[1][0] > on && pair[0][0] < off) {
+                let (a, b) = (pair[0], pair[1]);
+                for (k, base, param) in [(1, note[2], Param::Pitch), (2, 0.0, Param::Gain)] {
+                    let (from, to) = (samples(a[0] - on), samples(b[0] - on));
+                    ramps.0.push(Ramp { from, to, start: a[k] - base, end: b[k] - base, param });
+                }
             }
+            starts.push((samples(on), start(on, off, note[2], 0.0, 0x5eed + k as u64, first..ramps.0.len() as u32)));
         }
-        let end = curves[curves.len() - 1][0];
-        starts.push((0, start(0.0, end, key, 0.0, 0x5eed, 0..ramps.0.len() as u32)));
     }
     validate_patch(&patch, &PatchLimits::CEILING).expect("a patch");
     let setup = Setup {
