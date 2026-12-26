@@ -10,7 +10,8 @@
 //! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
 //! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
 //! out is other breaths, performed anew. Of the sound only what is to come is held, up to [`AHEAD`]
-//! seconds of it, 0.7 MB; and of each breath on its way what [`crate::sing::Take`] says.
+//! seconds of it, 0.7 MB; and of each breath on its way what [`crate::sing::Take`] says,
+//! and a [`crate::sing::Studio`].
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -62,8 +63,8 @@ const AHEAD: i64 = 4;
 /// Seconds more than it is asked for that a chorus makes ready before it begins: a breath that begins
 /// soon after has not had the time before it that others have.
 const SOON: i64 = 1;
-/// Seconds that no breath lasts.
-const LONGEST: i64 = 60;
+/// Seconds that no breath lasts: an hour.
+const LONGEST: i64 = 3600;
 /// Pieces of work a second for each breath on its way. Each second of one has some 50 with 4 draws, and
 /// 90 with 16, at most 60 of them before its first sample.
 const PIECES: u64 = 130;
@@ -194,6 +195,7 @@ impl Chorus {
     pub(crate) fn put(&mut self, (position, origin, carry): (u64, u64, u128), later: bool) {
         (self.position, self.origin, self.carry) = (position, origin, carry);
         (self.later, self.next) = (later, 0);
+        self.recall();
         (self.owed, self.coming) = (0, Vec::new());
     }
 
@@ -213,6 +215,8 @@ impl Chorus {
         self.meet(timed, to);
         self.take_back(Duration::ZERO);
         if hurry {
+            // They are given out anew, each with its own time.
+            self.recall();
             let resampler = &self.resampler;
             self.coming.retain(|coming| coming.covers(to, resampler));
             return true;
@@ -265,11 +269,14 @@ impl Chorus {
     /// often it had to go on for that.
     fn catch_up(&mut self, to: i64) -> usize {
         let mut late = 0;
-        self.take_back(Duration::ZERO);
         let ahead = AHEAD * i64::from(self.rate);
-        self.give(|coming, resampler| coming.spare(to, ahead, resampler));
         for k in 0..self.coming.len() {
-            while !self.coming[k].covers(to, &self.resampler) {
+            loop {
+                self.take_back(Duration::ZERO);
+                self.give(|coming, resampler| coming.spare(to, ahead, resampler));
+                if self.coming[k].covers(to, &self.resampler) {
+                    break;
+                }
                 late += 1;
                 self.help(k, Duration::MAX);
             }
@@ -313,7 +320,7 @@ impl Chorus {
     }
 
     /// Gives every breath that is here and wants work to those who help, if any do: in so many samples, as
-    /// `wants` says. One that broke off with them stays, and is made when it is needed.
+    /// `wants` says.
     fn give(&mut self, wants: impl Fn(&Coming, &Resampler) -> Option<i64>) {
         let Some(hands) = &mut self.hands else {
             return;
@@ -322,9 +329,21 @@ impl Chorus {
             let Some(spare) = wants(coming, &self.resampler) else {
                 continue;
             };
-            if let Some(making) = coming.making.take_if(|making| !making.broken) {
+            if let Some(making) = coming.making.take() {
                 let spare = spare * 1_000_000 / i64::from(self.rate);
                 hands.give(coming.serial, spare, making);
+            }
+        }
+    }
+
+    /// Takes back every breath that nobody has begun on.
+    fn recall(&mut self) {
+        let Some(hands) = &mut self.hands else {
+            return;
+        };
+        for coming in &mut self.coming {
+            if coming.making.is_none() && !coming.done {
+                coming.making = hands.recall(coming.serial);
             }
         }
     }
@@ -332,13 +351,10 @@ impl Chorus {
     /// Takes back the breaths that others are done with for now, and waits so long at most for the
     /// first.
     fn take_back(&mut self, mut wait: Duration) {
-        while let Some((serial, mut making)) = self.hands.as_mut().and_then(|h| h.back(wait)) {
+        while let Some((serial, making)) = self.hands.as_mut().and_then(|h| h.back(wait)) {
             wait = Duration::ZERO;
             // One from before the stream was put elsewhere is nobody's.
             if let Some(k) = self.coming.iter().position(|c| c.serial == serial) {
-                if making.broken {
-                    making.mend();
-                }
                 self.take_in(k, making);
             }
         }
@@ -431,8 +447,8 @@ impl Chorus {
     /// Takes in what was done on a breath.
     fn take_in(&mut self, k: usize, mut making: Box<Making>) {
         let coming = &mut self.coming[k];
-        making.hand_over(&mut coming.sound);
-        if let Some(performance) = making.performed() {
+        coming.sound.append(&mut making.sound);
+        if let Some(performance) = making.performance.take() {
             self.kept
                 .keep((coming.index, coming.player.number), performance);
         }

@@ -5,15 +5,14 @@
 //! - **The same bits** whatever their number and the order in which they are done: each breath carries
 //!   all that it is made from, and one thread at a time has it.
 //! - **Only off the audio thread**: where a stream's sound is not there yet, its thread makes it if
-//!   nobody has begun on it, or waits for it. A breath whose work broke off is begun again there.
+//!   nobody has begun on it, or waits for it.
 //! - **Shared**: a workshop is a handle. Its threads end with the last one, whose drop waits for them.
 //!   One whose threads cannot be started has none, and its streams make their breaths themselves.
 
 use core::fmt;
 use std::boxed::Box;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use std::vec::Vec;
@@ -72,14 +71,8 @@ impl Room {
     /// A thread's life.
     fn work(&self) {
         while let Some(mut order) = self.next() {
-            let making = &mut order.making;
-            let work = || {
-                for _ in 0..BATCH {
-                    making.go_on();
-                }
-            };
-            if catch_unwind(AssertUnwindSafe(work)).is_err() {
-                order.making.broken = true;
+            for _ in 0..BATCH {
+                order.making.go_on();
             }
             // Its stream may be gone.
             let _ = order.home.send((order.serial, order.making));
@@ -89,7 +82,8 @@ impl Room {
 
 struct Threads {
     room: Arc<Room>,
-    began: Instant,
+    /// The time of the first order: a page has no clock.
+    began: OnceLock<Instant>,
     all: Vec<JoinHandle<()>>,
 }
 
@@ -114,8 +108,8 @@ impl fmt::Debug for Workshop {
 }
 
 impl Workshop {
-    /// One of so many threads, as many as the system starts, each calling `start` first: to change its
-    /// own priority.
+    /// One of so many threads, as many as the system starts, each calling `start` first: to take the
+    /// priority of the thread that renders, which waits for the work that one of these has in hand.
     #[must_use]
     pub fn new(threads: usize, start: fn()) -> Self {
         let room = Arc::new(Room::default());
@@ -129,7 +123,7 @@ impl Workshop {
             named.spawn(life).ok()
         };
         let all = (1..=threads).map_while(thread).collect();
-        let began = Instant::now();
+        let began = OnceLock::new();
         Self(Arc::new(Threads { room, began, all }))
     }
 
@@ -165,11 +159,19 @@ struct Client {
     back: Receiver<(u64, Box<Making>)>,
 }
 
+/// A stream that is gone needs nothing any more.
+impl Drop for Client {
+    fn drop(&mut self) {
+        let orders = &mut self.shop.0.room.bench().orders;
+        orders.retain(|order| order.client != self.number);
+    }
+}
+
 impl Hands for Client {
     fn give(&mut self, serial: u64, spare: i64, making: Box<Making>) {
         let shop = &self.shop.0;
         let order = Order {
-            due: shop.began.elapsed().as_micros() as i64 + spare,
+            due: shop.began.get_or_init(Instant::now).elapsed().as_micros() as i64 + spare,
             client: self.number,
             serial,
             making,
@@ -201,7 +203,7 @@ mod tests {
     fn the_breath_that_is_needed_soonest_comes_first() {
         let threads = Threads {
             room: Arc::default(),
-            began: Instant::now(),
+            began: OnceLock::new(),
             all: Vec::new(),
         };
         let room = Arc::clone(&threads.room);
@@ -229,5 +231,35 @@ mod tests {
             [order(), order(), order()],
             [(2, 1), (2, 2), (1, 1)].map(Some)
         );
+    }
+
+    /// Its threads do the work, and what is left for a stream that is gone is not done.
+    #[test]
+    fn a_breath_comes_back_further_on() {
+        let shop = Workshop::new(1, || {});
+        let mut client = shop.hands().expect("a thread");
+        let mut making = someone_making();
+        for serial in 1..1000 {
+            client.give(serial, 0, making);
+            let back = client.back(Duration::MAX).expect("it comes back");
+            assert_eq!(back.0, serial);
+            making = back.1;
+        }
+        assert!(making.done() && !making.sound.is_empty());
+        let idle = Workshop(Arc::new(Threads {
+            room: Arc::default(),
+            began: OnceLock::new(),
+            all: Vec::new(),
+        }));
+        let (home, back) = channel();
+        let mut gone = Client {
+            shop: idle.clone(),
+            number: 1,
+            home,
+            back,
+        };
+        gone.give(1, 0, someone_making());
+        drop(gone);
+        assert!(idle.0.room.bench().orders.is_empty());
     }
 }
