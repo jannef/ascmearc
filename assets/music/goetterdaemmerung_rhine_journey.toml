@@ -1,4 +1,29 @@
-# Siegfried's Rhine Journey: draft
+# Siegfried's Rhine Journey (Goetterdaemmerung, the prologue into act 1) as our synthesiser plays it: the
+# performance file for goetterdaemmerung_rhine_journey.abc (README.toml has the fields, docs/dev/music.md "The
+# album" the levels).
+#
+# THE LOOP: in the opera Gunther's hall is there when the brass has died away; the journey starts in the full
+# orchestra. The brass's last soft chord falls as printed, and after 3 s of silence the hero sets out again.
+#
+# THE TEMPO: 104 quarters a minute for "Ziemlich rasch", 112 for "Sehr aufgeregt" (15), 96 as it falls off (29).
+# "Schnell" (36) has 126 dotted quarters; from it the print's own equations give the rest: the eighth stays (54), a
+# dotted quarter is the dotted half before it (209), a quarter the dotted quarter before it (234): 63 for all
+# three. "Sehr zurueckhaltend" (245) is 50.
+#
+# THE LEVEL: from the whole orchestra at ff to one horn behind the stage and soft trombones. What is under the music's
+# floor is lifted: 5 dB for the horn call (36), 3.5 for the plucked strings (84), 5 to 6 for the darkening close (237).
+#
+# THE SEATS are the orchestra's of the other Wagner pieces. The horn on the stage, "aus der Tiefe" (from the depths), is
+# the orchestra's horn set back: left of the horns, and 5 dB under them.
+#
+# THE WEDGES last half their notes, not a quarter as elsewhere: they mark the hero's call, broad and strong.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#   20-24, 127        "sehr ausdrucksvoll", "sehr kraeftig": nothing, their notes have the marks
+#   29                the falling off: the tempo above, and the score's own diminuendi
+#   218, 230-238      stopped horns: open ones, there is no stopped horn
+#   217, 226          fewer harps: nothing, the harps are one patch
+
 [score.piece]
 gain = -12.5
 
@@ -8,10 +33,30 @@ trill = { step = 1, from = "main" }
 [score.gate]
 wedge = "1/2"
 
+[[score.lane]]    # ours: the soft passages are lifted, to be heard in a game
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "29", value = 0.0 },
+  { at = "31", value = 2.5 },
+  { at = "36", value = 5.0 },
+  { at = "53", value = 5.0 },
+  { at = "54", value = 0.0 },
+  { at = "81", value = 0.0 },
+  { at = "84", value = 3.5 },
+  { at = "102", value = 3.5 },
+  { at = "121", value = 0.0 },
+  { at = "234", value = 0.0 },
+  { at = "237", value = 5.0 },
+  { at = "243", value = 6.0 },
+  { at = "249", value = 4.0 },
+  { at = "end", value = 4.0 },
+]
+
 [score.loop]
 from = "1"
-rest = 2
-turn = "258"
+rest = 3
 
 [[score.voice]]
 id = "Pic"
@@ -154,7 +199,7 @@ gm = 60
 [[score.voice]]
 id = "HrT"
 pan = -0.75
-gain = -8.0
+gain = -6.0
 gm = 60
 
 [[score.voice]]

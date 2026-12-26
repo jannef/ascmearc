@@ -1,5 +1,113 @@
 %abc-2.1
-% Siegfried's Rhine Journey (draft)
+% Siegfried's Rhine Journey (Goetterdaemmerung, WWV 86D, from the prologue into act 1): the orchestra at sounding
+% pitch, one voice per player or section. How our synthesiser plays it is goetterdaemmerung_rhine_journey.toml.
+%
+% SOURCE: Richard Wagner, "Der Ring des Nibelungen", [4], "Goetterdaemmerung", full score, first
+%   edition. Mainz: B. Schott's Soehne, [1876]. Plate 21953 (read at the pages' feet; IMSLP prints
+%   21593). Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4, urn:nbn:de:bvb:12-bsb11326151-5
+%   (https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5), score pages 66 (scan 80, from
+%   "Ziemlich rasch", its fourth bar) to 90 (scan 104).
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%   Bars: page 66 1-3, 67 4-9, 68 10-14, 69 15-18, 70 19-23, 71 24-29, 72 30-51, 73 52-67, 74 68-90,
+%   75 91-122, 76 123-135, 77 136-145, 78 146-155, 79 156-166, 80 167-176, 81 177-187, 82 188-198,
+%   83 199-208, 84 209-212, 85 213-217, 86 218-222, 87 223-227, 88 228-232, 89 233-237, 90 238-258.
+%
+% BOUNDS: from "Ziemlich rasch", after the duet's last word, to the double bar before act 1, where the curtain
+%   is up again on the Gibichungs' hall. The curtain falls at 83 ("Hier muss der Vorhang so eben schnell
+%   herabgelassen worden sein") and rises over the last four bars. Nobody sings.
+%   What stands before it (the duet) and after it (act 1) is not transcribed, so no seam touches it.
+%   Humperdinck's ending for the concert hall is another's work, and not used.
+%
+% WHAT IS OURS: the tempo values (the print has no metronome mark). Nothing is cut or added.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - sounding pitch, every voice in the strings' key signatures: three flats, three sharps from 15, one flat
+%     from 36, three sharps from 153, three flats from 177, none from 245. As printed:
+%       piccolo and glockenspiel an octave lower; double basses an octave higher
+%       English horn in F, a fifth higher; clarinets in B-flat, a tone higher, but the first in A, a minor
+%         third higher, in 19-35
+%       bass clarinet in B-flat, a tone higher, in the bass clef; 234, its one bar in the treble clef, a
+%         major ninth higher
+%       horns 1-4 in F to 14, in E 15-29, in F 54-153, in E-flat 177-202, then in F, but the fourth in E in
+%         238 and in low B-flat in 242-245
+%       horns 5-6 in E-flat to 14, in E 15-29, in F 54-153, in E 155-169, in F 173-183, then in E-flat
+%       horns 7-8 in E-flat to 14, in E 15-29, in C 36-149, in D 153-173, then in E-flat
+%       a horn's bass clef is the old notation: an octave lower than the treble clef would make it
+%       the horn on the stage in F
+%       trumpets: the first in F, in E 155-160; the others in E-flat to 16, in E 153-177, in F 177-212, in E
+%         from 249; bass trumpet in E-flat to 16, in E 19-24, in D 155-169, in C 173-185, in E-flat 209-236,
+%         in E from 246
+%       trombones, contrabass tuba, timpani, harps: as they sound
+%   - every wind player is a voice. "zu 2", "zus." and two stems are both; "1e", "2s (allein.)" and a rest
+%     for the other are one
+%   - the harps are two voices, one a hand, each both parts' notes where they are divided. "Alle Harfen" (15, 209),
+%     "nur 2 Harfen" (29, 217) and "Eine Harfe" (226) are told apart only here
+%   - divided second violins are chords of one voice. What the strings pluck is Vp (both violins), Brp
+%     and Pzl (cellos and basses)
+%   - both drummers are Pk, the strokes, and PkR, the rolls, which another patch plays. The rolls, and the
+%     triangle's, are !trill!, for the performance file to make held rolls of. Where the print has a new "tr"
+%     in each bar and no tie they are tied here, for one held roll
+%   - tremolo is the sixteenths it stands for; other trills are written out from their main note, in
+%     thirty-seconds, but in sixteenths in 54-208, where the beat is that fast
+%   - 9/8 from 209: some staves are printed in 3/4 (the drums, the basses, the held horns), a quarter for
+%     three eighths; all are 9/8 here
+%   - "cres.", "piu cres." and "dim." with their dashes are !crescendo(! and !diminuendo(!, and so is
+%     "abnehmend"; "piu p" is one step softer than the voice was; "poco f" is !mf!; the accent ^
+%     is !accent!, and the small strokes are !wedge!. A stopped note's cross is !+!
+%   - a long note is split and tied where a hairpin or "cres." begins or ends inside it
+%   - left out: stage directions, words, courtesy accidentals
+%
+% PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
+%     1  all           "Ziemlich rasch." (rather fast)
+%    15  all           "Sehr aufgeregt." (very agitated)
+%    19  strings       "(immer stark.)" (always strong); 23 Vl1, Cl1
+%    20  Ob1 Ob3 Cl1 Vl1  "(sehr ausdrucksvoll.)" (very expressive)
+%    29  all           "Von hier an bedeutend abnehmend." (from here falling off markedly), to 35
+%    36  all           "Schnell." (fast); 38 "(Lange.)" (long) over the fermata
+%    36  CB            "pizz."; 93 Vc "pizz."; 103 Vl2 Br "pizz."; 113 Vl2 Br Vc "(Bg.)" (bow)
+%    36  HrT           "(auf dem Theater, unter der Buehne.)" (on the stage, under its floor); "(Man hoert
+%                      Siegfried's Horn aus der Tiefe.)" (one hears Siegfried's horn from the depths)
+%    54  all           "Rasch." (fast); an eighth is the eighth before it
+%    62  all           "(immer sehr kraeftig.)" (always very strong); 71 Cl Hr2 Vc; 72 Vl1; 127 Vc CB "(sehr
+%                      kraeftig.)"
+%    71  Br            "(immer ff)"; 160, 161 all
+%   155  Fl Ob1        "immer f"
+%   209  all           a dotted quarter is the dotted half before it: one beat a bar becomes three
+%   216  Tr1           "piu p, dolce"
+%   217  Br Vc         "pizz.", 221 "Bog."; 222 CB "pizz.", 230 "Bog."; 230 Vl2, 234 Vl1 Vl2, 238 CB "pizz."
+%   218  Hr5 Hr7       stopped; 230 Hr6 Hr8, to 234; 238 Hr4
+%   234  all           a quarter is the dotted quarter before it
+%   239  Hr2           "p marc."
+%   245  all           "Sehr zurueckhaltend im Zeitmaass." (holding back very much)
+%   255  brass         "(marc.)"
+%
+% READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
+%   - 8 Hr5: the first note is printed E, a sounding G over the A-flat chord; F, as in the same chord of 6
+%   - 10 Vl1: seven notes on the third beat, a 3 over the first three: three in an eighth, four in an eighth
+%   - 21 winds: eighth rests stand where the bar has room for a sixteenth's or a quarter's; by the sum of the bar
+%   - 23 Hrf Br Vc: the accidental of C is worn: a natural, by the horns' and violins' B-sharp
+%   - 33 Cl1: its third note E, a sounding C-sharp, as the cellos an octave lower
+%   - 38-39 Hr8: no tie over the fermata: struck again
+%   - 100 Vl2 the second B-flat, 101-102 Vc the notes on ledger lines, 106 Br F natural: small and smudged
+%   - 113-122 "Hob." with no number: the first, who goes on alone in 123
+%   - 127 Vl1: the fourth note has no natural, but piccolo and oboe have it, and the flat after it asks for one
+%   - 133 Hr7 Hr8: one stem, given to both
+%   - 152 Cl1: the half has lost its dot
+%   - 209-210 Vl1 Vl2 Br: the last A of the run has no sign: natural, by the bar's
+%   - 210 Pos3: the fifth note is printed E-flat; F, with bassoons, bass trumpet and cellos
+%   - 211-212 Pos3 is read in the bass clef and Br in the alto clef, though the new clef is pale or missing: by the chord
+%   - 214 Cl2 Cl3 Ob2 Ob3 Fg1 Fg2: no staccato dots, though the others have them: none
+%   - 218 Hr5 Hr6: the first note is printed a half; a quarter, by the sum of the bar
+%   - 222 Ob3: the D is printed a quarter; an eighth, by the sum of the bar
+%   - 230 Vl2: plucked, with no dynamic: sf, as everybody's
+%   - 233 Br: the first note is printed a dotted half; a dotted quarter, by the sum of the bar
+%   - 242-245 Hr4 "(B)": low B-flat, an octave under the second horn's call of 239
+%   - 245 "Sehr zurueckhaltend" stands over 244 to 248: from the double bar on
+%   - pencil marks are a former owner's, not the print's
+%
+% PROOFREADING: read twice from the scan by one reader, every staff of every page. The second reading put right:
+%   the wedges of cellos and basses in 1, the first violins' first eighth in 18, their slurs' ends, and the
+%   key of the trumpets to 16.
 X:1
 T:Siegfrieds Rheinfahrt (Siegfried's Rhine Journey)
 C:Richard Wagner (1813-1883)
@@ -131,7 +239,7 @@ z18 | z18 | z18 | z18 | % bar 220
 z18 | z18 | z18 | z18 | % bar 224
 z18 | z18 | z18 | z18 | % bar 228
 z18 | z18 | z18 | z18 | % bar 232
-z18 | [M:3/4][Q:1/4=60]z12 | z12 | z12 | % bar 236
+z18 | [M:3/4][Q:1/4=63]z12 | z12 | z12 | % bar 236
 z12 | z12 | z12 | z12 | % bar 240
 z12 | z12 | z12 | z12 | % bar 244
 [K:C][Q:1/4=50 "Sehr zurueckhaltend im Zeitmaass"]z12 | z12 | z12 | z12 | % bar 248

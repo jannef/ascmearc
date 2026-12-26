@@ -634,6 +634,34 @@ doubt are in the file's header.
 **Performance.** `goetterdaemmerung_dawn.toml`: very calm, livelier from 41, broad at the sunrise. After its last
 chord and 2 s of silence it begins again.
 
+## `goetterdaemmerung_rhine_journey.abc`
+
+Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), from the prologue into act 1: Siegfried rides
+down from Brünnhilde's rock, his horn sounds from below, the Rhine and its maidens' song carry him along,
+and the music darkens before the Gibichungs' hall. 258 bars, 48 voices, about six and a half minutes.
+
+**Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 66 (from its fourth bar,
+"Ziemlich rasch") to 90: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5> (scans 80-104).
+
+**Bounds:** from after the duet to the double bar before act 1. Nobody sings. The ending written for the
+concert hall is another hand's, and not used.
+
+**Ours:** the tempo values. Nothing is cut or added.
+
+**Status: transcribed and read twice by one reader** from the one print. The places the print leaves in
+doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- An accidental holds in its own octave only (`propagate-accidentals octave`), as the print has it.
+- Every wind player is a voice; plucked strings have three voices of their own, and the harps one a hand.
+- Tremolo and trills are written out; the timpani's and triangle's rolls are `!trill!`.
+
+**Performance.** `goetterdaemmerung_rhine_journey.toml`: fast from the horn call on, by the print's own equations
+of the beat; the horn call, the plucked strings and the dark close are lifted. After its last chord and 3 s of
+silence it begins again.
+
 ## `goetterdaemmerung_hagen_call.abc`
 
 Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 2: Hagen calls the vassals to arms with a
