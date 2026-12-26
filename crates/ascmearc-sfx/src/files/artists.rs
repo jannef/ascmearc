@@ -1,0 +1,156 @@
+//! `data/sounds/artists.toml`: who sings and plays by networks ([`Artist`]), each a place among those
+//! that the networks of its `lessons` learned from and a few numbers of its own. A piece's voice names
+//! one of them as its `network`.
+//!
+//! The networks themselves are no text: whoever holds their files gives them ([`Sounds::artists`]).
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use ascmearc_music::sing::{Artist, Mouth};
+use ascmearc_music::told::Usual;
+use ascmearc_music::{Artists, Together};
+use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
+use serde::Deserialize;
+
+use super::load::ARTISTS;
+use super::{Refused, Sounds};
+
+/// `artists.toml`; the file says what each number is.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct ArtistsFile {
+    #[serde(default)]
+    lessons: BTreeMap<String, Lessons>,
+    /// How they sing together.
+    #[serde(default)]
+    pub(super) together: Together,
+    #[serde(default)]
+    artist: Vec<Row>,
+}
+
+/// What holds for all whose networks had the same lessons.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Lessons {
+    rest: [f32; 4],
+    breath: [[f32; 2]; 2],
+    calm: [[f32; 2]; 2],
+    manner: Vec<f32>,
+    brighter: f32,
+    stray: f32,
+    loud: f64,
+    swing: f64,
+    /// With it they sing words.
+    clearer: Option<[f32; 2]>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Row {
+    id: String,
+    lessons: String,
+    voice: Vec<f32>,
+    performer: Vec<f32>,
+    #[serde(default)]
+    mouth: Vec<f32>,
+    size: f32,
+    #[serde(default = "one")]
+    throat: f32,
+    usual: [[f32; 2]; 5],
+    breath: f32,
+    gain: f64,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+impl ArtistsFile {
+    pub(super) fn check(&self) -> Result<(), String> {
+        for (k, row) in self.artist.iter().enumerate() {
+            let id = &row.id;
+            if self.artist[..k].iter().any(|other| other.id == *id) {
+                return Err(format!("a second artist \"{id}\""));
+            }
+            if !self.lessons.contains_key(&row.lessons) {
+                return Err(format!("\"{id}\": no lessons \"{}\"", row.lessons));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The networks of one kind that are read already, by their lessons' name.
+type Read<T> = BTreeMap<String, Arc<T>>;
+
+/// The network `lessons`_`kind`, read once from the file of that name.
+fn network<T>(
+    seen: &mut Read<T>,
+    (lessons, kind): (&str, &str),
+    files: &[(&str, &[u8])],
+    read: impl Fn(&[u8]) -> Result<T, Fault>,
+) -> Result<Arc<T>, Refused> {
+    if let Some(network) = seen.get(lessons) {
+        return Ok(Arc::clone(network));
+    }
+    let name = format!("{lessons}_{kind}.net");
+    let file = files.iter().find(|(path, _)| *path == name);
+    let (_, bytes) = file.ok_or_else(|| Refused::new(ARTISTS, format!("there is no {name}")))?;
+    let network = Arc::new(read(bytes).map_err(|why| Refused::new(&name, why.to_string()))?);
+    seen.insert(lessons.to_string(), Arc::clone(&network));
+    Ok(network)
+}
+
+impl Sounds {
+    /// Whether `name` is an artist's.
+    pub(super) fn sings(&self, name: &str) -> bool {
+        self.artists.artist.iter().any(|row| row.id == name)
+    }
+
+    /// The artists with their networks, `files` by their names, as they are in `music/networks/`. It
+    /// takes a while: never on the game's thread.
+    pub fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {
+        let (mut voices, mut performers, mut mouths) = Default::default();
+        let mut all = Artists::new();
+        for row in &self.artists.artist {
+            let from = row.lessons.as_str();
+            let Some(lessons) = self.artists.lessons.get(from) else {
+                continue;
+            };
+            let mouth = match lessons.clearer {
+                Some(clearer) => Some(Mouth {
+                    poser: network(&mut mouths, (from, "mouth"), files, Poser::read)?,
+                    place: row.mouth.clone(),
+                    size: row.throat,
+                    clearer,
+                }),
+                None => None,
+            };
+            let artist = Artist {
+                voice: network(&mut voices, (from, "voice"), files, Network::read)?,
+                singer: Singer::new(row.size, lessons.rest, &row.voice),
+                performer: network(&mut performers, (from, "performer"), files, Performer::read)?,
+                place: row.performer.clone(),
+                brighter: lessons.brighter,
+                stray: lessons.stray,
+                usual: row.usual,
+                breath: row.breath,
+                low: [lessons.breath, lessons.calm],
+                mouth,
+                manner: lessons.manner.clone(),
+                zero: Usual {
+                    loud: lessons.loud,
+                    swing: lessons.swing,
+                },
+                gain: row.gain,
+            };
+            if !artist.fits() {
+                let why = format!("the numbers of \"{}\" do not fit its networks", row.id);
+                return Err(Refused::new(ARTISTS, why));
+            }
+            all.insert(row.id.clone(), artist);
+        }
+        Ok(all)
+    }
+}

@@ -39,8 +39,10 @@ pub(crate) mod wav;
 
 use crate::write_file as write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
+use ascmearc_music::{MusicStream, TimedScore};
 use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
@@ -251,6 +253,23 @@ fn game_form(table: &toml::Table) -> bool {
 /// The game's own sounds, as they ship.
 pub(crate) fn shipped() -> Result<Sounds, String> {
     Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
+}
+
+/// The game's usual number of draws for a breath.
+const DRAWS: usize = 4;
+
+/// The stream of a piece as the game hears it, its networks' artists in it.
+pub(crate) fn stream<B: AsRef<[u8]>>(timed: TimedScore<B>) -> Result<MusicStream<B>, String> {
+    let sung = timed.breaths() > 0;
+    let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
+    if !sung {
+        return Ok(stream);
+    }
+    let artists = shipped()?.artists(ascmearc_assets::NETWORKS);
+    let artists = artists.map_err(|e| e.to_string())?;
+    stream
+        .sung_by(Arc::new(artists), DRAWS)
+        .map_err(|e| e.to_string())
 }
 
 /// The game's own pieces, as they ship, compiled here.

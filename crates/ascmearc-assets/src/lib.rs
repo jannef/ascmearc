@@ -42,6 +42,23 @@ pub const FONT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/font-subset.tt
 #[cfg(not(feature = "font-subset"))]
 pub const FONT: &[u8] = FULL_FONT;
 
+/// The files of the networks that sing and play the music, by their names, for
+/// `ascmearc_sfx::files::Sounds::artists` (`data/sounds/artists.toml`).
+pub const NETWORKS: &[(&str, &[u8])] = &[
+    (
+        "singers_voice.net",
+        include_bytes!("../../../assets/music/networks/singers_voice.net"),
+    ),
+    (
+        "singers_performer.net",
+        include_bytes!("../../../assets/music/networks/singers_performer.net"),
+    ),
+    (
+        "singers_mouth.net",
+        include_bytes!("../../../assets/music/networks/singers_mouth.net"),
+    ),
+];
+
 /// The content compiled into the binary from `assets/`, its texts borrowed from the binary.
 pub fn files() -> ContentFiles {
     let mut files = ContentFiles::default();

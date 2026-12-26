@@ -282,7 +282,7 @@ fn programme(
     let mut made: Option<(Joined, Compiled)> = None;
     for (k, part) in parts.iter().enumerate().rev() {
         let onward = made.is_some();
-        let compiled = part.compile(defaults, limits, onward)?;
+        let compiled = part.compile(defaults, (sounds, limits), onward)?;
         let joined = match &made {
             None => Joined {
                 score: compiled.1.score.clone(),
@@ -385,7 +385,7 @@ impl Piece<'_> {
     fn compile(
         &self,
         defaults: &Defaults,
-        limits: &MusicLimits,
+        (sounds, limits): (&Sounds, &MusicLimits),
         onward: bool,
     ) -> Result<(PerformanceFile, Compiled), Refused> {
         let (path, text) = self.performance;
@@ -402,11 +402,11 @@ impl Piece<'_> {
             .map_err(|e| self.placed(e.first()))?;
         file.join(&compiled.score, &sources)
             .map_err(|e| self.placed(&e))?;
-        // The game has no network yet.
-        let mut voices = file.play.get_ref().voice.iter().map(|v| v.get_ref());
-        if let Some((id, name)) = voices.find_map(|v| Some((&v.id, v.network.as_ref()?))) {
+        let voices = file.play.get_ref().voice.iter().map(|v| v.get_ref());
+        let mut named = voices.filter_map(|v| Some((&v.id, v.network.as_ref()?)));
+        if let Some((id, name)) = named.find(|(_, name)| !sounds.sings(name.get_ref())) {
             let why = format!(
-                "voice {}: no network is named `{}`",
+                "voice {}: no artist is named `{}` (data/sounds/artists.toml)",
                 id.get_ref(),
                 name.get_ref()
             );
@@ -426,7 +426,7 @@ impl Piece<'_> {
         sounds: &Sounds,
         limits: &MusicLimits,
     ) -> Result<(MusicPiece, Vec<String>), Refused> {
-        let (file, compiled) = self.compile(defaults, limits, false)?;
+        let (file, compiled) = self.compile(defaults, (sounds, limits), false)?;
         let (path, score) = (self.score.0, &compiled.score);
         if score.channels.len() > limits.channels as usize {
             return Err(Refused::new(

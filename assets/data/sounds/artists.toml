@@ -1,0 +1,134 @@
+# Who sings and plays the music by networks. A piece's voice names one in its file: `network = "woglinde"`
+# (assets/music/README.toml). They are nobody real: each stands between several of those that the networks
+# learned from, none nearer than half way.
+#
+# [lessons.NAME]: networks that were taught together, music/networks/NAME_voice.net, NAME_performer.net, and
+# for words NAME_mouth.net. These numbers belong to those files, not to an artist:
+#   rest       the noises that hold still, chosen after the lessons
+#   breath     low notes, of which the lessons had few: [key, dB on the breath] from there down, and from there up
+#   calm       the same, [key, how much of the moving chance]
+#   manner     how a note is meant, the same for all of them
+#   brighter   dB brighter for each dB louder
+#   stray      how freely the performer draws
+#   loud       the piece's dB at which an artist sings at its middle loudness: mf's (music/defaults.toml)
+#   swing      dB between a long note's loudest and softest moment
+#   clearer    how far a vowel goes to the mouth's: one they learned, and one between a front and a back vowel
+#
+# [together]: what changes for singers who sing at the same time:
+#   vibrato    the share of their own vibrato that is taken away
+#   apart      how far each lies from a moment they share, where a breath begins, changes its note, and ends:
+#              seconds, a standard deviation
+#
+# [[artist]]:
+#   voice, performer, mouth   where it stands in each network
+#   size       a mouth so much larger than those of the lessons
+#   throat     how many times as short as the consonants' table has it (ipa.toml) its throat is
+#   usual      its middle loudness and brightness in dB on ah, eh, ee, oh, and ooh
+#   breath     dB laid on the breath
+#   gain       dB that bring it to its place among the patches
+
+[lessons.singers]
+rest = [0.4488, -0.4167, 0.2091, -0.2852]
+breath = [[46.0, -9.0], [54.0, 0.0]]
+calm = [[45.0, 0.5], [52.0, 1.0]]
+manner = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+brighter = 0.85
+stray = 0.5
+loud = -4.8
+swing = 0.0
+clearer = [0.5, 1.0]
+
+[together]
+vibrato = 0.5
+apart = [0.035, 0.030, 0.045]
+
+[[artist]]
+id = "woglinde"
+lessons = "singers"
+voice = [
+    -0.1372, 0.0787, 0.062, -0.4626, -0.2695, -0.0471, 0.2964, -0.0969,
+    0.3062, -0.1456, -0.1364, -0.0002, -0.3629, -0.1344, -0.1519, 0.3047,
+]
+performer = [0.0337, 0.119, 0.158, 0.2287, -0.1801, 0.0124, 0.1503, 0.4316]
+mouth = [
+    -0.1121, 0.1468, 0.0989, -0.6257, -0.2548, -0.1315, 0.5222, -0.0444,
+    0.369, -0.0467, -0.1907, -0.1088, -0.2442, -0.0023, -0.128, 0.3228,
+]
+size = 0.96
+throat = 0.9907
+usual = [[20.8, -11.33], [22.3, -5.5], [24.34, -5.5], [22.41, -11.19], [25.35, -16.77]]
+breath = 0.0
+gain = 9.0
+
+[[artist]]
+id = "wellgunde"
+lessons = "singers"
+voice = [
+    0.091, -0.4406, -0.2709, -0.0865, 0.0668, -0.0908, -0.0146, -0.2643,
+    0.1237, 0.1122, 0.312, 0.3098, -0.2179, -0.0747, -0.2086, -0.2744,
+]
+performer = [0.2178, 0.4032, 0.1811, -0.2366, -0.1932, -0.0841, 0.1156, 0.0384]
+mouth = [
+    0.0883, -0.4962, -0.2021, -0.0399, 0.0211, -0.0312, -0.0159, -0.3692,
+    0.1787, 0.4072, 0.4061, 0.2277, -0.1323, -0.0924, -0.1616, -0.3156,
+]
+size = 1.0
+throat = 1.0916
+usual = [[28.65, -18.2], [26.82, -9.43], [28.77, -17.59], [28.93, -18.2], [32.1, -18.2]]
+breath = -1.5
+gain = 3.5
+
+[[artist]]
+id = "flosshilde"
+lessons = "singers"
+voice = [
+    0.0219, -0.0839, 0.0647, -0.1754, 0.1538, -0.0973, 0.2207, -0.2137,
+    0.0847, 0.31, 0.1201, 0.055, -0.0324, -0.1532, -0.1528, -0.2744,
+]
+performer = [0.0614, 0.1904, 0.166, -0.5852, -0.1965, -0.302, -0.0485, 0.0737]
+mouth = [
+    -0.0355, -0.069, 0.2137, -0.2063, 0.164, -0.0204, 0.0837, -0.2696,
+    0.0425, 0.5289, 0.0906, 0.1403, -0.0337, -0.1607, -0.1347, -0.4189,
+]
+size = 1.08
+throat = 0.9122
+usual = [[27.35, -16.75], [26.47, -7.6], [30.71, -11.11], [27.85, -18.2], [29.13, -18.2]]
+breath = -3.5
+gain = 3.0
+
+[[artist]]
+id = "wotan"
+lessons = "singers"
+voice = [
+    -0.0742, 0.202, 0.0073, -0.1696, 0.0132, -0.1023, 0.0498, -0.3273,
+    -0.3641, -0.2334, -0.2276, -0.2078, -0.0481, 0.4232, -0.0282, -0.219,
+]
+performer = [0.0757, -0.0594, 0.2025, 0.4095, -0.0034, -0.0647, 0.0819, -0.2641]
+mouth = [
+    -0.0295, 0.1734, 0.011, -0.1729, 0.0329, -0.0782, -0.002, -0.3352,
+    -0.4176, -0.4084, -0.2576, -0.2677, -0.2696, 0.4339, -0.1343, -0.3822,
+]
+size = 1.0
+throat = 0.8345
+usual = [[23.89, -7.1], [24.57, -0.99], [22.18, 2.99], [24.26, -9.05], [22.35, -8.68]]
+breath = 0.0
+gain = 0.0
+
+[[artist]]
+id = "helmwige"
+lessons = "singers"
+voice = [
+    -0.1393, -0.0217, -0.0012, -0.3874, -0.1429, -0.0003, 0.1879, -0.2172,
+    0.3342, -0.0857, 0.0536, 0.083, -0.2491, -0.0448, -0.2204, 0.0728,
+]
+performer = [0.2503, 0.2015, 0.0897, -0.0421, -0.2047, -0.041, 0.0582, 0.2097]
+mouth = [
+    -0.1352, 0.017, -0.0143, -0.4599, -0.1322, 0.0008, 0.3726, -0.2394,
+    0.3718, 0.0551, 0.0745, 0.0026, 0.0024, 0.0143, -0.1617, 0.1333,
+]
+size = 1.0
+throat = 0.9906
+usual = [[22.02, -15.37], [21.54, -5.5], [23.97, -8.61], [23.12, -18.2], [25.65, -18.2]]
+breath = 0.0
+gain = 0.0
+

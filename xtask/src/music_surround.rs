@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use ascmearc_audio::{Command, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
-use ascmearc_music::{MusicStream, Quality, TimedScore};
+use ascmearc_music::{Quality, TimedScore};
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::MusicLimits;
 use ascmearc_synth::loudness::integrated;
@@ -142,7 +142,7 @@ pub(crate) fn mixed(
     channels: usize,
     frames: usize,
 ) -> Result<Vec<f32>, String> {
-    let stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
+    let stream = crate::sfx::stream(timed.clone())?;
     let mut mixer: Mixer<Arc<[f32]>> =
         Mixer::new(timed.rate() * timed.rate_divisor(), channels).ok_or("no mixer at that rate")?;
     mixer.command(Command::Levels {

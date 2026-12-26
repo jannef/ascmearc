@@ -10,6 +10,7 @@
 //! and `buffers` do not count them.
 //!
 //! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
+//! - `artists.rs`: `artists.toml`, who sings and plays by networks.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
 //! - `map.rs`: `map.toml`, the event map: which happening plays which sound.
@@ -19,6 +20,7 @@
 //! - `finish_tests.rs`: the game's sounds finished in steps, as the maker will, the same bits as
 //!   `render`, each step timed.
 
+mod artists;
 #[cfg(test)]
 mod finish_tests;
 mod limits;
@@ -80,6 +82,8 @@ pub struct Sounds {
     map: SoundMap,
     /// The signs sung words are written in.
     ipa: Alphabet,
+    /// Who sings and plays by networks.
+    artists: artists::ArtistsFile,
     /// Every file's text: what a piece packed ahead was packed from (`music/load.rs`).
     texts: TextHash,
 }

@@ -333,8 +333,12 @@ fn render_wav(
         None => once,
     };
     let out = if dry {
-        ascmearc_music::render(&packed, (rate, quality), &[512], frames)
-            .map_err(|e| e.to_string())?
+        let mut stream = crate::sfx::stream(timed.clone())?;
+        let mut out = vec![0.0; 2 * frames as usize];
+        out.chunks_mut(2 * 512).for_each(|block| {
+            stream.render(block);
+        });
+        out
     } else {
         crate::music_surround::mixed(&timed.clone().shared(), &params, 2, frames as usize)?
     };
