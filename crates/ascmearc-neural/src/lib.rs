@@ -43,6 +43,7 @@ mod file;
 mod limiter;
 mod network;
 mod performer;
+mod poser;
 mod sound;
 mod strokes;
 #[cfg(test)]
@@ -54,6 +55,7 @@ pub use file::Fault;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
+pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
 pub use strokes::Strokes;
 pub use transform::{BINS, SIZE, Transform};

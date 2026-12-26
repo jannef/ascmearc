@@ -57,7 +57,7 @@ pub(crate) fn matrix(inputs: usize, outputs: usize) -> usize {
 
 /// A matrix, and what is added after it.
 #[derive(Debug)]
-struct Matrix {
+pub(crate) struct Matrix {
     inputs: usize,
     outputs: usize,
     /// All that an input adds to the outputs, input by input.
@@ -67,7 +67,7 @@ struct Matrix {
 
 impl Matrix {
     /// From the weights output by output.
-    fn new(inputs: usize, outputs: usize, next: &mut Copied<Iter<f32>>) -> Self {
+    pub(crate) fn new(inputs: usize, outputs: usize, next: &mut Copied<Iter<f32>>) -> Self {
         let mut weights = vec![0.0; inputs * outputs];
         for output in 0..outputs {
             let column = weights[output..].iter_mut().step_by(outputs);
@@ -83,7 +83,7 @@ impl Matrix {
 
     /// `y`, rows of outputs, from as many rows of inputs. Four inputs at a time go into every row,
     /// so their weights are read from memory once; each output is still one sum in one order.
-    fn run(&self, x: &[f32], y: &mut [f32]) {
+    pub(crate) fn run(&self, x: &[f32], y: &mut [f32]) {
         const SOME: usize = 4;
         let n = self.outputs;
         for row in y.chunks_exact_mut(n) {
