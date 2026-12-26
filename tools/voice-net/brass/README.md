@@ -208,3 +208,17 @@ Fails narrowly at two points, so by the rule it is taught alone once.
 *Trombone* has no kept song, so its music is judged on two learned parts and says only what cannot be done; its kept single notes count.
 
 *Muted and stopped horns* change inside a part in three pieces. Decided: a second voice for those bars, once there is such a sound, and no slur or breath may cross the change (not checked yet). Until then 4 dB softer, as now.
+
+*Trombone and tuba by **brass** (26.12, 20:35)*. The trombone on two parts it had learned, the tuba on its kept song and 19 kept single notes:
+
+| | asked | trombone, learned music | tuba |
+|---|---|---|---|
+| 1 colour in time | under b+one(+n)'s | **2.72**, theirs 2.72 | **2.84**, theirs 2.70 |
+| 1 colour at rest | the same | 1.34, theirs 2.23 | 1.47, theirs 2.89 |
+| 2 starts | half of a's | 0.31 of 0.45 | **0.59** of 0.41 |
+| 3 noise, the furthest band | 3 dB | **3.1** | **7.4** (held, 1.2 to 3 kHz) |
+| 4 kept notes: soft, middle, loud | 3 dB | not judged yet | **3.14**, 1.75, 2.15 |
+
+The tuba's breath cannot be measured between its partials, so its filter side has no noise laid on. All three kinds fail by the letter, trumpet and trombone narrowly. So each is taught alone once; the trombone then keeps one song (`t34`) out, which **brass** had learned,
+so on that song the comparison leans towards **brass**.
+
