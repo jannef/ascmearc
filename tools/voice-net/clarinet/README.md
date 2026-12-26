@@ -90,3 +90,22 @@ bound: the first principal component of what is left, which no one can read with
 
 - One is worth teaching if it takes at least a tenth off the miss (root mean square) in both halves. The one that takes most is taught. If the best two are within a fiftieth, the one that moves less from frame to frame.
 - If none does, there is no fourth curve in this material, and that line ends.
+
+### No fourth curve (16:32)
+
+Eighteen learned takes; 2.51 dB left, 2.47 after the three curves and the key. Taken off the miss on the other half: air 0.1 % and 0.1 %, odd 0.0 and 0.1, top -0.1 and -0.3, low -0.3 and -0.1; the bound itself, the best single number there can be,
+4.8 and 4.7 %. A tenth was asked. **What is left is spread over many small directions, and no one number holds it: the line ends.** One caution: on learned takes the network knows some of it by heart, so on others there is more left; but if one
+number held it, that would show in the bound.
+
+## More players, for the compass and the breath (criteria 16:32, before the lessons were made)
+
+A piece of ours asks a clarinet for keys 51 to 81. The lessons were 13 minutes by three players, nearly all from 57 to 74. Three more players' single notes and scales, over the whole compass and at several loudnesses, are added
+(about 50 minutes; those played badly on purpose in tone or breath are left out), and the chorale's takes count three times, so that phrases stay half of what is heard. The pitch of all lessons is now the quiet reading. All else is as before: the same recipe, 10,000 steps,
+seeds 1 and 2, calmed when it plays, the standing noises chosen in the same way. Every sixth note of the new players is kept out.
+
+It takes the old one's place if, in the mean of the two seeds:
+
+1. *Nothing lost* on the two tests: colour in time and all at most 0.2 dB over the old one's (calmed, quiet pitch: 3.30 and 3.68 in the chorale, 3.76 and 4.11 for the stranger); movement at most 0.1 over b's; starts, jumps, and the loudest frame as asked before.
+2. *The compass*: on the new players' notes kept out, for keys under 57 and over 75 each, all (measure 6) at most 5 dB, and at least a third less than the old network's, which is sung in the place of the chorale's player.
+3. *The breath*, in the chorale: each of the six within 3 dB. For the stranger, whose breath is nothing that pitch, loudness, and brightness tell, the player to sing in place of is now chosen by one of the two takes and judged by the
+   other, both ways: the six within 3 dB there, or else at least half of the mean miss gone (3.9).
