@@ -138,7 +138,7 @@ fn a_vampire_seen_is_named_by_its_templates_line() {
     run(&mut w, "wait");
     let said = said(&w).join("\n");
     assert!(
-        said.contains("A vampire. Its master cannot be far."),
+        said.contains("A vampire. Mind its bite, and mind its eyes."),
         "{said}"
     );
 }

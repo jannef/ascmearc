@@ -2460,7 +2460,7 @@ you = { text = "kynsit", of = "25052a" }
 first_sight = { text = "Salamurhaaja. Nyt näet sen; et ehkä näe enää toiste.", of = "bba0fa" }
 
 [template.vampire]
-first_sight = { text = "Vampyyri. Sen herra ei voi olla kaukana.", of = "91e4a2" }
+first_sight = { text = "Vampyyri. Varo sen puremaa, ja varo sen silmiä.", of = "67d8fd" }
 
 [template.vampire.attack.0]
 verb = { text = "puree", of = "bd3846" }
