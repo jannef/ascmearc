@@ -566,16 +566,7 @@ impl Hand {
 /// one is no number.
 fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
     let far = |note: &Note| {
-        let from = |share: f32| {
-            let t = note.on + share * (note.off - note.on);
-            (0..draw.len())
-                .find(|s| time(*s) >= t)
-                .unwrap_or(draw.len())
-        };
-        let a = from(0.35).min(draw.len().saturating_sub(1));
-        let b = from(0.8).max(a + 1).min(draw.len());
-        let key = middle(draw[a..b].iter().map(|x| x.key).collect());
-        let far = (key - note.key).abs();
+        let far = off(note, draw, time).unwrap_or(0.0).abs();
         if far.is_nan() {
             f32::INFINITY
         } else {
@@ -585,8 +576,25 @@ fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
     notes.iter().fold(0.0, |sum, note| sum + far(note))
 }
 
+/// How many semitones the middle of a note lies off its key, `time` telling when each moment is.
+/// `None` where it was not sung.
+pub(crate) fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
+    let at = |share: f32| note.on + share * (note.off - note.on);
+    let keys = among(sung, time, at(0.35), at(0.8)).iter().map(|x| x.key);
+    (keys.len() > 0).then(|| middle(keys.collect()) - note.key)
+}
+
+/// The moments from `a` to `b` seconds, one at the least; none where `a` is past the end.
+pub(crate) fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
+    let from = |t| (0..sung.len()).find(|k| time(*k) >= t);
+    let Some(a) = from(a) else {
+        return &[];
+    };
+    &sung[a..from(b).unwrap_or(sung.len()).max(a + 1)]
+}
+
 /// The one in the middle, or the mean of the two that are; 0 of none.
-fn middle(mut x: Vec<f32>) -> f32 {
+pub(crate) fn middle(mut x: Vec<f32>) -> f32 {
     x.sort_by(f32::total_cmp);
     match x.len() {
         0 => 0.0,
