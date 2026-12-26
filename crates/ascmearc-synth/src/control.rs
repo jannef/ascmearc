@@ -315,6 +315,13 @@ impl Envelope {
         }
     }
 
+    /// Moves a note's fall, not begun yet, to `release` seconds into the layer, later or sooner:
+    /// the envelope the note would have had with that length.
+    pub(crate) fn hold_to(&mut self, release: f64) {
+        self.release = None;
+        self.release_at(release);
+    }
+
     /// The layer's length in seconds. The gain is zero from here on.
     pub(crate) fn length(&self) -> f64 {
         self.length

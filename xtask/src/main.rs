@@ -94,6 +94,7 @@ mod music_album;
 mod music_bench;
 mod music_check;
 mod music_compare;
+mod music_stream;
 mod music_surround;
 mod no_std;
 mod one_build;
@@ -133,6 +134,7 @@ fn main() -> ExitCode {
         Some("abc-oracle") => abc_oracle::run(&args[1..]),
         Some("balance") => balance::run(&args[1..]),
         Some("music") => music::run(&args[1..]),
+        Some("stream") => music_stream::run(&args[1..]),
         Some("fuzz") => fuzz::run(&args[1..]),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("msrv") => msrv::run(&args[1..]),

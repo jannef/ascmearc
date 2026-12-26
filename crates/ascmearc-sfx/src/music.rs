@@ -3,7 +3,7 @@
 //! both wrap a stream in the seam's `Stream`, and must agree on these; `ascmearc-music` keeps
 //! its own API in its own types (the stream's setters, the mark's fields).
 
-use ascmearc_music::{Mark, MusicStream, Part, TimedScore};
+use ascmearc_music::{Mark, MusicStream, Part};
 use ascmearc_synth::Crew;
 
 /// The control that reads every pan as 0: any value but 0 is on ([`MusicStream::set_mono`]).
@@ -17,7 +17,7 @@ pub const MUFFLE: u16 = 2;
 
 /// Control `control` of `stream` set to `value`, from its next block: [`MONO`], [`PAN`],
 /// [`MUFFLE`]. Others do nothing.
-pub fn set<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
+pub fn set<B: AsRef<[u8]>, C: Crew<ascmearc_music::Program<B>>>(
     stream: &mut MusicStream<B, C>,
     control: u16,
     value: f32,

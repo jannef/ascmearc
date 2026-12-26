@@ -29,7 +29,7 @@ const BLOCK: usize = 256;
 /// A piece as the mixer's stream.
 struct Playing<C>(MusicStream<Arc<[u8]>, C>);
 
-impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
+impl<C: Crew<ascmearc_music::Program<Arc<[u8]>>> + Send> Stream for Playing<C> {
     fn rears(&self) -> bool {
         self.0.rears()
     }

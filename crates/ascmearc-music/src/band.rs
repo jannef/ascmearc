@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use ascmearc_synth::{Crew, Group, Job};
 
-use crate::timed::TimedScore;
+use crate::program::Program;
 
 /// How long a thread of the band spins for its next message before it sleeps.
 const SPIN: Duration = Duration::from_micros(50);
@@ -35,7 +35,7 @@ const SPIN: Duration = Duration::from_micros(50);
 struct Work<B: AsRef<[u8]>> {
     index: usize,
     group: Box<Group>,
-    tables: TimedScore<B>,
+    tables: Program<B>,
     job: Job,
 }
 
@@ -91,7 +91,7 @@ impl<B: AsRef<[u8]>> fmt::Debug for Band<B> {
     }
 }
 
-impl<B: AsRef<[u8]> + Clone + Send + 'static> Band<B> {
+impl<B: AsRef<[u8]> + Send + Sync + 'static> Band<B> {
     /// A band of `threads` threads (at least 1): `threads − 1` helpers started, as many as the
     /// system starts.
     pub fn new(threads: usize) -> Band<B> {
@@ -185,12 +185,12 @@ fn help<B: AsRef<[u8]>>(
     }
 }
 
-impl<B: AsRef<[u8]> + Clone + Send + 'static> Crew<TimedScore<B>> for Band<B> {
+impl<B: AsRef<[u8]> + Send + Sync + 'static> Crew<Program<B>> for Band<B> {
     fn groups(&self) -> usize {
         self.groups
     }
 
-    fn render(&mut self, tables: &TimedScore<B>, groups: &mut [Option<Box<Group>>], job: &Job) {
+    fn render(&mut self, tables: &Program<B>, groups: &mut [Option<Box<Group>>], job: &Job) {
         let helpers = self.helpers.lock().unwrap_or_else(PoisonError::into_inner);
         self.resting.store(false, Ordering::Relaxed);
         let mut sent = 0;

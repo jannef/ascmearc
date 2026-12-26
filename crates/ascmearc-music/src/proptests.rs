@@ -20,6 +20,7 @@ use crate::clock::Origins;
 use crate::cursor::Cursor;
 use crate::packed::{PackedPiece, PlaybackLimits, pack};
 use crate::playback::Playback;
+use crate::program::Program;
 use crate::render::render;
 use crate::stream::MusicStream;
 use crate::test_support::{EVERY, clean, patches, score};
@@ -188,12 +189,14 @@ fn sounding<B: AsRef<[u8]>>(timed: &TimedScore<B>, voices: u32, marks: &[(u64, u
     let mut setup = timed.setup().expect("a setup");
     setup.voices = voices as usize;
     let mut player = Player::new(&setup, timed.rate()).expect("a player");
-    let mut cursor = Cursor::new(timed);
+    let bytes = TimedScore::new(timed.bytes()).expect("a timed score");
+    let program = Program::one(bytes).expect("a program");
+    let mut cursor = Cursor::new(&program, 0);
     let mut out = vec![0.0; 2 * 4096];
     let mut to = |cursor: &mut Cursor, player: &mut Player, end: u64| {
         while cursor.position() < end {
             let n = (end - cursor.position()).min(4096) as usize;
-            cursor.block(timed, player, &mut out[..2 * n]);
+            cursor.block(&program, player, &mut out[..2 * n]);
         }
     };
     marks

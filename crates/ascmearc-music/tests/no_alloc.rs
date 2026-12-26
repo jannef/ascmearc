@@ -8,7 +8,7 @@
 use ascmearc_music::Quality;
 use ascmearc_music::packed::{PackedPiece, PlaybackLimits, pack};
 use ascmearc_music::{Mark, Part};
-use ascmearc_music::{MusicStream, Playback, TimedScore};
+use ascmearc_music::{MusicStream, Playback, Program, Seam, TimedScore};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::{Defaults, Performance, Spanned};
 use ascmearc_score::perform::{Sources, compile_piece};
@@ -151,4 +151,34 @@ fn a_stream_with_a_hall_allocates_nothing() {
     assert_eq!(timed.rate_divisor(), 3);
     let mut stream = MusicStream::new(timed).expect("it plays");
     play(&mut stream, 144_000, 8);
+}
+
+#[test]
+fn a_stream_over_seams_allocates_nothing() {
+    let packed = packed(&PlaybackLimits::DEFAULT);
+    let end = PackedPiece::read(&packed).expect("it reads").tempo.end();
+    // Out of the first into the second and round in it, a held voice tied where it can be.
+    let seam = |from, into| Seam {
+        from,
+        leave: end,
+        into,
+        enter: end / 2,
+        voices: vec![(0, 0), (1, 1)],
+        tied: vec![0, 1],
+        ease: 0.1,
+        always: true,
+    };
+    let seams = [seam(0, 1), seam(1, 1)];
+    let program = Program::join(&[&packed, &packed], &seams, 48_000, Quality::Auto).expect("joins");
+    let mut stream =
+        MusicStream::of(program, None, 72_000, ascmearc_synth::InTurn(1)).expect("it plays");
+    let mut out = vec![0.0_f32; 2 * 4800];
+    assert_no_alloc(|| {
+        for k in 0..200 {
+            stream.follow((k % 3 == 0).then_some(1));
+            stream.render(&mut out);
+        }
+    });
+    let now = stream.now().0;
+    assert!(now.piece == 1 && now.pass > 5, "{now:?}");
 }

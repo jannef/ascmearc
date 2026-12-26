@@ -545,6 +545,11 @@ impl<const N: usize> LayerVoice<N> {
     pub(crate) fn release_at(&mut self, release: f64) {
         self.envelope.release_at(release);
     }
+
+    /// A note's layer held to another end ([`Envelope::hold_to`]).
+    pub(crate) fn hold_to(&mut self, release: f64) {
+        self.envelope.hold_to(release);
+    }
 }
 
 /// A sound being rendered. Made by [`Voice::new`] or [`Voice::slot`] (and given the mix's

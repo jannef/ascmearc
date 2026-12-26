@@ -167,7 +167,7 @@ impl StreamMaker for MusicMaker {
 /// A piece sounding, as the seam's stream.
 struct Playing<C>(MusicStream<Arc<[u8]>, C>);
 
-impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
+impl<C: Crew<ascmearc_music::Program<Arc<[u8]>>> + Send> Stream for Playing<C> {
     fn rears(&self) -> bool {
         self.0.rears()
     }

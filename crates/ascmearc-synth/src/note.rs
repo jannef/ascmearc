@@ -163,6 +163,13 @@ impl Note {
         }
     }
 
+    pub(crate) fn hold_to(&mut self, length: u64) {
+        match self {
+            Note::Mono(voice) => voice.hold_to(length),
+            Note::Stereo(voice) => voice.hold_to(length),
+        }
+    }
+
     pub(crate) fn level(&self) -> f64 {
         match self {
             Note::Mono(voice) => voice.level(),
@@ -234,6 +241,23 @@ impl<const N: usize> NoteVoice<N> {
             layer.release_at(release);
         }
         self.span = span;
+        self.end = seconds + self.decay;
+    }
+
+    /// The note's length moved to `length` samples, later or sooner than it was: the samples a
+    /// note made with that length has from here on (but for a move with no `over`, which runs for
+    /// the length the note was made with). A note already falling is left as it is.
+    pub(crate) fn hold_to(&mut self, length: u64) {
+        let length = length.max(self.life).max(1);
+        if self.life > self.span - self.tail {
+            return;
+        }
+        let seconds = length as f64 / self.rate;
+        for layer in self.layers.iter_mut().flatten() {
+            let release = seconds - layer.at();
+            layer.hold_to(release);
+        }
+        self.span = length.saturating_add(self.tail);
         self.end = seconds + self.decay;
     }
 

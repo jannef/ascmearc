@@ -1,0 +1,30 @@
+# Where one piece runs on into another (a prototype's data: `cargo xtask stream`). `from` is left at
+# the start of bar `leave` and `into` entered at the start of bar `enter`. Voices of one name are one
+# player; `voices` names the others: [left, entered]. `tied`: the left voices that hold a note over the
+# bar line, which the entered piece's file has to strike. `own`: the left piece's bars from here on are
+# played for its own turn (a slowing, a fade), which is left out on this way. `ease`: seconds a held note
+# takes to its new level.
+
+[[seam]]
+from = "rheingold_rainbow_bridge"
+leave = 62
+into = "rheingold_valhalla"
+enter = 1
+own = 62
+ease = 0.5
+# Nothing is tied: horns, bassoons, violas and cellos step from B flat to D under one slur.
+tied = []
+voices = [
+  ["Hr12", "HrA"], ["Hr34", "HrB"], ["Fg1", "Fg"], ["Fg23", "Fg"],
+  ["Vah", "BrA"], ["Vch", "VcA"], ["TT", "TT1"], ["Tr", "Tr1"], ["Po", "Po12"],
+]
+
+[[seam]]
+from = "rheingold_vorspiel"
+leave = 137
+into = "rheingold_rhinemaidens"
+enter = 1
+own = 125
+ease = 0.5
+# The scene's header: "notes tied in from the Vorspiel (horns 1, 2, 5 and 8, the cellos)".
+tied = ["Hr1", "Hr2", "Hr5", "Hr8", "Vc"]

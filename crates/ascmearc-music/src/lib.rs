@@ -139,6 +139,7 @@ mod clock;
 mod cursor;
 pub mod packed;
 pub mod playback;
+mod program;
 mod reading;
 mod render;
 mod stream;
@@ -171,9 +172,10 @@ mod voices_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
-pub use cursor::{Mark, Part};
+pub use cursor::{At, Event, Kind, Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack};
 pub use playback::{PlayVoice, Playback, Refusal, fit};
+pub use program::{Program, Seam};
 pub use render::{render, render_rears};
 pub use stream::MusicStream;
 pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};

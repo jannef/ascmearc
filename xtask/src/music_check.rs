@@ -329,7 +329,7 @@ fn banded(
 }
 
 /// `frames` of `stream` in blocks of 512, and whether it has rears.
-fn blocks<B: AsRef<[u8]>, C: ascmearc_synth::Crew<TimedScore<B>>>(
+fn blocks<B: AsRef<[u8]>, C: ascmearc_synth::Crew<ascmearc_music::Program<B>>>(
     mut stream: MusicStream<B, C>,
     frames: u64,
 ) -> (Vec<f32>, bool) {

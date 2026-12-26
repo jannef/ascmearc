@@ -27,7 +27,8 @@ use ascmearc_synth::place::Placer;
 use ascmearc_synth::{Crew, Hall, InTurn, Player};
 
 use crate::Error;
-use crate::cursor::{Cursor, Mark};
+use crate::cursor::{At, Cursor, Event, Mark};
+use crate::program::Program;
 use crate::timed::TimedScore;
 
 /// Frames of the lower rate made at once under a hold or for a hall: the stack's scratch.
@@ -36,7 +37,7 @@ const HELD: usize = 256;
 /// A piece sounding: see the module's documentation.
 #[derive(Debug)]
 pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
-    timed: TimedScore<B>,
+    program: Program<B>,
     cursor: Cursor,
     player: Player,
     crew: C,
@@ -64,15 +65,29 @@ impl<B: AsRef<[u8]>> MusicStream<B> {
     }
 }
 
-impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
+impl<B: AsRef<[u8]>, C: Crew<Program<B>>> MusicStream<B, C> {
     /// A stream of `timed` from its start, or from `mark` ([`MusicStream::at`]), whose
     /// player's groups `crew` renders: as many groups as it renders at once.
     pub fn with_crew(timed: TimedScore<B>, mark: Option<Mark>, crew: C) -> Result<Self, Error> {
-        let mut player = Player::new_in(&timed.setup()?, timed.rate(), crew.groups())?;
-        let cursor = match mark {
-            None => Cursor::new(&timed),
-            Some(mark) => Cursor::at(&timed, mark, &mut player)?,
-        };
+        MusicStream::of(Program::one(timed)?, mark.map(|mark| (0, mark)), 0, crew)
+    }
+
+    /// A stream of `program` from the start of its first piece, or from `mark` in the piece of
+    /// that number, read `horizon` samples (at the timed rate) ahead of what is heard: how long before
+    /// a seam what follows is settled ([`MusicStream::follow`]), and how far a singer sees
+    /// ([`MusicStream::ahead`]).
+    pub fn of(
+        program: Program<B>,
+        mark: Option<(usize, Mark)>,
+        horizon: u64,
+        crew: C,
+    ) -> Result<Self, Error> {
+        let timed = program.first();
+        let mut player = Player::new_in(&program.setup()?, timed.rate(), crew.groups())?;
+        let mut cursor = Cursor::new(&program, horizon);
+        if let Some(mark) = mark {
+            cursor.seek(&program, mark, &mut player)?;
+        }
         let placer = Placer::new(timed.rate().saturating_mul(timed.rate_divisor()));
         let rate = f64::from(timed.rate());
         let hall =
@@ -80,7 +95,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         Ok(MusicStream {
             placer,
             cursor,
-            timed,
+            program,
             player,
             crew,
             hall,
@@ -92,7 +107,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// From the start again, every voice free and the hall silent. No allocation; the work is
     /// bounded by the pool and the hall's lines.
     pub fn reset(&mut self) {
-        self.cursor = Cursor::new(&self.timed);
+        self.cursor.restart(&self.program, 0);
         self.player.reset();
         if let Some((hall, _)) = &mut self.hall {
             hall.clear();
@@ -106,8 +121,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// long as the part the mark is in.
     pub fn reset_at(&mut self, mark: Mark) -> Result<(), Error> {
         self.reset();
-        self.cursor = Cursor::at(&self.timed, mark, &mut self.player)?;
-        Ok(())
+        (self.cursor).seek(&self.program, (0, mark), &mut self.player)
     }
 
     /// Whether its frames carry the hall's rears: four samples a frame, else two.
@@ -125,9 +139,9 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     pub fn render(&mut self, out: &mut [f32]) -> bool {
         let width = if self.rears() { 4 } else { 2 };
         assert!(out.len().is_multiple_of(width), "whole frames, interleaved");
-        let hold = self.timed.rate_divisor();
+        let hold = self.program.first().rate_divisor();
         if hold == 1 && self.hall.is_none() {
-            (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
+            (self.cursor).block_with(&self.program, &mut self.player, &mut self.crew, out);
             self.crew.rest();
             self.placer.process(out);
             return self.more();
@@ -144,7 +158,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
             let want = (frames - done).div_ceil(hold as usize).min(HELD);
             let mut scratch = [0.0_f32; 2 * HELD];
             let made = &mut scratch[..2 * want];
-            (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, made);
+            (self.cursor).block_with(&self.program, &mut self.player, &mut self.crew, made);
             for &[left, right] in made.as_chunks::<2>().0 {
                 let [rear_left, rear_right] = match &mut self.hall {
                     Some((hall, _)) => {
@@ -170,7 +184,30 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
 
     fn more(&self) -> bool {
         let tail = self.hall.as_ref().map_or(0, |&(_, tail)| tail);
-        self.timed.looped() || self.cursor.position() < self.timed.end().saturating_add(tail)
+        (self.cursor.end(&self.program))
+            .is_none_or(|end| self.cursor.position() < end.saturating_add(tail))
+    }
+
+    /// The piece to go into at the next seam that leads to it; `None`, what the seams do by
+    /// themselves. It may be said, and said otherwise, until the reader is at the seam: the horizon
+    /// before [`Program::commit`]'s place is heard. Said later, it waits for the next such seam.
+    pub fn follow(&mut self, piece: Option<usize>) {
+        self.cursor.follow(piece);
+    }
+
+    /// What has been read ahead and is not heard yet, in order.
+    pub fn ahead(&self) -> impl Iterator<Item = &Event> {
+        self.cursor.ahead()
+    }
+
+    /// The piece and pass heard now, and the samples rendered since the stream began.
+    pub fn now(&self) -> (At, u64) {
+        (self.cursor.now(), self.cursor.position())
+    }
+
+    /// What it plays.
+    pub fn program(&self) -> &Program<B> {
+        &self.program
     }
 
     /// Mono or not, from the next block: mono reads every pan of the piece as 0.
@@ -194,12 +231,12 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
 
     /// Where the stream has got to.
     pub fn mark(&self) -> Mark {
-        self.cursor.mark(self.timed.rate())
+        self.cursor.mark(self.program.first().rate())
     }
 
-    /// The timed score.
+    /// The timed score: the first piece's.
     pub fn timed(&self) -> &TimedScore<B> {
-        &self.timed
+        self.program.first()
     }
 
     /// The cursor.

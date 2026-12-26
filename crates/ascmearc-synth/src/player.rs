@@ -193,6 +193,36 @@ pub struct Start {
     pub section: u64,
 }
 
+/// A sounding note's new end, and what it reads from there on ([`Player::tie`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tie {
+    /// Its length from its onset, in samples.
+    pub length: u64,
+    /// The note it goes on as; `None`: only its end moves.
+    pub leg: Option<Leg>,
+}
+
+/// The note a tied note goes on as: a [`Start`]'s fields, but for the sound, which sounds already.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Leg {
+    /// The sample it goes on as it from.
+    pub at: i64,
+    /// The sample its ramps are counted from: where it would have begun.
+    pub onset: i64,
+    /// The sample its curves are counted from: its pass's origin.
+    pub origin: i64,
+    /// dB, as [`Start::gain_db`].
+    pub gain_db: f64,
+    /// As [`Start::ramps`].
+    pub ramps: Span<u32>,
+    /// As [`Start::gain`].
+    pub gain: Span<u32>,
+    /// As [`Start::pan`].
+    pub pan: Span<u32>,
+    /// Samples its level and pan take from where they were to where the leg has them.
+    pub over: u64,
+}
+
 /// A patch: a sound that passes [`crate::validate_patch`], and its level.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Patch {
@@ -312,6 +342,12 @@ struct Control {
     pitch_ramp: Walk,
     gain_curve: Walk,
     pan_curve: Walk,
+    /// The sample the curves are counted from: the pass's origin, or a leg's ([`Leg::origin`]).
+    curves: i64,
+    /// The note it goes on as from a sample still ahead, and what is left of its own levels since
+    /// it did.
+    leg: Option<Onward>,
+    carried: Option<Carried>,
     /// The player's sample of the grid point behind (below zero for a note of the lead that
     /// starts in the stream's first samples): `now` is its values, `next` the next's.
     grid: i64,
@@ -319,17 +355,74 @@ struct Control {
     next: Values,
 }
 
+/// A [`Leg`] in a voice: its walks begun, and its gain as a change of the note's.
+#[derive(Clone, Copy, Debug)]
+struct Onward {
+    at: i64,
+    onset: i64,
+    origin: i64,
+    gain_db: f64,
+    gain_ramp: Walk,
+    pitch_ramp: Walk,
+    gain_curve: Walk,
+    pan_curve: Walk,
+    over: u64,
+}
+
+/// How far the levels were from a leg's where it began (gain, dynamic, pan), fading to nothing
+/// over `over` samples.
+#[derive(Clone, Copy, Debug)]
+struct Carried {
+    at: i64,
+    over: u64,
+    levels: [f64; 3],
+}
+
 impl Control {
+    /// The gain and the dynamic in dB, and the pan, at the player's sample `point`.
+    fn levels(&mut self, tables: &impl Tables, point: i64) -> [f64; 3] {
+        let pass = point - self.curves;
+        let ramp = self.gain_ramp.value(tables, point - self.onset);
+        let db = self.gain_db + ramp + self.gain_curve.value(tables, pass);
+        let pan = self.pan_curve.value(tables, pass);
+        [db, self.dynamic_db + ramp, pan]
+    }
+
+    /// Goes on as `leg` from `point`, the first grid point it is due at.
+    fn go_on(&mut self, tables: &impl Tables, leg: Onward, point: i64) {
+        let before = self.levels(tables, point);
+        (self.onset, self.curves) = (leg.onset, leg.origin);
+        self.gain_db += leg.gain_db;
+        self.dynamic_db += leg.gain_db;
+        (self.gain_ramp, self.pitch_ramp) = (leg.gain_ramp, leg.pitch_ramp);
+        (self.gain_curve, self.pan_curve) = (leg.gain_curve, leg.pan_curve);
+        let after = self.levels(tables, point);
+        self.carried = Some(Carried {
+            at: point,
+            over: leg.over.max(1),
+            levels: core::array::from_fn(|k| before[k] - after[k]),
+        });
+    }
+
     /// The values at the player's sample `point`, a grid point.
     fn at(&mut self, tables: &impl Tables, point: i64) -> Values {
-        let life = point - self.onset;
-        let pass = point - self.origin as i64;
-        let ramp = self.gain_ramp.value(tables, life);
-        let db = self.gain_db + ramp + self.gain_curve.value(tables, pass);
-        let mut semitones = self.semitones + self.pitch_ramp.value(tables, life);
-        let mut pan = self.pan_curve.value(tables, pass);
+        if let Some(leg) = self.leg.take_if(|leg| leg.at <= point) {
+            self.go_on(tables, leg, point);
+        }
+        let [mut db, mut dynamic, mut pan] = self.levels(tables, point);
+        if let Some(carried) = self.carried {
+            let share = 1.0 - (point - carried.at) as f64 / carried.over as f64;
+            if share > 0.0 {
+                db += share * carried.levels[0];
+                dynamic += share * carried.levels[1];
+                pan += share * carried.levels[2];
+            } else {
+                self.carried = None;
+            }
+        }
+        let mut semitones = self.semitones + self.pitch_ramp.value(tables, point - self.onset);
         if let Some(musician) = &self.musician {
-            semitones += musician.detune(pass);
+            semitones += musician.detune(point - self.origin as i64);
             pan += musician.seat;
         }
         let pan = pan.clamp(-1.0, 1.0);
@@ -339,7 +432,7 @@ impl Control {
             ratio: libm::exp2(semitones / 12.0),
             left,
             right,
-            dynamic: self.dynamic_db + ramp,
+            dynamic,
         }
     }
 
@@ -404,6 +497,11 @@ struct Place {
     leaving: Option<u64>,
     /// Whether its controls have been set: on its first sample.
     begun: bool,
+    /// What a tie finds it by, its note's onset and seed; its samples late, as a section's player;
+    /// and its note's own gain.
+    note: (i64, u64),
+    late: u64,
+    note_db: f64,
 }
 
 /// What a group must be: home, between two of a crew's renders.
@@ -737,6 +835,7 @@ impl Player {
         let onset = begin as i64 - note.age as i64;
         // A singer's slow unevenness runs on from note to note, and every pass has the same.
         let since = (onset - note.origin as i64) as f64 / f64::from(self.rate);
+        let mut late = 0;
         let (voice, gain_db, dynamic_db, musician, begin) = match player {
             None => {
                 let life = (note.length, note.age);
@@ -753,6 +852,7 @@ impl Player {
                 // shorter than the delay ends no later than its life the pool's peak counts.
                 let delay = entry.delay.min(note.length.saturating_sub(1));
                 let length = note.length.saturating_sub(delay).max(1);
+                late = delay;
                 let (age, begin) = match note.age.checked_sub(delay) {
                     Some(age) => (age, begin),
                     None => (0, begin + (delay - note.age)),
@@ -790,6 +890,9 @@ impl Player {
             pitch_ramp: walk(&note.ramps, Some(Param::Pitch)),
             gain_curve: walk(&note.gain, None),
             pan_curve: walk(&note.pan, None),
+            curves: note.origin as i64,
+            leg: None,
+            carried: None,
             grid: 0,
             now: Values {
                 gain: 0.0,
@@ -812,8 +915,40 @@ impl Player {
             begin,
             leaving: None,
             begun: false,
+            note: (onset, note.seed),
+            late,
+            note_db: note.gain_db,
         });
         self.order.push(free);
+    }
+
+    /// The note of `seed` that began (or would have, at its age) on the player's sample `onset`,
+    /// started by now and not yet falling, given another end, and what it goes on as. One that does
+    /// not sound is left alone. The samples are those of a note started so in the first place, but
+    /// for a move with no `over` ([`crate::sound::Move`]), which keeps the length it was started
+    /// with.
+    pub fn tie(&mut self, onset: i64, seed: u64, tie: &Tie) {
+        // A note that begins on this very sample is not in its place yet.
+        self.let_go(self.position);
+        self.admit_until(self.position);
+        let places = (self.groups.iter_mut().flatten()).flat_map(|group| group.places.iter_mut());
+        for place in places.flatten().filter(|p| p.note == (onset, seed)) {
+            let length = tie.length.saturating_sub(place.late);
+            place.voice.hold_to(length);
+            let Some(leg) = &tie.leg else { continue };
+            place.control.leg = Some(Onward {
+                at: leg.at,
+                onset: leg.onset,
+                origin: leg.origin,
+                gain_db: leg.gain_db - place.note_db,
+                gain_ramp: Walk::new(&leg.ramps, Some(Param::Gain)),
+                pitch_ramp: Walk::new(&leg.ramps, Some(Param::Pitch)),
+                gain_curve: Walk::new(&leg.gain, None),
+                pan_curve: Walk::new(&leg.pan, None),
+                over: leg.over,
+            });
+            place.note_db = leg.gain_db;
+        }
     }
 
     /// The quietest sounding voice (the oldest of them) gives way, its fall starting on the

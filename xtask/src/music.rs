@@ -260,7 +260,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// The patches `--wav` plays: the sounds of `assets/data/sounds/` that are patches, and a sine
 /// at A4 named `sine` unless a sound has that name.
-fn patches() -> Result<Vec<Sound>, String> {
+pub(crate) fn patches() -> Result<Vec<Sound>, String> {
     let dir = workspace_root().join("assets/data/sounds");
     let (limits, _) = crate::sfx::numbers(&dir)?;
     let mut patches: Vec<Sound> = crate::sfx::load(&dir, &limits)?

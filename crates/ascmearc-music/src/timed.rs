@@ -564,6 +564,15 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         self.layout.notes as u32
     }
 
+    /// How many channels, and how many note ramps and curves.
+    pub(crate) fn channels(&self) -> usize {
+        self.layout.channels
+    }
+
+    pub(crate) fn lines(&self) -> (u32, u32) {
+        (self.layout.ramps as u32, self.layout.curves as u32)
+    }
+
     /// The first note of the body: the lead is the notes before it.
     pub(crate) fn body(&self) -> u32 {
         self.layout.body as u32
