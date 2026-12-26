@@ -36,7 +36,7 @@
 %   - 52: "dim." stands over his staff, under the cellos' "piu p": his, as the instruments all have theirs in 50
 %   - 55: the arc from "ein" leads out of the page, and none comes in on the next: to "weib", the end of the phrase
 %
-% PROOFREADING: read bar by bar from the scan, then every note again at six times its size, then compared by
+% PROOFREADING: read bar by bar from the scan, then every note again at two to four times its size, then compared by
 %   machine with Sgf where it plays: no difference but "Der" (16), which Sgf leaves out.
 X:1
 T:Waldweben: Siegfried
@@ -83,10 +83,10 @@ w: | | | ax |
 =F,6 F,6 | A,6- A,2 G,2G,2) | E12- | E6- !<(!E6- | % bar 45
 w: möcht' ich | Sohn_ mei- ne | Mut- | __ |
 w: mœçt ɪç | zon_ mae̯- nə | mʊ- | __ |
-E6- E4 !<)!_E2 | !f!!>(!D6 !>)!^C4 z2 | z12 | z6 z2 !>(!E,2E,2 | % bar 49
+E6- E4!<)! _E2 | !f!!>(!D6 ^C4!>)! z2 | z12 | z6 z2 !diminuendo(!E,2E,2 | % bar 49
 w: __ ter | seh- en! | | Mei- ne |
 w: __ tər | ze- ən | | mae̯- nə |
-G,2!>)!^C,2 z8 | z12 | z6 !pp!(D,6 | [M:3/4][Q:1/4=54] B,8 D,4 | % bar 53
+G,2^C,2!diminuendo)! z8 | z12 | z6 !pp!(D,6 | [M:3/4][Q:1/4=54] B,8 D,4 | % bar 53
 w: Mut- ter | | ein | Men- schen- |
 w: mʊ- tər | | ae̯n | mɛn- ʃən- |
 D,8) z4 | z12 | z12 | z12 | % bar 57

@@ -21,7 +21,7 @@
 %   - two notes under one beam have one syllable ("dir" 31, "mir" 39), and so has the grace note with the note
 %     after it (32, 40). The arc of 60 to 61 is a tie
 %   - the arcs over 42 to 46 and 47 to 48 are the print's own over his line: each is one great phrase
-%   - "cresc." (49) is the first edition's, and the only dynamic he has; it is written to the orchestra's f in 51
+%   - "cresc." (49) is the first edition's, and the only dynamic he has; it is written to the end of 50, the orchestra's f
 %   - no breath mark is printed: none is written
 %   - left out: his "Gott!" (1, a quarter, E3), the end of the sentence before
 %
@@ -75,7 +75,7 @@ w: vʊnʃ fɛr- laŋ- tə aʊ̯s vɪlt ve- bən- dəm | ba- ŋən tsʊm | lɛts-
 =C6B,2 B,4 A,3z | B,6F,2 ^G,8) | z4 z2(B,,2 ^G,6F,E, | E,4 ^C,2)z2 F,6^G,A, | % bar 48
 w: Le- be- woh- les | letz- tem Kuss! | Dem glück- li- chern | Man- ne glän- ze sein |
 w: le- bə- vo- ləs | lɛts- təm kʰʊs | dem ɡlʏk- lɪ- çərn | ma- nə ɡlɛn- tsə zae̯n |
-^G,8 z4 !crescendo(!G,4 | B,8 =F,4 E,2D,2 | !crescendo)!C12 B,,4 | _B,,4 D,4 =F,4 F,2E,2 | % bar 52
+^G,8 z4 !crescendo(!G,4 | B,8 =F,4 E,2D,2!crescendo)! | C12 B,,4 | _B,,4 D,4 =F,4 F,2E,2 | % bar 52
 w: Stern: dem | un- se- li- gen | Ew'- gen | muss es schei- dend sich |
 w: ʃtɛrn dem | ʊn- ze- lɪ- ɡən | ev- ɡən | mʊs ɛs ʃae̯- dənt zɪç |
 G,8 C,4 z4 | z16 | z8 z4 z2E,2 | E,8 ^D,6D,2 | % bar 56
