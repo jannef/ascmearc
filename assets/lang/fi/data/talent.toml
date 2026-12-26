@@ -198,7 +198,7 @@ description = { text = "Tunnet jokaisen arkun konnankoukun: lukitun erotat lukit
 description = { text = "Hän toimi kahdesti, kun muut kerran; nyt teet sinäkin, melkein: olet paljon nopeampi ja notkeampi, ja haavasi umpeutuvat nopeasti, mutta nälkä kalvaa sinua enemmän.", of = "b98271" }
 
 [chymist]
-description = { text = "Keität kansallesi löyhkää ja heität sitä. Omat katkusi vaivaavat sinua vähemmän." }
+description = { text = "Keität kansallesi löyhkää ja heität sitä. Omat katkusi vaivaavat sinua vähemmän.", of = "17be7f" }
 
 [clawed]
 description = { text = "Kynnet: mitkään käsineet eivät mahdu, mutta paljaat kätesi repivät, ja niiden jättämät haavat vuotavat verta.", of = "3f04a2" }
@@ -321,7 +321,7 @@ description = { text = "Iskut kimpoavat sinusta kuin näkymätön käsi käänt�
 description = { text = "Saat syömästäsi enemmän: raadon vahvuudet siirtyvät sinuun helpommin, eikä mikään ateria tee sinusta hidastunutta.", of = "b3e634" }
 
 [diabolist]
-description = { text = "Olet hieronut kauppaa helvettien kanssa, ja ne vastaavat." }
+description = { text = "Olet hieronut kauppaa helvettien kanssa, ja ne vastaavat.", of = "f3d0a4" }
 
 [diamond_soul]
 description = { text = "Iskut kääntyvät sivuun ennen kuin ehtivät sinuun: kimmotus +2. Kun kätesi ovat tyhjät, nappaat ilmasta laukauksen tai heiton, joka osuisi sinuun, yhden puhtipisteen hinnalla.", of = "790c37" }
@@ -747,7 +747,7 @@ description = { text = "Potkusi osuvat kuin vasarat: ne satuttavat olentoja enem
 description = { text = "Luonto varjelee sinua: kahlaaminen ei koskaan tuo sinulle tautia, ja myrkky jättää sinut kaksi kertaa nopeammin.", of = "aff349" }
 
 [necromancer]
-description = { text = "Kuolleet nousevat sanastasi." }
+description = { text = "Kuolleet nousevat sanastasi.", of = "b9119c" }
 
 [never_hungry]
 description = { text = "Sinulla ei ole koskaan nälkä etkä tarvitse ruokaa, vaikka voit yhä syödä. Mikään taikajuoma ei vaikuta sinuun.", of = "fd1724" }
