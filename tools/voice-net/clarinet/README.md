@@ -191,3 +191,9 @@ The violin's rule for fast notes (`section.drawn`: the middle of each note withi
 just under (6.97). **The piece's steps fail**: of 36 the middle one takes 15 ms, but four leaps of 8 or 9 half-tones 34 to 40, and one gap 91.
 
 *Second and last try*, for the steps: never over 25 ms however far the leap, between the pitches the notes come to; over a gap the new note's pitch is its own until it has come.
+
+*Answer (26.12, 19:33).* Movement, seed 1 / seed 2: chorale 0.58 / 0.66, **Mozart 0.86 / 0.87: both seeds hold**. Starts 0.47 / 0.57 and 0.39 / 0.40; no jump over the allowed. Noise in Mozart 6.95 / 7.92 (7.0 asked): seed 2 is over, as it
+was before (7.89), and that is not mended. The piece's 36 steps and gaps: middle 15 ms, nine tenths under 26. **By the letter the bound of 30 ms fails, for two of them** (60 and 93 ms). Looked at one by one: a half-tone that
+goes 0.4 at once and the rest in 50 ms, and a gap where the last note sinks by 0.5 while its tone dies, then changes in one frame. Neither glides through the notes between, as before. Two tries were the limit; the rules stay as they are.
+So the standing note above is wider now: movement is proven for quick notes too, with both seeds; the noise is not.
+
