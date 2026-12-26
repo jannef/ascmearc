@@ -28,8 +28,8 @@
 %         third higher, in 19-35
 %       bass clarinet in B-flat, a tone higher, in the bass clef; 234, its one bar in the treble clef, a
 %         major ninth higher
-%       horns 1-4 in F to 14, in E 15-29, in F 54-153, in E-flat 177-202, then in F, but the fourth in E in
-%         238 and in low B-flat in 242-245
+%       horns 1-4 in F to 14, the first two in 15 as well, then in E to 29, in F 54-153, in E-flat 177-202,
+%         then in F, but the fourth in E in 238 and in low B-flat in 242-245
 %       horns 5-6 in E-flat to 14, in E 15-29, in F 54-153, in E 155-169, in F 173-183, then in E-flat
 %       horns 7-8 in E-flat to 14, in E 15-29, in C 36-149, in D 153-173, then in E-flat
 %       a horn's bass clef is the old notation: an octave lower than the treble clef would make it
@@ -89,12 +89,13 @@
 %   - 33 Cl1: its third note E, a sounding C-sharp, as the cellos an octave lower
 %   - 38-39 Hr8: no tie over the fermata: struck again
 %   - 100 Vl2 the second B-flat, 101-102 Vc the notes on ledger lines, 106 Br F natural: small and smudged
+%   - 103 Hr3: the first head stands on B, a sounding E over the F chord; C, as the second horn's and as in 107
 %   - 113-122 "Hob." with no number: the first, who goes on alone in 123
 %   - 127 Vl1: the fourth note has no natural, but piccolo and oboe have it, and the flat after it asks for one
 %   - 133 Hr7 Hr8: one stem, given to both
 %   - 152 Cl1: the half has lost its dot
 %   - 209-210 Vl1 Vl2 Br: the last A of the run has no sign: natural, by the bar's
-%   - 210 Pos3: the fifth note is printed E-flat; F, with bassoons, bass trumpet and cellos
+%   - 210 Pos3: the fourth note is printed E-flat; F, with bassoons, bass trumpet and cellos
 %   - 211-212 Pos3 is read in the bass clef and Br in the alto clef, though the new clef is pale or missing: by the chord
 %   - 214 Cl2 Cl3 Ob2 Ob3 Fg1 Fg2: no staccato dots, though the others have them: none
 %   - 218 Hr5 Hr6: the first note is printed a half; a quarter, by the sum of the bar
@@ -107,7 +108,9 @@
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page. The second reading put right:
 %   the wedges of cellos and basses in 1, the first violins' first eighth in 18, their slurs' ends, and the
-%   key of the trumpets to 16.
+%   key of the trumpets to 16. A second reader then compared 114 bars with the scan, every staff: 1-9, 19-23,
+%   30-51, 91-122, 177-187, 209-212, 218-222 and 233-258, and the changes of key at 15, 54, 153 and 155 more
+%   lightly. Put right: the seventh horn's first note in 7 and in 9, E-flat by the natural before it.
 X:1
 T:Siegfrieds Rheinfahrt (Siegfried's Rhine Journey)
 C:Richard Wagner (1813-1883)
@@ -1677,8 +1680,8 @@ z12 | z12 | z12 | z12 | % bar 256
 z12 | z12 |] % bar 258
 [V:Hr7] % Horn 7
 !ff!G,2B,2 E2G2 B2G2 F2E2 | G,2B,2 E2G2 B2G2 F2E2 | G,2B,2 E2G2 B,2E2 G2B2 | G,2B,2 E2G2 B2E2 F2G2 | % bar 4
-A2G2 F4 !f!A8 | !ff!E12 =E4 | =E8 D8 | !ff!E12 =E4 | % bar 8
-=E12 D4 | z16 | z16 | z16 | % bar 12
+A2G2 F4 !f!A8 | !ff!E12 =E4 | E8 D8 | !ff!E12 =E4 | % bar 8
+E12 D4 | z16 | z16 | z16 | % bar 12
 z16 | z16 | % bar 14
 [K:A]!ff!E,16- | E,16- | % bar 16
 E,16- | E,16- | E,16- | E,16- | % bar 20

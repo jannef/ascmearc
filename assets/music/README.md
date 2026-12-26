@@ -649,8 +649,9 @@ concert hall is another hand's, and not used.
 
 **Ours:** the tempo values. Nothing is cut or added.
 
-**Status: transcribed and read twice by one reader** from the one print. The places the print leaves in
-doubt are in the file's header.
+**Status: transcribed and read twice by one reader** from the one print, then **114 of its 258 bars compared
+with the scan by another**: one note was wrong, in two bars. The places the print leaves in doubt are in
+the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
