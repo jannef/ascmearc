@@ -231,8 +231,8 @@ pub enum RampParam {
     /// dB of the mix that move under a breath held over a seam, from one to the other: none before
     /// the first, and after each what it ended with.
     Mix,
-    /// How it is played: the bits of its [`Marks`](ascmearc_score::score::Marks), and its
-    /// syllable's [`Stress`](crate::networks::Stress), 0 to 2.
+    /// How it is played: the bits of its [`Marks`], and its syllable's
+    /// [`Stress`](crate::networks::Stress), 0 to 2.
     Marks,
 }
 
