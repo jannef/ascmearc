@@ -38,6 +38,9 @@ description = { text = "Sinut on voideltu jumalasi asialle: mitä teet sen nimis
 [another_head]
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
 
+[arbalester]
+description = { text = "Harva kansastasi ampuu yhtä kauas, eikä kukaan yhtä varmasti.", of = "9531a2" }
+
 [arcane_training]
 description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi.", of = "bb38dd" }
 
@@ -1007,6 +1010,9 @@ description = { text = "Kansasi jumalat kuulevat sinua.", of = "71a003" }
 [sharp_eyed]
 description = { text = "Harva asia jää silmältäsi huomaamatta: huomaat näkyvistä pysyttelevät aiemmin.", of = "ba8033" }
 
+[sharpshooter]
+description = { text = "Ammut kansasi puolesta varjoista.", of = "0c19fd" }
+
 [shield_expert]
 description = { text = "Kilpesi torjuu useampia iskuja (kilpi +1 torjuntaasi), ja taistellessasi aseella ja kilvellä lyöt kilvellä useammin.", of = "423c4f" }
 
@@ -1114,6 +1120,9 @@ description = { text = "Kivi puhuu sinulle: löydät siihen kätketyn helpommin,
 
 [stone_sinewed]
 description = { text = "Jänteet kuin köyttä ja luut kuin kiveä: olet paljon vahvempi ja kannat enemmän.", of = "39cd1c" }
+
+[stone_slinger]
+description = { text = "Linkoat kiviä kansasi puolesta.", of = "916d8c" }
 
 [stone_stance]
 description = { text = "Osaat kiviasennon, juurtuneen kuin järkäle: lyöt kovempaa ja pysyt paikallasi, kovettuen mitä kauemmin pidät pintasi, mutta sinuun on helpompi osua. Sitä taistellaan paljain käsin, ja siinä opit kivitaistelun, joka ajaa viholliset taaksepäin.", of = "b970dc" }
