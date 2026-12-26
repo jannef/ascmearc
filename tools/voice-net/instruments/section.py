@@ -69,6 +69,26 @@ def drawn(x, notes, free=0.3, rounds=3):
     return x
 
 
+USUAL = 3.0  # dB: the performer's middle note, its upper quarter
+
+
+def levelled(x, notes, slope, free=2.0, rounds=3):
+    """Every note's upper quarter brought to within `free` dB of the performer's usual one, straight from note to note: the performer was
+    taught by soloists and swells by 5 dB from note to note, as if the marks were its own to make; ours are written."""
+    x, t = x.copy(), np.arange(len(x)) / 100
+    middles = [(on + end) / 2 for on, end, *_ in notes]
+    for _ in range(rounds):
+        by = []
+        for on, end, *_ in notes:
+            a, b = np.searchsorted(t, [on, end])
+            off = np.quantile(x[a : max(b, a + 1), 1], 0.75) - USUAL
+            by.append(np.clip(off, -free, free) - off)
+        more = np.interp(t, middles, by)
+        x[:, 1] += np.where(x[:, 1] > -40, more, 0)
+        x[:, 2] += slope * more
+    return x
+
+
 def held(x, notes, slope, free=3.9, long=1.0, wide=41):
     """Long notes as a section holds them: their slow swelling and sagging strays `free` dB at most from the player's middle, as in
     the steadiest quarter of real violinists' long notes. Alone a player goes much farther (the middle one 10 dB from end to end), and so does the performer."""
@@ -164,84 +184,108 @@ def struck(x, notes, dice, brief=0.2, rest=0.03, over=0.08):
     return x
 
 
-def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None, land=False, part="violin", steady=False):
-    import torch
+class Players:
+    """One part's players: the performer that knows notes, and the instrument network, with the players it was taught by."""
 
-    torch.cuda.set_per_process_memory_fraction(0.24)
-    import teach  # noqa: F401
-    import together
-    import voice as instrument
-    from breath import DRAWS, stray
-    from judge import frames, open_net, perform
-    from phrases import STEP, Phrase, knows
+    def __init__(self, checkpoint, material, performer, part="violin"):
+        import torch
 
-    torch.set_num_threads(4)
-    score = json.load(open(asked))["notes"]
-    net = open_net(performer, len(knows(np.array([[0, 50, 60.0]]), 50, "violin", "normal")[0][0]), "cpu")
-    # Each instrument's own standing set, where one was chosen; the lower ones' held notes with calm filters.
-    own = Path(str(checkpoint).replace("-rest.pt", f"-rest-{part}.pt"))
-    voice, names, _ = instrument.load(own if own.exists() else checkpoint)
-    if part != "violin":
-        sys.path.append(str(HERE.parent / "clarinet"))
-        import calm
+        torch.cuda.set_per_process_memory_fraction(float(os.environ.get("CARD", 0.24)))
+        import teach  # noqa: F401
+        import voice as instrument
+        from judge import open_net
+        from phrases import knows
 
-        voice.net.filters = calm.calm(voice.net, "tone", -calm.MS)
-    up, one, other = PARTS[part]
-    learned = [t for t in instrument.everything(material) if t["part"] == "train" and t["singer"] in (one, other)]
-    middles = {who: np.array(instrument.middle([t for t in learned if t["singer"] == who])) for who in (one, other)}
-    # How much brighter a player is a decibel louder, within a take.
-    slopes = []
-    for t in learned:
-        on = ((t["unlike"] < 0.5) & (t["level"] > t["level"].max() - 25)).numpy()
-        slopes.append(np.polyfit(t["level"].numpy()[on], t["bright"].numpy()[on], 1)[0])
-    slope = float(np.median(slopes))
-    print("a decibel louder is", round(slope, 2), "dB brighter; the players' middles", {k: v.round(1).tolist() for k, v in middles.items()})
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "score.json").write_text(Path(asked).read_text())
-    plain = [(a + LEAD, b + LEAD, key) for a, b, key, _ in score]
-    count = int((plain[-1][1] + REST) * 100) // STEP * STEP
-    for k in range(players):
+        torch.set_num_threads(4)
+        self.net = open_net(performer, len(knows(np.array([[0, 50, 60.0]]), 50, "violin", "normal")[0][0]), "cpu")
+        # Each instrument's own standing set, where one was chosen; the lower ones' held notes with calm filters.
+        own = Path(str(checkpoint).replace("-rest.pt", f"-rest-{part}.pt"))
+        self.voice, self.names, _ = instrument.load(own if own.exists() else checkpoint)
+        if part != "violin":
+            sys.path.append(str(HERE.parent / "clarinet"))
+            import calm
+
+            self.voice.net.filters = calm.calm(self.voice.net, "tone", -calm.MS)
+        self.up, self.one, self.other = PARTS[part]
+        learned = [t for t in instrument.everything(material) if t["part"] == "train" and t["singer"] in (self.one, self.other)]
+        self.middles = {who: np.array(instrument.middle([t for t in learned if t["singer"] == who])) for who in (self.one, self.other)}
+        # How much brighter a player is a decibel louder, within a take.
+        slopes = []
+        for t in learned:
+            on = ((t["unlike"] < 0.5) & (t["level"] > t["level"].max() - 25)).numpy()
+            slopes.append(np.polyfit(t["level"].numpy()[on], t["bright"].numpy()[on], 1)[0])
+        self.slope = float(np.median(slopes))
+        print("a decibel louder is", round(self.slope, 2), "dB brighter; the players' middles", {k: v.round(1).tolist() for k, v in self.middles.items()})
+
+    def play(self, score, k, seed=1, share=1.0, land=False, steady=False, top=None, song=None):
+        """Player k's sound of these notes, from LEAD before the first; its curves, its notes, and how far the performer strayed.
+        `top`: the gain that is as loud as the part gets, if not in these notes."""
+        import torch
+        import together
+        import voice as instrument
+        from breath import DRAWS, stray
+        from judge import frames, perform
+        from phrases import STEP, Phrase, knows
+
+        voice, slope = self.voice, self.slope
+        plain = [(a + LEAD, b + LEAD, key) for a, b, key, _ in score]
+        count = int((plain[-1][1] + REST) * 100) // STEP * STEP
         dice = np.random.default_rng([seed, k])
         mine = placed(plain, dice) if land else together.moved([plain], plain, dice)[0]
         line = np.array(mine) * [100, 100, 1]
-        line[:, 2] += up
+        line[:, 2] += self.up
         known, now = knows(line, count, "violin", "normal")
         place = PLACES[k % len(PLACES)]
-        whose = net.who(torch.tensor([0, 1])).detach()
+        whose = self.net.who(torch.tensor([0, 1])).detach()
         whose = ((1 - place) * whose[0] + place * whose[1])[None]
         p = Phrase("s", "test", "s", 0, line, known, now, None)
         # The truest of 16 draws, as the singers do: one in four strays by semitones after a long leap.
-        x = min(perform(net, [p] * DRAWS, 1000 * seed + k, 1.0, "cpu", whose), key=lambda x: stray(line, x))
-        print(k, "strays by", round(stray(line, x), 2), "semitones in all", flush=True)
+        x = min(perform(self.net, [p] * DRAWS, 1000 * seed + k, 1.0, "cpu", whose), key=lambda x: stray(line, x))
+        strays = stray(line, x)
         if share < 1:
             x = together.narrowed(x, line / [STEP, STEP, 1], [share] * len(line))
-        x = frames(x) - [up, 0, 0]
+        x = frames(x) - [self.up, 0, 0]
+        if steady:
+            x = levelled(x, mine, slope)
         if land:
-            x = struck(bowed(drawn(x, mine), mine, dice), mine, dice) if land != "noshort" else bowed(drawn(x, mine), mine, dice)
+            x = bowed(drawn(x, mine), mine, dice)
+            x = struck(x, mine, dice) if land != "noshort" else x
         if steady:
             x = held(x, mine, slope)
         # The score's loudness: straight from note to note, as the lanes and hairpins mean it.
-        swell = np.interp(np.arange(len(x)) / 100, [n[0] for n in mine], [n[3] for n in score]) - max(n[3] for n in score) + LOUD
+        swell = np.interp(np.arange(len(x)) / 100, [n[0] for n in mine], [n[3] for n in score]) + LOUD
+        swell -= max(n[3] for n in score) if top is None else top
         x[:, 1] += np.where(x[:, 1] > -29, swell, 0)
         x[:, 2] += slope * swell
         sounds = (np.arange(len(x)) / 100 > mine[0][0] - 0.05) & (np.arange(len(x)) / 100 < mine[-1][1] + 0.15)
         at = np.arange(int(count / 100 * RATE) // instrument.HOP) * instrument.HOP / RATE * 100
         key, level, bright = (torch.tensor(np.interp(at, np.arange(len(x)), c), dtype=torch.float32) for c in x.T)
         off = torch.tensor(np.interp(at, np.arange(len(x)), sounds.astype(float)) < 0.5) | (level < -29)
-        middle = (1 - place) * middles[one] + place * middles[other]
+        middle = (1 - place) * self.middles[self.one] + place * self.middles[self.other]
         shares = torch.zeros(1, len(at), instrument.hybrid.VOWELS, device="cuda")
         shares[..., 0] = 1
-        who = torch.zeros(1, len(names), device="cuda")
-        who[0, names.index(one)] += 1 - place
-        who[0, names.index(other)] += place
+        who = torch.zeros(1, len(self.names), device="cuda")
+        who[0, self.names.index(self.one)] += 1 - place
+        who[0, self.names.index(self.other)] += place
         level = torch.where(off, torch.tensor(-34.0), level + float(middle[0]))
         given = [v.float().cuda()[None] for v in (440 * 2 ** ((key - 69) / 12), level, bright + float(middle[1]), ~off)]
         voice.net.size = 1.0 if k == 0 else float(dice.uniform(0.98, 1.02))
         if song and k == 0:
             export(voice, [*given, shares], who, song)
         y = instrument.play(voice, [*given, shares, who], 100 * seed + k)
-        np.save(folder / f"{k}.npy", y.cpu().numpy())
+        return y.cpu().numpy(), x, mine, strays
+
+
+def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None, land=False, part="violin", steady=False):
+    score = json.load(open(asked))["notes"]
+    band = Players(checkpoint, material, performer, part)
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "score.json").write_text(Path(asked).read_text())
+    for k in range(players):
+        y, x, mine, strays = band.play(score, k, seed, share, land, steady, song=song)
+        print(k, "strays by", round(strays, 2), "semitones in all", flush=True)
+        np.save(folder / f"{k}.npy", y)
         np.savez(folder / f"{k}.curves.npz", x=x, notes=np.array(mine))
     print(folder, players, "players")
 
