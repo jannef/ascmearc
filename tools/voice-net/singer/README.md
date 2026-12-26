@@ -228,3 +228,11 @@ Movement passes, women and men, at every rate. Noise, from the four bands' edges
 3.4, over the bound of 3 in three bands. Bands: women 2.11 dB off against the mended `plain`'s 2.24, a pass; men 2.57 against 2.18, a fail
 (0.2 allowed), and no better than 20,000 steps before (2.54). So no validation takes and no second seed. The run goes on unchanged
 to its end by the equivalence test, and is judged there once more, by the same conditions, and not in between.
+
+What the men's miss is (04:35): a singer's own real takes, same vowel and another tune, differ in a band by 2.2 dB (women, 19 pairs) and 1.8
+(men, 33), so the networks stand near what a take can tell. On all 82 men's takes `plain-m1b` misses by 2.48, the mended `plain` by 2.00. The
+excess is each singer's colour of each vowel: with each singer's mean taken off, 3.9 dB (rms) is left against 2.5.
+
+*Do the weights wander?* (before the result) Two draws a step make a noisier lesson than `plain`'s. The mean of `plain-m1b`'s weights over
+its kept checkpoints from 10,000 to 20,000 is judged by the same three conditions. If the men's bands come within 0.2 dB of the mended `plain` on
+the same takes, wandering was the cause, and a running mean of the weights belongs in the training; if they gain under 0.1 dB, it was not.
