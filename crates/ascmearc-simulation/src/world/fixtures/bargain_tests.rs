@@ -2,7 +2,7 @@
 //! effects, `data/talents/trees/195-bargain.toml`): how one is struck, and the good and the bad of
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::action::{Action, Event, Meal, ReadTarget};
 use crate::combat::{Strike, roll_natural};
 use crate::content::{ItemHarm, OutcomeDef, OutcomeKind, TalentId, ZoneKind};
@@ -348,8 +348,8 @@ fn a_hole_in_the_world_works_no_magic() {
     assert_eq!((w.state.time, carried(&w, "scroll_of_blessing")), (time, 1));
     // A god is no magic: a prayer is not refused as one.
     let me = w.state.player();
-    let refused = Ability::Pray.unavailable(me, &w.content);
-    assert_ne!(refused, Some(Unavailable::NoMagic));
+    let refused = Ability::Pray.fit(me, &w.content);
+    assert_ne!(refused, Fit::Blocked(Unavailable::NoMagic));
 }
 
 #[test]

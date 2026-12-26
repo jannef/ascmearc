@@ -1,0 +1,91 @@
+%abc-2.1
+% Das Rheingold (WWV 86A), scene 1, the Rhinemaidens' opening song: the three singers of
+% ../rheingold_rhinemaidens.abc, with its bars and clock, whose header has the source and the bounds
+% (../README.md "Sung lines"; `cargo xtask sung rheingold_rhinemaidens` writes each singer's score).
+%
+% Sounding pitch is the printed pitch. Every note, slur, and rest is the print's; both prints agree but for
+% spelling, where the words are the study score's, and for Wellgunde's last rest in 18, which the study
+% score lacks. Neither has a dynamic, a breath mark, or a tempo word
+% on these staves. The slur of Woglinde's 5-7 is the print's: one breath to the end of "weia!".
+% The second line of words is the stage German of about 1880: the r of the tongue, a clear l, "ei" as ae.
+%%propagate-accidentals pitch
+X:1
+T:Das Rheingold, scene 1 - The Rhinemaidens, the sung lines
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz, study score, about 1900 (catalogued as 1890), plate 27001a; IMSLP #731441
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:6/8
+L:1/8
+Q:3/8=60
+K:Eb
+V:Woglinde name="Woglinde"
+V:Wellgunde name="Wellgunde"
+V:Flosshilde name="Flosshilde"
+%
+[V:Woglinde] % Woglinde
+(f2e) (c2B) | (AEA B2A) | (cAc e2c) | (fec a2e) | % bar 1
+w: Wei- a! Wa- ga! | Wo- ge, du Wel- le, | wal- le zur Wie- ge! | wa- ga- la wei- a! |
+w: vae̯ a va ɡa | vo ɡə du vɛ lə | va lə tsʊr vi ɡə | va ɡa la vae̯ a |
+(c>AE e>cA | f6 | e3-e2) z | z6 | % bar 5
+w: wal- la- la wei- a- la | wei- | a! _ |  |
+w: va la la vae̯ a la | vae̯ | a _ |  |
+z6 | z3 z2 c | f c>A FAc | e2z z3 | % bar 9
+w:  | Mit | Well- gun- de wär' ich zu | zwei! |
+w:  | mɪt | vɛl ɡʊn də vɛr ɪç tsu | tsvae̯ |
+z3 f>dB | g2z z3 | z6 | z6 | % bar 13
+w: Si- cher vor | dir! |  |  |
+w: zɪ çər for | dir |  |  |
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 |] % bar 45
+%
+[V:Wellgunde] % Wellgunde
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+f3 c2B | AFA c2z | z6 | z2B e2B/B/ | % bar 9
+w: Wog- lin- de, | wachst du al- lein? |  | Lass' seh'n, wie du |
+w: vok lɪn də | vaxst du a lae̯n |  | las zen vi du |
+c2z z3 | z6 | z6 | z6 | % bar 13
+w: wachst! |  |  |  |
+w: vaxst |  |  |  |
+z6 | ge>G B2z | eB>E G2z | BGE e>BG | % bar 17
+w:  | Floss- hil- de, schwimm'! | Wog- lin- de flieht: | hilf mir die Flie- ssen- de |
+w:  | flɔs hɪl də ʃvɪm | vok lɪn də flit | hɪlf mir di fli sən də |
+g3 Gz2 | z6 | z6 | z6 | % bar 21
+w: fan- gen! |  |  |  |
+w: fa ŋən |  |  |  |
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 |] % bar 45
+%
+[V:Flosshilde] % Flosshilde
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | B>GE e2B | % bar 13
+w:  |  |  | Hei- a- la wei- a! |
+w:  |  |  | hae̯ a la vae̯ a |
+e>BG c2B | z6 | z6 | z6 | % bar 17
+w: wil- des Ge- schwi- ster! |  |  |  |
+w: vɪl dəs ɡə ʃvɪ stər |  |  |  |
+z6 | z2G c2e | d3-d2z | G3-Gce | % bar 21
+w:  | Des Gol- des | Schlaf _ | hü- _ tet ihr |
+w:  | dɛs ɡɔl dəs | ʃlaf _ | hy _ tət ir |
+d2z z3 | ecB =A2B | c>=Bc ezc | e2c =g>ec | % bar 25
+w: schlecht! | Bes- ser be- wacht des | schlum- mern- den Bett, sonst | büsst ihr bei- de das |
+w: ʃlɛçt | bɛ sər bə vaxt dɛs | ʃlʊ mərn dən bɛt zɔnst | byst ir bae̯ də das |
+=A3 z3 | z6 | z6 | z6 | % bar 29
+w: Spiel! |  |  |  |
+w: ʃpil |  |  |  |
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z6 |] % bar 45

@@ -1,0 +1,18 @@
+%abc-2.1
+% The form of a sung file: a line over the fixture, music and words our own. Its bars, meters, and Q:
+% fields are those of ../fixture.abc. Under each line of music stand the words as printed, then the
+% same syllables in the phonetic alphabet; `_` holds one for a note more. `cargo xtask sung fixture`
+% writes the singer's score, on the piece's clock (xtask/src/music_sung.rs; ../README.md "Sung lines").
+%%propagate-accidentals pitch
+X:1
+T:Fixture, the sung line
+C:Ascmearc's own composition, 2026
+Z:Written for Ascmearc (#3308), 2026-12-26; GPL-3.0-only, as the repository
+M:4/4
+L:1/4
+Q:1/4=96
+K:C
+V:Singer name="A singer"
+!mp!(e/f/) g2 e | !breath!d2 B2- | B !p!c3 | z4 |]
+w: Wel- _ le, du | hel- le, | _ du! | |
+w: vɛ _ lə du | hɛ lə | _ du | |

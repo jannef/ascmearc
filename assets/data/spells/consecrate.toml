@@ -14,6 +14,7 @@ school = "abjuration"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+tags = ["dealings"]
 components = ["verbal"]
 mana = 15
 casts = 10

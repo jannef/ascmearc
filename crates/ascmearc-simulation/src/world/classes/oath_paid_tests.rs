@@ -3,7 +3,7 @@
 //! point of stamina.
 
 use super::class_active_tests::{active_cost, held_stamina, in_hall, set_stamina};
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::action::AttackKind;
 use crate::content::ClassActive;
 use crate::geom::{Dir, Pos};
@@ -54,8 +54,8 @@ pub(in crate::world) fn short_at(w: &mut World, active: ClassActive, at: Pos, he
     (before - w.state.player().hp) / hp_per_point(w)
 }
 
-fn unavailable(w: &World, active: ClassActive) -> Option<Unavailable> {
-    Ability::Class(active).unavailable(w.state.player(), w.content())
+fn fit(w: &World, active: ClassActive) -> Fit {
+    Ability::Class(active).fit(w.state.player(), w.content())
 }
 
 /// The hit points the wielded Oath takes a point short.
@@ -88,8 +88,8 @@ fn without_the_oath_too_little_stamina_is_too_little() {
     set_stamina(&mut w, 2);
     let stamina = w.content().resource_id("stamina").expect("stamina");
     assert_eq!(
-        unavailable(&w, ClassActive::Smite),
-        Some(Unavailable::Short(stamina))
+        fit(&w, ClassActive::Smite),
+        Fit::Blocked(Unavailable::Short(stamina))
     );
 }
 

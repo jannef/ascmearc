@@ -8,6 +8,7 @@ kind = "active"
 aim = "cell"
 stamina = 6
 energy = { action = "shoot", percent = 100 }
+tags = ["ranged"]
 systems = ["weapon_abilities", "styles", "stamina", "ranged"]
 [weapon_ability.effect]
 kind = "volley"

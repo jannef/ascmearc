@@ -5,6 +5,7 @@ description = "Your best blows with a staff take a foe's legs: it cannot step fo
 skills = ["staff_fighter"]
 value = 40
 kind = "triggered"
+tags = ["melee", "hinder"]
 systems = ["weapon_abilities", "styles", "status"]
 [weapon_ability.power]
 when = "critical"

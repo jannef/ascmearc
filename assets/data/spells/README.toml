@@ -26,6 +26,9 @@
 #   resolution    how it finds its targets (../spells.toml [resolution]): `area` for the area
 #                 shapes and only them; `touch` only with the touch shape; `attack` with a ray
 #                 or a bolt; `auto` with any single target
+#   tags          what it is good for (../weapon_abilities/README.toml), where its kind and shape do
+#                 not tell: a buff's `["guard"]`, not the `strengthen` it would be. Required of a
+#                 `utility`. Every spell is `magic`, and one that takes in several `area`, besides
 #   components    what casting it needs, required, at least one, each once: `"verbal"` (words:
 #                 Silenced and Engulfed refuse it) and `"somatic"` (a gesture: Webbed refuses
 #                 it); a status's `denies` names those it refuses (../status/README.toml). Most

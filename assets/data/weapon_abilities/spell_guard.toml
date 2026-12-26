@@ -5,6 +5,7 @@ description = "A spell of yours that lands while you fight in armour leaves a wa
 skills = ["battle_caster"]
 value = 40
 kind = "triggered"
+tags = ["guard"]
 systems = ["weapon_abilities", "styles", "spells", "status"]
 [weapon_ability.power]
 when = "hit"

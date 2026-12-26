@@ -5,6 +5,7 @@ description = "Your best blows with bare hands bite deep, leaving the foe weaken
 skills = ["serpent_style"]
 value = 100
 kind = "triggered"
+tags = ["melee", "hinder"]
 systems = ["weapon_abilities", "styles", "status"]
 [weapon_ability.power]
 when = "critical"
