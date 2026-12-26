@@ -625,18 +625,18 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"m\": dip: 0 is not",
         ),
         (
-            "vowel = { ah = 1 }",
-            "vowel = {}",
+            "ipa = \"a\"\nvowel = { ah = 1 }",
+            "ipa = \"a\"\nvowel = {}",
             "the sign \"a\": the vowels' shares: 0 is not",
         ),
         (
-            "vowel = { ah = 1 }",
-            "",
+            "ipa = \"a\"\nvowel = { ah = 1 }",
+            "ipa = \"a\"",
             "the sign \"a\": neither a vowel nor a consonant",
         ),
         (
-            "vowel = { ah = 1 }",
-            "vowel = { ah = 1 }\nconsonant = { into = 0.1 }",
+            "ipa = \"a\"\nvowel = { ah = 1 }",
+            "ipa = \"a\"\nvowel = { ah = 1 }\nconsonant = { into = 0.1 }",
             "the sign \"a\": a vowel and a consonant",
         ),
     ];
