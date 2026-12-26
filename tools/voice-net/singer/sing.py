@@ -84,7 +84,7 @@ def swing(curves, rate, depth):
         x = np.asarray(curves["key"][r], float)
         fast = mean(x, 3) - mean(x, 25)
         power = np.abs(np.fft.rfft(fast * np.hanning(len(fast)), 4096))[inside] ** 2
-        was.append(((hertz[inside] * power).sum() / power.sum(), 100 * np.sqrt(2) * fast[20:-20].std()))
+        was.append(((hertz[inside] * power).sum() / power.sum(), 100 * np.sqrt(np.quantile(2 * mean(fast**2, 25), 0.88))))  # as it is on the held notes: between them it rests
     was = np.mean(was, 0)
     for name, more in (("key", depth / was[1]), ("level", 1.0), ("bright", 1.0)):
         y = np.array(curves[name], float)

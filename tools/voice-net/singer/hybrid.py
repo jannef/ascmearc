@@ -295,7 +295,7 @@ USUAL, FREE, MORE = 4.7, 9.0, 3.0  # dB: `free`'s frames over the asked loudness
 
 def guarded(spec, level):
     """A rare draw, or curves far from the lessons, can make a frame any strength at all: here never more than 12 dB over the
-    usual. One frame in some thousands of an everyday song is touched, by a dB or two."""
+    usual. In a song it touches silences alone, 40 dB under the singing, where the network does not go as low as asked."""
     n = spec.shape[1]
     asked = nn.functional.max_pool1d(level[:, None], 21, 1, 10)[:, 0]  # a frame's window hears its neighbours' loudness
     asked = nn.functional.pad(asked, (0, max(0, n - asked.shape[1])), mode="replicate")[:, :n]

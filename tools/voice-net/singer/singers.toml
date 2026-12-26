@@ -42,4 +42,4 @@ who = "f5:0.5,f2:0.25,m2:0.25"
 usual = "f5:0.5,f2:0.25"
 size = 1.08
 breath = -3.5
-performer = "f5:0.67,f2:0.33"
+performer = "f5:0.5,f2:0.5"
