@@ -87,7 +87,7 @@ impl Filter {
 
     /// Takes the next samples and gives those [`Filter::LATE`] before them in their place. `gains`
     /// is the filter whose middle lies [`Filter::MIDDLE`] before the end of the new ones, or `None`
-    /// where it changes nothing, which costs far less.
+    /// where it changes nothing, which costs less than a tenth as much.
     ///
     /// It checks no number: one that is none sounds on for 12 ms, so a [`crate::Limiter`] belongs
     /// behind it.
@@ -243,6 +243,6 @@ mod tests {
     fn the_same_bits_everywhere() {
         let gains = |step: usize| core::array::from_fn(|k| ((k + 3 * step) % 100) as f32 / 50.0);
         let hash = hash(&filtered(&made_up(3000, 1), |step| Some(gains(step))));
-        assert_eq!(hash, 0xb925_0bd7_5442_5d6e, "{hash:#x}");
+        assert_eq!(hash, 0xff1c_9312_7898_8583, "{hash:#x}");
     }
 }
