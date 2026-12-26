@@ -25,8 +25,9 @@ its threads are `client.md` "The engine's mixer"; `cargo xtask sfx` is in `cli.m
   `mix.toml` how the sounds are put together; `map.toml` the event map
   (`docs/design/audio.md` §5.1); any other file a family of `[[sound]]` entries, each one flat
   table with the mix's fields beside the synthesiser's.
-- **`limits.toml`, `mix.toml`, and `map.toml` are the base folder's alone**: a campaign's is
-  refused. A campaign may add families; a mod replaces any file whole (`mods.md`).
+- **`limits.toml`, `mix.toml`, `map.toml`, and `ipa.toml` (the sounds of sung words) are the base
+  folder's alone**: a campaign's is refused. A campaign may add families; a mod replaces any file
+  whole (`mods.md`).
 - **No number of the mix is in code**, only the ceilings: every table and number of `mix.toml`
   is required, each in a range in the code.
 - **Content with no sound in it loads**, with or without the folder; content with a sound must

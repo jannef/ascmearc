@@ -567,11 +567,11 @@ fn each_refusal_of_the_map_names_the_map_file() {
 
 #[test]
 fn the_numbers_files_and_the_map_belong_to_the_base_folder_alone() {
-    for (name, text) in [("limits", SHIPPED_LIMITS), ("map", MAP_BEEP)] {
+    for (name, text) in [("limits", SHIPPED_LIMITS), ("map", MAP_BEEP), ("ipa", "")] {
         let path = format!("campaigns/showcase/data/sounds/{name}.toml");
         let (file, message) = refusal(&files(&[(&path, text)]));
         assert_eq!(file, path);
-        let start = "the sound limits, the mix, and the map are";
+        let start = "the sound limits, the mix, the map, and the signs of sung words are";
         assert!(message.starts_with(start), "{message}");
     }
 }

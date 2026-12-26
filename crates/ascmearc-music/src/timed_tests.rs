@@ -291,12 +291,14 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
         (RampParam::Gain, 0, Param::Gain),
         (RampParam::Pitch, 1, Param::Pitch),
         (RampParam::Pan, 2, Param::Pan),
+        (RampParam::Vowel, 3, Param::Vowel),
+        (RampParam::Consonant, 4, Param::Consonant),
     ] {
         assert_eq!(param.byte(), byte);
         assert_eq!(RampParam::of_byte(byte), Some(param));
         assert_eq!(param.player(), player);
     }
-    assert_eq!(RampParam::of_byte(3), None);
+    assert_eq!(RampParam::of_byte(5), None);
 }
 
 #[test]
@@ -438,6 +440,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
         }],
         ramps: Vec::new(),
         lanes: Vec::new(),
+        phones: Vec::new(),
         patches: patches()[..1].to_vec(),
     };
     let packed = at_limits().write();

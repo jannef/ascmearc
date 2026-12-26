@@ -138,7 +138,7 @@ voice 1 "1"
   1/8        +1/8      D4
   1/4        +1/8      E4
   3/8        +1/8      F4
-ignored none
+ignored syllable with no note 6
 === standard/4.1-pitch-octaves
 timeline  1 voices  1 bars  length 7/8  notes 7
 bar     1    pass 1   at 0          meter free
@@ -824,7 +824,7 @@ voice 1 "1"
   1/8        +1/8      D4
   1/4        +1/8      E4
   3/8        +1/8      F4
-ignored none
+ignored w: of another verse 1
 === standard/6.1.1-backslash-and-space
 timeline  1 voices  3 bars  length 9/4  notes 18
 bar     1    pass 1   at 0          meter free

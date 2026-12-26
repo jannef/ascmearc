@@ -22,6 +22,8 @@ pub struct Score {
     pub notes: Vec<Note>,
     /// Sorted by (note, from).
     pub note_ramps: Vec<NoteRamp>,
+    /// What its singers sing, sorted by (note, at): none but of a voice that sings its words.
+    pub words: Vec<Word>,
     /// Sorted by (channel, param, from). For each channel and param that has a lane, the ramps
     /// cover the piece from 0 to its end with no gap.
     pub channel_ramps: Vec<ChannelRamp>,
@@ -138,6 +140,29 @@ pub struct NoteRamp {
     pub start: Fixed,
     /// The value added at `to`.
     pub end: Fixed,
+}
+
+/// A syllable a note is sung on: a note has several when it is a breath ([`Score::words`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Word {
+    /// The note.
+    pub note: NoteId,
+    /// Where the written note it stands under begins: its vowel's place.
+    pub at: Time,
+    /// As written, in the phonetic alphabet.
+    pub text: String,
+}
+
+impl Word {
+    /// `text` sung on `note` at `at`.
+    pub fn new(note: NoteId, at: Time, text: &str) -> Word {
+        Word {
+            note,
+            at,
+            text: text.into(),
+        }
+    }
 }
 
 impl NoteRamp {
@@ -299,6 +324,7 @@ impl Score {
             channels: Vec::new(),
             notes: Vec::new(),
             note_ramps: Vec::new(),
+            words: Vec::new(),
             channel_ramps: Vec::new(),
             tempo,
             length,
