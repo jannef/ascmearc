@@ -9,8 +9,8 @@
 use std::time::Instant;
 
 use ascmearc_neural::{
-    Asked, Bends, Colour, Consonant, Desk, Dip, Filter, HOP, Held, Network, Note, Peak, Performer,
-    Pose, RATE, Shape, Sieve, Singer, Voice, Wish,
+    Asked, Bends, Breath, Colour, Consonant, Desk, Dip, Filter, HOP, Held, Network, Note, Peak,
+    Performer, Pose, RATE, Shape, Sieve, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -99,7 +99,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     phrase()
 }
 
-/// What 40 consonants of a breath of 10 s, a nasal each, ask of the filter: at every step.
+/// What 40 consonants of a breath of 10 s, each with a nose and a hiss, ask of the filter, at every
+/// step; and all that is done for them.
 fn consonants() {
     let made = Consonant {
         mouth: [[2000.0, 0.5, 20.0]; 5],
@@ -108,6 +109,7 @@ fn consonants() {
         shut: 0.012,
         nose: Some([270.0, -1.0, 100.0]),
         dip: [1800.0, 500.0],
+        noise: [7800.0, 0.3, -26.0, 5500.0],
         ..Consonant::default()
     };
     let one = |k: u8| Held {
@@ -117,7 +119,8 @@ fn consonants() {
         pace: 1.0,
         ..Held::default()
     };
-    let bends = Bends::new(&(0..40).map(one).collect::<Vec<_>>(), 10.0, 1.0, 1);
+    let held: Vec<Held> = (0..40).map(one).collect();
+    let bends = Bends::new(&held, 10.0, 1.0, 1);
     let steps = 10 * RATE as usize / Filter::STEP;
     let start = Instant::now();
     let bent = (0..steps).filter(|step| {
@@ -130,6 +133,17 @@ fn consonants() {
         "40 consonants in 10 s: {:.3} % of one thread, {:.1} us for each of the {bent} steps they change",
         10.0 * took,
         1e6 * took / bent as f64,
+    );
+
+    let start = Instant::now();
+    let poses = vec![POSE; 10 * RATE as usize / HOP];
+    if let Some(mut breath) = Breath::new(&held, [9.0, 10.0], 1.0, 1, poses) {
+        let (mut sound, mut sieve) = ([0.25; Filter::STEP], Sieve::new());
+        (0..steps).for_each(|_| breath.pass(&mut sound, &mut sieve));
+    }
+    println!(
+        "the whole of it with their hisses, laid on the voice: {:.3} % of one thread",
+        10.0 * start.elapsed().as_secs_f64(),
     );
 }
 

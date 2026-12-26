@@ -42,9 +42,18 @@ pub struct Consonant {
     pub nose: Option<[f32; 3]>,
     /// What the shut mouth behind it swallows: Hz, and Hz of width. Only with a nose.
     pub dip: [f32; 2],
-    /// Its breath, as an h has it: dB, for the air itself (nothing sounds it yet), and the share of
-    /// the voice that it takes the place of.
+    /// Its breath, as an h has it: dB, and the share of the voice that it takes the place of.
     pub breath: Option<[f32; 2]>,
+    /// Its hiss: a band's place in Hz, the share it leans on the vowel's second resonance, dB, and
+    /// Hz of width; with no width there is none.
+    pub noise: [f32; 4],
+    /// Seconds of a stop's burst, as it lets go; 0 for a hiss, which swells and holds.
+    pub burst: f32,
+    /// Seconds a hiss takes to end, 0.025 where it does not say.
+    pub ends: Option<f32>,
+    /// Of a hiss that grows by less than a dB with a dB of its vowel: how much, and the vowels'
+    /// middle loudness.
+    pub follows: Option<[f32; 2]>,
     /// The tongue's beats: so many a second, their depth in dB, how uneven they are, and the share
     /// of each that is shut.
     pub beats: Option<[f32; 4]>,
@@ -70,7 +79,7 @@ pub struct Held {
 }
 
 /// 0 up to 0 and 1 from 1 on, with no corner between.
-fn smooth(x: f32) -> f32 {
+pub(crate) fn smooth(x: f32) -> f32 {
     let x = held(x, 0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
 }
@@ -168,9 +177,7 @@ impl Bends {
             parted: shut.map_or(end, |held| held.at),
             held: held.iter().map(&mut beats).collect(),
             size,
-            grid: Grid::new(core::array::from_fn(|k| {
-                k as f32 / (2 * (Filter::GAINS - 1)) as f32
-            })),
+            grid: Grid::filter(),
         }
     }
 
@@ -212,6 +219,40 @@ impl Bends {
             *gain = (lifted * bent.voice).max(leak);
         }
         Some(above)
+    }
+
+    /// The strength of an h's breath at `t`.
+    pub(crate) fn breathed(&self, t: f32) -> f32 {
+        let one = |held: &Held| {
+            let [db, share] = held.made.breath?;
+            Some(
+                held.gone(t, false)
+                    * self::held(share, 0.0, 1.0)
+                    * exp(self::held(db, -200.0, 40.0) * DB),
+            )
+        };
+        self.held.iter().filter_map(|(held, _)| one(held)).sum()
+    }
+
+    /// A [`crate::Filter`] for the breath in the mouth as it stands: `h` strong in a consonant, and
+    /// `out` strong as it leaves at the end, when nothing holds it back but the lips or the tongue
+    /// of a last nasal, whose air goes through the nose.
+    pub(crate) fn air(&self, t: f32, pose: &Pose, h: f32, out: f32) -> [f32; Filter::GAINS] {
+        let mut bent = self.bent(t, pose);
+        let (mut all, mut free) = ([0.0; Filter::GAINS], [0.0; Filter::GAINS]);
+        power(&bent, 0.0, &self.grid, &mut all);
+        let last = self.held.last().map(|(held, _)| held);
+        if last.is_none_or(|held| held.last.is_none() || held.made.nose.is_none()) {
+            for (bent, peak) in bent.pose.peaks.iter_mut().zip(&pose.peaks) {
+                bent.level = peak.level;
+            }
+        }
+        power(&bent, 0.0, &self.grid, &mut free);
+        for (all, free) in all.iter_mut().zip(&free) {
+            *all = h * h * *all + out * out * free;
+        }
+        self.grid.rest(pose, &mut all);
+        all.map(|power| self::held(libm::sqrtf(power), 0.0, 1e3))
     }
 
     fn bent(&self, t: f32, pose: &Pose) -> Bent {
@@ -273,6 +314,10 @@ mod tests {
         nose: None,
         dip: [0.0; 2],
         breath: None,
+        noise: [0.0; 4],
+        burst: 0.0,
+        ends: None,
+        follows: None,
         beats: None,
     };
     const N: Consonant = Consonant {
@@ -510,6 +555,38 @@ mod tests {
     }
 
     #[test]
+    fn the_air_leaves_by_the_nose_after_a_last_n_and_freely_after_a_last_t() {
+        // 20 ms after the end, by the original's own code.
+        let n = [
+            0.797202, 0.0496953, 0.0613892, 0.0155545, 0.00489961, 0.00324142,
+        ];
+        let t = [0.577051, 0.365138, 0.626077, 0.273762, 0.0672491, 0.0324411];
+        let dip = |hertz| crate::poser::Dip {
+            hertz,
+            gain: -1.0,
+            q: 2.0,
+        };
+        let pose = Pose {
+            dips: [dip(1800.0), dip(4500.0), dip(7000.0)],
+            ..pose()
+        };
+        for (made, to, step, sure) in [(N, 0.62, 513, n), (T, 0.6, 497, t)] {
+            let last = Held {
+                last: Some(0.4),
+                ..on(made, 0.5, to, 1.0)
+            };
+            let air = Bends::new(&[last], to, 1.08, 1).air(time(step), &pose, 0.0, 1.0);
+            for (bin, sure) in [5, 15, 34, 58, 120, 150].into_iter().zip(sure) {
+                assert!(
+                    (air[bin] / sure - 1.0).abs() < 1e-3,
+                    "{bin}: {} for {sure}",
+                    air[bin]
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_last_z_keeps_its_voice_as_long_as_it_is_told() {
         let mut z = N;
         (z.nose, z.mouth[2][2]) = (None, 34.0);
@@ -549,6 +626,10 @@ mod tests {
                 nose: Some([x; 3]),
                 dip: [x; 2],
                 breath: Some([x; 2]),
+                noise: [x; 4],
+                burst: x,
+                ends: Some(x),
+                follows: Some([x; 2]),
                 beats: Some([x; 4]),
             };
             let given = [
