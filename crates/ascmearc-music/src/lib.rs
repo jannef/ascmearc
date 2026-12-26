@@ -152,6 +152,7 @@ mod render;
 pub mod sing;
 mod stream;
 pub mod timed;
+pub mod together;
 pub mod told;
 pub mod voices;
 pub mod words;
@@ -177,6 +178,8 @@ mod proptests;
 mod quality_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod together_tests;
 #[cfg(all(test, feature = "serde"))]
 mod told_tests;
 #[cfg(test)]
@@ -194,6 +197,7 @@ pub use playback::{PlayVoice, Playback, Refusal, fit};
 pub use render::{render, render_rears};
 pub use stream::MusicStream;
 pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};
+pub use together::Together;
 pub use words::{Alphabet, Language, WeakStop};
 
 /// Why a piece could not be packed, timed, or played. Its `Display` says what, for a log.
