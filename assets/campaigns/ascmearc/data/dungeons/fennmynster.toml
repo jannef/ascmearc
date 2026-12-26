@@ -41,9 +41,9 @@ ores = ["iron"]
 danger = 3
 population = [
     "corpse_candle", "giant_leech", "giant_frog", "pixie", "drowned", "crocodile", "cultist",
-    "cult_chymist",
+    "cultist+chymist",
     "lesser_water_elemental", "poltergeist", "will_o_wisp", "boggle", "ghast", "ghost", "shadow",
-    "mud_golem", "cult_priest", "darkling", "marsh_troll", "bog_body", "wraith", "fen_ghoul",
+    "mud_golem", "cultist+priest", "darkling", "marsh_troll", "bog_body", "wraith", "fen_ghoul",
     "bog_hag",
     "animated_candlestick", "animated_book", "animated_lantern", "animated_rug",
     # The rosters placed: more fey of the damp, the motes and the lesser ice elemental of the cold

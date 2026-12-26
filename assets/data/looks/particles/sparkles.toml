@@ -2,7 +2,7 @@
 # each caster: their three colour stops differ by more than a tint. README.toml has the fields.
 
 [[particle]]
-id = "dark_wizard_sparkle"
+id = "diabolist_sparkle"
 glyphs = "·*+"
 colors = ["#f0c0ff", "#9a50d8", "#401860"]
 count = 5
@@ -14,8 +14,8 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["dark_wizard"]
-kind = "dark_wizard_sparkle"
+creature = ["cultist+diabolist"]
+kind = "diabolist_sparkle"
 on = "attack"
 
 [[particle]]
@@ -201,7 +201,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["necromancer"]
+creature = ["cultist+necromancer"]
 kind = "necromancer_sparkle"
 on = "attack"
 
