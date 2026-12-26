@@ -379,3 +379,57 @@ Agreement of the first violins' long notes, middle and nine tenths of the stretc
 - **Not tried: lessons from the large one's playing**, though the rule allowed it now. The half is as good on pieces it never heard (5.14) as on those it learned (5.02): it lacks no lessons. And not the quarter, as the half is no easy pass.
 - *What it saves* (M5, a player): 0.60 % of a thread in place of 0.77; a quarter would take 0.49 (timed with made-up weights). Making the sound is what remains.
 - *In a section* the doubles hide it wholly, by `many.py`: with vibrato at 0.6, six with two doubles 0.31 and 0.45 (large 0.30 and 0.46), and even five with two just pass (0.30 and 0.46; the large one's five missed, 0.31 and 0.54). That is chance between draws and not a virtue of the small one.
+
+## What our scores ask of the strings (counted 16:00, `asked.py`, all pieces with bowed strings)
+
+Share of the strokes / of the sounding time, %. *Shake*: two pitches to and fro. *Slurred*: begins where the last one ends.
+
+| | violins | violas | cellos | basses |
+|---|---|---|---|---|
+| plucked | 0.1 / 0.1 | 0.3 / 0.7 | 1.1 / 2.0 | 5.4 / 4.6 |
+| tremolo (one pitch, repeated) | 10.0 / 6.2 | 16.2 / 8.9 | 5.1 / 2.2 | 7.6 / 1.8 |
+| shake | 15.4 / 9.6 | 8.8 / 4.1 | 12.6 / 5.0 | 0 |
+| separate, under 0.13 s | 4.7 / 2.1 | 6.0 / 2.4 | 14.8 / 4.2 | 35.8 / 5.5 |
+| separate, 0.13 to 0.3 s | 5.6 / 5.9 | 9.9 / 9.1 | 10.8 / 7.1 | 9.0 / 3.2 |
+| separate, longer | 0.4 / 4.4 | 1.2 / 6.2 | 3.5 / 14.5 | 13.2 / 63.8 |
+| slurred, under 0.13 s | 15.2 / 9.3 | 9.9 / 5.1 | 7.3 / 2.2 | 16.9 / 2.1 |
+| slurred, 0.13 to 0.3 s | 46.2 / 47.0 | 43.7 / 40.3 | 34.6 / 23.3 | 6.4 / 2.9 |
+| slurred, longer | 2.3 / 15.4 | 4.1 / 23.3 | 10.2 / 39.5 | 5.7 / 16.2 |
+| strokes; minutes of a voice | 35073; 91 | 15086; 44 | 9611; 39 | 3399; 27 |
+| two keys or more at once | 6.7 | 14.1 | 6.0 | 0.6 |
+| keys: lowest, middle, highest (1 and 99 % of the time) | 55, 70, 91 | 48, 59, 79 | 36, 51, 71 | 25, 36, 50 |
+
+One piece's shimmer is 40 of the violins' minutes in "slurred, 0.13 to 0.3 s". Mutes stand in the scores as words only; the game plays none.
+
+So the order is: **slurred and fast notes and shakes, then tremolo, then short separate notes; plucking last**, if at all. And the violas' and cellos' long and slurred notes (63 % of the violas' time, 63 % of the cellos') outweigh every special way of playing: a lower instrument with only the violin's present ways would already cover most of its part.
+
+## Fast notes and tremolo by what we have (criteria 16:12, before any of ours was played)
+
+The instrument network knows no notes, only curves, and its lessons have 314 notes under 0.13 s. So first the present violin and performer (the truest of 16) play a fast passage as they are. `fast.py` measures; the real players' own fast notes are the yardstick (known before: 95 % within 50 cents, 98 % within 100; dip of the level between two joined ones 2.0 **4.9** 9.2 dB).
+
+1. *True*: of the notes under 0.13 s, at least 85 % within 50 cents and 95 % within 100 of the score, in the finished sound.
+2. *Joined notes*: the middle dip within 2.0 to 9.2 dB, and at least 60 % of all dips.
+3. *Tremolo*: the middle dip between two strokes on one pitch inside the real tremolo's tenth to nine tenths (held-note tremolo of a real violin and a real section, measured before ours).
+4. *Rate*: one stroke heard for each written, within 10 %.
+
+What holds needs no lessons; what fails says what to teach.
+
+### The answer (16:24, violin network seed 1): nothing to teach the instrument, two rules for the performer
+
+Three passages of 24 s: Magic Fire from bar 66 (arpeggios and tremolo at 0.107 s a note, four voices of three players), the Ride's beginning (runs at 0.060 s a note, two of six), the Storm from 40 s (tremolo at ten a second, one of six). In brackets the real players.
+
+| | the performer as it is (Magic Fire) | with the rules: Magic Fire | Ride | Storm |
+|---|---|---|---|---|
+| 1. brief notes within 50 cents, *asked of the network* | 54 to 65 % | 97 to 99 % | 94, 95 % | 100 % |
+| the same in the finished sound (85 asked; real 95) | **53 to 64 %** | 94 to 97 % | 91, 94 % | 100 % |
+| within 100 cents (95 asked; real 98) | **75 to 84 %** | 99 % | 98, 100 % | 100 % |
+| 2. dip between joined notes, dB (2.0 to 9.2; real 4.9) | 4.3 to 5.2 | 4.5 to 4.9 | 4.0, 4.2 | |
+| of all dips inside (60 % asked) | 77 to 81 % | 76 to 83 % | 74, 82 % | |
+| 3. dip of a tremolo, dB (soloist 5.3 **7.6** 10.2, section 5.2 **6.0** 7.3) | 5.7 to 7.3 | 7.1 to 7.7 | | 7.1 |
+| 4. tremolos with the written rate (within 10 %) | **14 to 39 %** | 94 to 100 % | | 100 % |
+
+- *The instrument network plays brief notes as truly as it is asked to*, 3 to 5 points in a hundred at most lost, though its lessons hold 314 of them. All that failed was the performer's: wrong pitches in runs, lost strokes in tremolos.
+- `sing --land`: *every note's middle is brought to within 0.3 semitones of the score* (`drawn`: only the excess goes, straight between the middles, so slides and vibrato stay), *a tremolo's strokes are parted by dips as deep as real ones* (`bowed`), and a player's lead over the others changes within a second and not with each note (`placed`: singers' spread, drawn anew for notes of 0.1 s, tore them apart).
+- Both rules are made of what is measured here, so 1, 3 and 4 say that they work through the network and not that it sounds as a real one does. That the tremolo's noise and colour are real ones' is not measured, nor how a section of real players does either.
+- Not as planned: the real violins' tremolo came down after ours was played, so the rule's depths (4.5 to 8.5 dB) are a real cello section's; the violins' were read last and hold it too.
+- The truest of 16 draws helps little in runs: the best of them still strays by 40 to 100 semitones summed over 200 notes.
