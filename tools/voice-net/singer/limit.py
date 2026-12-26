@@ -15,10 +15,12 @@ NEAR = 0.005  # s the gain needs to come down, before the moment
 
 
 def course(x, rate):
-    """The mean power of the 0.1 s about each sample, and the middle one of what sounds, which a leap cannot move."""
+    """The mean power of the 0.1 s about each sample, and the middle one of what sounds: of all within 25 dB of the loudest
+    second, which a leap cannot fill. A share of the file would not do: one who sings a third of a scene is mostly rests."""
     power = np.maximum(uniform_filter1d(x * x, int(0.1 * rate), mode="constant"), 0) + 1e-20
     some = power[:: rate // 100]
-    return power, np.median(some[some > np.quantile(some, 0.6) * 10**-2.5])
+    loud = np.sort(some)[-min(100, max(len(some) // 10, 1))]
+    return power, np.median(some[some > loud * 10**-2.5])
 
 
 def limited(x, rate):
