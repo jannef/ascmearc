@@ -2,7 +2,8 @@
 //! fits.
 
 use crate::content::{
-    BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Layer, MonsterPool, PowerDef, Trait,
+    BodyKind, Combat, Component, Content, CreatureDef, CreatureId, Hide, Layer, MonsterPool,
+    PowerDef, SpellId, Trait,
 };
 use crate::lang::Phrase;
 use crate::object::Stack;
@@ -162,6 +163,7 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "jousimiehen",
             "linkomiehen",
             "kapteenin",
+            "jaarlin",
             "legioonalaisen",
             "kersantin",
             "sotaloitsijan",
@@ -394,4 +396,22 @@ fn a_guild_sends_after_a_templated_creature_that_lives_there() {
     let captain = id(&content, "hobgoblin+captain");
     let has = |tag: &str| content.drawn_by(tag, None).any(|c| c == captain);
     assert!(has("hobgoblin") && !has("undead"));
+}
+
+/// A caster's people may arm it so that no hand is free to sign with (an ogre's maul): it would
+/// carry its spells and never cast one.
+#[test]
+fn no_casters_weapon_keeps_it_from_casting() {
+    let content = builtin();
+    let signed = |&spell: &SpellId| (content.spell(spell).components).contains(&Component::Somatic);
+    for def in (content.every_creature()).filter(|def| def.spells.iter().any(signed)) {
+        if let Some(weapon) = def.gear.racial_weapon.map(|w| content.object(w)) {
+            assert!(
+                weapon.spell_hand || !weapon.two_handed,
+                "{}: {}",
+                def.id,
+                weapon.id
+            );
+        }
+    }
 }

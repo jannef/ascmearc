@@ -172,6 +172,7 @@ iron_grip = "Rauta|ote/48*C"
 iron_stomach = "Rauta|vatsa/9"
 iron_will = "Rauta|tahto/1*F"
 jack_of_all_trades = "Jokapaikan|höylä/10"
+jarl = "Jaarli/5"
 keen_ears = { word = "Tarkka/9*A korva/10", plural_only = true }
 keen_edge = "Terävä/10 terä/10"
 keen_mind = "Terävä/10 mieli/26"
