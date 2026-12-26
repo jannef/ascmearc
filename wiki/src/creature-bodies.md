@@ -240,7 +240,7 @@ It has risen those levels as you would. Each gives it hit points and
 mastery before the next. It gets the calling's [talents](talents.md) at their levels. If it rises
 further, it goes on the same way.
 
-Veterans, sergeants, captains, war chiefs, thanes, kings, and a hobgoblin warlord have the same
+Veterans, sergeants, captains, war chiefs, thanes, jarls, kings, and a hobgoblin warlord have the same
 calling, the officer's. The rank is the level. An archer, a bowman, a slinger, and a crossbowman are
 all archers, a shaman, a high shaman, and a cultist priest all shamans. A mage, an archmage, a
 necromancer, and a diabolist are warcasters, and an assassin is a stalker who has killed for longer.
@@ -261,8 +261,8 @@ It can also be driven to [rage](rage.md). One blow that takes a third of its
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
-far the cultists, the drow, the duergar, the footpads, the goblins, the hobgoblins, the humans, the
-kobolds, and the orcs have callings.
+far the cultists, the drow, the duergar, the footpads, the frost giants, the goblins, the hill giants,
+the hobgoblins, the humans, the kobolds, the ogres, and the orcs have callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.

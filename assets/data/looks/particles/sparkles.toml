@@ -218,7 +218,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["ogre_mage"]
+creature = ["ogre+mage"]
 kind = "ogre_mage_sparkle"
 on = "attack"
 

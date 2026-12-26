@@ -213,11 +213,11 @@ fn an_area_spell_spares_the_casters_friends() {
     assert_eq!(cast.map(|(s, _)| s), Some(burning));
 }
 
-/// The hall with an ogre mage (rime, a cone; frost, a burst; magic missile, a bolt) of mana enough
+/// The hall with an ogre mage (rime, a cone; frost, a burst; ray of frost, a ray) of mana enough
 /// for anything; the mage.
 fn mage() -> (World, ActorId) {
-    let mut w = world(HALL, "ogre_mage", "kobold");
-    let caster = first_of(&w, "ogre_mage");
+    let mut w = world(HALL, "ogre+mage", "kobold");
+    let caster = first_of(&w, "ogre+mage");
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
     (w, caster)
 }
@@ -251,7 +251,7 @@ fn cooling_it_casts_the_first_on_its_list_that_harms_no_area() {
     let (mut w, caster) = mage();
     let cooling = status(&w, "area_spell");
     w.afflict(caster, cooling, 1, None, &mut Vec::new());
-    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "magic_missile")));
+    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "ray_of_frost")));
 }
 
 #[test]
@@ -346,8 +346,8 @@ fn a_fight_with_casters_replays_and_saves() {
 
 #[test]
 fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
-    // The mage's kobold stands between it and the player: no clear line, but a seeking
-    // bolt needs none.
+    // The kobold stands between the caster and the player: no clear line, but a seeking bolt
+    // needs none.
     let map = "\
 ############
 #..........#
@@ -355,14 +355,21 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 #..........#
 ############
 ";
-    let mut w = world(map, "ogre_mage", "kobold");
-    let caster = first_of(&w, "ogre_mage");
+    let mut w = scene(map)
+        .file(
+            "data/creatures/odd.toml",
+            "[[creature]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"o\"\nfg = \"#808080\"\n\
+         weight = 30000\nfaction = \"kobolds\"\ncombat = \"caster\"\nrange = 6\nmana = 100\n\
+         spells = [\"magic_missile\"]\n",
+        )
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', "creature = \"odd\"")
+        .legend('f', "creature = \"kobold\"")
+        .start("hp = 400")
+        .world();
+    let caster = first_of(&w, "odd");
     let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
-    w.state.actors.get_mut(&caster).expect("there").mana = 1000;
-    // Its area spells cooling: the magic missile is what is left.
-    let cooling = status(&w, "area_spell");
-    w.afflict(caster, cooling, 1, None, &mut Vec::new());
     let missile = w.content.spell_id("magic_missile").expect("a spell");
     let at = w.player_pos();
     let cast = w.creature_spell(caster, w.state.player, at);

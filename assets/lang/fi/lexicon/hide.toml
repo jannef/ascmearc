@@ -112,8 +112,6 @@
 "creature.ghoul_king" = "kuollut/47 liha/9"
 "creature.ghoul_lord" = "kuollut/47 liha/9"
 "creature.giant_centipede" = { word = "levy/1", many = true }
-"creature.giant_jarl" = "nahka/9*D"
-"creature.giant_shaman" = "nahka/9*D"
 "creature.gibbering_shade" = "aineeton/34*C hahmo/1"
 "creature.gilded_likeness" = "kullattu/1*C kivi/7"
 "creature.glabrezu" = "selkä|kilpi/7*E"
@@ -213,7 +211,6 @@
 "creature.nosferatu" = "kuollut/47 liha/9"
 "creature.nycaloth" = "nahka/9*D"
 "creature.nymph" = "keijujen sulous/40"
-"creature.ogre_mage" = "nahka/9*D"
 "creature.pit_fiend" = { word = "suomu/1", many = true }
 "creature.poltergeist" = "aineeton/34*C hahmo/1"
 "creature.quicksilver_hound" = "elo|hopea|iho/1"
