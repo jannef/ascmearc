@@ -161,12 +161,19 @@ def marks(many=3):
     def load(shared, parts, only=""):
         out, dice = [], np.random.default_rng(11)
         lessons = plain(shared, parts, only)
-        if set(parts) == {"train"} and os.environ.get("MADE"):
-            for k, m in enumerate(np.load(os.environ["MADE"], allow_pickle=False).values()):  # notes, then curves: `made.py`
+        if (path := os.environ.get("MADE")) and set(parts) <= {"train", "val"}:  # notes, then curves: `made.py`; one in ten is for the exam
+            made, train = [], set(parts) == {"train"}
+            for k, m in enumerate(np.load(path, allow_pickle=False).values()):
+                if (k % 10 == 9) == train:
+                    continue
                 n = int(m[0, 0])
                 notes, x = m[1 : n + 1].astype(float), m[n + 1 :]
                 score, now = phrases.knows(notes, len(x) * phrases.STEP, "violin", "normal")
-                lessons.append(phrases.Phrase(f"made#{k}", "train", "made", k % 2, notes, score, now, x))
+                made.append(phrases.Phrase(f"made#{k}", "train", "made", k % 2, notes, score, now, x))
+            # Of all that is learned from, SHARE of the time.
+            long = lambda some: sum(len(p.now) for p in some)
+            share = float(os.environ.get("SHARE", 0.15))
+            lessons = lessons + made * (max(1, round(share / (1 - share) * (2 + many) * long(lessons) / long(made))) if train else 1)
         for p in lessons:
             for k in range(1 if p.group == "made" else 2 + many if set(parts) == {"train"} else 1):
                 x, loud = flat(swung(p.curves, p.notes, dice.uniform(0.1, 1.1)) if k > 1 else p.curves, p.notes)

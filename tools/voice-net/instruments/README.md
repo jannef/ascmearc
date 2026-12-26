@@ -600,3 +600,9 @@ before still sounds there). The recordings hold 314 notes under 0.13 s, and no s
 It passes in two seeds if, *without any rule*: in the Magic Fire, the Ride and the Storm at least 85 % of the brief notes are within 50 cents and 60 % of the dips within the real range; single strokes
 stand 70 to 117 ms; under 1 % of the beginnings click; the Farewell strays no more than 0.1 dB farther than above; movement and starts on the takes never heard stay within the untold one's seeds by 0.01. And lines
 it never heard are played as well as those it did.
+
+**On the way.** The strings' beginnings clicked because the player asked the performer to begin 0.5 s before the first note, where its lessons begin 0.1 s before: it stood there at full strength. Begun as it was taught, no rule is needed
+(`section.play`). *Any player of these performers must do so.* The first made lessons (`made-*`, 15 % of what is learned) changed little. At 40 %, with quicker runs and leaps, they mended the runs. The strokes only came when their pitch stood still
+through the stroke, set down in the rest before it: a player's finger is there before the bow.
+
+How a note begins needs no input of the instrument's network: driven by the real curves, its noise at 120 changes of a cello follows the real one (correlation 0.96, 0.91, 0.86 in three bands over 1.2 kHz) and is 0.6 to 1.7 dB short.

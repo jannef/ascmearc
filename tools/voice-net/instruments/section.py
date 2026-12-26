@@ -269,7 +269,8 @@ class Players:
         import voice as instrument
         from breath import DRAWS, stray
         from judge import frames, perform
-        from phrases import STEP, Phrase, knows
+        from phrases import FLOOR, STEP, Phrase, knows
+        from phrases import LEAD as BEFORE
 
         voice, slope = self.voice, self.slope
         rules = os.environ.get("RULES", "bowed drawn struck risen" if self.told else "levelled bowed drawn struck held marked risen").split()
@@ -279,6 +280,10 @@ class Players:
         mine = placed(plain, dice) if land else together.moved([plain], plain, dice)[0]
         line = np.array(mine) * [100, 100, 1]
         line[:, 2] += self.up
+        # It begins as long before its first note as in its lessons; where it never was, it stands there at full strength and the network clicks.
+        early = max(int(line[0, 0]) - BEFORE, 0) // STEP * STEP
+        line[:, :2] -= early
+        count -= early
         known, now = knows(line, count, "violin", "normal")
         if self.told:
             # The marks against the passage's middle one, which the network never hears: it is only louder or softer.
@@ -295,6 +300,8 @@ class Players:
         strays = stray(line, x)
         if share < 1:
             x = together.narrowed(x, line / [STEP, STEP, 1], [share] * len(line))
+        x = np.concatenate([np.tile([x[0, 0], FLOOR, x[0, 2]], (early // STEP, 1)), x])
+        count += early
         x = frames(x) - [self.up, 0, 0]
         if steady and "levelled" in rules:
             x = levelled(x, mine, slope)
