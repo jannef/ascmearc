@@ -158,7 +158,7 @@ fn a_take_sounds_when_its_notes_do() {
     let strong = |k: usize| sound[k - 110..k + 110].iter().map(|x| x * x).sum::<f32>();
     let half = strong((0.7 * SECOND) as usize) / 4.0;
     let mut loud = (110..sound.len() - 110).filter(|k| strong(*k) > half);
-    let (from, to) = (time(loud.next().unwrap()), time(loud.last().unwrap()));
+    let (from, to) = (time(loud.next().unwrap()), time(loud.next_back().unwrap()));
     assert!(
         (from - 0.3).abs() < 0.005 && (to - 0.7).abs() < 0.005,
         "{from} to {to}"
@@ -173,7 +173,10 @@ fn a_take_sounds_when_its_notes_do() {
     };
     let (with, without) = (burst(-10.0), burst(-200.0));
     let mut other = (0..with.len()).filter(|k| (with[*k] - without[*k]).abs() > 1e-5);
-    let (from, to) = (time(other.next().unwrap()), time(other.last().unwrap()));
+    let (from, to) = (
+        time(other.next().unwrap()),
+        time(other.next_back().unwrap()),
+    );
     assert!((from - 0.59).abs() < 0.002, "{from}");
     assert!((to - 0.62).abs() < 0.005, "{to}");
 }
