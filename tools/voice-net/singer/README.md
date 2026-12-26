@@ -753,3 +753,40 @@ The words network's verdict is no, so `free-e4-rest` stays the voice, and the on
   4. *Jumps* a minute in held notes: at most twice the real, or the most the real count allows if that is more (the upper 95 % limit of a Poisson count over the seconds counted; written 10:49, before this look). Two draws.
 - **How blind it is:** not wholly. The fourth look has shown this very network's bands, movement and jumps on these takes, without the rule by pitch; all held but men's jumps, by the old bound. New are the noise measure, its bounds, and the rule by pitch. The noise measure was mended after the fourth look had failed by it, on training takes alone. The bounds come of whole singers' training takes; here a singer has one to seven, so chance weighs more, and both ways.
 - On the processor, so its draws are others than the card's. The tools were tried first on 12 training takes: recordings read as in the table to the last digit, the voice within 0.3 dB of it at the middle.
+
+Result (13:45; the look taken once, 13:31 to 13:45): **it is not validated. One figure of all fails: after a change of note men are 9.1 dB too clean at 200-1200 Hz, where 6.2 is allowed: over by 2.9 dB.** Everything else holds.
+
+| noise, ours less real, dB; 200-1200, 1200-3000, 3000-6000, 6000-12000 Hz | held | change | |
+|---|---|---|---|
+| women, bound | 4.1 4.3 4.0 4.0 | 4.0 5.8 4.1 4.6 | |
+| women | +0.3 +3.7 +1.0 +1.5 | -1.2 -0.2 +0.7 -0.1 | pass |
+| men, bound | 9.5 5.6 4.9 4.4 | 6.2 4.8 4.8 3.3 | |
+| men | -1.6 0.0 -0.3 +1.1 | **-9.1** -4.4 -3.4 +0.5 | **fail**, 1 of 8 |
+| *men, without the rule by pitch* | -1.0 +0.4 -0.3 +1.6 | *-9.1* -4.3 -3.0 +0.9 | the same one |
+| *men, with the rule, without `m10`* | -0.9 -0.6 -0.2 +0.9 | *-9.0* -3.8 -3.4 +1.0 | the same one |
+
+| | women | men | |
+|---|---|---|---|
+| `shared` in three draws (bound 0.15; real 0.11, 0.07) | 0.100 0.106 0.104 | 0.070 0.065 0.072 | pass |
+| bands, dB off (mended `plain`; allowed) | 1.38 (2.09; 2.29) | 1.62 (2.24; 2.44) | pass |
+| movement at the three rates | 0.86 0.90 0.88 | 0.91 1.05 0.98 | pass |
+| jumps a minute (real; allowed) | 1.0 (2.1; at least 4.2) | 0.5 (0.0; 2.8) | pass; by the fourth look's bound of nought men would miss |
+
+- Three draws differ by at most 1.3 dB in any noise figure: the miss is not one draw's luck. All sounds were read, seven singers of each sex.
+- The rule by pitch is not the cause: without it the same figure is the same. It takes up to 0.6 dB from the men's other figures, and leaves the women's as they are.
+- It is the known weak place, on training takes -6.0 against 6.2. On takes never learned it is 3 dB worse. In held notes, which the fourth look's old measure mixed with it, nothing is wrong.
+- *A slip in the rule above:* the men's takes are 21 with `m10` and 18 without, not 24 and 21. The choosing is as written; only my count was wrong.
+- By the rule nothing is done about it. `free-e4-rest` stays in use, not validated.
+
+#### Breath at changes of note, for men (26.12, 13:46, before its numbers are set)
+
+The fifth look's miss, and the same in training takes: for some 100 ms after one note follows another, recordings of men have more noise between the partials than ours. No training for it, one rule, as with `[reach]`: there the voice's own breath rises, by band, in a shape set on real men's training takes. The question to the ear is whether it is a gain at all; whether it is breath or the old note ringing on is not known (`../curves/README.md`).
+
+- **Set on** one half of the men's training takes (scales, arpeggios; vibrato, slow forte; parted by key and vowel, every other group of a singer's), **checked on** the other. The validation takes are not touched.
+- A change is where a note follows another within 0.15 s; its moment is where the pitch passes half-way. The step's size and direction and the loudness are asked for only if the first half shows that they matter: by more than 2 dB, in more than half of the singers.
+- **It holds if, on the half not used** (three draws, singers' middles, `../scratch.py` as in the table):
+  1. after a change every band lies within 2 dB of the real men;
+  2. in held notes no band moves by more than 0.3 dB;
+  3. no step: within 0.15 s of a change the quickest movement in 10 ms, over ten bands and the loudness, 95 of 100 changes, grows by no more than two draws differ; and no more jumps a minute than without it by more than two draws differ;
+  4. a sound without a change, and every woman's, is the same to the bit.
+- One fails: the numbers may be set once more, with fresh draws; then what fails is told. Then the ear: a phrase of Siegfried's, voice alone, without and with it. No gain heard, and it goes, and the figure stays as it is.
