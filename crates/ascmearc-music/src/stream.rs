@@ -105,12 +105,20 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// of so many draws ([`ascmearc_neural::Asked::draws`]). Refused where the piece names one that is
     /// not among them, or gives one of them more than one player.
     ///
-    /// From then on a block may take long, the first above all: a breath that sounds there is performed
-    /// and made in it.
+    /// From then on a block may take long, the first above all, unless [`MusicStream::ready`] was asked:
+    /// a breath that sounds there is performed and made in it.
     pub fn sung_by(mut self, artists: Arc<Artists>, draws: usize) -> Result<Self, Error> {
         self.chorus = Chorus::new(&self.timed, artists, draws)?;
         self.place_chorus();
         Ok(self)
+    }
+
+    /// Does one piece of the work that the networks' voices need before the next `frames` at the device's
+    /// rate, and says whether none is left: [`MusicStream::render`] would do all of it in its first
+    /// block. In a `hurry` the breaths that are not there yet are left out instead.
+    pub fn ready(&mut self, frames: usize, hurry: bool) -> bool {
+        let frames = frames.div_ceil(self.timed.rate_divisor() as usize);
+        (self.chorus.as_mut()).is_none_or(|chorus| chorus.ready(&self.timed, frames, hurry))
     }
 
     /// Puts the networks' voices where the cursor is.

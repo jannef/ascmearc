@@ -17,7 +17,10 @@
 //!   and is taken there before the next batch: it is heard the lead later.
 //! - **The ring is filled `lead` deep**, a batch at a time, the stream least ahead
 //!   first. A stream is primed before it is handed over: [`Ahead::wrap`] waits (at most
-//!   [`PRIME_WAIT`]) until its ring holds the lead.
+//!   [`READY_WAIT`] and [`PRIME_WAIT`]) until its ring holds the lead.
+//! - **A stream gets ready before its first batch** ([`Stream::ready`]), a piece of work at a time and
+//!   only while no other wants a batch, so one that begins never makes another run dry. After
+//!   [`READY_WAIT`] it begins with what it has, which is counted for the log ([`Ahead::hurried`]).
 //! - **A ring that runs dry** (the render thread starved of a core) is a block of silence for
 //!   that stream, nothing taken from the ring, so the music goes on from where it was; each
 //!   such block and its frames are counted ([`Ahead::dry`]) for the log.
@@ -44,13 +47,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The longest lead: what a ring may hold.
 pub const LEAD_MAX: f32 = 0.5;
 
 /// The longest a stream waits for its ring to be primed before it is handed over anyway.
 pub const PRIME_WAIT: Duration = Duration::from_secs(1);
+
+/// The longest a stream may take to get ready, before it begins with what it has.
+pub const READY_WAIT: Duration = Duration::from_secs(2);
 
 /// Batches a second: a batch is 5 ms of frames (at least [`BATCH_LEAST`]).
 const BATCHES: u32 = 200;
@@ -80,6 +86,8 @@ struct Shared {
 struct Dry {
     blocks: AtomicU64,
     frames: AtomicU64,
+    /// Streams that began before they were ready.
+    hurried: AtomicU64,
 }
 
 /// A stream on the render thread.
@@ -100,6 +108,8 @@ struct Entry {
     /// Frames rendered.
     rendered: u64,
     ended: bool,
+    /// Until it is ready: when it begins all the same.
+    waits: Option<Instant>,
     /// Told once the ring holds the lead.
     primed: Option<SyncSender<()>>,
 }
@@ -110,9 +120,9 @@ impl Entry {
         (self.ring.buffer().capacity() - self.ring.slots()) / self.width
     }
 
-    /// Whether a batch would keep it within its lead.
+    /// Whether it wants a batch: it is ready, and a batch would keep it within its lead.
     fn wants(&self) -> bool {
-        !self.ended && self.queued() + self.batch <= self.lead
+        !self.ended && self.waits.is_none() && self.queued() + self.batch <= self.lead
     }
 
     /// Renders a batch into the ring: its controls first, its mark kept.
@@ -146,7 +156,8 @@ impl Entry {
 
     /// Tells the waiting set-up thread once the ring is primed.
     fn tell(&mut self) {
-        if !self.wants()
+        if self.waits.is_none()
+            && !self.wants()
             && let Some(primed) = self.primed.take()
         {
             let _ = primed.send(());
@@ -164,6 +175,8 @@ pub struct Ahead {
     to: Option<Sender<ToAhead>>,
     thread: Option<JoinHandle<()>>,
     dry: Arc<Dry>,
+    /// [`READY_WAIT`], but for the tests.
+    ready_wait: Duration,
 }
 
 impl std::fmt::Debug for Ahead {
@@ -184,17 +197,20 @@ impl Ahead {
     /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
     pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
+        let dry = Arc::<Dry>::default();
+        let counted = Arc::clone(&dry);
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
             .spawn(move || {
                 start();
-                run(&inbox);
+                run(&inbox, &counted);
             })
             .ok()?;
         Some(Ahead {
             to: Some(to),
             thread: Some(thread),
-            dry: Arc::default(),
+            dry,
+            ready_wait: READY_WAIT,
         })
     }
 
@@ -251,12 +267,13 @@ impl Ahead {
             scratch: vec![0.0; width * batch],
             rendered: 0,
             ended: false,
+            waits: Some(Instant::now() + self.ready_wait),
             primed: Some(primed),
         };
         if let Err(mpsc::SendError(ToAhead::Add(entry))) = to.send(ToAhead::Add(Box::new(entry))) {
             return Err(entry.stream);
         }
-        let _ = waited.recv_timeout(PRIME_WAIT);
+        let _ = waited.recv_timeout(self.ready_wait + PRIME_WAIT);
         Ok(Reader {
             ring: read,
             controls,
@@ -265,6 +282,11 @@ impl Ahead {
             width,
             heard: 0,
         })
+    }
+
+    /// How many streams began before they were ready, so far.
+    pub fn hurried(&self) -> u64 {
+        self.dry.hurried.load(Ordering::Relaxed)
     }
 
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
@@ -286,7 +308,7 @@ impl Drop for Ahead {
 }
 
 /// The render thread: until the set-up thread's end of the channel is gone.
-fn run(inbox: &Receiver<ToAhead>) {
+fn run(inbox: &Receiver<ToAhead>, counted: &Dry) {
     let mut entries: Vec<Box<Entry>> = Vec::new();
     let mut nap = Duration::ZERO;
     loop {
@@ -309,7 +331,17 @@ fn run(inbox: &Receiver<ToAhead>) {
         }
         // A stream whose reader is gone is dropped here.
         entries.retain(|entry| !entry.ring.is_abandoned());
-        // The stream least ahead of its lead, a batch.
+        for entry in &mut entries {
+            if entry.waits.is_some_and(|until| until <= Instant::now()) {
+                entry.waits = None;
+                if !entry.stream.ready(entry.lead, false) {
+                    entry.stream.ready(entry.lead, true);
+                    counted.hurried.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+        }
+        // The stream least ahead of its lead, a batch; and when none wants one, some work on the
+        // first that is not ready.
         let next = (entries.iter_mut())
             .filter(|entry| entry.wants())
             .min_by_key(|entry| entry.queued());
@@ -322,6 +354,13 @@ fn run(inbox: &Receiver<ToAhead>) {
             None => {
                 for entry in &mut entries {
                     entry.tell();
+                }
+                if let Some(entry) = entries.iter_mut().find(|entry| entry.waits.is_some()) {
+                    if entry.stream.ready(entry.lead, false) {
+                        entry.waits = None;
+                    }
+                    nap = Duration::ZERO;
+                    continue;
                 }
                 // Till the first to want a batch again: at least a millisecond, at most 5.
                 let soonest = (entries.iter())

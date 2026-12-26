@@ -251,3 +251,36 @@ fn what_has_no_room_is_not_kept() {
     assert_eq!(left, [0, 1]);
     assert!(kept.bytes <= KEPT);
 }
+
+/// In the middle of a breath, the work before the first block is done a piece at a time, and the sound
+/// is the same; in a hurry that breath is left out, and the next is sung.
+#[test]
+fn a_chorus_gets_ready() {
+    let timed = timed(TWO, "");
+    let begun = || {
+        let chorus = Chorus::new(&timed, someone(), 2).expect("it is sung");
+        let mut chorus = chorus.expect("there are breaths");
+        chorus.put((12_000, 0, 0), false);
+        chorus
+    };
+    let block = |chorus: &mut Chorus, seconds: usize| {
+        let mut out = vec![0.0; 2 * seconds * HZ as usize];
+        chorus.add(&timed, &mut out, false);
+        out
+    };
+    let mut ready = begun();
+    let pieces = (0..)
+        .take_while(|_| !ready.ready(&timed, 800, false))
+        .count();
+    assert!(pieces > 1, "{pieces}");
+    assert_eq!(ready.catch_up(12_000 + 800), 0);
+    let whole = block(&mut begun(), 4);
+    assert!(block(&mut ready, 4) == whole);
+    let mut hurried = begun();
+    assert!(!hurried.ready(&timed, 800, false) && hurried.ready(&timed, 800, true));
+    let out = block(&mut hurried, 4);
+    // The breath that is left out rings until 2.52 s.
+    let second = 2 * HZ as usize * 11 / 10;
+    assert!(out[..second].iter().all(|x| *x == 0.0));
+    assert!(out[second..] == whole[second..] && loud(&out, 1.7, 2.3) > 1e-3);
+}

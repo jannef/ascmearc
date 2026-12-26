@@ -2,7 +2,8 @@
 //! blocks; a ring run dry is a block of silence, counted, and the stream goes on where it was
 //! (held by the stream's gate, never by the clock); its end is the stream's; a control reaches
 //! it a lead later; its mark is the batch the audio has got to; a stream whose reader is gone
-//! is dropped on the render thread, which ends with its handle.
+//! is dropped on the render thread, which ends with its handle; one that is not ready lets the others
+//! play on, and begins without what it lacks after a while.
 
 use super::{Ahead, Reader};
 use crate::priority::{self, Qos};
@@ -354,4 +355,53 @@ fn the_render_thread_is_raised_before_it_renders() {
     let class = *seen.lock().expect("class");
     let raised = cfg!(target_os = "macos").then_some(Qos::Interactive);
     assert_eq!(class, Some(raised));
+}
+
+/// A stream that is ready once its gate opens, or in a hurry, and then counts.
+struct Slow(Count, Arc<AtomicBool>);
+
+impl Stream for Slow {
+    fn ready(&mut self, frames: usize, hurry: bool) -> bool {
+        assert!(frames > 0 && self.0.at == 0, "asked before its first frame");
+        hurry || self.1.load(Ordering::SeqCst)
+    }
+
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        self.0.render(out)
+    }
+
+    fn set(&mut self, _control: u16, _value: f32) {}
+
+    fn mark(&self) -> Mark {
+        self.0.mark()
+    }
+}
+
+#[test]
+fn one_that_gets_ready_lets_the_others_play() {
+    let mut ahead = Ahead::start().expect("a thread");
+    ahead.ready_wait = Duration::from_secs(60);
+    let mut old = (ahead.reader(Box::new(Count::new()), RATE, 0.05)).expect("a reader");
+    let open = Arc::new(AtomicBool::new(false));
+    let slow = Box::new(Slow(Count::new(), Arc::clone(&open)));
+    let mut new = std::thread::scope(|scope| {
+        let new = scope.spawn(|| ahead.reader(slow, RATE, 0.05));
+        // Many times its lead, while the other is waited for.
+        assert!(read(&mut old, 48_000, &[256]) == Count::frames(0, 48_000));
+        assert!(!new.is_finished());
+        open.store(true, Ordering::SeqCst);
+        new.join().expect("no panic").expect("a reader")
+    });
+    assert!(read(&mut new, 4800, &[256]) == Count::frames(0, 4800));
+    assert_eq!((ahead.dry(), ahead.hurried()), ((0, 0), 0));
+}
+
+#[test]
+fn one_that_is_never_ready_begins_all_the_same() {
+    let mut ahead = Ahead::start().expect("a thread");
+    ahead.ready_wait = Duration::from_millis(20);
+    let slow = Slow(Count::new(), Arc::default());
+    let mut reader = (ahead.reader(Box::new(slow), RATE, 0.05)).expect("a reader");
+    assert!(read(&mut reader, 4800, &[256]) == Count::frames(0, 4800));
+    assert_eq!(ahead.hurried(), 1);
 }
