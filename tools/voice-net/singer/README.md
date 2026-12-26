@@ -290,3 +290,7 @@ its figure there is flattering; validation takes and a second seed stand before 
 --still 0`, seed 1. Does a freer mouth beat a `plain` that breathes? At 20,000 steps, on the same takes: the three conditions, and its bands nearer than
 `plain-m3`'s by 0.2 dB in women or men, and not worse in the other. If it is no nearer, `plain` stays, for it costs the game far less; the ear may
 overrule either way.
+
+Result of the breath by hand (05:35): the worst of the eight bands is 3.6, 3.5, 3.3 and 3.7 dB at -1.5, -2, -2.5 and -3. **-2.5 dB is used for the ear, and
+still misses the bound of 3, narrowly** (women -0.6, -3.3, 1.8, 3.1, men -0.5, 0.1, 3.0, 0.7). On the listening phrase the flicker at 6 to 12 kHz is 1.39 quick and
+1.55 slow, against 2.26 and 2.28 for `plain-m1` (real takes about 1.7). Given to the ear with that said: the phrase by seven women, and an octave down by ten men.
