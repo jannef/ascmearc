@@ -327,3 +327,16 @@ twice the real on the same takes.** The proof of `plain-m3` waits for it.
 -2.5 dB, on every second training take with vibrato. A setting holds if, in women and in men, the jumps are at most twice the real and the movement (the middle over ten
 bands) is within a third of the real at 1-4, 4-8 and 8-20 Hz. Of those that hold, the one whose movement is nearest the real is used. If none holds, it is a matter
 for training.
+
+Result (05:46; two draws of 31 women's and 41 men's takes; real: 3.5 jumps a minute in women, 2.1 in men). **One setting holds the rule, and is no good
+cure.** Jumps a minute, women and men:
+
+| `plain-m3`, chance times | 1 | 0.7 | 0.5 | 0.35 | 0 | | mended `plain` | `plain-z1` | `plain-m1` | `plain-m2` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| women | 19.6 | 19.6 | 16.8 | 11.9 | 2.1 | | 0.0 | 87 | 6.3 | 12.6 |
+| men | 11.9 | 13.3 | 12.1 | 6.3 | 0.6 | | 0.0 | 102 | 2.7 | 8.8 |
+
+A smoothed chance makes it worse at every strength (20 to 59). With the chance off the movement is 0.9, 0.8, 0.8 of the real, so the rule is met; but the rule did not ask for
+the bands, and those are 3.8 (women) and 3.9 dB (men) off, against 1.7 and 2.2 with the chance. It is another voice. **So this is a matter for training.** `plain-m1`, with
+noises that hold still, is the only one with chance that keeps to the fourth condition: a network without them seems to make the lasting differences between recordings out of
+white noise and its own memory, and to change its mind within a note. That is a reading, not tested.
