@@ -116,6 +116,23 @@ from takes of the learned part only; judged on all breaths of the first question
 - **What the synth would need**: `Breath` has one band (Q 0.5 at the widest) and no slope; it goes through the envelope and the voice's gain, dB for dB.
   A field for the slope, left out as today, and perhaps a second band.
 
+## The performer, c, on the violin (2026-12-26 12:34)
+
+`teach.py train.py`, 26 minutes of two players. Four ways, one seed each, by the validation loss: from nothing 2.86, from nothing with six more shapes of each lesson 2.83, **from
+the singers' performer 2.68**, from it with more shapes 2.70. The third was taken, with seeds 1, 2 and 3 (2.68, 2.67, 2.67). Then the three pieces it never heard, on our patch, no noise:
+
+| | a | c, three seeds | asked | |
+|---|---|---|---|---|
+| 1. movement | 0.60 | 0.48, 0.49, 0.49 | at most 0.37 | **fails** |
+| 2. starts | 0.94 | 0.32, 0.30, 0.33 | under a | holds |
+| jumps a minute, pitch and loudness (recordings 3.3, 17) | | 1.8 9.9, 1.4 11.7, 1.4 11.3 | no more than the recordings | holds |
+| 1, with first notes held (below) | 0.60 | 0.37, 0.36, 0.36 | (0.37) | after the look |
+
+One of the 12 distances does it: the pitch a breath begins on. The network slides into first notes by up to a tone and more, the players by under half a semitone. It is no habit of
+the singers: taught from nothing it does the same; there are few beginnings of breaths in 26 minutes. A rule by hand (`--stopped`: the first quarter of a second within 40 cents of the note) takes it
+to 0.36. That was found on the held-out pieces, so it is a repair to be tried on other pieces and not a success; the file for the ear has it, and says so.
+What stays too small besides: how loudness and brightness swing within a held note (0.6 and 0.8 against 0.4 and 0.3 between halves of the recordings).
+
 ## The instrument network, d (2026-12-26 12:10, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
