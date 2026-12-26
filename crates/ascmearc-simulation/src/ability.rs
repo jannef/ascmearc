@@ -1015,7 +1015,7 @@ impl Ability {
                 return (def.tags, castable(def).err());
             }
             Ability::Class(active) => match active {
-                C::Rage => (&[Strengthen], YET),
+                C::Rage => return (Tags::of(&[Strengthen]), None),
                 C::WarCry => return (Tags::of(&[Hinder, Area]), None),
                 C::LayOnHands => (&[Heal, Magic], FAVOUR),
                 C::Smite => (&[Melee], FAVOUR),
@@ -1040,7 +1040,7 @@ impl Ability {
                 | SignActive::RotBreath
                 | SignActive::ThunderBreath => (&[Ranged, Area, Magic], GIFT),
             },
-            Ability::Vigour => (&[Heal], YET),
+            Ability::Vigour => return (Tags::of(&[Heal]), None),
             Ability::BloodMagic => (&[Strengthen], YET),
             Ability::Fade => (
                 &[Guard, Flee],

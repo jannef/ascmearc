@@ -253,9 +253,14 @@ a distance, along a straight open way, for its own [stamina](stances.md#stamina)
 a friend of its own on the line keeps it from charging. In each of its turns when it could charge or
 use a [weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
 
-It can also be driven to [rage](rage.md). One blow that takes a third of its
-[hit points](hit-points.md#hit-points) may do it, unless its will holds. From level 25 it may roar a
-[war cry](abilities.md#ability-war-cry) while it rages.
+From level 12 it also flies into a [rage](rage.md), when it chooses to with a foe beside it, or
+against its will: one blow that takes a third of its [hit points](hit-points.md#hit-points) may do
+it, unless its will holds. From level 25 it may roar a [war cry](abilities.md#ability-war-cry) while
+it rages.
+
+A legionnaire of level 12 or more, such as a hobgoblin one, has
+[Vigour](abilities.md#ability-vigour). Below half its hit points, it may get some of them back at
+once: one for each of its levels. Then it is winded for a quarter of an hour and cannot do it again.
 
 {{#include generated/callings.md}}
 

@@ -13,6 +13,8 @@
 //! - `melee` and `ranged`, at a cell: a charge, not beside its target yet, over no fire that would
 //!   burn it, by one that neither is rooted nor lies in wait (`lurk.rs`);
 //! - `melee` alone: a blow at its target;
+//! - `heal`: itself below half its hit points;
+//! - `strengthen`: with its target beside it;
 //! - `hinder` alone or with `area`: a threat or a war cry, at a target that has ears, a mind to
 //!   fear with, and not its status yet, by one that does not lie in wait and has not met a ward
 //!   against it in this fight.
@@ -64,8 +66,9 @@ impl World {
             .filter_map(|taken| talents.id(&taken.id))
             .flat_map(|id| talents.get(id).effects.iter())
             .filter_map(|effect| effect.active().map(Ability::Class));
-        let threat = Some(Ability::Intimidate).filter(|a| a.had_by(me, content));
-        (weapon.chain(class).chain(threat))
+        let others = [Ability::Intimidate, Ability::Vigour];
+        let others = others.into_iter().filter(|a| a.had_by(me, content));
+        (weapon.chain(class).chain(others))
             .filter_map(|ability| {
                 let aim = self.suits(me, ability, at, kind)?;
                 let ready = ability.fit(me, content) == Fit::Ready
@@ -125,6 +128,10 @@ impl World {
         } else if tags.has(Tag::Guard) {
             let held = lays.is_some_and(|s| me.effects.has(s));
             (beside && me.hp * 2 < me.max_hp() && !held).then_some(Aimed::Nothing)
+        } else if tags.has(Tag::Heal) {
+            (me.hp * 2 < me.max_hp()).then_some(Aimed::Nothing)
+        } else if tags.has(Tag::Strengthen) {
+            beside.then_some(Aimed::Nothing)
         } else {
             // Not beside, only a blow that reaches it, straight along a line, will do.
             let reach = match does {

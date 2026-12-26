@@ -26,7 +26,7 @@ use crate::content::{ActionKind, ClassActive, Content, RageRules, ResourceId};
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::world::{Actor, ActorId, Spent, World};
+use crate::world::{Actor, ActorId, World};
 
 impl Actor {
     /// Its stages of the rage of pool `resource` (module docs): what its talents give when that
@@ -53,15 +53,18 @@ impl Actor {
 }
 
 impl World {
-    /// Rage: the player is granted the rage's resource (Rage) and suffers its status (Raging),
-    /// for the time of a wait.
-    pub(super) fn rage(&mut self, events: &mut Vec<Event>) -> Spent {
-        let player = self.state.player;
-        let Some(resource) = self.state.player().talent_mods(&self.content).martial.rage else {
-            return Spent::Nothing;
-        };
-        self.grant_resource_with_status(player, resource, Some(player), events);
-        Spent::Turn(self.price_of(player, ActionKind::Wait))
+    /// Rage: actor `by` is granted the rage's resource (Rage) and suffers its status (Raging).
+    /// Returns the price, a wait's.
+    pub(super) fn rage(&mut self, by: ActorId, events: &mut Vec<Event>) -> i64 {
+        let price = self.price_of(by, ActionKind::Wait);
+        let rage = self.state.actors[&by]
+            .talent_mods(&self.content)
+            .martial
+            .rage;
+        if let Some(resource) = rage {
+            self.grant_resource_with_status(by, resource, Some(by), events);
+        }
+        price
     }
 
     /// Actor `id`, alive after losing `damage` hit points to a harm by `by`, may fly into a rage

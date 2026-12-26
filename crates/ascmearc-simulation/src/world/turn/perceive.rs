@@ -412,8 +412,10 @@ impl World {
                     let who = self.called_phrase(me);
                     let line = match ability {
                         Ability::Class(ClassActive::Charge) => msg::creatures::CHARGES.into(),
+                        Ability::Class(ClassActive::Rage) => msg::creatures::FLIES_INTO_RAGE.into(),
                         Ability::Class(ClassActive::WarCry) => msg::creatures::ROARS_FURY.into(),
                         Ability::Intimidate => msg::creatures::UTTERS_THREAT.into(),
+                        Ability::Vigour => msg::creatures::GETS_SECOND_WIND.into(),
                         Ability::Weapon(_, id) => Msg::new(msg::creatures::USES_TECHNIQUE)
                             .role("ability", content.weapon_ability_phrase(id)),
                         _ => Msg::new(msg::creatures::USES_TECHNIQUE)
