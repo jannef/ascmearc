@@ -9,6 +9,7 @@ school = "transmutation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+tags = ["strengthen", "melee"]
 components = ["verbal", "somatic"]
 effect = { status = "bear_shaped" }
 

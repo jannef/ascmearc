@@ -182,7 +182,8 @@ struct VoiceWalk {
     /// `Z4` in the open bar: how many bars, where.
     bar_rest: Option<(u32, Span)>,
     parts: Vec<(Time, char, Span)>,
-    /// The first bar and item no `w:` line has reached.
+    /// The bar and item the last `w:` line began at, and the first it did not reach.
+    sung: (usize, usize),
     unsung: (usize, usize),
     /// The next bar's number.
     number: u32,
@@ -271,6 +272,7 @@ impl Walker {
             overlay: None,
             bar_rest: None,
             parts: Vec::new(),
+            sung: (0, 0),
             unsung: (0, 0),
             number: 1,
         };

@@ -26,12 +26,14 @@ const ABILITY: &str = "[[weapon_ability]]\nid = \"gust\"\nname = \"Gust\"\n\
                        value = 1\nkind = \"active\"\naim = \"direction\"\nstamina = 2\n\
                        energy = { action = \"melee\", percent = 100 }\n\
                        systems = [\"weapon_abilities\", \"styles\", \"stamina\"]\n\
+                       tags = [\"melee\"]\n\
                        [weapon_ability.effect]\nkind = \"knockback\"\ncells = 1\n";
 /// The style's flurry (N5): a free blow that strikes twice with bare hands.
 const FLURRY: &str = "[[weapon_ability]]\nid = \"gale\"\nname = \"Gale\"\n\
                       description = \"Blows like a gale.\"\nskills = [\"zephyr_style\"]\n\
                       value = 1\nkind = \"triggered\"\n\
                       systems = [\"weapon_abilities\", \"styles\", \"free_blows\"]\n\
+                      tags = [\"melee\"]\n\
                       [weapon_ability.effect]\nkind = \"free_blow\"\ntrigger = \"flurry\"\n";
 const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance\"\ntree = \"finesse\"\n\
                       description = \"You know the zephyr stance.\"\n\

@@ -270,7 +270,7 @@ impl RampParam {
             RampParam::Pitch => Some([BEND; 2]),
             RampParam::Pan => None,
             RampParam::Vowel => Some([phone; 2]),
-            RampParam::Consonant => Some([phone, (0, ONE)]),
+            RampParam::Consonant => Some([phone, (0, 2 * ONE)]),
         }
     }
 

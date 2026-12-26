@@ -7,6 +7,7 @@
 //! from then on (Inspire's Inspiration; `world/skills/song.rs`). A class enhances a song
 //! through its talents (`talent/song.rs`: the bard's Rousing song and Virtuoso), never owns it.
 
+use super::purpose::{Purpose, Tags};
 use super::table::{Ref, Table};
 use super::{ResourceCost, ResourceDef, SongOn, StatusDef, StatusId};
 use crate::stats::Stat;
@@ -48,6 +49,8 @@ pub struct SongDef {
     /// A song on its hearers: the stat each hostile hearer checks, and its difficulty (before
     /// the singer's Music's craft).
     pub check: Option<(Stat, i32)>,
+    /// What it is good for.
+    pub purpose: Purpose,
 }
 
 /// The songs, in file order (`Content::songs`).
@@ -85,6 +88,10 @@ struct SongEntry {
     check: Option<Stat>,
     #[serde(default)]
     difficulty: i32,
+    #[serde(default)]
+    tags: Tags,
+    #[serde(default)]
+    player_only: Option<String>,
 }
 
 impl Songs {
@@ -151,6 +158,7 @@ impl super::table::Rules for Songs {
                     return Err(at("a song on the singer has no `check` or `difficulty`"));
                 }
             };
+            let purpose = Purpose::new(e.tags, e.player_only.clone()).map_err(at)?;
             let song = SongDef {
                 id: e.id,
                 name: e.name,
@@ -161,6 +169,7 @@ impl super::table::Rules for Songs {
                 severity: e.severity,
                 cost,
                 check,
+                purpose,
             };
             list.push(Self::PATH, song).map_err(|e| e.message)?;
         }
@@ -192,7 +201,7 @@ mod tests {
         let read = |fields: &str| {
             read_rules::<Songs>(&format!(
                 "[[song]]\nid = \"x\"\nname = \"X\"\ndescription = \"d\"\n\
-                 status = \"inspired\"\n{fields}\n"
+                 status = \"inspired\"\ntags = [\"strengthen\"]\n{fields}\n"
             ))
         };
         refused_by(

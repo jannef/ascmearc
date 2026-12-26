@@ -15,6 +15,7 @@
 //!   abilities, and items key on them.
 
 use super::effect::EffectShape;
+use super::purpose::{Tag, Tags};
 use super::somatic::Somatic;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
 use super::spell_component::{Component, MaterialSpec, SpellMaterial, checked, material};
@@ -495,6 +496,9 @@ struct SpellSpec {
     grows: Option<GrowsSpec>,
     /// `[spell.ranks]`: what each point from 2 (value 20) adds (`spell_rank.rs`).
     ranks: Option<std::collections::BTreeMap<String, super::RankSpec>>,
+    /// What it is good for, where its kind and shape do not tell.
+    #[serde(default)]
+    tags: Tags,
 }
 
 #[derive(Deserialize)]
@@ -869,6 +873,9 @@ pub struct SpellData {
     /// The stat whose modifier aims an `attack` or `touch` spell of its caster's own (default
     /// Dexterity; a scroll's or a wand's always Dexterity).
     pub aim: Stat,
+    /// What it is good for: [`Tag::Magic`], and its file's `tags`, else what its kind and shape
+    /// say.
+    pub tags: Tags,
 }
 
 super::table::record!(SpellData: SpellId = "spell");
@@ -1198,6 +1205,8 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         own: true,
         ..look.look
     };
+    let area = shape.is_area() || effect.arcs.is_some_and(|a| a > 0);
+    let tags = tags(spec.tags, spec.kind, (shape, range), area)?;
     Ok(SpellData {
         id: spec.id,
         name: spec.name,
@@ -1224,7 +1233,33 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         grows,
         ranks,
         aim,
+        tags,
     })
+}
+
+/// What a spell is good for: `own`, as its file says it, else what its kind and shape tell. A
+/// `utility` may be good for anything, so its file must say. One that takes in several (`area`:
+/// by its shape, or by leaping on) is of an area besides.
+fn tags(
+    own: Tags,
+    kind: SpellPurpose,
+    (shape, range): (Shape, Option<u8>),
+    area: bool,
+) -> Result<Tags, String> {
+    let told = match kind {
+        _ if !own.is_empty() => own,
+        SpellPurpose::Damage if shape == Shape::Touch || range == Some(0) => {
+            Tags::of(&[Tag::Melee])
+        }
+        SpellPurpose::Damage => Tags::of(&[Tag::Ranged]),
+        SpellPurpose::Heal | SpellPurpose::Cleanse => Tags::of(&[Tag::Heal]),
+        SpellPurpose::Buff => Tags::of(&[Tag::Strengthen]),
+        SpellPurpose::Hex => Tags::of(&[Tag::Hinder]),
+        SpellPurpose::Summon => Tags::of(&[Tag::Summon]),
+        SpellPurpose::Utility => return Err("a `utility` spell needs `tags`".into()),
+    };
+    let told = told.with(Tag::Magic);
+    Ok(if area { told.with(Tag::Area) } else { told })
 }
 
 /// Which dimensions a spell has, what its ladders are checked against.
@@ -1880,6 +1915,11 @@ damage = "2d6"
             refused_by(spells, &[(spell(&body), why)]);
         }
         read_spell(&BURST.replace("difficulty = 19", "difficulty = 78"));
+        // A `utility` may be good for anything: its kind does not say what.
+        let blink = "difficulty = 14\nkind = \"utility\"\nshape = \"self\"\n\
+                     resolution = \"auto\"\neffect = { blink = { cells = 5 } }\n";
+        refused_by(spells, &[(spell(blink), "a `utility` spell needs `tags`")]);
+        read_spell(&format!("tags = [\"flee\"]\n{blink}"));
         let twice = [spell(BURST), spell(BURST)].concat();
         refused_by(spells, &[(twice, "duplicate spell id `x`")]);
     }

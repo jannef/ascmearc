@@ -5,14 +5,27 @@ use crate::abc::ast::{LyricToken, Span};
 
 impl Walker {
     /// A `w:` line: it begins at the first note no line has reached. A second line with no music
-    /// between is another verse, and is counted as not played, as is a syllable with no note left.
-    /// Rests and graces have no syllable, and an overlay has none; a tied note has its own.
+    /// between takes the first one's place, whose syllables are counted as not played: the words as
+    /// printed stand above the same in sounds. So is a syllable with no note left. Rests and graces have
+    /// no syllable, and an overlay has none; a tied note has its own.
     pub(super) fn lyrics(&mut self, tokens: &[LyricToken], span: Span) {
         let i = self.current();
         let v = &mut self.voices[i];
-        let (mut bar, mut from) = v.unsung;
+        let last = v.bars.len() - 1;
+        let reached = (last, v.bars[last].items.len());
+        let again = v.unsung == reached;
+        if !again {
+            v.sung = v.unsung;
+        }
+        v.unsung = reached;
+        let (mut bar, mut from) = v.sung;
+        if again {
+            for (k, bar) in v.bars.iter_mut().enumerate().skip(bar) {
+                let from = if k == v.sung.0 { v.sung.1 } else { 0 };
+                (bar.items.iter_mut().skip(from)).for_each(|item| item.syllable = None);
+            }
+        }
         let mut left = 0;
-        let mut verse = true;
         for token in tokens {
             let text = match token {
                 LyricToken::Bar => {
@@ -37,24 +50,16 @@ impl Walker {
                     None => break None,
                 }
             };
-            match (note, text) {
-                (Some(note), text) => {
-                    verse = false;
-                    note.syllable = text.map(|text| (text.clone(), span));
-                }
-                (None, Some(_)) => left += 1,
-                (None, None) => {}
+            match note {
+                Some(note) => note.syllable = text.map(|text| (text.clone(), span)),
+                None => left += usize::from(text.is_some()),
             }
         }
-        // The next line is under the music after this one.
-        let last = v.bars.len() - 1;
-        v.unsung = (last, v.bars[last].items.len());
-        if verse && left > 0 {
-            self.ignore("w: of another verse");
-        } else {
-            for _ in 0..left {
-                self.ignore("syllable with no note");
-            }
+        if again {
+            self.ignore("w: line above another");
+        }
+        for _ in 0..left {
+            self.ignore("syllable with no note");
         }
     }
 }

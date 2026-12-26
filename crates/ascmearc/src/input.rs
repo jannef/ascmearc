@@ -443,8 +443,7 @@ impl Gameplay<'_> {
             Ability::MerchantsEye => IdentifyBy::MerchantsEye,
             _ => return None,
         };
-        let usable = (game.world.perception().abilities().iter())
-            .any(|own| own.ability == ability && own.unavailable.is_none());
+        let usable = game.world.perception().fit(ability) == ability::Fit::Ready;
         let identifies =
             ability.aim(game.world.content()) == ability::Aim::Item(ItemList::Identify);
         (usable && identifies).then_some(by)
@@ -457,8 +456,7 @@ impl Gameplay<'_> {
     /// the dialog, returned to open, when there are several.
     fn use_ability(&mut self, ability: Ability) -> Option<ScreenAction> {
         let game = self.game.as_ref()?;
-        let usable = (game.world.perception().abilities().iter())
-            .any(|own| own.ability == ability && own.unavailable.is_none());
+        let usable = game.world.perception().fit(ability) == ability::Fit::Ready;
         let content = game.world.content().clone();
         match (usable, ability.aim(&content)) {
             (true, ability::Aim::Direction) => {

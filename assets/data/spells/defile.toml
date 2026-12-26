@@ -11,6 +11,7 @@ school = "necromancy"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+tags = ["dealings"]
 components = ["verbal", "somatic"]
 mana = 15
 casts = 10

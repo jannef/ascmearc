@@ -8,6 +8,7 @@ kind = "active"
 aim = "direction"
 stamina = 3
 energy = { action = "melee", percent = 100 }
+tags = ["melee"]
 systems = ["weapon_abilities", "weapon_skills", "stamina"]
 [weapon_ability.effect]
 kind = "reach_blow"

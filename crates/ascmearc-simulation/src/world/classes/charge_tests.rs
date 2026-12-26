@@ -385,7 +385,8 @@ fn onraes_makes_a_charge_free_however_long() {
     wear_onraes(&mut w);
     set_stamina(&mut w, 0);
     let charge = crate::ability::Ability::Class(crate::content::ClassActive::Charge);
-    assert_eq!(charge.unavailable(w.state.player(), w.content()), None);
+    let fit = |w: &World| charge.fit(w.state.player(), w.content());
+    assert_eq!(fit(&w), crate::ability::Fit::Ready);
     let mut events = Vec::new();
     let spent = w.use_class_at(
         crate::content::ClassActive::Charge,
@@ -398,7 +399,7 @@ fn onraes_makes_a_charge_free_however_long() {
     // Without it and out of breath, the menu says so.
     let mut w = world(map);
     set_stamina(&mut w, 0);
-    assert!(charge.unavailable(w.state.player(), w.content()).is_some());
+    assert!(matches!(fit(&w), crate::ability::Fit::Blocked(_)));
 }
 
 #[test]

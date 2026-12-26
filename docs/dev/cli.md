@@ -59,6 +59,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   hashes), `PIECE.abc --against READING` (proofread it against a second reading of the print:
   `xtask/src/music_compare.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
+- `sung [ID...] [--check]`: the singers' scores of `assets/music/sung/`, on the pieces' clock, into
+  `target/sung/ID/VOICE.txt` (`xtask/src/music_sung.rs`).
 - `fuzz <abc | timed> [--minutes N]`: libFuzzer; needs nightly and `cargo-fuzz`; not in CI.
 - `hygiene`: conflict markers, backup files, any `docs/dev/` file over 400 lines, and a
   command that builds an ascmearc-simulation of its own (`merging.md` "One build of

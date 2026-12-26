@@ -1,0 +1,108 @@
+%abc-2.1
+% What Siegfried sings in siegfried_forest_murmurs.abc (Siegfried, WWV 86C, act 2, scene 2), its bars and its
+% clock: "Aber wie sah meine Mutter wohl aus?", to "Du holdes Voeglein, dich hoert' ich noch nie: bist du im Wald
+% hier daheim?"
+%
+% SOURCE: the full score that siegfried_forest_murmurs.abc names (Schott, [1875], plate 21544; Bayerische
+%   Staatsbibliothek, 2 Mus.pr. 2859-3), and its pages and bars there. The words are the print's, in its spelling.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: the voice Sgf of siegfried_forest_murmurs.abc, a horn, has his notes in 14 to 16 (not "Der"),
+%   23 and 24, and 28 to 40, and nothing else: it is silent when he sings. In 10 to 13, 17 to 22 and 44 to 57 violas
+%   and cellos have the tune with him: that is the orchestra's own and stays. His line in 93 to 96 nobody has.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - a tenor, at sounding pitch (the print has the tenor clef)
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e
+%     ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the firm start of
+%     the folds; a small word bound to the one before it goes without
+%   - his 3/4 of 93 to 96 against the murmur's 9/8 is written in 9/8, at its exact lengths, as the piece has it:
+%     his quarter is three eighths, his sixteenth three thirty-seconds
+%   - the arcs are the print's over his line, each a phrase; the horn's in Sgf are others. Those of 12, 46 and 47
+%     to 49 are ties. The two eighths under one beam in 20 have one syllable ("ihr")
+%   - his dynamics are the print's: "(sehr leise.)" 28, a crescendo from the middle of 48, f and a
+%     hairpin 50, "dim." 52, pp 55. The E of 48 is split, tied, where the crescendo begins
+%   - left out: "Ver-" (97, the last sixteenth, A3), the beginning of the next sentence. No breath mark is printed
+%
+% HOW HE SINGS, by the stage directions: 3 "Er lehnt sich tiefer zurueck und blickt durch den Baumwipfel auf. Tiefe
+%   Stille. Waldweben" (he leans further back and looks up through the treetop; deep silence); 28 "sehr leise"
+%   (very softly); 57 "Er seufzt leise und streckt sich immer tiefer zurueck. Grosse Stille" (he sighs softly and
+%   stretches out further back; great silence); 82 "Siegfried lauscht mit wachsender Theilnahme einem
+%   Waldvogel in den Zweigen ueber ihm" (he listens, more and more taken, to a wood bird in the branches above him).
+%   A dash is printed after 10, 13, 16, 24, 33, 38, 50 and 53: he breaks off, and thinks
+%
+% READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
+%   - 30: a speck beside the eighth rest is no dot: the bar is full without it
+%   - 52: "dim." stands over his staff, under the cellos' "piu p": his, as the instruments all have theirs in 50
+%   - 55: the arc from "ein" leads out of the page, and none comes in on the next: to "weib", the end of the phrase
+%
+% PROOFREADING: read bar by bar from the scan, then every note again at two to four times its size, then compared by
+%   machine with Sgf where it plays: no difference but "Der" (16), which Sgf leaves out.
+X:1
+T:Waldweben: Siegfried
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Siegfried full score, first edition, 1875, plate 21544 (BSB 2 Mus.pr. 2859-3), pages 210-217
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:6/8
+L:1/16
+Q:3/8=54 "Maessig"
+I:propagate-accidentals pitch
+K:E
+V:Sgf name="Siegfried"
+%
+[V:Sgf] % Siegfried
+z12 | z12 | z12 | z12 | % bar 1
+z12 | z12 | z12 | z12 | % bar 5
+z12 | z6 C,2C,2 z2 | z4 F,2 ^E,4 F,F, | D6- D2 D2B,2 | % bar 9
+w: | A- ber | wie sah mei- ne | Mut-_ ter wohl |
+w: | ʔa- bər | vi za mae̯- nə | mʊ-_ tər vol |
+^^F,4 z8 | z6 E4 z2 | D2C2B,2 B,2^A,2G,2 | G,2F,2 z6 F,2 | % bar 13
+w: aus? | Das | kann ich nun gar nicht mir | den- ken! Der |
+w: ʔao̯s | das | kʰan ɪç nun ɡar nɪçt mir | dɛŋ- kən der |
+(G,6 C4 E,2 | G,6) z6 | (A,6 C4 F,2 | A,6) z2 (G,2A,2 | % bar 17
+w: Reh- hin- din | gleich | glänz- ten ge- | wiss ihr_ |
+w: re- hɪn- dɪn | ɡlae̯ç | ɡlɛnts- tən ɡə- | vɪs ʔir_ |
+B,6 B,2C2=D2 | ^B,6 C4) z2 | z6 =D2E2F2 | F4B,2 z6 | % bar 21
+w: hell schim- mern- den | Au- gen? | Nur noch viel | schö- ner! |
+w: hɛl ʃɪ- mərn- dən | ʔao̯- ɡən | nur nɔx fil | ʃø- nər |
+[K:G] z12 | z12 | z12 | z10 "^sehr leise"(E,2 | % bar 25
+w: | | | Da |
+w: | | | da |
+[M:4/4][Q:1/2=54] =F,4 G,4 A,4 B,4 | C4 ^D,4) z6 (F,2 | A,8 ^G,6 A,2 | ^D12 B,4 | % bar 29
+w: bang sie mich ge- | bo- ren, wa- | rum a- ber | starb sie |
+w: baŋ zi mɪç ɡə- | bo- rən va- | rʊm a- bər | ʃtarp zi |
+G,4) z12 | z16 | ^C4 F,2F,2 F,6^G,2 | A,4F,2 z2 F,4 A,2B,2 | % bar 33
+w: da? | | Ster- ben die Men- schen- | müt- ter an ih- ren |
+w: da | | ʃtɛr- bən di mɛn- ʃən- | mʏ- tər ʔan i- rən |
+^C4F,2 z2 F,4 ^E,2F,2 | B,4 z12 | B,6A,2 G,3F, E,2z2 | [M:6/8][Q:3/8=54] G,4 z8 | % bar 37
+w: Söh- nen al- le da- | hin? | Trau- rig wä- re das, | traun! |
+w: zø- nən ʔa- lə da- | hɪn | trao̯- rɪç vɛ- rə das | trao̯n |
+z12 | z12 | z12 | z6 (E,6 | % bar 41
+w: | | | Ach, |
+w: | | | ʔax |
+=F,6 F,6 | A,6- A,2 G,2G,2) | E12- | E6- !<(!E6- | % bar 45
+w: möcht' ich | Sohn_ mei- ne | Mut- | __ |
+w: mœçt ɪç | zon_ mae̯- nə | mʊ- | __ |
+E6- E4!<)! _E2 | !f!!>(!D6 ^C4!>)! z2 | z12 | z6 z2 !diminuendo(!E,2E,2 | % bar 49
+w: __ ter | seh- en! | | Mei- ne |
+w: __ tər | ze- ən | | mae̯- nə |
+G,2^C,2!diminuendo)! z8 | z12 | z6 !pp!(D,6 | [M:3/4][Q:1/4=54] B,8 D,4 | % bar 53
+w: Mut- ter | | ein | Men- schen- |
+w: mʊ- tər | | ʔae̯n | mɛn- ʃən- |
+D,8) z4 | z12 | z12 | z12 | % bar 57
+w: weib! | | | |
+w: vae̯p | | | |
+z12 | z12 | z12 | z12 | % bar 61
+z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=54] z18 | % bar 65
+z18 | z18 | z18 | z18 | % bar 69
+z18 | z18 | z18 | z18 | % bar 73
+z18 | z18 | z18 | z18 | % bar 77
+z18 | z18 | z18 | z18 | % bar 81
+z18 | z18 | z18 | z18 | % bar 85
+z18 | z18 | z18 | z18 | % bar 89
+z15 C3 | =D9/2C3/2 C6 B,3z3/2B,3/2 | B,3C3/2=D3/2 G,3z3 E,3E,3/2E,3/2 | E,6 A,9/2B,3/2 ({/C}E6) | % bar 93
+w: Du | hol- des Vög- lein, dich | hört' ich noch nie: bist du im | Wald hier da- heim? |
+w: du | hɔl- dəs føk- lae̯n dɪç | hørt ɪç nɔx ni bɪst du ɪm | valt hir da- hae̯m |
+z18 |] % bar 97

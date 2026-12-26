@@ -5,6 +5,7 @@ description = "With a spear or a staff you meet a foe that steps up beside you w
 skills = ["spears", "staves"]
 value = 50
 kind = "triggered"
+tags = ["melee", "guard"]
 systems = ["weapon_abilities", "weapon_skills", "free_blows"]
 [weapon_ability.effect]
 kind = "free_blow"

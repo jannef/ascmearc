@@ -1,0 +1,99 @@
+%abc-2.1
+% What Wotan sings in walkuere_farewell.abc (Die Walkuere, WWV 86B, act 3, scene 3), its bars and its clock:
+% "Der Augen leuchtendes Paar", to "so kuesst er die Gottheit von dir!"
+%
+% SOURCE: the two prints that walkuere_farewell.abc names: the study score (Schott, [about 1900], plate 27002 c;
+%   University of Toronto, https://archive.org/details/diewalkre00wagn_0), pages 998 to 1005, and the full score,
+%   first edition (Schott, [1874], plate 21170; Bayerische Staatsbibliothek, 2 Mus.pr. 2859-2), pages 429 to 432.
+%   The words are the study score's, in its spelling. Transcribed by hand from the scans; no MIDI, MusicXML,
+%   recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: two voices of walkuere_farewell.abc.
+%   - Wot, a horn, has his every note from 26 to "Bangen" (42) and from 47 to 62, and nothing else: it is
+%     silent when he sings
+%   - Vl2, the second violins, has his line from "zum letzten Mal" to "Kuss" (43 to 46), at his pitch and a little
+%     simpler. That is the orchestra's own, as Wagner wrote it: it stays when he sings
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - a bass-baritone, at sounding pitch
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "ei" ending in a closed e
+%     ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the firm start of
+%     the folds; a small word bound to the one before it goes without
+%   - two notes under one beam have one syllable ("dir" 31, "mir" 39), and so has the grace note with the note
+%     after it (32, 40). The arc of 60 to 61 is a tie
+%   - the arcs over 42 to 46 and 47 to 48 are the print's own over his line: each is one great phrase
+%   - "cresc." (49) is the first edition's, and the only dynamic he has; it is written to the end of 50, the orchestra's f
+%   - no breath mark is printed: none is written
+%   - left out: his "Gott!" (1, a quarter, E3), the end of the sentence before
+%
+% HOW HE SINGS, by the stage directions: 54 "Er fasst ihr Haupt in beide Haende" (he takes her head in both
+%   hands); 62 "Er kuesst sie lange auf beide Augen" (he kisses her long on both eyes)
+%
+% READINGS THE PRINTS LEAVE IN DOUBT, as they are settled here:
+%   - 37 "mir ge-": the first edition has two sixteenths, the study score a sixteenth and a thirty-second: the
+%     first dotted, as Wot has it
+%   - 45: the natural before the C is the study score's alone; the study score's small A before the
+%     bar line is for its English and French words
+%   - 48: the first edition breaks the second arc off at the end of its system in 47: to "Manne", as the
+%     study score
+%
+% PROOFREADING: read bar by bar from the first edition, then from the study score, each at two to three times
+%   its size, then compared by machine with Wot: no difference.
+X:1
+T:Wotans Abschied: Wotan
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Die Walkuere study score, about 1900, plate 27002 c (University of Toronto), pages 998-1005
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/16
+Q:1/4=69
+I:propagate-accidentals octave
+K:E
+V:Wot name="Wotan"
+%
+[V:Wot] % Wotan
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+[Q:1/4=66]z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+[K:G][Q:1/4=62 "Langsam"]z16 | z8 z4 z2G,2 | G,6G,2 A,6E,F, | G,8 z4 z2G,2 | % bar 28
+w: | Der | Au- gen leuch- ten- des | Paar, das |
+w: | der | ʔao̯- ɡən lɔø̯ç- tən- dəs | pʰar das |
+A,6E,2 C6B,A, | B,8 z4 z2^D,2 | E,3F, G,2G,2 A,6(B,C) | C2B,2 z2G,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 32
+w: oft ich lä- chelnd ge- | kos't, wenn | Kam- pfes- lust ein Kuss dir_ | lohn- te, wenn kin- disch lal- lend der |
+w: ʔɔft ɪç lɛ- çəlnt ɡə- | kʰost vɛn | kʰam- pfəs- lʊst ae̯n kʰʊs dir_ | lon- tə vɛn kʰɪn- dɪʃ la- lənt der |
+D3C B,2zG, B,3G, (3:2:3C2B,2A,2 | B,6z2 z4 z2F,3/F,/ | G,6G,2 C6C,E, | G,8 z4 z2G,2 | % bar 36
+w: Hel- den Lob von hol- den Lip- pen dir | floss: die- ser | Au- gen strah- len- des | Paar, das |
+w: hɛl- dən lop fɔn hɔl- dən lɪ- pən dir | flɔs di- zər | ʔao̯- ɡən ʃtra- lən- dəs | pʰar das |
+A,6=F,2 C6B,3/C/ | D8 z4 z2E,2 | E,3F, G,2^G,G, A,6(B,C) | C2^D,2 z2B,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 40
+w: oft im Sturm mir ge- | glänzt, wenn | Hoff- nungs- seh- nen das Herz mir_ | seng- te, nach Wel- ten- won- ne mein |
+w: ʔɔft ɪm ʃtʊrm mir ɡə- | ɡlɛntst vɛn | hɔf- nʊŋs- ze- nən das hɛrts mir_ | zɛŋ- tə nax vɛl- tən- vɔ- nə mae̯n |
+D3C (3:2:4B,2A,2zB, E4 E,2F,G, | G,4 ^A,,4 z4 z2(F,2 | [Q:1/4=62]B,6^B,2 ^C8 | ^C6B,^A, B,6B,B, | % bar 44
+w: Wunsch ver- lang- te, aus wild we- ben- dem | Ban- gen: zum | letz- ten Mal | letz' es mich heut' mit des |
+w: vʊnʃ fɛr- laŋ- tə ao̯s vɪlt ve- bən- dəm | ba- ŋən tsʊm | lɛts- tən mal | lɛts ɛs mɪç hɔø̯t mɪt dɛs |
+=C6B,2 B,4 A,3z | B,6F,2 ^G,8) | z4 z2(B,,2 ^G,6F,E, | E,4 ^C,2)z2 F,6^G,A, | % bar 48
+w: Le- be- woh- les | letz- tem Kuss! | Dem glück- li- chern | Man- ne glän- ze sein |
+w: le- bə- vo- ləs | lɛts- təm kʰʊs | dem ɡlʏk- lɪ- çərn | ma- nə ɡlɛn- tsə zae̯n |
+^G,8 z4 !crescendo(!G,4 | B,8 =F,4 E,2D,2!crescendo)! | C12 B,,4 | _B,,4 D,4 =F,4 F,2E,2 | % bar 52
+w: Stern: dem | un- se- li- gen | Ew'- gen | muss es schei- dend sich |
+w: ʃtɛrn dem | ʔʊn- ze- lɪ- ɡən | ʔev- ɡən | mʊs ɛs ʃae̯- dənt zɪç |
+G,8 C,4 z4 | z16 | z8 z4 z2E,2 | E,8 ^D,6D,2 | % bar 56
+w: schlie- ssen. | | Denn | so kehrt der |
+w: ʃli- sən | | dɛn | zo kʰert der |
+G,8 A,6A,2 | B,4 z4 C8 | _A,8 =F,4 D,4 | G,16- | % bar 60
+w: Gott sich dir | ab, so | küsst er die | Gott- |
+w: ɡɔt zɪç dir | ʔap zo | kʰʏst er di | ɡɔt- |
+G,4 B,,8 B,,4 | [Q:1/4=62]C,8 z8 | z16 | z16 | % bar 64
+w: _ heit von | dir! | | |
+w: _ hae̯t fɔn | dir | | |
+z16 | z16 | z16 | z16 | % bar 68
+z16 | % bar 69
+[K:E]z16 | z16 | z16 | % bar 72
+z16 | z16 | z16 | z16 | % bar 76
+z16 | z16 | z16 | z16 | % bar 80
+z16 | z16 | z16 | z16 | % bar 84
+z16 | z16 | z16 | z16 | % bar 88
+z16 | z16 | z16 |] % bar 91

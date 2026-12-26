@@ -96,7 +96,7 @@ pub(super) fn check_materials(
     Ok(())
 }
 
-/// Whether a creature can cast `def` (module docs), else why not.
+/// Whether a creature can cast `def` (module docs), else why it is `player_only`.
 pub fn castable(def: &SpellData) -> Result<(), &'static str> {
     let e = &def.effect;
     let plain = e.zone.is_none() && e.corpse.is_none() && !def.open_sky;

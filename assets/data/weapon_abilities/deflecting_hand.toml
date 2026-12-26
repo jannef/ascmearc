@@ -5,6 +5,7 @@ description = "Your open hand turns aside what flies at you: you parry arrows an
 skills = ["river_style"]
 value = 100
 kind = "triggered"
+tags = ["guard"]
 systems = ["weapon_abilities", "styles", "defence"]
 [weapon_ability.effect]
 kind = "parry_missiles"

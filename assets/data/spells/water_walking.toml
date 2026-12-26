@@ -8,6 +8,7 @@ school = "transmutation"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+tags = ["explore"]
 components = ["verbal", "somatic"]
 effect = { status = "water_borne" }
 

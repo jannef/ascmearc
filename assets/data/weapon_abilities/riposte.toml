@@ -5,6 +5,7 @@ description = "A blow you parry earns a blow back once the attack is over."
 skills = ["duelist", "river_style"]
 value = 40
 kind = "triggered"
+tags = ["melee"]
 systems = ["weapon_abilities", "styles", "free_blows"]
 [weapon_ability.effect]
 kind = "free_blow"

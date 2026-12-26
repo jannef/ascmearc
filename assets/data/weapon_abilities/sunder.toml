@@ -8,6 +8,7 @@ kind = "active"
 aim = "direction"
 stamina = 4
 energy = { action = "melee", percent = 125 }
+tags = ["melee"]
 systems = ["weapon_abilities", "weapon_skills", "stamina", "protection"]
 [weapon_ability.effect]
 kind = "ignore_protection"
