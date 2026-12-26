@@ -5,7 +5,7 @@
 # The orchestra keeps the Rhinemaidens' seats, levels, and tempo (rheingold_rhinemaidens.toml): the scene goes
 # straight on from theirs (seams.toml). The harp sits among the strings on the left, the one violin at the
 # first violins' desk, and what is plucked with its bowed section, a little lower than there: its chords are
-# both violins' double notes at once, and they set the piece's peak.
+# both violins' double notes at once.
 
 [score.piece]
 gain = -2.5            # brought to the album's -22 LUFS
@@ -13,6 +13,16 @@ gain = -2.5            # brought to the album's -22 LUFS
 [score.loop]
 from = "1"
 rest = 2
+
+[[score.lane]]          # the plucked chord at 216, the piece's one peak over the album's
+voices = ["Vp", "Vcp", "CBp"]
+param = "gain"
+points = [
+  { at = "215:6", value = 0.0 },
+  { at = "216:1", value = -2.5 },
+  { at = "216:3", value = -2.5 },
+  { at = "217:1", value = 0.0 },
+]
 
 [[score.voice]]
 id = "Pic"
