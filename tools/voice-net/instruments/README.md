@@ -262,3 +262,19 @@ and no instrument can mend that, so what is asked is whether the network can be 
 5. Jumps as for d. 6. No frame more than 12 dB over the asked.
 
 Colour in time says nothing here: another playing is another playing.
+
+### Its first answer (13:52, the instrument network's seed 1; three performer seeds)
+
+| | a | the same curves on our patch, three seeds | **through the network** | asked | |
+|---|---|---|---|---|---|
+| 1. movement | 0.60 | 0.51 0.53 0.53 | **0.42 0.44 0.44** | 0.1 over the patch's | holds |
+| 2. starts | 0.94 | 0.31 0.30 0.32 | **0.13 0.13 0.18** | under a's | holds |
+| 3. noise, the worst of six, dB | 19.9 | 23.8 23.5 24.3 | **1.8 3.3 1.7** | 3 in each | **one number in one seed misses** |
+| 4. colour at rest, dB | 4.8 | 4.3 4.4 4.3 | **2.0 2.0 2.1** | 2.3 | holds |
+| 5. jumps in 76 s (recordings 13) | 3 | 6 11 12 | **23 20 21** | 26 | holds |
+| 6. loudest frame over the asked, dB | | | **8.4 9.1 8.3** | 12 | holds |
+
+By the letter it fails, by 0.3 dB in one of 18 noise numbers. The network makes the drawn curves livelier than the patch does: loudness and brightness swing in held notes as in the recordings (0.2 to 0.4, half against half of the
+recordings 0.3 and 0.4), where on our patch they missed by 0.7 and 1.3. So that part of the performer's fault was the patch's. What is left of its movement is the slide into first notes (2.4 to 2.7), as before.
+
+*Fraying*, on the high phrase, the last 0.15 s of the high notes, noise from 2 to 4.5 kHz: d is 3 to 5 dB over the recording, the performer through the network 3 to 5, the patch with fitted noise 4 to 6. In the notes' bodies d is within 2 dB in every band.
