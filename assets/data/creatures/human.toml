@@ -17,7 +17,7 @@ race = "human"
 callings = [
     # One who held land, and kept its peace with their own arm.
     { id = "thane", levels = 18, racial_weapon = "long_sword" },
-    { id = "king", levels = 38, scores = { strength = 26 }, racial_weapon = "long_sword" },
+    { id = "king", levels = 38, scores = { strength = 28 }, racial_weapon = "long_sword" },
 ]
 footsteps = 100
 ears = 0
