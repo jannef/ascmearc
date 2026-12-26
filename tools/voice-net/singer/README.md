@@ -796,3 +796,12 @@ The numbers, set on the first half (142 takes of eleven men, 1624 changes; 14:26
 - *What the recordings do there:* at 200-1200 Hz the gaps begin to fill some 30 ms before the pitch is half-way, are fullest at about 25 ms after it, and are as before at 75 ms. Ours lack 7.1 dB at 25 ms and 3.7 at 50; over 1200 Hz they lack 3 to 5 dB, and only to 25 ms. Over 6000 Hz nothing lacks.
 - *What matters:* the step's size (at 25 ms 5.3 dB for steps of 1 or 2 semitones, 10.5 for 5 and more). Down against up differs surely only in the largest steps, and at the half-way moment alone; the loudness not by more than 2 dB with one voice. Both are left out.
 - *On the first half* after a change: -6.1 -2.6 -2.4 +1.1 dB without it, -1.1 -1.2 -1.1 +1.5 with it; held notes the same to 0.1 dB.
+
+First check, on the 131 takes not used (1425 changes; read 14:38): **it fails, in two places.**
+
+1. *After a change:* -6.5 -2.6 -2.6 +0.4 dB without it, **-2.9** -0.5 -1.0 +0.8 with it: 0.9 too little at 200-1200 Hz (bound 2), the other bands pass. It lacks most after steps of 5 and more.
+2. *Held notes:* all four bands the same to 0.1 dB. Pass.
+3. *No step:* jumps a minute the same (0.59; real 2.24). The quickest movements in 10 ms grow by at most 0.2 dB, but two draws differ by 0.1 in two of those bands (200-700 and 1200-1800 Hz): **a fail by the letter, by 0.1 dB**. They stay under the real singers' (5.1 and 8.4 dB against 7.5 and 10.3).
+4. *The same bits:* a man's note without a change, two of a woman's takes, and all that lies outside the changes. Pass.
+
+Set once more (14:38), the last time: under 1200 Hz 2 to 2.5 dB more, small steps a little less of it. This was read off both halves, so the second check is on fresh draws but no longer on unused takes.

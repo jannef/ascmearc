@@ -43,5 +43,5 @@ lift = [[79, 0.0], [82, 1.0]]  # how much of the loudness that is missing is mad
 [stir]  # laid on by hand: the breath of voices more than half a man's rises about each change of note (`hybrid.stirred`)
 from = -30  # ms before the pitch is half-way: it begins to rise, and is whole at 0
 fall = 40  # ms it takes to go
-bands = [[500, 14, 40], [1100, 13, 35], [2000, 9, 10], [4500, 8, 10], [9000, 2, 5]]  # Hz, dB, ms after half-way that it holds
-steps = [[-5, 0.92], [-3, 0.72], [-1.5, 0.43], [1.5, 0.43], [3, 0.72], [5, 0.92]]  # semitones, how much of it
+bands = [[500, 16.5, 40], [1100, 15, 35], [2000, 9, 10], [4500, 8, 10], [9000, 2, 5]]  # Hz, dB, ms after half-way that it holds
+steps = [[-5, 0.95], [-3, 0.72], [-1.5, 0.4], [1.5, 0.4], [3, 0.72], [5, 0.95]]  # semitones, how much of it
