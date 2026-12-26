@@ -52,13 +52,17 @@ mixtures searched together; ç and x as read; louder b and ɡ; a shorter s in ts
 pace are far clearer (-1.0 and -0.9 against our -2.0 and -2.1), so neither is the excuse. Worst heard: ɡ, b, r after a
 vowel, m, ö.
 
-**The r, tried once and not here.** Trained singers do not beat one r everywhere: before a vowel, at a word's beginning or
+**The r: a roll and a tap, tried together, failed.** Trained singers do not beat one r everywhere: before a vowel, at a word's beginning or
 after a consonant, two to four times, 27 a second; between vowels, before a consonant, and last mostly once, at times
 not at all. Each gap is some 10 dB deep and 16 ms wide. No clear tie to the note's length was found. The table's r beats
 twice everywhere, 25 a second, its gaps 10 ms wide. A roll and a tap set by those measures failed on 24 fresh sentences
 (`german_r.txt`): the letters r lost 0.41 [0.11, 0.72] in log probability, the sentences neither gained nor lost. By
 place, seen only afterwards: heard more often before a vowel (62 to 76 %, 68 to 81 %), less at a syllable's end (41 to
-24 %, 38 to 31 %). So the tap as made here does not carry an ending r; what does in a real one is not yet measured.
+24 %, 38 to 31 %).
+
+**The roll alone is here**: `rː`, before a stressed vowel, at a word's beginning and after a consonant. On 40 other sentences
+(`german_r_roll.txt`, used once) its letters gained 0.39 [0.21, 0.58], the sentences 0.11 [0.05, 0.20] with the speller and
+0.06 [-0.01, 0.12] with Whisper.
 
 ## Measuring
 

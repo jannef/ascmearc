@@ -55,8 +55,8 @@ def hiss(held, t):
 
 
 def beaten(held, t, dice):
-    """dB lost to the tongue's beats."""
-    rate, depth, uneven = held.row.get("beats", (0, 0, 0))
+    """dB lost to the tongue's beats: so many a second, how deep, how uneven, and what share of each is shut."""
+    rate, depth, uneven, closed = (*held.row.get("beats", (0, 0, 0)), 0.43)[:4]
     long = held.to - held.at
     if not rate or long <= 0:
         return 0 * t
@@ -64,7 +64,7 @@ def beaten(held, t, dice):
     at = (t - held.at - long / 2) * max(rate, 1 / long) + count / 2
     beat = at.floor().clamp(0, count - 1)
     one = torch.tensor(1 + uneven * dice.uniform(-1, 1, count), dtype=t.dtype, device=t.device)[beat.long()]
-    up = ((at - beat - 0.5) / 0.43 + 0.5).clamp(0, 1)
+    up = ((at - beat - 0.5) / closed + 0.5).clamp(0, 1)
     return torch.where((t >= held.at) & (t < held.to), depth * held.pace * one * torch.sin(math.pi * up) ** 2, 0 * t)
 
 

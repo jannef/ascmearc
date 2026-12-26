@@ -73,3 +73,16 @@ consonant = { mouth = [[500, 1, 70], [1400, 1, 70], [2400, 1, 70], [4000, 1, 70]
 ipa = "l̥"
 hold = 0.1
 consonant = { mouth = [[360, 0, -2.4], [1500, 0.2, 11], [3360, 0.3, 8], [4000, 0.8, 3.1], [5000, 1, 33.5]], into = 0.045, out = 0.045, shut = 0.015, breath = [-3, 1.0] }
+
+# The tongue's tip before a stressed vowel, at a word's beginning or after a consonant: two to four beats of 16 trained singers
+# alone, 27 a second, each gap 10 dB deep and 16 ms wide. `signs.py` puts it there for an r after a consonant and at a breath's
+# beginning; where a word begins with it after a vowel write rː, for the notes do not tell where words part. A beat's
+# fourth number is the share of it that is shut.
+[[sign]]
+ipa = "r"
+rolled = "rː"
+
+[[sign]]
+ipa = "rː"
+hold = 0.115
+consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [27, 11, 0.2, 0.75] }
