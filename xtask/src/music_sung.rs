@@ -30,9 +30,11 @@
 //! `!breath!` in the sung file, said in its header to be ours, and loudness in `sung/ID.toml`, whose
 //! `[[score.expression]]` entries are a performance file's own (`ascmearc_score::perform::file`). It holds
 //! nothing else, for the clock is the piece's, and each entry stands at a breath's first note, for `loud` is
-//! that note's loudness: the dB the piece's dynamics give it (a voice with no mark has `[dynamics].start`'s, not 0),
-//! and the entry's on top. An accent or an sfz is its note's alone, and not in it. A `ˈ` in the second `w:` line
-//! stands before a stressed syllable and a `ˌ` before one half stressed, as the phonetic alphabet has them; nothing reads it yet.
+//! that note's loudness: the dB the piece's dynamics give it, counted from the one zero there is
+//! (`ascmearc_music::networks::Written::gain`), and the entry's on top. An accent or an sfz is its note's
+//! alone, and not in it. A `ˈ` in the second `w:` line stands before a stressed syllable and a `ˌ` before one
+//! half stressed, as the phonetic alphabet has them: a piece carries them to its networks, and nothing here
+//! reads them yet.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
