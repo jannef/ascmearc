@@ -27,6 +27,14 @@ usual = "f5:0.5,f2:0.25"
 size = 1.08
 breath = -3.5
 
+[wotan]  # the bass
+who = "m8:0.5,m10:0.25,m4:0.25"
+performer = "m8:0.5,m10:0.25,m4:0.25"
+
+[helmwige]  # the high soprano: over A flat 5 sing with `--beyond`
+who = "f4:0.5,f2:0.25,f3:0.25"
+performer = "f4:0.5,f2:0.25,f3:0.25"
+
 [reach]  # no singer: laid on by hand for every voice on `free`, where the lessons grow few. [key, value] from low to high
 breath = [[46, -9.0], [54, 0.0]]  # dB of breath
 calm = [[45, 0.5], [52, 1.0]]  # how much of the moving chance
