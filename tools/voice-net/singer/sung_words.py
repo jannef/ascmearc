@@ -79,13 +79,14 @@ def main():
     ask.add_argument("--plain", action="store_true")
     ask.add_argument("--heat", type=float, default=1.0)
     ask.add_argument("--breath", type=float, default=0.0)
+    ask.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons, as keys over 80")
     ask.add_argument("--nearest", action="store_true", help="the free voice sings only the five vowels it learned, and the plain mouth bends them to the word's")
     ask = ask.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.1)
     breaths = signs.lay(signs.read(ask.score.read_text()), signs.Table(ask.ipa, ask.trial))
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
-    lips = words.Singer(ask.mouth, ask.shared, ask.who)
+    lips = words.Singer(ask.mouth, ask.shared, ask.who, beyond=ask.beyond)
     voice, singers = (lips.voice, None) if ask.plain else load(ask.voice)
     who = place(ask.who, singers) if singers else lips.who
     voice.stray, voice.heat, voice.breath = 0.0, ask.heat, ask.breath

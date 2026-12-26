@@ -56,6 +56,7 @@ def load(checkpoint):
     voice.more = state.get("more", [])
     voice.load_state_dict(state["net"])
     voice.guard = state["kind"] == "free"
+    voice.beyond = OURS["reach"] if voice.guard else None
     rest = state.get("rest", 0.0)
     voice.rest = rest.cuda() if torch.is_tensor(rest) else rest
     return voice, state["singers"]

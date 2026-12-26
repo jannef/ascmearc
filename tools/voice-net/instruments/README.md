@@ -43,3 +43,153 @@ patch's own ring where notes change (14 dB less between the partials there than 
 of the curves; the old way is still told as b1. The three violin pieces are the try-out; **the violin is judged by the others,
 which nobody has looked at**, the clarinet by the chorales not looked at, and by all.
 Added to tell what can be asked at all: `floor.py`, two real takes of one tune.
+
+## The first question's answer (2026-12-26)
+
+145 breaths of 23 clarinet takes, 91 breaths of the 17 violin pieces nobody had looked at; the middle breath for 3, 5 and 6:
+
+| | clarinet a | b | a+eq | b+eq | violin a | a1 | b | a+eq | b+eq |
+|---|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.95 | 0.15 | 0.89 | 0.17 | 0.64 | 1.04 | 0.09 | 0.66 | 0.10 |
+| 2. starts | 1.03 | 0.17 | 0.83 | 0.18 | 0.61 | 0.87 | 0.17 | 0.63 | 0.19 |
+| 3. colour in time, dB | 9.2 | 8.2 | 8.7 | 7.8 | 8.0 | 8.0 | 5.6 | 7.9 | 5.2 |
+| 4. noise off by, mean of the six, dB | 14.6 | 14.0 | 11.7 | 10.8 | 9.6 | 12.6 | 12.3 | 8.6 | 11.0 |
+| 5. colour at rest, dB | 7.9 | 7.2 | 4.9 | 4.6 | 4.9 | 5.2 | 4.2 | 2.9 | 2.1 |
+| 6. all, dB | 12.0 | 10.9 | 10.1 | 8.9 | 9.5 | 9.6 | 7.0 | 8.4 | 5.6 |
+
+Two real takes of one tune lie 4.1 to 5.5 dB apart in 3 (clarinet, two players; a third player 7.0 to 7.5) and 6.2 (violin, one player
+twice); the chorales the clarinet was not tried on give the same answer (8.9, 8.1).
+
+- **Clarinet: no.** 1, 2 and 4 hold, 3 fails (0.89 of a's, 0.75 asked). One fixed filter does more than the player's curves: the timbre
+  is the weak part. Within the bands that lie less than 30 dB under the loudest the curves do reach 0.80, within 20 dB 0.64
+  (asked after the result): what stays wrong is weak partials and missing noise.
+- **Violin: missed by 0.7 dB.** 1, 2 and 3 hold (0.70 in 3, nearer in every breath), and the curves do twice what the filter does; but the
+  noise is 2.7 dB worse than a's where 2 were allowed. a is noisier only because its five copies beat: a1, one copy, has 12.6.
+  **The network was gone on with although the rule missed by 0.7 dB**, by the coordinator's decision, not by the rule.
+- **The noise is missing in every version of ours.** Held notes have 11 to 20 dB less between the partials than the recordings.
+
+### A finding of its own: the noise of a real bow and a real reed
+
+Held notes from 150 ms after their beginning, moments whose pitch moves under 35 cents in a tenth of a second, windows of 93 ms; what lies between
+the partials, spread over the band, in dB under the whole sound. "Ours" plays the same curves; its patches have
+one band of breath each, at -40 dB in all, and what is read there is that and the measure's own floor, which so lies at least 7 to 17 dB under the violins. The rooms' own noise lies 9 dB (one clarinet, in the treble) and more under it, for
+the violins 13 to 40.
+
+| from, Hz | 200 | 600 | 1200 | 2000 | 3000 | 4500 | 6000 | 9000-13000 |
+|---|---|---|---|---|---|---|---|---|
+| violin, first player, softest (over 8 dB under their middle) | -31 | -32 | -36 | -28 | -29 | -34 | -40 | -46 |
+| middle | -37 | -38 | -43 | -37 | -36 | -41 | -47 | -53 |
+| loudest (over 8 dB above) | -43 | -41 | -47 | -42 | -38 | -47 | -51 | -56 |
+| violin, second player, middle | -36 | -39 | -37 | -35 | -37 | -42 | -43 | -46 |
+| ours, b | -50 | -50 | -49 | -46 | -48 | -53 | -55 | -60 |
+| clarinet, chorale player, middle | -49 | -44 | -41 | -44 | -48 | -53 | -53 | -54 |
+| clarinet, two others, middle | -54 | -48 | -44 | -46 | -45 | -49 | -51 | -53 |
+| ours, b | -51 to -67 | -55 | -50 | -52 | -58 | -67 | -71 | -77 |
+
+**The noise grows half as fast as the tone**: 0.4 to 0.8 dB (violin), about 0.4 (clarinet, uncertain) for each dB of loudness. So a soft note is noisier than a loud one, by 8 to 12 dB between a
+violinist's softest and loudest. A patch wants for a violin noise in all bands up to 6 kHz at about -37 dB each at the middle loudness (all together about -28), 6 dB less from 6 kHz and 12 from 9, following
+the loudness at half its dB; for a clarinet about -44 from 600 Hz to 3 kHz (together about -38), less above. Today's patches have about 12 dB (violin) and
+7 dB (clarinet) too little of it in all, most in the treble, and theirs moves with the tone dB for dB.
+
+### That noise laid on (2026-12-26 12:19, before any result)
+
+`noise.py`: broad noise in those bands on a and on b, growing at the measured part of the tone's dB. The bands and the slope are the mean of the players' (violin two, clarinet three),
+from takes of the learned part only; judged on all breaths of the first question, and on the held-out pieces by themselves. No recording of the phrase goes into it.
+
+- The noise is cured if each of the six figures of measure 4 is within 3 dB of the recording's in a+n and in b+n, and measures 3 and 6 are not worse than without it.
+- (b) keeps its rule if b+n against a+n holds all four conditions of the first question.
+
+| | violin a | b | a+n | b+n | clarinet a | b | a+n | b+n |
+|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.64 | 0.09 | 0.64 | 0.09 | 0.95 | 0.15 | 0.93 | 0.15 |
+| 2. starts | 0.61 | 0.17 | 0.57 | 0.17 | 1.02 | 0.17 | 0.92 | 0.14 |
+| 3. colour in time, dB | 8.0 | 5.6 | 7.9 | 5.5 | 9.2 | 8.2 | 9.1 | 8.2 |
+| 6. all, dB | 9.5 | 7.0 | 9.1 | 6.8 | 12.0 | 10.9 | 11.8 | 10.8 |
+| 4. held notes | -20 -13 -11 | -19 -16 -14 | -2 -1 -1 | -3 -2 -2 | -10 -13 -20 | -11 -12 -20 | 0 -3 -6 | -1 -4 -8 |
+| 4. changes | -10 -3 -1 | -15 -6 -5 | -7 -2 0 | -10 -4 -3 | -11 -14 -20 | -10 -12 -19 | -6 -6 -8 | -7 -7 -11 |
+
+(Violin 91 breaths, clarinet 145; the five held-out violin pieces say the same.)
+
+- **Violin: (b) keeps its rule once the noise is there** (3: 0.70; 4: 1.6 dB worse than a+n, 2 allowed). The noise is cured in held notes, b+n's lowest band by 0.1 dB
+  not, and **not at changes** below 1.2 kHz: a bow's change makes a noise that loudness alone does not ask for.
+- **Clarinet: no.** The held notes are nearer, not cured above 3 kHz, and the colour stays: the partials are its fault, not the noise.
+- **What the synth would need**: `Breath` has one band (Q 0.5 at the widest) and no slope; it goes through the envelope and the voice's gain, dB for dB.
+  A field for the slope, left out as today, and perhaps a second band.
+
+## The performer, c, on the violin (2026-12-26 12:34)
+
+`teach.py train.py`, 26 minutes of two players. Four ways, one seed each, by the validation loss: from nothing 2.86, from nothing with six more shapes of each lesson 2.83, **from
+the singers' performer 2.68**, from it with more shapes 2.70. The third was taken, with seeds 1, 2 and 3 (2.68, 2.67, 2.67). Then the three pieces it never heard, on our patch, no noise:
+
+| | a | c, three seeds | asked | |
+|---|---|---|---|---|
+| 1. movement | 0.60 | 0.48, 0.49, 0.49 | at most 0.37 | **fails** |
+| 2. starts | 0.94 | 0.32, 0.30, 0.33 | under a | holds |
+| jumps a minute, pitch and loudness (recordings 3.3, 17) | | 1.8 9.9, 1.4 11.7, 1.4 11.3 | no more than the recordings | holds |
+| 1, with first notes held (below) | 0.60 | 0.37, 0.36, 0.36 | (0.37) | after the look |
+
+One of the 12 distances does it: the pitch a breath begins on. The network slides into first notes by up to a tone and more, the players by under half a semitone. It is no habit of
+the singers: taught from nothing it does the same; there are few beginnings of breaths in 26 minutes. A rule by hand (`--stopped`: the first quarter of a second within 40 cents of the note) takes it
+to 0.36. That was found on the held-out pieces, so it is a repair to be tried on other pieces and not a success; the file for the ear has it, and says so.
+What stays too small besides: how loudness and brightness swing within a held note (0.6 and 0.8 against 0.4 and 0.3 between halves of the recordings).
+
+### Why it slides in, and two cures (2026-12-26 12:36; cause measured, cures not yet run)
+
+The mark of a breath's first note does not sit late, and the network is told that no note goes before. But the lessons begin 0.1 s before the mark, and there the **note before still sounds**: a violin's
+pause is often not silent. At the mark's 80 ms before, 58 % of the first player's 199 breaths (42 % of the second's 65) are over 0.6 semitones off the first note, at a median of only 3 dB under it for the first player; 44 % (8 %) are at the mark, 10 %
+(2 %) 60 ms after. So the network was taught to begin on a pitch that nothing it knows can tell, and draws one.
+
+- *Cure in the lessons* (`OWN=1`): before the mark and up to 60 ms after it, the pitch of a breath is the one it has when it first comes within 0.6 semitones of its first note. Nothing else changes.
+- *The clamp* (`--stopped`), as it is: 40 cents, a quarter of a second.
+
+One test for each, on pieces neither trained on nor looked at with the network: no such are left, so four of the learned ones, drawn by chance from those not among the first tried, are left out, and the performer is taught again
+without them, three seeds with today's lessons (for the clamp) and three with the cured. The same three conditions: movement in each seed at most half way between a's and 0.143 (other real breaths, 91 of them), starts under a's,
+no more jumps than the recordings. If both hold, the cure in the lessons is the one to keep.
+
+### "It sometimes breaks on higher notes, like fraying on the top ends" (2026-12-26 12:37, before any measuring)
+
+The owner of the violin with noise, probably c+n. Searched note by note on the phrase (`fray.py`), high notes (key 76 and over) and low, bodies and the last 0.15 s: the noise of each band against the partials, the wobble
+of pitch and of loudness at 10 to 50 Hz, breaks of loudness. Each of a, b, c with and without the noise, and the recording.
+
+A suspect is guilty if its measure stands clear of the recording's (3 dB of noise, half as much again of wobble) on high notes or on ends, in the files that have it and not in those that lack it, and if it is taken
+away alone the measure comes back. Mended if afterwards, on a phrase that lies high from a piece not learned from as well: noise within 3 dB of the recording in every band, high and low, body and end; wobble at most 1.5 times the
+recording's; and nothing of the four old conditions lost.
+
+Found (12:46). The first phrase has no note over 68, so "high" there is its own top; a second phrase of the same held-out piece lies at 74 to 83.
+
+- **A digital fault of the tool, in b and c alike, in the tone and not in the noise**: `by_curves` corrected loudness and brightness frame by frame, and switched the correction off wherever the tone lay 25 dB under its middle.
+  So single hundredths stepped by 3 to 5 dB, and every quick wobble was raised (over 10 Hz: loudness 0.50 to 0.75 dB, brightness 0.6 to 1.06, its largest step 7 to 18 dB). Soft high notes had it worst. The
+  correction now goes over 0.4 s and fades; what is asked is the curve's own wobble. All of b's and c's figures above were measured with the fault.
+- **The noise alone is clean** at 1 ms: no steps, no peaks, nothing cut. But one table did for all heights, taken from moments whose pitch still moved by up to 35 cents. Taken within 12 cents and by height the noise at 2 to 4.5 kHz lies about 5 dB lower on keys over 82
+  than on the middle ones (first player; the second's is flat). `noise.py` has it by height now, and on a made tone it is read back within 1 dB, one band 2.
+- **The network overshoots in joins**, by up to 2.6 semitones: over one semitone past the notes about it 1.0 % of the time, the players 0.4. `--within` stops it at 0.6. Its treble dips as deep and as often as the players'.
+- By the criterion: wobble holds; noise on the high phrase is within 3 dB in the bodies but for the lowest band of c (6), and in the last 0.15 s 4 to 6 dB too strong at 2 to 4.5 kHz: **not wholly mended**. The ear decides.
+
+## The instrument network, d (2026-12-26 12:10, before any result)
+
+The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
+brightness of a take it makes the strengths of partials and bands of noise. Asked of it as of b: the player's own curves of a take it never heard.
+
+    train.py MATERIAL OUT NAME free SEED --chance 8 --still 4 --movement 1 --reach --ceiling --steps 10000
+
+One network an instrument, seeds 1 and 2; each is judged at step 10,000, whatever its validation says, and its standing noises are chosen as
+for the voice (the best of 48 sets and the zero one, on learned takes, by colour and noise). No guard while it learns; the guard when it plays.
+
+**What it learns.** Violin: the learned pieces of the performer's split. Clarinet: the chorale player, and two of the three players of the other
+tune, for the chorales have nothing above the 74th key and that tune goes to 82. So the clarinet has two tests: *chorale* (two parts by a
+player it knows, a tune it does not) and *stranger* (a player it does not know, a tune it knows from others; sung in the place of the
+one of the two with more takes, loudness and brightness moved by one number each to that one's middle). Violin: three pieces never heard, a known player.
+
+**It succeeds** if the mean of the two seeds, on the middle breath, in each of the tests:
+
+1. *Colour in time* (measure 3) is at most 0.75 of b's (clarinet; two real players of one tune are 5.0 to 5.5 dB apart), and for the violin, whose b has the
+   curves' worth already, at least 0.5 dB under b's.
+2. *All* (measure 6) is under b+eq's, whose filter is fitted to the very recording: a network that is worth no more than a filter is not worth having.
+3. *Noise*: each of the six numbers within 3 dB of the recording's.
+4. *Jumps* in held notes, as for the voice (the treble 8 dB off between the 150 ms before and after): a minute at most twice the recordings', or the
+   most their count allows (the upper 95 % limit of a Poisson count) if that is more.
+5. *Movement and starts* (1 and 2) at most 0.1 over b's: the curves are obeyed.
+6. No frame's loudness more than 12 dB over the asked.
+
+Told beside it: the same on learned takes (what it knows by heart), each seed alone, and what one seed's draws differ by. A distance less than that of two real takes is
+no fault here by itself, since the curves are the take's own; one under 2 dB is one until explained.

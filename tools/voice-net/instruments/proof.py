@@ -1,6 +1,7 @@
 """The first question: the same breaths by our instrument's own rules (a) and by the player's curves (b), beside the recording.
 
-    proof.py PLAY PATCHES SHARED LIST OUT INSTRUMENT [--part train,val,test] [--like ID] [--jobs 6]
+    proof.py PLAY PATCHES SHARED LIST OUT INSTRUMENT [--like ID] [--jobs 6]
+    proof.py table OUT/result.json [ID ...]        the table again, without the takes named
 
 OUT/<breath>.<side>.wav and OUT/result.csv; README.md says what the measures are and what counts.
 """
@@ -97,9 +98,18 @@ def by_curves(tool, patch, how, notes, curves, wav, ring=True):
         if turn == 2:
             return
         level, bright = measured(fit(measure.read(wav), len(curves)), notes)
-        loud = curves[:, 1] > -25
-        asked[:, 1] += np.where(loud, np.clip(curves[:, 1] - level, -8, 8), 0)
-        asked[:, 2] = np.clip(asked[:, 2] + np.where(loud, np.clip(curves[:, 2] - bright, -8, 8), 0), -20, 20)
+        # What a patch adds is slow. Frame by frame, and switched off under -25 dB, this once doubled every quick wobble and stepped by
+        # some dB from one hundredth to the next, most on soft high notes (2026-12-26).
+        heard = np.clip((curves[:, 1] + 35) / 10, 0, 1) * np.clip((level + 40) / 10, 0, 1)
+        asked[:, 1] += slow(np.clip(curves[:, 1] - level, -8, 8), heard)
+        asked[:, 2] = np.clip(asked[:, 2] + slow(np.clip(curves[:, 2] - bright, -8, 8), heard), -20, 20)
+
+
+def slow(x, weight, wide=41):
+    """The running mean of x by weight over 0.4 s, fading to nothing where there is none."""
+    bell = np.hanning(wide + 2)[1:-1]
+    bell /= bell.sum()
+    return np.convolve(x * weight, bell, "same") / (np.convolve(weight, bell, "same") + 0.05)
 
 
 def fit(x, frames):
@@ -237,4 +247,7 @@ def table(done):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1] == "table":
+        table([d for d in json.loads(Path(sys.argv[2]).read_text()) if d["id"].split("#")[0] not in sys.argv[3:]])
+    else:
+        main()
