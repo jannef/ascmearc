@@ -102,6 +102,20 @@ fn holy_wrath_drains_stamina_and_mana_each_turn() {
     );
 }
 
+/// A creature's full pool is not written down: Holy wrath is paid from it all the same.
+#[test]
+fn holy_wrath_is_paid_from_a_pool_not_written_down() {
+    let mut w = paladin();
+    in_wrath(&mut w);
+    let pool = w.content().resource_id("stamina").expect("stamina");
+    let mut me = w.state.player().clone();
+    me.rare_mut().resources.remove(pool);
+    let wrath = (me.talent_mods(w.content()).faith.holy_wrath).expect("Holy wrath");
+    let full = me.resource_max(w.content(), pool);
+    assert_eq!(super::holy_wrath::upkeep(&mut me, w.content(), 1), None);
+    assert_eq!(me.held(w.content(), pool), Some(full - wrath.stamina));
+}
+
 #[test]
 fn holy_wrath_ends_when_mana_runs_out() {
     let mut w = paladin();

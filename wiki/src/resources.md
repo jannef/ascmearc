@@ -20,7 +20,7 @@ shows there only while it is below full. The [character screen](character.md) (`
 row of its own.
 
 A resource that wears off while you [rest](resting.md) may run out before you wake. Creatures
-never hold any resources.
+hold no resource but stamina.
 
 Nothing converts between resources and mana: each is spent only by what asks for it.
 
@@ -42,7 +42,8 @@ Stamina is the fighter's breath: the pool that active weapon abilities are paid 
 [Combat](stances.md#stamina)), and the [warrior's](class-warrior.md)
 [Charge](talents-fighting.md#talent-charge), and the [ascetic's](class-ascetic.md#abilities) flurries
 and open-hand arts. Every character holds it, full, from the start.
-[Creatures](creatures.md) never do.
+[Creatures](creatures.md) have it too, by the same rules, and spend it on
+[active weapon abilities](weapon-skills.md#what-a-value-teaches).
 
 The pool holds 10, plus your [Toughness](stats.md#stat-toughness) [modifier](stats.md#modifiers),
 and never less than 5: Toughness 14 holds 12. Your [level](experience.md#levels) does not raise it;
@@ -74,13 +75,13 @@ maximum at once.
 Such an item never **grants** a pool: it does nothing for someone who does not hold it. Who holds
 which pool:
 
-- **Stamina:** every character, from the start.
+- **Stamina:** everyone, from the start.
 - **Rage:** a [raging](status-list.md#status-raging) [berserker](class-berserker.md), only while
   the rage lasts.
 - **Inspiration:** anyone trained in [Music](skills.md#skill-music), a [bard](class-bard.md) from level 1.
 
-A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) never hold
-a pool, so such gear does nothing for them, only for whoever takes it from them.
+A ring of rage on a [wizard](class-wizard.md) is dead weight. [Creatures](creatures.md) hold only
+stamina: gear for it works for them as it does for you, and any other does nothing for them.
 
 {{#include generated/resources.md}}
 

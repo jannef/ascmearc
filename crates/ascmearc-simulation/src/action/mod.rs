@@ -3,7 +3,7 @@
 use crate::combat::Strike;
 use crate::content::{
     ActionKind, ClassActive, DamageTypeId, DiseaseId, ObjectId, ResourceId, School, SignActive,
-    StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
+    StairsDir, StatusId, TalentActive, TrapId, WeaponAbilityId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
 use crate::time::Duration;
@@ -783,6 +783,25 @@ pub enum Event {
         /// for an aware target and for anyone else's attack (`surprise.rs`).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         caught: Option<Caught>,
+    },
+    /// A creature used weapon active `ability` where it stood; what it does follows. This and the
+    /// two below are only of a creature's doing, told in their place among its blows: the player's
+    /// own are said as they are made. Kept when the player saw it.
+    Technique {
+        by: ActorId,
+        at: Pos,
+        ability: WeaponAbilityId,
+    },
+    /// A creature's blow drove `actor` back from the cell it stood on. Kept when the player saw it
+    /// there (their own always).
+    Driven {
+        actor: ActorId,
+        from: Pos,
+    },
+    /// Driven back so, `actor` was stopped short with a crash. Kept as [`Event::Driven`] is.
+    Slammed {
+        actor: ActorId,
+        at: Pos,
     },
     /// A missile flew: a shot or a throw. As the player perceives it
     /// (the rest of the turn's events are kept only when seen; this one is cut to what was

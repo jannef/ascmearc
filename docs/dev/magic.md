@@ -169,8 +169,8 @@ the wiki states it.
 
 ### Resources
 
-- A pool is held once something grants it. Stamina is held by everyone from creation.
-  Creatures hold none. An affix never grants a pool.
+- A pool is held once something grants it. Stamina is held by everyone from creation;
+  a creature's is saved only while it is not full (`Actor::held`). It holds no other. An affix never grants a pool.
 - Presentation never shows a creature's pool or any pace.
 - Rage builds on hits taken before mitigation (#842). A sneak attack builds nothing.
 

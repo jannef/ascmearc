@@ -342,7 +342,7 @@ impl World {
 
     /// Raises the stamp ([`World::stamp`]) for a turn that kept `events` (as they happened,
     /// before perception cuts them to what was seen) of which one may stop a long action once
-    /// perceived: what [`World::stirs`] it, an attack or a death within [`World::stop_within`] of
+    /// perceived: what [`World::stirs`] it, an attack, its knockback, a weapon active, or a death within [`World::stop_within`] of
     /// the player (`perceive_events` says others' farther off without stopping it), a wall
     /// blasted, a fall through ice, a drain, a trap's blow. Creatures moving, doors, and the rest
     /// (the player's own status effects, resources, and diseases are kept for the next
@@ -352,7 +352,10 @@ impl World {
         let close = |p: Pos| p.chebyshev(here) <= self.stop_within();
         let stops = |event: &Event| match event {
             Event::Attacked { from, to, .. } => self.stirs(event) || close(*from) || close(*to),
-            Event::Died { at, .. } => close(*at),
+            Event::Died { at, .. }
+            | Event::Technique { at, .. }
+            | Event::Driven { from: at, .. }
+            | Event::Slammed { at, .. } => close(*at),
             Event::Missile { .. } | Event::Spell { .. } => self.stirs(event),
             Event::TrapStruck { .. }
             | Event::WallBroken { .. }

@@ -67,16 +67,18 @@ pub(in crate::world) fn upkeep(actor: &mut Actor, content: &Content, turns: u64)
     }
     let stamina = content.everyone_resource();
     for _ in 0..turns {
-        let held = (stamina.and_then(|s| actor.rare().resources.get(s))).map_or(0, |p| p.value);
-        if held < wrath.stamina || actor.mana < wrath.mana {
+        let left = stamina
+            .and_then(|s| actor.held(content, s))
+            .unwrap_or(0)
+            .checked_sub(wrath.stamina)
+            .filter(|_| actor.mana >= wrath.mana);
+        let Some(left) = left else {
             let on = actor.effects.get(wrath.status).copied();
             actor.edit(content).effects.remove(wrath.status);
             return on;
-        }
-        if let Some(pool) =
-            stamina.and_then(|s| actor.rare_held_mut().and_then(|r| r.resources.get_mut(s)))
-        {
-            pool.value -= wrath.stamina;
+        };
+        if let Some(stamina) = stamina {
+            actor.rare_mut().resources.set(stamina, left);
         }
         actor.mana -= wrath.mana;
     }

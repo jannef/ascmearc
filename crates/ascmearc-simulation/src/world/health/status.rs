@@ -467,6 +467,7 @@ impl World {
         if id == self.state.player {
             self.appraise_hours(start, seconds);
         }
+        self.forget_full_pool(id);
         // Nothing to live through (and nothing in its pack that rots).
         if self.untouched_by(id, start, seconds) {
             if let Some(actor) = self.state.actors.get_mut(&id) {

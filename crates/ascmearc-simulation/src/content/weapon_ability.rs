@@ -48,13 +48,13 @@ use super::{
 use crate::action::Action;
 use crate::combat::Category;
 use crate::dice::Dice;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The resource (`data/resources.toml`) active abilities are paid from.
 pub const STAMINA: &str = "stamina";
 
 /// A weapon ability: an index in [`Content::weapon_abilities`], in path order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct WeaponAbilityId(pub u16);
 
 /// The free blow a `free_blow` effect switches on (`FreeBlows` in `world/combat/free_blow.rs`).
