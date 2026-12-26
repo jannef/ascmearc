@@ -6,6 +6,7 @@
 //! that sings words the notes up to a rest or a breath mark, of any other one note. In it are
 //!
 //! - the notes as they are written ([`Written`]): each on its beat, with its own key and loudness;
+//! - the swells inside them ([`Swell`]), where a hairpin rises or falls under a held note;
 //! - its sounds ([`Sung`]), if it has words: which of the piece's signs is sung when. A breath begins
 //!   as early as its first consonants need, and lasts as long as its last do.
 //!
@@ -18,7 +19,9 @@ use core::ops::Range;
 use alloc::borrow::ToOwned;
 use alloc::string::String;
 use alloc::vec::Vec;
+use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{Note, NoteParam, NoteRamp, Score};
+use ascmearc_score::time::Time;
 use ascmearc_synth::Phone;
 
 use crate::Error;
@@ -124,50 +127,63 @@ impl Networks {
     }
 }
 
-/// The written notes of `note`, a breath: each from where its pitch steps to where the next one's
-/// does. One that is slid into is written where the slide ends.
+/// The written notes of `note`, a breath that is written to end at `end`, and their swells: each note
+/// from where its pitch steps to where the next one's does. One that is slid into is written where the
+/// slide ends.
 pub(crate) fn written(
     score: &Score,
     note: &Note,
-    ticks: impl Fn(ascmearc_score::time::Time) -> Result<u64, Error>,
+    end: Time,
+    ticks: impl Fn(Time) -> Result<u64, Error>,
 ) -> Result<Vec<Ramp>, Error> {
     let first = score.note_ramps.partition_point(|r| r.note < note.id);
     let own = score.note_ramps[first..].iter();
     let own = own.take_while(|r| r.note == note.id);
     let (steps, levels): (Vec<&NoteRamp>, Vec<&NoteRamp>) =
         own.partition(|r| r.param == NoteParam::Pitch);
-    let line = |from, to, start, end| Ramp {
-        owner: note.id,
-        param: RampParam::Written,
-        from,
-        to,
-        start,
-        end,
+    let line = |param, (from, to), start, end| {
+        Ok::<Ramp, Error>(Ramp {
+            owner: note.id,
+            param,
+            from: ticks(from)?,
+            to: ticks(to)?,
+            start,
+            end,
+        })
     };
-    let level = |at| {
-        let level = levels.iter().find(|r| r.from == at);
-        level
-            .map_or(0, |r| r.start.raw())
-            .saturating_add(note.gain.raw())
-    };
-    let end = ticks(note.end())?;
-    if steps.is_empty() {
-        return Ok(vec![line(ticks(note.onset)?, end, 0, level(note.onset))]);
-    }
-    let mut out = Vec::with_capacity(steps.len());
-    for (k, step) in steps.iter().enumerate() {
-        let to = match steps.get(k + 1) {
-            Some(next) => ticks(next.from)?,
-            // The words may have made the breath longer than its last note.
-            None if step.to > step.from && step.start == step.end => ticks(step.to)?,
-            None => end,
+    let loud = |level: Fixed| level.raw().saturating_add(note.gain.raw());
+    // As the player reads the lines: the first one's value holds before it, and each one's after it.
+    // No note begins inside one.
+    let level = |at: Time| {
+        let last = levels.iter().rfind(|r| r.from <= at);
+        let value = match (last, levels.first()) {
+            (Some(r), _) if r.to <= at && r.from < at => r.end,
+            (Some(r), _) | (None, Some(r)) => r.start,
+            (None, None) => Fixed::ZERO,
         };
+        loud(value)
+    };
+    let mut out = Vec::with_capacity(steps.len().max(1));
+    if steps.is_empty() {
         out.push(line(
-            ticks(step.from)?,
-            to,
-            step.end.raw(),
-            level(step.from),
-        ));
+            RampParam::Written,
+            (note.onset, end),
+            0,
+            level(note.onset),
+        )?);
+    }
+    for (k, step) in steps.iter().enumerate() {
+        let to = steps.get(k + 1).map_or(end, |next| next.from);
+        let (key, gain) = (step.end.raw(), level(step.from));
+        out.push(line(RampParam::Written, (step.from, to), key, gain)?);
+    }
+    for r in levels.iter().filter(|r| !r.eased) {
+        out.push(line(
+            RampParam::Gain,
+            (r.from, r.to),
+            loud(r.start),
+            loud(r.end),
+        )?);
     }
     Ok(out)
 }
@@ -215,6 +231,21 @@ pub struct Written {
     pub gain: f64,
 }
 
+/// A hairpin under a held note: its loudness goes from one to the other in a straight line. A turn of
+/// the tempo parts it in two.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct Swell {
+    /// Samples from the breath's beginning.
+    pub from: i64,
+    /// Where it ends.
+    pub to: i64,
+    /// dB at `from`, as [`Written::gain`] is.
+    pub start: f64,
+    /// dB at `to`.
+    pub end: f64,
+}
+
 /// A sound of the words, from `from` to `to` in samples from the breath's beginning. A sign is an
 /// index into [`Networks::signs`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -246,7 +277,8 @@ pub enum Sung {
 }
 
 impl<B: AsRef<[u8]>> TimedScore<B> {
-    /// The networks' names and the signs of their words.
+    /// The networks' names and the signs of their words, read anew at each call, which allocates: to
+    /// be asked once, and not on the thread that makes sound.
     pub fn networks(&self) -> Result<Networks, Error> {
         let mut input = In::at(self.cast(), 0);
         let networks = Networks::read(&mut input)?;
@@ -295,6 +327,19 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 to: line.to,
                 key: key + line.start,
                 gain: line.end,
+            })
+        })
+    }
+
+    /// `breath`'s swells, in order.
+    pub fn swells<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Swell> + 'a {
+        let lines = breath.lines.clone().map(|k| self.line(k));
+        lines.filter_map(|(param, line)| {
+            (param == Some(RampParam::Gain)).then_some(Swell {
+                from: line.from,
+                to: line.to,
+                start: line.start,
+                end: line.end,
             })
         })
     }

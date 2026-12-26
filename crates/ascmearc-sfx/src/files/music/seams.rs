@@ -10,8 +10,9 @@
 //! is.
 
 use super::file::PerformanceFile;
-use ascmearc_music::Playback;
+use ascmearc_music::{PlayVoice, Playback};
 use ascmearc_score::join::{JoinError, Seam};
+use ascmearc_score::perform::file::Spanned;
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
@@ -104,14 +105,17 @@ impl SeamForm {
         // voice's notes may sound at once was each piece's own to keep.
         let more = (next.score.channels.iter().enumerate())
             .filter(|(b, _)| !seam.same.iter().any(|s| usize::from(s.1) == *b))
-            .map(|(_, c)| patch(&next.play, &c.id));
-        let patches = (left.1.channels.iter())
-            .map(|c| patch(play, &c.id))
+            .map(|(_, c)| entry(&next.play, &c.id));
+        let entries = (left.1.channels.iter())
+            .map(|c| entry(play, &c.id))
             .chain(more);
         let mut joined = Playback::default();
         joined.hall.clone_from(&play.hall);
-        for (channel, patch) in score.channels.iter().zip(patches) {
-            joined = joined.voice(&channel.id, patch.unwrap_or_default());
+        for (channel, entry) in score.channels.iter().zip(entries) {
+            let mut voice = PlayVoice::new(&channel.id, "");
+            voice.patch = entry.and_then(|e| e.patch.clone());
+            voice.network = entry.and_then(|e| e.network.clone());
+            joined.voice.push(Spanned::new(0..0, voice));
         }
         Ok(Joined {
             score,
@@ -133,7 +137,12 @@ impl SeamForm {
                 &left.channels[usize::from(a)],
                 &next.score.channels[usize::from(b)],
             );
-            patch(play, &from.id) == patch(&next.play, &to.id) && from.players == to.players
+            let by = |play, id| {
+                let entry = entry(play, id)?;
+                let name = |by: &Option<Spanned<String>>| Some(by.as_ref()?.get_ref().clone());
+                Some((name(&entry.patch), name(&entry.network)))
+            };
+            by(play, &from.id) == by(&next.play, &to.id) && from.players == to.players
         };
         let taken = |same: &[(u16, u16)], (a, b)| same.iter().any(|s| s.0 == a || s.1 == b);
         let mut same: Vec<(u16, u16)> = Vec::new();
@@ -170,8 +179,55 @@ fn voice(score: &Score, id: &str, piece: &str) -> Result<u16, String> {
         .ok_or_else(|| format!("`{piece}` has no voice `{id}`"))
 }
 
-/// The patch `play` gives the voice `id`.
-fn patch<'a>(play: &'a Playback, id: &str) -> Option<&'a str> {
-    let entry = play.voice[play.find(id)?].get_ref();
-    Some(entry.patch.as_ref()?.get_ref())
+/// What `play` says of the voice `id`.
+fn entry<'a>(play: &'a Playback, id: &str) -> Option<&'a PlayVoice> {
+    Some(play.voice[play.find(id)?].get_ref())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The voices of two networks are two, and each keeps its own over a seam.
+    #[test]
+    fn a_seam_knows_a_network_from_another() {
+        let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nCDEF|\n";
+        let text = "[[score.voice]]\nid = \"1\"\n[[play.voice]]\nid = \"1\"\npatch = \"sine\"\n";
+        let file: PerformanceFile = toml::from_str(text).expect("it reads");
+        let compiled = ascmearc_score::perform::compile_piece(
+            &ascmearc_score::perform::Sources::new(abc, text, ""),
+            file.score.get_ref(),
+            &ascmearc_score::perform::file::Defaults::standard(),
+            &ascmearc_score::expand::Limits::DEFAULT,
+        )
+        .expect("a piece");
+        let seam = SeamForm {
+            from: "a".into(),
+            leave: "end".into(),
+            into: "b".into(),
+            enter: "1".into(),
+            tied: Vec::new(),
+            voices: Vec::new(),
+        };
+        let players = |one: &str, two: &str| {
+            let play = |name| Spanned::new(0..0, Playback::default().network("1", name));
+            let mut first = file.clone();
+            first.play = play(one);
+            let next = Joined {
+                score: compiled.score.clone(),
+                play: play(two).get_ref().clone(),
+                left: compiled.score.length,
+            };
+            let joined = seam.join(&(first, compiled.clone()), &compiled, &next);
+            let voices = joined.expect("they join").play.voice;
+            let names = voices.iter().map(|v| {
+                let v = v.get_ref();
+                assert_eq!(v.patch, None);
+                v.network.as_ref().map(|n| n.get_ref().clone())
+            });
+            names.collect::<Option<Vec<_>>>().expect("a network each")
+        };
+        assert_eq!(players("x", "x"), ["x"]);
+        assert_eq!(players("x", "y"), ["x", "y"]);
+    }
 }

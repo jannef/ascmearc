@@ -282,6 +282,8 @@ pub(crate) struct Sung {
     pub(crate) score: Score,
     pub(crate) phones: Vec<Phone>,
     pub(crate) sounds: Vec<Ramp>,
+    /// Where each note ends as it is written, without what its last consonants add.
+    pub(crate) ends: Vec<Time>,
     /// The signs the networks' voices sing, their sounds' numbers.
     pub(crate) signs: Vec<Sign>,
 }
@@ -299,6 +301,7 @@ pub(crate) enum Mouth<'a> {
 pub(crate) fn lay(score: &Score, mouths: &[Mouth<'_>], ipa: &Alphabet) -> Result<Sung, Refusal> {
     let mut sung = Sung {
         score: score.clone(),
+        ends: score.notes.iter().map(|n| n.end()).collect(),
         phones: Vec::new(),
         sounds: Vec::new(),
         signs: Vec::new(),
@@ -620,6 +623,7 @@ impl Sung {
         let notes = &mut self.score.notes;
         notes.sort_by_key(|n| (n.onset, n.channel, n.pitch));
         let mut place = vec![0; notes.len()];
+        self.ends = (notes.iter()).map(|n| self.ends[n.id as usize]).collect();
         for (k, note) in notes.iter_mut().enumerate() {
             place[note.id as usize] = k as u32;
             note.id = k as u32;

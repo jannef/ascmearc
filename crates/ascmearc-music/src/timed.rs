@@ -346,8 +346,11 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         cast: count(BREATHS_AT + 8),
         ..Layout::default()
     };
+    // On a 32-bit target a damaged pair of counts may be past a `usize`.
+    let apart = || Error::damaged("a timed score's tables do not add up");
+    let notes = (layout.notes.checked_add(layout.breaths)).ok_or_else(apart)?;
     let sizes = [
-        (layout.notes + layout.breaths, NOTE),
+        (notes, NOTE),
         (layout.ramps, RAMP),
         (layout.channels, CHANNEL),
         (layout.curves, RAMP),
@@ -363,10 +366,10 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         at = n
             .checked_mul(size)
             .and_then(|s| at.checked_add(s))
-            .ok_or_else(|| Error::damaged("a timed score's tables do not add up"))?;
+            .ok_or_else(apart)?;
     }
     if at != b.len() {
-        return Err(Error::damaged("a timed score's tables do not add up"));
+        return Err(apart());
     }
     [
         layout.notes_at,

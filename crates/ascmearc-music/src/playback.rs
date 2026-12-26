@@ -18,7 +18,7 @@
 //! | `[[voice]]` `id` | a voice of the score, by its `V:` id |
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
 //! | `network` | in place of `patch`: the name of the network that sings or plays it ([`crate::networks`]) |
-//! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included |
+//! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included; of a network's voice nothing holds it |
 
 use core::fmt;
 use core::ops::RangeInclusive;

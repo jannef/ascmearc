@@ -300,7 +300,8 @@ impl RampParam {
             RampParam::Vowel | RampParam::Consonant => self.of_note(signs),
             RampParam::Last => RampParam::Consonant.of_note(signs),
             RampParam::Written => Some([BEND, GAIN]),
-            RampParam::Gain | RampParam::Pitch | RampParam::Pan => None,
+            RampParam::Gain => Some([GAIN; 2]),
+            RampParam::Pitch | RampParam::Pan => None,
         }
     }
 
@@ -374,6 +375,16 @@ pub fn pack_sung(
     limits: &PlaybackLimits,
     ipa: &Alphabet,
 ) -> Result<Vec<u8>, Refusal> {
+    // A score made in code may name what is not there.
+    let count = score.notes.len();
+    let known = |id: u32| (id as usize) < count;
+    if !(score.notes.iter().enumerate())
+        .all(|(k, n)| n.id as usize == k && usize::from(n.channel) < score.channels.len())
+        || !score.note_ramps.iter().all(|r| known(r.note))
+        || !score.words.iter().all(|w| known(w.note))
+    {
+        return Err(Error::invalid("a note of another place or voice than it says").into());
+    }
     // The patches the channels' entries name, each once, in the order of first use.
     let mut used: Vec<&Sound> = Vec::new();
     let mut networks = Networks::default();
@@ -438,20 +449,28 @@ pub fn pack_sung(
         })
         .collect();
     let sung;
-    let (score, phones, sounds) = if score.words.is_empty() {
-        (score, &[][..], &[][..])
+    let whole;
+    let (score, phones, sounds, ends) = if score.words.is_empty() {
+        whole = score.notes.iter().map(|n| n.end()).collect::<Vec<_>>();
+        (score, &[][..], &[][..], &whole)
     } else {
         sung = words::lay(score, &mouths, ipa)?;
         networks.signs.clone_from(&sung.signs);
-        (&sung.score, &*sung.phones, &*sung.sounds)
+        (&sung.score, &*sung.phones, &*sung.sounds, &sung.ends)
     };
     // The synth's notes, each with the id it has in the score, and then the networks'.
     let by_network =
         |n: &score::Note| matches!(channels[usize::from(n.channel)].by, By::Network(_));
     let (sung, played): (Vec<_>, Vec<_>) = score.notes.iter().partition(|n| by_network(n));
-    let mut own = score.clone();
-    own.notes = played.iter().copied().copied().collect();
-    let peak = fit(&own, playback, &tails, limits.voices)?.piece.voices;
+    let mut own;
+    let counted = if sung.is_empty() {
+        score
+    } else {
+        own = score.clone();
+        own.notes = played.iter().copied().copied().collect();
+        &own
+    };
+    let peak = fit(counted, playback, &tails, limits.voices)?.piece.voices;
     let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
         (true, Some(hall)) => Some(hall),
@@ -468,7 +487,8 @@ pub fn pack_sung(
                 By::Network(_) => 0,
             })
             .collect();
-        *cost = voices::cost(&own, &tails, &weights).map_err(|e| Error::invalid(e.to_string()))?;
+        *cost =
+            voices::cost(counted, &tails, &weights).map_err(|e| Error::invalid(e.to_string()))?;
     }
     let tempo = &score.tempo;
     let ticks = |t| {
@@ -524,7 +544,8 @@ pub fn pack_sung(
         });
     }
     for note in &sung {
-        ramps.extend(networks::written(score, note, ticks)?);
+        let end = ends[note.id as usize];
+        ramps.extend(networks::written(score, note, end, ticks)?);
     }
     ramps.extend(sounds);
     (ramps.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);

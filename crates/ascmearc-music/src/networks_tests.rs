@@ -2,6 +2,8 @@
 
 use ascmearc_synth::Phone;
 
+use ascmearc_score::score::Score;
+
 use crate::networks::{NAME, Sung, Written};
 use crate::packed::{PackedPiece, PlaybackLimits, pack, pack_sung};
 use crate::playback::{Playback, Refusal};
@@ -109,6 +111,80 @@ fn a_breath_is_its_notes_and_its_sounds() {
     assert_eq!(consonants, [m(1.0, false), m(1.0, false), m(2.0, true)]);
 }
 
+/// A note's loudness is the one on its own beat, and it swells only under a hairpin: a leap from one
+/// note's to the next's is none.
+#[test]
+fn a_swell_is_where_the_score_has_one() {
+    let of = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let breath = timed.breath(0).expect("one");
+        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
+        let swells: Vec<_> = (timed.swells(&breath))
+            .map(|s| (s.from, s.to, s.start, s.end))
+            .collect();
+        (gains, swells)
+    };
+    let [p, f, ff] = ["p", "f", "ff"].map(|mark| {
+        let (gains, swells) = of(&format!("!{mark}!C z3|"), ONE);
+        assert_eq!(swells, []);
+        gains[0]
+    });
+    // The hairpin is under the second half of the tied note; the C before it is quiet throughout.
+    let tied = "!p!C !f!E- !<(!E !<)!!ff!D|\nw: a a * a";
+    let (gains, swells) = of(tied, WORDS);
+    assert_eq!((gains, swells.len()), (vec![p, f, ff], 1));
+    let (from, to, start, end) = swells[0];
+    // Up to the note's gate.
+    assert_eq!((from, to, start), (16000, 22720, f));
+    assert!(f < end && end < ff);
+    // Under one held note, with words and without.
+    for perf in [WORDS, ONE] {
+        let (gains, swells) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", perf);
+        assert_eq!((gains, swells.len()), (vec![p], 1), "{perf}");
+        assert_eq!((swells[0].0, swells[0].2), (0, p));
+        assert!(swells[0].3 > p + 6.0, "{swells:?}");
+    }
+    assert_eq!(of("!p!C !f!E|\nw: a a", WORDS), (vec![p, f], vec![]));
+}
+
+/// The last note ends where it is written, though its consonant goes on, slid into or not.
+#[test]
+fn a_last_note_ends_as_it_is_written() {
+    let last = |abc: &str| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let breath = timed.breath(0).expect("one");
+        let note = timed.written(&breath).last().expect("one");
+        assert!(note.to < breath.length as i64);
+        (note.to, note.key)
+    };
+    assert_eq!(last("C D z2|\nw: a am"), last("C !slide!D z2|\nw: a am"));
+}
+
+/// A score made in code whose ids are not its notes' places.
+#[test]
+fn a_score_of_odd_ids_is_refused() {
+    let whole = score(&format!("{HEAD}CD|\nw: a a"), WORDS);
+    for change in [
+        |s: &mut Score| s.notes[0].id = 9,
+        |s: &mut Score| s.notes[0].channel = 9,
+        |s: &mut Score| s.note_ramps[0].note = 9,
+        |s: &mut Score| s.words[0].note = 9,
+    ] {
+        for play in [on(&whole, "sine"), Playback::default().network("1", "x")] {
+            let mut score = whole.clone();
+            change(&mut score);
+            let packed = pack_sung(
+                &score,
+                &play,
+                &patches(),
+                &PlaybackLimits::DEFAULT,
+                &alphabet(),
+            );
+            assert!(matches!(packed, Err(Refusal::Pack(_))), "{packed:?}");
+        }
+    }
+}
+
 /// A voice with no words: each note is a breath, and ends where it does as written.
 #[test]
 fn a_voice_with_no_words_is_note_by_note() {
@@ -165,6 +241,11 @@ fn the_synth_plays_its_own_voices_alone() {
     assert_eq!((a.peak, a.costs), (b.peak, b.costs));
     assert_eq!((a.played, a.notes.len()), (8, 11));
     assert_eq!(a.networks.names, ["x"]);
+    // The seed of a synth's note is still that of its id in the score.
+    let ids = score(&both).notes;
+    let seeds = ids.iter().filter(|n| n.channel == 1);
+    let seeds = seeds.map(|n| ascmearc_synth::slot::seed("sine", n.id));
+    assert!((a.notes[..a.played].iter().map(|n| n.seed)).eq(seeds));
     assert!(sound(&alone).iter().any(|x| *x != 0.0));
     let silent = packed(one, &Playback::default().network("1", "x"));
     assert!(sound(&silent).iter().all(|x| *x == 0.0));

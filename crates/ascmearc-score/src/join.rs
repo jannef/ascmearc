@@ -332,28 +332,41 @@ fn go_on(held: &mut Held, next: Held, leave: Time, step: Time) -> Result<(), Joi
         if before.is_empty() && !step.is_zero() {
             // A ramp's first value holds before it too: what comes at the line must not.
             let (from, to) = (note.onset, leave);
-            ramps.push(NoteRamp::new(
-                note.id,
-                param,
-                (from, to),
-                (Fixed::ZERO, Fixed::ZERO),
-            ));
+            let mut line = NoteRamp::new(note.id, param, (from, to), (Fixed::ZERO, Fixed::ZERO));
+            line.eased = true;
+            ramps.push(line);
         }
         let left = end.checked_sub(leave).ok_or(Range)?;
+        let swells = |from, to| {
+            let mut swells = next.1.iter().filter(|r| r.param == param && !r.eased);
+            swells.any(|r| r.from <= from && to <= r.to)
+        };
         for (from, to, start, stop) in lines(&after, leave, end)? {
             let level = |t: Time, v: Fixed| {
                 let share = end.checked_sub(t)?.checked_div(left)?;
                 let v = v.ratio().checked_add(louder)?;
                 Fixed::nearest(v.checked_add(off.checked_mul(share)?)?)
             };
-            ramps.push(NoteRamp {
+            let line = NoteRamp {
                 note: note.id,
                 param,
                 from,
                 to,
                 start: level(from, start).ok_or(Range)?,
                 end: level(to, stop).ok_or(Range)?,
-            });
+                eased: param == NoteParam::Gain && !swells(from, to),
+            };
+            // The written note held over the line is one, and so is its pitch.
+            let held = (ramps.iter_mut()).rfind(|r| r.param == param && from == leave);
+            match held {
+                Some(held)
+                    if param == NoteParam::Pitch
+                        && [held.start, held.end, line.end] == [line.start; 3] =>
+                {
+                    held.to = to;
+                }
+                _ => ramps.push(line),
+            }
         }
     }
     ramps.sort_by_key(|r| r.from);
