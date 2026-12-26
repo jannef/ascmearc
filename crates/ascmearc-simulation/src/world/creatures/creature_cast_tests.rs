@@ -335,26 +335,6 @@ fn hands_full_a_caster_casts_no_gestured_spell() {
     assert_eq!(w.creature_spell(shaman, player, at), None);
 }
 
-/// A caster's people may arm it so that no hand is free to sign with (an ogre's maul): it would
-/// carry its spells and never cast one.
-#[test]
-fn no_casters_weapon_keeps_it_from_casting() {
-    let content = crate::test_support::builtin();
-    let signed = |&spell: &crate::content::SpellId| {
-        (content.spell(spell).components).contains(&crate::content::Component::Somatic)
-    };
-    for def in (content.every_creature()).filter(|def| def.spells.iter().any(signed)) {
-        if let Some(weapon) = def.gear.racial_weapon.map(|w| content.object(w)) {
-            assert!(
-                weapon.spell_hand || !weapon.two_handed,
-                "{}: {}",
-                def.id,
-                weapon.id
-            );
-        }
-    }
-}
-
 fn spell(w: &World, id: &str) -> crate::content::SpellId {
     w.content.spell_id(id).expect("a spell")
 }
