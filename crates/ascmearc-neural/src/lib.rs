@@ -36,6 +36,7 @@ extern crate alloc;
 
 mod chance;
 pub mod curves;
+mod limiter;
 mod network;
 mod sound;
 #[cfg(test)]
@@ -43,6 +44,7 @@ mod test_support;
 mod transform;
 mod voice;
 
+pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use sound::{HOP, RATE};
 pub use transform::{BINS, SIZE, Transform};
