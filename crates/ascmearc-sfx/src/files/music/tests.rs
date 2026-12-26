@@ -613,6 +613,13 @@ fn a_voice_names_a_patch() {
         message.starts_with("9:11: voice A: no network is named `x`"),
         "{message}"
     );
+    let voice = "[[play.voice]]";
+    let play = format!("[play]\nlanguage = \"x\"\n\n{voice}");
+    let (_, message) = refused_with("music/t.toml", voice, &play);
+    assert!(
+        message.contains("no language `x` in data/sounds/ipa.toml"),
+        "{message}"
+    );
     let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "");
     assert!(
         message.starts_with("8:6: voice A: no `patch` says what plays it"),

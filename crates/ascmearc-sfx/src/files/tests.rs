@@ -695,26 +695,48 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"s\": follows' loudness: 27 is not",
         ),
         ("ends = 0.045", "ends = 0", "the sign \"s\": ends: 0 is not"),
+        ("gone = 0.4", "gone = 4", "language german: gone: 4 is not"),
+        ("beside = -7.3", "beside = 7.3", "beside: 7.3 is not"),
         (
             "weak_stop = { hold = 0.055",
             "weak_stop = { hold = 5",
-            "weak_stop: hold: 5 is not",
+            "language german: weak_stop: hold: 5 is not",
         ),
         (
             "burst = 0.009",
             "burst = 0.09",
-            "weak_stop: burst: 0.09 is not from 0 to 0.055",
+            "language german: weak_stop: burst: 0.09 is not from 0 to 0.055",
         ),
-        ("softer = 8", "softer = -8", "weak_stop: softer: -8 is not"),
-        ("leak = -36", "leak = 36", "weak_stop: leak: 36 is not"),
-        ("hiss = 0.1,", "hiss = -1,", "weak_stop: hiss: -1 is not"),
+        (
+            "softer = 8",
+            "softer = -8",
+            "language german: weak_stop: softer: -8 is not",
+        ),
+        (
+            "leak = -36",
+            "leak = 36",
+            "language german: weak_stop: leak: 36 is not",
+        ),
+        (
+            "hiss = 0.1,",
+            "hiss = -1,",
+            "language german: weak_stop: hiss: -1 is not",
+        ),
         (
             "all = 0.25",
             "all = 0.5",
-            "weak_stop: all: 0.5 is not from 0 to 0.45",
+            "language german: weak_stop: all: 0.5 is not from 0 to 0.45",
         ),
-        ("all = 0.25", "all = 0.45", "weak_stop: all is none"),
-        ("none = 0.45", "none = 45", "weak_stop: none: 45 is not"),
+        (
+            "all = 0.25",
+            "all = 0.45",
+            "language german: weak_stop: all is none",
+        ),
+        (
+            "none = 0.45",
+            "none = 45",
+            "language german: weak_stop: none: 45 is not",
+        ),
     ];
     for (from, to, expected) in cases {
         assert_eq!(shipped.matches(from).count(), 1, "{from}");
