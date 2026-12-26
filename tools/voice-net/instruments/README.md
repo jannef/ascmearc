@@ -228,3 +228,6 @@ Step 10,000 (training 0.66, validation 0.777, flat since 3,500), standing set 40
 - Conditions 1, 2, 4 and 6 hold in both tests, 3 (each noise figure within 3 dB) for the known player and not for the stranger, whose held notes have 5 and 8 dB more noise over 1.2 kHz than ours.
 - 5 fails in both, by the movement: at step 5,000 the pitch trembled by 0.9 cents, the player's by 0.3. Tiny, but this player hardly moves.
 - It has not learned by heart alone: 2.4 dB on learned takes, 3.2 on a tune never heard.
+- *What is left of its 3.2 dB* (13:15; chorale, 105 held notes, after their first 80 ms: 3.18 dB, 10.1 squared): 12 % is a pitch's mean colour missed, all that more material could mend; 35 % is that notes of one pitch differ, and it does
+  not know how (the player's differ by 3.7 dB, by 3.0 with loudness and brightness taken out; the network leaves 1.9 of it, and two draws of it differ by 0.3); 53 % is movement within the notes, two fifths of it mere chance of the breath.
+  A fourth curve could tell the second part; a slow chance for each note would only make it less even.
