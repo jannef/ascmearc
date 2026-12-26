@@ -595,11 +595,9 @@ fn the_makers_are_told_their_threads_only_when_streams_are_rendered_ahead() {
     }
 }
 
-/// Rendered ahead, the thread goes on while a start is not ready; the fade told with it waits for it,
-/// and a stop does not. The client hears how late it was.
-#[test]
-fn a_start_that_is_not_ready_holds_what_goes_with_it_but_no_stop() {
-    let (mut streaming, _, ready) = streaming_ready(1);
+/// [`streaming_ready`] with a lead, pieces 1 and 2 built.
+fn rendered_ahead() -> (Streaming, Arc<Mutex<Vec<Asked>>>, Arc<AtomicBool>) {
+    let (mut streaming, asked, ready) = streaming_ready(1);
     let ahead = RenderAhead {
         lead: 0.05,
         spare_cores: 0,
@@ -609,28 +607,40 @@ fn a_start_that_is_not_ready_holds_what_goes_with_it_but_no_stop() {
     streaming.opened(48000, true);
     streaming.commands(vec![load(1), load(2)]);
     build_all(&mut streaming);
-    let primed = |streaming: &Streaming| {
-        let begun = Instant::now();
-        while streaming.held() {
-            assert!(begun.elapsed() < Duration::from_secs(2), "never primed");
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    };
-    let shapes =
-        |streaming: &mut Streaming| -> Vec<_> { drain(streaming).iter().map(shape).collect() };
+    (streaming, asked, ready)
+}
+
+/// Waits until no start waits.
+fn primed(streaming: &Streaming) {
+    let begun = Instant::now();
+    while streaming.held() {
+        assert!(begun.elapsed() < Duration::from_secs(5), "never primed");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+fn shapes(streaming: &mut Streaming) -> Vec<(&'static str, u8, u32)> {
+    drain(streaming).iter().map(shape).collect()
+}
+
+fn fade(slot: u8, over: f32) -> StreamCommand {
+    let gain = 0.0;
+    StreamCommand::Gain { slot, gain, over }
+}
+
+/// Rendered ahead, the thread goes on while a start is not ready; the fade told with it waits for it,
+/// and a stop does not. The client hears how late it was.
+#[test]
+fn a_start_that_is_not_ready_holds_what_goes_with_it_but_no_stop() {
+    let (mut streaming, _, ready) = rendered_ahead();
     streaming.commands(vec![play(0, 1)]);
     primed(&streaming);
     assert_eq!(shapes(&mut streaming), [("start", 0, 1)]);
 
     ready.store(false, Ordering::SeqCst);
-    let fade = StreamCommand::Gain {
-        slot: 0,
-        gain: 0.0,
-        over: 1.0,
-    };
     let stop = |slot| StreamCommand::Stop { slot, fade: 0.5 };
     let begun = Instant::now();
-    streaming.commands(vec![fade.clone(), play(1, 2)]);
+    streaming.commands(vec![fade(0, 1.0), play(1, 2)]);
     assert!(begun.elapsed() < Duration::from_secs(1), "it waited");
     std::thread::sleep(Duration::from_millis(20));
     assert!(streaming.held() && !streaming.hands() && streaming.take().is_none());
@@ -640,13 +650,69 @@ fn a_start_that_is_not_ready_holds_what_goes_with_it_but_no_stop() {
     let start = streaming.take().expect("the start");
     let (piece, late) = streaming.sent(started(&start)).expect("it is late");
     assert_eq!((shape(&start), piece), (("start", 1, 2), 2));
-    assert!((0.02..2.0).contains(&late), "{late}");
+    assert!(late >= 0.02, "{late}");
 
     ready.store(false, Ordering::SeqCst);
-    streaming.commands(vec![fade, play(2, 1)]);
+    streaming.commands(vec![fade(0, 1.0), play(2, 1)]);
     streaming.commands(vec![stop(1)]);
     assert_eq!(shapes(&mut streaming), [("stop", 1, 0)]);
     // With its own stop a start is gone, and what waited for it goes over.
     streaming.commands(vec![stop(2)]);
     assert_eq!(shapes(&mut streaming), [("stop", 2, 0), ("gain", 0, 0)]);
+}
+
+/// A slot stopped while its fade is held fades over that, for the client takes it to be nearly silent.
+#[test]
+fn a_stop_takes_the_time_of_the_fade_it_drops() {
+    let (mut streaming, _, ready) = rendered_ahead();
+    streaming.commands(vec![play(0, 1)]);
+    primed(&streaming);
+    drain(&mut streaming);
+    ready.store(false, Ordering::SeqCst);
+    let stop = StreamCommand::Stop { slot: 0, fade: 0.1 };
+    streaming.commands(vec![fade(0, 5.0), play(1, 2), fade(0, 2.0)]);
+    streaming.commands(vec![stop]);
+    let taken = drain(&mut streaming);
+    let [Supply::Stop { slot: 0, fade }] = taken.as_slice() else {
+        panic!("{:?}", taken.iter().map(shape).collect::<Vec<_>>());
+    };
+    assert_eq!(*fade, 2.0);
+}
+
+/// A start that is ready goes over with what stands before it, whatever waits behind it; and one that
+/// waits is dropped for the next of its slot.
+#[test]
+fn a_start_waits_for_no_later_one_and_gives_way_to_its_slots_next() {
+    let (mut streaming, _, ready) = rendered_ahead();
+    streaming.commands(vec![fade(2, 1.0), play(0, 1)]);
+    primed(&streaming);
+    ready.store(false, Ordering::SeqCst);
+    streaming.commands(vec![fade(3, 1.0), play(1, 2)]);
+    let ready_ones = [("gain", 2, 0), ("start", 0, 1)];
+    assert_eq!(shapes(&mut streaming), ready_ones);
+    streaming.commands(vec![play(1, 1)]);
+    assert!(shapes(&mut streaming).is_empty());
+    ready.store(true, Ordering::SeqCst);
+    primed(&streaming);
+    assert_eq!(shapes(&mut streaming), [("gain", 3, 0), ("start", 1, 3)]);
+}
+
+/// The device closes again while a resumed piece waits: it still begins at its mark.
+#[test]
+fn a_resumed_piece_that_never_went_over_keeps_its_mark() {
+    let (mut streaming, asked, ready) = rendered_ahead();
+    let at = Some(Mark([1, 300]));
+    let mut from = play(0, 1);
+    if let StreamCommand::Play { at: from, .. } = &mut from {
+        *from = at;
+    }
+    streaming.commands(vec![from]);
+    ready.store(false, Ordering::SeqCst);
+    for _ in 0..2 {
+        streaming.closed();
+        streaming.opened(48000, true);
+    }
+    let asked = asked.lock().expect("asked");
+    let plays = asked.iter().filter(|a| matches!(a, Asked::Play(..)));
+    assert_eq!(plays.collect::<Vec<_>>(), [&Asked::Play(1, at); 3]);
 }

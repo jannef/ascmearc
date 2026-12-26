@@ -38,8 +38,9 @@
 //!   ([`StreamMaker::threads`]). A ring that ran dry is a line in the log, at most one a second.
 //! - **A start waits until its ring is primed, the set-up thread does not**: the outbox is held as it
 //!   is, so that the fade sent with a start still begins with it, and buffers are made meanwhile. Only
-//!   a `Stop` goes past it, and takes what is held of its slot with it. How late a start went over is
-//!   told to the client ([`Streaming::sent`]).
+//!   a `Stop` told after it goes past it, and takes what is held of its slot with it: of a slot that
+//!   was to fade it takes that fade's time. How late a start went over is told to the client
+//!   ([`Streaming::sent`]).
 
 use super::ahead::{Ahead, LEAD_MAX, Primed};
 use super::callback::{Samples, Streamed};
@@ -325,12 +326,24 @@ impl Streaming {
                 if !ready {
                     return;
                 }
-                let stop = Supply::Stop { slot, fade };
                 if held {
+                    // The client counts a held fade from when it told it, but it has not begun.
+                    let gains = self.outbox.iter().rev().find_map(|supply| match *supply {
+                        Supply::Gain {
+                            slot: s,
+                            gain,
+                            over,
+                        } if s == slot => Some((gain, over)),
+                        _ => None,
+                    });
+                    let fade = match gains {
+                        Some((0.0, over)) => fade.max(over),
+                        _ => fade,
+                    };
                     self.outbox.retain(|supply| supply.slot() != Some(slot));
-                    self.stops.push_back(stop);
+                    self.stops.push_back(Supply::Stop { slot, fade });
                 } else {
-                    self.outbox.push_back(stop);
+                    self.outbox.push_back(Supply::Stop { slot, fade });
                 }
             }
         }
@@ -472,6 +485,14 @@ impl Streaming {
         let Some((stream, primed)) = self.stream(piece, at, sets) else {
             return;
         };
+        // A start of the slot that still waits is not wanted any more, nor what follows it.
+        let of_slot = |supply: &Supply<_, _>| supply.slot() == Some(slot);
+        let old = (self.outbox.iter()).position(|supply| of_slot(supply) && self.waits(supply));
+        if let Some(old) = old {
+            let mut kept = self.outbox.split_off(old);
+            kept.retain(|supply| !of_slot(supply));
+            self.outbox.append(&mut kept);
+        }
         self.serial = self.serial.wrapping_add(1);
         let serial = self.serial;
         self.outbox.push_back(Supply::Start {
@@ -525,7 +546,6 @@ impl Streaming {
         }
         self.slots[usize::from(slot)].current = Some(Current {
             serial,
-            mark: None,
             since: self.opened,
             primed,
             ..current
@@ -670,16 +690,20 @@ impl Streaming {
         self.building().is_some()
     }
 
-    /// Whether a start waits until its stream is primed: nothing but a stop is handed over then.
+    /// Whether a start waits until its stream is primed: from the first that does on, nothing but
+    /// a stop is handed over.
     pub fn held(&self) -> bool {
-        self.outbox.iter().any(|supply| {
-            let Supply::Start { slot, serial, .. } = supply else {
-                return false;
-            };
-            self.current(*slot, *serial)
-                .and_then(|current| current.primed.as_ref())
-                .is_some_and(|primed| !primed.there())
-        })
+        self.outbox.iter().any(|supply| self.waits(supply))
+    }
+
+    /// Whether the supply is a start whose stream is not primed.
+    fn waits(&self, supply: &Supply<Samples, Streamed>) -> bool {
+        let Supply::Start { slot, serial, .. } = supply else {
+            return false;
+        };
+        self.current(*slot, *serial)
+            .and_then(|current| current.primed.as_ref())
+            .is_some_and(|primed| !primed.there())
     }
 
     /// What the shadow of `slot` holds, if it is the start `serial`.
@@ -693,7 +717,9 @@ impl Streaming {
         if !self.stops.is_empty() {
             return true;
         }
-        if self.held() {
+        // What stands before a start goes with it; one behind it holds neither.
+        let mut starts = (self.outbox.iter()).filter(|s| matches!(s, Supply::Start { .. }));
+        if starts.next().is_some_and(|start| self.waits(start)) {
             return false;
         }
         match self.outbox.front() {

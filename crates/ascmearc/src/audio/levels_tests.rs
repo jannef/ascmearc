@@ -655,3 +655,20 @@ fn a_piece_that_begins_late_ends_as_much_later() {
         assert!((late - now - 2.0).abs() <= FRAME, "{now}, {late}");
     }
 }
+
+/// A place left before its piece had begun is taken up at what was heard of it, not further on.
+#[test]
+fn a_piece_left_before_it_began_is_taken_up_where_it_got_to() {
+    let from = |late: f64| {
+        let mut player = Player::default();
+        let (first, second) = (endless(1), endless(2));
+        player.plays(4.0, Some(&first));
+        player.plays(1.0, Some(&second));
+        player.levels.started(SLOTS[0], 1, late);
+        player.plays(9.0, Some(&second));
+        player.plays(1.0, Some(&first)).pop().expect("it plays").1
+    };
+    assert_eq!(from(0.0), "2: piece 1 from 4 over 4");
+    assert_eq!(from(3.0), "2: piece 1 from 1 over 4");
+    assert_eq!(from(4.5), "2: piece 1 from 0 over 4");
+}

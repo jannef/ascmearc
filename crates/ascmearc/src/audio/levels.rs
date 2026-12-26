@@ -186,12 +186,23 @@ impl List {
 
 impl Levels {
     /// `piece` began in `slot` so many seconds after it was told to, and so did the fades that were told
-    /// with it: a slot is stopped no sooner than it is silent.
+    /// with it: a slot is stopped no sooner than it is silent. If its list was left by then, less of
+    /// it was heard.
     pub fn started(&mut self, slot: u8, piece: u32, late: f64) {
         for (deck, own) in self.decks.iter_mut().zip(SLOTS) {
             let Some(deck) = deck else { continue };
             if own == slot && deck.piece == piece {
                 deck.began += late;
+                let mut left = self.left.iter_mut().rev();
+                let left = left.find_map(|(list, at, _)| match at {
+                    At::Waiting { index, from, .. } if list.pieces[*index].number == piece => {
+                        Some(from)
+                    }
+                    _ => None,
+                });
+                if let Some(from) = left.filter(|_| deck.out.is_some()) {
+                    *from = (*from - late).max(0.0);
+                }
             }
             deck.out = deck.out.map(|out| out + late);
         }
