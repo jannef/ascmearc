@@ -41,9 +41,7 @@ def change(p, laid, begin, short, seed, many=4):
     grid = torch.linspace(0, RATE / 2, 257, device=t.device)[None].clamp(min=20)
     fold = lambda q: singer.tilt(grid, q["tilt"][:, None], RATE).abs()
     gain = mouth.tract(grid, bent, RATE).abs() / mouth.tract(grid, unbent, RATE).abs().clamp(min=1e-9) * fold(soft) / fold(p)
-    # Between two resonances the unbent mouth has troughs a bin wide: the change is that of a third of a kilohertz.
-    gain = torch.nn.functional.avg_pool1d(gain.clamp(1e-4, 10 ** (MOST / 20)).log()[:, None], 5, 1, 2, count_include_pad=False)[:, 0].exp()
-    return gain * bent["voice"][:, None]
+    return gain.clamp(max=10 ** (MOST / 20)) * bent["voice"][:, None]
 
 
 def sung(voice, who, p, given, laid, begin, short, seed):

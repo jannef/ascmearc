@@ -49,6 +49,8 @@ def load(checkpoint):
     state = torch.load(checkpoint)
     voice = hybrid.Voice(state["kind"], len(state["singers"]), state.get("chance", 0), state.get("press", False), state.get("still", 0), state.get("airy", False), state.get("reach", False), state.get("ceiling", False)).cuda().eval()
     voice.load_state_dict(state["net"])
+    rest = state.get("rest", 0.0)
+    voice.rest = rest.cuda() if torch.is_tensor(rest) else rest
     return voice, state["singers"]
 
 

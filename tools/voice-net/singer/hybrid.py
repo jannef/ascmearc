@@ -291,6 +291,7 @@ class Voice(nn.Module):
         super().__init__()
         self.kind, self.chance, self.still, self.heat = kind, chance, still, 1.0
         self.stray = 1.0  # as `heat`, for the noises that hold still: how far one sound may lie from the usual
+        self.rest = 0.0  # where the usual voice stands among them: a number for each, chosen after the training
         self.slow = 0.0  # when singing: the chance smoothed over so many frames, as strong as before
         self.breath = 0.0  # dB laid on the breath by hand, not learned
         if chance:
@@ -316,7 +317,7 @@ class Voice(nn.Module):
             bell = torch.exp(-0.5 * (at / self.slow) ** 2)
             wide = torch.randn(z.shape[0], self.chance, z.shape[1] + 2 * reach, device=c.device)
             z = nn.functional.conv1d(wide.flatten(0, 1)[:, None], (bell / bell.norm())[None, None]).view(z.shape[0], self.chance, -1).transpose(1, 2)
-        z[..., : self.still] = self.stray * z[..., :1, : self.still]
+        z[..., : self.still] = self.rest + self.stray * z[..., :1, : self.still]
         return torch.cat([c, self.heat * z], -1)
 
     def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):
