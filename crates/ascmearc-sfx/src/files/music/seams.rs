@@ -1,10 +1,11 @@
 //! `seams.toml`: where one piece runs on into another, and the pieces joined there
 //! (`ascmearc_score::join`). A **programme** is the pieces a cue names with `+` between them: each
-//! leads into the next over their seam, and the last one's loop leads back to the first's start. It
+//! leads into the next over their seam, and the last one's loop leads back to the first's beginning. It
 //! is one more piece, compiled and packed as any, so nothing after the loader knows of a seam.
 //!
 //! Its size is the cost: the whole *Rheingold* (2.5 hours at the density of the pieces we have)
-//! would be about 25 MiB timed. Past the limits, or to choose the next piece while one plays, a
+//! would be about 25 MiB timed, and its tempo, counted over the common multiple of every piece's
+//! tempo base, may pass the exact arithmetic. Past the limits, or to choose the next piece while one plays, a
 //! player would have to read ahead over the seams instead; the file would stay as it is.
 
 use super::file::PerformanceFile;
@@ -12,6 +13,7 @@ use ascmearc_music::Playback;
 use ascmearc_score::join::{JoinError, Seam};
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
+use ascmearc_score::time::Time;
 use serde::Deserialize;
 
 /// The file as it is written.
@@ -47,10 +49,11 @@ pub(super) fn read(text: &str) -> Result<Vec<SeamForm>, String> {
     Ok(file.seam)
 }
 
-/// A piece, or some joined: what `pack` takes.
+/// A piece, or some joined: what `pack` takes, and where the first of them is left.
 pub(super) struct Joined {
     pub score: Score,
     pub play: Playback,
+    pub left: Time,
 }
 
 impl SeamForm {
@@ -74,6 +77,12 @@ impl SeamForm {
                 .map(|id| voice(left.1, id, &self.from))
                 .collect::<Result<_, _>>()?,
         };
+        if seam.enter >= next.left {
+            return Err(format!(
+                "entered at bar line {}, where `{}` has already been left",
+                self.enter, self.into
+            ));
+        }
         let name = |c: u16| &left.1.channels[usize::from(c)].id;
         if let Some(&c) = (seam.tied.iter()).find(|c| !seam.same.iter().any(|s| s.0 == **c)) {
             return Err(format!(
@@ -84,7 +93,7 @@ impl SeamForm {
         }
         let score = left.1.join(&next.score, &seam).map_err(|e| match e {
             JoinError::Untied(c) => format!(
-                "voice {} is tied, and none of its last notes begins again in `{}`",
+                "voice {} is tied, and none of its notes held to the line begins again in `{}`",
                 name(c),
                 self.into
             ),
@@ -106,40 +115,48 @@ impl SeamForm {
         Ok(Joined {
             score,
             play: joined,
+            left: seam.leave,
         })
     }
 
-    /// The channels that go on as one: those `voices` names, then those of one name, where the patch
-    /// and the players are the same too.
+    /// The channels that go on as one: those `voices` names, whose patch and players must be the same,
+    /// then those of one name where they are.
     fn same(
         &self,
         (left, play): (&Score, &Playback),
         entered: &Compiled,
         next: &Joined,
     ) -> Result<Vec<(u16, u16)>, String> {
-        let mut pairs = Vec::new();
-        for (a, b) in &self.voices {
-            pairs.push((
-                voice(left, a, &self.from)?,
-                voice(&entered.score, b, &self.into)?,
-            ));
-        }
-        for (a, channel) in left.channels.iter().enumerate() {
-            let b = next.score.channels.iter().position(|c| c.id == channel.id);
-            pairs.extend(b.map(|b| (a as u16, b as u16)));
-        }
-        let mut same: Vec<(u16, u16)> = Vec::new();
-        for (a, b) in pairs {
+        let alike = |(a, b): (u16, u16)| {
             let (from, to) = (
                 &left.channels[usize::from(a)],
                 &next.score.channels[usize::from(b)],
             );
-            if !same.iter().any(|s| s.0 == a || s.1 == b)
-                && patch(play, &from.id) == patch(&next.play, &to.id)
-                && from.players == to.players
-            {
-                same.push((a, b));
+            patch(play, &from.id) == patch(&next.play, &to.id) && from.players == to.players
+        };
+        let taken = |same: &[(u16, u16)], (a, b)| same.iter().any(|s| s.0 == a || s.1 == b);
+        let mut same: Vec<(u16, u16)> = Vec::new();
+        for (a, b) in &self.voices {
+            let pair = (
+                voice(left, a, &self.from)?,
+                voice(&entered.score, b, &self.into)?,
+            );
+            if taken(&same, pair) {
+                return Err(format!(
+                    "`voices` names {a} and {b}, and one of them is in another pair"
+                ));
             }
+            if !alike(pair) {
+                return Err(format!(
+                    "`voices` names {a} and {b}, whose patches or players differ"
+                ));
+            }
+            same.push(pair);
+        }
+        for (a, channel) in left.channels.iter().enumerate() {
+            let b = next.score.channels.iter().position(|c| c.id == channel.id);
+            let pair = b.map(|b| (a as u16, b as u16));
+            same.extend(pair.filter(|&p| !taken(&same, p) && alike(p)));
         }
         Ok(same)
     }

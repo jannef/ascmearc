@@ -287,6 +287,7 @@ fn programme(
             None => Joined {
                 score: compiled.1.score.clone(),
                 play: compiled.0.play.get_ref().clone(),
+                left: compiled.1.score.length,
             },
             Some((next, entered)) => {
                 let (from, into) = (part.id, parts[k + 1].id);
@@ -299,7 +300,7 @@ fn programme(
         };
         made = Some((joined, compiled.1));
     }
-    let Some((Joined { score, play }, _)) = made else {
+    let Some((Joined { score, play, .. }, _)) = made else {
         return Err(no_piece("a programme", id));
     };
     pack_piece(id, SEAMS, (&score, &play), sounds, limits, |r| {
@@ -339,7 +340,7 @@ fn pack_piece(
         return Err(Refused::new(
             path,
             format!(
-                "its timed score is {} KiB: the limit `piece_kib` is {}",
+                "the timed score of `{id}` is {} KiB: the limit `piece_kib` is {}",
                 kib(size),
                 limits.piece_kib
             ),

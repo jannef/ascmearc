@@ -146,14 +146,57 @@ fn a_tied_note_does_not_jump_with_its_voices_lane() {
     let second = piece(120, &[("A", "C4|")], &lane(0));
     let tied = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[0]);
     let joined = first.join(&second, &tied).expect("they join");
-    // The lane rises by 6 dB on the line, so the note falls by 6 there, and loses that by its end.
-    let ramp = NoteRamp::new(
-        0,
-        NoteParam::Gain,
-        (t(1, 1), t(2, 1)),
-        (db(-6), Fixed::ZERO),
-    );
-    assert_eq!(joined.note_ramps, [ramp]);
+    let near = [
+        (Time::ZERO, true),
+        (t(1, 1), false),
+        (t(1, 1), true),
+        (t(2, 1), false),
+    ];
+    let mf = first.notes[0].gain.ratio();
+    let soft = mf.checked_sub(t(6, 1)).expect("fits");
+    let levels = near.map(|(at, right)| level(&joined, 0, at, right));
+    assert_eq!(levels, [soft, soft, soft, mf]);
+}
+
+/// How loud note `id` is at `at`, from the left or the right, as the player reads its ramps: the last
+/// begun holds until the next, and the first holds before it begins too.
+fn level(s: &Score, id: NoteId, at: Time, right: bool) -> Time {
+    let note = s.notes[id as usize];
+    let ramps: Vec<_> = (s.ramps_of(id).iter())
+        .filter(|r| r.param == NoteParam::Gain)
+        .collect();
+    let begun = |r: &&&NoteRamp| r.from < at || (right && r.from == at);
+    let ramp = ramps.iter().rev().find(begun).or(ramps.first());
+    let line = ramp.map(|r| knots([(r.from, r.to, r.start, r.end)].into_iter()));
+    let own = line.map(|l| value_at(&l, at, right).expect("fits"));
+    let lane = value_at(&s.lane(note.channel, ChanParam::Gain), at, right).expect("fits");
+    [own.unwrap_or(Time::ZERO), lane]
+        .into_iter()
+        .fold(note.gain.ratio(), |sum, x| {
+            sum.checked_add(x).expect("fits")
+        })
+}
+
+#[test]
+fn the_last_goes_back_to_the_firsts_beginning_whatever_the_middle_does() {
+    let looped = |from: &str, rest: u32| format!("[loop]\nfrom = \"{from}\"\nrest = {rest}\n");
+    let first = piece(120, &[("A", "C4|D4|")], &looped("2", 1));
+    let last = piece(120, &[("A", "G4|A4|")], &looped("2", 3));
+    let once = piece(120, &[("A", "G4|A4|")], "");
+    for middle in [String::new(), looped("1", 0), looped("2", 0)] {
+        let middle = piece(120, &[("A", "E4|F4|")], &middle);
+        let joined = |last: &Score| {
+            let two = middle.join(last, &seam(t(1, 1), Time::ZERO, &[(0, 0)], &[]));
+            let two = two.expect("they join");
+            let three = first.join(&two, &seam(t(2, 1), Time::ZERO, &[(0, 0)], &[]));
+            three.expect("they join")
+        };
+        let whole = joined(&last);
+        assert_eq!((whole.notes.len(), whole.length), (5, t(5, 1)));
+        let (from, rest) = (Time::ZERO, t(3, 1));
+        assert_eq!(whole.looped, Some(Loop { from, rest }));
+        assert_eq!(joined(&once).looped, None);
+    }
 }
 
 #[test]
@@ -185,6 +228,10 @@ fn a_seam_outside_the_music_or_with_nothing_to_tie_is_refused() {
     assert_eq!(refused(t(3, 1), Time::ZERO, &[]), JoinError::Place);
     assert_eq!(refused(t(2, 1), t(1, 1), &[]), JoinError::Place);
     assert_eq!(refused(t(2, 1), Time::ZERO, &[0]), JoinError::Untied(0));
+    // A bar of rest before the line: nothing is held over it.
+    let rests = piece(120, &[("A", "C4|z4|")], "");
+    let tied = rests.join(&second, &seam(t(2, 1), Time::ZERO, &[(0, 0)], &[0]));
+    assert_eq!(tied.expect_err("refused"), JoinError::Untied(0));
 }
 
 #[test]

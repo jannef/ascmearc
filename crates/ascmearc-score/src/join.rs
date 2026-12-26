@@ -51,7 +51,7 @@ impl fmt::Display for JoinError {
             JoinError::Place => f.write_str("the seam is outside the music"),
             JoinError::Untied(c) => write!(
                 f,
-                "channel {c} is tied, and none of its last notes begins again after the line"
+                "channel {c} is tied, and none of its notes held to the line begins again after it"
             ),
             JoinError::Range => f.write_str("the two scores together pass the exact arithmetic"),
         }
@@ -66,15 +66,11 @@ type Held = (Note, Vec<NoteRamp>);
 use JoinError::Range;
 
 impl Score {
-    /// This score up to `seam`, and `next` from it on. It loops if both do: from this one's loop's
-    /// start, after `next`'s rest.
+    /// This score up to `seam`, and `next` from it on. It loops if `next` does: to this one's very
+    /// beginning, after `next`'s rest. This one's own loop is for when it plays alone.
     pub fn join(&self, next: &Score, seam: &Seam) -> Result<Score, JoinError> {
         let (leave, enter) = (seam.leave, seam.enter);
-        if !leave.is_positive()
-            || leave > self.length
-            || enter < Time::ZERO
-            || enter >= next.length
-            || self.looped.is_some_and(|l| l.from >= leave)
+        if !leave.is_positive() || leave > self.length || enter < Time::ZERO || enter >= next.length
         {
             return Err(JoinError::Place);
         }
@@ -120,7 +116,7 @@ impl Score {
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             let last = (note.onset == enter && seam.tied.contains(&channel))
-                .then(|| last_at(&held[..own], channel, note.pitch))
+                .then(|| last_at(&held[..own], channel, note.pitch, leave))
                 .flatten();
             let Some(k) = last else {
                 held.push((moved, ramps));
@@ -194,9 +190,9 @@ impl Score {
             channel_ramps,
             tempo: tempo(&self.tempo, &next.tempo, seam)?,
             length,
-            looped: (self.looped.zip(next.looped)).map(|(l, r)| Loop {
-                from: l.from,
-                rest: r.rest,
+            looped: next.looped.map(|l| Loop {
+                from: Time::ZERO,
+                rest: l.rest,
             }),
             gain: self.gain,
         })
@@ -286,12 +282,14 @@ fn cut(note: &Note, ramps: &[NoteRamp], leave: Time) -> Result<Held, JoinError> 
     Ok((Note { length, ..*note }, ramps))
 }
 
-/// The note of `channel` at `pitch` that none of its channel begins after the end of.
-fn last_at(held: &[Held], channel: u16, pitch: Fixed) -> Option<usize> {
+/// The note of `channel` at `pitch` that none of its channel begins after the end of, held to
+/// `leave`: what its gate leaves silent before the line is less than what sounds of it.
+fn last_at(held: &[Held], channel: u16, pitch: Fixed, leave: Time) -> Option<usize> {
     let of = |n: &&Held| n.0.channel == channel;
     let begun = held.iter().filter(of).map(|h| h.0.onset).max()?;
+    let to_the_line = |n: &Note| (leave.checked_sub(n.end())).is_some_and(|gap| gap < n.length);
     held.iter()
-        .rposition(|h| of(&h) && h.0.pitch == pitch && h.0.end() > begun)
+        .rposition(|h| of(&h) && h.0.pitch == pitch && h.0.end() > begun && to_the_line(&h.0))
 }
 
 /// `held` goes on over the line at `leave` as `next`, its level from where it was to `next`'s over
@@ -315,6 +313,16 @@ fn go_on(held: &mut Held, next: &Held, leave: Time, step: Time) -> Result<(), Jo
             .ok_or(Range)?;
         if before.is_empty() && after.is_empty() && louder.is_zero() && off.is_zero() {
             continue;
+        }
+        if before.is_empty() && !step.is_zero() {
+            // A ramp's first value holds before it too: what comes at the line must not.
+            let (from, to) = (note.onset, leave);
+            ramps.push(NoteRamp::new(
+                note.id,
+                param,
+                (from, to),
+                (Fixed::ZERO, Fixed::ZERO),
+            ));
         }
         let left = end.checked_sub(leave).ok_or(Range)?;
         for (from, to, start, stop) in lines(&after, leave, end)? {

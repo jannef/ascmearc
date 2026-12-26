@@ -12,7 +12,7 @@
 #     tied              voices of `from` whose last note is held over the line: `into` begins with a
 #                       note of the same voice at the same pitch, which is that note going on
 #     voices            [voice of `from`, voice of `into`] pairs that are one player under two names;
-#                       voices of one name need no pair
+#                       voices of one name need no pair. Their patch and players must be the same
 
 [[seam]]
 from = "rheingold_vorspiel"
@@ -29,6 +29,5 @@ into = "rheingold_valhalla"
 enter = "1"
 # Nothing is tied: horns, bassoons, violas and cellos step from B flat to D under one slur.
 voices = [
-  ["Hr12", "HrA"], ["Hr34", "HrB"], ["Fg1", "Fg"], ["Vah", "BrA"], ["Vch", "VcA"], ["TT", "TT1"],
-  ["Tr", "Tr1"], ["Po", "Po12"],
+  ["Hr12", "HrA"], ["Hr34", "HrB"], ["Fg1", "Fg"], ["TT", "TT1"], ["Tr", "Tr1"], ["Po", "Po12"],
 ]

@@ -260,8 +260,16 @@ fn a_seam_names_what_is_in_its_pieces() {
             "`u` has no voice `Q`",
         ),
         (
+            format!("{end}voices = [[\"A\", \"A\"]]"),
+            "`voices` names A and A, whose patches or players differ",
+        ),
+        (
+            format!("{end}voices = [[\"B\", \"B\"], [\"A\", \"B\"]]"),
+            "`voices` names A and B, and one of them is in another pair",
+        ),
+        (
             "leave = \"end\"\nenter = \"2\"\ntied = [\"B\"]".into(),
-            "none of its last notes begins again",
+            "none of its notes held to the line begins again",
         ),
         (
             format!("{end}[[seam]]\nfrom = \"t\"\ninto = \"u\"\n{end}"),
@@ -279,6 +287,49 @@ fn a_seam_names_what_is_in_its_pieces() {
     assert!(refusal(&files).1.contains("no such seam"));
     insert(&mut files, "music/cues.toml", &cue.replace("u+t", "t+v"));
     assert!(refusal(&files).1.contains("there is no music/v.abc"));
+}
+
+#[test]
+fn a_middle_piece_is_entered_before_it_is_left() {
+    let three = |enter: &str, leave: &str| {
+        let mut files = programme(&format!(
+            "leave = \"end\"\nenter = \"{enter}\"\n\
+             [[seam]]\nfrom = \"u\"\ninto = \"t\"\nleave = \"{leave}\"\nenter = \"1\""
+        ));
+        let cue = "[[cue]]\nplace = \"title\"\npiece = \"t+u+t\"\n";
+        insert(&mut files, "music/cues.toml", cue);
+        files
+    };
+    let pieces = loaded(&three("1", "2")).expect("loads");
+    assert_eq!(
+        pieces.cue(Place::Title).expect("the cue").1.length,
+        (10000, 0)
+    );
+    let (file, message) = refusal(&three("2", "2"));
+    assert_eq!(file, "music/seams.toml");
+    let says = "`t` into `u`: entered at bar line 2, where `u` has already been left";
+    assert!(message.contains(says), "{message}");
+}
+
+#[test]
+fn a_programme_past_the_limit_is_named() {
+    let mut files = programme(
+        "leave = \"end\"\nenter = \"1\"\n\
+         [[seam]]\nfrom = \"u\"\ninto = \"t\"\nleave = \"end\"\nenter = \"1\"",
+    );
+    let id = ["t+u"; 4].join("+");
+    let cue = format!("[[cue]]\nplace = \"title\"\npiece = \"{id}\"\n");
+    insert(&mut files, "music/cues.toml", &cue);
+    // Enough for each piece alone, and not for the eight.
+    let limits = LIMITS.lines().map(|l| match l.starts_with("piece_kib") {
+        true => "piece_kib = 2\n".to_string(),
+        false => format!("{l}\n"),
+    });
+    insert(&mut files, "music/limits.toml", &limits.collect::<String>());
+    let (file, message) = refusal(&files);
+    assert_eq!(file, "music/seams.toml");
+    let says = format!("the timed score of `{id}` is");
+    assert!(message.contains(&says), "{message}");
 }
 
 #[test]
@@ -629,7 +680,7 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
             "piece_kib = 1",
             "music/t.abc",
             format!(
-                "its timed score is {} KiB: the limit `piece_kib` is 1",
+                "the timed score of `t` is {} KiB: the limit `piece_kib` is 1",
                 size.div_ceil(1024)
             ),
         ),
