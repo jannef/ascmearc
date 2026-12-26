@@ -183,6 +183,9 @@ pub(super) fn track(
             | Event::Talked(_)
             | Event::Barter { .. }
             | Event::Identified { .. }
+            | Event::Technique { .. }
+            | Event::Driven { .. }
+            | Event::Slammed { .. }
             | Event::FellThroughIce { .. }
             | Event::FellBelow { .. }
             | Event::TrapSprung { .. }

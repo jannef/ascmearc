@@ -303,7 +303,7 @@ fn lunge_reaches_over_an_empty_pace_for_its_time_and_stamina() {
     let mut w = lancer("######\n#@.p.#\n######\n");
     let post = actor_at(&w, 3, 1);
     rig_at(&mut w, post, Rolled::Hit);
-    let price = w.active_price(ability(&w, "lunge"), blow_price(&w));
+    let price = w.active_price(w.state.player, ability(&w, "lunge"), blow_price(&w));
     let lunge = spent(&mut w, "lunge", Aimed::Dir(Dir::E));
     assert_eq!(lunge, Spent::Turn(price));
     assert_eq!(stamina(&w), paid(&w, "lunge"));
@@ -430,7 +430,7 @@ fn a_volley_takes_the_time_of_one_shot() {
     let spent = spent(&mut w, "volley", Aimed::Cell(Pos::new(3, 1)));
     assert_eq!(
         spent,
-        Spent::Turn(w.active_price(id, base)),
+        Spent::Turn(w.active_price(w.state.player, id, base)),
         "{:#?}",
         said(&w)
     );
@@ -708,6 +708,7 @@ fn a_false_lead_is_spent_by_one_attack() {
         (Category::Parry, 5),
         (Category::Armour, 3),
     ]);
+    w.action.technique.by = Some(player);
     w.action.technique.ignores = (crate::content::Categories::default())
         .with(Category::Parry)
         .with(Category::Shield);
@@ -853,12 +854,15 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
 fn practised_technique_cuts_the_time() {
     let mut w = lancer("######\n#@.p.#\n######\n");
     let (lunge, base) = (ability(&w, "lunge"), blow_price(&w));
-    let before = w.active_price(lunge, base);
+    let before = w.active_price(w.state.player, lunge, base);
     w.player_takes("practised_technique", None);
     let mods = w.state.player().talent_mods(w.content());
     let cut = i64::from(mods.offence.weapon_energy_percent);
     assert!(cut < 0);
-    assert_eq!(w.active_price(lunge, base), before * (100 + cut) / 100);
+    assert_eq!(
+        w.active_price(w.state.player, lunge, base),
+        before * (100 + cut) / 100
+    );
 }
 
 #[test]

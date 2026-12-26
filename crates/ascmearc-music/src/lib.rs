@@ -186,7 +186,7 @@ pub use playback::{PlayVoice, Playback, Refusal, fit};
 pub use render::{render, render_rears};
 pub use stream::MusicStream;
 pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};
-pub use words::Alphabet;
+pub use words::{Alphabet, WeakStop};
 
 /// Why a piece could not be packed, timed, or played. Its `Display` says what, for a log.
 #[derive(Clone, Debug, PartialEq, Eq)]

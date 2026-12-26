@@ -80,6 +80,7 @@ swings_at_air = "{who:The} swings at empty air."
 tear_eyes_from = "You tear your eyes from {who:poss}."
 # `summons`'s `verb` for a type whose data gives none.
 verb_summons = "summons"
+uses_technique = "{who:The} uses {ability:bare}."
 wakes_up = "{who:The} wakes up."
 
 # `what`: the creatures that appeared, counted: one creature, one type of several, or a list.

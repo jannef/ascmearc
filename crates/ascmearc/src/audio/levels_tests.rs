@@ -6,7 +6,7 @@ use super::levels::{Border, Levels, List, Piece};
 use super::music::set_mono;
 use crate::client::watch::Tracked;
 use crate::frontend::{InputEvent, Mark, StreamCommand};
-use crate::game::Game;
+use crate::game::{Game, GameContent};
 use crate::settings::AudioSettings;
 use crate::test_support::GAME;
 use ascmearc_sfx::files::{LevelsMix, MusicMix, SoundMix};
@@ -472,7 +472,27 @@ fn a_run_loads_its_places_piece_and_what_is_heard_over_it_or_stops_the_sound_sto
 
 #[test]
 fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_it_is_dead() {
-    let (content, settings) = (GAME.clone(), AudioSettings::default());
+    // Whoever is in sight is noticed, and the wælcyrge is weak, her spear blunt: when the two see each
+    // other, and that the player lives till the test kills her, hangs on no draw.
+    let mut files = ascmearc_assets::files();
+    let mut edit = |table: &str, from: &str, to: &str| {
+        let mut found = false;
+        files.edit_table(table, |text| {
+            found |= text.contains(from);
+            text.replace(from, to)
+        });
+        assert!(found, "{from}");
+    };
+    edit("surprise", "\nbase = 4\n", "\nbase = -100\n");
+    edit(
+        "creatures",
+        "strength = 34, dexterity = 40",
+        "strength = 1, dexterity = 40",
+    );
+    edit("creatures", "damage = \"4d10\"", "damage = \"1d2\"");
+    edit("creatures", "damage = \"3d10\"", "damage = \"1d2\"");
+    let content = GameContent::load(&files).expect("it loads");
+    let settings = AudioSettings::default();
     let mix = content.1.mix().music;
     let number = |id: &str| content.2.all().iter().position(|p| p.id == id).expect(id) as u32;
     let (ride, forge) = (number("walkuere_ride"), number("siegfried_forging"));
@@ -502,23 +522,22 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
         });
         told.collect::<Vec<_>>()
     };
-    // The wælcyrge as far off as they see; and the first turns after that have commands.
+    // The wælcyrge beside the player; and the first turns after that have commands.
     let comes = |sound: &mut Sound, run: &mut Tracked<Game>| {
         let view = run.world.perception();
         let open = |p: &Pos| match view.cell(*p) {
-            CellView::Visible(terrain) => content.0.terrain(terrain).walkable,
+            CellView::Visible(terrain) => {
+                content.0.terrain(terrain).walkable && view.actor_at(*p).is_none()
+            }
             _ => false,
         };
         let me = view.viewer();
-        let around = (-9..=9).flat_map(|y| (-9..=9).map(move |x| Pos::new(me.x + x, me.y + y)));
-        let far = around
-            .filter(open)
-            .max_by_key(|p| p.chebyshev(me))
-            .expect("a cell");
+        let mut around = (-1..=1).flat_map(|y| (-1..=1).map(move |x| Pos::new(me.x + x, me.y + y)));
+        let beside = around.find(open).expect("a cell");
         turn(
             sound,
             run,
-            &format!("summon:waelcyrge@{},{}", far.x, far.y),
+            &format!("summon:waelcyrge@{},{}", beside.x, beside.y),
             "",
         )
     };

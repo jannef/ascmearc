@@ -2,6 +2,7 @@
 # class of its last part ("kärmäläis|zombi/5", "kaksi|päinen/38 peikko|zombi/5"), or the whole word
 # where the pattern ends with it ("hornan hukka/10*A").
 alchemist = "{}|alkemisti/5"
+arbalester = "{}|mestari|ampuja/10"
 archer = "{}|jousi|mies/42"
 archmage = "{}-arkki|velho/1"
 assassin = "{}|sala|murhaaja/10"
@@ -21,8 +22,10 @@ priest = "{}|pappi/5*B"
 raider = "{}|ryöstäjä/10"
 sergeant = "{}|kersantti/5*C"
 shaman = "{}|tietäjä/10"
+sharpshooter = "{}|tarkka-ampuja/10"
 skeleton = "{}|luuranko/1*G"
 stalker = "{}|vaanija/12"
+stone_slinger = "{}|linko|mies/42"
 thane = "{}|ylimys/39"
 vampire = "{}|vampyyri/6"
 veteran = "{}|veteraani/5"

@@ -9,6 +9,7 @@ aim = "nothing"
 stamina = 2
 energy = { action = "hold_back", percent = 20 }
 tags = ["strengthen", "flee"]
+player_only = "no AI weighs quicker steps against a blow yet"
 systems = ["weapon_abilities", "styles", "stamina", "speed"]
 [weapon_ability.effect]
 kind = "buff"
