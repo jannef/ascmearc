@@ -192,8 +192,8 @@ the print leaves in doubt are in the file's header.
 **Conventions,** besides the Rhinemaidens': plucked violins, violas, and cellos are voices too (`Vp`, `Brp`, `Vcp`);
 a section's second half is `Vl2b`, `Br2`, `Vc2` where it is divided.
 
-**Performance.** `rheingold_alberich.toml`: the Rhinemaidens' seats, levels (the plucked strings a little lower), and tempo; it loops whole. The seam
-from theirs is in `seams.toml`.
+**Performance.** `rheingold_alberich.toml`: the Rhinemaidens' seats, levels (the plucked strings a little
+lower), and tempo; it loops whole. The seam from theirs is in `seams.toml`.
 
 ## `wagner_death.abc`
 
