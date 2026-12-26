@@ -388,35 +388,35 @@ gm = 43
 id = "Vl1p"
 players = 3
 pan = -0.65
-gain = 2.0
+gain = 3.0
 gm = 45
 
 [[score.voice]]
 id = "Vl2p"
 players = 3
 pan = -0.35
-gain = 2.0
+gain = 7.0
 gm = 45
 
 [[score.voice]]
 id = "Brp"
 players = 3
 pan = 0.2
-gain = 4.0
+gain = 2.5
 gm = 45
 
 [[score.voice]]
 id = "Vcp"
 players = 4
 pan = 0.42
-gain = 3.0
+gain = -2.0
 gm = 45
 
 [[score.voice]]
 id = "CBp"
 players = 4
 pan = 0.65
-gain = 1.0
+gain = 0.0
 gm = 45
 
 [play]
@@ -584,20 +584,20 @@ patch = "basses"
 
 [[play.voice]]
 id = "Vl1p"
-patch = "pizzicato"
+patch = "pizzicato_violins"
 
 [[play.voice]]
 id = "Vl2p"
-patch = "pizzicato"
+patch = "pizzicato_violins"
 
 [[play.voice]]
 id = "Brp"
-patch = "pizzicato"
+patch = "pizzicato_violas"
 
 [[play.voice]]
 id = "Vcp"
-patch = "pizzicato"
+patch = "pizzicato_low"
 
 [[play.voice]]
 id = "CBp"
-patch = "pizzicato"
+patch = "pizzicato_low"
