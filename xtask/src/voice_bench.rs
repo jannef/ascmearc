@@ -6,7 +6,9 @@
 
 use std::time::Instant;
 
-use ascmearc_neural::{Desk, HOP, Network, Note, Performer, RATE, Shape, Singer, Voice, Wish};
+use ascmearc_neural::{
+    Asked, Desk, HOP, Network, Note, Performer, RATE, Shape, Singer, Voice, Wish,
+};
 
 /// Frames a block.
 const BLOCK: usize = 8;
@@ -82,7 +84,17 @@ fn phrase() -> Result<(), String> {
     };
     let notes: Vec<Note> = (0..11).map(note).collect();
     let start = Instant::now();
-    let sung = performer.sing(&notes, 600, &[0.0; 16], &[0.0; 8], 0.0, 1);
+    let asked = Asked {
+        manner: &[0.0; 16],
+        place: &[0.0; 8],
+        loud: 0.0,
+        brighter: 1.0,
+        stray: 0.5,
+        draws: 16,
+    };
+    let mut phrase = (performer.begin(&notes, 600, &asked, 1)).ok_or("no phrase")?;
+    phrase.draw(&performer, usize::MAX);
+    let sung = phrase.sung().ok_or("nothing sung")?;
     println!(
         "a phrase of {:.1} s by the performer: {:.0} ms at most",
         sung.len() as f64 / 100.0,

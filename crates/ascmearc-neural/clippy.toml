@@ -4,7 +4,7 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 
 # The synthesiser's float rule (`crates/ascmearc-synth/clippy.toml`, the same list, but that
-# `libm::log` is allowed): every `std` float method whose last bits are the platform's is refused,
+# `libm`'s `log` and `log1p` are allowed): every `std` float method whose last bits are the platform's is refused,
 # so that only the operations IEEE 754 defines exactly, and `libm`'s pure-Rust functions, make a
 # number here.
 disallowed-methods = [
@@ -26,7 +26,7 @@ disallowed-methods = [
     { path = "f64::exp2", reason = "the platform's last bits differ: use libm::exp2" },
     { path = "f64::exp_m1", reason = "the platform's last bits differ, and libm::expm1 is not on the allowlist" },
     { path = "f64::ln", reason = "the platform's last bits differ: use libm::log" },
-    { path = "f64::ln_1p", reason = "the platform's last bits differ, and libm::log1p is not on the allowlist" },
+    { path = "f64::ln_1p", reason = "the platform's last bits differ: use libm::log1p" },
     { path = "f64::log", reason = "the platform's last bits differ: use libm::log2 or libm::log10" },
     { path = "f64::log2", reason = "the platform's last bits differ: use libm::log2" },
     { path = "f64::log10", reason = "the platform's last bits differ: use libm::log10" },
@@ -53,7 +53,7 @@ disallowed-methods = [
     { path = "f32::exp2", reason = "the platform's last bits differ: use libm::exp2 on an f64" },
     { path = "f32::exp_m1", reason = "the platform's last bits differ, and libm::expm1 is not on the allowlist" },
     { path = "f32::ln", reason = "the platform's last bits differ: use libm::log" },
-    { path = "f32::ln_1p", reason = "the platform's last bits differ, and libm::log1p is not on the allowlist" },
+    { path = "f32::ln_1p", reason = "the platform's last bits differ: use libm::log1pf" },
     { path = "f32::log", reason = "the platform's last bits differ: use libm::log2 or libm::log10 on an f64" },
     { path = "f32::log2", reason = "the platform's last bits differ: use libm::log2 on an f64" },
     { path = "f32::log10", reason = "the platform's last bits differ: use libm::log10 on an f64" },

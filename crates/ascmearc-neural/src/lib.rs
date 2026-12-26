@@ -48,7 +48,7 @@ mod transform;
 mod voice;
 
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
-pub use performer::{Moment, Note, Performer, Shape};
+pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
 pub use sound::{HOP, RATE};
 pub use transform::{BINS, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};
