@@ -65,3 +65,30 @@ These takes are all of a middle loudness (nine tenths within 11 dB), and brass i
 2. **Attack and change**: the noise of the lips laid on at each start and change, one burst, its height and length measured on the eight chorale parts, judged there: starts ≤ 0.34, each noise at changes within 3 dB.
 
 Both hold: no network for the horn, the patch with a performer. One fails: the network, by the clarinet's recipe, and the cheap one stays as the low setting.
+
+### Its answer (26.12, 19:04): the cheap way fails in loud and soft, so a network
+
+71 single notes, the player's curves, one filter for each collection; colour at rest, dB, 3 allowed:
+
+| keys | loud, first collection (43) | second collection (28): softest | next | next | loudest |
+|---|---|---|---|---|---|
+| low | 3.6 | 5.0 | 5.1 | 5.0 | |
+| middle | 3.1 | 7.1 | 5.2 | 4.5 | 5.5 |
+| high | 4.0 | 5.1 | 5.0 | 5.6 | 4.6 |
+
+It fails everywhere, the first collection narrowly. Two things are wrong: a soft note has 14 to 28 dB too much at 1 to 2 kHz and the loudest up to 22 dB too little (the patch opens far too little with loudness), and at one loudness the
+low notes want 5 to 10 dB more top, the high ones as much less. One number would mend the first only, so none was fitted, and point 2 was not tried. **The patch with the fixed filter stays as the low setting**: within a middle loudness it is good.
+
+## The network: criteria, written before it is taught
+
+Lessons: chorale parts, one player at a time (horn 1 player, 8 parts; trumpet, flugelhorn, baritone, trombone, tuba about 60), and single notes from soft to loud (horn 2 players, trumpet 4, trombone 3, bass trombone 1, tuba 2). Every player
+with every instrument is a place of its own. Every sixth single note is kept out, and one whole song of every instrument. Held out as well: the other horn player's take, played with the first one's place.
+
+Two are taught, one seed each, 10,000 steps, with calm filters and the pitch curve as the clarinet's: **brass**, all of it, the horn's music counted four times; **horn**, the horns alone, the music five times.
+On the horn's kept song (two parts), by the player's own curves:
+
+1. colour in time and at rest both under b+one+n's (the patch through the filter learned from the eight parts, with its noise) on the same takes;
+2. each of the six noises within 3 dB; 3. starts at most half of a's, movement at most 0.1 over b's; jumps at most what the recording's count allows; 4. no frame over 12 dB above the asked loudness;
+5. on the horn's kept single notes, colour at rest at most 3 dB in the soft, the middle, and the loud third, each.
+
+**brass is taken unless it is worse than horn by more than 0.3 dB** in "all" on the kept song or on the kept single notes. The one taken gets a second seed.

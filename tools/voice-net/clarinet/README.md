@@ -166,3 +166,8 @@ It holds: the line's loudest frame is 11.1 dB over its middle, and the solo pass
 The performer slides: 20 to 80 % of the way to the next note takes it 25 ms (one in ten over 42), real players 12 to 14 ms; it began from the violin's performer, and its frames are 20 ms long. Rule: each step in half the time, about the moment the performer is half way (`tuning.quick`). It holds if the middle step in the four judged takes lies between 9 and 16 ms, the judge's "slide" falls in both groups, and neither movement nor starts nor jumps leave their bounds. A rest is made silent as well: the network goes on with a faint tone there, about 35 dB under the notes.
 
 **It holds (26.12, 18:12).** The middle step takes 15, 16, 18 and 16 ms in the four takes (before 24, 26, 29 and 25), 16 in our piece. Chorale / Mozart: slide 3.15 → 1.40 / 1.03 → 0.59, movement 0.70 / 0.85, starts 0.48 / 0.38, noise 1.11 / 7.07, jumps 0 / 1. Still furthest from the player: the dip in loudness before a step in Mozart (2.8, the network with the player's own curves 0.9).
+
+### The performer's second seed (26.12, 19:04)
+
+Same rules, same judge, chorale / Mozart: movement 0.80 / **1.40** (seed 1: 0.70 / 0.85; `a` has 1.18 in Mozart), starts 0.55 / 0.39, colour at rest 2.26 / 2.13, noise 1.59 / **7.89** (over its own curves by 0.6 / 1.9, 1 allowed), jumps 0 / 1,
+loudest frame 4.3 dB. In the chorale both seeds hold every bound; Mozart, by players the performer never heard, holds by seed 1 only, and there not the noise. **Seed 1 is the one in use, and the result rests on chorales.**

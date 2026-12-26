@@ -6,6 +6,7 @@
     brass.py lay PROOF NOISE.json KIND SHARED    sides for `hear`: `b+eq+n`, the noise on the breath's own filter; `b+one`, `b+one+n`, one filter for the instrument, from the other songs' breaths
     brass.py hear ...                     `hear.py`
     brass.py tones KIND FOLDER OUT        single notes (NAME.wav or .aif) as takes; needs ../singer's Python
+    brass.py lessons LESSONS.pt.0 KIND,... TIMES PHRASES NOTES     the takes of two folders for ../singer/train.py, the horn's phrases TIMES over; needs ../singer's Python and a graphics card
     brass.py loud PROOF SHARED            `proof`'s b of single notes through one filter a collection, by loudness and height
     brass.py what SHARED ID...            colour by loudness, starts, and steps of the real takes
 """
@@ -179,6 +180,29 @@ def tones(kind, folder, out):
     print(len(files), "files,", len(got), "notes, keys", min(g[2] for g in got), "to", max(g[2] for g in got), ", minutes", round(sum(g[1] for g in got) / 60, 1))
 
 
+def lessons(out, kinds, times, *folders):
+    sys.path.insert(0, str(HERE.parent / "clarinet"))
+    import torch
+    import voice
+    from calm import by_curve
+
+    every = []
+    for folder in folders:
+        folder = Path(folder)
+        for kind in kinds.split(","):
+            if kind not in {r["section"] for r in csv.DictReader(open(folder / "split.csv"))}:
+                continue
+            voice.lessons(folder, folder / "split.csv", str(out) + ".part", kind)
+            got = [by_curve(t, folder) for t in torch.load(str(out) + ".part.0")]
+            every += got
+            if kind == "horn" and folder == Path(folders[0]):
+                every += [t for t in got if t["part"] == "train"] * (int(times) - 1)
+    Path(str(out) + ".part.0").unlink()
+    torch.save(every, out)
+    for player in sorted({t["singer"] for t in every}):
+        print(player, round(sum(len(t["sound"]) for t in every if t["singer"] == player and t["part"] == "train") / voice.RATE / 60, 1), "minutes heard")
+
+
 def group(take):
     """A single note's collection and its loudness there: `Horn_ff_C2`, `F_Horn_sus_MOHorn_sus_A2_v1_1`."""
     import re
@@ -269,7 +293,7 @@ if __name__ == "__main__":
         hear.main()
     elif word == "fit":
         noise.fit(Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
-    elif word in ("tones", "loud"):
+    elif word in ("tones", "loud", "lessons"):
         globals()[word](*sys.argv[1:])
     elif word == "lay":
         lay(*sys.argv[1:])
