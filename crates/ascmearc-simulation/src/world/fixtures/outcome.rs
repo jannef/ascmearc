@@ -186,8 +186,10 @@ impl World {
             done = true;
         }
         for &(status, degrees) in &effect.status {
-            // The outcome's line tells it, not the status's own.
-            self.afflict(me, status, degrees, None, &mut Vec::new());
+            // The outcome's line tells it, not the status's own; a ward's is told.
+            let mut told = Vec::new();
+            self.afflict(me, status, degrees, None, &mut told);
+            events.extend((told.into_iter()).filter(|e| matches!(e, Event::Warded { .. })));
             done = true;
         }
         if effect.hunger != 0 {

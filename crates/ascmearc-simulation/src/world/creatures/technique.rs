@@ -14,8 +14,8 @@
 //!   burn it, by one that neither is rooted nor lies in wait (`lurk.rs`);
 //! - `melee` alone: a blow at its target;
 //! - `hinder` alone or with `area`: a threat or a war cry, at a target that has ears, a mind to
-//!   fear with, and not its status yet, and that has not warded one off in this fight, by one that
-//!   does not lie in wait.
+//!   fear with, and not its status yet, by one that does not lie in wait and has not met a ward
+//!   against it in this fight.
 //!
 //! One that is `player_only` it never considers.
 
@@ -97,7 +97,7 @@ impl World {
             // It does not ask whether they see it: in the dark it may threaten in vain.
             let heeds = |s| !them.effects.has(s) && !self.heedless(them.id, s);
             let hears = self.content.creature(them.creature).ears.is_some();
-            let worth = hears && me.mind.unmoved != Some(them.id) && lays.is_some_and(heeds);
+            let worth = hears && !me.mind.warded_off && lays.is_some_and(heeds);
             return (worth && !waits).then_some(match at_a_cell {
                 true => Aimed::Cell(at),
                 false => Aimed::Nothing,

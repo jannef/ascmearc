@@ -82,7 +82,7 @@ impl World {
     /// `id` takes a threat of actor `by`'s of `difficulty` by the fear rule (`fear.rs`): the
     /// fearless pay no heed; failed, it suffers `degrees` of `status`, caused by `by`. The
     /// player is told how another they see took it, and their own fear by its status. A creature
-    /// remembers whom it left cold for a ward it cannot see. How it took it.
+    /// remembers that a ward it cannot see kept it off. How it took it.
     pub(in crate::world) fn cow(
         &mut self,
         by: ActorId,
@@ -115,13 +115,10 @@ impl World {
         }
         let warded = fright == Fright::NoHeed && !self.heedless(id, status);
         if warded
-            && let Some(me) = self
-                .state
-                .actors
-                .get_mut(&by)
-                .filter(|_| by != self.state.player)
+            && by != self.state.player
+            && let Some(me) = self.state.actors.get_mut(&by)
         {
-            me.mind.unmoved = Some(id);
+            me.mind.warded_off = true;
         }
         fright
     }

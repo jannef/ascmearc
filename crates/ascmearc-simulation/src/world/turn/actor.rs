@@ -66,12 +66,12 @@ pub struct Mind {
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
-    /// until the fight is over for it ([`Mind::forget_fight`]), the player too. Not part of its routine:
-    /// [`Mind::is_calm`] ignores it.
+    /// until the fight is over for it ([`Mind::forget_fight`]), the player too. Not part of its
+    /// routine: [`Mind::is_calm`] ignores it.
     pub heard_roar: bool,
-    /// Whom its threat or war cry left cold, by a ward it cannot see: it tries them no more until
-    /// the fight is over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
-    pub unmoved: Option<ActorId>,
+    /// Its threat or war cry met a ward it cannot see: it makes no more of them until the fight is
+    /// over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
+    pub warded_off: bool,
 }
 
 impl Mind {
@@ -81,10 +81,10 @@ impl Mind {
     }
 
     /// The fight is over for it, a creature back at its routine or the player with no foe in
-    /// view: a roar may frighten it again (`roar.rs`), and it may threaten anyone again.
+    /// view: a roar may frighten it again (`roar.rs`), and it may threaten again.
     pub fn forget_fight(&mut self) {
         self.heard_roar = false;
-        self.unmoved = None;
+        self.warded_off = false;
     }
 
     /// Whether it holds nothing at all.

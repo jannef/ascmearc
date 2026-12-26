@@ -162,7 +162,7 @@ fn roars_at_player(w: &mut World, goblin: ActorId) {
     let wanted: [crate::test_support::Wanted<'_>; 2] = [
         (&blow, &|rng| Rolled::Hit.rolls(rng)),
         ("fear/roar/player", &|rng| {
-            crate::combat::roll_natural(rng) == 1
+            crate::combat::roll_natural(rng) == crate::combat::FUMBLE
         }),
     ];
     crate::test_support::rig_each(w, &wanted);

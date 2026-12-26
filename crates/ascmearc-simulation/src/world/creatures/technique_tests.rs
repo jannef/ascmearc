@@ -593,7 +593,8 @@ fn a_cry_frightens_foes_and_tells_of_them_but_spares_the_criers_own() {
     let label = format!("fear/war_cry/{}", w.state.actors[&wolf].key);
     let technique = format!("technique/{}", w.state.actors[&goblin].key);
     let chance = w.content.tuning().creature_ability.percent;
-    let faints = |rng: &mut crate::rng::Rng| crate::combat::roll_natural(rng) == 1;
+    let faints =
+        |rng: &mut crate::rng::Rng| crate::combat::roll_natural(rng) == crate::combat::FUMBLE;
     let wanted: [Wanted<'_>; 2] = [(&technique, &|rng| rng.chance(chance)), (&label, &faints)];
     rig_each(&mut w, &wanted);
     run(&mut w, "wait");
