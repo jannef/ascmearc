@@ -61,10 +61,9 @@ impl<const HALF: usize> Halves<HALF> {
     ///
     /// # Panics
     ///
-    /// When `sound` is longer than twice `HALF`, or odd, or the spectrum has not one frequency more
-    /// than `HALF`. A shorter sound is followed by silence.
-    pub fn forward(&mut self, sound: &[f32], re: &mut [f32], im: &mut [f32]) {
-        assert_eq!([re.len(), im.len()], [HALF + 1; 2]);
+    /// When `sound` is longer than twice `HALF`, or odd. A shorter one is followed by silence.
+    pub fn forward<const N: usize>(&mut self, sound: &[f32], re: &mut [f32; N], im: &mut [f32; N]) {
+        const { assert!(N == HALF + 1) }
         let (re, im) = (&mut re[..=HALF], &mut im[..=HALF]);
         let (twos, odd) = sound.as_chunks::<2>();
         assert!(odd.is_empty(), "an even number of samples");
@@ -89,16 +88,13 @@ impl<const HALF: usize> Halves<HALF> {
     }
 
     /// The sound of a spectrum, scaled so that it undoes [`Halves::forward`].
-    ///
-    /// # Panics
-    ///
-    /// When the sound has not twice `HALF` samples, or the spectrum not one frequency more than
-    /// `HALF`.
-    pub fn back(&mut self, re: &[f32], im: &[f32], sound: &mut [f32]) {
-        assert_eq!(
-            [re.len(), im.len(), sound.len()],
-            [HALF + 1, HALF + 1, 2 * HALF]
-        );
+    pub fn back<const N: usize, const ALL: usize>(
+        &mut self,
+        re: &[f32; N],
+        im: &[f32; N],
+        sound: &mut [f32; ALL],
+    ) {
+        const { assert!(N == HALF + 1 && ALL == 2 * HALF) }
         let scale = 0.5 / HALF as f32;
         let (re, im) = (&re[..=HALF], &im[..=HALF]);
         let (c, s) = (&self.turns[0][..HALF], &self.turns[1][..HALF]);
@@ -215,12 +211,12 @@ mod tests {
     use super::*;
 
     /// The largest error against the sums written out, and after going back again.
-    fn off<const HALF: usize>() -> (f64, f32) {
+    fn off<const HALF: usize, const N: usize, const ALL: usize>() -> (f64, f32) {
         let size = 2 * HALF;
         let sound = |i: usize| ((i * i * 7919 + 13 * i) % 1009) as f32 / 504.5 - 1.0;
         let sound: Vec<f32> = (0..size).map(sound).collect();
         let mut transform = Halves::<HALF>::new();
-        let (mut re, mut im) = (vec![0.0; HALF + 1], vec![0.0; HALF + 1]);
+        let (mut re, mut im) = ([0.0; N], [0.0; N]);
         transform.forward(&sound, &mut re, &mut im);
         let one = |k: usize| {
             let (mut a, mut b) = (0.0, 0.0);
@@ -232,7 +228,7 @@ mod tests {
             (a - f64::from(re[k])).hypot(b - f64::from(im[k]))
         };
         let there = (0..=HALF).map(one).fold(0.0, f64::max);
-        let mut again = vec![0.0; size];
+        let mut again = [0.0; ALL];
         transform.back(&re, &im, &mut again);
         let back = sound.iter().zip(&again).map(|(a, b)| (a - b).abs());
         (there, back.fold(0.0, f32::max))
@@ -241,7 +237,7 @@ mod tests {
     #[test]
     fn it_is_the_sum_and_back_again() {
         // An odd number of passes, and an even one.
-        for (there, back) in [off::<1024>(), off::<256>()] {
+        for (there, back) in [off::<1024, BINS, SIZE>(), off::<256, 257, 512>()] {
             assert!(there < 2e-4 && back < 1e-6, "{there}, {back}");
         }
     }

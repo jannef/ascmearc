@@ -11,6 +11,9 @@
 //! A [`Performer`] makes the wishes' curves of a phrase's notes, as a person would sing them: the slides,
 //! the swells, and the vibrato.
 //!
+//! A [`Filter`] changes a voice that is made already, 800 times a second, quicker than its own frames
+//! can: what a consonant does to it. A [`Sieve`] is one thread's room for that, as a `Desk` is.
+//!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
 //!
@@ -52,7 +55,7 @@ mod transform;
 mod voice;
 
 pub use file::Fault;
-pub use filter::{Filter, GAINS, STEP, Sieve};
+pub use filter::{Filter, Sieve};
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};

@@ -4,14 +4,11 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::curves::sin_cos;
-use crate::sound::HOP;
+use crate::sound::{HOP, bells};
 use crate::transform::Halves;
 
-/// Samples from one filter to the next.
-pub const STEP: usize = HOP / 4;
-/// Frequencies of a filter, even from 0 to half the rate.
-pub const GAINS: usize = HALF + 1;
+const STEP: usize = HOP / 4;
+const GAINS: usize = HALF + 1;
 const HALF: usize = 256;
 /// Samples a filter is laid over.
 const SPAN: usize = 2 * HALF;
@@ -25,10 +22,8 @@ const KEPT: usize = HALF + AFTER * STEP;
 #[derive(Debug)]
 pub struct Sieve {
     transform: Halves<HALF>,
-    /// The bell a filter is laid on through, twice: before it and after.
-    bell: Vec<f32>,
-    /// What the bells' squares sum to, by the place in a step.
-    sums: [f32; STEP],
+    window: Vec<f32>,
+    lap: Vec<f32>,
     samples: [f32; SPAN],
     re: [f32; GAINS],
     im: [f32; GAINS],
@@ -44,16 +39,11 @@ impl Sieve {
     /// Makes the tables.
     #[must_use]
     pub fn new() -> Self {
-        let bell = |i: usize| 0.5 - 0.5 * sin_cos(i as f32 / SPAN as f32).1;
-        let bell: Vec<f32> = (0..SPAN).map(bell).collect();
-        let mut sums = [0.0; STEP];
-        for (i, x) in bell.iter().enumerate() {
-            sums[i % STEP] += x * x;
-        }
+        let (window, lap) = bells(SPAN, STEP);
         Self {
             transform: Halves::new(),
-            bell,
-            sums,
+            window,
+            lap,
             samples: [0.0; SPAN],
             re: [0.0; GAINS],
             im: [0.0; GAINS],
@@ -77,6 +67,10 @@ impl Default for Filter {
 }
 
 impl Filter {
+    /// Samples from one filter to the next.
+    pub const STEP: usize = STEP;
+    /// Frequencies of a filter, even from 0 to half the rate.
+    pub const GAINS: usize = GAINS;
     /// How many samples behind it gives them.
     pub const LATE: usize = KEPT - STEP;
     /// How many samples the middle of a filter lies before the end of the step it is given with.
@@ -93,7 +87,10 @@ impl Filter {
 
     /// Takes the next samples and gives those [`Filter::LATE`] before them in their place. `gains`
     /// is the filter whose middle lies [`Filter::MIDDLE`] before the end of the new ones, or `None`
-    /// where it changes nothing, which costs next to nothing.
+    /// where it changes nothing, which costs far less.
+    ///
+    /// It checks no number: one that is none sounds on for 12 ms, so a [`crate::Limiter`] belongs
+    /// behind it.
     pub fn pass(
         &mut self,
         sound: &mut [f32; STEP],
@@ -104,14 +101,14 @@ impl Filter {
         self.past[KEPT - STEP..].copy_from_slice(sound);
         let Sieve {
             transform,
-            bell,
-            sums,
+            window,
+            lap,
             samples,
             re,
             im,
         } = sieve;
-        let span = samples.iter_mut().zip(&self.past).zip(&*bell);
-        span.for_each(|((x, past), bell)| *x = past * bell);
+        let span = samples.iter_mut().zip(&self.past).zip(&*window);
+        span.for_each(|((x, past), w)| *x = past * w);
         if let Some(gains) = gains {
             transform.forward(samples, re, im);
             for ((re, im), gain) in re.iter_mut().zip(&mut *im).zip(gains) {
@@ -120,11 +117,9 @@ impl Filter {
             }
             transform.back(re, im, samples);
         }
-        let span = self.out.iter_mut().zip(&*samples).zip(&*bell);
-        span.for_each(|((out, x), bell)| *out += x * bell);
-        for ((sound, out), sum) in sound.iter_mut().zip(&self.out).zip(&*sums) {
-            *sound = out / sum;
-        }
+        let span = self.out.iter_mut().zip(&*samples).zip(&*lap);
+        span.for_each(|((out, x), lap)| *out += x * lap);
+        sound.copy_from_slice(&self.out[..STEP]);
         self.out.copy_within(STEP.., 0);
         self.out[SPAN - STEP..].fill(0.0);
     }
@@ -133,6 +128,7 @@ impl Filter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::curves::sin_cos;
     use crate::sound::RATE;
     use crate::test_support::{hash, made_up};
 
@@ -159,6 +155,62 @@ mod tests {
             let same = filtered(&sound, |_| gains);
             let off = same.iter().zip(&sound).map(|(a, b)| (a - b).abs());
             assert!(off.fold(0.0, f32::max) < 1e-6);
+        }
+    }
+
+    #[test]
+    fn it_does_what_the_sums_written_out_do() {
+        // Every filter another, none of it 0 or 1, and at every fourth step none.
+        let gains = |step: usize| {
+            let gain = |k| 0.3 + ((k + 3 * step) % 100) as f32 / 50.0;
+            (step % 4 != 3).then(|| core::array::from_fn(gain))
+        };
+        let sound = made_up(500, 1);
+        let turn = |i: usize| (core::f64::consts::TAU * (i % SPAN) as f64 / SPAN as f64).sin_cos();
+        let bell = |i: usize| 0.5 - 0.5 * turn(i).1;
+        let (mut sure, mut over) = (vec![0.0; sound.len()], vec![0.0; sound.len()]);
+        // The first middles lie before the sound, where no filter was given.
+        for step in 0..20 {
+            let gains: Gains = (step >= AFTER)
+                .then(|| gains(step - AFTER))
+                .flatten()
+                .unwrap_or([1.0; GAINS]);
+            // The place in the sound of a place in the span.
+            let place = |i: usize| (step * STEP + i).checked_sub(AFTER * STEP + HALF);
+            let given = |i| {
+                place(i)
+                    .and_then(|at| sound.get(at))
+                    .map_or(0.0, |x| f64::from(*x))
+            };
+            let mut made = [0.0; SPAN];
+            for (k, gain) in gains.iter().enumerate() {
+                let (mut re, mut im) = (0.0, 0.0);
+                for i in 0..SPAN {
+                    let (s, c) = turn(i * k);
+                    re += given(i) * bell(i) * c;
+                    im -= given(i) * bell(i) * s;
+                }
+                // All but the first and the last frequency stand for two.
+                let count = if k % HALF == 0 { 1.0 } else { 2.0 };
+                let gain = f64::from(*gain) * count / SPAN as f64;
+                for (i, made) in made.iter_mut().enumerate() {
+                    let (s, c) = turn(i * k);
+                    *made += gain * (re * c - im * s);
+                }
+            }
+            for (i, made) in made.iter().enumerate() {
+                if let Some(at) = place(i).filter(|at| *at < sound.len()) {
+                    sure[at] += made * bell(i);
+                    over[at] += bell(i) * bell(i);
+                }
+            }
+        }
+        for (i, made) in filtered(&sound, gains).iter().enumerate() {
+            let sure = sure[i] / over[i];
+            assert!(
+                (f64::from(*made) - sure).abs() < 1e-5,
+                "{i}: {made} for {sure}"
+            );
         }
     }
 
