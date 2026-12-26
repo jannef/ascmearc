@@ -252,6 +252,22 @@ Step 10,000 (validation 1.196, flat since 5,000), standing set 7. The middle bre
   colour at rest without a filter fitted to the recording; not, by this measure, a livelier colour. On pieces it learned it is hardly better (4.8): so more material would not help here either.
 - One frame of a learned piece lies 13.0 dB over the asked. The condition is on the tests, so it holds, but a game would need its limiter.
 
+### The clarinet, second seed, and the verdict (14:20)
+
+Standing set 41. Both seeds, chorale and stranger:
+
+| | chorale: seed 1 | 2 | asked | stranger: seed 1 | 2 | asked |
+|---|---|---|---|---|---|---|
+| 3. colour in time, dB | 3.2 | 3.5 | 6.1 | 3.8 | 3.8 | 6.8 |
+| 6. all, dB | 3.4 | 4.0 | 8.8 | 4.2 | 4.1 | 8.4 |
+| 4. noise, mean miss, dB | 1.3 | 1.3 | each 3 | 3.6 | 5.3 | each 3 |
+| 1. movement | 0.62 | 0.79 | 0.37 | 0.82 | 0.95 | 0.38 |
+| 2. starts | 0.11 | 0.16 | 0.42 | 0.11 | 0.16 | 0.69 |
+| jumps | 0 | 2 | 3 | 5 | 6 | 12 |
+
+**By the letter the clarinet fails, in both seeds alike**: its movement (1), and the noise of a player it does not know (up to 8.7 dB too little over 1.2 kHz). Colour, starts, jumps, and loudness hold in both tests, by a wide margin: it is less than
+half as far from the recording as our patch.
+
 ## The performer through the instrument network, c on d (criteria 13:50, before anything was played)
 
 The performer as taught (seeds 1, 2, 3, no clamp, nothing changed) draws the curves of the three pieces from their notes alone; the violin's network makes the sound, with

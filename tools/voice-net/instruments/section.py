@@ -3,6 +3,8 @@
     section.py notes DUMP CHANNEL FROM TO OUT.json              `cargo xtask music PIECE --dump`; FROM, TO in whole notes
     section.py sing NOTES.json CHECKPOINT-rest.pt MATERIAL.pt PERFORMER FOLDER [--players 12] [--share 1.0] [--seed 1]     FOLDER/K.npy, and curves
     section.py many NOTES.json FOLDER...                        `many.py`'s numbers for 1 to 6 of them, with doubles
+    section.py mix FIRSTS.json STEMS OUT NAME PLAYERS DOUBLES FIRSTS_FOLDER:PAN SECONDS_FOLDER:PAN
+                                                                STEMS/without.wav and alone.wav: the orchestra without them, and today's violins
 """
 
 import json
@@ -56,6 +58,7 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
     import teach  # noqa: F401
     import together
     import voice as instrument
+    from breath import DRAWS, stray
     from judge import frames, open_net, perform
     from phrases import STEP, Phrase, knows
 
@@ -85,7 +88,9 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
         whose = net.who(torch.tensor([0, 1])).detach()
         whose = ((1 - place) * whose[0] + place * whose[1])[None]
         p = Phrase("s", "test", "s", 0, line, known, now, None)
-        x = perform(net, [p], 1000 * seed + k, 1.0, "cpu", whose)[0]
+        # The truest of 16 draws, as the singers do: one in four strays by semitones after a long leap.
+        x = min(perform(net, [p] * DRAWS, 1000 * seed + k, 1.0, "cpu", whose), key=lambda x: stray(line, x))
+        print(k, "strays by", round(stray(line, x), 2), "semitones in all", flush=True)
         if share < 1:
             x = together.narrowed(x, line / [STEP, STEP, 1], [share] * len(line))
         x = frames(x)
@@ -166,6 +171,54 @@ def doubled(x, many, depth=40, k=0):
     return x + sum(shadow(x, 900 + 500 * c + 60 * k, depth, 0.3 + 0.1 * c + 0.023 * k) for c in range(many))
 
 
+def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100, end=30.0):
+    """The passage with these violins in today's place, as loud as today's; and them alone."""
+    import tempfile
+
+    from demo import loudness
+    from scipy.io import wavfile
+    from scipy.signal import resample_poly
+
+    begin = json.load(open(asked))["begin"]
+    n = int(end * 48000)
+    cut = lambda file: wavfile.read(f"{stems}/{file}.wav")[1][int(begin * 48000) :][:n].astype(float)
+    orchestra, today = cut("without"), cut("alone")
+
+    def loud(x):
+        with tempfile.TemporaryDirectory() as folder:
+            wavfile.write(f"{folder}/x.wav", 48000, (x * 0.5 / np.abs(x).max()).astype(np.float32))
+            return loudness(f"{folder}/x.wav") + 20 * np.log10(np.abs(x).max() / 0.5)
+
+    ours = today
+    if parts:
+        ours, players, doubles = np.zeros((n, 2)), int(players), int(doubles)
+        seat = lambda x, pan: x[:, None] * [np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]
+        for part in parts:
+            folder, pan = part.rsplit(":", 1)
+            pool = sorted(Path(folder).glob("[0-9]*.npy"), key=lambda f: int(f.stem))
+            who = np.random.default_rng(0).permutation(len(pool))[:players] if players > 1 else [0]
+            for j, k in enumerate(who):
+                x = np.load(pool[k]).astype(float)
+                at = float(pan) + (wide * (2 * j / (players - 1) - 1) if players > 1 else 0)
+                stereo = seat(x, at)
+                for c in range(doubles):
+                    # A double sits elsewhere in its section than the player it is made of.
+                    stereo += seat(shadow(x, 900 + 500 * c + 60 * j, depth, 0.3 + 0.1 * c + 0.023 * j), float(pan) + wide * (((j + 3 * (c + 1)) % 7) / 3 - 1))
+                stereo = resample_poly(stereo, 160, 147, axis=0)[int(LEAD * 48000) :][:n]
+                ours[: len(stereo)] += stereo
+        ours *= 10 ** ((loud(today) - loud(ours)) / 20)
+    ramp = np.minimum(np.minimum(np.arange(n) / 2400, 1), (n - np.arange(n)) / 28800).clip(0, 1)[:, None]
+    # One factor for every version, so that the orchestra is the same in all.
+    same = 10 ** ((-20 - loud(orchestra + today)) / 20)
+    for tail, x in (("", orchestra + ours), ("_alone", ours)):
+        x = x * ramp * same
+        db = 10 * np.log10((x[: n // 4800 * 4800].reshape(-1, 9600) ** 2).mean(1) + 1e-12)
+        over, peak = db.max() - np.median(db), 20 * np.log10(np.abs(x).max())
+        assert over <= 16 and peak < -0.2, (name, over, peak)
+        wavfile.write(f"{out}/{name}{tail}.wav", 48000, np.round(x * 32767).astype(np.int16))
+        print(f"{name}{tail}: {loud(x):.1f} LUFS, peak {peak:.1f} dB, loudest tenth {over:.1f} dB over the middle")
+
+
 def judged(x, score, lead=LEAD, length=1.5):
     import many
 
@@ -193,6 +246,8 @@ def main():
         ask.add_argument("--seed", type=int, default=1)
         ask.add_argument("--song", help="a folder for `../live`'s files of the first player")
         return sing(**vars(ask.parse_args(rest)))
+    if what == "mix":
+        return mix(*rest)
     score = json.load(open(rest[0]))["notes"]
     print("players, doubles each, wander: agreement (middle, nine tenths), rise and fall, width; the four choices' middles")
     for folder in rest[1:]:
