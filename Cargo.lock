@@ -3992,6 +3992,7 @@ dependencies = [
  "ascmearc-icon",
  "ascmearc-lang",
  "ascmearc-music",
+ "ascmearc-neural",
  "ascmearc-score",
  "ascmearc-sfx",
  "ascmearc-simulation",
