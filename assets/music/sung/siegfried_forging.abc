@@ -14,6 +14,8 @@
 %   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
 %     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
 %     in a closed e
+%     ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the firm start of
+%     the folds; a small word bound to the one before it goes without
 %   - two notes under one beam have one syllable (17, 19, 30, 66, 68, 79): the print has no arc there, a
 %     slur here. The arcs of 23, 36, 50, 72 and 84 are ties
 %   - the print gives him no dynamic, no accent and no breath mark: none is written
@@ -55,7 +57,7 @@ w: har- tes Schwert! | Ho- ho! Ha- | hei! Ho- ho! Ha- | hei! |
 w: har- təs ʃvert | ho- ho ha- | hae̯ ho- ho ha- | hae̯ |
 z8 | z2 F2 C3D | _E2 B,2 D3C | B,2 zG D3E | % bar 13
 w: | Einst färb- te | Blut dein fal- bes | Blau; sein ro- thes |
-w: | ae̯nst fɛrp- tə | blut dae̯n fal- bəs | blaʊ̯ zae̯n ro- təs |
+w: | ʔae̯nst fɛrp- tə | blut dae̯n fal- bəs | blao̯ zae̯n ro- təs |
 F2 A,2 (FE) D^C | D2 z2 E4 | (GF) ED C2 zC | =B,2 A,2 F2 EE | % bar 17
 w: Rie- seln rö-_ the- te | dich: kalt | lach-_ test du da, das | war- me leck- test du |
 w: ri- zəln rø-_ tə- tə | dɪç kʰalt | lax-_ təst du da das | var- mə lɛk- təst du |
@@ -87,13 +89,13 @@ w: Schmie- de, mein Ham- mer, ein | har- tes Schwert! | Ho- ho! Ha- | hei! Ho- h
 w: ʃmi- də mae̯n ha- mər ae̯n | har- təs ʃvert | ho- ho ha- | hae̯ ho- ho ha- |
 C2 z6 | z8 | z2 F2 C3D | _E2 B,G, D3C | % bar 61
 w: hei! | | Der fro- hen | Fun- ken wie freu' ich |
-w: hae̯ | | der fro- ən | fʊŋ- kən vi frɔɪ̯ ɪç |
+w: hae̯ | | der fro- ən | fʊŋ- kən vi frɔø̯ ɪç |
 B,2 zG D3E | F2 A,A, (FE) (D^C) | D2 z2 E3E | (GF) ED C4 | % bar 65
 w: mich; es ziert den | Küh- nen des Zor-_ nes_ | Kraft: Lus- tig | lach'st_ du mich an, |
-w: mɪç ɛs tsirt den | kʰy- nən dɛs tsɔr-_ nəs_ | kraft lʊs- tɪç | laxst_ du mɪç an |
+w: mɪç ʔɛs tsirt den | kʰy- nən dɛs tsɔr-_ nəs_ | kraft lʊs- tɪç | laxst_ du mɪç ʔan |
 =B,2 A,A, F2 EE | A,2 z2 zA/F/ =B,E | ^CA, A4 =B,2 | A4- A z z2 | % bar 69
 w: stellst du auch grimm dich und | gram! Hei- a- ho, ha- | ha, ha- hei- a- | ha!_ |
-w: ʃtɛlst du aʊ̯x ɡrɪm dɪç ʊnt | ɡram hae̯- a- ho ha- | ha ha- hae̯- a- | ha_ |
+w: ʃtɛlst du ao̯x ɡrɪm dɪç ʊnt | ɡram hae̯- a- ho ha- | ha ha- hae̯- a- | ha_ |
 z8 | z2 z=B, B,3D | F2 =B,2 _A3D | _E2 zC C3C | % bar 73
 w: | Durch Gluth und | Ham- mer glückt' es | mir; mit star- ken |
 w: | dʊrç ɡlut ʊnt | ha- mər ɡlʏkt ɛs | mir mɪt ʃtar- kən |
