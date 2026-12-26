@@ -1,7 +1,8 @@
 //! What the networks are told of a breath, worked out from the piece alone: the performer its notes
 //! and how each is meant ([`TimedScore::told`]), the voice its vowels ([`TimedScore::vowels`]).
 //!
-//! The numbers are those the lessons measured on recordings, taken here from what is written.
+//! The numbers are those the lessons measured on recordings, taken here from what is written, and
+//! the constants are the lessons' own.
 
 use alloc::vec::Vec;
 use core::array::from_fn;
@@ -21,6 +22,10 @@ const LONG: f64 = 1.0;
 const ENDS: f64 = 0.3;
 /// Seconds up to which a note is as loud as its loudest moment; a longer one is as its upper quarter.
 const SHORT: f64 = 0.3;
+/// dB that are 1 to a performer.
+const DB: f64 = 8.0;
+/// Seconds before a breath's end where the mouth begins to relax, and how long that takes.
+const RELAX: [f64; 2] = [0.03, 0.2];
 
 /// What a performer is told that the score does not say.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -28,7 +33,7 @@ pub struct Usual {
     /// The dB of [`Written::gain`] that count as 0: what its lessons had there.
     pub loud: f64,
     /// dB between a long note's loudest and softest moment.
-    pub swing: f32,
+    pub swing: f64,
 }
 
 /// A written note, as a performer is told of it.
@@ -36,8 +41,9 @@ pub struct Usual {
 pub struct Told {
     /// Its times in seconds from the breath's beginning.
     pub note: Note,
-    /// Its loudness in dB, 1 for a loudness that is known, its rise from the first third to the last
-    /// and its swing in dB, and 1 for a long note, whose rise and swing are known.
+    /// The network's own inputs, dB as eighths: its loudness, 1 for a loudness that is known, its rise
+    /// from the first third to the last, its swing, and 1 for a long note, whose rise and swing are
+    /// known.
     pub manner: [f32; MANNER],
 }
 
@@ -80,30 +86,36 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 rise = mean(&inner[LOOKS - third..]) - mean(&inner[..third]);
             }
             let swing = if long { usual.swing } else { 0.0 };
-            let known = f32::from(u8::from(long));
+            let known = f64::from(u8::from(long));
+            let loud = loud - usual.loud;
             Told {
                 note: Note {
                     on: (from / rate) as f32,
                     off: (to / rate) as f32,
                     key: note.key as f32,
                 },
-                manner: [(loud - usual.loud) as f32, 1.0, rise as f32, swing, known],
+                manner: [loud / DB, 1.0, rise / DB, swing / DB, known].map(|x| x as f32),
             }
         };
         self.written(breath).map(one).collect()
     }
 
     /// The shares of the voice's vowels ([`Wish::vowels`](ascmearc_neural::Wish::vowels)) where each
-    /// of `breath`'s frames begins, [`HOP`] samples at [`RATE`] apart from the breath's beginning on;
-    /// none without words. It allocates. `networks` are the piece's own.
-    pub fn vowels(&self, networks: &Networks, breath: &Breath) -> Vec<[f32; VOWELS]> {
+    /// of `frames` frames begins, [`HOP`] samples at [`RATE`] apart from `breath`'s beginning on; none
+    /// without words. Past its end the mouth relaxes. It allocates. `networks` are the piece's own.
+    pub fn vowels(
+        &self,
+        networks: &Networks,
+        breath: &Breath,
+        frames: usize,
+    ) -> Vec<[f32; VOWELS]> {
         let shares = |sign: u16| {
             let mix = networks.signs.get(usize::from(sign)).and_then(|s| s.vowel);
             let mix = mix.unwrap_or_default();
             // In the voice's order, which is not the table's.
             [mix.ah, mix.eh, mix.ee, mix.oh, mix.ooh]
         };
-        let glides: Vec<_> = (self.sounds(breath))
+        let mut glides: Vec<_> = (self.sounds(breath))
             .filter_map(|sound| match sound {
                 Sung::Vowel {
                     from,
@@ -114,14 +126,18 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 Sung::Consonant { .. } => None,
             })
             .collect();
-        let Some(first) = glides.first() else {
+        let Some(&(_, done, _, last)) = glides.last() else {
             return Vec::new();
         };
-        let hop = HOP as f64 / f64::from(RATE) * f64::from(self.rate());
-        let (mut next, mut now) = (0, first);
-        let mut frames = Vec::new();
-        let mut at = 0.0;
-        while at < breath.length as f64 {
+        let rate = f64::from(self.rate());
+        let [before, over] = RELAX.map(|seconds| (seconds * rate) as i64);
+        // Not before the last vowel has come.
+        let from = (breath.length as i64 - before).max(done);
+        glides.push((from, from + over, last, shares(0)));
+        let hop = HOP as f64 / f64::from(RATE) * rate;
+        let (mut next, mut now) = (0, &glides[0]);
+        let one = |k| {
+            let at = k as f64 * hop;
             while let Some(glide) = glides.get(next).filter(|g| g.0 as f64 <= at) {
                 (now, next) = (glide, next + 1);
             }
@@ -129,9 +145,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             let x = ((at - *from as f64) / (to - from).max(1) as f64).clamp(0.0, 1.0);
             // A mouth starts and stops softly.
             let x = x * x * (3.0 - 2.0 * x);
-            frames.push(from_fn(|k| (leaves[k] + (comes[k] - leaves[k]) * x) as f32));
-            at = frames.len() as f64 * hop;
-        }
-        frames
+            from_fn(|k| (leaves[k] + (comes[k] - leaves[k]) * x) as f32)
+        };
+        (0..frames).map(one).collect()
     }
 }

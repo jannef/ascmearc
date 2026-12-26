@@ -38,7 +38,8 @@ pub const NAME: usize = 64;
 pub struct Networks {
     /// Each once, in the order of their first use.
     pub names: Vec<String>,
-    /// Each once, in the order of their first use.
+    /// Each once: the vowel a mouth relaxes to ([`Alphabet::weak`](crate::words::Alphabet::weak)),
+    /// then in the order of their first use. None without words.
     pub signs: Vec<Sign>,
 }
 

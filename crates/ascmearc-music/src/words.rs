@@ -352,6 +352,12 @@ impl<'a> Layer<'a> {
         words: &[Word],
         first: usize,
     ) -> Result<(), Refusal> {
+        if singer.is_none() {
+            // The first of the networks' signs is the one a mouth relaxes to.
+            let mut signs = self.ipa.sign.iter();
+            let weak = signs.position(|sign| sign.ipa == self.ipa.weak);
+            self.phone(None, weak.ok_or_else(|| Error::invalid("no weak vowel"))?)?;
+        }
         let score = &self.out.score;
         let note = score.notes[self.note as usize];
         let (mut onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
