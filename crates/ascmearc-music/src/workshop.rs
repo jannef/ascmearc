@@ -15,7 +15,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use std::vec::Vec;
 
 use crate::making::{Hands, Making};
@@ -186,11 +186,8 @@ impl Hands for Client {
         Some(orders.swap_remove(k).making)
     }
 
-    fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)> {
-        match wait {
-            true => self.back.recv().ok(),
-            false => self.back.try_recv().ok(),
-        }
+    fn back(&mut self, wait: Duration) -> Option<(u64, Box<Making>)> {
+        self.back.recv_timeout(wait).ok()
     }
 }
 

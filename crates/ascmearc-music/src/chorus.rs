@@ -18,6 +18,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::ops::Range;
+use core::time::Duration;
 
 use ascmearc_neural::{HOP, RATE};
 use ascmearc_synth::{Tables, pan_gains};
@@ -194,16 +195,19 @@ impl Chorus {
     ) -> bool {
         let to = self.position as i64 + frames as i64 + SOON * i64::from(timed.rate());
         self.meet(timed, to);
-        let resampler = &self.resampler;
+        self.take_back(Duration::ZERO);
         if hurry {
+            let resampler = &self.resampler;
             self.coming.retain(|coming| coming.covers(to, resampler));
         }
+        self.give(to);
+        let resampler = &self.resampler;
         let open = |k: &usize| !self.coming[*k].covers(to, resampler);
         let next = (0..self.coming.len()).filter(open);
         let Some(k) = next.min_by_key(|k| self.coming[*k].done(resampler)) else {
             return true;
         };
-        self.work(k);
+        self.help(k, Duration::from_millis(1));
         false
     }
 
@@ -232,22 +236,28 @@ impl Chorus {
     /// often it had to go on for that.
     fn catch_up(&mut self, to: i64) -> usize {
         let mut late = 0;
-        self.take_back(false);
+        self.take_back(Duration::ZERO);
         self.give(to);
         for k in 0..self.coming.len() {
             while !self.coming[k].covers(to, &self.resampler) {
                 late += 1;
-                let coming = &mut self.coming[k];
-                if let (None, Some(hands)) = (&coming.making, &mut self.hands) {
-                    coming.making = hands.recall(coming.serial);
-                }
-                match coming.making {
-                    Some(_) => self.work(k),
-                    None => self.take_back(true),
-                }
+                self.help(k, Duration::MAX);
             }
         }
         late
+    }
+
+    /// Does one piece of work on breath `k` if nobody else has begun on it, or waits so long at most for
+    /// one that is out.
+    fn help(&mut self, k: usize, wait: Duration) {
+        let coming = &mut self.coming[k];
+        if let (None, Some(hands)) = (&coming.making, &mut self.hands) {
+            coming.making = hands.recall(coming.serial);
+        }
+        match coming.making {
+            Some(_) => self.work(k),
+            None => self.take_back(wait),
+        }
     }
 
     /// Does the work that is due after so many frames more, up to the stream's sample `to`, or gives it
@@ -295,11 +305,11 @@ impl Chorus {
         }
     }
 
-    /// Takes back the breaths that others are done with for now; with `wait` one at the least, of those
-    /// that are out.
-    fn take_back(&mut self, mut wait: bool) {
+    /// Takes back the breaths that others are done with for now, and waits so long at most for the
+    /// first.
+    fn take_back(&mut self, mut wait: Duration) {
         while let Some((serial, mut making)) = self.hands.as_mut().and_then(|h| h.back(wait)) {
-            wait = false;
+            wait = Duration::ZERO;
             // One from before the stream was put elsewhere is nobody's.
             if let Some(k) = self.coming.iter().position(|c| c.serial == serial) {
                 if making.broken {

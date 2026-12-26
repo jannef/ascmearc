@@ -321,9 +321,9 @@ impl Hands for Odd {
         (self.chance(3) == 0).then(|| self.orders.swap_remove(k).1)
     }
 
-    fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)> {
-        if self.orders.is_empty() || (!wait && self.chance(2) == 0) {
-            assert!(!wait, "nothing is out");
+    fn back(&mut self, wait: Duration) -> Option<(u64, Box<Making>)> {
+        if self.orders.is_empty() || (wait != Duration::MAX && self.chance(2) == 0) {
+            assert!(wait != Duration::MAX, "nothing is out");
             return None;
         }
         let k = self.chance(self.orders.len());
@@ -418,12 +418,19 @@ fn no_two_come_in_quite_together() {
 }
 
 /// In the middle of a breath, the work before the first block is done a piece at a time, and the sound
-/// is the same; in a hurry that breath is left out, and the next is sung.
+/// is the same; in a hurry that breath is left out, and the next is sung. Also where others do the
+/// work.
 #[test]
 fn a_chorus_gets_ready() {
+    gets_ready(&|| None);
+    let workshop = crate::Workshop::new(2, || {});
+    gets_ready(&|| workshop.hands());
+}
+
+fn gets_ready(hands: &dyn Fn() -> Option<Box<dyn Hands>>) {
     let timed = timed(TWO, "");
     let begun = || {
-        let chorus = Chorus::new(&timed, someone(), 2).expect("it is sung");
+        let chorus = Chorus::new(&timed, someone(), 2, hands()).expect("it is sung");
         let mut chorus = chorus.expect("there are breaths");
         chorus.put((12_000, 0, 0), false);
         chorus

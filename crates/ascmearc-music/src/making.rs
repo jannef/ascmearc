@@ -6,6 +6,7 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::time::Duration;
 
 use crate::chorus::Artists;
 use crate::sing::{Line, Performance, Rehearsal, Studio, Take};
@@ -150,6 +151,6 @@ pub(crate) trait Hands: core::fmt::Debug + Send {
     fn give(&mut self, serial: u64, spare: i64, making: Box<Making>);
     /// Takes breath `serial` back if nobody has begun on it.
     fn recall(&mut self, serial: u64) -> Option<Box<Making>>;
-    /// The next that is back; with `wait` it waits for one, and one must be out.
-    fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)>;
+    /// The next that is back, waited for so long at most; for `Duration::MAX` one must be out.
+    fn back(&mut self, wait: Duration) -> Option<(u64, Box<Making>)>;
 }
