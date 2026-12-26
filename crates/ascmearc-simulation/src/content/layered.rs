@@ -122,6 +122,7 @@ pub struct Changes {
     pub(super) gear: Vec<GearLineSpec>,
     /// A corpse with this left of it rises with the template ([`Content::raised`]).
     pub raised_from: Option<Remains>,
+    pub glyph: Option<char>,
     pub fg: Option<Rgb>,
     pub shine: Option<f32>,
     pub facets: Option<u8>,
@@ -148,6 +149,8 @@ pub struct Changes {
     pub(super) on_hit: Vec<OnHitSpec>,
     pub(super) gaze: Option<GazeSpec>,
     pub rarity: Option<Ref<CreatureRarity>>,
+    /// Whether it may be drawn where the base may not ([`CreatureDef::stray`]).
+    pub stray: Option<bool>,
     #[serde(default)]
     pub dread: bool,
     pub first_sight: Option<String>,
@@ -240,6 +243,7 @@ impl Changes {
     fn lay(&self, spec: &mut CreatureSpec, content: &Content) -> Result<(), String> {
         spec.name = self.name.replace("{}", &spec.name);
         spec.plural = None;
+        spec.glyph = self.glyph.unwrap_or(spec.glyph);
         spec.fg = self.fg.unwrap_or(spec.fg);
         spec.shine = self.shine.unwrap_or(spec.shine);
         spec.facets = self.facets.unwrap_or(spec.facets);
@@ -261,6 +265,7 @@ impl Changes {
         }
         spec.gaze = self.gaze.clone().or(spec.gaze.take());
         spec.rarity = self.rarity.or(spec.rarity);
+        spec.stray = self.stray.unwrap_or(spec.stray);
         spec.dread |= self.dread;
         spec.first_sight = self.first_sight.clone().or(spec.first_sight.take());
         spec.traits.retain(|t| !self.sheds.contains(t));
