@@ -620,6 +620,14 @@ fn a_voice_names_a_patch() {
         message.contains("no language `x` in data/sounds/ipa.toml"),
         "{message}"
     );
+    let sung = PERFORMANCE.replacen("id = \"A\"\n", "id = \"A\"\nwords = true\n", 1);
+    let score = SCORE.replacen("G4 |]\n", "G4 |]\nw: la la la la la\n", 1);
+    let (file, message) = refusal(&files(&score, &sung));
+    assert_eq!(file, "music/t.toml");
+    assert!(
+        message.contains("the piece has words: `language` in [play] says which"),
+        "{message}"
+    );
     let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "");
     assert!(
         message.starts_with("8:6: voice A: no `patch` says what plays it"),

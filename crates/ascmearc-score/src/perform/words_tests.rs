@@ -44,10 +44,10 @@ fn a_breath_is_one_note_whose_pitch_steps() {
     let score = try_piece(abc, SUNG).expect("a piece");
     assert_eq!(score.notes.len(), 1);
     let note = score.notes[0];
-    // The last quarter's gate, 23/25.
+    // As long as it is written, where no gate is given.
     assert_eq!(
         (note.onset.to_string(), note.length.to_string()),
-        ("0".into(), "73/100".into())
+        ("0".into(), "3/4".into())
     );
     let of = |param| {
         (score.note_ramps.iter())
@@ -58,15 +58,18 @@ fn a_breath_is_one_note_whose_pitch_steps() {
     let pitch = [
         "0..1/4 0.00 0.00",
         "1/4..1/2 4.00 4.00",
-        "1/2..73/100 2.00 2.00",
+        "1/2..3/4 2.00 2.00",
     ];
     assert_eq!(of(NoteParam::Pitch), pitch);
     let gain = [
         "0..1/4 0.00 9.70",
         "1/4..1/2 9.70 9.70",
-        "1/2..73/100 9.70 9.70",
+        "1/2..3/4 9.70 9.70",
     ];
     assert_eq!(of(NoteParam::Gain), gain);
+    let gated = format!("{SUNG}gate = \"1/2\"\n");
+    let short = try_piece(abc, &gated).expect("a piece").notes[0];
+    assert_eq!(short.length.to_string(), "5/8");
     let breathed = abc.replace(" D", " !breath!D");
     assert_eq!(try_piece(&breathed, SUNG).expect("a piece").notes.len(), 2);
 }

@@ -489,10 +489,17 @@ impl Piece<'_> {
                 at_offset(perf_path, perf_text, id.span().start, why)
             }
             Refusal::Language => {
-                let language = play.language.as_ref();
-                let at = language.map_or(0, |l| l.span().start);
-                let name = language.map_or("", |l| l.get_ref().as_str());
-                let why = format!("no language `{name}` in data/sounds/ipa.toml");
+                let (at, why) = match &play.language {
+                    Some(l) => {
+                        let name = l.get_ref();
+                        let why = format!("no language `{name}` in data/sounds/ipa.toml");
+                        (l.span().start, why)
+                    }
+                    None => {
+                        let why = "the piece has words: `language` in [play] says which language's";
+                        (file.play.span().start, why.into())
+                    }
+                };
                 at_offset(perf_path, perf_text, at, why)
             }
             Refusal::NoHall => {

@@ -488,7 +488,8 @@ pub fn pack_sung(
         })
         .collect();
     let language = match &playback.language {
-        None => Language::default(),
+        None if score.words.is_empty() => Language::default(),
+        None => return Err(Refusal::Language),
         Some(name) => *(ipa.language.get(name.get_ref())).ok_or(Refusal::Language)?,
     };
     let sung;
