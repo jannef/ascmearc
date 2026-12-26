@@ -19,11 +19,10 @@ const MOVING: usize = 4;
 /// The level of silence.
 const SILENCE: f32 = -60.0;
 
-/// What is wished of a voice for one frame.
+/// What is wished of a voice for one frame. Each number is held within what a voice can take.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wish {
-    /// The pitch; where nothing sounds, the pitch on the way to the next note. Held to 20 Hz to
-    /// half the rate.
+    /// The pitch; where nothing sounds, the pitch on the way to the next note.
     pub hertz: f32,
     /// How loud, in dB as the lessons count them: about 22 in the middle of a voice's range, and
     /// −60 for silence, which is the least.
@@ -52,13 +51,18 @@ impl Wish {
         breath: 0.0,
     };
 
-    /// With a pitch and a loudness that the folds and the network can take, also where they are no
-    /// numbers.
+    /// With all its numbers within what a voice can take. One that is no number becomes the least:
+    /// the network would remember it for seconds.
     fn held(self) -> Self {
+        let held = |x: f32, least: f32, most: f32| x.max(least).min(most);
         Self {
-            hertz: self.hertz.max(20.0).min(RATE as f32 / 2.0),
-            level: self.level.max(SILENCE),
-            ..self
+            hertz: held(self.hertz, 20.0, RATE as f32 / 2.0),
+            level: held(self.level, SILENCE, 60.0),
+            bright: held(self.bright, -60.0, 60.0),
+            voiced: held(self.voiced, 0.0, 1.0),
+            vowels: self.vowels.map(|share| held(share, 0.0, 1.0)),
+            life: held(self.life, 0.0, 4.0),
+            breath: held(self.breath, -60.0, 60.0),
         }
     }
 }
@@ -335,26 +339,27 @@ mod tests {
     }
 
     #[test]
-    fn a_wish_that_makes_no_sense_never_reaches_the_ears() {
-        let nan = f32::NAN;
-        for wrong in [
-            Wish { hertz: 0.0, ..WISH },
-            Wish { hertz: nan, ..WISH },
-            Wish { level: nan, ..WISH },
-            Wish {
-                level: f32::NEG_INFINITY,
-                ..WISH
-            },
-            Wish {
-                bright: f32::INFINITY,
-                ..WISH
-            },
-        ] {
-            let sound = sung(0.3, 8, |frame| if frame == 100 { wrong } else { WISH });
-            assert!(sound.iter().all(|x| x.is_finite()), "{wrong:?}");
-            let end = &sound[(SONG - 50) * HOP..SONG * HOP];
-            let power = end.iter().map(|x| x * x).sum::<f32>() / end.len() as f32;
-            assert!(power > 1e-7, "silent after {wrong:?}: {power}");
+    fn a_wish_that_makes_no_sense_neither_reaches_the_ears_nor_silences_the_voice() {
+        for x in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            for wrong in [
+                Wish { hertz: x, ..WISH },
+                Wish { level: x, ..WISH },
+                Wish { bright: x, ..WISH },
+                Wish { voiced: x, ..WISH },
+                Wish {
+                    vowels: [0.0, x, 0.0, 0.0, 0.0],
+                    ..WISH
+                },
+                Wish { life: x, ..WISH },
+                Wish { breath: x, ..WISH },
+            ] {
+                let sound = sung(0.3, 8, |frame| if frame == 100 { wrong } else { WISH });
+                assert!(sound.iter().all(|x| x.is_finite()), "{wrong:?}");
+                for (k, some) in sound[..SONG * HOP].chunks(10 * HOP).enumerate() {
+                    let power = some.iter().map(|x| x * x).sum::<f32>() / some.len() as f32;
+                    assert!(power > 1e-7, "{power} at {k} with {wrong:?}");
+                }
+            }
         }
     }
 
