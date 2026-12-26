@@ -232,7 +232,7 @@ impl World {
     }
 
     /// Whether any of `cells` holds a friend of creature `id`'s: someone else not hostile to it.
-    fn friend_in(&self, id: ActorId, cells: &[Pos]) -> bool {
+    pub(super) fn friend_in(&self, id: ActorId, cells: &[Pos]) -> bool {
         let near = self.state.in_focus(&self.state.actors[&id].level);
         (self.state.actors.of(&near)).any(|a| {
             a.id != id && cells.contains(&a.pos) && self.stance(id, a.id) != Stance::Hostile
@@ -269,7 +269,7 @@ impl World {
     /// see it.
     pub(in crate::world) fn say_cast(&mut self, id: ActorId, def: &SpellData, on: Option<ActorId>) {
         let me = &self.state.actors[&id];
-        if !self.perception.sees_actors_at(me.pos) {
+        if !self.sees_doer(id, me.pos) {
             return;
         }
         let who = self.called_phrase(me);

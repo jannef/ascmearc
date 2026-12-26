@@ -61,6 +61,11 @@ impl Networks {
                 .into_iter()
                 .for_each(|share| out.f64(share));
             write_phone(out, sign.consonant);
+            // What a sign lacks: a hiss grows as its vowel does, and none ends in no time.
+            let [share, middle] = sign.follows.unwrap_or([1.0, 0.0]);
+            [share, middle, sign.ends.unwrap_or(0.0)]
+                .into_iter()
+                .for_each(|x| out.f64(x));
         }
     }
 
@@ -95,7 +100,11 @@ impl Networks {
             for x in consonant.numbers() {
                 *x = input.f64()?;
             }
+            let follows = [input.f64()?, input.f64()?];
+            let ends = input.f64()?;
             let sign = Sign {
+                follows: (follows != [1.0, 0.0]).then_some(follows),
+                ends: (ends != 0.0).then_some(ends),
                 ipa,
                 hold,
                 rolled: None,

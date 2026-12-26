@@ -1,0 +1,10 @@
+# The sharpshooter: whoever sends something small and sure from the shadows (a hand crossbow's bolt, a
+# knife) and does not wait for an answer. What flies is its template's `throw`, so it practises Thrown.
+[[class]]
+id = "sharpshooter"
+name = "Sharpshooter"
+description = "Picks off a foe from the shadows."
+stats = { dexterity = 3 }
+affinity = { missile = 2, armour = -1 }
+weapon_skills = { thrown = 30 }
+practises = ["thrown", "attack"]

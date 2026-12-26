@@ -44,7 +44,7 @@ danger = 14
 population = [
     "rust_monster", "duergar+master_smith", "earth_elemental", "troll", "knocker",
     "drow", "water_elemental", "duergar+crossbowman", "duergar+skeleton", "ogre_mauler",
-    "basilisk", "drow_crossbowman", "meenlock", "duergar+veteran", "troll+zombie",
+    "basilisk", "drow+sharpshooter", "meenlock", "duergar+veteran", "troll+zombie",
     "black_pudding", "ogre_mage", "drow+stalker", "duergar+priest", "fetch", "revenant",
     "troll_shaman", "drow+mage", "duergar_hulk", "grave_knight", "invisible_stalker",
     "greater_earth_elemental", "drow_priestess", "stone_giant",

@@ -11,6 +11,12 @@ standard = "silent"
 why = "design §6.2"
 
 [[difference]]
+case = "goetterdaemmerung_dawn"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 5 on); ornaments: it plays the timpani's rolls (!trill!) as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
 case = "goetterdaemmerung_hagen_call"
 what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 54 on); ornaments: it plays the timpani's rolls (!trill!) as notes of the bar"
 standard = "ours"

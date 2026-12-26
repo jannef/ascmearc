@@ -142,6 +142,15 @@ impl World {
         }
     }
 
+    /// Whether the player sees that it is actor `id` who does something at `at`: not one unseen
+    /// (`unseen.rs`), nor one they noticed only by its blow on them (`notice.rs`).
+    pub(in crate::world) fn sees_doer(&self, id: ActorId, at: Pos) -> bool {
+        id == self.state.player
+            || (self.perception.sees_actors_at(at)
+                && !self.perception.conceals(id)
+                && !self.struck_unnoticed.contains(&id))
+    }
+
     /// Says `text` if it stops a rest, else notes it.
     fn tell(&mut self, text: impl Into<Msg>, stops_rest: bool) {
         if stops_rest {
@@ -356,11 +365,7 @@ impl World {
                 natural,
                 ..
             } => {
-                // One the player noticed only by its blow on them is told as unseen (`notice.rs`).
-                let sees_attacker = attacker == player
-                    || (perception.sees_actors_at(from)
-                        && !perception.conceals(attacker)
-                        && !self.struck_unnoticed.contains(&attacker));
+                let sees_attacker = self.sees_doer(attacker, from);
                 let sees_target = target == player || perception.sees_actors_at(to);
                 let creature = (self.actor_or_fallen(attacker)).map(|a| a.creature);
                 if target == player {
@@ -394,6 +399,28 @@ impl World {
                     }
                 }
                 sees_attacker && sees_target
+            }
+            Event::Technique { by, at, ability } => {
+                let me = self.actor_or_fallen(by).filter(|_| self.sees_doer(by, at));
+                reports.extend(me.map(|me| {
+                    let line = Msg::new(msg::creatures::USES_TECHNIQUE)
+                        .role("who", self.called_phrase(me))
+                        .role("ability", content.weapon_ability_phrase(ability));
+                    (line, close(at))
+                }));
+                me.is_some()
+            }
+            Event::Driven { actor, from: at } | Event::Slammed { actor, at } => {
+                let seen = actor == player || perception.sees_actors_at(at);
+                if seen {
+                    let who = end(actor, true);
+                    let line = match e {
+                        Event::Driven { .. } => fight::driven_message(&who),
+                        _ => fight::slammed_message(&who),
+                    };
+                    reports.push((line, close(at)));
+                }
+                seen
             }
             Event::FellThroughIce { actor, at } => {
                 // The player's own fall was said as it happened.
