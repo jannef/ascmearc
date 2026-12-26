@@ -95,7 +95,7 @@ limit was set after seeing the result.
 1 dB. A row's `follows = [share, middle]` says so, `middle` the vowels' usual loudness (-27 dB), and `ends` how long a hiss takes to fall.
 **An h is dark.** Between 2.5 and 3.5 kHz a sung one lies 14 dB under its vowel; ours went through the singer's formant whole and lay up to
 11 dB over it, the loudest noise of a line. The rows for s, z, ʃ, f, ç, x, and h that mend all this cost no words (+0.03 ± 0.02 at most, on
-the 24 lines) and wait for the ear.
+the 24 lines), and the owner chose them.
 
 **The ɹ, measured once more without the aligner's labels** ("merrily" in the round, 15 singers): 80 ms long, middle half 70 to 90, and 3.9 dB softer
 than its vowels (1.9 to 5.2). Ours 100 ms and 2.6 dB, on notes a tenth longer. Not plainly off, and the row won on clear words: it stays. But over
@@ -207,7 +207,7 @@ vowel at once, fades one spectrum into the other: neither's second resonance is 
 It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quarters as high as plain's; (2) on 52 German lines (`final_de.txt` and those of `untouched.txt`) and the 24 English of `untouched.txt`, three seeds, neither recogniser is worse by 2 standard errors in either language, nor on the German lines that hold ö or ü taken alone;
 (3) no leaps, as above. It is not set a second time.
 
-**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear decides, and until then `mixed` stays 0.5.**
+**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear chose it, so `mixed` is 1.**
 
 1. *The second resonance*, share of plain's height, women / men: ø 0.92 / **0.72**, œ 0.85 / **0.65**, y 0.88 / 0.86, ʏ 0.89 / 0.86 (0.75 asked). Before: 0.2 to 0.6. ə, not asked: 0.72 / 0.61, before 0.5 / 0.05.
 2. *The recognisers*, log probability, three seeds, the line the unit: holds.
@@ -222,3 +222,14 @@ It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quar
 3. *Leaps:* at most 0.26 dB more in any band. Holds.
 
 For the ear: Flosshilde's lines from the reference scene ("hütet", "büßt", and nine ə), alone, `mixed` 0.5 against 1.
+
+**The ends of breaths, and the breath of p, t, k (2026-12-26).** After a breath's last n, m, l, or r the voice takes 0.1 s to fade, and the
+mouth had gone back to the vowel by then: "Bangen" ended in "nə", its middle band (0.6 to 3 kHz) up to 25 dB up again. The mouth now stays. After a last t or s
+there was no such thing. The breath after p, t, k has a little hiss over 3.5 kHz. Log probability on the 24 lines seen before, two draws:
+
+| | Whisper, quick | letters, quick | Whisper, even | letters, even |
+|---|---|---|---|---|
+| the mouth stays | +0.044 ± 0.022 | +0.023 ± 0.010 | +0.006 ± 0.005 | +0.005 ± 0.011 |
+| and the breath's hiss | +0.013 ± 0.012 | +0.006 ± 0.013 | +0.011 ± 0.008 | -0.017 ± 0.022 |
+
+So the first helps a little and the second does no harm; no more is claimed for it.

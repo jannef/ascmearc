@@ -27,18 +27,22 @@ def obstruent(held):
     return held.row["mouth"][2][2] >= 25 or "breath" in held.row
 
 
-def near(held, t, into, out, after):
+def near(held, t, into, out, after, stays=False):
     into = min(into * held.pace, held.at - after)
+    if stays:
+        t = t.clamp(max=held.to)
     away = torch.where(t < held.at, (held.at - t) / max(into, 1e-4), torch.where(t > held.to, (t - held.to) / max(out * held.pace, 1e-4), 0 * t))
     return smooth(1 - away)
 
 
-def shut(held, t):
+def shut(held, t, stays=False):
     """How much of its loss there is. As sung (`ends.py`): the voice is 3 dB down 25 ms before the lips or the
     tongue have closed, some 15 as the consonant begins, and gone 30 ms in; it comes back quicker."""
     close, open_ = (0.055, 0.025) if obstruent(held) else (max(2 * held.row["shut"], 0.03),) * 2
     pace = min(held.pace, 1.0)
     came = smooth((t - held.at) / (close * pace) + 0.27)
+    if stays:
+        return came
     return torch.minimum(came, smooth((held.to - t) / (open_ * pace) + 0.4))
 
 
@@ -82,8 +86,10 @@ def bend(p, held, t, short=1.0, seed=1):
     after = -10.0
     for h in held:
         row = h.row
-        come = near(h, t, row["into"], row["out"], after)
-        gone = shut(h, t)
+        # After a breath's last sound the voice takes 0.1 s to fade: with a voice in it the mouth stays as it is, or "Bangen" ends in an ə.
+        stays = h is held[-1] and h.final and not obstruent(h)
+        come = near(h, t, row["into"], row["out"], after, stays)
+        gone = shut(h, t, stays)
         after = h.at
         clear = torch.maximum(clear, come)
         for k, (place, lean, loss) in enumerate(row["mouth"]):
@@ -232,7 +238,8 @@ def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, se
         return tone + air + rush
     # What leaves at the end, in the mouth as it relaxes.
     flow = leaving(laid, samples)
-    out = singer.filtered(noise() * flow, tract(grid, dict(q, level=p["level"]), rate).abs(), fine)
+    relaxed = q if held and held[-1].final and "nose" in held[-1].row else dict(q, level=p["level"])
+    out = singer.filtered(noise() * flow, tract(grid, relaxed, rate).abs(), fine)
     end = int((laid.end - begin) * rate)
     core = vowel[(t > laid.notes[-1][0]) & (t < laid.end - 0.1)]
     here = slice(max(end - 400, 0), end + 1600)
