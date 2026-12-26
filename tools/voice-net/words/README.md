@@ -52,12 +52,21 @@ mixtures searched together; ç and x as read; louder b and ɡ; a shorter s in ts
 pace are far clearer (-1.0 and -0.9 against our -2.0 and -2.1), so neither is the excuse. Worst heard: ɡ, b, r after a
 vowel, m, ö.
 
+**The r, tried once and not here.** Trained singers do not beat one r everywhere: before a vowel, at a word's beginning or
+after a consonant, two to four times, 27 a second; between vowels, before a consonant, and last mostly once, at times
+not at all. Each gap is some 10 dB deep and 16 ms wide. No clear tie to the note's length was found. The table's r beats
+twice everywhere, 25 a second, its gaps 10 ms wide. A roll and a tap set by those measures failed on 24 fresh sentences
+(`german_r.txt`): the letters r lost 0.41 [0.11, 0.72] in log probability, the sentences neither gained nor lost. By
+place, seen only afterwards: heard more often before a vowel (62 to 76 %, 68 to 81 %), less at a syllable's end (41 to
+24 %, 38 to 31 %). So the tap as made here does not carry an ending r; what does in a real one is not yet measured.
+
 ## Measuring
 
 | | |
 |---|---|
-| `align.py` | labels for songs whose text is known, by a small net taught with hand-labelled singing |
+| `align.py` | labels for songs whose text is known, by a small net taught with hand-labelled singing. **Not for r:** in a held vowel two nets put it 0.8 to 1 s off, both alike. The other sounds where two nets agree do stand where a sound is (92 to 100 %; l in English 74 %, ɹ doubtful) |
 | `ends.py`, `steps.py`, `colour.py` | the end of a word; the pitch through a consonant; its bands and course: sung ones, and ours |
+| `beats.py` | how often, how fast, how deep, and how wide a tongue-tip r beats |
 | `lengths.py` | whether the length of a consonant can be told from more than the table. On a song unseen a net is no better than the table (72 to 80 % off, 73); on singers unseen it seems to be (39 %), since it knows the three songs by heart |
 | `touch.py` | whether the hybrid can learn more at consonants than the rules say: real passages sung again, a song kept back. It cannot: a small net gained 0.2 to -0.2 dB of 6 to 7, a constant for each sound 0.0 to 0.2 |
 | `vowels.py` | which mixture of the five vowels a sung vowel is: fitted on half of the singers, judged on the others. Only that of "row" was wrong: it is oʊ, not əʊ |
