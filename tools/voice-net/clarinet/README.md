@@ -22,7 +22,7 @@ tremble, and what the tracker reads from a made tone of still pitch with a clari
 | | seed 1 | seed 2 |
 |---|---|---|
 | as it is | 0.82 | 0.92 |
-| *the pitch that was asked, by itself* | 0.44 | 0.44 |
+| *the pitch that was asked, by itself* | 0.62 | 0.62 |
 | pitch smoothed over 50 ms | 0.67 | 0.77 |
 | loudness and brightness over 50 ms | 0.75 | 0.85 |
 | no chance in the frames | 0.66 | 0.71 |
@@ -31,7 +31,8 @@ tremble, and what the tracker reads from a made tone of still pitch with a clari
 | loudness and brightness over 50 ms, and no chance | 0.54 | 0.56 |
 | breath alone, all else still | 0.28 | 0.30 |
 
-- **The pitch curve is not at fault**: it trembles as the player does, by another method and to the hundredth; smoothing it only takes away what belongs there. Nor is it the tracker or the breath.
+- The pitch asked trembles more than the player's by itself: `voice.py` reads it anew by the partials' phases, and that reading is unquiet. (First given here as 0.44, and the curve called blameless: every second frame had been
+  looked at, and the reading's unrest goes from one frame to the next. Corrected the same hour.) It is a part, not the whole: with a quiet reading 0.77 and 0.88 or so are left. Not the tracker, and not the breath.
 - No one thing by itself takes off half. What the network's *chance* and the *quick parts of its inputs* have in common is that they move the tone's filters from frame to frame; a filter of least delay that moves turns the partials' phases,
   and a turning phase is a wrong pitch. Shown by leaving the strengths of all partials as they are and letting only the filters' phases follow slowly (outputs under a bell of so many ms at half its height):
 
@@ -57,3 +58,23 @@ Held notes are those where neither pitch (0.3 to 0.6 semitones) nor loudness (3 
 
 **Taken: the whole tone, over 150 ms in held notes.** By the letter of the widened rule it would be 100 ms everywhere, by 0.03; that rule forgot to ask for the starts, which it spoils (0.44, 0.33), so it is passed over. The one taken is a
 little nearer in colour as well: what it takes away was no life, only unrest.
+
+### The answer (16:24)
+
+The tests, two draws each, at most 0.1 over b's asked:
+
+| | chorale: b | as it was, seeds 1 and 2 | **calmed** | **calmed, and the pitch as b gets it** | stranger: b | as it was | calmed | **both** |
+|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.27 | 0.63 0.79 | **0.33 0.33** | **0.19 0.20** | 0.28 | 0.85 0.95 | 0.56 0.59 | **0.15 0.18** |
+| of it the tremble | 0.53 | 2.7 2.8 | 0.88 0.68 | 0.18 0.22 | 0.05 | 0.39 0.42 | 0.20 0.20 | 0.08 0.08 |
+| of it the vibrato's depth | 0.13 | 1.2 1.5 | 0.29 0.28 | 0.17 0.14 | 0.26 | 6.8 6.5 | 4.4 4.4 | 0.2 0.2 |
+| 2. starts | 0.32 | 0.14 0.16 | 0.15 0.16 | 0.18 0.17 | 0.59 | 0.11 0.16 | 0.11 0.16 | 0.12 0.17 |
+| 3. colour in time, dB | 8.1 | 3.21 3.52 | 3.15 3.44 | 3.15 3.45 | 9.1 | 3.78 3.83 | 3.73 3.76 | 3.74 3.77 |
+| 6. all, dB | 10.9 | 3.43 4.05 | 3.38 3.98 | 3.37 3.98 | 11.1 | 4.19 4.12 | 4.14 4.05 | 4.15 4.07 |
+| 4. noise, the worst of six, dB (mean of draws) | | 2.7 3.3 | 2.8 3.8 | 3.3 3.9 | | 8.5 8.6 | 8.1 7.9 | 8.1 7.9 |
+
+- **The movement is cured, without training**: the calm alone passes the chorale; the stranger's false vibrato was in the pitch handed over, read by the phases; with the pitch as our patch gets it in b, and as any performer would draw it, the network
+  moves *more* truly than the patch that is steered by the same curves. The second change was found on the learned players of the stranger's tune, and is a second look at the tests.
+- Colour, starts, and jumps are untouched, or better.
+- **What still fails is the noise**: by the letter in the chorale too now (low band where notes change, both seeds together 3.6 dB too little, 3 asked, 3.0 before the cure), and the stranger's as before (8 dB too little over 1.2 kHz).
+- The same two things are worth a trial wherever this kind of network plays: chance and quick curves turn the partials of every one of them.
