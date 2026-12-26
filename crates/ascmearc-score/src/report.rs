@@ -50,6 +50,8 @@ pub struct Report {
     pub bars: Vec<Bar>,
     /// The written note each note of [`Score::notes`] came from, indexed by its [`NoteId`].
     pub spans: Vec<Span>,
+    /// The `w:` line each of [`Score::words`] came from.
+    pub words: Vec<Span>,
     /// The performance's expressions, for the dump: each word beside what it was turned into.
     pub expressions: Vec<Expression>,
     /// The score's `Q:` marks a performance's `[tempo]` replaced, for the dump.

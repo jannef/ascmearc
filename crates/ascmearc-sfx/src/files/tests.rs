@@ -567,11 +567,75 @@ fn each_refusal_of_the_map_names_the_map_file() {
 
 #[test]
 fn the_numbers_files_and_the_map_belong_to_the_base_folder_alone() {
-    for (name, text) in [("limits", SHIPPED_LIMITS), ("map", MAP_BEEP)] {
+    for (name, text) in [("limits", SHIPPED_LIMITS), ("map", MAP_BEEP), ("ipa", "")] {
         let path = format!("campaigns/showcase/data/sounds/{name}.toml");
         let (file, message) = refusal(&files(&[(&path, text)]));
         assert_eq!(file, path);
-        let start = "the sound limits, the mix, and the map are";
+        let start = "the sound limits, the mix, the map, and the signs of sung words are";
         assert!(message.starts_with(start), "{message}");
     }
+}
+
+#[test]
+fn a_sign_out_of_its_range_is_refused_by_its_name() {
+    let shipped = include_str!("../../../../assets/data/sounds/ipa.toml");
+    let cases = [
+        (
+            "share = 0.65",
+            "share = 1.5",
+            "share: 1.5 is not from 0 to 1",
+        ),
+        ("glide = 0.09", "glide = inf", "glide: inf is not"),
+        ("last = 2", "last = 9", "last: 9 is not"),
+        (
+            "ipa = \"w\"",
+            "ipa = \"j\"",
+            "a second row for the sign \"j\"",
+        ),
+        ("ipa = \"w\"", "ipa = \"\"", "the 6. sign is empty"),
+        ("hold = 0.108", "hold = 0", "the sign \"w\": hold: 0 is not"),
+        (
+            "hold = 0.108",
+            "hold = nan",
+            "the sign \"w\": hold: NaN is not",
+        ),
+        (
+            "[330, 0, -5.5]",
+            "[330, 7, -5.5]",
+            "the sign \"w\": a lean: 7 is not",
+        ),
+        (
+            "[330, 0, -5.5]",
+            "[3, 0, -5.5]",
+            "the sign \"w\": a place: 3 is not",
+        ),
+        (
+            "dip = [1000, 300]",
+            "dip = [1000, 0]",
+            "the sign \"m\": dip: 0 is not",
+        ),
+        (
+            "vowel = { ah = 1 }",
+            "vowel = {}",
+            "the sign \"a\": the vowels' shares: 0 is not",
+        ),
+        (
+            "vowel = { ah = 1 }",
+            "",
+            "the sign \"a\": neither a vowel nor a consonant",
+        ),
+        (
+            "vowel = { ah = 1 }",
+            "vowel = { ah = 1 }\nconsonant = { into = 0.1 }",
+            "the sign \"a\": a vowel and a consonant",
+        ),
+    ];
+    for (from, to, expected) in cases {
+        assert_eq!(shipped.matches(from).count(), 1, "{from}");
+        let text = shipped.replacen(from, to, 1);
+        let (file, message) = refusal(&files(&[("data/sounds/ipa.toml", &text)]));
+        assert_eq!(file, "data/sounds/ipa.toml", "{to}");
+        assert!(message.starts_with(expected), "{to}: {message}");
+    }
+    load(&files(&[("data/sounds/ipa.toml", shipped)])).expect("the shipped signs load");
 }

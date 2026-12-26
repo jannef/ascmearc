@@ -27,19 +27,20 @@ use ascmearc_synth::loudness;
 use ascmearc_synth::player::{NOTES as NOTE_VOICES, STEAL_FADE};
 use ascmearc_synth::section::{self, Players};
 use ascmearc_synth::sound::PatchLimits;
-use ascmearc_synth::{Hall, Reverb, Sound, bank, cost, slot, tail_us, validate_patch};
+use ascmearc_synth::{Hall, Phone, Reverb, Sound, bank, cost, slot, tail_us, validate_patch};
 
 use crate::Error;
 use crate::bytes::Out;
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
+use crate::words::{self, Alphabet};
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 6;
+pub(crate) const KIND: u16 = 7;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
@@ -68,7 +69,7 @@ pub fn weight(patch: &Sound, players: u16) -> u64 {
 }
 
 /// One, in 16.16 fixed point.
-const ONE: i64 = 1 << 16;
+pub(crate) const ONE: i64 = 1 << 16;
 
 /// dB, in 16.16: the range of a note's gain (its own, its channel's, and the piece's trim
 /// together), of each end of a note's gain ramp, and of each value of a gain lane. Far wider
@@ -207,11 +208,16 @@ pub enum RampParam {
     Pitch,
     /// −1 to 1, added to the channel's pan: a lane's only.
     Pan,
+    /// A glide from one of the piece's phones to another, vowels both: a note ramp's only.
+    Vowel,
+    /// One of the piece's phones held, a consonant, and how long its times are against its own: a
+    /// note ramp's only.
+    Consonant,
 }
 
 impl RampParam {
     /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
-    /// gain, 1 the pitch, 2 the pan, in the order of the player's
+    /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
     /// [`Param`](ascmearc_synth::player::Param). Which a record may hold (a note ramp no pan, a
     /// lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
@@ -219,15 +225,19 @@ impl RampParam {
             RampParam::Gain => 0,
             RampParam::Pitch => 1,
             RampParam::Pan => 2,
+            RampParam::Vowel => 3,
+            RampParam::Consonant => 4,
         }
     }
 
-    /// [`RampParam::byte`] read back; `None` past 2.
+    /// [`RampParam::byte`] read back; `None` past 4.
     pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
         match byte {
             0 => Some(RampParam::Gain),
             1 => Some(RampParam::Pitch),
             2 => Some(RampParam::Pan),
+            3 => Some(RampParam::Vowel),
+            4 => Some(RampParam::Consonant),
             _ => None,
         }
     }
@@ -239,7 +249,34 @@ impl RampParam {
             RampParam::Gain => Param::Gain,
             RampParam::Pitch => Param::Pitch,
             RampParam::Pan => Param::Pan,
+            RampParam::Vowel => Param::Vowel,
+            RampParam::Consonant => Param::Consonant,
         }
+    }
+
+    /// [`RampParam::player`] back; `None` for one no piece holds.
+    pub(crate) fn of_player(param: ascmearc_synth::player::Param) -> Option<RampParam> {
+        (0..=4)
+            .filter_map(RampParam::of_byte)
+            .find(|own| own.player() == param)
+    }
+
+    /// The ranges of a note ramp's two ends, in a piece of `phones`; `None` for a pan's, which no
+    /// note has.
+    pub(crate) fn of_note(self, phones: usize) -> Option<[(i64, i64); 2]> {
+        let phone = (0, (phones as i64 - 1) * ONE);
+        match self {
+            RampParam::Gain => Some([GAIN; 2]),
+            RampParam::Pitch => Some([BEND; 2]),
+            RampParam::Pan => None,
+            RampParam::Vowel => Some([phone; 2]),
+            RampParam::Consonant => Some([phone, (0, 2 * ONE)]),
+        }
+    }
+
+    /// Whether it is of the words: a place in time, which no turn of the tempo cuts.
+    pub(crate) fn sung(self) -> bool {
+        matches!(self, RampParam::Vowel | RampParam::Consonant)
     }
 }
 
@@ -267,6 +304,8 @@ pub struct PackedPiece {
     pub ramps: Vec<Ramp>,
     /// Sorted by (channel, param, from).
     pub lanes: Vec<Ramp>,
+    /// The sounds its words use, each as its singer makes it.
+    pub phones: Vec<Phone>,
     /// The patches its channels play, each once, in the order of their first use.
     pub patches: Vec<Sound>,
 }
@@ -275,6 +314,7 @@ pub(crate) const CHANNEL: usize = 2 + 4 + 2;
 pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
 pub(crate) const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 pub(crate) const SEGMENT: usize = 8 + 8;
+pub(crate) const PHONE: usize = 8 * Phone::NUMBERS;
 
 /// Packs `score` as `playback` says, each channel on its entry's patch (a sound's `id` among
 /// `patches`), with the numbers it is played with. Refused ([`Refusal`]): a voice of the score
@@ -286,6 +326,18 @@ pub fn pack(
     playback: &Playback,
     patches: &[Sound],
     limits: &PlaybackLimits,
+) -> Result<Vec<u8>, Refusal> {
+    pack_sung(score, playback, patches, limits, &Alphabet::default())
+}
+
+/// [`pack`], its words ([`Score::words`]) read by `ipa`. Refused too: a syllable with a sign that
+/// is not in it, and words on a patch with no singer.
+pub fn pack_sung(
+    score: &Score,
+    playback: &Playback,
+    patches: &[Sound],
+    limits: &PlaybackLimits,
+    ipa: &Alphabet,
 ) -> Result<Vec<u8>, Refusal> {
     // The patches the channels' entries name, each once, in the order of first use.
     let mut used: Vec<&Sound> = Vec::new();
@@ -320,6 +372,19 @@ pub fn pack(
         });
         tails.push(tail_us(sound));
     }
+    let singers: Vec<_> = (channels.iter())
+        .map(|c| {
+            let mut layers = used[usize::from(c.patch)].layers.iter();
+            layers.find_map(|layer| layer.singer.as_deref())
+        })
+        .collect();
+    let sung;
+    let (score, phones, sounds) = if score.words.is_empty() {
+        (score, &[][..], &[][..])
+    } else {
+        sung = words::lay(score, &singers, ipa)?;
+        (&sung.score, &*sung.phones, &*sung.sounds)
+    };
     let peak = fit(score, playback, &tails, limits.voices)?.piece.voices;
     let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
@@ -378,6 +443,8 @@ pub fn pack(
             end: ramp.end.raw(),
         });
     }
+    ramps.extend(sounds);
+    ramps.sort_by_key(|r| (r.owner, r.from));
     let mut lanes = Vec::with_capacity(score.channel_ramps.len());
     for ramp in &score.channel_ramps {
         lanes.push(Ramp {
@@ -415,6 +482,7 @@ pub fn pack(
         notes,
         ramps,
         lanes,
+        phones: phones.to_vec(),
         patches: used.into_iter().cloned().collect(),
     };
     let bytes = piece.write();
@@ -493,6 +561,8 @@ impl PackedPiece {
                 out.i32(l.end);
             }
         }
+        out.len(self.phones.len());
+        self.phones.iter().for_each(|p| write_phone(&mut out, *p));
         let bank = bank::write(&self.patches);
         out.len(bank.len());
         out.0.extend_from_slice(&bank);
@@ -593,16 +663,21 @@ impl PackedPiece {
             return fail(format!("note ramp {k}: out of order or out of its note"));
         }
         *last = (r.owner, r.from);
-        let range = match r.param {
-            RampParam::Gain => GAIN,
-            RampParam::Pitch => BEND,
-            RampParam::Pan => return fail(format!("note ramp {k}: a ramp of the pan")),
+        let Some(ranges) = r.param.of_note(self.phones.len()) else {
+            return fail(format!("note ramp {k}: a ramp of the pan"));
         };
-        for value in [r.start, r.end] {
+        for (value, range) in [r.start, r.end].into_iter().zip(ranges) {
             within(i64::from(value), range, || {
                 format!("note ramp {k}: a value")
             })?;
         }
+        let phone = |value: i32| self.phones[(i64::from(value) / ONE) as usize];
+        let sound = match r.param {
+            RampParam::Vowel => (phone(r.start).check(true)).and(phone(r.end).check(true)),
+            RampParam::Consonant => phone(r.start).check(false),
+            _ => Ok(()),
+        };
+        sound.map_err(|why| Error::damaged(format!("note ramp {k}: {why}")))?;
         Ok(())
     }
 
@@ -624,7 +699,7 @@ impl PackedPiece {
         let range = match l.param {
             RampParam::Gain => GAIN,
             RampParam::Pan => PAN,
-            RampParam::Pitch => return fail(format!("lane {k}: a lane of the pitch")),
+            _ => return fail(format!("lane {k}: a lane of what only a note has")),
         };
         for value in [l.start, l.end] {
             within(i64::from(value), range, || format!("lane {k}: a value"))?;
@@ -654,6 +729,11 @@ fn within(value: i64, range: (i64, i64), what: impl Fn() -> String) -> Result<()
         )));
     }
     Ok(())
+}
+
+/// A phone's numbers, as the packed piece and the timed score both hold them.
+pub(crate) fn write_phone(out: &mut Out, mut phone: Phone) {
+    phone.numbers().for_each(|x| out.f64(*x));
 }
 
 /// The hall as the packed piece and the timed score both hold it: a byte, 1 with a hall, and

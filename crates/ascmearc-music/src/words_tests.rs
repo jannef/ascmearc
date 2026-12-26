@@ -1,0 +1,234 @@
+//! Words read and laid out in time.
+
+use ascmearc_synth::Phone;
+use ascmearc_synth::sound::{Part, Singer, Vowel, VowelRow, Wave};
+
+use crate::packed::{ONE, PackedPiece, PlaybackLimits, RampParam, pack_sung};
+use crate::playback::Refusal;
+use crate::render::render;
+use crate::test_support::{on, patches, score};
+use crate::timed::Quality;
+use crate::words::{Alphabet, Mix, Sign};
+
+/// "a", the end of a diphthong "e̯" (0.1 s), "e", and the consonants "m" (0.08 s) and "l" (0.04 s).
+fn alphabet() -> Alphabet {
+    let vowel = |ipa: &str, hold, mix| Sign {
+        ipa: ipa.into(),
+        hold,
+        vowel: Some(mix),
+        consonant: Phone::default(),
+    };
+    let consonant = |ipa: &str, hold, place| Sign {
+        ipa: ipa.into(),
+        hold,
+        vowel: None,
+        consonant: Phone {
+            mouth: [[place, 0.0, 6.0]; 5],
+            into: 0.03,
+            out: 0.03,
+            shut: 0.01,
+            ..Phone::default()
+        },
+    };
+    let none = Mix::default();
+    let formants = [[500.0, 0.0, 80.0]; 5];
+    Alphabet {
+        share: 0.5,
+        glide: 0.06,
+        last: 2.0,
+        before: 0.4,
+        spill: 0.8,
+        free: 0.1,
+        held: 1.5,
+        falls: 0.3,
+        rises: 0.7,
+        sign: vec![
+            vowel("a", 0.0, Mix { ah: 1.0, ..none }),
+            vowel("e", 0.0, Mix { eh: 1.0, ..none }),
+            vowel("e̯", 0.1, Mix { eh: 1.0, ..none }),
+            consonant("m", 0.08, 300.0),
+            consonant("l", 0.04, 400.0),
+        ],
+        vowels: [Vowel::Ah, Vowel::Eh]
+            .map(|vowel| VowelRow {
+                part: Part::Alto,
+                vowel,
+                formants,
+            })
+            .into(),
+    }
+}
+
+/// `body` at 60 quarters a minute, sung by an alto on a sine.
+fn sung(body: &str) -> Result<PackedPiece, Refusal> {
+    sung_on(body, 500.0)
+}
+
+/// The same, the singer's own vowel's formants at `hertz`.
+fn sung_on(body: &str, hertz: f64) -> Result<PackedPiece, Refusal> {
+    let abc = format!("X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n{body}\n");
+    let score = score(&abc, "[[voice]]\nid = \"1\"\nwords = true\n");
+    let mut patches = patches();
+    patches[0].layers[0].wave = Wave::Glottal;
+    let mut singer = Singer::new(Part::Alto, Vowel::Ah);
+    singer.formants = Some([[hertz, 0.0, 80.0]; 5]);
+    singer.size = 0.8;
+    patches[0].layers[0].singer = Some(Box::new(singer));
+    let limits = PlaybackLimits::DEFAULT;
+    pack_sung(&score, &on(&score, "sine"), &patches, &limits, &alphabet())
+        .map(|bytes| PackedPiece::read(&bytes).expect("it reads"))
+}
+
+/// Timed and played: the same bits however it is cut, and not those of the same notes without words.
+#[test]
+fn a_sung_piece_plays() {
+    let play = |piece: &PackedPiece, blocks: &[usize]| {
+        let quality = (48_000, Quality::Auto);
+        render(&piece.write(), quality, blocks, 96_000).expect("it plays")
+    };
+    let mut piece = sung("z/ C/ D/ C/ z2|\nw: ma lae̯ am").expect("it packs");
+    let words = play(&piece, &[512]);
+    assert!(words.iter().all(|x| x.is_finite()) && words.iter().any(|x| x.abs() > 0.001));
+    assert!(words == play(&piece, &[1, 77, 256]));
+    piece.ramps.retain(|r| !r.param.sung());
+    assert!(words != play(&piece, &[512]));
+}
+
+#[test]
+fn a_vowel_of_no_width_is_refused() {
+    let mut piece = sung("C z3|\nw: ma").expect("it packs");
+    let vowel = piece.ramps.iter().find(|r| r.param == RampParam::Vowel);
+    let phone = vowel.expect("a vowel").start / ONE as i32;
+    piece.phones[phone as usize].mouth[2][2] = 0.0;
+    assert!(PackedPiece::read(&piece.write()).is_err());
+}
+
+/// Each sound of `body`: its sign's kind, and its place in milliseconds.
+fn sounds(body: &str) -> Vec<(RampParam, i64, i64)> {
+    let piece = sung(body).expect("it packs");
+    let ms = |t: u64| (4000.0 * t as f64 / piece.tempo.grid() as f64).round() as i64;
+    (piece.ramps.iter())
+        .filter(|r| r.param.sung())
+        .map(|r| (r.param, ms(r.from), ms(r.to)))
+        .collect()
+}
+
+use RampParam::{Consonant as C, Vowel as V};
+
+/// The vowel is on the beat; its consonants come before it, the first of a breath in the rest.
+#[test]
+fn the_vowel_is_on_the_beat() {
+    let expected = [
+        (C, 920, 1000),
+        (V, 1000, 1000),
+        (C, 1960, 2000),
+        (V, 1960, 2000),
+        // The last is twice as long, and more of it lies after the note's end, its gate's.
+        (C, 2856, 3016),
+    ];
+    assert_eq!(sounds("z CD z|\nw: ma lam"), expected);
+    let piece = sung("z CD z|\nw: ma lam").expect("it packs");
+    let quarter = piece.tempo.grid() as f64 / 4.0;
+    let note = piece.notes[0];
+    assert!((note.onset as f64 / quarter - 0.92).abs() < 0.001);
+    let end = note.end as f64 / quarter;
+    assert!((end - 3.016).abs() < 0.001, "{end}");
+}
+
+/// The pitch leaves for the next note while its consonants close the mouth: soon to fall, late to rise.
+#[test]
+fn the_pitch_falls_early_and_rises_late() {
+    for (notes, leaves) in [("CD", 0.988), ("DC", 0.972)] {
+        // Two consonants of 0.08 and 0.04 s before the beat at 1 s, of which the first is the last syllable's.
+        let piece = sung(&format!("{notes} z2|\nw: am la")).expect("it packs");
+        let step = (piece.ramps.iter())
+            .rfind(|r| r.param == RampParam::Pitch)
+            .expect("a step");
+        let at = 4.0 * step.from as f64 / piece.tempo.grid() as f64;
+        assert!((at - leaves).abs() < 0.001, "{notes}: {at}");
+    }
+}
+
+/// A short note held, or a grace, before a syllable: its pitch is sung before the syllable's comes, however long the
+/// consonants are.
+#[test]
+fn a_syllable_is_sung_on_its_own_pitch() {
+    for body in ["C D/32 C z63/32|\nw: la_ ma", "C {D/8}C z2|\nw: la ma"] {
+        let piece = sung(body).expect("it packs");
+        let steps: Vec<_> = (piece.ramps.iter())
+            .filter(|r| r.param == RampParam::Pitch)
+            .collect();
+        let last = steps.last().map(|step| step.end);
+        assert_eq!((steps.len(), last), (3, Some(0)), "{body}: {steps:?}");
+    }
+}
+
+/// Two of one place are one, and longer: the mouth shuts once.
+#[test]
+fn a_consonant_met_by_its_like_is_held() {
+    let expected = [(V, 0, 0), (C, 880, 1000), (V, 880, 1000)];
+    assert_eq!(sounds("CD z2|\nw: am ma"), expected);
+    // It is the second syllable's: the pitch falls within it, not on the beat.
+    let piece = sung("CD z2|\nw: am ma").expect("it packs");
+    let step = piece.ramps.iter().rfind(|r| r.param == RampParam::Pitch);
+    let at = 4.0 * step.expect("a step").from as f64 / piece.tempo.grid() as f64;
+    assert!((at - 0.964).abs() < 0.001, "{at}");
+    // A breath's last is no shorter for being written twice.
+    assert_eq!(sounds("C z3|\nw: amm"), sounds("C z3|\nw: am"));
+}
+
+/// A diphthong's end comes before what follows it, and a vowel is glided to from a vowel.
+#[test]
+fn a_diphthong_ends_before_the_next_syllable() {
+    let expected = [(V, 0, 0), (V, 840, 940), (V, 940, 1000)];
+    assert_eq!(sounds("CD z2|\nw: ae̯-a"), expected);
+}
+
+/// In a fast phrase the consonants take half the note before them, each shortened alike.
+#[test]
+fn consonants_shrink_in_a_fast_phrase_and_none_is_lost() {
+    let expected = [(V, 0, 0), (C, 63, 104), (V, 63, 125), (C, 104, 125)];
+    assert_eq!(sounds("C/8D/8 z7/4 z2|\nw: a mla"), expected);
+}
+
+/// However long the rest after it, a short last vowel keeps its share.
+#[test]
+fn a_last_consonant_takes_no_more_than_its_share_of_a_short_vowel() {
+    // The note's gate ends at 115 ms.
+    let expected = [(V, 0, 0), (C, 58, 218)];
+    assert_eq!(sounds("C/8 z15/8 z2|\nw: am"), expected);
+}
+
+/// With no rest before it, a breath's first consonant pushes into its own note.
+#[test]
+fn with_no_room_before_it_a_consonant_pushes_into_its_note() {
+    assert_eq!(sounds("C z3|\nw: ma")[..], [(V, 0, 0), (C, 0, 80)]);
+}
+
+#[test]
+fn an_unreadable_syllable_is_refused_by_its_sign() {
+    let why = |body: &str| match sung(body) {
+        Err(Refusal::Word { word, why }) => (word, why),
+        other => panic!("{other:?}"),
+    };
+    let (word, message) = why("CD z2|\nw: ma laʃ");
+    assert_eq!(word, 1);
+    assert!(message.contains("\"ʃ\" (its 3.)"), "{message}");
+    assert!(why("C z3|\nw: ml").1.contains("no vowel"));
+    assert!(why("C z3|\nw: ama").1.contains("two vowels"));
+}
+
+/// A patch's own vowel is the one its words sing, and its consonants move with it. The size is the
+/// synthesiser's to add.
+#[test]
+fn words_are_sung_in_the_singers_own_mouth() {
+    let piece = sung_on("z C z2|\nw: ma", 1000.0).expect("it packs");
+    let places: Vec<f64> = piece.phones.iter().map(|phone| phone.mouth[1][0]).collect();
+    // Of two vowels one is twice the row's: the mean ratio is the root of 2.
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0], 1000.0);
+    assert!(
+        (places[1] - 300.0 * 2.0_f64.sqrt()).abs() < 1e-9,
+        "{places:?}"
+    );
+}

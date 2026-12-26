@@ -1,0 +1,94 @@
+# The signs of the phonetic alphabet that sung words are written in (a score's w: lines), for every
+# singer alike. Only what a piece sings has a row.
+#
+# share: the most of a note the consonants after it may take; past it they are all shortened alike.
+# glide: seconds from a vowel to one that follows with no consonant between.
+# last, before, spill, free: a breath's last consonants are `last` times as long; the share `before` of
+#   them lies before the note's written end, the others in the rest after it, over at most the share
+#   `spill` of it and to `free` seconds before the next breath.
+# held: two consonants of one place are one, so many times as long.
+# falls, rises: where in the consonants' time the pitch leaves for a lower note and for a higher one. It
+#   is then half way some 55 and 30 ms before the vowel, as trained singers' is.
+#
+# A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
+# With a hold it is the end of a diphthong, and takes that long to come.
+#
+# A CONSONANT, for the mouth of the alto of vowels.toml at size 1. Another singer's places are moved by
+# how their vowels' third to fifth formants stand to hers:
+#   hold      seconds it lasts at most. Sung ones are longer than spoken: a listener knows more of
+#             them the longer they are, up to 200 ms, and most of the gain is there by 75 (Vurma and
+#             others, Interspeech 2025).
+#   mouth     the five formants, each [place in Hz, lean, dB it loses]. The place is where the formant
+#             points, the lean the share of the vowel's own it keeps: the locus equation's slope k
+#             and its intercept c as the place c / (1 - k).
+#   into, out seconds the mouth takes to its place and from it
+#   shut      seconds the losses take to come and to go
+#   nose      its resonance, [Hz, dB against the vowel's first formant, Hz of width]
+#   dip       what the shut mouth behind it swallows, [Hz, Hz of width]
+#
+# Where the numbers are from:
+#   the second formant of m (as b) and n (as d): k 0.89 and c 99 Hz, k 0.42 and c 1211 Hz, the mean of
+#     twenty speakers (Sussman, McCaffrey, and Matthews, JASA 90(3), 1991, as Reid quotes them, "Study
+#     of Locus Equations as Features", University of Georgia, 2016, p. 16). They measured stops; that
+#     a nasal made at the same place points the same way is taken for granted here.
+#   the other places: Klatt, "Software for a cascade/parallel formant synthesizer", JASA 67(3), 1980,
+#     table III, a man's, times 1.15 for a woman's shorter throat
+#   l's second formant: a clear l's, about 1500 Hz, not an English one's; the nose's resonance, 250 to
+#     300 Hz, and its dips, 750 to 1250 Hz for m and 1450 to 2200 Hz for n (Fujimura): Coleman,
+#     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
+#   the lengths and the losses: measured on sung consonants against the vowels beside them; those of w, l,
+#     m, and n were then searched for the clearest words, with the third formants, and heard
+
+share = 0.65
+glide = 0.09
+last = 2
+before = 0.4
+spill = 0.8
+free = 0.1
+held = 1.5
+falls = 0.3
+rises = 0.7
+
+[[sign]]
+ipa = "a"
+vowel = { ah = 1 }
+
+[[sign]]
+ipa = "ɛ"
+vowel = { eh = 0.7, ah = 0.3 }
+
+[[sign]]
+ipa = "ə"
+vowel = { eh = 0.5, oh = 0.3, ah = 0.2 }
+
+# The end of "ei", which is sung as a closed e, not as an i: Siebs, "Deutsche Bühnenaussprache" (2nd
+# ed., 1901), pp. 53-54; Hey, "Deutscher Gesangs-Unterricht" I (1884), p. 36.
+[[sign]]
+ipa = "e̯"
+hold = 0.13
+vowel = { eh = 0.7, ee = 0.3 }
+
+[[sign]]
+ipa = "j"
+hold = 0.11
+consonant = { mouth = [[300, 0, -3], [2380, 0.1, 5], [3470, 0.1, 2], [4000, 0.8, 8], [5000, 1, 11]], into = 0.07, out = 0.08, shut = 0.06 }
+
+[[sign]]
+ipa = "w"
+hold = 0.108
+consonant = { mouth = [[330, 0, -5.5], [700, 0.1, 7.5], [2824, 0.3, 22.4], [4000, 0.8, 30.4], [5000, 1, 45.3]], into = 0.038, out = 0.059, shut = 0.06 }
+
+[[sign]]
+ipa = "l"
+hold = 0.0975
+consonant = { mouth = [[360, 0, -2.4], [1500, 0.2, 11], [3360, 0.3, 8], [4000, 0.8, 3.1], [5000, 1, 33.5]], into = 0.045, out = 0.045, shut = 0.015 }
+
+[[sign]]
+ipa = "m"
+hold = 0.117
+consonant = { mouth = [[280, 0, 6], [818, 0.89, 11.5], [2450, 0.5, 21.5], [4000, 0.8, 28.1], [5000, 1, 33.3]], into = 0.04, out = 0.04, shut = 0.012, nose = [270, -1, 100], dip = [1000, 300] }
+
+[[sign]]
+ipa = "n"
+hold = 0.085
+consonant = { mouth = [[280, 0, 8.8], [2088, 0.42, 13], [3081, 0.5, 22], [4000, 0.8, 40.4], [5000, 1, 33.3]], into = 0.045, out = 0.045, shut = 0.012, nose = [270, -1, 100], dip = [1800, 500] }

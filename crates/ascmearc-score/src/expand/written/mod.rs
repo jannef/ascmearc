@@ -8,9 +8,10 @@
 //!
 //! This module holds the state and reads the header and the fields; `notes.rs` reads the
 //! items (notes, chords, rests, graces, tuplets, broken rhythm, decorations), `bars.rs` the
-//! bar lines, bar rests, endings, and overlays.
+//! bar lines, bar rests, endings, and overlays, `lyrics.rs` the words under the notes.
 
 mod bars;
+mod lyrics;
 mod notes;
 
 use alloc::collections::BTreeMap;
@@ -58,6 +59,7 @@ pub(crate) struct WItem {
     pub rest: bool,
     pub marks: Vec<Mark>,
     pub graces: Vec<Grace>,
+    pub syllable: Option<(String, Span)>,
     pub span: Span,
 }
 
@@ -180,6 +182,9 @@ struct VoiceWalk {
     /// `Z4` in the open bar: how many bars, where.
     bar_rest: Option<(u32, Span)>,
     parts: Vec<(Time, char, Span)>,
+    /// The bar and item the last `w:` line began at, and the first it did not reach.
+    sung: (usize, usize),
+    unsung: (usize, usize),
     /// The next bar's number.
     number: u32,
 }
@@ -267,6 +272,8 @@ impl Walker {
             overlay: None,
             bar_rest: None,
             parts: Vec::new(),
+            sung: (0, 0),
+            unsung: (0, 0),
             number: 1,
         };
         let mut walker = Walker {
@@ -482,6 +489,7 @@ impl Walker {
                 v.parts.push((at, name, field.span));
             }
             FieldValue::Instruction(d) => self.directive(d),
+            FieldValue::Lyrics(tokens) => self.lyrics(tokens, field.span),
             _ => {}
         }
         Ok(())

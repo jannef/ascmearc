@@ -40,6 +40,7 @@ mod standard;
 #[cfg(test)]
 mod standard_tests;
 mod tempo;
+mod words;
 
 #[cfg(all(test, feature = "serde"))]
 mod errors_tests;
@@ -49,6 +50,8 @@ mod ornament_tests;
 pub(crate) mod proptests;
 #[cfg(all(test, feature = "serde"))]
 mod tests;
+#[cfg(all(test, feature = "serde"))]
+mod words_tests;
 
 use core::ops::Range;
 
@@ -312,7 +315,8 @@ fn perform_faults(
         })
         .collect();
     let mut expressions = notes::expressions(timeline, perf)?;
-    let built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
+    let mut built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
+    words::sing(timeline, perf, &mut built)?;
     let lanes = lanes::build(timeline, perf, &channels)?;
     let looped = tempo::looped(timeline, perf, &built)?;
     let tempo = tempo::map(
@@ -323,11 +327,13 @@ fn perform_faults(
         &lanes.points,
         looped.as_ref(),
     )?;
-    let (notes, note_ramps, spans) = notes::order(built);
+    let (notes, note_ramps, words, spans) = notes::order(built);
+    let (words, word_spans) = words.into_iter().unzip();
     let score = Score {
         channels,
         notes,
         note_ramps,
+        words,
         channel_ramps: lanes.ramps,
         tempo: tempo.map,
         length: timeline.length,
@@ -338,6 +344,7 @@ fn perform_faults(
         tune,
         bars: timeline.bars.clone(),
         spans,
+        words: word_spans,
         expressions: expressions
             .iter()
             .map(|e| Expression {

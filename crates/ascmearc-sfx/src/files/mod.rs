@@ -32,6 +32,7 @@ mod render_tests;
 mod tests;
 
 use crate::GameSound;
+use ascmearc_music::Alphabet;
 use ascmearc_synth::Sound;
 use std::collections::BTreeMap;
 
@@ -77,6 +78,8 @@ pub struct Sounds {
     limits: SoundLimits,
     mix: SoundMix,
     map: SoundMap,
+    /// The signs sung words are written in.
+    ipa: Alphabet,
     /// Every file's text: what a piece packed ahead was packed from (`music/load.rs`).
     texts: TextHash,
 }

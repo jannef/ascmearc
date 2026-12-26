@@ -10,7 +10,7 @@ use crate::expand::GRID;
 use crate::fixed::Fixed;
 use crate::perform::lanes::{Knots, value};
 use crate::score::{
-    ChanParam, Channel, ChannelRamp, Loop, Note, NoteId, NoteParam, NoteRamp, Score,
+    ChanParam, Channel, ChannelRamp, Loop, Note, NoteId, NoteParam, NoteRamp, Score, Word,
 };
 use crate::time::{Segment, TempoMap, Time, lcm, tempo::BASE_MAX};
 use alloc::vec::Vec;
@@ -60,8 +60,8 @@ impl fmt::Display for JoinError {
 
 impl core::error::Error for JoinError {}
 
-/// A note and its ramps, before the notes are numbered.
-type Held = (Note, Vec<NoteRamp>);
+/// A note, its ramps, and its words, before the notes are numbered.
+type Held = (Note, Vec<NoteRamp>, Vec<Word>);
 
 use JoinError::Range;
 
@@ -86,7 +86,9 @@ impl Score {
 
         let mut held: Vec<Held> = Vec::new();
         for note in self.notes.iter().filter(|n| n.onset < leave) {
-            held.push(cut(note, self.ramps_of(note.id), leave)?);
+            let (note, ramps) = cut(note, self.ramps_of(note.id), leave)?;
+            let words = self.words_of(note.id).iter().filter(|w| w.at < leave);
+            held.push((note, ramps, words.cloned().collect()));
         }
         let own = held.len();
         let mut unmet = seam.tied.clone();
@@ -115,11 +117,15 @@ impl Score {
                     })
                 })
                 .collect::<Result<Vec<_>, _>>()?;
+            let mut words = next.words_of(note.id).to_vec();
+            for word in &mut words {
+                word.at = add(word.at, shift)?;
+            }
             let last = (note.onset == enter && seam.tied.contains(&channel))
                 .then(|| last_at(&held[..own], channel, note.pitch, leave))
                 .flatten();
             let Some(k) = last else {
-                held.push((moved, ramps));
+                held.push((moved, ramps, words));
                 continue;
             };
             unmet.retain(|&c| c != channel);
@@ -130,19 +136,20 @@ impl Score {
                     true,
                 )?)
                 .ok_or(Range)?;
-            go_on(&mut held[k], &(moved, ramps), leave, step)?;
+            go_on(&mut held[k], (moved, ramps, words), leave, step)?;
         }
         if let Some(&c) = unmet.first() {
             return Err(JoinError::Untied(c));
         }
 
-        held.sort_by_key(|(n, _)| (n.onset, n.channel, n.pitch));
+        held.sort_by_key(|(n, ..)| (n.onset, n.channel, n.pitch));
         let mut notes = Vec::with_capacity(held.len());
-        let mut note_ramps = Vec::new();
-        for (k, (note, ramps)) in held.into_iter().enumerate() {
+        let (mut note_ramps, mut words) = (Vec::new(), Vec::new());
+        for (k, (note, ramps, sung)) in held.into_iter().enumerate() {
             let id = NoteId::try_from(k).map_err(|_| Range)?;
             notes.push(Note { id, ..note });
             note_ramps.extend(ramps.into_iter().map(|r| NoteRamp { note: id, ..r }));
+            words.extend(sung.into_iter().map(|w| Word { note: id, ..w }));
         }
 
         let mut channel_ramps = Vec::new();
@@ -187,6 +194,7 @@ impl Score {
             channels,
             notes,
             note_ramps,
+            words,
             channel_ramps,
             tempo: tempo(&self.tempo, &next.tempo, seam)?,
             length,
@@ -202,6 +210,12 @@ impl Score {
         let first = self.note_ramps.partition_point(|r| r.note < note);
         let last = self.note_ramps.partition_point(|r| r.note <= note);
         &self.note_ramps[first..last]
+    }
+
+    fn words_of(&self, note: NoteId) -> &[Word] {
+        let first = self.words.partition_point(|w| w.note < note);
+        let last = self.words.partition_point(|w| w.note <= note);
+        &self.words[first..last]
     }
 
     /// The line a channel's `param` follows; empty with no lane.
@@ -260,7 +274,7 @@ fn add_channel(channels: &mut Vec<Channel>, channel: &Channel) -> u16 {
 }
 
 /// `note` as it is up to `leave`.
-fn cut(note: &Note, ramps: &[NoteRamp], leave: Time) -> Result<Held, JoinError> {
+fn cut(note: &Note, ramps: &[NoteRamp], leave: Time) -> Result<(Note, Vec<NoteRamp>), JoinError> {
     if note.end() <= leave {
         return Ok((*note, ramps.to_vec()));
     }
@@ -294,8 +308,9 @@ fn last_at(held: &[Held], channel: u16, pitch: Fixed, leave: Time) -> Option<usi
 
 /// `held` goes on over the line at `leave` as `next`, its level from where it was to `next`'s over
 /// what is left of it; the channel's own level falls by `step` there.
-fn go_on(held: &mut Held, next: &Held, leave: Time, step: Time) -> Result<(), JoinError> {
-    let (note, ramps) = held;
+fn go_on(held: &mut Held, next: Held, leave: Time, step: Time) -> Result<(), JoinError> {
+    let (note, ramps, words) = held;
+    words.extend(next.2);
     let end = next.0.end();
     let louder = next.0.gain.checked_sub(note.gain).ok_or(Range)?.ratio();
     let line = |ramps: &[NoteRamp], param| {

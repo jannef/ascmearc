@@ -5,13 +5,14 @@
 //! the bytes' order, then the checks in [`PackedPiece::check_head`]'s order.
 
 use ascmearc_score::time::{Segment, TempoMap};
-use ascmearc_synth::bank;
+use ascmearc_synth::{Phone, bank};
 
 use crate::Error;
 use crate::bytes::In;
 use crate::packed::{
-    CHANNEL, Channel, KIND, LINE, Looped, NOTE, Note, PackedPiece, PlaybackLimits, Ramp, RampParam,
-    SEGMENT, TIERS, check_limits, check_segment, check_tempo_end, check_tempo_head, hall_of,
+    CHANNEL, Channel, KIND, LINE, Looped, NOTE, Note, PHONE, PackedPiece, PlaybackLimits, Ramp,
+    RampParam, SEGMENT, TIERS, check_limits, check_segment, check_tempo_end, check_tempo_head,
+    hall_of,
 };
 use crate::timed::STEP;
 use alloc::vec::Vec;
@@ -25,6 +26,7 @@ enum Table {
     Notes,
     Ramps,
     Lanes,
+    Phones,
 }
 
 /// Where the reading has got to.
@@ -80,6 +82,7 @@ impl Reading {
                 notes: Vec::new(),
                 ramps: Vec::new(),
                 lanes: Vec::new(),
+                phones: Vec::new(),
                 patches: Vec::new(),
             },
             seconds: 0,
@@ -160,6 +163,7 @@ impl Reading {
                     Table::Channels => CHANNEL,
                     Table::Notes => NOTE,
                     Table::Ramps | Table::Lanes => LINE,
+                    Table::Phones => PHONE,
                 })?;
                 match table {
                     Table::Segments => self.segments.reserve_exact(count),
@@ -167,6 +171,7 @@ impl Reading {
                     Table::Notes => p.notes.reserve_exact(count),
                     Table::Ramps => p.ramps.reserve_exact(count),
                     Table::Lanes => p.lanes.reserve_exact(count),
+                    Table::Phones => p.phones.reserve_exact(count),
                 }
                 Phase::Table(table, Some(count))
             }
@@ -185,7 +190,8 @@ impl Reading {
                     (0, Table::Channels) => Phase::Table(Table::Notes, None),
                     (0, Table::Notes) => Phase::Table(Table::Ramps, None),
                     (0, Table::Ramps) => Phase::Table(Table::Lanes, None),
-                    (0, Table::Lanes) => Phase::Set,
+                    (0, Table::Lanes) => Phase::Table(Table::Phones, None),
+                    (0, Table::Phones) => Phase::Set,
                     (left, _) => Phase::Table(table, Some(left)),
                 }
             }
@@ -288,6 +294,13 @@ fn read(
             gain: input.i32()?,
             seed: input.u64()?,
         }),
+        Table::Phones => {
+            let mut phone = Phone::default();
+            for x in phone.numbers() {
+                *x = input.f64()?;
+            }
+            p.phones.push(phone);
+        }
         Table::Ramps | Table::Lanes => {
             let lane = table == Table::Lanes;
             let owner = input.u32()?;

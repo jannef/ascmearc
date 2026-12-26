@@ -378,6 +378,7 @@ impl Walker {
             rest: is_rest,
             marks,
             graces,
+            syllable: None,
             span,
         };
         let target = &mut v.bars[bar];

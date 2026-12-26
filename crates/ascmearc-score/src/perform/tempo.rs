@@ -203,6 +203,10 @@ fn grid(
     looped: Option<&Loop>,
 ) -> Result<u64, Fault> {
     let mut d: u64 = 1;
+    if !built.words.is_empty() {
+        // A word's sounds begin off the beat: under a millisecond apart at any tempo sung.
+        d = 4096;
+    }
     let mut join = |t: Time, fault: &dyn Fn() -> Fault| {
         d = lcm(d, t.den().unsigned_abs())
             .filter(|&g| g <= GRID)

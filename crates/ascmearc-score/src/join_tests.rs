@@ -259,3 +259,33 @@ fn a_performance_onward_is_without_what_it_does_for_the_turn() {
     assert_eq!(heard(&compiled(&whole.onward())), without);
     assert_ne!(heard(&compiled(&whole)), without);
 }
+
+#[test]
+fn words_go_over_the_line_with_their_notes() {
+    let sung = |music: &str| piece(120, &[("A", music)], "words = true\n");
+    let second = sung("G4|z2 A2|B4|\nw: no ma me");
+    let whole = sung("C2 D2|E2 F2|z2 A2|B4|\nw: la le lu ni ma me");
+    let place = seam(t(2, 1), t(1, 1), &[(0, 0)], &[]);
+    // The first breath ends at the line, by itself or because it is left there.
+    for after in ["z4|", "G4|"] {
+        let first = sung(&format!("C2 D2|E2 F2|{after}\nw: la le lu ni so"));
+        let joined = first.join(&second, &place).expect("they join");
+        assert_eq!(heard(&joined), heard(&whole), "{after}");
+        assert_eq!(joined.words, whole.words, "{after}");
+    }
+    // Tied, one breath goes on over the line with the next syllable.
+    let (first, second) = (sung("C4|\nw: la"), sung("C2 D2|\nw: ma me"));
+    let tied = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[0]);
+    let joined = first.join(&second, &tied).expect("they join");
+    let words: Vec<_> = (joined.words.iter())
+        .map(|w| (w.note, w.at, w.text.as_str()))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            (0, Time::ZERO, "la"),
+            (0, t(1, 1), "ma"),
+            (0, t(3, 2), "me")
+        ]
+    );
+}

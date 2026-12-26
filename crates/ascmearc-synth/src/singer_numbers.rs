@@ -5,7 +5,8 @@
 use crate::check::range::OVER as SECONDS;
 use crate::check::{Fault, Problem, Range, in_range};
 use crate::singer::{SAYS, most};
-use crate::sound::{Formants, Layer, Say, Singer, Sound, VowelRow, Wave};
+use crate::sound::{Formants, Layer, Part, Say, Singer, Sound, VowelRow, Wave};
+use alloc::vec::Vec;
 
 /// What each number of a formant is called, and its range.
 const FORMANT: [(&str, &str, Range); 3] = [
@@ -172,6 +173,40 @@ impl Singer {
         for say in &mut self.vowels {
             say.formants = say.formants.or_else(|| find(say.vowel));
         }
+    }
+
+    /// The singer's vowels: those the patch sings, as it sings them, then the others of `rows`.
+    pub fn sings(&self, rows: &[VowelRow]) -> Vec<VowelRow> {
+        let part = self.part;
+        let own = core::iter::once((self.vowel, self.formants))
+            .chain(self.vowels.iter().map(|say| (say.vowel, say.formants)))
+            .filter_map(|(vowel, formants)| {
+                Some(VowelRow {
+                    part,
+                    vowel,
+                    formants: formants?,
+                })
+            });
+        own.chain(rows.iter().filter(|row| row.part == part).copied())
+            .collect()
+    }
+
+    /// How much shorter the singer's throat is than `than`'s, both by `rows`: the geometric mean of
+    /// their vowels' formants' ratios, times the singer's size. Of the third formant and up, since
+    /// the first two are the vowel's more than the throat's (Lammert and Narayanan, PLoS ONE 10(7),
+    /// 2015). 1 where they have no vowel in common to tell by.
+    pub fn shorter(&self, than: Part, rows: &[VowelRow]) -> f64 {
+        let own = self.sings(rows);
+        let (mut sum, mut count) = (0.0, 0.0);
+        for theirs in rows.iter().filter(|row| row.part == than) {
+            if let Some(own) = own.iter().find(|row| row.vowel == theirs.vowel) {
+                for (own, theirs) in own.formants.iter().zip(&theirs.formants).skip(2) {
+                    sum += libm::log2(own[0] / theirs[0]);
+                    count += 1.0;
+                }
+            }
+        }
+        self.size * libm::exp2(sum / f64::max(count, 1.0))
     }
 }
 

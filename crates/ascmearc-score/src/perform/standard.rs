@@ -111,6 +111,7 @@ impl VoiceEntry {
             gain: None,
             gate: None,
             players: None,
+            words: false,
             gm: None,
         }
     }
