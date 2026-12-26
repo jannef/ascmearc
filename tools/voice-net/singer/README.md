@@ -299,3 +299,21 @@ still misses the bound of 3, narrowly** (women -0.6, -3.3, 1.8, 3.1, men -0.5, 0
 game would get. After `free-e1`'s judging: `plain-m3s2`, the same command with seed 2, to 20,000 steps; and one look at validation takes for `plain-m3`, the fourth
 in all. Both with the breath at -2.5 dB, which is not chosen again, and by the three conditions as they stand (bands on the same takes as the mended `plain`, no worse by more
 than 0.2 dB). `free-e1` gets the same if it wins, its own breath number included if it needs one.
+
+### The kept weights
+
+They stay on the training machine (`net-singer/runs/keep/`, read-only, `SHA256` beside them). To make one again: check out the commit, run the command with the
+material of step 4, and take `NAME-STEP` from the keeper (it copies `NAME.last.pt` every so many steps). The same seed on the same card comes close, not to the bit.
+Weights older than `dc416901e` learned on the material's old loudness scale, which the code now adds for itself.
+
+| file | SHA-256 | code | `train.py MATERIAL OUT NAME` and |
+|---|---|---|---|
+| `plain-weia-8000` (the mended `plain`, liked by the owner) | `512b5c40…39acf4b` | `4ac573e6d` | `plain 1` |
+| `plain-ladder5-e1-8000` | `defadd7f…77e946be` | `31ad5f7f5` | `plain 1` |
+| `plain-z1-10000` | `65a1c35a…5ce49f24` | `0bb33c0db` | `plain 1 --chance 8` |
+| `plain-m1-20000` | `f00f703b…75525b47` | `b84d7340c` | `plain 1 --chance 8 --still 4 --movement 1 --press` |
+| `plain-m1b-20000` | `c2ca24de…898edad` | `16444c98f` | `plain 2`, as `plain-m1`, `--start plain-m1-20000.pt` |
+| `plain-m2-20000` | `e2cdcd47…e2a39969` | `16444c98f` | `plain 1 --chance 4 --movement 1 --press` |
+| `plain-m3-20000` | `bf43772d…ec07cf5d8` | `2a938f9d1` | `plain 1 --chance 4 --still 0 --movement 1 --press --airy` |
+
+`plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
