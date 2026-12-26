@@ -170,7 +170,7 @@ most 3 % lie over 0.3 half-tones off and none over 0.5, and on the kept song nei
 | 5 single notes at rest: soft, middle, loud | 3 | 3.00, 2.73, **4.60** | 2.88, 1.82, **3.34** |
 
 By the rule **horns alone is taken** (0.4 and 0.8 dB better). By the letter it fails two bounds narrowly: movement by 0.01, loud notes by 0.34 dB. The other horn player by the first one's place: 4.22 against 3.95, there all brass is better.
-The second seed is being taught. Weights: `horn-1-10000-rest.pt` on the training machine, made by the steps above.
+The second seed is below. Weights: `horn-1-10000-rest.pt` on the training machine, made by the steps above.
 
 **The performer with wider lessons** (seed 1 / 2): of the canon's 416 notes 23 / 21 lie over 0.3 half-tones off, 5 %, where 47 did; 3 % were asked, and none over 0.5, where the worst are 0.6 / over 1.5: **fails**, though halved. On the
 kept song movement 1.11 / 1.18, starts 0.33 / 0.31, colour at rest 1.89 / 2.11: nothing lost. Soft notes still come 4 dB too loud.
@@ -222,3 +222,15 @@ Fails narrowly at two points, so by the rule it is taught alone once.
 The tuba's breath cannot be measured between its partials, so its filter side has no noise laid on. All three kinds fail by the letter, trumpet and trombone narrowly. So each is taught alone once; the trombone then keeps one song (`t34`) out, which **brass** had learned,
 so on that song the comparison leans towards **brass**.
 
+### Horns alone, the second seed (26.12, 20:42)
+
+| | asked | seed 1 | seed 2, two draws |
+|---|---|---|---|
+| colour in time, at rest | under 3.24, 1.74 | 2.66, 1.09 to 1.11 | 2.65 / 2.67, 1.06 / 1.07 |
+| noise, the furthest band | 3 dB | holds | 2.2 / 2.8 |
+| starts | 0.39 | 0.21 | 0.17 / 0.19 |
+| movement | 0.31 | **0.32** | **0.32 / 0.38** |
+| kept single notes: soft, middle, loud | 3 dB | 2.88, 1.82, **3.34** | 2.90, 1.93, **4.00** |
+| the other horn player, "all" | told only | 4.22 | 4.31 |
+
+The same in everything, with the same two misses: so it is the material and not the seed. The loud miss sits in the loud notes above key 62 (four notes, 4.4 dB): the players have few of those, and the last round has to count them more. Seed 1 stays in use.
