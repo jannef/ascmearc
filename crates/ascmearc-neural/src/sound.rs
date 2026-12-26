@@ -72,13 +72,7 @@ impl Mouth {
         let hertz: Vec<f64> = (0..BINS)
             .map(|k| (k as f64 * f64::from(RATE) / SIZE as f64).max(20.0))
             .collect();
-        let window: Vec<f64> = (0..SPAN)
-            .map(|i| 0.5 - 0.5 * libm::cos(consts::TAU * i as f64 / SPAN as f64))
-            .collect();
-        let laid = |i: usize| -> f64 {
-            let over = window.iter().skip(i % HOP).step_by(HOP);
-            window[i] / over.map(|w| w * w).sum::<f64>()
-        };
+        let (window, lap) = bells(SPAN, HOP);
         let table = |f: &dyn Fn(f64) -> f64| hertz.iter().map(|hertz| f(*hertz) as f32).collect();
         Self {
             slope: table(&|hertz| -libm::log(1.0 + hertz / 1500.0)),
@@ -89,11 +83,26 @@ impl Mouth {
             }),
             tone: shares(&hertz, KNOTS, f64::from(size)),
             air: shares(&hertz, NOISE, f64::from(size)),
-            lap: (0..SPAN).map(|i| laid(i) as f32).collect(),
-            window: window.iter().map(|w| *w as f32).collect(),
+            window,
+            lap,
             hertz: table(&|hertz| hertz),
         }
     }
+}
+
+/// The bell that a filter is laid on through, over `span` samples of every `hop`th on, and the bell
+/// for what comes out of it: over the sum of the squares of all that lie over a sample, so that a
+/// filter that changes nothing leaves the sound as it was.
+pub(crate) fn bells(span: usize, hop: usize) -> (Vec<f32>, Vec<f32>) {
+    let bell: Vec<f64> = (0..span)
+        .map(|i| 0.5 - 0.5 * libm::cos(consts::TAU * i as f64 / span as f64))
+        .collect();
+    let lap = |i: usize| -> f64 {
+        let over = bell.iter().skip(i % hop).step_by(hop);
+        bell[i] / over.map(|w| w * w).sum::<f64>()
+    };
+    let laps = (0..span).map(|i| lap(i) as f32).collect();
+    (bell.iter().map(|w| *w as f32).collect(), laps)
 }
 
 /// Where the bins lie between `knots` points that stand evenly to the ear (on the mel scale) up to

@@ -14,6 +14,9 @@
 //! A [`Poser`] tells how a mouth of few numbers stands on the same wishes, for what must know where
 //! its resonances lie.
 //!
+//! A [`Filter`] changes a voice that is made already, 800 times a second, quicker than its own frames
+//! can: what a consonant does to it. A [`Sieve`] is one thread's room for that, as a `Desk` is.
+//!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
 //!
@@ -43,6 +46,7 @@ extern crate alloc;
 mod chance;
 pub mod curves;
 mod file;
+mod filter;
 mod limiter;
 mod network;
 mod performer;
@@ -55,11 +59,12 @@ mod transform;
 mod voice;
 
 pub use file::Fault;
+pub use filter::{Filter, Sieve};
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
 pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
 pub use strokes::Strokes;
-pub use transform::{BINS, SIZE, Transform};
+pub use transform::{BINS, Halves, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};

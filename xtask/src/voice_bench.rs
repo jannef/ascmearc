@@ -1,13 +1,14 @@
 //! `cargo xtask voice-bench [NODES]`: what a voice of the networks costs (`ascmearc-neural`), on
 //! one thread: 10 s of song by 1, 8, and 32 voices in turn, 8 frames at a time as the music's render
 //! thread asks for them, on weights of no meaning, with the shape of the singers' own unless
-//! `NODES` says how many nodes; then a phrase of 6 s by the performer, all its draws made. It prints
-//! the share of real time and the slowest block. Nothing is played.
+//! `NODES` says how many nodes; then the filter that lies on a made voice, at every step
+//! and at none, and a phrase of 6 s by the performer, all its draws made. It prints the share of
+//! real time and the slowest block. Nothing is played.
 
 use std::time::Instant;
 
 use ascmearc_neural::{
-    Asked, Desk, HOP, Network, Note, Performer, RATE, Shape, Singer, Voice, Wish,
+    Asked, Desk, Filter, HOP, Network, Note, Performer, RATE, Shape, Sieve, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -63,7 +64,27 @@ pub fn run(args: &[String]) -> Result<(), String> {
             1000.0 * long,
         );
     }
+    filter();
     phrase()
+}
+
+/// The filter on 10 s of a voice.
+fn filter() {
+    let mut sieve = Sieve::new();
+    for (name, gains) in [
+        ("every step", Some([0.5; Filter::GAINS])),
+        ("no step", None),
+    ] {
+        let mut filter = Filter::new();
+        let steps = 10 * RATE as usize / Filter::STEP;
+        let mut sound = [0.25; Filter::STEP];
+        let start = Instant::now();
+        for _ in 0..steps {
+            filter.pass(&mut sound, gains.as_ref(), &mut sieve);
+        }
+        let share = 100.0 * start.elapsed().as_secs_f64() / 10.0;
+        println!("a voice filtered at {name}: {share:.3} % of one thread");
+    }
 }
 
 /// The performer, on notes that no weight has a meaning for: none of its draws is true, so it makes
