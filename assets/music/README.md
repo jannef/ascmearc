@@ -129,6 +129,30 @@ set against the parts that play the same notes.
 - Where one slur ends on the note that starts the next, the note is written `(x)` (ABC 2.1,
   section 4.11): four places, named in the header.
 
+## `rheingold_rhinemaidens.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the Rhinemaidens at play in the green
+depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices,
+a minute and a half. The orchestra alone; the three maidens are in `sung/rheingold_rhinemaidens.abc`.
+
+**Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 32 to 41:
+Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
+[1873]), plate **20800**, pages 16 to 20: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 30-34).
+
+**Ours:** the tempo value, which is the *Vorspiel*'s (no print gives one here), and the turn: bar 48 dies
+away.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the singers' too, the
+second time from the other print. The places the prints leave in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- The plucked cellos and basses are voices of their own (`Vcp`, `CBp`).
+- The small notes that end a violin trill are written out, as thirty-seconds taken from the trill.
+
+**Performance.** `rheingold_rhinemaidens.toml`: the *Vorspiel*'s orchestra in its seats; it loops whole.
+
 ## `wagner_death.abc`
 
 The death scene's music: Richard Wagner (1813-1883), the opening of the
