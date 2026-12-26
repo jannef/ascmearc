@@ -447,10 +447,6 @@ mod tests {
         let table = std::fs::read_to_string(table).expect("the table");
         let table: ascmearc_music::Alphabet = toml::from_str(&table).expect("it reads");
         for (id, voices) in super::all().expect("they read") {
-            // Its English signs have no rows yet.
-            if id == "tavern_set" {
-                continue;
-            }
             for (voice, text) in voices {
                 let lines = text.lines().filter(|line| !line.starts_with('#'));
                 let said = lines.flat_map(str::split_whitespace);

@@ -70,7 +70,7 @@
 #   English vowels: the shares of the five vowels whose first two formants are nearest to the vowel's,
 #     all by Klatt's table II (e as [e] begins, i as [i] ends, u and o as they end)
 #     The vowel of "row" is written oʊ̯: trained women begin it as an o, not as a ə (measured on real singing)
-#   w, l, m, n, ŋ, b, v, h, and f: then searched for the clearest words, near the sung ones, and heard
+#   w, l, m, n, ŋ, b, v, h, f, ɹ, θ, and ð: then searched for the clearest words, near the sung ones, and heard
 #   r's formants, the other times, and the other losses: set by hand
 
 
@@ -292,3 +292,63 @@ vowel = { ee = 0.3, eh = 0.25, ooh = 0.25, oh = 0.2 }
 ipa = "ʔ"
 hold = 0.05
 consonant = { mouth = [[500, 1, 70], [1400, 1, 70], [2400, 1, 70], [4000, 1, 70], [5000, 1, 70]], into = 0.01, out = 0.01, shut = 0.012 }
+
+# English says every r, after a vowel too: ɹ (the owner, 2026-12-26).
+[[sign]]
+ipa = "ɑ"
+vowel = { ah = 1 }
+
+[[sign]]
+ipa = "æ"
+vowel = { eh = 0.6, ah = 0.4 }
+
+[[sign]]
+ipa = "ʌ"
+vowel = { ah = 0.7, oh = 0.2, eh = 0.05, ee = 0.05 }
+
+[[sign]]
+ipa = "ɜ"
+vowel = { oh = 0.45, eh = 0.35, ah = 0.1, ooh = 0.05, ee = 0.05 }
+
+[[sign]]
+ipa = "ɪ̯"
+hold = 0.13
+vowel = { ee = 0.5, eh = 0.4, ah = 0.05, ooh = 0.05 }
+
+[[sign]]
+ipa = "ʊ̯"
+hold = 0.13
+vowel = { ooh = 0.6, oh = 0.4 }
+
+[[sign]]
+ipa = "ə̯"
+hold = 0.13
+vowel = { eh = 0.5, oh = 0.3, ah = 0.2 }
+
+[[sign]]
+ipa = "ɹ"
+hold = 0.14
+consonant = { mouth = [[430, 0.2, -6], [1300, 0.3, 1], [1856, 0.2, 6.9], [4000, 0.8, 32.3], [5000, 1, 31.4]], into = 0.039, out = 0.048, shut = 0.06 }
+
+[[sign]]
+ipa = "θ"
+hold = 0.105
+consonant = { mouth = [[370, 0, 70], [1688, 0.689, 70], [2920, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.013, noise = [6500, 0, -40.6, 6500] }
+
+[[sign]]
+ipa = "ð"
+hold = 0.055
+consonant = { mouth = [[310, 0, 13.9], [1688, 0.689, 22.7], [2920, 0.5, 28.4], [4000, 0.8, 34], [5000, 1, 34]], into = 0.064, out = 0.045, shut = 0.015, noise = [6102, 0, -50, 6000] }
+
+# By hand: ʃ's mouth with z's voice.
+[[sign]]
+ipa = "ʒ"
+hold = 0.09
+consonant = { mouth = [[275, 0, 5], [2115, 0.5, 32], [3160, 0.5, 34], [4000, 0.8, 30], [5000, 1, 30]], into = 0.05, out = 0.05, shut = 0.015, noise = [4000, 0, -25, 2800] }
+
+# The whispered l of the Middle English "lhude": the l's mouth, with breath and no voice. Its breath is set
+# by hand.
+[[sign]]
+ipa = "l̥"
+hold = 0.1
+consonant = { mouth = [[360, 0, -2.4], [1500, 0.2, 11], [3360, 0.3, 8], [4000, 0.8, 3.1], [5000, 1, 33.5]], into = 0.045, out = 0.045, shut = 0.015, breath = [-3, 1] }
