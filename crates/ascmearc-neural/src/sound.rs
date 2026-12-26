@@ -48,6 +48,8 @@ const KEPT: usize = SPAN / 2 + NEAR * HOP;
 
 /// A decibel, as the logarithm of a strength.
 pub(crate) const DB: f32 = LN_10 / 20.0;
+/// White noise is as strong as this at 1: a sine's power over 24 kHz, `√(22050 / 48000)`.
+pub(crate) const WHITE: f32 = 0.677_772_1;
 const HZ: f32 = RATE as f32;
 
 /// For each bin the first of the three points of a curve it lies between, and their shares.
@@ -273,7 +275,6 @@ impl Sound {
         let (p, q) = (puff(a), puff(b));
         let mut noise = [0.0; HOP];
         noise.iter_mut().for_each(|n| *n = self.chance.normal());
-        let strength = libm::sqrtf(0.5 * HZ / 48_000.0);
         let air = &mut self.air[KEPT - HOP..];
         for (i, ((air, noise), phase)) in air.iter_mut().zip(&noise).zip(&phase).enumerate() {
             let share = i as f32 * (1.0 / HOP as f32);
@@ -281,7 +282,7 @@ impl Sound {
             let (s, c) = sin_cos(*phase);
             let swell =
                 1.0 + at(0) * c + at(1) * s + at(2) * (c * c - s * s) + at(3) * (2.0 * s * c);
-            *air = noise * strength * if swell < 0.0 { 0.0 } else { swell };
+            *air = noise * WHITE * if swell < 0.0 { 0.0 } else { swell };
         }
     }
 
