@@ -515,3 +515,7 @@ Violins by their own network, violas, cellos and basses by `strings` seed 1; thr
 
 - *Long notes sagged by 10 to 20 dB.* That is what the performer was taught: 169 long notes (over 1.5 s) of real violinists swell and sag by 10 dB (middle half 7 to 18). A soloist may; a section holding a chord may not. `held` (`sing --steady`) lets the slow course stray 3.9 dB at most from the player's middle, as the steadiest quarter of the real ones do. The number is a choice: how a real section holds was not measured. For accompaniment only, a solo line keeps its swelling.
 - *Players' middles lay up to 7 dB from each other*, and so did the parts. `mix` now brings each player to the score's loudness.
+
+## A network for the lower strings (criteria 18:08, before it was finished)
+
+`bows`, seed 2, 15,000 steps: the lessons of `strings` and those of one more cello and one more bass (scales and single notes). The violins stay among the lessons but the violin does not play by it. Judged as `strings` in its second look (own standing sets, the lower ones calmed, draws 1 and 2), by conditions 2, 3 and 4 above and nothing of the violin's. If the cello's noise at changes of note still fails and the rest holds, it is taken with that said; if a colour is worse than `strings`' by over 0.3 dB, `strings` stays.
