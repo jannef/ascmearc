@@ -204,7 +204,7 @@ pub struct Asked<'a> {
     pub place: &'a [f32],
     /// dB over the singer's middle loudness.
     pub loud: f32,
-    /// dB brighter for each dB louder: 0.85 as men sing, 1.06 as women do.
+    /// dB brighter for each dB louder: 0.85 was measured in men, 1.06 in women.
     pub brighter: f32,
     /// Semitones a note's middle may lie off at no cost; 0.5 is as real singers do.
     pub stray: f32,
@@ -287,6 +287,12 @@ impl Performer {
             layers,
             leave,
         })
+    }
+
+    /// How large it is.
+    #[must_use]
+    pub fn shape(&self) -> Shape {
+        self.shape
     }
 
     /// Begins a phrase, its notes in order, of `length` hundredths of a second or one more where that

@@ -14,6 +14,12 @@ from = "1"
 rest = 2
 
 [[score.voice]]
+id = "Pic"
+pan = -0.11
+gain = -5.0
+gm = 72
+
+[[score.voice]]
 id = "Fl1"
 pan = -0.08
 gain = -3.0
@@ -128,10 +134,22 @@ gain = -5.0
 gm = 60
 
 [[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = -3.0
+gm = 56
+
+[[score.voice]]
 id = "CBT"
 pan = 0.66
 gain = -3.0
 gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = -3.0
+gm = 47
 
 [[score.voice]]
 id = "Hrp"
@@ -163,6 +181,12 @@ gm = 40
 id = "Vp"
 pan = -0.5
 gm = 45
+
+[[score.voice]]
+id = "Vl2b"
+players = 8
+pan = -0.3
+gm = 40
 
 [[score.voice]]
 id = "Br"
@@ -221,6 +245,10 @@ gm = 45
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
 
 [[play.voice]]
 id = "Fl1"
@@ -299,8 +327,16 @@ id = "Hr5"
 patch = "horn"
 
 [[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
 id = "CBT"
 patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
 
 [[play.voice]]
 id = "Hrp"
@@ -321,6 +357,10 @@ patch = "violins"
 [[play.voice]]
 id = "Vp"
 patch = "pizzicato_violins"
+
+[[play.voice]]
+id = "Vl2b"
+patch = "violins"
 
 [[play.voice]]
 id = "Br"

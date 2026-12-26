@@ -17,12 +17,12 @@ use crate::told::{self, Usual};
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
-const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
-const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
+pub(crate) const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
+pub(crate) const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// "a", and "m" (0.08 s).
-fn alphabet() -> Alphabet {
+pub(crate) fn alphabet() -> Alphabet {
     let mix = Mix {
         ah: 1.0,
         ..Mix::default()
@@ -257,6 +257,30 @@ fn a_note_has_its_syllables_stress() {
     let breath = timed.breath(1).expect("another");
     let stress: Vec<_> = timed.written(&breath).map(|n| n.stress).collect();
     assert_eq!(stress, [Main, None, None, Main]);
+}
+
+/// A breath whose consonant comes before another voice's beat keeps its stress and its marks.
+#[test]
+fn a_breath_begun_earlier_keeps_what_is_its_own() {
+    let abc = "V:A\nz15/16 C33/16 z|\nw: a\nV:B\nz !accent!C2 z|\nw: ˈma\n";
+    let perf = format!(
+        "{}{}",
+        WORDS.replace("\"1\"", "\"A\""),
+        WORDS.replace("\"1\"", "\"B\"")
+    );
+    let play = Playback::default().network("A", "x").network("B", "x");
+    let timed = timed(abc, &perf, &play);
+    let first = timed.breath(0).expect("one");
+    assert_eq!(first.channel, 1, "its m is before the other's beat");
+    let own = |k: u32| {
+        let breath = timed.breath(k).expect("a breath");
+        let note = timed.written(&breath).next().expect("a note");
+        (note.stress, note.marks.bits() != 0)
+    };
+    assert_eq!(
+        [own(0), own(1)],
+        [(Stress::Main, true), (Stress::None, false)]
+    );
 }
 
 /// Two pieces apart in their trims and their voices' gains are as loud as they are marked on both
