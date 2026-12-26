@@ -6,7 +6,7 @@ files. Development only: no recording, no weights, and no source is named here.
 ## Where the tremble comes from (criteria 2026-12-26 16:07, before any of it was measured)
 
 One look at an early snapshot said that the network's held notes tremble by some 0.9 cents where the player's do by 0.3 (the pitch less its mean over 50 ms, both read by one tracker). That is a pointer and is
-measured again first. Then both seeds at step 10,000 play four *learned* chorale takes (ch12, ch31, ch51, ch72) again with one thing at a time taken away: the pitch curve's quick part (smoothed over 20, 50,
+measured again first. Then both seeds at step 10,000 play four *learned* chorale takes again with one thing at a time taken away: the pitch curve's quick part (smoothed over 20, 50,
 and 200 ms); the quick part of loudness and brightness; the noises drawn anew for each frame, which move the filters and with them the partials' phases; the breath; and all four. Beside them the asked pitch's own
 tremble, and what the tracker reads from a made tone of still pitch with a clarinet's noise.
 
@@ -32,7 +32,7 @@ tremble, and what the tracker reads from a made tone of still pitch with a clari
 | breath alone, all else still | 0.28 | 0.30 |
 
 - The pitch asked trembles more than the player's by itself: `voice.py` reads it anew by the partials' phases, and that reading is unquiet. (First given here as 0.44, and the curve called blameless: every second frame had been
-  looked at, and the reading's unrest goes from one frame to the next. Corrected the same hour.) It is a part, not the whole: with a quiet reading 0.77 and 0.88 or so are left. Not the tracker, and not the breath.
+  looked at, and the reading's unrest goes from one frame to the next. Corrected the same hour.) It is a part, not the whole: with a quiet reading 0.77 and 0.86 are left. Not the tracker, and not the breath.
 - No one thing by itself takes off half. What the network's *chance* and the *quick parts of its inputs* have in common is that they move the tone's filters from frame to frame; a filter of least delay that moves turns the partials' phases,
   and a turning phase is a wrong pitch. Shown by leaving the strengths of all partials as they are and letting only the filters' phases follow slowly (outputs under a bell of so many ms at half its height):
 
@@ -78,3 +78,15 @@ The tests, two draws each, at most 0.1 over b's asked:
 - Colour, starts, and jumps are untouched, or better.
 - **What still fails is the noise**: by the letter in the chorale too now (low band where notes change, both seeds together 3.6 dB too little, 3 asked, 3.0 before the cure), and the stranger's as before (8 dB too little over 1.2 kHz).
 - The same two things are worth a trial wherever this kind of network plays: chance and quick curves turn the partials of every one of them.
+
+## A fourth curve (criteria 16:27, before any was measured)
+
+Of the colour the network misses in the chorale a third is that notes of one pitch, loudness, and brightness differ, and it is not told how. A fourth number a hundredth of a second, read from the sound beside the three, might tell it. Before any
+network is taught: on the learned takes, by the calmed network's own sound and quiet pitch, what is left in 40 bands (recording less ours, each frame's mean taken out) is laid out by a line on the three curves and the key, and then with one candidate more
+(and its product with the key), on half of the tunes, and judged on the other half, both ways.
+
+Candidates: **air**, the strength between the partials against that at them, 1 to 6 kHz; **odd**, the even partials 2, 4, 6 against the odd ones 3, 5, 7; **top**, over 4 kHz against 1.5 to 4 kHz; **low**, partials 2 to 5 against the first. As a
+bound: the first principal component of what is left, which no one can read without the recording's all.
+
+- One is worth teaching if it takes at least a tenth off the miss (root mean square) in both halves. The one that takes most is taught. If the best two are within a fiftieth, the one that moves less from frame to frame.
+- If none does, there is no fourth curve in this material, and that line ends.
