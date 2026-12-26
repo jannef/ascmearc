@@ -26,6 +26,8 @@ use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::time::Duration;
 use crate::world::combat::fight;
+use crate::world::combat::weapon_active::Aimed;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, Spent, World};
 
 impl World {
@@ -47,7 +49,14 @@ impl World {
         }
         match active {
             ClassActive::Sic => self.sic(at, events),
-            ClassActive::Charge => self.charge(at, events),
+            ClassActive::Charge => {
+                let (player, ability) = (self.state.player, Ability::Class(active));
+                let aim = Aimed::Cell(at);
+                if let Err(why) = self.may_aim(player, ability, aim) {
+                    return self.refuse(why);
+                }
+                Spent::Turn(self.carry_out(player, Plan::Use { ability, aim }, events))
+            }
             _ => Spent::Nothing,
         }
     }
@@ -67,7 +76,9 @@ impl World {
         // Its cost in an alternative resource, if it has one: what
         // `unavailable` checked is there to spend.
         let cost = crate::ability::class_cost(self.state.player(), &self.content, active);
-        let blood = cost.map_or(0, |cost| self.pay_class_cost(cost, events));
+        let blood = cost.map_or(0, |cost| {
+            self.pay_class_cost(self.state.player, cost, events)
+        });
         let done = match (active, dir) {
             (ClassActive::Rage, _) => self.rage(events),
             (ClassActive::WarCry, _) => self.war_cry(events),
@@ -87,7 +98,7 @@ impl World {
             // Asked where above.
             (ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
         };
-        self.pay_in_blood(blood, events);
+        self.pay_in_blood(self.state.player, blood, events);
         done
     }
 

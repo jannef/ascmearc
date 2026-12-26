@@ -18,5 +18,6 @@ effects = [
 name = "infernal {}"
 fg = "#c24a30"
 faction = "fiends"
+stray = true
 sheds = ["tameable"]
 alignment = "evil"

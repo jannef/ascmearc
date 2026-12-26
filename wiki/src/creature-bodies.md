@@ -248,7 +248,12 @@ An arbalester is the best of the sharpshooters. A kobold alchemist, a goblin fir
 cultist chymist are [bombers](creature-powers.md#throws). An orc warlord is a berserker who has
 outlived the rest.
 
-A berserker can be driven to [rage](rage.md). One blow that takes a third of its
+A berserker [charges](talents-fighting.md#talent-charge), as a [warrior](class-warrior.md) does: from
+a distance, along a straight open way, for its own [stamina](stances.md#stamina). A tight corner or
+a friend of its own on the line keeps it from charging. In each of its turns when it could charge or
+use a [weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
+
+It can also be driven to [rage](rage.md). One blow that takes a third of its
 [hit points](hit-points.md#hit-points) may do it, unless its will holds.
 
 {{#include generated/callings.md}}
@@ -256,8 +261,8 @@ A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
-far the cultists, the drow, the duergar, the footpads, the goblins, the hobgoblins, the kobolds, and
-the orcs have callings.
+far the cultists, the drow, the duergar, the footpads, the goblins, the hobgoblins, the humans, the
+kobolds, and the orcs have callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.
@@ -287,6 +292,8 @@ the same [experience](experience.md). What changed is what being dead changes:
   [drain](stats.md#drained-stats) your Toughness, and its [gaze](creature-powers.md#gazes) may
   hold you still. [Fire](damage-types.md#damage-fire) is its bane. It is
   [dread](dungeons.md#dread), so you meet one seldom.
+  Most were human thanes and kings, who still wear their mail and swing their sword. You meet no
+  such lord alive.
 
 All of them see in the dark and shrug off [poison](damage-types.md#damage-poison). The skeleton and
 the zombie have [no mind](#minds-and-eyes). They have forgotten every spell, [skill](skills.md),

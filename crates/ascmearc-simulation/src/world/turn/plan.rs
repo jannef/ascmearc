@@ -6,12 +6,15 @@
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
 //! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
-//! throw, a cast, a gaze, a breath, or a weapon active here; what else they do is still carried out
+//! throw, a cast, a gaze, a breath, a weapon active, or a charge here; what else they do is still carried out
 //! beside `Action`.
 
+use crate::ability::Ability;
 use crate::action::{Event, ReadTarget};
-use crate::content::{ActionKind, SignActive, SpellId, WeaponAbilityId};
+use crate::content::{ActionKind, ClassActive, SignActive, SpellId};
 use crate::geom::{Dir, Pos};
+use crate::lang::Msg;
+use crate::msg;
 use crate::world::combat::weapon_active::Aimed;
 use crate::world::{ActorId, World};
 
@@ -58,9 +61,9 @@ pub(in crate::world) enum Plan {
         spell: SpellId,
         at: ReadTarget,
     },
-    /// Use a weapon active, aimed so (`combat/weapon_active.rs`).
-    Technique {
-        id: WeaponAbilityId,
+    /// Use an ability, aimed so ([`World::use_ability`]).
+    Use {
+        ability: Ability,
         aim: Aimed,
     },
     Step(Dir),
@@ -88,7 +91,7 @@ impl World {
                         | Plan::Cast { .. }
                         | Plan::Gaze(_)
                         | Plan::Breathe { .. }
-                        | Plan::Technique { .. }
+                        | Plan::Use { .. }
                 )
         );
         match plan {
@@ -102,10 +105,53 @@ impl World {
             Plan::Spin(at) => self.creature_spins(id, at, events),
             Plan::Swing(_) => self.swings_at_air(id),
             Plan::Cast { spell, at } => self.cast_at(id, (spell, at), events),
-            Plan::Technique { id: active, aim } => self.technique(id, active, aim, events),
+            Plan::Use { ability, aim } => self.use_ability(id, ability, aim, events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),
             Plan::Wait => self.price_of(id, ActionKind::Wait),
         }
+    }
+
+    /// Whether actor `by` may use `ability` `aim`ed so from where it stands, else why not: what
+    /// [`Ability::fit`] does not know, the place. Of those anyone uses
+    /// ([`Ability::purpose`]).
+    pub(in crate::world) fn may_aim(
+        &self,
+        by: ActorId,
+        ability: Ability,
+        aim: Aimed,
+    ) -> Result<(), Msg> {
+        match (ability, aim) {
+            (Ability::Weapon(_, id), _) => self.may_aim_so(by, id, aim),
+            (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
+                self.may_charge(by, at).map(|_| ())
+            }
+            _ => Err(msg::classes::NO_SUCH_ABILITY.into()),
+        }
+    }
+
+    /// Actor `by` uses `ability`, `aim`ed so, its refusals behind it ([`World::may_aim`]).
+    /// Returns the price; with nothing to use it on, it waits.
+    fn use_ability(
+        &mut self,
+        by: ActorId,
+        ability: Ability,
+        aim: Aimed,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        if by != self.state.player {
+            let at = self.state.actors[&by].pos;
+            events.push(Event::Used { by, at, ability });
+        }
+        match (ability, aim) {
+            (Ability::Weapon(_, id), _) => return self.technique(by, id, aim, events),
+            (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
+                if let Ok(rush) = self.may_charge(by, at) {
+                    return self.charge(by, rush, events);
+                }
+            }
+            _ => {}
+        }
+        self.price_of(by, ActionKind::Wait)
     }
 }

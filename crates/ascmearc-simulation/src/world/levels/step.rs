@@ -108,7 +108,7 @@ impl World {
         let mut swap = None;
         if let Some(there) = self.state.actor_at(level.id(), to).map(|a| a.id) {
             // One it does not see there, it bumps into (`swing.rs`).
-            if let Some(price) = self.bump_into(id, to) {
+            if let Some(price) = self.bump_into(id, to, events) {
                 return Stepped::Spent(price);
             }
             // Whoever is in the player's way has made way: they asked, and may have wriggled past.
