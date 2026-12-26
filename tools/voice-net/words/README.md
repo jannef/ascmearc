@@ -163,3 +163,26 @@ Americans, but the owner chose it by ear too: it is the rule ("Spelling English 
 swapped one at a time. It cannot be told so: every part of either voice spoils the other, the real one's in ours too, so what is heard is the joining. By eye, then measured: between "d" and "z" our mouth opens for a moment
 (700 to 2500 Hz: -23 dB; a hand-labelled singer, 286 cases: -35), "g" has a burst of its own before "z" (-16 for -41), and z's voice is 9 dB too strong. Mended, first the opening, then all three, it lies
 on that singer's course, and **words are no clearer** (24 new lines full of clusters: English -0.07 ± 0.05 and -0.04 ± 0.03, then -0.11 ± 0.06 and -0.09 ± 0.04). So nothing was changed.
+
+## The mouth and the lengths (26.12, 17:29, before anything is measured)
+
+A listener on sung Finnish: like an old Swedish-speaking Finn, "the jaw was not moving at all"; earlier on English: "paralyzed lips". Such speakers know y, ä, ö well; what they miss is chiefly length, and a wide mouth. So two questions of equal weight.
+
+**1. Do our vowels in words lie closer together than real singers'?**
+
+- **Material:** the learned singers' songs with words, the vowels two labellings put at the same place (0.04 s), 18 singers, at the pitch they are sung. Ours sings the same takes: the same singer's place, pitch, loudness, and brightness, once each step of the way.
+- **The span:** each vowel's middle spectrum in 28 bands without its loudness, its mean by singer and vowel; the span is the root of the mean square distance of the vowels' means from their own middle (dB a band). This holds at any pitch. Beside it, below key 60, the first two formants in hertz.
+  y, æ, ø are in none of these songs: their places are held against published ones, and nothing is said of them before that.
+- **Too little** if ours over real is at most 0.85 and surely under 1 (2 standard errors, the singer the unit). Where it is lost is read off the steps: the network on the words' vowels without glides, the plain mouth's half, the glides and consonants (vowels under 0.25 s against over 0.4 s).
+- **Loudness by vowel:** how much louder real open vowels are than closed ones in words, against ours.
+- **A rule, if there is too little,** set on these takes alone, once: each vowel moved away from the middle by what the span lacks. It holds if (1) the span comes within 0.1 of the real; (2) on sentences not used for it, English and German, neither recogniser is worse by 2 standard errors; (3) no leaps: the 99.9th hundredth
+  of the change in 30 ms, in loudness and seven bands, at most 1 dB over today's.
+
+**2. Are the lengths Finnish?**
+
+- Published measurements say how long a long consonant is against a short one, a long vowel against a short one, and a short stressed vowel against the consonant after it. Ours are read from the laid sounds of the song, and only read.
+- **Wrong** if a short vowel before a long consonant is longer than that consonant where real Finnish has it shorter, or the long consonant is under 1.7 times the short one.
+- **A rule, if wrong,** from the published numbers alone, for all Finnish and not for the song: what the tune gives beyond a short vowel's share goes to the long consonant. It holds if on new Finnish sentences, not the song, laid on tunes of quavers and crotchets, the recogniser is no worse by 2 standard errors, with minimal pairs of length
+  (tuli, tuuli, tulli) heard right more often.
+
+Then one German pair and one Finnish pair for the ear; the owner's chosen scene stays the reference.
