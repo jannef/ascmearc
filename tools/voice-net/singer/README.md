@@ -581,3 +581,19 @@ So what is wrong is one thing, seen in training and validation alike: men sing t
 
 **The three Rhinemaidens stand** (told by the coordinator between 10:15 and 10:31): the owner on the first four files, "rhinemaidens are pretty good. they do sound distinct". And then: "they are slightly too similar, but they are distinct. you can set them farther a part if you can". So the bound of 6.2 dB was right. These three stay as the fallback, and one more set is to be made. They are data now, `singers.toml` (`sing.py --who woglinde`), for `free-e4-rest` alone:
 if another network is used, the second seed's too, they must be measured there again.
+
+**The Rhinemaidens farther apart** (10:33, before the search; one round, on `free-e4-rest`). *Aim:* all three pairs over 6.2 dB, measured as before; the brightness above 2.5 kHz in the same order, 2 dB between each; and for each voice at most 7 jumps a minute on held notes of her own performance, and its noise in each band no more than 3 dB outside what the nine real women have in it (the middle of each one's training takes).
+Flosshilde stays. For Woglinde the 266 blends with a mouth of 0.92, 0.96 or 1, for Wellgunde the same with 1, 1.04 or 1.08, each at her singers' usual brightness or 3 dB to her side of it, within the women's own usual (-18.2 to -5.5 dB). Taken: the trio whose nearest pair is farthest apart.
+*Her own way of singing*, middles of real women's training takes (vibrato and slow forte, `../curves/moves.py`):
+
+| | vibrato a second | depth, cents | step from note to note | begins a note | performer's places |
+|---|---|---|---|---|---|
+| Woglinde | 5.8 (`f1`, `f4`) | 95 (`f4`) | 40 ms (`f4`, `f9`) | from above, 30 cents (`f4`) | `f4:0.5,f9:0.5` |
+| Wellgunde | 4.9 (`f7`; `f3` 4.8) | 125 (`f2` 123, `f9` 127) | 60 ms (`f2`, `f6`) | from below, 36 cents (`f2`) | `f2:0.5,f6:0.5` |
+| Flosshilde | 5.4 (`f5`) | as performed | as performed | as performed | `f5:0.67,f2:0.33` |
+
+Rate and depth are set on the performer's own vibrato; the steps and beginnings are the performer's, as those singers make them. How soon the vibrato wakes tells no one apart (0.2 to 0.3 s in all nine). Brightness against loudness neither, as the voice makes that itself.
+
+Result (10:40): **all three pairs over the bound: Woglinde to Wellgunde 6.6 dB (was 5.5), Woglinde to Flosshilde 6.8 (6.2), Wellgunde to Flosshilde 7.3 (7.3).** Woglinde `f3:0.5,f4:0.5` with a mouth of 0.96 and 3 dB brighter, Wellgunde `f2:0.5,f6:0.5` as she was but at -18.2 dB of brightness (3 asked, 1.7 given: the edge of the women's range), Flosshilde as she was.
+As first sung Wellgunde and Flosshilde failed the noise check above 6 kHz (0.6 and 2.4 dB beyond the bound), and so do the first three's Wellgunde and Flosshilde (2.5 and 3.8). So their breath is laid 1.5 and 3.5 dB lower by hand (`breath`); the distances above are with it. Then all three hold, with no jump in 3.2 s of held notes each (little to judge on).
+Vibrato measured in the sound, on the last long notes: 5.9, 4.8 and 5.2 a second, 121, 149 and 128 cents. In `singers.toml` as `woglinde_far` and so on, sung each from her own performance; not yet heard by the owner. Pairs over the bound were 637 of 1.2 million in character: with blends of at most half a person there is little more to gain on this network.
