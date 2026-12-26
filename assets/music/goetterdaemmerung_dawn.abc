@@ -35,7 +35,9 @@
 %   - "Alle Harfen" (57) is one voice, two staves together. The violas are two voices only while they are
 %     divided (38-42), the double basses only to 36; what they pluck is CBp
 %   - the timpani are two voices: the strokes, and the rolls, which another patch plays. The rolls are
-%     !trill!, for the performance file to make held rolls of. The drums are A 2, F 27, B-flat 37, F 60
+%     !trill!, for the performance file to make held rolls of. In 27-29, 46-53 and 56-57 the
+%     print has a new "tr" in each bar and no tie; tied here, for one
+%     held roll. The drums are A 2, F 27, B-flat 37, F 60
 %   - tremolo is the thirty-seconds it stands for, a beat's triplets too, and the violas' trill (46) with
 %     its after-notes (Nachschlag) taken from its end
 %   - "cres.", "piu cres." and "dim." with their dashes are !crescendo(! and !diminuendo(!, and so is
@@ -74,16 +76,20 @@
 %   - 53 Ob2 Ob3: filled heads, quarters, though the next notes stand on the third beat: halves, as English
 %     horn and clarinets have them
 %   - 59 Br: the 3 of the triplet stands where a lower note of the second chord might be; the C alone
+%   - 50-51 EH and 52-53 Hr5: no tie, though the note stays and the winds around them have one: struck again
 %   - 60-61 CB: no tie into 61, where the cellos and all others have one: struck again, as printed
+%   - 61 Hrf: only the two lower A's have their natural in the print; the uppermost is natural too, as every A of
+%     the harps' chord. That natural is ours
 %   - pencil marks are a former owner's, not the print's
 %
-% PROOFREADING: read twice from the scan by one reader, staff by staff. The second reading was compared with
-%   the first by `cargo xtask music --against`: page 28 was typed afresh; for the other pages a list of the
-%   notes, made from the first reading's knowledge, was held against the scan note by note and corrected, which
-%   is weaker than a fresh one. The second reading put right: the first two clarinets' octave in 1 and 2, the
-%   trombones in 3 (one was silent, and the leading voice was crossed), the double basses' C-sharp in 13 and 14,
-%   the violas' trill (46), the length of the second violins' last chord in 56, the first horn's ties in 33 and
-%   34, and slurs and wedges.
+% PROOFREADING: read twice from the scan by one reader, staff by staff, then pages 26, 27, 29 and 30 typed
+%   afresh by a second reader who had not seen the notes; each compared with the score by `cargo xtask music
+%   --against`. The first reader typed page 28 afresh as well; the second typed its winds and strings, and
+%   looked at its drum rolls and plucked basses only lightly. The first reader's second reading put right:
+%   the first two clarinets' octave in 1 and 2, the trombones in 3 (one was silent, and the leading voice was
+%   crossed), the double basses' C-sharp in 13 and 14, the violas' trill (46), the length of the second violins'
+%   last chord in 56, the first horn's ties in 33 and 34, and slurs and wedges. The second reader's put right:
+%   the third horn's length in 53, and two ties the print does not have (50-51 EH, 52-53 Hr5).
 X:1
 T:Tagesgrauen (Dawn)
 C:Richard Wagner (1813-1883)
@@ -260,7 +266,7 @@ z16 | z16 | z16 | z16 | % bar 36
 [K:Eb]z16 | z16 | z16 | z16 | % bar 40
 z16 | z16 | z16 | z16 | % bar 44
 z16 | z8 (!crescendo(!G8 | A16-) | A16!crescendo)! | % bar 48
-(!f!c16- | c8 A8- | A8- A2=B2-(3:2:3B2d2c2) | (c16- | % bar 52
+(!f!c16- | c8 A8) | (A8- A2=B2-(3:2:3B2d2c2) | (c16- | % bar 52
 c8 A8) | !ff!G16- | G4 z4 z8 | z8 z4 !ff!A4- | % bar 56
 A16 | z16 | z16 | z8 z4 !ff!=A4- | % bar 60
 =A4- !diminuendo(!A8- A2!diminuendo)!z2 |] % bar 61
@@ -442,7 +448,7 @@ G,16- | G,16- | G,16 | !crescendo(!A,16)!crescendo)! | % bar 36
 A,16- | A,16- | A,8- !crescendo(!A,8- | A,16- | % bar 44
 (A,8 C8 | F8 =E8) | F16- | F16!crescendo)! | % bar 48
 !f!F16- | F16- | F16- | F16- | % bar 52
-F12- F2z2 | !ff!E4 B8- B2!wedge!G2 | E8 !wedge!F4 !wedge!G4 | !wedge!A2!wedge!G2 F12- | % bar 56
+F16 | !ff!E4 B8- B2!wedge!G2 | E8 !wedge!F4 !wedge!G4 | !wedge!A2!wedge!G2 F12- | % bar 56
 F12- F2z2 | !ff!E4 B6!wedge!G2 E4- | (3:2:3E4F4G4 !wedge!A2!wedge!G2 F4 | (3:2:3!wedge!B2!wedge!A2!wedge!G2 !wedge!A2!wedge!G2 F4 !ff!F4- | % bar 60
 F4- !diminuendo(!F8- F2!diminuendo)!z2 |] % bar 61
 [V:Hr4] % Horn 4
@@ -477,7 +483,7 @@ z16 | z16 | z16 | z16 | % bar 36
 [K:Eb]z16 | z16 | z16 | z16 | % bar 40
 z16 | z16 | z16 | z16 | % bar 44
 z8 (!crescendo(!F8- | F4 E3D _D8) | D16- | D16!crescendo)! | % bar 48
-!f!C16- | C8 A,8- | A,16- | A,16- | % bar 52
+!f!C16- | C8 A,8- | A,16- | A,16 | % bar 52
 A,12 B,4 | !ff!!wedge!B,4 G8- G2!wedge!E2 | B,8 !wedge!D4 !wedge!E4 | !wedge!E2!wedge!E2 E8 !ff!F4- | % bar 56
 F12- F2z2 | !ff!B,4 G6!wedge!E2 B,4- | (3:2:3B,4C4E4 !wedge!E2!wedge!E2 E4 | (3:2:3!wedge!E2!wedge!D2!wedge!E2 !wedge!D2!wedge!E2 B,4 !ff!E4- | % bar 60
 E4- !diminuendo(!E8- E2!diminuendo)!z2 |] % bar 61

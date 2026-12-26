@@ -337,7 +337,7 @@ gm = 43
 [[score.voice]]
 id = "CBp"
 pan = 0.62
-gain = 4.0
+gain = 0.0
 players = 1
 gm = 43
 
@@ -510,4 +510,4 @@ patch = "basses"
 
 [[play.voice]]
 id = "CBp"
-patch = "pizzicato"
+patch = "pizzicato_low"
