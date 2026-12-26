@@ -1,9 +1,10 @@
 //! Player actions and the events a turn produces.
 
+use crate::ability::Ability;
 use crate::combat::Strike;
 use crate::content::{
     ActionKind, ClassActive, DamageTypeId, DiseaseId, ObjectId, ResourceId, School, SignActive,
-    StairsDir, StatusId, TalentActive, TrapId, WeaponAbilityId, ZoneKind,
+    StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
 use crate::time::Duration;
@@ -784,13 +785,13 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         caught: Option<Caught>,
     },
-    /// A creature used weapon active `ability` where it stood; what it does follows. This and the
+    /// A creature used `ability` where it stood; what it does follows. This and the
     /// two below are only of a creature's doing, told in their place among its blows: the player's
     /// own are said as they are made. Kept when the player saw it.
-    Technique {
+    Used {
         by: ActorId,
         at: Pos,
-        ability: WeaponAbilityId,
+        ability: Ability,
     },
     /// A creature's blow drove `actor` back from the cell it stood on. Kept when the player saw it
     /// there (their own always).

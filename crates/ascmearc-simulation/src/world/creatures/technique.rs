@@ -1,20 +1,22 @@
-//! A creature's weapon actives (`combat/weapon_active.rs`): whoever holds the weapon and has the
-//! skill uses them as the player does, for its own stamina.
+//! A creature's abilities in a fight: the weapon actives (`combat/weapon_active.rs`) its skill and
+//! the weapon it holds give it, and the class actives of its talents (`classes/`), used as the
+//! player uses them, for its own stamina ([`World::use_ability`]).
 //!
 //! Where it would strike, close in, or shoot ([`World::fight`]), with the chance of
-//! `[weapon_active]` in `data/rules/tuning.toml`, it uses one of those that are ready
-//! ([`Ability::fit`]) and that its tags say suit the moment, each as likely as another:
+//! `[creature_ability]` in `data/rules/tuning.toml`, it uses one of those that are ready
+//! ([`Ability::fit`], [`World::may_aim`]) and that its tags say suit the moment, each as likely as another:
 //!
 //! - `ranged`: a shot, with no friend of its on the line;
 //! - `melee` and `area`: a sweep, with two foes it knows of beside it;
 //! - `guard`: with a foe beside it, itself below half its hit points, and not guarded so yet;
+//! - `melee` and `ranged`: a charge, not beside its target yet, over no fire that would burn it;
 //! - `melee` alone: a blow at its target.
 //!
 //! One that is `player_only` it never considers.
 
-use crate::ability::{Ability, Fit};
+use crate::ability::{Ability, Aim, Fit};
 use crate::action::AttackKind;
-use crate::content::{ActiveAim, Tag, WeaponAbility, WeaponDoes};
+use crate::content::{Tag, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::rng::draw;
 use crate::world::combat::notice;
@@ -25,7 +27,7 @@ use crate::world::{Actor, ActorId, World};
 
 impl World {
     /// What creature `id` does to fight `target` on `at`: an attack or a step toward one
-    /// ([`World::attack_or_close`]), or a weapon active in its place (module docs).
+    /// ([`World::attack_or_close`]), or an ability in its place (module docs).
     pub(in crate::world) fn fight(&mut self, id: ActorId, target: ActorId, at: Pos) -> Plan {
         let plan = self.attack_or_close(id, target, at);
         let kind = match plan {
@@ -38,36 +40,49 @@ impl World {
             return plan;
         }
         let mut rng = draw!(self, "technique/{}", self.state.actors.key(id));
-        if !rng.chance(self.content.tuning().weapon_active.creature_percent) {
+        if !rng.chance(self.content.tuning().creature_ability.percent) {
             return plan;
         }
         ready[rng.below(ready.len() as u32) as usize]
     }
 
-    /// The weapon actives creature `id` could use now in place of an attack of `kind` at its
-    /// target on `at` (module docs).
+    /// The abilities creature `id` could use now in place of an attack of `kind` at its target on
+    /// `at` (module docs).
     fn techniques(&self, id: ActorId, at: Pos, kind: AttackKind) -> Vec<Plan> {
-        let me = &self.state.actors[&id];
-        if me.weapon_skills.is_empty() {
-            return Vec::new();
-        }
-        let content = &self.content;
-        (me.weapon_abilities(content).into_iter())
-            .filter_map(|(skill, ability)| {
-                let aim = self.suits(me, content.weapon_ability(ability), at, kind)?;
-                let ready = Ability::Weapon(skill, ability).fit(me, content) == Fit::Ready
-                    && self.may_aim_so(id, ability, aim).is_ok();
-                ready.then_some(Plan::Technique { id: ability, aim })
+        let (me, content) = (&self.state.actors[&id], &self.content);
+        let weapon = (me.weapon_abilities(content).into_iter())
+            .filter(|&(_, ability)| content.weapon_ability(ability).active.is_some())
+            .map(|(skill, ability)| Ability::Weapon(skill, ability));
+        let talents = content.talents();
+        let class = (me.rare().talents.iter())
+            .filter_map(|taken| talents.id(&taken.id))
+            .flat_map(|id| talents.get(id).effects.iter())
+            .filter_map(|effect| effect.active().map(Ability::Class));
+        (weapon.chain(class))
+            .filter_map(|ability| {
+                let aim = self.suits(me, ability, at, kind)?;
+                let ready = ability.fit(me, content) == Fit::Ready
+                    && self.may_aim(id, ability, aim).is_ok();
+                ready.then_some(Plan::Use { ability, aim })
             })
             .collect()
     }
 
-    /// How `me` would aim `def` in place of an attack of `kind` at the one on `at`, if its tags
-    /// suit the moment (module docs).
-    fn suits(&self, me: &Actor, def: &WeaponAbility, at: Pos, kind: AttackKind) -> Option<Aimed> {
-        let active = def.active.filter(|_| def.purpose.player_only.is_none())?;
-        let tags = def.purpose.tags;
-        let shoots = active.aim == ActiveAim::Cell;
+    /// How `me` would aim `ability` in place of an attack of `kind` at the one on `at`, if its
+    /// tags suit the moment (module docs).
+    fn suits(&self, me: &Actor, ability: Ability, at: Pos, kind: AttackKind) -> Option<Aimed> {
+        let (tags, player_only) = ability.purpose(&self.content);
+        if player_only.is_some() {
+            return None;
+        }
+        let beside = me.pos.chebyshev(at) <= 1;
+        let level = self.state.current();
+        if tags.has(Tag::Melee) && tags.has(Tag::Ranged) {
+            let burns = |p| level.is_burning(p) && !self.fireproof(me.id);
+            let rushes = kind == AttackKind::Melee && !beside;
+            return (rushes && !me.pos.line_between(at).any(burns)).then_some(Aimed::Cell(at));
+        }
+        let shoots = ability.aim(&self.content) == Aim::Cell;
         if shoots != (kind == AttackKind::Ranged) {
             return None;
         }
@@ -76,7 +91,10 @@ impl World {
             let friend = self.friend_in(me.id, &self.bolt_line(me.pos, at, range));
             return (tags.has(Tag::Ranged) && !friend).then_some(Aimed::Cell(at));
         }
-        let beside = me.pos.chebyshev(at) <= 1;
+        let does = match ability {
+            Ability::Weapon(_, id) => Some(self.content.weapon_ability(id).effect),
+            _ => None,
+        };
         let dir = Dir::from_delta((at.x - me.pos.x).signum(), (at.y - me.pos.y).signum())?;
         if tags.has(Tag::Melee) && tags.has(Tag::Area) {
             let known = self.hostiles_beside(me.id).into_iter().filter(|(them, _)| {
@@ -86,12 +104,12 @@ impl World {
             (known.count() >= 2).then_some(Aimed::Dir(dir))
         } else if tags.has(Tag::Guard) {
             let held =
-                matches!(def.effect, WeaponDoes::Buff { status, .. } if me.effects.has(status));
+                matches!(does, Some(WeaponDoes::Buff { status, .. }) if me.effects.has(status));
             (beside && me.hp * 2 < me.max_hp() && !held).then_some(Aimed::Nothing)
         } else {
             // Not beside, only a blow that reaches it, straight along a line, will do.
-            let reach = match def.effect {
-                WeaponDoes::ReachBlow { reach } => i32::from(reach),
+            let reach = match does {
+                Some(WeaponDoes::ReachBlow { reach }) => i32::from(reach),
                 _ => 1,
             };
             let (dx, dy) = ((at.x - me.pos.x).abs(), (at.y - me.pos.y).abs());

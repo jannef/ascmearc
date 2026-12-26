@@ -35,6 +35,7 @@ casts_at_you = "{who:The} casts {spell:bare} at you!"
 # A heal cast on another.
 casts_on = "{who:The} casts {spell:bare} on {target:the}."
 # `chest`: what the mimic was taken for; `who`: the mimic, revealed.
+charges = "{who:The} charges!"
 chest_breathing = "You notice {chest:the} breathing: {who:a}!"
 chest_lurches = "{chest:The} lurches: it is {who:a}!"
 chest_shudders = "{chest:The} shudders: it is {who:a}!"

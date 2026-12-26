@@ -1,6 +1,6 @@
 //! Active weapon abilities in the world (the combat
 //! progression design §4.5, §4.6, §6): what a rank teaches that one uses by choice
-//! (`Plan::Technique`). The player asks for it from the abilities menu (`Ability::Weapon`), as
+//! (`Plan::Use`). The player asks for it from the abilities menu (`Ability::Weapon`), as
 //! `use:lunge:E` ([`crate::action::Action::Act`]) or `use:shield_wall`, `use:piercing_shot:12,5`
 //! ([`crate::action::Action::Cast`] of an id that is no spell's: resolved after the spells); a
 //! creature chooses one at times, by its tags (`creatures/technique.rs`).
@@ -138,11 +138,11 @@ impl World {
         let Some((skill, id)) = known else {
             return self.refuse(msg::combat::NO_ABILITY);
         };
-        let def = content.weapon_ability(id);
+        let (ability, def) = (Ability::Weapon(skill, id), content.weapon_ability(id));
         let Some(active) = def.active else {
             return self.refuse(msg::combat::FIRES_BY_ITSELF);
         };
-        if let Fit::Blocked(why) = Ability::Weapon(skill, id).fit(me, &content) {
+        if let Fit::Blocked(why) = ability.fit(me, &content) {
             return self.refuse(Msg::new(msg::combat::REASON).role("reason", why.reason(&content)));
         }
         let player = me.id;
@@ -154,7 +154,7 @@ impl World {
             return self.refuse(why);
         }
         self.train_stat(crate::content::StatUse::Exerted);
-        let price = self.carry_out(player, Plan::Technique { id, aim }, events);
+        let price = self.carry_out(player, Plan::Use { ability, aim }, events);
         if !matches!(def.effect, WeaponDoes::Buff { .. }) {
             self.exert(crate::content::Activity::Fight);
         }
@@ -198,7 +198,7 @@ impl World {
         }
     }
 
-    /// Actor `by` uses weapon active `id`, `aim`ed so (`Plan::Technique`), its refusals behind it
+    /// Actor `by` uses weapon active `id`, `aim`ed so (`Plan::Use`), its refusals behind it
     /// (module docs). Returns the price, set before it is made, as `by` may die of the answer
     /// to its blow; with nothing to use it on, it waits.
     pub(in crate::world) fn technique(
@@ -208,14 +208,6 @@ impl World {
         aim: Aimed,
         events: &mut Vec<Event>,
     ) -> i64 {
-        if by != self.state.player {
-            let at = self.state.actors[&by].pos;
-            events.push(Event::Technique {
-                by,
-                at,
-                ability: id,
-            });
-        }
         let effect = self.content.weapon_ability(id).effect;
         let done = match (effect, aim) {
             (WeaponDoes::Sweep { to_hit }, _) => {

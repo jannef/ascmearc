@@ -340,13 +340,13 @@ fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, 
     (ended, w.turn() - turn, said)
 }
 
-/// What creature `id` does and suffers by a weapon active on `at`.
+/// What creature `id` does and suffers by an ability on `at`.
 fn techniques(id: ActorId, at: Pos) -> [Event; 3] {
     [
-        Event::Technique {
+        Event::Used {
             by: id,
             at,
-            ability: crate::content::WeaponAbilityId(0),
+            ability: crate::ability::Ability::Vigour,
         },
         Event::Driven {
             actor: id,

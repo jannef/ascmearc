@@ -410,20 +410,20 @@ fn the_onset_drives_the_foe_back_or_staggers_it_where_it_is_stopped() {
     };
     // Room behind: a cell back, along the line, and not staggered.
     let mut w = world("#######\n#.@p..#\n#######\n");
-    let post = at(&w, 3, 1);
-    w.onset_drives(post, 1, &mut Vec::new());
+    let (player, post) = (w.state.player, at(&w, 3, 1));
+    w.onset_drives(player, post, 1, &mut Vec::new());
     assert_eq!(w.state.actors[&post].pos, Pos::new(4, 1));
     assert!(!staggered(&w, post));
     // A wall behind: it stays, staggered.
     let mut w = world("#####\n#.@p#\n#####\n");
-    let post = at(&w, 3, 1);
-    w.onset_drives(post, 1, &mut Vec::new());
+    let (player, post) = (w.state.player, at(&w, 3, 1));
+    w.onset_drives(player, post, 1, &mut Vec::new());
     assert_eq!(w.state.actors[&post].pos, Pos::new(3, 1));
     assert!(staggered(&w, post));
     // Another creature behind: the same.
     let mut w = world("#######\n#.@pp.#\n#######\n");
-    let post = at(&w, 3, 1);
-    w.onset_drives(post, 1, &mut Vec::new());
+    let (player, post) = (w.state.player, at(&w, 3, 1));
+    w.onset_drives(player, post, 1, &mut Vec::new());
     assert_eq!(w.state.actors[&post].pos, Pos::new(3, 1));
     assert!(staggered(&w, post));
 }

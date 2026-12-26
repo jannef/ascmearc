@@ -2,6 +2,7 @@
 //! the turn's events they saw (and the messages for them), the news they heard, and the weather
 //! they see change. `world/mod.rs` has only the call from the turn pipeline.
 
+use crate::ability::Ability;
 use crate::action::{AttackKind, Breach, DiseaseNews, Event, MissileEnd};
 use crate::content::{CreatureId, TrapEffect, data_line};
 use crate::geom::Pos;
@@ -400,13 +401,16 @@ impl World {
                 }
                 sees_attacker && sees_target
             }
-            Event::Technique { by, at, ability } => {
+            Event::Used { by, at, ability } => {
                 let me = self.actor_or_fallen(by).filter(|_| self.sees_doer(by, at));
                 reports.extend(me.map(|me| {
-                    let line = Msg::new(msg::creatures::USES_TECHNIQUE)
-                        .role("who", self.called_phrase(me))
-                        .role("ability", content.weapon_ability_phrase(ability));
-                    (line, close(at))
+                    let who = self.called_phrase(me);
+                    let line = match ability {
+                        Ability::Weapon(_, id) => Msg::new(msg::creatures::USES_TECHNIQUE)
+                            .role("ability", content.weapon_ability_phrase(id)),
+                        _ => Msg::new(msg::creatures::CHARGES),
+                    };
+                    (line.role("who", who), close(at))
                 }));
                 me.is_some()
             }
