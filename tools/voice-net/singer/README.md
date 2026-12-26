@@ -816,3 +816,19 @@ Second and last check (14:46; fresh draws, the same 131 takes): **by the letter 
 *For the ear:* Siegfried's rising call on "ah", nine notes with seven changes, in two performances, voice alone, both files at one loudness, the same draws; nothing but the breath at the changes differs. At 200-1200 Hz after its changes the noise goes from -33 to -28 and -27 dB. It says nothing of words: with a consonant between two notes nothing was measured, and there the rule should stay off until it is.
 
 For the game: the changes are in the score; one gain a frame on the noise bands it has already.
+
+##### Heard, and what the average hid (26.12, 16:58, before the spread is looked at)
+
+The owner on the pair: "it actually sounds the guy is running out of breath, after holding aaaa for five seconds. so perhaps not use the effect all the time for every note?" The rule gives every change what the *mean* of all changes has, and a mean of powers is made by the
+few strongest. So the spread is asked for, on the same training takes, no validation, nothing new sung to the check half before a rule is written down.
+
+For each change, at 200-1200 Hz (told also for 1200-3000): the noise between the partials over the partials, from the half-way moment to 50 ms after it, less that of ours without the rule at the same change (the middle of three draws).
+Beside it the same for ours *with* the rule, which has one size for all: its spread is what the measure and the draws make by themselves.
+
+- **Narrow**, and the effect comes out altogether, if within a singer and a size of step the spread (standard deviation, dB) of the real ones is at most 1.25 times that of ours with the rule.
+- **Wide** otherwise. Then: which of these tell a strong one (over the middle by 6 dB) from the others, singer left out by singer: the step's size and direction, the place in the breath (seconds, and which change), the lengths of the notes before and after,
+  loudness against the take's middle, the dip in loudness at the change, the slide's length. (All these takes are one vowel, so whether a new syllable does it cannot be asked here.) One that halves the unexplained spread, or two together, makes the rule: it acts where real ones do. If none does, each change draws its strength
+  from the real spread, by the seed.
+- The new rule holds if, on the check half (three draws): the middle change's noise and the one that nine of ten lie under are each within 2 dB of the real men's; held notes and the quickest movement as before; and, over breaths with four changes or more, its noise in held notes does not grow
+  from the first third of the breath to the last by more than without it (0.3 dB).
+- One rule, set once. Then one pair for the ear, the same call.
