@@ -44,12 +44,12 @@ fn the_shipped_artists_fit_their_networks() {
         "[[artist]]\nid = \"wellgunde\"",
         "[[artist]]\nid = \"woglinde\"",
     );
-    let artists = load(&second).expect("it loads");
+    let sounds = load(&second).expect("it loads");
     let files: Vec<_> = networks
         .iter()
         .map(|(name, bytes)| (&**name, &**bytes))
         .collect();
-    let all = artists.artists(&files).expect("they fit");
+    let all = sounds.artists(&files).expect("they fit");
     assert_eq!((all.len(), all["woglinde"].len()), (3, 2));
     // Every file is needed, and no more than 5 MB are.
     for k in 0..networks.len() {
