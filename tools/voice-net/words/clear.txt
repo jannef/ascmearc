@@ -1,0 +1,64 @@
+de | Der Müller öffnet früh die Tür | der my lər œf nət fry di tʰyr
+de | Schöne Blüten fallen in den Schnee | ʃø nə bly tən fa lən ɪn den ʃne
+de | Meine Nichte malt heute Bilder | mae̯ nə nɪç tə malt hɔø̯ tə bɪl dər
+de | Fünf Brüder ziehen in den Süden | fʏnf bry dər tsi ən ɪn den zy dən
+de | Der Löwe schläft unter der Brücke | der lø və ʃlɛft ʊn tər der brʏ kə
+de | Es regnet schon den ganzen Tag | ɛs reɡ nət ʃon den ɡan tsən tʰak
+de | Wir hören Glocken aus dem Dorf | vir hø rən ɡlɔ kən ao̯s dem dɔrf
+de | Der Lehrer liest ein dickes Buch | der le rər list ae̯n dɪ kəs bux
+de | Die Kühe stehen müde am Zaun | di kʰy ə ʃte ən my də am tsao̯n
+de | Zwölf Körbe voller Äpfel | tsvœlf kʰœr bə fɔ lər ɛp fəl
+de | Das Mädchen trägt einen grünen Hut | das mɛt çən trɛkt ae̯ nən ɡry nən hut
+de | Mein Onkel wohnt über der Schule | mae̯n ɔŋ kəl vont y bər der ʃu lə
+de | Ein Vogel sitzt auf dem Dach | ae̯n fo ɡəl zɪtst ao̯f dem dax
+de | Die Söhne des Fischers sind stumm | di zø nə dɛs fɪ ʃərs zɪnt ʃtʊm
+de | Du musst den Schlüssel suchen | du mʊst den ʃlʏ səl zu xən
+de | Im Garten blühen rote Rosen | ɪm ɡar tən bly ən ro tə ro zən
+de | Der Mond steht über den Hütten | der mont ʃtet y bər den hʏ tən
+de | Sie trinkt die Milch sehr langsam | zi trɪŋkt di mɪlç zer laŋ zam
+de | Der König hört die böse Kunde | der kʰø nɪç hørt di bø zə kʰʊn də
+de | Alle Türme brennen in der Nacht | a lə tʰʏr mə brɛ nən ɪn der naxt
+de | Ich öffne dir gerne das Tor | ɪç œf nə dir ɡɛr nə das tʰor
+de | Ein Schiff fährt nach Norden | ae̯n ʃɪf fɛrt nax nɔr dən
+de | Wir müssen morgen früh aufstehen | vir mʏ sən mɔr ɡən fry ao̯f ʃte ən
+de | Das Feuer wärmt die kalten Hände | das fɔø̯ ər vɛrmt di kʰal tən hɛn də
+de | Seine Worte klingen sehr schön | zae̯ nə vɔr tə kʰlɪ ŋən zer ʃøn
+de | Der Schmied hämmert das Eisen | der ʃmit hɛ mərt das ae̯ zən
+de | Die Wölfe heulen in den Hügeln | di vœl fə hɔø̯ lən ɪn den hy ɡəln
+de | Ohne Hoffnung geht er fort | o nə hɔf nʊŋ ɡet er fɔrt
+de | Der Fluss führt trübes Wasser | der flʊs fyrt try bəs va sər
+de | Unsere Töchter tanzen gerne | ʊn zə rə tʰœç tər tʰan tsən ɡɛr nə
+de | Der alte Fischer flickt sein Netz | der al tə fɪ ʃər flɪkt zae̯n nɛts
+de | Ein Stück Brot liegt auf dem Tisch | ae̯n ʃtʏk brot likt ao̯f dem tʰɪʃ
+de | Die Stunde der Rückkehr ist nah | di ʃtʊn də der rʏk ker ɪst na
+de | Möchtest du etwas Honig | mœç təst du ɛt vas ho nɪç
+de | Der Sturm zerstörte viele Hütten | der ʃtʊrm tsər ʃtør tə fi lə hʏ tən
+de | Leise öffnet sie das Fenster | lae̯ zə œf nət zi das fɛns tər
+de | Kein Mensch kennt meinen Namen | kʰae̯n mɛnʃ kʰɛnt mae̯ nən na mən
+de | Die Vögel fliegen über das Meer | di fø ɡəl fli ɡən y bər das mer
+de | Der Hof ist voll von Hühnern | der hof ɪst fɔl fɔn hy nərn
+de | Wir wünschen dir viel Glück | vir vʏn ʃən dir fil ɡlʏk
+en | The farmer sold his oldest cow | ðə fɑ mə soʊ̯ld hɪz oʊ̯l dɪst kʰaʊ̯
+en | My sister bought a purple coat | maɪ̯ sɪs tə bɔt ə pʰɜ pəl kʰoʊ̯t
+en | The kettle is singing on the stove | ðə kʰɛ təl ɪz sɪ ŋɪŋ ɔn ðə stoʊ̯v
+en | Ten soldiers stood beside the gate | tʰɛn soʊ̯l dʒəz stʊd bɪ saɪ̯d ðə ɡeɪ̯t
+en | He cut the apple with a knife | hi kʰʌt ðə æ pəl wɪð ə naɪ̯f
+en | The captain lost his golden watch | ðə kʰæp tɪn lɔst hɪz ɡoʊ̯l dən wɔtʃ
+en | We walked along the empty shore | wi wɔkt ə lɔŋ ði ɛmp ti ʃɔ
+en | Rabbits hide among the ferns | ɹæ bɪts haɪ̯d ə mʌŋ ðə fɜnz
+en | Her daughter learned to play the harp | hɜ dɔ tə lɜnd tʰu pʰleɪ̯ ðə hɑp
+en | The baker opens his shop at dawn | ðə beɪ̯ kə ɹoʊ̯ pənz hɪz ʃɔp æt dɔn
+en | A candle burned in the hall | ə kʰæn dəl bɜnd ɪn ðə hɔl
+en | The horse jumped over the hedge | ðə hɔs dʒʌmpt oʊ̯ və ðə hɛdʒ
+en | Someone has stolen the silver spoon | sʌm wʌn hæz stoʊ̯ lən ðə sɪl və spun
+en | The judge gave a very short answer | ðə dʒʌdʒ ɡeɪ̯v ə vɛ ɹi ʃɔt ɑn sə
+en | Put the letter in the drawer | pʰʊt ðə lɛ təɹ ɪn ðə dɹɔ
+en | The clouds are turning dark and grey | ðə kʰlaʊ̯dz ɑ tʰɜ nɪŋ dɑk ænd ɡɹeɪ̯
+en | Fresh fish was sold at the market | fɹɛʃ fɪʃ wɔz soʊ̯ld æt ðə mɑ kɪt
+en | The doctor came before supper | ðə dɔk tə kʰeɪ̯m bɪ fɔ sʌ pə
+en | Two brothers climbed the steep path | tʰu bɹʌ ðəz kʰlaɪ̯md ðə stip pʰɑθ
+en | Turn left at the wooden cross | tʰɜn lɛft æt ðə wʊ dən kʰɹɔs
+en | The gardener planted seven trees | ðə ɡɑd nə pʰlɑn tɪd sɛ vən tɹiz
+en | Nobody heard the early train | noʊ̯ bə di hɜd ði ɜ li tɹeɪ̯n
+en | The room was cold and full of dust | ðə ɹum wɔz kʰoʊ̯ld ænd fʊl ɔv dʌst
+en | Her cousin works in the city | hɜ kʰʌ zən wɜks ɪn ðə sɪ ti

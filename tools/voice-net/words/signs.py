@@ -7,7 +7,8 @@ A score is text: `tempo 80` (quarters a minute), then a token for each note, `<n
     F5:1=vae̯ F5:.5=a z:1 C5:2=vo C5:1
 
 `z` is a rest and parts two breaths; a note with no syllable holds the vowel. `#` begins a comment. `loud -3` before a
-breath's first note makes that breath alone so many dB louder.
+breath's first note is how loud that breath alone is sung, in the dB of the game's dynamics (`cargo xtask sung` writes them);
+without it a breath is sung as a voice with no mark, at `UNMARKED`.
 """
 
 import json
@@ -106,8 +107,12 @@ def texts():
     return json.loads(Path(os.environ["SONG_TEXTS"]).read_text())
 
 
+# dB of a voice with no mark, `mf` in assets/music/defaults.toml: what the performer learned as a singer's usual, its 0.
+UNMARKED = -4.8
+
+
 class Breath(list):
-    loud = 0.0  # dB
+    loud = 0.0  # dB over the singer's usual
 
 
 def key(name):
@@ -124,7 +129,7 @@ def read(text):
             beat = 60 / float(next(tokens))
             continue
         if token == "loud":
-            loud = float(next(tokens))
+            loud = float(next(tokens)) - UNMARKED
             continue
         note, _, syllable = token.partition("=")
         name, _, long = note.partition(":")

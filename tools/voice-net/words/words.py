@@ -47,7 +47,8 @@ def shares(laid, t, more=()):
     """The vowels' shares at the seconds `t`; `more`: the signs that the voice knows beside the five."""
     out = np.zeros((len(t), 5 + len(more)))
     for sign, at, over, to in laid.vowels:
-        sign = sign.rstrip("\u032f")
+        sign = sign or signs.REST
+        sign = sign if sign in more else sign.rstrip("\u032f")
         to = np.eye(len(more))[more.index(sign)] if sign in more else to
         to = np.concatenate([np.zeros(5), to]) if sign in more else np.concatenate([to, np.zeros(len(more))])
         x = np.clip((t - at) / max(over, 1e-3), 0, 1)[:, None]
