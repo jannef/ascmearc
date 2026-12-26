@@ -19,7 +19,7 @@
 //! nothing is rounded here.
 
 use ascmearc_score::expand::{GRID, Limits};
-use ascmearc_score::score::{ChanParam, NoteParam, Score};
+use ascmearc_score::score::{self, ChanParam, NoteParam, Score};
 use ascmearc_score::time::TempoMap;
 use ascmearc_score::time::tempo::{BASE_MAX, SECONDS_MAX, SEGMENTS_MAX};
 use ascmearc_synth::check::range;
@@ -31,16 +31,17 @@ use ascmearc_synth::{Hall, Phone, Reverb, Sound, bank, cost, slot, tail_us, vali
 
 use crate::Error;
 use crate::bytes::Out;
+use crate::networks::{self, NAME, Networks};
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
-use crate::words::{self, Alphabet};
+use crate::words::{self, Alphabet, Mouth};
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 8;
+pub(crate) const KIND: u16 = 9;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
@@ -153,11 +154,20 @@ pub struct Looped {
     pub rest: (i64, i64),
 }
 
-/// A channel: its patch, its pan, and its section's players.
+/// What plays a channel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum By {
+    /// The synth, on a patch: an index into [`PackedPiece::patches`].
+    Patch(u16),
+    /// A network: an index into [`Networks::names`].
+    Network(u16),
+}
+
+/// A channel: what plays it, its pan, and its section's players.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Channel {
-    /// An index into [`PackedPiece::patches`].
-    pub patch: u16,
+    /// Its patch or its network.
+    pub by: By,
     /// 16.16.
     pub pan: i32,
     /// The players its notes are written for, 1 to `section::MOST`.
@@ -213,13 +223,17 @@ pub enum RampParam {
     /// One of the piece's phones held, a consonant, and how long its times are against its own: a
     /// note ramp's only.
     Consonant,
+    /// A consonant after its breath's last vowel: only a network's, as the next is.
+    Last,
+    /// A note as it is written, in its breath: its semitones and its dB, added to the breath's.
+    Written,
 }
 
 impl RampParam {
     /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
     /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
-    /// [`Param`](ascmearc_synth::player::Param). Which a record may hold (a note ramp no pan, a
-    /// lane no pitch) is its reader's check.
+    /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note. Which a
+    /// record may hold (a note ramp no pan, a lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
         match self {
             RampParam::Gain => 0,
@@ -227,10 +241,12 @@ impl RampParam {
             RampParam::Pan => 2,
             RampParam::Vowel => 3,
             RampParam::Consonant => 4,
+            RampParam::Last => 5,
+            RampParam::Written => 6,
         }
     }
 
-    /// [`RampParam::byte`] read back; `None` past 4.
+    /// [`RampParam::byte`] read back; `None` past 6.
     pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
         match byte {
             0 => Some(RampParam::Gain),
@@ -238,45 +254,59 @@ impl RampParam {
             2 => Some(RampParam::Pan),
             3 => Some(RampParam::Vowel),
             4 => Some(RampParam::Consonant),
+            5 => Some(RampParam::Last),
+            6 => Some(RampParam::Written),
             _ => None,
         }
     }
 
-    /// The player's param it is.
-    pub(crate) fn player(self) -> ascmearc_synth::player::Param {
+    /// The player's param it is; `None` for what only a network's breath has.
+    pub(crate) fn player(self) -> Option<ascmearc_synth::player::Param> {
         use ascmearc_synth::player::Param;
-        match self {
+        Some(match self {
             RampParam::Gain => Param::Gain,
             RampParam::Pitch => Param::Pitch,
             RampParam::Pan => Param::Pan,
             RampParam::Vowel => Param::Vowel,
             RampParam::Consonant => Param::Consonant,
-        }
+            RampParam::Last | RampParam::Written => return None,
+        })
     }
 
     /// [`RampParam::player`] back; `None` for one no piece holds.
     pub(crate) fn of_player(param: ascmearc_synth::player::Param) -> Option<RampParam> {
         (0..=4)
             .filter_map(RampParam::of_byte)
-            .find(|own| own.player() == param)
+            .find(|own| own.player() == Some(param))
     }
 
-    /// The ranges of a note ramp's two ends, in a piece of `phones`; `None` for a pan's, which no
-    /// note has.
+    /// The ranges of a note ramp's two ends, in a piece of `phones`; `None` for one that no note of
+    /// the synth has.
     pub(crate) fn of_note(self, phones: usize) -> Option<[(i64, i64); 2]> {
         let phone = (0, (phones as i64 - 1) * ONE);
         match self {
             RampParam::Gain => Some([GAIN; 2]),
             RampParam::Pitch => Some([BEND; 2]),
-            RampParam::Pan => None,
+            RampParam::Pan | RampParam::Last | RampParam::Written => None,
             RampParam::Vowel => Some([phone; 2]),
             RampParam::Consonant => Some([phone, (0, 2 * ONE)]),
         }
     }
 
-    /// Whether it is of the words: a place in time, which no turn of the tempo cuts.
+    /// The same of a network's breath, in a piece of `signs`.
+    pub(crate) fn of_breath(self, signs: usize) -> Option<[(i64, i64); 2]> {
+        match self {
+            RampParam::Vowel | RampParam::Consonant => self.of_note(signs),
+            RampParam::Last => RampParam::Consonant.of_note(signs),
+            RampParam::Written => Some([BEND, GAIN]),
+            RampParam::Gain | RampParam::Pitch | RampParam::Pan => None,
+        }
+    }
+
+    /// Whether it is of the words or a written note: a place in time, which no turn of the tempo cuts.
     pub(crate) fn sung(self) -> bool {
-        matches!(self, RampParam::Vowel | RampParam::Consonant)
+        use RampParam::{Consonant, Last, Vowel, Written};
+        matches!(self, Vowel | Consonant | Last | Written)
     }
 }
 
@@ -298,8 +328,10 @@ pub struct PackedPiece {
     pub looped: Option<Looped>,
     /// One for each voice of the score, in the score's order.
     pub channels: Vec<Channel>,
-    /// Sorted by onset.
+    /// The synth's, then the networks' breaths, each of the two sorted by onset.
     pub notes: Vec<Note>,
+    /// How many of the notes are the synth's.
+    pub played: usize,
     /// Sorted by (note, from).
     pub ramps: Vec<Ramp>,
     /// Sorted by (channel, param, from).
@@ -308,9 +340,11 @@ pub struct PackedPiece {
     pub phones: Vec<Phone>,
     /// The patches its channels play, each once, in the order of their first use.
     pub patches: Vec<Sound>,
+    /// The networks its other channels are sung or played by, and the signs of their words.
+    pub networks: Networks,
 }
 
-pub(crate) const CHANNEL: usize = 2 + 4 + 2;
+pub(crate) const CHANNEL: usize = 1 + 2 + 4 + 2;
 pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
 pub(crate) const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 pub(crate) const SEGMENT: usize = 8 + 8;
@@ -341,6 +375,7 @@ pub fn pack_sung(
 ) -> Result<Vec<u8>, Refusal> {
     // The patches the channels' entries name, each once, in the order of first use.
     let mut used: Vec<&Sound> = Vec::new();
+    let mut networks = Networks::default();
     let mut channels = Vec::with_capacity(score.channels.len());
     let mut tails = Vec::with_capacity(score.channels.len());
     for (c, channel) in score.channels.iter().enumerate() {
@@ -350,7 +385,28 @@ pub fn pack_sung(
                 id: channel.id.clone(),
             });
         };
-        let patch = playback.voice[k].get_ref().patch.get_ref();
+        let entry = playback.voice[k].get_ref();
+        let patch = match (&entry.patch, &entry.network) {
+            (Some(patch), None) => patch.get_ref(),
+            (None, Some(name)) if (1..=NAME).contains(&name.get_ref().len()) => {
+                let name = name.get_ref();
+                let known = networks.names.iter().position(|n| n == name);
+                let index = known.unwrap_or_else(|| {
+                    networks.names.push(name.clone());
+                    networks.names.len() - 1
+                });
+                channels.push(Channel {
+                    by: By::Network(
+                        u16::try_from(index).map_err(|_| Error::invalid("too many networks"))?,
+                    ),
+                    pan: channel.pan.raw(),
+                    players: channel.players,
+                });
+                tails.push(0);
+                continue;
+            }
+            _ => return Err(Refusal::NoPlayer { voice: k }),
+        };
         let Some(sound) = patches.iter().find(|s| s.id == *patch) else {
             return Err(Refusal::NoPatch { voice: k });
         };
@@ -366,26 +422,35 @@ pub fn pack_sung(
             }
         };
         channels.push(Channel {
-            patch: u16::try_from(index).map_err(|_| Error::invalid("too many patches"))?,
+            by: By::Patch(u16::try_from(index).map_err(|_| Error::invalid("too many patches"))?),
             pan: channel.pan.raw(),
             players: channel.players,
         });
         tails.push(tail_us(sound));
     }
-    let singers: Vec<_> = (channels.iter())
-        .map(|c| {
-            let mut layers = used[usize::from(c.patch)].layers.iter();
-            layers.find_map(|layer| layer.singer.as_deref())
+    let mouths: Vec<_> = (channels.iter())
+        .map(|c| match c.by {
+            By::Network(_) => Mouth::Network,
+            By::Patch(patch) => (used[usize::from(patch)].layers.iter())
+                .find_map(|layer| layer.singer.as_deref())
+                .map_or(Mouth::None, Mouth::Singer),
         })
         .collect();
     let sung;
     let (score, phones, sounds) = if score.words.is_empty() {
         (score, &[][..], &[][..])
     } else {
-        sung = words::lay(score, &singers, ipa)?;
+        sung = words::lay(score, &mouths, ipa)?;
+        networks.signs.clone_from(&sung.signs);
         (&sung.score, &*sung.phones, &*sung.sounds)
     };
-    let peak = fit(score, playback, &tails, limits.voices)?.piece.voices;
+    // The synth's notes, each with the id it has in the score, and then the networks'.
+    let by_network =
+        |n: &score::Note| matches!(channels[usize::from(n.channel)].by, By::Network(_));
+    let (sung, played): (Vec<_>, Vec<_>) = score.notes.iter().partition(|n| by_network(n));
+    let mut own = score.clone();
+    own.notes = played.iter().copied().copied().collect();
+    let peak = fit(&own, playback, &tails, limits.voices)?.piece.voices;
     let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
         (true, Some(hall)) => Some(hall),
@@ -394,12 +459,15 @@ pub fn pack_sung(
     let mut costs = [0; TIERS];
     for (cost, share) in costs.iter_mut().zip(limits.quality) {
         let weights: Vec<u32> = (channels.iter())
-            .map(|c| {
-                let w = weight(used[usize::from(c.patch)], players_at(c.players, share));
-                u32::try_from(w).unwrap_or(u32::MAX)
+            .map(|c| match c.by {
+                By::Patch(patch) => {
+                    let w = weight(used[usize::from(patch)], players_at(c.players, share));
+                    u32::try_from(w).unwrap_or(u32::MAX)
+                }
+                By::Network(_) => 0,
             })
             .collect();
-        *cost = voices::cost(score, &tails, &weights).map_err(|e| Error::invalid(e.to_string()))?;
+        *cost = voices::cost(&own, &tails, &weights).map_err(|e| Error::invalid(e.to_string()))?;
     }
     let tempo = &score.tempo;
     let ticks = |t| {
@@ -409,9 +477,18 @@ pub fn pack_sung(
     };
     let piece_gain = i64::from(score.gain.raw());
     let mut notes = Vec::with_capacity(score.notes.len());
-    for note in &score.notes {
+    // Each note's place, by its id.
+    let mut place = vec![0; score.notes.len()];
+    for (k, note) in played.iter().chain(&sung).enumerate() {
+        place[note.id as usize] = k as u32;
         let channel = &score.channels[usize::from(note.channel)];
-        let sound = used[usize::from(channels[usize::from(note.channel)].patch)];
+        let seed = match channels[usize::from(note.channel)].by {
+            By::Patch(patch) => {
+                let sound = used[usize::from(patch)];
+                sound.seed.as_deref().unwrap_or(&sound.id)
+            }
+            By::Network(network) => &networks.names[usize::from(network)],
+        };
         let gain = i64::from(note.gain.raw()) + i64::from(channel.gain.raw()) + piece_gain;
         notes.push(Note {
             onset: ticks(note.onset)?,
@@ -420,11 +497,12 @@ pub fn pack_sung(
             pitch: note.pitch.raw(),
             gain: i32::try_from(gain)
                 .map_err(|_| Error::invalid(format!("note {}: its gain does not fit", note.id)))?,
-            seed: slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id),
+            seed: slot::seed(seed, note.id),
         });
     }
     let mut ramps = Vec::with_capacity(score.note_ramps.len());
-    for ramp in &score.note_ramps {
+    let synths = |r: &&score::NoteRamp| !by_network(&score.notes[r.note as usize]);
+    for ramp in score.note_ramps.iter().filter(synths) {
         ramps.push(Ramp {
             owner: ramp.note,
             param: match ramp.param {
@@ -443,7 +521,11 @@ pub fn pack_sung(
             end: ramp.end.raw(),
         });
     }
+    for note in &sung {
+        ramps.extend(networks::written(score, note, ticks)?);
+    }
     ramps.extend(sounds);
+    (ramps.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);
     ramps.sort_by_key(|r| (r.owner, r.from));
     let mut lanes = Vec::with_capacity(score.channel_ramps.len());
     for ramp in &score.channel_ramps {
@@ -480,10 +562,12 @@ pub fn pack_sung(
         looped,
         channels,
         notes,
+        played: played.len(),
         ramps,
         lanes,
         phones: phones.to_vec(),
         patches: used.into_iter().cloned().collect(),
+        networks,
     };
     let bytes = piece.write();
     // The one reader checks what was written: what it refuses is a value of the piece's.
@@ -537,7 +621,12 @@ impl PackedPiece {
         }
         out.len(self.channels.len());
         for c in &self.channels {
-            out.u16(c.patch);
+            let (kind, index) = match c.by {
+                By::Patch(patch) => (0, patch),
+                By::Network(network) => (1, network),
+            };
+            out.u8(kind);
+            out.u16(index);
             out.i32(c.pan);
             out.u16(c.players);
         }
@@ -566,6 +655,8 @@ impl PackedPiece {
         let bank = bank::write(&self.patches);
         out.len(bank.len());
         out.0.extend_from_slice(&bank);
+        out.len(self.played);
+        self.networks.write(&mut out);
         out.0
     }
 
@@ -586,20 +677,29 @@ impl PackedPiece {
         if self.channels.is_empty() || self.channels.len() > CHANNELS {
             return fail(format!("{} channels: 1 to {CHANNELS}", self.channels.len()));
         }
-        if self.patches.is_empty() || self.patches.len() > self.channels.len() {
+        let players = self.patches.len() + self.networks.names.len();
+        if players == 0 || players > self.channels.len() {
             return fail(format!(
-                "{} patches for {} channels",
+                "{} patches and {} networks for {} channels",
                 self.patches.len(),
+                self.networks.names.len(),
                 self.channels.len()
             ));
+        }
+        if self.played > self.notes.len() {
+            return fail(format!("{} notes of {}", self.played, self.notes.len()));
         }
         for patch in &self.patches {
             validate_patch(patch, &PatchLimits::CEILING)
                 .map_err(|e| Error::damaged(format!("\"{}\" is not a patch: {e}", patch.id)))?;
         }
         for (k, c) in self.channels.iter().enumerate() {
-            if usize::from(c.patch) >= self.patches.len() {
-                return fail(format!("channel {k}: patch {} of none", c.patch));
+            let (index, of) = match c.by {
+                By::Patch(patch) => (patch, self.patches.len()),
+                By::Network(network) => (network, self.networks.names.len()),
+            };
+            if usize::from(index) >= of {
+                return fail(format!("channel {k}: {:?} of none", c.by));
             }
             within(i64::from(c.pan), PAN, || format!("channel {k}: its pan"))?;
             if c.players == 0 || c.players > section::MOST {
@@ -611,14 +711,17 @@ impl PackedPiece {
         // claim less are refused, so a damaged piece cannot slip past the budget by more than
         // its channels differ.
         for (cost, share) in self.costs.into_iter().zip(self.limits.quality) {
-            let weights = (self.channels.iter()).map(|c| {
-                weight(
-                    &self.patches[usize::from(c.patch)],
+            let weights = (self.channels.iter()).filter_map(|c| match c.by {
+                By::Patch(patch) => Some(weight(
+                    &self.patches[usize::from(patch)],
                     players_at(c.players, share),
-                )
+                )),
+                By::Network(_) => None,
             });
             let (light, heavy) = weights.fold((u64::MAX, 0), |(l, h), w| (l.min(w), h.max(w)));
             let peak = u64::from(self.peak);
+            // With no patch at all there is no voice, and so no cost.
+            let light = light.min(heavy);
             if cost < peak * light || cost > peak * heavy {
                 return fail(format!(
                     "a cost of {cost} for {} voices of {light} to {heavy} each",
@@ -635,6 +738,9 @@ impl PackedPiece {
     /// Note `k` against its range and the onset before it, `last`.
     pub(crate) fn check_note(&self, k: usize, last: &mut u64) -> Result<(), Error> {
         let n = &self.notes[k];
+        if k == self.played {
+            *last = 0;
+        }
         if n.onset < *last || n.onset >= n.end || n.end > self.tempo.end() {
             return Err(Error::damaged(format!(
                 "note {k}: from {} to {} is out of order or of the piece",
@@ -642,9 +748,10 @@ impl PackedPiece {
             )));
         }
         *last = n.onset;
-        if usize::from(n.channel) >= self.channels.len() {
+        let channel = self.channels.get(usize::from(n.channel));
+        if channel.is_none_or(|c| matches!(c.by, By::Patch(_)) != (k < self.played)) {
             return Err(Error::damaged(format!(
-                "note {k}: channel {} of none",
+                "note {k}: channel {} of none, or not one of its kind",
                 n.channel
             )));
         }
@@ -663,8 +770,15 @@ impl PackedPiece {
             return fail(format!("note ramp {k}: out of order or out of its note"));
         }
         *last = (r.owner, r.from);
+        if r.owner as usize >= self.played {
+            let real = |x: i32| f64::from(x) / ONE as f64;
+            return match self.networks.holds(r.param, real(r.start), real(r.end)) {
+                true => Ok(()),
+                false => fail(format!("note ramp {k}: no line of a breath's")),
+            };
+        }
         let Some(ranges) = r.param.of_note(self.phones.len()) else {
-            return fail(format!("note ramp {k}: a ramp of the pan"));
+            return fail(format!("note ramp {k}: a ramp no note has"));
         };
         for (value, range) in [r.start, r.end].into_iter().zip(ranges) {
             within(i64::from(value), range, || {
@@ -708,12 +822,13 @@ impl PackedPiece {
     }
 
     /// The first note of the body: the first whose onset is at `from` or after (all of them
-    /// without a loop: there is no lead).
-    pub(crate) fn body(&self) -> usize {
-        match self.looped {
-            Some(l) => self.notes.partition_point(|n| n.onset < l.from),
+    /// without a loop: there is no lead); and the same of the breaths.
+    pub(crate) fn bodies(&self) -> [usize; 2] {
+        let (played, sung) = self.notes.split_at(self.played);
+        [played, sung].map(|notes| match self.looped {
+            Some(l) => notes.partition_point(|n| n.onset < l.from),
             None => 0,
-        }
+        })
     }
 }
 

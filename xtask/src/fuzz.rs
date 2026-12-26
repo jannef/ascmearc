@@ -145,6 +145,6 @@ mod tests {
 
     #[test]
     fn the_timed_seeds_pack() {
-        assert_eq!(crate::music::seed_pieces().map(|p| p.len()), Ok(4));
+        assert_eq!(crate::music::seed_pieces().map(|p| p.len()), Ok(5));
     }
 }

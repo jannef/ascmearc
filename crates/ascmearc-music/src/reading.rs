@@ -9,8 +9,9 @@ use ascmearc_synth::{Phone, bank};
 
 use crate::Error;
 use crate::bytes::In;
+use crate::networks::Networks;
 use crate::packed::{
-    CHANNEL, Channel, KIND, LINE, Looped, NOTE, Note, PHONE, PackedPiece, PlaybackLimits, Ramp,
+    By, CHANNEL, Channel, KIND, LINE, Looped, NOTE, Note, PHONE, PackedPiece, PlaybackLimits, Ramp,
     RampParam, SEGMENT, TIERS, check_limits, check_segment, check_tempo_end, check_tempo_head,
     hall_of,
 };
@@ -40,7 +41,7 @@ enum Phase {
     Loop,
     /// The tempo map's checks, from segment `k`.
     Tempo(usize),
-    /// The patches, and the end of the bytes.
+    /// The patches, the networks, and the end of the bytes.
     Set,
     /// The counts and the patches checked.
     Check,
@@ -84,6 +85,8 @@ impl Reading {
                 lanes: Vec::new(),
                 phones: Vec::new(),
                 patches: Vec::new(),
+                played: 0,
+                networks: Networks::default(),
             },
             seconds: 0,
             last_note: 0,
@@ -222,6 +225,8 @@ impl Reading {
             Phase::Set => {
                 let size = input.u32()? as usize;
                 p.patches = bank::read(input.slice(size)?)?;
+                p.played = input.u32()? as usize;
+                p.networks = Networks::read(&mut input)?;
                 input.done()?;
                 Phase::Check
             }
@@ -282,7 +287,11 @@ fn read(
     match table {
         Table::Segments => segments.push(Segment::new(input.u64()?, input.u64()?)),
         Table::Channels => p.channels.push(Channel {
-            patch: input.u16()?,
+            by: match (input.u8()?, input.u16()?) {
+                (0, patch) => By::Patch(patch),
+                (1, network) => By::Network(network),
+                (kind, _) => return Err(Error::damaged(format!("a channel of kind {kind}"))),
+            },
             pan: input.i32()?,
             players: input.u16()?,
         }),

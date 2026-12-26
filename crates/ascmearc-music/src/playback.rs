@@ -17,6 +17,7 @@
 //! | `hall` | a boolean, default false: the piece plays with the hall in the rear speakers ([`PlaybackLimits::hall`](crate::PlaybackLimits::hall)) |
 //! | `[[voice]]` `id` | a voice of the score, by its `V:` id |
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
+//! | `network` | in place of `patch`: the name of the network that sings or plays it ([`crate::networks`]) |
 //! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included |
 
 use core::fmt;
@@ -56,8 +57,10 @@ pub struct Playback {
 pub struct PlayVoice {
     /// The score's `V:` id.
     pub id: Spanned<String>,
-    /// The sound that plays it: a patch's `id`.
-    pub patch: Spanned<String>,
+    /// The sound that plays it: a patch's `id`. This or [`PlayVoice::network`].
+    pub patch: Option<Spanned<String>>,
+    /// The network that sings or plays it, by the name the program knows it by.
+    pub network: Option<Spanned<String>>,
     /// The most of its notes sounding at once, tails included.
     pub voices: Option<Spanned<u32>>,
 }
@@ -67,8 +70,18 @@ impl PlayVoice {
     pub fn new(id: &str, patch: &str) -> PlayVoice {
         PlayVoice {
             id: Spanned::new(0..0, id.to_owned()),
-            patch: Spanned::new(0..0, patch.to_owned()),
+            patch: Some(Spanned::new(0..0, patch.to_owned())),
+            network: None,
             voices: None,
+        }
+    }
+
+    /// Voice `id` sung or played by the network `name`.
+    pub fn network(id: &str, name: &str) -> PlayVoice {
+        PlayVoice {
+            patch: None,
+            network: Some(Spanned::new(0..0, name.to_owned())),
+            ..PlayVoice::new(id, "")
         }
     }
 }
@@ -79,6 +92,14 @@ impl Playback {
     pub fn voice(mut self, id: &str, patch: &str) -> Playback {
         self.voice
             .push(Spanned::new(0..0, PlayVoice::new(id, patch)));
+        self
+    }
+
+    /// This playback with one more voice, a network's.
+    #[must_use]
+    pub fn network(mut self, id: &str, name: &str) -> Playback {
+        let voice = PlayVoice::network(id, name);
+        self.voice.push(Spanned::new(0..0, voice));
         self
     }
 
@@ -104,6 +125,12 @@ pub enum Refusal {
         channel: u16,
         /// Its `V:` id.
         id: String,
+    },
+    /// An entry with neither a patch nor a network, with both, or whose network's name is empty or
+    /// longer than [`NAME`](crate::networks::NAME).
+    NoPlayer {
+        /// The entry.
+        voice: usize,
     },
     /// An entry whose patch is not among the patches.
     NoPatch {
@@ -168,6 +195,10 @@ impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Refusal::Unplayed { id, .. } => write!(f, "voice {id} has no entry in the playback"),
+            Refusal::NoPlayer { voice } => write!(
+                f,
+                "the playback's voice {voice}: it wants a patch or a network's name, and one of the two"
+            ),
             Refusal::NoPatch { voice } => write!(f, "the playback's voice {voice}: no such patch"),
             Refusal::NotAPatch { voice, why } => {
                 write!(f, "the playback's voice {voice}: not a patch: {why}")

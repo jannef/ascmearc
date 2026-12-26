@@ -172,5 +172,6 @@ fn voice(score: &Score, id: &str, piece: &str) -> Result<u16, String> {
 
 /// The patch `play` gives the voice `id`.
 fn patch<'a>(play: &'a Playback, id: &str) -> Option<&'a str> {
-    (play.find(id)).map(|k| play.voice[k].get_ref().patch.get_ref().as_str())
+    let entry = play.voice[play.find(id)?].get_ref();
+    Some(entry.patch.as_ref()?.get_ref())
 }

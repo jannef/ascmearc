@@ -269,6 +269,7 @@ effects never write the rears.**
 | The voice check | `pack` counts the voices once and refuses a piece past the pool; the loader only places the refusal. The tail's rounding has one home, the synthesiser's |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point |
 | The bounds of a value | `PackedPiece::read` refuses gains outside −240 to 60 dB, pitches outside 0 to 127, pitch ramps past ±48, pans past ±1, so no product nears a subnormal; `TimedScore::new` holds a timed score to the same |
+| A voice of a network | `[[voice]].network` in place of `patch`: the synth's tables, voice count, and cost hold nothing of it (`ascmearc_music::networks`) |
 | A note's seed | the synth's slot seed of its patch and the note's id |
 | The patches' level | the root note, one second, measured at 48 kHz, as `reference − loudness` |
 | The exact peak | the voices on samples, half-open; an end frees its place before a start on the same sample |

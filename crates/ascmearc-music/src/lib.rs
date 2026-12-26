@@ -109,6 +109,7 @@
 //! - [`render()`]: the whole chain to a buffer on one thread.
 //! - [`words`]: sung words, the table of the phonetic alphabet's signs, its reader, and when each
 //!   sound is.
+//! - [`networks`]: the voices that networks sing or play, as the program that runs them reads them.
 //! - [`voices`]: the voice count, the most notes of a score that sound at once with their
 //!   tails, at every rate; what the player's pool is held to.
 //!
@@ -139,6 +140,7 @@ pub mod band;
 mod bytes;
 mod clock;
 mod cursor;
+pub mod networks;
 pub mod packed;
 pub mod playback;
 mod reading;
@@ -157,6 +159,8 @@ struct ReadmeQuickStart;
 mod band_tests;
 #[cfg(test)]
 mod hall_tests;
+#[cfg(test)]
+mod networks_tests;
 #[cfg(test)]
 mod placed_tests;
 #[cfg(test)]

@@ -392,6 +392,16 @@ impl Piece<'_> {
             .map_err(|e| self.placed(e.first()))?;
         file.join(&compiled.score, &sources)
             .map_err(|e| self.placed(&e))?;
+        // The game has no network yet.
+        let mut voices = file.play.get_ref().voice.iter().map(|v| v.get_ref());
+        if let Some((id, name)) = voices.find_map(|v| Some((&v.id, v.network.as_ref()?))) {
+            let why = format!(
+                "voice {}: no network is named `{}`",
+                id.get_ref(),
+                name.get_ref()
+            );
+            return Err(at_offset(path, text, name.span().start, why));
+        }
         Ok((file, compiled))
     }
 
@@ -446,7 +456,8 @@ impl Piece<'_> {
         match refusal {
             Refusal::NoPatch { voice } | Refusal::NotAPatch { voice, .. } => {
                 let entry = play.voice[*voice].get_ref();
-                let (id, patch) = (entry.id.get_ref(), entry.patch.get_ref());
+                let (id, patch) = (entry.id.get_ref(), entry.patch.as_ref());
+                let (at, patch) = patch.map_or((0, ""), |p| (p.span().start, p.get_ref().as_str()));
                 let why = match refusal {
                     Refusal::NotAPatch { why, .. } => {
                         format!("voice {id}: `{patch}` is not a patch: {why}")
@@ -460,7 +471,12 @@ impl Piece<'_> {
                          in data/sounds/)"
                     ),
                 };
-                at_offset(perf_path, perf_text, entry.patch.span().start, why)
+                at_offset(perf_path, perf_text, at, why)
+            }
+            Refusal::NoPlayer { voice } => {
+                let id = &play.voice[*voice].get_ref().id;
+                let why = format!("voice {}: no `patch` says what plays it", id.get_ref());
+                at_offset(perf_path, perf_text, id.span().start, why)
             }
             Refusal::NoHall => {
                 let at = play.hall.as_ref().map_or(0, |h| h.span().start);

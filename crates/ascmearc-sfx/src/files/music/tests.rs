@@ -608,6 +608,17 @@ fn a_voice_names_a_patch() {
         message.starts_with("9:9: voice A: no patch is named `ophicleide`"),
         "{message}"
     );
+    // The game has no network yet, and a voice is played by something.
+    let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "network = \"x\"");
+    assert!(
+        message.starts_with("9:11: voice A: no network is named `x`"),
+        "{message}"
+    );
+    let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "");
+    assert!(
+        message.starts_with("8:6: voice A: no `patch` says what plays it"),
+        "{message}"
+    );
     // A sound, but not a patch.
     let beep = "[[sound]]\nid = \"beep\"\ncategory = \"interface\"\n\n[[sound.layer]]\n\
                 wave = \"square\"\nfreq = 880\ndecay = 0.03\n";
