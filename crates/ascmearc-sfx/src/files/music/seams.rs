@@ -71,6 +71,10 @@ impl SeamForm {
         if play.hall() != next.play.hall() {
             return Err("one asks for the hall and the other does not".into());
         }
+        let words = |play: &Playback| play.language.as_ref().map(|l| l.get_ref().clone());
+        if words(play) != words(&next.play) {
+            return Err("their words are in two languages".into());
+        }
         let seam = Seam {
             leave: left.0.bar_line(&self.leave, "`leave`")?,
             enter: entered.bar_line(&self.enter, "`enter`")?,
@@ -111,6 +115,7 @@ impl SeamForm {
             .chain(more);
         let mut joined = Playback::default();
         joined.hall.clone_from(&play.hall);
+        joined.language.clone_from(&play.language);
         for (channel, entry) in score.channels.iter().zip(entries) {
             let mut voice = PlayVoice::new(&channel.id, "");
             voice.patch = entry.and_then(|e| e.patch.clone());

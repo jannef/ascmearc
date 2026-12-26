@@ -4,9 +4,9 @@
 use alloc::vec::Vec;
 use core::array::from_fn;
 
-use crate::bend::{Bends, Held, smooth};
+use crate::bend::{Bends, Held};
 use crate::chance::Chance;
-use crate::curves::exp;
+use crate::curves::{exp, smooth};
 use crate::filter::{Filter, Sieve};
 use crate::poser::Pose;
 use crate::sound::{DB, HOP, RATE, WHITE};

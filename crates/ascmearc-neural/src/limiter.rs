@@ -11,6 +11,10 @@ const NEAR: usize = RATE as usize / 200;
 /// Samples the gain's least and its mean are taken over.
 const SPAN: usize = 2 * NEAR + 1;
 
+/// How far a [`level`](crate::Wish::level) lies over ten times the logarithm of the samples' mean
+/// square.
+const OVER: f32 = 53.0;
+
 /// Turns a voice down where it is too loud, and nowhere else.
 #[derive(Debug)]
 pub struct Limiter {
@@ -32,9 +36,8 @@ impl Limiter {
     /// How many samples behind it gives them.
     pub const LATE: usize = ABOUT + 2 * NEAR;
 
-    /// For a singer whose notes' middle loudness is `middle`, ten times the logarithm of the samples'
-    /// mean square: 53 less than their middle [`level`](crate::Wish::level). A wrong one mutes the
-    /// voice or lets all through. The mean of 0.1 s may lie `loud` dB over it and a sample `peak`; 16
+    /// For a singer whose notes' middle loudness is the [`level`](crate::Wish::level) `middle`. A wrong
+    /// one mutes the voice or lets all through. The mean of 0.1 s may lie `loud` dB over it and a sample `peak`; 16
     /// and 23 are a little less than the most of real singers.
     ///
     /// `None` when one of them is not finite.
@@ -43,7 +46,7 @@ impl Limiter {
         if ![middle, loud, peak].iter().all(|db| db.is_finite()) {
             return None;
         }
-        let power = |db: f32| libm::powf(10.0, (middle + db) / 10.0);
+        let power = |db: f32| libm::powf(10.0, (middle - OVER + db) / 10.0);
         Some(Self {
             most: (power(loud), libm::sqrtf(power(peak))),
             samples: core::iter::repeat_n(0.0, 2 * ABOUT + 1).collect(),
@@ -120,7 +123,7 @@ mod tests {
 
     fn limited(mut sound: Vec<f32>, some: usize) -> Vec<f32> {
         sound.resize(sound.len() + Limiter::LATE, 0.0);
-        let mut limiter = Limiter::new(-40.0, 16.0, 23.0).unwrap();
+        let mut limiter = Limiter::new(OVER - 40.0, 16.0, 23.0).unwrap();
         sound.chunks_mut(some).for_each(|some| limiter.limit(some));
         sound.split_off(Limiter::LATE)
     }
@@ -180,7 +183,7 @@ mod tests {
 
     #[test]
     fn it_never_needs_more_room_than_at_the_start() {
-        let mut limiter = Limiter::new(-40.0, 16.0, 23.0).unwrap();
+        let mut limiter = Limiter::new(OVER - 40.0, 16.0, 23.0).unwrap();
         let room = |limiter: &Limiter| {
             [
                 limiter.samples.capacity(),
