@@ -1,0 +1,289 @@
+# The Rhinemaidens' performance (docs/design/music.md §6, §12.2): which patch plays each voice of the
+# score, where it sits, and how loud it is. The orchestra alone: the maidens are not in it yet
+# (README.md "Sung lines"), so nothing here makes room for them.
+#
+# The orchestra keeps the Vorspiel's seats, levels, and tempo (rheingold_vorspiel.toml says why): this
+# scene goes straight on from it. The plucked cellos and basses sit with their bowed sections.
+#
+# THE TURN is ours: where Alberich would call, the G minor of 46-48 goes on sinking through the second
+# half of bar 48 instead; then two seconds of silence, and the violins' rocking of bar 1 again.
+
+[score.piece]
+gain = -2.5            # brought to the album's -22 LUFS
+
+[score.loop]
+from = "1"
+rest = 2
+
+[[score.lane]]          # the sinking: the voices that sound in bar 48
+voices = ["Cl1", "Cl2", "Cl3", "BCl", "Fag3", "CBT", "Br", "Vc", "CBp"]
+param = "gain"
+points = [
+  { at = "48:3", value = 0.0 },
+  { at = "end", value = -24.0 },
+]
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.08
+gain = -3.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.2
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.12
+gain = -6.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.22
+gain = -5.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.06
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.12
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.24
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Fag1"
+pan = 0.08
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag2"
+pan = 0.14
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag3"
+pan = 0.2
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.62
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.57
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.52
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.47
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr5"
+pan = -0.42
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr8"
+pan = -0.27
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "CBT"
+pan = 0.66
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "Vl1"
+players = 16
+pan = -0.65
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+players = 16
+pan = -0.35
+gm = 40
+
+[[score.voice]]
+id = "Br"
+players = 12
+pan = 0.2
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+players = 12
+pan = 0.42
+gm = 42
+
+[[score.voice]]
+id = "Vcp"
+pan = 0.42
+gain = 2.0
+gm = 45
+
+[[score.voice]]
+id = "CBp"
+pan = 0.65
+gain = 3.0
+gm = 45
+
+# Which patch plays each voice of the score (data/sounds/music.toml).
+[play]
+hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fag1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr5"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr8"
+patch = "horn"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato"
