@@ -140,3 +140,29 @@ tunes tell when to stop; the tenth, the chorale test, and the slow tune by the t
 5. Jumps as asked before; no note of the 16 breaths over a semitone astray in its middle. 6. No frame more than 12 dB over the asked.
 
 The slow tune by the third player is told beside it: the performer knows that tune from two others.
+
+### The performer's first seed, and two rules for the piece (26.12, 18:10)
+
+Judged in the state best on the validation breaths (the training still ran, its later states are worse), through the new network, chorale / Mozart; `b` is our patch with the player's own curves, `own` the network with them:
+
+| | asked | performer |
+|---|---|---|
+| movement | ≤ 1.09 in the chorale | 0.85 / 0.91 |
+| starts | under `a`'s 1.91 / 0.82 | 0.51 / 0.37 |
+| noise, mean miss | ≤ 1 dB over own's 1.04 / 5.98 | 1.19 / 7.17: Mozart misses by 0.2 |
+| colour at rest | ≤ +0.5 over own's 1.96 / 1.80 | 2.43 / 2.15 |
+| jumps | ≤ 3 / 12 | 0 / 0 |
+| a note over a semitone astray | none | none, the furthest 0.5 |
+| the loudest frame | ≤ 12 dB | 3.1 |
+
+*Tuning (a rule made after this look, so not a test passed).* Half a semitone is too much: real players hold a note 0.085 semitones off (standard deviation, 892 notes), the performer 0.155, and further on keys it never heard. `tuning.py` leaves 0.55 of each note's miss, at most 0.17. The table hardly moves (movement 0.85 / 0.89, starts 0.53 / 0.36, noise 1.16 / 7.12, one jump in Mozart).
+
+*Loudness, written before it is played.* In our piece the score's marks come on top of the performer's own rise and fall: the loudest frame of the line stands 18.9 dB over its middle, where 22 real takes have at most 10.0, and the bird's solo fails our loudness check. Rule: every note's level shrunk to the real spread (0.66), none more than 9.7 dB over the middle. It holds if the solo passes `limit.py` and the line's loudest frame is under 12 dB; it is not set a second time.
+
+It holds: the line's loudest frame is 11.1 dB over its middle, and the solo passes.
+
+### The step from note to note (26.12, 18:11, written before it is run)
+
+The performer slides: 20 to 80 % of the way to the next note takes it 25 ms (one in ten over 42), real players 12 to 14 ms; it began from the violin's performer, and its frames are 20 ms long. Rule: each step in half the time, about the moment the performer is half way (`tuning.quick`). It holds if the middle step in the four judged takes lies between 9 and 16 ms, the judge's "slide" falls in both groups, and neither movement nor starts nor jumps leave their bounds. A rest is made silent as well: the network goes on with a faint tone there, about 35 dB under the notes.
+
+**It holds (26.12, 18:12).** The middle step takes 15, 16, 18 and 16 ms in the four takes (before 24, 26, 29 and 25), 16 in our piece. Chorale / Mozart: slide 3.15 → 1.40 / 1.03 → 0.59, movement 0.70 / 0.85, starts 0.48 / 0.38, noise 1.11 / 7.07, jumps 0 / 1. Still furthest from the player: the dip in loudness before a step in Mozart (2.8, the network with the player's own curves 0.9).

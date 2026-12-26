@@ -11,12 +11,13 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
+sys.path[:0] = [str(HERE), str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
 
 
 def draw(run, shared, seed, folder, *ids):
     import judge
     from breath import DRAWS, stray
+    from tuning import quick, tuned
 
     plain, lost = judge.perform, []
 
@@ -25,6 +26,7 @@ def draw(run, shared, seed, folder, *ids):
         for k, p in enumerate(phrases):
             out.append(min(plain(net, [p] * DRAWS, 1000 * seed + k, heat, device, who), key=lambda x: stray(p.notes, x)))
             t = np.arange(len(out[-1])) * 2 + 0.5
+            out[-1][:, 0] = tuned([[(on - 0.5) / 2, (end - 0.5) / 2, key] for on, end, key in p.notes], out[-1][:, 0])
             for on, end, key in p.notes:
                 inside = (t >= on + 0.35 * (end - on)) & (t < max(on + 0.8 * (end - on), on + 0.35 * (end - on) + 2))
                 lost.append(abs(np.median(out[-1][inside, 0]) - key))
@@ -39,7 +41,7 @@ def draw(run, shared, seed, folder, *ids):
         score = json.loads((shared / "scores" / f"{take}.json").read_text())
         lost.clear()
         x = ear.performed(run, shared, take, 0, len(np.load(shared / "curves" / f"{take}.npz")["key"]), int(seed))
-        x[:, 0] += score["tuning"]
+        x[:, 0] = quick([[100 * on, 100 * end, key] for on, end, key, *_ in score["notes"]], x[:, 0]) + score["tuning"]
         np.savez(folder / f"{take}.curves.npz", x=x)
         print(take, len(lost), "notes, over a semitone astray in the middle:", sum(v > 1 for v in lost), "the furthest", round(float(max(lost)), 2))
 

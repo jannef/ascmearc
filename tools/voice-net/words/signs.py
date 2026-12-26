@@ -40,6 +40,7 @@ class Sound:
     pace: float
     row: dict
     final: bool = False  # after the breath's last vowel
+    leak: float = 0.0  # dB from the open voice that its closure does not fall under, or 0
 
 
 @dataclass
@@ -61,6 +62,7 @@ class Table:
         text, new = (tomllib.load(open(p, "rb")) if p else {} for p in (path, trial))
         self.share, self.glide = ({**text, **new}[n] for n in ("share", "glide"))
         self.least = new.get("least", 0.5)  # of its length a sung consonant that is no stop keeps, before the stops shrink too
+        self.weak = new.get("weak_stop")  # a t, k, or p after a hiss or before the weak vowel: README.md, "On trial"
         self.apart = new.get("apart", False)  # two stops of one place are one only when both have a voice, or neither
         self.signs = {s["ipa"]: s for s in text["sign"]}
         for s in new.get("sign", []):
@@ -179,6 +181,20 @@ def lay(breaths, table):
                     ended -= i <= len(ending)
                 else:
                     sounds.append([x, table.signs[x]["hold"] * (LAST[table.kind(x)] if last else 1.0)])
+            weak = [0.0] * len(sounds)
+            if table.weak and not last:
+                # A t, k, or p after a hiss or before the weak vowel: all of the rule beside a quick syllable, none beside a slow one.
+                short = min(said[k][1] - said[k - 1][1] if k else math.inf, (said[k + 1][1] if k + 1 < len(said) else end) - said[k][1])
+                much = min(1.0, max(0.0, (table.weak["none"] - short) / (table.weak["none"] - table.weak["all"])))
+                shorter = lambda own, most: own - much * max(own - most, 0.0)
+                for i, (x, _) in enumerate(sounds):
+                    before = i and table.kind(sounds[i - 1][0]) == "hiss"
+                    bare = i + 1 == len(sounds) and said[k][2][said[k][3]] == REST
+                    if table.kind(x) == "stop" and table.signs[x]["consonant"]["mouth"][0][2] >= 40 and (before or bare):
+                        weak[i] = much
+                        sounds[i][1] = shorter(sounds[i][1], table.weak["hold"])
+                        if before and bare:
+                            sounds[i - 1][1] = shorter(sounds[i - 1][1], table.weak["hiss"])
             firm = [table.kind(x) == "stop" for x, _ in sounds]
             long = [x for _, x in sounds]
             if 0 < k < len(said) and (not sounds or "vowel" in table.signs[sounds[-1][0]]):
@@ -210,7 +226,13 @@ def lay(breaths, table):
                     laid.vowels.append((s, now, until - now, table.shares(s)))
                     run = until
                 else:
-                    laid.held.append(Sound(s, now, until, pace, row["consonant"], k == len(said)))
+                    of, leak = row["consonant"], 0.0
+                    if weak[i]:
+                        hertz, lean, db, *rest = of["noise"]
+                        burst = of["burst"] + weak[i] * (table.weak["burst"] / min(pace, 1.0) - of["burst"])
+                        of = of | {"burst": burst, "noise": [hertz, lean, db - weak[i] * table.weak["softer"], *rest]}
+                        leak = table.weak["leak"] - 40.0 * (1.0 - weak[i])
+                    laid.held.append(Sound(s, now, until, pace, of, k == len(said), leak))
                 now = until
             if 0 < k < len(said):
                 if ended == len(sounds):
