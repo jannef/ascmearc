@@ -317,3 +317,13 @@ Weights older than `dc416901e` learned on the material's old loudness scale, whi
 | `plain-m3-20000` | `bf43772d…ec07cf5d8` | `2a938f9d1` | `plain 1 --chance 4 --still 0 --movement 1 --press --airy` |
 
 `plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
+
+**A fault the three conditions do not see** (05:38; found by the performer agent). `plain-m3` changes its sound at a stroke inside held notes: the treble steps by 8 dB
+or more between the means of the 150 ms before and after a point, 11 to 13 times a minute in men's takes, where real ones have 2.1, the mended `plain` 0.4 and
+`plain-m3` without its chance 2.7. Medians hide what is rare. **A fourth condition, for `free-e1` and all that comes: jumps a minute, women and men apart, at most
+twice the real on the same takes.** The proof of `plain-m3` waits for it.
+
+*Can it be cured when singing?* (before any result) The chance is scaled (`heat` 1, 0.7, 0.5, 0.35, 0) and smoothed (`slow` 0, 4, 10, 20 frames of 5 ms), breath at
+-2.5 dB, on every second training take with vibrato. A setting holds if, in women and in men, the jumps are at most twice the real and the movement (the middle over ten
+bands) is within a third of the real at 1-4, 4-8 and 8-20 Hz. Of those that hold, the one whose movement is nearest the real is used. If none holds, it is a matter
+for training.

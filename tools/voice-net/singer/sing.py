@@ -89,6 +89,7 @@ def main():
     parser.add_argument("--lift", type=float, default=0, help="dB of loudness more: 25.84 makes again what was sung until 2026-12-26 01:32, by a fault")
     parser.add_argument("--heat", type=float, default=1.0, help="how much of the chance a network with life is given")
     parser.add_argument("--stray", type=float, default=0.0, help="how far from the usual voice one draw may stand (noises that hold still)")
+    parser.add_argument("--slow", type=float, default=0.0, help="the chance smoothed over so many frames of 5 ms")
     parser.add_argument("--breath", type=float, default=0.0, help="dB laid on the breath by hand, not learned")
     parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
     parser.add_argument("--dull", action="store_true")
@@ -98,6 +99,7 @@ def main():
     shared, out = pathlib.Path(a.shared), pathlib.Path(a.out)
     voice, singers = load(a.checkpoint)
     voice.heat, voice.stray, voice.breath = a.heat, a.stray, a.breath
+    voice.slow = a.slow
     rows = {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}
     made, begun = 0, time.time()
     for name in a.takes + a.sung:
