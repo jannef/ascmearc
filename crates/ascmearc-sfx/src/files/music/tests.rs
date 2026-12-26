@@ -288,6 +288,41 @@ fn a_seam_names_what_is_in_its_pieces() {
     assert!(refusal(&files).1.contains("there is no music/v.abc"));
 }
 
+/// A piece with no words leads into one of any language; one of another language does not.
+#[test]
+fn a_seam_is_in_one_language() {
+    let sounds = shipped_files("data/sounds");
+    let both = |first: &str, second: &str| {
+        let mut files = programme("leave = \"end\"\nenter = \"1\"\n");
+        for (path, more) in [("vowels", ""), ("ipa", "\n[language.other]\ngone = 1\n")] {
+            let path = format!("data/sounds/{path}.toml");
+            let text = &sounds[&(false, path.clone())];
+            insert(&mut files, &path, &format!("{text}{more}"));
+        }
+        for (piece, language) in [("t", first), ("u", second)] {
+            let path = format!("music/{piece}.toml");
+            let text = files[&(false, path.clone())].clone();
+            let play = format!("[play]\n{language}\n\n[[play.voice]]\n");
+            insert(
+                &mut files,
+                &path,
+                &text.replacen("[[play.voice]]\n", &play, 1),
+            );
+        }
+        loaded(&files).map(|_| ())
+    };
+    let (german, other) = ("language = \"german\"", "language = \"other\"");
+    for (first, second) in [("", german), (german, ""), (german, german)] {
+        both(first, second).unwrap_or_else(|e| panic!("{first}, {second}: {}", e.message));
+    }
+    let refused = both(german, other).expect_err("two languages");
+    assert!(
+        refused.message.contains("two languages"),
+        "{}",
+        refused.message
+    );
+}
+
 #[test]
 fn a_middle_piece_is_entered_before_it_is_left() {
     let three = |enter: &str, leave: &str| {
