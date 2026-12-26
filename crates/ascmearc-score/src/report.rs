@@ -80,6 +80,8 @@ pub struct Expression {
     pub word: String,
     /// The position as the performance wrote it.
     pub at: String,
+    /// When that is, once a pass of its bar.
+    pub times: Vec<Time>,
     /// The voices it applies to, by id.
     pub voices: Vec<String>,
     /// dB on those voices' notes, until each voice's next dynamic.

@@ -26,7 +26,7 @@
 %   - "cresc." (49) is the first edition's, and the only dynamic he has; it is written to the end of 50, the orchestra's f
 %   - no breath mark is printed. OURS are the three !breath!, before "letz' es mich" (44), "muss es scheidend"
 %     (52), and "die Gottheit" (59), each after a long note, where the line has no rest and is too long for one
-%     breath; and OURS is all of walkuere_farewell.toml beside this file, how loud each phrase is
+%     breath (the first cuts the arc of 42 to 46); and OURS is all of walkuere_farewell.toml beside this file, how loud each phrase is
 %   - the sign ˈ stands before the syllable a word is stressed on, ˌ before a compound's second; small words that lean on the next have none
 %   - left out: his "Gott!" (1, a quarter, E3), the end of the sentence before
 %
@@ -67,7 +67,7 @@ w: | Der | Au- gen leuch- ten- des | Paar, das |
 w: | der | ˈʔao̯- ɡən ˈlɔø̯ç- tən- dəs | ˈpʰar das |
 A,6E,2 C6B,A, | B,8 z4 z2^D,2 | E,3F, G,2G,2 A,6(B,C) | C2B,2 z2G,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 32
 w: oft ich lä- chelnd ge- | kos't, wenn | Kam- pfes- lust ein Kuss dir_ | lohn- te, wenn kin- disch lal- lend der |
-w: ˈʔɔft ɪç ˈlɛ- çəlnt ɡə- | ˈkʰost vɛn | ˈkʰam- pfəs- lʊst ae̯n ˈkʰʊs dir_ | ˈlon- tə vɛn ˈkʰɪn- dɪʃ ˈla- lənt der |
+w: ˈʔɔft ɪç ˈlɛ- çəlnt ɡə- | ˈkʰost vɛn | ˈkʰam- pfəs- ˌlʊst ae̯n ˈkʰʊs dir_ | ˈlon- tə vɛn ˈkʰɪn- dɪʃ ˈla- lənt der |
 D3C B,2zG, B,3G, (3:2:3C2B,2A,2 | B,6z2 z4 z2F,3/F,/ | G,6G,2 C6C,E, | G,8 z4 z2G,2 | % bar 36
 w: Hel- den Lob von hol- den Lip- pen dir | floss: die- ser | Au- gen strah- len- des | Paar, das |
 w: ˈhɛl- dən ˈlop fɔn ˈhɔl- dən ˈlɪ- pən dir | ˈflɔs di- zər | ˈʔao̯- ɡən ˈʃtra- lən- dəs | ˈpʰar das |
