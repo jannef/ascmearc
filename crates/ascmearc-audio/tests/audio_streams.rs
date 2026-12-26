@@ -796,6 +796,12 @@ fn rendered_ahead() -> AheadRun {
     host.until_opened(48000);
     pulled(&fake, settling(48000), 256);
     host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
+    eventually("the client told of the start", || {
+        host.streams(Vec::new());
+        (host.events.iter()).any(|event| {
+            matches!(event, InputEvent::AudioStarted { slot: 0, piece: 1, late } if *late < 2.0)
+        })
+    });
     // The first block it sounds in: primed before it was handed over, it sounds from the
     // block its start is taken in.
     let mut all = Vec::new();

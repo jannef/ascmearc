@@ -11,7 +11,9 @@ use super::test_support::params;
 use ascmearc_engine::{
     BUS_MUSIC, Mark, MixParams, RenderAhead, Step, Stream, StreamCommand, StreamMaker,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// What the maker was asked, in order.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,9 +30,14 @@ struct Fake {
     piece: u32,
     at: u64,
     sets: Arc<Mutex<Vec<(u16, f32)>>>,
+    ready: Arc<AtomicBool>,
 }
 
 impl Stream for Fake {
+    fn ready(&mut self, _frames: usize, _hurry: bool) -> bool {
+        self.ready.load(Ordering::SeqCst)
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         out.fill(0.0);
         self.at += out.len() as u64 / 2;
@@ -51,6 +58,8 @@ struct Maker {
     asked: Arc<Mutex<Vec<Asked>>>,
     steps: u32,
     done: u32,
+    /// Whether its streams are ready.
+    ready: Arc<AtomicBool>,
 }
 
 impl StreamMaker for Maker {
@@ -85,6 +94,7 @@ impl StreamMaker for Maker {
             piece,
             at: resume.map_or(0, |mark| mark.0[1]),
             sets: Arc::default(),
+            ready: Arc::clone(&self.ready),
         }))
     }
 
@@ -103,18 +113,26 @@ const KIND: u16 = 3;
 const RESUME_FADE: f32 = 0.375;
 
 fn streaming(steps: u32) -> (Streaming, Arc<Mutex<Vec<Asked>>>) {
+    let (streaming, asked, _) = streaming_ready(steps);
+    (streaming, asked)
+}
+
+/// The same, and whether its streams are ready, which they are.
+fn streaming_ready(steps: u32) -> (Streaming, Arc<Mutex<Vec<Asked>>>, Arc<AtomicBool>) {
+    let ready = Arc::new(AtomicBool::new(true));
     let asked = Arc::new(Mutex::new(Vec::new()));
     let maker = Maker {
         asked: Arc::clone(&asked),
         steps,
         done: 0,
+        ready: Arc::clone(&ready),
     };
     let mut streaming = Streaming::new(vec![(KIND, Box::new(maker))]);
     streaming.mix(&MixParams {
         resume_fade: RESUME_FADE,
         ..params()
     });
-    (streaming, asked)
+    (streaming, asked, ready)
 }
 
 fn load(piece: u32) -> StreamCommand {
@@ -150,10 +168,18 @@ fn build_all(streaming: &mut Streaming) {
 fn drain(streaming: &mut Streaming) -> Vec<Supply<std::sync::Arc<[f32]>, Streamed>> {
     let mut out = Vec::new();
     while let Some(supply) = streaming.take() {
-        streaming.sent(matches!(supply, Supply::Start { .. }));
+        streaming.sent(started(&supply));
         out.push(supply);
     }
     out
+}
+
+/// The slot and serial of a start.
+fn started(supply: &Supply<Arc<[f32]>, Streamed>) -> Option<(u8, u32)> {
+    match supply {
+        Supply::Start { slot, serial, .. } => Some((*slot, *serial)),
+        _ => None,
+    }
 }
 
 /// A supply's shape, for comparing: `(kind, slot, serial)`.
@@ -567,4 +593,60 @@ fn the_makers_are_told_their_threads_only_when_streams_are_rendered_ahead() {
     if cores >= 3 {
         assert_eq!(told, vec![2, 1, cores - 1]);
     }
+}
+
+/// Rendered ahead, the thread goes on while a start is not ready; the fade told with it waits for it,
+/// and a stop does not. The client hears how late it was.
+#[test]
+fn a_start_that_is_not_ready_holds_what_goes_with_it_but_no_stop() {
+    let (mut streaming, _, ready) = streaming_ready(1);
+    let ahead = RenderAhead {
+        lead: 0.05,
+        spare_cores: 0,
+        most_threads: 1,
+    };
+    streaming.mix(&MixParams { ahead, ..params() });
+    streaming.opened(48000, true);
+    streaming.commands(vec![load(1), load(2)]);
+    build_all(&mut streaming);
+    let primed = |streaming: &Streaming| {
+        let begun = Instant::now();
+        while streaming.held() {
+            assert!(begun.elapsed() < Duration::from_secs(2), "never primed");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+    let shapes =
+        |streaming: &mut Streaming| -> Vec<_> { drain(streaming).iter().map(shape).collect() };
+    streaming.commands(vec![play(0, 1)]);
+    primed(&streaming);
+    assert_eq!(shapes(&mut streaming), [("start", 0, 1)]);
+
+    ready.store(false, Ordering::SeqCst);
+    let fade = StreamCommand::Gain {
+        slot: 0,
+        gain: 0.0,
+        over: 1.0,
+    };
+    let stop = |slot| StreamCommand::Stop { slot, fade: 0.5 };
+    let begun = Instant::now();
+    streaming.commands(vec![fade.clone(), play(1, 2)]);
+    assert!(begun.elapsed() < Duration::from_secs(1), "it waited");
+    std::thread::sleep(Duration::from_millis(20));
+    assert!(streaming.held() && !streaming.hands() && streaming.take().is_none());
+    ready.store(true, Ordering::SeqCst);
+    primed(&streaming);
+    assert_eq!(streaming.take().as_ref().map(shape), Some(("gain", 0, 0)));
+    let start = streaming.take().expect("the start");
+    let (piece, late) = streaming.sent(started(&start)).expect("it is late");
+    assert_eq!((shape(&start), piece), (("start", 1, 2), 2));
+    assert!((0.02..2.0).contains(&late), "{late}");
+
+    ready.store(false, Ordering::SeqCst);
+    streaming.commands(vec![fade, play(2, 1)]);
+    streaming.commands(vec![stop(1)]);
+    assert_eq!(shapes(&mut streaming), [("stop", 1, 0)]);
+    // With its own stop a start is gone, and what waited for it goes over.
+    streaming.commands(vec![stop(2)]);
+    assert_eq!(shapes(&mut streaming), [("stop", 2, 0), ("gain", 0, 0)]);
 }

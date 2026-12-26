@@ -2,7 +2,7 @@
 //! again, and a border crossed, each by the clock and the lists alone.
 
 use super::Sound;
-use super::levels::{Border, Levels, List, Piece};
+use super::levels::{Border, Levels, List, Piece, SLOTS};
 use super::music::set_mono;
 use crate::client::watch::Tracked;
 use crate::frontend::{InputEvent, Mark, StreamCommand};
@@ -629,4 +629,29 @@ fn no_time_passes_while_no_device_is_open() {
     assert_eq!(minute(&mut sound), 0);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
     assert!(minute(&mut sound) > 0);
+}
+
+/// A piece that begins late fades at its own end, not before; and the one that fades under it is
+/// stopped only when it is silent.
+#[test]
+fn a_piece_that_begins_late_ends_as_much_later() {
+    let ends = |late: f64| {
+        let mut player = Player::default();
+        let (first, second) = (endless(1), list(&[(2, 0.0, 60.0)], 1, 9.0, 0.0));
+        player.plays(30.0, Some(&first));
+        let mut plays = player.plays(1.0, Some(&second));
+        player.levels.started(SLOTS[1], 2, late);
+        plays.extend((player.plays(90.0, Some(&second)).into_iter()).map(|(at, s)| (at + 1.0, s)));
+        let at = |what: &str| {
+            plays
+                .iter()
+                .find(|(_, said)| said.starts_with(what))
+                .map(|p| p.0)
+        };
+        [at("2: stop"), at("3: to 0")].map(|at| at.expect("it is told"))
+    };
+    let (now, late) = (ends(0.0), ends(2.0));
+    for (now, late) in now.into_iter().zip(late) {
+        assert!((late - now - 2.0).abs() <= FRAME, "{now}, {late}");
+    }
 }

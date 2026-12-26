@@ -48,6 +48,9 @@ pub enum InputEvent {
     /// There is no sound device (now): plays are dropped until the next
     /// [`InputEvent::AudioOpened`].
     AudioClosed,
+    /// A stream that was asked for ([`StreamCommand::Play`](super::StreamCommand::Play)), or taken up on
+    /// a new device, begins `late` seconds after that. A host that makes no stream ahead says nothing.
+    AudioStarted { slot: u8, piece: u32, late: f32 },
     /// The sound has stopped for the rest of the run: the desktop's set-up thread or its mixer
     /// panicked (the panic is caught and logged; docs/dev/client.md "The desktop's output").
     /// Nothing opens again: plays are dropped from now on, and the client tells the player once.
