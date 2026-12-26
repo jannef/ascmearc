@@ -55,3 +55,14 @@ a few bassoon parts) also needs a person. So: single notes only, 230 of two play
 
 Both hold: the bassoon goes into the last round with single notes and the others' music. One fails: that half needs a real player, and the bassoon keeps today's patch there, or is asked for.
 
+## The flute's breath in today's patch (26.12, 20:29)
+
+It is not only too loud but in the wrong place: too much over 1.2 kHz, too little under. Seven settings tried on four learned pieces, the closest taken, then judged on the kept song (**a**, by the score; dB off the real player):
+
+| breath | held 0.2-1.2, 1.2-3, 3-6 kHz | changes | starts | colour in time, at rest |
+|---|---|---|---|---|
+| today: level -24, centre 2500, q 0.6, onset -10 | -7.6, 17.5, 19.4 | -14.7, 9.4, 13.5 | 1.56 | 5.75, 3.87 |
+| **level -21, centre 350, q 1.4, onset -3** (fall 0.06 as before) | 0.0, 4.9, 1.5 | -5.2, -1.2, -1.6 | 1.46 | 5.54, 4.14 |
+
+Asked was 3 dB in each held band: one is still 2 over. Colour at rest loses 0.3 dB. One player, keys 73 to 86; higher and lower notes are not measured, nor is the piccolo, whose breath is built the same way.
+
