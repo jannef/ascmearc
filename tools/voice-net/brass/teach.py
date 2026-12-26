@@ -27,11 +27,16 @@ KINDS = ["baritone", "horn", "flugelhorn", "trumpet", "trombone", "tuba"]
 MARK = {"pp": -7.0, "mf": 0.0, "n": 10.5}  # dB of real dynamic (n: ff): one horn is -33, -26 and -15 bright at the three, the other 1.0 brighter for each dB (86 notes)
 TOLD = slice(-8, -6)  # two of the manners' places, which no player of brass has
 EVEN = 150  # frames to either side
-phrases.SINGERS[: len(PLAYERS)] = PLAYERS
 assert len(phrases.VOWELS) == len(KINDS)
-phrases.VOWELS[:] = KINDS
-phrases.MANNERS[:2] = ["normal", "exaggerated"]  # as `../instruments/teach.py` has them; it bears this file's name, so it is only opened by the script below
 
+
+def named():
+    phrases.SINGERS[: len(PLAYERS)] = PLAYERS
+    phrases.VOWELS[:] = KINDS
+    phrases.MANNERS[:2] = ["normal", "exaggerated"]
+
+
+named()
 
 def of_notes(notes, loud, steps):
     """What is told at each of a phrase's steps, `notes` (on, off, key; frames) having the dynamics `loud`: this note's and the next one's."""
@@ -116,6 +121,7 @@ if __name__ == "__main__":
         import teach as reeds  # this file is __main__ here
 
         reeds.on_processor()
+        named()  # it had put its own in their place
     sys.argv = sys.argv[1:]
     sys.argv[0] = str(HERE.parent / "curves" / sys.argv[0])
     runpy.run_path(sys.argv[0], run_name="__main__")
