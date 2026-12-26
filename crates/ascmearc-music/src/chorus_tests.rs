@@ -157,7 +157,7 @@ fn watched(
     seconds: usize,
     mut look: impl FnMut(&Chorus, usize, f64),
 ) {
-    let mut chorus = Chorus::new(timed, someone(), draws)
+    let mut chorus = Chorus::new(timed, someone(), draws, None)
         .expect("it is sung")
         .expect("there are breaths");
     for block in 0..seconds * HZ as usize / 400 {
@@ -176,7 +176,7 @@ fn what_is_kept_is_not_performed_again() {
     let mut later = 0;
     watched(&timed, 2, 12, |chorus, _, _| {
         for coming in chorus.coming.iter().filter(|c| c.origin > 0) {
-            assert!(!matches!(coming.stage, Stage::Rehearsed(_)));
+            assert!(!coming.making.as_ref().is_some_and(|m| m.rehearsed()));
             later += 1;
         }
         assert!(chorus.kept.all.len() <= 2);
@@ -250,4 +250,29 @@ fn what_has_no_room_is_not_kept() {
     let left: Vec<_> = kept.all.keys().copied().collect();
     assert_eq!(left, [0, 1]);
     assert!(kept.bytes <= KEPT);
+}
+
+/// Whoever makes the breaths, and however many they are, it is the same samples; also where a stream
+/// is put elsewhere while they are at work, and where two streams have one workshop.
+#[test]
+fn a_workshop_changes_nothing() {
+    let three = "z C z E|z4|C4|\nw: a ma a\n";
+    let whole = heard(&mut sung(three, ""), 13.0, 480);
+    for threads in [0, 1, 3] {
+        let workshop = crate::Workshop::new(threads, || {});
+        assert_eq!(workshop.threads(), threads);
+        let new = || {
+            let stream = stream(three, "").sung_with(someone(), 2, &workshop);
+            stream.expect("it is sung")
+        };
+        let (mut one, mut other) = (new(), new());
+        heard(&mut other, 1.5, 480);
+        other.reset();
+        for block in [480, 37] {
+            assert!(heard(&mut one, 13.0, block) == whole);
+            assert!(heard(&mut other, 13.0, 480) == whole);
+            one.reset();
+            other.reset();
+        }
+    }
 }

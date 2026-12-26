@@ -1,0 +1,173 @@
+//! Threads that make the networks' breaths of the streams given to them
+//! ([`MusicStream::sung_with`](crate::MusicStream::sung_with)), the one that is needed soonest first,
+//! whosever stream it is.
+//!
+//! - **The same bits** whatever their number and the order in which they are done: each breath carries
+//!   all that it is made from, and one thread at a time has it.
+//! - **Only off the audio thread**: a stream whose sound is not there yet waits for it.
+//! - **Shared**: a workshop is a handle. Its threads end with the last one, whose drop waits for them.
+//!   One whose threads cannot be started has none, and its streams make their breaths themselves.
+
+use core::fmt;
+use std::boxed::Box;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::JoinHandle;
+use std::time::Instant;
+use std::vec::Vec;
+
+use crate::making::{Hands, Making};
+
+/// Pieces of work before a breath goes back with its sound: some tenths of a second of it.
+const BATCH: usize = 10;
+
+/// A breath to work on.
+struct Order {
+    /// When its sound is missed, in microseconds since the workshop began.
+    due: i64,
+    serial: u64,
+    making: Box<Making>,
+    home: Sender<(u64, Box<Making>)>,
+}
+
+/// What lies there to be done, and whether the workshop has closed.
+#[derive(Default)]
+struct Bench {
+    orders: Vec<Order>,
+    closed: bool,
+}
+
+#[derive(Default)]
+struct Room {
+    bench: Mutex<Bench>,
+    /// Told of each order, and of the end.
+    news: Condvar,
+}
+
+impl Room {
+    fn bench(&self) -> MutexGuard<'_, Bench> {
+        self.bench.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The order that is due first, once there is one; `None` at the end.
+    fn next(&self) -> Option<Order> {
+        let mut bench = self.bench();
+        loop {
+            if bench.closed {
+                return None;
+            }
+            let first = (0..bench.orders.len()).min_by_key(|k| bench.orders[*k].due);
+            if let Some(k) = first {
+                return Some(bench.orders.swap_remove(k));
+            }
+            bench = (self.news.wait(bench)).unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
+    /// A thread's life.
+    fn work(&self) {
+        while let Some(mut order) = self.next() {
+            let making = &mut order.making;
+            let work = || {
+                for _ in 0..BATCH {
+                    making.go_on();
+                }
+            };
+            if catch_unwind(AssertUnwindSafe(work)).is_err() {
+                order.making.give_up();
+            }
+            // Its stream may be gone.
+            let _ = order.home.send((order.serial, order.making));
+        }
+    }
+}
+
+struct Threads {
+    room: Arc<Room>,
+    began: Instant,
+    all: Vec<JoinHandle<()>>,
+}
+
+impl Drop for Threads {
+    fn drop(&mut self) {
+        self.room.bench().closed = true;
+        self.room.news.notify_all();
+        for thread in self.all.drain(..) {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// See the module's documentation.
+#[derive(Clone)]
+pub struct Workshop(Arc<Threads>);
+
+impl fmt::Debug for Workshop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Workshop").field(&self.threads()).finish()
+    }
+}
+
+impl Workshop {
+    /// One of so many threads, as many as the system starts, each calling `start` first: to change its
+    /// own priority.
+    #[must_use]
+    pub fn new(threads: usize, start: fn()) -> Self {
+        let room = Arc::new(Room::default());
+        let thread = |k| {
+            let room = Arc::clone(&room);
+            let life = move || {
+                start();
+                room.work();
+            };
+            let named = std::thread::Builder::new().name(std::format!("breath-{k}"));
+            named.spawn(life).ok()
+        };
+        let all = (1..=threads).map_while(thread).collect();
+        let began = Instant::now();
+        Self(Arc::new(Threads { room, began, all }))
+    }
+
+    /// How many threads it has.
+    #[must_use]
+    pub fn threads(&self) -> usize {
+        self.0.all.len()
+    }
+
+    /// The hands of one stream; `None` where there is no thread.
+    pub(crate) fn hands(&self) -> Option<Box<dyn Hands>> {
+        let (home, back) = channel();
+        let shop = self.clone();
+        (self.threads() > 0).then(|| Box::new(Client { shop, home, back }) as Box<dyn Hands>)
+    }
+}
+
+/// A stream at the workshop.
+#[derive(Debug)]
+struct Client {
+    shop: Workshop,
+    home: Sender<(u64, Box<Making>)>,
+    back: Receiver<(u64, Box<Making>)>,
+}
+
+impl Hands for Client {
+    fn give(&mut self, serial: u64, spare: i64, making: Box<Making>) {
+        let shop = &self.shop.0;
+        let order = Order {
+            due: shop.began.elapsed().as_micros() as i64 + spare,
+            serial,
+            making,
+            home: self.home.clone(),
+        };
+        shop.room.bench().orders.push(order);
+        shop.room.news.notify_one();
+    }
+
+    fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)> {
+        match wait {
+            true => self.back.recv().ok(),
+            false => self.back.try_recv().ok(),
+        }
+    }
+}
