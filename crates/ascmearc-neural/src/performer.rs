@@ -14,6 +14,7 @@ use core::array::from_fn;
 
 use crate::chance::Chance;
 use crate::curves::{exp, tanh};
+use crate::network::matrix;
 
 /// Draws at most: so many have a chance of their own.
 const DRAWS: usize = 16;
@@ -84,16 +85,21 @@ pub struct Shape {
 impl Shape {
     /// What it knows of the notes in a step.
     fn score(&self) -> usize {
-        TOLD + self.manner
+        self.manner.saturating_add(TOLD)
     }
 
-    /// How many weights such a network has.
+    /// How many weights such a network has, or the most a `usize` holds where they are more.
     #[must_use]
     pub fn weights(&self) -> usize {
-        let linear = |inputs, outputs| (inputs + 1) * outputs;
-        linear(self.score() + self.place + HEARD, self.nodes)
-            + self.layers * 2 * linear(self.nodes, 3 * self.nodes)
-            + linear(self.score() + self.nodes, PART * self.parts)
+        let (score, nodes) = (self.score(), self.nodes);
+        let known = score.saturating_add(self.place).saturating_add(HEARD);
+        let gates = matrix(nodes, nodes.saturating_mul(3)).saturating_mul(2);
+        matrix(known, nodes)
+            .saturating_add(gates.saturating_mul(self.layers))
+            .saturating_add(matrix(
+                score.saturating_add(nodes),
+                self.parts.saturating_mul(PART),
+            ))
     }
 }
 
