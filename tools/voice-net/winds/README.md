@@ -43,7 +43,7 @@ Brighter by so many dB for each dB louder, with the moving edge: flute about 0 (
 ## The bassoon has no music: can single notes teach one? (26.12, 20:28, written before it is run)
 
 Looked once more. A symphony's movement with the bassoons on a track of their own (open, credit asked): two period bassoons, mostly on different notes, 0.8 minutes of one clear voice. An orchestra session given to the public domain: its two bassoon
-microphones hear everybody, not a second of bassoon alone. A big collection of scores with recordings refuses programs: not tried further; **a person could look there** for recorded studies. A set of single instruments behind a form (public domain,
+microphones hear everybody, not a second of bassoon alone. A big collection of scores with recordings keeps programs out of its files: left alone; **a person could look there** for recorded studies. A set of single instruments behind a form (public domain,
 a few bassoon parts) also needs a person. So: single notes only, 230 of two players, soft to loud.
 
 **The test is made with a horn, whose true answer is known.** Everything is taught again as if no horn had ever been recorded playing music:
@@ -78,4 +78,8 @@ One draw, one seed, by horn-1; beside it the performer that heard horn music:
 | starts | at most 0.2 more | **0.81** | 0.34 |
 
 Pitch can be had from others' music. How a note begins and is shaped cannot: its starts are no better than today's patch's (0.79). So that half needs a real bassoon player's music. The sound's half is still being taught.
+
+### If no music turns up (26.12, 20:37, decided for the last round)
+
+The bassoon's sound comes from its own single notes; in the performer it is a kind of its own beside the clarinet and the horn, and its beginnings are taught from the single notes' real beginnings. It is judged against today's patch, not against a player.
 
