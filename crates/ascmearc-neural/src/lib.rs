@@ -29,8 +29,9 @@
 //! step takes, so a test can hold a sound by its hash. That rests on three rules:
 //!
 //! - only `+ − × ÷`, comparisons, and the square root, which IEEE 754 defines to the last bit;
-//!   the platform's own `exp` and `sin` are refused by clippy (`clippy.toml`), and [`curves`] has
-//!   the crate's own;
+//!   the platform's own `exp` and `sin` are refused by clippy (`clippy.toml`). [`curves`] has the
+//!   crate's own, and the transform's tables are made with `libm`'s `sin` and `cos`: pure Rust, and
+//!   its version pinned;
 //! - every sum has one order, whatever the lanes the compiler lays it in;
 //! - no fused multiply-add: it rounds once where the others round twice, and not every target has
 //!   one.

@@ -216,6 +216,8 @@ struct Past {
 /// One voice's place in its song: all that the network remembers of it.
 #[derive(Clone, Debug)]
 pub struct Hearing {
+    /// Its network's.
+    sizes: Sizes,
     pasts: Vec<Past>,
     /// The frame that comes next.
     next: usize,
@@ -230,6 +232,7 @@ impl Hearing {
             filled: layer.past(),
         };
         Self {
+            sizes: network.sizes,
             pasts: network.layers.iter().map(past).collect(),
             next: 0,
         }
@@ -244,7 +247,8 @@ impl Hearing {
     /// # Panics
     ///
     /// When there are more frames than [`MOST_FRAMES`], the two slices hold different numbers of
-    /// whole frames, or the voice or the room was made for a network of other sizes.
+    /// whole frames, the voice was made for a network of other sizes, or the room for one of fewer
+    /// nodes.
     pub fn step(
         &mut self,
         network: &Network,
@@ -256,15 +260,18 @@ impl Hearing {
         let Sizes {
             inputs,
             nodes: n,
-            layers,
             outputs,
+            ..
         } = network.sizes;
         let frames = controls.len() / inputs;
         assert!(
             (controls.len(), answer.len()) == (frames * inputs, frames * outputs),
             "whole frames, and as many of the answer"
         );
-        assert_eq!(self.pasts.len(), layers, "a voice of this network");
+        assert_eq!(
+            self.sizes, network.sizes,
+            "a voice of a network of these sizes"
+        );
         let (x, y) = (&mut room.x[..frames * n], &mut room.y[..frames * n]);
         let wide = &mut room.wide[..frames * 2 * n];
         network.first.run(controls, x);
@@ -470,6 +477,16 @@ mod tests {
                 "{frames} frames a step: {hash:#x}"
             );
         }
+    }
+
+    #[test]
+    #[should_panic(expected = "a voice of a network of these sizes")]
+    fn a_voice_of_a_smaller_network_is_refused() {
+        let fewer = Sizes { nodes: 20, ..SIZES };
+        let fewer = Network::new(fewer, &vec![0.0; fewer.weights()]).unwrap();
+        let (network, mut answer) = (network(), [0.0; SIZES.outputs]);
+        let mut room = Room::new(&network);
+        Hearing::new(&fewer).step(&network, 1, &[0.0; SIZES.inputs], &mut answer, &mut room);
     }
 
     #[test]
