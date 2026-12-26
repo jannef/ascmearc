@@ -340,3 +340,12 @@ A smoothed chance makes it worse at every strength (20 to 59). With the chance o
 the bands, and those are 3.8 (women) and 3.9 dB (men) off, against 1.7 and 2.2 with the chance. It is another voice. **So this is a matter for training.** `plain-m1`, with
 noises that hold still, is the only one with chance that keeps to the fourth condition: a network without them seems to make the lasting differences between recordings out of
 white noise and its own memory, and to change its mind within a note. That is a reading, not tested.
+
+*Four numbers for each singer, chosen and held* (05:47, before any result). `plain-m1`'s four standing noises are set to fixed values: of 64 random sets and the middle, the one
+whose bands are nearest a singer's takes, chosen on every other training take (vibrato, scales and arpeggios) and judged on the rest. It holds if, on the rest, the bands
+miss by at least 0.3 dB less than at the middle in women and in men, and the jumps stay at most twice the real. Then a singer is a place and four numbers, in the data, and
+the same is done for the next network with standing noises. A control: the best single set for all singers. **Blends** take the same shares of the numbers as of the places.
+They hold if a blend's bands lie no more than 0.5 dB farther from the mean of its singers' own than a blend at the middle lies from theirs, and its jumps stay in bounds.
+
+`plain-m3` with words (the words agent, 17 sung sentences, 3 seeds): clearly worse than the mended `plain`. English words made out 35, 52, 32 % against 63, 57, 73. The consonants
+were set by trials with the mended `plain`, which favours it.
