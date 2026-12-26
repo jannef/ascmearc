@@ -64,6 +64,7 @@ use crate::expand::{Limits, Timeline};
 use crate::fixed::Fixed;
 use crate::report::{Compiled, Expression, Report};
 use crate::score::{Channel, Score};
+use crate::time::{Share, Time};
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -292,17 +293,20 @@ fn perform_faults(
         Some(g) => settings::PIECE_GAIN.check(g, Origin::Performance, "[piece].gain")?,
         None => Fixed::ZERO,
     };
-    let gates: Vec<Option<crate::time::Share>> = perf
+    let gates: Vec<Option<Share>> = perf
         .voice
         .iter()
-        .map(|v| v.get_ref().gate.as_ref())
-        .map(|g| {
-            g.map(|g| settings::check_gate(g, Origin::Performance, "[[voice]].gate"))
-                .transpose()
+        .map(|v| {
+            let voice = v.get_ref();
+            // Who sings holds a note as long as it is written.
+            let own = voice.words.then(|| Share::new(Time::WHOLE)).flatten();
+            let gate = voice.gate.as_ref();
+            let gate = gate.map(|g| settings::check_gate(g, Origin::Performance, "[[voice]].gate"));
+            Ok(gate.transpose()?.or(own))
         })
         .collect::<Result<_, _>>()?;
     // The voice entries in the score's order.
-    let voice_gates: Vec<Option<crate::time::Share>> = timeline
+    let voice_gates: Vec<Option<Share>> = timeline
         .voices
         .iter()
         .map(|v| {

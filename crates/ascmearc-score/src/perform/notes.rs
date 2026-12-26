@@ -14,7 +14,7 @@
 //!
 //! **A note's gate** is, in this order: the shortest of its articulations (`staccato`, `wedge`,
 //! `tenuto`, on the note or its chord); `[gate].slur` when a slur that holds it goes on past it
-//! (slurs nest); an expression's gate; its voice's `gate`; `[gate].default`. A
+//! (slurs nest); an expression's gate; its voice's `gate`, 1 for one that sings words; `[gate].default`. A
 //! breath mark (`!breath!`, and the phrase marks) cuts `[gate].breath` from the end of each note
 //! that ends where the marked item starts, in its layer, unless the gate cut more.
 

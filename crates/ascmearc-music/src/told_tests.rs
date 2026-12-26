@@ -13,8 +13,7 @@ use crate::told::Usual;
 use crate::words::Alphabet;
 
 const RATE: u32 = 48_000;
-/// The lessons' notes are as long as they are written.
-const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"1\"\n";
+const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\n";
 
 #[derive(Deserialize)]
 struct Phrase {

@@ -18,7 +18,7 @@ use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
 const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
-const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\n";
+const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// "a", and "m" (0.08 s).
@@ -44,21 +44,24 @@ fn alphabet() -> Alphabet {
         falls: 0.3,
         rises: 0.7,
         weak: "a".into(),
-        language: [(
-            "one".into(),
-            Language {
-                gone: 0.4,
-                weak_stop: Some(WeakStop {
-                    hold: 0.05,
-                    burst: 0.01,
-                    softer: 8.0,
-                    leak: -36.0,
-                    hiss: 0.1,
-                    all: 0.25,
-                    none: 0.45,
-                }),
-            },
-        )]
+        language: [
+            (
+                "one".into(),
+                Language {
+                    gone: 0.4,
+                    weak_stop: Some(WeakStop {
+                        hold: 0.05,
+                        burst: 0.01,
+                        softer: 8.0,
+                        leak: -36.0,
+                        hiss: 0.1,
+                        all: 0.25,
+                        none: 0.45,
+                    }),
+                },
+            ),
+            ("two".into(), Language::default()),
+        ]
         .into(),
         clear: [0.0, -8.0, -14.0, -20.0, -18.0],
         sign: vec![
@@ -117,7 +120,11 @@ fn alphabet() -> Alphabet {
 fn timed(abc: &str, perf: &str, playback: &Playback) -> TimedScore<Vec<u8>> {
     let score = score(&format!("{HEAD}{abc}"), perf);
     let limits = PlaybackLimits::DEFAULT;
-    let packed = pack_sung(&score, playback, &patches(), &limits, &alphabet()).expect("it packs");
+    let playback = match &playback.language {
+        Some(_) => playback.clone(),
+        None => playback.clone().language("one"),
+    };
+    let packed = pack_sung(&score, &playback, &patches(), &limits, &alphabet()).expect("it packs");
     let built = TimedScore::build(&packed, RATE, Quality::Auto).expect("it is timed");
     TimedScore::new(built.bytes().to_vec()).expect("its bytes hold")
 }
@@ -264,7 +271,7 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
     };
     let first = piece("!p!C2 !f!D2|\nw: a a", -9, 0);
     let second = piece("!f!D2 !p!E2|z2 !f!C2|\nw: a a a", -11, -3);
-    let play = Playback::default().network("1", "x");
+    let play = Playback::default().network("1", "x").language("one");
     let told = |tied: &[u16]| {
         let seam = Seam {
             leave: Time::WHOLE,
@@ -441,11 +448,11 @@ fn a_quick_syllables_t_is_weak() {
     let networks = built.networks().expect("they read");
     let held = built.consonants(&networks, &built.breath(0).expect("one"));
     assert_eq!(held[0].0.leak, None);
-    // A piece of no language: said in full, and with its voice to the end.
+    // A language without such a rule: said in full, and with its voice to the end.
     let timed = timed(
         "C2 C// z|\nw: i tat",
         WORDS,
-        &Playback::default().network("1", "x"),
+        &Playback::default().network("1", "x").language("two"),
     );
     let networks = timed.networks().expect("they read");
     let held = timed.consonants(&networks, &timed.breath(0).expect("one"));
@@ -636,7 +643,7 @@ fn a_hiss_keeps_how_it_follows_its_vowel() {
     (s.follows, s.ends) = (Some([0.3, -27.0]), Some(0.045));
     ipa.sign.extend([s, z]);
     let score = score(&format!("{HEAD}C D|\nw: sa za\n"), WORDS);
-    let playback = Playback::default().network("1", "someone");
+    let playback = Playback::default().network("1", "someone").language("one");
     let packed = pack_sung(
         &score,
         &playback,

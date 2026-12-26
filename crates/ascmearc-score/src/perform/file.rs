@@ -267,7 +267,8 @@ pub struct VoiceEntry {
     pub gate: Option<Spanned<Exact>>,
     /// The section's players: each written note played by this many voices.
     pub players: Option<Spanned<u32>>,
-    /// It sings the words of its `w:` lines: each breath is one note, whose pitch steps.
+    /// It sings the words of its `w:` lines: each breath is one note, whose pitch steps, and as long as
+    /// it is written unless `gate` says otherwise.
     #[cfg_attr(feature = "serde", serde(default))]
     pub words: bool,
     /// A General MIDI program, for the export only.

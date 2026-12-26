@@ -15,7 +15,7 @@
 //! | Key | Value |
 //! |---|---|
 //! | `hall` | a boolean, default false: the piece plays with the hall in the rear speakers ([`PlaybackLimits::hall`](crate::PlaybackLimits::hall)) |
-//! | `language` | optional: the language of the piece's words, one of [`Alphabet::language`](crate::Alphabet::language); without it no consonant is said in a language's own way |
+//! | `language` | the language of the piece's words, one of [`Alphabet::language`](crate::Alphabet::language); a piece with words has it |
 //! | `[[voice]]` `id` | a voice of the score, by its `V:` id |
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
 //! | `network` | in place of `patch`: the name of the network that sings or plays it ([`crate::networks`]) |
@@ -171,7 +171,7 @@ pub enum Refusal {
         /// Which, and why.
         why: String,
     },
-    /// The playback's language is not in the table of sounds.
+    /// The piece has words, and the playback names no language; or one that the table of sounds lacks.
     Language,
     /// The playback asks for the hall, and [`PlaybackLimits::hall`](crate::PlaybackLimits::hall) has none.
     NoHall,
@@ -229,7 +229,7 @@ impl fmt::Display for Refusal {
             }
             Refusal::Word { why, .. } => f.write_str(why),
             Refusal::Language => {
-                f.write_str("the playback's language is not in the table of sounds")
+                f.write_str("the words' language is not said, or not in the table of sounds")
             }
             Refusal::NoHall => f.write_str("the playback asks for the hall, and there is none"),
             Refusal::Count(e) => e.fmt(f),

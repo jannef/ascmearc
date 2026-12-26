@@ -15,8 +15,8 @@
 #   voices.
 # weak: the vowel of a syllable with no stress, before which no r rolls.
 #
-# [language.NAME] is what one language alone has, for a piece whose file names it ([play] language). Only for the
-# networks' voices; without it every consonant is said in full.
+# [language.NAME] is what one language alone has; a piece with words names its own ([play] language). Only for the
+# networks' voices.
 #   gone       the share of a breath's last stop or hiss in which the voice under it goes: German's last d is
 #              nearly a t
 #   weak_stop  how a t, k, or p after a hiss or before the weak vowel is said in a quick syllable (the end of
