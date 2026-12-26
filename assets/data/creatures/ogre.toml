@@ -28,7 +28,7 @@ callings = [
         ],
     },
     # Bigger and meaner than the rest: the one that walks in front.
-    { id = "veteran", levels = 3, gear = [
+    { id = "veteran", levels = 3, scores = { strength = 18 }, gear = [
         { chance = 90, one_of = ["maul"], keep = "wield" },
         { chance = 40, one_of = ["copper_coin*10", "copper_coin*25"] },
     ] },
