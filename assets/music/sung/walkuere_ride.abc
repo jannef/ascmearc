@@ -1,0 +1,160 @@
+%abc-2.1
+%
+% The Ride of the Valkyries (Die Walkuere, WWV 86B, act 3): what is sung in it, one voice per singer, with the
+% same bars, metre and tempo as walkuere_ride.abc, which stays as it is.
+%
+% SOURCE: Richard Wagner, "Der Ring des Nibelungen", [2], "Die Walkuere", full score, first edition.
+%   Mainz: B. Schott's Soehne, [1874]. Plate 21170.
+%   Bayerische Staatsbibliothek, 2 Mus.pr. 2859-2, urn:nbn:de:bvb:12-bsb11176021-9, score pages 286 to 289
+%   and 294 (scans 300-303, 308).
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%   Sung bars: page 286 45-46, 287 47-52, 288 53-58, 289 59-60, 294 74-76.
+%
+% WHO SINGS:
+%   Helm  Helmwige, soprano, G4 to C6: 53-60, alone, unseen, "im Hintergrunde", through a speaking trumpet
+%   Gerh  Gerhilde, soprano, G4 to A5: 45-52, alone; 74-76, the top of three
+%   Walt  Waltraute, mezzo-soprano, B4 to D sharp 5: 74-76, the middle
+%   Schw  Schwertleite, alto, F sharp 4 to B4: 74-76, the lowest
+%   Ortlinde is on the stage and sings nothing here.
+%
+% WHAT PLAYS THEM IN walkuere_ride.abc, to be silenced when someone sings: the voices of the same names,
+%   Helm 53-60, Gerh 45-52 and 74-76, Walt and Schw 74-76. Nothing else in these voices sounds.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - the first w: line is the printed words, the second the same syllables in phonetic signs. Every note
+%     has its syllable; "_" holds the last one, over a tie too; "|" is the next bar
+%   - the slur over the first two notes of each "Hojotoho" joins two syllables, as printed: "Ho" and "jo"
+%   - 57-58: Helmwige's four trills are !trill! on the printed note, F sharp with the G above. No slur or
+%     tie joins them; the word's dashes do. The ending E sharp - F sharp has the "a". In
+%     walkuere_ride.abc the trills are written out in thirty-seconds
+%   - the print gives the singers no dynamics
+%   - left out: courtesy accidentals
+%
+% STAGE DIRECTIONS that say how it is sung:
+%   45 Gerhilde: "zu hoechst gelagert, dem Hintergrunde zurufend, von wo ein starkes Gewoelk herzieht"
+%      (from the highest place, calling to the back, where thick clouds draw near)
+%   53 Helmwige: "Stimme (im Hintergrunde) (durch ein Sprachrohr)"
+%
+% PRONUNCIATION: the German of the stage of about 1880, after Theodor Siebs, "Deutsche Buehnenaussprache",
+%   and Julius Hey, "Deutscher Gesangs-Unterricht" I (1884): "ei" is a short a and a closed e, every r the
+%   tongue's tip, "-ge" a murmured e. All signs used are in the table of the voice.
+%
+% PROOFREADING: every sung bar was read against the scan again after writing, and pages 273 to 294 were
+%   looked through for other singers' staves with notes: there are none.
+X:1
+T:Walkuerenritt: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Die Walkuere full score, first edition, 1874, plate 21170 (BSB 2 Mus.pr. 2859-2), pages 286-289, 294
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:9/8
+L:1/8
+Q:3/8=84 "Lebhaft"
+I:propagate-accidentals pitch
+K:D
+V:Helm name="Helmwige"
+V:Gerh name="Gerhilde"
+V:Walt name="Waltraute"
+V:Schw name="Schwertleite"
+%
+[V:Helm] % Helmwige
+z | % bar 0
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | z9 | % bar 8
+z9 | z9 | z9 | z9 | % bar 12
+z9 | z9 | z9 | z9 | % bar 16
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | z9 | z9 | % bar 24
+z9 | z9 | z9 | z9 | % bar 28
+z9 | z9 | z9 | z9 | % bar 32
+z9 | z9 | z9 | z9 | % bar 36
+z9 | z9 | z9 | z9 | % bar 40
+z9 | z9 | z9 | z9 | % bar 44
+z9 | z9 | z9 | z9 | % bar 48
+z9 | z9 | z9 | z9 | % bar 52
+"^(im Hintergrunde) (durch ein Sprachrohr)"(g^d3/2)G/ (B3 b)z2 | (g^d3/2)G/ (B3 b)z2 | (ge3/2)G/ (=c3 =c')z2 | (ge3/2)G/ (=c3 =c')z2 | % bar 56
+w: Ho-jo-to-ho!_ | Ho-jo-to-ho!_ | Ho-jo-to-ho!_ | Ho-jo-to-ho!_
+w: ho-jo-to-ho_ | ho-jo-to-ho_ | ho-jo-to-ho_ | ho-jo-to-ho_
+!trill!f6 !trill!f3 | !trill!f6 !trill!f2 ^e/f/ | [K:B]b6- b3- | b2z7 | % bar 60
+w: Hei_ | __a-_ | ha_ | _
+w: hae̯_ | __a-_ | ha_ | _
+z9 | z9 | z9 | z9 | % bar 64
+z9 | z9 | z9 | z9 | % bar 68
+z9 | z9 | z9 | z9 | % bar 72
+z9 | z9 | z9 | z9 | % bar 76
+z9 | z9 |] % bar 78
+[V:Gerh] % Gerhilde
+z | % bar 0
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | z9 | % bar 8
+z9 | z9 | z9 | z9 | % bar 12
+z9 | z9 | z9 | z9 | % bar 16
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | z9 | z9 | % bar 24
+z9 | z9 | z9 | z9 | % bar 28
+z9 | z9 | z9 | z9 | % bar 32
+z9 | z9 | z9 | z9 | % bar 36
+z9 | z9 | z9 | z9 | % bar 40
+z9 | z9 | z9 | z9 | % bar 44
+(g^d3/2)G/ B3- Bz2 | (g^d3/2)G/ B3- BzB/B/ | e6- eze/e/ | g6- gz2 | % bar 48
+w: Ho-jo-to-ho!_ | Ho-jo-to-ho!_ Hei-a- | ha!_ Hei-a- | ha!_
+w: ho-jo-to-ho_ | ho-jo-to-ho_ hae̯-a- | ha_ hae̯-a- | ha_
+z3 g3 =c2c | z3 g3- gz=c | f6- fff | a6 z3 | % bar 52
+w: Helm-wi-ge! | Hier!_ Hie- | her_ mit dem | Ross!
+w: hɛlm-vi-ɡə | hir_ hi- | her_ mɪt dem | rɔs
+z9 | z9 | z9 | z9 | % bar 56
+z9 | z9 | [K:B]z9 | z9 | % bar 60
+z9 | z9 | z9 | z9 | % bar 64
+z9 | z9 | z9 | z9 | % bar 68
+z9 | z9 | z9 | z9 | % bar 72
+z9 | z2d/d/ f3- fzd/d/ | f6- f3- | f2z7 | % bar 76
+w: | Hei-a-ha!_ Hei-a- | ha_ | _
+w: | hae̯-a-ha_ hae̯-a- | ha_ | _
+z9 | z9 |] % bar 78
+[V:Walt] % Waltraute
+z | % bar 0
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | z9 | % bar 8
+z9 | z9 | z9 | z9 | % bar 12
+z9 | z9 | z9 | z9 | % bar 16
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | z9 | z9 | % bar 24
+z9 | z9 | z9 | z9 | % bar 28
+z9 | z9 | z9 | z9 | % bar 32
+z9 | z9 | z9 | z9 | % bar 36
+z9 | z9 | z9 | z9 | % bar 40
+z9 | z9 | z9 | z9 | % bar 44
+z9 | z9 | z9 | z9 | % bar 48
+z9 | z9 | z9 | z9 | % bar 52
+z9 | z9 | z9 | z9 | % bar 56
+z9 | z9 | [K:B]z9 | z9 | % bar 60
+z9 | z9 | z9 | z9 | % bar 64
+z9 | z9 | z9 | z9 | % bar 68
+z9 | z9 | z9 | z9 | % bar 72
+z9 | z2B/B/ d3- dzB/B/ | d6- d3- | d2z7 | % bar 76
+w: | Hei-a-ha!_ Hei-a- | ha_ | _
+w: | hae̯-a-ha_ hae̯-a- | ha_ | _
+z9 | z9 |] % bar 78
+[V:Schw] % Schwertleite
+z | % bar 0
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | z9 | % bar 8
+z9 | z9 | z9 | z9 | % bar 12
+z9 | z9 | z9 | z9 | % bar 16
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | z9 | z9 | % bar 24
+z9 | z9 | z9 | z9 | % bar 28
+z9 | z9 | z9 | z9 | % bar 32
+z9 | z9 | z9 | z9 | % bar 36
+z9 | z9 | z9 | z9 | % bar 40
+z9 | z9 | z9 | z9 | % bar 44
+z9 | z9 | z9 | z9 | % bar 48
+z9 | z9 | z9 | z9 | % bar 52
+z9 | z9 | z9 | z9 | % bar 56
+z9 | z9 | [K:B]z9 | z9 | % bar 60
+z9 | z9 | z9 | z9 | % bar 64
+z9 | z9 | z9 | z9 | % bar 68
+z9 | z9 | z9 | z9 | % bar 72
+z9 | z2F/F/ B3- BzF/F/ | B6- B3- | B2z7 | % bar 76
+w: | Hei-a-ha!_ Hei-a- | ha_ | _
+w: | hae̯-a-ha_ hae̯-a- | ha_ | _
+z9 | z9 |] % bar 78
