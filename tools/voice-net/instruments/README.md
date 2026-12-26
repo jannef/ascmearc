@@ -461,9 +461,9 @@ If 1 fails and 2 to 4 hold, the lower strings get a network of their own.
 
 - **1 fails**, in colour and in noise (all 5.51, jumps 24, movement and starts hold). The violin keeps the network of its own.
 - **2 fails in the noise alone**: held notes are within 2 dB, but where the note changes the cello has 4 to 7 dB too little. Its colour holds and is better than the violin's.
-- **3 holds** for all three. No frame is more than 8.0 dB over (4, first half); the pitch's middle was not read.
-- So the rule above ("if 1 fails and 2 to 4 hold") does not say it by the letter. Taken all the same: a network for the lower strings beside the violin's, as nothing here speaks for sharing with it at the violin's cost. The violins stay among its lessons, for the bow between notes.
-- The movement of the lower strings' kept notes (up to 6 semitones; b 0.4) is not explained: it had no criterion. It may be the pitch reader losing an octave on low strings, or ours at fault.
+- **3 holds** for all three. **4 holds**: no frame is more than 8.0 dB over, and the held notes' pitch lies within 0.6 cents of the asked, none an octave off.
+- 2 not holding, the rule above ("if 1 fails and 2 to 4 hold") does not decide it by the letter. Taken all the same: a network for the lower strings beside the violin's, as nothing here speaks for sharing with it at the violin's cost. The violins stay among its lessons, for the bow between notes.
+- The movement of the lower strings' kept notes (up to 6 semitones; b 0.4) is not explained: it had no criterion. In held notes the pitch is the asked one (4), so it lies in how notes begin and end, by the instrument or by the pitch reader.
 
 ## Short separate notes (criteria 16:41, before any of ours was measured)
 
@@ -486,3 +486,25 @@ It holds when the middle of ours lies in the real ones' middle half in all four 
 | notes within 50 cents, in the Ride | 85 % asked | 91, 95 % | 98, 99 % |
 
 The strokes' middle course is the real one's within 2 dB, but each stroke stirs about it by some 4 dB, most under key 70, and so falls under half its strength early (30 to 36 ms there, 72 above; real 90 to 130 and 84 to 90). The rule is `struck` in `section.py`: measured numbers, no weights.
+
+## Plucking by today's patch (criteria 17:41, before any of either was measured)
+
+Plucked notes are 0.1 % of the violins' time and 2 to 5 % of the cellos' and basses'. A pluck has no player's curves in it (one hand's stroke, then the string alone), so a network has little to add if the patch's note goes as a real one does. `pluck.py` measures single plucked notes of a real cello and bass (every half-tone, middle loudness) and our patch's at the same keys, 36 to 60:
+
+rise (20 to 3 dB under the peak, ms); fall in the first 0.3 s and from 0.3 to 0.8 s (dB); the treble over 2 kHz in the first 50 ms (dB); the partials 1 to 8 at 0.05 to 0.25 s against the real notes' middle course (mean distance, dB), beside a real note's own distance to it.
+
+*The patch stays as it is* if its middle lies in the real ones' middle half in the first four, and its partials are at most 1.5 times as far as a real note's. If it fails, new numbers for the patch come first; a network only if those fail too.
+
+### The answer (17:48): the patch fails, new numbers mend most of it, no network
+
+103 real notes (one cello, one bass, let ring) and the patch's 25. The new numbers were fitted on the even keys (two searches, the second after the first's result was seen) and judged on the odd ones: `pluck = { ring = 6, damp = 100, bright = 0.05, lowest = 40 }`, `lowpass = 1200`, `decay` without effect.
+
+| | real (middle half) | today | new numbers, odd keys |
+|---|---|---|---|
+| rise, ms | 15 to 20 | 15 | 15 |
+| fall in the first 0.3 s, dB | 12.7 to 21.0 | **44.5** | **9.4** |
+| fall from 0.3 to 0.8 s, dB | 6.4 to 13.8 | **65** | 13.6 |
+| over 2 kHz in the first 50 ms, dB | −57 to −44 | **−30** | −55 |
+| partials off the real middle, dB (a real note 3.9; 5.8 allowed) | | **17.1** | **6.7** |
+
+Today's pluck is gone in a third of a second and its first four partials are nearly as strong as each other; a real one is almost only its first partial (the second 16 dB under it) and rings on. The new numbers hold in three of the first four, and miss the first fall by 3 dB and the partials by 1: *not wholly held by the letter*, yet far nearer than today. A network is not worth it for 0.1 to 5 % of the notes. The game's patch is unchanged; one cello and one bass are all that was compared, and written lengths, where the hand stops the string, were not.
