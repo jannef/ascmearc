@@ -8,6 +8,9 @@
 //! of seven layers, so a song is handed over that much ahead. A [`Network`]'s weights and a
 //! [`Singer`] are shared by any number of voices; a [`Desk`] is one thread's room to work in.
 //!
+//! A [`Performer`] makes the wishes' curves of a phrase's notes, as a person would sing them: the slides,
+//! the swells, and the vibrato.
+//!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
 //!
@@ -36,14 +39,18 @@ extern crate alloc;
 
 mod chance;
 pub mod curves;
+mod limiter;
 mod network;
+mod performer;
 mod sound;
 #[cfg(test)]
 mod test_support;
 mod transform;
 mod voice;
 
+pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
+pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
 pub use sound::{HOP, RATE};
 pub use transform::{BINS, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};
