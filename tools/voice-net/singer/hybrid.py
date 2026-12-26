@@ -131,6 +131,30 @@ class Trunk(nn.Module):
         return self.out(self.run(self.into(torch.cat([c, place], -1)))[0])
 
 
+class Reach(nn.Module):
+    """In `Trunk`'s place, without a memory: each frame hears 1.27 s to either side and nothing else. A recurrence can learn
+    to let small things grow (`free-e2` did, and its slopes with it); this cannot, whatever it learns."""
+
+    def __init__(self, singers, out, nodes=144, who=16, chance=0):
+        super().__init__()
+        self.who = nn.Embedding(singers, who)
+        nn.init.normal_(self.who.weight, std=0.3)
+        self.into = nn.Linear(CONTROLS + chance + who, nodes)
+        self.near = nn.ModuleList(nn.Conv1d(nodes, nodes, 5, padding=2 * 2**k, dilation=2**k, groups=nodes) for k in range(7))
+        self.norm = nn.ModuleList(nn.LayerNorm(nodes) for _ in self.near)
+        self.mix = nn.ModuleList(nn.Sequential(nn.Linear(nodes, 2 * nodes), nn.GELU(), nn.Linear(2 * nodes, nodes)) for _ in self.near)
+        self.out = nn.Linear(nodes, out)
+        nn.init.normal_(self.out.weight, std=1e-3)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, c, who):
+        place = (who @ self.who.weight)[:, None].expand(-1, c.shape[1], -1)
+        x = self.into(torch.cat([c, place], -1))
+        for near, norm, mix in zip(self.near, self.norm, self.mix):
+            x = x + mix(norm(near(x.transpose(1, 2)).transpose(1, 2)))
+        return self.out(x)
+
+
 class Plain(nn.Module):
     """Today's singer, its numbers turned by a network of 256 nodes."""
 
@@ -175,9 +199,10 @@ class Free(nn.Module):
 
     KNOTS, NOISE, OWN = 80, 48, 12
 
-    def __init__(self, singers, nodes=256, chance=0):
+    def __init__(self, singers, nodes=256, chance=0, reach=False):
         super().__init__()
-        self.trunk = Trunk(singers, nodes, self.KNOTS + self.NOISE + self.OWN + 2 + 4, chance=chance)
+        out = self.KNOTS + self.NOISE + self.OWN + 2 + 4
+        self.trunk = Reach(singers, out, chance=chance) if reach else Trunk(singers, nodes, out, chance=chance)
 
     def filters(self, c, f0, level, who):
         x = self.trunk(c, who)
@@ -255,7 +280,7 @@ class Full(nn.Module):
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
-    def __init__(self, kind, singers, chance=0, press=False, still=0, airy=False, **size):
+    def __init__(self, kind, singers, chance=0, press=False, still=0, airy=False, reach=False, **size):
         """`chance`: so many noises among the controls, all white but the first `still`, which hold through the sound, for the network to make slow life of. The energy
         distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
@@ -269,6 +294,8 @@ class Voice(nn.Module):
             size["press"] = True
         if airy:
             size["airy"] = True
+        if reach:
+            size["reach"] = True
         self.net = {"plain": Plain, "free": Free, "full": Full}[kind](singers, **size)
 
     def controls(self, *curves):

@@ -430,3 +430,27 @@ feeds them. So it is not the exponential, where the sound would go first. The co
 and backwards by itself, is pushed by a billionth; the growth is the mean change of the logarithm of the difference from 20 to 120 frames after, in nepers a second. A network's figure is the most of its four. Eight networks,
 their jumps a minute known (women and men, mean). The two go together if the ranks agree by 0.8 or more (Spearman) **and** every network with over twice the real jumps grows (above 0) and the
 mended `plain` does not. Then the trunk is mended and both should go; if not, the plainest remedy for the slopes alone.
+
+Result (08:16): **no, by the rule: the ranks agree by -0.07.** Growth, the most of four layers, nepers a second (jumps a minute, women and men): mended `plain` -0.9 (0, 0), `z1` -3.1 (87, 102), `m1` -0.4 (6.3, 2.7), `m2` -0.4
+(12.6, 8.8), `m3` -0.4 (19.6, 11.9), `m4` -0.5 (3.2, 0.5), `free-e1` -0.3 (11.9, 8.7). In all of them a small push dies in held notes. (Seen afterwards, so a guess: without `z1`, which learned without the movement's distance, the more a network jumps
+the longer it remembers.) **The break itself is explained**: in the broken state a push of a billionth is as large as the outputs themselves a quarter of a second later, on common training excerpts, where the state of step 8,500 and
+the other networks make it smaller; the slopes at the outputs are everyday ones, those at the weights 1e17 to 1e38.
+
+*Two resting places?* (before the look) A small push cannot show a memory that rests in either of two places: it dies in both. In held notes the second layer's states are begun anew from those of eight other moments. A note has more than one place if two
+of the outcomes still differ after 1.5 s by over 1 in some output number. If that is so in over 10 % of the notes of `m3` and `free-e1` and under 2 % of the mended `plain`'s, it is the likely source of the jumps.
+
+`free-e3` (before any result): `free-e2`'s recipe and conditions, with one change, the cause of its break taken away: convolutions in the recurrence's place (`--reach`), 1.27 s to either side, about as many weights. It has no state that could
+grow or rest in a wrong place. If its jumps pass and all else holds, it answers `free-e2`'s question; if it jumps still, the jumps are not of the recurrence at all.
+
+Result (08:23): **yes: the jumpy networks' memory has more than one resting place.** By the rule as written only 6 notes were long enough: `m3` 100 %, `free-e1` 50 and 83 % (forwards, backwards), mended `plain` 0. So it was done again with all takes, 175 notes, and
+each note's inputs held for 6 s, when a memory that is only slow has faded. Share of notes still over 1 apart after 6 s, forwards and backwards:
+
+| | mended `plain` | `m4` | `m1` | `free-e1` | `m2` | `m3` | `z1` |
+|---|---|---|---|---|---|---|---|
+| more than one place | 0, 0 % | 29, 21 | 23, 16 | 17, 46 | 73, 52 | 71, 64 | 0, 0 |
+| jumps a minute (women, men) | 0, 0 | 3.2, 0.5 | 6.3, 2.7 | 11.9, 8.7 | 12.6, 8.8 | 19.6, 11.9 | 87, 102 |
+
+`z1` stands apart: it has one place and jumps the most; it learned without the movement's distance and passes its noises straight on. For the others the two go together, which fits the performer agent's first guess; that taking the memory away
+takes the jumps away is not shown before `free-e3`. **Both faults are then of the recurrence, but not the same one**: the break is a state in which small things grow, the jumps are a choice between resting places.
+
+`free-e3` was begun twice: the first trunk had 1.08 million weights, not "about as many", and was stopped after a minute; now 618,082 (`free-e1` 638,418), begun 08:18.

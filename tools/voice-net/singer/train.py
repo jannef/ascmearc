@@ -101,6 +101,7 @@ def main():
     parser.add_argument("--memory", type=float, default=5.0, help="GB at most")
     parser.add_argument("--listeners", action="store_true")
     parser.add_argument("--press", action="store_true", help="folds that may shut harder than today's")
+    parser.add_argument("--reach", action="store_true", help="convolutions in the recurrence's place (`free`)")
     parser.add_argument("--airy", action="store_true", help="a breath that may be as good as white before the mouth")
     parser.add_argument("--still", type=int, default=0, help="so many of them hold through an excerpt")
     parser.add_argument("--movement", type=float, default=0, help="the weight of the movement's own distance")
@@ -122,7 +123,7 @@ def main():
     del takes
     generator = torch.Generator().manual_seed(0)
     exam = [check.draw(16, generator) for _ in range(8)]
-    voice = hybrid.Voice(a.kind, len(singers), a.chance, a.press, a.still, a.airy).cuda()
+    voice = hybrid.Voice(a.kind, len(singers), a.chance, a.press, a.still, a.airy, a.reach).cuda()
     if a.start:
         before = torch.load(a.start)
         known = before["net"]
@@ -215,7 +216,7 @@ def main():
                     ours, other = voice(*given, twice=True)
                     far += float(hybrid.distance(ours, real, other)) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
-            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "press": a.press, "still": a.still, "airy": a.airy, "singers": singers, "step": step, "validation": far}
+            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "press": a.press, "still": a.still, "airy": a.airy, "reach": a.reach, "singers": singers, "step": step, "validation": far}
             if listeners is not None:
                 state["listeners"] = {k: v.cpu() for k, v in listeners.state_dict().items()}
             torch.save(state, out / f"{a.name}.last.pt")
