@@ -39,6 +39,7 @@ extern crate alloc;
 
 mod chance;
 pub mod curves;
+mod file;
 mod limiter;
 mod network;
 mod performer;
@@ -49,6 +50,7 @@ mod test_support;
 mod transform;
 mod voice;
 
+pub use file::Fault;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
