@@ -79,6 +79,22 @@ One draw, one seed, by horn-1; beside it the performer that heard horn music:
 
 Pitch can be had from others' music. How a note begins and is shaped cannot: its starts are no better than today's patch's (0.79). So that half needs a real bassoon player's music. The sound's half is still being taught.
 
+### The sound's answer (26.12, 21:17): passable with one of the two players' places
+
+The network taught 8.5 minutes of single horn notes and no music, 10,000 steps, one seed and draw, on the horn's kept song; beside it horn-1, which heard music, with the same place:
+
+| | asked | place hV: notes only | hV: heard music | place hI: notes only | hI: heard music |
+|---|---|---|---|---|---|
+| starts | 0.39 | 0.35 | 0.32 | **0.47** | 0.49 |
+| movement | 0.1 over the heard one's | 0.25 | 0.23 | 0.24 | 0.23 |
+| "all", dB | 0.5 over the heard one's | 4.29 | 4.03 | 4.26 | 4.54 |
+| jumps | 4.7 | 3 | 0 | **6** | 5 |
+
+With hV all hold; with hI starts and jumps fail, and they fail there for the network that heard music too, so it is that player's few notes and not the missing music. The rule did not say whether both places must hold; read strictly, it fails.
+What one does lose without music: the noise where notes change is up to 12 dB too low (hV, 1.2 to 3 kHz; 9 with music). Today's patch has "all" 10.46 and starts 0.79.
+
+So for a bassoon: its **sound** can come from single notes, with the place chosen by such figures. Its **playing** cannot.
+
 ### If no music turns up (26.12, 20:37, decided for the last round)
 
 The bassoon's sound comes from its own single notes; in the performer it is a kind of its own beside the clarinet and the horn, and its beginnings are taught from the single notes' real beginnings. It is judged against today's patch, not against a player.
