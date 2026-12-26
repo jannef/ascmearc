@@ -73,7 +73,7 @@ def main():
             lost[tongue] += bad
             all_[tongue] += len(said)
             lines.append(f"   {bad}/{len(said)}  {text}  ->  {heard}")
-        print(folder, " ".join(f"{t}: {100 * (1 - lost[t] / all_[t]):.0f} % of {all_[t]} words made out;" for t in lost))
+        print(folder, " ".join(f"{t}: {100 * (1 - lost[t] / all_[t]):.0f} % of {all_[t]} words made out;" for t in lost if all_[t]))
         print("\n".join(lines), flush=True)
 
 

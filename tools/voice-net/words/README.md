@@ -30,6 +30,24 @@ Each number stands beside its rule in `signs.py` and `mouth.py`, and was measure
 - A last t, k, p is silence, a tick 20 to 25 dB under the vowel, and a breath that falls 230 dB a second.
 - The pitch steps down as a consonant begins, up when half of it is over, and sags in b, d, ɡ, and a little in ɹ.
 
+## On trial
+
+`trial.toml` stands over the shared table with `--trial trial.toml`, until someone has listened. Three seeds; words a
+recogniser makes out, and what it (Whisper) and a German recogniser that spells gain in log probability:
+
+| | 16 German sentences, never tuned on | |
+|---|---|---|
+| the shared table | 57, 55, 49 % | |
+| longer soft consonants, more room | 59, 54, 53 % | +0.12 ± 0.06, +0.10 ± 0.10 |
+| and new l, w, m, h, f | 68, 67, 66 % | +0.39 ± 0.11, +0.34 ± 0.12 |
+
+`sentences.txt`: English 91, 88, 82 % before, 96, 94, 85 % now; German 88, 81, 83 %, then 87, 88, 87 %.
+
+What did not help German: vowels as 41 women read them; more lip in ü (the two judges disagree); the ten vowels'
+mixtures searched together; ç and x as read; louder b and ɡ; a shorter s in ts. Real readers moved to this pitch and
+pace are far clearer (-1.0 and -0.9 against our -2.0 and -2.1), so neither is the excuse. Worst heard: ɡ, b, r after a
+vowel, m, ö.
+
 ## Measuring
 
 | | |
@@ -39,7 +57,7 @@ Each number stands beside its rule in `signs.py` and `mouth.py`, and was measure
 | `lengths.py` | whether the length of a consonant can be told from more than the table. On a song unseen a net is no better than the table (72 to 80 % off, 73); on singers unseen it seems to be (39 %), since it knows the three songs by heart |
 | `touch.py` | whether the hybrid can learn more at consonants than the rules say: real passages sung again, a song kept back. It cannot: a small net gained 0.2 to -0.2 dB of 6 to 7, a constant for each sound 0.0 to 0.2 |
 | `vowels.py` | which mixture of the five vowels a sung vowel is: fitted on half of the singers, judged on the others. Only that of "row" was wrong: it is oʊ, not əʊ |
-| `hears.py` | how many words a speech recogniser makes out in sung sentences: `trials.txt` to tune on, `sentences.txt` only to check. English and German, mean of three seeds: 63 and 57 % in the first round, 85 and 84 % now |
+| `hears.py` | how many words a speech recogniser makes out in sung sentences: `trials.txt` to tune on, `sentences.txt` only to check; `german_trials.txt` and `german.txt` the same for German alone (the second is used once: write new ones next time). English and German, mean of three seeds: 63 and 57 % in the first round, 85 and 84 % now |
 | `sure.py` | how probable the same recogniser finds the words that were sung: one table against another, sentence by sentence. Steadier than counting words (a known worse k: -0.62 ± 0.18; seeds differ by 0.15). `soft.txt`: sentences full of s, ʃ, z, h, w, v, l, m, n, to tune on |
 
 `--louder 25.84` asks the hybrid for more than it ever learned, as all samples before 2026-12-26, 01:40, did by a fault;
