@@ -162,6 +162,7 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "jousimiehen",
             "linkomiehen",
             "kapteenin",
+            "jaarlin",
             "legioonalaisen",
             "kersantin",
             "sotaloitsijan",
