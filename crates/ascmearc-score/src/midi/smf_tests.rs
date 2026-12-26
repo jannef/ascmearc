@@ -474,6 +474,7 @@ fn made_in_code() -> crate::score::Score {
             length: quarter,
             pitch: Fixed::int(60 + 2 * k).expect("fits"),
             gain: Fixed::ZERO,
+            mix: Fixed::ZERO,
         })
         .collect();
     Score {
@@ -488,6 +489,7 @@ fn made_in_code() -> crate::score::Score {
         notes,
         note_ramps: Vec::new(),
         words: Vec::new(),
+        marks: Vec::new(),
         channel_ramps: Vec::new(),
         // Two seconds a whole note, over the four quarters.
         tempo: TempoMap {

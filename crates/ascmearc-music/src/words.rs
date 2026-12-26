@@ -244,8 +244,8 @@ impl Alphabet {
             .unwrap_or(sound)
     }
 
-    /// `text` read, the longest sign first; the marks of stress and length say nothing here, where
-    /// the notes do. The error names the sign.
+    /// `text` read, the longest sign first; the marks of stress and length say nothing to the synth,
+    /// where the notes do. The error names the sign.
     fn read(&self, text: &str) -> Result<Syllable, String> {
         let mut signs = Vec::new();
         let mut rest = text;

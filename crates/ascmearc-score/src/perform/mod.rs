@@ -327,13 +327,14 @@ fn perform_faults(
         &lanes.points,
         looped.as_ref(),
     )?;
-    let (notes, note_ramps, words, spans) = notes::order(built);
+    let (notes, note_ramps, words, marks, spans) = notes::order(built);
     let (words, word_spans) = words.into_iter().unzip();
     let score = Score {
         channels,
         notes,
         note_ramps,
         words,
+        marks,
         channel_ramps: lanes.ramps,
         tempo: tempo.map,
         length: timeline.length,
