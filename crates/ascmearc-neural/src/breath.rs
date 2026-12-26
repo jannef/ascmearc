@@ -6,21 +6,17 @@ use core::array::from_fn;
 
 use crate::bend::{Bends, Held, smooth};
 use crate::chance::Chance;
-use crate::curves::{exp, sin_cos};
+use crate::curves::exp;
 use crate::filter::{Filter, Sieve};
 use crate::poser::Pose;
-use crate::sound::{DB, HOP, RATE};
+use crate::sound::{DB, HOP, RATE, WHITE};
 use crate::tract::{Grid, Resonance, partials};
 use crate::voice::held;
 
 /// Samples of a filter's reach, in steps: so long a noise that has stopped still sounds.
 const REACH: usize = 2 * (GAINS - 1) / STEP + 2;
-/// dB of the vowel beside which the table's hisses were set.
-const BESIDE: f32 = -7.3;
 /// dB of the air that leaves at a breath's end against its last vowel, and dB a second it falls.
 const LEAVES: [f32; 2] = [-20.0, 230.0];
-/// White noise is as strong as this at 1: a sine's power over 24 kHz.
-const WHITE: f32 = 0.677_772;
 const GAINS: usize = Filter::GAINS;
 const STEP: usize = Filter::STEP;
 const SECOND: f32 = RATE as f32;
@@ -41,8 +37,8 @@ pub struct Breath {
     /// Steps for which the air still sounds.
     airy: usize,
     chance: Chance,
-    /// Turns of the folds, under 1.
-    phase: f32,
+    /// Turns of the folds, under 1, as the voice counts them.
+    phase: f64,
     hisses: Vec<Hiss>,
     /// When the folds have parted, and the strength of the air that leaves then.
     parts: f32,
@@ -52,10 +48,17 @@ pub struct Breath {
 impl Breath {
     /// How many samples behind it gives the voice.
     pub const LATE: usize = Filter::LATE;
+    /// Samples of a [`Breath::pass`].
+    pub const STEP: usize = Filter::STEP;
 
     /// Of its consonants, in order, in seconds from its first pose's middle on; its last note begins
     /// at `last`, and its last sound ends at `end`. `size` is how many times as short as the table's
-    /// the singer's throat is, `seed` for the noises. `None` with no poses.
+    /// the singer's throat is. `seed` is for the noises: another for each breath, and another than its
+    /// voice's, whose own noise would be the same. The poses begin before the first consonant does.
+    /// `None` with no poses.
+    ///
+    /// It allocates and goes through the vowels' loudness, so it does not belong on a thread that must
+    /// not wait; [`Breath::pass`] does neither.
     #[must_use]
     pub fn new(
         consonants: &[Held],
@@ -88,10 +91,9 @@ impl Breath {
             chance: Chance(seed),
             phase: 0.0,
             parts,
-            leaves: 0.0,
+            leaves: 1.0,
         };
         // How strong the mouth lets the air through while most of it leaves.
-        breath.leaves = 1.0;
         let (mut flow, mut through) = (1e-12, 1e-12);
         for step in -7..29 {
             let t = end + (step * STEP as i32) as f32 / SECOND;
@@ -100,7 +102,9 @@ impl Breath {
             flow += out * out;
             through += strong * strong;
         }
-        let vowel = exp((loudest(&breath.poses, last, end - 0.1) + LEAVES[0]) * DB);
+        // Of the shortest note its first frame.
+        let until = (end - 0.1).max(last + 1.5 * HOP as f32 / SECOND);
+        let vowel = exp((loudest(&breath.poses, last, until) + LEAVES[0]) * DB);
         breath.leaves = held(vowel * libm::sqrtf(flow / through), 0.0, 1e3);
         Some(breath)
     }
@@ -138,23 +142,29 @@ impl Breath {
         if self.airy > 0 {
             self.airy -= 1;
             let mut air: [f32; STEP] = from_fn(|_| self.chance.normal());
+            // An h's breath is even noise, two thirds of the power of the voice's own, which comes in puffs.
             let h = h * exp(pose.gain * DB) * (WHITE * 0.816_496_6);
             let gains = self.bends.air(t, &pose, h, out);
             self.air.pass(&mut air, Some(&gains), sieve);
             sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
         }
 
-        let from = now - (STEP + Filter::LATE) as f32;
-        let pose = self.pose(from / SECOND);
         for (i, sound) in sound.iter_mut().enumerate() {
-            let t = (from + i as f32) / SECOND;
-            self.phase += pose.hertz / SECOND;
+            // The voice's own samples, and its turns from their first on.
+            let Some(at) = (self.step * STEP + i).checked_sub(STEP + Self::LATE) else {
+                continue;
+            };
+            let frame = |k: usize| &self.poses[k.min(self.poses.len() - 1)];
+            let (a, b) = (frame(at / HOP), frame(at / HOP + 1));
+            let share = (at % HOP) as f32 / HOP as f32;
+            self.phase += f64::from(a.hertz + (b.hertz - a.hertz) * share) / f64::from(RATE);
             self.phase -= if self.phase >= 1.0 { 1.0 } else { 0.0 };
+            let shut = self.phase >= f64::from(a.open + (b.open - a.open) * share);
+            let t = at as f32 / SECOND;
             for hiss in &mut self.hisses {
                 if t >= hiss.held.at && t < hiss.held.to + 0.06 {
                     // Where the folds beat under it, on its hiss too.
-                    let shut = hiss.voiced && self.phase >= pose.open;
-                    let share = if shut { 0.5 } else { 1.0 };
+                    let share = if hiss.voiced && shut { 0.5 } else { 1.0 };
                     *sound += share * hiss.next(t, self.chance.normal());
                 }
             }
@@ -194,9 +204,7 @@ struct Hiss {
     held: Held,
     voiced: bool,
     strength: f32,
-    /// The band: the tangent of half its angle, and its width by its place.
-    warp: f32,
-    narrow: f32,
+    band: Resonance,
     /// What the band remembers: it is passed twice.
     past: [[f32; 2]; 2],
 }
@@ -226,19 +234,17 @@ impl Hiss {
         } else {
             0.0
         };
-        let (sin, cos) = sin_cos(0.5 * hertz / SECOND);
-        let narrow = self::held(width / hertz, 0.01, 100.0);
+        let band = Resonance::new(hertz, self::held(width, 0.01 * hertz, 100.0 * hertz));
         let (mut re, mut im) = ([0.0; GAINS], [0.0; GAINS]);
         let grid = Grid::filter();
-        Resonance::new(hertz, narrow * hertz).add(1.0, true, &grid.tangents, &mut re, &mut im);
+        band.add(1.0, true, &grid.tangents, &mut re, &mut im);
         let powers = re.iter().zip(&im).map(|(re, im)| re * re + im * im);
         let twice = libm::sqrtf(powers.map(|power| power * power).sum::<f32>() / GAINS as f32);
         Self {
             held,
             voiced: held.made.mouth[0][2] < 40.0,
-            strength: exp(self::held(db - soft + beside - BESIDE, -200.0, 40.0) * DB) / twice,
-            warp: sin / cos,
-            narrow,
+            strength: exp(self::held(db - soft + beside, -200.0, 40.0) * DB) / twice,
+            band,
             past: [[0.0; 2]; 2],
         }
     }
@@ -276,7 +282,7 @@ impl Hiss {
 
     /// The next sample, of white noise.
     fn next(&mut self, t: f32, noise: f32) -> f32 {
-        let (g, k) = (self.warp, self.narrow);
+        let (g, k) = (1.0 / self.band.scale, self.band.narrow);
         let mut x = noise;
         for [a, b] in &mut self.past {
             let band = (*a + g * (x - *b)) / (1.0 + g * (g + k));
@@ -292,6 +298,7 @@ impl Hiss {
 mod tests {
     use super::*;
     use crate::bend::Consonant;
+    use crate::curves::sin_cos;
     use crate::poser::{Dip, Peak};
     use crate::test_support::{hash, made_up};
     use crate::{BINS, SIZE, Transform};
@@ -328,16 +335,16 @@ mod tests {
             ..Consonant::default()
         };
         let s = Consonant {
-            noise: [7800.0, 0.0, -22.0, 5500.0],
+            noise: [7800.0, 0.0, -14.7, 5500.0],
             follows: Some([0.6, 0.0]),
             ..made([370.0, 70.0], [1721.0, 0.592])
         };
         let z = Consonant {
-            noise: [7800.0, 0.3, -26.0, 5500.0],
+            noise: [7800.0, 0.3, -18.7, 5500.0],
             ..made([275.0, 5.0], [1721.0, 0.592])
         };
         let t = Consonant {
-            noise: [6000.0, 0.0, -30.0, 6000.0],
+            noise: [6000.0, 0.0, -22.7, 6000.0],
             burst: 0.02,
             ..made([310.0, 70.0], [2088.0, 0.42])
         };
@@ -418,8 +425,9 @@ mod tests {
 
     #[test]
     fn its_noises_are_as_loud_and_as_dark_as_the_originals() {
-        // The mean of 200 runs of that one's own code, in dB, in four bands of 5.5 kHz each: in
-        // every consonant, and after the end.
+        // The mean of 200 runs of that one's own code (`render` in voice-lab's mouth.py, 6b3e40b02), in
+        // dB, in four bands of 5.5 kHz each: in every consonant, and after the end. Chance moves the
+        // mean of 40 runs by some 0.3 dB, and it lies 0.7 above in one band, 23 dB under the loudest.
         const MANY: u64 = 40;
         let sure = [
             (0.09, [8.08, 0.77, -7.82, -19.16]),
@@ -456,6 +464,32 @@ mod tests {
                 assert!(near, "{at} s: {found} for {sure}");
             }
         }
+    }
+
+    /// A z's hiss is whole while the voice's folds are open and halved while they are shut, counted from its first sample.
+    #[test]
+    fn a_hiss_beats_with_the_voice() {
+        // The two sides of what makes one voiced.
+        let [soft, hard] = [39.0, 41.0].map(|db| {
+            let mut z = consonants()[2];
+            z.made.mouth[0][2] = db;
+            let breath = Breath::new(&[z], [0.0, END], 1.0, 1, poses()).unwrap();
+            passed(breath, &vec![0.0; FRAMES * HOP])
+        });
+        let (poses, mut turns, mut both) = (poses(), 0.0, [0; 2]);
+        for (at, (soft, hard)) in soft.iter().zip(&hard).enumerate().take(HOP * (FRAMES - 1)) {
+            let (a, b) = (&poses[at / HOP], &poses[at / HOP + 1]);
+            let share = (at % HOP) as f64 / HOP as f64;
+            let between = |a: f32, b: f32| f64::from(a) + f64::from(b - a) * share;
+            turns = (turns + between(a.hertz, b.hertz) / f64::from(RATE)).fract();
+            let away = (turns - between(a.open, b.open)).abs();
+            if *hard != 0.0 && (at as f32) < 0.6 * SECOND && away > 1e-3 && turns > 1e-3 {
+                let shut = turns > between(a.open, b.open);
+                assert_eq!(soft / hard, if shut { 0.5 } else { 1.0 }, "{at}");
+                both[usize::from(shut)] += 1;
+            }
+        }
+        assert!(both.iter().all(|count| *count > 500), "{both:?}");
     }
 
     #[test]
@@ -513,6 +547,6 @@ mod tests {
     fn the_same_bits_everywhere() {
         let breath = Breath::new(&consonants(), [0.0, END], 1.08, 1, poses()).unwrap();
         let hash = hash(&passed(breath, &made_up(FRAMES * HOP, 3)));
-        assert_eq!(hash, 0xb871_b436_a0e4_7ede, "{hash:#x}");
+        assert_eq!(hash, 0xb911_06c8_87ff_023c, "{hash:#x}");
     }
 }

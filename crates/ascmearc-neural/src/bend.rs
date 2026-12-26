@@ -3,7 +3,7 @@
 //! The vowels run on underneath, and each consonant bends the mouth towards its own place, takes
 //! its dB away, and lets go (Öhman, "Numerical model of coarticulation", JASA 41(2), 1967), as in
 //! the synthesiser's `phone.rs`. It bends a mouth of few numbers ([`Pose`]). What that changes in
-//! this mouth's sound, by frequency, is laid on the voice itself as a [`crate::Filter`].
+//! this mouth's sound, by frequency, is laid on the voice itself as a [`Filter`].
 
 use alloc::vec::Vec;
 
@@ -44,15 +44,17 @@ pub struct Consonant {
     pub dip: [f32; 2],
     /// Its breath, as an h has it: dB, and the share of the voice that it takes the place of.
     pub breath: Option<[f32; 2]>,
-    /// Its hiss: a band's place in Hz, the share it leans on the vowel's second resonance, dB, and
-    /// Hz of width; with no width there is none.
+    /// Its hiss: a band's place in Hz, the share it leans on the vowel's second resonance, dB against
+    /// the vowel beside it, power against power, and Hz of width; with no width there is none.
     pub noise: [f32; 4],
-    /// Seconds of a stop's burst, as it lets go; 0 for a hiss, which swells and holds.
+    /// Seconds of a stop's burst, as it lets go; 0 for a hiss, which swells and holds. After a breath's
+    /// last vowel it is 6 dB softer, in every language.
     pub burst: f32,
-    /// Seconds a hiss takes to end, 0.025 where it does not say.
+    /// Seconds a hiss takes to end, 0.025 where it does not say. After a breath's last vowel it is
+    /// always 0.1.
     pub ends: Option<f32>,
     /// Of a hiss that grows by less than a dB with a dB of its vowel: how much, and the vowels'
-    /// middle loudness.
+    /// middle loudness, in dB of the mean of its samples' squares.
     pub follows: Option<[f32; 2]>,
     /// The tongue's beats: so many a second, their depth in dB, how uneven they are, and the share
     /// of each that is shut.
@@ -182,7 +184,7 @@ impl Bends {
     }
 
     /// What they do at `t`, in seconds of the breath, to a voice whose mouth would stand in `pose` at
-    /// that time: a factor for each frequency of a [`crate::Filter`]. `None` where they do nothing.
+    /// that time: a factor for each frequency of a [`Filter`]. `None` where they do nothing.
     ///
     /// `t` is the filter's middle, which lies [`Filter::MIDDLE`] samples before the end of its step.
     /// Poses come once in four steps: go straight from one to the next.
@@ -234,20 +236,25 @@ impl Bends {
         self.held.iter().filter_map(|(held, _)| one(held)).sum()
     }
 
-    /// A [`crate::Filter`] for the breath in the mouth as it stands: `h` strong in a consonant, and
+    /// A [`Filter`] for the breath in the mouth as it stands: `h` strong in a consonant, and
     /// `out` strong as it leaves at the end, when nothing holds it back but the lips or the tongue
     /// of a last nasal, whose air goes through the nose.
     pub(crate) fn air(&self, t: f32, pose: &Pose, h: f32, out: f32) -> [f32; Filter::GAINS] {
         let mut bent = self.bent(t, pose);
         let (mut all, mut free) = ([0.0; Filter::GAINS], [0.0; Filter::GAINS]);
-        power(&bent, 0.0, &self.grid, &mut all);
+        // Nearly always one of them is silent.
+        if h > 0.0 {
+            power(&bent, 0.0, &self.grid, &mut all);
+        }
         let last = self.held.last().map(|(held, _)| held);
         if last.is_none_or(|held| held.last.is_none() || held.made.nose.is_none()) {
             for (bent, peak) in bent.pose.peaks.iter_mut().zip(&pose.peaks) {
                 bent.level = peak.level;
             }
         }
-        power(&bent, 0.0, &self.grid, &mut free);
+        if out > 0.0 {
+            power(&bent, 0.0, &self.grid, &mut free);
+        }
         for (all, free) in all.iter_mut().zip(&free) {
             *all = h * h * *all + out * out * free;
         }

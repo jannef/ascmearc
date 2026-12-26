@@ -110,7 +110,7 @@ pub(crate) struct Grid<const N: usize> {
 }
 
 impl Grid<{ Filter::GAINS }> {
-    /// Of a [`crate::Filter`].
+    /// Of a [`crate::filter::Filter`].
     pub(crate) fn filter() -> Self {
         Self::new(core::array::from_fn(|k| {
             k as f32 / (2 * (Filter::GAINS - 1)) as f32
@@ -151,11 +151,12 @@ impl<const N: usize> Grid<N> {
 }
 
 /// A resonance of the kind the synthesiser's filters have.
+#[derive(Debug)]
 pub(crate) struct Resonance {
     /// One over the tangent of half its angle.
-    scale: f32,
+    pub(crate) scale: f32,
     /// Its width by its place.
-    narrow: f32,
+    pub(crate) narrow: f32,
 }
 
 impl Resonance {

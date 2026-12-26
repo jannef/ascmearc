@@ -16,11 +16,10 @@
 //!
 //! A [`Colour`] moves a voice's vowel towards such a mouth's, for a network that is dull on it.
 //!
-//! A [`Filter`] changes a voice that is made already, 800 times a second, quicker than its own frames
-//! can: what a consonant does to it. A [`Sieve`] is one thread's room for that, as a `Desk` is.
-//! [`Bends`] ask it for what the consonants of a breath do, each a [`Consonant`] in its place
-//! ([`Held`]), to a mouth that stands in a [`Pose`]. A [`Breath`] does all of it to a voice that sings a
-//! breath's vowels through, and adds the hisses, the bursts, and the air.
+//! A [`Breath`] lays consonants on a voice that sings a breath's vowels through, each a
+//! [`Consonant`] in its place ([`Held`]) and a mouth that stands in a [`Pose`]: it filters the voice
+//! 800 times a second, quicker than its own frames can change, and adds the hisses, the bursts, and the
+//! air. A [`Sieve`] is one thread's room for that, as a `Desk` is.
 //!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
@@ -67,11 +66,11 @@ mod tract;
 mod transform;
 mod voice;
 
-pub use bend::{Bends, Consonant, Held};
+pub use bend::{Consonant, Held};
 pub use breath::Breath;
 pub use colour::Colour;
 pub use file::Fault;
-pub use filter::{Filter, Sieve};
+pub use filter::Sieve;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};

@@ -1,16 +1,15 @@
 //! `cargo xtask voice-bench [NODES]`: what a voice of the networks costs (`ascmearc-neural`), on
 //! one thread: 10 s of song by 1, 8, and 32 voices in turn, and by one whose vowels are made
 //! clearer, 8 frames at a time as the music's render thread asks for them, on weights of no meaning,
-//! with the shape of the singers' own unless `NODES` says how many nodes; then the filter that lies
-//! on a made voice, at every step and at none, what a breath's consonants ask of it, and a phrase of
-//! 6 s by the performer, all its draws made. It prints the share of real time and the slowest block.
-//! Nothing is played.
+//! with the shape of the singers' own unless `NODES` says how many nodes; then what a breath's
+//! consonants cost, and a phrase of 6 s by the performer, all its draws made. It prints the share of
+//! real time and the slowest block. Nothing is played.
 
 use std::time::Instant;
 
 use ascmearc_neural::{
-    Asked, Bends, Breath, Colour, Consonant, Desk, Dip, Filter, HOP, Held, Network, Note, Peak,
-    Performer, Pose, RATE, Shape, Sieve, Singer, Voice, Wish,
+    Asked, Breath, Colour, Consonant, Desk, Dip, HOP, Held, Network, Note, Peak, Performer, Pose,
+    RATE, Shape, Sieve, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -94,13 +93,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
             1000.0 * long,
         );
     }
-    filter();
     consonants();
     phrase()
 }
 
-/// What 40 consonants of a breath of 10 s, each with a nose and a hiss, ask of the filter, at every
-/// step; and all that is done for them.
+/// 40 consonants of a breath of 10 s, each with a nose and a hiss, and every fourth with an h's breath.
 fn consonants() {
     let made = Consonant {
         mouth: [[2000.0, 0.5, 20.0]; 5],
@@ -113,57 +110,27 @@ fn consonants() {
         ..Consonant::default()
     };
     let one = |k: u8| Held {
-        made,
+        made: Consonant {
+            breath: k.is_multiple_of(4).then_some([0.0, 0.8]),
+            ..made
+        },
         at: 0.25 * f32::from(k),
         to: 0.25 * f32::from(k) + 0.2,
         pace: 1.0,
         ..Held::default()
     };
     let held: Vec<Held> = (0..40).map(one).collect();
-    let bends = Bends::new(&held, 10.0, 1.0, 1);
-    let steps = 10 * RATE as usize / Filter::STEP;
-    let start = Instant::now();
-    let bent = (0..steps).filter(|step| {
-        let t = (step * Filter::STEP) as f32 / RATE as f32;
-        bends.gains(t, &POSE).is_some()
-    });
-    let bent = bent.count();
-    let took = start.elapsed().as_secs_f64();
-    println!(
-        "40 consonants in 10 s: {:.3} % of one thread, {:.1} us for each of the {bent} steps they change",
-        10.0 * took,
-        1e6 * took / bent as f64,
-    );
-
+    let steps = 10 * RATE as usize / Breath::STEP;
     let start = Instant::now();
     let poses = vec![POSE; 10 * RATE as usize / HOP];
     if let Some(mut breath) = Breath::new(&held, [9.0, 10.0], 1.0, 1, poses) {
-        let (mut sound, mut sieve) = ([0.25; Filter::STEP], Sieve::new());
+        let (mut sound, mut sieve) = ([0.25; Breath::STEP], Sieve::new());
         (0..steps).for_each(|_| breath.pass(&mut sound, &mut sieve));
     }
     println!(
-        "the whole of it with their hisses, laid on the voice: {:.3} % of one thread",
+        "40 consonants laid on 10 s of a voice: {:.3} % of one thread",
         10.0 * start.elapsed().as_secs_f64(),
     );
-}
-
-/// The filter on 10 s of a voice.
-fn filter() {
-    let mut sieve = Sieve::new();
-    for (name, gains) in [
-        ("every step", Some([0.5; Filter::GAINS])),
-        ("no step", None),
-    ] {
-        let mut filter = Filter::new();
-        let steps = 10 * RATE as usize / Filter::STEP;
-        let mut sound = [0.25; Filter::STEP];
-        let start = Instant::now();
-        for _ in 0..steps {
-            filter.pass(&mut sound, gains.as_ref(), &mut sieve);
-        }
-        let share = 100.0 * start.elapsed().as_secs_f64() / 10.0;
-        println!("a voice filtered at {name}: {share:.3} % of one thread");
-    }
 }
 
 /// The performer, on notes that no weight has a meaning for: none of its draws is true, so it makes
