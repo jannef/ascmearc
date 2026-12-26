@@ -118,3 +118,16 @@ farther off than `free-w0`'s. By training's own distance it did learn (sung word
 What may have been in the way, for whoever tries again (found by others while it ran): of the songs' 24.5 minutes of vowels an estimated 10 to 19 % bear a wrong name (`align.py` puts an r in a held note most
 of a second off, and two nets make the same mistake: do not trust their agreement there); between the heard vowels the network was given the real dips of level and voice, which no curve of ours has;
 ɑ æ ʊ u ɪ came from one speaker alone, and the new inputs never heard the held notes of the others.
+
+## Where the free voice loses words, and a cure (26 December, 14:40)
+
+Real singers, unaccompanied, are written down whole by Whisper: 12 women, actors, on two plain sentences (132 takes) 100 % of the words, 15 trained singers on "Row, row" 98.5 %. The same sentences, tune and
+pace from us: `free` 56 ± 15 %, `plain` 43 ± 11 %. So the measure has room, and both voices lie far under it. (No German to compare.)
+
+`free` against `plain` with today's tools, 36 sentences, three seeds: English 79 against 89 % of the words, but **German 85 against 73**. One part swapped at a time, share of the English gap closed
+(Whisper / letters, log probability): plain's consonants, joined in 20 ms, 0 and 47 %; breath 12 dB down in the vowels, nothing; peaks as sharp as plain's, 9 and -11 %; glides twice as quick 39 and 7 %, slower
+worse; **plain's colour in the vowels 98 and 129 %**. It lies above 1.1 kHz and in the vowels between the five that `free` learned. But all of it takes from `free` what it does better in German (-0.22 ± 0.06).
+
+**Half of it does both** (criteria before; chosen from five ways of taking a part): English +0.20 ± 0.07 and +0.34 ± 0.06, German -0.04 ± 0.03 and +0.07 ± 0.05; on 18 other sentences English +0.12 ± 0.04 and
++0.24 ± 0.06, German +0.06 ± 0.03 and +0.06 ± 0.07. That is: both mouths sing the vowel, the difference of their spectra (partial by partial to 5.5 kHz, smoothed over 11 frames, without its middle) is halved and laid on
+`free`. Not in the tools until someone has listened.
