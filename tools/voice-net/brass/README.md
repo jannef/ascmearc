@@ -77,7 +77,15 @@ Both hold: no network for the horn, the patch with a performer. One fails: the n
 | high | 4.0 | 5.1 | 5.0 | 5.6 | 4.6 |
 
 It fails everywhere, the first collection narrowly. Two things are wrong: a soft note has 14 to 28 dB too much at 1 to 2 kHz and the loudest up to 22 dB too little (the patch opens far too little with loudness), and at one loudness the
-low notes want 5 to 10 dB more top, the high ones as much less. One number would mend the first only, so none was fitted, and point 2 was not tried. **The patch with the fixed filter stays as the low setting**: within a middle loudness it is good.
+low notes want 5 to 10 dB more top, the high ones as much less. One number would mend the first only, so none was fitted, and point 2 was not tried. **The patch with the fixed filter stays as the candidate for the low setting**: within a middle loudness it is good.
+
+Its numbers. The filter, dB at Hz (`brass.py lay`, the middle of 50 breaths, one player and room):
+
+| 60 | 84 | 119 | 167 | 235 | 330 | 464 | 652 | 917 | 1289 | 1812 | 2548 | 3582 | 5037 | 7082 | 9957 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 14 | 15 | 7 | 4 | 0 | 3 | 11 | 12 | 7 | 0 | -6 | -18 | -23 | -28 | -28 | -21 |
+
+The noise, dB under the whole sound in 200-600, -1200, -2000, -3000, -4500, -6000 Hz: -41 -38 -48 -58 -65 -74 at key 59 (3 more at 63, 1 less at 55), growing by 0.25 dB for each dB of loudness.
 
 ## The network: criteria, written before it is taught
 
