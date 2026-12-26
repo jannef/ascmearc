@@ -12,7 +12,6 @@ The labels are one man's; for women's throats and heights each take is also hear
 import argparse
 import csv
 import json
-import os
 import re
 import sys
 import zlib
@@ -26,6 +25,7 @@ import torch
 from scipy.signal import resample_poly
 
 from measure import RATE, read
+from signs import texts
 
 SOUNDS = "SP t r s l n ah ih k d m ae iy b ay aa eh ey p z uw f v g ax aw er ow ao sh dh oy ng jh w uh zh th ch hh y rr dx".split()
 NUMBER = {s: k for k, s in enumerate(SOUNDS)} | {s: 0 for s in "exh q AP vle asp ld lo bp vf cl cr".split()}
@@ -34,11 +34,6 @@ FAST = (1.0, 1.15, 1.3, 1.6)
 # What a sign may sound like to the net.
 LIKE = {"a": "aa ah ay aw", "ɑ": "aa ah", "ɛ": "eh", "e": "ey eh", "ə": "ax ah ow", "i": "iy", "ɪ": "ih", "o": "ow ao", "ɔ": "ao aa", "u": "uw", "ʊ": "uh", "ʌ": "ah",
         "æ": "ae", "aɪ": "ay", "aʊ": "aw", "əʊ": "ow", "eɪ": "ey", "ɜ": "er", "r": "dx r d", "ɹ": "r", "ʃ": "sh", "tʃ": "ch", "dʒ": "jh", "ð": "dh d", "θ": "th", "ŋ": "ng n", "ɡ": "g", "j": "y iy", "h": "hh", "l": "l", "ʰ": "hh t k p"}
-
-
-def texts():
-    """`{a word of a song's name: [the ways its text goes, in sounds]}`: the JSON file that SONG_TEXTS names."""
-    return json.loads(Path(os.environ["SONG_TEXTS"]).read_text())
 
 
 def features(x):

@@ -25,7 +25,6 @@ import torch
 import hybrid
 import mouth
 import signs
-from align import texts
 from measure import HOP, RATE
 from sing import load
 
@@ -79,7 +78,7 @@ def cut(ask):
                 held += [(p, u - begin, v - begin) for p, u, v in parts]
             first, last = (TWO.get(s["ipa"], (s["ipa"],) * 2) for s in (run[0], run[-1]))
             sound = x[int(begin * RATE) : int(begin * RATE) + count * HOP]
-            out.append({"who": rows[file.stem]["singer"], "song": next(w for w in texts() if w in file.stem),
+            out.append({"who": rows[file.stem]["singer"], "song": next(w for w in signs.texts() if w in file.stem),
                         "key": key, "level": level, "bright": bright, "held": held, "from": table.shares(first[1]), "to": table.shares(last[0]), "sound": sound.astype(np.float32)})
     print(len(out), "passages,", round(sum(len(o["sound"]) for o in out) / RATE), "seconds")
     torch.save(out, ask.out)

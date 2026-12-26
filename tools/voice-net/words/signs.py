@@ -9,10 +9,13 @@ A score is text: `tempo 80` (quarters a minute), then a token for each note, `<n
 `z` is a rest and parts two breaths; a note with no syllable holds the vowel. `#` begins a comment.
 """
 
+import json
 import math
+import os
 import re
 import tomllib
 from dataclasses import dataclass, field
+from pathlib import Path
 
 VOWELS = ("ah", "eh", "ee", "oh", "ooh")
 MARKS = "ˈˌː~"
@@ -91,6 +94,11 @@ class Table:
 
     def shares(self, sign):
         return [self.signs[sign]["vowel"].get(v, 0.0) for v in VOWELS]
+
+
+def texts():
+    """`{a word of a song's name: [the ways its text goes, in sounds]}`: the JSON file that SONG_TEXTS names."""
+    return json.loads(Path(os.environ["SONG_TEXTS"]).read_text())
 
 
 def key(name):

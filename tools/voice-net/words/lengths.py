@@ -13,14 +13,13 @@ import numpy as np
 import torch
 
 import signs
-from align import texts
 
 VOWEL = "aɑɛeəiɪoɔuʊʌæɜ"
 FOLDS = 5
 
 
 def rows(one, two, sex):
-    known = texts()
+    known = signs.texts()
     for file in sorted(Path(one).glob(f"{sex}*.json")):
         a, b = (json.loads((Path(d) / file.name).read_text()) for d in (one, two))
         a_, b_ = ([s for s in x["sounds"] if s["ipa"]] for x in (a, b))
@@ -74,7 +73,7 @@ def main():
     line = np.column_stack([one] + [f * x for f in (of("stop"), of("hum"), of("hiss")) for x in (note, last, many)])
     singers = sorted({r["who"] for r in data})
     # Three songs are few: a net told by a note's length where in the song it is knows the answer by heart.
-    fold = np.array([singers.index(r["who"]) % FOLDS if ask.unseen == "singer" else list(texts()).index(r["song"]) for r in data])
+    fold = np.array([singers.index(r["who"]) % FOLDS if ask.unseen == "singer" else list(signs.texts()).index(r["song"]) for r in data])
     folds = range(max(fold) + 1)
 
     def least(x, train):
