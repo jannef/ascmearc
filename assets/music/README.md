@@ -43,6 +43,15 @@ stays out of the repository.
 - abcjs scales its times after a `Q:` inside a tune, so a piece with one differs from it and is
   listed in `tests/music/abcjs/differences.toml`.
 
+## Sung lines
+
+A piece's singers have a file of their own, `sung/ID.abc`, that the game does not load: a voice a
+singer, with the bars, meters, and `Q:` fields of `ID.abc`. Two `w:` lines stand under each line of
+music: the words as printed, then the same syllables in the phonetic alphabet, in the stage German of
+the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). `sung/fixture.abc` shows the form.
+`cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
+holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
+
 ## `rheingold_vorspiel.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat
