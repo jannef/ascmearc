@@ -19,7 +19,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "curves"))
 import measure  # noqa: E402
 
-REACH = {"violin": (185, 3600), "clarinet": (120, 1800), "oboe": (220, 1800)}
+REACH = {"violin": (185, 3600), "viola": (122, 1900), "cello": (61, 1050), "bass": (29, 400), "clarinet": (120, 1800), "oboe": (220, 1800)}
 
 
 def sound(row):

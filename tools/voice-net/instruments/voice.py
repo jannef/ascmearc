@@ -11,6 +11,7 @@ Loudness: one gain a player brings the middle of its takes to USUAL, where the n
 
 import argparse
 import csv
+import glob
 import sys
 from pathlib import Path
 
@@ -63,6 +64,11 @@ def lessons(shared, listing, out, instrument):
         print(player, f"gain {gain:.1f} dB")
     torch.save(takes, f"{out}.0")
     print({p: round(sum(len(t["sound"]) for t in takes if t["part"] == p) / RATE / 60, 1) for p in ("train", "val", "test")}, "minutes")
+
+
+def everything(material):
+    """The takes of all of a material's parts, each once."""
+    return list({t["id"]: t for part in sorted(glob.glob(f"{material}.*")) for t in torch.load(part)}.values())
 
 
 def middle(takes):
@@ -162,7 +168,7 @@ def main():
     ask.add_argument("--curves")
     ask.add_argument("rest", nargs="+")
     ask = ask.parse_args()
-    takes = torch.load(f"{ask.material}.0")
+    takes = everything(ask.material)
     if ask.what == "rest":
         return rest(ask.checkpoint, takes, ask.rest)
     folder, *ids = ask.rest

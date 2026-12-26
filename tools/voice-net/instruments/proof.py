@@ -26,13 +26,15 @@ from near import measure, moves, scratch  # noqa: E402
 import marks as printed  # noqa: E402
 
 warnings.filterwarnings("ignore", category=wavfile.WavFileWarning)
-PATCH = {"violin": "violins", "clarinet": "clarinet"}
+PATCH = {"violin": "violins", "viola": "violas", "cello": "cellos", "bass": "basses", "clarinet": "clarinet"}
+RANGE = {"violin": (180, 3500), "viola": (120, 2000), "cello": (60, 1100), "bass": (28, 420), "clarinet": (120, 1800)}  # Hz
 LEAD, TAIL = 20, 30  # frames of the recording before and after a breath
 GATE = 23 / 25
 
 
-def breaths(score, least=300, most=2000):
+def breaths(score, most=2000):
     """The notes' numbers, parted at rests; long ones cut at the longest note about the middle."""
+    least = score.get("least", 300)
     notes = [[round(100 * a), round(100 * b), k] for a, b, k in score["notes"]]
     out = [[0]]
     for k in range(1, len(notes)):
@@ -169,7 +171,7 @@ def one(ask, row, score, k, breath, notes, marks):
     for side in ("a", "b"):
         sides[f"{side}+eq"] = equal(sides[side], real, mine)
         write(f"{name}.{side}+eq.wav", sides[side + "+eq"])
-    scratch.LOWEST, scratch.HIGHEST = {"violin": (180, 3500), "clarinet": (120, 1800)}[instrument]
+    scratch.LOWEST, scratch.HIGHEST = RANGE[instrument]
     quiet = near.noise(f"{name}.real.wav", mine)
     out = {}
     for side, x in sides.items():
