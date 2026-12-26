@@ -1,45 +1,28 @@
-# Our singers, as places between real ones: `sing.py --who woglinde`. No one has more than half of one person.
-# They hold for `free-e4-rest-20000` alone: with another network's weights they must be measured again.
-#   who    shares of the real singers' places
-#   usual  whose middle loudness and brightness they sing at, where not all of `who`'s
-#   size   a mouth so much larger than theirs
-#   bright dB of brightness more than those singers' usual, within what the nine women have (-18.2 to -5.5)
-#   breath dB laid on the breath by hand, not learned
-#   vibrato     how often a second, and how many cents either way: laid on the performer's own
-#   performer   whose places the performer sings from (`../curves`), for the steps and the beginnings of notes
-# The owner on the first three, by ear, 2026-12-26: "rhinemaidens are pretty good. they do sound distinct",
-# and "they are slightly too similar, but they are distinct".
+# Our singers, as places between real ones: `sing.py --who woglinde`. No one has more than half of one person, in her
+# voice or in her way of singing. They hold for `free-e4-rest-20000` alone: with other weights they must be measured again.
+#   who       shares of the real singers' places in the voice's network
+#   performer the same in the performer's (`../curves`): vibrato, steps, and how a note begins are learned, none laid on
+#   usual     whose middle loudness and brightness they sing at, where not all of `who`'s
+#   size      a mouth so much larger than theirs
+#   bright    dB of brightness more than those singers' usual, within what the nine women have (-18.2 to -5.5)
+#   breath    dB laid on the breath by hand, not learned
+# Chosen by the owner's ear, 2026-12-26.
 
 [woglinde]  # light, clear, high
-who = "f1:0.5,f9:0.5"
+who = "f3:0.5,f4:0.5"
+performer = "f4:0.5,f8:0.5"
+size = 0.96
+bright = 3.0
 
 [wellgunde]  # fuller, warmer, the middle voice
 who = "f2:0.5,f6:0.5"
+performer = "f2:0.5,f3:0.5"
+bright = -3.0
+breath = -1.5
 
 [flosshilde]  # the lowest and darkest
 who = "f5:0.5,f2:0.25,m2:0.25"
-usual = "f5:0.5,f2:0.25"
-size = 1.08
-
-# The same three farther apart, not yet heard by the owner. The numbers' sources: README.md.
-
-[woglinde_far]
-who = "f3:0.5,f4:0.5"
-size = 0.96
-bright = 3.0
-vibrato = [5.8, 95.0]
-performer = "f4:0.5,f9:0.5"
-
-[wellgunde_far]
-who = "f2:0.5,f6:0.5"
-bright = -3.0
-breath = -1.5
-vibrato = [4.9, 125.0]
-performer = "f2:0.5,f6:0.5"
-
-[flosshilde_far]
-who = "f5:0.5,f2:0.25,m2:0.25"
+performer = "f5:0.5,f2:0.5"
 usual = "f5:0.5,f2:0.25"
 size = 1.08
 breath = -3.5
-performer = "f5:0.5,f2:0.5"

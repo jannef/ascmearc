@@ -70,35 +70,6 @@ def place(who, singers):
     return shares / shares.sum()
 
 
-def swing(curves, rate, depth):
-    """The performer's own vibrato at another rate (Hz) and depth (cents); loudness and brightness swing along."""
-    from scipy.signal import hilbert
-
-    def mean(x, n):
-        return np.convolve(np.pad(x, n // 2, mode="edge"), np.ones(n) / n, "valid")
-
-    curves = dict(curves)
-    sung = np.flatnonzero(np.isfinite(curves["key"]))
-    breaths = [r for r in np.split(sung, np.flatnonzero(np.diff(sung) > 1) + 1) if len(r) > 60]
-    hertz = np.fft.rfftfreq(4096, 0.01)
-    inside = (hertz > 3.5) & (hertz < 9)
-    was = []
-    for r in breaths:
-        x = np.asarray(curves["key"][r], float)
-        fast = mean(x, 3) - mean(x, 25)
-        power = np.abs(np.fft.rfft(fast * np.hanning(len(fast)), 4096))[inside] ** 2
-        was.append(((hertz[inside] * power).sum() / power.sum(), 100 * np.sqrt(np.quantile(2 * mean(fast**2, 25), 0.88))))  # as it is on the held notes: between them it rests
-    was = np.mean(was, 0)
-    for name, more in (("key", depth / was[1]), ("level", 1.0), ("bright", 1.0)):
-        y = np.array(curves[name], float)
-        for r in breaths:
-            slow = mean(y[r], 25)
-            turning = hilbert(mean(y[r], 3) - slow)
-            y[r] = slow + more * np.abs(turning) * np.cos(np.unwrap(np.angle(turning)) * rate / was[0])
-        curves[name] = y
-    return curves
-
-
 def usual(shared, rows, who, vowel, manners=("vibrato", "slow_forte", "forte")):
     """The performer's level and brightness are off a take's own middle: that middle, as these singers'
     training takes on this vowel have it."""
@@ -150,8 +121,6 @@ def main():
         end = len(curves["key"]) / 100
         vowel = score.get("vowel") or dict(zip("aeiou", SAID))[rows[name]["vowel"]]
         ours = OURS.get(a.who, {})
-        if sung and "vibrato" in ours:
-            curves = swing(curves, *ours["vibrato"])
         given = on_frames(curves, (vowel, score.get("says", [])), end)
         who = ours.get("who") or a.who or score.get("singer") or rows[name]["singer"]
         voice.net.size = a.size or ours.get("size", 1.0)
