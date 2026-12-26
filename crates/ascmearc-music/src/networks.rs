@@ -146,7 +146,9 @@ pub(crate) fn written(
     };
     let level = |at| {
         let level = levels.iter().find(|r| r.from == at);
-        level.map_or(0, |r| r.start.raw())
+        level
+            .map_or(0, |r| r.start.raw())
+            .saturating_add(note.gain.raw())
     };
     let end = ticks(note.end())?;
     if steps.is_empty() {
@@ -187,13 +189,14 @@ pub struct Breath {
     pub players: u16,
     /// A seed of its own.
     pub seed: u64,
-    /// Its voice's gain, in dB, over the piece: the curves of the timed score
+    /// dB of its voice in the mix, the piece's with it: how loud it is heard, not how it is sung.
+    pub mix: f64,
+    /// Its voice's gain, in dB, over the piece, to add to `mix`: the curves of the timed score
     /// ([`Tables::curve`](ascmearc_synth::Tables::curve)); none, 0 dB.
     pub gain: Range<u32>,
     /// Its voice's pan, −1 to 1, likewise.
     pub pan: Range<u32>,
     key: f64,
-    level: f64,
     lines: Range<u32>,
 }
 
@@ -207,7 +210,8 @@ pub struct Written {
     pub to: i64,
     /// Semitones, 60 the middle C.
     pub key: f64,
-    /// dB where it begins, its voice's and the piece's with it. The voice's curve is not in it.
+    /// dB where it begins: its dynamic, its marks, and its expression, which are how it is sung.
+    /// Nothing of the mix is in it.
     pub gain: f64,
 }
 
@@ -274,8 +278,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 seed: note.seed,
                 gain: voice.gain,
                 pan: voice.pan,
+                mix: note.gain,
                 key: note.pitch,
-                level: note.gain,
                 lines: note.ramps,
             }
         })
@@ -283,14 +287,14 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
 
     /// `breath`'s notes as written, in order.
     pub fn written<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Written> + 'a {
-        let (key, level) = (breath.key, breath.level);
+        let key = breath.key;
         let lines = breath.lines.clone().map(|k| self.line(k));
         lines.filter_map(move |(param, line)| {
             (param == Some(RampParam::Written)).then_some(Written {
                 from: line.from,
                 to: line.to,
                 key: key + line.start,
-                gain: level + line.end,
+                gain: line.end,
             })
         })
     }

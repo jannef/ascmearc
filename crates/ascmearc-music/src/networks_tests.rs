@@ -90,6 +90,12 @@ fn a_breath_is_its_notes_and_its_sounds() {
     assert_eq!(written[0].to, written[1].from);
     assert!(written[2].to < breath.length as i64);
     assert!(written[0].gain < written[1].gain);
+    // How it is sung is one number, and the mix another.
+    let quiet = format!("[piece]\ngain = -2.0\n{WORDS}gain = -3.0\n");
+    let quiet = self::timed(abc, &quiet, &Playback::default().network("1", "someone"));
+    let softer = quiet.breath(0).expect("one");
+    assert_eq!((breath.mix, softer.mix), (0.0, -5.0));
+    assert!(quiet.written(&softer).eq(written.iter().copied()));
     assert_eq!(written[1].gain, written[2].gain);
     let consonants: Vec<_> = (timed.sounds(&breath))
         .filter_map(|sound| match sound {

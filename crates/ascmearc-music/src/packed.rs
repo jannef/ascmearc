@@ -185,7 +185,8 @@ pub struct Note {
     pub channel: u16,
     /// Semitones, 16.16.
     pub pitch: i32,
-    /// dB, 16.16: the note's, its channel's, and the piece's together.
+    /// dB, 16.16: the note's, its channel's, and the piece's together; a network's breath's without
+    /// the note's, which its written notes have.
     pub gain: i32,
     /// Its noise's seed.
     pub seed: u64,
@@ -225,7 +226,7 @@ pub enum RampParam {
     Consonant,
     /// A consonant after its breath's last vowel: only a network's, as the next is.
     Last,
-    /// A note as it is written, in its breath: its semitones and its dB, added to the breath's.
+    /// A note as it is written, in its breath: its semitones, added to the breath's, and its dB.
     Written,
 }
 
@@ -482,14 +483,15 @@ pub fn pack_sung(
     for (k, note) in played.iter().chain(&sung).enumerate() {
         place[note.id as usize] = k as u32;
         let channel = &score.channels[usize::from(note.channel)];
+        let mut gain = i64::from(channel.gain.raw()) + piece_gain;
         let seed = match channels[usize::from(note.channel)].by {
             By::Patch(patch) => {
+                gain += i64::from(note.gain.raw());
                 let sound = used[usize::from(patch)];
                 sound.seed.as_deref().unwrap_or(&sound.id)
             }
             By::Network(network) => &networks.names[usize::from(network)],
         };
-        let gain = i64::from(note.gain.raw()) + i64::from(channel.gain.raw()) + piece_gain;
         notes.push(Note {
             onset: ticks(note.onset)?,
             end: ticks(note.end())?,
