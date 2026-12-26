@@ -27,6 +27,7 @@ KINDS = ["baritone", "horn", "flugelhorn", "trumpet", "trombone", "tuba"]
 MARK = {"pp": -7.0, "mf": 0.0, "n": 10.5}  # dB of real dynamic (n: ff): one horn is -33, -26 and -15 bright at the three, the other 1.0 brighter for each dB (86 notes)
 TOLD = slice(-8, -6)  # two of the manners' places, which no player of brass has
 EVEN = 150  # frames to either side
+BRIGHTER = {"horn": 1.05, "trumpet": 0.25, "trombone": 1.0, "tuba": 0.4}  # data of the instrument: dB brighter for each dB louder, single notes (horn: 1.03 and 1.08 of two players; trumpet 0.2 to 0.3; trombone 0.9 to 1.5; tuba 0.1 to 0.6)
 assert len(phrases.VOWELS) == len(KINDS)
 
 
@@ -43,6 +44,23 @@ def of_notes(notes, loud, steps):
     t = np.arange(steps) * phrases.STEP + (phrases.STEP - 1) / 2
     now = np.clip(np.searchsorted(notes[:, 0], t, side="right") - 1, 0, len(notes) - 1)
     return np.stack([loud[now], loud[np.minimum(now + 1, len(notes) - 1)]], 1).astype(np.float32) / 10
+
+
+def usual_there(score):
+    """What the told dynamic makes usual at each step: dB of loudness and of brightness over mezzo-forte, eased over a tenth of a second. The performer's curves are its own departures from it:
+    a network that goes by small steps from where it stands never got from mezzo-forte's brightness to another's, and no lesson changes its loudness on the way as a score does."""
+    loud = np.convolve(np.pad(10 * score[:, TOLD.start], 2, mode="edge"), np.ones(5) / 5, "valid")
+    kind = KINDS[int(score[0, -len(phrases.MANNERS) - len(KINDS) : -len(phrases.MANNERS)].argmax())]
+    return loud, BRIGHTER.get(kind, 0.0) * loud
+
+
+def whole(score, x):
+    """The performer's departures as the curves they stand for."""
+    loud, bright = usual_there(score)
+    out = x.copy()
+    out[:, 1] = np.where(x[:, 1] > phrases.FLOOR + 1, np.maximum(x[:, 1] + loud, phrases.FLOOR), x[:, 1])
+    out[:, 2] += bright
+    return out
 
 
 def evened(notes, own):
@@ -108,6 +126,10 @@ def told():
             own = [p.curves[(t >= a + 0.1 * (b - a)) & (t <= max(a + 0.6 * (b - a), a + 0.1 * (b - a) + 2)), 1] for a, b, _ in p.notes]
             own = np.array([np.median(o) if len(o) else 0.0 for o in own]) - by_key(p.notes[:, 2]) + middle
             p.score[:, TOLD] = of_notes(p.notes, evened(p.notes, own), len(p.score))
+            loud, brighter = usual_there(p.score)
+            heard = p.curves[:, 1] > phrases.FLOOR + 0.5
+            p.curves[:, 1] = np.where(heard, np.maximum(p.curves[:, 1] - loud, phrases.FLOOR + 1), phrases.FLOOR)
+            p.curves[:, 2] -= brighter
             yield p
 
     phrases.of_take = of_take

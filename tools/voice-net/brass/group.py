@@ -68,7 +68,7 @@ def play(ask):
             told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), ask.kind, "normal")
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, DYNAMIC), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
-            got = frames(perform(net, [p], 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who)[0])
+            got = frames(teach.whole(told, perform(net, [p], 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who)[0]))
             a = int(round(first))
             x[a : a + len(got)] = got
             off[a : a + len(got)] = got[:, 1] < -29

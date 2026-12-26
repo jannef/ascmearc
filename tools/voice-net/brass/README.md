@@ -136,3 +136,12 @@ note: it leaves early, by 30 cents in the middle where the player goes 3 to 5. T
 *Loud*: two of the six notes, keys 60 and 64 of one player's ff, are 12 and 14 dB off; the other four 2 to 3. So the tone does follow from soft to loud, but not everywhere: that player has few ff notes about there.
 The other horn player, by the first one's place: colour as the patch with the learned filter (3.46 against 3.34 in time), starts and noise far better.
 
+### The told performer's first look, and a second try (26.12, 20:00, written before it is run)
+
+Raw, one draw, by brass-1: starts 0.44 (under 0.79), each noise and the jumps hold, the loudest frame 6.9 dB, **no note a half-tone astray, the middle one 0.084 off** without any rule. Failing: movement 1.11 (0.81 asked), colour at rest
+2.10 (1.97), and **the tone hardly follows what is told**: loudness -3.6, 2.0, 9.4 dB, brightness only 2.6 dB from pp to ff.
+
+Cause: each phrase begins from mezzo-forte's brightness and goes by small steps, and no lesson changes its loudness on the way. So the curves now say how the player *departs* from what the told dynamic makes usual (`teach.usual_there`),
+with one measured number for each instrument, how much brighter for each dB. That is data of the instrument, not a correction of a drawn curve. The same eight points, two seeds; point 8 is no longer the network's own feat, and counts only
+as a check that nothing is lost.
+

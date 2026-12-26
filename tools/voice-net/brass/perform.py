@@ -7,6 +7,7 @@
 import copy
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -42,7 +43,8 @@ def draw(run, shared, seed, folder, *ids):
         x = np.stack([np.zeros(length), np.full(length, -30.0), np.zeros(length)], 1)
         sounds, off = np.zeros(length, bool), []
         for k, p in enumerate(of):
-            got = frames(min(perform(net, [p] * many, 1000 * int(seed) + k, 1.0, "cpu"), key=lambda y: stray(p.notes, y)))
+            got = min(perform(net, [p] * many, 1000 * int(seed) + k, 1.0, "cpu"), key=lambda y: stray(p.notes, y))
+            got = frames(teach.whole(p.score, got) if os.environ.get("LOUD") else got)
             a = round(100 * p.begin)
             got = got[: length - a]
             x[a : a + len(got)], sounds[a : a + len(got)] = got, True
@@ -69,7 +71,7 @@ def loud(run, shared, place):
             asked = [copy.deepcopy(p) for p in of]
             for p in asked:
                 p.score[:, teach.TOLD] = told / 10
-            rows.setdefault(told, []).append(np.concatenate([middles(p, frames(x)) for p, x in zip(asked, perform(net, asked, 1, 1.0, "cpu", who))]))
+            rows.setdefault(told, []).append(np.concatenate([middles(p, frames(teach.whole(p.score, x))) for p, x in zip(asked, perform(net, asked, 1, 1.0, "cpu", who))]))
     for told, got in rows.items():
         got = np.concatenate(got)
         print("told", told, "dB: loud", np.median(got[:, 1]).round(1), "bright", np.median(got[:, 2]).round(1), "pitch off", np.median(np.abs(got[:, 0])).round(3))
