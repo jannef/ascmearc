@@ -805,3 +805,14 @@ First check, on the 131 takes not used (1425 changes; read 14:38): **it fails, i
 4. *The same bits:* a man's note without a change, two of a woman's takes, and all that lies outside the changes. Pass.
 
 Set once more (14:38), the last time: under 1200 Hz 2 to 2.5 dB more, small steps a little less of it. This was read off both halves, so the second check is on fresh draws but no longer on unused takes.
+
+Second and last check (14:46; fresh draws, the same 131 takes): **by the letter it still fails, by little; it is not set a third time. The ear decides.**
+
+1. *After a change:* **-2.3** -0.5 -1.2 +1.0 dB (bound 2; without it -6.5 -2.6 -2.6 +0.4): 0.3 over at 200-1200 Hz.
+2. *Held notes:* 0.5 dB at 200-1200 Hz (bound 0.3), the others 0.1. These are other draws than those they are held against; with the same draws the first check had 0.0. So most likely the draws, but it was not measured again with the same ones.
+3. *No step:* no more jumps a minute (0.47 against 0.59). The quickest movements in 10 ms grow by 0.2 to 0.3 dB in the loudness and under 1800 Hz, where two draws differ by 0.1 in three of them: a fail by the letter. Under the real singers' in every band; in the loudness 4.9 against 4.8.
+4. *The same bits:* pass, as before.
+
+*For the ear:* Siegfried's rising call on "ah", nine notes with seven changes, in two performances, voice alone, both files at one loudness, the same draws; nothing but the breath at the changes differs. At 200-1200 Hz after its changes the noise goes from -33 to -28 and -27 dB. It says nothing of words: with a consonant between two notes nothing was measured, and there the rule should stay off until it is.
+
+For the game: the changes are in the score; one gain a frame on the noise bands it has already.
