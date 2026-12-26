@@ -437,7 +437,7 @@ fn late_breaths_go_out_again() {
 fn a_hurry_leaves_no_false_time() {
     let line = format!("z2 C6-|{}C8|\nw: a\n", "C8-|".repeat(3));
     let given = Arc::default();
-    let (timed, mut chorus) = together(1, &line, 0);
+    let (timed, mut chorus) = together(2, &line, 0);
     chorus.hands = Some(Box::new(Noted {
         orders: Vec::new(),
         given: Arc::clone(&given),
@@ -451,8 +451,9 @@ fn a_hurry_leaves_no_false_time() {
     };
     assert!(out(false).expect("it is given") > 60_000_000);
     out(true);
-    // It is kept, and no order of it is left behind.
-    assert!(chorus.coming.len() == 1 && chorus.coming[0].making.is_some());
+    // Both are kept, the one that nobody has begun on too, and no order is left behind.
+    assert_eq!(chorus.coming.len(), 2);
+    assert!(chorus.coming.iter().all(|coming| coming.making.is_some()));
     chorus.add(&timed, &mut [0.0; 960], false);
     let last = given.lock().expect("no panic").last().map(|order| order.1);
     assert!(last.expect("it is given anew") < 5_000_000);
