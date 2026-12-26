@@ -11,10 +11,10 @@
 # three. "Sehr zurueckhaltend" (245) is 50.
 #
 # THE LEVEL: from the whole orchestra at ff to one horn behind the stage and soft trombones. What is under the music's
-# floor is lifted: 5 dB for the horn call (36), 3.5 for the plucked strings (84), 5 to 6 for the darkening close (237).
+# floor is lifted: 5 dB for the horn call (36), 3.5 for the plucked strings (84), 5 to 7.5 for the darkening close (237).
 #
 # THE SEATS are the orchestra's of the other Wagner pieces. The horn on the stage, "aus der Tiefe" (from the depths), is
-# the orchestra's horn set back: left of the horns, and 5 dB under them.
+# the orchestra's horn set back: left of the horns, and 2 dB under them, for its tune to stay over the drum.
 #
 # THE WEDGES last half their notes, not a quarter as elsewhere: they mark the hero's call, broad and strong.
 #
@@ -49,7 +49,8 @@ points = [
   { at = "121", value = 0.0 },
   { at = "234", value = 0.0 },
   { at = "237", value = 5.0 },
-  { at = "243", value = 6.0 },
+  { at = "243", value = 7.5 },
+  { at = "247", value = 7.5 },
   { at = "249", value = 4.0 },
   { at = "end", value = 4.0 },
 ]
@@ -199,7 +200,7 @@ gm = 60
 [[score.voice]]
 id = "HrT"
 pan = -0.75
-gain = -6.0
+gain = -3.0
 gm = 60
 
 [[score.voice]]
