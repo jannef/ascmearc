@@ -51,7 +51,7 @@ def coloured(p, table, said):
     way, and further where a front and a back vowel are mixed (`said`, their shares: ö, ü, ə), all the way where they are even. What lies between two partials goes with them, and each frame stays as loud as it was."""
     f0, (last, gone) = p["f0"], table["to"]
     even = 2 * torch.minimum(said[..., 1:3].sum(-1), said[..., 3:5].sum(-1)).clamp(max=0.5).reshape(-1, 1)
-    share = table["share"] + (table["mixed"] - table["share"]) * even
+    way = table["share"] + (table["mixed"] - table["share"]) * even
     n = torch.arange(1, int(gone / float(f0.min())) + 3, device=f0.device)
     at = n * f0[:, None]
     unbent = dict(p, first=p["freq"][:, 0], clear=0 * f0, nasal=0 * f0, nose=[0 * f0 + x for x in (270, -99, 100)], swallow=[0 * f0 + 1000] * 2)
@@ -73,7 +73,7 @@ def coloured(p, table, said):
         power = lambda x: (x.square() * here).sum(1, keepdim=True) + 1e-14
         # The two at one loudness, then what differs.
         apart = db(aim / power(aim).sqrt()) - db(have / power(have).sqrt())
-        move = share * slow(apart.clamp(-table["most"], table["most"]))
+        move = way * slow(apart.clamp(-table["most"], table["most"]))
         fade = lambda hertz: ((gone - hertz) / (gone - last)).clamp(0, 1)
         same = 10 * torch.log10(power(have) / power(have * 10 ** (move * fade(at) / 20)))
         hertz = torch.linspace(0, RATE / 2, bins + 1, device=f0.device)[None]
