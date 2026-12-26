@@ -363,6 +363,7 @@ class Voice(nn.Module):
         self.guard = False  # when singing: no frame much louder than it was asked to be
         self.breath = 0.0  # dB laid on the breath by hand, not learned
         self.stir = None  # when singing: more breath about a change of note (`stirred`)
+        self.colour = None  # when singing: a function of the tone's filter [B, frames, bins] and f0, a gain for tone and breath
         self.beyond = None  # when singing: `[reach]` of singers.toml, what is laid on by hand where the lessons grow few
         if chance:
             size["chance"] = chance
@@ -414,14 +415,16 @@ class Voice(nn.Module):
         same = None if self.chance else drawn()
 
         def once():
-            c, tone, air, puffs = same or drawn()
+            c, mouth, air, puffs = same or drawn()
             noise = torch.randn(len(f0), length, device=f0.device) * math.sqrt(0.5 * RATE / 48000)
-            tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air * 10 ** (self.breath / 20)
+            tone, air = comb * mouth, spectrum(noise * puffs(phase), size) * air * 10 ** (self.breath / 20)
             if self.beyond:
                 air = air * 10 ** (at_key(f0, self.beyond["breath"]) / 20)[..., None]
             if self.stir and changes:
                 air = air * 10 ** (stirred(changes, self.stir, air.shape[1], hertz(size, f0.device)) / 20)
             both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
+            if self.colour:
+                both = both * self.colour(mouth, f0)
             if self.beyond:
                 both = lifted(both, level, at_key(f0, self.beyond["lift"]))
             return sound(guarded(both, level) if self.guard else both, length)
