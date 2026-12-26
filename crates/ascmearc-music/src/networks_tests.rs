@@ -89,6 +89,18 @@ fn alphabet() -> Alphabet {
                 },
                 ..sign("t")
             },
+            Sign {
+                hold: 0.2,
+                consonant: Phone {
+                    mouth: [[300.0, 0.0, 70.0]; 5],
+                    into: 0.03,
+                    out: 0.03,
+                    shut: 0.01,
+                    noise: [3000.0, 0.0, -20.0, 5000.0],
+                    ..Phone::default()
+                },
+                ..sign("ʃ")
+            },
         ],
         ..Alphabet::default()
     }
@@ -380,6 +392,18 @@ fn a_quick_syllables_t_is_weak() {
     // Another vowel has none of it.
     let (_, leak) = of("C// C// z3|\nw: a ti");
     assert_eq!(leak, None);
+    // After a hiss it is weak before any vowel; the hiss itself is shorter before the weak one alone.
+    let all = |abc: &str| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let networks = timed.networks().expect("they read");
+        let held = timed.consonants(&networks, &timed.breath(0).expect("one"));
+        assert_eq!([held[0].0.leak, held[1].0.leak], [None, Some(-36.0)]);
+        let seconds = |k: usize| held[k].0.to - held[k].0.at;
+        seconds(0) / seconds(1)
+    };
+    // The long note in front has room for them.
+    near(all("C2 C// z|\nw: i ʃta"), 0.1 / 0.05);
+    near(all("C2 C// z|\nw: a ʃti"), 0.2 / 0.05);
 }
 
 /// The voice's vowels are the breath's, frame by frame, in the voice's own order.
