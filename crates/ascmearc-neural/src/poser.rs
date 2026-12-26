@@ -18,8 +18,6 @@ use crate::voice::{KNOWN, Wish, held};
 
 const PEAKS: usize = 6;
 const DIPS: usize = 3;
-/// What the lessons gave silence as.
-const QUIET: f32 = -34.0;
 /// dB between a wish's level and that of the first resonance, as the network counts it.
 const UNDER: f32 = ZERO + 25.0;
 
@@ -312,7 +310,7 @@ impl Poser {
         }
         let held = |wish: &Wish| {
             let wish = wish.held();
-            let level = wish.level.max(QUIET);
+            let level = wish.level.max(Wish::QUIET);
             Wish {
                 level,
                 voiced: 1.0,

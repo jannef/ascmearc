@@ -28,6 +28,12 @@ fuzz_target!(|bytes: &[u8]| {
         assert!(again.written(&breath).all(|n| n.key.is_finite() && n.gain.is_finite()));
         let mut moves = again.swells(&breath).chain(again.mixes(&breath));
         assert!(moves.all(|s| s.start.is_finite() && s.end.is_finite()));
+        let told = again.told(&networks, &breath, Default::default());
+        assert!(told.iter().all(|t| t.manner.iter().all(|x| x.is_finite())));
+        let vowels = again.vowels(&networks, &breath, 50);
+        assert!(vowels.iter().flatten().all(|x| (0.0..=1.1).contains(x)));
+        let held = again.consonants(&networks, &breath);
+        assert!(held.iter().all(|(h, _)| h.at <= h.to));
         assert!(again.sounds(&breath).count() < again.bytes().len());
     }
     let mut stream = MusicStream::new(again).expect("a built score plays");

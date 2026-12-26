@@ -46,7 +46,8 @@
 #     id                   the score's voice id
 #     pan                  -1 left to 1 right (default 0)
 #     gain                 dB (-60 to 12; default 0)
-#     gate                 this voice's gate over [score.gate].default, exact (above 0, to 1)
+#     gate                 this voice's gate over [score.gate].default, exact (above 0, to 1); of a voice
+#                          with `words` it is 1 where nothing is said
 #     players              a section's players: each note played by this many voices, each its
 #                          own player, as the Music quality setting allows (1 to 32;
 #                          docs/dev/music.md "Section players")
@@ -74,6 +75,8 @@
 #   [play]
 #     hall                 true: the piece plays with the hall in the rear speakers
 #                          (data/sounds/mix.toml [music.hall]); default false
+#     language             the language of its words, a [language] of data/sounds/ipa.toml; a piece with words
+#                          names one
 #   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
 #     id                   the score's voice id
 #     patch                a sound of category "music" (data/sounds/), with a root

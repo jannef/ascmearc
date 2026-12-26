@@ -8,7 +8,7 @@ use crate::playback::Refusal;
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::Quality;
-use crate::words::{Alphabet, Mix, Sign, WeakStop};
+use crate::words::{Alphabet, Mix, Sign};
 
 /// The vowels "a", "e", "ə", and the end of a diphthong "e̯" (0.1 s); the consonants "m" (0.08 s), "l"
 /// and "l̥" (0.04 s), "t", "d", and "ʔ" (0.06 s), and "r" (0.04 s, rolled 0.1).
@@ -40,6 +40,8 @@ fn alphabet() -> Alphabet {
     let none = Mix::default();
     let formants = [[500.0, 0.0, 80.0]; 5];
     Alphabet {
+        beside: 0.0,
+        language: [("one".into(), Default::default())].into(),
         share: 0.5,
         least: 0.8,
         glide: 0.06,
@@ -52,7 +54,6 @@ fn alphabet() -> Alphabet {
         rises: 0.7,
         clear: [0.0, -8.0, -14.0, -20.0, -18.0],
         weak: "ə".into(),
-        weak_stop: WeakStop::default(),
         sign: vec![
             vowel("a", 0.0, Mix { ah: 1.0, ..none }),
             vowel("e", 0.0, Mix { eh: 1.0, ..none }),
@@ -96,7 +97,10 @@ fn sung(body: &str) -> Result<PackedPiece, Refusal> {
 /// The same, the singer's own vowel's formants at `hertz`.
 fn sung_on(body: &str, hertz: f64) -> Result<PackedPiece, Refusal> {
     let abc = format!("X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n{body}\n");
-    let score = score(&abc, "[[voice]]\nid = \"1\"\nwords = true\n");
+    let score = score(
+        &abc,
+        "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n",
+    );
     let mut patches = patches();
     patches[0].layers[0].wave = Wave::Glottal;
     let mut singer = Singer::new(Part::Alto, Vowel::Ah);
@@ -104,8 +108,14 @@ fn sung_on(body: &str, hertz: f64) -> Result<PackedPiece, Refusal> {
     singer.size = 0.8;
     patches[0].layers[0].singer = Some(Box::new(singer));
     let limits = PlaybackLimits::DEFAULT;
-    pack_sung(&score, &on(&score, "sine"), &patches, &limits, &alphabet())
-        .map(|bytes| PackedPiece::read(&bytes).expect("it reads"))
+    pack_sung(
+        &score,
+        &on(&score, "sine").language("one"),
+        &patches,
+        &limits,
+        &alphabet(),
+    )
+    .map(|bytes| PackedPiece::read(&bytes).expect("it reads"))
 }
 
 /// Timed and played: the same bits however it is cut, and not those of the same notes without words.

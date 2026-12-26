@@ -43,10 +43,12 @@ use crate::msg;
 use crate::skills::{Effect, SkillId};
 use crate::talent::{MagicEffect, StealthEffect, VigourEffect};
 use crate::world::Actor;
+use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 /// An ability, as the abilities menu lists it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Ability {
     /// Throw your voice: [`Action::ThrowVoice`] at a cell the player
     /// sees. Bluff's use (#2795 §2): had by whoever is trained in a skill with
@@ -1020,7 +1022,7 @@ impl Ability {
                 C::Roundhouse => (&[Melee, Area], YET),
                 C::StepOfTheWind => (&[Strengthen, Flee], YET),
                 C::Stillness => (&[Heal, Flee], YET),
-                C::Charge => (&[Melee, Ranged], YET),
+                C::Charge => return (Tags::of(&[Melee, Ranged]), None),
                 C::Sic => (&[Dealings, Ranged], LEADS),
                 C::Cackle => (&[Hinder, Area, Magic], YET),
             },
