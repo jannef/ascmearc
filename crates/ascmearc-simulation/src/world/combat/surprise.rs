@@ -141,11 +141,12 @@ impl World {
         })
     }
 
-    /// Whether creature `id` sees actor `other` now: its eyes see `other`'s cell by creature
+    /// Whether actor `id` sees actor `other` now. The player sees by their perception
+    /// ([`World::sees_doer`]); a creature when its eyes see `other`'s cell by creature
     /// sight ([`crate::sight`]: within its sight radius, in its line of sight, light enough for
     /// its eyes) and it has noticed `other` or `other` is not hostile to it (`notice.rs`). Every
     /// rule that asks whether a creature sees someone asks this (the Transfixing stare, a war
-    /// cry, ...). The player sees one by their perception ([`World::sees_doer`]).
+    /// cry, ...).
     pub(in crate::world) fn sees_now(&mut self, id: ActorId, other: ActorId) -> bool {
         if id == self.state.player {
             return (self.state.actors.get(&other)).is_some_and(|a| self.sees_doer(other, a.pos));

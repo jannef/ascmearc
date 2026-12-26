@@ -43,8 +43,9 @@ pub(crate) fn unseen_by(state: &WorldState, content: &Content, me: &Actor, other
 }
 
 impl World {
-    /// Whether actor `by` sees `them`, near it: the player by their perception, a creature unless
-    /// it is [`unseen_by`] it.
+    /// Whether actor `by` makes out `them`, one its eyes have found: the player by their
+    /// perception, a creature unless it is [`unseen_by`] it. Of a creature it asks no line of
+    /// sight: who chooses the deed has it (`technique.rs`, from `ai.rs::look_for_hostile`).
     pub(in crate::world) fn makes_out(&self, by: ActorId, them: &Actor) -> bool {
         if by == self.state.player {
             return self.perception.sees_actors_at(them.pos);

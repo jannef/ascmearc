@@ -133,7 +133,8 @@ impl World {
     }
 
     /// Actor `by` uses `ability`, `aim`ed so, its refusals behind it ([`World::may_aim`]).
-    /// Returns the price; with nothing to use it on, it waits.
+    /// Returns the price; with nothing to use it on, it waits. A creature's is told in its place
+    /// among the turn's events, and after it whatever was said meanwhile ([`Event::Told`]).
     fn use_ability(
         &mut self,
         by: ActorId,
@@ -141,10 +142,25 @@ impl World {
         aim: Aimed,
         events: &mut Vec<Event>,
     ) -> i64 {
-        if by != self.state.player {
-            let at = self.state.actors[&by].pos;
-            events.push(Event::Used { by, at, ability });
+        if by == self.state.player {
+            return self.do_ability(by, ability, aim, events);
         }
+        let at = self.state.actors[&by].pos;
+        events.push(Event::Used { by, at, ability });
+        let mut price = 0;
+        let lines = self.aside(|w| price = w.do_ability(by, ability, aim, events));
+        events.extend(lines.into_iter().map(|line| Event::Told { line, at }));
+        price
+    }
+
+    /// [`World::use_ability`]'s work.
+    fn do_ability(
+        &mut self,
+        by: ActorId,
+        ability: Ability,
+        aim: Aimed,
+        events: &mut Vec<Event>,
+    ) -> i64 {
         match (ability, aim) {
             (Ability::Weapon(_, id), _) => return self.technique(by, id, aim, events),
             (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {

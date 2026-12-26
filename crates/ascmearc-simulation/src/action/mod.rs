@@ -7,6 +7,7 @@ use crate::content::{
     StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
+use crate::lang::Msg;
 use crate::time::Duration;
 use crate::weather::Weather;
 use crate::world::{ActorId, Conversation};
@@ -803,6 +804,16 @@ pub enum Event {
     Slammed {
         actor: ActorId,
         at: Pos,
+    },
+    /// A line worded as it happened, on what a creature's deed at `at` brought: kept, and told in
+    /// its place among the others.
+    Told {
+        line: Msg,
+        at: Pos,
+    },
+    /// A unique item's Ward kept `status` from the player.
+    Warded {
+        status: StatusId,
     },
     /// Creature `actor`, at `at`, was checked in its step by `over`. Kept when the player saw it,
     /// or was the one bumped into.

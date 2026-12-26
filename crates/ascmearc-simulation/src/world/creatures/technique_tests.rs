@@ -537,6 +537,103 @@ fn a_raging_creature_roars_its_war_cry() {
     assert_eq!(chosen(&mut w, goblin), [""; 0]);
 }
 
+/// [`armed`]'s goblin, raging, with War cry.
+fn crier() -> (World, ActorId) {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    for talent in ["rage", "war_cry"] {
+        me.take_talent(&content, talent, None);
+    }
+    let pool = content.resource_id("rage").expect("rage");
+    w.grant_resource_with_status(goblin, pool, Some(goblin), &mut Vec::new());
+    (w, goblin)
+}
+
+/// Creature `id` uses an ability in its own turn, through the player's wait.
+fn uses_one(w: &mut World, id: ActorId) {
+    let label = format!("technique/{}", w.state.actors[&id].key);
+    let chance = w.content.tuning().creature_ability.percent;
+    rig(w, &label, |rng| rng.chance(chance));
+    run(w, "wait");
+}
+
+/// It learns of the ward by its cry alone, and forgets it with the fight.
+#[test]
+fn a_cry_warded_off_is_told_before_the_ward_and_not_made_again() {
+    let (mut w, goblin) = crier();
+    let turncoat = w.content.unique("turncoat").expect("it").stack.clone();
+    let player = w.state.player;
+    outfit(&mut w, player, vec![turncoat]);
+    assert_eq!(chosen(&mut w, goblin), ["war_cry"]);
+    uses_one(&mut w, goblin);
+    said_in_order(
+        &w,
+        "The goblin roars in fury!",
+        "Fear finds no hold on you.",
+    );
+    assert!(!cowed(&w));
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+    let mind = &mut w.state_mut().actors.get_mut(&goblin).expect("it").mind;
+    mind.forget_fight();
+    assert_eq!(chosen(&mut w, goblin), ["war_cry"]);
+}
+
+#[test]
+fn a_cry_frightens_foes_and_tells_of_them_but_spares_the_criers_own() {
+    let (mut w, goblin) = crier();
+    let at = w.player_pos();
+    let friend = spawn_at(&mut w, "goblin", Pos::new(9, 3), 10, Noticed::Each);
+    let wolf = w.content.creature_id("wolf").expect("wolf");
+    let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
+    let wolf = w.make_ally(wolf, at.step(Dir::W), source, None);
+    noticed(&mut w);
+    lull(&mut w, wolf);
+    lull(&mut w, friend);
+    let label = format!("fear/war_cry/{}", w.state.actors[&wolf].key);
+    let technique = format!("technique/{}", w.state.actors[&goblin].key);
+    let chance = w.content.tuning().creature_ability.percent;
+    let faints = |rng: &mut crate::rng::Rng| crate::combat::roll_natural(rng) == 1;
+    let wanted: [Wanted<'_>; 2] = [(&technique, &|rng| rng.chance(chance)), (&label, &faints)];
+    rig_each(&mut w, &wanted);
+    run(&mut w, "wait");
+    let fear = crate::test_support::status(&w, "frightened");
+    assert!(w.state.actors[&wolf].effects.has(fear));
+    assert!(!w.state.actors[&friend].effects.has(fear));
+    said_in_order(&w, "The goblin roars in fury!", "quails and flees.");
+}
+
+#[test]
+fn no_threat_is_chosen_at_the_mindless_nor_by_a_lurker() {
+    let (mut w, goblin) = crier();
+    let content = w.content.clone();
+    let threat = |w: &mut World, target: ActorId| {
+        let at = w.state.actors[&target].pos;
+        (0..100).any(|_| matches!(w.fight(goblin, target, at), Plan::Use { .. }))
+    };
+    let player = w.state.player;
+    assert!(threat(&mut w, player));
+    let skeleton = content.creature_id("skeleton").expect("it");
+    let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
+    let at = w.state.actors[&goblin].pos.step(Dir::E);
+    let skeleton = w.make_ally(skeleton, at, source, None);
+    noticed(&mut w);
+    assert!(!threat(&mut w, skeleton));
+
+    let mut w = scene(HALL)
+        .level("ambient = [200, 200, 200, 0]")
+        .file("data/creatures/zz_te_test.toml", &bound("lurker"))
+        .world();
+    let id = spawn_at(&mut w, "te_bound", Pos::new(7, 3), 100, Noticed::Each);
+    let skill = w.content.skill_id("intimidate").expect("intimidate");
+    w.edit_actor(id).expect("it").skills.add(skill, 40);
+    let me = w.state_mut().actors.get_mut(&id).expect("it");
+    me.hp = me.max_hp();
+    assert_eq!(chosen(&mut w, id), [""; 0]);
+    w.state_mut().actors.get_mut(&id).expect("it").hp -= 1;
+    assert_eq!(chosen(&mut w, id), ["intimidate"]);
+}
+
 #[test]
 fn a_creature_trained_in_it_threatens() {
     let (mut w, goblin) = armed(&[], &[]);
@@ -553,4 +650,13 @@ fn a_creature_trained_in_it_threatens() {
     // All of it is told in its place, none at once.
     assert_eq!(said(&w).len(), log);
     assert_eq!(told(&w, &events)[0], "The goblin utters a threat.");
+}
+
+#[test]
+fn a_creature_threatens_in_its_own_turn() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let skill = w.content.skill_id("intimidate").expect("intimidate");
+    w.edit_actor(goblin).expect("it").skills.add(skill, 40);
+    uses_one(&mut w, goblin);
+    assert_eq!(times_said_part(&w, "The goblin utters a threat."), 1);
 }

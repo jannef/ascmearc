@@ -356,11 +356,13 @@ impl World {
             | Event::Used { at, .. }
             | Event::Driven { from: at, .. }
             | Event::Slammed { at, .. }
-            | Event::Stumbled { at, .. } => close(*at),
+            | Event::Stumbled { at, .. }
+            | Event::Told { at, .. } => close(*at),
             Event::Missile { .. } | Event::Spell { .. } => self.stirs(event),
             Event::TrapStruck { .. }
             | Event::WallBroken { .. }
             | Event::FellThroughIce { .. }
+            | Event::Warded { .. }
             | Event::Drained { .. } => true,
             _ => false,
         };

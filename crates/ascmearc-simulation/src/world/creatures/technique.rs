@@ -13,8 +13,9 @@
 //! - `melee` and `ranged`, at a cell: a charge, not beside its target yet, over no fire that would
 //!   burn it, by one that neither is rooted nor lies in wait (`lurk.rs`);
 //! - `melee` alone: a blow at its target;
-//! - `hinder` alone or with `area`: a threat or a war cry, at a target that has a mind to fear with
-//!   and does not suffer its status yet, by one that does not lie in wait.
+//! - `hinder` alone or with `area`: a threat or a war cry, at a target that has ears, a mind to
+//!   fear with, and not its status yet, and that has not warded one off in this fight, by one that
+//!   does not lie in wait.
 //!
 //! One that is `player_only` it never considers.
 
@@ -93,8 +94,11 @@ impl World {
         let lays = self.lays(me, ability);
         if tags.has(Tag::Hinder) && !tags.has(Tag::Melee) && !tags.has(Tag::Ranged) {
             let them = self.state.actor_at(level.id(), at)?;
+            // It does not ask whether they see it: in the dark it may threaten in vain.
             let heeds = |s| !them.effects.has(s) && !self.heedless(them.id, s);
-            return (!waits && lays.is_some_and(heeds)).then_some(match at_a_cell {
+            let hears = self.content.creature(them.creature).ears.is_some();
+            let worth = hears && me.mind.unmoved != Some(them.id) && lays.is_some_and(heeds);
+            return (worth && !waits).then_some(match at_a_cell {
                 true => Aimed::Cell(at),
                 false => Aimed::Nothing,
             });

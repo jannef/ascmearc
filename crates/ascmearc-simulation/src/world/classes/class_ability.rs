@@ -122,7 +122,7 @@ impl World {
         let blood = cost.map_or(0, |cost| self.pay_class_cost(by, cost, events));
         let price = match active {
             ClassActive::WarCry => self.war_cry(by, events),
-            _ => self.price_of(by, ActionKind::Wait),
+            _ => unreachable!("`{}` is still used by `use_class`", active.id()),
         };
         self.pay_in_blood(by, blood, events);
         price

@@ -254,8 +254,8 @@ a friend of its own on the line keeps it from charging. In each of its turns whe
 use a [weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
 
 It can also be driven to [rage](rage.md). One blow that takes a third of its
-[hit points](hit-points.md#hit-points) may do it, unless its will holds. From level 25 it roars a
-[war cry](abilities.md#ability-war-cry) as it rages.
+[hit points](hit-points.md#hit-points) may do it, unless its will holds. From level 25 it may roar a
+[war cry](abilities.md#ability-war-cry) while it rages.
 
 {{#include generated/callings.md}}
 

@@ -490,7 +490,9 @@ fn the_turncoat_wards_off_fear() {
         .effects
         .remove(frightened);
     wear(&mut w, player, "body", "turncoat");
-    w.afflict(player, frightened, 1, Some(foe), &mut Vec::new());
+    let mut events = Vec::new();
+    w.afflict(player, frightened, 1, Some(foe), &mut events);
+    w.perceive(&mut events);
     assert_eq!(severity(&w, player, "frightened"), None);
     assert_eq!(last_message(&w), "Fear finds no hold on you.");
     // Only fear: poison takes as ever.

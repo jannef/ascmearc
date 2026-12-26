@@ -145,3 +145,73 @@ fn a_kick_or_another_weapon_never_roars() {
     assert!(!frightened(&w, actor_at(&w, 4, 1)));
     assert!(!texts(&w).iter().any(|t| t.contains("shout")));
 }
+
+/// A goblin with Gorthak kills the player's wolf beside it, in its own turn, and the player quails.
+fn roars_at_player(w: &mut World, goblin: ActorId) {
+    let player = w.state.player;
+    let wolf = w.content.creature_id("wolf").expect("wolf");
+    let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
+    let beside = w.state.actors[&goblin].pos.step(Dir::E);
+    let wolf = w.make_ally(wolf, beside, source, None);
+    crate::test_support::noticed(w);
+    crate::test_support::lull(w, wolf);
+    w.state.actors.get_mut(&wolf).expect("it").hp = 1;
+    let fear = w.content.status_id("frightened").expect("it");
+    w.end_statuses(player, &[fear], &mut Vec::new());
+    let blow = crate::test_support::blow_label(w, goblin, wolf);
+    let wanted: [crate::test_support::Wanted<'_>; 2] = [
+        (&blow, &|rng| Rolled::Hit.rolls(rng)),
+        ("fear/roar/player", &|rng| {
+            crate::combat::roll_natural(rng) == 1
+        }),
+    ];
+    crate::test_support::rig_each(w, &wanted);
+    crate::test_support::run(w, "wait");
+    assert!(!w.state.actors.contains_key(&wolf), "it is dead");
+}
+
+/// The player hears its roar once a fight, as a creature does, and is told of it first.
+#[test]
+fn a_creature_s_roar_frightens_the_player_once_a_fight() {
+    let mut w = scene("###########\n#@........#\n###########")
+        .level("ambient = [200, 200, 200, 0]")
+        .world();
+    let goblin = crate::test_support::spawn_at(
+        &mut w,
+        "goblin",
+        Pos::new(5, 1),
+        400,
+        crate::test_support::Noticed::Each,
+    );
+    let gorthak = w.content.unique(AXE).expect(AXE).stack.clone();
+    crate::test_support::outfit(&mut w, goblin, vec![gorthak]);
+    let player = w.state.player;
+    roars_at_player(&mut w, goblin);
+    assert!(frightened(&w, player));
+    crate::test_support::said_in_order(&w, "A great shout goes up", "You are frightened.");
+    // Not again while the fight lasts.
+    roars_at_player(&mut w, goblin);
+    assert!(!frightened(&w, player));
+    // Out of the player's sight, it is over.
+    let gone = w.state.actors.remove(&goblin);
+    crate::test_support::run(&mut w, "wait");
+    assert!(!w.state.player().mind.heard_roar);
+    w.state.actors.insert(goblin, gone.expect("it"));
+    roars_at_player(&mut w, goblin);
+    assert!(frightened(&w, player));
+}
+
+#[test]
+fn a_creature_back_at_its_routine_may_quail_again() {
+    let mut w = scene("###########\n#.........#\n#####.#####\n#@........#\n###########").world();
+    let kobold = crate::test_support::spawn_at(
+        &mut w,
+        "kobold",
+        Pos::new(9, 1),
+        10,
+        crate::test_support::Noticed::ByPlayer,
+    );
+    w.state.actors.get_mut(&kobold).expect("it").mind.heard_roar = true;
+    crate::test_support::run(&mut w, "wait");
+    assert!(!w.state.actors[&kobold].mind.heard_roar);
+}
