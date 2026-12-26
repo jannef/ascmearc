@@ -1,5 +1,5 @@
 # The signs of the phonetic alphabet that sung words are written in (a score's w: lines), for every
-# singer alike. Only what a piece sings has a row.
+# singer alike. Only what is sung has a row.
 #
 # share: the most of a note the consonants after it may take; past it they are all shortened alike.
 # glide: seconds from a vowel to one that follows with no consonant between.
@@ -57,6 +57,7 @@
 #   the breath after a burst: 45 ms, of which 5 the burst (Klatt, p. 983)
 #   English vowels: the shares of the five vowels whose first two formants are nearest to the vowel's,
 #     all by Klatt's table II (e as [e] begins, i as [i] ends, u and o as they end)
+#     The vowel of "row" is written oʊ̯: trained women begin it as an o, not as a ə (eight of the singers above)
 #   r's formants, the other times, and the other losses: set by hand
 
 share = 0.5
@@ -272,3 +273,26 @@ consonant = { mouth = [[300, 0, 70], [2500, 0.4, 70], [3200, 0.5, 70], [4000, 0.
 ipa = "x"
 hold = 0.12
 consonant = { mouth = [[400, 0.3, 70], [1400, 0.7, 70], [2500, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.015, noise = [1500, 0.6, -24, 1600] }
+
+# By hand: ʃ's mouth with z's voice; and the German ü and ö, the tongue of i or e behind the lips of u or
+# o. The ö is closer than e and o would make it: the singers' "eh" is as open as an ɛ.
+[[sign]]
+ipa = "ʒ"
+hold = 0.09
+consonant = { mouth = [[275, 0, 5], [2115, 0.5, 32], [3160, 0.5, 34], [4000, 0.8, 30], [5000, 1, 30]], into = 0.05, out = 0.05, shut = 0.015, noise = [4000, 0, -25, 2800] }
+
+[[sign]]
+ipa = "y"
+vowel = { ee = 0.6, ooh = 0.4 }
+
+[[sign]]
+ipa = "ʏ"
+vowel = { ee = 0.45, eh = 0.15, ooh = 0.3, oh = 0.1 }
+
+[[sign]]
+ipa = "ø"
+vowel = { ee = 0.3, eh = 0.25, ooh = 0.25, oh = 0.2 }
+
+[[sign]]
+ipa = "œ"
+vowel = { eh = 0.6, oh = 0.3, ooh = 0.1 }

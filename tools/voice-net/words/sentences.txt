@@ -1,13 +1,13 @@
-en | The night is long and the moon is cold | ðə naɪ̯t ɪz lɔŋ ænd ðə mun ɪz kʰəʊ̯ld
+en | The night is long and the moon is cold | ðə naɪ̯t ɪz lɔŋ ænd ðə mun ɪz kʰoʊ̯ld
 en | My father has a little house | maɪ̯ fɑ ðə hæz ə lɪ təl haʊ̯s
 en | We sat by the fire and sang | wi sæt baɪ̯ ðə faɪ̯ə̯ ænd sæŋ
 en | She took the book from the shelf | ʃi tʰʊk ðə bʊk fɹɔm ðə ʃɛlf
 en | The dog sleeps under the table | ðə dɔɡ slips ʌn də ðə tʰeɪ̯ bəl
 en | Give me a cup of water | ɡɪv mi ə kʰʌp əv wɔ tə
-en | The ship comes home in the spring | ðə ʃɪp kʰʌmz həʊ̯m ɪn ðə spɹɪŋ
-en | I know that you love the sea | aɪ̯ nəʊ̯ ðæt ju lʌv ðə si
-en | There is gold beneath the river | ðɛə̯ ɪz ɡəʊ̯ld bɪ niθ ðə ɹɪ və
-en | Open the door and come inside | əʊ̯ pən ðə dɔ ænd kʰʌm ɪn saɪ̯d
+en | The ship comes home in the spring | ðə ʃɪp kʰʌmz hoʊ̯m ɪn ðə spɹɪŋ
+en | I know that you love the sea | aɪ̯ noʊ̯ ðæt ju lʌv ðə si
+en | There is gold beneath the river | ðɛə̯ ɪz ɡoʊ̯ld bɪ niθ ðə ɹɪ və
+en | Open the door and come inside | oʊ̯ pən ðə dɔ ænd kʰʌm ɪn saɪ̯d
 de | Die Nacht ist lang und der Mond ist kalt | di naxt ɪst laŋ ʊnt deə̯ mont ɪst kʰalt
 de | Mein Vater hat ein kleines Haus | maɪ̯n fa tə hat aɪ̯n klaɪ̯ nəs haʊ̯s
 de | Ich weiß dass du das Meer liebst | ɪç vaɪ̯s das du das meə̯ lipst

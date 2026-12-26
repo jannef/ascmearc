@@ -1,12 +1,17 @@
 en | The king can keep the cat | ðə kʰɪŋ kʰæn kʰip ðə kʰæt
 en | Take the cake to the park | tʰeɪ̯k ðə kʰeɪ̯k tʰʊ ðə pʰɑk
 en | The black duck looks at the clock | ðə blæk dʌk lʊks æt ðə klɔk
-en | Pack the coat and pick a card | pʰæk ðə kʰəʊ̯t ænd pʰɪk ə kʰɑd
-en | The cook put the pot on the coal | ðə kʰʊk pʰʊt ðə pʰɔt ɔn ðə kʰəʊ̯l
-en | A good girl goes to the garden gate | ə ɡʊd ɡɜl ɡəʊ̯z tʰʊ ðə ɡɑ dən ɡeɪ̯t
-en | Call the old man back to the lake | kʰɔl ði əʊ̯ld mæn bæk tʰʊ ðə leɪ̯k
-en | The boat came to the dark coast | ðə bəʊ̯t kʰeɪ̯m tʰʊ ðə dɑk kʰəʊ̯st
+en | Pack the coat and pick a card | pʰæk ðə kʰoʊ̯t ænd pʰɪk ə kʰɑd
+en | The cook put the pot on the coal | ðə kʰʊk pʰʊt ðə pʰɔt ɔn ðə kʰoʊ̯l
+en | A good girl goes to the garden gate | ə ɡʊd ɡɜl ɡoʊ̯z tʰʊ ðə ɡɑ dən ɡeɪ̯t
+en | Call the old man back to the lake | kʰɔl ði oʊ̯ld mæn bæk tʰʊ ðə leɪ̯k
+en | The boat came to the dark coast | ðə boʊ̯t kʰeɪ̯m tʰʊ ðə dɑk kʰoʊ̯st
 de | Die Katze trinkt kalte Milch | di kʰa tsə trɪŋkt kʰal tə mɪlç
 de | Das Kind packt den Koffer | das kʰɪnt pʰakt den kʰɔ fə
 de | Komm in den kalten Keller | kʰɔm ɪn den kʰal tən kʰɛ lə
 de | Der Koch deckt den Tisch | deə̯ kʰɔx dɛkt den tʰɪʃ
+de | Die grünen Hügel blühen | di ɡry nən hy ɡəl bly ən
+de | Der König hört die schönen Töne | deə̯ kʰø nɪç høə̯t di ʃø nən tʰø nə
+de | Fünf Brüder müssen über die Brücke | fʏnf bry də mʏ sən y bə di brʏ kə
+de | Die Götter öffnen die Hütte | di ɡœ tə œf nən di hʏ tə
+en | The gentle giant jumps for joy | ðə dʒɛn təl dʒaɪ̯ ənt dʒʌmps fɔ dʒɔɪ̯

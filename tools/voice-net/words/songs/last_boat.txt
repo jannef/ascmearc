@@ -1,7 +1,7 @@
 # Word ends in English: t, st, k, p, d, s, m, l, n, before a rest and running into the next word.
 tempo 76
-E4:.5=ðə A4:1=læst B4:.5=bəʊ̯t C5:1.5=lɛft z:1
+E4:.5=ðə A4:1=læst B4:.5=boʊ̯t C5:1.5=lɛft z:1
 C5:.5=ænd D5:1=nɑt C5:.5=ə B4:1.5=lɪp z:1
-A4:.5=wɪl C5:1=spik B4:.5=əv A4:2=həʊ̯m z:1
+A4:.5=wɪl C5:1=spik B4:.5=əv A4:2=hoʊ̯m z:1
 E4:.5=steɪ̯ A4:.5=ɪn B4:.5=ðə C5:1.5=laɪ̯t z:1
 A4:.5=ðə C5:1=wɪndz B4:.5=ɑ A4:2=stɪl z:1

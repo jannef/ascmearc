@@ -1,0 +1,3 @@
+# "Row, row, row your boat", as recordings of real singers have it too.
+tempo 100
+C4:1.5=ɹoʊ̯ C4:1.5=ɹoʊ̯ C4:1=ɹoʊ̯ D4:0.5=jɔ E4:1.5=boʊ̯t E4:1=dʒɛnt D4:0.5=li E4:1=daʊ̯n F4:0.5=ðə G4:3=stɹim C5:0.5=mɛ C5:0.5=ɹə C5:0.5=li G4:0.5=mɛ G4:0.5=ɹə G4:0.5=li E4:0.5=mɛ E4:0.5=ɹə E4:0.5=li C4:0.5=mɛ C4:0.5=ɹə C4:0.5=li G4:1=laɪ̯f F4:0.5=ɪz E4:1=bʌt D4:0.5=ə C4:3=dɹim
