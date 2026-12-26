@@ -294,3 +294,8 @@ overrule either way.
 Result of the breath by hand (05:27): the worst of the eight bands is 3.6, 3.5, 3.3 and 3.7 dB at -1.5, -2, -2.5 and -3. **-2.5 dB is used for the ear, and
 still misses the bound of 3, narrowly** (women -0.6, -3.3, 1.8, 3.1, men -0.5, 0.1, 3.0, 0.7). On the listening phrase the flicker at 6 to 12 kHz is 1.39 quick and
 1.55 slow, against 2.26 and 2.28 for `plain-m1` (real takes about 1.7). Given to the ear with that said: the phrase by seven women, and an octave down by ten men.
+
+*The proof of `plain-m3`* (05:29, before any result; agreed with the coordinator). The line is closed to new ideas, but `plain-m3` is what `free` must beat and what the
+game would get. After `free-e1`'s judging: `plain-m3s2`, the same command with seed 2, to 20,000 steps; and one look at validation takes for `plain-m3`, the fourth
+in all. Both with the breath at -2.5 dB, which is not chosen again, and by the three conditions as they stand (bands on the same takes as the mended `plain`, no worse by more
+than 0.2 dB). `free-e1` gets the same if it wins, its own breath number included if it needs one.
