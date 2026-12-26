@@ -310,8 +310,8 @@ Nothing raises a corpse as a wight or a vampire.
 
 The spell [Rouse the dead](allies.md#the-risen) raises a corpse, and so does a
 [cursed room](cursed-and-hallowed.md#cursed-rooms). A
-[cultist necromancer](creatures.md#creature-cultist-necromancer) needs no corpse: they call up dead of their own
-([what each summoner calls](creature-powers.md)).
+[cultist necromancer](creatures.md#creature-cultist-necromancer) needs no corpse: they call up
+dead of their own ([what each summoner calls](creature-powers.md)).
 
 [The dungeons' tables](dungeons.md#the-dungeons) say where each lives. Whatever draws its creatures
 from the undead at large, such as a [vault](dungeons.md#a-floor-starts-full) or the necromancer, may bring any of
