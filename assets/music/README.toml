@@ -12,6 +12,7 @@
 #                   required once there is a piece. A piece's file may restate any field
 #   cues.toml       which piece plays where (its own header says how); optional: with no cue
 #                   nothing plays
+#   seams.toml      where one piece runs on into another (its own header says how); optional
 #   README.md       for people: the sourcing rule and each piece's provenance. Not content
 # No folders. A mod replaces a file whole.
 #
@@ -65,6 +66,8 @@
 #   [score.loop]           optional: without it the piece plays once
 #     from                 a bar line: the loop runs from here to the end of the piece
 #     rest                 seconds of silence before the turn, exact (0 to 60)
+#     turn                 optional, a bar line: the tempo ramps and lane points from its bar on are only
+#                          for the loop, and left out where the piece runs on into another (seams.toml)
 #   [score.dynamics], [score.gate], [score.time], [score.grace], [score.ornament]
 #                          optional: the mark tables below, any field restated for this piece
 #   [play]

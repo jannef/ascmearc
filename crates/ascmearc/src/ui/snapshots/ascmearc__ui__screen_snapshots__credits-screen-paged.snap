@@ -10,6 +10,7 @@ expression: shown
       │      ascmearc-floors                                                                 │
       │      ascmearc-lang                                                                   │
       │      ascmearc-music                                                                  │
+      │      ascmearc-neural                                                                 │
       │      ascmearc-score                                                                  │
       │      ascmearc-synth                                                                  │
       │                                                                                      │
@@ -28,7 +29,6 @@ expression: shown
       │  Copyright (c) 2020 - 2023, cormullion                                               │
       │  with Reserved Font Name JuliaMono.                                                  │
       │                                                                                      │
-      │  This Font Software is licensed under the SIL Open Font License, Version 1.1.        │
       │                                                                                     ↓│
       │ ↑↓ scroll   > < page   Esc close                                                     │
       └──────────────────────────────────────────────────────────────────────────────────────┘

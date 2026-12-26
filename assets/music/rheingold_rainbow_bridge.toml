@@ -43,6 +43,7 @@ step = "1/4"
 [score.loop]
 from = "1"
 rest = 0
+turn = "62"            # left out where Valhalla follows
 
 # THE HUSHES, the whole orchestra together: the first mist, the last of the thunder, the turn
 [[score.lane]]

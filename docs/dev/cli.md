@@ -81,6 +81,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   machine's cores (`xtask/src/style.rs`).
 - `bench-frames [WxH]`, `bench-turns [ROW...]`: frame and turn benchmarks in release; budgets and
   rows in `xtask/src/bench.rs` and `docs/perf.md`.
+- `voice-bench [NODES]` (with `cargo run --release -p xtask --`): what a voice of `ascmearc-neural`
+  costs on one thread, on weights of no meaning (`xtask/src/voice_bench.rs`).
 
 ## The game: `ascmearc`
 

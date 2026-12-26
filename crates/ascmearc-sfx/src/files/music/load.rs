@@ -5,23 +5,26 @@
 //! voice's patch among the sounds and counts its voices) with the mix's `[music]` numbers and
 //! `limits.toml`'s `voices`, each refusal placed in its file (`voices.rs` for the count's),
 //! and its timed score's size held to the limits (`PackedPiece::timed_size`); then the cues
-//! (`cues.toml`) are read and each piece they name found, and all the pieces held to `music_kib`
-//! together. Every error names its file, and its line where it has one. A mod
-//! replaces a file whole.
+//! (`cues.toml`) are read and each piece they name found, the programmes among them joined
+//! (`seams.rs`), and all the pieces held to `music_kib` together. Every error names its file, and
+//! its line where it has one. A mod replaces a file whole.
 //!
 //! A piece packed ahead of the load ([`Prepacked`]: the embedded content's, by ascmearc-assets'
 //! build script, through [`prepack`], this same code) is taken as it is when the hash of the
 //! texts it was packed from is that of the texts loaded; any other (a mod's file, a content
 //! directory's) is compiled here.
 
-use super::super::{Refused, Sounds};
+use super::super::{Refused, Sounds, TextHash};
 use super::file::PerformanceFile;
+use super::seams::{self, Joined, SeamForm};
 use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
-use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack_sung};
+use ascmearc_music::{PackedPiece, Playback, PlaybackLimits, Refusal, pack_sung};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
+use ascmearc_score::report::Compiled;
+use ascmearc_score::score::Score;
 use ascmearc_synth::validate_patch;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -31,9 +34,10 @@ const DIR: &str = "music/";
 pub(super) const LIMITS: &str = "music/limits.toml";
 pub(super) const DEFAULTS: &str = "music/defaults.toml";
 pub(super) const CUES: &str = "music/cues.toml";
+const SEAMS: &str = "music/seams.toml";
 /// The stems that name the folder's own files, never a piece: `README.toml` (for authors,
-/// never read), `cues.toml` (which piece plays where, design §12.1), and the two above.
-const NOT_PIECES: [&str; 4] = ["README", "cues", "defaults", "limits"];
+/// never read), `cues.toml` (which piece plays where, design §12.1), and the others above.
+const NOT_PIECES: [&str; 5] = ["README", "cues", "defaults", "limits", "seams"];
 
 /// A piece's two files, as found.
 #[derive(Default)]
@@ -75,6 +79,7 @@ fn load_packed<'a>(
 ) -> Result<(Pieces, Vec<Prepacked>), Refused> {
     let (mut limits, mut defaults, mut cue_file) = (None, None, None);
     let mut limits_text = "";
+    let (mut seams, mut seams_text) = (Vec::new(), "");
     let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
     for (path, text) in files {
         let name = path.strip_prefix(DIR).unwrap_or(path);
@@ -98,6 +103,10 @@ fn load_packed<'a>(
             }
             ("defaults", false) => defaults = Some((path, text)),
             ("cues", false) => cue_file = Some(cues::read(text).map_err(blame(path))?),
+            ("seams", false) => {
+                seams = seams::read(text).map_err(blame(path))?;
+                seams_text = text;
+            }
             // Not read: `README.toml` is for authors.
             ("README", false) => {}
             (stem, true) if NOT_PIECES.contains(&stem) => {
@@ -154,7 +163,7 @@ fn load_packed<'a>(
     let mut shared = sounds.texts.clone();
     shared.feed(LIMITS).feed(limits_text);
     shared.feed(defaults_path).feed(defaults_text);
-    let mut packed = Vec::new();
+    let mut pieces: BTreeMap<&str, Piece> = BTreeMap::new();
     for (id, pair) in pairs {
         let piece = match (pair.score, pair.performance) {
             (Some(score), Some(performance)) => Piece {
@@ -177,22 +186,48 @@ fn load_packed<'a>(
             }
             (None, None) => continue,
         };
+        pieces.insert(id, piece);
+    }
+    let mut packed = Vec::new();
+    for (id, piece) in &pieces {
         let mut key = shared.clone();
-        key.feed(piece.score.0).feed(piece.score.1);
-        key.feed(piece.performance.0).feed(piece.performance.1);
-        let key = key.0;
+        piece.feed(&mut key);
         // Packed ahead from these very texts (the embedded content's): taken as it is.
-        if let Some(ahead) = (ahead.iter()).find(|p| p.key == key && p.piece.id == id) {
-            packed.push(ahead.clone());
-            continue;
-        }
-        let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
-        packed.push(Prepacked {
-            key,
-            piece: loaded,
-            warnings,
+        packed.push(match ahead_of(ahead, id, key.0) {
+            Some(ahead) => ahead,
+            None => {
+                let (loaded, warnings) = piece.load(&parsed, sounds, &limits)?;
+                Prepacked {
+                    key: key.0,
+                    piece: loaded,
+                    warnings,
+                }
+            }
         });
     }
+    // The programmes: the cues' pieces joined.
+    for (who, id) in named.iter().filter(|(_, id)| id.contains('+')) {
+        if packed.iter().any(|p| p.piece.id == **id) {
+            continue;
+        }
+        let parts = (id.split('+'))
+            .map(|part| pieces.get(part).ok_or_else(|| no_piece(who, part)))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut key = shared.clone();
+        key.feed(SEAMS).feed(seams_text);
+        for part in &parts {
+            part.feed(&mut key);
+        }
+        packed.push(match ahead_of(ahead, id, key.0) {
+            Some(ahead) => ahead,
+            None => Prepacked {
+                key: key.0,
+                piece: programme(id, &parts, &seams, &parsed, sounds, &limits)?,
+                warnings: Vec::new(),
+            },
+        });
+    }
+    packed.sort_by(|a, b| a.piece.id.cmp(&b.piece.id));
     for one in &packed {
         table.warnings.extend(one.warnings.iter().cloned());
         table.pieces.push(one.piece.clone());
@@ -228,6 +263,99 @@ fn no_piece(who: &str, piece: &str) -> Refused {
     )
 }
 
+/// The piece `id` packed ahead from the texts `key` is the hash of.
+fn ahead_of(ahead: &[Prepacked], id: &str, key: u64) -> Option<Prepacked> {
+    (ahead.iter())
+        .find(|p| p.key == key && p.piece.id == id)
+        .cloned()
+}
+
+/// The pieces `parts` as one, `id`: from the last to the first, each joined to what it leads into.
+fn programme(
+    id: &str,
+    parts: &[&Piece],
+    seams: &[SeamForm],
+    defaults: &Defaults,
+    sounds: &Sounds,
+    limits: &MusicLimits,
+) -> Result<MusicPiece, Refused> {
+    let mut made: Option<(Joined, Compiled)> = None;
+    for (k, part) in parts.iter().enumerate().rev() {
+        let onward = made.is_some();
+        let compiled = part.compile(defaults, limits, onward)?;
+        let joined = match &made {
+            None => Joined {
+                score: compiled.1.score.clone(),
+                play: compiled.0.play.get_ref().clone(),
+                left: compiled.1.score.length,
+            },
+            Some((next, entered)) => {
+                let (from, into) = (part.id, parts[k + 1].id);
+                let seam = (seams.iter()).find(|s| (&*s.from, &*s.into) == (from, into));
+                let wrong = |why| Refused::new(SEAMS, format!("`{from}` into `{into}`: {why}"));
+                (seam.ok_or_else(|| wrong("there is no such seam".into())))?
+                    .join(&compiled, entered, next)
+                    .map_err(wrong)?
+            }
+        };
+        made = Some((joined, compiled.1));
+    }
+    let Some((Joined { score, play, .. }, _)) = made else {
+        return Err(no_piece("a programme", id));
+    };
+    pack_piece(id, SEAMS, (&score, &play), sounds, limits, |r| {
+        Refused::new(SEAMS, format!("`{id}`: {r}"))
+    })
+}
+
+/// `score` packed as the piece `id`, held to the limits; a refusal of its own names `path`.
+fn pack_piece(
+    id: &str,
+    path: &str,
+    (score, play): (&Score, &Playback),
+    sounds: &Sounds,
+    limits: &MusicLimits,
+    refused: impl FnOnce(&Refusal) -> Refused,
+) -> Result<MusicPiece, Refused> {
+    let mix = sounds.mix();
+    let playback = PlaybackLimits {
+        voices: limits.voices,
+        budget: mix.music.budget,
+        least_rate: mix.music.least_rate,
+        steal_fade: mix.voices.steal_fade,
+        reference: mix.music.reference,
+        // A patch's level is measured over the longest window a sound's loudness is.
+        window: mix.loudness.window[1],
+        quality: mix.music.quality,
+        players: mix.music.players.players(),
+        // Given to a piece whose `[play]` asks for it.
+        hall: mix.music.hall.map(|hall| hall.reverb()),
+    };
+    let packed = pack_sung(score, play, sounds.patches(), &playback, &sounds.ipa)
+        .map_err(|r| refused(&r))?;
+    // Read once, for the peak and the timed score's size (`pack` read it back to check it).
+    let read = PackedPiece::read(&packed)
+        .map_err(|e| Refused::new(path, format!("cannot be read back: {e}")))?;
+    let (peak, size) = (read.peak, read.timed_size());
+    if size as u64 > u64::from(limits.piece_kib) * 1024 {
+        return Err(Refused::new(
+            path,
+            format!(
+                "the timed score of `{id}` is {} KiB: the limit `piece_kib` is {}",
+                kib(size),
+                limits.piece_kib
+            ),
+        ));
+    }
+    Ok(MusicPiece {
+        id: id.to_string(),
+        packed: Arc::from(packed),
+        timed_size: size,
+        peak,
+        length: (read.length()).map_err(|e| Refused::new(path, format!("its length: {e}")))?,
+    })
+}
+
 /// One piece's files: each `(path, text)`.
 struct Piece<'a> {
     id: &'a str,
@@ -237,6 +365,40 @@ struct Piece<'a> {
 }
 
 impl Piece<'_> {
+    /// Feeds its texts to a hash.
+    fn feed(&self, key: &mut TextHash) {
+        key.feed(self.score.0).feed(self.score.1);
+        key.feed(self.performance.0).feed(self.performance.1);
+    }
+
+    /// Its performance read and its score compiled: as it loops, or as it runs on into another.
+    fn compile(
+        &self,
+        defaults: &Defaults,
+        limits: &MusicLimits,
+        onward: bool,
+    ) -> Result<(PerformanceFile, Compiled), Refused> {
+        let (path, text) = self.performance;
+        let file: PerformanceFile = toml::from_str(text).map_err(toml_error(path))?;
+        let sources = self.sources();
+        let mut bounds = Limits::DEFAULT;
+        bounds.bars = limits.bars;
+        bounds.notes = limits.notes;
+        let performance = match onward {
+            true => &file.score.get_ref().onward(),
+            false => file.score.get_ref(),
+        };
+        let compiled = compile_piece(&sources, performance, defaults, &bounds)
+            .map_err(|e| self.placed(e.first()))?;
+        file.join(&compiled.score, &sources)
+            .map_err(|e| self.placed(&e))?;
+        Ok((file, compiled))
+    }
+
+    fn sources(&self) -> Sources<'_> {
+        Sources::new(self.score.1, self.performance.1, self.defaults.1)
+    }
+
     /// Compiles, checks, and packs the piece; with its score's warnings, each with its file.
     fn load(
         &self,
@@ -244,20 +406,11 @@ impl Piece<'_> {
         sounds: &Sounds,
         limits: &MusicLimits,
     ) -> Result<(MusicPiece, Vec<String>), Refused> {
-        let (score_path, score_text) = self.score;
-        let (perf_path, perf_text) = self.performance;
-        let file: PerformanceFile = toml::from_str(perf_text).map_err(toml_error(perf_path))?;
-        let sources = Sources::new(score_text, perf_text, self.defaults.1);
-        let mut bounds = Limits::DEFAULT;
-        bounds.bars = limits.bars;
-        bounds.notes = limits.notes;
-        let compiled = compile_piece(&sources, file.score.get_ref(), defaults, &bounds)
-            .map_err(|e| self.placed(e.first()))?;
-        let score = &compiled.score;
-        file.join(score, &sources).map_err(|e| self.placed(&e))?;
+        let (file, compiled) = self.compile(defaults, limits, false)?;
+        let (path, score) = (self.score.0, &compiled.score);
         if score.channels.len() > limits.channels as usize {
             return Err(Refused::new(
-                score_path,
+                path,
                 format!(
                     "the score has {} voices: the limit `channels` is {}",
                     score.channels.len(),
@@ -265,53 +418,13 @@ impl Piece<'_> {
                 ),
             ));
         }
-        let mix = sounds.mix();
-        let playback = PlaybackLimits {
-            voices: limits.voices,
-            budget: mix.music.budget,
-            least_rate: mix.music.least_rate,
-            steal_fade: mix.voices.steal_fade,
-            reference: mix.music.reference,
-            // A patch's level is measured over the longest window a sound's loudness is.
-            window: mix.loudness.window[1],
-            quality: mix.music.quality,
-            players: mix.music.players.players(),
-            // Given to a piece whose `[play]` asks for it.
-            hall: mix.music.hall.map(|hall| hall.reverb()),
-        };
-        let packed = pack_sung(
-            score,
-            file.play.get_ref(),
-            sounds.patches(),
-            &playback,
-            &sounds.ipa,
-        )
-        .map_err(|r| self.refused(&r, &compiled, &file, &sources, sounds))?;
-        // Read once, for the peak and the timed score's size (`pack` read it back to check it).
-        let read = PackedPiece::read(&packed)
-            .map_err(|e| Refused::new(score_path, format!("cannot be read back: {e}")))?;
-        let (peak, size) = (read.peak, read.timed_size());
-        if size as u64 > u64::from(limits.piece_kib) * 1024 {
-            return Err(Refused::new(
-                score_path,
-                format!(
-                    "its timed score is {} KiB: the limit `piece_kib` is {}",
-                    kib(size),
-                    limits.piece_kib
-                ),
-            ));
-        }
+        let played = (score, file.play.get_ref());
+        let piece = pack_piece(self.id, path, played, sounds, limits, |r| {
+            self.refused(r, &compiled, &file, &self.sources(), sounds)
+        })?;
         let warnings = (compiled.report.warnings.iter())
-            .map(|w| format!("{score_path}:{w}"))
+            .map(|w| format!("{path}:{w}"))
             .collect();
-        let piece = MusicPiece {
-            id: self.id.to_string(),
-            packed: Arc::from(packed),
-            timed_size: size,
-            peak,
-            length: (read.length())
-                .map_err(|e| Refused::new(score_path, format!("its length: {e}")))?,
-        };
         Ok((piece, warnings))
     }
 
