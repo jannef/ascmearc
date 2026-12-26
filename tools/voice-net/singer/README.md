@@ -282,7 +282,7 @@ Result of `plain-m3` at 20,000 steps (05:25): **it fails, and is the best `plain
 Noise fails above 3 kHz: women 0.6, -1.2, 4.1, 5.4, men 0.4, 1.8, 4.3, 2.6. The slant in women fell from 9 to 6.6 dB, not under 5: the bound was part of it.
 By the rule above **the `plain` line is closed**; `plain-m3` is stopped at 20,500 steps, not ended, one seed, no validation takes.
 
-*Breath turned down by hand* (05:30, before any result). `sing.py --breath DB`, one number for all bands and singers, laid on and not learned. -1.5, -2, -2.5,
+*Breath turned down by hand* (05:25, before any result). `sing.py --breath DB`, one number for all bands and singers, laid on and not learned. -1.5, -2, -2.5,
 -3 are tried on the same training takes. The one with the least worst band of the eight is used for the ear, passed or not. It is chosen on those takes, so
 its figure there is flattering; validation takes and a second seed stand before the word "winner" as before.
 
@@ -291,6 +291,6 @@ its figure there is flattering; validation takes and a second seed stand before 
 `plain-m3`'s by 0.2 dB in women or men, and not worse in the other. If it is no nearer, `plain` stays, for it costs the game far less; the ear may
 overrule either way.
 
-Result of the breath by hand (05:35): the worst of the eight bands is 3.6, 3.5, 3.3 and 3.7 dB at -1.5, -2, -2.5 and -3. **-2.5 dB is used for the ear, and
+Result of the breath by hand (05:27): the worst of the eight bands is 3.6, 3.5, 3.3 and 3.7 dB at -1.5, -2, -2.5 and -3. **-2.5 dB is used for the ear, and
 still misses the bound of 3, narrowly** (women -0.6, -3.3, 1.8, 3.1, men -0.5, 0.1, 3.0, 0.7). On the listening phrase the flicker at 6 to 12 kHz is 1.39 quick and
 1.55 slow, against 2.26 and 2.28 for `plain-m1` (real takes about 1.7). Given to the ear with that said: the phrase by seven women, and an octave down by ten men.
