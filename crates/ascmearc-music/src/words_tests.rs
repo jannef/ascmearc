@@ -3,9 +3,11 @@
 use ascmearc_synth::Phone;
 use ascmearc_synth::sound::{Part, Singer, Vowel, VowelRow, Wave};
 
-use crate::packed::{PackedPiece, PlaybackLimits, RampParam, pack_sung};
+use crate::packed::{ONE, PackedPiece, PlaybackLimits, RampParam, pack_sung};
 use crate::playback::Refusal;
+use crate::render::render;
 use crate::test_support::{on, patches, score};
+use crate::timed::Quality;
 use crate::words::{Alphabet, Mix, Sign};
 
 /// The vowels "a", "e", "ə", and the end of a diphthong "e̯" (0.1 s); the consonants "m" (0.08 s), "l"
@@ -22,6 +24,9 @@ fn alphabet() -> Alphabet {
         hold,
         consonant: Phone {
             mouth: [[place, 0.0, 6.0]; 5],
+            into: 0.03,
+            out: 0.03,
+            shut: 0.01,
             ..Phone::default()
         },
         ..Sign::default()
@@ -38,6 +43,13 @@ fn alphabet() -> Alphabet {
         share: 0.5,
         least: 0.8,
         glide: 0.06,
+        last: [2.0, 1.3, 1.0],
+        before: 0.4,
+        spill: 0.8,
+        free: 0.1,
+        held: 1.5,
+        falls: 0.3,
+        rises: 0.7,
         sign: vec![
             vowel("a", 0.0, Mix { ah: 1.0, ..none }),
             vowel("e", 0.0, Mix { eh: 1.0, ..none }),
@@ -81,6 +93,30 @@ fn sung_on(body: &str, hertz: f64) -> Result<PackedPiece, Refusal> {
     let limits = PlaybackLimits::DEFAULT;
     pack_sung(&score, &on(&score, "sine"), &patches, &limits, &alphabet())
         .map(|bytes| PackedPiece::read(&bytes).expect("it reads"))
+}
+
+/// Timed and played: the same bits however it is cut, and not those of the same notes without words.
+#[test]
+fn a_sung_piece_plays() {
+    let play = |piece: &PackedPiece, blocks: &[usize]| {
+        let quality = (48_000, Quality::Auto);
+        render(&piece.write(), quality, blocks, 96_000).expect("it plays")
+    };
+    let mut piece = sung("z/ C/ D/ C/ z2|\nw: ma lae̯ am").expect("it packs");
+    let words = play(&piece, &[512]);
+    assert!(words.iter().all(|x| x.is_finite()) && words.iter().any(|x| x.abs() > 0.001));
+    assert!(words == play(&piece, &[1, 77, 256]));
+    piece.ramps.retain(|r| !r.param.sung());
+    assert!(words != play(&piece, &[512]));
+}
+
+#[test]
+fn a_vowel_of_no_width_is_refused() {
+    let mut piece = sung("C z3|\nw: ma").expect("it packs");
+    let vowel = piece.ramps.iter().find(|r| r.param == RampParam::Vowel);
+    let phone = vowel.expect("a vowel").start / ONE as i32;
+    piece.phones[phone as usize].mouth[2][2] = 0.0;
+    assert!(PackedPiece::read(&piece.write()).is_err());
 }
 
 /// Each sound of `body`: its sign's kind, and its place in milliseconds.
@@ -129,11 +165,32 @@ fn the_pitch_falls_early_and_rises_late() {
     }
 }
 
+/// A short note held, or a grace, before a syllable: its pitch is sung before the syllable's comes, however long the
+/// consonants are.
+#[test]
+fn a_syllable_is_sung_on_its_own_pitch() {
+    for body in ["C D/32 C z63/32|\nw: la_ ma", "C {D/8}C z2|\nw: la ma"] {
+        let piece = sung(body).expect("it packs");
+        let steps: Vec<_> = (piece.ramps.iter())
+            .filter(|r| r.param == RampParam::Pitch)
+            .collect();
+        let last = steps.last().map(|step| step.end);
+        assert_eq!((steps.len(), last), (3, Some(0)), "{body}: {steps:?}");
+    }
+}
+
 /// Two of one place are one, and longer: the mouth shuts once.
 #[test]
 fn a_consonant_met_by_its_like_is_held() {
     let expected = [(V, 0, 0), (C, 880, 1000), (V, 880, 1000)];
     assert_eq!(sounds("CD z2|\nw: am ma"), expected);
+    // It is the second syllable's: the pitch falls within it, not on the beat.
+    let piece = sung("CD z2|\nw: am ma").expect("it packs");
+    let step = piece.ramps.iter().rfind(|r| r.param == RampParam::Pitch);
+    let at = 4.0 * step.expect("a step").from as f64 / piece.tempo.grid() as f64;
+    assert!((at - 0.964).abs() < 0.001, "{at}");
+    // A breath's last is no shorter for being written twice.
+    assert_eq!(sounds("C z3|\nw: amm"), sounds("C z3|\nw: am"));
 }
 
 /// A diphthong's end comes before what follows it, and a vowel is glided to from a vowel.

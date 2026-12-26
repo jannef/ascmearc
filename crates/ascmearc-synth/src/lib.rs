@@ -164,7 +164,7 @@ pub mod numbers;
 mod numbers_tests;
 mod osc;
 mod partials;
-mod phone;
+pub mod phone;
 pub mod place;
 pub mod player;
 mod pluck;

@@ -34,7 +34,7 @@ use crate::bytes::Out;
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
-use crate::words::{self, Alphabet, Sung};
+use crate::words::{self, Alphabet};
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -378,11 +378,13 @@ pub fn pack_sung(
             layers.find_map(|layer| layer.singer.as_deref())
         })
         .collect();
-    let Sung {
-        score,
-        phones,
-        sounds,
-    } = &words::lay(score, &singers, ipa)?;
+    let sung;
+    let (score, phones, sounds) = if score.words.is_empty() {
+        (score, &[][..], &[][..])
+    } else {
+        sung = words::lay(score, &singers, ipa)?;
+        (&sung.score, &*sung.phones, &*sung.sounds)
+    };
     let peak = fit(score, playback, &tails, limits.voices)?.piece.voices;
     let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
@@ -480,7 +482,7 @@ pub fn pack_sung(
         notes,
         ramps,
         lanes,
-        phones: phones.clone(),
+        phones: phones.to_vec(),
         patches: used.into_iter().cloned().collect(),
     };
     let bytes = piece.write();
@@ -624,9 +626,6 @@ impl PackedPiece {
                 ));
             }
         }
-        if !self.phones.iter().all(Phone::holds) {
-            return fail("a sound of no mouth".into());
-        }
         if self.notes.len() > NOTES {
             return fail(format!("{} notes, past {NOTES}", self.notes.len()));
         }
@@ -672,6 +671,13 @@ impl PackedPiece {
                 format!("note ramp {k}: a value")
             })?;
         }
+        let phone = |value: i32| self.phones[(i64::from(value) / ONE) as usize];
+        let sound = match r.param {
+            RampParam::Vowel => (phone(r.start).check(true)).and(phone(r.end).check(true)),
+            RampParam::Consonant => phone(r.start).check(false),
+            _ => Ok(()),
+        };
+        sound.map_err(|why| Error::damaged(format!("note ramp {k}: {why}")))?;
         Ok(())
     }
 

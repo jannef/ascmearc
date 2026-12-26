@@ -469,9 +469,14 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             {
                 return fail("a ramp");
             }
-        }
-        if !(0..l.phones).all(|k| self.phone(k as u32).holds()) {
-            return fail("a phone");
+            let sound = |value: f64, vowel| self.phone(value as u32).check(vowel).is_ok();
+            if !match param {
+                Some(RampParam::Vowel) => sound(r.start, true) && sound(r.end, true),
+                Some(RampParam::Consonant) => sound(r.start, false),
+                _ => true,
+            } {
+                return fail("a sound of the words");
+            }
         }
         Ok(())
     }
