@@ -340,7 +340,9 @@ class Voice(nn.Module):
             bell = torch.exp(-0.5 * (at / self.slow) ** 2)
             wide = torch.randn(z.shape[0], self.chance, z.shape[1] + 2 * reach, device=c.device)
             z = nn.functional.conv1d(wide.flatten(0, 1)[:, None], (bell / bell.norm())[None, None]).view(z.shape[0], self.chance, -1).transpose(1, 2)
-        z[..., : self.still] = self.rest + self.stray * z[..., :1, : self.still]
+        held = z[..., :1, : self.still]
+        # The voice learned with the guard has met none beyond 2: several large ones at once make the leaps.
+        z[..., : self.still] = self.rest + self.stray * (held.clamp(-2, 2) if self.guard else held)
         return torch.cat([c, self.heat * z], -1)
 
     def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):

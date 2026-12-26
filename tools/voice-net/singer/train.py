@@ -106,6 +106,8 @@ def main():
     parser.add_argument("--airy", action="store_true", help="a breath that may be as good as white before the mouth")
     parser.add_argument("--still", type=int, default=0, help="so many of them hold through an excerpt")
     parser.add_argument("--movement", type=float, default=0, help="the weight of the movement's own distance")
+    parser.add_argument("--guard", action="store_true", help="sings under the guard while it learns, and its standing noises end at 2 (`free`)")
+    parser.add_argument("--hold", type=pathlib.Path, help="a file of groups of takes to leave unlearned, to judge on")
     parser.add_argument("--chance", type=int, default=0, help="noises among the controls, to make life of")
     a = parser.parse_args()
     out = pathlib.Path(a.out)
@@ -120,11 +122,14 @@ def main():
     singers = sorted({t["singer"] for t in takes})
     if a.only:
         takes = [t for t in takes if t["singer"] == a.only]
+    held = set(a.hold.read_text().split()) if a.hold else set()
+    takes = [t for t in takes if t["group"] not in held]
     learn, check = (Takes([t for t in takes if t["part"] == part], singers) for part in ("train", "val"))
     del takes
     generator = torch.Generator().manual_seed(0)
     exam = [check.draw(16, generator) for _ in range(8)]
     voice = hybrid.Voice(a.kind, len(singers), a.chance, a.press, a.still, a.airy, a.reach, a.ceiling).cuda()
+    voice.guard = a.guard
     if a.start:
         before = torch.load(a.start)
         known = before["net"]
