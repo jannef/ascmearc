@@ -150,8 +150,7 @@ impl Score {
         }
 
         let mut channel_ramps = Vec::new();
-        for (c, channel) in channels.iter().enumerate() {
-            let c = u16::try_from(c).map_err(|_| Range)?;
+        for (c, channel) in (0..).zip(&channels) {
             let other = into.iter().position(|&i| i == c);
             for param in [ChanParam::Gain, ChanParam::Pan] {
                 let before = self.lane(c, param);
@@ -166,40 +165,25 @@ impl Score {
                     for (at, v) in next.lane(b as u16, param) {
                         after.push((add(at, shift)?, add(v, base)?));
                     }
-                    if after.is_empty() && !(before.is_empty() && base.is_zero()) {
+                    if after.is_empty() {
                         after.push((leave, base));
                     }
+                } else {
+                    after.push((leave, value_at(&before, leave, false)?));
                 }
-                let mut ramp = |knots: &Knots, from: Time, to: Time| {
-                    for (from, to, start, end) in lines(knots, from, to)? {
-                        channel_ramps.push(ChannelRamp {
-                            channel: c,
-                            param,
-                            from,
-                            to,
-                            start,
-                            end,
-                        });
-                    }
-                    Ok(())
-                };
-                match (before.is_empty(), after.is_empty()) {
-                    (true, true) => {}
-                    (false, true) => {
-                        ramp(&before, Time::ZERO, leave)?;
-                        let v = value_at(&before, leave, false)?;
-                        ramp(&vec![(leave, v)], leave, length)?;
-                    }
-                    (_, false) => {
-                        let zero = vec![(Time::ZERO, Time::ZERO)];
-                        ramp(
-                            if before.is_empty() { &zero } else { &before },
-                            Time::ZERO,
-                            leave,
-                        )?;
-                        ramp(&after, leave, length)?;
-                    }
+                if before.is_empty() && after.iter().all(|k| k.1.is_zero()) {
+                    continue;
                 }
+                let mut whole = lines(&before, Time::ZERO, leave)?;
+                whole.extend(lines(&after, leave, length)?);
+                channel_ramps.extend(whole.into_iter().map(|(from, to, start, end)| ChannelRamp {
+                    channel: c,
+                    param,
+                    from,
+                    to,
+                    start,
+                    end,
+                }));
             }
         }
 
@@ -226,11 +210,19 @@ impl Score {
 
     /// The line a channel's `param` follows; empty with no lane.
     fn lane(&self, channel: u16, param: ChanParam) -> Knots {
-        (self.channel_ramps.iter())
-            .filter(|r| (r.channel, r.param) == (channel, param))
-            .flat_map(|r| [(r.from, r.start.ratio()), (r.to, r.end.ratio())])
-            .collect()
+        knots(
+            (self.channel_ramps.iter())
+                .filter(|r| (r.channel, r.param) == (channel, param))
+                .map(|r| (r.from, r.to, r.start, r.end)),
+        )
     }
+}
+
+/// The points of straight lines, each `(from, to, start, end)`.
+fn knots(lines: impl Iterator<Item = (Time, Time, Fixed, Fixed)>) -> Knots {
+    lines
+        .flat_map(|(from, to, start, end)| [(from, start.ratio()), (to, end.ratio())])
+        .collect()
 }
 
 fn add(a: Time, b: Time) -> Result<Time, JoinError> {
@@ -282,7 +274,7 @@ fn cut(note: &Note, ramps: &[NoteRamp], leave: Time) -> Result<Held, JoinError> 
             if r.to <= leave {
                 return Ok(*r);
             }
-            let whole = vec![(r.from, r.start.ratio()), (r.to, r.end.ratio())];
+            let whole = knots([(r.from, r.to, r.start, r.end)].into_iter());
             let end = Fixed::nearest(value_at(&whole, leave, false)?).ok_or(Range)?;
             Ok(NoteRamp {
                 to: leave,
@@ -308,16 +300,15 @@ fn go_on(held: &mut Held, next: &Held, leave: Time, step: Time) -> Result<(), Jo
     let (note, ramps) = held;
     let end = next.0.end();
     let louder = next.0.gain.checked_sub(note.gain).ok_or(Range)?.ratio();
-    let knots = |ramps: &[NoteRamp], param| -> Knots {
-        (ramps.iter().filter(|r| r.param == param))
-            .flat_map(|r| [(r.from, r.start.ratio()), (r.to, r.end.ratio())])
-            .collect()
+    let line = |ramps: &[NoteRamp], param| {
+        let of = ramps.iter().filter(|r| r.param == param);
+        knots(of.map(|r| (r.from, r.to, r.start, r.end)))
     };
     for (param, louder, step) in [
         (NoteParam::Gain, louder, step),
         (NoteParam::Pitch, Time::ZERO, Time::ZERO),
     ] {
-        let (before, after) = (knots(ramps, param), knots(&next.1, param));
+        let (before, after) = (line(ramps, param), line(&next.1, param));
         let then = add(value_at(&after, leave, true)?, louder)?;
         let off = add(value_at(&before, leave, false)?, step)?
             .checked_sub(then)

@@ -135,6 +135,44 @@ fn a_tied_note_moves_from_its_level_to_the_seconds() {
 }
 
 #[test]
+fn a_tied_note_does_not_jump_with_its_voices_lane() {
+    let lane = |db: i32| {
+        format!(
+            "[[lane]]\nvoices = [\"A\"]\nparam = \"gain\"\n\
+             points = [{{ at = \"1\", value = {db} }}, {{ at = \"end\", value = {db} }}]\n"
+        )
+    };
+    let first = piece(120, &[("A", "C4|")], &lane(-6));
+    let second = piece(120, &[("A", "C4|")], &lane(0));
+    let tied = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[0]);
+    let joined = first.join(&second, &tied).expect("they join");
+    // The lane rises by 6 dB on the line, so the note falls by 6 there, and loses that by its end.
+    let ramp = NoteRamp::new(
+        0,
+        NoteParam::Gain,
+        (t(1, 1), t(2, 1)),
+        (db(-6), Fixed::ZERO),
+    );
+    assert_eq!(joined.note_ramps, [ramp]);
+}
+
+#[test]
+fn a_voice_takes_the_seconds_seat_and_gain_at_the_line() {
+    // The helper's text ends in the voice's own table.
+    let first = piece(120, &[("A", "C4|")], "pan = -0.5\ngain = -3\n");
+    let second = piece(120, &[("A", "C4|")], "pan = 0.25\ngain = -1\n");
+    let joined =
+        (first.join(&second, &seam(t(1, 1), Time::ZERO, &[(0, 0)], &[]))).expect("they join");
+    let seat = joined.lane(0, ChanParam::Pan);
+    let at = |t, right| value_at(&seat, t, right).expect("fits");
+    let bar = Time::WHOLE;
+    assert_eq!((at(bar, false), at(bar, true)), (Time::ZERO, t(3, 4)));
+    let mf = first.notes[0].gain;
+    let gains: Vec<Fixed> = joined.notes.iter().map(|n| n.gain).collect();
+    assert_eq!(gains, [mf, mf.checked_add(db(2)).expect("fits")]);
+}
+
+#[test]
 fn a_seam_outside_the_music_or_with_nothing_to_tie_is_refused() {
     let first = piece(120, &[("A", "C4|D4|")], "");
     let second = piece(120, &[("A", "C4|")], "");
