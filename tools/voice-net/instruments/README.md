@@ -414,7 +414,7 @@ The instrument network knows no notes, only curves, and its lessons have 314 not
 
 What holds needs no lessons; what fails says what to teach.
 
-### The answer (16:24, violin network seed 1): nothing to teach the instrument, two rules for the performer
+### The answer (16:21, violin network seed 1): nothing to teach the instrument, two rules for the performer
 
 Three passages of 24 s: Magic Fire from bar 66 (arpeggios and tremolo at 0.107 s a note, four voices of three players), the Ride's beginning (runs at 0.060 s a note, two of six), the Storm from 40 s (tremolo at ten a second, one of six). In brackets the real players.
 
@@ -433,3 +433,38 @@ Three passages of 24 s: Magic Fire from bar 66 (arpeggios and tremolo at 0.107 s
 - Both rules are made of what is measured here, so 1, 3 and 4 say that they work through the network and not that it sounds as a real one does. That the tremolo's noise and colour are real ones' is not measured, nor how a section of real players does either.
 - Not as planned: the real violins' tremolo came down after ours was played, so the rule's depths (4.5 to 8.5 dB) are a real cello section's; the violins' were read last and hold it too.
 - The truest of 16 draws helps little in runs: the best of them still strays by 40 to 100 semitones summed over 200 notes.
+
+## Violas, cellos and basses (criteria 16:32, before the network was taught)
+
+No openly offered lessons of a viola or a bass playing music were found; of a cello, two takes of two minutes. There are single notes of all three, every half-tone at three loudnesses (one viola, one cello, two basses). So **one network for all strings**: what a bow does between notes and in fast ones it knows from the violins, each lower instrument's colour from its notes. `tones.py` makes the lessons: 64 minutes of the lower ones (viola 13, cello 21, bass 29), the violins' 26 counted twice. free-e4's recipe, 15,000 steps, one seed first. The pitches show one collection's viola to be recorded at 96 kHz and marked 44.1 (all 13.5 semitones low); `tones.py` reads it so.
+
+Kept from the lessons: a cello's second take (music, a known player), and each instrument's middle loudness on one string (between learned ones, so the easiest test there is).
+
+1. *The violin loses nothing*: its own criteria on the opened test, colour in time 4.99 dB at most, all 5.54, noise's worst 3, jumps 26, movement 0.21, starts 0.30.
+2. *The cello's music* by its own curves: colour in time under the patch's moved by the same curves (b), and 5.0 dB at most (the violin's own); noise's worst 3 dB at most.
+3. *The kept notes* of viola, cello and bass: colour in time under b's for each, and at most 5.0 dB.
+4. No frame more than 12 dB over the asked loudness; pitch as asked (the middle within 5 cents).
+
+If 1 fails and 2 to 4 hold, the lower strings get a network of their own.
+
+## Short separate notes (criteria 16:41, before any of ours was measured)
+
+Our scores write a dotted note as 0.03 to 0.04 s of sound and 0.11 of rest (Ride, Storm, Nibelheim) or 0.15 and 0.15 (the forging). No bow is as short as the first: 60 single short strokes of a real violin (middle half in brackets) rise in 30 ms (22 to 37), stand 82 ms above half their strength (65 to 105), and ring out by 11 dB in 0.1 s (9 to 15); their first 30 ms have −17 dB of treble (−22 to −12). `short.py` measures. The performer has 50 steps a second and hardly any such lessons.
+
+First as it is; then, should it fail, by a rule: such a note gets the middle course of loudness and brightness of those real strokes, its top held for as long as it is written over 0.08 s, its pitch the written one.
+
+It holds when the middle of ours lies in the real ones' middle half in all four numbers, for the Ride's short notes from 100 s, and at least 85 % of the notes are within 50 cents.
+
+### The answer (16:43): three of four, by the rule
+
+107 single strokes of 0.04 and 0.09 s, and the Ride's notes from 100 s, violin network seed 1. The levels are read over 20 ms and no more over 6, changed after the first look for the real strokes and ours alike (a low string's own cycles were read as a stroke's end); so the real numbers here differ a little from those above.
+
+| | real (middle half) | the performer as it is | **with the rule** |
+|---|---|---|---|
+| rise, ms | 30 (22 to 36) | 35 (0 to 252) | **22**, at the edge |
+| above half its strength, ms | 94 (70 to 117) | 167 (111 to 269) | **57: missed** |
+| ringing out, dB in 0.1 s | 11 (9 to 14) | 21 | **11** |
+| treble of the first 30 ms, dB | −17 (−22 to −12) | −24 | **−21** |
+| notes within 50 cents, in the Ride | 85 % asked | 91, 95 % | 98, 99 % |
+
+The strokes' middle course is the real one's within 2 dB, but each stroke stirs about it by some 4 dB, most under key 70, and so falls under half its strength early (30 to 36 ms there, 72 above; real 90 to 130 and 84 to 90). The rule is `struck` in `section.py`: measured numbers, no weights.

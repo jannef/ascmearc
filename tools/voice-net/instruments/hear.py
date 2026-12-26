@@ -49,7 +49,7 @@ def one(job):
     first, last = max(notes[part[0]][0] - proof.LEAD, 0), min(notes[part[-1]][1] + proof.TAIL, len(data["key"]))
     mine = [[a - first, b - first, key] for a, b, key in (notes[j] for j in part)]
     real = np.load(shared / "sound" / f"{take}.npy").astype(float)[first * measure.HOP : last * measure.HOP]
-    scratch.LOWEST, scratch.HIGHEST = {"violin": (180, 3500), "clarinet": (120, 1800)}[instrument]
+    scratch.LOWEST, scratch.HIGHEST = proof.RANGE[instrument]
     import takes
     from phrases import fill
 

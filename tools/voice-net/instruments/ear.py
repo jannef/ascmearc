@@ -118,13 +118,17 @@ def performed(run, shared, take, first, count, seed, stopped=False, within=False
     stopped string does, within 40 cents of its pitch: a rule by hand, for the network scoops into it. With `within` the pitch goes at most 0.6 semitones past the notes about it: the players
     do so in 99 hundredths of the time, the network overshoots by up to three in joins."""
     import teach  # noqa: F401  (the players' names)
+    from breath import DRAWS, stray
     from judge import frames, open_net, perform
     from phrases import load
 
     phrases = [p for p in load(shared, {"train", "val", "test"}) if p.id.split("#")[0] == take]
     net = open_net(run, phrases[0].score.shape[1], "cpu")
     out = np.tile([[np.nan, -45.0, 0.0]], (count, 1))
-    for p, x in zip(phrases, perform(net, phrases, seed, 1.0, "cpu")):
+    # Breath by breath the truest of 16: single draws stray by semitones after long leaps.
+    draws = [perform(net, phrases, 1000 * k + seed, 1.0, "cpu") for k in range(DRAWS)]
+    for j, p in enumerate(phrases):
+        x = min((d[j] for d in draws), key=lambda x: stray(p.notes, x))
         x, at = frames(x), round(100 * p.begin) - first
         if stopped:
             until = min(p.notes[0, 0] + 25, p.notes[0, 1])
