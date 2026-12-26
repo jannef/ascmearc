@@ -1,7 +1,7 @@
 """Sings a score with words: the performer's curves, the hybrid's voice, the table's consonants.
 
     words.py SCORE.txt OUT.wav --voice PLAIN.pt --performer RUN --shared SHARED [--ipa ipa.toml]
-             [--who f1,f2:0.5] [--manner vibrato] [--seed 1] [--up 0]
+             [--trial trial.toml] [--who f1,f2:0.5] [--manner vibrato] [--seed 1] [--up 0]
 
 SCORE: `signs.py`. OUT: 48 kHz, one channel, -22 LUFS, no hall; and OUT.json, when each sound begins and ends.
 """
@@ -153,6 +153,7 @@ def main():
     for name in ("voice", "performer", "shared"):
         ask.add_argument(f"--{name}", required=True)
     ask.add_argument("--ipa", default=HERE.parents[2] / "assets/data/sounds/ipa.toml")
+    ask.add_argument("--trial", type=Path, help="a second table over the first, such as trial.toml")
     ask.add_argument("--who", default=SOPRANOS)
     ask.add_argument("--manner", default="vibrato")
     ask.add_argument("--seed", type=int, default=1)
@@ -162,7 +163,7 @@ def main():
     ask.add_argument("--memory", type=float, default=1.0, help="GB of the card at most")
     ask = ask.parse_args()
     torch.cuda.set_per_process_memory_fraction(ask.memory / 16)
-    table = signs.Table(ask.ipa)
+    table = signs.Table(ask.ipa, ask.trial)
     for sign in "szʃ":
         table.signs[sign]["consonant"]["noise"][2] += ask.hiss
     breaths = signs.lay(signs.read(Path(ask.score).read_text()), table)

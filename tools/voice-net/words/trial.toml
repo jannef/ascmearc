@@ -1,0 +1,46 @@
+# On trial: these stand in for the numbers of `assets/data/sounds/ipa.toml` with `words.py --trial trial.toml`,
+# until someone has listened. What each is worth: README.md, "On trial".
+
+# Timing: soft consonants longer, and more room for them. English and German.
+share = 0.65
+least = 0.8   # of its length a sung consonant that is no stop keeps, before the stops shrink too
+apart = true  # t and d side by side ("und die") are two, since one has a voice and one has not
+
+[[sign]]
+ipa = "ɹ"
+hold = 0.14
+consonant = { mouth = [[430, 0.2, -6], [1300, 0.3, 1], [1856, 0.2, 6.9], [4000, 0.8, 32.3], [5000, 1, 31.4]], into = 0.039, out = 0.048, shut = 0.06 }
+
+[[sign]]
+ipa = "w"
+hold = 0.108
+consonant = { mouth = [[330, 0, -5.5], [700, 0.1, 7.5], [2908, 0.3, 23.8], [4000, 0.8, 27.4], [5000, 1, 36.7]], into = 0.038, out = 0.043, shut = 0.06 }
+
+[[sign]]
+ipa = "m"
+hold = 0.117
+consonant = { mouth = [[280, 0, 6], [818, 0.89, 11.5], [2450, 0.5, 21.5], [4000, 0.8, 28.1], [5000, 1, 33.3]], into = 0.04, out = 0.04, shut = 0.012, nose = [270, -1, 100], dip = [1000, 300] }
+
+[[sign]]
+ipa = "l"
+hold = 0.0975
+consonant = { mouth = [[360, 0, -2.4], [1500, 0.2, 11], [3360, 0.3, 8], [4000, 0.8, 3.1], [5000, 1, 33.5]], into = 0.045, out = 0.045, shut = 0.015 }
+
+[[sign]]
+ipa = "s"
+hold = 0.144
+
+[[sign]]
+ipa = "h"
+hold = 0.084
+consonant = { mouth = [[500, 1, 0], [1500, 1, 0], [2500, 1, 0], [4000, 1, 0], [5000, 1, 0]], into = 0.017, out = 0.021, shut = 0.02, breath = [-0.183, 0.772] }
+
+# Hissing over all the band: high up it was heard as s.
+[[sign]]
+ipa = "f"
+consonant = { mouth = [[390, 0, 70], [900, 0.89, 70], [2390, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.04, out = 0.04, shut = 0.012, noise = [3000, 0, -31, 12000] }
+
+# The "-er" of spoken German, "Mutter" as mʊ tɐ. The stage of Wagner's time sings mʊ tər, and so do our texts.
+[[sign]]
+ipa = "ɐ"
+vowel = { eh = 0.45, ah = 0.3, oh = 0.25 }

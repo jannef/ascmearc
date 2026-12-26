@@ -34,6 +34,16 @@ A speech recogniser found the words no clearer with any row, and less clear with
 - Counting the words a recogniser writes is rough: +9 and -14 of 231 words were luck. Ask for the probability of the words
   that were sung (`words/sure.py`).
 
+What did work, once: searching on how clearly a recogniser hears each consonant's own letters, held near the sung ones, and judged
+by another family of recogniser on fresh sentences. What it taught:
+
+- The one that leads gains two to four times what the judge does (0.63 and 0.26; 0.33 and 0.09). Never report the leader's gain.
+- With nothing sung to hold a sound against, the search makes what no throat does: a ɡ whose burst was 7 dB too loud. Read a distance of 0 as "not known".
+- The distance to sung ones depends on the songs it is taken in, and those on which sounds are searched together: the same w read 2.09
+  and 2.53. Compare rows in one setting only.
+- Numbers at the end of their way are a warning, not a result.
+- Write down what counts before looking, and then keep to it: +0.09 ± 0.05 was "better in every seed" and still not enough.
+
 ## The singer's numbers
 
 All, with their ranges: `crates/ascmearc-synth/src/singer_numbers.rs`. The search moved 71.
