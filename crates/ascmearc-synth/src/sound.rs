@@ -154,6 +154,11 @@ impl Sound {
         }
     }
 
+    /// Whether a layer of it is a plucked string, whose notes each need a delay line.
+    pub fn plucked(&self) -> bool {
+        self.layers.iter().any(|layer| layer.wave == Wave::Pluck)
+    }
+
     /// The sound's length in seconds, as written: its longest layer's end, and the tails of its
     /// echo and its room. (A slot's rendering is longer or shorter by its draw of `jitter.time`,
     /// and one with an echo or a room is trimmed once it is made equal.)

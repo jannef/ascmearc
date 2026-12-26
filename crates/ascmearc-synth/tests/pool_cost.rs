@@ -467,6 +467,7 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     let setup = Setup {
         patches: vec![Patch { sound, level: 0.0 }],
         voices,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: ascmearc_synth::section::Players::DEFAULT,
     };
