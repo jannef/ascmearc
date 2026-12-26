@@ -40,12 +40,6 @@ breath = [[46, -9.0], [54, 0.0]]  # dB of breath
 calm = [[45, 0.5], [52, 1.0]]  # how much of the moving chance
 lift = [[79, 0.0], [82, 1.0]]  # how much of the loudness that is missing is made up
 
-[stir]  # laid on by hand: the breath of voices more than half a man's rises about each change of note (`hybrid.stirred`)
-from = -30  # ms before the pitch is half-way: it begins to rise, and is whole at 0
-fall = 40  # ms it takes to go
-bands = [[500, 16.5, 40], [1100, 15, 35], [2000, 9, 10], [4500, 8, 10], [9000, 2, 5]]  # Hz, dB, ms after half-way that it holds
-steps = [[-5, 1.02, 0.2], [-3, 0.93, 0.23], [-1.5, 0.41, 0.45], [1.5, 0.27, 0.48], [3, 0.57, 0.37], [5, 0.62, 0.3]]  # semitones, how much of it in the middle, and how far one change differs from another
-
 # Clearer vowels in words (`coloured` in sung_words.py). The free voice's vowels between the five it learned are dull; the plain mouth's are
 # clearer. Its partials are moved `share` of the way to the plain mouth's, with no change of loudness. The owner's choice of 2026-12-26.
 [colour]
