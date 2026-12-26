@@ -1,6 +1,7 @@
 """Singers who sing together: a narrower vibrato, and nobody at exactly the same moment as another. Both are computed
 ahead, from the score and the performer's breath. Nobody is pulled towards the chord: real singers are not (README.md)."""
 
+import copy
 import tomllib
 from pathlib import Path
 
@@ -36,7 +37,8 @@ def moved(breaths, others, chance):
             # Tied to the note before: they part at one moment.
             notes[i][0] = notes[i - 1][1] = draw("change", breath[i][0], min(room[i - 1 : i + 1]))
         notes[-1][1] = draw("release", breath[-1][1], room[-1])
-        out.append([tuple(n) for n in notes])
+        out.append(copy.copy(breath))  # a breath may carry marks of its own
+        out[-1][:] = [tuple(n) for n in notes]
     return out
 
 

@@ -241,4 +241,5 @@ measured (nothing learned from them), and ours on the same notes. They are a sma
 - **Tried on a trio of the Rhinemaidens**, criterion written before: vibrato 102 -> 50 cents (40-60 asked), wandering 100 -> 54 (a third less
   asked), two maids 40 ms apart at shared moments (40-65 asked; trained duos are published at 52-56). A step takes 50 -> 60 ms.
   One narrow miss: a held note's middle moves by 5.6 cents at nine of ten, where 5 were allowed.
-- Not wired into `../words/words.py`, and not in the Rust trial. `check_together.py` tests it.
+- `../words/words.py` and `../singer/sung_words.py` take the others' scores with `--with B.txt,C.txt` (`--among choir` for a choir). Without
+  them a singer is bit for bit as before. Not in the Rust trial. `check_together.py` tests the rule.
