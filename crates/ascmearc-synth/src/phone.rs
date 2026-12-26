@@ -44,9 +44,9 @@ pub struct Phone {
     /// Seconds: 0, the hiss swells and falls over the consonant; else it is a burst so long, as that
     /// lets go.
     pub burst: f64,
-    /// The tongue's tip beating: times a second, dB lost at each beat, and the share by which they
-    /// differ.
-    pub beats: [f64; 3],
+    /// The tongue's tip beating: times a second, dB lost at each beat, the share by which they
+    /// differ, and the share of each that the tip is up.
+    pub beats: [f64; 4],
     /// The breath through the open glottis, sounding in the vowel's mouth as an h does: dB of white
     /// noise against a full wave, and the share of the voice it takes the place of (0: none).
     pub breath: [f64; 2],
@@ -54,7 +54,7 @@ pub struct Phone {
 
 impl Phone {
     /// How many numbers it is.
-    pub const NUMBERS: usize = 3 * FORMANTS + 18;
+    pub const NUMBERS: usize = 3 * FORMANTS + 19;
 
     /// Every number, in the order of the fields.
     pub fn numbers(&mut self) -> impl Iterator<Item = &mut f64> {
@@ -66,6 +66,11 @@ impl Phone {
             .chain([&mut self.burst])
             .chain(&mut self.beats)
             .chain(&mut self.breath)
+    }
+
+    /// Whether the folds sound under it, as under a b or an m.
+    pub fn voiced(&self) -> bool {
+        self.mouth[0][2] < 40.0
     }
 
     /// Whether a mouth can make it: every number is one, no place under 20 Hz, no width or time
@@ -80,6 +85,7 @@ impl Phone {
             && self.noise[3] >= 0.0
             && self.burst >= 0.0
             && (0.0..=100.0).contains(&self.beats[0])
+            && (self.beats[0] == 0.0 || self.beats[3] > 0.0)
             && (0.0..=1.0).contains(&self.breath[1])
     }
 }
@@ -113,7 +119,7 @@ impl Held {
     fn hiss(&self, time: f64) -> f64 {
         let long = self.to - self.from;
         let (since, left) = (time - self.from, self.to - time);
-        match self.phone.burst * self.pace {
+        match self.phone.burst * self.pace.min(1.0) {
             _ if since <= 0.0 || left <= 0.0 => 0.0,
             0.0 => smooth(1.5 * since / long) * smooth(3.0 * left / long),
             burst if left < burst => left / burst,
@@ -124,9 +130,7 @@ impl Held {
     /// dB lost to the tongue's beats at `time`: as many as there is time for, at least one, about
     /// the consonant's middle, each shut in its own. The less time they have, the less they shut.
     fn beaten(&self, time: f64, seed: u64) -> f64 {
-        /// The share of a beat the tongue is up: it is down 1.34 times as long.
-        const UP: f64 = 0.43;
-        let [rate, depth, uneven] = self.phone.beats;
+        let [rate, depth, uneven, up] = self.phone.beats;
         if rate == 0.0 || time < self.from || time >= self.to {
             return 0.0;
         }
@@ -136,7 +140,7 @@ impl Held {
         let beat = libm::floor(at).clamp(0.0, count - 1.0);
         let seed = seed.wrapping_add((self.from * 1000.0) as u64);
         let one = 1.0 + uneven * Rng::new(seed, beat as usize).unit();
-        let up = ((at - beat - 0.5) / UP + 0.5).clamp(0.0, 1.0);
+        let up = ((at - beat - 0.5) / up + 0.5).clamp(0.0, 1.0);
         depth * self.pace * one * hump(up)
     }
 }

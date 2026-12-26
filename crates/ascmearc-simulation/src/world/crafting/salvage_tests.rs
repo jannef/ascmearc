@@ -4,7 +4,7 @@
 //! marks; a replay; and a profession's craft read for its own skill alone.
 
 use super::rigged::{at_bench, natural_for, rig_naturals};
-use crate::ability::Ability;
+use crate::ability::{Ability, Fit};
 use crate::action::parse_actions;
 use crate::content::{Cutting, ObjectId};
 use crate::item_parts::ItemPart;
@@ -306,8 +306,7 @@ fn a_professions_craft_is_read_for_its_own_skill_alone() {
 fn everyone_has_salvage_among_the_skills() {
     let w = world(false, 7);
     let me = w.state.player();
-    assert!(Ability::of(me, &w.content).contains(&Ability::Salvage));
-    assert_eq!(Ability::Salvage.unavailable(me, &w.content), None);
+    assert_eq!(Ability::Salvage.fit(me, &w.content), Fit::Ready);
     assert_eq!(
         Ability::Salvage.action_on(&w.content, 2),
         Some(Action::Salvage { item: 2 })

@@ -8,6 +8,7 @@ school = "conjuration"
 kind = "buff"
 shape = "self"
 resolution = "auto"
+tags = ["heal"]
 components = ["verbal", "somatic"]
 effect = { status = "renewing" }
 

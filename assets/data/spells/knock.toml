@@ -12,6 +12,7 @@ school = "transmutation"
 kind = "utility"
 shape = "touch"
 resolution = "touch"
+tags = ["explore"]
 components = ["verbal"]
 effect = { unlock = true }
 

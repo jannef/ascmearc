@@ -8,34 +8,50 @@ use crate::playback::Refusal;
 use crate::test_support::{on, patches, score};
 use crate::words::{Alphabet, Mix, Sign};
 
-/// "a", the end of a diphthong "e̯" (0.1 s), "e", and the consonants "m" (0.08 s) and "l" (0.04 s).
+/// The vowels "a", "e", "ə", and the end of a diphthong "e̯" (0.1 s); the consonants "m" (0.08 s), "l"
+/// (0.04 s), "t" and "d" (0.06 s), and "r" (0.04 s, rolled 0.1).
 fn alphabet() -> Alphabet {
     let vowel = |ipa: &str, hold, mix| Sign {
         ipa: ipa.into(),
         hold,
         vowel: Some(mix),
-        consonant: Phone::default(),
+        ..Sign::default()
     };
-    let consonant = |ipa: &str, hold| Sign {
+    let consonant = |ipa: &str, hold, place| Sign {
         ipa: ipa.into(),
         hold,
-        vowel: None,
         consonant: Phone {
-            mouth: [[300.0, 0.0, 6.0]; 5],
+            mouth: [[place, 0.0, 6.0]; 5],
             ..Phone::default()
         },
+        ..Sign::default()
+    };
+    // A stop that loses `loss` dB: one with a voice, or one without.
+    let stop = |ipa: &str, loss| {
+        let mut sign = consonant(ipa, 0.06, 500.0);
+        (sign.consonant.mouth[0][2], sign.consonant.burst) = (loss, 0.01);
+        sign
     };
     let none = Mix::default();
     let formants = [[500.0, 0.0, 80.0]; 5];
     Alphabet {
         share: 0.5,
+        least: 0.8,
         glide: 0.06,
         sign: vec![
             vowel("a", 0.0, Mix { ah: 1.0, ..none }),
             vowel("e", 0.0, Mix { eh: 1.0, ..none }),
             vowel("e̯", 0.1, Mix { eh: 1.0, ..none }),
-            consonant("m", 0.08),
-            consonant("l", 0.04),
+            consonant("m", 0.08, 300.0),
+            consonant("l", 0.04, 400.0),
+            stop("t", 70.0),
+            stop("d", 14.0),
+            Sign {
+                rolled: Some("rː".into()),
+                ..consonant("r", 0.04, 600.0)
+            },
+            consonant("rː", 0.1, 600.0),
+            vowel("ə", 0.0, Mix { eh: 1.0, ..none }),
         ],
         vowels: [Vowel::Ah, Vowel::Eh]
             .map(|vowel| VowelRow {
@@ -87,19 +103,37 @@ fn the_vowel_is_on_the_beat() {
         (V, 1000, 1000),
         (C, 1960, 2000),
         (V, 1960, 2000),
-        // To the end of the note, its gate's.
-        (C, 2840, 2920),
+        // The last is twice as long, and more of it lies after the note's end, its gate's.
+        (C, 2856, 3016),
     ];
     assert_eq!(sounds("z CD z|\nw: ma lam"), expected);
     let piece = sung("z CD z|\nw: ma lam").expect("it packs");
     let quarter = piece.tempo.grid() as f64 / 4.0;
     let note = piece.notes[0];
     assert!((note.onset as f64 / quarter - 0.92).abs() < 0.001);
-    // The pitch steps as the l closes.
-    let step = (piece.ramps.iter())
-        .rfind(|r| r.param == RampParam::Pitch)
-        .expect("a step");
-    assert!((step.from as f64 / quarter - 1.96).abs() < 0.001);
+    let end = note.end as f64 / quarter;
+    assert!((end - 3.016).abs() < 0.001, "{end}");
+}
+
+/// The pitch leaves for the next note while its consonants close the mouth: soon to fall, late to rise.
+#[test]
+fn the_pitch_falls_early_and_rises_late() {
+    for (notes, leaves) in [("CD", 0.988), ("DC", 0.972)] {
+        // Two consonants of 0.08 and 0.04 s before the beat at 1 s, of which the first is the last syllable's.
+        let piece = sung(&format!("{notes} z2|\nw: am la")).expect("it packs");
+        let step = (piece.ramps.iter())
+            .rfind(|r| r.param == RampParam::Pitch)
+            .expect("a step");
+        let at = 4.0 * step.from as f64 / piece.tempo.grid() as f64;
+        assert!((at - leaves).abs() < 0.001, "{notes}: {at}");
+    }
+}
+
+/// Two of one place are one, and longer: the mouth shuts once.
+#[test]
+fn a_consonant_met_by_its_like_is_held() {
+    let expected = [(V, 0, 0), (C, 880, 1000), (V, 880, 1000)];
+    assert_eq!(sounds("CD z2|\nw: am ma"), expected);
 }
 
 /// A diphthong's end comes before what follows it, and a vowel is glided to from a vowel.
@@ -114,6 +148,51 @@ fn a_diphthong_ends_before_the_next_syllable() {
 fn consonants_shrink_in_a_fast_phrase_and_none_is_lost() {
     let expected = [(V, 0, 0), (C, 63, 104), (V, 63, 125), (C, 104, 125)];
     assert_eq!(sounds("C/8D/8 z7/4 z2|\nw: a mla"), expected);
+}
+
+/// However long the rest after it, a short last vowel keeps its share.
+#[test]
+fn a_last_consonant_takes_no_more_than_its_share_of_a_short_vowel() {
+    // The note's gate ends at 115 ms.
+    let expected = [(V, 0, 0), (C, 58, 218)];
+    assert_eq!(sounds("C/8 z15/8 z2|\nw: am"), expected);
+}
+
+/// Where there is less room than they need, a stop keeps its length before the rest do.
+#[test]
+fn a_stop_shrinks_last() {
+    let expected = [(V, 0, 0), (C, 125, 190), (V, 125, 250), (C, 190, 250)];
+    assert_eq!(sounds("C/4D/4 z3/2 z2|\nw: a mta"), expected);
+}
+
+/// A stop with a voice and one without are two, though the tongue stays where it is.
+#[test]
+fn only_stops_alike_in_voice_are_one() {
+    let count = |words: &str| {
+        let sounds = sounds(&format!("CD z2|\nw: {words}"));
+        sounds.iter().filter(|(param, ..)| *param == C).count()
+    };
+    assert_eq!([count("at ta"), count("at da")], [1, 2]);
+}
+
+/// The tongue's tip rolls before a full vowel, at a breath's beginning and after a consonant.
+#[test]
+fn an_r_rolls_where_singers_roll_it() {
+    let long = |words: &str| {
+        let sounds = sounds(&format!("z CD z|\nw: {words}"));
+        let last = sounds.iter().rfind(|(param, ..)| *param == C);
+        last.map(|(_, from, to)| to - from).expect("an r")
+    };
+    let cases = [
+        ("ra a", 100),
+        ("am ra", 100),
+        ("a ra", 40),
+        ("am rə", 40),
+        ("a rːa", 100),
+    ];
+    for (words, expected) in cases {
+        assert_eq!(long(words), expected, "{words}");
+    }
 }
 
 /// With no rest before it, a breath's first consonant pushes into its own note.

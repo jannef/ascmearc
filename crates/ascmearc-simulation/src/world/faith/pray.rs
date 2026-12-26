@@ -41,7 +41,7 @@
 //! nothing unless it brings wrath.
 
 use super::wrath::Trigger;
-use crate::ability::Ability;
+use crate::ability::{Ability, Fit};
 use crate::action::{DiseaseNews, Event};
 use crate::content::data_line;
 use crate::content::{ActionKind, Content, Face, FaithId, Favour, Prayer, PrayerRules};
@@ -216,7 +216,7 @@ impl World {
     fn prayer(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let me = self.state.player();
-        if let Some(why) = Ability::Pray.unavailable(me, &content) {
+        if let Fit::Blocked(why) = Ability::Pray.fit(me, &content) {
             let refusal = self.unavailable_msg(why);
             return self.refuse(refusal);
         }

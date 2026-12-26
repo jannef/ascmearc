@@ -8,6 +8,7 @@ kind = "active"
 aim = "cell"
 stamina = 4
 energy = { action = "shoot", percent = 150 }
+tags = ["ranged"]
 systems = ["weapon_abilities", "styles", "stamina", "protection", "ranged"]
 [weapon_ability.effect]
 kind = "ignore_protection"

@@ -7,7 +7,7 @@
 //!
 //! [`Action::Gift`]: crate::action::Action::Gift
 
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::action::{AttackKind, Event};
 use crate::combat::Profile;
 use crate::content::{ActionKind, SignActive, Stance};
@@ -41,17 +41,17 @@ impl World {
         let content = self.content.clone();
         let ability = Ability::Sign(active);
         let me = self.state.player();
-        if !ability.had_by(me, &content) {
-            return self.refuse(msg::character::NO_SUCH_GIFT);
-        }
-        if let Some(why) = ability.unavailable(me, &content) {
-            return self.refuse(match why {
-                Unavailable::While(status) => Msg::new(msg::character::STILL_STATUS)
-                    .role("status", content.status_phrase(status)),
-                other => {
-                    Msg::new(msg::character::CANNOT_REASON).role("reason", other.reason(&content))
-                }
-            });
+        match ability.fit(me, &content) {
+            Fit::Ready => {}
+            Fit::No => return self.refuse(msg::character::NO_SUCH_GIFT),
+            Fit::Blocked(Unavailable::While(status)) => {
+                let still = Msg::new(msg::character::STILL_STATUS);
+                return self.refuse(still.role("status", content.status_phrase(status)));
+            }
+            Fit::Blocked(why) => {
+                let cannot = Msg::new(msg::character::CANNOT_REASON);
+                return self.refuse(cannot.role("reason", why.reason(&content)));
+            }
         }
         match (active, at) {
             (SignActive::HornsGrace, _) => self.horns_grace(events),

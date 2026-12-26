@@ -5,6 +5,7 @@ description = "A heavy blow of your axe, mace, or polearm leaves the foe stagger
 skills = ["axes", "maces", "polearms"]
 value = 50
 kind = "triggered"
+tags = ["melee", "hinder"]
 systems = ["weapon_abilities", "weapon_skills", "status"]
 [weapon_ability.power]
 when = "big_hit"

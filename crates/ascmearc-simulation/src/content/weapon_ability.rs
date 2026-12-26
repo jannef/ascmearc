@@ -11,6 +11,7 @@
 //! skills = ["twin_blades"]   # one or more weapon skills or styles
 //! value = 40
 //! kind = "triggered"
+//! tags = ["melee"]            # what it is good for ([`crate::content::Tag`]), for the menus and the AI
 //! systems = ["weapon_abilities", "styles"]
 //! [weapon_ability.power]
 //! when = "both_hands_hit"
@@ -38,6 +39,7 @@
 //! ```
 
 use super::power::{PowerDef, PowerSpec};
+use super::purpose::{Purpose, Tags};
 use super::table::{Ref, Table};
 use super::{
     ActionKind, Content, ContentError, DamageTypeDef, StatusDef, StatusId, WeaponSkillDef,
@@ -233,6 +235,8 @@ pub struct WeaponAbility {
     /// abilities' are checked against it by a test; a test's own talent table may have others).
     pub systems: Vec<String>,
     pub effect: WeaponDoes,
+    /// What it is good for.
+    pub purpose: Purpose,
     /// How it is used and paid for, for an active (`kind = "active"`); `None`: triggered.
     pub active: Option<Active>,
 }
@@ -262,6 +266,9 @@ struct WeaponAbilitySpec {
     cooldown: Option<Ref<StatusDef>>,
     #[serde(default, deserialize_with = "Ref::<super::SystemDef>::names")]
     systems: Vec<String>,
+    #[serde(default)]
+    tags: Tags,
+    player_only: Option<String>,
     power: Option<PowerSpec>,
     effect: Option<EffectSpec>,
 }
@@ -372,6 +379,7 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         skills,
         value: spec.value,
         systems: spec.systems,
+        purpose: Purpose::new(spec.tags, spec.player_only)?,
         effect,
         active,
     })
@@ -568,6 +576,7 @@ fn effect(spec: EffectSpec) -> Result<WeaponDoes, String> {
 mod tests {
     use super::*;
     use crate::content::table::tests::read_table;
+    use crate::test_support::refused_by;
 
     fn read(file: &str) -> Result<Table<WeaponAbility>, ContentError> {
         read_table(file, |files, content| parse(files, content))
@@ -591,7 +600,8 @@ mod tests {
 
     #[test]
     fn malformed_abilities_are_refused() {
-        let base = "[[weapon_ability]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\n";
+        let bare = "[[weapon_ability]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\n";
+        let base = format!("{bare}tags = [\"melee\"]\n");
         // A triggered ability of duelists with this power, and one that is all right.
         let power = |power: &str| {
             format!(
@@ -752,10 +762,24 @@ mod tests {
                 .to_string();
             assert!(err.contains(want), "{body}: {err}");
         }
+        // It says what it is good for, and why if no creature ever considers it.
+        let fine = power(&format!("when = \"hit\"\n{stagger}"));
+        for (says, want) in [
+            ("", "`tags` say what it is good for"),
+            ("tags = []\n", "`tags` say what it is good for"),
+            ("tags = [\"cunning\"]\n", "unknown variant `cunning`"),
+            (
+                "tags = [\"melee\"]\nplayer_only = \"\"\n",
+                "`player_only` says why",
+            ),
+        ] {
+            refused_by(read, &[(format!("{bare}{says}{fine}\n"), want)]);
+        }
         // `use:ID` reads a spell or another ability first: an active never takes its id.
         for id in ["blessing", "rage", "blaze", "vigour", "rig", "field_forge"] {
             let err = read(&format!(
                 "[[weapon_ability]]\nid = \"{id}\"\nname = \"X\"\ndescription = \"x\"\n\
+                 tags = [\"guard\"]\n\
                  skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
                  stamina = 3\nenergy = {{ action = \"hold_back\", percent = 100 }}\n\
                  [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\n"

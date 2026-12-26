@@ -5,6 +5,7 @@ description = "A throw of yours that hits leaves you light on your feet: whateve
 skills = ["skirmisher"]
 value = 40
 kind = "triggered"
+tags = ["ranged", "flee"]
 systems = ["weapon_abilities", "styles", "speed"]
 [weapon_ability.power]
 when = "hit"

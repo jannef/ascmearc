@@ -50,6 +50,8 @@ mod ornament_tests;
 pub(crate) mod proptests;
 #[cfg(all(test, feature = "serde"))]
 mod tests;
+#[cfg(all(test, feature = "serde"))]
+mod words_tests;
 
 use core::ops::Range;
 

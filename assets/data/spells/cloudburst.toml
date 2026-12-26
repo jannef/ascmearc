@@ -8,6 +8,7 @@ school = "transmutation"
 kind = "utility"
 shape = "self"
 resolution = "auto"
+tags = ["explore"]
 components = ["verbal", "somatic"]
 material = { herbs = 2 }
 open_sky = true

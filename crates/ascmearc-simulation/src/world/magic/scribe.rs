@@ -32,7 +32,7 @@
 //! Determinism: one draw, the check's (`scribe/check/player`), at the end; the spend's and the
 //! marks' training chances are the training stream's.
 
-use crate::ability::Ability;
+use crate::ability::{Ability, Fit};
 use crate::action::Event;
 use crate::check::{self, Checked};
 use crate::content::{ActionKind, Content, ObjectId, SpellData, SpellId, StatUse};
@@ -110,7 +110,7 @@ impl World {
         if !me.knows_spell(content, spell) {
             return Err(msg::magic::DO_NOT_KNOW_SPELL.into());
         }
-        if let Some(why) = Ability::Scribe.unavailable(me, content) {
+        if let Fit::Blocked(why) = Ability::Scribe.fit(me, content) {
             return Err(self.unavailable_msg(why));
         }
         let def = content.spell(spell);

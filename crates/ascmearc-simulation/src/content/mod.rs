@@ -174,6 +174,7 @@ mod potion;
 mod power;
 mod prayer;
 mod profane;
+mod purpose;
 mod purse;
 #[cfg(test)]
 mod purse_tests;
@@ -344,7 +345,7 @@ pub use creature::{
     possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
-pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
+pub use creature_spells::{DEFAULT_AREA_COOLDOWN, castable, harms_an_area};
 pub use crystal::{CrystalColour, Crystals, EnchantingRules, RareMaterials};
 pub use damage_type::{CharColors, DamageTypeDef, DamageTypeId};
 pub use danger::{Count, DangerRule, PlayerScale, Spawning};
@@ -466,6 +467,7 @@ pub use prayer::{
     Price, RiteRules, Standing, UseDef, WrathTiers,
 };
 pub use profane::{GiftDef, GiftKind, GiftTier, ProfaneRolls, ProfaneTable};
+pub use purpose::{Purpose, Tag, Tags};
 pub use purse::{PurseRow, Purses, RowCoins, RowPurse};
 pub use quarrel::{PartingDef, Quarrel, QuarrelHoard, SideDef, Taker};
 pub use quest::{

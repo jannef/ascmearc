@@ -1,0 +1,121 @@
+%abc-2.1
+% What Wotan sings in walkuere_magic_fire.abc (Die Walkuere, WWV 86B, act 3, scene 3), its bars and its clock:
+% "Loge, hoer'! Lausche hieher!", and "Wer meines Speeres Spitze fuerchtet, durchschreite das Feuer nie!"
+%
+% SOURCE: the full score that walkuere_magic_fire.abc names (Schott, [1874], plate 21170; Bayerische
+%   Staatsbibliothek, 2 Mus.pr. 2859-2), and its pages and bars there: 436 to 438, and 445 to 447. The words are the
+%   print's, in its spelling.
+% SECOND PRINT: the study score that walkuere_farewell.abc names (Schott, [about 1900], plate 27002 c; University of
+%   Toronto, https://archive.org/details/diewalkre00wagn_0), pages 1012 to 1016 and 1033 to 1041.
+%   Transcribed by hand from the scans; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: the voice WT of walkuere_magic_fire.abc has his every note, 5 to 24 and 47 to 54, and
+%   nothing else: it is silent when he sings.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - a bass-baritone, at sounding pitch
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e
+%     ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the firm start of
+%     the folds; a small word bound to the one before it goes without
+%   - the arc of 5 joins the two syllables of "Loge"; those of 7 and 13 are ties. The two sixteenths under one
+%     beam in 53 have one syllable: the print has no arc there, a slur here
+%   - the print gives him no dynamic, no accent and no breath mark: none is written
+%
+% HOW HE SINGS, by the stage directions: 1 "Dann schreitet er mit feierlichem Entschlusse in die Mitte der Buehne,
+%   und kehrt die Spitze seines Speeres gegen einen maechtigen Felsstein" (with solemn resolve he strides to the
+%   middle of the stage and turns his spear's point on a mighty rock); 20 "Er stoesst mit dem Folgenden dreimal mit
+%   dem Speer auf den Stein" (with what follows he strikes the stone three times with the spear): the strokes
+%   are at the beginnings of 22, 23 and 24; 55 "Er streckt den Speer, wie zum Banne aus" (he stretches out the
+%   spear, as for a spell)
+%
+% READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
+%   - 24: the sign before the D is a broken sharp in the full score, a clear one in the study score
+%
+% PROOFREADING: read bar by bar from the full score at two to three times its size, then from the study score,
+%   then compared by machine with WT: no difference.
+X:1
+T:Feuerzauber: Wotan
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Die Walkuere full score, first edition, 1874, plate 21170 (BSB 2 Mus.pr. 2859-2), pages 436-447
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/16
+Q:1/4=70 "Maessig bewegt"
+I:propagate-accidentals pitch
+K:D
+V:WT name="Wotan"
+%
+[V:WT] % Wotan
+z16 | z16 | % bar 2
+z16 | z16 | % bar 4
+(A,6D,2) D8 | z16 | % bar 6
+w: Lo- ge, hör'! | |
+w: lo- ɡə hør | |
+A,4- A,D,D,2 D8 | z4 D,3D, G,4 A,3_B, | % bar 8
+w: Lau-_ sche hie- her! | Wie zu- erst ich dich |
+w: lao̯-_ ʃə hi- her | vi tsu- ʔerst ɪç dɪç |
+A,4 z2D,2 _B,6A,G, | E,4 z2E,E, A,4 B,3=C | % bar 10
+w: fand, als feu'- ri- ge | Gluth, wie dann einst du mir |
+w: fant als fɔø̯- rɪ- ɡə | ɡlut vi dan ʔae̯nst du mir |
+B,4 E,2zE, =C6B,A, | F,4 C2z2 F,4 F,3F, | % bar 12
+w: schwan- dest, als schwei- fen- de | Lo- he; wie ich dich |
+w: ʃvan- dəst als ʃvae̯- fən- də | lo- ə vi ɪç dɪç |
+D8- D2z2 z4 | D8 D6D2 | % bar 14
+w: band,_ | bann' ich dich |
+w: bant_ | ban ɪç dɪç |
+C8 z4 z3C, | C6z2 ^D4 ^B,3^G, | % bar 16
+w: heut'! Her- | auf, wa- bern- de |
+w: hɔø̯t hɛr- | ao̯f va- bərn- də |
+C4 C,2z2 z8 | z8 z4 z2A,2 | % bar 18
+w: Lo- he. | Um |
+w: lo- ə | ʔʊm |
+C3B, A,4 D4 C3B, | C4 z4 z8 | % bar 20
+w: lod'- re mir feu- rig den | Fels! |
+w: lo- drə mir fɔø̯- rɪç den | fɛls |
+z16 | z8 D4 A,2z2 | % bar 22
+w: | Lo- ge! |
+w: | lo- ɡə |
+z8 D4 A,2zA, | [K:E]D8 z8 | % bar 24
+w: Lo- ge! hie- | her! |
+w: lo- ɡə hi- | her |
+z16 | z16 | % bar 26
+z16 | z16 | % bar 28
+z16 | z16 | % bar 30
+z16 | z16 | % bar 32
+z16 | z16 | % bar 34
+z16 | z16 | % bar 36
+z16 | z16 | % bar 38
+z16 | z16 | % bar 40
+z16 | z16 | % bar 42
+z16 | z16 | % bar 44
+z16 | z16 | % bar 46
+E,8 E,6E,2 | A,14A,2 | % bar 48
+w: Wer mei- nes | Spee- res |
+w: ver mae̯- nəs | ʃpe- rəs |
+=C12 A,2z2 | =F16 | % bar 50
+w: Spi- tze | fürch- |
+w: ʃpɪ- tsə | fʏrç- |
+A,8 z4 z2=F,2 | =C8 C6C2 | % bar 52
+w: tet, durch- | schrei- te das |
+w: tət dʊrç- | ʃrae̯- tə das |
+=D14(=CD) | E16 | % bar 54
+w: Feu- er_ | nie! |
+w: fɔø̯- ər_ | ni |
+z16 | z16 | % bar 56
+z16 | z16 | % bar 58
+z16 | z16 | % bar 60
+z16 | z16 | % bar 62
+z16 | z16 | % bar 64
+z16 | z16 | % bar 66
+z16 | z16 | % bar 68
+z16 | z16 | % bar 70
+z16 | z16 | % bar 72
+z16 | z16 | % bar 74
+z16 | z16 | % bar 76
+z16 | z16 | % bar 78
+z16 | z16 | % bar 80
+z16 | z16 | % bar 82
+z16 | z16 | % bar 84
+z16 | z16 |] % bar 86

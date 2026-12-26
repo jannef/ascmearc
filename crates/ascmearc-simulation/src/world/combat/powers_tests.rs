@@ -215,7 +215,7 @@ fn taught(powers: &[(&str, &str, &str)]) -> World {
     for (file, id, power) in powers {
         let text = format!(
             "[[weapon_ability]]\nid = \"{id}\"\nname = \"X\"\ndescription = \"x\"\n\
-             skills = [\"unarmed\"]\nvalue = 10\nkind = \"triggered\"\n\
+             skills = [\"unarmed\"]\nvalue = 10\nkind = \"triggered\"\ntags = [\"melee\"]\n\
              [weapon_ability.power]\nwhen = \"hit\"\n{power}\n"
         );
         yard = yard.file(&format!("data/weapon_abilities/{file}.toml"), &text);

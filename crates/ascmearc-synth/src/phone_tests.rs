@@ -93,7 +93,7 @@ fn alone(phone: Phone, hold: f64, pace: f64) -> Words {
 fn a_rolled_r_beats_as_often_as_it_has_time_for() {
     let phone = Phone {
         mouth: [450.0, 1450.0, 2500.0, 4000.0, 5000.0].map(|hertz| [hertz, 0.0, 0.0]),
-        beats: [25.0, 15.0, 0.0],
+        beats: [25.0, 15.0, 0.0, 0.43],
         ..Phone::default()
     };
     for (hold, pace, beats, depth) in [

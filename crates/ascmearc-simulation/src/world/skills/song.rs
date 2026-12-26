@@ -32,7 +32,7 @@
 //! it, or a status that blocks the `song` action, Silenced), and on the overworld (it is
 //! silent). Nothing is drawn but the training marks and a hearers song's checks.
 
-use crate::ability::Ability;
+use crate::ability::{Ability, Fit};
 use crate::action::Event;
 use crate::check;
 use crate::content::{ActionKind, SongCost, SongId, SongOn, StatUse, StatusId};
@@ -73,7 +73,7 @@ impl World {
         let Some(song) = self.state.player().song(&content, id) else {
             return self.refuse(msg::classes::NO_SUCH_ABILITY);
         };
-        if let Some(why) = ability.unavailable(self.state.player(), &content) {
+        if let Fit::Blocked(why) = ability.fit(self.state.player(), &content) {
             let refusal = self.unavailable_msg(why);
             return self.refuse(refusal);
         }
