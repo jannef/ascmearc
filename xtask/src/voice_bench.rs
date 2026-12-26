@@ -216,6 +216,7 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
         manner: Vec::new(),
         zero: Usual::default(),
         gain: 0.0,
+        apart: 0.0,
     })
 }
 
