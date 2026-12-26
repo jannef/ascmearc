@@ -109,3 +109,14 @@ It takes the old one's place if, in the mean of the two seeds:
 2. *The compass*: on the new players' notes kept out, for keys under 57 and over 75 each, all (measure 6) at most 5 dB, and at least a third less than the old network's, which is sung in the place of the chorale's player.
 3. *The breath*, in the chorale: each of the six within 3 dB. For the stranger, whose breath is nothing that pitch, loudness, and brightness tell, the player to sing in place of is now chosen by one of the two takes and judged by the
    other, both ways: the six within 3 dB there, or else at least half of the mean miss gone (3.9).
+
+## The performer (criteria 16:38, before it was taught)
+
+The performer of the voices and the violin (`../instruments/teach.py`), begun from the violin's (seed 1 of those begun from the singers'), taught by the clarinet's phrases: seven of the ten chorale tunes and the slow tune by two of its three players; two chorale
+tunes tell when to stop; the tenth, the chorale test, and the slow tune by the third player are kept out. No single notes: they are no phrases. Two seeds. It plays the tests from the notes alone, always the truest of 16 draws, through the clarinet's network, calmed. In each seed:
+
+1. Movement in the chorale at most half way between a's (1.64) and what other real breaths of that player have against these.
+2. Starts under a's. 3. Noise, each of the six at most 1 dB further off than with the player's own curves. 4. Colour at rest at most 0.5 dB over the same.
+5. Jumps as asked before; no note of the 16 breaths over a semitone astray in its middle. 6. No frame more than 12 dB over the asked.
+
+The slow tune by the third player is told beside it: the performer knows that tune from two others.
