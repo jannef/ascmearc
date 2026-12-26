@@ -40,7 +40,7 @@ use alloc::string::ToString;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 7;
+pub(crate) const KIND: u16 = 8;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the

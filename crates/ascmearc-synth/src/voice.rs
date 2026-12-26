@@ -423,7 +423,7 @@ impl<const N: usize> LayerVoice<N> {
         let mut tone = tone;
         if let Some(throat) = &mut throat {
             // Copies in unison open each in its own time: their first formant stays as it is.
-            let open = self.copies.is_none() && f64::from(self.phase) / TURN < duty();
+            let open = (self.copies.is_none()).then(|| f64::from(self.phase) / TURN < duty());
             throat.source(&mut tone, open);
         }
         match &mut self.breath {

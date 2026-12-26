@@ -21,7 +21,7 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{NoteParam, Score, Word};
 use ascmearc_score::time::{TempoMap, Time};
 use ascmearc_synth::phone::{Phone, within};
-use ascmearc_synth::sound::{Formants, Part, Singer, Vowel, VowelRow};
+use ascmearc_synth::sound::{FORMANTS, Formants, Part, Singer, Vowel, VowelRow};
 
 use crate::Error;
 use crate::packed::{ONE, Ramp, RampParam};
@@ -29,9 +29,6 @@ use crate::playback::Refusal;
 
 /// Whose mouth, at size 1, the table's consonants are written for.
 const REFERENCE: Part = Part::Alto;
-
-/// The vowel of a syllable with no stress.
-const WEAK: &str = "ə";
 
 /// The signs a piece's words may use, and what all of them share.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -58,6 +55,10 @@ pub struct Alphabet {
     pub falls: f64,
     /// See `falls`.
     pub rises: f64,
+    /// dB of each formant against the first, that a dark singer still brings to a consonant.
+    pub clear: [f64; FORMANTS],
+    /// The vowel of a syllable with no stress, before which no r rolls.
+    pub weak: String,
     /// The signs.
     pub sign: Vec<Sign>,
     /// The five vowels of each kind of voice: given by the program, from the synthesiser's own rows.
@@ -100,6 +101,7 @@ impl Sign {
         match &self.consonant {
             phone if phone.burst > 0.0 => Kind::Stop,
             phone if phone.noise[3] > 0.0 => Kind::Hiss,
+            phone if !phone.voiced() && phone.breath[1] == 0.0 => Kind::Stop,
             _ => Kind::Hum,
         }
     }
@@ -113,6 +115,7 @@ impl Sign {
                 return Err("neither a vowel nor a consonant".into());
             }
             within("hold", self.hold, 0.005..=1.0)?;
+            within("burst", self.consonant.burst, 0.0..=self.hold)?;
             return self.consonant.check(false);
         };
         if consonant {
@@ -191,6 +194,10 @@ impl Alphabet {
         ] {
             within(name, x, range.clone())?;
         }
+        (self.clear.iter()).try_for_each(|x| within("clear", *x, -100.0..=0.0))?;
+        if !(self.sign.iter()).any(|sign| sign.ipa == self.weak && sign.vowel.is_some()) {
+            return Err(format!("weak: \"{}\" is no vowel of the table", self.weak));
+        }
         for (k, sign) in self.sign.iter().enumerate() {
             let ipa = &sign.ipa;
             if ipa.is_empty() {
@@ -200,15 +207,25 @@ impl Alphabet {
                 return Err(format!("a second row for the sign \"{ipa}\""));
             }
             (sign.check()).map_err(|why| format!("the sign \"{ipa}\": {why}"))?;
-            if let Some(rolled) = &sign.rolled
-                && !self.sign.iter().any(|other| other.ipa == *rolled)
-            {
-                return Err(format!(
-                    "the sign \"{ipa}\": no sign \"{rolled}\" to roll as"
-                ));
+            if let Some(rolled) = &sign.rolled {
+                let Some(other) = self.sign.iter().find(|other| other.ipa == *rolled) else {
+                    return Err(format!(
+                        "the sign \"{ipa}\": no sign \"{rolled}\" to roll as"
+                    ));
+                };
+                if sign.vowel.is_some() || other.vowel.is_some() {
+                    return Err(format!(
+                        "the sign \"{ipa}\": it rolls, and one of it and \"{rolled}\" is a vowel"
+                    ));
+                }
             }
         }
         Ok(())
+    }
+
+    /// Whether `text` is a syllable of these signs; the error names the one that is not.
+    pub fn reads(&self, text: &str) -> Result<(), String> {
+        self.read(text).map(drop)
     }
 
     /// Whether two signs are consonants of one kind made at one place, both with a voice or neither.
@@ -223,7 +240,7 @@ impl Alphabet {
     fn rolled(&self, sound: usize, before: usize) -> usize {
         let name = self.sign[sound].rolled.as_ref();
         let long = name.and_then(|name| self.sign.iter().position(|sign| sign.ipa == *name));
-        long.filter(|_| self.sign[before].ipa != WEAK)
+        long.filter(|_| self.sign[before].ipa != self.weak)
             .unwrap_or(sound)
     }
 
@@ -356,7 +373,12 @@ impl<'a> Layer<'a> {
             let begins = next.map_or(&[][..], |(_, s)| &s.signs[..s.vowel]);
             let (mut sounds, mut ended) = (Vec::<(usize, f64)>::new(), ends.len());
             for (i, &sound) in ends.iter().chain(begins).enumerate() {
-                let starts = k == 0 || ends.len() + begins.len() > 1;
+                // Between two vowels it does not, and the end of a diphthong is one.
+                let starts = k == 0
+                    || (i
+                        .checked_sub(1)
+                        .and_then(|i| ends.iter().chain(begins).nth(i)))
+                    .is_some_and(|&before| self.ipa.sign[before].vowel.is_none());
                 let sound = match next {
                     Some((_, s)) if starts && i + 1 == ends.len() + s.vowel => {
                         self.ipa.rolled(sound, s.signs[s.vowel])
@@ -517,6 +539,7 @@ impl<'a> Layer<'a> {
         }
         let row = &self.ipa.sign[sign];
         let mut phone = row.consonant;
+        phone.clear = self.ipa.clear;
         if let Some(mix) = &row.vowel {
             let formants = mix.formants(&singer.sings(&self.ipa.vowels));
             phone.mouth = formants.ok_or_else(|| {

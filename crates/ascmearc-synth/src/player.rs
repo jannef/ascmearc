@@ -326,6 +326,8 @@ struct Control {
     /// to the singers.
     words: [Walk; 2],
     given: Option<[u32; 2]>,
+    /// The note's samples, its release not counted.
+    length: i64,
     /// The player's sample of the grid point behind (below zero for a note of the lead that
     /// starts in the stream's first samples): `now` is its values, `next` the next's.
     grid: i64,
@@ -392,6 +394,8 @@ impl Control {
                     from: seconds(held.from),
                     to: seconds(held.to),
                     pace: held.end,
+                    // A breath ends where its last consonant does.
+                    last: held.to + GRID as i64 >= self.length,
                     phone: tables.phone(held.start as u32),
                 }
             })
@@ -842,6 +846,7 @@ impl Player {
             pan_curve: walk(&note.pan, None),
             words: [Param::Vowel, Param::Consonant].map(|p| walk(&note.ramps, Some(p))),
             given: None,
+            length: note.length as i64,
             grid: 0,
             now: Values {
                 gain: 0.0,

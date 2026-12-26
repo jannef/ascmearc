@@ -20,10 +20,6 @@ use crate::noise::Rng;
 use crate::singer::{GRID, hump};
 use crate::sound::{FORMANTS, Formants};
 
-/// dB of each formant against the first, that a singer dark by nature still brings to a consonant: it
-/// is told by where the upper ones move (`Words::bend`).
-const CLEAR: [f64; FORMANTS] = [0.0, -8.0, -14.0, -20.0, -18.0];
-
 /// One sound of the phonetic alphabet, as a mouth of size 1 makes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -54,11 +50,15 @@ pub struct Phone {
     /// The breath through the open glottis, sounding in the vowel's mouth as an h does: dB of white
     /// noise against a full wave, and the share of the voice it takes the place of (0: none).
     pub breath: [f64; 2],
+    /// dB of each formant against the first that a singer dark by nature still brings to a consonant,
+    /// which is told by where the upper ones move: one for all, so not written in a sign's row.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub clear: [f64; FORMANTS],
 }
 
 impl Phone {
     /// How many numbers it is.
-    pub const NUMBERS: usize = 3 * FORMANTS + 19;
+    pub const NUMBERS: usize = 4 * FORMANTS + 19;
 
     /// Every number, in the order of the fields.
     pub fn numbers(&mut self) -> impl Iterator<Item = &mut f64> {
@@ -70,11 +70,12 @@ impl Phone {
             .chain([&mut self.burst])
             .chain(&mut self.beats)
             .chain(&mut self.breath)
+            .chain(&mut self.clear)
     }
 
-    /// Whether the folds sound under it, as under a b or an m.
+    /// Whether the folds sound under it, as under a b or an m; under an h they do not.
     pub fn voiced(&self) -> bool {
-        self.mouth[0][2] < 40.0
+        self.mouth[0][2] < 40.0 && self.breath[1] < 0.5
     }
 
     /// Whether a mouth can make it, as a vowel or as a consonant, or which number is out of its range.
@@ -107,27 +108,29 @@ impl Phone {
         if self.noise != [0.0; 4] {
             within("the noise's place", place, HERTZ)?;
             within("the noise's lean", lean, 0.0..=1.0)?;
-            within("the noise's dB", db, DB)?;
+            within("the noise's dB", db, UNDER)?;
             within("the noise's width", width, HERTZ)?;
         }
         within("burst", self.burst, 0.0..=0.5)?;
         let [times, db, differ, up] = self.beats;
         if self.beats != [0.0; 4] {
             within("the beats a second", times, 5.0..=100.0)?;
-            within("the beats' dB", db, DB)?;
+            within("the beats' dB", db, 0.0..=100.0)?;
             within("the beats' share of difference", differ, 0.0..=0.9)?;
             within("the beats' share up", up, 0.05..=1.0)?;
         }
         let [db, share] = self.breath;
-        within("the breath's dB", db, DB)?;
+        within("the breath's dB", db, UNDER)?;
         within("the breath's share", share, 0.0..=1.0)?;
-        Ok(())
+        (self.clear.iter()).try_for_each(|x| within("the least level", *x, UNDER))
     }
 }
 
 /// What a number of a sound may be, in hertz and in dB.
 const HERTZ: RangeInclusive<f64> = 5.0..=40000.0;
 const DB: RangeInclusive<f64> = -100.0..=100.0;
+/// Against what is as loud as it can be.
+const UNDER: RangeInclusive<f64> = -100.0..=0.0;
 
 /// Whether `x` is in `range`; the error says what it is.
 pub fn within(what: &str, x: f64, range: RangeInclusive<f64>) -> Result<(), String> {
@@ -144,6 +147,8 @@ pub(crate) struct Held {
     pub(crate) from: f64,
     pub(crate) to: f64,
     pub(crate) pace: f64,
+    /// The breath ends with it: the mouth stays there while the voice dies away.
+    pub(crate) last: bool,
     pub(crate) phone: Phone,
 }
 
@@ -154,7 +159,7 @@ impl Held {
         let into = (into * self.pace).min(self.from - after);
         let away = if time < self.from {
             (self.from - time) / into
-        } else if time > self.to {
+        } else if time > self.to && !self.last {
             (time - self.to) / (out * self.pace)
         } else {
             0.0
@@ -176,7 +181,7 @@ impl Held {
     }
 
     /// dB lost to the tongue's beats at `time`: as many as there is time for, at least one, about
-    /// the consonant's middle, each shut in its own. The less time they have, the less they shut.
+    /// the consonant's middle, each shut in its own. A shortened one shuts less.
     fn beaten(&self, time: f64, seed: u64) -> f64 {
         let [rate, depth, uneven, up] = self.phone.beats;
         if rate == 0.0 || time < self.from || time >= self.to {
@@ -189,7 +194,7 @@ impl Held {
         let seed = seed.wrapping_add((self.from * 1000.0) as u64);
         let one = 1.0 + uneven * Rng::new(seed, beat as usize).unit();
         let up = ((at - beat - 0.5) / up + 0.5).clamp(0.0, 1.0);
-        depth * self.pace * one * hump(up)
+        depth * self.pace.min(1.0) * one * hump(up)
     }
 }
 
@@ -299,6 +304,7 @@ impl Words {
         let (mut open, mut beaten) = (0.0, 0.0);
         let (mut noise, mut hiss) = ([0.0; 4], 0.0);
         let mut source = [1.0, 0.0];
+        let mut least = [0.0; FORMANTS];
         let (mut after, mut quick, mut clear) = (f64::NEG_INFINITY, f64::INFINITY, 0.0);
         for held in self.said.held.iter().flatten() {
             let phone = &held.phone;
@@ -324,12 +330,17 @@ impl Words {
             }
             beaten += held.beaten(self.time, self.seed);
             let [db, share] = phone.breath;
-            source[0] *= 1.0 - shut * share;
-            source[1] += shut * share * libm::pow(10.0, db / 20.0);
+            let air = share * libm::pow(10.0, db / 20.0);
+            for (source, own) in source.iter_mut().zip([1.0 - share, air]) {
+                *source += shut * (own - *source);
+            }
+            least = phone.clear;
         }
+        // White noise carries as much in each hertz at every rate.
+        source[1] *= libm::sqrt(rate / 48000.0);
         self.step = core::array::from_fn(|k| (source[k] - self.source[k]) / f64::from(GRID));
         shape[0][0] = shape[0][0].max(pitch.min(vowel[0][0]));
-        for ((peak, lost), least) in shape.iter_mut().zip(lost).zip(CLEAR) {
+        for ((peak, lost), least) in shape.iter_mut().zip(lost).zip(least) {
             peak[1] += clear * (least - peak[1]).max(0.0) - lost - beaten;
         }
         self.clear[1] = (clear - self.clear[0]) / f64::from(GRID);
@@ -355,7 +366,7 @@ impl Words {
         };
         self.noise.set(hertz, hertz / width, gain, rate);
         self.voiced = lost[0] < 40.0;
-        lost[FORMANTS - 1]
+        lost[FORMANTS - 1] + beaten
     }
 
     /// The voice, darkened to `dark`, as clear as the consonants beside it ask.
@@ -383,13 +394,13 @@ impl Words {
     }
 
     /// What the nose and the hiss add to `out`, the mouth's sound of `given`, and the dip takes. Under
-    /// a voice the hiss is half as strong while the folds are not `open` (Klatt 1980).
+    /// a voice the hiss is `puff` as strong.
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(
         &mut self,
         given: &[f64; N],
         out: &mut [f64; N],
-        open: bool,
+        puff: f64,
     ) {
         if let Some(coeffs) = &self.nose.filter {
             self.nose.gain += self.nose.step;
@@ -406,7 +417,7 @@ impl Words {
         if let Some(coeffs) = &self.noise.filter {
             self.noise.gain += self.noise.step;
             let [first, second] = &mut self.noise.svf;
-            let puff = if self.voiced && !open { 0.5 } else { 1.0 };
+            let puff = if self.voiced { puff } else { 1.0 };
             let hiss =
                 puff * self.noise.gain * second.band(coeffs, first.band(coeffs, self.rng.unit()));
             out.iter_mut().for_each(|out| *out += hiss);
