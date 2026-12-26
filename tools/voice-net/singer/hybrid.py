@@ -259,6 +259,7 @@ class Voice(nn.Module):
         distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
         self.kind, self.chance, self.still, self.heat = kind, chance, still, 1.0
+        self.stray = 1.0  # as `heat`, for the noises that hold still: how far one sound may lie from the usual
         if chance:
             size["chance"] = chance
         if press:
@@ -270,7 +271,7 @@ class Voice(nn.Module):
         if not self.chance:
             return c
         z = torch.randn(*c.shape[:-1], self.chance, device=c.device)
-        z[..., : self.still] = z[..., :1, : self.still]
+        z[..., : self.still] = self.stray * z[..., :1, : self.still]
         return torch.cat([c, self.heat * z], -1)
 
     def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):

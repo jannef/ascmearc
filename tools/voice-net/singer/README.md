@@ -183,3 +183,12 @@ and women apart, it passes if
 - the typical miss of a band is no worse than 1.9 dB (women) and 2.3 (men), the mended `plain`'s.
 
 All three must hold before the owner is asked to listen to it.
+
+Result of `plain-m1` at 10,000 steps: **it fails.** Its bands move within a third of the real in nearly all bands and rates, women and
+men: what the movement's distance was for. But a band is 3.0 dB off (women) and 3.1 (men) at its middle voice, against 1.9 and 2.3,
+mostly too weak above 4.5 kHz.
+
+A fault in the judging, found by it: one seed gave every take the same four standing noises, and that draw was an extreme voice (7.1 dB
+off; the other seven 2.1 to 4.5). From 02:10 on a network with standing noises is judged at their middle (`--stray 0`, now what
+`sing.py` does unasked), which is the voice that would be used. The distance was still falling, so the run goes on; the same three
+conditions are asked of it at 20,000 steps.
