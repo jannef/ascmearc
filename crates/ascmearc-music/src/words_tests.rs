@@ -8,7 +8,7 @@ use crate::playback::Refusal;
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::Quality;
-use crate::words::{Alphabet, Mix, Sign};
+use crate::words::{Alphabet, Mix, Sign, WeakStop};
 
 /// The vowels "a", "e", "ə", and the end of a diphthong "e̯" (0.1 s); the consonants "m" (0.08 s), "l"
 /// and "l̥" (0.04 s), "t", "d", and "ʔ" (0.06 s), and "r" (0.04 s, rolled 0.1).
@@ -53,6 +53,7 @@ fn alphabet() -> Alphabet {
         clear: [0.0, -8.0, -14.0, -20.0, -18.0],
         gone: 0.4,
         weak: "ə".into(),
+        weak_stop: WeakStop::default(),
         sign: vec![
             vowel("a", 0.0, Mix { ah: 1.0, ..none }),
             vowel("e", 0.0, Mix { eh: 1.0, ..none }),
