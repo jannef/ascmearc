@@ -26,7 +26,7 @@
 //! - **A gate** is the share of a note's written length that sounds: above 0, at most 1.
 //! - **Lengths are in whole notes** (`"1/8"` is an eighth).
 //! - **Positions** are strings: `"bar"`, `"bar:beat"`, or `"bar:beat+fraction"` (`"17"`,
-//!   `"17:4"`, `"17:2+1/2"`, the fraction in whole notes), and `"end"`. Bars are numbered as
+//!   `"17:4"`, `"17:2+1/2"`, the fraction a share of the beat, below 1), and `"end"`. Bars are numbered as
 //!   the score is written: the first whole bar is 1, a pickup is 0. A bar played more than once
 //!   takes `@pass` (`"12@2"`); without it a position in a repeated bar means every pass. A beat
 //!   is the meter's denominator (in 6/8, 1 to 6), and must be inside its bar.

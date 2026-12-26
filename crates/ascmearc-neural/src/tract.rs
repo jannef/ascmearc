@@ -1,0 +1,140 @@
+//! What a mouth of few numbers does to a sound: a [`Pose`] by frequency, bent or not.
+
+use crate::curves::{exp, sin_cos};
+use crate::poser::Pose;
+use crate::sound::{DB, RATE};
+use crate::voice::held;
+
+/// A mouth as the consonants have bent it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Bent {
+    pub(crate) pose: Pose,
+    /// Where the vowel's first resonance lies, which the others' heights go by.
+    pub(crate) first: f32,
+    /// How little of what lies high up is lost.
+    pub(crate) clear: f32,
+    /// How far the nose is open, its resonance, and the dip.
+    pub(crate) open: f32,
+    pub(crate) nose: [f32; 3],
+    pub(crate) dip: [f32; 2],
+    /// The share of the voice that sounds.
+    pub(crate) voice: f32,
+}
+
+impl From<Pose> for Bent {
+    /// Nothing bent.
+    fn from(pose: Pose) -> Self {
+        Self {
+            pose,
+            first: pose.peaks[0].hertz,
+            clear: 0.0,
+            open: 0.0,
+            nose: [270.0, -99.0, 100.0],
+            dip: [1000.0, 1000.0],
+            voice: 1.0,
+        }
+    }
+}
+
+/// The power of a mouth's sound by frequency, without what no consonant changes: the high pass
+/// and the pose's dips.
+pub(crate) fn power<const N: usize>(bent: &Bent, tilt: f32, grid: &Grid<N>, power: &mut [f32; N]) {
+    let (mut re, mut im) = ([0.0; N], [0.0; N]);
+    let mut sign = 1.0;
+    for (k, peak) in bent.pose.peaks.iter().enumerate() {
+        let fade = held((0.45 - peak.hertz / RATE as f32) / 0.1, 0.0, 1.0);
+        let height = sign * exp(peak.level * DB) * peak.width / bent.first * fade;
+        let shape = Resonance::new(peak.hertz, peak.width);
+        shape.add(height, k > 0, &grid.tangents, &mut re, &mut im);
+        sign = -sign;
+    }
+    if bent.open > 0.0 {
+        let [hertz, db, width] = bent.nose;
+        let hertz = hertz.max(bent.pose.hertz);
+        let height = bent.open * exp(db * DB) * width / bent.first;
+        let shape = Resonance::new(hertz, width);
+        shape.add(height, false, &grid.tangents, &mut re, &mut im);
+
+        let [hertz, width] = bent.dip;
+        let (mut a, mut b) = ([1.0; N], [0.0; N]);
+        let shape = Resonance::new(hertz, width);
+        shape.add(
+            -bent.open * width / hertz,
+            true,
+            &grid.tangents,
+            &mut a,
+            &mut b,
+        );
+        for k in 0..N {
+            (re[k], im[k]) = (re[k] * a[k] - im[k] * b[k], re[k] * b[k] + im[k] * a[k]);
+        }
+    }
+    let (mut a, mut b) = ([bent.clear; N], [0.0; N]);
+    let low = bent.pose.lowpass;
+    let shape = Resonance::new(low, core::f32::consts::SQRT_2 * low);
+    shape.add(1.0 - bent.clear, false, &grid.tangents, &mut a, &mut b);
+
+    // A pole that is `tilt` dB down at 3 kHz.
+    let corner = 3000.0 / libm::sqrtf((exp(2.0 * tilt * DB) - 1.0).max(1e-6));
+    let left = exp(-core::f32::consts::TAU * corner / RATE as f32);
+    let right = (1.0 - left) * (1.0 - left);
+    for k in 0..N {
+        let fold = right / (right + 4.0 * left * grid.sines[k]);
+        power[k] = (re[k] * re[k] + im[k] * im[k]) * (a[k] * a[k] + b[k] * b[k]) * fold;
+    }
+}
+
+/// Frequencies, as the filters take them: the tangent of half the angle, and the square of its sine.
+#[derive(Clone, Debug)]
+pub(crate) struct Grid<const N: usize> {
+    tangents: [f32; N],
+    sines: [f32; N],
+}
+
+impl<const N: usize> Grid<N> {
+    /// Of so many turns a sample.
+    pub(crate) fn new(turns: [f32; N]) -> Self {
+        let half = turns.map(|turns| sin_cos(0.5 * turns.clamp(20.0 / RATE as f32, 0.4999)));
+        Self {
+            tangents: half.map(|(sin, cos)| sin / cos),
+            sines: half.map(|(sin, _)| sin * sin),
+        }
+    }
+}
+
+/// A resonance of the kind the synthesiser's filters have.
+struct Resonance {
+    /// One over the tangent of half its angle.
+    scale: f32,
+    /// Its width by its place.
+    narrow: f32,
+}
+
+impl Resonance {
+    fn new(hertz: f32, width: f32) -> Self {
+        let (sin, cos) = sin_cos(0.5 * (hertz / RATE as f32).min(0.45));
+        Self {
+            scale: cos / sin,
+            narrow: width / hertz,
+        }
+    }
+
+    /// Adds it, `height` high: its low pass, or its `band`.
+    fn add<const N: usize>(
+        &self,
+        height: f32,
+        band: bool,
+        tangents: &[f32; N],
+        re: &mut [f32; N],
+        im: &mut [f32; N],
+    ) {
+        for ((re, im), tangent) in re.iter_mut().zip(im).zip(tangents) {
+            let x = tangent * self.scale;
+            let (a, b) = (1.0 - x * x, self.narrow * x);
+            let over = height / (a * a + b * b);
+            let (c, d) = if band { (b * x, a * x) } else { (a, -b) };
+            *re += c * over;
+            *im += d * over;
+        }
+    }
+}

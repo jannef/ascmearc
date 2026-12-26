@@ -49,6 +49,7 @@ fn only_toml_and_the_scores_are_content() {
     assert!(is_content_file("music/t.abc"));
     assert!(!is_content_file("music/README.md"));
     assert!(!is_content_file("music/more/t.abc"));
+    assert!(!is_content_file("music/sung/t.toml"));
     assert!(!is_content_file("data/t.abc"));
     assert!(!is_content_file("campaigns/showcase/music/t.abc"));
 }

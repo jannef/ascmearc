@@ -49,6 +49,8 @@ A piece's singers have a file of their own, `sung/ID.abc`, that the game does no
 singer, with the bars, meters, and `Q:` fields of `ID.abc`. Two `w:` lines stand under each line of
 music: the words as printed, then the same syllables in the phonetic alphabet, in the stage German of
 the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). `sung/fixture.abc` shows the form.
+What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
+and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewell` has both).
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
