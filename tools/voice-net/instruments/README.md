@@ -519,3 +519,18 @@ Violins by their own network, violas, cellos and basses by `strings` seed 1; thr
 ## A network for the lower strings (criteria 18:08, before it was finished)
 
 `bows`, seed 2, 15,000 steps: the lessons of `strings` and those of one more cello and one more bass (scales and single notes). The violins stay among the lessons but the violin does not play by it. Judged as `strings` in its second look (own standing sets, the lower ones calmed, draws 1 and 2), by conditions 2, 3 and 4 above and nothing of the violin's. If the cello's noise at changes of note still fails and the rest holds, it is taken with that said; if a colour is worse than `strings`' by over 0.3 dB, `strings` stays.
+
+### The answer (18:21): it holds as `strings` does, and is no better
+
+Draws 1 and 2:
+
+| | cello, music | cello's notes | viola's notes | bass's notes |
+|---|---|---|---|---|
+| colour in time, dB: `bows` | 4.56, 4.59 | 2.53, 2.50 | 3.12, 3.21 | 3.00, 3.02 |
+| the same, `strings` | 4.42, 4.37 | 2.34, 2.33 | 2.90, 2.89 | 2.87, 2.84 |
+| noise, worst single one, dB: `bows` | **5.4, 6.3** (3 allowed) | 3.1, 3.0 | 8.5, 9.6 | 7.8, 7.4 |
+| the same, `strings` | **7.4, 7.1** | 5.6, 5.1 | 8.9, 8.2 | 5.7, 5.8 |
+
+- 2 fails again in the noise, now in held notes over 1.2 kHz (too much) and at changes (too little, 4.5 dB); 3 and 4 hold (no frame over 7.5 dB, the pitch's middle within 0.2 cents).
+- **By the letter of the rule above `bows` is taken**, no colour being over 0.3 dB worse. But every colour is a little worse (0.1 to 0.3 dB), the bass's noise too, and in 5 % of the held bass note's hundredths the pitch is read an octave or so off, in `strings` in none. The rule asked only that it not be much worse, and should have asked that it be better. *So `strings` seed 1 is what the passage above is played with, and what is proposed, against the rule's letter.*
+- A cello and a bass more, playing scales and single notes, did not mend the noise between notes; nor is one seed each enough to say which of lessons and chance made the difference. What is missing is lower strings playing music.
