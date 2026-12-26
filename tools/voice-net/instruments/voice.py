@@ -2,7 +2,8 @@
 
     voice.py material SHARED LIST OUT.pt INSTRUMENT       lessons for ../singer/train.py (reads split.csv's part; LIST's `teach` column, if
                                                           there, goes over it)
-    voice.py rest CHECKPOINT OUT.pt ID...                 the standing noises that suit these learned takes best, written beside the weights
+    voice.py rest CHECKPOINT OUT.pt ID...                 the standing noises that suit these learned takes best, written beside the weights; with
+                                                          FOR=-cello one instrument's own, as CHECKPOINT-rest-cello.pt
     voice.py play CHECKPOINT OUT.pt FOLDER [--as PLAYER] [--draw N] [--curves DRAWN] ID...     FOLDER/ID.npy, each a whole take by its own curves,
                                                           or by the performer's, DRAWN/ID.curves.npz of `perform.py`
 
@@ -12,6 +13,7 @@ Loudness: one gain a player brings the middle of its takes to USUAL, where the n
 import argparse
 import csv
 import glob
+import os
 import sys
 from pathlib import Path
 
@@ -130,7 +132,7 @@ def rest(checkpoint, takes, ids):
         score.append(float(off[:20].mean() + off[20:].mean() / 2))
     best = int(np.argmin(score))
     print(f"set {best}: {score[best]:.2f}, the zero one {score[0]:.2f}, the middle one {np.median(score):.2f}")
-    torch.save(state | {"rest": sets[best]}, str(checkpoint).replace(".pt", "-rest.pt"))
+    torch.save(state | {"rest": sets[best]}, str(checkpoint).replace(".pt", f"-rest{os.environ.get('FOR', '')}.pt"))
 
 
 def parts(x, f0, voiced):

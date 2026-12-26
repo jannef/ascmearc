@@ -34,6 +34,8 @@ def notes(dump, channel, begin, end, out):
         elif w[:1] == ["note"] and w[4] == f"ch{channel}":
             on, length = number(w[2]), number(w[3][1:])
             found.append([on, on + length, float(w[6]), float(w[7])])
+        elif w[:2] == ["channel", str(channel)]:
+            whole = float(w[w.index("gain") + 1])
         elif w[:3] == ["lane", f"ch{channel}", "gain"]:
             lanes.append((number(w[3]), number(w[4][2:]), float(w[5]), float(w[7])))
 
@@ -48,7 +50,7 @@ def notes(dump, channel, begin, end, out):
 
     first = seconds(float(begin))
     kept = [[seconds(a) - first, seconds(b) - first, key, gain + lane(a)] for a, b, key, gain in found if float(begin) <= a < float(end)]
-    json.dump({"begin": first, "notes": kept}, open(out, "w"))
+    json.dump({"begin": first, "top": whole + max(n[3] for n in kept), "notes": kept}, open(out, "w"))
     print(len(kept), "notes,", round(kept[-1][1], 1), "s from", round(first, 2), "keys", min(n[2] for n in kept), "to", max(n[2] for n in kept))
 
 
@@ -155,7 +157,14 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
     torch.set_num_threads(4)
     score = json.load(open(asked))["notes"]
     net = open_net(performer, len(knows(np.array([[0, 50, 60.0]]), 50, "violin", "normal")[0][0]), "cpu")
-    voice, names, _ = instrument.load(checkpoint)
+    # Each instrument's own standing set, where one was chosen; the lower ones' held notes with calm filters.
+    own = Path(str(checkpoint).replace("-rest.pt", f"-rest-{part}.pt"))
+    voice, names, _ = instrument.load(own if own.exists() else checkpoint)
+    if part != "violin":
+        sys.path.append(str(HERE.parent / "clarinet"))
+        import calm
+
+        voice.net.filters = calm.calm(voice.net, "tone", -calm.MS)
     up, one, other = PARTS[part]
     learned = [t for t in instrument.everything(material) if t["part"] == "train" and t["singer"] in (one, other)]
     middles = {who: np.array(instrument.middle([t for t in learned if t["singer"] == who])) for who in (one, other)}
@@ -168,6 +177,7 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
     print("a decibel louder is", round(slope, 2), "dB brighter; the players' middles", {k: v.round(1).tolist() for k, v in middles.items()})
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    (folder / "score.json").write_text(Path(asked).read_text())
     plain = [(a + LEAD, b + LEAD, key) for a, b, key, _ in score]
     count = int((plain[-1][1] + REST) * 100) // STEP * STEP
     for k in range(players):
@@ -291,10 +301,12 @@ def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100)
         seat = lambda x, pan: x[:, None] * [np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]
         for part in parts:
             folder, pan = part.rsplit(":", 1)
+            score = Path(folder) / "score.json"  # each part as loud beside the others as the score has it
+            loudest = 10 ** (json.loads(score.read_text()).get("top", 0) / 20) if score.exists() else 1
             pool = sorted(Path(folder).glob("[0-9]*.npy"), key=lambda f: int(f.stem))
             who = np.random.default_rng(0).permutation(len(pool))[:players] if players > 1 else [0]
             for j, k in enumerate(who):
-                x = np.load(pool[k]).astype(float)
+                x = np.load(pool[k]).astype(float) * loudest
                 at = float(pan) + (wide * (2 * j / (players - 1) - 1) if players > 1 else 0)
                 stereo = seat(x, at)
                 for c in range(doubles):
