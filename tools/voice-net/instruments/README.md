@@ -544,11 +544,11 @@ Ten minutes each of a real orchestra's violas, cellos and basses on tracks of th
 
 ## A whole piece (the Farewell, 349 s; 19:02; no criterion was set beforehand)
 
-`whole.py`: each voice's chords parted into lines, lines into passages at rests over 0.5 s; six players a whole violin line, three any other, two doubles each. 18 lines, 66 players' parts, 2484 notes. The clarinets by their network, Wotan by the singers'; plucked notes by the patch with the new numbers; the rest today's patches. Each family of strings is as loud over the piece as today's.
+`whole.py`: each voice's chords parted into lines, lines into passages at rests over 0.5 s; six players a whole violin line, three any other, two doubles each. 18 lines, 60 players' parts, 2125 notes. The clarinets by their network, Wotan by the singers'; plucked notes by the patch with the new numbers; the rest today's patches. Each family of strings is as loud over the piece as today's.
 
 Found on the way and mended, by figures:
 
 - *Loudness from note to note* strayed from the score by 5 dB (one standard deviation), a viola's note by 12: two thirds the performer's own swelling (`levelled`, before the network), the rest the network, which plays some notes louder or softer than asked (`whole.py`, on the finished sound: over 2 dB goes). Now the middle half lies within 2 dB.
-- *Pitch*, every player's every note: of those of 0.3 s and more none is off by the ear's measure; 4 % are read an octave low, all high ones, and the ten looked at have nothing at half their pitch: the reader's mistake. Under 0.13 s 97.5 % are within 50 cents.
+- *Pitch*, every player's every note: of those of 0.3 s and more none is off by a semitone; 4 % are read an octave off, nearly all high ones, and the nine looked at that are read low have nothing at half their pitch: the reader's mistake. Under 0.13 s 97.5 % are within 50 cents.
 
 What it does not do: levelling the finished sound needs a note's end before its beginning is played; live it must be learned or looked up beforehand.
