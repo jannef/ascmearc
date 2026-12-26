@@ -154,7 +154,7 @@ fn shipped_deps(manifest: &toml::Table) -> Vec<String> {
 mod tests {
     use super::*;
 
-    /// The repository as it is: the GPL members carry LICENSE and NOTICE, the six libraries
+    /// The repository as it is: the GPL members carry LICENSE and NOTICE, the seven libraries
     /// their MIT and Apache files, and no library ships a GPL member.
     #[test]
     fn the_workspace_carries_its_licence_files() {
@@ -172,6 +172,7 @@ mod tests {
                 "ascmearc-floors",
                 "ascmearc-lang",
                 "ascmearc-music",
+                "ascmearc-neural",
                 "ascmearc-score",
                 "ascmearc-synth"
             ]

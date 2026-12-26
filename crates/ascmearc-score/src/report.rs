@@ -8,6 +8,7 @@ use crate::Diagnostic;
 use crate::abc::ast::Span;
 use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
+use crate::perform::Position;
 use crate::score::{NoteId, Score};
 use crate::time::{Share, Time};
 use alloc::string::String;
@@ -29,6 +30,13 @@ impl Compiled {
     /// with no meter, its number and the whole notes into it (`"3+1/2"`).
     pub fn position(&self, at: Time) -> String {
         crate::perform::position_name(at, &self.report.bars, self.score.length)
+    }
+
+    /// The time of the bar line `position` names as a performance file does: `"137"`, `"12@2"`,
+    /// `"end"`. The refusal calls it `what` (`"the seam's leave"`).
+    pub fn bar_line(&self, position: &str, what: &str) -> Result<Time, String> {
+        let bars = &self.report.bars;
+        Position::bar_line(position, what, bars, self.score.length)
     }
 }
 

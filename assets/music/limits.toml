@@ -10,7 +10,7 @@
 
 [limits]
 voices = 120            # note voices sounding at once, tails and the loop's turn counted (128)
-channels = 48           # voices of one score (64). The Vorspiel has 37
+channels = 48           # voices of one score (256), each piece of a programme alone. The Vorspiel has 37
 patch_layers = 2        # layers of a sound used as a patch (4)
 notes = 200000          # notes of one unrolled piece, graces and ornaments' steps counted (1000000)
 bars = 4000             # bars of one unrolled piece (20000)

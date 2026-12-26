@@ -46,6 +46,7 @@ step = "3/8"
 [score.loop]
 from = "1"
 rest = 3
+turn = "125"           # the sinking is ours: left out where the first scene follows
 
 [[score.expression]]
 word = "sehr zart"

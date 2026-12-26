@@ -1,0 +1,25 @@
+[package]
+name = "ascmearc-neural"
+description = "Small neural networks for sound that is made as it is heard: many voices on one set of weights, a few frames at a time. Plain Rust, no I/O, no threads; the same bits on every platform."
+version.workspace = true
+edition.workspace = true
+# Measured, not the workspace's pinned toolchain: `as_chunks` on slices (docs/dev/releases.md
+# "Minimum Rust versions").
+rust-version = "1.88"
+publish.workspace = true
+license = "MIT OR Apache-2.0"
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Sines and logarithms for the tables, a few logarithms a frame, and the square root, pure Rust: the
+# platform's own last bits differ.
+libm.workspace = true
+
+[features]
+default = ["std"]
+# The standard library; without it the crate is `#![no_std]` and needs only `alloc`.
+std = []
+
+[lints]
+workspace = true

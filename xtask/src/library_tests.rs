@@ -132,6 +132,7 @@ fn no_library_crate_reads_outside_its_directory() {
         "ascmearc-floors",
         "ascmearc-lang",
         "ascmearc-music",
+        "ascmearc-neural",
         "ascmearc-score",
         "ascmearc-synth",
     ] {

@@ -31,7 +31,7 @@
 //! many voices it needs, whether its pool holds them) is the player's.
 
 pub mod file;
-mod lanes;
+pub(crate) mod lanes;
 mod notes;
 mod ornaments;
 mod position;
@@ -67,7 +67,7 @@ use crate::score::{Channel, Score};
 
 use alloc::string::String;
 use alloc::vec::Vec;
-pub(crate) use position::name as position_name;
+pub(crate) use position::{Position, name as position_name};
 
 /// The texts of a piece, which the diagnostics' places are counted in: the score's ABC, its
 /// performance file's, and the defaults'.
@@ -196,6 +196,32 @@ impl Fault {
             message: self.message,
             in_macro: None,
         }
+    }
+}
+
+impl Performance {
+    /// The performance of a piece that runs on into another instead of looping: what it does from
+    /// `[loop].turn` on for the turn's sake is left out. With no `turn`, the same.
+    #[must_use]
+    pub fn onward(&self) -> Performance {
+        let mut onward = self.clone();
+        let turn = (self.looped.as_ref()).and_then(|l| l.get_ref().turn.as_ref());
+        let Some(turn) = turn.and_then(|t| Position::parse(t.get_ref()).ok()) else {
+            return onward;
+        };
+        // What does not parse stays, for the compile to refuse.
+        let before = |at: &file::Spanned<String>| {
+            Position::parse(at.get_ref()).map_or(true, |at| !at.reaches(&turn))
+        };
+        if let Some(tempo) = &mut onward.tempo {
+            tempo.get_mut().ramp.retain(|r| before(&r.get_ref().from));
+        }
+        onward.lane.retain_mut(|lane| {
+            let points = &mut lane.get_mut().points;
+            points.retain(|p| before(&p.get_ref().at));
+            !points.is_empty()
+        });
+        onward
     }
 }
 
