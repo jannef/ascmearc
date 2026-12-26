@@ -10,10 +10,14 @@ pub const CONTENT_DIRS: [&str; 5] = ["campaigns", "data", "lang", "music", "vaul
 /// The folder of the scores, the one place a content file may be other than TOML.
 pub const MUSIC: &str = "music/";
 
+/// The folder of the sung lines, which `cargo xtask sung` reads and the game does not.
+const SUNG: &str = "music/sung/";
+
 /// Whether the file at `rel` (relative to a content root, or to a mod's folder) is content: a
-/// `.toml` file, or a score (`.abc`) directly under [`MUSIC`] (docs/design/music.md §3.2).
+/// `.toml` file, or a score (`.abc`) directly under [`MUSIC`] (docs/design/music.md §3.2), and
+/// nothing of the sung lines.
 pub fn is_content_file(rel: &str) -> bool {
-    rel.ends_with(".toml")
+    (rel.ends_with(".toml") && !rel.starts_with(SUNG))
         || (rel.ends_with(".abc")
             && rel
                 .strip_prefix(MUSIC)

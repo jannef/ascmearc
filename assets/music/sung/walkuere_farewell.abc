@@ -24,7 +24,10 @@
 %     after it (32, 40). The arc of 60 to 61 is a tie
 %   - the arcs over 42 to 46 and 47 to 48 are the print's own over his line: each is one great phrase
 %   - "cresc." (49) is the first edition's, and the only dynamic he has; it is written to the end of 50, the orchestra's f
-%   - no breath mark is printed: none is written
+%   - no breath mark is printed. OURS are the three !breath!, before "letz' es mich" (44), "muss es scheidend"
+%     (52), and "die Gottheit" (59), each after a long note, where the line has no rest and is too long for one
+%     breath; and OURS is all of walkuere_farewell.toml beside this file, how loud each phrase is
+%   - the sign ˈ stands before the syllable a word is stressed on, ˌ before a compound's second; small words that lean on the next have none
 %   - left out: his "Gott!" (1, a quarter, E3), the end of the sentence before
 %
 % HOW HE SINGS, by the stage directions: 54 "Er fasst ihr Haupt in beide Haende" (he takes her head in both
@@ -61,31 +64,31 @@ z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
 [K:G][Q:1/4=62 "Langsam"]z16 | z8 z4 z2G,2 | G,6G,2 A,6E,F, | G,8 z4 z2G,2 | % bar 28
 w: | Der | Au- gen leuch- ten- des | Paar, das |
-w: | der | ʔao̯- ɡən lɔø̯ç- tən- dəs | pʰar das |
+w: | der | ˈʔao̯- ɡən ˈlɔø̯ç- tən- dəs | ˈpʰar das |
 A,6E,2 C6B,A, | B,8 z4 z2^D,2 | E,3F, G,2G,2 A,6(B,C) | C2B,2 z2G,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 32
 w: oft ich lä- chelnd ge- | kos't, wenn | Kam- pfes- lust ein Kuss dir_ | lohn- te, wenn kin- disch lal- lend der |
-w: ʔɔft ɪç lɛ- çəlnt ɡə- | kʰost vɛn | kʰam- pfəs- lʊst ae̯n kʰʊs dir_ | lon- tə vɛn kʰɪn- dɪʃ la- lənt der |
+w: ˈʔɔft ɪç ˈlɛ- çəlnt ɡə- | ˈkʰost vɛn | ˈkʰam- pfəs- lʊst ae̯n ˈkʰʊs dir_ | ˈlon- tə vɛn ˈkʰɪn- dɪʃ ˈla- lənt der |
 D3C B,2zG, B,3G, (3:2:3C2B,2A,2 | B,6z2 z4 z2F,3/F,/ | G,6G,2 C6C,E, | G,8 z4 z2G,2 | % bar 36
 w: Hel- den Lob von hol- den Lip- pen dir | floss: die- ser | Au- gen strah- len- des | Paar, das |
-w: hɛl- dən lop fɔn hɔl- dən lɪ- pən dir | flɔs di- zər | ʔao̯- ɡən ʃtra- lən- dəs | pʰar das |
+w: ˈhɛl- dən ˈlop fɔn ˈhɔl- dən ˈlɪ- pən dir | ˈflɔs di- zər | ˈʔao̯- ɡən ˈʃtra- lən- dəs | ˈpʰar das |
 A,6=F,2 C6B,3/C/ | D8 z4 z2E,2 | E,3F, G,2^G,G, A,6(B,C) | C2^D,2 z2B,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 40
 w: oft im Sturm mir ge- | glänzt, wenn | Hoff- nungs- seh- nen das Herz mir_ | seng- te, nach Wel- ten- won- ne mein |
-w: ʔɔft ɪm ʃtʊrm mir ɡə- | ɡlɛntst vɛn | hɔf- nʊŋs- ze- nən das hɛrts mir_ | zɛŋ- tə nax vɛl- tən- vɔ- nə mae̯n |
-D3C (3:2:4B,2A,2zB, E4 E,2F,G, | G,4 ^A,,4 z4 z2(F,2 | [Q:1/4=62]B,6^B,2 ^C8 | ^C6B,^A, B,6B,B, | % bar 44
+w: ˈʔɔft ɪm ˈʃtʊrm mir ɡə- | ˈɡlɛntst vɛn | ˈhɔf- nʊŋs- ˌze- nən das ˈhɛrts mir_ | ˈzɛŋ- tə nax ˈvɛl- tən- ˌvɔ- nə mae̯n |
+D3C (3:2:4B,2A,2zB, E4 E,2F,G, | G,4 ^A,,4 z4 z2(F,2 | [Q:1/4=62]B,6^B,2 ^C8 | !breath!^C6B,^A, B,6B,B, | % bar 44
 w: Wunsch ver- lang- te, aus wild we- ben- dem | Ban- gen: zum | letz- ten Mal | letz' es mich heut' mit des |
-w: vʊnʃ fɛr- laŋ- tə ao̯s vɪlt ve- bən- dəm | ba- ŋən tsʊm | lɛts- tən mal | lɛts ɛs mɪç hɔø̯t mɪt dɛs |
+w: ˈvʊnʃ fɛr- ˈlaŋ- tə ao̯s ˈvɪlt ˈve- bən- dəm | ˈba- ŋən tsʊm | ˈlɛts- tən ˈmal | ˈlɛts ɛs mɪç ˈhɔø̯t mɪt dɛs |
 =C6B,2 B,4 A,3z | B,6F,2 ^G,8) | z4 z2(B,,2 ^G,6F,E, | E,4 ^C,2)z2 F,6^G,A, | % bar 48
 w: Le- be- woh- les | letz- tem Kuss! | Dem glück- li- chern | Man- ne glän- ze sein |
-w: le- bə- vo- ləs | lɛts- təm kʰʊs | dem ɡlʏk- lɪ- çərn | ma- nə ɡlɛn- tsə zae̯n |
-^G,8 z4 !crescendo(!G,4 | B,8 =F,4 E,2D,2!crescendo)! | C12 B,,4 | _B,,4 D,4 =F,4 F,2E,2 | % bar 52
+w: le- bə- ˈvo- ləs | ˈlɛts- təm ˈkʰʊs | dem ˈɡlʏk- lɪ- çərn | ˈma- nə ˈɡlɛn- tsə zae̯n |
+^G,8 z4 !crescendo(!G,4 | B,8 =F,4 E,2D,2!crescendo)! | C12 B,,4 | !breath!_B,,4 D,4 =F,4 F,2E,2 | % bar 52
 w: Stern: dem | un- se- li- gen | Ew'- gen | muss es schei- dend sich |
-w: ʃtɛrn dem | ʔʊn- ze- lɪ- ɡən | ʔev- ɡən | mʊs ɛs ʃae̯- dənt zɪç |
+w: ˈʃtɛrn dem | ˈʔʊn- ze- lɪ- ɡən | ˈʔev- ɡən | mʊs ɛs ˈʃae̯- dənt zɪç |
 G,8 C,4 z4 | z16 | z8 z4 z2E,2 | E,8 ^D,6D,2 | % bar 56
 w: schlie- ssen. | | Denn | so kehrt der |
-w: ʃli- sən | | dɛn | zo kʰert der |
-G,8 A,6A,2 | B,4 z4 C8 | _A,8 =F,4 D,4 | G,16- | % bar 60
+w: ˈʃli- sən | | dɛn | zo ˈkʰert der |
+G,8 A,6A,2 | B,4 z4 C8 | _A,8 =F,4 !breath!D,4 | G,16- | % bar 60
 w: Gott sich dir | ab, so | küsst er die | Gott- |
-w: ɡɔt zɪç dir | ʔap zo | kʰʏst er di | ɡɔt- |
+w: ˈɡɔt zɪç dir | ˈʔap zo | ˈkʰʏst er di | ˈɡɔt- |
 G,4 B,,8 B,,4 | [Q:1/4=62]C,8 z8 | z16 | z16 | % bar 64
 w: _ heit von | dir! | | |
 w: _ hae̯t fɔn | dir | | |

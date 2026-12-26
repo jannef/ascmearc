@@ -1,0 +1,60 @@
+# How loud Wotan sings (`cargo xtask sung`; xtask/src/music_sung.rs): our own reading, for the print has one
+# "cresc." (49) over his whole song and no other mark. Each entry holds until the next, and stands at a breath's
+# first note. When the piece itself is sung, these go into its own performance file.
+#
+# "Zum letzten Mal" (42 to 45) is the song's height, but for the outcry over the god without fortune (49); from there
+# he turns away, softer with every phrase, to the kiss (59).
+
+[[score.expression]]    # "nach Weltenwonne mein Wunsch verlangte"
+word = "ours"
+at = "40:2+1/8"
+voices = ["Wot"]
+gain = 1.0
+
+[[score.expression]]    # "aus wild webendem Bangen": as at the beginning
+word = "ours"
+at = "41:2+5/24"
+voices = ["Wot"]
+gain = 0.0
+
+[[score.expression]]    # "zum letzten Mal letz' es mich heut'"
+word = "ours"
+at = "42:4+1/8"
+voices = ["Wot"]
+gain = 2.0
+
+[[score.expression]]    # "letztem Kuss! Dem gluecklichern Manne": as at the beginning
+word = "ours"
+at = "46"
+voices = ["Wot"]
+gain = 0.0
+
+[[score.expression]]    # "dem unseligen Ew'gen", with the print's crescendo
+word = "ours"
+at = "49:4"
+voices = ["Wot"]
+gain = 3.0
+
+[[score.expression]]    # "muss es scheidend sich schliessen": he has fallen back, by the crescendo's 4 dB
+word = "ours"
+at = "52"
+voices = ["Wot"]
+gain = -4.0
+
+[[score.expression]]    # "Denn so kehrt der Gott sich dir ab": 2 dB under the beginning
+word = "ours"
+at = "55:4+1/8"
+voices = ["Wot"]
+gain = -6.0
+
+[[score.expression]]    # "so kuesst er": 4 under
+word = "ours"
+at = "58:3"
+voices = ["Wot"]
+gain = -8.0
+
+[[score.expression]]    # "die Gottheit von dir!": 5 under
+word = "ours"
+at = "59:4"
+voices = ["Wot"]
+gain = -9.0

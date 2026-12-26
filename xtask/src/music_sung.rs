@@ -21,10 +21,18 @@
 //! (`|:`) has no `|` in the `w:` lines: there a `|` would go on to the next bar (ABC 2.1, 5.1).
 //!
 //! A score written is `tempo 60`, then `NOTE:SECONDS=SYLLABLE` for each note and `z:SECONDS` for a
-//! rest, so a length is seconds; the bar, the printed words, and the marks are remarks (`# `) before the note
+//! rest, so a length is seconds, and `loud DB` before a breath that is not sung as loud as a voice with no
+//! mark; the bar, the printed words, and the marks are remarks (`# `) before the note
 //! they stand at; those of a tied note, before what comes after it. Slurs are not written: a reader that
 //! wants a phrase takes it from the sung file. Every length is the difference of two times rounded to a
 //! tenth of a millisecond, so nothing adds up.
+//!
+//! **Our own reading** of a line, where the print has no mark, stands apart from the print: breaths as
+//! `!breath!` in the sung file, said in its header to be ours, and loudness in `sung/ID.toml`, whose
+//! `[[score.expression]]` entries are a performance file's own (`ascmearc_score::perform::file`). It holds
+//! nothing else, for the clock is the piece's. `loud` is the loudness of a breath's first note, marks and
+//! expressions together, against the unmarked voice (`[dynamics].start`). A `ˈ` in the second `w:` line
+//! stands before a stressed syllable and a `ˌ` before one half stressed, as the phonetic alphabet has them; nothing reads it yet.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -33,7 +41,8 @@ use std::path::Path;
 
 use ascmearc_score::abc::ast::{BodyLine, Element, FieldValue, LyricToken, Section};
 use ascmearc_score::expand::{Item, Limits, Mark, Timeline, TimelineVoice, expand};
-use ascmearc_score::perform::file::Defaults;
+use ascmearc_score::fixed::Fixed;
+use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::time::{TempoMap, Time};
 use ascmearc_sfx::files::music::PerformanceFile;
@@ -88,15 +97,27 @@ pub(crate) fn all() -> Result<BTreeMap<String, Vec<(String, String)>>, String> {
     for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
         let path = entry.map_err(|e| e.to_string())?.path();
         let name = path.file_name().unwrap_or_default().to_string_lossy();
+        if name.ends_with(".toml") && path.with_extension("abc").exists() {
+            continue; // Read with its .abc.
+        }
         let Some(id) = name.strip_suffix(".abc") else {
-            return Err(format!("music/sung/{name}: only .abc files belong here"));
+            return Err(format!(
+                "music/sung/{name}: only .abc files belong here, and a .toml beside its .abc"
+            ));
         };
         let read = |path: &Path| {
             fs::read_to_string(path)
                 .map_err(|e| format!("music/sung/{name}: {}: {e}", path.display()))
         };
+        let cues = path.with_extension("toml");
+        let cues = if cues.exists() {
+            read(&cues)?
+        } else {
+            String::new()
+        };
         let voices = scores(
             &read(&path)?,
+            &cues,
             &read(&music.join(&*name))?,
             &read(&music.join(format!("{id}.toml")))?,
             &read(&music.join("defaults.toml"))?,
@@ -112,6 +133,7 @@ pub(crate) fn all() -> Result<BTreeMap<String, Vec<(String, String)>>, String> {
 /// The scores of the singers of `sung` over the piece `abc` as `performance` has it played.
 fn scores(
     sung: &str,
+    cues: &str,
     abc: &str,
     performance: &str,
     defaults: &str,
@@ -124,11 +146,59 @@ fn scores(
     let sources = Sources::new(abc, performance, defaults);
     let compiled = compile_piece(&sources, file.score.get_ref(), &numbers, &Limits::DEFAULT)
         .map_err(|e| format!("the piece: {}", e.first()))?;
+    let loud = loudness(sung, cues, &line, defaults, &numbers)?;
     let mut out = Vec::new();
-    for voice in &line.voices {
-        let text = score(voice, &line, &words, &compiled.score.tempo)
+    for (voice, loud) in line.voices.iter().zip(&loud) {
+        let text = score(voice, &line, &words, &compiled.score.tempo, loud)
             .map_err(|(at, e)| format!("line {}: {e}", line_of(sung, at)))?;
         out.push((voice.id.clone(), text));
+    }
+    Ok(out)
+}
+
+/// Each voice's notes, when they begin and how many dB over an unmarked voice they are sung: the
+/// marks of `sung` and the expressions of `cues`.
+fn loudness(
+    sung: &str,
+    cues: &str,
+    line: &Timeline,
+    defaults: &str,
+    numbers: &Defaults,
+) -> Result<Vec<Vec<(Time, f64)>>, String> {
+    #[derive(serde::Deserialize)]
+    struct Cues {
+        score: Performance,
+    }
+    let refused = |e: String| format!("its .toml: {e}");
+    let table: toml::Table = toml::from_str(cues).map_err(|e| refused(e.to_string()))?;
+    let score = table.get("score").and_then(|score| score.as_table());
+    let more = (table.keys().filter(|key| *key != "score"))
+        .chain((score.iter().flat_map(|s| s.keys())).filter(|key| *key != "expression"))
+        .next();
+    if let Some(key) = more {
+        return Err(refused(format!(
+            "`{key}`: only [[score.expression]] belongs here"
+        )));
+    }
+    // A performance names every voice of its score; these follow, so that a refusal's line is the file's.
+    let mut cues = cues.to_string();
+    for voice in &line.voices {
+        write!(cues, "\n[[score.voice]]\nid = {:?}\n", voice.id).expect("a string takes it");
+    }
+    let performance: Cues = toml::from_str(&cues).map_err(|e| refused(e.to_string()))?;
+    let sources = Sources::new(sung, &cues, defaults);
+    let compiled = compile_piece(&sources, &performance.score, numbers, &Limits::DEFAULT)
+        .map_err(|e| format!("as performed: {}", e.first()))?;
+    let marks: toml::Table = toml::from_str(defaults).map_err(|e| e.to_string())?;
+    let marks = &marks["dynamics"];
+    let start = (marks["start"].as_str()).and_then(|name| marks[name].as_float());
+    let start = start.ok_or("the defaults' [dynamics].start names no mark")?;
+    let mut out = vec![Vec::new(); line.voices.len()];
+    for note in &compiled.score.notes {
+        let id = &compiled.score.channels[usize::from(note.channel)].id;
+        let voice = line.voices.iter().position(|voice| voice.id == *id);
+        let gain = note.gain.raw() as f64 / Fixed::ONE.raw() as f64;
+        out[voice.expect("a channel is a voice")].push((note.onset, gain - start));
     }
     Ok(out)
 }
@@ -309,6 +379,7 @@ fn score(
     line: &Timeline,
     words: &BTreeMap<u32, (Word, Word)>,
     tempo: &TempoMap,
+    loud: &[(Time, f64)],
 ) -> Result<String, (u32, String)> {
     // What is sung or silent, from its second on: the remark before it, the note, the syllable.
     let mut sung: Vec<(f64, String, String)> = Vec::new();
@@ -369,6 +440,12 @@ fn score(
             None if resting => return Err(refused("a breath begins on a held syllable")),
             None => String::new(),
         };
+        // The breath's loudness is a line of its own under its remark.
+        let own = (loud.iter()).find(|(at, _)| *at >= item.at);
+        let own = own.map_or(0.0, |(_, db)| (db * 10.0).round() / 10.0);
+        if resting && own != 0.0 {
+            write!(remark, "\nloud {own}").expect("a string takes it");
+        }
         resting = false;
         let graces: Vec<_> = item.graces.iter().flat_map(|g| &g.notes).collect();
         let long = GRACE * graces.len() as f64;
@@ -429,11 +506,16 @@ mod tests {
     const FILE: &str =
         "[[score.voice]]\nid = \"Vc\"\n[[play.voice]]\nid = \"Vc\"\npatch = \"sine\"\n";
 
-    fn sung(sung: &str, piece: &str) -> Result<String, String> {
+    fn sung(text: &str, piece: &str) -> Result<String, String> {
+        cued(text, "", piece)
+    }
+
+    fn cued(sung: &str, cues: &str, piece: &str) -> Result<String, String> {
         let defaults = crate::workspace_root().join("assets/music/defaults.toml");
         let defaults = std::fs::read_to_string(defaults).unwrap();
         let all = scores(
             &format!("{HEAD}{sung}"),
+            cues,
             &format!("{HEAD}{piece}"),
             FILE,
             &defaults,
@@ -461,10 +543,12 @@ mod tests {
     #[test]
     fn a_singers_score_is_on_the_pieces_clock() {
         let text = sung(SUNG, PIECE).unwrap();
-        let notes: Vec<&str> = (text.lines().filter(|l| !l.starts_with('#')))
-            .flat_map(str::split_whitespace)
-            .skip(2)
-            .collect();
+        let notes: Vec<&str> = (text
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.starts_with("loud")))
+        .flat_map(str::split_whitespace)
+        .skip(2)
+        .collect();
         // The fermata lasts twice its beat, and the last bar is twice as fast.
         assert_eq!(
             notes.join(" "),
@@ -472,18 +556,52 @@ mod tests {
              C5:0.3000=du z:0.1200 E5:0.0800=du D5:1.0000"
         );
         assert!(text.contains("\n# bar 1\nz:"), "{text}");
+        assert!(text.contains("\n# !p! Wei-\nloud -3.2\nC5"), "{text}");
+    }
+
+    #[test]
+    fn a_breath_is_as_loud_as_the_marks_and_our_own_cues_say() {
+        // mf is the unmarked voice, p 3.2 dB under it.
+        let text = sung(SUNG, PIECE).unwrap();
+        assert!(text.contains("\n# !p! Wei-\nloud -3.2\nC5"), "{text}");
+        let cue = |at: &str, gain: &str| {
+            format!(
+                "[[score.expression]]\nword = \"ours\"\nat = \"{at}\"\nvoices = [\"Wog\"]\ngain = {gain}\n"
+            )
+        };
+        let cues = cue("1:2", "3.2") + &cue("4:2", "5.0");
+        let text = cued(SUNG, &cues, PIECE).unwrap();
         assert!(text.contains("\n# !p! Wei-\nC5"), "{text}");
+        assert!(text.contains("du\nloud 1.8\nE5:0.0800=du D5"), "{text}");
+
+        for (cues, message) in [
+            (cue("9", "1.0"), "3:6"),
+            (
+                cues + "[score.piece]\ngain = 1.0\n",
+                "`piece`: only [[score.expression]]",
+            ),
+            ("[play]\n".into(), "`play`: only [[score.expression]]"),
+        ] {
+            let refused = cued(SUNG, &cues, PIECE).unwrap_err();
+            assert!(refused.contains(message), "{refused}");
+        }
     }
 
     #[test]
     fn what_stands_on_a_tied_note_comes_before_the_next_thing_written() {
-        let text = "V:Wog\n|: {f}c3- | c !mf!c- !<(!c :|\nw: la | _ di _ |\nw: la | _ di _ |\n";
+        let text = "V:Wog\n|: {f}c3- | c !mf!c- !<(!c!<)! :|\nw: la | _ di _ |\nw: la | _ di _ |\n";
         let text = sung(text, "V:Vc\n|: C,3 | C,3 :|\n").unwrap();
         // The grace note has nothing before it to take from, so the note after it gives the time.
         let start = "# bar 1 la\nF5:0.0900=la C5:3.9100\n# bar 2 !mf! di\nC5:1.9100=di\n";
         assert!(text.contains(start), "{text}");
-        assert!(text.contains("\n# !crescendo(! bar 1 la\n"), "{text}");
-        assert!(text.ends_with("C5:2.0000=di\n# !crescendo(!\n"), "{text}");
+        assert!(
+            text.contains("\n# !crescendo(! !crescendo)! bar 1 la\n"),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("C5:2.0000=di\n# !crescendo(! !crescendo)!\n"),
+            "{text}"
+        );
 
         for (from, to, message) in [
             ("w: Wei- | _ a!", "w: Wei- | Oh a!", "line 9: the words"),
