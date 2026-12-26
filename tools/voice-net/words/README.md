@@ -233,3 +233,28 @@ there was no such thing. The breath after p, t, k has a little hiss over 3.5 kHz
 | and the breath's hiss | +0.013 ± 0.012 | +0.006 ± 0.013 | +0.011 ± 0.008 | -0.017 ± 0.022 |
 
 So the first helps a little and the second does no harm; no more is claimed for it.
+
+## The clearer vowels, taught to the voice itself (2026-12-26, before any training; #4413)
+
+**The question:** can the voice's network sing the clearer vowels by its own weights, so that the plain mouth beside it (`coloured` in
+`../singer/sung_words.py`, `[colour]` in `singers.toml`) goes for vowels? It is to copy what the ear chose, not to better it: no word is expected to become
+clearer. Real sung vowels were tried above and did not help; there is no sung German to learn from, and no ö or ü in what there is.
+
+*Inputs.* Beside the five vowels of the old lessons a place for each vowel of the table that is a sound of its own: a e i o u ɛ ɔ ɪ ʊ ə ɐ e̯ y ʏ ø œ æ ʌ ɜ (ɑ is a).
+Each begins as the table's mixture. The breath's place comes with it if the common list has one by then.
+
+*Lessons.* Half of each batch the old real ones, with the five old places, unchanged. Half made by our own tools: today's voice with `coloured` at
+`share` 0.5 and `mixed` 1, for every singer's place and the blends in use, held notes and glides from one vowel to another, over each voice's whole range. No recording is in them.
+
+*Runs.* From `free-e4` at 20,000 steps, 8,000 more, seeds 1 to 3, one at a time. All are told, none is chosen by its result.
+
+*It passes if all four hold*, the mean of the three seeds against today's tools (the plain mouth beside the voice):
+
+1. **Words.** 40 new German and 24 new English lines, written before the first run and used once, by women and men: neither recogniser is worse by two standard errors in
+   either language, the line the unit.
+2. **Colour.** Each vowel, women and men, low, middle, and high: no more than 1 dB from today's in the mean over seven bands.
+3. **The old voice.** On the real validation takes the distance is no more than 2 % over `free-e4`'s, and no singer's bands have moved towards the mean of all by more than a tenth of
+   the way between.
+4. **No leaps.** The 99.9th hundredth of the change over 30 ms, of the loudness and of each band, is no more than 1 dB over today's.
+
+"küsst", "Paar", "Stern", "webendem" are sung and told, and decide nothing. If it fails, `coloured` stays as one small function. No second set of numbers is tried on the same lines.
