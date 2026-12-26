@@ -241,10 +241,11 @@ mastery before the next. It gets the calling's [talents](talents.md) at their le
 further, it goes on the same way.
 
 Veterans, sergeants, captains, war chiefs, thanes, kings, and a hobgoblin warlord have the same
-calling, the officer's. The rank is the level. An archer, a bowman, and a crossbowman are all
-archers, a shaman and a high shaman both shamans. A mage and an archmage are warcasters, and an
-assassin is a stalker who has killed for longer. A kobold alchemist and a goblin firebomber are
-both [bombers](creature-powers.md#throws). An orc warlord is a berserker who has outlived the rest.
+calling, the officer's. The rank is the level. An archer, a bowman, a slinger, and a crossbowman are
+all archers, a shaman and a high shaman both shamans. A mage and an archmage are warcasters, and an
+assassin is a stalker who has killed for longer. An arbalester is the best of the sharpshooters. A
+kobold alchemist and a goblin firebomber are both [bombers](creature-powers.md#throws). An orc
+warlord is a berserker who has outlived the rest.
 
 A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 [hit points](hit-points.md#hit-points) may do it, unless its will holds.

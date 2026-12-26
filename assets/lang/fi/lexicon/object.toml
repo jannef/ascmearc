@@ -107,9 +107,7 @@ draugr_corpse = { word = "draugrin raato/1*F", forms = { material = "lihainen" }
 draugr_lord_corpse = { word = "draugrien ruhtinaan raato/1*F", forms = { material = "lihainen" } }
 dread_lord_corpse = { word = "kauhuruhtinaan raato/1*F", forms = { material = "lihainen" } }
 dried_meat = "kuiva|liha|suikale/48"
-drow_arbalester_corpse = { word = "tummahaltia-ampujan ruumis/41", forms = { material = "lihainen" } }
 drow_blademaster_corpse = { word = "tummahaltiamiekkamestarin ruumis/41", forms = { material = "lihainen" } }
-drow_crossbowman_corpse = { word = "tummahaltiavarsijousimiehen ruumis/41", forms = { material = "lihainen" } }
 drow_high_priestess_corpse = { word = "tummahaltiaylipapittaren ruumis/41", forms = { material = "lihainen" } }
 drow_matron_corpse = { word = "tummahaltiaemännän ruumis/41", forms = { material = "lihainen" } }
 drow_priestess_corpse = { word = "tummahaltiapapittaren ruumis/41", forms = { material = "lihainen" } }
@@ -122,7 +120,6 @@ duergar_corpse = { word = "harmaakääpiön ruumis/41", forms = { material = "li
 duergar_hulk_corpse = { word = "harmaakääpiöjärkäleen ruumis/41", forms = { material = "lihainen" } }
 duergar_mindbreaker_corpse = { word = "harmaakääpiömielenmurtajan ruumis/41", forms = { material = "lihainen" } }
 duergar_miner_corpse = { word = "harmaakääpiölouhijan ruumis/41", forms = { material = "lihainen" } }
-duergar_slinger_corpse = { word = "harmaakääpiölinkomiehen ruumis/41", forms = { material = "lihainen" } }
 duergar_spider_rider_corpse = { word = "harmaakääpiöhämähäkkiratsastajan ruumis/41", forms = { material = "lihainen" } }
 duergar_trader_corpse = { word = "harmaakääpiökauppiaan ruumis/41", forms = { material = "lihainen" } }
 dwarven_miser_corpse = { word = "kääpiösaiturin ruumis/41", forms = { material = "lihainen" } }

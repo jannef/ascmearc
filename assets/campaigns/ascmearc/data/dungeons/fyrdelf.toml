@@ -54,7 +54,7 @@ population = [
     "dretch", "duergar", "duergar+master_smith", "ogre", "burning_skull", "quasit", "troll",
     "earth_elemental", "knocker", "hell_hound", "hill_troll", "fire_salamander",
     "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar+skeleton",
-    "duergar_slinger", "duergar+crossbowman", "duergar+veteran",
+    "duergar+stone_slinger", "duergar+crossbowman", "duergar+veteran",
     "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin", "hobgoblin+archer", "hobgoblin+legionnaire", "hobgoblin+warcaster",
     "hobgoblin+sergeant",
