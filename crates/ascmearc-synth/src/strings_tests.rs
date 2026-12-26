@@ -557,6 +557,7 @@ fn a_plucked_patch_plays_in_tune_and_a_place_used_again_starts_clean() {
             level: 0.0,
         }],
         voices: 1,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: crate::section::Players::DEFAULT,
     };
