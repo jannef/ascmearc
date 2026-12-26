@@ -100,7 +100,7 @@ number held it, that would show in the bound.
 ## More players, for the compass and the breath (criteria 16:32, before the lessons were made)
 
 A piece of ours asks a clarinet for keys 51 to 81. The lessons were 13 minutes by three players, nearly all from 57 to 74. Three more players' single notes and scales, over the whole compass and at several loudnesses, are added
-(about 50 minutes; those played badly on purpose in tone or breath are left out), and the chorale's takes count three times, so that phrases stay half of what is heard. The pitch of all lessons is now the quiet reading. All else is as before: the same recipe, 10,000 steps,
+(75 of 90 minutes; those played badly on purpose in tone or breath are left out), and the phrases' takes count five times, so that they stay half of what is heard (three times as first written, when 50 minutes were guessed; changed before any training). The pitch of all lessons is now the quiet reading. All else is as before: the same recipe, 10,000 steps,
 seeds 1 and 2, calmed when it plays, the standing noises chosen in the same way. Every sixth note of the new players is kept out.
 
 It takes the old one's place if, in the mean of the two seeds:

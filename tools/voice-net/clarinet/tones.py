@@ -15,7 +15,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "instruments")]
-AGAIN = 3  # how often the phrases' takes count
+AGAIN = 5  # how often the phrases' takes count
 
 
 def one(job):
