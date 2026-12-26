@@ -3,14 +3,14 @@
 //!
 //! Both go on in small pieces of work, off the thread that must not wait, and how the work is cut
 //! up changes no bit. A performance is small and comes out the same each time, so whoever plays a
-//! piece can keep it; a take is made a little ahead of the sound, each time it is heard.
+//! piece can keep it; a take is made ahead of the sound, each time it is heard ([`Take`] says how far).
 //!
 //! All times are seconds from the breath's beginning, which is its first sound's.
 
 use alloc::vec::Vec;
 use core::array::from_fn;
 
-use ascmearc_neural::curves::{exp, sin_cos};
+use ascmearc_neural::curves::{exp, sin_cos, smooth};
 use ascmearc_neural::{
     Asked, Breath, Colour, Desk, HOP, Held, Limiter, Moment, Network, Note, Performer, Phrase,
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
@@ -23,16 +23,17 @@ const TAIL: f32 = 16.0;
 /// Seconds the voice has before the first of all that sounds, and after the last.
 const BEFORE: f32 = 0.1;
 const AFTER: f32 = 0.6;
-/// A performer knows nothing softer than this. From there the voice comes and goes by so many dB a
-/// second.
-const LEAST: f32 = -29.0;
+/// dB a second by which a singer comes before the first moment that sounds and goes after the last.
 const STEEP: f32 = 300.0;
-/// The softest that the voices' lessons were.
-const QUIET: f32 = -34.0;
+/// Seconds that an instrument is let in before its first note and out after its last, and those in
+/// which it rises: in its lessons none ever stood there at full strength, and there it clicks.
+const PLAYS: [f32; 3] = [0.05, 0.15, 0.08];
+/// dB from which it rises.
+const RISES: f32 = 24.0;
 /// dB over the artist's middle loudness: the most for the mean of 0.1 s, and for a sample.
 const MOST: [f32; 2] = [16.0, 23.0];
-/// How far a [`Wish::level`] lies over ten times the logarithm of the samples' mean square.
-const OVER: f32 = 53.0;
+/// The vowel of what has no words.
+const AH: [f32; VOWELS] = [1.0, 0.0, 0.0, 0.0, 0.0];
 /// Frames of the voice in one piece of work, steps of the performer, and steps of the mouth's
 /// network.
 const FRAMES: usize = 8;
@@ -56,6 +57,9 @@ pub struct Mouth {
 
 /// Whoever sings or plays: networks, and the numbers that tell one artist from another. Shared by
 /// all that is heard of them.
+///
+/// One without a [`Mouth`] is an instrument: it sings no words, and where its performer rests it is
+/// silent.
 #[derive(Debug)]
 pub struct Artist {
     /// The voice's network, and the singer's place in it.
@@ -83,21 +87,24 @@ pub struct Artist {
 }
 
 /// What an artist sings in one breath.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Line {
     /// The notes as the voice meets them.
     pub notes: Vec<Note>,
     /// How each is meant, one after the other ([`Asked::manner`]).
     pub manner: Vec<f32>,
-    /// dB over the artist's middle loudness.
+    /// The breath's written loudness, in dB over the one that is the artist's middle. The performance
+    /// is brought to it, so 0 for want of a better one would make every breath as loud.
     pub loud: f32,
-    /// The vowels' shares for each [`HOP`] samples of [`RATE`]; the last goes on.
+    /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
+    /// to 0.6 s after its end; the last goes on. With none all of it is an ah, as an instrument's is.
     pub vowels: Vec<[f32; VOWELS]>,
     /// The consonants, in order, and the semitones that the pitch sags under each.
     pub consonants: Vec<(Held, f32)>,
     /// When the last sound ends.
     pub end: f32,
-    /// For all that is drawn by chance.
+    /// For all that is drawn by chance: another for each breath and for each of those who sing it, or
+    /// two of a choir are one.
     pub seed: u64,
 }
 
@@ -178,6 +185,11 @@ impl Studio {
 }
 
 /// A line on its way to its sound.
+///
+/// Of one with words nothing sounds until the mouth of all of it is known, so it must begin ahead of
+/// its time: `cargo xtask voice-bench` had the first sample of a breath of 10 s after 60 ms of work on
+/// Linux, of which one piece took 18 ms, and without words after 13 ms. While it lasts it holds some
+/// 64 kB for each second of a line with words, and 9 kB of one without, for its frames.
 #[derive(Debug)]
 pub struct Take {
     first: f32,
@@ -188,7 +200,8 @@ pub struct Take {
     seed: u64,
     wishes: Vec<Wish>,
     posing: Option<Posing>,
-    voice: Voice,
+    /// With words, once the mouth is known.
+    voice: Option<Voice>,
     breath: Option<Breath>,
     limiter: Limiter,
     /// Frames that the voice has heard.
@@ -202,10 +215,16 @@ pub struct Take {
 }
 
 impl Take {
-    /// Begins one. `None` where the line has no vowels, the performance has no sound, or a number is
-    /// none.
+    /// Begins one. `None` where nothing sounds in the performance, as in that of a single note too
+    /// short to come up, where the artist's numbers do not fit its networks, or where a number is none.
     #[must_use]
     pub fn new(artist: &Artist, line: &Line, performance: &Performance) -> Option<Self> {
+        let sizes = artist.voice.sizes();
+        let whole = |(held, _): &(Held, f32)| held.at.is_finite() && held.to.is_finite();
+        let fits = artist.singer.sizes(sizes.nodes, sizes.layers) == sizes;
+        if !fits || !line.consonants.iter().all(whole) {
+            return None;
+        }
         let starts = line.consonants.iter().map(|(held, _)| held.at);
         let first = starts.fold(performance.first, f32::min) - BEFORE;
         let wishes = wishes(artist, line, performance, first)?;
@@ -219,13 +238,14 @@ impl Take {
             ..*held
         };
         let words = if posing.is_some() { Breath::LATE } else { 0 };
+        let voice = || Voice::new(&artist.voice, wishes.len(), line.seed);
         Some(Self {
             first,
             held: line.consonants.iter().map(from).collect(),
             ends: [line.notes.last()?.on - first, line.end - first],
             seed: line.seed,
-            limiter: Limiter::new(artist.usual[0][0] - OVER, MOST[0], MOST[1])?,
-            voice: Voice::new(&artist.voice, wishes.len(), line.seed),
+            limiter: Limiter::new(artist.usual[0][0], MOST[0], MOST[1])?,
+            voice: posing.is_none().then(voice),
             raw: Vec::new(),
             late: [Voice::late(&artist.voice), words + Limiter::LATE],
             left: wishes.len() * HOP,
@@ -257,13 +277,16 @@ impl Take {
             }
             return true;
         }
+        let Some(voice) = &mut self.voice else {
+            return false;
+        };
         // After the last frame the voice is silent, whatever it is asked for.
         let last = self.wishes.len() - 1;
         let wishes: [Wish; FRAMES] = from_fn(|k| self.wishes[(self.heard + k).min(last)]);
         self.heard += FRAMES;
         let mut block = [0.0; FRAMES * HOP];
         let desk = &mut studio.desk;
-        (self.voice).sing(&artist.voice, &artist.singer, &wishes, &mut block, desk);
+        voice.sing(&artist.voice, &artist.singer, &wishes, &mut block, desk);
         self.raw.extend(after(&mut self.late[0], &block));
         let whole = self.raw.len() - self.raw.len() % Breath::STEP;
         let (steps, _) = self.raw[..whole].as_chunks_mut::<{ Breath::STEP }>();
@@ -291,7 +314,8 @@ impl Take {
                 share: Colour::share(&wish.vowels, learned, mixed),
             })
             .collect();
-        self.voice = Voice::new(&artist.voice, colours.len(), self.seed).coloured(colours);
+        let voice = Voice::new(&artist.voice, colours.len(), self.seed);
+        self.voice = Some(voice.coloured(colours));
         // Another row of chance than the voice's two.
         self.breath = Breath::new(
             &self.held,
@@ -310,7 +334,8 @@ fn after<'a>(late: &mut usize, sound: &'a [f32]) -> &'a [f32] {
     &sound[first..]
 }
 
-/// What the voice is asked for in each frame, from `first` until [`AFTER`] the line's end.
+/// What the voice is asked for in each frame, from `first` until [`AFTER`] the line's end; `None` where
+/// one of its numbers is none.
 fn wishes(
     artist: &Artist,
     line: &Line,
@@ -318,7 +343,8 @@ fn wishes(
     first: f32,
 ) -> Option<Vec<Wish>> {
     let moments = &performance.moments;
-    let sounds = |moment: &Moment| moment.level > LEAST;
+    let sounds = |moment: &Moment| moment.level > Performer::SILENT;
+    let notes = [line.notes.first()?.on, line.notes.last()?.off];
     let time = |k: usize| performance.first + k as f32 / 100.0;
     let from = time(moments.iter().position(sounds)?);
     let to = time(moments.iter().rposition(sounds)?);
@@ -326,28 +352,39 @@ fn wishes(
         let t = first + (frame * HOP) as f32 / SECOND;
         let moment = moment(moments, 100.0 * (t - performance.first));
         let away = (from - t).max(t - to);
-        let level = if away > 0.0 {
-            LEAST - STEEP * away
+        let level = if artist.mouth.is_none() {
+            played(moment.level, t, notes)
+        } else if away > 0.0 {
+            Some(Performer::SILENT - STEEP * away)
         } else {
-            moment.level
+            Some(moment.level)
         };
         let key = moment.key - line.sag(t);
         let own = libm::roundf(t * SECOND / HOP as f32).max(0.0) as usize;
-        let vowels = *line.vowels.get(own).or(line.vowels.last())?;
+        let vowels = (line.vowels.get(own).or(line.vowels.last())).map_or(AH, |shares| *shares);
         let usual = |k: usize| -> f32 {
             let each = vowels.iter().zip(&artist.usual);
             each.map(|(share, usual)| share * usual[k]).sum()
         };
         let [breath, life] = artist.low.map(|low| between(low, key));
-        Some(Wish {
+        let wish = Wish {
             hertz: 440.0 * exp((key - 69.0) * (core::f32::consts::LN_2 / 12.0)),
-            level: (level + usual(0)).max(QUIET),
+            level: level.map_or(Wish::QUIET, |level| (level + usual(0)).max(Wish::QUIET)),
             bright: moment.bright + usual(1),
-            voiced: 1.0,
+            voiced: if level.is_some() { 1.0 } else { 0.0 },
             vowels,
             life,
             breath: breath + artist.breath,
-        })
+        };
+        let numbers = [
+            moment.level,
+            wish.hertz,
+            wish.bright,
+            wish.breath,
+            wish.life,
+        ];
+        let whole = numbers.iter().chain(&vowels).all(|x| x.is_finite());
+        whole.then_some(wish)
     };
     let frames = (line.end + AFTER - first) * SECOND / HOP as f32;
     let frames = Some(frames).filter(|frames| (1.0..720_000.0).contains(frames))?;
@@ -357,23 +394,29 @@ fn wishes(
 /// Between two moments straight, and outside them the nearest.
 fn moment(moments: &[Moment], at: f32) -> Moment {
     let at = at.clamp(0.0, moments.len() as f32 - 1.0);
-    let (k, share) = (at as usize, at - at as usize as f32);
-    let (a, b) = (moments[k], moments[(k + 1).min(moments.len() - 1)]);
-    let mix = |a: f32, b: f32| a + (b - a) * share;
-    Moment {
-        key: mix(a.key, b.key),
-        level: mix(a.level, b.level),
-        bright: mix(a.bright, b.bright),
+    let next = moments[(at as usize + 1).min(moments.len() - 1)];
+    moments[at as usize].towards(&next, at - at as usize as f32)
+}
+
+/// How loud an instrument is at `t` whose performer is at `level`: its first note begins `on`, its last
+/// ends `off`. `None` where it is silent.
+fn played(level: f32, t: f32, [on, off]: [f32; 2]) -> Option<f32> {
+    let [before, after, long] = PLAYS;
+    if level <= Performer::SILENT || t < on - before || t > off + after {
+        return None;
     }
+    let rises = level - RISES * (1.0 - ((t - on + before) / long).clamp(0.0, 1.0));
+    Some(rises).filter(|level| *level > Performer::SILENT)
 }
 
 impl Line {
     /// How far the pitch sags under the consonants, in semitones.
     fn sag(&self, t: f32) -> f32 {
         let one = |(held, deep): &(Held, f32)| {
-            let far = ((t - held.at) / (held.to - held.at)).clamp(0.0, 1.0);
+            // One of no length has no middle to sag in.
+            let far = ((t - held.at) / (held.to - held.at).max(1e-6)).clamp(0.0, 1.0);
             let (sin, _) = sin_cos(0.5 * far);
-            deep * held.pace.min(1.0) * sin * sin
+            deep * sin * sin
         };
         self.consonants.iter().map(one).sum()
     }
@@ -381,8 +424,7 @@ impl Line {
 
 /// What holds at a key, between the two that are given: from one to the other with no corner.
 fn between([[low, under], [high, over]]: [[f32; 2]; 2], key: f32) -> f32 {
-    let x = ((key - low) / (high - low)).clamp(0.0, 1.0);
-    under + (over - under) * x * x * (3.0 - 2.0 * x)
+    under + (over - under) * smooth((key - low) / (high - low))
 }
 
 #[cfg(test)]

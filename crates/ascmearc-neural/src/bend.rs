@@ -8,7 +8,7 @@
 use alloc::vec::Vec;
 
 use crate::chance::Chance;
-use crate::curves::{exp, sin_cos};
+use crate::curves::{exp, sin_cos, smooth};
 use crate::filter::Filter;
 use crate::poser::Pose;
 use crate::sound::DB;
@@ -78,12 +78,6 @@ pub struct Held {
     pub last: Option<f32>,
     /// dB of the open voice that a quick closure leaves.
     pub leak: Option<f32>,
-}
-
-/// 0 up to 0 and 1 from 1 on, with no corner between.
-pub(crate) fn smooth(x: f32) -> f32 {
-    let x = held(x, 0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
 }
 
 impl Consonant {

@@ -49,6 +49,9 @@ pub(crate) fn held(x: f32, least: f32, most: f32) -> f32 {
 }
 
 impl Wish {
+    /// The [`level`](Self::level) that the lessons gave silence as.
+    pub const QUIET: f32 = -34.0;
+
     /// Silence, before anything was wished for.
     const NONE: Self = Self {
         hertz: 440.0,

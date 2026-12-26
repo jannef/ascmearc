@@ -120,8 +120,7 @@ fn what_is_wished_follows_the_performance() {
     let key = |wish: Wish| 69.0 + 12.0 * libm::log2f(wish.hertz / 440.0);
     let high = wishes(&artist, &line, &even(60.0), -0.2).unwrap();
     assert!((key(at(&high, 0.2)) - 60.0).abs() < 0.01);
-    // Half as deep under a consonant that is half as long.
-    assert!((key(at(&high, 0.5)) - 59.0).abs() < 0.05);
+    assert!((key(at(&high, 0.5)) - 58.0).abs() < 0.05);
     let wish = at(&high, 0.2);
     assert_eq!(
         [wish.level, wish.bright, wish.breath, wish.life],
@@ -129,41 +128,54 @@ fn what_is_wished_follows_the_performance() {
     );
     // Outside the breath it falls 3 dB in a hundredth of a second, and no further than it knows.
     assert!((at(&high, 1.05).level - (22.0 - 29.0 - 15.0)).abs() < 2.0);
-    assert_eq!(at(&high, 1.4).level, QUIET);
+    assert_eq!(at(&high, 1.4).level, Wish::QUIET);
     // Low notes are calmer.
     let low = at(&wishes(&artist, &line, &even(40.0), -0.2).unwrap(), 0.2);
     assert_eq!([low.breath, low.life], [-10.0, 0.5]);
 }
 
-/// The sound is as long as it says, and in its place: the hiss of the s is where the s is.
+/// The sound is as long as it says, and in its place: the voice comes and goes when its performance
+/// does, and a burst is where its consonant lets go.
 #[test]
 fn a_take_sounds_when_its_notes_do() {
-    let (artist, mut line, performance) = (artist(true), line(), even(60.0));
-    // A sag would move all that the voice sings after it.
-    line.consonants[0].1 = 0.0;
-    let take = Take::new(&artist, &line, &performance).unwrap();
-    assert!((take.first() + 0.2).abs() < 1e-6);
-    let sound = heard(&artist, &line, &performance);
-    let frames = (1.8 * SECOND / HOP as f32) as usize;
-    assert!(sound.len().abs_diff(frames * HOP) <= HOP, "{}", sound.len());
+    let artist = artist(true);
     let mute = Line {
         consonants: Vec::new(),
-        ..line.clone()
+        ..line()
     };
-    let without = heard(&artist, &mute, &performance);
-    let changed = |k: &usize| (sound[*k] - without[*k]).abs() > 1e-4;
+    let mut performance = even(60.0);
+    for (k, moment) in performance.moments.iter_mut().enumerate() {
+        // From 0.3 s to 0.7 s.
+        moment.level = if (40..=80).contains(&k) { 0.0 } else { -40.0 };
+    }
+    let take = Take::new(&artist, &mute, &performance).unwrap();
+    assert!((take.first() + 0.2).abs() < 1e-6);
+    let sound = heard(&artist, &mute, &performance);
+    let frames = (1.8 * SECOND / HOP as f32) as usize;
+    assert!(sound.len().abs_diff(frames * HOP) <= HOP, "{}", sound.len());
     let time = |k: usize| k as f32 / SECOND + take.first();
-    let from = time((0..sound.len()).find(changed).unwrap());
-    // Up to the end, whose own air is another.
-    let to = time(
-        (0..sound.len())
-            .rfind(|k| time(*k) < 0.9 && changed(k))
-            .unwrap(),
-    );
+    // The strength of 5 ms about each sample.
+    let strong = |k: usize| sound[k - 110..k + 110].iter().map(|x| x * x).sum::<f32>();
+    let half = strong((0.7 * SECOND) as usize) / 4.0;
+    let mut loud = (110..sound.len() - 110).filter(|k| strong(*k) > half);
+    let (from, to) = (time(loud.next().unwrap()), time(loud.last().unwrap()));
     assert!(
-        (0.33..0.42).contains(&from) && (0.58..0.68).contains(&to),
+        (from - 0.3).abs() < 0.005 && (to - 0.7).abs() < 0.005,
         "{from} to {to}"
     );
+
+    // A burst of 0.03 s begins at full strength a third of it before its consonant ends.
+    let burst = |db| {
+        let mut line = line();
+        let made = &mut line.consonants[0].0.made;
+        (made.burst, made.noise[2], line.consonants[0].0.pace) = (0.03, db, 1.0);
+        heard(&artist, &line, &even(60.0))
+    };
+    let (with, without) = (burst(-10.0), burst(-200.0));
+    let mut other = (0..with.len()).filter(|k| (with[*k] - without[*k]).abs() > 1e-5);
+    let (from, to) = (time(other.next().unwrap()), time(other.last().unwrap()));
+    assert!((from - 0.59).abs() < 0.002, "{from}");
+    assert!((to - 0.62).abs() < 0.005, "{to}");
 }
 
 /// Two takes in turn on one studio are the two alone.
@@ -192,11 +204,55 @@ fn takes_do_not_hear_each_other() {
     }
 }
 
-/// Whoever has no mouth plays the same notes with no words.
+/// Whoever has no mouth plays the notes with no words, rises into the first, and is silent in a rest.
 #[test]
 fn an_instrument_needs_no_mouth() {
-    let sound = heard(&artist(false), &line(), &even(60.0));
+    let line = Line {
+        vowels: Vec::new(),
+        consonants: Vec::new(),
+        ..line()
+    };
+    let mut performance = even(60.0);
+    // It stands at full strength before the first note, and rests from 0.4 s to 0.6 s.
+    for (k, moment) in performance.moments.iter_mut().enumerate() {
+        moment.level = if (50..70).contains(&k) { -30.0 } else { 0.0 };
+    }
+    let wished = |artist: &Artist, t: f32| {
+        let wishes = wishes(artist, &line, &performance, -0.2).unwrap();
+        wishes[((t + 0.2) * SECOND / HOP as f32) as usize]
+    };
+    let (player, singer) = (artist(false), artist(true));
+    let level = |t: f32| (wished(&player, t).level, wished(&player, t).voiced);
+    assert_eq!(level(0.2), (22.0, 1.0));
+    assert_eq!(
+        [level(-0.06), level(0.5), level(1.2)],
+        [(Wish::QUIET, 0.0); 3]
+    );
+    // Half way up.
+    assert!((level(-0.01).0 - 10.0).abs() < 1.0, "{:?}", level(-0.01));
+    assert_eq!(wished(&player, 0.2).vowels, [1.0, 0.0, 0.0, 0.0, 0.0]);
+    assert_eq!(wished(&singer, 0.5).voiced, 1.0);
+    let sound = heard(&player, &line, &performance);
     assert!(sound.iter().any(|v| v.abs() > 1e-4) && sound.iter().all(|v| v.is_finite()));
+}
+
+/// Between a front and a back vowel the voice goes to the mouth's, as far as the artist says.
+#[test]
+fn a_mixed_vowel_is_made_clearer() {
+    let mut artist = artist(true);
+    let mut sung = |vowel, clearer| {
+        artist.mouth.as_mut().unwrap().clearer = clearer;
+        let line = Line {
+            vowels: vec![vowel],
+            ..line()
+        };
+        heard(&artist, &line, &even(60.0))
+    };
+    let (ah, mixed) = ([1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.5, 0.0, 0.5]);
+    assert!(sung(mixed, [0.0, 0.0]) != sung(mixed, [0.0, 1.0]));
+    assert!(sung(mixed, [0.0, 0.0]) == sung(mixed, [1.0, 0.0]));
+    assert!(sung(ah, [0.0, 0.0]) != sung(ah, [1.0, 0.0]));
+    assert!(sung(ah, [0.0, 0.0]) == sung(ah, [0.0, 1.0]));
 }
 
 #[test]
@@ -217,9 +273,11 @@ fn what_cannot_be_sung_is_refused() {
     for (k, change) in changes.into_iter().enumerate() {
         assert!(Rehearsal::new(&artist, &with(change), 4).is_none(), "{k}");
     }
-    let changes: [fn(&mut Line); 4] = [
+    let changes: [fn(&mut Line); 6] = [
         |line| line.notes.clear(),
-        |line| line.vowels.clear(),
+        |line| line.vowels[0][2] = f32::NAN,
+        |line| line.consonants[0].0.to = f32::NAN,
+        |line| line.consonants[0].1 = f32::NAN,
         |line| line.end = f32::NAN,
         |line| line.end = 1e9,
     ];
@@ -234,6 +292,19 @@ fn what_cannot_be_sung_is_refused() {
         moments: Vec::new(),
     };
     assert!(Take::new(&artist, &line, &silent).is_none());
+    let mut wrong = even(60.0);
+    wrong.moments[60].bright = f32::NAN;
+    assert!(Take::new(&artist, &line, &wrong).is_none());
+    // A singer who stands in another space than the voice's.
+    let other = Artist {
+        singer: Singer::new(1.0, [0.0; 4], &[0.1; 3]),
+        ..self::artist(true)
+    };
+    assert!(Take::new(&other, &line, &even(60.0)).is_none());
+    // One of no length does not sag.
+    let mut none = line.clone();
+    (none.consonants[0].0.at, none.consonants[0].0.to) = (0.5, 0.5);
+    assert!(Take::new(&artist, &none, &even(60.0)).is_some());
 }
 
 /// Every machine, every build, and the browser perform and sing the same.
@@ -244,5 +315,5 @@ fn the_same_bits_everywhere() {
     let hash = sound.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, v| {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(hash, 0xe8bf_102d_3c91_4981, "{hash:#x}");
+    assert_eq!(hash, 0x8948_9f9f_6751_9ecc, "{hash:#x}");
 }

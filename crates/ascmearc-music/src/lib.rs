@@ -120,9 +120,10 @@
 //!
 //! The arithmetic of time is integers (`i128`, by the score crate's bound on a tempo map), the
 //! values are fixed point turned into `f64` exactly, and the only float operations here are
-//! IEEE 754's own (the crate's `clippy.toml` refuses the rest, and it calls no `libm`
-//! function). A piece rendered at a rate is the same bits on every platform, whatever the block
-//! sizes it is rendered in and however many threads render it.
+//! IEEE 754's own (the crate's `clippy.toml` refuses the rest; [`sing`] takes the few others it
+//! needs from `ascmearc-neural` and `libm`, which are the same everywhere). A piece rendered at a
+//! rate is the same bits on every platform, whatever the block sizes it is rendered in and however
+//! many threads render it.
 //!
 //! [`Score`]: ascmearc_score::score::Score
 //! [`Player`]: ascmearc_synth::Player
