@@ -15,7 +15,7 @@
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use core::ops::Range;
+use core::ops::{Range, RangeInclusive};
 
 use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{NoteParam, Score, Word};
@@ -30,18 +30,6 @@ use crate::playback::Refusal;
 /// Whose mouth, at size 1, the table's consonants are written for.
 const REFERENCE: Part = Part::Alto;
 
-/// The breath's last consonants are so much longer, and this share of them lies before its end.
-const LAST: f64 = 2.0;
-const BEFORE: f64 = 0.4;
-/// Two consonants of one place are one, so much longer.
-const HELD: f64 = 1.5;
-/// Where in the consonants' time the pitch leaves for the next note, falling and rising: it is half
-/// way some 55 and 30 ms before the vowel, as trained singers' is.
-const FALLS: f64 = 0.3;
-const RISES: f64 = 0.7;
-/// Seconds before the next breath that the last one's sounds leave free.
-const ONSET: f64 = 0.1;
-
 /// The signs a piece's words may use, and what all of them share.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -51,6 +39,20 @@ pub struct Alphabet {
     pub share: f64,
     /// Seconds from a vowel to one that follows with no consonant between.
     pub glide: f64,
+    /// A breath's last consonants are so much longer,
+    pub last: f64,
+    /// and this share of them lies before its written end.
+    pub before: f64,
+    /// The rest go on into the rest after it, over this share of it at most,
+    pub spill: f64,
+    /// and leave so many seconds free before the next breath.
+    pub free: f64,
+    /// Two consonants of one place are one, so much longer.
+    pub held: f64,
+    /// Where in the consonants' time the pitch leaves for a lower note, and for a higher one.
+    pub falls: f64,
+    /// See `falls`.
+    pub rises: f64,
     /// The signs.
     pub sign: Vec<Sign>,
     /// The five vowels of each kind of voice: given by the program, from the synthesiser's own rows.
@@ -75,6 +77,59 @@ pub struct Sign {
     /// A consonant's place.
     #[cfg_attr(feature = "serde", serde(default))]
     pub consonant: Phone,
+}
+
+impl Sign {
+    fn check(&self) -> Result<(), String> {
+        let consonant = &self.consonant;
+        let Some(mix) = &self.vowel else {
+            if *consonant == Phone::default() {
+                return Err("neither a vowel nor a consonant".into());
+            }
+            within("hold", self.hold, &(0.005..=1.0))?;
+            for [place, lean, loss] in consonant.mouth {
+                within("a place", place, &HERTZ)?;
+                within("a lean", lean, &(0.0..=1.0))?;
+                within("a loss", loss, &DB)?;
+            }
+            let Phone {
+                into, out, shut, ..
+            } = *consonant;
+            for (name, x) in [("into", into), ("out", out), ("shut", shut)] {
+                within(name, x, &(0.001..=1.0))?;
+            }
+            let ([place, db, width], [dip, swallowed]) = (consonant.nose, consonant.dip);
+            within("the nose's dB", db, &DB)?;
+            for (name, place, width) in [("nose", place, width), ("dip", dip, swallowed)] {
+                if [place, width] != [0.0; 2] {
+                    within(name, place, &HERTZ)?;
+                    within(name, width, &HERTZ)?;
+                }
+            }
+            return Ok(());
+        };
+        if *consonant != Phone::default() {
+            return Err("a vowel and a consonant".into());
+        }
+        within("hold", self.hold, &(0.0..=1.0))?;
+        let shares = [mix.ah, mix.ooh, mix.oh, mix.eh, mix.ee];
+        for share in shares {
+            within("a vowel's share", share, &(0.0..=1.0))?;
+        }
+        within("the vowels' shares", shares.iter().sum(), &(0.9..=1.1))
+    }
+}
+
+/// What a number of a sound may be, in hertz and in dB.
+const HERTZ: RangeInclusive<f64> = 20.0..=20000.0;
+const DB: RangeInclusive<f64> = -60.0..=60.0;
+
+fn within(what: &str, x: f64, range: &RangeInclusive<f64>) -> Result<(), String> {
+    if range.contains(&x) {
+        return Ok(());
+    }
+    let (from, to) = (range.start(), range.end());
+    Err(format!("{what}: {x} is not from {from} to {to}"))
 }
 
 /// Shares of a voice's five vowels.
@@ -119,6 +174,38 @@ struct Syllable {
 }
 
 impl Alphabet {
+    /// Whether every number is in its range, so that what is packed from it is a sound. The error
+    /// names the sign.
+    pub fn check(&self) -> Result<(), String> {
+        let share = 0.0..=1.0;
+        // A consonant is packed as at most twice its own length.
+        let times = 0.5..=2.0;
+        for (name, x, range) in [
+            ("share", self.share, &share),
+            ("glide", self.glide, &share),
+            ("last", self.last, &times),
+            ("before", self.before, &share),
+            ("spill", self.spill, &share),
+            ("free", self.free, &share),
+            ("held", self.held, &times),
+            ("falls", self.falls, &share),
+            ("rises", self.rises, &share),
+        ] {
+            within(name, x, range)?;
+        }
+        for (k, sign) in self.sign.iter().enumerate() {
+            let ipa = &sign.ipa;
+            if ipa.is_empty() {
+                return Err(format!("the {}. sign is empty", k + 1));
+            }
+            if self.sign[..k].iter().any(|other| other.ipa == *ipa) {
+                return Err(format!("a second row for the sign \"{ipa}\""));
+            }
+            (sign.check()).map_err(|why| format!("the sign \"{ipa}\": {why}"))?;
+        }
+        Ok(())
+    }
+
     /// Whether two signs are consonants made at one place.
     fn same(&self, one: usize, two: usize) -> bool {
         let [one, two] = [one, two].map(|k| &self.sign[k]);
@@ -228,9 +315,9 @@ impl<'a> Layer<'a> {
         let after = score.notes[self.note as usize + 1..].iter();
         for next in after.filter(|n| n.channel == note.channel).take(1) {
             let onset = self.ticks(next.onset)?;
-            until = until.min(onset.saturating_sub(self.length(ONSET, onset)));
+            until = until.min(onset.saturating_sub(self.length(self.ipa.free, onset)));
         }
-        let rest = (0.8 * until.saturating_sub(end) as f64) as u64;
+        let rest = (self.ipa.spill * until.saturating_sub(end) as f64) as u64;
         let mut read = Vec::with_capacity(words.len());
         for (k, word) in words.iter().enumerate() {
             let syllable = self.ipa.read(&word.text).map_err(|why| Refusal::Word {
@@ -256,13 +343,15 @@ impl<'a> Layer<'a> {
             let (mut sounds, mut ended) = (Vec::<(usize, f64)>::new(), ends.len());
             for (i, &sound) in ends.iter().chain(begins).enumerate() {
                 let hold = self.ipa.sign[sound].hold;
+                let longer = if next.is_none() { self.ipa.last } else { 1.0 };
                 match sounds.last_mut() {
                     // The mouth shuts once and lets go once.
                     Some(last) if self.ipa.same(last.0, sound) => {
-                        *last = (sound, HELD * hold);
-                        ended -= usize::from(i < ends.len());
+                        *last = (sound, hold * self.ipa.held.max(longer));
+                        // One that both syllables share is the second's, whose pitch it takes.
+                        ended -= usize::from(i <= ends.len());
                     }
-                    _ => sounds.push((sound, hold * if next.is_none() { LAST } else { 1.0 })),
+                    _ => sounds.push((sound, hold * longer)),
                 }
             }
             let place = next.map_or(end, |(at, _)| *at);
@@ -285,7 +374,7 @@ impl<'a> Layer<'a> {
                 // The last go on into the rest.
                 let after = if next.is_none() { rest } else { 0 };
                 let need = need.min(most + after);
-                let before = ((need as f64 * BEFORE) as u64).min(most);
+                let before = ((need as f64 * self.ipa.before) as u64).min(most);
                 let before = before.max(need.saturating_sub(after));
                 let from = place - if next.is_none() { before } else { need };
                 (from, from + need)
@@ -349,11 +438,12 @@ impl<'a> Layer<'a> {
         Ok(())
     }
 
-    /// The note's pitch that steps at `at` steps while its consonants are sung, `from` to `to`.
-    fn step(&mut self, at: u64, (from, to): (u64, u64)) -> Result<(), Error> {
-        let at = self.time(at)?;
+    /// The note's pitch that steps at `beat` steps while its consonants are sung, `from` to `to`, but
+    /// no sooner than half way from the step in front of it: a short note held there is heard.
+    fn step(&mut self, beat: u64, (from, to): (u64, u64)) -> Result<(), Error> {
+        let at = self.time(beat)?;
         let ramps = &self.out.score.note_ramps;
-        let mut before = Fixed::ZERO;
+        let (mut before, mut last) = (Fixed::ZERO, None);
         let first = ramps.partition_point(|r| r.note < self.note);
         let own = ramps[first..].iter().take_while(|r| r.note == self.note);
         for (k, r) in (first..).zip(own) {
@@ -361,12 +451,19 @@ impl<'a> Layer<'a> {
                 continue;
             }
             if r.from == at {
-                let leaves = if r.start > before { RISES } else { FALLS };
-                let place = self.time(from + ((to - from) as f64 * leaves) as u64)?;
-                self.out.score.note_ramps[k].from = place;
+                let leaves = if r.start > before {
+                    self.ipa.rises
+                } else {
+                    self.ipa.falls
+                };
+                let mut place = from + ((to - from) as f64 * leaves) as u64;
+                if let Some(last) = last {
+                    place = place.max(self.ticks(last)?.midpoint(beat));
+                }
+                self.out.score.note_ramps[k].from = self.time(place)?;
                 break;
             }
-            before = r.end;
+            (before, last) = (r.end, Some(r.from));
         }
         Ok(())
     }

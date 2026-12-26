@@ -469,6 +469,10 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             {
                 return fail("a ramp");
             }
+            let opens = |phone: f64| self.phone(phone as u32).opens();
+            if param == Some(RampParam::Vowel) && !(opens(r.start) && opens(r.end)) {
+                return fail("a vowel");
+            }
         }
         if !(0..l.phones).all(|k| self.phone(k as u32).holds()) {
             return fail("a phone");

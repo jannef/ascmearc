@@ -34,7 +34,7 @@ use crate::bytes::Out;
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
-use crate::words::{self, Alphabet, Sung};
+use crate::words::{self, Alphabet};
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -378,11 +378,13 @@ pub fn pack_sung(
             layers.find_map(|layer| layer.singer.as_deref())
         })
         .collect();
-    let Sung {
-        score,
-        phones,
-        sounds,
-    } = &words::lay(score, &singers, ipa)?;
+    let sung;
+    let (score, phones, sounds) = if score.words.is_empty() {
+        (score, &[][..], &[][..])
+    } else {
+        sung = words::lay(score, &singers, ipa)?;
+        (&sung.score, &*sung.phones, &*sung.sounds)
+    };
     let peak = fit(score, playback, &tails, limits.voices)?.piece.voices;
     let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
@@ -480,7 +482,7 @@ pub fn pack_sung(
         notes,
         ramps,
         lanes,
-        phones: phones.clone(),
+        phones: phones.to_vec(),
         patches: used.into_iter().cloned().collect(),
     };
     let bytes = piece.write();
@@ -671,6 +673,10 @@ impl PackedPiece {
             within(i64::from(value), range, || {
                 format!("note ramp {k}: a value")
             })?;
+            let opens = || self.phones[(i64::from(value) / ONE) as usize].opens();
+            if r.param == RampParam::Vowel && !opens() {
+                return fail(format!("note ramp {k}: a vowel of no mouth"));
+            }
         }
         Ok(())
     }
