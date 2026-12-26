@@ -77,8 +77,8 @@ V:Floss name="Flosshilde"
 %
 [V:Froh] % Froh
 D8 z4 | z12 | z12 | z12 | % bar 4
-w: Pfad!
-w: pfat
+w: Pfad! | | | |
+w: pfat | | | |
 z12 | z12 | z12 | z12 | % bar 8
 z12 | z12 | z12 | z12 | % bar 12
 z12 | z12 | z12 | z12 | % bar 16
@@ -125,53 +125,53 @@ z12 | z12 | z12 | z12 | % bar 4
 z12 | z12 | z12 | z12 | % bar 8
 z12 | z12 | z12 | z12 | % bar 12
 z12 | z12 | B,6 B,2 B,4 | B,3 B, A,6 F,2 | % bar 16
-w: | | A-bend-lich | strahlt der Son-ne
-w: | | a-bənt-lɪç | ʃtralt der zɔ-nə
+w: | | A- bend- lich | strahlt der Son- ne |
+w: | | a- bənt- lɪç | ʃtralt der zɔ- nə |
 A,2 G,2 z4 z2 B,2 | B,8 B,2 B,2 | D12 | D4 D4 A,2 A,2 | % bar 20
-w: Au-ge; in | präch-ti-ger | Gluth | prangt glän-zend die
-w: ao̯-ɡə ɪn | prɛç-tɪ-ɡər | ɡlut | praŋkt ɡlɛn-tsənt di
+w: Au- ge; in | präch- ti- ger | Gluth | prangt glän- zend die |
+w: ao̯- ɡə ɪn | prɛç- tɪ- ɡər | ɡlut | praŋkt ɡlɛn- tsənt di |
 B,8 z4 | z12 | z8 A,2 A,2 | A,3 _C C6 B,2 | % bar 24
-w: Burg. | | In des | Mor-gens Schei-ne
-w: bʊrk | | ɪn dɛs | mɔr-ɡəns ʃae̯-nə
+w: Burg. | | In des | Mor- gens Schei- ne |
+w: bʊrk | | ɪn dɛs | mɔr- ɡəns ʃae̯- nə |
 A,4 E,6 E,2 | E,3 C, E,6 E,2 | E,3 A, E,6 z2 | A,8- A,2 E,2 | % bar 28
-w: mu-thig er- | schim-mernd lag sie | her-ren-los, | hehr_ ver-
-w: mu-tɪç ɛr- | ʃɪ-mərnt lak zi | hɛ-rən-los | her_ fɛr-
+w: mu- thig er- | schim- mernd lag sie | her- ren- los, | hehr _ ver- |
+w: mu- tɪç ɛr- | ʃɪ- mərnt lak zi | hɛ- rən- los | her _ fɛr- |
 C4 B,4 z2 E,2 | A,4 z8 | z8 _F,4 | _F,8 D,2 D,2 | % bar 32
-w: lo-ckend vor | mir. | Von | Mor-gen bis
-w: lɔ-kənt for | mir | fɔn | mɔr-ɡən bɪs
+w: lo- ckend vor | mir. | Von | Mor- gen bis |
+w: lɔ- kənt for | mir | fɔn | mɔr- ɡən bɪs |
 A,4 _F,4 z2 F,2 | _F,8 D,4 | =G,8 B,4 | B,8 D,4 | % bar 36
-w: A-bend, in | Müh' und | Angst, nicht | won-nig
-w: a-bənt ɪn | my ʊnt | aŋst nɪçt | vɔ-nɪç
+w: A- bend, in | Müh' und | Angst, nicht | won- nig |
+w: a- bənt ɪn | my ʊnt | aŋst nɪçt | vɔ- nɪç |
 =E,8 E,2 =G,2 | =G,8 B,,4 | z12 | z4 z2 A,2 A,3 A, | % bar 40
-w: ward sie ge- | won-nen! | | Es naht die
-w: vart zi ɡə- | vɔ-nən | | ɛs nat di
+w: ward sie ge- | won- nen! | | Es naht die |
+w: vart zi ɡə- | vɔ- nən | | ɛs nat di |
 =B,,12 | z4 z2 F,2 F,3 F, | A,12 | (3:2:3A,2=G,2F,2 =D6 C2 | % bar 44
-w: Nacht: | vor ih-rem | Neid | bie-te sie Ber-gung
-w: naxt | for i-rəm | nae̯t | bi-tə zi bɛr-ɡʊŋ
+w: Nacht: | vor ih- rem | Neid | bie- te sie Ber- gung |
+w: naxt | for i- rəm | nae̯t | bi- tə zi bɛr- ɡʊŋ |
 =B,12 | z12 | [M:4/4]z16 | z16 | % bar 48
-w: nun.
-w: nun
+w: nun. | | | |
+w: nun | | | |
 "^(Wie von einem grossen Gedanken ergriffen, sehr entschlossen.)"F8 F,4 A,2 F,2 | C8 z8 | =E4 =A,2 =B,2 C6 B,2 | =A,8 z8 | % bar 52
-w: So grüss' ich die | Burg, | si-cher vor Bang' und | Grau'n!
-w: zo ɡrys ɪç di | bʊrk | zɪ-çər for baŋ ʊnt | ɡrao̯n
+w: So grüss' ich die | Burg, | si- cher vor Bang' und | Grau'n! |
+w: zo ɡrys ɪç di | bʊrk | zɪ- çər for baŋ ʊnt | ɡrao̯n |
 z16 | z16 | [M:3/4]"^(Er wendet sich feierlich zu Fricka.)"C6 =G,2 G,4 | =E,6 z2 C4 | % bar 56
-w: | | Fol-ge mir, | Frau! In
-w: | | fɔl-ɡə mir | frao̯ ɪn
+w: | | Fol- ge mir, | Frau! In |
+w: | | fɔl- ɡə mir | frao̯ ɪn |
 D12- | D4 B,8 | A,12- | A,4 E,4 z2 F,2 | % bar 60
-w: Wal- | _hall | woh- | _ne mit
-w: val- | _hal | vo- | _nə mɪt
+w: Wal- | _ hall | woh- | _ ne mit |
+w: val- | _ hal | vo- | _ nə mɪt |
 D,4 z8 | z12 | z12 | z12 | % bar 64
-w: mir.
-w: mir
+w: mir. | | | |
+w: mir | | | |
 z8 A,4 | A,8 A,2 A,2 | D8 D,4 | D,8 D,3 D, | % bar 68
-w: Was | mäch-tig der | Furcht mein | Muth mir er-
-w: vas | mɛç-tɪç der | fʊrçt mae̯n | mut mir ɛr-
+w: Was | mäch- tig der | Furcht mein | Muth mir er- |
+w: vas | mɛç- tɪç der | fʊrçt mae̯n | mut mir ɛr- |
 F,6 z2 F,4 | F,8 F,3 F, | =A,8 z4 | B,8 =A,2 =G,2 | % bar 72
-w: fand, wenn | sie-gend es | lebt, | leg' es den
-w: fant vɛn | zi-ɡənt ɛs | lept | lek ɛs den
+w: fand, wenn | sie- gend es | lebt, | leg' es den |
+w: fant vɛn | zi- ɡənt ɛs | lept | lek ɛs den |
 C8 C,4 | F,4 z8 | z12 | z12 | % bar 76
-w: Sinn dir | dar.
-w: zɪn dir | dar
+w: Sinn dir | dar. | | |
+w: zɪn dir | dar | | |
 z12 | z12 | z12 | z12 | % bar 80
 z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
@@ -179,14 +179,14 @@ z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 | % bar 96
 z12 | z12 | z12 | z12 | % bar 100
 "^(im Begriff den Fuss auf die Brücke zu setzen, hält an, und wendet sich um.)"z2 E,2 E,8- | E,2 B,,2 E,2 E, F, =G,4 | z12 | z12 | % bar 104
-w: Welch' Kla- | _gen dringt zu mir her?
-w: vɛlç kla- | _ɡən drɪŋkt tsu mir her
+w: Welch' Kla- | _ gen dringt zu mir her? | | |
+w: vɛlç kla- | _ ɡən drɪŋkt tsu mir her | | |
 z12 | z12 | z3 D D3 D (3:2:3D2D,2z2 | z12 | % bar 108
-w: | | Ver-wünsch-te Nick-er!
-w: | | fɛr-vʏnʃ-tə nɪ-kər
+w: | | Ver- wünsch- te Nick- er! | |
+w: | | fɛr- vʏnʃ- tə nɪ- kər | |
 z12 | "^(zu Loge.)"z4 E3 D (3:2:3C2B,2A,2 | D4 z8 | z12 | % bar 112
-w: | Weh-re ih-rem Ge- | neck!
-w: | ve-rə i-rəm ɡə- | nɛk
+w: | Weh- re ih- rem Ge- | neck! | |
+w: | ve- rə i- rəm ɡə- | nɛk | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
@@ -218,11 +218,11 @@ z16 | z16 | z16 | z16 | % bar 52
 z16 | z16 | [M:3/4]z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
 z12 | z4 z2 A2 A2 A A | e2 d2 z8 | d4 d2 A2 A2 A A | % bar 64
-w: | Was deu-tet der | Na-me? | Nie, dünkt mich, hört' ich ihn
-w: | vas dɔø̯-tət der | na-mə | ni dʏŋkt mɪç hørt ɪç in
+w: | Was deu- tet der | Na- me? | Nie, dünkt mich, hört' ich ihn |
+w: | vas dɔø̯- tət der | na- mə | ni dʏŋkt mɪç hørt ɪç in |
 d2 A2 z8 | z12 | z12 | z12 | % bar 68
-w: nen-nen.
-w: nɛ-nən
+w: nen- nen. | | | |
+w: nɛ- nən | | | |
 z12 | z12 | z12 | z12 | % bar 72
 z12 | z12 | z12 | z12 | % bar 76
 z12 | z12 | z12 | z12 | % bar 80
@@ -268,40 +268,40 @@ z12 | z12 | z12 | z12 | % bar 64
 z12 | z12 | z12 | z12 | % bar 68
 z12 | z12 | z12 | z12 | % bar 72
 z12 | z12 | "^(im Vordergrunde verharrend und den Göttern nachblickend.)"z2 B, B, =D3 B, (3:2:3B,2C2D2 | =G,4 z4 z2 ^G, G, | % bar 76
-w: | | Ih-rem En-de ei-len sie | zu, die so
-w: | | i-rəm ɛn-də ae̯-lən zi | tsu di zo
+w: | | Ih- rem En- de ei- len sie | zu, die so |
+w: | | i- rəm ɛn- də ae̯- lən zi | tsu di zo |
 =A,2 B, =B, C2 F, =G, A,2 F, z | z8 z2 B,2 | (3:2:3D3B,B,2 z2 =G,2 (3:2:3G,2A,2B,2 | B,2 =E,2 z4 z2 B,2 | % bar 80
-w: stark im Be-ste-hen sich wäh-nen. | Fast | schäm' ich mich, mit ih-nen zu | schaf-fen; zur
-w: ʃtark ɪm bə-ʃte-ən zɪç vɛ-nən | fast | ʃɛm ɪç mɪç mɪt i-nən tsu | ʃa-fən tsur
+w: stark im Be- ste- hen sich wäh- nen. | Fast | schäm' ich mich, mit ih- nen zu | schaf- fen; zur |
+w: ʃtark ɪm bə- ʃte- ən zɪç vɛ- nən | fast | ʃɛm ɪç mɪç mɪt i- nən tsu | ʃa- fən tsur |
 (3:2:3B,3=A,B,2 E4 A,2 z A, | (3:2:3B,3=A,B,2 E4 A,2 z2 | B,3 B, (3:2:3E3B,E2 G2 z C | E3 C C2 =A, A, C2 C C | % bar 84
-w: le-cken-den Lo-he mich | wie-der zu wan-deln, | spür' ich lo-cken-de Lust: sie | auf-zu-zeh-ren, die einst mich ge-
-w: lɛ-kən-dən lo-ə mɪç | vi-dər tsu van-dəln | ʃpyr ɪç lɔ-kən-də lʊst zi | ao̯f-tsu-tse-rən di ae̯nst mɪç ɡə-
+w: le- cken- den Lo- he mich | wie- der zu wan- deln, | spür' ich lo- cken- de Lust: sie | auf- zu- zeh- ren, die einst mich ge- |
+w: lɛ- kən- dən lo- ə mɪç | vi- dər tsu van- dəln | ʃpyr ɪç lɔ- kən- də lʊst zi | ao̯f- tsu- tse- rən di ae̯nst mɪç ɡə- |
 D2 z2 C2 C C D3 D | C2 C C D2 z D (3:2:3=D3DD2 | (3:2:3E3EE2 =E2 =E,2 z2 =G,2 | ^C2 z2 (3:2:3B,3=A,=G,2 =D2 z2 | % bar 88
-w: zähmt, statt mit den Blin-den | blöd zu ver-geh'n, und wä-ren es | gött-lich-ste Göt-ter! Nicht | dumm dünk-te mich das?
-w: tsɛmt ʃtat mɪt den blɪn-dən | bløt tsu fɛr-ɡen ʊnt vɛ-rən ɛs | ɡœt-lɪç-stə ɡœ-tər nɪçt | dʊm dʏŋk-tə mɪç das
+w: zähmt, statt mit den Blin- den | blöd zu ver- geh'n, und wä- ren es | gött- lich- ste Göt- ter! Nicht | dumm dünk- te mich das? |
+w: tsɛmt ʃtat mɪt den blɪn- dən | bløt tsu fɛr- ɡen ʊnt vɛ- rən ɛs | ɡœt- lɪç- stə ɡœ- tər nɪçt | dʊm dʏŋk- tə mɪç das |
 z3 _G, _C2 G,2 G, E, z2 | z3 E A,2 B, =C E,2 z2 | z12 | z12 | % bar 92
-w: Be-den-ken will ich's: | wer weiss, was ich thu'?
-w: bə-dɛŋ-kən vɪl ɪçs | ver vae̯s vas ɪç tʰu
+w: Be- den- ken will ich's: | wer weiss, was ich thu'? | | |
+w: bə- dɛŋ- kən vɪl ɪçs | ver vae̯s vas ɪç tʰu | | |
 z12 | z12 | z12 | z12 | % bar 96
 z12 | z12 | z12 | z12 | % bar 100
 z12 | z12 | z12 | "^(späht in das Thal hinab.)"z8 z2 E,2 | % bar 104
-w: | | | Des
-w: | | | dɛs
+w: | | | Des |
+w: | | | dɛs |
 E,6 A,2 C2 B, A, | A,6 E, A, C3 A, | D4 z8 | z12 | % bar 108
-w: Rhei-nes Kin-der be- | kla-gen des Gol-des | Raub.
-w: rae̯-nəs kʰɪn-dər bə- | kla-ɡən dɛs ɡɔl-dəs | rao̯p
+w: Rhei- nes Kin- der be- | kla- gen des Gol- des | Raub. | |
+w: rae̯- nəs kʰɪn- dər bə- | kla- ɡən dɛs ɡɔl- dəs | rao̯p | |
 z12 | z12 | "^(in das Thal hinab rufend.)"z8 D2 A, D | F2 D z z2 A,2 A,2 F, A, | % bar 112
-w: | | Ihr da im | Was-ser! was weint ihr her-
-w: | | ir da ɪm | va-sər vas vae̯nt ir hɛr-
+w: | | Ihr da im | Was- ser! was weint ihr her- |
+w: | | ir da ɪm | va- sər vas vae̯nt ir hɛr- |
 ({A,}F4) z8 | =D2 z B, B,4 D2 F2 | E4 z8 | E8 E4 | % bar 116
-w: auf? | Hört, was Wo-tan euch | wünscht! | Glänzt nicht
-w: ao̯f | hørt vas vo-tan ɔø̯ç | vʏnʃt | ɡlɛntst nɪçt
+w: auf? | Hört, was Wo- tan euch | wünscht! | Glänzt nicht |
+w: ao̯f | hørt vas vo- tan ɔø̯ç | vʏnʃt | ɡlɛntst nɪçt |
 E8 (D2E2) | G8 F2 E2 | D6 z2 D3 D | G3 D D6 D2 | % bar 120
-w: mehr euch_ | Mäd-chen das | Gold, in der | Göt-ter neu-em
-w: mer ɔø̯ç_ | mɛt-çən das | ɡɔlt ɪn der | ɡœ-tər nɔø̯-əm
+w: mehr euch _ | Mäd- chen das | Gold, in der | Göt- ter neu- em |
+w: mer ɔø̯ç _ | mɛt- çən das | ɡɔlt ɪn der | ɡœ- tər nɔø̯- əm |
 D8 A,4 | F8 D4 | F4 E4 z2 A,2 | D2 z2 z8 | % bar 124
-w: Glan-ze, | sonn't euch | se-lig fort- | an!
-w: ɡlan-tsə | zɔnt ɔø̯ç | ze-lɪç fɔrt- | an
+w: Glan- ze, | sonn't euch | se- lig fort- | an! |
+w: ɡlan- tsə | zɔnt ɔø̯ç | ze- lɪç fɔrt- | an |
 z12 | z12 | z12 | z12 | % bar 128
 z12 | z12 | z12 | z12 | % bar 132
 z12 | z12 | z12 | z12 | % bar 136
@@ -338,38 +338,38 @@ z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | "^(in der Tiefe des Thales, unsichtbar.)"f8 (3:2:2e4z2 | f8 (3:2:2e4z2 | % bar 96
-w: | | Rhein-gold! | Rhein-gold!
-w: | | rae̯n-ɡɔlt | rae̯n-ɡɔlt
+w: | | Rhein- gold! | Rhein- gold! |
+w: | | rae̯n- ɡɔlt | rae̯n- ɡɔlt |
 (f4 a4- (3:2:3a2=g2f2) | (e4- (3:2:2e4)z2 (c4 | (3:2:3e3dc2 e8) | ((3:2:3e3dc2 ((3:2:2f2e4-) (3:2:2e4c2 | % bar 100
-w: rei-___nes | Gold!_ wie | lau-ter und hell | leuch-te-test hold__ du
-w: rae̯-___nəs | ɡɔlt_ vi | lao̯-tər ʊnt hɛl | lɔø̯ç-tə-təst hɔlt__ du
+w: rei- _ _ _ nes | Gold! _ wie | lau- ter und hell | leuch- te- test hold _ _ du |
+w: rae̯- _ _ _ nəs | ɡɔlt _ vi | lao̯- tər ʊnt hɛl | lɔø̯ç- tə- təst hɔlt _ _ du |
 B8) z4 | z8 (3:2:2z4(=B2 | (3:2:2c4f2 f4 (3:2:2e4)z2 | ((3:2:2c4_f2 f4 (3:2:2e4)z2 | % bar 104
-w: uns! | Um | dich, du kla-res, | wir nun kla-gen:
-w: ʊns | ʊm | dɪç du kla-rəs | vir nun kla-ɡən
+w: uns! | Um | dich, du kla- res, | wir nun kla- gen: |
+w: ʊns | ʊm | dɪç du kla- rəs | vir nun kla- ɡən |
 ((3:2:3e2c3B A4) z4 | ((3:2:3f2e3d c4) (3:2:2z4A2 | a8 ((3:2:2=g4f2) | (e4- (3:2:3e2c2d2 e4- | % bar 108
-w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei-____
-w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt o | ɡept ʊns das | rae̯-____
+w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei- _ _ _ _ |
+w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt o | ɡept ʊns das | rae̯- _ _ _ _ |
 (3:2:3e2d2c2 d4) (3:2:2c4B2 | (3:2:2A4z2 z8 | z12 | z12 | % bar 112
-w: ____ne zu- | rück!
-w: ____nə tsu- | rʏk
+w: _ _ _ _ ne zu- | rück! | | |
+w: _ _ _ _ nə tsu- | rʏk | | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
 z12 | !f!g8 (3:2:2G4z2 | !f!g8 (3:2:2G4z2 | !ff!(g4 _c'4- (3:2:3c'2g2)e2 | % bar 128
-w: | Rhein-gold! | Rhein-gold! | rei-___nes
-w: | rae̯n-ɡɔlt | rae̯n-ɡɔlt | rae̯-___nəs
+w: | Rhein- gold! | Rhein- gold! | rei- _ _ _ nes |
+w: | rae̯n- ɡɔlt | rae̯n- ɡɔlt | rae̯- _ _ _ nəs |
 (d4- (3:2:3d2)z2z2 (d4 | (3:2:3f3de2 f4- (3:2:3f4c)(d | (3:2:3f3de2 ((3:2:2g2f4-) (3:2:2f4d2 | c8) z4 | % bar 132
-w: Gold!_ O | leuch-te-te noch_ in der | Tie-fe dein laut'-__rer | Tand!
-w: ɡɔlt_ o | lɔø̯ç-tə-tə nɔx_ ɪn der | tʰi-fə dae̯n lao̯t-__rər | tʰant
+w: Gold! _ O | leuch- te- te noch _ in der | Tie- fe dein laut'- _ _ rer | Tand! |
+w: ɡɔlt _ o | lɔø̯ç- tə- tə nɔx _ ɪn der | tʰi- fə dae̯n lao̯t- _ _ rər | tʰant |
 z12 | !p!(d4- (3:2:3d2!crescendo(!e2f2!crescendo)! g4- | !diminuendo(!g4 f4 e4-!diminuendo)! | e4 d4- (3:2:2d4c2 | % bar 136
-w: | Trau-_lich und treu | _ ist's nur | _ in_ der
-w: | trao̯-_lɪç ʊnt trɔø̯ | _ ɪsts nur | _ ɪn_ der
+w: | Trau- _ lich und treu | _ ist's nur | _ in _ der |
+w: | trao̯- _ lɪç ʊnt trɔø̯ | _ ɪsts nur | _ ɪn _ der |
 c8 (3:2:2B4)z2 | !f!g8 (3:2:2z4G2 | !f!g8 z4 | !ff!(3:2:3d2__B2d2 g4 (3:2:2d4e2 | % bar 140
-w: Tie-fe: | falsch und | feig | ist was dort O-ben sich
-w: tʰi-fə | falʃ ʊnt | fae̯k | ɪst vas dɔrt o-bən zɪç
+w: Tie- fe: | falsch und | feig | ist was dort O- ben sich |
+w: tʰi- fə | falʃ ʊnt | fae̯k | ɪst vas dɔrt o- bən zɪç |
 a12- | a12- | a4 z8 | z12 | % bar 144
-w: freut! | _ | _
-w: frɔø̯t | _ | _
+w: freut! | _ | _ | |
+w: frɔø̯t | _ | _ | |
 z12 | z12 | z12 | z12 | % bar 148
 z12 | z12 | z12 | z12 | % bar 152
 z12 | z12 | z12 | z12 | % bar 156
@@ -401,38 +401,38 @@ z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | "^(in der Tiefe des Thales, unsichtbar.)"=B8 (3:2:2c4z2 | =B8 (3:2:2c4z2 | % bar 96
-w: | | Rhein-gold! | Rhein-gold!
-w: | | rae̯n-ɡɔlt | rae̯n-ɡɔlt
+w: | | Rhein- gold! | Rhein- gold! |
+w: | | rae̯n- ɡɔlt | rae̯n- ɡɔlt |
 (d4 f4- (3:2:3f2e2d2) | (c4- (3:2:2c4)z2 (A4 | (3:2:3c3BA2 c8) | ((3:2:3c3BA2 ((3:2:2d2c4-) (3:2:2c4A2 | % bar 100
-w: rei-___nes | Gold!_ wie | lau-ter und hell | leuch-te-test hold__ du
-w: rae̯-___nəs | ɡɔlt_ vi | lao̯-tər ʊnt hɛl | lɔø̯ç-tə-təst hɔlt__ du
+w: rei- _ _ _ nes | Gold! _ wie | lau- ter und hell | leuch- te- test hold _ _ du |
+w: rae̯- _ _ _ nəs | ɡɔlt _ vi | lao̯- tər ʊnt hɛl | lɔø̯ç- tə- təst hɔlt _ _ du |
 =G8) z4 | z8 (3:2:2z4(=G2 | (3:2:2A4=B2 B4 (3:2:2c4)z2 | ((3:2:2A4=B2 B4 (3:2:2c4)z2 | % bar 104
-w: uns! | Um | dich, du kla-res, | wir nun kla-gen:
-w: ʊns | ʊm | dɪç du kla-rəs | vir nun kla-ɡən
+w: uns! | Um | dich, du kla- res, | wir nun kla- gen: |
+w: ʊns | ʊm | dɪç du kla- rəs | vir nun kla- ɡən |
 ((3:2:3c2A3E E4) z4 | ((3:2:3d2A3A A4) (3:2:2z4A2 | f8 ((3:2:2e4d2) | (c4- (3:2:3c2A2B2 c4- | % bar 108
-w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei-____
-w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt o | ɡept ʊns das | rae̯-____
+w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei- _ _ _ _ |
+w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt o | ɡept ʊns das | rae̯- _ _ _ _ |
 (3:2:3c2B2A2 =G4) (3:2:2G4G2 | (3:2:2A4z2 z8 | z12 | z12 | % bar 112
-w: ____ne zu- | rück!
-w: ____nə tsu- | rʏk
+w: _ _ _ _ ne zu- | rück! | | |
+w: _ _ _ _ nə tsu- | rʏk | | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
 z12 | !f!__e8 (3:2:2d4z2 | !f!__e8 (3:2:2d4z2 | !ff!(e4 g4- (3:2:3g2e2)_c2 | % bar 128
-w: | Rhein-gold! | Rhein-gold! | rei-___nes
-w: | rae̯n-ɡɔlt | rae̯n-ɡɔlt | rae̯-___nəs
+w: | Rhein- gold! | Rhein- gold! | rei- _ _ _ nes |
+w: | rae̯n- ɡɔlt | rae̯n- ɡɔlt | rae̯- _ _ _ nəs |
 (B4- (3:2:3B2)z2z2 (B4 | (3:2:3d3Bc2 d4- (3:2:3d4=A)(B | (3:2:3d3Bc2 ((3:2:2e2d4-) (3:2:2d4B2 | =A8) z4 | % bar 132
-w: Gold!_ O | leuch-te-te noch_ in der | Tie-fe dein laut'-__rer | Tand!
-w: ɡɔlt_ o | lɔø̯ç-tə-tə nɔx_ ɪn der | tʰi-fə dae̯n lao̯t-__rər | tʰant
+w: Gold! _ O | leuch- te- te noch _ in der | Tie- fe dein laut'- _ _ rer | Tand! |
+w: ɡɔlt _ o | lɔø̯ç- tə- tə nɔx _ ɪn der | tʰi- fə dae̯n lao̯t- _ _ rər | tʰant |
 z12 | !p!(F4- (3:2:3F2!crescendo(!G2A2!crescendo)! B4- | !diminuendo(!B4 A4 G4-!diminuendo)! | G4 F4- (3:2:2F4A2 | % bar 136
-w: | Trau-_lich und treu | _ ist's nur | _ in_ der
-w: | trao̯-_lɪç ʊnt trɔø̯ | _ ɪsts nur | _ ɪn_ der
+w: | Trau- _ lich und treu | _ ist's nur | _ in _ der |
+w: | trao̯- _ lɪç ʊnt trɔø̯ | _ ɪsts nur | _ ɪn _ der |
 A8 (3:2:2G4)z2 | !f!__e8 (3:2:2z4d2 | !f!__e8 z4 | !ff!(3:2:3__B2G2B2 d4 (3:2:2B4d2 | % bar 140
-w: Tie-fe: | falsch und | feig | ist was dort O-ben sich
-w: tʰi-fə | falʃ ʊnt | fae̯k | ɪst vas dɔrt o-bən zɪç
+w: Tie- fe: | falsch und | feig | ist was dort O- ben sich |
+w: tʰi- fə | falʃ ʊnt | fae̯k | ɪst vas dɔrt o- bən zɪç |
 A12- | A12- | A4 z8 | z12 | % bar 144
-w: freut! | _ | _
-w: frɔø̯t | _ | _
+w: freut! | _ | _ | |
+w: frɔø̯t | _ | _ | |
 z12 | z12 | z12 | z12 | % bar 148
 z12 | z12 | z12 | z12 | % bar 152
 z12 | z12 | z12 | z12 | % bar 156
@@ -464,38 +464,38 @@ z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | "^(in der Tiefe des Thales, unsichtbar.)"=G8 (3:2:2A4z2 | =G8 (3:2:2A4z2 | % bar 96
-w: | | Rhein-gold! | Rhein-gold!
-w: | | rae̯n-ɡɔlt | rae̯n-ɡɔlt
+w: | | Rhein- gold! | Rhein- gold! |
+w: | | rae̯n- ɡɔlt | rae̯n- ɡɔlt |
 A8- (3:2:2A4A2 | (A4- (3:2:2A4)z2 (A4 | E8- (3:2:3E3cA2 | E4) (E4- (3:2:3E3cA2 | % bar 100
-w: rei-_nes | Gold!_ wie | lau-_ter und | hell leuch-_te-test
-w: rae̯-_nəs | ɡɔlt_ vi | lao̯-_tər ʊnt | hɛl lɔø̯ç-_tə-təst
+w: rei- _ nes | Gold! _ wie | lau- _ ter und | hell leuch- _ te- test |
+w: rae̯- _ nəs | ɡɔlt _ vi | lao̯- _ tər ʊnt | hɛl lɔø̯ç- _ tə- təst |
 E8) z4 | z8 (3:2:2z4(E2 | (3:2:2A4=G2 G4 (3:2:2A4)z2 | ((3:2:2A4=G2 G4 (3:2:2A4)z2 | % bar 104
-w: du! | Um | dich, du kla-res, | wir nun kla-gen:
-w: du | ʊm | dɪç du kla-rəs | vir nun kla-ɡən
+w: du! | Um | dich, du kla- res, | wir nun kla- gen: |
+w: du | ʊm | dɪç du kla- rəs | vir nun kla- ɡən |
 ((3:2:3A2E3D C4) z4 | ((3:2:3A2=G3F E4) (3:2:2z4A2 | A8 ((3:2:2A4A2) | (A8- (3:2:2A4=G2 | % bar 108
-w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei-__
-w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt o | ɡept ʊns das | rae̯-__
+w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei- _ _ |
+w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt o | ɡept ʊns das | rae̯- _ _ |
 F8) (3:2:2E4D2 | (3:2:2C4z2 z8 | z12 | z12 | % bar 112
-w: _ne zu- | rück!
-w: _nə tsu- | rʏk
+w: _ ne zu- | rück! | | |
+w: _ nə tsu- | rʏk | | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
 z12 | !f!_c8 (3:2:2B4z2 | !f!_c8 (3:2:2B4z2 | !ff!(_c4 e4- (3:2:3e2c2)G2 | % bar 128
-w: | Rhein-gold! | Rhein-gold! | rei-___nes
-w: | rae̯n-ɡɔlt | rae̯n-ɡɔlt | rae̯-___nəs
+w: | Rhein- gold! | Rhein- gold! | rei- _ _ _ nes |
+w: | rae̯n- ɡɔlt | rae̯n- ɡɔlt | rae̯- _ _ _ nəs |
 (G4- (3:2:3G2)z2z2 G4 | (F4- (3:2:3F3dB2) (3:2:3F2F2F2 | (F4- (3:2:3F3dB2 (3:2:2F4F2 | F8) z4 | % bar 132
-w: Gold!_ O | leuch-_te-te noch in der | Tie-_fe dein laut'-rer | Tand!
-w: ɡɔlt_ o | lɔø̯ç-_tə-tə nɔx ɪn der | tʰi-_fə dae̯n lao̯t-rər | tʰant
+w: Gold! _ O | leuch- _ te- te noch in der | Tie- _ fe dein laut'- rer | Tand! |
+w: ɡɔlt _ o | lɔø̯ç- _ tə- tə nɔx ɪn der | tʰi- _ fə dae̯n lao̯t- rər | tʰant |
 z12 | !p!(D8 (3:2:2D4D2) | (D8 D4 | D4 D4 D4 | % bar 136
-w: | Trau-lich und | treu ist's | nur in der
-w: | trao̯-lɪç ʊnt | trɔø̯ ɪsts | nur ɪn der
+w: | Trau- lich und | treu ist's | nur in der |
+w: | trao̯- lɪç ʊnt | trɔø̯ ɪsts | nur ɪn der |
 G,8 (3:2:2G4)z2 | !f!_c8 (3:2:2z4B2 | !f!_c8 z4 | !ff!(3:2:3G2D2G2 __B4 (3:2:2G4B2 | % bar 140
-w: Tie-fe: | falsch und | feig | ist was dort O-ben sich
-w: tʰi-fə | falʃ ʊnt | fae̯k | ɪst vas dɔrt o-bən zɪç
+w: Tie- fe: | falsch und | feig | ist was dort O- ben sich |
+w: tʰi- fə | falʃ ʊnt | fae̯k | ɪst vas dɔrt o- bən zɪç |
 A12- | A12- | A4 z8 | z12 | % bar 144
-w: freut! | _ | _
-w: frɔø̯t | _ | _
+w: freut! | _ | _ | |
+w: frɔø̯t | _ | _ | |
 z12 | z12 | z12 | z12 | % bar 148
 z12 | z12 | z12 | z12 | % bar 152
 z12 | z12 | z12 | z12 | % bar 156

@@ -72,11 +72,11 @@ z9 | z9 | z9 | z9 | % bar 44
 z9 | z9 | z9 | z9 | % bar 48
 z9 | z9 | z9 | z9 | % bar 52
 "^(im Hintergrunde) (durch ein Sprachrohr)"(g^d3/2)G/ (B3 b)z2 | (g^d3/2)G/ (B3 b)z2 | (ge3/2)G/ (=c3 =c')z2 | (ge3/2)G/ (=c3 =c')z2 | % bar 56
-w: Ho-jo-to-ho!_ | Ho-jo-to-ho!_ | Ho-jo-to-ho!_ | Ho-jo-to-ho!_
-w: ho-jo-to-ho_ | ho-jo-to-ho_ | ho-jo-to-ho_ | ho-jo-to-ho_
+w: Ho- jo- to- ho! _ | Ho- jo- to- ho! _ | Ho- jo- to- ho! _ | Ho- jo- to- ho! _ |
+w: ho- jo- to- ho _ | ho- jo- to- ho _ | ho- jo- to- ho _ | ho- jo- to- ho _ |
 !trill!f6 !trill!f3 | !trill!f6 !trill!f2 ^e/f/ | [K:B]b6- b3- | b2z7 | % bar 60
-w: Hei_ | __a-_ | ha_ | _
-w: hae̯_ | __a-_ | ha_ | _
+w: Hei _ | _ _ a- _ | ha _ | _ |
+w: hae̯ _ | _ _ a- _ | ha _ | _ |
 z9 | z9 | z9 | z9 | % bar 64
 z9 | z9 | z9 | z9 | % bar 68
 z9 | z9 | z9 | z9 | % bar 72
@@ -96,19 +96,19 @@ z9 | z9 | z9 | z9 | % bar 36
 z9 | z9 | z9 | z9 | % bar 40
 z9 | z9 | z9 | z9 | % bar 44
 (g^d3/2)G/ B3- Bz2 | (g^d3/2)G/ B3- BzB/B/ | e6- eze/e/ | g6- gz2 | % bar 48
-w: Ho-jo-to-ho!_ | Ho-jo-to-ho!_ Hei-a- | ha!_ Hei-a- | ha!_
-w: ho-jo-to-ho_ | ho-jo-to-ho_ hae̯-a- | ha_ hae̯-a- | ha_
+w: Ho- jo- to- ho! _ | Ho- jo- to- ho! _ Hei- a- | ha! _ Hei- a- | ha! _ |
+w: ho- jo- to- ho _ | ho- jo- to- ho _ hae̯- a- | ha _ hae̯- a- | ha _ |
 z3 g3 =c2c | z3 g3- gz=c | f6- fff | a6 z3 | % bar 52
-w: Helm-wi-ge! | Hier!_ Hie- | her_ mit dem | Ross!
-w: hɛlm-vi-ɡə | hir_ hi- | her_ mɪt dem | rɔs
+w: Helm- wi- ge! | Hier! _ Hie- | her _ mit dem | Ross! |
+w: hɛlm- vi- ɡə | hir _ hi- | her _ mɪt dem | rɔs |
 z9 | z9 | z9 | z9 | % bar 56
 z9 | z9 | [K:B]z9 | z9 | % bar 60
 z9 | z9 | z9 | z9 | % bar 64
 z9 | z9 | z9 | z9 | % bar 68
 z9 | z9 | z9 | z9 | % bar 72
 z9 | z2d/d/ f3- fzd/d/ | f6- f3- | f2z7 | % bar 76
-w: | Hei-a-ha!_ Hei-a- | ha_ | _
-w: | hae̯-a-ha_ hae̯-a- | ha_ | _
+w: | Hei- a- ha! _ Hei- a- | ha _ | _ |
+w: | hae̯- a- ha _ hae̯- a- | ha _ | _ |
 z9 | z9 |] % bar 78
 [V:Walt] % Waltraute
 z | % bar 0
@@ -131,8 +131,8 @@ z9 | z9 | z9 | z9 | % bar 64
 z9 | z9 | z9 | z9 | % bar 68
 z9 | z9 | z9 | z9 | % bar 72
 z9 | z2B/B/ d3- dzB/B/ | d6- d3- | d2z7 | % bar 76
-w: | Hei-a-ha!_ Hei-a- | ha_ | _
-w: | hae̯-a-ha_ hae̯-a- | ha_ | _
+w: | Hei- a- ha! _ Hei- a- | ha _ | _ |
+w: | hae̯- a- ha _ hae̯- a- | ha _ | _ |
 z9 | z9 |] % bar 78
 [V:Schw] % Schwertleite
 z | % bar 0
@@ -155,6 +155,6 @@ z9 | z9 | z9 | z9 | % bar 64
 z9 | z9 | z9 | z9 | % bar 68
 z9 | z9 | z9 | z9 | % bar 72
 z9 | z2F/F/ B3- BzF/F/ | B6- B3- | B2z7 | % bar 76
-w: | Hei-a-ha!_ Hei-a- | ha_ | _
-w: | hae̯-a-ha_ hae̯-a- | ha_ | _
+w: | Hei- a- ha! _ Hei- a- | ha _ | _ |
+w: | hae̯- a- ha _ hae̯- a- | ha _ | _ |
 z9 | z9 |] % bar 78
