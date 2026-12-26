@@ -158,3 +158,9 @@ Judged in the state best on the validation breaths (the training still ran, its 
 *Tuning (a rule made after this look, so not a test passed).* Half a semitone is too much: real players hold a note 0.085 semitones off (standard deviation, 892 notes), the performer 0.155, and further on keys it never heard. `tuning.py` leaves 0.55 of each note's miss, at most 0.17. The table hardly moves (movement 0.85 / 0.89, starts 0.53 / 0.36, noise 1.16 / 7.12, one jump in Mozart).
 
 *Loudness, written before it is played.* In our piece the score's marks come on top of the performer's own rise and fall: the loudest frame of the line stands 18.9 dB over its middle, where 22 real takes have at most 10.0, and the bird's solo fails our loudness check. Rule: every note's level shrunk to the real spread (0.66), none more than 9.7 dB over the middle. It holds if the solo passes `limit.py` and the line's loudest frame is under 12 dB; it is not set a second time.
+
+It holds: the line's loudest frame is 11.1 dB over its middle, and the solo passes.
+
+### The step from note to note (26.12, 18:11, written before it is run)
+
+The performer slides: 20 to 80 % of the way to the next note takes it 25 ms (one in ten over 42), real players 12 to 14 ms; it began from the violin's performer, and its frames are 20 ms long. Rule: each step in half the time, about the moment the performer is half way (`tuning.quick`). It holds if the middle step in the four judged takes lies between 9 and 16 ms, the judge's "slide" falls in both groups, and neither movement nor starts nor jumps leave their bounds. A rest is made silent as well: the network goes on with a faint tone there, about 35 dB under the notes.

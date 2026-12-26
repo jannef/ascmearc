@@ -26,7 +26,7 @@ def play(ask):
     from breath import DRAWS, stray
     from judge import frames, open_net, perform
     from phrases import SINGERS, STEP, Phrase, breaths, knows
-    from tuning import levelled, tuned
+    from tuning import levelled, quick, tuned
 
     assert teach.PLAYERS
     torch.cuda.set_per_process_memory_fraction(0.2)
@@ -52,7 +52,7 @@ def play(ask):
         got = min(perform(net, [p] * DRAWS, 1000 * ask.seed + k, 1.0, "cpu", who), key=lambda y: stray(own, y))
         worst = max(worst, stray(own, got))
         got = frames(got)
-        got[:, 0] = tuned(own, got[:, 0])
+        got[:, 0] = quick(own, tuned(own, got[:, 0]))
         # The score's loudness, straight from note to note; the brightness goes with it as in the lessons.
         swell = np.interp(np.arange(len(got)), own[:, :2].mean(1), gains[at : at + len(own)])
         got[:, 1] += np.where(got[:, 1] > -29, swell, 0)
@@ -87,7 +87,11 @@ def play(ask):
         end = int(later[0]) + 1 if len(later) else len(t)
         y.append(instrument.play(voice, [*(v[:, begin:end] for v in given), place.cuda()], ask.seed + begin).cpu().numpy()[: (end - begin) * instrument.HOP])
         begin = end
-    np.save(f"{ask.out}.npy", np.concatenate(y))
+    y = np.concatenate(y)
+    # A rest is silent: the network goes on with a faint tone, 35 dB under the notes.
+    heard = np.convolve((~quiet.numpy()).astype(float), np.ones(15), "same") > 0  # 40 ms of ring on both sides
+    y *= np.interp(np.arange(len(y)) / instrument.HOP, np.arange(len(t)), np.convolve(heard, np.hanning(15) / np.hanning(15).sum(), "same"))[: len(y)]
+    np.save(f"{ask.out}.npy", y)
     np.savez(f"{ask.out}.curves.npz", x=x, notes=line)
 
 

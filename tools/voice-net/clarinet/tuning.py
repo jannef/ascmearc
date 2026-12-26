@@ -1,4 +1,4 @@
-"""How far from the written key, and from the line's usual loudness, the performer holds its notes."""
+"""How far from the written key, and from the line's usual loudness, the performer holds its notes, and how quickly it goes from one to the next."""
 
 import numpy as np
 
@@ -32,3 +32,31 @@ def levelled(notes, level, quiet=-29):
             own.append(np.median(held))
     over = np.array(own) - np.median(own)
     return np.interp(np.arange(len(level)), at, np.clip(SPREAD * over, -LOUDEST, LOUDEST) - over)
+
+
+QUICK = 0.5  # real players go from note to note (20 to 80 % of the way) in 12 to 14 ms, the performer in 25
+
+
+def quick(notes, key):
+    """The step from each note to one that touches it in `QUICK` of the time, about the moment the performer is half way."""
+    t, out = np.arange(len(key), dtype=float), key.copy()
+    for (a, b, k), (c, d, m) in zip(notes, notes[1:]):
+        if c - b > 3 or abs(m - k) < 1:
+            continue
+        fine = np.arange(max(a, c - min(15, (b - a) / 2)), min(d, c + min(15, (d - c) / 2)), 0.1)
+        way = (np.interp(fine, t, key) - k) / (m - k)
+        there = np.flatnonzero((way[1:] >= 0.8) & (way[:-1] < 0.8))
+        if not len(there):
+            continue
+        left = np.flatnonzero(way[: there[0] + 1] <= 0.2)
+        if not len(left):
+            continue
+        first, last = fine[left[-1]], fine[there[0]]
+        half, reach = (first + last) / 2, 0.8 * (last - first)  # 0.8: a little past the slide's ends
+        wide = min(2.5 * reach, half - a, d - half)
+        if wide <= reach:
+            continue
+        near = np.abs(t - half) < wide
+        far = np.interp(np.abs(t[near] - half), [0, QUICK * reach, wide], [0, reach, wide])
+        out[near] = np.interp(half + np.sign(t[near] - half) * far, t, key)
+    return out
