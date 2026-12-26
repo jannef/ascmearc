@@ -44,7 +44,7 @@ lift = [[79, 0.0], [82, 1.0]]  # how much of the loudness that is missing is mad
 # clearer. Its partials are moved `share` of the way to the plain mouth's, with no change of loudness. The owner's choice of 2026-12-26.
 [colour]
 share = 0.5
-mixed = 1.0        # the share where a front and a back vowel are mixed evenly (ö, ü; ə a little less)
+mixed = 0.5        # the share where a front and a back vowel are mixed evenly (ö, ü; ə a little less): 1.0 is on trial
 to = [5500, 6000]  # Hz: all of it up to here, none from there
 slow = 11          # frames of 5 ms it is smoothed over
 most = 20          # dB the two may differ
