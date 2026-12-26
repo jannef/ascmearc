@@ -37,6 +37,9 @@ const KEPT: usize = 8 << 20;
 /// Seconds before a breath sounds that its work may begin, and half its own length more, for the
 /// performer has all of it to do before the first sample; and how far ahead its sound is made.
 const AHEAD: i64 = 4;
+/// Seconds more than it is asked for that a chorus makes ready before it begins: a breath that begins
+/// soon after has not had the time before it that others have.
+const SOON: i64 = 1;
 /// Pieces of work a second for each breath on its way. Each second of one has some 50 with 4 draws, and
 /// 90 with 16, at most 60 of them before its first sample.
 const PIECES: u64 = 130;
@@ -184,6 +187,39 @@ impl Chorus {
     /// Whether a breath sounds or is on its way.
     pub(crate) fn sounds(&self) -> bool {
         !self.coming.is_empty()
+    }
+
+    /// See [`crate::MusicStream::ready`].
+    pub(crate) fn ready<B: AsRef<[u8]>>(
+        &mut self,
+        timed: &TimedScore<B>,
+        frames: usize,
+        hurry: bool,
+    ) -> bool {
+        let to = self.position as i64 + frames as i64 + SOON * i64::from(timed.rate());
+        self.meet(timed, to);
+        let resampler = &self.resampler;
+        if hurry {
+            self.coming.retain(|coming| coming.covers(to, resampler));
+            return true;
+        }
+        // One breath is finished before the next, the shortest first, so that a hurry leaves out few.
+        // After those that sound soon, the first sound of each whose work should have begun before now.
+        let ahead = self.position as i64 + AHEAD * i64::from(timed.rate());
+        let next = |open: &dyn Fn(&Coming) -> bool| {
+            let open = (0..self.coming.len()).filter(|k| open(&self.coming[*k]));
+            open.min_by_key(|k| self.coming[*k].breath.length)
+        };
+        let soon = next(&|coming| !coming.covers(to, resampler));
+        let late = |coming: &Coming| {
+            let begun = matches!(coming.stage, Stage::Done) || !coming.sound.is_empty();
+            !begun && coming.at - lead(&coming.breath) < ahead
+        };
+        let Some(k) = soon.or_else(|| next(&late)) else {
+            return true;
+        };
+        self.work(k);
+        false
     }
 
     /// Adds the next frames to `out`, two samples each; `mono` reads every pan as 0.

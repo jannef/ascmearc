@@ -33,10 +33,10 @@ pub const TUNES: usize = 3 * STREAMS;
 /// What the room keeps for streams: three of a piece (a slot's two places and a third waiting
 /// for one). A stream's pool is its piece's exact peak, every section player counted
 /// (docs/dev/music.md "Section players"): measured natively, the shipped pieces at the Music
-/// quality's Auto take at most about 3 MB at any rate, and at Max 5.5 MB (the *Vorspiel*) and
-/// 6.3 MB (the death music, its harps' delay lines) up to 96 kHz, less in wasm; a test holds
-/// them under a third of it. A tier whose stream would not fit a third (Max at a higher rate:
-/// the death music's 18.7 MB at 768 kHz) is built a tier lower by the worker (`builds.rs`), so
+/// quality's Auto take at most 6.0 MB at any rate (the *Vorspiel*), and at Max 6.4 MB (the
+/// funeral march) up to 96 kHz, less in wasm; a test holds them under a third of it. A tier
+/// whose stream would not fit a third (Max at a higher rate: the funeral march's 13.4 MB at
+/// 768 kHz) is built a tier lower by the worker (`builds.rs`), so
 /// no quality asked for is ever silent for want of room.
 pub const STREAM_ROOM: usize = 24 << 20;
 

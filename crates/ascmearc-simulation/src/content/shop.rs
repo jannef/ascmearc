@@ -11,17 +11,18 @@
 //!
 //! Where a shop lies on a level is a [`ShopPlan`]: from a level file's `[[shop]]` (a hand-made
 //! shop, its goods placed like any objects) or from the generator (`mapgen/shop.rs`). Its
-//! keeper is spawned at its post from the `[keeper]` template, so every shopkeeper is alike.
+//! keeper is spawned at its post, and armed from its trade (`world/people/keeper.rs`).
 
 use super::Content;
 use super::creature::{CreatureDef, CreatureId};
 use super::faction::{FactionDef, FactionId};
 use super::item_class::ItemClassDef;
 use super::item_class::ItemClassId;
-use super::level::{CreatureSpawn, equip_ids};
+use super::level::CreatureSpawn;
 use super::object::ObjectDef;
 use super::object::{ObjectId, parse_stacks};
 use super::table::{Ref, Table, record};
+use crate::equipment::{self, Equipment};
 use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
@@ -115,13 +116,15 @@ impl Places {
 #[serde(deny_unknown_fields)]
 struct KeeperSpec {
     creature: Ref<CreatureDef>,
-    #[serde(default)]
-    carry: Vec<String>,
-    #[serde(default)]
-    wield: Vec<String>,
-    #[serde(default)]
-    wear: Vec<String>,
     pace: u32,
+    kit: Vec<KitSpec>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KitSpec {
+    from: u8,
+    items: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -204,21 +207,32 @@ impl ShopDef {
     }
 }
 
-/// What every shopkeeper is: its creature type, what it carries (besides its shop's purse), wears,
-/// and wields, and how its level follows the player's (`world/people/keeper.rs`).
+/// What every shopkeeper is: its creature type, and how its level and its arms follow the player's
+/// level (`world/people/keeper.rs`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Keeper {
     pub creature: CreatureId,
-    pub carry: Vec<Stack>,
-    pub equipment: crate::equipment::Equipment,
     /// Its level, in percent of the highest the player has reached.
     pub pace: u32,
+    kits: Vec<(u8, Vec<Stack>)>,
 }
 
 impl Keeper {
     /// The level a shopkeeper rises to for a player who has reached `level` at the highest.
     pub fn level(&self, level: u8) -> u8 {
         u8::try_from(u32::from(level) * self.pace / 100).unwrap_or(u8::MAX)
+    }
+
+    /// What it wields and wears, by the player's highest level: the first from 1, each better one
+    /// from a higher level.
+    pub fn kits(&self) -> &[(u8, Vec<Stack>)] {
+        &self.kits
+    }
+
+    /// What it wields and wears for a player who has reached `level` at the highest.
+    pub fn kit(&self, level: u8) -> &[Stack] {
+        let kit = self.kits.iter().rfind(|(from, _)| *from <= level);
+        kit.map_or(&[], |(_, items)| items)
     }
 }
 
@@ -473,8 +487,6 @@ impl Shops {
 
     /// The keeper of a shop of kind `kind`, to spawn at `post` with the level's creatures.
     pub fn keeper_spawn(&self, kind: ShopId, post: Pos) -> CreatureSpawn {
-        let mut carry = self.keeper.carry.clone();
-        carry.push(Stack::new(self.currency, self.get(kind).purse.at(1)));
         CreatureSpawn {
             creature: self.keeper.creature,
             faction: None,
@@ -482,8 +494,8 @@ impl Shops {
             pos: post,
             route: Vec::new(),
             npc: None,
-            carry,
-            equipment: self.keeper.equipment.clone(),
+            carry: vec![Stack::new(self.currency, self.get(kind).purse.at(1))],
+            equipment: Default::default(),
             rolls_gear: false,
             asleep: false,
             status: Vec::new(),
@@ -595,20 +607,33 @@ impl super::table::Rules for Shops {
     }
 }
 
-/// The shopkeeper template: a creature type (not the player), what it carries, and what of that
-/// it wields and wears.
+/// The shopkeeper template: a creature type (not the player), and its kits, the first from level 1,
+/// each of things worn together.
 fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
     let creature = spec.creature.id();
     if content.creature(creature).id == "player" {
         return Err("unknown creature `player`".into());
     }
-    let carry = parse_stacks(&spec.carry, content).map_err(|m| format!("carry: {m}"))?;
-    let equipment = equip_ids(&spec.wield, &spec.wear, &carry, content)?;
+    if spec.kit.first().is_none_or(|k| k.from != 1)
+        || !spec.kit.is_sorted_by(|a, b| a.from < b.from)
+    {
+        return Err("`kit`: the first is `from` 1, each next from a higher level".into());
+    }
+    let mut kits = Vec::new();
+    for kit in &spec.kit {
+        let items = parse_stacks(&kit.items, content).map_err(|m| format!("kit: {m}"))?;
+        let mut worn = Equipment::default();
+        for (i, stack) in items.iter().enumerate() {
+            let slot = equipment::free_slot(content, &worn, stack.object)
+                .ok_or_else(|| format!("kit: no free slot fits `{}`", kit.items[i]))?;
+            worn.put(&equipment::slots_taken(content, stack.object, slot), i);
+        }
+        kits.push((kit.from, items));
+    }
     Ok(Keeper {
         creature,
-        carry,
-        equipment,
         pace: spec.pace,
+        kits,
     })
 }
 
@@ -860,10 +885,11 @@ mod tests {
                 "unknown creature",
             ),
             (
-                "wear = [\"chain_mail\", \"iron_helm\"]",
-                "wear = [\"ruby\"]",
-                "ruby",
+                "\"chain_mail\", \"iron_helm\"",
+                "\"chain_mail\", \"chain_mail\"",
+                "no free slot fits `chain_mail`",
             ),
+            ("from = 1\n", "from = 2\n", "the first is `from` 1"),
             (
                 "stock = [\"melee_weapons\", \"missiles\"]",
                 "stock = [\"swords\"]",

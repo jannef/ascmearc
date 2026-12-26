@@ -1,0 +1,25 @@
+# The shopkeeper: whoever has kept a shop, and robbers out of it, for many years. Their type is one
+# already (`class`, ../creatures/README.toml); this is what the levels they rise with the player
+# bring.
+[[class]]
+id = "shopkeeper"
+name = "Shopkeeper"
+description = "Keeps a shop, and robbers out of it."
+affinity = { spears = 3, sword_and_board = 3, armour = 2, thrown = 1 }
+practises = ["attack", "sword_and_board", "heavy_armour"]
+abilities = [
+    { level = 24, talent = "shield_wall" },
+    { level = 28, talent = "hardy" },
+    { level = 32, talent = "riposte" },
+    { level = 36, talent = "dodge" },
+    { level = 40, talent = "opportunist" },
+    { level = 45, talent = "thick_skin" },
+    { level = 50, talent = "quick" },
+    { level = 55, talent = "shield_expert" },
+    { level = 60, talent = "staggering_blow" },
+    { level = 65, talent = "cleave" },
+    { level = 70, talent = "evasion" },
+    { level = 75, talent = "immune_to_pain" },
+    { level = 80, talent = "brawn" },
+    { level = 90, talent = "unbowed" },
+]

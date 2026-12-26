@@ -436,6 +436,7 @@ fn the_note_player_allocates_nothing() {
             },
         ],
         voices: 12,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: ascmearc_synth::section::Players::DEFAULT,
     };
@@ -531,6 +532,7 @@ fn a_plain_note_allocates_nothing() {
             level: 0.0,
         }],
         voices: 4,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: ascmearc_synth::section::Players::DEFAULT,
     };
@@ -614,6 +616,7 @@ fn a_bank_of_partials_allocates_nothing() {
     let setup = Setup {
         patches: vec![Patch { sound, level: 0.0 }],
         voices: 2,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: ascmearc_synth::section::Players::DEFAULT,
     };

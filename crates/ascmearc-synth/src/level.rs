@@ -65,6 +65,7 @@ impl Level {
                 level: 0.0,
             }],
             voices: 1,
+            plucked: usize::MAX,
             steal_fade: STEAL_FADE.max,
             players: Players::DEFAULT,
         };

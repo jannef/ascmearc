@@ -246,6 +246,7 @@ pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
 pub use people::goods::Place;
 pub use people::guild::GuildRank;
+pub use people::keeper::keep_pace;
 pub use people::quarrel::{Parting, PartingChoice, PartingView, Side};
 pub use people::quest::{QuestRecord, QuestView, Quests, Stage, asks as quest_asks};
 pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of};

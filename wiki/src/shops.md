@@ -296,7 +296,11 @@ meet at your level. Only a very strong character who comes well prepared has a c
 - **They keep up with you.** Their level is twice the highest you have reached (at least 18), at
   once and wherever they are. A keeper you met long ago is as strong as one you meet today. Losing a
   level does not weaken them. A level gives them what it gives
-  [any creature that rises](experience.md#how-creatures-rise). The table below has the numbers.
+  [any creature that rises](experience.md#how-creatures-rise), and they have a
+  [calling](creature-bodies.md#callings) of their own, the shopkeeper's: they grow better with spear
+  and shield, and learn new [talents](talents.md).
+- **Their arms get better.** Trade is good, and they spend it on steel, then
+  [mithril](materials.md), then adamantium.
 - **They are quick.** They act [faster](turns.md#speed) than you and [heal](healing.md) fast.
   Running in the open does not save you.
 - **They hurl daggers** up to 20 cells, so you gain nothing by shooting from afar or from across
@@ -308,15 +312,19 @@ meet at your level. Only a very strong character who comes well prepared has a c
 They stay in their own town or on their own level: they never follow you on stairs, nor past the
 town's edge. That is how you get away. They do not forget.
 
-This is the human shopkeeper's strength with the spear and mail of the trade. The other
-shopkeepers come close to it.
+This is the human shopkeeper's strength with those arms. The other shopkeepers come close to it.
 
 {{#include generated/keeper-growth.md}}
+
+Every shopkeeper carries the same arms:
+
+{{#include generated/keeper-arms.md}}
 
 ## A dead shopkeeper
 
 When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking. The
-keeper drops their purse and the goods they kept in their pack. The glass cases stay locked: pick
+keeper drops their purse and the goods they kept in their pack, and the arms they
+wore: steel ones from your level 12, mithril from 25, and adamantium from 40 (the table above). The glass cases stay locked: pick
 their locks or break them for what they hold.
 
 ## Magic items
