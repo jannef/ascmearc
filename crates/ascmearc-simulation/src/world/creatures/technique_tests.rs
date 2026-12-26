@@ -451,7 +451,7 @@ base_hp = 100
 traits = ["{kind}"]
 [[creature.attack]]
 damage = "1d4"
-damage_type = "blunt"
+damage_type = "slashing"
 name = "knob"
 verb = "knocks"
 "##
