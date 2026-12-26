@@ -1,0 +1,34 @@
+# A human under arms, no one's in particular: what the lords among the dead once were. Listed
+# nowhere alive, and never a stray.
+[[creature]]
+id = "human"
+level = 7
+xp = 45
+rarity = "common"
+stray = false
+loot = 6
+name = "human"
+glyph = "@"
+fg = "#a89878"
+faction = "outlaws"
+traits = ["sapient", "breathing", "opens-doors"]
+alignment = "evil"
+race = "human"
+callings = [
+    # One who held land, and kept its peace with their own arm.
+    { id = "thane", levels = 18, racial_weapon = "long_sword" },
+    { id = "king", levels = 38, racial_weapon = "long_sword" },
+]
+footsteps = 100
+ears = 0
+weight = 72000
+stats = { strength = 14, dexterity = 13, toughness = 14, intelligence = 11, willpower = 12, presence = 12 }
+base_hp = 15
+weapon_skills = { long_blades = 25 }
+racial_weapon = "long_sword"
+[[creature.gear]]
+chance = 60
+one_of = ["small_shield"]
+[[creature.gear]]
+chance = 60
+one_of = ["studded_leather", "chain_mail"]
