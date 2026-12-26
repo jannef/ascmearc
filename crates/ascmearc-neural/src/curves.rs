@@ -60,6 +60,13 @@ pub fn sin_cos(turns: f32) -> (f32, f32) {
     )
 }
 
+/// 0 up to 0 and 1 from 1 on, with no corner between; 0 for what is no number.
+#[must_use]
+pub fn smooth(x: f32) -> f32 {
+    let x = crate::voice::held(x, 0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

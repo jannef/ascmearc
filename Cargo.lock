@@ -332,6 +332,7 @@ dependencies = [
  "ascmearc-synth",
  "assert_no_alloc",
  "insta",
+ "libm",
  "proptest",
  "serde",
  "toml",

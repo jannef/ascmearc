@@ -15,6 +15,9 @@
 //! | time | the bytes and a device's rate → a [`TimedScore`], every note on its sample | [`TimedScore::build`], or in bounded steps with [`TimedBuilder`] | once for each rate a piece plays at |
 //! | play | a timed score → frames, a block at a time | [`MusicStream::render`] | every block |
 //!
+//! What neural networks sing or play of a piece ([`networks`]) is not the synthesiser's: [`sing`]
+//! takes a breath of it from its notes to its sound, with the networks of `ascmearc-neural`.
+//!
 //! [`render()`] times a packed piece and plays it whole, on one thread. The bytes are plain
 //! data: a program may pack a piece in one place and time it in another, and a timed score's
 //! bytes can be handed to another thread or another module as they are, with no score type in
@@ -117,9 +120,10 @@
 //!
 //! The arithmetic of time is integers (`i128`, by the score crate's bound on a tempo map), the
 //! values are fixed point turned into `f64` exactly, and the only float operations here are
-//! IEEE 754's own (the crate's `clippy.toml` refuses the rest, and it calls no `libm`
-//! function). A piece rendered at a rate is the same bits on every platform, whatever the block
-//! sizes it is rendered in and however many threads render it.
+//! IEEE 754's own (the crate's `clippy.toml` refuses the rest; [`sing`] takes the few others it
+//! needs from `ascmearc-neural` and `libm`, which are the same everywhere). A piece rendered at a
+//! rate is the same bits on every platform, whatever the block sizes it is rendered in and however
+//! many threads render it.
 //!
 //! [`Score`]: ascmearc_score::score::Score
 //! [`Player`]: ascmearc_synth::Player
@@ -145,6 +149,7 @@ pub mod packed;
 pub mod playback;
 mod reading;
 mod render;
+pub mod sing;
 mod stream;
 pub mod timed;
 pub mod told;

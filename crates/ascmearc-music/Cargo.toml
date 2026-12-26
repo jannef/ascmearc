@@ -18,6 +18,7 @@ repository.workspace = true
 ascmearc-neural = { path = "../ascmearc-neural", default-features = false }
 ascmearc-score = { path = "../ascmearc-score", default-features = false }
 ascmearc-synth = { path = "../ascmearc-synth", default-features = false }
+libm.workspace = true
 # The playback's types (src/playback.rs) read from toml, behind `serde`: whoever reads the toml
 # turns it on. Its values keep their places through the score crate's `Spanned`, whose own
 # `serde` reads them.
