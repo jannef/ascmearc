@@ -30,3 +30,13 @@ The kept song, b+one+n (a in brackets):
 
 One player for each in the chorales, all at one loudness, keys 73 to 86 (flute), 59 to 74 (oboe), 55 to 69 (English horn): narrower than what our scores ask. The lessons need the single notes, and the shapes of `../brass/teach.py` (SHAPES) for quick notes.
 
+## Brightness breaks above key 90, and a mend (26.12, 20:18)
+
+1100 single notes of eleven players (flute 4, oboe 3, piccolo 2, bassoon 2). What all our networks are told as *brightness*, the energy over 1500 Hz against what is under, jumps by 40 to 50 dB where the fundamental itself passes 1500 Hz:
+a flute is -11 at keys 82 to 89 and +36 at 90 to 97. Above that it says nothing of the tone. It concerns the flute's upper fifth, the piccolo nearly always, the oboe's last notes, and by the same arithmetic a violin over key 90 (not measured).
+
+**The mend**: the edge at 1500 Hz or two and a half times the fundamental, whichever is higher. Under key 77 nothing changes, so bassoon, horn, and nearly all singers keep their numbers. The flute then goes smoothly from -12 to -26, the piccolo from
+-4 to -28; what key and loudness leave unexplained falls from 14 to 20 dB to 4 to 11 (flute), 11.4 to 8.3 (piccolo, one player; the other has nine notes). It has to be decided before the last round, for it changes an input of every network.
+
+Brighter by so many dB for each dB louder, with the moving edge: flute about 0 (-0.7 to 0.15), piccolo 0.2, oboe about 0 (-0.9 to 0.2, players differ), bassoon 0.2 to 0.5. A wind does not open with loudness as a horn does (1.05).
+
