@@ -1430,10 +1430,11 @@ fn panned(lanes: &[Ramp], last: &mut Option<u32>) -> usize {
 /// voices, all of them and the plucked ones.
 type Life = (i64, u64, [u16; 2]);
 
-/// The most of the voices `lives` that sound at once, and the most of the plucked ones, in samples: a voice occupies `[a, a + life)`. The lead (the notes before
-/// `body`) and the first two passes as they are placed; and, when the piece loops, every pair of
-/// passes after, at each length a turn has (`q`, and `q + 1` when the pass is not whole).
-/// [`Peak`]'s steps run to the end: the build takes them one at a time.
+/// The most of the voices `lives` that sound at once, and the most of the plucked ones: a voice
+/// occupies `[a, a + life)`, in samples. The lead (the notes before `body`) and the first two
+/// passes as they are placed; and, when the piece loops, every pair of passes after, at each
+/// length a turn has (`q`, and `q + 1` when the pass is not whole). [`Peak`]'s steps run to the
+/// end: the build takes them one at a time.
 #[cfg(test)]
 pub(crate) fn most(lives: &[Life], body: usize, o: Origins, looped: bool) -> [u32; 2] {
     let mut peak = Peak::new(lives.len(), body, o, looped);

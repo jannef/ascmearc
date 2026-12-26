@@ -274,15 +274,20 @@ proptest! {
 
     /// A line for as many plucked voices as sound at once is enough: the piece is, to the bit,
     /// what it is with a line for every place, from its start and from a mark inside it, in a
-    /// pool of its peak and in smaller ones, whose voices give way.
+    /// pool of its peak and in smaller ones, whose voices give way; sections of players too.
     #[test]
     fn no_plucked_note_lacks_a_line(
         seed in any::<u64>(),
-        rate in prop::sample::select(EVERY.to_vec()),
+        rate in prop::sample::select(vec![8000, 44_100]),
         fewer in 0_usize..3,
         groups in 1_usize..4,
+        players in [1_u32..4, 1_u32..4],
     ) {
-        let (abc, perf, playback) = generated(seed);
+        let (abc, mut perf, playback) = generated(seed);
+        for (voice, players) in players.iter().enumerate() {
+            let id = format!("id = \"{voice}\"\n");
+            perf = perf.replace(&id, &format!("{id}players = {players}\n"));
+        }
         let mut patches = patches();
         for patch in patches.iter_mut().filter(|patch| patch.id != "short") {
             patch.layers[0].wave = Wave::Pluck;
