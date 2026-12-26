@@ -67,6 +67,80 @@ cost; the M5's slow core, measured, is a second opinion.
 filters that move 800 times a second. That is as much again as the voice: **count a voice with words as two.** `plain` also reads a whole breath
 both ways before its first sound; for 10 s of song that is 15 to 60 ms of work, to be cut in pieces.
 
+## Everything at the maximum
+
+What if every real player had a network of their own? Measured on 2026-12-26 with `crowd` and `runs-max.sh`, 10 s of music a run. **Stand-ins:** the
+violin's and the clarinet's networks have the voice's shape, so the voice's weights and the singers' performer play all instruments here.
+
+**The load**, counted from the pieces' notes at their densest bar. A player's network runs from 1.33 s before the note, and that is counted.
+A singer with words counts as two voices and one performer; the choir is 12 real singers. *Wagner's strings*: 64 players, where the piece's `players` say fewer.
+
+| | bar | notes at once | networks (strings, woodwinds, brass, singers) | performers | today's synth (harps, drums, plucked) | with Wagner's strings |
+|---|---|---|---|---|---|---|
+| Vorspiel | 113 | 37 | 95 (64, 14, 17, 0) | 95 | 0 | the same |
+| Funeral march | 45 | 60 | 51 (21, 13, 17, 0) | 51 | 21 | 94 |
+| Valhalla | 164 | 51 | 40 (8, 15, 17, 0) | 40 | 13, elsewhere 31 | 96 |
+| Hagen's call with its choir | 119 | 43 | 69 (14, 14, 17, 24) | 57 | 3 | 119 |
+
+Valhalla's densest bar has no singer. The lament (95 to 110) has at most four, eight voices, over a thin orchestra.
+
+**Voices on threads**, M5 Pro (6 fast cores and 12 others), load 1 to 2 before the runs. Share of real time, and the slowest block of 40 ms:
+
+| voices | 1 thread | 2 | 4 | 8 | 16 | memory |
+|---|---|---|---|---|---|---|
+| 1 | 0.8 %, 0.4 ms | | | | | 3 MB |
+| 8 | 6.3 %, 2.6 ms | 3.3 %, 1.4 ms | 1.7 %, 0.7 ms | 1.2 %, 0.7 ms | | 9 MB |
+| 16 | 12.5 %, 5.2 ms | 6.6 %, 2.7 ms | 3.4 %, 1.4 ms | 2.3 %, 1.0 ms | 1.5 %, 0.7 ms | 16 MB |
+| 32 | 25 %, 10 ms | 13 %, 5.5 ms | 6.7 %, 2.8 ms | 4.3 %, 1.8 ms | 2.7 %, 1.2 ms | 30 MB |
+| 64 | 51 %, 21 ms | 27 %, 11 ms | 14 %, 5.5 ms | 8.0 %, 3.4 ms | 5.1 %, 2.2 ms | 57 MB |
+| 128 | **102 %, 47 ms** | 53 %, 21 ms | 27 %, 11 ms | 16 %, 6.5 ms | 9.4 %, 4.0 ms | 111 MB |
+
+- **The caches do not fill up**: on one thread a voice costs 0.77 % alone and 0.80 % among 128. More threads cost more each (0.84 % on 4, 1.0 % on 8, 1.2 % on 16), as
+  the slower cores join.
+- **Threads change no bit.** Voices are summed in their own order, whoever sang them: one hash for each number of voices on 1, 2, 4, 8 and 16 threads, and with 8 voices in one step.
+- **In a game's rhythm it costs more.** Where each block waits for its own 40 ms, the cores fall asleep between: 95 voices on 8 threads take 25 % of the time
+  instead of about 12, worst 13 ms; on 16 threads one block of 750 was late (96 voices, 49 ms; not seen again). Eight blocks at once, as the ring of 0.3 s allows: 17 %. Few busy threads are better than many sleepy ones.
+- **wasm, one thread**: 0.89 % a voice; 64 voices 57 %, 96 voices 86 % (worst 35 ms), 128 voices 114 %: it breaks at about 110, with no performer beside it.
+
+**The performer costs more than the voice.** 1.30 % of a thread a player alone, 1.49 % each with four at work, 1.92 % with eight; 1.8 % in wasm. That is with 6.1
+draws a breath on average; were all 16 needed, 3.4 % (computed). The longest breath takes 170 ms, 212 with four at work, 274 with eight. It works
+ahead, so no block waits for it. The start of the Vorspiel (computed): 95 first breaths and 1.33 s of run-up are 5 s of work, 0.7 s on 8 threads.
+The violin has a performer of 219,875 weights and one draw today: about 0.15 % (estimated by its weights, four draws being the least this code makes).
+
+**What each passage costs.** A passage *fits* if it takes at most half of what the game can spare (all cores less two, for drawing and simulation) and no block is late.
+100 % is one thread fully busy. M5: from the runs on 8 threads. Browser: from the wasm runs, one thread. Laptop: **estimated**, four cores, SSE2, 2.8 times the M5's cost, a budget of one core (100 %).
+
+| | M5, budget 800 % | browser on the M5, one thread | four-core laptop, estimated | the same after cuts 1 to 3 |
+|---|---|---|---|---|
+| Vorspiel | 280 %: fits | 260 %: no | 550 %: no | 80 % |
+| Funeral march | 160 % (94 players: 280 %): fits | 150 %: no | 320 %: no | 90 % |
+| Valhalla | 125 % (96: 290 %): fits | 115 %: no | 250 %: no | 90 % |
+| Hagen's call | 180 % (119: 330 %): fits | 165 %: no | 360 %: no | 105 %: just not |
+
+In a game's rhythm add up to half again on the M5. If all 16 draws were always needed: the Vorspiel 570 % there (computed). Synth, hall and mixer are in these figures at under 10 % of an M5 thread:
+the *whole* pieces on today's synth at Max, hall and all, average 38, 29, 8 and 14 % (measured, `music --bench-ahead`).
+
+**What to cut first**, where it does not fit:
+
+1. *The instruments' performers*: the small network and one draw, as the violin has. Two thirds of everything goes at a stroke, and nothing is lost that the owner has heard. Singers keep theirs.
+2. *The sections*: two real players a section, the others as shadows (0.02 % each); the choir 4 real. Vorspiel 95 to 43 networks, Hagen's call 69 to 49.
+3. *Smaller networks for instruments*: 96 nodes cost 0.59 % a voice, 64 nodes 0.49 %, instead of 0.79. They must be trained and heard.
+
+The browser on the M5 then needs 35 to 45 % of its thread: about the third the game allows its music there. The laptop's own browser does not manage these passages even then (estimated).
+
+**Tricks tried**, 96 voices on one thread:
+
+| | a voice | bits |
+|---|---|---|
+| as it is | 0.79 % | |
+| 8 voices in one matrix step (`--together 8`) | 0.81 %: nothing gained; on 16 threads worse, as the shares are coarser | the same |
+| weights and nodes' values in whole numbers of 12 bits, stored in 16 (`--whole 1`) | 0.71 %, a tenth less; half the memory for weights | others, 55 dB under the sound; one hash on ARM, SSE2, AVX2 and wasm |
+| the network at half the frames | about 0.58 % (estimated); 0.4 % if the filters could do so too | others: each second frame drawn between its neighbours lies 28 dB under the sound (another chance in the network: 11 dB). Needs a network trained for it |
+
+Half the frames would give most of the three. The matrices are only a third of a voice (computed from the smaller networks): the making of sound is 0.36 %, the rest of the network 0.17 %.
+
+**Not known yet**: the Ryzen (`bash runs-max.sh LIVE DATA 1 2 4 8 16 -- live.wasm`, when idle; SSE2 and AVX2 are built), a real laptop, the game running beside it, and how two draws or one sound for the wind players.
+
 ## Choirs
 
 Twelve heard, on the M5 (measured):

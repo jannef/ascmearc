@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use crate::fft::{BINS, Fft, SIZE};
 use crate::math::{below, between, exp, sin_cos, tanh};
+use crate::net::Room;
 
 pub const RATE: usize = 44_100;
 pub const HOP: usize = RATE / 200;
@@ -139,6 +140,10 @@ fn blend(shares: &Shares, points: &[f32], out: &mut [f32; BINS]) {
 
 /// Room to work in, one for each thread.
 pub struct Desk {
+    pub room: Room,
+    /// What several voices' network hears and says at once.
+    pub controls: Vec<f32>,
+    pub out: Vec<f32>,
     fft: Fft,
     a: [[f32; BINS]; 6],
     x: Vec<f32>,
@@ -147,6 +152,9 @@ pub struct Desk {
 impl Default for Desk {
     fn default() -> Self {
         Self {
+            room: Room::default(),
+            controls: vec![],
+            out: vec![],
             fft: Fft::default(),
             a: [[0.0; BINS]; 6],
             x: vec![0.0; SIZE],
@@ -291,6 +299,7 @@ impl Sound {
             fft,
             a: [gain, own, tr, ti, re, im],
             x: seg,
+            ..
         } = desk;
         let mut points = [0.0f32; KNOTS];
         for (p, v) in points.iter_mut().zip(&f.x) {

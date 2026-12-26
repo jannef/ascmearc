@@ -26,7 +26,17 @@ pub struct Linear {
     outputs: usize,
     strips: Vec<f32>,
     bias: Vec<f32>,
+    whole: Option<Whole>,
 }
+
+/// The same matrix in whole numbers of 12 bits, two inputs of a strip side by side (`lanes::place`), and what a one of
+/// each output is worth. 288 products of 12 bits by 12 fit an `i32`, so that the order of the sums is free.
+struct Whole {
+    strips: Vec<i16>,
+    worth: Vec<f32>,
+}
+
+const MOST: f32 = 2047.0;
 
 impl Linear {
     /// From rows of outputs, as PyTorch keeps them.
@@ -46,17 +56,72 @@ impl Linear {
             outputs,
             strips,
             bias,
+            whole: None,
         }
     }
 
-    /// `x` holds BLOCK rows of `inputs`, `y` BLOCK rows of `outputs`.
-    fn run(&self, x: &[f32], y: &mut [f32]) {
+    fn make_whole(&mut self) {
+        let (n, wide) = (self.inputs, self.outputs.div_ceil(LANES));
+        assert!(n <= 288, "the sums would run over");
+        let mut strips = vec![0; wide * n.div_ceil(2) * 2 * LANES];
+        let mut worth = vec![0.0; wide * LANES];
+        for (o, worth) in worth.iter_mut().enumerate() {
+            let at = |i: usize| self.strips[(o / LANES) * LANES * n + i * LANES + o % LANES];
+            let top = (0..n).fold(1e-20f32, |m, i| m.max(at(i).abs()));
+            *worth = top / MOST;
+            for i in 0..n {
+                strips[(o / LANES) * LANES * n.div_ceil(2) * 2
+                    + (i / 2) * 2 * LANES
+                    + lanes::place(o % LANES, i % 2)] = (at(i) / top * MOST).round() as i16;
+            }
+        }
+        self.whole = Some(Whole { strips, worth });
+    }
+
+    fn run_whole(&self, whole: &Whole, x: &[f32], y: &mut [f32], room: &mut Vec<i16>) {
+        let pairs = self.inputs.div_ceil(2);
+        room.clear();
+        let mut ones = [0.0f32; 128];
+        for (row, one) in x.chunks_exact(self.inputs).zip(&mut ones) {
+            let top = largest(row);
+            *one = top / MOST;
+            let scale = MOST / top;
+            // Added to so large a number, a float keeps its nearest whole.
+            let near = |v: &f32| ((v * scale + 12_582_912.0).to_bits() as i32 - 0x4b40_0000) as i16;
+            room.extend(row.iter().map(near));
+            room.resize(room.len().next_multiple_of(2 * pairs), 0);
+        }
+        for (s, strip) in whole.strips.chunks_exact(pairs * 2 * LANES).enumerate() {
+            let at = s * LANES;
+            let wide = LANES.min(self.outputs - at);
+            let rows = room.chunks_exact(2 * pairs * ROWS);
+            for ((rows, out), ones) in rows
+                .zip(y.chunks_exact_mut(ROWS * self.outputs))
+                .zip(ones.as_chunks::<ROWS>().0)
+            {
+                let sums = lanes::whole_sums(strip, rows);
+                for ((row, sum), one) in out.chunks_exact_mut(self.outputs).zip(&sums).zip(ones) {
+                    for l in 0..wide {
+                        row[at + l] =
+                            sum[l] as f32 * (whole.worth[at + l] * one) + self.bias[at + l];
+                    }
+                }
+            }
+        }
+    }
+
+    /// `x` holds rows of `inputs`, `y` as many of `outputs`: a multiple of ROWS.
+    fn run(&self, x: &[f32], y: &mut [f32], room: &mut Vec<i16>) {
+        if let Some(whole) = &self.whole {
+            return self.run_whole(whole, x, y, room);
+        }
         let n = self.inputs;
-        for (rows, out) in x
-            .chunks_exact(ROWS * n)
-            .zip(y.chunks_exact_mut(ROWS * self.outputs))
-        {
-            for (s, strip) in self.strips.chunks_exact(n * LANES).enumerate() {
+        // A strip at a time, so that it is read from memory once for all the rows.
+        for (s, strip) in self.strips.chunks_exact(n * LANES).enumerate() {
+            for (rows, out) in x
+                .chunks_exact(ROWS * n)
+                .zip(y.chunks_exact_mut(ROWS * self.outputs))
+            {
                 let bias = &self.bias[s * LANES..][..LANES].as_chunks::<WIDE>().0;
                 let mut sums: [[lanes::V; PARTS]; ROWS] =
                     [core::array::from_fn(|p| lanes::load(&bias[p])); ROWS];
@@ -105,6 +170,18 @@ impl Linear {
             }
         }
     }
+}
+
+fn largest(row: &[f32]) -> f32 {
+    let mut lanes = [1e-20f32; LANES];
+    let (whole, rest) = row.as_chunks::<LANES>();
+    let larger = |m: f32, v: f32| if v.abs() > m { v.abs() } else { m };
+    for c in whole {
+        for l in 0..LANES {
+            lanes[l] = larger(lanes[l], c[l]);
+        }
+    }
+    (lanes.iter().chain(rest)).fold(0.0, |m, v| larger(m, *v))
 }
 
 struct Layer {
@@ -220,6 +297,16 @@ impl Weights {
                 .sum::<usize>()
     }
 
+    /// The matrices in whole numbers from here on: another sound to the bit, but the same one everywhere.
+    pub fn make_whole(&mut self) {
+        self.into.make_whole();
+        self.out.make_whole();
+        for l in &mut self.layers {
+            l.wide.make_whole();
+            l.narrow.make_whole();
+        }
+    }
+
     pub fn round(&mut self, bits: u32) {
         self.into.round(bits);
         self.out.round(bits);
@@ -236,11 +323,18 @@ pub struct Hearing {
     past: Vec<(Vec<f32>, usize)>,
     /// The frame that comes next.
     next: isize,
+}
+
+/// Room to work in, one for each thread.
+#[derive(Default)]
+pub struct Room {
     x: Vec<f32>,
     y: Vec<f32>,
     wide: Vec<f32>,
+    whole: Vec<i16>,
 }
 
+/// Frames kept beyond a layer's reach before they are moved down.
 const ROOM: usize = 16 * BLOCK;
 
 impl Hearing {
@@ -250,44 +344,52 @@ impl Hearing {
             .iter()
             .map(|l| (vec![0.0; (4 * l.reach + ROOM) * w.nodes], 4 * l.reach))
             .collect();
-        Self {
-            past,
-            next: 0,
-            x: vec![0.0; BLOCK * w.nodes],
-            y: vec![0.0; BLOCK * w.nodes],
-            wide: vec![0.0; 2 * BLOCK * w.nodes],
-        }
+        Self { past, next: 0 }
     }
 
     pub fn bytes(&self) -> usize {
-        4 * (self.past.iter().map(|p| p.0.len()).sum::<usize>()
-            + self.x.len()
-            + self.y.len()
-            + self.wide.len())
+        4 * self.past.iter().map(|p| p.0.len()).sum::<usize>()
     }
+}
 
-    /// BLOCK frames in, and BLOCK out: those `ahead` earlier. `end`: how many frames the song has; before the first
-    /// and after the last one the network heard zeros in its lessons, and so here.
-    pub fn step(&mut self, w: &Weights, controls: &[f32], end: usize, out: &mut [f32]) {
-        let n = w.nodes;
-        let mut first = self.next;
-        self.next += BLOCK as isize;
-        w.into.run(controls, &mut self.x);
-        for (layer, (past, filled)) in w.layers.iter().zip(&mut self.past) {
-            for (row, t) in self.x.chunks_exact_mut(n).zip(first..) {
-                if t < 0 || t >= end as isize {
+/// BLOCK frames in for each voice, and BLOCK out: those `ahead` earlier. Several voices share the passes over the weights,
+/// and each gets the bits it would get alone. `ends`: how many frames each song has; before the first and after the last one
+/// the network heard zeros in its lessons, and so here.
+pub fn step(
+    w: &Weights,
+    voices: &mut [&mut Hearing],
+    ends: &[usize],
+    controls: &[f32],
+    out: &mut [f32],
+    room: &mut Room,
+) {
+    let n = w.nodes;
+    let Room { x, y, wide, whole } = room;
+    x.resize(voices.len() * BLOCK * n, 0.0);
+    y.resize(voices.len() * BLOCK * n, 0.0);
+    wide.resize(voices.len() * BLOCK * 2 * n, 0.0);
+    w.into.run(controls, x, whole);
+    let mut late = 0;
+    for (k, layer) in w.layers.iter().enumerate() {
+        let long = 4 * layer.reach;
+        for (((voice, end), x), y) in (voices.iter_mut().zip(ends))
+            .zip(x.chunks_exact_mut(BLOCK * n))
+            .zip(y.chunks_exact_mut(BLOCK * n))
+        {
+            for (row, t) in x.chunks_exact_mut(n).zip(voice.next - late..) {
+                if t < 0 || t >= *end as isize {
                     row.fill(0.0);
                 }
             }
-            let long = 4 * layer.reach;
+            let (past, filled) = &mut voice.past[k];
             if *filled + BLOCK > long + ROOM {
                 past.copy_within((*filled - long) * n..*filled * n, 0);
                 *filled = long;
             }
-            past[*filled * n..][..BLOCK * n].copy_from_slice(&self.x);
+            past[*filled * n..][..BLOCK * n].copy_from_slice(x);
             let from = *filled - long;
             *filled += BLOCK;
-            for (row, y) in self.y.chunks_exact_mut(n).enumerate() {
+            for (row, y) in y.chunks_exact_mut(n).enumerate() {
                 let tap = |k: usize| &past[(from + row + k * layer.reach) * n..][..n];
                 let t: [&[f32]; 5] = core::array::from_fn(tap);
                 let c: [&[f32]; 5] = core::array::from_fn(|k| &layer.near[k * n..][..n]);
@@ -302,15 +404,19 @@ impl Hearing {
                 }
                 even(y, &layer.scale, &layer.shift);
             }
-            layer.wide.run(&self.y, &mut self.wide);
-            self.wide.iter_mut().for_each(|v| *v = gelu(*v));
-            layer.narrow.run(&self.wide, &mut self.x);
-            let middle = &past[(from + 2 * layer.reach) * n..][..BLOCK * n];
-            self.x.iter_mut().zip(middle).for_each(|(x, m)| *x += m);
-            first -= 2 * layer.reach as isize;
         }
-        w.out.run(&self.x, out);
+        layer.wide.run(y, wide, whole);
+        wide.iter_mut().for_each(|v| *v = gelu(*v));
+        layer.narrow.run(wide, x, whole);
+        for (voice, x) in voices.iter().zip(x.chunks_exact_mut(BLOCK * n)) {
+            let (past, filled) = &voice.past[k];
+            let middle = &past[(filled - BLOCK - 2 * layer.reach) * n..][..BLOCK * n];
+            x.iter_mut().zip(middle).for_each(|(x, m)| *x += m);
+        }
+        late += 2 * layer.reach as isize;
     }
+    w.out.run(x, out, whole);
+    voices.iter_mut().for_each(|v| v.next += BLOCK as isize);
 }
 
 /// A layer norm: the frame's mean taken off and its spread made 1. Summed in 16 lanes, in the same order everywhere.
