@@ -34,6 +34,7 @@ def lessons(shared, listing, out, instrument):
         key = np.load(shared / "curves" / f"{row['id']}.npz")["key"].astype(float)
         known = np.isfinite(key)
         count = len(x) // HOP
+        x = x[: count * HOP]
         at = np.arange(count) * HOP / RATE * 100
         way = np.interp(at, np.flatnonzero(known), key[known])
         rough = torch.tensor(440 * 2 ** ((way - 69) / 12), dtype=torch.float32, device="cuda")

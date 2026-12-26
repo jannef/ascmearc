@@ -68,6 +68,29 @@ twice); the chorales the clarinet was not tried on give the same answer (8.9, 8.
   **The network was gone on with although the rule missed by 0.7 dB**, by the coordinator's decision, not by the rule.
 - **The noise is missing in every version of ours.** Held notes have 11 to 20 dB less between the partials than the recordings.
 
+### A finding of its own: the noise of a real bow and a real reed
+
+Held notes from 150 ms after their beginning, moments whose pitch moves under 35 cents in a tenth of a second, windows of 93 ms; what lies between
+the partials, spread over the band, in dB under the whole sound. "Ours" plays the same curves; its patches have
+one band of breath each, at -40 dB in all, and what is read there is that and the measure's own floor, which so lies at least 7 to 17 dB under the violins. The rooms' own noise lies 9 dB (one clarinet, in the treble) and more under it, for
+the violins 13 to 40.
+
+| from, Hz | 200 | 600 | 1200 | 2000 | 3000 | 4500 | 6000 | 9000-13000 |
+|---|---|---|---|---|---|---|---|---|
+| violin, first player, softest (over 8 dB under their middle) | -31 | -32 | -36 | -28 | -29 | -34 | -40 | -46 |
+| middle | -37 | -38 | -43 | -37 | -36 | -41 | -47 | -53 |
+| loudest (over 8 dB above) | -43 | -41 | -47 | -42 | -38 | -47 | -51 | -56 |
+| violin, second player, middle | -36 | -39 | -37 | -35 | -37 | -42 | -43 | -46 |
+| ours, b | -50 | -50 | -49 | -46 | -48 | -53 | -55 | -60 |
+| clarinet, chorale player, middle | -49 | -44 | -41 | -44 | -48 | -53 | -53 | -54 |
+| clarinet, two others, middle | -54 | -48 | -44 | -46 | -45 | -49 | -51 | -53 |
+| ours, b | -51 to -67 | -55 | -50 | -52 | -58 | -67 | -71 | -77 |
+
+**The noise grows half as fast as the tone**: 0.4 to 0.8 dB (violin), about 0.4 (clarinet, uncertain) for each dB of loudness. So a soft note is noisier than a loud one, by 8 to 12 dB between a
+violinist's softest and loudest. A patch wants for a violin noise in all bands up to 6 kHz at about -37 dB each at the middle loudness (all together about -28), 6 dB less from 6 kHz and 12 from 9, following
+the loudness at half its dB; for a clarinet about -44 from 600 Hz to 3 kHz (together about -38), less above. Today's patches have about 12 dB (violin) and
+7 dB (clarinet) too little of it in all, most in the treble, and theirs moves with the tone dB for dB.
+
 ## The instrument network, d (2026-12-26 12:12, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
