@@ -37,7 +37,7 @@ use std::sync::Arc;
 pub use cues::{Cue, Performer, Place};
 pub use file::PerformanceFile;
 pub use limits::MusicLimits;
-pub use load::prepack;
+pub use load::{pack_for_game, prepack};
 
 /// A piece as it loaded: its id (the files' stem) and its packed bytes, what crosses to the
 /// audio side (`ascmearc_music::pack`).
