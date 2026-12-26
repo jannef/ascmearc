@@ -479,3 +479,8 @@ for noise and bands on half of the takes and judged on the rest.
 
 Result (09:36; `woglinde.toml`; the least is nearest): women, mended `plain` 0.797, `free-e3` 0.720: the owner's order, by 0.08. Men 1.652 and 1.806: the other way, by 0.15. **By the rule it disagrees.** The rule was badly put: the score knows
 women's takes only (its own words), all men lie far from them, and it has no material for men. So: right in its first true test, of one pair; not to be asked about men.
+
+**Words on `free`: `sung_words.py`** (09:38, before the run). `free` has no numbers a consonant could bend. So the mended `plain` sings the same curves silently beside it, `../words` bends that mouth, and what the bending changes (a filter from frame to frame) is laid on `free`'s sound;
+hisses, the h's breath and the last breath are added as before. Game cost: both networks. Seen first on two songs: the plain voice sent this way lies within 0.4 dB of `words.py` in each of six bands.
+Test: `trials.txt` (the set to tune on), three seeds, the trial table, f5 and f8, Whisper turbo. *The way is good* if the plain voice through it loses no more than 5 points of a hundred against `words.py`;
+*`free` is fit for words* if `free-e3` loses no more than 5 against the same.
