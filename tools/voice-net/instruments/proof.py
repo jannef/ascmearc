@@ -1,6 +1,7 @@
 """The first question: the same breaths by our instrument's own rules (a) and by the player's curves (b), beside the recording.
 
-    proof.py PLAY PATCHES SHARED LIST OUT INSTRUMENT [--part train,val,test] [--like ID] [--jobs 6]
+    proof.py PLAY PATCHES SHARED LIST OUT INSTRUMENT [--like ID] [--jobs 6]
+    proof.py table OUT/result.json [ID ...]        the table again, without the takes named
 
 OUT/<breath>.<side>.wav and OUT/result.csv; README.md says what the measures are and what counts.
 """
@@ -237,4 +238,7 @@ def table(done):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1] == "table":
+        table([d for d in json.loads(Path(sys.argv[2]).read_text()) if d["id"].split("#")[0] not in sys.argv[3:]])
+    else:
+        main()
