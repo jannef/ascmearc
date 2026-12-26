@@ -159,7 +159,7 @@ impl World {
         let line = if self.perception.sees_actors_at(pos) {
             let verb = match def.summon {
                 Some(_) => Arg::said(crate::content::data_word::creature_verb(
-                    def.words(),
+                    def.summon_words(),
                     "summon",
                 )),
                 None => Arg::from(msg::creatures::VERB_SUMMONS),

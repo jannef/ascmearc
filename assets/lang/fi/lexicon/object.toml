@@ -85,12 +85,9 @@ crystal_gold = { word = "kultainen/38 kristalli/5", forms = { material = "kivine
 crystal_green = { word = "vihreä/15 kristalli/5", forms = { material = "kivinen" } }
 crystal_red = { word = "punainen/38 kristalli/5", forms = { material = "kivinen" } }
 crystal_white = { word = "valkoinen/38 kristalli/5", forms = { material = "kivinen" } }
-cult_chymist_corpse = { word = "lahkoalkemistin ruumis/41", forms = { material = "lihainen" } }
-cult_priest_corpse = { word = "lahkopapin ruumis/41", forms = { material = "lihainen" } }
 cultist_corpse = { word = "lahkolaisen ruumis/41", forms = { material = "lihainen" } }
 cutlery = { word = "ruokailu|väline/48", forms = { material = "rautainen" } }
 dagger = { word = "tikari/6", forms = { material = "teräksinen" } }
-dark_wizard_corpse = { word = "pimeyden velhon ruumis/41", forms = { material = "lihainen" } }
 darkling_corpse = { word = "hämäräisen ruumis/41", forms = { material = "lihainen" } }
 death_knight_corpse = { word = "kuolonritarin raato/1*F", forms = { material = "lihainen" } }
 deep_gnome_binder_corpse = { word = "syvämaahissitojan ruumis/41", forms = { material = "lihainen" } }
@@ -158,7 +155,6 @@ flask_of_sloth = { word = "hitaus|pullo/1", forms = { material = "lasinen" } }
 flask_of_smoke = { word = "savu|pullo/1", forms = { material = "lasinen" } }
 flask_of_tar = { word = "terva|pullo/1", forms = { material = "lasinen" } }
 flask_of_thunder = { word = "ukkos|pullo/1", forms = { material = "lasinen" } }
-footpad_archer_corpse = { word = "rosvojousimiehen ruumis/41", forms = { material = "lihainen" } }
 footpad_corpse = { word = "maantierosvon ruumis/41", forms = { material = "lihainen" } }
 footwraps = { word = "jalka|rätti/5*C", plural_only = true, forms = { material = "kankainen" } }
 forest_troll_corpse = { word = "metsäpeikon ruumis/41", forms = { material = "lihainen" } }
@@ -338,7 +334,6 @@ mummy_lord_corpse = { word = "muumioruhtinaan raato/1*F", forms = { material = "
 mummy_priest_corpse = { word = "muumiopapin raato/1*F", forms = { material = "lihainen" } }
 murky_draught = { word = "samea/15 juoma/10", forms = { material = "lasinen" } }
 mushroom = { word = "sieni/26", forms = { material = "kasviperäinen" } }
-necromancer_corpse = { word = "kalmanmanaajan ruumis/41", forms = { material = "lihainen" } }
 night_hag_corpse = { word = "ajattaran ruumis/41", forms = { material = "lihainen" } }
 nightganger_corpse = { word = "yökulkijan raato/1*F", forms = { material = "lihainen" } }
 nightmare_corpse = { word = "hornanratsun raato/1*F", forms = { material = "lihainen" } }

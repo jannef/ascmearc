@@ -18,6 +18,14 @@ faction = "outlaws"
 traits = ["outlaw", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "human"
+callings = [
+    # Stops a cart from the hedge before the others step out.
+    { id = "archer", racial_weapon = "short_bow", gear = [
+        { chance = 95, one_of = ["arrow*15", "arrow*25"] },
+        { chance = 50, one_of = ["dagger"] },
+        { chance = 50, one_of = ["leather_jerkin"] },
+    ] },
+]
 footsteps = 70
 ears = -1
 weight = 70000

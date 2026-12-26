@@ -20,6 +20,7 @@ use super::gaze::GazeSpec;
 use super::gear::GearLineSpec;
 use super::object::kinds;
 use super::status::OnHitSpec;
+use super::summon::SummonSpec;
 use super::table::Ref;
 use super::throw::ThrowSpec;
 use super::{
@@ -87,6 +88,8 @@ pub struct Layered {
     sight_words: String,
     /// Whose words its throw is told with, likewise.
     throw_words: String,
+    /// Whose words its summoning is told with, likewise.
+    summon_words: String,
 }
 
 /// What a template makes of a creature's entry (`[template.creature]`,
@@ -113,6 +116,7 @@ pub struct Changes {
     pub loot: Option<u8>,
     pub racial_weapon: Option<Ref<ObjectDef>>,
     pub(super) throw: Option<ThrowSpec>,
+    pub(super) summon: Option<SummonSpec>,
     /// Its gear, in place of the base's.
     #[serde(default)]
     pub(super) gear: Vec<GearLineSpec>,
@@ -341,6 +345,7 @@ impl Changes {
         spec.mana += self.mana;
         spec.loot = self.loot.unwrap_or(spec.loot);
         spec.throw = self.throw.clone().or(spec.throw.take());
+        spec.summon = self.summon.clone().or(spec.summon.take());
         spec.gear.clone_from(&self.gear);
         // Its people's torch goes with their arms.
         spec.light.take_if(|_| spec.torch.take().is_some());
@@ -474,6 +479,7 @@ impl Content {
                         attack_words: words.clone(),
                         sight_words: words.clone(),
                         throw_words: words.clone(),
+                        summon_words: words.clone(),
                     });
                     if under.attack.is_none() && changes.bare_attack.is_some() {
                         layered.attack_words = format!("template.{}", template.id);
@@ -483,6 +489,9 @@ impl Content {
                     }
                     if changes.throw.is_some() {
                         layered.throw_words = format!("template.{}", template.id);
+                    }
+                    if changes.summon.is_some() {
+                        layered.summon_words = format!("template.{}", template.id);
                     }
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
@@ -688,6 +697,11 @@ impl CreatureDef {
     /// The id its throw's words are found by, as [`CreatureDef::attack_words`].
     pub fn throw_words(&self) -> &str {
         (self.layered.as_ref()).map_or(self.words(), |l| &l.throw_words)
+    }
+
+    /// The id its summoning's words are found by, as [`CreatureDef::attack_words`].
+    pub fn summon_words(&self) -> &str {
+        (self.layered.as_ref()).map_or(self.words(), |l| &l.summon_words)
     }
 }
 
