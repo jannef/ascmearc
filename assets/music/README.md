@@ -52,6 +52,22 @@ the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). `sung/fixture.
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
+There are ten beside the fixture, each with its source, its singers, and what plays them today in its
+header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
+
+| File | Who sings |
+|---|---|
+| `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
+| `rheingold_rainbow_bridge` | Donner, Froh |
+| `rheingold_rhinemaidens` | Woglinde, Wellgunde, Flosshilde |
+| `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
+| `siegfried_forest_murmurs` | Siegfried |
+| `siegfried_forging` | Siegfried |
+| `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
+| `walkuere_farewell` | Wotan |
+| `walkuere_magic_fire` | Wotan |
+| `walkuere_ride` | Helmwige, Gerhilde, Waltraute, Schwertleite |
+
 ## `rheingold_vorspiel.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat
@@ -144,7 +160,8 @@ Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the f
 away.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the singers' too, the
-second time from the other print. The places the prints leave in doubt are in the file's header.
+second time from the other print, then **read whole by a second**: no note was wrong; a wedge, the start of six
+others, and some slurs were put right. The places the prints leave in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 

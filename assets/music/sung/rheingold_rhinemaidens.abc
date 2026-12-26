@@ -4,7 +4,8 @@
 % (../README.md "Sung lines"; `cargo xtask sung rheingold_rhinemaidens` writes each singer's score).
 %
 % Sounding pitch is the printed pitch. Every note, slur, and rest is the print's; both prints agree but for
-% spelling, where the words are the study score's. Neither has a dynamic, a breath mark, or a tempo word
+% spelling, where the words are the study score's, and for Wellgunde's last rest in 18, which the study
+% score lacks. Neither has a dynamic, a breath mark, or a tempo word
 % on these staves. The slur of Woglinde's 5-7 is the print's: one breath to the end of "weia!".
 % The second line of words is the stage German of about 1880: the r of the tongue, a clear l, "ei" as ae.
 %%propagate-accidentals pitch
@@ -57,7 +58,7 @@ w:  | Floss- hil- de, schwimm'! | Wog- lin- de flieht: | hilf mir die Flie- ssen
 w:  | flɔs hɪl də ʃvɪm | vok lɪn də flit | hɪlf mir di fli sən də |
 g3 Gz2 | z6 | z6 | z6 | % bar 21
 w: fan- gen! |  |  |  |
-w: faŋ ən |  |  |  |
+w: fa ŋən |  |  |  |
 z6 | z6 | z6 | z6 | % bar 25
 z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z6 | % bar 33

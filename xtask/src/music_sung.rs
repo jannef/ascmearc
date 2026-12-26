@@ -16,12 +16,15 @@
 //! ```
 //!
 //! `_` holds the syllable for a note more, a tied one too. A breath begins after a rest or at `!breath!`,
-//! which stands before the note it is taken for, and its first note has a syllable.
+//! which stands before the note it is taken for, and its first note has a syllable. A tied note is not sung
+//! anew, so it takes neither a syllable of its own nor a breath. The bar line that opens a line of music
+//! (`|:`) has no `|` in the `w:` lines: there a `|` would go on to the next bar (ABC 2.1, 5.1).
 //!
 //! A score written is `tempo 60`, then `NOTE:SECONDS=SYLLABLE` for each note and `z:SECONDS` for a
 //! rest, so a length is seconds; the bar, the printed words, and the marks are remarks (`# `) before the note
-//! they stand at. Every length is the difference of two times rounded to a tenth of a millisecond,
-//! so nothing adds up.
+//! they stand at; those of a tied note, before what comes after it. Slurs are not written: a reader that
+//! wants a phrase takes it from the sung file. Every length is the difference of two times rounded to a
+//! tenth of a millisecond, so nothing adds up.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -54,12 +57,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err(format!("{USAGE}: unknown {flag}"));
     }
     let out = target_dir()?.join("sung");
-    let mut some = false;
-    for (id, voices) in all()? {
+    let all = all()?;
+    if let Some(id) = ids.iter().find(|id| !all.contains_key(**id)) {
+        return Err(format!("sung: no {id}.abc in assets/music/sung/"));
+    }
+    for (id, voices) in all {
         if !ids.is_empty() && !ids.contains(&&id) {
             continue;
         }
-        some = true;
         for (voice, text) in voices {
             let path = out.join(&id).join(format!("{voice}.txt"));
             if check {
@@ -71,8 +76,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             println!("wrote {}", path.display());
         }
     }
-    some.then_some(())
-        .ok_or("sung: no such file in assets/music/sung/".into())
+    Ok(())
 }
 
 /// Each sung file's singers and their scores, by the piece's id. Every file is read, and the first
@@ -120,10 +124,9 @@ fn scores(
     let sources = Sources::new(abc, performance, defaults);
     let compiled = compile_piece(&sources, file.score.get_ref(), &numbers, &Limits::DEFAULT)
         .map_err(|e| format!("the piece: {}", e.first()))?;
-    let clock = Clock::new(&compiled.score.tempo);
     let mut out = Vec::new();
     for voice in &line.voices {
-        let text = score(voice, &line, &words, &clock)
+        let text = score(voice, &line, &words, &compiled.score.tempo)
             .map_err(|(at, e)| format!("line {}: {e}", line_of(sung, at)))?;
         out.push((voice.id.clone(), text));
     }
@@ -182,7 +185,7 @@ fn timeline(text: &str) -> Result<(Timeline, BTreeMap<u32, (Word, Word)>), Strin
 fn syllables(tokens: &[LyricToken], music: &[Element]) -> Result<Vec<(u32, Word)>, String> {
     let mut out = Vec::new();
     let mut tokens = tokens.iter();
-    for element in music {
+    for element in (music.iter()).skip_while(|e| matches!(e, Element::Bar(_))) {
         match element {
             Element::Note(note) => {
                 let word = match tokens.next() {
@@ -289,26 +292,15 @@ fn end(item: &Item) -> Time {
     item.at.checked_add(long).expect("a note's end fits")
 }
 
-/// The piece's seconds. A singer's note may stand off the grid of the orchestra's.
-struct Clock<'a> {
-    map: &'a TempoMap,
-}
-
-impl Clock<'_> {
-    fn new(map: &TempoMap) -> Clock<'_> {
-        Clock { map }
-    }
-
-    fn seconds(&self, at: Time) -> f64 {
-        let at = at.num() as f64 / at.den() as f64 * self.map.grid() as f64;
-        let segments = self.map.segments();
-        let ends = (segments.iter().skip(1).map(|s| s.from())).chain([self.map.end()]);
-        let ticks = |(s, end): (&ascmearc_score::time::Segment, u64)| {
-            (at.min(end as f64) - s.from() as f64).max(0.0) * s.period() as f64
-        };
-        segments.iter().zip(ends).map(ticks).sum::<f64>()
-            / (self.map.grid() as f64 * self.map.base() as f64)
-    }
+/// The piece's second at `at`, which may stand off the grid of the orchestra's notes: between two
+/// ticks the tempo is one.
+fn seconds(tempo: &TempoMap, at: Time) -> f64 {
+    let ticks = at.num() as f64 / at.den() as f64 * tempo.grid() as f64;
+    let on = |tick: f64| {
+        let second = tempo.seconds((tick as u64).min(tempo.end()));
+        second.map_or(0.0, |s| s.num() as f64 / s.den() as f64)
+    };
+    on(ticks) + (on(ticks.ceil()) - on(ticks)) * ticks.fract()
 }
 
 /// One singer's score. A refusal says where in the text.
@@ -316,18 +308,19 @@ fn score(
     voice: &TimelineVoice,
     line: &Timeline,
     words: &BTreeMap<u32, (Word, Word)>,
-    clock: &Clock,
+    tempo: &TempoMap,
 ) -> Result<String, (u32, String)> {
     // What is sung or silent, from its second on: the remark before it, the note, the syllable.
     let mut sung: Vec<(f64, String, String)> = Vec::new();
     let mut resting = true;
+    // A tied note's waits for what comes after it.
+    let mut remark = String::new();
     let mut barred = u32::MAX;
     for item in &voice.items {
         let refused = |e: &str| (item.span.start, e.to_string());
         if item.layer > 0 {
             return Err(refused("a singer has no overlay"));
         }
-        let mut remark = String::new();
         let here = bar(line, item.at);
         if here != barred {
             barred = here;
@@ -338,7 +331,7 @@ fn score(
                 write!(remark, " !{name}!").expect("a string takes it");
             }
         }
-        let start = clock.seconds(item.at);
+        let mut start = seconds(tempo, item.at);
         // How far back into the last note `long` seconds before this one reach.
         let back = |sung: &[(f64, String, String)], long: f64| {
             let before = sung.last().map_or(start, |s| s.0);
@@ -346,13 +339,19 @@ fn score(
         };
         if item.rest {
             if !resting || !remark.is_empty() {
-                sung.push((start, remark, "z".into()));
+                sung.push((start, std::mem::take(&mut remark), "z".into()));
             }
             resting = true;
             continue;
         }
         let Some(note) = item.notes.first() else {
-            // Tied to the note before, and kept for its marks.
+            // Tied to the note before.
+            if marked(item, "breath") {
+                return Err(refused("a !breath! on a tied note"));
+            }
+            if matches!(words.get(&item.span.start), Some((Some(_), _))) {
+                return Err(refused("a tied note with a syllable of its own"));
+            }
             continue;
         };
         if !resting && marked(item, "breath") {
@@ -372,23 +371,28 @@ fn score(
         };
         resting = false;
         let graces: Vec<_> = item.graces.iter().flat_map(|g| &g.notes).collect();
-        let from = back(&sung, GRACE * graces.len() as f64);
+        let long = GRACE * graces.len() as f64;
+        let from = back(&sung, long);
+        if sung.is_empty() {
+            // Nothing before to take from.
+            start += long;
+        }
         for (k, grace) in graces.iter().enumerate() {
             let at = from + (start - from) * k as f64 / graces.len() as f64;
-            let pitch = grace
-                .pitches
-                .first()
-                .ok_or_else(|| refused("an empty grace"))?;
+            let [pitch] = grace.pitches[..] else {
+                return Err(refused("a singer has no chord as a grace note"));
+            };
             let word = std::mem::take(&mut syllable);
             sung.push((at, std::mem::take(&mut remark), format!("{pitch}|{word}")));
         }
-        sung.push((start, remark, format!("{}|{syllable}", note.pitch)));
+        let note = format!("{}|{syllable}", note.pitch);
+        sung.push((start, std::mem::take(&mut remark), note));
     }
     let mut out = format!(
         "# {}, sung over one pass of the piece from its first bar. A length is seconds.\ntempo 60",
         voice.name
     );
-    let ends = (sung.iter().skip(1).map(|s| s.0)).chain([clock.seconds(line.length)]);
+    let ends = (sung.iter().skip(1).map(|s| s.0)).chain([seconds(tempo, line.length)]);
     let tenths = |s: f64| (s * 10_000.0).round() as i64;
     for ((at, remark, note), end) in sung.iter().zip(ends) {
         let long = tenths(end) - tenths(*at);
@@ -407,6 +411,9 @@ fn score(
         .expect("a string takes it");
     }
     out.push('\n');
+    if !remark.is_empty() {
+        writeln!(out, "#{remark}").expect("a string takes it");
+    }
     Ok(out)
 }
 
@@ -452,9 +459,57 @@ mod tests {
     }
 
     #[test]
+    fn what_stands_on_a_tied_note_comes_before_the_next_thing_written() {
+        let text = "V:Wog\n|: {f}c3- | c !mf!c- !<(!c :|\nw: la | _ di _ |\nw: la | _ di _ |\n";
+        let text = sung(text, "V:Vc\n|: C,3 | C,3 :|\n").unwrap();
+        // The grace note has nothing before it to take from, so the note after it gives the time.
+        let start = "# bar 1 la\nF5:0.0900=la C5:3.9100\n# bar 2 !mf! di\nC5:1.9100=di\n";
+        assert!(text.contains(start), "{text}");
+        assert!(text.contains("\n# !crescendo(! bar 1 la\n"), "{text}");
+        assert!(text.ends_with("C5:2.0000=di\n# !crescendo(!\n"), "{text}");
+
+        for (from, to, message) in [
+            ("w: Wei- | _ a!", "w: Wei- | Oh a!", "line 9: the words"),
+            (
+                "| c d",
+                "| !breath!c d",
+                "line 9: a !breath! on a tied note",
+            ),
+            (
+                "{e}",
+                "{[ce]}",
+                "line 12: a singer has no chord as a grace note",
+            ),
+        ] {
+            let refused = sung(&SUNG.replacen(from, to, 1), PIECE).unwrap_err();
+            assert!(refused.contains(message), "{refused}");
+        }
+        let own = SUNG.replacen("| _ a", "| la a", 2);
+        let refused = sung(&own, PIECE).unwrap_err();
+        assert!(
+            refused.contains("line 9: a tied note with a syllable"),
+            "{refused}"
+        );
+    }
+
+    #[test]
     fn a_sung_file_that_is_not_the_pieces_is_refused() {
         for (from, to, message) in [
-            ("(f/e/d) z |", "(f/e/d) z | z3 |", "line 1"),
+            (
+                "[Q:1/4=120] c",
+                "[Q:1/4=120] z3 | c",
+                "line 12: each bar line has its | in the w: lines",
+            ),
+            (
+                "V:Wog\n",
+                "V:Wog\nz3 |\n",
+                "5 bars, 15/4 whole notes long; the piece has 4, 3",
+            ),
+            (
+                "V:Wog\nz !p!c2- |",
+                "V:Wog\n[M:4/4] z2 !p!c2- | [M:3/4]",
+                "bar 1 (pass 1) begins at 0 with a meter of 1, the piece's bar 1 (pass 1) at 0 with 3/4",
+            ),
             (
                 "[Q:1/4=120]",
                 "[Q:1/4=100]",
@@ -489,10 +544,7 @@ mod tests {
             let changed = SUNG.replacen(from, to, 1);
             assert_ne!(changed, SUNG);
             let refused = sung(&changed, PIECE).unwrap_err();
-            assert!(
-                refused.contains(message) || message == "line 1",
-                "{refused}"
-            );
+            assert!(refused.contains(message), "{refused}");
         }
     }
 }

@@ -14,11 +14,13 @@
 %   No MIDI, MusicXML or modern edition consulted.
 %
 % STATUS: every bar of every voice transcribed and read twice by one reader, the second time from the
-%   other print, typed and compared by machine (cargo xtask music --against).
+%   other print, typed and compared by machine (cargo xtask music --against), then read whole by a second
+%   reader: no note was wrong, and one wedge, the start of six others and some slurs were put right.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE (else as the Vorspiel's header says):
-%   - notes tied in from the Vorspiel (horns 1, 2, 5 and 8, the cellos) start at
-%     bar 1, with the p of their last dynamic; notes tied on into Alberich's song end with bar 48.
+%   - the eighths of horns 5 and 8 in 1 are the ends of notes tied over from the Vorspiel's bar 136: they
+%     begin here, and the p is ours. Horns 1 and 2, which rest there, and the cellos, which end on B flat,
+%     begin anew, with the print's p. Notes tied on into Alberich's song end with bar 48.
 %   - "dim." and "cresc." are wedges, from the word to the next dynamic; where none follows (oboes in 45,
 %     everyone in 48), to the last note.
 %   - the violins' after-notes, printed small behind a trill, are thirty-seconds taken from its end.
@@ -35,8 +37,13 @@
 %   - basses, 43: the study score's third rest is a quarter, which overfills the bar; an eighth, as in the
 %     first edition and in 42, 44 and 45.
 %   - bass clarinet, 45: the accent is the study score's alone.
-%   - hairpins: each end is read to within a sixteenth; the later "dim." of the strings in 47 stands at the
-%     bar's end and is begun on its second half.
+%   - bassoon 3, 34 and 40: the study score's sign before the small note looks like a flat; a natural, as in the
+%     first edition and in bassoons 1 and 2.
+%   - oboe 1, 26-27: the prints have one arc from the G to the A of 27; it is read as the slur, and the two
+%     A's as tied, as oboe 2's note is.
+%   - hairpins: each end is read to within a sixteenth, but for the bass clarinet's in 36, 38, 40 and 42 and
+%     clarinet 3's in 42, printed about an eighth after the note and begun on it, as in 34. The cellos'
+%     "dim." in 47 stands at the bar's end and is begun on its second half.
 %
 % TRANSPOSITIONS (all voices below are written at SOUNDING pitch):
 %   horns in E-flat: printed a major sixth above sounding (bass-clef passages in old notation, a minor third below)
@@ -90,8 +97,8 @@ a3 b3) | !mf!(b6- | b2-b/e'/ g'3) | !>(!(g2-g/b/ e'3) | % bar 13
 (e2-e/g/ b3)!>)! | !p!(B3-B2-B/e/ | g6) | (B3-B2-B/e/ | % bar 17
 !<(!g6)!<)! | z6 | z6 | z6 | % bar 21
 z6 | z6 | z6 | z6 | % bar 25
-!p!!<(!=a6!<)! | !f!(b6 | f2-f/b/ d'3) | (b6 | % bar 29
-f2-f/b/ d'3) | (d'3-d'2-d'/b/ | f3-f2-f/b/ | (d'3-)d'2-d'/b/ | % bar 33
+!p!!<(!=a6!<)! | !f!((b6 | f2-)f/b/ d'3) | ((b6 | % bar 29
+f2-)f/b/ d'3) | (d'3-d'2-d'/b/ | f3-f2-f/b/ | (d'3-)d'2-d'/b/ | % bar 33
 f3-f2-f/b/) | (d'6 | f3-f2-f/b/) | (d'3-d'2-d'/b/ | % bar 37
 (f6-) | f2-f/b/ d'3) | (d3-d2-d/f/) | !>(!(b3-b2-b/f/ | % bar 41
 d2-d/B/!>)! !p!F)z2 | z6 | z6 | z6 |] % bar 45
@@ -131,10 +138,10 @@ z6 | z6 | z6 | z6 | % bar 9
 z6 | z6 | z6 | z6 | % bar 13
 z6 | z6 | z6 | z6 | % bar 17
 z6 | !p!!<(!(E6!<)! | !>(!F6)!>)! | !<(!(E6!<)! | % bar 21
-!>(!F6)!>)! | !p!(G3 =A3-) | =A6- | =A6- | % bar 25
+!>(!F6)!>)! | !p!(G3 =A3- | =A6-) | =A6- | % bar 25
 !<(!=A6!<)! | !f!(B2-B/c/ d2-d/e/ | f6) | (B2-B/c/ d2-d/e/ | % bar 29
 f6) | (B2-B/c/ d3- | d2-d/e/ f3) | (B2-B/c/ d3- | % bar 33
-d2-d/e/ f3) | (B2-B/c/ d2-d/e/ | f2-f/e/ (d3-) | d2-d/e/ (f3-) | % bar 37
+d2-d/e/ f3) | (B2-B/c/ d2-d/e/ | f2-f/e/ d3-) | (d2-d/e/ f3- | % bar 37
 f2-f/e/ d2-d/e/) | (f3-f2-f/e/ | d2-d/e/ f3) | !>(!(B2-B/c/ d3- | % bar 41
 d)!>)!z2 z3 | z6 | z6 | z6 |] % bar 45
 %
@@ -148,7 +155,7 @@ z6 | !p!!<(!(C6!<)! | !>(!D6)!>)! | !<(!(C6!<)! | % bar 21
 !>(!D6)!>)! | !p!E6- | E6- | E6- | % bar 25
 !<(!E6!<)! | !f!(D2-D/F/ B2-B/c/ | d6) | (D2-D/F/ B2-B/c/ | % bar 29
 d6) | (D2-D/F/ B3- | B2-B/c/ d3) | (D2-D/F/ B3- | % bar 33
-B2-B/c/ d3) | (D2-D/F/ B2-B/c/ | d2-d/c/ (B3-) | B2-B/c/ (d3-) | % bar 37
+B2-B/c/ d3) | (D2-D/F/ B2-B/c/ | d2-d/c/ B3-) | (B2-B/c/ d3- | % bar 37
 d2-d/c/ B2-B/c/) | (d3-d2-d/c/ | B2-B/c/ d3) | !>(!(D2-D/F/ B3- | % bar 41
 B)!>)!z2 z3 | z6 | z6 | z6 |] % bar 45
 %
@@ -170,7 +177,7 @@ z6 | z6 | z6 | z6 |] % bar 45
 z6 | z6 | z6 | z6 | % bar 1
 z6 | z6 | z6 | z6 | % bar 5
 z6 | z6 | z6 | z6 | % bar 9
-z6 | !mf!!<(!(E2-E/F/ G2-G/A/!<)! | B2-B/e/ g3) | !>(!(G2-G/B/ e3)!>)! | % bar 13
+z6 | !mf!(E2-E/F/ G2-G/A/ | B2-B/e/ g3) | !>(!(G2-G/B/ e3)!>)! | % bar 13
 z6 | !p!(E3-E2-E/G/ | B6) | (E3-E2-E/G/ | % bar 17
 !<(!B6)!<)! | z6 | z6 | z6 | % bar 21
 z6 | z6 | z6 | z6 | % bar 25
@@ -178,13 +185,13 @@ z3 !p!!<(!f3-!<)! | !f!f6 | (F2-F/B/ d3) | f6 | % bar 29
 (F2-F/B/ d3) | (d3-d2-d/B/ | F3-F2-F/B/ | (d3-)d2-d/B/ | % bar 33
 F3-F2-F/B/) | (d6 | F3-F2-F/B/) | (d3-d2-d/B/ | % bar 37
 (F6-) | F2-F/B/ d3) | (D3-D2-D/F/) | !>(!(B3-B2-B/D/) | % bar 41
-(F3-!>)!!p!F2-F/D/) | !f!B,6- | !>(!B,6- | B,6!>)! |] % bar 45
+(F3-!>)!!p!F2-F/D/) | !f!B,6- | B,3-!>(!B,3- | B,6!>)! |] % bar 45
 %
 [V:Cl2] % Clarinet 2 in B-flat
 z6 | z6 | z6 | z6 | % bar 1
 z6 | z6 | z6 | z6 | % bar 5
 z6 | z6 | z6 | z6 | % bar 9
-z6 | !mf!!<(!(G,2-G,/B,/ E2-E/F/!<)! | E2-E/G/ B3) | !>(!(B,2-B,/E/ G3) | % bar 13
+z6 | !mf!(G,2-G,/B,/ E2-E/F/ | E2-E/G/ B3) | !>(!(B,2-B,/E/ G3) | % bar 13
 (B,2-B,/E/ G3)!>)! | z6 | z6 | z6 | % bar 17
 z6 | z6 | z6 | z6 | % bar 21
 z6 | z6 | z6 | z6 | % bar 25
@@ -192,7 +199,7 @@ z3 !p!!<(!F3-!<)! | !f!F6 | (D2-D/F/ B3) | F6 | % bar 29
 (D2-D/F/ B3) | (B3-B2-B/F/ | D3-D2-D/F/ | (B3-)B2-B/F/ | % bar 33
 D3-D2-D/F/) | (B6 | D3-D2-D/F/) | (B3-B2-B/F/ | % bar 37
 (D6-) | D2-D/F/ B3) | (B,3-B,2-B,/D/) | !>(!(F3-F2-F/B,/) | % bar 41
-(D3-!>)!!p!D2-D/B,/) | !f!G,6- | !>(!G,6- | G,6!>)! |] % bar 45
+(D3-!>)!!p!D2-D/B,/) | !f!G,6- | G,3-!>(!G,3- | G,6!>)! |] % bar 45
 %
 [V:Cl3] % Clarinet 3 in B-flat
 z6 | z6 | z6 | z6 | % bar 1
@@ -206,7 +213,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z3 {/E,}!accent!!>(!D,3- | D,3-!>)!!p!D,3 | z3 {/E,}!<(!D,3- | % bar 41
-D,z2 {/E,}D,3!<)! | !f!D,6- | !>(!D,6- | D,6!>)! |] % bar 45
+D,z2 {/E,}D,3!<)! | !f!D,6- | D,3-!>(!D,3- | D,6!>)! |] % bar 45
 %
 [V:BCl] % Bass clarinet in B-flat
 z6 | z6 | z6 | z6 | % bar 1
@@ -262,7 +269,7 @@ z6 | {/=A,,,}!f!B,,,6- | B,,,6- | B,,,6- | % bar 29
 B,,,6 | {/=A,,,}B,,,6- | B,,,6 | {/=A,,,}B,,,6- | % bar 33
 B,,,6 | {/=A,,,}B,,,6- | B,,,6 | {/=A,,,}B,,,6- | % bar 37
 B,,,6 | {/=A,,,}B,,,6 | {/=A,,,}B,,,6 | {/=A,,,}B,,,6 | % bar 41
-{/=A,,,}B,,,6 | !f!(G,,/D,,/B,,,/D,,/G,,/=A,,/) (B,,/G,,/D,,/G,,/B,,/C,/) | !>(!(D,6 | B,,6)!>)! |] % bar 45
+{/=A,,,}B,,,6 | !f!(G,,/D,,/B,,,/D,,/G,,/=A,,/) (B,,/G,,/D,,/G,,/B,,/C,/) | (D,3-!>(!D,3 | B,,6)!>)! |] % bar 45
 %
 [V:Hr1] % Horn 1 in E-flat
 !p!E,6- | E,6- | E,6- | E,6- | % bar 1
@@ -274,7 +281,7 @@ z6 | z6 | z6 | z6 | % bar 21
 z6 | z6 | z6 | z6 | % bar 25
 z6 | !f!(B,2-B,/C/ D2-D/E/ | F6) | (B,2-B,/C/ D2-D/E/ | % bar 29
 F6) | (B,2-B,/C/ D3- | D2-D/E/ F3) | (B,2-B,/C/ D3- | % bar 33
-D2-D/E/ F3) | (B,2-B,/C/ D2-D/E/ | F2-F/E/ (D3-) | D2-D/E/ (F3-) | % bar 37
+D2-D/E/ F3) | (B,2-B,/C/ D2-D/E/ | F2-F/E/ D3-) | (D2-D/E/ F3- | % bar 37
 F2-F/E/ D2-D/E/) | (F3-F2-F/E/ | D2-D/E/ F3) | (B,2-B,/C/ !>(!D3- | % bar 41
 D3-!>)!!p!D)z2 | z6 | z6 | z6 |] % bar 45
 %
@@ -288,7 +295,7 @@ z6 | z6 | z6 | z6 | % bar 21
 z6 | z6 | z6 | z6 | % bar 25
 z6 | !f!(D,2-D,/F,/ B,2-B,/C/ | D6) | (D,2-D,/F,/ B,2-B,/C/ | % bar 29
 D6) | (D,2-D,/F,/ B,3- | B,2-B,/C/ D3) | (D,2-D,/F,/ B,3- | % bar 33
-B,2-B,/C/ D3) | (D,2-D,/F,/ B,2-B,/C/ | D2-D/C/ (B,3-) | B,2-B,/C/ (D3-) | % bar 37
+B,2-B,/C/ D3) | (D,2-D,/F,/ B,2-B,/C/ | D2-D/C/ B,3-) | (B,2-B,/C/ D3- | % bar 37
 D2-D/C/ B,2-B,/C/) | (D3-D2-D/C/ | B,2-B,/C/ D3) | (D,2-D,/F,/ !>(!B,3- | % bar 41
 B,3-!>)!!p!B,)z2 | z6 | z6 | z6 |] % bar 45
 %
@@ -360,7 +367,7 @@ z6 | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
-z6 | !mf!G,,,6- | !>(!G,,,6- | G,,,6!>)! |] % bar 45
+z6 | !mf!G,,,6- | G,,,3-!>(!G,,,3- | G,,,6!>)! |] % bar 45
 %
 [V:Vl1] % Violins 1
 !p!(A/E/C/E/A/c/ e3) | (A/E/C/E/A/c/ e3) | (A/E/C/E/A/c/ e3) | (A/E/C/E/A/c/ e3) | % bar 1
@@ -412,7 +419,7 @@ z6 | z6 | z6 | z6 | % bar 13
 z6 | z6 | z6 | z6 | % bar 17
 z6 | !p![C,,C,]6- | [C,,C,]6- | [C,,C,]6- | % bar 21
 [C,,C,]6- | [C,,C,]6- | [C,,C,]6- | [C,,C,]6- | % bar 25
-!<(![C,,C,]6!<)! | z6 | z6 | z6 | % bar 29
+[C,,C,]3-!<(![C,,C,]3!<)! | z6 | z6 | z6 | % bar 29
 z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
