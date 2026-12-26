@@ -555,11 +555,13 @@ pub fn pack_sung(
             By::Patch(patch) => {
                 gain += i64::from(note.gain.raw());
                 let sound = used[usize::from(patch)];
-                sound.seed.as_deref().unwrap_or(&sound.id)
+                slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id)
             }
             By::Network(network) => {
                 gain += i64::from(note.mix.raw());
-                &networks.names[usize::from(network)]
+                // By its voice and its beat: a note more elsewhere is no other performance.
+                let beat = (score.words_of(note.id).first()).map_or(note.onset, |word| word.at);
+                slot::seed(&format!("{} {beat}", channel.id), u32::from(network))
             }
         };
         notes.push(Note {
@@ -569,7 +571,7 @@ pub fn pack_sung(
             pitch: note.pitch.raw(),
             gain: i32::try_from(gain)
                 .map_err(|_| Error::invalid(format!("note {}: its gain does not fit", note.id)))?,
-            seed: slot::seed(seed, note.id),
+            seed,
         });
     }
     let mut ramps = Vec::with_capacity(score.note_ramps.len());
