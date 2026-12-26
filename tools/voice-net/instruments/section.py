@@ -69,6 +69,27 @@ def drawn(x, notes, free=0.3, rounds=3):
     return x
 
 
+def held(x, notes, slope, free=3.9, long=1.0, wide=41):
+    """Long notes as a section holds them: their slow swelling and sagging strays `free` dB at most from the player's middle, as in
+    the steadiest quarter of real violinists' long notes. Alone a player goes much farther (the middle one 10 dB from end to end), and so does the performer."""
+    x, t = x.copy(), np.arange(len(x))
+    bell = np.hanning(wide + 2)[1:-1] / np.hanning(wide + 2).sum()
+    spans = [(int(100 * on), int(100 * end)) for on, end, *_ in notes]
+    sounding = np.concatenate([x[a:b, 1] for a, b in spans])
+    middle, at, by = np.median(sounding), [0], [0.0]
+    for a, b in spans:
+        if b - a < 100 * long:
+            continue
+        slow = np.convolve(np.pad(x[a:b, 1], wide // 2, mode="edge"), bell, "valid") - middle
+        inner = slice(15, b - a - 15)  # the note's own beginning and end stay
+        at += t[a:b][inner].tolist()
+        by += (np.clip(slow, -free, free) - slow)[inner].tolist()
+    more = np.interp(t, at, by)
+    x[:, 1] += more
+    x[:, 2] += slope * more
+    return x
+
+
 def placed(notes, dice, spread=0.03, hold=1.0, own=0.005):
     """A player's own moments: before or behind the others by `spread` s, a lead that changes within `hold` s, and
     `own` of unevenness. Drawn anew for each note, as for singers, it would tear a fast passage apart."""
@@ -143,7 +164,7 @@ def struck(x, notes, dice, brief=0.2, rest=0.03, over=0.08):
     return x
 
 
-def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None, land=False, part="violin"):
+def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None, land=False, part="violin", steady=False):
     import torch
 
     torch.cuda.set_per_process_memory_fraction(0.24)
@@ -198,6 +219,8 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
         x = frames(x) - [up, 0, 0]
         if land:
             x = struck(bowed(drawn(x, mine), mine, dice), mine, dice) if land != "noshort" else bowed(drawn(x, mine), mine, dice)
+        if steady:
+            x = held(x, mine, slope)
         # The score's loudness: straight from note to note, as the lanes and hairpins mean it.
         swell = np.interp(np.arange(len(x)) / 100, [n[0] for n in mine], [n[3] for n in score]) - max(n[3] for n in score) + LOUD
         x[:, 1] += np.where(x[:, 1] > -29, swell, 0)
@@ -276,6 +299,18 @@ def doubled(x, many, depth=40, k=0):
     return x + sum(shadow(x, 900 + 500 * c + 60 * k, depth, 0.3 + 0.1 * c + 0.023 * k) for c in range(many))
 
 
+def level_by(x, score):
+    """The dB that bring a player's notes to the score's gains, by their middle, each by its length: a performer's own middle differs by 7."""
+    if not score or "top" not in score:
+        return 0
+    notes = score["notes"]
+    power = [10 * np.log10(np.mean(x[int((a + LEAD) * RATE) : int((b + LEAD) * RATE) + 1] ** 2) + 1e-9) for a, b, _, _ in notes]
+    miss, long = np.array([g - p for p, (_, _, _, g) in zip(power, notes)]), np.array([b - a for a, b, _, _ in notes])
+    order = miss.argsort()
+    voice = score["top"] - max(n[3] for n in notes)  # the channel's own
+    return voice + float(miss[order][np.searchsorted(long[order].cumsum(), long.sum() / 2)])
+
+
 def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100):
     """The passage with these violins in today's place, as loud as today's; and them alone."""
     import tempfile
@@ -301,12 +336,13 @@ def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100)
         seat = lambda x, pan: x[:, None] * [np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)]
         for part in parts:
             folder, pan = part.rsplit(":", 1)
-            score = Path(folder) / "score.json"  # each part as loud beside the others as the score has it
-            loudest = 10 ** (json.loads(score.read_text()).get("top", 0) / 20) if score.exists() else 1
+            score = Path(folder) / "score.json"  # each player as loud beside the others as the score has them
+            asked_of = json.loads(score.read_text()) if score.exists() else None
             pool = sorted(Path(folder).glob("[0-9]*.npy"), key=lambda f: int(f.stem))
             who = np.random.default_rng(0).permutation(len(pool))[:players] if players > 1 else [0]
             for j, k in enumerate(who):
-                x = np.load(pool[k]).astype(float) * loudest
+                x = np.load(pool[k]).astype(float)
+                x *= 10 ** (level_by(x, asked_of) / 20)
                 at = float(pan) + (wide * (2 * j / (players - 1) - 1) if players > 1 else 0)
                 stereo = seat(x, at)
                 for c in range(doubles):
@@ -354,6 +390,7 @@ def main():
         ask.add_argument("--share", type=float, default=1.0)
         ask.add_argument("--seed", type=int, default=1)
         ask.add_argument("--land", nargs="?", const=True, default=False, help="every note's middle to its written pitch, and every stroke of a tremolo")
+        ask.add_argument("--steady", action="store_true", help="long notes held as a section holds them")
         ask.add_argument("--part", choices=PARTS, default="violin")
         ask.add_argument("--song", help="a folder for `../live`'s files of the first player")
         return sing(**vars(ask.parse_args(rest)))

@@ -87,7 +87,15 @@ German, better in each singer; so they are here now. f stays as it was: the one 
 `stutter.py` finds such pieces; trained singers' unaccompanied songs have 5 in 39 minutes, with holes of 25 ms and under 30 dB. Making all
 consonants beside a short syllable quicker cured it and cost the words 0.21 ± 0.07 (Whisper) and 0.40 ± 0.11 (letters) on quick lines, so it is not here.
 Three gentler ways, on the same 24 lines (Whisper, letters): the vowel keeps 90 ms, cured, -0.20 and -0.20; only the closures shorter, cured in four draws of
-six, +0.02 and -0.02; no closure deeper than 27 dB, -0.17 and +0.02. None is here: the ear has to choose.
+six, +0.02 and -0.02; no closure deeper than 27 dB, -0.17 and +0.02. None is here.
+What is here (`weak_stop`) is how 87 readers say such a t: closure 59 ms, 34 dB deep, the voice back 7 ms after the burst. On 24 fresh
+lines, quick -0.04 ± 0.07 and +0.11 ± 0.10; at an even 0.45 s a syllable -0.27 ± 0.11 and -0.07 ± 0.08, so it fades out by there. That
+limit was set after seeing the result.
+**A hiss does not shout with its vowel.** Sung (one man, 600 of each), an s grows 0.27 dB with a dB of its vowel, z 0.47, f 0.55, ʃ 0.67; ours
+1 dB. A row's `follows = [share, middle]` says so, `middle` the vowels' usual loudness (-27 dB), and `ends` how long a hiss takes to fall.
+**An h is dark.** Between 2.5 and 3.5 kHz a sung one lies 14 dB under its vowel; ours went through the singer's formant whole and lay up to
+11 dB over it, the loudest noise of a line. The rows for s, z, ʃ, f, ç, x, and h that mend all this cost no words (+0.03 ± 0.02 at most, on
+the 24 lines) and wait for the ear.
 
 **The ɹ, measured once more without the aligner's labels** ("merrily" in the round, 15 singers): 80 ms long, middle half 70 to 90, and 3.9 dB softer
 than its vowels (1.9 to 5.2). Ours 100 ms and 2.6 dB, on notes a tenth longer. Not plainly off, and the row won on clear words: it stays. But over

@@ -50,7 +50,7 @@ def hiss(held, t):
         # A last one lets go at its end, and its breath goes on.
         return torch.where((left < burst / 3) & (left > -2 * burst / 3), smooth(left / burst + 2 / 3), 0 * t)
     long = held.to - held.at
-    rise, fall = min(0.035, long / 3), min(0.1 if held.final else 0.025, long / 2)
+    rise, fall = min(0.035, long / 3), min(0.1 if held.final else held.row.get("ends", 0.025), long / 2)
     return smooth(since / rise) * smooth(left / fall + (0.3 if held.final else 0.0))
 
 
@@ -217,6 +217,9 @@ def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, se
         # Against the vowel it leads into; at a breath's end, the one it comes from.
         near_ = [vowel[(t > lo) & (t < hi)] for lo, hi in ((h.to + 0.05, h.to + 0.25), (h.at - 0.25, h.at - 0.05))]
         beside = max(float(x.median()) if len(x) else -200.0 for x in near_)
+        # A hiss grows by `share` of a dB with a dB of its vowel, off the vowels' `middle` loudness.
+        share, middle = h.row.get("follows", (1.0, 0.0))
+        beside = middle + share * (beside - middle)
         second = float(p["freq"][min(int((h.to - begin) * rate / fine), len(t) - 1), 1])
         hertz = place * short + lean * (second - place * short)
         db -= 6.0 if h.final and "burst" in h.row else 0.0
