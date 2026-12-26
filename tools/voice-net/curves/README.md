@@ -237,7 +237,9 @@ measured (nothing learned from them), and ours on the same notes. They are a sma
   fifth for a choir, and moments shared with another singer are drawn from a spread, on the score, so that words go along.
 - **A fifth is measured, a half is chosen**: at a fifth ours have the choir's vibrato (19 cents) and its wandering (24-28). We have no
   measure of three soloists; professional sopranos alone are published at 71 cents, so our lessons' vibrato is wide even for one.
+  The half stays, by the owner's ear (2026-12-26, the trio after the rule): "this starts to be very good, i would believe if someone told me it is a recording".
 - **Tried on a trio of the Rhinemaidens**, criterion written before: vibrato 102 -> 50 cents (40-60 asked), wandering 100 -> 54 (a third less
   asked), two maids 40 ms apart at shared moments (40-65 asked; trained duos are published at 52-56). A step takes 50 -> 60 ms.
   One narrow miss: a held note's middle moves by 5.6 cents at nine of ten, where 5 were allowed.
-- Not wired into `../words/words.py`, and not in the Rust trial. `check_together.py` tests it.
+- `../words/words.py` and `../singer/sung_words.py` take the others' scores with `--with B.txt,C.txt` (`--among choir` for a choir). Without
+  them a singer is bit for bit as before. Not in the Rust trial. `check_together.py` tests the rule.
