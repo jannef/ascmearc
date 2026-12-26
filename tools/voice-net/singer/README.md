@@ -315,6 +315,7 @@ Weights older than `dc416901e` learned on the material's old loudness scale, whi
 | `plain-m1b-20000` | `c2ca24de…898edad` | `16444c98f` | `plain 2`, as `plain-m1`, `--start plain-m1-20000.pt` |
 | `plain-m2-20000` | `e2cdcd47…e2a39969` | `16444c98f` | `plain 1 --chance 4 --movement 1 --press` |
 | `plain-m3-20000` | `bf43772d…ec07cf5d8` | `2a938f9d1` | `plain 1 --chance 4 --still 0 --movement 1 --press --airy` |
+| `plain-m4-20000` | `1cde1f8e…c1472573` | `7f4696ef3` | `plain 1 --chance 8 --still 4 --movement 1 --press --airy` |
 | `free-e1-20000` | `0686ef26…41576dd6` | `7f4696ef3` | `free 1 --chance 4 --still 0 --movement 1` |
 
 `plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
@@ -396,3 +397,19 @@ second way to make sound, by transforms, beside its filters. `plain` needs only 
 
 `free-e2` (06:15, before any result), after `plain-m4`: `free-e1` with noises that hold still, `--chance 8 --still 4 --movement 1`, seed 1. All four conditions at 20,000 steps, at the middle voice.
 If `plain-m4` jumps, the standing noises are no cure and `free-e2` gets a term for sudden change instead, whose terms are written then.
+
+Result of `plain-m4` at 20,000 steps (07:13; training takes, one seed): **noises that hold still are the cure for the jumps; the network fails on two others.** Jumps 3.2 a minute
+in women and 0.5 in men (real 3.5, 2.1), movement 1.03, 1.00, 0.99 and 0.96, 0.93, 1.03 of the real: passes. Bands 1.51 dB in women (mended `plain` 2.24), a pass; 2.47 in men
+(2.18; 2.38 allowed), a fail. Noise -1, -5.9, -2.4, -1.7 in women, -5.2, -1.3, -0.5, 1.2 in men: too clean in one band each, a fail. Stopped just after 20,000, not ended.
+
+**On performed curves** (07:17), which is what a game sings: 60-odd excerpts of men's training takes as the performer (`large-1`) sings them, 215 to 234 s of held notes; for women an octave up. Jumps a minute:
+
+| | mended `plain` | `plain-m1` | `plain-m3` | `plain-m4` | `free-e1` |
+|---|---|---|---|---|---|
+| men, each by themselves | 0.3 | 3.1 | 13.4 | 4.2 | 6.4 |
+| men, a blend of ten | 0.0 | 2.1 | 19.0 | 3.9 | 6.4 |
+| women, each by themselves | 0.0 | 7.4 | 34.7 | 9.2 | 13.9 |
+| women, a blend of seven | 0.3 | 12.8 | 39.0 | 7.4 | 11.3 |
+
+More than on the takes' own curves for the women (`plain-m4` 7.4 and 9.2, bound 7.0), who sing men's phrases there. **From `free-e2` on, and before its result, the fourth condition is asked here as well: at
+most twice the real (women 7.0, men 4.2) in all four rows.** (A first count here was void: the singer's usual loudness was left out.)
