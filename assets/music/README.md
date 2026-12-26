@@ -51,11 +51,11 @@ last is what is sung. `rheingold_rhinemaidens.abc` has its singers in it. Those 
 without them have a file of their own, `sung/ID.abc`, that the game does not load: a voice a singer, with the
 bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
-and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewell` has both).
+and loudness as `[[score.expression]]` in the piece's `.toml`, or in `sung/ID.toml` (`walkuere_farewell` has both).
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are nine beside the fixture, each with its source, its singers, and what plays them today in its
+There are eight beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
@@ -66,7 +66,6 @@ header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no si
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
-| `walkuere_farewell` | Wotan |
 | `walkuere_magic_fire` | Wotan |
 | `walkuere_ride` | Helmwige, Gerhilde, Waltraute, Schwertleite |
 
@@ -486,7 +485,7 @@ rest. It is heard in and about Wedertorr after the *Walküre*'s storm, and at th
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: Wotan's farewell and the sleep, the scene
 before the Magic Fire. 91 bars, 42 voices, a little under six minutes: the great song of the whole orchestra, Wotan's
-"Der Augen leuchtendes Paar" with a horn for the singer, and the slumber motif from desk to desk.
+"Der Augen leuchtendes Paar", and the slumber motif from desk to desk.
 
 **Source.** The study score (Schott, about 1900), plate **27002 c**, pages 990 to 1012: University of Toronto,
 <https://archive.org/details/diewalkre00wagn_0>. Second print: the first edition (Schott, [1874]), plate
@@ -496,8 +495,8 @@ before the Magic Fire. 91 bars, 42 voices, a little under six minutes: the great
 **Bounds:** from the bar where the orchestra takes over from Wotan's "Gott!" to the bar before "Mäßig
 bewegt", the first of `walkuere_magic_fire.abc`.
 
-**Ours:** the tempo values; Wotan's line, which a horn plays from "Der Augen" to "die Gottheit von dir", but
-not where the second violins sing it with him (43 to 46), and its *mf*. Nothing is cut or added.
+**Ours:** the tempo values; three of Wotan's breaths, and how loud each phrase of his is. Nothing is cut or
+added.
 
 **Status: transcribed and read twice by one reader, then read whole by a second**, every bar of every voice, who
 had seen neither reading. The places the prints leave in doubt are in the file's header.
