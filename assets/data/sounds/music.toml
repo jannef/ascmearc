@@ -393,7 +393,7 @@ formants = [{ freq = 250, gain = 5, q = 1.4 }]
 # --- Woodwinds: the reed's or the air's tone through the body's fixed resonances, with its
 # breath.
 
-[[sound]]                       # the air's tone: a sine, a quiet triangle under it, and much breath
+[[sound]]                       # the air's tone: a sine, a quiet triangle under it, and low breath
 id = "flute"
 category = "music"
 root = "A5"
@@ -405,7 +405,7 @@ freq = 880
 vibrato = { depth = 0.1, rate = 5.0, after = 0.2 }
 attack = 0.05
 decay = 0.1
-breath = { level = -24, centre = 2500, q = 0.6, onset = { level = -10, fall = 0.06 } }
+breath = { level = -21, centre = 350, q = 1.4, onset = { level = -3, fall = 0.06 } }
 
 [[sound.layer]]
 wave = "triangle"
