@@ -1,9 +1,9 @@
 //! A network's file. What is not whole, or not a network of the kind asked for, is an error and
 //! never a noise.
 //!
-//! All of it is little-endian: [`MARK`], the version, the [`Kind`], the sizes in the order of
-//! their fields, each a `u32`; the weights in the order `new` takes them, each an `f32`; and the
-//! 64-bit FNV-1a hash of every byte before it.
+//! All of it is little-endian: [`MARK`], [`VERSION`], [`INPUTS`], the [`Kind`], the sizes in the
+//! order of their fields, each a `u32`; the weights in the order `new` takes them, each an `f32`;
+//! and the 64-bit FNV-1a hash of every byte before it.
 
 use alloc::vec::Vec;
 use core::fmt;
@@ -15,6 +15,9 @@ use crate::performer::{Performer, Shape};
 const MARK: [u8; 4] = *b"NEUR";
 /// Goes up with every change of the format.
 const VERSION: u32 = 1;
+/// The list of inputs that the networks are taught with. Goes up when one of them moves or comes to
+/// mean something else; more of them at the end only make a network larger.
+const INPUTS: u32 = 1;
 
 /// Which network a file holds.
 #[derive(Clone, Copy, Debug)]
@@ -30,6 +33,8 @@ pub enum Fault {
     Foreign,
     /// It is of a version this crate does not read.
     Version(u32),
+    /// It was taught with another list of inputs than this crate's.
+    Inputs(u32),
     /// It is cut short or changed.
     Damaged,
     /// It holds another kind of network than the one asked for.
@@ -53,6 +58,12 @@ impl fmt::Display for Fault {
             Self::Foreign => f.write_str("not a network's file"),
             Self::Version(version) => {
                 write!(f, "a network's file of version {version}, not {VERSION}")
+            }
+            Self::Inputs(list) => {
+                write!(
+                    f,
+                    "a network taught with list {list} of inputs, not {INPUTS}"
+                )
             }
             Self::Damaged => f.write_str("a network's file that is cut short or changed"),
             Self::Kind => f.write_str("the file of another kind of network"),
@@ -128,7 +139,7 @@ impl Performer {
 
 fn write(kind: Kind, sizes: &[usize], weights: &[f32]) -> Vec<u8> {
     let sizes = sizes.iter().map(|size| *size as u32);
-    let head = [VERSION, kind as u32].into_iter().chain(sizes);
+    let head = [VERSION, INPUTS, kind as u32].into_iter().chain(sizes);
     let mut file = MARK.to_vec();
     file.extend(head.flat_map(u32::to_le_bytes));
     file.extend(weights.iter().flat_map(|w| w.to_le_bytes()));
@@ -151,6 +162,11 @@ fn read<const N: usize>(kind: Kind, file: &[u8]) -> Result<([usize; N], Vec<f32>
     let (words, []) = rest.as_chunks() else {
         return Err(Fault::Damaged);
     };
+    let (list, words) = words.split_first().ok_or(Fault::Damaged)?;
+    let list = u32::from_le_bytes(*list);
+    if list != INPUTS {
+        return Err(Fault::Inputs(list));
+    }
     let (found, words) = words.split_first().ok_or(Fault::Damaged)?;
     if u32::from_le_bytes(*found) != kind as u32 {
         return Err(Fault::Kind);
@@ -266,6 +282,13 @@ mod tests {
         assert_eq!(Network::read(&performer).unwrap_err(), Fault::Kind);
         assert_eq!(Performer::read(&sizes_file()).unwrap_err(), Fault::Kind);
 
+        let mut other = sizes_file();
+        other[8] = 2;
+        let whole = other.len() - 8;
+        let sum = hash(&other[..whole]);
+        other[whole..].copy_from_slice(&sum.to_le_bytes());
+        assert_eq!(Network::read(&other).unwrap_err(), Fault::Inputs(2));
+
         let mut weights = vec![0.0; SIZES.weights()];
         weights[7] = f32::NAN;
         assert_eq!(
@@ -314,11 +337,11 @@ mod tests {
 
     #[test]
     fn a_files_bytes_stay_what_they_are() {
-        assert_eq!(hash(&sizes_file()), 0x76af_a335_ee60_3a65);
+        assert_eq!(hash(&sizes_file()), 0x4be2_ad74_5f9b_2bd9);
         let performer = SHAPE.file(&made_up(SHAPE.weights(), 1));
         assert_eq!(
             hash(&performer),
-            0xcace_28dc_efcd_0a19,
+            0x4496_e01a_bb3d_a69a,
             "{:#x}",
             hash(&performer)
         );
