@@ -359,3 +359,10 @@ Result (05:51): **it does not hold.** On takes not chosen on (30 women's, 38 men
 
 Men gain 0.5 dB but jump more than twice as often as real ones, narrowly; women gain nothing. So the noises hold more of a recording than of a singer, women's above
 all; or three or four takes are too few to choose one of 64 sets by. Blends do hold: 1.2 and 1.1 dB from the mean of their singers, against 0.9 and 0.9 at the middle, no jump in 11 blends.
+
+`plain-m4` (05:51, before any result; the coordinator agrees to this one run in a closed line): `plain-m1`'s recipe with the wider breath, `--chance 8 --still 4 --movement 1
+--press --airy`, seed 1. Two questions. Does the wider breath mend `plain-m1`'s noise (women -3, -5, 0, 5)? Do noises that hold still keep the jumps away, as in `plain-m1`,
+or was that luck? At 20,000 steps, at the middle voice, with the breath as learned, four conditions: movement within a third; noise within 3 dB in each of four bands and `shared`
+under 0.15; bands by the mean of 8 draws no worse than the mended `plain` on the same takes by more than 0.2 dB; jumps at most twice the real. All in women and in men.
+If all but the noise hold, -2.5 dB is laid on, as for `plain-m3`, and only that. If it jumps, the standing noises are not the cure and sudden change needs a term of its own.
+Then validation takes and a second seed.
