@@ -8,7 +8,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::time::Duration;
 
-use crate::chorus::Artists;
+use crate::chorus::{Artists, artist_of};
 use crate::sing::{Line, Performance, Rehearsal, Studio, Take};
 
 /// How far a breath is.
@@ -25,6 +25,8 @@ enum Stage {
 pub(crate) struct Making {
     artists: Arc<Artists>,
     name: String,
+    /// Which of those who sing or play the voice.
+    player: u16,
     line: Line,
     draws: usize,
     studio: Studio,
@@ -44,11 +46,11 @@ pub(crate) struct Making {
 }
 
 impl Making {
-    /// Begins `line`, sung by the artist of that name: performed as it was, or anew, the best of so many
+    /// Begins `line`, sung by that player of the artists of that name: performed as it was, or anew, the best of so many
     /// draws. `None` for one that cannot be sung.
     pub(crate) fn new(
         artists: &Arc<Artists>,
-        name: &str,
+        (name, player): (&str, u16),
         line: Line,
         performed: Option<&Performance>,
         draws: usize,
@@ -56,7 +58,8 @@ impl Making {
         let mut making = Self {
             artists: Arc::clone(artists),
             name: name.into(),
-            studio: Studio::new(artists.get(name)?),
+            player,
+            studio: Studio::new(artist_of(artists, name, player)?),
             line,
             draws,
             stage: Stage::Done,
@@ -74,7 +77,7 @@ impl Making {
 
     /// Begins its take if there is a performance, or else its rehearsal.
     fn begin(&mut self) -> Option<()> {
-        let artist = self.artists.get(&self.name)?;
+        let artist = artist_of(&self.artists, &self.name, self.player)?;
         self.stage = Stage::Done;
         self.stage = match &self.performance {
             Some(performance) => {
@@ -94,7 +97,7 @@ impl Making {
     pub(crate) fn mend(&mut self) {
         self.sound.clear();
         self.again = self.taken;
-        if let Some(artist) = self.artists.get(&self.name) {
+        if let Some(artist) = artist_of(&self.artists, &self.name, self.player) {
             self.studio = Studio::new(artist);
         }
         let _ = self.begin();
@@ -121,7 +124,9 @@ impl Making {
     /// Does one piece of work on it.
     pub(crate) fn go_on(&mut self) {
         let artists = Arc::clone(&self.artists);
-        let artist = &artists[&self.name];
+        let Some(artist) = artist_of(&artists, &self.name, self.player) else {
+            return;
+        };
         match &mut self.stage {
             Stage::Rehearsed(rehearsal) => {
                 if rehearsal.go_on(artist) {

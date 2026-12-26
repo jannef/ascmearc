@@ -17,6 +17,7 @@ use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
+use core::iter;
 use core::ops::Range;
 use core::time::Duration;
 
@@ -27,13 +28,31 @@ use crate::Error;
 use crate::making::{Hands, Making};
 use crate::networks::{Breath, Networks};
 use crate::resample::Resampler;
+use crate::section::{Copy, Heard, Player, players};
 use crate::sing::{Artist, Line, Performance};
 use crate::timed::TimedScore;
 use crate::told::{Told, loud};
 
-/// The artists of a program, by the names that its pieces have for them
-/// ([`Networks::names`]).
-pub type Artists = BTreeMap<String, Artist>;
+/// The artists of a program, by the names that its pieces have for them ([`Networks::names`]). Under one
+/// name there may be several, for a voice of more than one player: the players take them in turn.
+pub type Artists = BTreeMap<String, Vec<Artist>>;
+
+/// Who sings and plays a piece, and with how much care.
+#[derive(Clone, Debug)]
+pub struct Cast {
+    /// All that may be named.
+    pub artists: Arc<Artists>,
+    /// Each breath is the best of so many draws ([`ascmearc_neural::Asked::draws`]).
+    pub draws: usize,
+    /// The most players of one voice that the networks make; the others are copies of these.
+    pub players: u16,
+}
+
+/// Player `number` of those of that name.
+pub(crate) fn artist_of<'a>(artists: &'a Artists, name: &str, number: u16) -> Option<&'a Artist> {
+    let all = artists.get(name)?;
+    all.get(usize::from(number) % all.len().max(1))
+}
 
 /// The most bytes of performances that are kept: some two hours of one voice.
 const KEPT: usize = 8 << 20;
@@ -58,8 +77,12 @@ struct Coming {
     serial: u64,
     index: u32,
     breath: Breath,
-    /// Its artist's, in dB.
+    player: Player,
+    /// Its artist's and its player's, in dB.
     gain: f64,
+    /// Samples that its copies sound longer.
+    tail: i64,
+    heard: Heard,
     /// The stream's sample of its pass's first, and of its own.
     origin: i64,
     at: i64,
@@ -75,13 +98,14 @@ struct Coming {
 /// The performances that are kept, and their bytes.
 #[derive(Debug, Default)]
 struct Kept {
-    all: BTreeMap<u32, Performance>,
+    /// By the breath and its player.
+    all: BTreeMap<(u32, u16), Performance>,
     bytes: usize,
 }
 
 impl Kept {
     /// Keeps one if there is room. None is let go for it: in a loop that one would come again first.
-    fn keep(&mut self, breath: u32, performance: Performance) {
+    fn keep(&mut self, breath: (u32, u16), performance: Performance) {
         let size = size_of_val(performance.moments.as_slice());
         if self.bytes + size <= KEPT && !self.all.contains_key(&breath) {
             self.bytes += size;
@@ -93,10 +117,8 @@ impl Kept {
 /// The networks' voices of a piece that is playing.
 #[derive(Debug)]
 pub(crate) struct Chorus {
-    artists: Arc<Artists>,
+    cast: Cast,
     networks: Networks,
-    /// See [`ascmearc_neural::Asked::draws`].
-    draws: usize,
     resampler: Resampler,
     /// The piece's samples a second.
     rate: u32,
@@ -104,8 +126,8 @@ pub(crate) struct Chorus {
     position: u64,
     /// The breaths in the order in which their work begins: of the first pass, and of a later one.
     order: [Vec<u32>; 2],
-    /// See [`moved`].
-    moved: Vec<i64>,
+    /// See [`room`].
+    room: Vec<i64>,
     /// The pass that is met now, whether it is a later one, and the next place in its order.
     origin: u64,
     carry: u128,
@@ -121,27 +143,21 @@ pub(crate) struct Chorus {
 }
 
 impl Chorus {
-    /// The chorus of `timed` at its beginning, each breath the best of so many draws, made by `hands` if
-    /// there are any; `None` for a piece without networks. Refused where the piece names one that is not
-    /// among `artists`.
+    /// The chorus of `timed` at its beginning, made by `hands` if there are any; `None` for a piece
+    /// without networks. Refused where the piece names one that is not in the cast.
     pub(crate) fn new<B: AsRef<[u8]>>(
         timed: &TimedScore<B>,
-        artists: Arc<Artists>,
-        draws: usize,
+        cast: Cast,
         hands: Option<Box<dyn Hands>>,
     ) -> Result<Option<Self>, Error> {
         if timed.breaths() == 0 {
             return Ok(None);
         }
         let networks = timed.networks()?;
-        // Those of a choir each need a seed and a place of their own.
-        let mut breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
-        if breaths.any(|breath| breath.players > 1) {
-            return Err(Error::invalid("a network's voice has more than one player"));
-        }
         for name in &networks.names {
             let missing = || Error::invalid(alloc::format!("no network is named \"{name}\""));
-            if !artists.get(name).ok_or_else(missing)?.fits() {
+            let all = cast.artists.get(name).filter(|all| !all.is_empty());
+            if !all.ok_or_else(missing)?.iter().all(Artist::fits) {
                 return Err(Error::invalid(alloc::format!(
                     "the numbers of \"{name}\" do not fit its networks"
                 )));
@@ -153,13 +169,11 @@ impl Chorus {
             order
         };
         let origins = timed.origins();
-        let apart = |network: u16| artists[&networks.names[usize::from(network)]].apart;
         Ok(Some(Self {
-            moved: moved(timed, apart),
+            room: room(timed),
             order: [order(0), order(timed.breaths_body())],
             networks,
-            artists,
-            draws,
+            cast,
             resampler: Resampler::new(RATE, timed.rate()),
             rate: timed.rate(),
             position: 0,
@@ -243,7 +257,7 @@ impl Chorus {
             coming.forget(to, &self.resampler);
         }
         let resampler = &self.resampler;
-        (self.coming).retain(|c| !(c.done && c.ends(resampler) <= to));
+        (self.coming).retain(|c| !(c.done && c.ends(resampler) + c.tail <= to));
         self.position = to as u64;
     }
 
@@ -338,13 +352,12 @@ impl Chorus {
                 let Some(breath) = timed.breath(index) else {
                     return;
                 };
-                let at = self.origin as i64 + breath.at + self.moved[index as usize];
+                let at = self.origin as i64 + breath.at;
                 if at - lead(&breath) >= until {
                     return;
                 }
-                // One that is over, where the stream begins in the middle.
-                if at + breath.length as i64 > self.position as i64 {
-                    let coming = self.begin(timed, index, breath, at);
+                for player in players(breath.players, self.cast.players) {
+                    let coming = self.begin(timed, index, &breath, player);
                     self.coming.extend(coming);
                 }
                 self.next += 1;
@@ -361,25 +374,41 @@ impl Chorus {
         }
     }
 
-    /// A breath's line; `None` for one that cannot be sung.
+    /// A player's breath; `None` for one that cannot be sung, or is over where the stream begins in the
+    /// middle.
     fn begin<B: AsRef<[u8]>>(
         &mut self,
         timed: &TimedScore<B>,
         index: u32,
-        breath: Breath,
-        at: i64,
+        breath: &Breath,
+        player: Player,
     ) -> Option<Coming> {
         let name = self.networks.names.get(usize::from(breath.network))?;
-        let artist = self.artists.get(name)?;
-        let line = line(timed, &self.networks, &breath, artist);
-        let performed = self.kept.all.get(&index);
-        let making = Making::new(&self.artists, name, line, performed, self.draws)?;
+        let artist = artist_of(&self.cast.artists, name, player.number)?;
+        let mut line = line(timed, &self.networks, breath, artist);
+        // The first has the breath's own.
+        line.seed ^= u64::from(player.number).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let moved = moved(
+            line.seed,
+            artist.apart * f64::from(self.rate),
+            self.room[index as usize],
+        );
+        let at = self.origin as i64 + breath.at + moved;
+        if at + breath.length as i64 <= self.position as i64 {
+            return None;
+        }
+        let performed = self.kept.all.get(&(index, player.number));
+        let who = (&**name, player.number);
+        let making = Making::new(&self.cast.artists, who, line, performed, self.cast.draws)?;
         self.begun += 1;
         Some(Coming {
             serial: self.begun,
             index,
-            breath,
-            gain: artist.gain,
+            breath: breath.clone(),
+            gain: artist.gain + player.share,
+            tail: player.tail(self.rate),
+            player,
+            heard: Heard::default(),
             origin: self.origin as i64,
             at,
             first: making
@@ -404,7 +433,8 @@ impl Chorus {
         let coming = &mut self.coming[k];
         making.hand_over(&mut coming.sound);
         if let Some(performance) = making.performed() {
-            self.kept.keep(coming.index, performance);
+            self.kept
+                .keep((coming.index, coming.player.number), performance);
         }
         if coming.first.is_none() {
             let steps = |first| self.resampler.steps(f64::from(first));
@@ -415,19 +445,17 @@ impl Chorus {
     }
 }
 
-/// How many samples each breath sounds after its time, or before it, all of it as one: by its own
-/// chance up to its artist's `apart`, and no more than a quarter of the voice's rest on either side.
-/// What a breath of the lead has before the loop, or one of the body before its turn, is a rest too.
-fn moved<B: AsRef<[u8]>>(timed: &TimedScore<B>, apart: impl Fn(u16) -> f64) -> Vec<i64> {
+/// How far each breath may be moved, in samples: a quarter of the voice's rest on either side. What a
+/// breath of the lead has before the loop, or one of the body before its turn, is a rest too.
+fn room<B: AsRef<[u8]>>(timed: &TimedScore<B>) -> Vec<i64> {
     let (origin, body) = (timed.origins().origin as i64, timed.breaths_body());
     let end = match timed.looped() {
         true => timed.loop_length() as i64,
         false => i64::MAX,
     };
-    // How far each may go, and each voice's last one so far with its end.
     let mut most: Vec<i64> = Vec::new();
-    let mut far = Vec::new();
     for (part, from, to) in [(0..body, -origin, 0), (body..timed.breaths(), 0, end)] {
+        // Each voice's last one so far, with its end.
         let mut last = BTreeMap::new();
         for breath in part.filter_map(|k| timed.breath(k)) {
             let ends = breath.at + breath.length as i64;
@@ -437,19 +465,20 @@ fn moved<B: AsRef<[u8]>>(timed: &TimedScore<B>, apart: impl Fn(u16) -> f64) -> V
                 most[k] = most[k].min(rest);
             }
             most.push(rest);
-            // From -1 to 1.
-            let chance = (breath.seed >> 32) as f64 / f64::from(1_u32 << 31) - 1.0;
-            far.push((chance * apart(breath.network) * f64::from(timed.rate())) as i64);
         }
         for (k, ends) in last.into_values() {
             most[k] = most[k].min(to - ends);
         }
     }
-    let within = |(far, most): (i64, i64)| {
-        let most = most.max(0) / 4;
-        far.clamp(-most, most)
-    };
-    far.into_iter().zip(most).map(within).collect()
+    most.into_iter().map(|most| most.max(0) / 4).collect()
+}
+
+/// How many samples a breath sounds after its time, or before it, all of it as one: by its own chance up
+/// to `apart`, and no more than it has room.
+fn moved(seed: u64, apart: f64, room: i64) -> i64 {
+    // From -1 to 1.
+    let chance = (seed >> 32) as f64 / f64::from(1_u32 << 31) - 1.0;
+    ((chance * apart) as i64).clamp(-room, room)
 }
 
 /// Samples more than [`AHEAD`] before a breath that its work begins.
@@ -532,19 +561,48 @@ impl Coming {
         self.at + resampler.after(self.first.unwrap_or(0), self.sound.len())
     }
 
-    /// Adds its samples of `span` to `out`.
+    /// Adds its samples of `span` to `out`, and its copies'.
     fn add<B: AsRef<[u8]>>(
-        &self,
+        &mut self,
         timed: &TimedScore<B>,
         resampler: &Resampler,
         span: Range<i64>,
         out: &mut [f32],
         mono: bool,
     ) {
-        if self.sound.is_empty() || self.ends(resampler) <= span.start {
+        if self.sound.is_empty() || self.ends(resampler) + self.tail <= span.start {
             return;
         }
-        // The two sides' strengths at a sample of the stream.
+        let mut heard = core::mem::take(&mut self.heard);
+        let sample = |at: i64| resampler.sample(&self.sound, self.step(at, resampler));
+        if self.player.copies.is_empty() {
+            let own = |at: i64, _| f64::from(sample(at));
+            return self.lay(timed, (self.player.seat, None), own, span, out, mono);
+        }
+        heard.hold(&span, timed.rate(), sample);
+        let each = self
+            .player
+            .copies
+            .iter()
+            .map(|copy| (copy.seat, Some(copy)));
+        for who in iter::once((self.player.seat, None)).chain(each) {
+            let own = |at: i64, late: f64| heard.at(at as f64 - late);
+            self.lay(timed, who, own, span.clone(), out, mono);
+        }
+        self.heard = heard;
+    }
+
+    /// Adds one player or copy from its seat: `sound` at a sample of the stream, so many samples late.
+    fn lay<B: AsRef<[u8]>>(
+        &self,
+        timed: &TimedScore<B>,
+        (seat, copy): (f64, Option<&Copy>),
+        sound: impl Fn(i64, f64) -> f64,
+        span: Range<i64>,
+        out: &mut [f32],
+        mono: bool,
+    ) {
+        // The two sides' strengths at a sample of the stream, and how late a copy is.
         let sides = |at: i64| {
             let curve = |range: &Range<u32>| value(range, at - self.origin, |k| timed.curve(k));
             let mix = timed.mixes(&self.breath);
@@ -554,14 +612,15 @@ impl Coming {
             let pan = if mono {
                 0.0
             } else {
-                curve(&self.breath.pan).clamp(-1.0, 1.0)
+                (curve(&self.breath.pan) + seat).clamp(-1.0, 1.0)
             };
             let (left, right) = pan_gains(pan);
             let strength = libm::exp(db * (core::f64::consts::LN_10 / 20.0));
-            [left * strength, right * strength]
+            let late = copy.map_or(0.0, |copy| copy.late(at - self.at, timed.rate()));
+            [left * strength, right * strength, late]
         };
         let grid = GRID as i64;
-        let mut now = [0.0; 2];
+        let mut now = [0.0; 3];
         let mut next = None;
         for (at, frame) in (span.start..).zip(out.as_chunks_mut::<2>().0) {
             let share = at.rem_euclid(grid);
@@ -569,11 +628,13 @@ impl Coming {
                 now = next.unwrap_or_else(|| sides(at - share));
                 next = Some(sides(at - share + grid));
             }
-            let sample = resampler.sample(&self.sound, self.step(at, resampler));
-            for (k, side) in frame.iter_mut().enumerate() {
+            let between = |k: usize| {
                 let to = next.map_or(0.0, |next| next[k]);
-                let strength = now[k] + (to - now[k]) * (share as f64 / GRID as f64);
-                *side += (f64::from(sample) * strength) as f32;
+                now[k] + (to - now[k]) * (share as f64 / GRID as f64)
+            };
+            let sample = sound(at, between(2));
+            for (k, side) in frame.iter_mut().enumerate() {
+                *side += (sample * between(k)) as f32;
             }
         }
     }
