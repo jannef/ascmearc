@@ -588,14 +588,14 @@ fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
 
 /// How many semitones the middle of a note lies off its key, `time` telling when each moment is.
 /// `None` where it was not sung.
-pub(crate) fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
+fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
     let at = |share: f32| note.on + share * (note.off - note.on);
     let keys = among(sung, time, at(0.35), at(0.8)).iter().map(|x| x.key);
     (keys.len() > 0).then(|| middle(keys.collect()) - note.key)
 }
 
 /// The moments from `a` to `b` seconds, one at the least; none where `a` is past the end.
-pub(crate) fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
+fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
     let from = |t| (0..sung.len()).find(|k| time(*k) >= t);
     let Some(a) = from(a) else {
         return &[];
@@ -604,7 +604,7 @@ pub(crate) fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> 
 }
 
 /// The one in the middle, or the mean of the two that are; 0 of none.
-pub(crate) fn middle(mut x: Vec<f32>) -> f32 {
+fn middle(mut x: Vec<f32>) -> f32 {
     x.sort_by(f32::total_cmp);
     match x.len() {
         0 => 0.0,
