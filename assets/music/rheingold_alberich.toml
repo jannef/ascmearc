@@ -4,7 +4,8 @@
 #
 # The orchestra keeps the Rhinemaidens' seats, levels, and tempo (rheingold_rhinemaidens.toml): the scene goes
 # straight on from theirs (seams.toml). The harp sits among the strings on the left, the one violin at the
-# first violins' desk, and what is plucked with its bowed section.
+# first violins' desk, and what is plucked with its bowed section, a little lower than there: its chords are
+# both violins' double notes at once, and they set the piece's peak.
 
 [score.piece]
 gain = -2.5            # brought to the album's -22 LUFS
@@ -180,6 +181,7 @@ gm = 40
 [[score.voice]]
 id = "Vp"
 pan = -0.5
+gain = -1.5
 gm = 45
 
 [[score.voice]]
@@ -220,6 +222,7 @@ gm = 42
 [[score.voice]]
 id = "Vcp"
 pan = 0.42
+gain = -1.0
 gm = 45
 
 [[score.voice]]
@@ -239,7 +242,6 @@ gm = 43
 [[score.voice]]
 id = "CBp"
 pan = 0.65
-gain = 1.0
 gm = 45
 
 # Which patch plays each voice of the score (data/sounds/music.toml).

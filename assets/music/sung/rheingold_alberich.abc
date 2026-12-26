@@ -79,7 +79,7 @@ Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the trans
 M:6/8
 L:1/8
 Q:3/8=60
-I:propagate-accidentals pitch
+I:propagate-accidentals octave
 K:Eb
 V:Woglinde name="Woglinde"
 V:Wellgunde name="Wellgunde"
