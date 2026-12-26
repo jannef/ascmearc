@@ -2,9 +2,11 @@
 
 use ascmearc_synth::Phone;
 
-use ascmearc_score::score::Score;
+use ascmearc_score::join::Seam;
+use ascmearc_score::score::{Marks, Score};
+use ascmearc_score::time::Time;
 
-use crate::networks::{NAME, Sung, Written};
+use crate::networks::{NAME, Stress, Sung, Written};
 use crate::packed::{PackedPiece, PlaybackLimits, pack, pack_sung};
 use crate::playback::{Playback, Refusal};
 use crate::render::render;
@@ -147,6 +149,112 @@ fn a_swell_is_where_the_score_has_one() {
     assert_eq!(of("!p!C !f!E|\nw: a a", WORDS), (vec![p, f], vec![]));
 }
 
+/// Each note has the marks it is written with, in a breath and note by note; an ornament's steps are
+/// slurred, and only its first is accented.
+#[test]
+fn a_note_has_its_marks() {
+    let of = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
+        breaths
+            .flat_map(|b| timed.written(&b).map(|n| n.marks).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+    let none = Marks::default();
+    let (slur, short) = (Marks::SLUR, Marks::STACCATO);
+    for perf in [WORDS, ONE] {
+        let abc = "(CD) .E !tenuto!!sfz!F|(!wedge!C .D) E- E|\nw: a * a a a * a *";
+        let high = Marks::TENUTO.and(Marks::SFZ);
+        let wedge = Marks::WEDGE.and(slur);
+        assert_eq!(
+            of(abc, perf),
+            [slur, none, short, high, wedge, short, none],
+            "{perf}"
+        );
+        // Over a rest and a breath it goes on to nothing.
+        assert_eq!(
+            of("(C z D) z|(C !breath!D E) z|\nw: a a a a a", perf),
+            [none, none, none, slur, none]
+        );
+        let trill = of("(!accent!!trill!.C D) z2|\nw: a a", perf);
+        let (first, rest) = trill.split_first().expect("steps");
+        let (last, inner) = rest[..rest.len() - 1].split_last().expect("steps");
+        assert_eq!((*first, *last), (Marks::ACCENT.and(slur), short.and(slur)));
+        assert!(!inner.is_empty() && inner.iter().all(|&m| m == slur));
+        assert_eq!(rest.last(), Some(&none));
+        assert_eq!(of("{D}C z3|\nw: a", perf), [slur, none]);
+    }
+}
+
+/// A syllable's stress is the note's it begins on, after a grace too.
+#[test]
+fn a_note_has_its_syllables_stress() {
+    let abc = "C D {F}E z|{G}A2 {F}E2|\nw: ˈma ˌam * ˈa ˈma";
+    let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+    let breath = timed.breath(0).expect("one");
+    let stress: Vec<_> = timed.written(&breath).map(|n| n.stress).collect();
+    use Stress::{Main, None, Second};
+    assert_eq!(stress, [Main, Second, None, None]);
+    // On the beat after a rest stands the grace, and before the beat in a breath.
+    let breath = timed.breath(1).expect("another");
+    let stress: Vec<_> = timed.written(&breath).map(|n| n.stress).collect();
+    assert_eq!(stress, [Main, None, None, Main]);
+}
+
+/// Two pieces apart in their trims and their voices' gains are as loud as they are marked on both
+/// sides of a seam, and the mix has the rest, in a breath held over it too.
+#[test]
+fn a_seam_moves_the_mix_and_not_the_loudness() {
+    let piece = |abc: &str, trim: i32, gain: i32| {
+        score(
+            &format!("{HEAD}{abc}"),
+            &format!("[piece]\ngain = {trim}\n{WORDS}gain = {gain}\n"),
+        )
+    };
+    let first = piece("!p!C2 !f!D2|\nw: a a", -9, 0);
+    let second = piece("!f!D2 !p!E2|z2 !f!C2|\nw: a a a", -11, -3);
+    let play = Playback::default().network("1", "x");
+    let told = |tied: &[u16]| {
+        let seam = Seam {
+            leave: Time::WHOLE,
+            enter: Time::ZERO,
+            same: vec![(0, 0)],
+            tied: tied.to_vec(),
+        };
+        let score = first.join(&second, &seam).expect("they join");
+        let packed = pack_sung(
+            &score,
+            &play,
+            &patches(),
+            &PlaybackLimits::DEFAULT,
+            &alphabet(),
+        );
+        let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto);
+        let timed = TimedScore::new(built.expect("it is timed").bytes().to_vec()).expect("bytes");
+        let breaths: Vec<_> = (0..timed.breaths())
+            .filter_map(|k| timed.breath(k))
+            .collect();
+        let gains: Vec<_> = (breaths.iter())
+            .flat_map(|b| timed.written(b).map(|n| n.gain).collect::<Vec<_>>())
+            .collect();
+        let mix: Vec<_> = breaths.iter().map(|b| b.mix).collect();
+        let moves: Vec<_> = timed.mixes(&breaths[0]).map(|m| (m.start, m.end)).collect();
+        assert!(breaths.iter().all(|b| timed.swells(b).next().is_none()));
+        (gains, mix, moves)
+    };
+    let (gains, mix, moves) = told(&[]);
+    let (p, f) = (gains[0], gains[1]);
+    assert!(p < f);
+    assert_eq!(gains, [p, f, f, p, f]);
+    assert_eq!((mix, moves), (vec![-9.0, -14.0, -14.0], vec![]));
+    let (gains, mix, moves) = told(&[0]);
+    assert_eq!(gains, [p, f, p, f]);
+    assert_eq!(
+        (mix, moves),
+        (vec![-9.0, -14.0], vec![(0.0, -5.0), (-5.0, -5.0)])
+    );
+}
+
 /// The last note ends where it is written, though its consonant goes on, slid into or not.
 #[test]
 fn a_last_note_ends_as_it_is_written() {
@@ -163,12 +271,13 @@ fn a_last_note_ends_as_it_is_written() {
 /// A score made in code whose ids are not its notes' places.
 #[test]
 fn a_score_of_odd_ids_is_refused() {
-    let whole = score(&format!("{HEAD}CD|\nw: a a"), WORDS);
+    let whole = score(&format!("{HEAD}(CD)|\nw: a a"), WORDS);
     for change in [
         |s: &mut Score| s.notes[0].id = 9,
         |s: &mut Score| s.notes[0].channel = 9,
         |s: &mut Score| s.note_ramps[0].note = 9,
         |s: &mut Score| s.words[0].note = 9,
+        |s: &mut Score| s.marks[0].note = 9,
     ] {
         for play in [on(&whole, "sine"), Playback::default().network("1", "x")] {
             let mut score = whole.clone();
