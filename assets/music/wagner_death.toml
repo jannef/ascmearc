@@ -30,16 +30,14 @@
 #                        over the bar
 #
 # THE TIMPANI'S ROLLS: the score writes each roll as !trill!, and an ABC trill alternates with the
-# note above. Every !trill! of this piece is the timpani's, so the trill's step here is a whole
-# note, the longest there is. A trill takes an odd number of whole steps, starting and ending on
-# the main note (design §6.2), and no trilled note here is three whole notes long, so each is one
-# step: the main note, held. The patch `timpani_roll` is a stroke with the roll held up under it.
+# note above. Every !trill! of this piece is the timpani's, so the trill's step here is longer than
+# any of them: each is one step, the main note, held (design §6.2). The patch `timpani_roll` is a stroke with the roll held up under it.
 
 [score.piece]
 gain = -6.0           # the close is fortissimo and the whole orchestra: brought to the Vorspiel's level
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [score.loop]
 from = "16"

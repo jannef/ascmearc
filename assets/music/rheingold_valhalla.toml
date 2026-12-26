@@ -42,7 +42,7 @@
 gain = -11.0
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # ours: the last bars broaden into the three chords
 from = "161"
