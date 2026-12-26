@@ -16,7 +16,7 @@ traits = ["troll", "sapient", "breathing"]
 alignment = "evil"
 vision = "darkvision"
 callings = [
-    # Older and quieter than the rest, with herbs and stones on strings.
+    # One who listens to the bones, and is wiser than its kin.
     {
         id = "shaman",
         levels = 8,

@@ -79,7 +79,7 @@ them and their archers will find you.
   [stone](creatures.md#creature-stone-troll), [two-headed](creatures.md#creature-two-headed-troll),
   and [fire trolls](creatures.md#creature-fire-troll), the
   [troll shaman](creatures.md#creature-troll-shaman), the
-  [troll chieftain](creatures.md#creature-troll-chieftain), and the
+  [hill troll war chief](creatures.md#creature-hill-troll-war-chief), and the
   [elder troll](creatures.md#creature-elder-troll).
 
 Every creature's [hit points](hit-points.md#hit-points) come back at a pace set by its
