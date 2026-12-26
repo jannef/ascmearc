@@ -627,7 +627,7 @@ Made-up leaps of 60 and 113 dB for 5 ms came out within the bounds; a sound with
 **The Rhinemaidens' ways of singing from the performer** (11:05, before the run). The habits trial (`../curves/HABITS.md`) found that the performer's own numbers for each singer carry vibrato well, so nothing need be set by hand. A third set: voices as in `*_far`, the performer singing from two halves for each maid, no `vibrato` line. (Flosshilde's performer in `*_far` had two thirds of one singer: mended to half and half.)
 It becomes the maids' data if its pairs are no closer than in `*_far`: the voices are the same, so their 6.6, 6.8 and 7.3 dB stand; the ways of singing are compared by `moves.py` on the known phrase, twelve performances for each maid: the mean over its measures of how far two maids' crowds lie apart, over the real women's own spread. No closer: for no pair lower by more than the spread between two halves of the twelve.
 
-Result (11:10): **no; `*_far` stays, with Flosshilde mended.** How far apart the ways of singing are, twelve performances each:
+Result (11:12): **no; `*_far` stays, with Flosshilde mended.** How far apart the ways of singing are, twelve performances each:
 
 | | Woglinde, Wellgunde | Woglinde, Flosshilde | Wellgunde, Flosshilde |
 |---|---|---|---|
