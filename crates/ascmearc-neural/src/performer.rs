@@ -586,7 +586,7 @@ fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
 }
 
 /// The one in the middle, or the mean of the two that are; 0 of none.
-fn middle(mut x: Vec<f32>) -> f32 {
+pub(crate) fn middle(mut x: Vec<f32>) -> f32 {
     x.sort_by(f32::total_cmp);
     match x.len() {
         0 => 0.0,
