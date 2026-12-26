@@ -205,3 +205,20 @@ conditions for the owner's ear stay as they are.
 Agreed with the coordinator at 02:35, before `plain-m2`'s result: nothing is called the winner before it meets the same conditions on
 **validation** takes and with a **second seed**. `plain-m1` was given to the ear in spite of its failed conditions, marked so, to learn
 whether the bounds ask for what an ear minds; its failure stands.
+
+Result of `plain-m2` at 20,000 steps: **the guess is refuted.** Bands 2.5 (women) and 2.6 dB off (men), over 2.4 in both. The treble came
+right (within 1.4 dB above 8 kHz), but the noise is too much again: 0, 2, 7, 9 dB in women, 2, 3, 5, 5 in men.
+
+**The surplus noise is unexplained, and no longer hunted.** With a breath that is known, none of four suspects moves the distance's best
+breath by more than about 2 dB, where the networks have 5 to 10 too much: life that ours lacks (0.9), a small room (1.5), recordings that stand
+2 to 6 dB apart (0.2 to 2.3), errors of the measured pitch (0.3). If a network is chosen that breathes too much, its breath is turned down
+by the measured amount, and that is said.
+
+**How sure the bands' figure is** (found 03:30): on another choice of the same singers' takes the mended `plain` misses by 2.25 dB in women, not
+1.9. So 0.3 dB between two networks is nothing, unless both sing the same takes. There `plain-m1` has 2.13 against its 2.25 (women), 2.49
+against 2.19 (men). And a network that draws life misses a single take by more than its own middle does (`plain-m2` 2.55 against 1.92). The marks
+already given stand; from now on bands are judged by the mean of 8 draws, on the same takes as the mended `plain`, and pass if no worse by
+more than 0.2 dB.
+
+`plain-m1b` (before any result): `plain-m1`'s run goes on from step 20,000, for it was stopped while its distance fell. The conditions are the
+three, with the bands judged as just said; then validation takes and a second seed.
