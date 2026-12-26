@@ -77,8 +77,14 @@ inputs (ɑ æ ʌ ɔ ə ɛ ɪ i ʊ u e o a), each beginning as the table's mixtur
 sung syllables, labelled by hand, and the songs of the same singers as before, labelled by `align.py`. Only the vowels are heard; the consonants
 stay as `sung_words.py` makes them. ɜ, y, ø, ʏ, œ, ɐ have no lessons and stay mixtures.
 
-*Test.* From `free-e5` at 20,000 steps, 8,000 more, seed 1: `free-w1` with half of each batch words, `free-w0` the same without (`--without`). One run of each, no
+*Test.* From `free-e5` at 20,000 steps, 8,000 more, seed 1: `free-w1` with 3 songs and 2 of the one speaker's excerpts in each batch of 16, `free-w0` the same without (`--without`). One run of each, no
 choice between checkpoints. 36 new sentences (`untouched.txt`, 24 English, 12 German), three seeds, the seven women's blend, the trial table. Judged by
 Whisper's log probability of the true words and by the letter recognisers', a sentence's mean over the seeds. **The words are clearer if in English `free-w1` lies over
 `free-w0` by more than two standard errors with both judges**, in German is not under it by more than two with either, and the old lessons' validation distance is no more
-than 0.02 above `free-w0`'s. The one speaker is a place of his own among the singers and is in no voice we sing with.
+than 0.02 above `free-w0`'s. 
+
+*Amended 11:20, still before any training.* The one speaker has places of his own among the singers and is in no voice we sing with. His share is an eighth, where one of twenty singers has a
+twentieth: he alone sings ɑ æ ʌ ə ɔ ɪ ʊ as such. So the yes needs besides: the other singers' bands (0.2 dB), noise (3 dB, or no farther from the real than `free-w0`'s) and jumps (at most twice
+the real, or no more than `free-w0`'s) as the four conditions ask; and on the five old vowels the women's blend has not moved from `free-w0` towards the man by more than a tenth of the way (the change's
+share along the line between their bands). Both begin at `free-e4-rest` and not at `free-e5`, which came out worse (too much noise over 6 kHz); as that one they learn
+without the guard, and no takes are kept back beyond the split's own. If the gain lies between two and three standard errors, both are trained again with seed 2, and both seeds must show it.

@@ -43,3 +43,27 @@ patch's own ring where notes change (14 dB less between the partials there than 
 of the curves; the old way is still told as b1. The three violin pieces are the try-out; **the violin is judged by the others,
 which nobody has looked at**, the clarinet by the chorales not looked at, and by all.
 Added to tell what can be asked at all: `floor.py`, two real takes of one tune.
+
+## The first question's answer (2026-12-26)
+
+145 breaths of 23 clarinet takes, 91 breaths of the 17 violin pieces nobody had looked at; the middle breath for 3, 5 and 6:
+
+| | clarinet a | b | a+eq | b+eq | violin a | a1 | b | a+eq | b+eq |
+|---|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.95 | 0.15 | 0.89 | 0.17 | 0.64 | 1.04 | 0.09 | 0.66 | 0.10 |
+| 2. starts | 1.03 | 0.17 | 0.83 | 0.18 | 0.61 | 0.87 | 0.17 | 0.63 | 0.19 |
+| 3. colour in time, dB | 9.2 | 8.2 | 8.7 | 7.8 | 8.0 | 8.0 | 5.6 | 7.9 | 5.2 |
+| 4. noise off by, mean of the six, dB | 14.6 | 14.0 | 11.6 | 11.1 | 9.6 | 12.6 | 12.3 | 8.6 | 11.0 |
+| 5. colour at rest, dB | 7.9 | 7.2 | 4.9 | 4.6 | 4.9 | 5.2 | 4.2 | 2.9 | 2.1 |
+| 6. all, dB | 12.0 | 10.9 | 10.1 | 8.9 | 9.5 | 9.6 | 7.0 | 8.4 | 5.6 |
+
+Two real takes of one tune lie 4.1 to 5.5 dB apart in 3 (clarinet, two players; a third player 7.0 to 7.5) and 6.2 (violin, one player
+twice); the chorales the clarinet was not tried on give the same answer (8.9, 8.1).
+
+- **Clarinet: no.** 1, 2 and 4 hold, 3 fails (0.89 of a's, 0.75 asked). One fixed filter does more than the player's curves: the timbre
+  is the weak part. Within the bands that lie less than 30 dB under the loudest the curves do reach 0.80, within 20 dB 0.64
+  (asked after the result): what stays wrong is weak partials and missing noise.
+- **Violin: missed by 0.7 dB.** 1, 2 and 3 hold (0.70 in 3, nearer in every breath), and the curves do twice what the filter does; but the
+  noise is 2.7 dB worse than a's where 2 were allowed. a is noisier only because its five copies beat: a1, one copy, has 12.6.
+  **The network was gone on with although the rule missed by 0.7 dB**, by the coordinator's decision, not by the rule.
+- **The noise is missing in every version of ours.** Held notes have 11 to 20 dB less between the partials than the recordings.
