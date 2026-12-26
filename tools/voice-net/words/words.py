@@ -130,8 +130,8 @@ def loudness(path):
     return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", done.stderr)[-1])
 
 
-def write(path, x, rate=RATE):
-    x = limited(resample_poly(x, 160, 147) if rate == 44100 else x, 48000)
+def write(path, x, rate=RATE, notes=()):
+    x = limited(resample_poly(x, 160, 147) if rate == 44100 else x, 48000, notes)
     with tempfile.TemporaryDirectory() as folder:
         test = Path(folder) / "x.wav"
         soundfile.write(test, 0.1 * x / np.abs(x).max(), 48000, subtype="FLOAT")
@@ -208,7 +208,7 @@ def main():
         y, at = y[max(-at, 0) :], max(at, 0)
         x[at : at + len(y)] += y[: len(x) - at]
     heard(x, breaths)
-    write(ask.out, x)
+    write(ask.out, x, notes=[n for b in breaths for n in b.notes])
     sounds = [{"notes": b.notes, "vowels": [v[:3] for v in b.vowels], "consonants": [(h.ipa, h.at, h.to) for h in b.held]} for b in breaths]
     ask.out.with_suffix(".json").write_text(json.dumps(sounds, ensure_ascii=False, indent=1))
     print(ask.out.name, f"{len(x) / RATE:.1f} s, throat {singer.short:.3f}")

@@ -19,4 +19,6 @@ for rests in (0.0, 0.5, 0.7, 0.95):
             loud, peak = told(limited(y, RATE), RATE)
             assert loud < LOUD + 1 and peak < PEAK + 1, "a leap is caught"
             assert abs(10 * np.log10(course(y, RATE)[1] / middle)) < 1, "and does not move the middle"
+call = np.where(t < 0.5, song, 1e-6 * song)
+assert (limited(call, RATE, [(0.0, 0.5, 69)]) == call).all(), "half a second in a minute is heard as singing where the notes are told"
 print("limit: all checks hold")

@@ -14,19 +14,25 @@ LOUD, PEAK = 16.0, 23.0  # dB over the middle
 NEAR = 0.005  # s the gain needs to come down, before the moment
 
 
-def course(x, rate):
+def course(x, rate, notes=()):
     """The mean power of the 0.1 s about each sample, and the middle one of what sounds: of all within 25 dB of the loudest
-    second, which a leap cannot fill. A share of the file would not do: one who sings a third of a scene is mostly rests."""
+    second, which a leap cannot fill. A share of the file would not do: one who sings a third of a scene is mostly rests.
+    With `notes`, `(on, off, ...)` in seconds, it is theirs, however few they are."""
     power = np.maximum(uniform_filter1d(x * x, int(0.1 * rate), mode="constant"), 0) + 1e-20
     some = power[:: rate // 100]
+    sung = np.zeros(len(some), bool)
+    for on, off, *_ in notes:
+        sung[int(100 * on) : int(100 * off)] = True
+    if sung.any():
+        return power, np.median(some[sung])
     loud = np.sort(some)[-min(100, max(len(some) // 10, 1))]
     return power, np.median(some[some > loud * 10**-2.5])
 
 
-def limited(x, rate):
+def limited(x, rate, notes=()):
     """`x`, turned down where it is too loud and nowhere else."""
     x = np.nan_to_num(np.asarray(x, float), nan=0.0, posinf=0.0, neginf=0.0)
-    power, middle = course(x, rate)
+    power, middle = course(x, rate, notes)
     gain = np.minimum(1, np.sqrt(middle * 10 ** (LOUD / 10) / power))
     most = np.sqrt(middle) * 10 ** (PEAK / 20)
     gain = np.minimum(gain, most / np.maximum(np.abs(x), most))
