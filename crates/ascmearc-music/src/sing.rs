@@ -94,7 +94,13 @@ pub struct Artist {
     pub zero: Usual,
     /// dB that bring the artist to its place among the synthesiser's voices.
     pub gain: f64,
+    /// The most seconds, up to [`APART`], that a breath begins before or after its time: singers
+    /// who come in together are never quite together.
+    pub apart: f64,
 }
+
+/// The most that [`Artist::apart`] may be.
+pub const APART: f64 = 0.15;
 
 impl Artist {
     /// Whether its numbers are finite and fit its networks: what does not fit sings nothing.
@@ -128,6 +134,7 @@ impl Artist {
             && [self.zero.loud, self.zero.swing, self.gain]
                 .iter()
                 .all(|x| x.is_finite())
+            && (0.0..=APART).contains(&self.apart)
             && Rehearsal::new(self, &line, 1).is_some()
             && Take::new(self, &line, &performance).is_some()
     }
