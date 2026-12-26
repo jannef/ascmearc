@@ -129,3 +129,30 @@ cheaper; not worth its trouble.
 - The network knows 44.1 kHz only. At 48 the frames' spacing and the tables must be made anew (not tried), or the sound be turned to the other rate.
 - AVX2 chosen at run time: the game is built for plain x86-64.
 - One network with words, in place of two.
+
+**Open: the rule by pitch.** Since this trial `sing.py` sings `free` with less breath and a calmer chance under F#3, and makes up missing loudness over G5 (`[reach]` in `../singer/singers.toml`, `at_key` and `lifted` in `../singer/hybrid.py`). `live` has none of it: its low men and high sopranos sound as before the rule, and `export.py` switches it off to compare like with like. It comes in when the network that also sings words is settled. The loudness needs a frame's own strength averaged over a quarter of a second, 0.12 s ahead: more waiting, next to no work.
+
+## The performer live
+
+`src/performer.rs` draws a breath's curves as `../curves/net.py` does, up to 16 times, and keeps the truest draw (`../curves/breath.py`). Its numbers are
+PyTorch's within 0.00001. Its chance is our own, so the draws are others than PyTorch's; they are as true (of 520 notes under 0.2 s 2.9 % over 50 cents off,
+PyTorch's 6.7 % of 104).
+
+    python export_performer.py RUN DATA NOTES.json
+    cargo run --release -- perform DATA/performer.bin DATA/breaths.bin
+    node wasm.mjs live.wasm DATA/performer.bin DATA/breaths.bin perform 20
+
+**The same bits**: seed for seed the same hash on ARM, on x86-64 (SSE2 and AVX2), and in wasm. What the score knows (`knows`, a logarithm and a
+few steps) is still read from the file and must be written here too, before it is used.
+
+**Measured**, one voice, 30 breaths of a song and a scene (100 s of singing), a share of one thread:
+
+| 1.22 million weights | up to 16 draws |
+|---|---|
+| M5 Pro, a fast core | 1.3 % (the longest breath 171 ms) |
+| M5 Pro, wasm with SIMD in node | 1.8 % |
+| *Ryzen 9 5900X, SSE2, the machine full of other work* | *5 to 7 %, too high* |
+| *the same, AVX2* | *4 to 6 %, too high* |
+
+Four draws are made at a time, and none after one with nothing astray, as it would win in any case: 6.1 on average. The work comes in one piece, a
+breath at a time, so it belongs ahead on the thread that renders, not in a block.

@@ -189,7 +189,12 @@ singers, then of three draws. The bound: how far one real singer lies from the o
 
 Of eleven networks three pass: free-e4-rest, free-e1, and plain-m3 with its breath 2.5 dB down (the last two fail for their
 jumps). Two outlying men make the men's first bound wide; half of the men keep 1.1 there and 2.4 after a change. After a change
-of note the recordings' gaps fill by more than their pitch explains; no common room is proven from how breaths end.
+of note the recordings' gaps fill by more than their pitch explains (5 to 8 dB fuller than ours, each window with its own best pitch curve).
+
+**The men are not solved.** free-e4-rest passes by 0.2 dB at one place (-6.0 against 6.2), and that bound is wide because of those two men.
+
+**Withdrawn: the echo.** A room of 0.3 s at -22 dB under 1200 Hz had seemed the best reason for the fuller gaps. 370 endings of breaths die away faster
+than it would let them, and differ by 4 to 7 dB from singer to singer, where one room would allow 3. Nothing is taken off the comparison for it.
 
 ## Short breaths, short notes (2026-12-26)
 
@@ -197,5 +202,43 @@ of note the recordings' gaps fill by more than their pitch explains; no common r
   the men's 1533 under 1.2 s), and nothing in the score tells it a loudness.
 - Notes from 0.2 s on are as true as real ones. Those of 0.15 s at a breath's beginning, before a leap, are not (56 cents
   off; real men on fast scales 24): no lesson has them. The best of 16 draws has 21.
-- It leaves a short note as late as real singers do (20 ms before its mark, they 10). Songs with words left it 70 to 100 ms early,
-  because `../words` hands over a note as beginning with its consonant.
+- Its glides are as quick as real ones on sung vowels (within a fifth of the step 20 ms from the middle of the glide; they 10). When in a
+  consonant the pitch should move is another matter, measured in `../words`.
+
+**The mend, no training** (`breath.py`; `check_breath.py RUN` tests it):
+
+- **The truest of 16 draws**, by how far its notes stray beyond 50 cents. Of notes of 0.1 to 0.2 s, over a song and a scene, 3 % are then over
+  50 cents off, none over 100; of one draw 43 and 14 %; real men on fast scales 21 and 2 %. Four draws keep the criterion (26 and 5 %) with 16
+  and 1 %; two miss it. Three short notes in a leap ("Hei-a-ho!") need more: 42 % with four, 10 with sixteen. Long notes grow no steadier than life.
+- **The breath's middle loudness is what the score asks**, 0 if nothing, and its brightness follows. Printed signs in dB: `dynamics.toml`.
+  *Two points of its criterion were missed, in the sound:* marks of +6, +6, +6, -8 dB came out as +5.3, +6.3, +3.9, -8.2 (1 dB was allowed), and
+  with no mark breaths under 1.3 s lay 3.4 dB over the others (1.5 allowed). The curves are right. An open vowel is louder than a closed one, as
+  in the lessons, and the short breaths were shouts on open ones; that is left as it is.
+- **Live** (`../live/src/performer.rs`): 1.3 % of a thread of an M5, the same bits on ARM, x86-64 and wasm.
+
+## Singing together (2026-12-26)
+
+Each of our singers sings alone, however many there are. Twelve students of singing in one room, each with a microphone, were
+measured (nothing learned from them), and ours on the same notes. They are a small choir, not soloists.
+
+| | the choir | ours, each alone |
+|---|---|---|
+| vibrato, half width, notes from 0.8 s | 18-21 cents | **102 cents** |
+| the interval between two singers wanders inside a held chord | 28 cents | **94-104 cents** |
+| a singer from the section's middle: entries, changes, releases | 23, 20, 30 ms | **10, 10, 0 ms** |
+| two of a section on one note, held | 15 cents apart | 19 cents |
+| a held chord from the tempered one | 20-23 cents | **14 cents** |
+| vibratos in step | no | no |
+
+- **Nobody tunes to the others.** After an entry a singer moves by 0.04 of the neighbour's error, and by 0.02 of the neighbour's
+  in another take. They mend their own error in 0.2 to 0.3 s, as ours do. So there is no pull towards the chord, and no just
+  intonation: ours are truer than they are already.
+- **The rule** (`together.py`, numbers in `together.toml`): on notes sung with others half of the vibrato is left for a trio, a
+  fifth for a choir, and moments shared with another singer are drawn from a spread, on the score, so that words go along.
+- **A fifth is measured, a half is chosen**: at a fifth ours have the choir's vibrato (19 cents) and its wandering (24-28). We have no
+  measure of three soloists; professional sopranos alone are published at 71 cents, so our lessons' vibrato is wide even for one.
+  The half stays, by the owner's ear (2026-12-26, the trio after the rule): "this starts to be very good, i would believe if someone told me it is a recording".
+- **Tried on a trio of the Rhinemaidens**, criterion written before: vibrato 102 -> 50 cents (40-60 asked), wandering 100 -> 54 (a third less
+  asked), two maids 40 ms apart at shared moments (40-65 asked; trained duos are published at 52-56). A step takes 50 -> 60 ms.
+  One narrow miss: a held note's middle moves by 5.6 cents at nine of ten, where 5 were allowed.
+- Not wired into `../words/words.py`, and not in the Rust trial. `check_together.py` tests it.

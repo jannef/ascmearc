@@ -1,0 +1,10 @@
+# How our singers change when they sing with others. A note sung alone is not touched.
+# The choir's share of `vibrato` is measured against real singers; the trio's lies between that and a soloist, and the owner's ear kept it (2026-12-26).
+[vibrato]  # the share left of a singer's own, with its ripple of loudness and brightness
+trio = 0.5
+choir = 0.2
+
+[spread]  # seconds: how far one singer lies from the common moment (a standard deviation, cut at two)
+entry = 0.035
+change = 0.030
+release = 0.045

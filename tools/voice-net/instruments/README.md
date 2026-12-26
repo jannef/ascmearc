@@ -146,6 +146,10 @@ One test for each, on pieces neither trained on nor looked at with the network: 
 without them, three seeds with today's lessons (for the clamp) and three with the cured. The same three conditions: movement in each seed at most half way between a's and 0.143 (other real breaths, 91 of them), starts under a's,
 no more jumps than the recordings. If both hold, the cure in the lessons is the one to keep.
 
+Result (13:14), pieces kept out, a 0.74, so at most 0.44 asked: no cure 0.47, 0.48, 0.46; the clamp 0.50, 0.50, 0.49; the cured lessons 0.50, 0.50, 0.47. **Neither passes, all fail narrowly**; starts and jumps hold in all.
+On these pieces the players begin their breaths as far off pitch as the network does without a cure (distance 0.14; 0.5 with either), so the slide is no general fault and neither cure is kept as a rule. What is left: brightness
+swings in held notes (1.3; b has 0.9 with the player's own curves, so that is mostly the patch), vibrato's depth, slides, tremble.
+
 ### "It sometimes breaks on higher notes, like fraying on the top ends" (2026-12-26 12:37, before any measuring)
 
 The owner of the violin with noise, probably c+n. Searched note by note on the phrase (`fray.py`), high notes (key 76 and over) and low, bodies and the last 0.15 s: the noise of each band against the partials, the wobble
@@ -164,6 +168,20 @@ Found (12:46). The first phrase has no note over 68, so "high" there is its own 
   than on the middle ones (first player; the second's is flat). `noise.py` has it by height now, and on a made tone it is read back within 1 dB, one band 2.
 - **The network overshoots in joins**, by up to 2.6 semitones: over one semitone past the notes about it 1.0 % of the time, the players 0.4. `--within` stops it at 0.6. Its treble dips as deep and as often as the players'.
 - By the criterion: wobble holds; noise on the high phrase is within 3 dB in the bodies but for the lowest band of c (6), and in the last 0.15 s 4 to 6 dB too strong at 2 to 4.5 kHz: **not wholly mended**. The ear decides.
+
+All measured again with the mended tool and the noise by height (13:00; violin 91 breaths, clarinet 145):
+
+| | violin a | b | a+n | b+n | clarinet a | b | a+n | b+n |
+|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.64 | 0.13 | 0.64 | 0.13 | 0.95 | 0.17 | 0.94 | 0.17 |
+| 2. starts | 0.61 | 0.23 | 0.57 | 0.23 | 1.02 | 0.25 | 0.88 | 0.23 |
+| 3. colour in time, dB | 8.0 | 5.7 | 8.0 | 5.6 | 9.2 | 8.2 | 9.1 | 8.2 |
+| 6. all, dB | 9.5 | 7.0 | 9.1 | 6.8 | 12.0 | 10.8 | 11.9 | 10.8 |
+| 4. noise, mean miss, dB | 9.6 | 13.3 | 2.17 | 4.18 | 14.6 | 15.0 | 4.8 | 6.0 |
+
+- The fault had not made b look worse, as was thought, but a little better: the per-frame correction also followed the curves closer. The verdicts stand but for one: **with the noise the violin's b now
+  stands on the line of condition 4**: 2.01 dB worse than a+n, where 2 were allowed. 1, 2 and 3 hold (3: 0.70). What is over is the noise at changes of note.
+- c with both repairs: movement 0.41, 0.40, 0.38 against a's 0.60, 0.37 asked: **fails, narrowly, in each seed**; what was said above (0.36, 0.37) had the fault's help. Starts 0.31 to 0.33: holds.
 
 ## The instrument network, d (2026-12-26 12:10, before any result)
 
@@ -193,3 +211,23 @@ one of the two with more takes, loudness and brightness moved by one number each
 
 Told beside it: the same on learned takes (what it knows by heart), each seed alone, and what one seed's draws differ by. A distance less than that of two real takes is
 no fault here by itself, since the curves are the take's own; one under 2 dB is one until explained.
+
+### The clarinet, first seed (13:07)
+
+Step 10,000 (training 0.66, validation 0.777, flat since 3,500), standing set 40 of 49. The middle breath; two draws agree within 0.1 dB in colour, so one is shown:
+
+| | chorale: a | b | b+eq | **d** | stranger: a | b | b+eq | **d** | learned: d |
+|---|---|---|---|---|---|---|---|---|---|
+| 3. colour in time, dB | 8.7 | 8.1 | 7.5 | **3.2** | 10.2 | 9.1 | 7.7 | **3.8** | 2.4 |
+| 6. all, dB | 11.9 | 10.9 | 8.8 | **3.4** | 12.5 | 11.1 | 8.4 | **4.2** | 2.5 |
+| 4. noise, mean miss, dB | 16.6 | 15.8 | 12.3 | **1.3** | 14.0 | 16.6 | 14.3 | **3.6** | 1.3 |
+| jumps, allowed | 0 | 5 | | 0 of 3 | 0 | 14 | | 5 of 12 | 0 |
+| 2. starts | 1.9 | 0.32 | 0.31 | **0.11** | 0.82 | 0.59 | 0.57 | **0.11** | 0.12 |
+| 1. movement | 1.6 | 0.27 | 0.29 | **0.62** | 1.18 | 0.28 | 0.35 | **0.82** | 0.46 |
+
+- Conditions 1, 2, 4 and 6 hold in both tests, 3 (each noise figure within 3 dB) for the known player and not for the stranger, whose held notes have 5 and 8 dB more noise over 1.2 kHz than ours.
+- 5 fails in both, by the movement: at step 5,000 the pitch trembled by 0.9 cents, the player's by 0.3. Tiny, but this player hardly moves.
+- It has not learned by heart alone: 2.4 dB on learned takes, 3.2 on a tune never heard.
+- *What is left of its 3.2 dB* (13:15; chorale, 105 held notes, after their first 80 ms: 3.18 dB, 10.1 squared): 12 % is a pitch's mean colour missed, all that more material could mend; 35 % is that notes of one pitch differ, and it does
+  not know how (the player's differ by 3.7 dB, by 3.0 with loudness and brightness taken out; the network leaves 1.9 of it, and two draws of it differ by 0.3); 53 % is movement within the notes, two fifths of it mere chance of the breath.
+  A fourth curve could tell the second part; a slow chance for each note would only make it less even.

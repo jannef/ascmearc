@@ -97,6 +97,7 @@ def main():
         row(name, [np.median([d["sides"][s][name] for d in done]) for s in sides])
     for j, name in enumerate(f"noise {w} {b}" for w in ("held", "change") for b in ("0.2-1.2", "1.2-3", "3-6")):
         row(name, [np.nanmedian([d["sides"][s]["noise"][j] for d in done]) for s in sides], "10.1f")
+    row("noise, mean miss", [np.mean([abs(np.nanmedian([d["sides"][s]["noise"][j] for d in done])) for j in range(6)]) for s in sides], "10.2f")
     count = lambda s: np.sum([d["jumps"].get(s, (0, 0)) for d in done], 0)
     hits, seconds = count("real")
     most = max(2 * hits, POISSON[int(hits)] if hits < len(POISSON) else 0) if seconds else 0
