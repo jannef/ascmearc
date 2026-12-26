@@ -42,6 +42,8 @@ const VALHALLA_FILE: &str = include_str!("../../../../../assets/music/rheingold_
 const HAGEN: &str = include_str!("../../../../../assets/music/goetterdaemmerung_hagen_call.abc");
 const HAGEN_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_hagen_call.toml");
+const DAWN: &str = include_str!("../../../../../assets/music/goetterdaemmerung_dawn.abc");
+const DAWN_FILE: &str = include_str!("../../../../../assets/music/goetterdaemmerung_dawn.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -619,6 +621,51 @@ fn valhalla_has_its_theme_the_sword_the_lament_and_the_close_in_unison() {
         }
     }
     assert_eq!(s.notes.iter().map(|n| n.onset).max(), Some(bar(165)));
+}
+
+#[test]
+fn dawn_grows_from_one_tune_and_one_call_whatever_the_instrument_is_written_in() {
+    let s = game_piece(DAWN, DAWN_FILE);
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // The tune with the turn: clarinet, bass clarinet, violins, cellos.
+    let tune = [0, -1, 0, 2, 0, 9, 4];
+    for (id, bar, from) in [
+        ("Cl1", 30, 63),
+        ("BCl", 32, 51),
+        ("Vl1", 37, 68),
+        ("Vc", 39, 56),
+    ] {
+        assert_eq!(line(id, bar, bar), up(&tune, from), "{id}");
+    }
+    // The hero's call: far horns in F sharp, in B flat, and the whole brass in E flat.
+    let call = [0, 7, 4, 0];
+    for (id, bar, from) in [
+        ("Hr2", 12, 54),
+        ("Hr1", 27, 58),
+        ("Hr1", 54, 63),
+        ("Hr3", 54, 63),
+        ("Tr1", 54, 63),
+    ] {
+        assert_eq!(line(id, bar, bar + 1)[..4], up(&call, from), "{id} {bar}");
+    }
+    // The low horns are the low B flat's: with the bass trumpet, and under everybody at 27.
+    assert_eq!(line("Hr7", 57, 57), line("BTr", 57, 57));
+    assert_eq!(line("Hr8", 27, 27), [41]);
+    // It stops on the chord of F with its seventh, and nothing else but the violins' G on the way on.
+    for channel in &s.channels {
+        for p in line(&channel.id, 60, 61).iter().rev().take(1) {
+            assert!([0, 3, 5, 7, 9].contains(&(p % 12)), "{}: {p}", channel.id);
+        }
+    }
 }
 
 #[test]

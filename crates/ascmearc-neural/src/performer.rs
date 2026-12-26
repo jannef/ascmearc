@@ -197,6 +197,8 @@ pub struct Performer {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Asked<'a> {
     /// How each note is meant, one after the other: as many numbers for each as the network has.
+    /// Before the first note it is meant as the first, and in a gap and after the end as the last that
+    /// began.
     pub manner: &'a [f32],
     /// Who sings, as many numbers as the network has for it.
     pub place: &'a [f32],
