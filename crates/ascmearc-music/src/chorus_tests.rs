@@ -295,3 +295,82 @@ fn no_two_come_in_quite_together() {
     let mut moved = stream(TWO, "").sung_by(artists, 2).expect("it is sung");
     assert!(heard(&mut moved, 5.0, 480) != heard(&mut sung(TWO, ""), 5.0, 480));
 }
+
+/// In the middle of a breath, the work before the first block is done a piece at a time, and the sound
+/// is the same; in a hurry that breath is left out, and the next is sung.
+#[test]
+fn a_chorus_gets_ready() {
+    let timed = timed(TWO, "");
+    let begun = || {
+        let chorus = Chorus::new(&timed, someone(), 2).expect("it is sung");
+        let mut chorus = chorus.expect("there are breaths");
+        chorus.put((12_000, 0, 0), false);
+        chorus
+    };
+    let block = |chorus: &mut Chorus, seconds: usize| {
+        let mut out = vec![0.0; 2 * seconds * HZ as usize];
+        chorus.add(&timed, &mut out, false);
+        out
+    };
+    let mut ready = begun();
+    let pieces = (0..)
+        .take(9999)
+        .take_while(|_| !ready.ready(&timed, 800, false))
+        .count();
+    assert!(pieces > 1, "{pieces}");
+    assert_eq!(ready.catch_up(12_000 + 800), 0);
+    let whole = block(&mut begun(), 4);
+    assert!(block(&mut ready, 4) == whole);
+    let mut hurried = begun();
+    assert!(!hurried.ready(&timed, 800, false) && hurried.ready(&timed, 800, true));
+    let out = block(&mut hurried, 4);
+    // The breath that is left out rings until 2.52 s.
+    let second = 2 * HZ as usize * 11 / 10;
+    assert!(out[..second].iter().all(|x| *x == 0.0));
+    assert!(out[second..] == whole[second..] && loud(&out, 1.7, 2.3) > 1e-3);
+}
+
+/// So many voices, each with the same line, from the stream's sample `from`.
+fn together(voices: u32, line: &str, from: u64) -> (TimedScore<Vec<u8>>, Chorus) {
+    let voice = |k: u32| {
+        if k == 1 {
+            line.into()
+        } else {
+            format!("V:{k}\n{line}")
+        }
+    };
+    let words = |k: u32| WORDS.replace('1', &k.to_string());
+    let abc: String = (1..=voices).map(voice).collect();
+    let timed = timed(&abc, &(2..=voices).map(words).collect::<String>());
+    let chorus = Chorus::new(&timed, someone(), 4).expect("it is sung");
+    let mut chorus = chorus.expect("there are breaths");
+    chorus.put((from, 0, 0), false);
+    (timed, chorus)
+}
+
+/// With time for one of two voices, one is there.
+#[test]
+fn a_hurry_leaves_out_few() {
+    let line = "C8|\nw: a\n";
+    let (timed, mut alone) = together(1, line, 8000);
+    let ready = |_: &usize| !alone.ready(&timed, 800, false);
+    let pieces = (0..9999).take_while(ready).count();
+    let (timed, mut both) = together(2, line, 8000);
+    assert!((0..pieces).all(|_| !both.ready(&timed, 800, false)));
+    both.ready(&timed, 800, true);
+    assert_eq!(both.coming.len(), 1);
+}
+
+/// Long breaths that begin soon after the stream leave no work for the moment they sound.
+#[test]
+fn a_long_breath_soon_after_is_ready_too() {
+    let line = format!("z2 C6-|{}C8|\nw: a\n", "C8-|".repeat(3));
+    let (timed, mut chorus) = together(2, &line, 0);
+    assert!((0..9999).any(|_| chorus.ready(&timed, 2400, false)));
+    for block in 1..=100 {
+        let to = 400 * block;
+        chorus.meet(&timed, to);
+        assert_eq!(chorus.catch_up(to), 0, "at {to}");
+        chorus.add(&timed, &mut [0.0; 800], false);
+    }
+}

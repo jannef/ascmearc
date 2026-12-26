@@ -14,6 +14,8 @@ faction = "giant"
 traits = ["giant", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 vision = "low_light"
+# Old for a giant, past their hardiest years.
+callings = [{ id = "jarl", scores = { strength = 24, toughness = 14 } }]
 footsteps = 200
 ears = 1
 weight = 750000

@@ -15,6 +15,26 @@ faction = "giant"
 traits = ["giant", "ogre", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 vision = "low_light"
+callings = [
+    # The clever ogre, whom the others fear, with a cold magic of its own.
+    {
+        id = "mage",
+        levels = 6,
+        scores = { dexterity = 12, toughness = 14, intelligence = 14, willpower = 14 },
+        spells = ["rime", "frost", "ray_of_frost"],
+        # The maul would leave it no hand to cast with.
+        racial_weapon = "quarterstaff",
+        gear = [
+            { chance = 50, one_of = ["bone_amulet"], magic = 5 },
+            { chance = 40, one_of = ["gold_coin*3", "gold_coin*8"] },
+        ],
+    },
+    # Bigger and meaner than the rest: the one that walks in front.
+    { id = "veteran", levels = 3, scores = { strength = 18 }, gear = [
+        { chance = 90, one_of = ["maul"], keep = "wield" },
+        { chance = 40, one_of = ["copper_coin*10", "copper_coin*25"] },
+    ] },
+]
 footsteps = 180
 ears = 1
 weight = 250000

@@ -43,9 +43,9 @@ ores = ["silver", "gold"]
 danger = 14
 population = [
     "rust_monster", "duergar+master_smith", "earth_elemental", "troll", "knocker",
-    "drow", "water_elemental", "duergar+crossbowman", "duergar+skeleton", "ogre_mauler",
+    "drow", "water_elemental", "duergar+crossbowman", "duergar+skeleton", "ogre+veteran",
     "basilisk", "drow+sharpshooter", "meenlock", "duergar+veteran", "troll+zombie",
-    "black_pudding", "ogre_mage", "drow+stalker", "duergar+priest", "fetch", "revenant",
+    "black_pudding", "ogre+mage", "drow+stalker", "duergar+priest", "fetch", "revenant",
     "troll_shaman", "drow+mage", "duergar_hulk", "grave_knight", "invisible_stalker",
     "greater_earth_elemental", "drow_priestess", "stone_giant",
     # The dead are its own folk's: the raiders who never went home, and a troll that rotted here.
