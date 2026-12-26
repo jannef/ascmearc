@@ -2,11 +2,19 @@
 
     scratch.py FILE.wav...
 
+From Python, `scratch(path, notes)` also takes the notes sung ([on, off, key], in hundredths of a second), and then reads `held`
+and `change` too. The pitch is always read from the sound itself, for a recording and for a network alike: a network that sings
+a measured pitch follows it exactly, the singer did not, and would be read noisier by it. scratch_check.py tries it all on
+made-up voices whose noise is known.
+
 The sound is read along its own pitch, so that a vibrato's partials stand still. For each band:
   between   dB of what lies in the middle half of the gaps between the partials, over the partials (windows of 16
             cycles): hiss, roughness, clicks
   slow      dB the band's strength swings from cycle to cycle at 15 to 60 Hz: a crackle, a gargle
   fast      the same at 60 to 250 Hz: harshness
+  held      as `between`, in held notes only: from 100 ms after a note's beginning to 50 ms before its end (windows of 8 cycles)
+  change    the same in the first 100 ms after one note follows another in a breath. In recordings the gaps fill there; a
+            breath's first note is not among them
 And first, for the whole sound:
   timing    % of a cycle that the partials' places jump, faster than 60 Hz
   shared    how much of that all partials do together, 0 to 1. Breath moves each partial by itself: real voices have
@@ -25,6 +33,11 @@ import measure  # noqa: E402
 
 BANDS = [(200, 1200), (1200, 3000), (3000, 6000), (6000, 12000)]
 CYCLES, POINTS = 16, 128  # cycles in a window, samples a cycle
+# Hz. With a floor of 130 a man's low notes were lost, or read an octave up and every other partial taken for noise. A lower one
+# than needed reads the pitch over a longer time, and rounds a vibrato's tops off: the lowest notes of the lessons are 85 Hz.
+LOWEST, HIGHEST = 75, 1300
+SHORT = 8  # cycles in a window for `held` and `change`
+REST = 15  # hundredths of a second without a note that part two breaths
 
 
 def along(x, key):
@@ -40,10 +53,40 @@ def along(x, key):
     return CubicSpline(np.arange(len(x)), x)(at) if len(x) < 4e6 else np.interp(at, np.arange(len(x)), x), at / rate, hertz
 
 
-def scratch(path):
+def notes_noise(y, seconds, straight, loud, notes):
+    """`held` and `change` for each band, dB."""
+    n = SHORT * POINTS
+    bins = np.arange(n // 2 + 1)
+    near = bins % SHORT
+    tone, gap = (near <= 1) | (near >= SHORT - 1), (near >= 3) & (near <= SHORT - 3)
+    found = {"held": np.zeros((len(BANDS), 2)), "change": np.zeros((len(BANDS), 2))}
+    on, off = np.array(notes, float).T[:2]
+    follows = np.append(False, on[1:] - off[:-1] < REST)
+    for a in range(0, len(y) - n, n // 4):
+        at = 100 * seconds[a + n // 2]
+        k = np.searchsorted(on, at, side="right") - 1
+        if k < 0 or at > off[k] or not loud[int(100 * seconds[a]) : int(100 * seconds[a + n]) + 1].all():
+            continue
+        if at - on[k] < 10:
+            if not follows[k]:
+                continue
+            which = "change"
+        elif off[k] - at >= 5:
+            which = "held"
+        else:
+            continue
+        power = np.abs(np.fft.rfft(y[a : a + n] * np.hanning(n))) ** 2
+        hertz = bins / SHORT * 440 * 2 ** ((np.interp(at, np.arange(len(straight)), straight) - 69) / 12)
+        for band, (low, high) in enumerate(BANDS):
+            where = (hertz >= low) & (hertz < high)
+            found[which][band] += power[where & gap].sum() * SHORT / gap[:SHORT].sum(), power[where & tone].sum()
+    return {k: [float(10 * np.log10(g / t)) if g > 0 and t > 0 else np.nan for g, t in v] for k, v in found.items()}
+
+
+def scratch(path, notes=None):
     x = measure.read(path)
     level, _ = measure.level_and_bright(x)
-    key, _ = measure.pitch(x, level, 130, 1300)
+    key, _ = measure.pitch(x, level, LOWEST, HIGHEST)
     ok = ~np.isnan(key)
     loud = ok & (level > np.percentile(level[ok], 80) - 15)
     straight = np.interp(np.arange(len(key)), np.flatnonzero(ok), key[ok])
@@ -75,7 +118,7 @@ def scratch(path):
         share = np.clip((at - low * 0.8) / (0.4 * low), 0, 1) * np.clip((high * 1.2 - at) / (0.4 * high), 0, 1)
         course = db((each * share).sum(1))
         out[f"{low}-{high}"] = (db(g.sum() / t.sum()), *(swing(course, hertz, sung, *of) for of in ((15, 60), (60, 250))))
-    return out
+    return out | (notes_noise(y, seconds, straight, loud, notes) if notes is not None else {})
 
 
 def stretches(sung, hertz):
