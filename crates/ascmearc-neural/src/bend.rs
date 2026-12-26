@@ -42,7 +42,8 @@ pub struct Consonant {
     pub nose: Option<[f32; 3]>,
     /// What the shut mouth behind it swallows: Hz, and Hz of width. Only with a nose.
     pub dip: [f32; 2],
-    /// Its breath: dB, and the share of the voice that it takes the place of.
+    /// Its breath, as an h has it: dB, for the air itself (nothing sounds it yet), and the share of
+    /// the voice that it takes the place of.
     pub breath: Option<[f32; 2]>,
     /// The tongue's beats: so many a second, their depth in dB, how uneven they are, and the share
     /// of each that is shut.
@@ -60,8 +61,10 @@ pub struct Held {
     pub to: f32,
     /// How many times as long as the table has it.
     pub pace: f32,
-    /// Whether it stands after the breath's last vowel.
-    pub last: bool,
+    /// Where it stands after the breath's last vowel: the share of its length in which its voice is
+    /// gone, if it shuts the mouth or hisses. 0.4 in German, where a last d is a t; 1 where the voice
+    /// lasts to its end.
+    pub last: Option<f32>,
     /// dB of the open voice that a quick closure leaves.
     pub leak: Option<f32>,
 }
@@ -80,8 +83,10 @@ impl Consonant {
 }
 
 impl Held {
-    /// How near the mouth is to its place. It begins to come no earlier than `after`.
-    fn near(&self, t: f32, after: f32) -> f32 {
+    /// How near the mouth is to its place. It begins to come no earlier than `after`, and does not
+    /// let go where it `stays`.
+    fn near(&self, t: f32, after: f32, stays: bool) -> f32 {
+        let t = if stays { t.min(self.to) } else { t };
         let into = (self.made.into * self.pace).min(self.at - after);
         let away = if t < self.at {
             (self.at - t) / into.max(1e-4)
@@ -96,7 +101,7 @@ impl Held {
     /// How much of its loss there is. As sung, the voice is 3 dB down 25 ms before the lips or the
     /// tongue have closed, some 15 as the consonant begins, and gone 30 ms in; it comes back
     /// quicker.
-    fn gone(&self, t: f32) -> f32 {
+    fn gone(&self, t: f32, stays: bool) -> f32 {
         let (close, open) = if self.made.shuts() {
             (0.055, 0.025)
         } else {
@@ -105,6 +110,9 @@ impl Held {
         };
         let pace = self.pace.clamp(1e-3, 1.0);
         let came = smooth((t - self.at) / (close * pace) + 0.27);
+        if stays {
+            return came;
+        }
         came.min(smooth((self.to - t) / (open * pace) + 0.4))
     }
 
@@ -144,7 +152,7 @@ pub struct Bends {
 
 impl Bends {
     /// The consonants of a breath, in order, which ends at `end`, in a throat `size` times as short
-    /// as the table's; `seed` for the unevenness of a rolled r.
+    /// as the table's; `seed` for the unevenness of a rolled r. It allocates, and what follows does not.
     #[must_use]
     pub fn new(held: &[Held], end: f32, size: f32, seed: u64) -> Self {
         let mut chance = Chance(seed);
@@ -153,7 +161,9 @@ impl Bends {
             let mut one = |_| 1.0 + uneven * (2.0 * chance.even() - 1.0);
             (*held, (0..held.beats()).map(&mut one).collect())
         };
-        let shut = held.iter().find(|held| held.last && held.made.shuts());
+        let shut = held
+            .iter()
+            .find(|held| held.last.is_some() && held.made.shuts());
         Self {
             parted: shut.map_or(end, |held| held.at),
             held: held.iter().map(&mut beats).collect(),
@@ -164,8 +174,11 @@ impl Bends {
         }
     }
 
-    /// What they do at `t`, in seconds of the breath, to a voice whose mouth would stand in `pose`:
-    /// a factor for each frequency of a [`crate::Filter`]. `None` where they do nothing.
+    /// What they do at `t`, in seconds of the breath, to a voice whose mouth would stand in `pose` at
+    /// that time: a factor for each frequency of a [`crate::Filter`]. `None` where they do nothing.
+    ///
+    /// `t` is the filter's middle, which lies [`Filter::MIDDLE`] samples before the end of its step.
+    /// Poses come once in four steps: go straight from one to the next.
     #[must_use]
     pub fn gains(&self, t: f32, pose: &Pose) -> Option<[f32; Filter::GAINS]> {
         let bent = self.bent(t, pose);
@@ -205,8 +218,11 @@ impl Bends {
         let vowel = &pose.peaks;
         let mut bent = Bent::from(*pose);
         let (mut lost, mut beaten, mut after) = ([0.0; MOVED], 0.0, -10.0);
-        for (held, beats) in &self.held {
-            let (come, gone) = (held.near(t, after), held.gone(t));
+        for (k, (held, beats)) in self.held.iter().enumerate() {
+            // The voice takes 0.1 s to fade after the breath's last sound. Of one that hums the mouth
+            // stays as it is until then, or "Bangen" ends in an ə.
+            let stays = k + 1 == self.held.len() && held.last.is_some() && !held.made.shuts();
+            let (come, gone) = (held.near(t, after, stays), held.gone(t, stays));
             after = held.at;
             bent.clear = bent.clear.max(come);
             for (k, [place, lean, loss]) in held.made.mouth.iter().enumerate() {
@@ -223,9 +239,9 @@ impl Bends {
                 bent.dip = [held.made.dip[0] * self.size, held.made.dip[1]];
             }
             beaten += held.beaten(t, beats);
-            if held.last && held.made.shuts() {
-                // The folds have parted: a last b, d, z, or v soon has no voice.
-                let long = (0.4 * (held.to - held.at)).max(1e-4);
+            if let Some(share) = held.last.filter(|_| held.made.shuts()) {
+                // The folds have parted.
+                let long = (share * (held.to - held.at)).max(1e-4);
                 bent.voice *= 1.0 - smooth((t - held.at) / long);
             }
             let share = held.made.breath.map_or(0.0, |[_, share]| share);
@@ -329,7 +345,7 @@ mod tests {
             at,
             to,
             pace,
-            last: false,
+            last: None,
             leak: None,
         }
     }
@@ -341,7 +357,7 @@ mod tests {
             ..on(T, 0.78, 0.83, 0.8)
         };
         let last = Held {
-            last: true,
+            last: Some(0.4),
             ..on(T, 0.95, 1.02, 1.1)
         };
         let held = [
@@ -383,6 +399,17 @@ mod tests {
         (step * Filter::STEP) as f32 / crate::RATE as f32
     }
 
+    /// At six frequencies, in steps of a filter.
+    fn agrees(breath: &Bends, pose: &Pose, sure: &[(usize, [f32; 6])]) {
+        for (step, sure) in sure {
+            let gains = breath.gains(time(*step), pose).unwrap();
+            for (bin, sure) in [5, 15, 34, 58, 120, 150].into_iter().zip(sure) {
+                let off = (gains[bin] / sure - 1.0).abs();
+                assert!(off < 1e-3, "step {step}, {bin}: {} for {sure}", gains[bin]);
+            }
+        }
+    }
+
     #[test]
     fn a_consonant_does_what_it_did_in_the_original() {
         // By that one's own code, at six frequencies: in each consonant, and as one comes, goes, or
@@ -390,35 +417,35 @@ mod tests {
         let sure = [
             (
                 192,
-                [1.91833, 0.246222, 0.871614, 2.10165, 1.34352, 5.62341],
+                [1.91833, 0.246222, 0.871614, 2.10165, 1.34352, 2.36208],
             ),
             (
                 368,
-                [1.94788, 0.423003, 0.413624, 2.09464, 1.30707, 5.62341],
+                [1.94788, 0.423003, 0.413624, 2.09464, 1.30707, 2.27828],
             ),
             (
                 621,
-                [1.21046, 0.139345, 0.611096, 1.46773, 0.943964, 5.62341],
+                [1.21046, 0.139345, 0.611096, 1.46773, 0.943964, 1.6698],
             ),
             (
                 72,
-                [0.227055, 0.229397, 0.256218, 0.578634, 0.357812, 1.28268],
+                [0.227055, 0.229397, 0.256218, 0.578634, 0.357812, 0.617849],
             ),
             (
                 200,
-                [1.87462, 0.159933, 0.598717, 1.39951, 0.901429, 5.62341],
+                [1.87462, 0.159933, 0.598717, 1.39951, 0.901429, 1.60685],
             ),
             (
                 300,
-                [2.34054, 0.160677, 0.134363, 0.158405, 0.161542, 1.60528],
+                [2.34054, 0.160677, 0.134363, 0.158405, 0.161542, 0.339889],
             ),
             (
                 328,
-                [2.44162, 0.137199, 0.104906, 0.14327, 0.135231, 1.37319],
+                [2.44162, 0.137199, 0.104906, 0.14327, 0.135231, 0.287574],
             ),
             (
                 488,
-                [0.28535, 0.0920841, 0.115747, 0.257856, 0.693648, 5.36869],
+                [0.28535, 0.0920841, 0.115747, 0.257856, 0.693648, 1.25438],
             ),
             (645, [0.0158489; 6]),
             (
@@ -429,18 +456,12 @@ mod tests {
                     4.67154e-5,
                     0.000113195,
                     6.93927e-5,
-                    0.000516027,
+                    0.000122216,
                 ],
             ),
         ];
         let (breath, pose) = (breath(), pose());
-        for (step, sure) in sure {
-            let gains = breath.gains(time(step), &pose).unwrap();
-            for (bin, sure) in [5, 15, 34, 58, 120, 200].into_iter().zip(sure) {
-                let off = (gains[bin] / sure - 1.0).abs();
-                assert!(off < 1e-3, "step {step}, {bin}: {} for {sure}", gains[bin]);
-            }
-        }
+        agrees(&breath, &pose, &sure);
     }
 
     #[test]
@@ -455,6 +476,54 @@ mod tests {
         // With no last consonant the folds part at the end: darker, no softer deep down.
         let gains = Bends::new(&[], 1.0, 1.0, 1).gains(1.05, &pose).unwrap();
         assert!(gains[2] > 0.9 && gains[100] < 0.4);
+    }
+
+    #[test]
+    fn a_last_hum_keeps_the_mouth_shut_while_the_voice_fades() {
+        let last = Held {
+            last: Some(0.4),
+            ..on(N, 0.5, 0.62, 1.0)
+        };
+        // By the original's own code: in it, and 20 and 60 ms after its end.
+        let shut = [
+            1.56292, 0.0201927, 0.023683, 0.0124381, 0.0148869, 0.0313256,
+        ];
+        let sure = [
+            (
+                441,
+                [
+                    2.27989, 0.0557541, 0.0886153, 0.0502825, 0.0623336, 0.131677,
+                ],
+            ),
+            (513, shut),
+            (545, shut),
+        ];
+        agrees(&Bends::new(&[last], 0.62, 1.08, 1), &pose(), &sure);
+        // One that another follows lets go.
+        let then = Held {
+            at: 0.7,
+            to: 0.8,
+            ..last
+        };
+        let bends = Bends::new(&[last, then], 0.8, 1.08, 1);
+        assert!(bends.gains(0.68, &pose()).unwrap()[15] > 0.05);
+    }
+
+    #[test]
+    fn a_last_z_keeps_its_voice_as_long_as_it_is_told() {
+        let mut z = N;
+        (z.nose, z.mouth[2][2]) = (None, 34.0);
+        let voice = |last| {
+            let held = Held {
+                last,
+                ..on(z, 0.5, 0.75, 1.0)
+            };
+            Bends::new(&[held], 0.75, 1.0, 1).bent(0.625, &pose()).voice
+        };
+        assert_eq!(
+            [voice(None), voice(Some(1.0)), voice(Some(0.4))],
+            [1.0, 0.5, 0.0]
+        );
     }
 
     #[test]
@@ -489,6 +558,15 @@ mod tests {
                 Held { pace: x, ..good },
                 Held {
                     leak: Some(x),
+                    ..good
+                },
+                Held {
+                    last: Some(x),
+                    ..good
+                },
+                Held {
+                    made: T,
+                    last: Some(x),
                     ..good
                 },
             ];
