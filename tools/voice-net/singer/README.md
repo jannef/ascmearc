@@ -349,3 +349,13 @@ They hold if a blend's bands lie no more than 0.5 dB farther from the mean of it
 
 `plain-m3` with words (the words agent, 17 sung sentences, 3 seeds): clearly worse than the mended `plain`. English words made out 35, 52, 32 % against 63, 57, 73. The consonants
 were set by trials with the mended `plain`, which favours it.
+
+Result (05:51): **it does not hold.** On takes not chosen on (30 women's, 38 men's), bands and jumps a minute:
+
+| `plain-m1` | at the middle | each singer's own set | one set for all | real |
+|---|---|---|---|---|
+| women | 2.23 dB, 5.1 | 2.35 dB, 5.5 | 2.29 dB, 4.2 | 3.2 |
+| men | 2.50 dB, 3.3 | 1.98 dB, 4.3 | 2.30 dB, 5.0 | 1.9 |
+
+Men gain 0.5 dB but jump more than twice as often as real ones, narrowly; women gain nothing. So the noises hold more of a recording than of a singer, women's above
+all; or three or four takes are too few to choose one of 64 sets by. Blends do hold: 1.2 and 1.1 dB from the mean of their singers, against 0.9 and 0.9 at the middle, no jump in 11 blends.
