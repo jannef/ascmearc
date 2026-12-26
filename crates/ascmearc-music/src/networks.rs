@@ -30,7 +30,7 @@ use crate::Error;
 use crate::bytes::{In, Out};
 use crate::packed::{ONE, Ramp, RampParam, write_phone};
 use crate::timed::TimedScore;
-use crate::words::{Mix, Sign, WeakStop};
+use crate::words::{Language, Mix, Sign, WeakStop};
 
 /// The most letters (bytes) of a network's name.
 pub const NAME: usize = 64;
@@ -43,10 +43,10 @@ pub struct Networks {
     /// Each once: the vowel a mouth relaxes to ([`Alphabet::weak`](crate::words::Alphabet::weak)),
     /// then in the order of their first use. None without words.
     pub signs: Vec<Sign>,
-    /// The share of a breath's last stop or hiss in which the voice under it goes.
-    pub gone: f64,
-    /// How a weak stop is said ([`Sung::Consonant`]'s `weak`).
-    pub weak_stop: WeakStop,
+    /// [`Alphabet::beside`](crate::words::Alphabet::beside).
+    pub beside: f64,
+    /// How the piece's language says its consonants.
+    pub language: Language,
 }
 
 impl Networks {
@@ -75,8 +75,10 @@ impl Networks {
                 .for_each(|x| out.f64(x));
         }
         if !self.signs.is_empty() {
-            out.f64(self.gone);
-            let mut rule = self.weak_stop;
+            out.f64(self.beside);
+            out.f64(self.language.gone);
+            out.u8(u8::from(self.language.weak_stop.is_some()));
+            let mut rule = self.language.weak_stop.unwrap_or_default();
             rule.numbers().into_iter().for_each(|x| out.f64(*x));
         }
     }
@@ -129,12 +131,19 @@ impl Networks {
             out.signs.push(sign);
         }
         if !out.signs.is_empty() {
-            out.gone = input.f64()?;
-            within("gone", out.gone, 0.0..=1.0).map_err(Error::damaged)?;
-            for x in out.weak_stop.numbers() {
+            if out.signs[0].vowel.is_none() {
+                return Err(Error::damaged("the mouth relaxes to a consonant"));
+            }
+            out.beside = input.f64()?;
+            within("beside", out.beside, -200.0..=0.0).map_err(Error::damaged)?;
+            out.language.gone = input.f64()?;
+            let weak = input.u8()? != 0;
+            let mut rule = WeakStop::default();
+            for x in rule.numbers() {
                 *x = input.f64()?;
             }
-            out.weak_stop.check().map_err(Error::damaged)?;
+            out.language.weak_stop = weak.then_some(rule);
+            out.language.check().map_err(Error::damaged)?;
         }
         Ok(out)
     }
@@ -369,7 +378,8 @@ pub enum Sung {
         pace: f64,
         /// Whether it comes after the breath's last vowel.
         last: bool,
-        /// How much of a weak stop it is ([`Networks::weak_stop`]), 0 to 1: as short as that already.
+        /// How much of a weak stop it is ([`Language::weak_stop`]), 0 to 1: as short as that
+        /// already.
         weak: f64,
     },
 }

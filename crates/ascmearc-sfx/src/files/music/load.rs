@@ -488,6 +488,13 @@ impl Piece<'_> {
                 let why = format!("voice {}: no `patch` says what plays it", id.get_ref());
                 at_offset(perf_path, perf_text, id.span().start, why)
             }
+            Refusal::Language => {
+                let language = play.language.as_ref();
+                let at = language.map_or(0, |l| l.span().start);
+                let name = language.map_or("", |l| l.get_ref().as_str());
+                let why = format!("no language `{name}` in data/sounds/ipa.toml");
+                at_offset(perf_path, perf_text, at, why)
+            }
             Refusal::NoHall => {
                 let at = play.hall.as_ref().map_or(0, |h| h.span().start);
                 let why = "`hall = true`, and the mix (data/sounds/mix.toml) has no \

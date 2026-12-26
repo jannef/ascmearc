@@ -88,7 +88,8 @@ pub(crate) fn smooth(x: f32) -> f32 {
 
 impl Consonant {
     /// Whether it shuts the voice off or hisses.
-    fn shuts(&self) -> bool {
+    #[must_use]
+    pub fn shuts(&self) -> bool {
         self.mouth[2][2] >= SHUT || self.breath.is_some()
     }
 }

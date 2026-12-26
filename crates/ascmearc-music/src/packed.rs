@@ -35,7 +35,7 @@ use crate::networks::{self, NAME, Networks};
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
-use crate::words::{self, Alphabet, Mouth};
+use crate::words::{self, Alphabet, Language, Mouth};
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -243,9 +243,9 @@ pub enum RampParam {
 impl RampParam {
     /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
     /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
-    /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note, 7 its marks, 8 the mix, 9
-    /// where the voice leaves for it, 10 how weak a stop is. Which a
-    /// record may hold (a note ramp no pan, a lane no pitch) is its reader's check.
+    /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note, 7 its marks,
+    /// 8 the mix, 9 where the voice leaves for it, 10 how weak a stop is. Which a record may hold
+    /// (a note ramp no pan, a lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
         match self {
             RampParam::Gain => 0,
@@ -487,16 +487,20 @@ pub fn pack_sung(
                 .map_or(Mouth::None, Mouth::Singer),
         })
         .collect();
+    let language = match &playback.language {
+        None => Language::default(),
+        Some(name) => *(ipa.language.get(name.get_ref())).ok_or(Refusal::Language)?,
+    };
     let sung;
     let whole;
     let (score, phones, sounds, ends) = if score.words.is_empty() {
         whole = score.notes.iter().map(|n| n.end()).collect::<Vec<_>>();
         (score, &[][..], &[][..], &whole)
     } else {
-        sung = words::lay(score, &mouths, ipa)?;
+        sung = words::lay(score, &mouths, ipa, &language)?;
         networks.signs.clone_from(&sung.signs);
         if !networks.signs.is_empty() {
-            (networks.gone, networks.weak_stop) = (ipa.gone, ipa.weak_stop);
+            (networks.beside, networks.language) = (ipa.beside, language);
         }
         (&sung.score, &*sung.phones, &*sung.sounds, &sung.ends)
     };
