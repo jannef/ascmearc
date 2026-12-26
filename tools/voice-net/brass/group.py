@@ -35,8 +35,8 @@ def shares(k, names, dice):
 
 
 def play(ask):
+    import teach  # first: `calm` puts another folder in front, which has a file of this name  # isort: skip
     import calm
-    import teach
     import torch
     import voice as instrument
     from judge import frames, open_net, perform

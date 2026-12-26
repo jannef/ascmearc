@@ -145,3 +145,14 @@ Cause: each phrase begins from mezzo-forte's brightness and goes by small steps,
 with one measured number for each instrument, how much brighter for each dB. That is data of the instrument, not a correction of a drawn curve. The same eight points, two seeds; point 8 is no longer the network's own feat, and counts only
 as a check that nothing is lost.
 
+### Its answer, and the eight horns' first try (26.12, 20:08)
+
+By brass-1, raw, one draw. Seed 1: told -7, 0, 10.5 dB it plays -3.3, 2.5, 10.3, and is **15 dB brighter at ff than at pp** (2.6 before). Movement 1.14 (0.81 asked) and colour at rest 2.23 (1.97) fail, soft notes come 3.7 dB too loud (2 asked),
+one note of 121 is a half-tone astray; starts 0.44, noise, jumps and the loudest frame (7.1) hold. The network itself has 0.75 of that movement, by the tremble no ear hears.
+
+*The eight, held in unison*: 9.3 to 10.8 dB over one (strangers 9, copies 18); agreement of the partials 0.91 to 0.99 for one, -0.01 to 0.15 for eight; rise and fall 0.4 against 5 dB; width greater in all five. **All hold, without a rule.**
+*The canon*: 416 notes, the middle one 0.097 half-tones off, but **47 over 0.3**, and the worst eight half-tones: quick notes after the leap from key 39 to 46. No chorale has such leaps so low: too little to learn from.
+
+**The cure is in the lessons** (`teach.py`, SHAPES=6): the same music an octave lower to half one higher, its steps up to twice as wide, up to two and a half times as quick. One try, two seeds. It holds if, with both, of the canon's notes at
+most 3 % lie over 0.3 half-tones off and none over 0.5, and on the kept song neither movement, starts, nor colour at rest is worse by more than a tenth than above.
+

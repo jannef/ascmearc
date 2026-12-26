@@ -1,6 +1,6 @@
 """`../instruments/teach.py` for the players of brass: other names in the performer's lists, begun from the clarinet's performer, and told how loud.
 
-    teach.py train.py SHARED OUT --seed 1 --from BEST.pt        on the processor with CPU=3; LOUD=1: told how loud
+    teach.py train.py SHARED OUT --seed 1 --from BEST.pt        on the processor with CPU=3; LOUD=1: told how loud; SHAPES=6: the music in six more shapes
 
 **Told how loud** (`TOLD`): the score's own dynamic, in tens of dB over this player's mezzo-forte **at that key**, now and at the next note
 (at one mark a horn's low notes are 20 dB under its high ones: told plain dB it would hear every low note as soft). A lesson's is measured: its notes' loudness, evened over a second and a half to either
@@ -135,8 +135,46 @@ def told():
     phrases.of_take = of_take
 
 
+def more(many):
+    """`phrases.load`, whose music comes in `many` more shapes: up to an octave lower or half one higher, its steps up to twice as wide, and from a tenth slower to more than twice as quick. A chorale has no
+    arpeggio over two octaves in thirds of a second, which is what a horn is asked for. What the player does about each note stays: only the way between two keys is stretched."""
+    plain = phrases.load
+
+    def load(shared, parts, only=""):
+        out = plain(shared, parts, only)
+        if set(parts) != {"train"}:
+            return out
+        dice = np.random.default_rng(7)
+        for p in list(out):
+            if re.match(r"[a-z][A-Z]", p.id):
+                continue
+            kind = KINDS[int(p.score[0, -len(phrases.MANNERS) - len(KINDS) : -len(phrases.MANNERS)].argmax())]
+            for _ in range(many):
+                wide, pace, up = dice.choice([1.0, 1.0, dice.uniform(1.2, 2.0)]), float(np.exp(dice.uniform(np.log(0.4), np.log(1.1)))), int(dice.integers(-12, 7))
+                centre = float(np.median(p.notes[:, 2]))
+                to = lambda k: np.round(centre + wide * (k - centre)) + up  # a key's new one
+                near = np.arange(np.floor(p.curves[:, 0].min()) - 1, np.ceil(p.curves[:, 0].max()) + 2)
+                at = np.stack([near - 0.4, near + 0.4], 1).ravel()
+                on = np.stack([to(near) - 0.4, to(near) + 0.4], 1).ravel()
+                notes = np.stack([p.notes[:, 0] * pace, p.notes[:, 1] * pace, to(p.notes[:, 2])], 1)
+                count = int(len(p.now) * pace)
+                if count < 15:
+                    continue
+                score, now = phrases.knows(notes, count * phrases.STEP, kind, "normal")
+                t = np.arange(count) / pace
+                x = np.stack([np.interp(t, np.arange(len(p.curves)), c) for c in p.curves.T], 1)
+                x[:, 0] = np.interp(x[:, 0], at, on)
+                score[:, TOLD] = np.stack([np.interp(t, np.arange(len(p.score)), c) for c in p.score[:, TOLD].T], 1)
+                out.append(phrases.Phrase(p.id, p.part, p.group, p.singer, notes, score, now, x.astype(np.float32), p.begin))
+        return out
+
+    phrases.load = load
+
+
 if os.environ.get("LOUD"):
     told()
+if os.environ.get("SHAPES"):
+    more(int(os.environ["SHAPES"]))
 
 if __name__ == "__main__":
     if os.environ.get("CPU"):
