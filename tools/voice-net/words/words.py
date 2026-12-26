@@ -2,8 +2,10 @@
 
     words.py SCORE.txt OUT.wav --voice PLAIN.pt --performer RUN --shared SHARED [--ipa ipa.toml]
              [--trial trial.toml] [--who f1,f2:0.5] [--manner vibrato] [--seed 1] [--up 0]
+             [--with B.txt,C.txt --among trio]
 
 SCORE: `signs.py`. OUT: 48 kHz, one channel, -22 LUFS, no hall; and OUT.json, when each sound begins and ends.
+--with: the scores of those who sing beside this one, on the same clock; `../curves/together.py` says what changes.
 """
 
 import argparse
@@ -13,6 +15,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,6 +29,7 @@ from scipy.signal import resample_poly
 import hybrid
 import mouth
 import signs
+import together
 from breath import breath
 from judge import frames, open_net
 from limit import limited
@@ -70,7 +74,20 @@ def notes_of(laid):
     return notes
 
 
-def performed(laid, net, who, manner, seed):
+def scored(path, others, among, who, seed):
+    """The breaths of a score, and for each the share of the vibrato left on its notes: None for one who sings alone."""
+    text = Path(path).read_text()
+    breaths = signs.read(text)
+    if not others:
+        return breaths, [None] * len(breaths)
+    beside = [note for other in others.split(",") for breath in signs.read(Path(other).read_text()) for note in breath]
+    share = together.RULES["vibrato"][among]
+    left = [[share if together.with_others(note, beside) else 1 for note in breath] for breath in breaths]
+    # Of two on one score each has moments of their own.
+    return together.moved(breaths, beside, np.random.default_rng([zlib.crc32((who + text).encode()), seed])), left
+
+
+def performed(laid, net, who, manner, seed, left=None):
     """The performer's breath: when it begins, and [frames of 1/100 s, (key, level, bright)]."""
     notes = notes_of(laid) * [100, 100, 1]
     first = int(notes[0, 0]) - LEAD
@@ -79,12 +96,13 @@ def performed(laid, net, who, manner, seed):
     knows_, now = knows(notes, length, "ah", manner)
     phrase = Phrase("", "", "", 0, notes, knows_, now, None)
     mean = net.who(torch.tensor([SINGERS.index(s.split(":")[0]) for s in who.split(",")])).mean(0, keepdim=True).detach()
-    return first / 100, frames(breath(net, phrase, mean, seed, laid.loud))
+    x = breath(net, phrase, mean, seed, laid.loud)
+    return first / 100, frames(x if left is None else together.narrowed(x, notes / STEP, left))
 
 
-def curves(laid, net, who, manner, seed):
+def curves(laid, net, who, manner, seed, left=None):
     """A breath on the hybrid's frames: when it begins (s), key, level (dB), brightness, and the vowels' shares."""
-    first, x = performed(laid, net, who, manner, seed)
+    first, x = performed(laid, net, who, manner, seed, left)
     begin = min([first] + [h.at for h in laid.held]) - 0.1
     t = begin + np.arange(int((laid.end + 0.6 - begin) * RATE) // HOP) * HOP / RATE
     at = first + np.arange(len(x)) / 100
@@ -166,20 +184,23 @@ def main():
     ask.add_argument("--louder", type=float, default=0.0, help="dB the hybrid is asked for above what it learned (25.84: as the samples before 2026-12-26, 01:40)")
     ask.add_argument("--up", type=int, default=0, help="semitones the whole is sung higher")
     ask.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
+    ask.add_argument("--with", dest="others", help="the scores of the others who sing, with commas")
+    ask.add_argument("--among", default="trio", choices=together.RULES["vibrato"])
     ask.add_argument("--memory", type=float, default=1.0, help="GB of the card at most")
     ask = ask.parse_args()
     torch.cuda.set_per_process_memory_fraction(ask.memory / 16)
     table = signs.Table(ask.ipa, ask.trial)
     for sign in "szʃ":
         table.signs[sign]["consonant"]["noise"][2] += ask.hiss
-    breaths = signs.lay(signs.read(Path(ask.score).read_text()), table)
+    breaths, left = scored(ask.score, ask.others, ask.among, ask.who, ask.seed)
+    breaths = signs.lay(breaths, table)
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
     singer = Singer(ask.voice, ask.shared, ask.who, ask.louder, ask.beyond)
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, "ah", "vibrato")[0][0]), "cpu")
     x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
     for k, laid in enumerate(breaths):
-        begin, *given = curves(laid, net, ask.who, ask.manner, ask.seed + k)
+        begin, *given = curves(laid, net, ask.who, ask.manner, ask.seed + k, left[k])
         torch.manual_seed(ask.seed + k)
         with torch.no_grad():
             y = mouth.render(singer.numbers(*given), laid, begin, RATE, HOP, short=singer.short, usual=BESIDE, seed=ask.seed + k).cpu().numpy()
