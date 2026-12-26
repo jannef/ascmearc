@@ -39,6 +39,7 @@ extern crate alloc;
 
 mod chance;
 pub mod curves;
+mod filter;
 mod limiter;
 mod network;
 mod performer;
@@ -49,10 +50,11 @@ mod test_support;
 mod transform;
 mod voice;
 
+pub use filter::{Filter, GAINS, STEP, Sieve};
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
 pub use sound::{HOP, RATE};
 pub use strokes::Strokes;
-pub use transform::{BINS, SIZE, Transform};
+pub use transform::{BINS, Halves, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};
