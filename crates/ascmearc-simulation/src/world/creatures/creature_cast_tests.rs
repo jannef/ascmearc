@@ -335,6 +335,26 @@ fn hands_full_a_caster_casts_no_gestured_spell() {
     assert_eq!(w.creature_spell(shaman, player, at), None);
 }
 
+/// A caster's people may arm it so that no hand is free to sign with (an ogre's maul): it would
+/// carry its spells and never cast one.
+#[test]
+fn no_casters_weapon_keeps_it_from_casting() {
+    let content = crate::test_support::builtin();
+    let signed = |&spell: &crate::content::SpellId| {
+        (content.spell(spell).components).contains(&crate::content::Component::Somatic)
+    };
+    for def in (content.every_creature()).filter(|def| def.spells.iter().any(signed)) {
+        if let Some(weapon) = def.gear.racial_weapon.map(|w| content.object(w)) {
+            assert!(
+                weapon.spell_hand || !weapon.two_handed,
+                "{}: {}",
+                def.id,
+                weapon.id
+            );
+        }
+    }
+}
+
 fn spell(w: &World, id: &str) -> crate::content::SpellId {
     w.content.spell_id(id).expect("a spell")
 }
@@ -346,8 +366,8 @@ fn a_fight_with_casters_replays_and_saves() {
 
 #[test]
 fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
-    // The mage's kobold stands between it and the player: no clear line, but a seeking
-    // bolt needs none.
+    // The kobold stands between the nymph and the player: no clear line, but a seeking bolt
+    // needs none.
     let map = "\
 ############
 #..........#
@@ -355,14 +375,14 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 #..........#
 ############
 ";
-    let mut w = world(map, "ogre+mage", "kobold");
-    let caster = first_of(&w, "ogre+mage");
+    let mut w = world(map, "nymph", "kobold");
+    let caster = first_of(&w, "nymph");
     let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
-    // Its area spells cooling: the magic missile is what is left.
-    let cooling = status(&w, "area_spell");
-    w.afflict(caster, cooling, 1, None, &mut Vec::new());
+    // The player transfixed already: the magic missile is what is left.
+    let (player, transfixed) = (w.state.player, status(&w, "transfixed"));
+    w.afflict(player, transfixed, 2, None, &mut Vec::new());
     let missile = w.content.spell_id("magic_missile").expect("a spell");
     let at = w.player_pos();
     let cast = w.creature_spell(caster, w.state.player, at);
