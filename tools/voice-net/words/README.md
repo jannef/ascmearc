@@ -7,6 +7,12 @@ words.py songs/weia.txt OUT.wav --voice PLAIN.pt --performer RUN --shared SHARED
 `PLAIN.pt`: a `plain` rung of `../singer`; `RUN`: a run of `../curves`; `SHARED`: `../FORMAT.md`. A score is a line
 of notes with syllables (`signs.py`); the signs are `assets/data/sounds/ipa.toml`'s.
 
+## Spelling English in sounds
+
+**The r after a vowel is written, `ɹ`** (the owner, 2026-12-26, by ear: "english with r"): her `hɜɹ`, bird `bɜɹd`, door `dɔɹ`, before `bɪ fɔɹ`, are `ɑɹ`, heart `hɑɹt`, there `ðɛɹ`, our `aʊ̯ɹ`, fire `faɪ̯ɹ`; and in the weak
+syllable, over `oʊ̯ vəɹ`, silver `sɪl vəɹ`, under `ʌn dəɹ`. `ʰ` stands where a stop is breathed: before a stressed vowel, not after s. German keeps its own r's (`r`, `ɐ`) as they are.
+The lists of test sentences (`*.txt` here) were sung without this r and stay so, for their figures to hold: do not copy a spelling from them. `songs/` has it.
+
 ## Who rules where they meet
 
 | | Vowels | Beside and on a consonant |
@@ -148,8 +154,8 @@ worse; **plain's colour in the vowels 98 and 129 %**. It lies above 1.1 kHz and 
 +0.24 ± 0.06, German +0.06 ± 0.03 and +0.06 ± 0.07. That is: both mouths sing the vowel, the difference of their spectra (partial by partial to 5.5 kHz, smoothed over 11 frames, without its middle) is halved and laid on
 `free`. Not in the tools until someone has listened.
 
-**The r after a vowel** (rule before the run): 23 English lines, `free`, three seeds, with it against without: Whisper +0.33 ± 0.10, letters +0.15 ± 0.09, words 86 for 76 %. So an English score that must be understood writes
-`hɜɹ`, `dɔɹ`, `ʌn dəɹ`. The recognisers learned mostly from Americans; whether it is lovelier is for the ear.
+**The r after a vowel** (rule before the run): 23 English lines, `free`, three seeds, with it against without: Whisper +0.33 ± 0.10, letters +0.15 ± 0.09, words 86 for 76 %. The recognisers learned mostly from
+Americans, but the owner chose it by ear too: it is the rule ("Spelling English in sounds").
 
 **Which part of the sound parts us from a real one?** 54 pairs, a real take and ours on the same words, laid on each other sound by sound; consonants, the 50 ms beside them, vowels' colour, pitch, timing and loudness
 swapped one at a time. It cannot be told so: every part of either voice spoils the other, the real one's in ours too, so what is heard is the joining. By eye, then measured: between "d" and "z" our mouth opens for a moment

@@ -166,8 +166,8 @@ ipa = "r"
 hold = 0.11
 consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [25, 15, 0.2] }
 
-# English, as the stage has it: no r is said but before a vowel. An ʰ is written where a stop is
-# breathed, before a stressed vowel and not after an s.
+# English says every r, after a vowel too: ɹ (the owner, 2026-12-26). An ʰ is written where a stop is breathed,
+# before a stressed vowel and not after an s.
 [[sign]]
 ipa = "e"
 vowel = { eh = 1 }
