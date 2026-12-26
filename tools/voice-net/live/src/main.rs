@@ -1,5 +1,6 @@
 //! `live prove WEIGHTS SONG TORCH OUT [BITS]` writes the song as sung here (OUT.y, OUT.x: raw floats) with PyTorch's chance;
 //! BITS: the weights rounded to so many.
+//! `live perform PERFORMER BREATHS [ROUNDS]`: the performer against PyTorch, and what 16 draws of every breath cost.
 //! `live time WEIGHTS SONG... [--voices N] [--copies N] [--shadows N] [--nodes N --depth N] [--bits N] [--cold]`
 
 use std::hint::black_box;
@@ -7,6 +8,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use live::net::Weights;
+use live::performer::{Breath, DRAWS, Performer, Reader};
 use live::sound::{Desk, OUTPUTS, RATE, Tables};
 use live::voice::{SAMPLES, Shadow, Song, Voice};
 
@@ -15,8 +17,9 @@ fn main() {
     match args.first().map(String::as_str) {
         Some("prove") => prove(&args[1..]),
         Some("time") => time(&args[1..]),
+        Some("perform") => perform(&args[1..]),
         _ => eprintln!(
-            "live prove WEIGHTS SONG TORCH OUT [BITS] | live time WEIGHTS SONG... (src/main.rs)"
+            "live prove WEIGHTS SONG TORCH OUT [BITS] | live time WEIGHTS SONG... | live perform PERFORMER BREATHS (src/main.rs)"
         ),
     }
 }
@@ -187,5 +190,56 @@ fn time(args: &[String]) {
         1e6 * sung[sung.len() - 1],
         bytes / voices / 1000,
         1000.0 * first,
+    );
+}
+
+fn perform(args: &[String]) {
+    let net = Performer::read(&read(&args[0]));
+    let bytes = read(&args[1]);
+    let mut r = Reader(&bytes);
+    let mut worst = 0.0f32;
+    let breaths: Vec<_> = (0..r.count())
+        .map(|_| {
+            let b = Breath::read(&mut r);
+            let curves = r.floats(3 * (b.steps() + 3));
+            let n = r.count();
+            worst = worst.max(b.prove(&net, curves.as_chunks::<3>().0, &r.floats(n)));
+            b
+        })
+        .collect();
+    let rounds: u64 = args.get(2).map_or(20, |n| n.parse().unwrap());
+    let (mut hash, mut off, mut longest) = (0xcbf2_9ce4_8422_2325u64, 0.0, 0.0f64);
+    let (mut shortest, mut draws) = ([0u32; 3], 0);
+    let begun = Instant::now();
+    for round in 0..rounds {
+        for (k, b) in breaths.iter().enumerate() {
+            let now = Instant::now();
+            let (x, stray, drawn) = black_box(b.sing(&net, 1000 * round + k as u64, 0.0));
+            draws += drawn;
+            longest = longest.max(now.elapsed().as_secs_f64());
+            off += stray;
+            for v in x.iter().flatten() {
+                hash = (hash ^ u64::from(v.to_bits())).wrapping_mul(0x100_0000_01b3);
+            }
+            for note in b.notes.iter().filter(|n| n[1] - n[0] < 20.0) {
+                let far = Breath::off(note, &x);
+                shortest[0] += 1;
+                shortest[1] += u32::from(far > 0.5);
+                shortest[2] += u32::from(far > 1.0);
+            }
+        }
+    }
+    let spent = begun.elapsed().as_secs_f64();
+    let sung = rounds as f64 * breaths.iter().map(|b| b.steps() as f64 / 50.0).sum::<f64>();
+    println!(
+        "{} weights; PyTorch's numbers at most {worst:.1e} apart; {:.1} draws a breath, {DRAWS} at most: {:.2} % of a thread, the longest breath {:.1} ms; astray {:.3} semitones a breath; of {} notes under 0.2 s {} over 50 cents off, {} over 100; {hash:016x}",
+        net.count(),
+        draws as f64 / (rounds as f64 * breaths.len() as f64),
+        100.0 * spent / sung,
+        1000.0 * longest,
+        off / (rounds as f32 * breaths.len() as f32),
+        shortest[0],
+        shortest[1],
+        shortest[2],
     );
 }

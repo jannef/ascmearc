@@ -2,7 +2,8 @@
 
     sing.py RUN SCORE.json OUT.npz [--who f1+f4+f7] [--manner M] [--seed 1]
 
-`level` is in dB from the note as written, -60 where nothing is sung; `key` holds the score's tuning.
+`level` is in dB from the note as written, -60 where nothing is sung; `key` holds the score's tuning. A score may say how
+loud each breath is asked to be: `asked`, dB for each, 0 the singer's own forte (dynamics.toml has the printed signs).
 """
 
 import argparse
@@ -12,8 +13,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from judge import frames, open_net, perform
-from phrases import LEAD, SINGERS, STEP, TAIL, Phrase, breaths, knows
+from breath import breath
+from judge import frames, open_net
+from phrases import FLOOR, LEAD, SINGERS, STEP, TAIL, Phrase, breaths, knows
 
 SOPRANOS = "f1+f2+f3+f4+f6+f7+f9"
 SILENT = -60.0
@@ -35,25 +37,27 @@ def main():
     score = json.loads(Path(ask.score).read_text())
     notes = np.array(score["notes"]) * [100, 100, 1]
     phrases, starts = [], []
-    for breath in breaths(notes):
-        first = int(breath[0, 0]) - LEAD
-        breath = breath - [first, first, 0]
-        length = (int(breath[-1, 1]) + TAIL) // STEP * STEP
-        knows_, now = knows(breath, length, score["vowel"], ask.manner or score["manner"])
-        phrases.append(Phrase(score["id"], "", "", 0, breath, knows_, now, None))
+    for part in breaths(notes):
+        first = int(part[0, 0]) - LEAD
+        part = part - [first, first, 0]
+        length = (int(part[-1, 1]) + TAIL) // STEP * STEP
+        knows_, now = knows(part, length, score["vowel"], ask.manner or score["manner"])
+        phrases.append(Phrase(score["id"], "", "", 0, part, knows_, now, None))
         starts.append(first)
     net = open_net(ask.run, phrases[0].score.shape[1], "cpu")
     count = int(100 * score["end"]) + TAIL
     key = np.full(count, np.nan)
     level, bright = np.full(count, SILENT), np.zeros(count)
-    for p, first, x in zip(phrases, starts, perform(net, phrases, ask.seed, 1.0, "cpu", blend(net, ask.who))):
-        x = frames(x)
+    asked = score.get("asked", [0.0] * len(phrases))
+    who = blend(net, ask.who)
+    for k, (p, first, loud) in enumerate(zip(phrases, starts, asked, strict=True)):
+        x = frames(breath(net, p, who, ask.seed + k, loud))
         at = np.arange(first, first + len(x))
         # Two breaths may touch: the louder is heard.
         use = (at >= 0) & (at < count) & (x[:, 1] > np.append(level, SILENT)[np.clip(at, 0, count)])
         key[at[use]], level[at[use]], bright[at[use]] = x[use].T
     key += score.get("tuning", 0.0)
-    level[level <= -29] = SILENT
+    level[level <= FLOOR + 1] = SILENT
     voiced = level > SILENT
     key[~voiced] = np.nan
     np.savez_compressed(ask.out, **{k: v.astype(np.float32) for k, v in {"key": key, "level": level, "bright": bright, "voiced": voiced, "harm": voiced}.items()})

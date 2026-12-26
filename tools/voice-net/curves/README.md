@@ -189,7 +189,12 @@ singers, then of three draws. The bound: how far one real singer lies from the o
 
 Of eleven networks three pass: free-e4-rest, free-e1, and plain-m3 with its breath 2.5 dB down (the last two fail for their
 jumps). Two outlying men make the men's first bound wide; half of the men keep 1.1 there and 2.4 after a change. After a change
-of note the recordings' gaps fill by more than their pitch explains; no common room is proven from how breaths end.
+of note the recordings' gaps fill by more than their pitch explains (5 to 8 dB fuller than ours, each window with its own best pitch curve).
+
+**The men are not solved.** free-e4-rest passes by 0.2 dB at one place (-6.0 against 6.2), and that bound is wide because of those two men.
+
+**Withdrawn: the echo.** A room of 0.3 s at -22 dB under 1200 Hz had seemed the best reason for the fuller gaps. 370 endings of breaths die away faster
+than it would let them, and differ by 4 to 7 dB from singer to singer, where one room would allow 3. Nothing is taken off the comparison for it.
 
 ## Short breaths, short notes (2026-12-26)
 
@@ -197,5 +202,16 @@ of note the recordings' gaps fill by more than their pitch explains; no common r
   the men's 1533 under 1.2 s), and nothing in the score tells it a loudness.
 - Notes from 0.2 s on are as true as real ones. Those of 0.15 s at a breath's beginning, before a leap, are not (56 cents
   off; real men on fast scales 24): no lesson has them. The best of 16 draws has 21.
-- It leaves a short note as late as real singers do (20 ms before its mark, they 10). Songs with words left it 70 to 100 ms early,
-  because `../words` hands over a note as beginning with its consonant.
+- Its glides are as quick as real ones on sung vowels (within a fifth of the step 20 ms from the middle of the glide; they 10). When in a
+  consonant the pitch should move is another matter, measured in `../words`.
+
+**The mend, no training** (`breath.py`; `check_breath.py RUN` tests it):
+
+- **The truest of 16 draws**, by how far its notes stray beyond 50 cents. Of notes of 0.1 to 0.2 s, over a song and a scene, 3 % are then over
+  50 cents off, none over 100; of one draw 43 and 14 %; real men on fast scales 21 and 2 %. Four draws keep the criterion (26 and 5 %) with 16
+  and 1 %; two miss it. Three short notes in a leap ("Hei-a-ho!") need more: 42 % with four, 10 with sixteen. Long notes grow no steadier than life.
+- **The breath's middle loudness is what the score asks**, 0 if nothing, and its brightness follows. Printed signs in dB: `dynamics.toml`.
+  *Two points of its criterion were missed, in the sound:* marks of +6, +6, +6, -8 dB came out as +5.3, +6.3, +3.9, -8.2 (1 dB was allowed), and
+  with no mark breaths under 1.3 s lay 3.4 dB over the others (1.5 allowed). The curves are right. An open vowel is louder than a closed one, as
+  in the lessons, and the short breaths were shouts on open ones; that is left as it is.
+- **Live** (`../live/src/performer.rs`): 1.3 % of a thread of an M5, the same bits on ARM, x86-64 and wasm.
