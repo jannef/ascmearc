@@ -99,8 +99,14 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
                 .level;
             let made: Vec<[f64; 4]> = (1..=seeds).map(|s| numbers(&content, s, id)).collect();
             let number = |n: usize| mean(made.iter().map(|m| m[n]));
+            let of = Match {
+                level,
+                hero,
+                raised: false,
+            };
             let left: Vec<f64> = (1..=seeds)
-                .filter_map(|s| against(&content, s, (id, from), level, hero))
+                .filter_map(|s| against(&content, s, (id, from), of))
+                .map(|bout| bout.left[0])
                 .collect();
             println!(
                 "| `{id}` | {level} | {:.0} | {:.1} | {:.1} | {:.1} | {:.0} % | {:.0} % | {:.0} % |",
@@ -128,75 +134,34 @@ fn rising(content: &Arc<Content>, seeds: u64, ids: &[&str], levels: &[u8]) {
         .iter()
         .flat_map(|id| levels.iter().map(move |l| (id, l)))
     {
-        let fights: Vec<Risen> = (1..=seeds)
-            .filter_map(|s| rise(content, s, id, level))
+        let of = Match {
+            level,
+            hero: None,
+            raised: true,
+        };
+        let bouts: Vec<Bout> = (1..=seeds)
+            .filter_map(|s| against(content, s, (id, APART), of))
             .collect();
-        let Some(first) = fights.first() else {
+        let Some(Bout { foe, .. }) = bouts.first() else {
             continue;
         };
-        let mean = |n: fn(&Risen) -> f64| mean(fights.iter().map(n));
+        let number = |n: usize| mean(bouts.iter().map(|b| actor_numbers(content, &b.foe)[n]));
+        let mean = |n: fn(&Bout) -> f64| mean(bouts.iter().map(n));
+        let blow = foe.melee(content);
         println!(
-            "| `{id}` | {level} | {} | {:.0} | {:.1} | {} | {:.1} | {:.0} % | {:.0} % | {:.0} % | {:.0} |",
-            first.level,
-            mean(|f| f.numbers[0]),
-            mean(|f| f.numbers[1]),
-            first.damage,
-            mean(|f| f.numbers[3]),
-            100.0 * mean(|f| f64::from(u8::from(f.left[0] > 0.0))),
-            100.0 * mean(|f| f.left[0]),
-            100.0 * mean(|f| f.left[1]),
-            mean(|f| f.turns),
+            "| `{id}` | {level} | {} | {:.0} | {:.1} | {}+{} | {:.1} | {:.0} % | {:.0} % | {:.0} % | {:.0} |",
+            foe.own_level,
+            number(0),
+            number(1),
+            blow.damage,
+            blow.bonus,
+            number(3),
+            100.0 * mean(|b| f64::from(u8::from(b.left[0] > 0.0))),
+            100.0 * mean(|b| b.left[0]),
+            100.0 * mean(|b| b.left[1]),
+            mean(|b| f64::from(b.turns)),
         );
     }
-}
-
-/// One fight of a creature raised for the player's level: its numbers (as [`numbers`]'), its
-/// first one's damage in words, and the part of the warrior's and of its hit points left.
-struct Risen {
-    level: u8,
-    numbers: [f64; 4],
-    damage: String,
-    left: [f64; 2],
-    turns: f64,
-}
-
-/// Creature `id`, raised to `level` (a shopkeeper keeps pace by itself), outraged, against a
-/// warrior of `level` who walks up to it. `None`: neither fell.
-fn rise(content: &Arc<Content>, seed: u64, id: &str, level: u8) -> Option<Risen> {
-    let mut w = keeper::armed(content, (LIT, seed), Side::Warrior, &keeper::kit(level));
-    let at = Pos::new(START.x + i32::from(APART), START.y);
-    rig::act(&mut w, &format!("summon:{id}@{},{}", at.x, at.y));
-    let (foe, player) = (rig::at(&w, at)?, w.player_id());
-    let outraged = content.factions().id("outraged");
-    let mut w = rig::edit(w, |actors| {
-        let them = actors.get_mut(&foe).expect("it stands");
-        them.rare_mut().faction_override = outraged;
-        them.grow_to(content, level);
-        rig::ungrade(content, actors, player);
-    });
-    let them = rig::actor(&w, foe)?;
-    let (level, numbers) = (them.own_level, of(content, them));
-    let damage = format!("{}+{}", them.melee(content).damage, numbers[2]);
-    for turn in 1..=LONGEST {
-        let part = |a: &Actor| f64::from(a.hp) / f64::from(a.max_hp());
-        let me = rig::actor(&w, player)?;
-        let them = rig::actor(&w, foe);
-        if w.run_over() || them.is_none() {
-            let mine = if w.run_over() { 0.0 } else { part(me) };
-            return Some(Risen {
-                level,
-                numbers,
-                damage,
-                left: [mine, them.map_or(0.0, part)],
-                turns: f64::from(turn),
-            });
-        }
-        let step = Action::Move(Dir::toward(me.pos, them?.pos)?);
-        if !w.apply(&step).took_turn {
-            w.apply(&Action::Wait);
-        }
-    }
-    None
 }
 
 fn mean(of: impl Iterator<Item = f64>) -> f64 {
@@ -209,11 +174,11 @@ fn numbers(content: &Arc<Content>, seed: u64, id: &str) -> [f64; 4] {
     let at = Pos::new(16, 5);
     let w = summoned(content, seed, &[(id, at)]);
     let made = rig::at(&w, at).and_then(|a| rig::actor(&w, a));
-    of(content, made.expect("it stands"))
+    actor_numbers(content, made.expect("it stands"))
 }
 
 /// The [`numbers`] of `actor`.
-fn of(content: &Content, actor: &Actor) -> [f64; 4] {
+fn actor_numbers(content: &Content, actor: &Actor) -> [f64; 4] {
     let blow = actor.melee(content);
     let defence = actor.defence(content, Burden::Unburdened).total();
     [actor.max_hp(), blow.to_hit, blow.bonus, defence].map(f64::from)
@@ -255,36 +220,60 @@ fn between(content: &Arc<Content>, seed: u64, ids: [&str; 2]) -> Option<bool> {
     None
 }
 
-/// The part of their hit points left to `hero` (a starting character, with the spell they cast), or
-/// to a warrior of `level`, once creature `id`, `from` cells off as it begins, is dead; 0 if they are.
-fn against(
-    content: &Arc<Content>,
-    seed: u64,
-    (id, from): (&str, u8),
+/// A fight of a creature with a character, fought until either was dead.
+struct Bout {
+    /// The creature as it began.
+    foe: Actor,
+    /// The part of the character's and of the creature's hit points left.
+    left: [f64; 2],
+    turns: u32,
+}
+
+/// What a creature stands against: a warrior of `level`, or `hero` (a starting character, with the
+/// spell they cast).
+#[derive(Clone, Copy)]
+struct Match<'a> {
     level: u8,
-    hero: Option<(&str, Option<&str>)>,
-) -> Option<f64> {
-    let mut w = match hero {
+    hero: Option<(&'a str, Option<&'a str>)>,
+    /// Whether it is raised to `level` (a shopkeeper keeps pace by itself), and outraged.
+    raised: bool,
+}
+
+/// Creature `id`, `from` cells off as it begins, against who walks up to it. `None`: neither fell.
+fn against(content: &Arc<Content>, seed: u64, (id, from): (&str, u8), of: Match) -> Option<Bout> {
+    let mut w = match of.hero {
         Some((who, _)) => rig::start(content, LIT, seed, who),
-        None => keeper::armed(content, (LIT, seed), Side::Warrior, &keeper::kit(level)),
+        None => keeper::armed(content, (LIT, seed), Side::Warrior, &keeper::kit(of.level)),
     };
     let at = Pos::new(START.x + i32::from(from), START.y);
     rig::act(&mut w, &format!("summon:{id}@{},{}", at.x, at.y));
     let (foe, player) = (rig::at(&w, at)?, w.player_id());
-    let mut w = rig::edit(w, |actors| rig::ungrade(content, actors, player));
-    for _ in 0..LONGEST {
-        let me = rig::actor(&w, player)?;
-        let Some(them) = rig::actor(&w, foe) else {
-            return Some(f64::from(me.hp) / f64::from(me.max_hp()));
-        };
-        let (step, there) = (Action::Move(Dir::toward(me.pos, them.pos)?), them.pos);
-        let cast = (hero.and_then(|h| h.1)).map(|s| Action::Cast(s.into(), Some(there)));
-        // Out of mana or of reach, they strike or step closer.
-        if !cast.is_some_and(|c| w.apply(&c).took_turn) {
-            w.apply(&step);
+    let mut w = rig::edit(w, |actors| {
+        if of.raised {
+            let them = actors.get_mut(&foe).expect("it stands");
+            them.rare_mut().faction_override = content.factions().id("outraged");
+            them.grow_to(content, of.level);
         }
-        if w.run_over() {
-            return Some(0.0);
+        rig::ungrade(content, actors, player);
+    });
+    let began = rig::actor(&w, foe)?.clone();
+    for turns in 1..=LONGEST {
+        let there = rig::actor(&w, foe)?.pos;
+        let step = Action::Move(Dir::toward(rig::actor(&w, player)?.pos, there)?);
+        let cast = (of.hero.and_then(|h| h.1)).map(|s| Action::Cast(s.into(), Some(there)));
+        // Out of mana or of reach, they strike or step closer; one hemmed in waits.
+        if !cast.is_some_and(|c| w.apply(&c).took_turn) && !w.apply(&step).took_turn {
+            w.apply(&Action::Wait);
+        }
+        let part = |id| rig::actor(&w, id).map_or(0.0, |a| f64::from(a.hp) / f64::from(a.max_hp()));
+        let mine = if w.run_over() { 0.0 } else { part(player) };
+        let left = [mine, part(foe)];
+        if left.contains(&0.0) {
+            return Some(Bout {
+                foe: began,
+                left,
+                turns,
+            });
         }
     }
     None

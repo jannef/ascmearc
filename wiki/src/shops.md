@@ -323,7 +323,8 @@ Every shopkeeper carries the same arms:
 ## A dead shopkeeper
 
 When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking. The
-keeper drops their purse and the goods they kept in their pack. The glass cases stay locked: pick
+keeper drops their purse and the goods they kept in their pack, and the arms they
+wore: steel ones from your level 12, mithril from 25, and adamantium from 40 (the table above). The glass cases stay locked: pick
 their locks or break them for what they hold.
 
 ## Magic items
