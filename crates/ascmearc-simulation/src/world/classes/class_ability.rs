@@ -73,6 +73,15 @@ impl World {
         if let Err(why) = self.may_use_toward(active, dir) {
             return self.refuse(why);
         }
+        let ability = Ability::Class(active);
+        if ability.purpose(&self.content).1.is_none() {
+            let aim = Aimed::Nothing;
+            return Spent::Turn(self.carry_out(
+                self.state.player,
+                Plan::Use { ability, aim },
+                events,
+            ));
+        }
         // Its cost in an alternative resource, if it has one: what
         // `unavailable` checked is there to spend.
         let cost = crate::ability::class_cost(self.state.player(), &self.content, active);
@@ -81,7 +90,6 @@ impl World {
         });
         let done = match (active, dir) {
             (ClassActive::Rage, _) => self.rage(events),
-            (ClassActive::WarCry, _) => self.war_cry(events),
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
             (ClassActive::HolyWrath, _) => self.holy_wrath(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
@@ -95,11 +103,29 @@ impl World {
                 ClassActive::Smite | ClassActive::StunningStrike | ClassActive::QuiveringPalm,
                 None,
             ) => Spent::Nothing,
-            // Asked where above.
-            (ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
+            // Asked where above, or done above.
+            (ClassActive::Sic | ClassActive::Charge | ClassActive::WarCry, _) => Spent::Nothing,
         };
         self.pay_in_blood(self.state.player, blood, events);
         done
+    }
+
+    /// Actor `by` does class active `active` where it stands and pays what it costs. Returns the
+    /// price.
+    pub(in crate::world) fn class_deed(
+        &mut self,
+        by: ActorId,
+        active: ClassActive,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let cost = crate::ability::class_cost(&self.state.actors[&by], &self.content, active);
+        let blood = cost.map_or(0, |cost| self.pay_class_cost(by, cost, events));
+        let price = match active {
+            ClassActive::WarCry => self.war_cry(by, events),
+            _ => self.price_of(by, ActionKind::Wait),
+        };
+        self.pay_in_blood(by, blood, events);
+        price
     }
 
     /// Whether the player may use class active `active`, aimed `dir`, now; else why not, before

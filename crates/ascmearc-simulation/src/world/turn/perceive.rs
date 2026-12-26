@@ -407,7 +407,9 @@ impl World {
                 reports.extend(me.map(|me| {
                     let who = self.called_phrase(me);
                     let line = match ability {
-                        Ability::Class(ClassActive::Charge) => Msg::new(msg::creatures::CHARGES),
+                        Ability::Class(ClassActive::Charge) => msg::creatures::CHARGES.into(),
+                        Ability::Class(ClassActive::WarCry) => msg::creatures::ROARS_FURY.into(),
+                        Ability::Intimidate => msg::creatures::UTTERS_THREAT.into(),
                         Ability::Weapon(_, id) => Msg::new(msg::creatures::USES_TECHNIQUE)
                             .role("ability", content.weapon_ability_phrase(id)),
                         _ => Msg::new(msg::creatures::USES_TECHNIQUE)

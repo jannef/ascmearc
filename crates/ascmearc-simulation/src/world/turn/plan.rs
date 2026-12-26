@@ -6,8 +6,8 @@
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
 //! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
-//! throw, a cast, a gaze, a breath, a weapon active, or a charge here; what else they do is still carried out
-//! beside `Action`.
+//! throw, a cast, a gaze, a breath, or an ability creatures use too here; what else they do is still
+//! carried out beside `Action`.
 
 use crate::ability::Ability;
 use crate::action::{Event, ReadTarget};
@@ -126,6 +126,8 @@ impl World {
             (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
                 self.may_charge(by, at).map(|_| ())
             }
+            (Ability::Class(ClassActive::WarCry), Aimed::Nothing) => Ok(()),
+            (Ability::Intimidate, Aimed::Cell(at)) => self.may_threaten(by, at).map(|_| ()),
             _ => Err(msg::classes::NO_SUCH_ABILITY.into()),
         }
     }
@@ -148,6 +150,12 @@ impl World {
             (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
                 if let Ok(rush) = self.may_charge(by, at) {
                     return self.charge(by, rush, events);
+                }
+            }
+            (Ability::Class(active), Aimed::Nothing) => return self.class_deed(by, active, events),
+            (Ability::Intimidate, Aimed::Cell(at)) => {
+                if let Ok(foe) = self.may_threaten(by, at) {
+                    return self.threaten(by, foe, events);
                 }
             }
             _ => {}

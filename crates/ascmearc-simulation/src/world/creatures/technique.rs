@@ -1,6 +1,7 @@
 //! A creature's abilities in a fight: the weapon actives (`combat/weapon_active.rs`) its skill and
-//! the weapon it holds give it, and the class actives of its talents (`classes/`), used as the
-//! player uses them, for its own stamina ([`World::use_ability`]).
+//! the weapon it holds give it, and the class actives of its talents (`classes/`), and
+//! the threat of its Intimidate, used as the player uses them, for its own stamina and rage
+//! ([`World::use_ability`]).
 //!
 //! Where it would strike, close in, or shoot ([`World::fight`]), with the chance of
 //! `[creature_ability]` in `data/rules/tuning.toml`, it uses one of those that are ready
@@ -11,13 +12,15 @@
 //! - `guard`: with a foe beside it, itself below half its hit points, and not guarded so yet;
 //! - `melee` and `ranged`, at a cell: a charge, not beside its target yet, over no fire that would
 //!   burn it, by one that neither is rooted nor lies in wait (`lurk.rs`);
-//! - `melee` alone: a blow at its target.
+//! - `melee` alone: a blow at its target;
+//! - `hinder` alone or with `area`: a threat or a war cry, at a target that has a mind to fear with
+//!   and does not suffer its status yet, by one that does not lie in wait.
 //!
 //! One that is `player_only` it never considers.
 
 use crate::ability::{Ability, Aim, Fit};
 use crate::action::AttackKind;
-use crate::content::{Tag, Trait, WeaponDoes};
+use crate::content::{ClassActive, StatusId, Tag, Trait, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::rng::draw;
 use crate::world::combat::lurk::lies_in_wait;
@@ -60,7 +63,8 @@ impl World {
             .filter_map(|taken| talents.id(&taken.id))
             .flat_map(|id| talents.get(id).effects.iter())
             .filter_map(|effect| effect.active().map(Ability::Class));
-        (weapon.chain(class))
+        let threat = Some(Ability::Intimidate).filter(|a| a.had_by(me, content));
+        (weapon.chain(class).chain(threat))
             .filter_map(|ability| {
                 let aim = self.suits(me, ability, at, kind)?;
                 let ready = ability.fit(me, content) == Fit::Ready
@@ -79,12 +83,21 @@ impl World {
         }
         let beside = me.pos.chebyshev(at) <= 1;
         let level = self.state.current();
+        let waits = !beside && lies_in_wait(me);
         let at_a_cell = ability.aim(&self.content) == Aim::Cell;
         if at_a_cell && tags.has(Tag::Melee) && tags.has(Tag::Ranged) {
             let burns = |p| level.is_burning(p) && !self.fireproof(me.id);
-            let stays = me.is(Trait::Rooted) || lies_in_wait(me);
-            let rushes = kind == AttackKind::Melee && !beside && !stays;
+            let rushes = kind == AttackKind::Melee && !beside && !waits && !me.is(Trait::Rooted);
             return (rushes && !me.pos.line_between(at).any(burns)).then_some(Aimed::Cell(at));
+        }
+        let lays = self.lays(me, ability);
+        if tags.has(Tag::Hinder) && !tags.has(Tag::Melee) && !tags.has(Tag::Ranged) {
+            let them = self.state.actor_at(level.id(), at)?;
+            let heeds = |s| !them.effects.has(s) && !self.heedless(them.id, s);
+            return (!waits && lays.is_some_and(heeds)).then_some(match at_a_cell {
+                true => Aimed::Cell(at),
+                false => Aimed::Nothing,
+            });
         }
         if at_a_cell != (kind == AttackKind::Ranged) {
             return None;
@@ -106,8 +119,7 @@ impl World {
             });
             (known.count() >= 2).then_some(Aimed::Dir(dir))
         } else if tags.has(Tag::Guard) {
-            let held =
-                matches!(does, Some(WeaponDoes::Buff { status, .. }) if me.effects.has(status));
+            let held = lays.is_some_and(|s| me.effects.has(s));
             (beside && me.hp * 2 < me.max_hp() && !held).then_some(Aimed::Nothing)
         } else {
             // Not beside, only a blow that reaches it, straight along a line, will do.
@@ -118,6 +130,22 @@ impl World {
             let (dx, dy) = ((at.x - me.pos.x).abs(), (at.y - me.pos.y).abs());
             let straight = dx == 0 || dy == 0 || dx == dy;
             (tags.has(Tag::Melee) && straight && dx.max(dy) <= reach).then_some(Aimed::Dir(dir))
+        }
+    }
+
+    /// The status `ability` of `me`'s gives, if one is what it is for.
+    fn lays(&self, me: &Actor, ability: Ability) -> Option<StatusId> {
+        let content = &self.content;
+        match ability {
+            Ability::Weapon(_, id) => match content.weapon_ability(id).effect {
+                WeaponDoes::Buff { status, .. } => Some(status),
+                _ => None,
+            },
+            Ability::Class(ClassActive::WarCry) => {
+                (me.talent_mods(content).martial.war_cry).map(|cry| cry.status)
+            }
+            Ability::Intimidate => Some(content.intimidate().status.id()),
+            _ => None,
         }
     }
 }

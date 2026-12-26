@@ -6,11 +6,13 @@ use crate::action::Event;
 use crate::content::ClassActive;
 use crate::geom::Dir;
 use crate::object::Stack;
+use crate::stats::Stat;
 use crate::test_support::{
     Noticed, Rolled, Wanted, beside, blow_label, english_of, lull, noticed, object, outfit,
-    replays_and_saves, rig, rig_blow, rig_each, run, said_in_order, scene, spawn_at,
-    times_said_part, weapon_values,
+    replays_and_saves, rig, rig_blow, rig_check, rig_each, run, said, said_in_order, scene,
+    spawn_at, times_said_part, weapon_values,
 };
+use crate::world::classes::war_cry::threat;
 use crate::world::combat::weapon_active::Aimed;
 use crate::world::turn::plan::Plan;
 use crate::world::*;
@@ -488,4 +490,67 @@ fn an_orc_berserker_has_learnt_to_charge() {
     let far = Pos::new(8, 3);
     let orc = spawn_at(&mut w, "orc+berserker", far, 50, Noticed::Each);
     assert!(chosen(&mut w, orc).contains(&"charge".to_string()));
+}
+
+/// Whether the player is frightened.
+fn cowed(w: &World) -> bool {
+    let fear = crate::test_support::status(w, "frightened");
+    w.state.player().effects.has(fear)
+}
+
+/// The player's nerve against the next `source` of `id`'s of difficulty `base`, rigged to fail.
+fn faint(w: &mut World, id: ActorId, source: &str, base: i32) {
+    let difficulty = threat(&w.state.actors[&id], &w.content, base);
+    let player = w.state.player();
+    let nerve = player.check_modifier(&w.content, Stat::Willpower);
+    let label = format!("fear/{source}/{}", player.key);
+    rig_check(w, &label, nerve, difficulty, false);
+}
+
+#[test]
+fn a_raging_creature_roars_its_war_cry() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    for talent in ["rage", "war_cry"] {
+        me.take_talent(&content, talent, None);
+    }
+    let pool = content.resource_id("rage").expect("rage");
+    let rage = |w: &World| w.state.actors[&goblin].held(&content, pool);
+    // Not before it rages.
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+    w.grant_resource_with_status(goblin, pool, Some(goblin), &mut Vec::new());
+    assert_eq!(chosen(&mut w, goblin), ["war_cry"]);
+    let before = rage(&w).expect("held");
+    faint(&mut w, goblin, "war_cry", 10);
+    let (ability, aim) = (Ability::Class(ClassActive::WarCry), Aimed::Nothing);
+    let log = said(&w).len();
+    let mut events = Vec::new();
+    w.carry_out(goblin, Plan::Use { ability, aim }, &mut events);
+    assert_eq!(rage(&w), Some(before - 4));
+    assert!(cowed(&w));
+    // All of it is told in its place, none at once.
+    assert_eq!(said(&w).len(), log);
+    let lines = ["The goblin roars in fury!", "You are frightened."];
+    assert_eq!(told(&w, &events), lines);
+    // Not again at one who quails already.
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+}
+
+#[test]
+fn a_creature_trained_in_it_threatens() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let skill = w.content.skill_id("intimidate").expect("intimidate");
+    w.edit_actor(goblin).expect("it").skills.add(skill, 40);
+    assert_eq!(chosen(&mut w, goblin), ["intimidate"]);
+    let base = w.content.intimidate().difficulty;
+    faint(&mut w, goblin, "war_cry", base);
+    let (ability, aim) = (Ability::Intimidate, Aimed::Cell(w.player_pos()));
+    let log = said(&w).len();
+    let mut events = Vec::new();
+    w.carry_out(goblin, Plan::Use { ability, aim }, &mut events);
+    assert!(cowed(&w));
+    // All of it is told in its place, none at once.
+    assert_eq!(said(&w).len(), log);
+    assert_eq!(told(&w, &events)[0], "The goblin utters a threat.");
 }

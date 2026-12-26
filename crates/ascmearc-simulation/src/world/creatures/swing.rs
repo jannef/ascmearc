@@ -43,6 +43,15 @@ pub(crate) fn unseen_by(state: &WorldState, content: &Content, me: &Actor, other
 }
 
 impl World {
+    /// Whether actor `by` sees `them`, near it: the player by their perception, a creature unless
+    /// it is [`unseen_by`] it.
+    pub(in crate::world) fn makes_out(&self, by: ActorId, them: &Actor) -> bool {
+        if by == self.state.player {
+            return self.perception.sees_actors_at(them.pos);
+        }
+        !unseen_by(&self.state, &self.content, &self.state.actors[&by], them)
+    }
+
     /// Creature `id`, gone to look at cell `spot` (`ai.rs::go_look`), `heard` there or last seen
     /// there: its blow at the cell, if it is beside it (the module docs).
     pub(in crate::world) fn swing_at(&self, id: ActorId, spot: Pos, heard: bool) -> Option<Plan> {
