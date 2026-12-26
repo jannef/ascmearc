@@ -678,3 +678,37 @@ The songs being written ask for more than our samples so far: sopranos to C6, ba
 - **Gestures**, each beside the same one a fifth lower (women) or higher (basses): octave leaps of 0.24 s up to C6, a whole-tone trill of 2 s at 6 a second about B5, A flat 5 held 6.4 s, B flat 2 held 3 s. Out of bounds if the loudest or the softest 10 ms, against the middle, is over 3 dB farther out than in the lower one, or the noise more than 3 dB.
 
 The colour's bound says little over the last real note: it then only says how unlike the edge a note is, and a real C6 is unlike a real G5 too. Where only that fails, the note is called *unknown*, not broken.
+
+Result (read 12:06 to 12:08; 3652 notes sung on the processor, against 4920 real held notes of women and 7574 of men): **`free-e4-rest` carries up to C6 and, on "ah", down to about B2; lower it grows rough. `plain` breaks nowhere asked for, but is too clean for a man everywhere.**
+
+Seconds of lessons, all singers of the sex (the countertenor left out): women G5 47, A flat 5 14, A5 3, B flat 5 1, B5 0, C6 1; men F4 513, G4 55, A4 4, B flat 4 and over 0; C3 818, A2 26, G2 9, F2 23 (one bass).
+
+| voice, on `free` | upward, usual loudness | 6 dB over | downward, usual (middle of three vowels) |
+|---|---|---|---|
+| Woglinde | C6: 3.8 dB quieter than asked; C#6 noise | B5: quieter | F#3 region: noise |
+| Wellgunde | C#6: noise, quieter | C#6: quieter | G3: noise |
+| Flosshilde | C6: noise, quieter | C6: quieter | F#3: noise |
+| high soprano | C#6: noise | C#6: noise | G3: noise |
+| Siegfried | C#5: noise | B4: 1 to 4 dB too *clean* at 3-6 kHz | B flat 2: noise |
+| Alberich | B4: noise | B4: noise | G2: noise |
+| bass | C#5: noise | C#5: noise | G2: noise |
+
+*Unknown*, not broken: the sopranos' colour from B5 (B flat 5 louder), further from any real note than real ones are from each other; no lesson says what is right there. `plain`'s sopranos carry to D6 or E flat 6 but for the same colour.
+
+- **The middle of three vowels hides the worst: "ah" low down.** Noise at 200-1200 Hz, bass and Alberich, against real men's middle: B flat 2 -10 and -11 against -23 (95 % of the real ones under -16), A flat 2 -8 against -24, C3 -15 and -16 against -23, F3 -24 and -25 against -28. "Ee" and "ooh" are within the real ones at B flat 2. Siegfried's "ah" on C3 and D3 is as rough (-14, -15). So on "ah" the men break at about B2.
+- **The gestures hold**, all but one: Flosshilde's trill is 3.8 dB more uneven than lower down. (The rule also marks the softest 10 ms of three long notes and leaps; for the long note I looked, and it is its beginning and end. Inside the A flat 5 of 6.4 s nothing falls more than 5.7 dB, against 4.8 a fifth lower.) The trill sung was A5 to B5, not about B5 as written. The rule's comparison of noise says nothing, since `plain` changes as much between the two heights: fewer partials lie in a band.
+- **A cure without training, for the low "ah"**: the breath 6 dB down and the chance halved (`--breath -6 --heat 0.5`) gives at B flat 2 -20, -16, -11, 0 dB in the four bands (bass) where real men have -23, -12, -10, -1; "ee" and "ooh" stay within the real ones. At F3 the same is 5 dB too clean, so it must fade out from B flat 2 to F3. Tried on these notes only, and heard by no one.
+- **For the top**: ask for the missing loudness (3 to 4 dB at C6, 5 to 6 at C#6). Not tried.
+
+The countertenor is among the men's real notes, so the men's bounds over A4 are mostly one light voice's. Under 75 Hz (D2) the measure reads no pitch.
+
+#### A rule by pitch for the low "ah" and the top (26.12, 12:09, before its numbers are set)
+
+In `singers.toml` under `[reach]`, used by `sing.py` for every voice on `free`: low down less breath and a calmer chance, fading out upward; high up as many dB more as the voice falls short. **It stays if**, on notes not used to set the numbers (other takes of the real men, other draws, another vibrato and another length of ours):
+
+1. *Low:* at every semitone from A2 to F3, on all five vowels, for the bass blend and Alberich, the noise in each of the four bands (middle of three draws) lies within what 95 % of the real men's held notes on that vowel keep, neither rougher nor cleaner. Siegfried the same from C3.
+2. *No step:* between neighbouring semitones from A2 to G3 no band's noise changes by over 1.5 dB more than it does without the rule; on a glide of 4 s over the same way neither the loudness (0.1 s) nor a colour band moves faster than without it, by more than two draws of it differ.
+3. *Top:* the level within 1 dB of what was asked, at every semitone from G5 to C#6, for the four women, at usual loudness and 6 dB over (middle of five vowels and three draws); noise and colour no worse than now by more than two draws differ.
+4. *Elsewhere the same bits:* from F#3 to G5 a note sung with the rule is the same file as without it, and the chance is drawn alike everywhere.
+
+One fails: the numbers may be set once more; then what fails is told as it is.
