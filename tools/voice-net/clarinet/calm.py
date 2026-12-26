@@ -7,12 +7,14 @@ import os
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch.nn import functional as F
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "instruments"))
 MS = 150
+HOP, RATE = 220, 44100  # `../singer/measure.py`
 
 
 def goes(key, level):
@@ -54,6 +56,15 @@ def calm(net, kind, ms):
     return filters
 
 
+def by_curve(take, shared):
+    """The take with its pitch as `../instruments/takes.py` read it, which is what our patch gets in b; `voice.py`'s own reading by the partials' phases is
+    unquiet in some recordings (README.md)."""
+    key = np.load(Path(shared) / "curves" / f"{take['id']}.npz")["key"].astype(float)
+    known = np.isfinite(key)
+    at = np.arange(len(take["f0"])) * HOP / RATE * 100
+    return take | {"f0": torch.tensor(440 * 2 ** ((np.interp(at, np.flatnonzero(known), key[known]) - 69) / 12), dtype=torch.float32)}
+
+
 def load(checkpoint, plain=None):
     """`voice.load`, calmed."""
     import voice
@@ -71,4 +82,7 @@ if __name__ == "__main__":
     was = voice.load
     voice.load = lambda checkpoint: load(checkpoint, was)
     torch.cuda.set_per_process_memory_fraction(0.24)
+    if shared := os.environ.get("CURVE"):
+        given = voice.given
+        voice.given = lambda take, *a: given(by_curve(take, shared), *a)
     voice.main()
