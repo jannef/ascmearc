@@ -1,6 +1,7 @@
 //! What a mouth of few numbers does to a sound: a [`Pose`] by frequency, bent or not.
 
 use crate::curves::{exp, sin_cos};
+use crate::filter::Filter;
 use crate::poser::Pose;
 use crate::sound::{DB, Flow, RATE, soft};
 use crate::voice::held;
@@ -104,8 +105,17 @@ pub(crate) fn partials(pose: &Pose, hertz: f32) -> [f32; PARTIALS] {
 /// Frequencies, as the filters take them: the tangent of half the angle, and the square of its sine.
 #[derive(Clone, Debug)]
 pub(crate) struct Grid<const N: usize> {
-    tangents: [f32; N],
+    pub(crate) tangents: [f32; N],
     sines: [f32; N],
+}
+
+impl Grid<{ Filter::GAINS }> {
+    /// Of a [`crate::filter::Filter`].
+    pub(crate) fn filter() -> Self {
+        Self::new(core::array::from_fn(|k| {
+            k as f32 / (2 * (Filter::GAINS - 1)) as f32
+        }))
+    }
 }
 
 impl<const N: usize> Grid<N> {
@@ -141,16 +151,17 @@ impl<const N: usize> Grid<N> {
 }
 
 /// A resonance of the kind the synthesiser's filters have.
-struct Resonance {
+#[derive(Debug)]
+pub(crate) struct Resonance {
     /// One over the tangent of half its angle.
-    scale: f32,
+    pub(crate) scale: f32,
     /// Its width by its place.
-    narrow: f32,
+    pub(crate) narrow: f32,
 }
 
 impl Resonance {
     /// At least at 1 Hz: at none it would be no number.
-    fn new(hertz: f32, width: f32) -> Self {
+    pub(crate) fn new(hertz: f32, width: f32) -> Self {
         let hertz = hertz.max(1.0);
         let (sin, cos) = sin_cos(0.5 * (hertz / RATE as f32).min(0.45));
         Self {
@@ -160,7 +171,7 @@ impl Resonance {
     }
 
     /// Adds it, `height` high: its low pass, or its `band`.
-    fn add<const N: usize>(
+    pub(crate) fn add<const N: usize>(
         &self,
         height: f32,
         band: bool,

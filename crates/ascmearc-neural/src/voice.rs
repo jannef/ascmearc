@@ -189,7 +189,8 @@ pub struct Voice {
 }
 
 impl Voice {
-    /// Before a song of so many frames; `seed` for its breath and its life.
+    /// Before a song of so many frames; `seed` for its breath and its life. A song is what is sung in
+    /// one go, such as a breath of a piece: the next one is another voice's, of the same singer.
     #[must_use]
     pub fn new(network: &Network, song: usize, seed: u64) -> Self {
         Self {

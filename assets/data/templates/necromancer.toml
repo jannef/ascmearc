@@ -1,0 +1,45 @@
+# The warcaster's calling (../callings/warcaster.toml) of one given to the dead, who raises them wherever
+# they stand.
+[[template]]
+id = "necromancer"
+layer = "calling"
+name = "Necromancer"
+description = "The dead rise at your word."
+needs = []
+
+[template.creature]
+name = "{} necromancer"
+class = "warcaster"
+levels = 12
+fg = "#7ab05a"
+rarity = "rare"
+traits = ["caster", "summoner"]
+combat = "caster"
+range = 6
+spells = ["hex_of_weakness", "leech", "blight"]
+mana = 10
+loot = 13
+[[template.creature.gear]]
+chance = 90
+one_of = ["dagger"]
+keep = "wield"
+magic = 6
+[[template.creature.gear]]
+chance = 50
+one_of = ["wool_cloak"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["bone_amulet"]
+magic = 8
+# The lesser dead (every undead type of level 3 to 12 that lives in the land, and some beasts and
+# soldiers only a necromancer digs up), one to four at a time, every half a minute while the mana
+# lasts, eight of them at most.
+[template.creature.summon]
+creatures = ["orc+zombie", "hobgoblin+skeleton", "bear+zombie"]
+tag = "undead"
+levels = [3, 12]
+count = "1d4"
+cooldown = 30
+mana = 10
+most = 8
+verb = "raises"

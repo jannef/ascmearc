@@ -253,11 +253,11 @@ const LEARN: &str = "Strange letters swim before your eyes, and settle into sens
 const RISE: &str = "The letters come clearer.";
 
 #[test]
-fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
+fn a_cultists_corpse_teaches_decipher_script_up_to_its_cap() {
     let content = content_with(&[]);
-    let necromancer = content.creature(content.creature_id("necromancer").expect("it"));
-    let gift = (necromancer.on_eat.as_ref()).and_then(|e| e.skills.get("decipher_script"));
-    let gift = *gift.expect("a caster's gift");
+    let cultist = content.creature(content.creature_id("cultist").expect("it"));
+    let gift = (cultist.on_eat.as_ref()).and_then(|e| e.skills.get("decipher_script"));
+    let gift = *gift.expect("its gift");
     let (gives, cap) = (u8::try_from(gift.gives), u8::try_from(gift.up_to));
     let (gives, cap) = (gives.expect("small"), cap.expect("small"));
     for (before, after, said) in [
@@ -270,7 +270,7 @@ fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
     ] {
         let mut w = pantry(&content);
         trained(&mut w, "decipher_script", before);
-        eat(&mut w, "necromancer", 0);
+        eat(&mut w, "cultist", 0);
         assert_eq!(decipher(&w), Some(u16::from(after)), "{before:?}");
         for line in [LEARN, RISE] {
             let times = usize::from(said == Some(line));
@@ -280,13 +280,13 @@ fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
 }
 
 #[test]
-fn a_rotten_casters_corpse_teaches_nothing() {
+fn a_rotten_cultists_corpse_teaches_nothing() {
     let content = content_with(&[]);
     let mut w = pantry(&content);
     trained(&mut w, "decipher_script", None);
     // Ten hours dead, past its eight.
-    eat(&mut w, "necromancer", 10 * 3600);
-    assert!(times_said(&w, "Ugh! The necromancer corpse was rotten.") > 0);
+    eat(&mut w, "cultist", 10 * 3600);
+    assert!(times_said(&w, "Ugh! The cultist corpse was rotten.") > 0);
     assert_eq!(decipher(&w), None);
     assert!(times_said(&w, LEARN) == 0);
 }
@@ -318,9 +318,9 @@ fn a_name_with_its_own_the_puts_the_corpse_first() {
 
 #[test]
 fn skill_gifts_without_words_are_refused() {
-    let necromancer = "on_eat = { skills = { decipher_script = { gives = 6, up_to = 45 } } }";
-    let edited = |to: &str| scene("").edit("creatures", necromancer, to).refusal();
-    let e = edited("on_eat = { skills = { stealth = { gives = 6, up_to = 45 } } }");
+    let cultist = "on_eat = { skills = { decipher_script = { gives = 4, up_to = 30 } } }";
+    let edited = |to: &str| scene("").edit("creatures", cultist, to).refusal();
+    let e = edited("on_eat = { skills = { stealth = { gives = 4, up_to = 30 } } }");
     assert!(
         e.contains("`stealth` has no words in [corpses.skills]"),
         "{e}"

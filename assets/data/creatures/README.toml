@@ -143,11 +143,11 @@
 #            and the bat, animals the druid does not call)
 #            spider (every spider, and the duergar who ride them: no web catches them)
 #   roles    archer (shoots: the goblin, kobold, and skeleton archers), caster (every
-#            combat = "caster" type), cultist (the minster's cult, and the necromancer and dark
-#            wizard of its kind), skeleton (walking bones), spirit (the incorporeal dead), troll
+#            combat = "caster" type), cultist (the minster's cult, its necromancers and
+#            diabolists too), skeleton (walking bones), spirit (the incorporeal dead), troll
 #            (every troll: the tribe, the marsh troll, and any of their zombies), construct (things
 #            made, not born: the mud golem and every animated object), summoner (every type with
-#            a summoning: the goblin wizard, the necromancer, the dark wizard; each of some
+#            a summoning: the goblin wizard, the necromancer, the diabolist; each of some
 #            other tribe too), dragon (every combat = "dragon" type: the fire drake)
 # A creature has several: the kobold shaman is ["kobold", "caster", ...].
 #

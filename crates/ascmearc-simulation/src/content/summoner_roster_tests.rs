@@ -7,10 +7,10 @@ use crate::test_support::builtin;
 #[test]
 fn every_summoner_summons_and_belongs_to_another_tribe() {
     let content = builtin();
-    let tagged: Vec<_> = content.kinds_tagged("summoner").collect();
-    assert!(!tagged.is_empty());
-    for (i, def) in content.creatures.iter().enumerate() {
-        let is_tagged = tagged.iter().any(|c| usize::from(c.0) == i);
+    let summoner = content.trait_id("summoner").expect("summoner");
+    assert!(content.kinds_tagged("summoner").count() > 0);
+    for def in content.every_creature() {
+        let is_tagged = def.traits.has(summoner);
         assert_eq!(
             def.summon.is_some(),
             is_tagged,

@@ -242,10 +242,11 @@ further, it goes on the same way.
 
 Veterans, sergeants, captains, war chiefs, thanes, kings, and a hobgoblin warlord have the same
 calling, the officer's. The rank is the level. An archer, a bowman, a slinger, and a crossbowman are
-all archers, a shaman and a high shaman both shamans. A mage and an archmage are warcasters, and an
-assassin is a stalker who has killed for longer. An arbalester is the best of the sharpshooters. A
-kobold alchemist and a goblin firebomber are both [bombers](creature-powers.md#throws). An orc
-warlord is a berserker who has outlived the rest.
+all archers, a shaman, a high shaman, and a cultist priest all shamans. A mage, an archmage, a
+necromancer, and a diabolist are warcasters, and an assassin is a stalker who has killed for longer.
+An arbalester is the best of the sharpshooters. A kobold alchemist, a goblin firebomber, and a
+cultist chymist are [bombers](creature-powers.md#throws). An orc warlord is a berserker who has
+outlived the rest.
 
 A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 [hit points](hit-points.md#hit-points) may do it, unless its will holds.
@@ -255,7 +256,8 @@ A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
-far the drow, the duergar, the goblins, the hobgoblins, the kobolds, and the orcs have callings.
+far the cultists, the drow, the duergar, the footpads, the goblins, the hobgoblins, the kobolds, and
+the orcs have callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.
@@ -309,8 +311,8 @@ Nothing raises a corpse as a wight or a vampire.
 
 The spell [Rouse the dead](allies.md#the-risen) raises a corpse, and so does a
 [cursed room](cursed-and-hallowed.md#cursed-rooms). A
-[necromancer](creatures.md#creature-necromancer) needs no corpse: he calls up dead of his own
-([what each summoner calls](creature-powers.md)).
+[cultist necromancer](creatures.md#creature-cultist-necromancer) needs no corpse: they call up
+dead of their own ([what each summoner calls](creature-powers.md)).
 
 [The dungeons' tables](dungeons.md#the-dungeons) say where each lives. Whatever draws its creatures
 from the undead at large, such as a [vault](dungeons.md#a-floor-starts-full) or the necromancer, may bring any of
