@@ -105,7 +105,8 @@ Valhalla's densest bar has no singer. The lament (95 to 110) has at most four, e
 **The performer costs more than the voice.** 1.30 % of a thread a player alone, 1.49 % each with four at work, 1.92 % with eight; 1.8 % in wasm. That is with 6.1
 draws a breath on average; were all 16 needed, 3.4 % (computed). The longest breath takes 170 ms, 212 with four at work, 274 with eight. It works
 ahead, so no block waits for it. The start of the Vorspiel (computed): 95 first breaths and 1.33 s of run-up are 5 s of work, 0.7 s on 8 threads.
-The violin's performer has 219,875 weights: about 0.23 % with as many draws, 0.15 % with one (estimated by its weights; four draws are the least this code makes).
+The violin's performer has 219,875 weights: 0.19 % a player alone, 4.9 draws a breath, the longest breath (31 s) 184 ms (measured in #4393's work with its real weights, on
+long notes only: fast passages may need more draws). The cuts below were reckoned with 0.23 %. Its instrument network, real weights: 0.79 %, as the stand-in.
 
 **What each passage costs.** A passage *fits* if it takes at most half of what the game can spare (all cores less two, for drawing and simulation) and no block is late.
 100 % is one thread fully busy. M5: from the runs on 8 threads. Browser: from the wasm runs, one thread. Laptop: **estimated**, four cores, SSE2, 2.8 times the M5's cost, a budget of one core (100 %).
