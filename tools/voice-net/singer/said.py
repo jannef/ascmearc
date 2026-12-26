@@ -4,8 +4,8 @@
     python said.py train MATERIAL.pt SAID.pt START.pt OUT_DIR NAME SEED --ipa TOML [--trial TOML] [--steps N] [--hold FILE] [--without]
 
 SONGS holds the labels `../words/align.py songs` writes; METADATA one speaker's, set by hand. Beside the five vowels a voice
-learns `MORE`, each beginning as the table's mixture of the five, so that before the first step it sings as it did. Half of each
-batch are words, heard only where a vowel sounds. `--without`: the same steps on the old lessons alone, to compare.
+learns `MORE`, each beginning as the table's mixture of the five, so that before the first step it sings as it did. Of each batch
+`--songs` and `--his` excerpts are words, heard only where a vowel sounds. `--without`: the same steps on the old lessons alone, to compare.
 """
 import argparse
 import csv
@@ -136,15 +136,16 @@ def takes(ask):
 class Said(train.Takes):
     """Words: the vowel of each frame, and where it is heard."""
 
-    def __init__(self, takes, singers, songs=1.0):
+    def __init__(self, takes, singers):
         super().__init__([t | {"vowel": "a"} for t in takes], singers)  # `cut` writes the frames' own over it
         self.said = torch.cat([t["said"] for t in takes]).cuda()
         self.heard = torch.cat([t["heard"] for t in takes]).float().cuda()
-        self.weight = torch.tensor([1.0 if t["singer"].startswith("said") else songs for t in takes])
+        self.his = torch.tensor([t["singer"].startswith("said") for t in takes])
 
-    def words(self, count, generator=None):
+    def words(self, songs, his, generator=None):
         room = (self.long - train.LONG).clamp(min=0).float()
-        which = torch.multinomial(room * self.weight, count, True, generator=generator)
+        which = torch.cat([torch.multinomial(room * own, n, True, generator=generator) for own, n in ((~self.his, songs), (self.his, his)) if n])
+        count = songs + his
         start = (torch.rand(count, generator=generator) * room[which]).long()
         real, given = self.cut(which, start, train.LONG)
         f = ((self.frame[which] + start)[:, None] + torch.arange(train.LONG)).cuda()
@@ -185,19 +186,19 @@ def learn(ask):
     voice = hybrid.Voice(state["kind"], len(singers), *(state[k] for k in ("chance", "press", "still", "airy", "reach", "ceiling"))).cuda()
     sex = lambda s: [k for k, name in enumerate(known) if name[0] == s]
     voice.load_state_dict(grown(state, (sex("m"), sex("f")), signs.Table(ask.ipa, ask.trial)))
-    voice.guard = True
+    voice.guard = ask.guard
     part = lambda takes, p: [t for t in takes if t["part"] == p]
     notes, check = (train.Takes(part(old, p), singers) for p in ("train", "val"))
-    words, trial = (Said(part(said, p), singers, ask.songs) for p in ("train", "val"))
+    words, trial = (Said(part(said, p), singers) for p in ("train", "val"))
     del old, said
     generator = torch.Generator().manual_seed(0)
     exam = [check.draw(16, generator) + (1.0,) for _ in range(8)]
-    look = [trial.words(16, generator) for _ in range(6)]
+    look = [trial.words(4, 12, generator) for _ in range(6)]
     adam = torch.optim.AdamW(voice.parameters(), ask.rate, (0.8, 0.99), weight_decay=1e-4)
     kept = {k: v.detach().clone() for k, v in voice.state_dict().items()}
     out = pathlib.Path(ask.out)
     out.mkdir(parents=True, exist_ok=True)
-    begun, total, dead = time.time(), 0.0, 0
+    begun, total, dead, leaps = time.time(), 0.0, 0, 0
 
     def judged(step):
         now = {k: v.clone() for k, v in voice.state_dict().items()}
@@ -211,28 +212,35 @@ def learn(ask):
                 for real, given, heard in those:
                     a, b = voice(*given, twice=True)
                     each.append(float(hybrid.distance(a * heard, real * heard, b * heard)))
-                far.append(sum(each) / len(each))
+                far.append(sorted(each)[len(each) // 2])  # the middle: one leap would drown a mean
         torch.manual_seed(ask.seed * 1000003 + step)
         torch.save(state | {"net": {k: v.cpu() for k, v in kept.items()}, "singers": singers, "step": step, "more": MORE, "validation": far[0]}, out / f"{ask.name}.pt")
         voice.load_state_dict(now)
         voice.train()
-        print(step, round(time.time() - begun), "training", round(total / 500, 4), "old lessons", round(far[0], 4), "words", round(far[1], 4), flush=True)
+        print(step, round(time.time() - begun), "training", round(total / 500, 4), "old lessons", round(far[0], 4), "words", round(far[1], 4), "leaps left out", leaps, flush=True)
 
     judged(0)
     for step in range(1, ask.steps + 1):
+        if step % 500 == 1 and step > 1:
+            judged(step - 1)
+            total = 0.0
         # In the last fifth the rate falls to a tenth.
         late = max(0.0, (step / ask.steps - 0.8) / 0.2)
         for group in adam.param_groups:
             group["lr"] = ask.rate * min(1, step / 500) * 0.1**late
-        real, given = notes.draw(ask.batch if ask.without else ask.batch // 2)
+        real, given = notes.draw(ask.batch if ask.without else ask.batch - ask.songs - ask.his)
         heard = torch.ones_like(real)
         if not ask.without:
-            more, those, where = words.words(ask.batch - ask.batch // 2)
+            more, those, where = words.words(ask.songs, ask.his)
             real, heard = torch.cat([real, more]), torch.cat([heard, where])
             given = tuple(torch.cat([a, b]) for a, b in zip(given, those))
         ours, other = (y * heard for y in voice(*given, twice=True))
         real = real * heard
         near = hybrid.distance(ours, real, other)
+        if near > 4:  # a rare draw leaps by up to 170 dB (`README.md`); it teaches nothing
+            leaps += 1
+            del ours, other, near  # or its slopes' memory waits through the next step
+            continue
         loss = near + hybrid.movement(ours, real, other)
         adam.zero_grad()
         loss.backward()
@@ -248,9 +256,7 @@ def learn(ask):
             for k, v in voice.state_dict().items():
                 if v.is_floating_point():
                     kept[k].lerp_(v, 1 - min(0.999, step / (step + 100)))
-        if step % 500 == 0:
-            judged(step)
-            total = 0.0
+    judged(ask.steps)
 
 
 def main():
@@ -268,12 +274,14 @@ def main():
     one.add_argument("--ipa", required=True)
     one.add_argument("--trial")
     one.add_argument("--without", action="store_true")
+    one.add_argument("--guard", action="store_true", help="as in `train.py`: give it if START learned with it")
     one.add_argument("--hold", type=pathlib.Path, help="a file of groups of takes to leave unlearned")
     one.add_argument("--steps", type=int, default=8000)
     one.add_argument("--rate", type=float, default=5e-4)
     one.add_argument("--batch", type=int, default=16)
     one.add_argument("--memory", type=float, default=5.0, help="GB at most")
-    one.add_argument("--songs", type=float, default=5.0, help="a second of a song weighs so many of the one speaker's")
+    one.add_argument("--songs", type=int, default=3, help="excerpts of songs in a batch")
+    one.add_argument("--his", type=int, default=2, help="excerpts of the one speaker")
     ask = ask.parse_args()
     takes(ask) if ask.does == "takes" else learn(ask)
 
