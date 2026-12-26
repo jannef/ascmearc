@@ -618,3 +618,8 @@ Three suspects refused, one check failed: **the cause is not found, and by the r
 3. The four conditions on learned takes, as ever: no worse than `free-e4`, or the changes cost something.
 
 *The jumps' bound, for looks from now on* (written before the next): twice the real rate, or the most the real count allows if that is more: the upper 95 % limit of a Poisson count (3.0 for none heard, 4.7 for one, 6.3 for two, 7.8 for three), over the seconds counted. The look at 10:31 stays judged by the old one.
+
+**A limiter at the end** (10:57): `limit.py`, used by `sing.py` and `listen.py`. No 0.1 s more than 16 dB over the middle of what sounds, no peak more than 23; `limit.py FILE...` tells how loud a file is, and every file is checked so before anyone listens. On 519 recordings of real singing the loudest 0.1 s lies 9.5 dB over the middle in half of them and 18 in one of twenty.
+Made-up leaps of 60 and 113 dB for 5 ms came out within the bounds; a sound within them is not touched. Everything sung from `free-e4` for the ear so far has 13 dB at most.
+
+*What the game needs for `free`, beside the network and its sound:* the guard (`guarded` in `hybrid.py`); this limiter, which in the game must go by the loudness asked for, since a song's middle is not known ahead.

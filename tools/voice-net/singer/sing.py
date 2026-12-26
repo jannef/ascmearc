@@ -21,6 +21,7 @@ import soundfile
 import torch
 
 import hybrid
+from limit import limited
 from measure import HOP, RATE
 
 OURS = tomllib.loads((pathlib.Path(__file__).parent / "singers.toml").read_text())
@@ -168,7 +169,7 @@ def main():
             y = voice(*given, who)[0].cpu().numpy()
         path = out / f"{name}.wav" if sung else out / rows[name]["file"]
         path.parent.mkdir(parents=True, exist_ok=True)
-        soundfile.write(path, y, RATE, subtype="FLOAT")
+        soundfile.write(path, limited(y, RATE), RATE, subtype="FLOAT")
         made += end
     print(f"{made:.1f} s of sound in {time.time() - begun:.1f} s")
 

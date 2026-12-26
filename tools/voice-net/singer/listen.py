@@ -8,6 +8,8 @@ import numpy as np
 import scipy.signal as signal
 import soundfile
 
+from limit import limited
+
 RATE = 48000
 
 
@@ -26,6 +28,7 @@ def ready(x, rate, target=-22.0):
     x = np.asarray(x, float)
     if rate != RATE:
         x = signal.resample_poly(x, RATE // 300, rate // 300)
+    x = limited(x, RATE)
     x = x * 10 ** ((target - loudness(x)) / 20)
     ramp = np.linspace(0, 1, int(0.01 * RATE))
     x[: len(ramp)] *= ramp
