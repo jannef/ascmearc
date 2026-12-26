@@ -738,3 +738,17 @@ It holds for `free-e4-rest`; another network needs it checked again. For the gam
 **Settled by the owner's ear** (told by the coordinator, 12:54): "2nd wotan is better, helmwige is good"; the second is the one with the rule. So the rule stays, the sopranos' top is taken as it is, with no lessons shifted up and no new material for it, and both blends stand in `singers.toml` beside the maids, as `wotan` and `helmwige`. Their way of singing is noted in equal parts, unlike the voice: `../words/words.py` takes the names in `--who` for the performer and leaves out the shares, so that is what was heard.
 
 **The chooser of the standing noises stands in the repository** (`rest.py`; tried 12:48 to 12:57). On `free-e4-20000`, with the measure as it was at the time of the first choice, it picks the same set of 49 as then (number 22), and with `--at` it writes the same weights as `free-e4-rest-20000`. Under ten minutes on the processor alone. With today's `../scratch.py` it has not been run: that may pick another.
+
+#### The fifth look at validation: the voice in use (26.12, 13:31, before it)
+
+The words network's verdict is no, so `free-e4-rest` stays the voice, and the one look kept for the network that would ship is spent on it. One look, nothing chosen by it, nothing done about it.
+
+- **What sings:** `free-e4-rest-20000` as a game would have it: the guard on, the standing noises at their rest (`stray` 0), the rule by pitch on (`[reach]`), nothing else laid on. Each singer's own place, on the recording's own pitch, loudness and brightness. Beside it, for knowledge only: the same without the rule by pitch.
+- **On what:** the takes of the part `val`, scales and arpeggios, vibrato and slow forte, as in the fourth look: 26 of women; of men 21 for bands, movement and jumps (without `m10`, as ever) and 24 for the noise (with `m10`, as its table has him).
+- **It is validated if all four hold, in women and in men:**
+  1. *Noise* (mended, `../scratch.py`; bounds in `../curves/README.md`, "The noise condition, mended"): ours less the recording, the middle of a singer's takes, then of the singers, then of three draws; none of the 8 figures of a sex, rounded to 0.1 dB, over its bound. Women held 4.1 4.3 4.0 4.0, change 4.0 5.8 4.1 4.6; men 9.5 5.6 4.9 4.4 and 6.2 4.8 4.8 3.3. And `shared`, the middle over the takes, under 0.15 in every draw. A figure that cannot be read counts as failed; under 5 singers read is told.
+  2. *Bands*: by the mean of 8 draws, off the recording by no more than the mended `plain` on the same takes and 0.2 dB.
+  3. *Movement*: the middle over ten bands within a third of the real at 1-4, 4-8 and 8-20 Hz; two draws.
+  4. *Jumps* a minute in held notes: at most twice the real, or the most the real count allows if that is more (the upper 95 % limit of a Poisson count over the seconds counted; written 10:49, before this look). Two draws.
+- **How blind it is:** not wholly. The fourth look has shown this very network's bands, movement and jumps on these takes, without the rule by pitch; all held but men's jumps, by the old bound. New are the noise measure, its bounds, and the rule by pitch. The noise measure was mended after the fourth look had failed by it, on training takes alone. The bounds come of whole singers' training takes; here a singer has one to seven, so chance weighs more, and both ways.
+- On the processor, so its draws are others than the card's. The tools were tried first on 12 training takes: recordings read as in the table to the last digit, the voice within 0.3 dB of it at the middle.
