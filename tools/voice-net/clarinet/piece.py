@@ -28,7 +28,7 @@ def play(ask):
     from breath import DRAWS, stray
     from judge import frames, open_net, perform
     from phrases import SINGERS, STEP, Phrase, breaths, knows
-    from tuning import levelled, quick, tuned
+    from tuning import levelled, quick, still, tuned
 
     assert teach.PLAYERS
     torch.cuda.set_per_process_memory_fraction(0.2)
@@ -55,7 +55,7 @@ def play(ask):
         got = min(perform(net, [p] * DRAWS, 1000 * ask.seed + k, 1.0, "cpu", who), key=lambda y: stray(own, y))
         worst = max(worst, stray(own, got))
         got = frames(got)
-        got[:, 0] = quick(own, tuned(own, got[:, 0]))
+        got[:, 0] = still(own, quick(own, tuned(own, got[:, 0])))
         # The score's loudness, straight from note to note; the brightness goes with it as in the lessons.
         swell = np.interp(np.arange(len(got)), own[:, :2].mean(1), gains[at : at + len(own)])
         got[:, 1] += np.where(got[:, 1] > -29, swell, 0)

@@ -1,28 +1,187 @@
-"""`../instruments/teach.py` for the players of brass: other names in the performer's lists, begun from the clarinet's performer.
+"""`../instruments/teach.py` for the players of brass: other names in the performer's lists, begun from the clarinet's performer, and told how loud.
 
-    teach.py train.py SHARED OUT --seed 1 --from BEST.pt        on the processor with CPU=3
+    teach.py train.py SHARED OUT --seed 1 --from BEST.pt        on the processor with CPU=3; LOUD=1: told how loud; SHAPES=6: the music in six more shapes
+
+**Told how loud** (`TOLD`): the score's own dynamic, in tens of dB over this player's mezzo-forte **at that key**, now and at the next note
+(at one mark a horn's low notes are 20 dB under its high ones: told plain dB it would hear every low note as soft). A lesson's is measured: its notes' loudness, evened over a second and a half to either
+side as a mark over notes is, so that how one note stands beside the next stays the performer's to choose. The curves of loudness and brightness are then the real dynamic's: over the player's mezzo-forte, not the take's middle.
+Single notes give the range, for music for a small group is played at one loudness. One collection of them (I) was levelled file by file by who made it: there the mark in the file's name is told, `MARK` dB.
 """
 
+import csv
+import json
 import os
+import re
 import runpy
 import sys
 from pathlib import Path
+
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
 import phrases  # noqa: E402
 
-import teach as reeds  # noqa: E402
-
-PLAYERS = ["v1", "v2", "h11", "p1", "f1", "b2", "b3", "t3", "u3", "h9"]  # the horn's in the clarinet's place
+PLAYERS = ["hI", "hV", "h11", "p1", "f1", "b2", "b3", "t3", "u3", "h9", "oI", "pI", "pJ", "pR", "pV", "tI", "tO", "tV", "uI", "uV"]
 KINDS = ["baritone", "horn", "flugelhorn", "trumpet", "trombone", "tuba"]
-phrases.SINGERS[: len(PLAYERS)] = PLAYERS
+MARK = {"pp": -7.0, "mf": 0.0, "n": 10.5}  # dB of real dynamic (n: ff): one horn is -33, -26 and -15 bright at the three, the other 1.0 brighter for each dB (86 notes)
+TOLD = slice(-8, -6)  # two of the manners' places, which no player of brass has
+EVEN = 150  # frames to either side
+BRIGHTER = {"horn": 1.05, "trumpet": 0.25, "trombone": 1.0, "tuba": 0.4}  # data of the instrument: dB brighter for each dB louder, single notes (horn: 1.03 and 1.08 of two players; trumpet 0.2 to 0.3; trombone 0.9 to 1.5; tuba 0.1 to 0.6)
 assert len(phrases.VOWELS) == len(KINDS)
-phrases.VOWELS[:] = KINDS
+
+
+def named():
+    phrases.SINGERS[: len(PLAYERS)] = PLAYERS
+    phrases.VOWELS[:] = KINDS
+    phrases.MANNERS[:2] = ["normal", "exaggerated"]
+
+
+named()
+
+def of_notes(notes, loud, steps):
+    """What is told at each of a phrase's steps, `notes` (on, off, key; frames) having the dynamics `loud`: this note's and the next one's."""
+    t = np.arange(steps) * phrases.STEP + (phrases.STEP - 1) / 2
+    now = np.clip(np.searchsorted(notes[:, 0], t, side="right") - 1, 0, len(notes) - 1)
+    return np.stack([loud[now], loud[np.minimum(now + 1, len(notes) - 1)]], 1).astype(np.float32) / 10
+
+
+def usual_there(score):
+    """What the told dynamic makes usual at each step: dB of loudness and of brightness over mezzo-forte, eased over a tenth of a second. The performer's curves are its own departures from it:
+    a network that goes by small steps from where it stands never got from mezzo-forte's brightness to another's, and no lesson changes its loudness on the way as a score does."""
+    loud = np.convolve(np.pad(10 * score[:, TOLD.start], 2, mode="edge"), np.ones(5) / 5, "valid")
+    kind = KINDS[int(score[0, -len(phrases.MANNERS) - len(KINDS) : -len(phrases.MANNERS)].argmax())]
+    return loud, BRIGHTER.get(kind, 0.0) * loud
+
+
+def whole(score, x):
+    """The performer's departures as the curves they stand for."""
+    loud, bright = usual_there(score)
+    out = x.copy()
+    out[:, 1] = np.where(x[:, 1] > phrases.FLOOR + 1, np.maximum(x[:, 1] + loud, phrases.FLOOR), x[:, 1])
+    out[:, 2] += bright
+    return out
+
+
+def evened(notes, own):
+    """Each note's loudness with its neighbours', by how long each sounds within `EVEN`."""
+    share = np.array([[max(0.0, min(b, d + EVEN) - max(a, c - EVEN)) for a, b, _ in notes] for c, d, _ in notes])
+    return share @ own / share.sum(1)
+
+
+def apart(take):
+    """What of a player was levelled apart from the rest: a mark's files, a take of music, or nothing."""
+    kind = re.match(r"[a-z]I(pp|mf|n)", take)
+    return kind[1] if kind else "" if re.match(r"[a-z][A-Z]", take) else take
+
+
+def told():
+    """`phrases.of_take`, whose curves stand over the player's mezzo-forte and whose score says how loud."""
+    plain, known = phrases.of_take, {}
+
+    def middles(row, shared):
+        """Each note's loudness and brightness, the first half of what is held."""
+        notes = np.array(json.loads((shared / "scores" / f"{row['id']}.json").read_text())["notes"]) * [100, 100, 1]
+        data = np.load(shared / "curves" / f"{row['id']}.npz")
+        held = [slice(int(a + 0.1 * (b - a)), int(a + 0.6 * (b - a)) + 1) for a, b, _ in notes]
+        return np.array([[np.nanmedian(data[k][h]) for k in ("level", "bright")] for h in held]), notes, data
+
+    def usual(row, shared):
+        """The player's mezzo-forte: at each key how loud (a curve through all its notes, the marks or the takes apart), the middle of it, and how bright."""
+        if row["singer"] not in known:
+            rows = [r for r in csv.DictReader(open(shared / "split.csv")) if r["singer"] == row["singer"]]
+            learned = [r for r in rows if r["part"] == "train"] or rows
+            got = [(middles(r, shared), apart(r["id"])) for r in learned]
+            names = sorted({name for _, name in got})
+            key = np.concatenate([g[1][:, 2] for g, _ in got])
+            level, bright = np.concatenate([g[0] for g, _ in got]).T
+            of = np.concatenate([[names.index(name)] * len(g[1]) for g, name in got])
+            ok = np.isfinite(level) & np.isfinite(bright)
+            high = (key - 60) / 12
+            shape = np.stack([high, high**2], 1) if re.match(r"[a-z][A-Z]", row["id"]) else high[:, None]  # chorale parts are narrow
+            fit = np.linalg.lstsq(np.concatenate([shape, np.eye(len(names))[of]], 1)[ok], level[ok], rcond=None)[0]
+            by_key = lambda k, fit=fit[: shape.shape[1]]: sum(f * ((k - 60) / 12) ** (n + 1) for n, f in enumerate(fit))
+            mf = ok & (of == names.index("mf")) if "mf" in names else ok
+            known[row["singer"]] = by_key, dict(zip(names, fit[shape.shape[1] :])), float(np.median(by_key(key[ok]))), float(np.median(bright[mf]))
+        return known[row["singer"]]
+
+    def of_take(row, shared):
+        single = re.match(r"[a-z][A-Z]", row["id"])
+        by_key, own_level, middle, bright = usual(row, shared)
+        name = apart(row["id"])
+        if single:
+            _, notes, data = middles(row, shared)
+            sung = np.zeros(len(data["key"]), bool)
+            for on, off, _ in notes:
+                sung[int(on) : int(off)] = True
+            level = np.median(data["level"][sung])
+            loud = sung & (np.maximum(data["level"] - level, phrases.FLOOR) > -22)
+            over = np.array([level - own_level[name] - middle + MARK.get(name, 0.0), np.median(data["bright"][loud]) - bright])
+        for p in plain(row, shared):
+            if single:
+                heard = p.curves[:, 1] > phrases.FLOOR + 0.5
+                p.curves[heard, 1] = np.maximum(p.curves[heard, 1] + over[0], phrases.FLOOR)
+                p.curves[:, 2] += over[1]
+            t = np.arange(len(p.curves)) * phrases.STEP
+            own = [p.curves[(t >= a + 0.1 * (b - a)) & (t <= max(a + 0.6 * (b - a), a + 0.1 * (b - a) + 2)), 1] for a, b, _ in p.notes]
+            own = np.array([np.median(o) if len(o) else 0.0 for o in own]) - by_key(p.notes[:, 2]) + middle
+            p.score[:, TOLD] = of_notes(p.notes, evened(p.notes, own), len(p.score))
+            loud, brighter = usual_there(p.score)
+            heard = p.curves[:, 1] > phrases.FLOOR + 0.5
+            p.curves[:, 1] = np.where(heard, np.maximum(p.curves[:, 1] - loud, phrases.FLOOR + 1), phrases.FLOOR)
+            p.curves[:, 2] -= brighter
+            yield p
+
+    phrases.of_take = of_take
+
+
+def more(many):
+    """`phrases.load`, whose music comes in `many` more shapes: up to an octave lower or half one higher, its steps up to twice as wide, and from a tenth slower to more than twice as quick. A chorale has no
+    arpeggio over two octaves in thirds of a second, which is what a horn is asked for. What the player does about each note stays: only the way between two keys is stretched."""
+    plain = phrases.load
+
+    def load(shared, parts, only=""):
+        out = plain(shared, parts, only)
+        if set(parts) != {"train"}:
+            return out
+        dice = np.random.default_rng(7)
+        for p in list(out):
+            if re.match(r"[a-z][A-Z]", p.id):
+                continue
+            kind = KINDS[int(p.score[0, -len(phrases.MANNERS) - len(KINDS) : -len(phrases.MANNERS)].argmax())]
+            for _ in range(many):
+                wide, pace, up = dice.choice([1.0, 1.0, dice.uniform(1.2, 2.0)]), float(np.exp(dice.uniform(np.log(0.4), np.log(1.1)))), int(dice.integers(-12, 7))
+                centre = float(np.median(p.notes[:, 2]))
+                to = lambda k: np.round(centre + wide * (k - centre)) + up  # a key's new one
+                near = np.arange(np.floor(p.curves[:, 0].min()) - 1, np.ceil(p.curves[:, 0].max()) + 2)
+                at = np.stack([near - 0.4, near + 0.4], 1).ravel()
+                on = np.stack([to(near) - 0.4, to(near) + 0.4], 1).ravel()
+                notes = np.stack([p.notes[:, 0] * pace, p.notes[:, 1] * pace, to(p.notes[:, 2])], 1)
+                count = int(len(p.now) * pace)
+                if count < 15:
+                    continue
+                score, now = phrases.knows(notes, count * phrases.STEP, kind, "normal")
+                t = np.arange(count) / pace
+                x = np.stack([np.interp(t, np.arange(len(p.curves)), c) for c in p.curves.T], 1)
+                x[:, 0] = np.interp(x[:, 0], at, on)
+                score[:, TOLD] = np.stack([np.interp(t, np.arange(len(p.score)), c) for c in p.score[:, TOLD].T], 1)
+                out.append(phrases.Phrase(p.id, p.part, p.group, p.singer, notes, score, now, x.astype(np.float32), p.begin))
+        return out
+
+    phrases.load = load
+
+
+if os.environ.get("LOUD"):
+    told()
+if os.environ.get("SHAPES"):
+    more(int(os.environ["SHAPES"]))
 
 if __name__ == "__main__":
     if os.environ.get("CPU"):
+        import teach as reeds  # this file is __main__ here
+
         reeds.on_processor()
+        named()  # it had put its own in their place
     sys.argv = sys.argv[1:]
     sys.argv[0] = str(HERE.parent / "curves" / sys.argv[0])
     runpy.run_path(sys.argv[0], run_name="__main__")
