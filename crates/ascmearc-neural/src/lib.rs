@@ -39,6 +39,7 @@ extern crate alloc;
 
 mod chance;
 pub mod curves;
+mod file;
 mod filter;
 mod limiter;
 mod network;
@@ -50,6 +51,7 @@ mod test_support;
 mod transform;
 mod voice;
 
+pub use file::Fault;
 pub use filter::{Filter, GAINS, STEP, Sieve};
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};

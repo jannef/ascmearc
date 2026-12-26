@@ -37,14 +37,22 @@ pub struct Sizes {
 }
 
 impl Sizes {
-    /// How many weights such a network has.
+    /// How many weights such a network has, or the most a `usize` holds where they are more.
     #[must_use]
     pub fn weights(&self) -> usize {
-        let matrix = |inputs: usize, outputs: usize| (inputs + 1) * outputs;
-        let n = self.nodes;
-        let layer = (TAPS + 3) * n + matrix(n, 2 * n) + matrix(2 * n, n);
-        matrix(self.inputs, n) + self.layers * layer + matrix(n, self.outputs)
+        let (n, wide) = (self.nodes, self.nodes.saturating_mul(2));
+        let layer = (n.saturating_mul(TAPS + 3))
+            .saturating_add(matrix(n, wide))
+            .saturating_add(matrix(wide, n));
+        matrix(self.inputs, n)
+            .saturating_add(layer.saturating_mul(self.layers))
+            .saturating_add(matrix(n, self.outputs))
     }
+}
+
+/// How many weights a matrix and its bias have, or the most a `usize` holds.
+pub(crate) fn matrix(inputs: usize, outputs: usize) -> usize {
+    inputs.saturating_add(1).saturating_mul(outputs)
 }
 
 /// A matrix, and what is added after it.
@@ -140,7 +148,8 @@ impl Network {
     /// there are not [`Sizes::weights`] of them.
     ///
     /// They stand in the order they are used. A matrix is its weights output by output, then its
-    /// bias. A layer is five taps for each node, their bias, the scale and the shift that follow
+    /// bias. A layer is five taps for each node, from the earliest frame to the
+    /// latest, their bias, the scale and the shift that follow
     /// its norm, and its two matrices, to twice the nodes and back.
     #[must_use]
     pub fn new(sizes: Sizes, weights: &[f32]) -> Option<Self> {
@@ -150,7 +159,7 @@ impl Network {
             layers,
             outputs,
         } = sizes;
-        if inputs * n * outputs == 0 || weights.len() != sizes.weights() {
+        if [inputs, n, outputs].contains(&0) || weights.len() != sizes.weights() {
             return None;
         }
         let next = &mut weights.iter().copied();
