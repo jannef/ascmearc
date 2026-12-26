@@ -72,6 +72,15 @@ place, seen only afterwards: heard more often before a vowel (62 to 76 %, 68 to 
 at a breath's end, 3 to 4 dB down, and after o and u the vowel bends towards 1600 Hz from 0.1 s ahead. Made so, its letters lost 1.50
 [1.11, 1.92] and the sentences 0.33 and 0.26 on 40 more sentences (`german_r_end.txt`, used once). Which part did the harm is not known.
 
+**The searched consonants, tested once more on the free voice.** `final_en.txt` (60 sentences) and `final_de.txt` (40), used once; three
+singers, one draw each; Whisper's log probability of the true words. The rows of l, ɹ, w, m and h against those before them: +0.28 ± 0.04 in
+English. Those of θ, ð, v, n, ŋ, b and once more w, which had missed by a hair on 24 sentences: +0.12 ± 0.02 in English, +0.05 ± 0.03 in
+German, better in each singer; so they are here now. f stays as it was: the one the search found lost in German.
+
+**A lone piece of voice is heard as a stutter.** On a sixteenth ("Dünste zu") the consonants leave a weak vowel 50 ms between two silences.
+`stutter.py` finds such pieces; trained singers' unaccompanied songs have 5 in 39 minutes, with holes of 25 ms and under 30 dB. Making all
+consonants beside a short syllable quicker cured it and cost the words 0.21 ± 0.07 (Whisper) and 0.40 ± 0.11 (letters) on quick lines, so it is not here.
+
 ## Measuring
 
 | | |
