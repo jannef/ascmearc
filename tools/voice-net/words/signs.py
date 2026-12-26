@@ -22,7 +22,6 @@ LAST = {"hum": 2.0, "hiss": 1.3, "stop": 1.0}  # so much longer a breath's last 
 RISES = 0.5
 # Semitones a voice sags while the mouth is shut or narrow, the air's push on the folds being less.
 SAGS = {"b": 1.4, "d": 1.4, "ɡ": 1.4, "ɹ": 0.5}
-LEAST = 0.5  # of its length a sung consonant that is no stop keeps, before the stops shrink too
 BEFORE = 0.4  # and this share of them lies before the note's written end, the rest in the rest
 
 
@@ -51,10 +50,15 @@ class Laid:
 
 
 class Table:
-    def __init__(self, path):
-        text = tomllib.load(open(path, "rb"))
-        self.share, self.glide = text["share"], text["glide"]
+    def __init__(self, path, trial=None):
+        """`trial`: a second table, whose numbers and signs stand in for the first's."""
+        text, new = (tomllib.load(open(p, "rb")) if p else {} for p in (path, trial))
+        self.share, self.glide = ({**text, **new}[n] for n in ("share", "glide"))
+        self.least = new.get("least", 0.5)  # of its length a sung consonant that is no stop keeps, before the stops shrink too
+        self.apart = new.get("apart", False)  # two stops of one place are one only when both have a voice, or neither
         self.signs = {s["ipa"]: s for s in text["sign"]}
+        for s in new.get("sign", []):
+            self.signs[s["ipa"]] = self.signs.get(s["ipa"], {}) | s
         self.longest = sorted(self.signs, key=len, reverse=True)
 
     def read(self, syllable):
@@ -81,6 +85,8 @@ class Table:
     def same(self, one, two):
         """Whether two consonants are of one kind, made at one place."""
         a, b = (self.signs[s].get("consonant") for s in (one, two))
+        if a and b and self.apart and (a["mouth"][0][2] >= 40) != (b["mouth"][0][2] >= 40):
+            return False
         return bool(a and b) and self.kind(one) == self.kind(two) and all(x[:2] == y[:2] for x, y in zip(a["mouth"][1:3], b["mouth"][1:3]))
 
     def shares(self, sign):
@@ -114,11 +120,11 @@ def read(text):
     return out
 
 
-def squeezed(long, firm, room):
+def squeezed(long, firm, room, least=0.5):
     """Seconds of sounds that would last `long`, in `room`: the `firm` ones, stops, give way last."""
     stops = sum(x for x, f in zip(long, firm) if f)
     others = sum(long) - stops
-    soft = min(1.0, max((room - stops) / others, LEAST)) if others else 1.0
+    soft = min(1.0, max((room - stops) / others, least)) if others else 1.0
     all_ = min(1.0, room / max(stops + soft * others, 1e-9))
     return [x * all_ * (1.0 if f else soft) for x, f in zip(long, firm)]
 
@@ -158,14 +164,14 @@ def lay(breaths, table):
             if k == 0:
                 own = (said[1][1] if len(said) > 1 else end) - place
                 before = max(min(sum(long), place - free), 0.0)
-                long = squeezed(long, firm, before + table.share * own)
+                long = squeezed(long, firm, before + table.share * own, table.least)
                 at = place - min(before, sum(long))
             elif last:
                 room = 0.8 * max(coming_ - end, 0.0)
-                long = squeezed(long, firm, most + room)
+                long = squeezed(long, firm, most + room, table.least)
                 at = place - max(BEFORE * sum(long), sum(long) - room)
             else:
-                long = squeezed(long, firm, most)
+                long = squeezed(long, firm, most, table.least)
                 at = place - sum(long)
             to = at + sum(long)
             run, now = at, at
