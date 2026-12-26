@@ -204,6 +204,7 @@ class Free(nn.Module):
         overflows. Without it a rare draw of the chance put them at 100 and more, and the sound was no number."""
         super().__init__()
         self.ceiling = ceiling
+        self.size = 1.0  # when singing: a mouth so much larger than the singer's, all its resonances so much lower
         out = self.KNOTS + self.NOISE + self.OWN + 2 + 4
         self.trunk = Reach(singers, out, chance=chance) if reach else Trunk(singers, nodes, out, chance=chance)
 
@@ -215,7 +216,7 @@ class Free(nn.Module):
         size = SIZES["free"]
         freq = hertz(size, f0.device)
         slope = -torch.log(1 + freq / 1500)
-        log = 5 * mouth @ mel_share(self.KNOTS, size, f0.device).T + slope + (level[..., None] - ZERO - 25) * math.log(10) / 20
+        log = 5 * mouth @ self.larger(mel_share(self.KNOTS, size, f0.device)).T + slope + (level[..., None] - ZERO - 25) * math.log(10) / 20
         n = freq / f0[..., None]
         # The first partials' own strengths, which belong to the pulse and not to a frequency.
         at = (n - 1).clamp(0, self.OWN - 1)
@@ -226,7 +227,7 @@ class Free(nn.Module):
         opening = 0.3 + 0.65 * torch.sigmoid(pulse[..., 0] + 0.2)
         shape = singer.source(n.clamp(min=0.5), opening, torch.tanh(pulse[..., 1]), f0, precise=False)
         tone = 2 * shape * minimum_phase(log) * torch.exp(2 * each * fade) * (n > 0.5)
-        air = 5 * noise @ mel_share(self.NOISE, size, f0.device).T + (level[..., None] - ZERO - 45) * math.log(10) / 20
+        air = 5 * noise @ self.larger(mel_share(self.NOISE, size, f0.device)).T + (level[..., None] - ZERO - 45) * math.log(10) / 20
         swell = 0.5 * torch.tanh(puff)
 
         def puffs(phase):
@@ -236,6 +237,13 @@ class Free(nn.Module):
                     + a[..., 2] * torch.cos(2 * turn) + a[..., 3] * torch.sin(2 * turn)).clamp(min=0)
 
         return tone, torch.exp(air) + 0j, puffs
+
+    def larger(self, share):
+        if self.size == 1:
+            return share
+        at = (torch.arange(len(share), device=share.device) * self.size).clamp(max=len(share) - 1.001)
+        low = at.long()
+        return share[low] + (at - low)[:, None] * (share[low + 1] - share[low])
 
 
 class Block(nn.Module):

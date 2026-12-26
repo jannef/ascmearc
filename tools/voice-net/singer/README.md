@@ -531,3 +531,16 @@ with `--nearest` it sings the nearest of the five, and the plain mouth bends tha
 
 Result (10:11): **none of the three by the rule.** Against `free-e4-rest`: nearest vowel -0.017 ± 0.078 (English 48 for 44 %, German 54 for 41 %, but the true words no more probable); chance off -0.014 ± 0.046; breath 12 dB down +0.033 ± 0.024, in three seeds of three, but small.
 The cause of `free`'s share is not found. A guess, not tested: it has learned the singers' own way of singing a vowel, and the five-resonance mouth keeps vowels plainer than singers do. The line rests here until someone has listened to the songs.
+
+**The three Rhinemaidens** (10:12, before the run; on `free-e4-rest`). Three places, none with more than half of one person. They count as told apart if every two lie at least 6.2 dB apart (mean over 40 bands, three pitches, three vowels), the lower quarter of the 36 pairs of the nine real women's places; and in character if,
+on the same notes at the same loudness, Woglinde is the brightest above 2.5 kHz and Flosshilde the darkest, by 2 dB each. Of the blends that keep this, the ones furthest apart.
+
+Result (10:13): **in character, but not told apart by the rule: 5.5 dB, not 6.2.** 266 blends for the two upper voices, 68 for the lowest. Blending draws voices together: single singers lie 4.4 to 11 apart. The best three: Woglinde `f1:0.5,f9:0.5`, Wellgunde `f2:0.5,f6:0.5`, Flosshilde `f5:0.5,f2:0.25,m2:0.25`,
+with -13.0, -18.4 and -21.2 dB above 2.5 kHz on the same note. A quarter of a man helps a little (without one 5.0). The two mezzos both in Flosshilde bring less (4.7): `f8` is the brightest of all nine, `f5` among the darkest. Half and half of them lies 4.9 dB from `f5` and 5.3 from `f8`, so nearer to neither than some real pairs are to each other.
+
+*A larger or smaller mouth* (`size`, a number of the singing alone; 10:13, before the run): the same three, Woglinde at 0.96 or 0.93, Flosshilde at 1.04 or 1.08, Wellgunde at 1. Same rule. The most that is allowed is the least that passes.
+
+Result (10:14): **for Flosshilde yes, for Woglinde no; not all three pairs pass.** With Flosshilde (and a quarter of `m2`) at 1.08: Woglinde to Wellgunde 5.5, Woglinde to Flosshilde 6.2, Wellgunde to Flosshilde 7.3 dB. A smaller mouth for Woglinde lessens the first to 5.1. Without the man, Flosshilde at 1.08 lies 5.1 from both.
+The first pair stays under the bound; in the music Woglinde sings higher too, which this test leaves out.
+
+Sung (10:14): the known phrase, Woglinde 4 semitones up, Wellgunde as it is, Flosshilde 5 down (MIDI keys 67-79, 63-75, 58-70), and all three together, each up to 20-60 ms before or behind by a slow course of its own. No jump of 8 dB but at changes of note. All three sing one performance moved up or down, so their vibratos are nearly the same; three performances would blend better.
