@@ -90,9 +90,8 @@ fn the_shipped_pieces_load_and_pack() {
     for piece in music.all() {
         let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read");
         assert_eq!(read.limits.voices, music.limits().voices, "{}", piece.id);
-        // `PlaybackLimits::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
-        // shipped numbers, so a piece the game loads renders there too; but
-        // for the hall, which the orchestral pieces ask for.
+        // `PlaybackLimits::DEFAULT`, what the music crate's tests pack with, are the shipped
+        // numbers but for the hall, which the orchestral pieces ask for.
         let music_numbers = ascmearc_music::PlaybackLimits {
             hall: None,
             ..read.limits

@@ -17,7 +17,8 @@
 //! (48 000 Hz unless given) and `--quality` (`auto` unless given: `low`, `medium`, `high`, `max`,
 //! the Music quality setting's tiers; another than `auto` names the file
 //! `<stem>-<quality>.wav`) for `--seconds` (a piece with no loop to its end, a looped one for its
-//! lead and two passes, unless given). It writes the WAV only: it never plays a sound.
+//! lead and two passes, unless given). Its line ends with `once through N frames`: the piece's
+//! length to its loop's turn, or to its end. It writes the WAV only: it never plays a sound.
 //!
 //! `--against` proofreads one piece against a second reading of its print (`music_compare`).
 
@@ -32,10 +33,10 @@ use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
 use ascmearc_sfx::files::Sounds;
-use ascmearc_sfx::files::music::{PerformanceFile, Pieces, pack_for_game};
-use ascmearc_synth::Sound;
+use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, Part, Singer, Vowel, Wave};
+use ascmearc_synth::{Hall, Sound};
 
 use crate::{target_dir, workspace_root};
 
@@ -74,7 +75,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         match a.as_str() {
             "--midi" => midi_out = true,
             "--dump" => dump_out = true,
-            "--wav" => wav = Some((crate::sfx::shipped()?, crate::sfx::shipped_music()?)),
+            "--wav" => wav = Some((crate::sfx::shipped()?, limits()?)),
             "--dry" => dry = true,
             "--rate" => rate = number("--rate")?,
             "--quality" => {
@@ -112,6 +113,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
             flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
             path => pieces.push(PathBuf::from(path)),
         }
+    }
+    if dry && (wav.is_none() || surround || bench || against.is_some()) {
+        return Err(format!("{USAGE}: --dry goes with --wav"));
     }
     if let Some(reading) = against {
         let [piece] = &pieces[..] else {
@@ -213,7 +217,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 bars.len()
             );
         }
-        if let Some((sounds, music)) = &wav {
+        if let Some((sounds, limits)) = &wav {
             let name = match quality {
                 Quality::Auto => format!("{stem}.wav"),
                 other => format!("{stem}-{}.wav", other.id()),
@@ -223,7 +227,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             match render_wav(
                 score,
                 play,
-                (sounds, music),
+                (sounds, limits),
                 Take {
                     rate,
                     quality,
@@ -266,6 +270,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
     }
 }
 
+/// The music's limits, `limits.toml` of `assets/music/`: the pieces themselves are not read, so an
+/// unfinished one stops no other.
+fn limits() -> Result<MusicLimits, String> {
+    MusicLimits::from_toml(&read(&workspace_root().join("assets/music/limits.toml"))?)
+        .map_err(|e| format!("limits.toml: {e}"))
+}
+
 /// The sheets `--wav` draws beside its WAV (the sound effects' sheet: the waveform, the
 /// spectrogram, the numbers): the whole rendering's, and one of [`ZOOM`] seconds from each
 /// `--zoom` second.
@@ -290,7 +301,7 @@ struct Take {
 fn render_wav(
     score: &Score,
     play: &Playback,
-    (sounds, music): (&Sounds, &Pieces),
+    (sounds, limits): (&Sounds, &MusicLimits),
     take: Take,
     path: &Path,
     sheets: &Sheets,
@@ -301,24 +312,30 @@ fn render_wav(
         seconds,
         dry,
     } = take;
-    let mut play = play.clone();
-    if dry {
-        play.hall = None;
-    }
-    let packed = pack_for_game(score, &play, sounds, music.limits()).map_err(|e| e.to_string())?;
+    let packed = pack_for_game(score, play, sounds, limits).map_err(|e| e.to_string())?;
     let timed = TimedScore::build(&packed, rate, quality).map_err(|e| e.to_string())?;
+    let params = crate::music_surround::params(limits, sounds);
+    let hold = u64::from(timed.rate_divisor());
+    // One time through: to the loop's turn, or till the last note, and the hall it is heard in,
+    // is over. The mixer's limiter gives all of it its look-ahead late.
+    let once = if timed.looped() {
+        (timed.loop_start() + timed.loop_length()) * hold
+    } else if dry {
+        timed.end() * hold
+    } else {
+        let hall = (timed.hall()).map_or(0, |reverb| Hall::tail(&reverb, f64::from(timed.rate())));
+        let late = f64::from(params.limiter_lookahead) * f64::from(rate);
+        (timed.end() + hall) * hold + late.ceil() as u64
+    };
     let frames = match seconds {
         Some(s) => u64::from(s) * u64::from(rate),
-        None if timed.looped() => {
-            (timed.loop_start() + 2 * timed.loop_length() + 1) * u64::from(timed.rate_divisor())
-        }
-        None => timed.end() * u64::from(timed.rate_divisor()),
+        None if timed.looped() => once + (timed.loop_length() + 1) * hold,
+        None => once,
     };
     let out = if dry {
         ascmearc_music::render(&packed, (rate, quality), &[512], frames)
             .map_err(|e| e.to_string())?
     } else {
-        let params = crate::music_surround::params(music, sounds);
         crate::music_surround::mixed(&timed.clone().shared(), &params, 2, frames as usize)?
     };
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
@@ -336,7 +353,7 @@ fn render_wav(
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.1} LUFS"));
     let line = format!(
         "{:.1} s at {rate} Hz (timed at {} Hz, a hold of {}, the {} tier), {} voices at most, \
-         {loudness}, peak {:.1} dBFS",
+         {loudness}, peak {:.1} dBFS, once through {once} frames",
         left.len() as f64 / f64::from(rate),
         timed.rate(),
         timed.rate_divisor(),
@@ -481,31 +498,99 @@ mod tests {
     use super::*;
     use crate::music_surround::{mixed, params};
 
+    /// Runs `cargo xtask music PIECE --wav --quality low` and `more`: the file.
+    fn wav(piece: &Path, more: &[&str]) -> Vec<u8> {
+        let mut args = vec![piece.display().to_string()];
+        args.extend(
+            ["--wav", "--quality", "low"]
+                .iter()
+                .chain(more)
+                .map(ToString::to_string),
+        );
+        run(&args).expect("it renders");
+        let stem = piece.file_stem().expect("a name").to_string_lossy();
+        let out = target_dir().expect("a folder").join("music");
+        fs::read(out.join(format!("{stem}-low.wav"))).expect("the file")
+    }
+
+    /// Two channels interleaved, as the file of them.
+    fn encoded(out: &[f32]) -> Vec<u8> {
+        let ear = |k: usize| -> Vec<f32> { out.iter().skip(k).step_by(2).copied().collect() };
+        crate::sfx::wav::encode_channels(&[&ear(0), &ear(1)], 48_000)
+    }
+
+    /// The samples of a float WAV file: its last bytes, after the word `data` and their length.
+    fn samples(file: &[u8]) -> Vec<f32> {
+        let data = file
+            .windows(4)
+            .position(|w| w == b"data")
+            .expect("a data chunk");
+        file[data + 8..]
+            .as_chunks()
+            .0
+            .iter()
+            .map(|b| f32::from_le_bytes(*b))
+            .collect()
+    }
+
     #[test]
-    fn the_wav_is_what_the_games_mixer_plays_in_stereo() {
+    fn the_wav_is_what_the_games_mixer_plays_in_stereo_and_the_dry_one_its_front() {
         let id = "goetterdaemmerung_hagen_call";
-        let written = |dry: &[&str]| {
-            let piece = workspace_root().join(format!("assets/music/{id}.abc"));
-            let words = ["--wav", "--quality", "low", "--seconds", "3"];
-            let mut args = vec![piece.display().to_string()];
-            args.extend(words.iter().chain(dry).map(ToString::to_string));
-            run(&args).expect("it renders");
-            let out = target_dir().expect("a folder").join("music");
-            fs::read(out.join(format!("{id}-low.wav"))).expect("the file")
-        };
+        let piece = workspace_root().join(format!("assets/music/{id}.abc"));
         let (sounds, music) = (crate::sfx::shipped(), crate::sfx::shipped_music());
         let (sounds, music) = (sounds.expect("sounds"), music.expect("pieces"));
         let packed = &music.get(id).expect("the piece").packed;
-        let timed = TimedScore::build(packed, 48_000, Quality::Tier(0)).expect("it is timed");
+        let low = Quality::Tier(0);
+        let timed = TimedScore::build(packed, 48_000, low).expect("it is timed");
         assert!(timed.hall().is_some(), "a piece with a hall");
-        let stereo = mixed(&timed.shared(), &params(&music, &sounds), 2, 3 * 48_000);
-        let stereo = stereo.expect("it mixes");
-        let ear = |k: usize| -> Vec<f32> { stereo.iter().skip(k).step_by(2).copied().collect() };
-        let played = crate::sfx::wav::encode_channels(&[&ear(0), &ear(1)], 48_000);
+        let frames = 3 * 48_000;
+        let stereo = mixed(&timed.shared(), &params(music.limits(), &sounds), 2, frames);
+        let front = ascmearc_music::render(packed, (48_000, low), &[512], frames as u64);
+        let same = |file: Vec<u8>, out: &[f32]| file == encoded(out);
         assert!(
-            written(&[]) == played,
-            "the file is not what the game plays"
+            same(wav(&piece, &["--seconds", "3"]), &stereo.expect("mixed")),
+            "the game's"
         );
-        assert!(written(&["--dry"]) != played, "the dry sound has the hall");
+        assert!(
+            same(
+                wav(&piece, &["--seconds", "3", "--dry"]),
+                &front.expect("rendered")
+            ),
+            "the front"
+        );
+    }
+
+    #[test]
+    fn a_piece_that_ends_is_written_until_its_hall_has_died_away() {
+        let dir = target_dir().expect("a folder").join("music-ends");
+        fs::create_dir_all(&dir).expect("a folder");
+        let piece = dir.join("ends.abc");
+        let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nC E G c|\n";
+        let perf = "[[score.voice]]\nid = \"1\"\n[play]\nhall = true\n\
+                    [[play.voice]]\nid = \"1\"\npatch = \"sine\"\n";
+        fs::write(&piece, abc).expect("written");
+        fs::write(piece.with_extension("toml"), perf).expect("written");
+        let (whole, dry) = (
+            samples(&wav(&piece, &[])),
+            samples(&wav(&piece, &["--dry"])),
+        );
+        let longer = samples(&wav(&piece, &["--seconds", "20"]));
+        assert!(longer.len() > whole.len(), "the longer one hears it out");
+        assert!(longer[..whole.len()] == whole[..], "one sound");
+        let peak = |out: &[f32]| out.iter().fold(0.0_f32, |m, x| m.max(x.abs()));
+        assert!(
+            peak(&whole[dry.len()..]) > 1e-3,
+            "the hall rings on after the last note"
+        );
+        assert!(
+            peak(&longer[whole.len()..]) < 1e-4,
+            "nothing heard is left out"
+        );
+    }
+
+    #[test]
+    fn dry_without_a_wav_is_refused() {
+        let refused = run(&["--dry".to_string()]).expect_err("refused");
+        assert!(refused.contains("--dry goes with --wav"), "{refused}");
     }
 }
