@@ -181,6 +181,8 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "arkkivelhon",
             "vaanijan",
             "salamurhaajan",
+            "diabolistin",
+            "manaajan",
         ];
         let ends = ends.iter().any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
@@ -203,7 +205,10 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
     );
     assert_eq!(said("drow+archmage", "gen"), "tummahaltia-arkkivelhon");
     assert_eq!(said("kobold+zombie", "par"), "kärmäläiszombia");
-    assert_eq!(said("dark_wizard+wight", "nom"), "pimeyden velhokalmo");
+    assert_eq!(
+        said("cultist+diabolist+wight", "nom"),
+        "lahkolaisdiabolistikalmo"
+    );
     assert_eq!(said("warg+infernal", "gen"), "hornan hukan");
     assert_eq!(said("black_hound+infernal", "gen"), "hornan mustan hurtan");
     assert_eq!(said("warg+infernal+zombie", "par"), "hornan hukkazombia");
@@ -230,6 +235,9 @@ fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
     let bomber = |dead: &str| def(&content, &format!("goblin+firebomber+{dead}"));
     assert!(bomber("zombie").throw.is_none() && bomber("wight").throw.is_some());
     assert_eq!(bomber("wight").throw_words(), "template.firebomber");
+    let summoner = def(&content, "cultist+necromancer+wight");
+    assert!(summoner.summon.is_some());
+    assert_eq!(summoner.summon_words(), "template.necromancer");
     // Nothing mindless is faster than it was.
     let slow = def(&content, "zombie").speed;
     assert!(content.layered_creatures().all(|(_, c)| {

@@ -211,7 +211,7 @@ one branch in `ai.rs::fight`. The player's summons are spells that share `summon
   `faction`, else the summoner's. A gate set on another side lets its fiends through on that side.
 - Adding a summoner: `mana` (unless it costs none), a `[creature.summon]`, and the trait `summoner`
   beside its own tribe's. A pool by trait reaches every type that has it, so a type kept
-  out of one has no such trait (the Pit's warden is no `devil`, out of the dark wizard's pool).
+  out of one has no such trait (the Pit's warden is no `devil`, out of the diabolist's pool).
 - A fiend the player's own act makes counts against the First Law: a new player summoning path
   calls `World::player_summoned` for each creature.
 

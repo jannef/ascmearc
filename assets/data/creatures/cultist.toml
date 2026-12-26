@@ -1,0 +1,47 @@
+# The cult of the Dark: a common cultist, sworn to whatever sleeps under the black water. They fight
+# with daggers (their racial weapon), open doors, and now and then carry a scroll from the drowned
+# minster's library, and their corpses teach something of its letters.
+[[creature]]
+id = "cultist"
+level = 6
+xp = 40
+rarity = "common"
+loot = 6
+name = "cultist"
+glyph = "@"
+fg = "#a05a7a"
+speed = 1050
+faction = "cult"
+traits = ["cultist", "sapient", "breathing", "opens-doors"]
+alignment = "evil"
+race = "human"
+callings = [
+    "chymist", "necromancer", "diabolist",
+    # A fallen scholar, who curses with the cult's dagger, now and then an enchanted one.
+    {
+        id = "priest",
+        class = "shaman",
+        levels = 3,
+        scores = { toughness = 13, intelligence = 15 },
+        spells = ["mend", "evil_eye", "grave_breath"],
+        racial_weapon = "dagger",
+        gear = [
+            { chance = 90, one_of = ["dagger"], keep = "wield", magic = 5 },
+            { chance = 40, one_of = [
+                "scroll_of_light", "scroll_of_identify", "scroll_of_frost", "scroll_of_fireball",
+                "scroll_of_lightning", "scroll_of_cause_wounds", "scroll_of_hex_of_weakness",
+            ] },
+        ],
+    },
+]
+footsteps = 90
+ears = 0
+weight = 70000
+stats = { strength = 12, dexterity = 14, toughness = 12, intelligence = 11, willpower = 12, presence = 10 }
+base_hp = 10
+on_eat = { skills = { decipher_script = { gives = 4, up_to = 30 } } }
+weapon_skills = { daggers = 20 }
+racial_weapon = "dagger"
+[[creature.gear]]
+chance = 15
+one_of = ["scroll_of_light", "scroll_of_identify", "scroll_of_frost", "scroll_of_fireball"]

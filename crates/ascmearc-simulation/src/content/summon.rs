@@ -36,9 +36,14 @@ pub(super) struct SummonSpec {
     pub range: Option<i32>,
     pub spread: Option<i32>,
     pub most: Option<u8>,
-    pub verb: Option<String>,
+    #[serde(default = "summons")]
+    pub verb: String,
     /// The faction the summoned fight for; none: the summoner's.
     pub faction: Option<Ref<super::FactionDef>>,
+}
+
+fn summons() -> String {
+    "summons".into()
 }
 
 /// A creature type's summoning, resolved.
@@ -161,7 +166,7 @@ pub(super) fn resolve(
         range: spec.range.unwrap_or(8),
         spread: spec.spread.unwrap_or(2),
         most: spec.most.unwrap_or(6),
-        verb: spec.verb.clone().unwrap_or_else(|| "summons".into()),
+        verb: spec.verb.clone(),
         faction,
     };
     if summon
