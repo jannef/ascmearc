@@ -80,6 +80,12 @@ German, better in each singer; so they are here now. f stays as it was: the one 
 **A lone piece of voice is heard as a stutter.** On a sixteenth ("Dünste zu") the consonants leave a weak vowel 50 ms between two silences.
 `stutter.py` finds such pieces; trained singers' unaccompanied songs have 5 in 39 minutes, with holes of 25 ms and under 30 dB. Making all
 consonants beside a short syllable quicker cured it and cost the words 0.21 ± 0.07 (Whisper) and 0.40 ± 0.11 (letters) on quick lines, so it is not here.
+Three gentler ways, on the same 24 lines (Whisper, letters): the vowel keeps 90 ms, cured, -0.20 and -0.20; only the closures shorter, cured in four draws of
+six, +0.02 and -0.02; no closure deeper than 27 dB, -0.17 and +0.02. None is here: the ear has to choose.
+
+**The ɹ, measured once more without the aligner's labels** ("merrily" in the round, 15 singers): 80 ms long, middle half 70 to 90, and 3.9 dB softer
+than its vowels (1.9 to 5.2). Ours 100 ms and 2.6 dB, on notes a tenth longer. Not plainly off, and the row won on clear words: it stays. But over
+2.3 kHz ours dips by 32 dB where theirs dips by 11 (9 to 14).
 
 ## Measuring
 
