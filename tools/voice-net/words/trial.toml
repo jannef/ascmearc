@@ -6,6 +6,10 @@ share = 0.65
 least = 0.8   # of its length a sung consonant that is no stop keeps, before the stops shrink too
 apart = true  # t and d side by side ("und die") are two, since one has a voice and one has not
 
+# A t, k, or p after a hiss or before the weak vowel ("-ste"), as 87 readers say it: short, softly let go, the voice
+# not wholly gone, and an s before it short too. All of it beside a syllable of `all` s, nothing from `none` s on.
+weak_stop = { hold = 0.055, burst = 0.009, softer = 8.0, leak = -36.0, hiss = 0.1, all = 0.25, none = 0.45 }
+
 [[sign]]
 ipa = "ɹ"
 hold = 0.14

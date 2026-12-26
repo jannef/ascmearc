@@ -43,7 +43,12 @@ def change(p, laid, begin, short, seed, many=4, pure=None):
     grid = torch.linspace(0, RATE / 2, 257, device=t.device)[None].clamp(min=20)
     fold = lambda q: singer.tilt(grid, q["tilt"][:, None], RATE).abs()
     gain = mouth.tract(grid, bent, RATE).abs() / mouth.tract(grid, unbent, RATE).abs().clamp(min=1e-9) * fold(soft) / fold(base)
-    return gain.clamp(max=10 ** (MOST / 20)) * bent["voice"][:, None]
+    gain = gain.clamp(max=10 ** (MOST / 20)) * bent["voice"][:, None]
+    for h in laid.held:
+        if h.leak:  # the voice goes on under a quick closure
+            inside = ((t - h.at + 0.02) / 0.02).clamp(0, 1) * ((h.to + 0.02 - t) / 0.02).clamp(0, 1)
+            gain = torch.maximum(gain, inside[:, None] * 10 ** (h.leak / 20))
+    return gain
 
 
 def coloured(p, table, said):
