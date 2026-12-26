@@ -264,12 +264,11 @@ effects never write the rears.**
 
 | What | As built |
 |---|---|
-| What the packed bytes hold | everything the build needs: the tempo map, loop, channels, notes, ramps, lanes, the patches, the voice count, and `PlaybackLimits`, so `TimedScore::build(packed, rate)` takes nothing else. The bytes are made at load and never saved |
+| What the packed bytes hold | everything the build needs: the tempo map, loop, channels, notes, ramps, lanes, the patches, the voice count, and `PlaybackLimits`, so `TimedScore::build(packed, rate)` takes nothing else. The breaths of a voice of a network (`[[voice]].network`) stand apart: the synth's tables, voice count, and cost hold nothing of them (`ascmearc_music::networks`). The bytes are made at load and never saved |
 | How the patches are stored (#2426) | as the synthesiser's list of sounds, which carries its own version, not as the game's sound set: a change to the sound set leaves the music formats alone |
 | The voice check | `pack` counts the voices once and refuses a piece past the pool; the loader only places the refusal. The tail's rounding has one home, the synthesiser's |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point |
 | The bounds of a value | `PackedPiece::read` refuses gains outside −240 to 60 dB, pitches outside 0 to 127, pitch ramps past ±48, pans past ±1, so no product nears a subnormal; `TimedScore::new` holds a timed score to the same |
-| A voice of a network | `[[voice]].network` in place of `patch`: the synth's tables, voice count, and cost hold nothing of it (`ascmearc_music::networks`) |
 | A note's seed | the synth's slot seed of its patch and the note's id |
 | The patches' level | the root note, one second, measured at 48 kHz, as `reference − loudness` |
 | The exact peak | the voices on samples, half-open; an end frees its place before a start on the same sample |
