@@ -169,8 +169,9 @@ def lay(breaths, table):
             coming = said[k][2][: said[k][3]] if k < len(said) else []
             place = said[k][1] if k < len(said) else end
             last = k == len(said)
-            # Before a vowel that is not the weak one an r rolls longer, at a breath's beginning and after a consonant.
-            if coming and (k == 0 or ending or len(coming) > 1) and said[k][2][said[k][3]] != REST:
+            # Before a vowel that is not the weak one an r rolls longer, at a breath's beginning and after a consonant;
+            # after a diphthong's end, a vowel, it does not.
+            if coming and (k == 0 or any(not table.signs[x].get("vowel") for x in (ending + coming)[-2:-1])) and said[k][2][said[k][3]] != REST:
                 coming = coming[:-1] + [table.signs[coming[-1]].get("rolled", coming[-1])]
             sounds, ended = [], len(ending)
             for i, x in enumerate(ending + coming):

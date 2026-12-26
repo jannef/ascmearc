@@ -65,3 +65,94 @@ These takes are all of a middle loudness (nine tenths within 11 dB), and brass i
 2. **Attack and change**: the noise of the lips laid on at each start and change, one burst, its height and length measured on the eight chorale parts, judged there: starts ≤ 0.34, each noise at changes within 3 dB.
 
 Both hold: no network for the horn, the patch with a performer. One fails: the network, by the clarinet's recipe, and the cheap one stays as the low setting.
+
+### Its answer (26.12, 19:04): the cheap way fails in loud and soft, so a network
+
+71 single notes, the player's curves, one filter for each collection; colour at rest, dB, 3 allowed:
+
+| keys | loud, first collection (43) | second collection (28): softest | next | next | loudest |
+|---|---|---|---|---|---|
+| low | 3.6 | 5.0 | 5.1 | 5.0 | |
+| middle | 3.1 | 7.1 | 5.2 | 4.5 | 5.5 |
+| high | 4.0 | 5.1 | 5.0 | 5.6 | 4.6 |
+
+It fails everywhere, the first collection narrowly. Two things are wrong: a soft note has 14 to 28 dB too much at 1 to 2 kHz and the loudest up to 22 dB too little (the patch opens far too little with loudness), and at one loudness the
+low notes want 5 to 10 dB more top, the high ones as much less. One number would mend the first only, so none was fitted, and point 2 was not tried. **The patch with the fixed filter stays as the candidate for the low setting**: within a middle loudness it is good.
+
+Its numbers. The filter, dB at Hz (`brass.py lay`, the middle of 50 breaths, one player and room):
+
+| 60 | 84 | 119 | 167 | 235 | 330 | 464 | 652 | 917 | 1289 | 1812 | 2548 | 3582 | 5037 | 7082 | 9957 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 14 | 15 | 7 | 4 | 0 | 3 | 11 | 12 | 7 | 0 | -6 | -18 | -23 | -28 | -28 | -21 |
+
+The noise, dB under the whole sound in 200-600, -1200, -2000, -3000, -4500, -6000 Hz: -41 -38 -48 -58 -65 -74 at key 59 (3 more at 63, 1 less at 55), growing by 0.25 dB for each dB of loudness.
+
+## The network: criteria, written before it is taught
+
+Lessons: chorale parts, one player at a time (horn 1 player, 8 parts; trumpet, flugelhorn, baritone, trombone, tuba about 60), and single notes from soft to loud (horn 2 players, trumpet 4, trombone 3, bass trombone 1, tuba 2). Every player
+with every instrument is a place of its own. Every sixth single note is kept out, and one whole song of every instrument. Held out as well: the other horn player's take, played with the first one's place.
+
+Two are taught, one seed each, 10,000 steps, with calm filters and the pitch curve as the clarinet's: **brass**, all of it, the horn's music counted four times; **horn**, the horns alone, the music five times.
+On the horn's kept song (two parts), by the player's own curves:
+
+1. colour in time and at rest both under b+one+n's (the patch through the filter learned from the eight parts, with its noise) on the same takes;
+2. each of the six noises within 3 dB; 3. starts at most half of a's, movement at most 0.1 over b's; jumps at most what the recording's count allows; 4. no frame over 12 dB above the asked loudness;
+5. on the horn's kept single notes, colour at rest at most 3 dB in the soft, the middle, and the loud third, each.
+
+**brass is taken unless it is worse than horn by more than 0.3 dB** in "all" on the kept song or on the kept single notes. The one taken gets a second seed.
+
+## The performer told how loud, and no rule after it (#4413): criteria (26.12, 19:38, before it is taught)
+
+The owner wants no corrections in code between the performer and the sound: each is taught, or is a cue of the score, or data of the instrument; and all networks are taught once more with one common list of inputs. So for the brass
+`../clarinet/tuning.py` is **not** used and nothing takes its place. What our performers never knew is the written loudness; this one is told it (`teach.py`, LOUD=1), with the single notes among its lessons, for they alone reach from pp
+to ff. One seed: it is to show what the last round's list needs. The one begun before, not told and without the single notes, runs on as the comparison and is judged raw as well.
+
+On the horn's kept song, two parts, by the network that is taken, **one draw, not the truest of 16**:
+
+1. movement at most half way between a's and what the player's other breaths have against these; 2. starts under a's; 3. each noise at most 1 dB further off than by the player's own curves; 4. colour at rest at most 0.5 dB over the same;
+5. jumps as the recording's count allows; no note a half-tone astray, the middle one within 0.1 (real spread 0.105); 6. the loudest frame under 12 dB over the asked; 7. the middle step between 12 and 24 ms (real 17);
+8. told pp, mf, ff (-7, 0, 10.5 dB) between three players, none over half: the notes' loudness within 2 dB of what is told, and ff at least 12 dB brighter than pp (a real horn: 18).
+
+What fails is named with its cause (not told, or too little to learn from): that is the list. If 16 draws are needed to hold a bound, that is a failure of point 5, told as such.
+
+The eight, the prelude's canon and one test: all eight hold the same five notes (keys 46, 51, 55, 58, 63, three seconds each), against one of them alone and one copied eight times. `../instruments/many.py`'s numbers: eight are louder than
+one by 7 to 11 dB (9 for eight strangers, 18 for copies); the partials' agreement lies below one player's, and rise and fall and width above it, each in at least four of the five notes; every note within 0.3 half-tones of its key; the
+file passes `limit.py`. Each player's seat, moment and size are cues and data, not corrections.
+
+## All brass in one network: its answer (26.12, 19:51; horns alone is still being taught)
+
+The horn's kept song by the player's own curves, two draws, and 19 kept single notes:
+
+| | asked | brass, draw 1 / 2 | |
+|---|---|---|---|
+| 1 colour in time, at rest | under 3.24, 1.74 | 3.02 / 2.92, 1.47 / 1.41 | holds |
+| 2 each noise within 3 dB | 3 | furthest 1.6 / 2.0 | holds |
+| 3 starts; movement; jumps | 0.39; 0.31; 4 | 0.28; **0.75 / 0.72**; 0 | movement fails |
+| 4 loudest frame over the asked | 12 | 7.1 / 10.3 | holds |
+| 5 kept single notes at rest: soft, middle, loud | 3 | 3.00, 2.73, **4.60** | loud fails |
+
+*Movement* fails by two of its twelve parts. The tremble: 0.9 cents in the middle, 3.6 in one of ten, where the player has 0.4 and 0.8: many times the real spread and still nothing an ear can hear. And the pitch before a step to the next
+note: it leaves early, by 30 cents in the middle where the player goes 3 to 5. That one is real.
+*Loud*: two of the six notes, keys 60 and 64 of one player's ff, are 12 and 14 dB off; the other four 2 to 3. So the tone does follow from soft to loud, but not everywhere: that player has few ff notes about there.
+The other horn player, by the first one's place: colour as the patch with the learned filter (3.46 against 3.34 in time), starts and noise far better.
+
+### The told performer's first look, and a second try (26.12, 20:00, written before it is run)
+
+Raw, one draw, by brass-1: starts 0.44 (under 0.79), each noise and the jumps hold, the loudest frame 6.9 dB, **no note a half-tone astray, the middle one 0.084 off** without any rule. Failing: movement 1.11 (0.81 asked), colour at rest
+2.10 (1.97), and **the tone hardly follows what is told**: loudness -3.6, 2.0, 9.4 dB, brightness only 2.6 dB from pp to ff.
+
+Cause: each phrase begins from mezzo-forte's brightness and goes by small steps, and no lesson changes its loudness on the way. So the curves now say how the player *departs* from what the told dynamic makes usual (`teach.usual_there`),
+with one measured number for each instrument, how much brighter for each dB. That is data of the instrument, not a correction of a drawn curve. The same eight points, two seeds; point 8 is no longer the network's own feat, and counts only
+as a check that nothing is lost.
+
+### Its answer, and the eight horns' first try (26.12, 20:08)
+
+By brass-1, raw, one draw. Seed 1: told -7, 0, 10.5 dB it plays -3.3, 2.5, 10.3, and is **15 dB brighter at ff than at pp** (2.6 before). Movement 1.14 (0.81 asked) and colour at rest 2.23 (1.97) fail, soft notes come 3.7 dB too loud (2 asked),
+one note of 121 is a half-tone astray; starts 0.44, noise, jumps and the loudest frame (7.1) hold. The network itself has 0.75 of that movement, by the tremble no ear hears.
+
+*The eight, held in unison*: 9.3 to 10.8 dB over one (strangers 9, copies 18); agreement of the partials 0.91 to 0.99 for one, -0.01 to 0.15 for eight; rise and fall 0.4 against 5 dB; width greater in all five. **All hold, without a rule.**
+*The canon*: 416 notes, the middle one 0.097 half-tones off, but **47 over 0.3**, and the worst eight half-tones: quick notes after the leap from key 39 to 46. No chorale has such leaps so low: too little to learn from.
+
+**The cure is in the lessons** (`teach.py`, SHAPES=6): the same music an octave lower to half one higher, its steps up to twice as wide, up to two and a half times as quick. One try, two seeds. It holds if, with both, of the canon's notes at
+most 3 % lie over 0.3 half-tones off and none over 0.5, and on the kept song neither movement, starts, nor colour at rest is worse by more than a tenth than above.
+

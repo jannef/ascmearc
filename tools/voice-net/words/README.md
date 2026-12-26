@@ -207,7 +207,7 @@ vowel at once, fades one spectrum into the other: neither's second resonance is 
 It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quarters as high as plain's; (2) on 52 German lines (`final_de.txt` and those of `untouched.txt`) and the 24 English of `untouched.txt`, three seeds, neither recogniser is worse by 2 standard errors in either language, nor on the German lines that hold ö or ü taken alone;
 (3) no leaps, as above. It is not set a second time.
 
-**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear decides, and until then `mixed` stays 0.5.**
+**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear decides.** The owner chose the second, `mixed` 1.
 
 1. *The second resonance*, share of plain's height, women / men: ø 0.92 / **0.72**, œ 0.85 / **0.65**, y 0.88 / 0.86, ʏ 0.89 / 0.86 (0.75 asked). Before: 0.2 to 0.6. ə, not asked: 0.72 / 0.61, before 0.5 / 0.05.
 2. *The recognisers*, log probability, three seeds, the line the unit: holds.

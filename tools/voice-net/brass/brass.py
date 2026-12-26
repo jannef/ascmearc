@@ -1,4 +1,4 @@
-"""The strings' and reeds' tools (`../instruments`) with the brass's patches and ranges; the tools themselves stay as they are.
+"""The strings' and reeds' tools (`../instruments`) with the patches and ranges of brass and winds; the tools themselves stay as they are.
 
     brass.py takes LIST OUT               `takes.py`
     brass.py proof PLAY PATCHES ...       `proof.py`
@@ -7,6 +7,7 @@
     brass.py hear ...                     `hear.py`
     brass.py tones KIND FOLDER OUT        single notes (NAME.wav or .aif) as takes; needs ../singer's Python
     brass.py loud PROOF SHARED            `proof`'s b of single notes through one filter a collection, by loudness and height
+    brass.py kept SHARED FOLDER ID...     a network's single notes (`../clarinet/calm.py play`) against the real ones, by brightness (soft, middle, loud) and height
     brass.py what SHARED ID...            colour by loudness, starts, and steps of the real takes
 """
 
@@ -26,14 +27,16 @@ import takes  # noqa: E402
 from near import measure  # noqa: E402
 
 # Hz: the pitch looked for; the noise between partials looked at
-REACH = {"horn": (55, 800), "trumpet": (140, 1300), "flugelhorn": (140, 1000), "trombone": (40, 800), "baritone": (55, 600), "tuba": (27, 400)}
+REACH = {"horn": (55, 800), "trumpet": (140, 1300), "flugelhorn": (140, 1000), "trombone": (40, 800), "baritone": (55, 600), "tuba": (27, 400),
+         "flute": (240, 2600), "oboe": (220, 1800), "english_horn": (150, 1200), "bassoon": (54, 700)}
 # These run in every worker too, since a worker reads this file again.
 takes.REACH |= REACH
 proof.RANGE |= {k: (max(a, 60), b) for k, (a, b) in REACH.items()}
-proof.PATCH |= {"horn": "horn", "trumpet": "trumpet", "trombone": "trombone", "tuba": "tuba"}
-LOW = {"trombone", "tuba"}
-if any(k in sys.argv for k in ("horn",)):
-    noise.HEIGHTS = [55, 59, 63, 67, 71]
+proof.PATCH |= {"horn": "horn", "trumpet": "trumpet", "trombone": "trombone", "tuba": "tuba", "flute": "flute", "oboe": "oboe", "english_horn": "cor_anglais", "bassoon": "bassoon"}
+LOW = {"trombone", "tuba", "bassoon"}
+HEIGHTS = {"horn": [55, 59, 63, 67, 71], "flute": [67, 73, 79, 85, 91], "oboe": [61, 67, 73, 79, 85], "english_horn": [54, 60, 66, 72, 78]}
+for kind in HEIGHTS.keys() & set(sys.argv):
+    noise.HEIGHTS = HEIGHTS[kind]
 
 
 gaps = noise.held
@@ -112,7 +115,7 @@ def lay(out, table, kind, shared):
     out, shared = Path(out), Path(shared)
     bands, slope = noise.of(table, kind)
     print("noise", np.round(bands, 1).tolist(), f"slope {slope:.2f}")
-    each = []
+    each, learned = [], {r["id"] for r in csv.DictReader(open(shared / "split.csv")) if r["part"] == "train"}
     for d in json.loads((out / "result.json").read_text()):
         take, k = d["id"].split("#")
         parts, notes = proof.breaths(json.loads((shared / "scores" / f"{take}.json").read_text()))
@@ -123,7 +126,7 @@ def lay(out, table, kind, shared):
         each.append((take, k, mine, read, lacks(read("b"), read("real"), mine)))
     print("one filter, dB:", dict(zip(POINTS.round().astype(int).tolist(), np.median([e[4] for e in each], 0).round(1).tolist())))
     for take, k, mine, read, _ in each:
-        one = through(read("b"), np.median([e[4] for e in each if e[0][:-1] != take[:-1]], 0))
+        one = through(read("b"), np.median([e[4] for e in each if e[0] in learned and e[0][:-1] != take[:-1]], 0))
         for side, x in (("b+eq+n", noise.lay(read("b+eq"), mine, bands, slope, int(k) + 1)), ("b+one", one), ("b+one+n", noise.lay(one, mine, bands, slope, int(k) + 1))):
             proof.write(out / f"{take}_{k}.{side}.wav", x)
 
@@ -216,6 +219,31 @@ def loud(out, shared):
                           np.median([x[3] for x in f], 0)[::3].round(0).astype(int).tolist())
 
 
+def kept(shared, folder, *ids):
+    import near
+
+    shared, each = Path(shared), []
+    for take in ids:
+        notes = json.loads((shared / "scores" / f"{take}.json").read_text())["notes"]
+        real, ours = (np.load(Path(at) / f"{take}.npy").astype(float) for at in (shared / "sound", folder))
+        bright = np.load(shared / "curves" / f"{take}.npz")["bright"]
+        mine = []
+        for a, b, key in notes:
+            if b - a > 0.3:
+                far = near.colour(ours, real, [[100 * a, 100 * b, key]])
+                mine.append([float(np.median(bright[int(100 * a) : int(100 * b)])), key, far["colour at rest"], far["colour in time"], far["all"]])
+        mine = np.array(mine)
+        mine[:, 0] = mine[:, 0].argsort().argsort() * 3 // len(mine)  # this player's softest third, middle, loudest
+        each.append(mine)
+    v = np.concatenate(each)
+    told = lambda name, w: print(f"  {name:8}{w.sum():4} notes  at rest {np.median(v[w, 2]):.2f}, nine tenths {np.quantile(v[w, 2], 0.9):.1f}; in time {np.median(v[w, 3]):.2f}; all {np.median(v[w, 4]):.2f}")
+    for k, name in enumerate(("soft", "middle", "loud")):
+        told(name, v[:, 0] == k)
+    for name, low, high in (("low", 0, 50), ("mid", 50, 62), ("high", 62, 99)):
+        told(name, (v[:, 1] >= low) & (v[:, 1] < high))
+    told("every", v[:, 0] >= 0)
+
+
 def what(shared, *ids):
     """How the colour goes with loudness, how a note begins, how one steps to the next."""
     shared, held, steps, rise, spit = Path(shared), [], [], [], []
@@ -269,7 +297,7 @@ if __name__ == "__main__":
         hear.main()
     elif word == "fit":
         noise.fit(Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:])
-    elif word in ("tones", "loud"):
+    elif word in ("tones", "loud", "kept"):
         globals()[word](*sys.argv[1:])
     elif word == "lay":
         lay(*sys.argv[1:])
