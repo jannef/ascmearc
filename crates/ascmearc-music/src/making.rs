@@ -26,21 +26,17 @@ pub(crate) struct Making {
     artists: Arc<Artists>,
     name: String,
     line: Line,
-    draws: usize,
     studio: Studio,
     stage: Stage,
-    performance: Option<Performance>,
-    /// Whether the performance is new, and nobody has kept it.
-    fresh: bool,
+    /// How it was performed, until somebody keeps it.
+    pub(crate) performance: Option<Performance>,
     /// When its sound begins, in seconds from the breath's beginning, once that is known.
     pub(crate) first: Option<f32>,
-    /// What was made of its sound since it was last taken out.
-    sound: Vec<f32>,
-    /// Samples taken out, and those of them that must be made once more.
-    taken: usize,
-    again: usize,
-    /// Whether work on it broke off in the middle.
-    pub(crate) broken: bool,
+    /// What was made of its sound, until it is taken out.
+    pub(crate) sound: Vec<f32>,
+    /// That its next work fails.
+    #[cfg(test)]
+    pub(crate) fails: bool,
 }
 
 impl Making {
@@ -53,87 +49,63 @@ impl Making {
         performed: Option<&Performance>,
         draws: usize,
     ) -> Option<Self> {
-        let mut making = Self {
-            artists: Arc::clone(artists),
-            name: name.into(),
-            studio: Studio::new(artists.get(name)?),
-            line,
-            draws,
-            stage: Stage::Done,
-            performance: performed.cloned(),
-            fresh: false,
-            first: None,
-            sound: Vec::new(),
-            taken: 0,
-            again: 0,
-            broken: false,
-        };
-        making.begin()?;
-        Some(making)
-    }
-
-    /// Begins its take if there is a performance, or else its rehearsal.
-    fn begin(&mut self) -> Option<()> {
-        let artist = self.artists.get(&self.name)?;
-        self.stage = Stage::Done;
-        self.stage = match &self.performance {
+        let artist = artists.get(name)?;
+        let mut first = None;
+        let stage = match performed {
             Some(performance) => {
-                let take = Take::new(artist, &self.line, performance)?;
-                self.first = Some(take.first());
+                let take = Take::new(artist, &line, performance)?;
+                first = Some(take.first());
                 Stage::Made(Box::new(take))
             }
-            None => {
-                let rehearsal = Rehearsal::new(artist, &self.line, self.draws)?;
-                Stage::Rehearsed(Box::new(rehearsal))
-            }
+            None => Stage::Rehearsed(Box::new(Rehearsal::new(artist, &line, draws)?)),
         };
-        Some(())
-    }
-
-    /// Mends one that broke off: from the beginning, up to where it was.
-    pub(crate) fn mend(&mut self) {
-        self.sound.clear();
-        self.again = self.taken;
-        if let Some(artist) = self.artists.get(&self.name) {
-            self.studio = Studio::new(artist);
-        }
-        let _ = self.begin();
-    }
-
-    /// Lays what was made of its sound behind `sound`.
-    pub(crate) fn hand_over(&mut self, sound: &mut Vec<f32>) {
-        let known = self.again.min(self.sound.len());
-        self.again -= known;
-        self.taken += self.sound.len() - known;
-        sound.extend(self.sound.drain(..).skip(known));
-    }
-
-    /// Its performance, once, if it had to be performed.
-    pub(crate) fn performed(&mut self) -> Option<Performance> {
-        let fresh = core::mem::take(&mut self.fresh);
-        self.performance.as_ref().filter(|_| fresh).cloned()
+        Some(Self {
+            artists: Arc::clone(artists),
+            name: name.into(),
+            studio: Studio::new(artist),
+            line,
+            stage,
+            performance: None,
+            first,
+            sound: Vec::new(),
+            #[cfg(test)]
+            fails: false,
+        })
     }
 
     pub(crate) fn done(&self) -> bool {
         matches!(self.stage, Stage::Done)
     }
 
-    /// Does one piece of work on it.
+    /// Does one piece of work on it. If that panics, the breath ends there and the music goes on: the same
+    /// work would panic again. The panic's own line is in the log.
     pub(crate) fn go_on(&mut self) {
-        let artists = Arc::clone(&self.artists);
-        let artist = &artists[&self.name];
+        #[cfg(feature = "std")]
+        {
+            use std::panic::{AssertUnwindSafe, catch_unwind};
+            if catch_unwind(AssertUnwindSafe(|| self.work())).is_err() {
+                self.stage = Stage::Done;
+            }
+        }
+        #[cfg(not(feature = "std"))]
+        self.work();
+    }
+
+    fn work(&mut self) {
+        #[cfg(test)]
+        assert!(!self.fails || self.done(), "asked to fail");
+        let artist = &self.artists[&self.name];
         match &mut self.stage {
             Stage::Rehearsed(rehearsal) => {
                 if rehearsal.go_on(artist) {
                     return;
                 }
                 self.performance = rehearsal.performance();
-                self.stage = Stage::Done;
-                if self.performance.is_some() {
-                    self.fresh = true;
-                    // Where nothing sounds in it, it is done.
-                    let _ = self.begin();
-                }
+                // Where nothing sounds in it, it is done.
+                let performance = self.performance.as_ref();
+                let take = performance.and_then(|sung| Take::new(artist, &self.line, sung));
+                self.first = take.as_ref().map(Take::first);
+                self.stage = take.map_or(Stage::Done, |take| Stage::Made(Box::new(take)));
             }
             Stage::Made(take) => {
                 if !take.go_on(artist, &mut self.studio, &mut self.sound) {
