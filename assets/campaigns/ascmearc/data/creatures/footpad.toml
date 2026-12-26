@@ -22,7 +22,7 @@ callings = [
     # Stops a cart from the hedge before the others step out.
     { id = "archer", racial_weapon = "short_bow", gear = [
         { chance = 95, one_of = ["arrow*15", "arrow*25"] },
-        { chance = 50, one_of = ["dagger"] },
+        { chance = 50, one_of = ["short_sword"] },
         { chance = 50, one_of = ["leather_jerkin"] },
     ] },
 ]

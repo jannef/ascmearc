@@ -243,8 +243,6 @@
 "creature.troll_shaman" = "nahka/9*D"
 "creature.two_headed_troll" = "nahka/9*D"
 "creature.ultroloth" = "harmaa/17 nahka/9*D"
-"creature.vampire" = "kuollut/47 liha/9"
-"creature.vampire_lord" = "kuollut/47 liha/9"
 "creature.vrock" = { word = "höyhen/32", many = true }
 "creature.waelcyrge" = { word = "höyhen/32", many = true }
 "creature.ward_stone" = "kivi/7"

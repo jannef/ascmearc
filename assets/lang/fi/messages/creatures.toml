@@ -13,6 +13,7 @@ casts_at = { text = "{who:Nom} loitsii {spell:acc} {target:par} kohti.", of = "8
 casts_at_you = { text = "{who:Nom} loitsii {spell:acc} sinua kohti!", of = "d9171b" }
 # A heal cast on another.
 casts_on = { text = "{who:Nom} loitsii {spell:acc} {target:all}.", of = "133deb" }
+charges = { text = "{who:Nom} ryntää hyökkäykseen!", of = "e3c8d2" }
 chest_breathing = { text = "Huomaat {chest:gen} hengittävän: {who:counted_nom}!", of = "3bc0da" }
 chest_lurches = { text = "{chest:Nom} nytkähtää: se onkin {who:counted_nom}!", of = "f896d9" }
 chest_shudders = { text = "{chest:Nom} värisee: se onkin {who:counted_nom}!", of = "806ea0" }

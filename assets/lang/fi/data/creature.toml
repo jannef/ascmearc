@@ -2460,7 +2460,7 @@ you = { text = "kynsit", of = "25052a" }
 first_sight = { text = "Salamurhaaja. Nyt näet sen; et ehkä näe enää toiste.", of = "bba0fa" }
 
 [template.vampire]
-first_sight = { text = "Vampyyri. Sen herra ei voi olla kaukana.", of = "91e4a2" }
+first_sight = { text = "Vampyyri. Varo sen puremaa, ja varo sen silmiä.", of = "67d8fd" }
 
 [template.vampire.attack.0]
 verb = { text = "puree", of = "bd3846" }
@@ -2525,26 +2525,6 @@ first_sight = { text = "Ultrolotti. Älä katso sitä silmiin.", of = "53c472" }
 [ultroloth.attack.0]
 verb = { text = "lyö", of = "6fdbe3" }
 you = { text = "lyöt", of = "b4af6a" }
-
-[vampire]
-first_sight = { text = "Vampyyri. Varo sen puremaa, ja varo sen silmiä.", of = "67d8fd" }
-
-[vampire.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire.on_eat]
-message = { text = "Kylmää, ja täynnä vierasta verta.", of = "0848f9" }
-
-[vampire_lord]
-first_sight = { text = "Vampyyriruhtinas. Se haluaa vain verta, ja se haluaa sinun vertasi.", of = "d295a3" }
-
-[vampire_lord.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire_lord.on_eat]
-message = { text = "Kylmää, ja sakeaa kuin vanha viini.", of = "10f061" }
 
 [vrock]
 touch = { text = "{subject:Ela} vyöryy kauhua.", of = "73a8c9" }

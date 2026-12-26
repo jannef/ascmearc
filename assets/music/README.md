@@ -633,6 +633,7 @@ doubt are in the file's header.
 
 **Performance.** `goetterdaemmerung_dawn.toml`: very calm, livelier from 41, broad at the sunrise. After its last
 chord and 2 s of silence it begins again.
+It is heard at the top of Drȳtorr, once, then 300 s of silence.
 
 ## `goetterdaemmerung_rhine_journey.abc`
 
@@ -662,6 +663,7 @@ the file's header.
 **Performance.** `goetterdaemmerung_rhine_journey.toml`: fast from the horn call on, by the print's own equations
 of the beat; the horn call, the plucked strings and the dark close are lifted. After its last chord and 3 s of
 silence it begins again.
+It is heard on the shore, the causeway, and the water of Grægsæ, once, then 600 s of silence.
 
 ## `goetterdaemmerung_hagen_call.abc`
 

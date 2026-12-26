@@ -42,7 +42,7 @@
 
 use super::cast::harmed_by;
 use super::spell::Caster;
-use crate::action::Event;
+use crate::action::{Event, Stumble};
 use crate::check;
 use crate::content::{BurstIce, Content, LightId, SpellId, Trait, ZoneKind};
 use crate::damage::Damage;
@@ -429,9 +429,12 @@ impl World {
         }
         if id == self.state.player {
             self.say(msg::magic::SLIP);
-        } else if self.perception.sees_actors_at(pos) {
-            let who = self.called_phrase(&self.state.actors[&id]);
-            self.say(Msg::new(msg::magic::SLIPS).role("who", who));
+        } else {
+            events.push(Event::Stumbled {
+                actor: id,
+                at: pos,
+                over: Stumble::Slick,
+            });
         }
         self.afflict(id, staggered, 1, Some(zone.by), events);
     }

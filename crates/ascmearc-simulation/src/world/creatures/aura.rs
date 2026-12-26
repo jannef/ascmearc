@@ -179,7 +179,7 @@ impl World {
                 | Plan::Summon
                 | Plan::Breathe { .. }
                 | Plan::Cast { .. }
-                | Plan::Technique { .. }
+                | Plan::Use { .. }
         ) {
             return;
         }

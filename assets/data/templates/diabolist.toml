@@ -1,5 +1,6 @@
 # The warcaster's calling (../callings/warcaster.toml) of one who has bargained with the hells, and calls
-# devils up through the floor.
+# devils up through the floor. No magic missile: it never misses, and one a turn with the devils beside
+# it left a warrior of its level no chance to cross open ground.
 [[template]]
 id = "diabolist"
 layer = "calling"
