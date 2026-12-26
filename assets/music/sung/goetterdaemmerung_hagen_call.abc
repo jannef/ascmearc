@@ -1,0 +1,465 @@
+%abc-2.1
+%
+% Hagen's call (Goetterdaemmerung, WWV 86D, act 2, scene 3): what is sung in it, one voice per singer or
+% choir part, with the same bars, metre and tempo as goetterdaemmerung_hagen_call.abc, which stays as it is.
+%
+% SOURCE: Richard Wagner, "Der Ring des Nibelungen", [4], "Goetterdaemmerung", full score, first edition.
+%   Mainz: B. Schott's Soehne, [1876]. Plate 21953. Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+%   urn:nbn:de:bvb:12-bsb11326151-5, score pages 283 to 297 (scans 297 to 311). The bars of each page are in
+%   goetterdaemmerung_hagen_call.abc.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO SINGS:
+%   Hag     Hagen, bass, A flat 3 to E flat 4: 10-47, alone. He stands on a rock at the back of the stage
+%   ChT1    the vassals, first tenors, A3 to A4: 60-120
+%   ChT2    second tenors, G3 to F4: 56-120
+%   ChB1    first basses, E flat 3 to F4: 54-120
+%   ChB2    second basses, E flat 3 to E flat 4: 62-120
+%   ChT1b, ChB1b  the lower of two men on one staff, 60-62 and 58-60: silent otherwise
+%   Four parts at once at most. 54 to 72 are single men, twos and threes, named over the notes; "(alle)",
+%   all, stands at 81 and 86.
+%
+% WHAT PLAYS THEM IN goetterdaemmerung_hagen_call.abc, to be silenced when someone sings: Hag (a bass
+%   trumpet) 10-47; ChT1 60-88, ChT2 56-88, ChB1 54-86, ChB2 62-86 (trombones; the two lower men are the
+%   chords in ChT1 and ChB1). Nothing else sounds in these voices. From 89 no voice plays the chorus:
+%   trombones, tubas and strings have its tune by themselves, as printed, and stay. StH, StL and StR are
+%   steer horns, not singers.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - the first w: line is the printed words, the second the same syllables in phonetic signs. Every note
+%     has its syllable; "_" holds the last one, over a tie too; "|" is the next bar
+%   - the tenors are printed in the tenor clef, at their sound
+%   - 92-93 and 98-99, first basses: two notes under one beam on "Wer", "giebt" and "uns": one syllable each
+%   - 113 and 114: the print writes "3" over the middle note of each group of three eighths; the rests
+%     belong to the groups
+%   - the print gives the singers no dynamics; the orchestra is f from 54, ff from 89
+%   - left out: courtesy accidentals
+%
+% STAGE DIRECTIONS: 48 "Hagen bleibt immer in seiner Stellung auf der Anhoehe" (he stays on the height); 54
+%   "Auf den verschiedenen Hoehenpfaden stuermen in Hast und Eile gewaffnete Mannen herbei; erst einzelne,
+%   dann immer mehrere zusammen" (armed men come storming down the paths, first one by one, then more and
+%   more together). His next line, "Ruestet euch wohl", begins in the bar after the piece's last.
+%
+% PRONUNCIATION: the German of the stage of about 1880, after Theodor Siebs, "Deutsche Buehnenaussprache",
+%   and Julius Hey, "Deutscher Gesangs-Unterricht" I (1884): every r the tongue's tip, "ei" a short a and a
+%   closed e, "au" a short a and a closed o, "eu" and, by Siebs's own word, the call "Hoiho", an open o and a
+%   closed oe; the h of "Wehe" is silent. Two signs are not in the table of the voice: the closed o and the
+%   closed oe that end "au" and "eu" without being a syllable. The firm start of a word's first vowel has
+%   no sign in the table and is not written: it belongs before every vowel that starts a word.
+%
+% PROOFREADING: every sung bar was read from the scan at two to three times its size, and 89 to 120 a second
+%   time on straightened staves with the notes' names beside the lines; 10 to 88 were compared by machine
+%   with the voices named above, and agree.
+X:1
+T:Hagens Ruf: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Goetterdaemmerung full score, first edition, 1876, plate 21953 (BSB 2 Mus.pr. 2859-4), pages 283-297
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:3/4
+L:1/16
+Q:1/4=100
+I:propagate-accidentals octave
+K:G
+V:Hag name="Hagen"
+V:ChT1 name="The vassals, first tenors"
+V:ChT1b name="The vassals, first tenors, the lower of two"
+V:ChT2 name="The vassals, second tenors"
+V:ChB1 name="The vassals, first basses"
+V:ChB1b name="The vassals, first basses, the lower of two"
+V:ChB2 name="The vassals, second basses"
+%
+[V:Hag] % Hagen
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z4 _D4 C4- | C12 | z4 _D4 C4- | C2C2 C8 | % bar 13
+w: Hoi-ho! | _ | Hoi-ho- | _ho-ho!
+w: hɔø̯-ho | _ | hɔø̯-ho- | _ho-ho
+[M:4/4]z4 C4 C7C | C2C2 z4 C3C C4 | [M:3/4]C12 | z12 | % bar 17
+w: Ihr Gi-bich's | Man-nen, ma-chet euch | auf!
+w: ir ɡi-bɪçs | ma-nən ma-xət ɔø̯ç | ao̯f
+D8 C4 | z12 | z4 D8- | D4 C4 z4 | % bar 21
+w: We-he! | | We- | _he!
+w: ve-ə | | ve- | _ə
+[M:4/4]z4 C8 C4 | z4 C8 C4 | [M:3/4]z12 | z12 | % bar 25
+w: Waf-fen! | Waf-fen!
+w: va-fən | va-fən
+[M:4/4]C8 C4 C4 | C12- C2z2 | [M:3/4][K:C]z12 | z4 C6C2 | % bar 29
+w: Waf-fen durch's | Land!_ | | Gu-te
+w: va-fən dʊrçs | lant_ | | ɡu-tə
+C8 A,4 | z4 C6C2 | C8 A,4 | z4 C6D2 | % bar 33
+w: Waf-fen! | Star-ke | Waf-fen! | Scharf zum
+w: va-fən | ʃtar-kə | va-fən | ʃarf tsʊm
+_E12 | z12 | z4 _D8- | _D12- | % bar 37
+w: Streit! | | Noth | _
+w: ʃtrae̯t | | not | _
+_D4 _A,4 A,4- | _A,4 z8 | z4 D8- | D8- D2z2 | % bar 41
+w: _ ist da! | _ | Noth! | __
+w: _ ɪst da | _ | not | __
+D8 ^C2z2 | D6^C2 z4 | z4 _D4 C4- | C12 | % bar 45
+w: We-he! | We-he! | Hoi-ho! | _
+w: ve-ə | ve-ə | hɔø̯-ho | _
+z4 _D4 C4- | C2C2 C8 | z12 | z12 | % bar 49
+w: Hoi-ho- | _ho-ho!
+w: hɔø̯-ho- | _ho-ho
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+z8 | z8 | z8 | z8 | % bar 61
+z8 | z8 | z8 | z8 | % bar 65
+z8 | z8 | z8 | z8 | % bar 69
+z8 | z8 | z8 | z8 | % bar 73
+z8 | z8 | z8 | z8 | % bar 77
+z8 | z8 | z8 | z8 | % bar 81
+z8 | z8 | z8 | z8 | % bar 85
+z8 | z8 | z8 | z8 | % bar 89
+z8 | z8 | z8 | z8 | % bar 93
+z8 | z8 | z8 | z8 | % bar 97
+z8 | z8 | z8 | z8 | % bar 101
+z8 | z8 | z8 | z8 | % bar 105
+z8 | z8 | z8 | z8 | % bar 109
+z8 | z8 | z8 | % bar 112
+z8 | % bar 113
+z8 | z8 | z8 | z8 | % bar 117
+z8 | z8 | z8 | [M:3/4][K:C]z12 | % bar 121
+z12 |] % bar 122
+[V:ChT1] % The vassals, first tenors
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z12 | z12 | z12 | z12 | % bar 13
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 17
+z12 | z12 | z12 | z12 | % bar 21
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 25
+[M:4/4]z16 | z16 | [M:3/4][K:C]z12 | z12 | % bar 29
+z12 | z12 | z12 | z12 | % bar 33
+z12 | z12 | z12 | z12 | % bar 37
+z12 | z12 | z12 | z12 | % bar 41
+z12 | z12 | z12 | z12 | % bar 45
+z12 | z12 | z12 | z12 | % bar 49
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+z8 | z8 | "^Zwei Mannen"z4 z2E2 | E4 E2E2 | % bar 61
+w: | | Was | ruft es zu
+w: | | vas | ruft ɛs tsu
+G8 | z8 | z8 | z8 | % bar 65
+w: Heer?
+w: her
+z8 | z8 | z8 | "^Zwei Mannen"z2F2 (3:2:3F2F2F2 | % bar 69
+w: | | | Wir kom-men mit
+w: | | | vir kʰɔ-mən mɪt
+C4 z4 | z8 | "^Drei Mannen"z2_G4B,2 | z4 F4- | % bar 73
+w: Wehr. | | Ha-gen! | Ha-
+w: ver | | ha-ɡən | ha-
+F4 =B,2z2 | z4 F4- | F4 =B,2z2 | z8 | % bar 77
+w: _gen! | Ha- | _gen!
+w: _ɡən | ha- | _ɡən
+z4 z2F2 | F8- | F8 | "^(alle)"z4 F4- | % bar 81
+w: Hoi- | ho! | _ | Ha-
+w: hɔø̯- | ho | _ | ha-
+F4 =B,2z2 | z4 F4- | F4 =B,2z2 | z8 | % bar 85
+w: _gen! | Ha- | _gen!
+w: _ɡən | ha- | _ɡən
+"^(alle)"z4 z2F2 | F8- | F8 | z8 | % bar 89
+w: Hoi- | ho! | _
+w: hɔø̯- | ho | _
+z8 | z8 | z8 | E4 E3E | % bar 93
+w: | | | Wer giebt uns
+w: | | | ver ɡipt ʊns
+A4- A2z2 | z8 | z8 | z8 | % bar 97
+w: Streit?_
+w: ʃtrae̯t_
+z8 | =E4 E3E | =A4- A2z2 | z4 C4- | % bar 101
+w: | Wer giebt uns | Streit?_ | Wer
+w: | ver ɡipt ʊns | ʃtrae̯t_ | ver
+C4 C3D | E2z2 z4 | z8 | z8 | % bar 105
+w: _ giebt uns | Streit?
+w: _ ɡipt ʊns | ʃtrae̯t
+E2D2 C2B,2 | =A,2z2 z4 | E2D2 C2B,2 | =A,2z2 z4 | % bar 109
+w: Wel-che Noth ist | da? | Wel-cher Feind ist | nah'?
+w: vɛl-çə not ɪst | da | vɛl-çər fae̯nt ɪst | na
+z8 | z2zB, B,3E | G2z2 z2zB, | % bar 112
+w: | Mit schar-fer | Wehr. Wir
+w: | mɪt ʃar-fər | ver vir
+B,2B,E G2C2 | % bar 113
+w: kom-men mit Waf-fen.
+w: kʰɔ-mən mɪt va-fən
+z4 (3:2:3E2F2G2 | F8- | F8- | F8- | % bar 117
+w: Wer giebt uns | Noth? | _ | _
+w: ver ɡipt ʊns | not | _ | _
+F2z2 ^F4- | ^F8- | ^F2z2 G2=A,2 | [M:3/4][K:C]z12 | % bar 121
+w: _ Ho! | _ | _ Ha-gen!
+w: _ ho | _ | _ ha-ɡən
+z12 |] % bar 122
+[V:ChT1b] % The vassals, first tenors, the lower of two
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z12 | z12 | z12 | z12 | % bar 13
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 17
+z12 | z12 | z12 | z12 | % bar 21
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 25
+[M:4/4]z16 | z16 | [M:3/4][K:C]z12 | z12 | % bar 29
+z12 | z12 | z12 | z12 | % bar 33
+z12 | z12 | z12 | z12 | % bar 37
+z12 | z12 | z12 | z12 | % bar 41
+z12 | z12 | z12 | z12 | % bar 45
+z12 | z12 | z12 | z12 | % bar 49
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+z8 | z8 | "^Zwei Mannen"z4 z2E2 | E4 E2E2 | % bar 61
+w: | | Was | ruft es zu
+w: | | vas | ruft ɛs tsu
+E8 | z8 | z8 | z8 | % bar 65
+w: Heer?
+w: her
+z8 | z8 | z8 | z8 | % bar 69
+z8 | z8 | z8 | z8 | % bar 73
+z8 | z8 | z8 | z8 | % bar 77
+z8 | z8 | z8 | z8 | % bar 81
+z8 | z8 | z8 | z8 | % bar 85
+z8 | z8 | z8 | z8 | % bar 89
+z8 | z8 | z8 | z8 | % bar 93
+z8 | z8 | z8 | z8 | % bar 97
+z8 | z8 | z8 | z8 | % bar 101
+z8 | z8 | z8 | z8 | % bar 105
+z8 | z8 | z8 | z8 | % bar 109
+z8 | z8 | z8 | % bar 112
+z8 | % bar 113
+z8 | z8 | z8 | z8 | % bar 117
+z8 | z8 | z8 | [M:3/4][K:C]z12 | % bar 121
+z12 |] % bar 122
+[V:ChT2] % The vassals, second tenors
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z12 | z12 | z12 | z12 | % bar 13
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 17
+z12 | z12 | z12 | z12 | % bar 21
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 25
+[M:4/4]z16 | z16 | [M:3/4][K:C]z12 | z12 | % bar 29
+z12 | z12 | z12 | z12 | % bar 33
+z12 | z12 | z12 | z12 | % bar 37
+z12 | z12 | z12 | z12 | % bar 41
+z12 | z12 | z12 | z12 | % bar 45
+z12 | z12 | z12 | z12 | % bar 49
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | "^Ein Manne"z4 z2C2 | C4 C2C2 | % bar 57
+w: | | Was | ruft es zu
+w: | | vas | ruft ɛs tsu
+E8 | z8 | "^Ein andrer Manne"z4 z2C2 | C4 C2C2 | % bar 61
+w: Heer? | | Was | ruft es zu
+w: her | | vas | ruft ɛs tsu
+C8 | "^Zwei Mannen"z2E2 (3:2:3E2E2E2 | E2C2 z4 | "^Zwei andere"z2E2 (3:2:3E2E2E2 | % bar 65
+w: Heer? | Wir kom-men mit | Waf-fen! | Wir kom-men mit
+w: her | vir kʰɔ-mən mɪt | va-fən | vir kʰɔ-mən mɪt
+B,4 z4 | "^Zwei Mannen"z2F2 (3:2:3F2F2F2 | C4 z4 | z8 | % bar 69
+w: Wehr! | Wir kom-men mit | Wehr.
+w: ver | vir kʰɔ-mən mɪt | ver
+z8 | "^Drei Mannen"z2E4B,2 | z8 | z4 F4- | % bar 73
+w: | Ha-gen! | | Ha-
+w: | ha-ɡən | | ha-
+F4 =B,2z2 | z4 F4- | F4 =B,2z2 | z8 | % bar 77
+w: _gen! | Ha- | _gen!
+w: _ɡən | ha- | _ɡən
+z4 z2F2 | F8- | F8 | "^(alle)"z4 F4- | % bar 81
+w: Hoi- | ho! | _ | Ha-
+w: hɔø̯- | ho | _ | ha-
+F4 =B,2z2 | z4 F4- | F4 =B,2z2 | z8 | % bar 85
+w: _gen! | Ha- | _gen!
+w: _ɡən | ha- | _ɡən
+"^(alle)"z4 z2F2 | F8- | F8 | z8 | % bar 89
+w: Hoi- | ho! | _
+w: hɔø̯- | ho | _
+z8 | z8 | z8 | _C4 C3C | % bar 93
+w: | | | Wer giebt uns
+w: | | | ver ɡipt ʊns
+E4- E2z2 | z8 | z8 | z8 | % bar 97
+w: Streit?_
+w: ʃtrae̯t_
+z8 | C4 C3C | =E4- E2z2 | z4 C4- | % bar 101
+w: | Wer giebt uns | Streit?_ | Wer
+w: | ver ɡipt ʊns | ʃtrae̯t_ | ver
+C4 C3D | E2z2 z4 | z2G,2 C2CD | E2z2 z4 | % bar 105
+w: _ giebt uns | Streit? | Ist Gun-ther in | Noth?
+w: _ ɡipt ʊns | ʃtrae̯t | ɪst ɡʊn-tər ɪn | not
+E2D2 C2B,2 | =A,2z2 z4 | E2D2 C2B,2 | =A,2z2 z4 | % bar 109
+w: Wel-che Noth ist | da? | Wel-cher Feind ist | nah'?
+w: vɛl-çə not ɪst | da | vɛl-çər fae̯nt ɪst | na
+z2zB, (3:2:3C2C2D2 | E2B,2 z4 | z2zB, (3:2:3C2C2D2 | % bar 112
+w: Wir kom-men mit | Waf-fen, | Mit schnei-di-ger
+w: vir kʰɔ-mən mɪt | va-fən | mɪt ʃnae̯-dɪ-ɡər
+E2z2 z4 | % bar 113
+w: Wehr.
+w: ver
+(3:2:3z2C2D2 E2z2 | z3E E4- | E8- | E8- | % bar 117
+w: Wel-cher Streit? | Hoi-ho! | _ | _
+w: vɛl-çər ʃtrae̯t | hɔø̯-ho | _ | _
+E2z2 E4- | E8- | E2z2 =E2=A,2 | [M:3/4][K:C]z12 | % bar 121
+w: _ Ho! | _ | _ Ha-gen!
+w: _ ho | _ | _ ha-ɡən
+z12 |] % bar 122
+[V:ChB1] % The vassals, first basses
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z12 | z12 | z12 | z12 | % bar 13
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 17
+z12 | z12 | z12 | z12 | % bar 21
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 25
+[M:4/4]z16 | z16 | [M:3/4][K:C]z12 | z12 | % bar 29
+z12 | z12 | z12 | z12 | % bar 33
+z12 | z12 | z12 | z12 | % bar 37
+z12 | z12 | z12 | z12 | % bar 41
+z12 | z12 | z12 | z12 | % bar 45
+z12 | z12 | z12 | z12 | % bar 49
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]"^Ein Manne"z4 z2G,2 | C6C2 | C8 | z8 | % bar 57
+w: Was | tos't das | Horn?
+w: vas | tʰost das | hɔrn
+"^Zwei Mannen, 1 und 2"z4 z2C2 | E6E2 | E4- E2z2 | z8 | % bar 61
+w: Was | tos't das | Horn?_
+w: vas | tʰost das | hɔrn_
+z8 | z8 | z2C2 (3:2:3C2C2C2 | E2C2 z4 | % bar 65
+w: | | Wir kom-men mit | Waf-fen.
+w: | | vir kʰɔ-mən mɪt | va-fən
+"^Drei Mannen"z4 B,4 | =B,6B,2 | C8 | z8 | % bar 69
+w: Was | tos't das | Horn?
+w: vas | tʰost das | hɔrn
+"^Drei andere"z2E,2 (3:2:3_G,2G,2B,2 | E2B,2 z4 | z8 | =B,B,3- B,4- | % bar 73
+w: Wir kom-men mit | Waf-fen. | | Hoi-ho!_
+w: vir kʰɔ-mən mɪt | va-fən | | hɔø̯-ho_
+=B,4 z4 | =B,B,3- B,4- | =B,4 z4 | =B,4 F,2z2 | % bar 77
+w: _ | Hoi-ho!_ | _ | Ha-gen!
+w: _ | hɔø̯-ho_ | _ | ha-ɡən
+=B,4 F,2z2 | z8 | z8 | "^(alle)"_CC3- C4- | % bar 81
+w: Ha-gen! | | | Hoi-ho!_
+w: ha-ɡən | | | hɔø̯-ho_
+_C4 z4 | _CC3- C4- | _C4 z4 | _C4 F,2z2 | % bar 85
+w: _ | Hoi-ho!_ | _ | Ha-gen!
+w: _ | hɔø̯-ho_ | _ | ha-ɡən
+"^(alle)"_C4 F,2z2 | z8 | z8 | z4 E3_D | % bar 89
+w: Ha-gen! | | | Wel-che
+w: ha-ɡən | | | vɛl-çə
+_C3B, A,2z2 | E3_D _C3B, | A,2z2 E3_D | _C3B, A,3_G, | % bar 93
+w: Noth ist da? | Wel-cher Feind ist | nah'? Wer_ | giebt_ uns_
+w: not ɪst da | vɛl-çər fae̯nt ɪst | na ver_ | ɡipt_ ʊns_
+F,4- F,2z2 | z4 =E3D | C3=B, =A,2z2 | =E3D C3=B, | % bar 97
+w: Streit?_ | Wel-cher | Feind ist nah? | Wel-che Noth ist
+w: ʃtrae̯t_ | vɛl-çər | fae̯nt ɪst na | vɛl-çə not ɪst
+=A,2z2 =E3D | C3=B, =A,3G, | ^F,4- F,2z2 | C8- | % bar 101
+w: da? Wer_ | giebt_ uns_ | Streit?_ | Ha-
+w: da ver_ | ɡipt_ ʊns_ | ʃtrae̯t_ | ha-
+C2G,2 z4 | z8 | z8 | z2G,2 B,2B,B, | % bar 105
+w: _gen! | | | Ist Gun-ther in
+w: _ɡən | | | ɪst ɡʊn-tər ɪn
+E2z2 z4 | z2A,2 G,2F,2 | E2z2 z4 | z2A,2 G,2F,2 | % bar 109
+w: Noth? | Wer giebt uns | Streit? | Wer ist in
+w: not | ver ɡipt ʊns | ʃtrae̯t | ver ɪst ɪn
+G,2A,2 =A,2B,2 | C2z2 z4 | z2B,2 =A,2_A,2 | % bar 112
+w: Noth, wer giebt uns | Streit? | Wer ist in
+w: not ver ɡipt ʊns | ʃtrae̯t | ver ɪst ɪn
+G,2z2 (3:2:3z2D2E2 | % bar 113
+w: Noth? Wel-che
+w: not vɛl-çə
+(3:2:3F2E2D2 (3:2:3C2_C2B,2 | _C2zC C4- | _C8- | _C8- | % bar 117
+w: Noth, wel-cher Feind ist uns | nah', Hoi-ho! | _ | _
+w: not vɛl-çər fae̯nt ɪst ʊns | na hɔø̯-ho | _ | _
+_C2z2 =C4- | C8- | C2z2 C2=A,2 | [M:3/4][K:C]z12 | % bar 121
+w: _ Ho! | _ | _ Ha-gen!
+w: _ ho | _ | _ ha-ɡən
+z12 |] % bar 122
+[V:ChB1b] % The vassals, first basses, the lower of two
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z12 | z12 | z12 | z12 | % bar 13
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 17
+z12 | z12 | z12 | z12 | % bar 21
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 25
+[M:4/4]z16 | z16 | [M:3/4][K:C]z12 | z12 | % bar 29
+z12 | z12 | z12 | z12 | % bar 33
+z12 | z12 | z12 | z12 | % bar 37
+z12 | z12 | z12 | z12 | % bar 41
+z12 | z12 | z12 | z12 | % bar 45
+z12 | z12 | z12 | z12 | % bar 49
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+"^Zwei Mannen, 1 und 2"z4 z2G,2 | C6C2 | C4- C2z2 | z8 | % bar 61
+w: Was | tos't das | Horn?_
+w: vas | tʰost das | hɔrn_
+z8 | z8 | z8 | z8 | % bar 65
+z8 | z8 | z8 | z8 | % bar 69
+z8 | z8 | z8 | z8 | % bar 73
+z8 | z8 | z8 | z8 | % bar 77
+z8 | z8 | z8 | z8 | % bar 81
+z8 | z8 | z8 | z8 | % bar 85
+z8 | z8 | z8 | z8 | % bar 89
+z8 | z8 | z8 | z8 | % bar 93
+z8 | z8 | z8 | z8 | % bar 97
+z8 | z8 | z8 | z8 | % bar 101
+z8 | z8 | z8 | z8 | % bar 105
+z8 | z8 | z8 | z8 | % bar 109
+z8 | z8 | z8 | % bar 112
+z8 | % bar 113
+z8 | z8 | z8 | z8 | % bar 117
+z8 | z8 | z8 | [M:3/4][K:C]z12 | % bar 121
+z12 |] % bar 122
+[V:ChB2] % The vassals, second basses
+z12 | z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | z12 | % bar 9
+z12 | z12 | z12 | z12 | % bar 13
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 17
+z12 | z12 | z12 | z12 | % bar 21
+[M:4/4]z16 | z16 | [M:3/4]z12 | z12 | % bar 25
+[M:4/4]z16 | z16 | [M:3/4][K:C]z12 | z12 | % bar 29
+z12 | z12 | z12 | z12 | % bar 33
+z12 | z12 | z12 | z12 | % bar 37
+z12 | z12 | z12 | z12 | % bar 41
+z12 | z12 | z12 | z12 | % bar 45
+z12 | z12 | z12 | z12 | % bar 49
+z12 | z12 | z12 | z12 | % bar 53
+[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+z8 | z8 | z8 | z8 | % bar 61
+"^Zwei Mannen, 4 und 5"z2C2 (3:2:3C2C2C2 | C8 | "^Drei Mannen, 4, 5 und 6"z4 =A,4 | =A,6A,2 | % bar 65
+w: Wir kom-men mit | Wehr. | Was | tos't das
+w: vir kʰɔ-mən mɪt | ver | vas | tʰost das
+B,8 | z8 | "^Drei andere"z2E,2 (3:2:3_G,2G,2B,2 | =B,2F,2 z4 | % bar 69
+w: Horn? | | Wir kom-men mit | Waf-fen.
+w: hɔrn | | vir kʰɔ-mən mɪt | va-fən
+z8 | z8 | z8 | =B,B,3- B,4- | % bar 73
+w: | | | Hoi-ho!_
+w: | | | hɔø̯-ho_
+=B,4 z4 | =B,B,3- B,4- | =B,4 z4 | =B,4 F,2z2 | % bar 77
+w: _ | Hoi-ho!_ | _ | Ha-gen!
+w: _ | hɔø̯-ho_ | _ | ha-ɡən
+=B,4 F,2z2 | z8 | z8 | "^(alle)"_CC3- C4- | % bar 81
+w: Ha-gen! | | | Hoi-ho!_
+w: ha-ɡən | | | hɔø̯-ho_
+_C4 z4 | _CC3- C4- | _C4 z4 | _C4 F,2z2 | % bar 85
+w: _ | Hoi-ho!_ | _ | Ha-gen!
+w: _ | hɔø̯-ho_ | _ | ha-ɡən
+"^(alle)"_C4 F,2z2 | z8 | z8 | z8 | % bar 89
+w: Ha-gen!
+w: ha-ɡən
+_C3B, A,3_G, | F,2z2 _C3B, | A,3_G, F,2z2 | A,4 A,3A, | % bar 93
+w: Wel-che Noth ist | da? Wel-cher | Feind ist nah'? | Wer giebt uns
+w: vɛl-çə not ɪst | da vɛl-çər | fae̯nt ɪst na | ver ɡipt ʊns
+_C4- C2z2 | z8 | C3=B, =A,3G, | ^F,2z2 C3=B, | % bar 97
+w: Streit?_ | | Wel-cher Feind ist | nah? Wel-che
+w: ʃtrae̯t_ | | vɛl-çər fae̯nt ɪst | na vɛl-çə
+=A,3G, ^F,2z2 | =A,4 A,3A, | C4- C2z2 | z4 C4- | % bar 101
+w: Noth ist da? | Wer giebt uns | Streit?_ | Ha-
+w: not ɪst da | ver ɡipt ʊns | ʃtrae̯t_ | ha-
+C2G,2 z4 | z2G,2 C2G,G, | E,2z2 z4 | z8 | % bar 105
+w: _gen! | Ist Gun-ther in | Noth?
+w: _ɡən | ɪst ɡʊn-tər ɪn | not
+z8 | z2A,2 G,2F,2 | E2z2 z4 | z2A,2 G,2F,2 | % bar 109
+w: | Wer giebt uns | Streit? | Wer ist in
+w: | ver ɡipt ʊns | ʃtrae̯t | ver ɪst ɪn
+G,2z2 z4 | =A,2_A,2 G,2A,2 | =A,2z2 z4 | % bar 112
+w: Noth? | Wel-cher Feind ist | nah'?
+w: not | vɛl-çər fae̯nt ɪst | na
+(3:2:3z2A,2B,2 C2z2 | % bar 113
+w: Wel-che Noth?
+w: vɛl-çə not
+(3:2:3z2E2D2 (3:2:3C2_C2B,2 | A,2zA, A,4- | A,8- | A,8- | % bar 117
+w: Wel-che Noth, wel-cher | Feind? Hoi-ho! | _ | _
+w: vɛl-çə not vɛl-çər | fae̯nt hɔø̯-ho | _ | _
+A,2z2 G,4- | G,8- | G,2z2 ^F,2=A,2 | [M:3/4][K:C]z12 | % bar 121
+w: _ Ho! | _ | _ Ha-gen!
+w: _ ho | _ | _ ha-ɡən
+z12 |] % bar 122
