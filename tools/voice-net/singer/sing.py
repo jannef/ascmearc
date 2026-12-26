@@ -71,17 +71,17 @@ def place(who, singers):
     return shares / shares.sum()
 
 
-def changes(notes, key):
-    """When a note follows another within 0.15 s, and by how many semitones: [(s, step)]. `notes`: (from, to, key), s; `key`: the sung
+def changes(notes, key, seed):
+    """When a note follows another within 0.15 s, by how many semitones, and with what luck: [(s, step, luck)]. `notes`: (from, to, key), s; `key`: the sung
     pitch each 1/100 s. The moment is where that passes half-way, sought from 0.15 s before the note to 0.2 s after."""
-    out = []
+    out, dice = [], np.random.default_rng([seed, 4391])  # its own dice: the voice's other draws stay as they are
     for (_, off, old), (on, to, new) in zip(notes, notes[1:]):
         if on - off >= 0.15 or old == new:
             continue
         a, b = (max(round(100 * x), 0) for x in (on, to))
         middle = (old + new) / 2 + np.median(key[a : max(b, a + 1)] - new)
         near = [t for t in range(max(a - 15, 0), min(a + 20, len(key)) - 1) if (key[t] - middle) * (key[t + 1] - middle) <= 0 < (key[t + 1] - key[t]) * (new - old)]
-        out.append((min(near, key=lambda t: abs(t - a)) / 100 if near else on, new - old))
+        out.append((min(near, key=lambda t: abs(t - a)) / 100 if near else on, new - old, float(dice.normal())))
     return out
 
 
@@ -157,7 +157,7 @@ def main():
         line = np.interp(np.arange(len(known)), np.flatnonzero(known), curves["key"][known])
         torch.manual_seed(a.chance)
         with torch.no_grad():
-            y = voice(*given, who, changes=changes(score.get("notes", []), line))[0].cpu().numpy()
+            y = voice(*given, who, changes=changes(score.get("notes", []), line, a.chance))[0].cpu().numpy()
         path = out / f"{name}.wav" if sung else out / rows[name]["file"]
         path.parent.mkdir(parents=True, exist_ok=True)
         soundfile.write(path, limited(y, RATE), RATE, subtype="FLOAT")

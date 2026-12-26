@@ -832,3 +832,25 @@ Beside it the same for ours *with* the rule, which has one size for all: its spr
 - The new rule holds if, on the check half (three draws): the middle change's noise and the one that nine of ten lie under are each within 2 dB of the real men's; held notes and the quickest movement as before; and, over breaths with four changes or more, its noise in held notes does not grow
   from the first third of the breath to the last by more than without it (0.3 dB).
 - One rule, set once. Then one pair for the ear, the same call.
+
+**The spread is wide** (first half, 1624 changes). Real less ours without the rule at 200-1200 Hz, dB: a tenth lie under -2.6, a quarter under 0.2, half under 4.0, three quarters under 8.2, nine tenths under 11.7. The one-size rule adds 0.4 1.6 3.5 5.5 8.3.
+Within a singer and a size of step the real ones spread by 4.7 dB, those of the rule by 3.3: 1.42 times (bound 1.25). At 43 of 100 changes the real men have less than 3 dB more than ours, at 16 over 10.
+
+**Nothing tells the strong ones well enough.** The best is the step: larger ones and downward ones have more (5 semitones and over: down 10.2 dB, up 6.1), and that takes the unexplained spread only from 5.2 to 4.8 dB. The place in the breath, the notes' lengths, the loudness, its dip and the slide's length give next to nothing.
+Two changes that follow each other are a little alike (0.33). So each change draws its strength, by the seed, about a middle that the step's size and direction give. The old rule gave large steps upward about half as much again as real men have, and the owner's call is full of them.
+
+**On the other half** (three draws, 17:17): **by the letter it fails, by little, and it is not set again.**
+
+| 200-1200 Hz, noise over the partials, dB | a quarter under | half under | three quarters | nine tenths |
+|---|---|---|---|---|
+| real men | -34.3 | -29.0 | -23.9 | -18.9 |
+| without | -37.5 | -34.1 | -30.5 | -27.2 |
+| one size | -33.5 | -31.0 | -26.8 | -22.3 |
+| drawn | -34.8 | -31.2 | -26.3 | -21.5 |
+
+- The middle change lacks 2.2 dB and the ninth tenth 2.6 (bound 2 each). Two draws differ by up to 1.0 and 2.4 there. Over the whole spread it is no better than one size: closer at the strong end, a little further at the middle.
+- Held notes: 0.2 dB at most from those without. The quickest movement grows by 0.3 dB at most, and by more than two draws differ in three of its eleven bands: a fail by the letter. Jumps 1.2 a minute against 0.6, real 2.24: more than before, under the real.
+- It does not add up over a breath: from the first third to the last the held notes' noise grows by 0.6 dB, without the rule by 1.0, in real men it falls by 1.0.
+
+*For the ear:* the same call, the same two performances. The strengths drawn (1 = the most of the table): 0.84 0.83 0.69 0.45 0.40 0.28 0.59 in the first, 1.16 0.91 0.32 0.02 0.48 0.29 0.08 in the second; one size had 0.95 at the fifths. The noise after its changes, 200-1200 Hz: -27 and -33 dB, one size -28 and -27, none -33 and -33.
+So the first performance has as much of it as what was heard as running out of breath, and only the second has clearly less. `--stir` stays off until the ear has decided.

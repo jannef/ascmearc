@@ -330,8 +330,9 @@ def at_key(f0, table):
 
 
 def stirred(changes, table, n, freq):
-    """[n, bins] dB more breath about each change of note (seconds, semitones): `table["bands"]` says for a frequency how much
-    after a large step and for how long, `table["steps"]` how much of it a step has. Where two meet, the greater."""
+    """[n, bins] dB more breath about each change of note (seconds, semitones, luck): `table["bands"]` says for a frequency how much
+    at most and for how long, `table["steps"]` how much of it a step has: the middle, and how far a luck of 1 (`sing.changes`) goes from
+    it. In real men some changes have much and many none. Where two meet, the greater."""
     bands = torch.tensor(table["bands"], dtype=freq.dtype, device=freq.device)
     at = torch.log(freq.clamp(min=20)).contiguous()
     to = torch.log(bands[:, 0]).contiguous()
@@ -340,10 +341,10 @@ def stirred(changes, table, n, freq):
     most, last = (bands[k - 1, 1:] * (1 - share) + bands[k, 1:] * share).T
     soft = lambda x: (lambda y: y * y * (3 - 2 * y))(x.clamp(0, 1))
     out = torch.zeros(n, len(freq), device=freq.device)
-    keys, sizes = zip(*table["steps"])
-    for when, step in changes:
+    keys, middle, spread = zip(*table["steps"])
+    for when, step, luck in changes:
         ms = 1000 * (torch.arange(n, device=freq.device)[:, None] * HOP / RATE - when)
-        size = float(np.interp(step, keys, sizes))
+        size = float(np.clip(np.interp(step, keys, middle) + luck * np.interp(step, keys, spread), 0, 1.5))
         out = torch.maximum(out, size * most * soft((ms - table["from"]) / -table["from"]) * soft((last + table["fall"] - ms) / table["fall"]))
     return out
 
