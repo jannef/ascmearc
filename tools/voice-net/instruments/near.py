@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "curves"), str(HERE.parent)]
 import measure  # noqa: E402
 import moves  # noqa: E402
