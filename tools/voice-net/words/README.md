@@ -136,8 +136,9 @@ of a second off, and two nets make the same mistake: do not trust their agreemen
 
 ## Where the free voice loses words, and a cure (26 December, 14:40)
 
-Real singers, unaccompanied, are written down whole by Whisper: 12 women, actors, on two plain sentences (132 takes) 100 % of the words, 15 trained singers on "Row, row" 98.5 %. The same sentences, tune and
-pace from us: `free` 56 ± 15 %, `plain` 43 ± 11 %. So the measure has room, and both voices lie far under it. (No German to compare.)
+Real singers, unaccompanied, are written down whole by Whisper: 11 women, actors, on two plain sentences (132 takes) 100 % of the words, 15 trained singers on "Row, row" 98.5 %. `free` on the actors' tune and
+their own lengths of note: 75 ± 7 % as we wrote the words, **99 ± 1 % with the r after vowels ("are", "door") that they sing** (log probability -1.49, theirs -1.50). By letters a gap stays: 84 % against 96 %,
+-0.77 ± 0.09 against -0.38, most of it in "ds" and "gs" ("kings" for "kids"). (No German to compare.)
 
 `free` against `plain` with today's tools, 36 sentences, three seeds: English 79 against 89 % of the words, but **German 85 against 73**. One part swapped at a time, share of the English gap closed
 (Whisper / letters, log probability): plain's consonants, joined in 20 ms, 0 and 47 %; breath 12 dB down in the vowels, nothing; peaks as sharp as plain's, 9 and -11 %; glides twice as quick 39 and 7 %, slower
@@ -146,3 +147,11 @@ worse; **plain's colour in the vowels 98 and 129 %**. It lies above 1.1 kHz and 
 **Half of it does both** (criteria before; chosen from five ways of taking a part): English +0.20 ± 0.07 and +0.34 ± 0.06, German -0.04 ± 0.03 and +0.07 ± 0.05; on 18 other sentences English +0.12 ± 0.04 and
 +0.24 ± 0.06, German +0.06 ± 0.03 and +0.06 ± 0.07. That is: both mouths sing the vowel, the difference of their spectra (partial by partial to 5.5 kHz, smoothed over 11 frames, without its middle) is halved and laid on
 `free`. Not in the tools until someone has listened.
+
+**The r after a vowel** (rule before the run): 23 English lines, `free`, three seeds, with it against without: Whisper +0.33 ± 0.10, letters +0.15 ± 0.09, words 86 for 76 %. So an English score that must be understood writes
+`hɜɹ`, `dɔɹ`, `ʌn dəɹ`. The recognisers learned mostly from Americans; whether it is lovelier is for the ear.
+
+**Which part of the sound parts us from a real one?** 54 pairs, a real take and ours on the same words, laid on each other sound by sound; consonants, the 50 ms beside them, vowels' colour, pitch, timing and loudness
+swapped one at a time. It cannot be told so: every part of either voice spoils the other, the real one's in ours too, so what is heard is the joining. By eye, then measured: between "d" and "z" our mouth opens for a moment
+(700 to 2500 Hz: -23 dB; a hand-labelled singer, 286 cases: -35), "g" has a burst of its own before "z" (-16 for -41), and z's voice is 9 dB too strong. Mended, first the opening, then all three, it lies
+on that singer's course, and **words are no clearer** (24 new lines full of clusters: English -0.07 ± 0.05 and -0.04 ± 0.03, then -0.11 ± 0.06 and -0.09 ± 0.04). So nothing was changed.
