@@ -15,12 +15,12 @@
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use core::ops::{Range, RangeInclusive};
+use core::ops::Range;
 
 use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{NoteParam, Score, Word};
 use ascmearc_score::time::{TempoMap, Time};
-use ascmearc_synth::Phone;
+use ascmearc_synth::phone::{Phone, within};
 use ascmearc_synth::sound::{Formants, Part, Singer, Vowel, VowelRow};
 
 use crate::Error;
@@ -81,55 +81,24 @@ pub struct Sign {
 
 impl Sign {
     fn check(&self) -> Result<(), String> {
-        let consonant = &self.consonant;
+        let consonant = self.consonant != Phone::default();
         let Some(mix) = &self.vowel else {
-            if *consonant == Phone::default() {
+            if !consonant {
                 return Err("neither a vowel nor a consonant".into());
             }
-            within("hold", self.hold, &(0.005..=1.0))?;
-            for [place, lean, loss] in consonant.mouth {
-                within("a place", place, &HERTZ)?;
-                within("a lean", lean, &(0.0..=1.0))?;
-                within("a loss", loss, &DB)?;
-            }
-            let Phone {
-                into, out, shut, ..
-            } = *consonant;
-            for (name, x) in [("into", into), ("out", out), ("shut", shut)] {
-                within(name, x, &(0.001..=1.0))?;
-            }
-            let ([place, db, width], [dip, swallowed]) = (consonant.nose, consonant.dip);
-            within("the nose's dB", db, &DB)?;
-            for (name, place, width) in [("nose", place, width), ("dip", dip, swallowed)] {
-                if [place, width] != [0.0; 2] {
-                    within(name, place, &HERTZ)?;
-                    within(name, width, &HERTZ)?;
-                }
-            }
-            return Ok(());
+            within("hold", self.hold, 0.005..=1.0)?;
+            return self.consonant.check(false);
         };
-        if *consonant != Phone::default() {
+        if consonant {
             return Err("a vowel and a consonant".into());
         }
-        within("hold", self.hold, &(0.0..=1.0))?;
+        within("hold", self.hold, 0.0..=1.0)?;
         let shares = [mix.ah, mix.ooh, mix.oh, mix.eh, mix.ee];
         for share in shares {
-            within("a vowel's share", share, &(0.0..=1.0))?;
+            within("a vowel's share", share, 0.0..=1.0)?;
         }
-        within("the vowels' shares", shares.iter().sum(), &(0.9..=1.1))
+        within("the vowels' shares", shares.iter().sum(), 0.9..=1.1)
     }
-}
-
-/// What a number of a sound may be, in hertz and in dB.
-const HERTZ: RangeInclusive<f64> = 20.0..=20000.0;
-const DB: RangeInclusive<f64> = -60.0..=60.0;
-
-fn within(what: &str, x: f64, range: &RangeInclusive<f64>) -> Result<(), String> {
-    if range.contains(&x) {
-        return Ok(());
-    }
-    let (from, to) = (range.start(), range.end());
-    Err(format!("{what}: {x} is not from {from} to {to}"))
 }
 
 /// Shares of a voice's five vowels.
@@ -191,7 +160,7 @@ impl Alphabet {
             ("falls", self.falls, &share),
             ("rises", self.rises, &share),
         ] {
-            within(name, x, range)?;
+            within(name, x, range.clone())?;
         }
         for (k, sign) in self.sign.iter().enumerate() {
             let ipa = &sign.ipa;
@@ -500,6 +469,8 @@ impl<'a> Layer<'a> {
                 .chain([&mut phone.nose[0], &mut phone.dip[0]])
                 .for_each(|place| *place *= shorter);
         }
+        (phone.check(row.vowel.is_some()))
+            .map_err(|why| Error::invalid(format!("the sign \"{}\", so sung: {why}", row.ipa)))?;
         self.made.push((singer, sign));
         self.out.phones.push(phone);
         Ok(self.made.len() as u32 - 1)
