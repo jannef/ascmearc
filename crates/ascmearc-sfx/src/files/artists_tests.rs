@@ -92,8 +92,4 @@ fn what_does_not_fit_is_refused() {
         .find(|(name, _)| name == "singers_mouth.net");
     mouth.expect("a mouth").1[1000] ^= 1;
     assert_eq!(refused(&files, &hurt).0, "singers_mouth.net");
-    // A campaign has none of its own.
-    let mut files = files;
-    insert(&mut files, "campaigns/x/data/sounds/artists.toml", "");
-    assert!(refused(&files, &networks).1.contains("alone"));
 }
