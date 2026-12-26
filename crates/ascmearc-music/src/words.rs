@@ -6,7 +6,8 @@
 //! [`Alphabet::share`] of it, and when they need more all are shortened alike, so none is lost. The
 //! consonants that begin a breath begin before the beat, in the rest; with no rest there they push
 //! into their own note. A held syllable and a skipped note keep the vowel, and a breath with no
-//! syllable at all is sung on the patch's own. The pitch steps where its note's consonants begin.
+//! syllable at all is sung on the patch's own. The last consonants of a breath are longer and go on into
+//! the rest. The pitch steps within the consonants.
 //!
 //! What a vowel is, is the singer's: a sign says how much of each of the five vowels every kind of
 //! voice has it is ([`Mix`]). A consonant's places are the [`REFERENCE`]'s, and are moved by how
@@ -16,6 +17,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::ops::Range;
 
+use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{NoteParam, Score, Word};
 use ascmearc_score::time::{TempoMap, Time};
 use ascmearc_synth::Phone;
@@ -27,6 +29,18 @@ use crate::playback::Refusal;
 
 /// Whose mouth, at size 1, the table's consonants are written for.
 const REFERENCE: Part = Part::Alto;
+
+/// The breath's last consonants are so much longer, and this share of them lies before its end.
+const LAST: f64 = 2.0;
+const BEFORE: f64 = 0.4;
+/// Two consonants of one place are one, so much longer.
+const HELD: f64 = 1.5;
+/// Where in the consonants' time the pitch leaves for the next note, falling and rising: it is half
+/// way some 55 and 30 ms before the vowel, as trained singers' is.
+const FALLS: f64 = 0.3;
+const RISES: f64 = 0.7;
+/// Seconds before the next breath that the last one's sounds leave free.
+const ONSET: f64 = 0.1;
 
 /// The signs a piece's words may use, and what all of them share.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -105,6 +119,13 @@ struct Syllable {
 }
 
 impl Alphabet {
+    /// Whether two signs are consonants made at one place.
+    fn same(&self, one: usize, two: usize) -> bool {
+        let [one, two] = [one, two].map(|k| &self.sign[k]);
+        let place = |sign: &Sign| [1, 2].map(|k| [0, 1].map(|x| sign.consonant.mouth[k][x]));
+        one.vowel.is_none() && two.vowel.is_none() && place(one) == place(two)
+    }
+
     /// `text` read, the longest sign first; the marks of stress and length say nothing here, where
     /// the notes do. The error names the sign.
     fn read(&self, text: &str) -> Result<Syllable, String> {
@@ -194,7 +215,7 @@ impl<'a> Layer<'a> {
     fn breath(&mut self, singer: &'a Singer, words: &[Word], first: usize) -> Result<(), Refusal> {
         let score = &self.out.score;
         let note = score.notes[self.note as usize];
-        let (onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
+        let (mut onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
         // What is free before it: up to the voice's last note, or where the piece or its loop begins.
         let turn = score.looped.map_or(Ok(0), |l| self.ticks(l.from))?;
         let mut free = if onset >= turn { turn } else { 0 };
@@ -202,6 +223,14 @@ impl<'a> Layer<'a> {
         if let Some(last) = before.rev().find(|n| n.channel == note.channel) {
             free = free.max(self.ticks(last.end())?);
         }
+        // And after it: up to the voice's next note, or where the piece ends.
+        let mut until = self.ticks(score.length)?;
+        let after = score.notes[self.note as usize + 1..].iter();
+        for next in after.filter(|n| n.channel == note.channel).take(1) {
+            let onset = self.ticks(next.onset)?;
+            until = until.min(onset.saturating_sub(self.length(ONSET, onset)));
+        }
+        let rest = (0.8 * until.saturating_sub(end) as f64) as u64;
         let mut read = Vec::with_capacity(words.len());
         for (k, word) in words.iter().enumerate() {
             let syllable = self.ipa.read(&word.text).map_err(|why| Refusal::Word {
@@ -222,13 +251,24 @@ impl<'a> Layer<'a> {
             // The sounds between two vowels: how the last syllable ends and the next begins.
             let ending = (k.checked_sub(1)).map(|k| &read[k].1);
             let next = read.get(k);
-            let mut sounds: Vec<usize> = Vec::new();
-            sounds.extend(ending.iter().flat_map(|s| &s.signs[s.vowel + 1..]));
-            sounds.extend(next.iter().flat_map(|(_, s)| &s.signs[..s.vowel]));
+            let ends = ending.map_or(&[][..], |s| &s.signs[s.vowel + 1..]);
+            let begins = next.map_or(&[][..], |(_, s)| &s.signs[..s.vowel]);
+            let (mut sounds, mut ended) = (Vec::<(usize, f64)>::new(), ends.len());
+            for (i, &sound) in ends.iter().chain(begins).enumerate() {
+                let hold = self.ipa.sign[sound].hold;
+                match sounds.last_mut() {
+                    // The mouth shuts once and lets go once.
+                    Some(last) if self.ipa.same(last.0, sound) => {
+                        *last = (sound, HELD * hold);
+                        ended -= usize::from(i < ends.len());
+                    }
+                    _ => sounds.push((sound, hold * if next.is_none() { LAST } else { 1.0 })),
+                }
+            }
             let place = next.map_or(end, |(at, _)| *at);
-            let need: f64 = sounds.iter().map(|&s| self.ipa.sign[s].hold).sum();
+            let need: f64 = sounds.iter().map(|&(_, hold)| hold).sum();
             // A vowel straight after a vowel is glided to.
-            let open = (sounds.last()).is_none_or(|&s| self.ipa.sign[s].vowel.is_some());
+            let open = (sounds.last()).is_none_or(|&(s, _)| self.ipa.sign[s].vowel.is_some());
             let glide = if open && ending.is_some() && next.is_some() {
                 self.ipa.glide
             } else {
@@ -242,33 +282,39 @@ impl<'a> Layer<'a> {
                 (from, place + (need - (place - from)).min(most))
             } else {
                 let most = ((place - read[k - 1].0) as f64 * self.ipa.share) as u64;
-                (place - need.min(most), place)
+                // The last go on into the rest.
+                let after = if next.is_none() { rest } else { 0 };
+                let need = need.min(most + after);
+                let before = ((need as f64 * BEFORE) as u64).min(most);
+                let before = before.max(need.saturating_sub(after));
+                let from = place - if next.is_none() { before } else { need };
+                (from, from + need)
             };
-            if k == 0 && from < onset {
-                self.begin(from, note.end())?;
+            if from < onset || to > end {
+                onset = onset.min(from);
+                self.sound(onset, to.max(end))?;
             }
             let pace = (to - from) as f64 / need.max(1) as f64;
             // One after another; `run` is where the vowels' glide has got to.
             let (mut at, mut run) = (from, from);
-            let ended = ending.map_or(0, |s| s.signs.len() - s.vowel - 1);
-            for (i, &sound) in sounds.iter().enumerate() {
+            for (i, &(sound, hold)) in sounds.iter().enumerate() {
                 if i == ended {
-                    self.step(place, at)?;
+                    self.step(place, (at, to))?;
                 }
                 let sign = &self.ipa.sign[sound];
-                let until = (at + (pace * self.length(sign.hold, place) as f64) as u64).min(to);
+                let until = (at + (pace * self.length(hold, place) as f64) as u64).min(to);
                 let phone = self.phone(singer, sound)?;
                 if sign.vowel.is_some() {
                     self.record(RampParam::Vowel, at..until, vowel, i64::from(phone) * ONE);
                     (vowel, run) = (phone, until);
                 } else {
-                    let pace = (pace * ONE as f64) as i64;
+                    let pace = (pace * (hold / sign.hold) * ONE as f64) as i64;
                     self.record(RampParam::Consonant, at..until, phone, pace);
                 }
                 at = until;
             }
             if ended == sounds.len() {
-                self.step(place, at)?;
+                self.step(place, (at, at))?;
             }
             if let Some((_, syllable)) = next
                 && k > 0
@@ -293,39 +339,44 @@ impl<'a> Layer<'a> {
         (seconds / whole * self.tempo.grid() as f64) as u64
     }
 
-    /// The breath begins at `from`, before its first beat, and ends where it did.
-    fn begin(&mut self, from: u64, end: Time) -> Result<(), Error> {
-        let onset = (i64::try_from(from)
-            .ok()
-            .zip(i64::try_from(self.tempo.grid()).ok()))
-        .and_then(|(from, grid)| Time::new(from, grid));
+    /// The breath sounds from `from` to `to`: from before its first beat, and past its written end.
+    fn sound(&mut self, from: u64, to: u64) -> Result<(), Error> {
+        let onset = self.time(from)?;
+        let length = self.time(to)?.checked_sub(onset);
         let note = &mut self.out.score.notes[self.note as usize];
-        let length = onset.and_then(|onset| end.checked_sub(onset));
-        let (Some(onset), Some(length)) = (onset, length) else {
-            return Err(Error::invalid("a breath past the arithmetic"));
-        };
-        (note.onset, note.length) = (onset, length);
+        note.onset = onset;
+        note.length = length.ok_or_else(|| Error::invalid("a breath past the arithmetic"))?;
         Ok(())
     }
 
-    /// The note's pitch that steps at `at` steps at `from`.
-    fn step(&mut self, at: u64, from: u64) -> Result<(), Error> {
-        let grid = i64::try_from(self.tempo.grid()).unwrap_or(i64::MAX);
-        let time = |t: u64| i64::try_from(t).ok().and_then(|t| Time::new(t, grid));
-        let (Some(at), Some(from)) = (time(at), time(from)) else {
-            return Err(Error::invalid("a word past the arithmetic"));
-        };
-        let ramps = &mut self.out.score.note_ramps;
+    /// The note's pitch that steps at `at` steps while its consonants are sung, `from` to `to`.
+    fn step(&mut self, at: u64, (from, to): (u64, u64)) -> Result<(), Error> {
+        let at = self.time(at)?;
+        let ramps = &self.out.score.note_ramps;
+        let mut before = Fixed::ZERO;
         let first = ramps.partition_point(|r| r.note < self.note);
-        for r in ramps[first..]
-            .iter_mut()
-            .take_while(|r| r.note == self.note)
-        {
-            if r.param == NoteParam::Pitch && r.from == at {
-                r.from = from;
+        let own = ramps[first..].iter().take_while(|r| r.note == self.note);
+        for (k, r) in (first..).zip(own) {
+            if r.param != NoteParam::Pitch {
+                continue;
             }
+            if r.from == at {
+                let leaves = if r.start > before { RISES } else { FALLS };
+                let place = self.time(from + ((to - from) as f64 * leaves) as u64)?;
+                self.out.score.note_ramps[k].from = place;
+                break;
+            }
+            before = r.end;
         }
         Ok(())
+    }
+
+    /// `ticks` as the score counts.
+    fn time(&self, ticks: u64) -> Result<Time, Error> {
+        let grid = i64::try_from(self.tempo.grid()).ok();
+        (i64::try_from(ticks).ok().zip(grid))
+            .and_then(|(t, grid)| Time::new(t, grid))
+            .ok_or_else(|| Error::invalid("a word past the arithmetic"))
     }
 
     /// The number of `sign`'s phone for `singer`, made the first time it is asked for.

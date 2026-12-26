@@ -30,9 +30,10 @@
 #   l's second formant: a clear l's, about 1500 Hz, not an English one's; the nose's resonance, 250 to
 #     300 Hz, and its dips, 750 to 1250 Hz for m and 1450 to 2200 Hz for n (Fujimura): Coleman,
 #     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
-#   the times and the losses: set by hand, and by nobody's ear yet
+#   the lengths and the losses: measured on sung consonants against the vowels beside them; those of w, l,
+#     m, and n were then searched for the clearest words, with the third formants, and heard
 
-share = 0.5
+share = 0.65
 glide = 0.09
 
 [[sign]]
@@ -56,25 +57,25 @@ vowel = { eh = 0.7, ee = 0.3 }
 
 [[sign]]
 ipa = "j"
-hold = 0.05
-consonant = { mouth = [[300, 0, 7], [2380, 0.1, 8], [3470, 0.1, 9], [4000, 0.8, 11], [5000, 1, 11]], into = 0.07, out = 0.08, shut = 0.06 }
+hold = 0.11
+consonant = { mouth = [[300, 0, -3], [2380, 0.1, 5], [3470, 0.1, 2], [4000, 0.8, 8], [5000, 1, 11]], into = 0.07, out = 0.08, shut = 0.06 }
 
 [[sign]]
 ipa = "w"
-hold = 0.05
-consonant = { mouth = [[330, 0, 7], [700, 0.1, 9], [2470, 0.3, 17], [4000, 0.8, 19], [5000, 1, 19]], into = 0.07, out = 0.08, shut = 0.06 }
+hold = 0.108
+consonant = { mouth = [[330, 0, -5.5], [700, 0.1, 7.5], [2824, 0.3, 22.4], [4000, 0.8, 30.4], [5000, 1, 45.3]], into = 0.038, out = 0.059, shut = 0.06 }
 
 [[sign]]
 ipa = "l"
-hold = 0.075
-consonant = { mouth = [[360, 0, 8], [1500, 0.2, 11], [3000, 0.3, 11], [4000, 0.8, 15], [5000, 1, 15]], into = 0.045, out = 0.045, shut = 0.015 }
+hold = 0.0975
+consonant = { mouth = [[360, 0, -2.4], [1500, 0.2, 11], [3360, 0.3, 8], [4000, 0.8, 3.1], [5000, 1, 33.5]], into = 0.045, out = 0.045, shut = 0.015 }
 
 [[sign]]
 ipa = "m"
-hold = 0.085
-consonant = { mouth = [[280, 0, 14], [900, 0.89, 16], [2450, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.04, out = 0.04, shut = 0.012, nose = [270, -9, 100], dip = [1000, 300] }
+hold = 0.117
+consonant = { mouth = [[280, 0, 6], [818, 0.89, 11.5], [2450, 0.5, 21.5], [4000, 0.8, 28.1], [5000, 1, 33.3]], into = 0.04, out = 0.04, shut = 0.012, nose = [270, -1, 100], dip = [1000, 300] }
 
 [[sign]]
 ipa = "n"
-hold = 0.075
-consonant = { mouth = [[280, 0, 14], [2088, 0.42, 16], [2840, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.045, out = 0.045, shut = 0.012, nose = [270, -9, 100], dip = [1800, 500] }
+hold = 0.085
+consonant = { mouth = [[280, 0, 8.8], [2088, 0.42, 13], [3081, 0.5, 22], [4000, 0.8, 40.4], [5000, 1, 33.3]], into = 0.045, out = 0.045, shut = 0.012, nose = [270, -1, 100], dip = [1800, 500] }
