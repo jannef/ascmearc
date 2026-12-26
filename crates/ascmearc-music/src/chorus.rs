@@ -114,7 +114,8 @@ pub(crate) struct Chorus {
 
 impl Chorus {
     /// The chorus of `timed` at its beginning, each breath the best of so many draws, made by `hands` if
-    /// there are any; `None` for a piece without networks. Refused where the piece names one that is not among `artists`.
+    /// there are any; `None` for a piece without networks. Refused where the piece names one that is not
+    /// among `artists`.
     pub(crate) fn new<B: AsRef<[u8]>>(
         timed: &TimedScore<B>,
         artists: Arc<Artists>,
