@@ -11,8 +11,8 @@ use core::array::from_fn;
 use core::iter::Copied;
 use core::slice::Iter;
 
-use crate::curves::{exp, gelu, tanh};
-use crate::network::{Matrix, matrix};
+use crate::curves::{exp, gelu};
+use crate::network::{Matrix, gated, matrix};
 use crate::sound::ZERO;
 use crate::voice::{KNOWN, Wish, held};
 
@@ -195,16 +195,7 @@ impl Way {
     fn step(&self, x: &[f32], state: &mut [f32], [a, b]: &mut [Vec<f32>; 2]) {
         self.into.run(x, a);
         self.own.run(state, b);
-        let nodes = state.len();
-        let (gates, news) = a.split_at_mut(2 * nodes);
-        for (a, b) in gates.iter_mut().zip(&*b) {
-            *a = 1.0 / (1.0 + exp(-(*a + b)));
-        }
-        let (reset, keep) = gates.split_at(nodes);
-        for (k, state) in state.iter_mut().enumerate() {
-            let new = tanh(news[k] + reset[k] * b[2 * nodes + k]);
-            *state = (1.0 - keep[k]) * new + keep[k] * *state;
-        }
+        gated(a, b, state);
     }
 }
 
@@ -224,7 +215,8 @@ pub struct Poser {
 #[derive(Debug)]
 pub struct Posing {
     wishes: Vec<Wish>,
-    place: Vec<f32>,
+    /// What the network gets of a frame: what its wish tells, and always the singer's place.
+    known: Vec<f32>,
     nodes: usize,
     /// Steps that are done: in the first round each frame is taken in, in one for each layer and
     /// way it is remembered, in the last it is answered.
@@ -277,9 +269,14 @@ impl Poser {
         })
     }
 
-    /// Begins a breath of a singer at `place`, a wish for each frame; the life and the breath of a
-    /// wish tell it nothing. `None` where the place has another length than the network's, or a
-    /// number of it is not finite.
+    /// Begins a breath of a singer at `place`, a wish for each frame, and allocates for all of it.
+    /// `None` where the place has another length than the network's, or a number of it is not
+    /// finite.
+    ///
+    /// Of a wish count the pitch, the loudness, the brightness, and the vowels: the mouth is told
+    /// that the folds sound in every frame, as it stands on its vowels in the rests too. It knows
+    /// nothing softer than −34, so a rest, or anything under that, gets the pose and the gain of
+    /// −34: whoever makes sound of the poses fades the rests.
     #[must_use]
     pub fn begin(&self, wishes: &[Wish], place: &[f32]) -> Option<Posing> {
         if place.len() != self.place || !place.iter().all(|x| x.is_finite()) {
@@ -288,12 +285,16 @@ impl Poser {
         let held = |wish: &Wish| {
             let wish = wish.held();
             let level = wish.level.max(QUIET);
-            Wish { level, ..wish }
+            Wish {
+                level,
+                voiced: 1.0,
+                ..wish
+            }
         };
         let floats = |count| vec![0.0; count];
         Some(Posing {
             wishes: wishes.iter().map(held).collect(),
-            place: place.to_vec(),
+            known: [&[0.0; KNOWN], place].concat(),
             nodes: self.nodes,
             done: 0,
             x: floats(wishes.len() * self.nodes),
@@ -331,13 +332,14 @@ impl Poser {
 
 impl Posing {
     /// Goes on with it for so many steps, six for each frame in all, and says whether there is more
-    /// to do. How it is cut up changes nothing.
+    /// to do. How it is cut up changes nothing. It never belongs on the thread that must not wait:
+    /// a step may take a while, and the last round's fill [`Posing::poses`].
     ///
     /// # Panics
     ///
     /// When it was begun by a network of another size.
     pub fn go_on(&mut self, poser: &Poser, steps: usize) -> bool {
-        let sizes = (self.place.len(), self.nodes);
+        let sizes = (self.known.len() - KNOWN, self.nodes);
         assert_eq!(sizes, (poser.place, poser.nodes), "the network it is of");
         let all = ROUNDS * self.wishes.len();
         for _ in 0..steps.min(all - self.done) {
@@ -359,12 +361,9 @@ impl Posing {
         let of = |k: usize| k * n..(k + 1) * n;
         match round {
             0 => {
-                let known: Vec<f32> = (self.wishes[k].known().iter())
-                    .chain(&self.place)
-                    .copied()
-                    .collect();
+                self.known[..KNOWN].copy_from_slice(&self.wishes[k].known());
                 let x = &mut self.x[of(k)];
-                poser.first.run(&known, x);
+                poser.first.run(&self.known, x);
                 x.iter_mut().for_each(|x| *x = gelu(*x));
             }
             1..5 => {
@@ -505,18 +504,17 @@ mod tests {
         }
 
         let held = |pose: &Pose| {
-            let numbers = numbers(pose);
-            assert!(numbers.iter().all(|x| x.is_finite()), "{pose:?}");
-            assert!(
-                pose.peaks
-                    .iter()
-                    .all(|x| (30.0..15_001.0).contains(&x.width))
-            );
-            assert!(
-                pose.peaks
-                    .iter()
-                    .all(|x| (200.0..15_001.0).contains(&x.hertz))
-            );
+            let mut ranges: Vec<Range> = ranges().collect();
+            // The breath's four, which no pose has.
+            ranges.drain(5..9);
+            let mut all = numbers(pose);
+            // The gain, and the first resonance's level, which is 0.
+            assert!(all.remove(5).is_finite() && all.remove(7) == 0.0);
+            assert_eq!(all.len(), ranges.len());
+            for (x, Range(least, most, ..)) in all.into_iter().zip(ranges) {
+                let hair = 1e-5 * least.abs().max(most.abs());
+                assert!((least - hair..=most + hair).contains(&x), "{x}: {pose:?}");
+            }
         };
         // The lessons knew nothing softer than −34.
         let at = |level| {
@@ -524,6 +522,10 @@ mod tests {
             posed(&poser(), &given, 5)
         };
         assert!(at(-60.0) == at(-34.0) && at(-34.0) != at(-33.0));
+        let mute: Vec<Wish> = (wishes().iter())
+            .map(|x| Wish { voiced: 0.0, ..*x })
+            .collect();
+        assert!(posed(&poser(), &mute, 5) == posed(&poser(), &wishes(), 5));
         for wrong in [f32::NAN, f32::INFINITY, -f32::INFINITY] {
             let mut given = wishes();
             given[3] = Wish {

@@ -11,7 +11,7 @@ use core::array::from_fn;
 use core::iter::Copied;
 use core::slice::Iter;
 
-use crate::curves::gelu;
+use crate::curves::{exp, gelu, tanh};
 
 /// The most frames a step takes.
 pub const MOST_FRAMES: usize = 128;
@@ -53,6 +53,24 @@ impl Sizes {
 /// How many weights a matrix and its bias have, or the most a `usize` holds.
 pub(crate) fn matrix(inputs: usize, outputs: usize) -> usize {
     inputs.saturating_add(1).saturating_mul(outputs)
+}
+
+/// A gated recurrent layer's next state, from the sums over what it gets, `a`, and over its last
+/// state, `b`: a third each for what to reset, what to keep, and what is new, in this order.
+pub(crate) fn gated(a: &mut [f32], b: &[f32], state: &mut [f32]) {
+    let nodes = state.len();
+    let (gates, news) = a.split_at_mut(2 * nodes);
+    let (of_gates, of_news) = b.split_at(2 * nodes);
+    for (a, b) in gates.iter_mut().zip(of_gates) {
+        *a = 1.0 / (1.0 + exp(-(*a + b)));
+    }
+    let gates = gates.split_at(nodes);
+    let sums = news.iter().zip(of_news);
+    for ((state, (a, b)), (reset, keep)) in
+        state.iter_mut().zip(sums).zip(gates.0.iter().zip(gates.1))
+    {
+        *state = (1.0 - keep) * tanh(a + reset * b) + keep * *state;
+    }
 }
 
 /// A matrix, and what is added after it.

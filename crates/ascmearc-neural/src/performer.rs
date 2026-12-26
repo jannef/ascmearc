@@ -14,7 +14,7 @@ use core::array::from_fn;
 
 use crate::chance::Chance;
 use crate::curves::{exp, tanh};
-use crate::network::matrix;
+use crate::network::{gated, matrix};
 
 /// Draws at most: so many have a chance of their own.
 const DRAWS: usize = 16;
@@ -176,15 +176,11 @@ impl Gates {
     fn step(&self, x: &[Lanes], state: &mut [Lanes], [a, b]: &mut [Vec<Lanes>; 2]) {
         self.into.run(&self.into.bias, x, a);
         self.own.run(&self.own.bias, state, b);
-        let nodes = state.len();
-        for (k, state) in state.iter_mut().enumerate() {
-            for (d, state) in state.iter_mut().enumerate() {
-                let gate = |k: usize| 1.0 / (1.0 + exp(-(a[k][d] + b[k][d])));
-                let (reset, keep) = (gate(k), gate(nodes + k));
-                let new = tanh(a[2 * nodes + k][d] + reset * b[2 * nodes + k][d]);
-                *state = (1.0 - keep) * new + keep * *state;
-            }
-        }
+        gated(
+            a.as_flattened_mut(),
+            b.as_flattened(),
+            state.as_flattened_mut(),
+        );
     }
 }
 

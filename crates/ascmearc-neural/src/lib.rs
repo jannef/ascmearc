@@ -11,6 +11,9 @@
 //! A [`Performer`] makes the wishes' curves of a phrase's notes, as a person would sing them: the slides,
 //! the swells, and the vibrato.
 //!
+//! A [`Poser`] tells how a mouth of few numbers stands on the same wishes, for what must know where
+//! its resonances lie.
+//!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
 //!
