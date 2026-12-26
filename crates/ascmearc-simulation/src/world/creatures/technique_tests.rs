@@ -588,8 +588,9 @@ fn a_cry_frightens_foes_and_tells_of_them_but_spares_the_criers_own() {
     let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
     let wolf = w.make_ally(wolf, at.step(Dir::W), source, None);
     noticed(&mut w);
-    lull(&mut w, wolf);
-    lull(&mut w, friend);
+    let (crier, turn) = (w.state.actors[&goblin].key, w.state.turn);
+    let it = w.state_mut().actors.get_mut(&wolf).expect("it");
+    it.noticed.insert(crier, turn);
     let label = format!("fear/war_cry/{}", w.state.actors[&wolf].key);
     let technique = format!("technique/{}", w.state.actors[&goblin].key);
     let chance = w.content.tuning().creature_ability.percent;

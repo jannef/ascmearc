@@ -146,21 +146,26 @@ fn a_kick_or_another_weapon_never_roars() {
     assert!(!texts(&w).iter().any(|t| t.contains("shout")));
 }
 
-/// A goblin with Gorthak kills the player's wolf beside it, in its own turn, and the player quails.
+/// A goblin with Gorthak kills the player's wolf, which stands between them in the corridor, in its
+/// own turn, and the player quails.
 fn roars_at_player(w: &mut World, goblin: ActorId) {
     let player = w.state.player;
     let wolf = w.content.creature_id("wolf").expect("wolf");
     let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
-    let beside = w.state.actors[&goblin].pos.step(Dir::E);
+    let beside = w.state.actors[&goblin].pos.step(Dir::W);
     let wolf = w.make_ally(wolf, beside, source, None);
     crate::test_support::noticed(w);
     crate::test_support::lull(w, wolf);
     w.state.actors.get_mut(&wolf).expect("it").hp = 1;
+    // Ready to act now, at the second rigged: a swing of Gorthak takes longer than a wait.
+    w.state.actors.get_mut(&goblin).expect("it").energy = 0;
     let fear = w.content.status_id("frightened").expect("it");
     w.end_statuses(player, &[fear], &mut Vec::new());
     let blow = crate::test_support::blow_label(w, goblin, wolf);
     let wanted: [crate::test_support::Wanted<'_>; 2] = [
-        (&blow, &|rng| Rolled::Hit.rolls(rng)),
+        (&blow, &|rng| {
+            crate::combat::roll_natural(rng) >= crate::combat::SURE_HIT
+        }),
         ("fear/roar/player", &|rng| {
             crate::combat::roll_natural(rng) == crate::combat::FUMBLE
         }),
@@ -197,8 +202,10 @@ fn a_creature_s_roar_frightens_the_player_once_a_fight() {
     crate::test_support::run(&mut w, "wait");
     assert!(!w.state.player().mind.heard_roar);
     w.state.actors.insert(goblin, gone.expect("it"));
+    crate::test_support::noticed(&mut w);
+    w.perceive(&mut Vec::new());
     roars_at_player(&mut w, goblin);
-    assert!(frightened(&w, player));
+    assert!(frightened(&w, player), "{:?}", texts(&w));
 }
 
 #[test]
