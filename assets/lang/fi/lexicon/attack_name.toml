@@ -112,9 +112,7 @@
 "dread_wraith.0" = "kosketus/39"
 "dread_wyrm.0" = { word = "kynsi/28", many = true }
 "dretch.0" = { word = "kynsi/28", many = true }
-"drow_arbalester.0" = "pitkä|miekka/9*A"
 "drow_blademaster.0" = { word = "kaksois|sapeli/6", many = true }
-"drow_crossbowman.0" = "lyhyt|miekka/9*A"
 "drow_high_priestess.0" = "ruoska/10"
 "drow_matron.0" = "ruoska/10"
 "drow_priestess.0" = "ruoska/10"

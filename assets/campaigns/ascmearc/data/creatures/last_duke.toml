@@ -11,7 +11,7 @@
 # He carries the ducal ring of Ascmearc as a trophy, not worn (so its ward is not his, and Steal
 # and the pilfering blows can lift it); his arms and armour are a duke's, rolled as gear is. His
 # numbers are the undead roster's formulas at level 40, a brute's, made a boss as the deep's keepers
-# are (xp_percent 200, a sure good drop).
+# are (xp_percent 200, a sure good drop), but for fewer hit points: he has Vital strike to use.
 [[creature]]
 id = "last_duke"
 level = 40
@@ -34,7 +34,7 @@ ears = 0
 weight = 85000
 budge = "never"
 stats = { strength = 30, dexterity = 20, toughness = 32, intelligence = 24, willpower = 34, presence = 34 }
-base_hp = 180
+base_hp = 125
 natural = { defence = 3, protection = 2, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison", "stiffening"]

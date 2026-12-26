@@ -155,9 +155,11 @@ cleave it runs while the cleaves kill, and without either a kill is one step.
   beside its target. A parried shot brings no riposte.
 - **Determinism**: deciding never draws. An effect draws only as it lands. Fights with no
   qualifying value keep their draws and hashes.
-- An active is refused, with no time, before anything is spent. Each effect makes its own
-  refusals, then prices the action, then pays stamina and the cooldown, then strikes.
-- The AI uses no active, so a high value brings a creature only the triggered ones.
+- An active is refused, with no time, before anything is spent (`Ability::fit`, then the
+  place's `World::may_aim_so`). Each effect prices the action, then pays stamina and the cooldown,
+  then strikes.
+- A creature uses actives by their tags (`creatures/technique.rs`), so an active's `tags` decide
+  when it does, and a high value brings it both kinds.
 
 ### Surprise
 

@@ -121,9 +121,11 @@ skill_per = 10
 least_percent = 25
 
 # A weapon active: talents cut its time to no less than
-# `least_percent`. 1 to 100.
+# `least_percent`. 1 to 100. A creature with one ready that suits the moment uses it in place of an
+# attack with the chance `creature_percent`. 0 to 100.
 [weapon_active]
 least_percent = 50
+creature_percent = 25
 
 # Listening at a door (the Listen ability): the hearing check (surprise.toml [heard]) for a sound
 # that comes by the door gets `keener` more, besides Listen. 0 to 20.

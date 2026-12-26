@@ -256,9 +256,10 @@ impl World {
             feints: true,
             ..MeleeAttack::single(me.id, target, seen, MeleeBlow::kick(me, &self.content))
         };
+        let me = me.id;
         let struck = self.melee_attack(attack, events);
         if breaks {
-            self.knock_back(target, dir, struck, Knock::PACE, events);
+            self.knock_back((me, target), dir, struck, Knock::PACE, events);
         }
     }
 }

@@ -340,6 +340,22 @@ fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, 
     (ended, w.turn() - turn, said)
 }
 
+/// What creature `id` does and suffers by a weapon active on `at`.
+fn techniques(id: ActorId, at: Pos) -> [Event; 3] {
+    [
+        Event::Technique {
+            by: id,
+            at,
+            ability: crate::content::WeaponAbilityId(0),
+        },
+        Event::Driven {
+            actor: id,
+            from: at,
+        },
+        Event::Slammed { actor: id, at },
+    ]
+}
+
 #[test]
 fn every_event_a_long_action_may_stop_for_is_perceived_on_its_turn() {
     // Close to the player at (2, 1), or on them.
@@ -367,7 +383,7 @@ fn every_event_a_long_action_may_stop_for_is_perceived_on_its_turn() {
         let end = crate::action::MissileEnd::Fell;
         let (trap, strike) = (crate::content::TrapId(0), Strike::Missed { by: None });
         let cause = crate::action::Breach::Blast;
-        vec![
+        [
             attacked(me, w.player_pos()),
             attacked(kobold, near),
             Event::Died {
@@ -407,6 +423,9 @@ fn every_event_a_long_action_may_stop_for_is_perceived_on_its_turn() {
                 stat: None,
             },
         ]
+        .into_iter()
+        .chain(techniques(kobold, near))
+        .collect::<Vec<_>>()
     };
     let count = kinds(&world(PEN, "kobold")).len();
     for i in 0..count {
@@ -448,6 +467,18 @@ fn a_spell_a_shot_or_a_flash_far_off_does_not_stop_a_long_action() {
     ] {
         let (ended, _, said) = stirred_while_waiting(stir);
         assert_eq!((ended, said), (Ended::Done, Vec::new()));
+    }
+}
+
+#[test]
+fn a_technique_far_off_is_told_and_does_not_stop_a_rest() {
+    let w = world(PEN, "kobold");
+    for (at, stops) in [(Pos::new(4, 1), true), (Pos::new(10, 5), false)] {
+        assert_eq!(at.chebyshev(w.player_pos()) <= w.stop_within(), stops);
+        let mut events = techniques(of(&w, "kobold"), at).to_vec();
+        let (reports, _) = w.perceive_events(&mut events);
+        let stopping: Vec<bool> = reports.into_iter().map(|(_, stops)| stops).collect();
+        assert_eq!(stopping, [stops; 3]);
     }
 }
 

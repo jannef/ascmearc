@@ -610,8 +610,8 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"w\": a place: 3 is not",
         ),
         (
-            "breath = [-14, 1]",
-            "breath = [-14, 2]",
+            "breath = [-15, 1]",
+            "breath = [-15, 2]",
             "the sign \"ʰ\": the breath's share: 2 is not",
         ),
         (
@@ -625,9 +625,9 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"o\": it rolls, and one of it and \"rː\" is a vowel",
         ),
         (
-            "breath = [-14, 1]",
-            "breath = [14, 1]",
-            "the sign \"ʰ\": the breath's dB: 14 is not from -100 to 0",
+            "breath = [-15, 1]",
+            "breath = [15, 1]",
+            "the sign \"ʰ\": the breath's dB: 15 is not from -100 to 0",
         ),
         (
             "beats = [25, 15",
@@ -669,6 +669,52 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "ipa = \"a\"\nvowel = { ah = 1 }\nconsonant = { into = 0.1 }",
             "the sign \"a\": a vowel and a consonant",
         ),
+        (
+            "ipa = \"m\"\n",
+            "ipa = \"m\"\nfollows = [0.5, -27]\n",
+            "the sign \"m\": it follows or ends as a hiss, and has no noise",
+        ),
+        (
+            "ipa = \"m\"\n",
+            "ipa = \"m\"\nends = 0.045\n",
+            "the sign \"m\": it follows or ends as a hiss, and has no noise",
+        ),
+        (
+            "ipa = \"t\"\n",
+            "ipa = \"t\"\nends = 0.045\n",
+            "the sign \"t\": ends: a burst has its own length",
+        ),
+        (
+            "follows = [0.27, -27]",
+            "follows = [1.27, -27]",
+            "the sign \"s\": follows' share: 1.27 is not from 0 to 1",
+        ),
+        (
+            "follows = [0.27, -27]",
+            "follows = [0.27, 27]",
+            "the sign \"s\": follows' loudness: 27 is not",
+        ),
+        ("ends = 0.045", "ends = 0", "the sign \"s\": ends: 0 is not"),
+        (
+            "weak_stop = { hold = 0.055",
+            "weak_stop = { hold = 5",
+            "weak_stop: hold: 5 is not",
+        ),
+        (
+            "burst = 0.009",
+            "burst = 0.09",
+            "weak_stop: burst: 0.09 is not from 0 to 0.055",
+        ),
+        ("softer = 8", "softer = -8", "weak_stop: softer: -8 is not"),
+        ("leak = -36", "leak = 36", "weak_stop: leak: 36 is not"),
+        ("hiss = 0.1,", "hiss = -1,", "weak_stop: hiss: -1 is not"),
+        (
+            "all = 0.25",
+            "all = 0.5",
+            "weak_stop: all: 0.5 is not from 0 to 0.45",
+        ),
+        ("all = 0.25", "all = 0.45", "weak_stop: all is none"),
+        ("none = 0.45", "none = 45", "weak_stop: none: 45 is not"),
     ];
     for (from, to, expected) in cases {
         assert_eq!(shipped.matches(from).count(), 1, "{from}");

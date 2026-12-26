@@ -609,7 +609,12 @@ pub(in crate::world) fn death_message(who: &End, dies: impl Into<Arg>) -> Msg {
     }
 }
 
-/// What the player reads when a spell's shove drives `who` back (`spell_type.rs`).
+/// What the player reads when `who`, driven back, is stopped short with a crash (`knockback.rs`).
+pub(in crate::world) fn slammed_message(who: &End) -> Msg {
+    Msg::new(msg::combat::SLAMS).role("who", who.phrase())
+}
+
+/// What the player reads when a spell's shove or a blow drives `who` back.
 pub(in crate::world) fn driven_message(who: &End) -> Msg {
     let who = match who {
         End::Trap(_) => something(),
