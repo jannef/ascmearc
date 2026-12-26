@@ -3,25 +3,16 @@
 // See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
 //! Small neural networks for sound that is made as it is heard.
 //!
-//! A [`Network`]'s weights are shared by everyone who sings or plays by it. Each voice has a
-//! [`Hearing`] of its own, which takes a few frames of controls at a time and gives the network's
-//! answer [`Network::ahead`] frames late. [`Transform`] turns frames of sound into spectra and back.
+//! A [`Voice`] sings, or plays an instrument that holds its notes: it is told frame by frame how
+//! high, how loud, and on what vowel ([`Wish`]), and gives samples, some 1.3 s behind with a network
+//! of seven layers, so a song is handed over that much ahead. A [`Network`]'s weights and a
+//! [`Singer`] are shared by any number of voices; a [`Desk`] is one thread's room to work in.
+//!
+//! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
+//! into spectra and back.
 //!
 //! No trained weights come with the crate, and it has no I/O, no clock, no threads, and no
 //! `unsafe`.
-//!
-//! ```
-//! use ascmearc_neural::{Hearing, Network, Room, Sizes};
-//!
-//! let sizes = Sizes { inputs: 3, nodes: 16, layers: 2, outputs: 4 };
-//! let network = Network::new(sizes, &vec![0.01; sizes.weights()]).expect("as many as asked for");
-//!
-//! let (mut voice, mut room) = (Hearing::new(&network), Room::new(&network));
-//! let song = 100; // frames
-//! let controls = [0.5; 8 * 3]; // eight of them
-//! let mut answer = [0.0; 8 * 4];
-//! voice.step(&network, song, &controls, &mut answer, &mut room);
-//! ```
 //!
 //! # The same bits everywhere
 //!
@@ -30,8 +21,8 @@
 //!
 //! - only `+ − × ÷`, comparisons, and the square root, which IEEE 754 defines to the last bit;
 //!   the platform's own `exp` and `sin` are refused by clippy (`clippy.toml`). [`curves`] has the
-//!   crate's own, and the transform's tables are made with `libm`'s `sin` and `cos`: pure Rust, and
-//!   its version pinned;
+//!   crate's own, and the tables and the few logarithms a frame needs come of `libm`: pure Rust,
+//!   and its version pinned;
 //! - every sum has one order, whatever the lanes the compiler lays it in;
 //! - no fused multiply-add: it rounds once where the others round twice, and not every target has
 //!   one.
@@ -43,9 +34,16 @@
 
 extern crate alloc;
 
+mod chance;
 pub mod curves;
 mod network;
+mod sound;
+#[cfg(test)]
+mod test_support;
 mod transform;
+mod voice;
 
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
+pub use sound::{HOP, RATE};
 pub use transform::{BINS, SIZE, Transform};
+pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};

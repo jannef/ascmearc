@@ -177,6 +177,12 @@ impl Network {
         })
     }
 
+    /// How large it is.
+    #[must_use]
+    pub fn sizes(&self) -> Sizes {
+        self.sizes
+    }
+
     /// How many frames of the future an answer waits for.
     #[must_use]
     pub fn ahead(&self) -> usize {
@@ -350,6 +356,7 @@ fn in_lanes(frame: &[f32], term: impl Fn(f32) -> f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{hash, made_up};
 
     const SIZES: Sizes = Sizes {
         inputs: 5,
@@ -358,15 +365,6 @@ mod tests {
         outputs: 7,
     };
     const SONG: usize = 300;
-
-    /// Numbers of no meaning between −1 and 1, whole steps of 2⁻²³: the same everywhere.
-    fn made_up(count: usize, mut state: u32) -> Vec<f32> {
-        let mut next = || {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (state >> 8) as f32 / 8_388_608.0 - 1.0
-        };
-        (0..count).map(|_| next()).collect()
-    }
 
     fn weights() -> Vec<f32> {
         made_up(SIZES.weights(), 1)
@@ -468,10 +466,7 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere_and_whatever_a_step_takes() {
         for frames in [1, 3, 8, MOST_FRAMES] {
-            let bits = sung(&network(), frames).into_iter().map(f32::to_bits);
-            let hash = bits.fold(0xcbf2_9ce4_8422_2325_u64, |hash, bits| {
-                (hash ^ u64::from(bits)).wrapping_mul(0x0100_0000_01b3)
-            });
+            let hash = hash(&sung(&network(), frames));
             assert_eq!(
                 hash, 0x9195_31e7_a95a_4e3c,
                 "{frames} frames a step: {hash:#x}"

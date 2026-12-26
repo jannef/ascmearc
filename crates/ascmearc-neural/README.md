@@ -1,8 +1,9 @@
 # ascmearc-neural
 
-Small neural networks for sound that is made as it is heard. The weights are shared by any number
-of voices, and each voice keeps only its own past, so it can be sung or played a few milliseconds at
-a time. The same weights and controls give the same bits on every platform.
+Small neural networks for sound that is made as it is heard, and a voice that sings by them. The
+weights are shared by any number of voices, and each voice keeps only its own past, so it can be
+sung or played a few milliseconds at a time. The same weights and controls give the same bits on
+every platform.
 
 No trained weights come with it.
 
@@ -13,8 +14,7 @@ No trained weights come with it.
 ascmearc-neural = { git = "https://github.com/jannef/ascmearc" }
 ```
 
-The first page of the crate's documentation (`cargo doc -p ascmearc-neural --open`) has a voice's
-first step.
+`Voice` in the crate's documentation (`cargo doc -p ascmearc-neural --open`) has a first song.
 
 ## Provenance and license
 
