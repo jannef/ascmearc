@@ -1,7 +1,7 @@
 """What a trained rung lacks, laid over it by hand: breath, life, a brighter top. For the ear, to learn what is
 worth teaching.
 
-    python dress.py CHECKPOINT SHARED OUT.wav --sung NAME [--who f1,f3] [--breath DB] [--life SHARE] [--top DB]
+    python dress.py CHECKPOINT SHARED OUT.wav --sung NAME [--who f1,f3] [--breath DB] [--life SHARE] [--top DB] [--bands DB,...]
 
 - Breath: all of its noise louder.
 - Life: slow chance in ten bands' strength, drawn as real takes differ from what the network sings on their own
@@ -54,11 +54,13 @@ def between(freq):
     return np.stack([np.interp(at, np.log(CENTRES), row) for row in np.eye(10)], 1)
 
 
-def dressed(voice, given, who, breath=0.0, share=0.0, top=0.0, chance=1):
+def dressed(voice, given, who, breath=0.0, share=0.0, top=0.0, chance=1, bands=None):
     f0, level, bright, voiced, vowel = given
     frames, size = f0.shape[1], hybrid.SIZES[voice.kind]
     freq = np.linspace(0, RATE / 2, size // 2 + 1)
     db = top * np.clip(np.log(np.maximum(freq, 1) / 3800) / math.log(5200 / 3800), 0, 1)[None]
+    if bands:
+        db = db + (between(freq) @ np.array(bands))[None]
     if share:
         db = db + share * life(frames, chance) @ between(freq).T
     gain = torch.tensor(10 ** (db / 20), dtype=torch.float32, device="cuda")
@@ -81,6 +83,7 @@ def main():
     parser.add_argument("--heat", type=float, default=1.0, help="how much of the chance a network with life is given")
     parser.add_argument("--stray", type=float, default=0.0, help="how far from the usual voice one draw may stand (noises that hold still)")
     parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
+    parser.add_argument("--bands", help="dB for each of the ten bands, with commas")
     parser.add_argument("--chance", type=int, default=1)
     a = parser.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.12)
@@ -98,7 +101,7 @@ def main():
     if not a.beyond:
         hybrid.known(*given[:4])
     with torch.no_grad():
-        y = dressed(voice, given, place(who, singers), a.breath, a.life, a.top, a.chance)
+        y = dressed(voice, given, place(who, singers), a.breath, a.life, a.top, a.chance, a.bands and [float(x) for x in a.bands.split(",")])
     soundfile.write(a.out, y.cpu().numpy(), RATE, subtype="FLOAT")
 
 

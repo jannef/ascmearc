@@ -201,3 +201,119 @@ bound 1.9) and 2.5 (men, bound 2.3), 3 to 6 dB too weak above 8 kHz.
 part of a singer's own timbre into them, and their middle is then nobody's. It holds if the bands come under 1.9 and 2.3 dB at 20,000
 steps while the movement stays within a third. If the bands stay over 2.4 in both, the standing noises were not the cause. The three
 conditions for the owner's ear stay as they are.
+
+Agreed with the coordinator at 02:35, before `plain-m2`'s result: nothing is called the winner before it meets the same conditions on
+**validation** takes and with a **second seed**. `plain-m1` was given to the ear in spite of its failed conditions, marked so, to learn
+whether the bounds ask for what an ear minds; its failure stands.
+
+Result of `plain-m2` at 20,000 steps: **the guess is refuted.** Bands 2.5 (women) and 2.6 dB off (men), over 2.4 in both. The treble came
+right (within 1.4 dB above 8 kHz), but the noise is too much again: 0, 2, 7, 9 dB in women, 2, 3, 5, 5 in men.
+
+**The surplus noise is unexplained, and no longer hunted.** With a breath that is known, none of four suspects moves the distance's best
+breath by more than about 2 dB, where the networks have 5 to 10 too much: life that ours lacks (0.9), a small room (1.5), recordings that stand
+2 to 6 dB apart (0.2 to 2.3), errors of the measured pitch (0.3). If a network is chosen that breathes too much, its breath is turned down
+by the measured amount, and that is said.
+
+**How sure the bands' figure is** (found 03:30): on another choice of the same singers' takes the mended `plain` misses by 2.25 dB in women, not
+1.9. So 0.3 dB between two networks is nothing, unless both sing the same takes. There `plain-m1` has 2.13 against its 2.25 (women), 2.49
+against 2.19 (men). And a network that draws life misses a single take by more than its own middle does (`plain-m2` 2.55 against 1.92). The marks
+already given stand; from now on bands are judged by the mean of 8 draws, on the same takes as the mended `plain`, and pass if no worse by
+more than 0.2 dB.
+
+`plain-m1b` (before any result): `plain-m1`'s run goes on from step 20,000, for it was stopped while its distance fell. The conditions are the
+three, with the bands judged as just said; then validation takes and a second seed.
+
+Result of `plain-m1b` at 20,000 further steps (04:24; training takes, distance on validation 1.128, still falling slowly): **it fails, narrowly.**
+Movement passes, women and men, at every rate. Noise, from the four bands' edges up: men -3, -1, -2, 0 dB, a pass; women -3.2, -4.0, 0.9,
+3.4, over the bound of 3 in three bands. Bands: women 2.11 dB off against the mended `plain`'s 2.24, a pass; men 2.57 against 2.18, a fail
+(0.2 allowed), and no better than 20,000 steps before (2.54). So no validation takes and no second seed. The run goes on unchanged
+to its end by the equivalence test, and is judged there once more, by the same conditions, and not in between.
+
+What the men's miss is (04:26): a singer's own real takes, same vowel and another tune, differ in a band by 2.2 dB (women, 19 pairs) and 1.8
+(men, 33), so the networks stand near what a take can tell. On all 82 men's takes `plain-m1b` misses by 2.48, the mended `plain` by 2.00. The
+excess is each singer's colour of each vowel: with each singer's mean taken off, 3.9 dB (rms) is left against 2.5.
+
+*Do the weights wander?* (before the result) Two draws a step make a noisier lesson than `plain`'s. The mean of `plain-m1b`'s weights over
+its kept checkpoints from 10,000 to 20,000 is judged by the same three conditions. If the men's bands come within 0.2 dB of the mended `plain` on
+the same takes, wandering was the cause, and a running mean of the weights belongs in the training; if they gain under 0.1 dB, it was not.
+
+Result: **the weights' wandering is not the men's cause.** With the mean of six checkpoints men miss by 2.72 dB, against 2.57. Women gain (1.95
+against 2.11, the mended `plain` 2.24). Noise: women -4, -5, 0, 4, men -5, -2, -2, 2, still a fail.
+
+*Two suspects, asked before the look.* (a) In every network the breath slants: too little low, too much high, by 7 to 9 dB in women. If its
+colour (`air_centre`, `air_q`) stands within 2 % of a bound in over 20 % of frames, the bound is the cause. (b) The men's miss: `plain-m2`,
+which has no standing noises, had 2.16 by the mean of 8 draws, `plain-m1b` 2.57. If the mean of 8 draws with the standing noises drawn (`stray` 1)
+misses by at least 0.2 dB less than at their middle, they carry the singers' colour of the vowels.
+
+Result (04:29; training takes): **both hold.** (a) `air_q` stands at its widest in all frames of `plain-m1b` and `plain-m2`, `air_centre` at its top in
+83 to 100 %: the networks want a breath flatter than today's 37 numbers can make. (b) With the standing noises drawn, the mean of 8 draws misses by
+1.81 dB (women) and 1.89 (men), at their middle by 2.11 and 2.57. They carry the singers' colour, and their middle is nobody's voice; what was
+called refuted after `plain-m2` was judged by single draws. So `plain-m1b` is ended at 22,000 steps, before its end by the test: more steps move no bound.
+
+`plain-m3` (before any result): `plain-m2` again (`--chance 4 --still 0 --movement 1 --press`, seed 1), with one change, `--airy`: `air_q` may go down
+to 0.03, a breath as good as white before the mouth (whether the game's synth can: below). The slant was the bound's if the noise of the
+women's four bands, less real, spreads by under 5 dB from the least to the most (9 in `plain-m2`). At 20,000 steps the three conditions as they stand,
+on the last checkpoint. If the slant stays, the breath is given its own colour in bands or left to `free`, and this line is closed.
+
+**Can the game's synth make that breath?** The filter can, the check refuses it. `BreathVoice`'s own formulas (`breath.rs`), run in Python at 48 kHz with
+a Q of 0.03, lie within 0.002 dB of the copy and die away; at a centre of 12 kHz the breath is then 2 dB down at 600 Hz, where a Q of 0.3 is 18. But `check.rs`
+holds `breath.q` to 0.5 to 16 (`range::Q`, shared with the formants), so the 0.3 of every network so far, the liked one too, is refused already. Needed: a
+range of its own for `breath.q`, from 0.03. Needed besides, for any of these networks: breath, bells and tract that move within a note, and for `--press` a
+fold filter turned over (`glottis.tilt` ends at 0).
+
+**Every number's bound, once** (`plain-m2`, share of frames within 2 % of a bound, women and men; and whether the training distance falls if those frames
+alone are moved a little past it, 192 training excerpts of each, nothing trained again):
+
+| number | bound | women, men | past the bound |
+|---|---|---|---|
+| `air_q` | widest, 0.3 | 1.00, 1.00 | falls: 0.003 (women) and 0.018 (men) at 0.03 |
+| `air_centre` | top, 12 kHz | 0.92, 1.00 | 0.001 and 0.004 at 16 kHz: little |
+| `lowpass` | top, 20 kHz | 1.00, 1.00 | nothing: it is off |
+| `puff` | 0 | 0.61, 0.99 | nothing; 0 is its natural end |
+| two of the three bells: 12 kHz, -24 dB, Q 0.5 | all three | 0.4 to 1.0, 0.7 to 1.0 | nothing |
+| `round` | sharpest, -1 | 0.25, 0.57 | nothing |
+| `open` | 0.3 | 0.00, 0.08 | nothing |
+
+The other 23 of the 35 that have bounds stand at a bound in 5 % of frames or fewer. So the breath's width is the only bound worth a run by this test. It moves one number and lets no other
+follow: it can miss a bound that pays only when several move together.
+
+Result of `plain-m3` at 20,000 steps (05:25): **it fails, and is the best `plain` so far.** Bands pass: 1.66 dB off (women, the mended `plain` 2.24) and 2.10
+(men, 2.18). Movement passes by the middle of the bands (at 1-4 Hz 1.2 and 1.3 times the real), though the men's top two bands move 1.6 and 1.9 times too much.
+Noise fails above 3 kHz: women 0.6, -1.2, 4.1, 5.4, men 0.4, 1.8, 4.3, 2.6. The slant in women fell from 9 to 6.6 dB, not under 5: the bound was part of it.
+By the rule above **the `plain` line is closed**; `plain-m3` is stopped at 20,500 steps, not ended, one seed, no validation takes.
+
+*Breath turned down by hand* (05:25, before any result). `sing.py --breath DB`, one number for all bands and singers, laid on and not learned. -1.5, -2, -2.5,
+-3 are tried on the same training takes. The one with the least worst band of the eight is used for the ear, passed or not. It is chosen on those takes, so
+its figure there is flattering; validation takes and a second seed stand before the word "winner" as before.
+
+`free-e1` (before any result): the 80-knot mouth, its breath in 48 bands of its own, with what `plain` taught: energy distance, `--movement 1 --chance 4
+--still 0`, seed 1. Does a freer mouth beat a `plain` that breathes? At 20,000 steps, on the same takes: the three conditions, and its bands nearer than
+`plain-m3`'s by 0.2 dB in women or men, and not worse in the other. If it is no nearer, `plain` stays, for it costs the game far less; the ear may
+overrule either way.
+
+Result of the breath by hand (05:27): the worst of the eight bands is 3.6, 3.5, 3.3 and 3.7 dB at -1.5, -2, -2.5 and -3. **-2.5 dB is used for the ear, and
+still misses the bound of 3, narrowly** (women -0.6, -3.3, 1.8, 3.1, men -0.5, 0.1, 3.0, 0.7). On the listening phrase the flicker at 6 to 12 kHz is 1.39 quick and
+1.55 slow, against 2.26 and 2.28 for `plain-m1` (real takes about 1.7). Given to the ear with that said: the phrase by seven women, and an octave down by ten men.
+
+*The proof of `plain-m3`* (05:29, before any result; agreed with the coordinator). The line is closed to new ideas, but `plain-m3` is what `free` must beat and what the
+game would get. After `free-e1`'s judging: `plain-m3s2`, the same command with seed 2, to 20,000 steps; and one look at validation takes for `plain-m3`, the fourth
+in all. Both with the breath at -2.5 dB, which is not chosen again, and by the three conditions as they stand (bands on the same takes as the mended `plain`, no worse by more
+than 0.2 dB). `free-e1` gets the same if it wins, its own breath number included if it needs one.
+
+### The kept weights
+
+They stay on the training machine (`net-singer/runs/keep/`, read-only, `SHA256` beside them). To make one again: check out the commit, run the command with the
+material of step 4, and take `NAME-STEP` from the keeper (it copies `NAME.last.pt` every so many steps). The same seed on the same card comes close, not to the bit.
+Weights older than `dc416901e` learned on the material's old loudness scale, which the code now adds for itself.
+
+| file | SHA-256 | code | `train.py MATERIAL OUT NAME` and |
+|---|---|---|---|
+| `plain-weia-8000` (the mended `plain`, liked by the owner) | `512b5c40…39acf4b` | `4ac573e6d` | `plain 1` |
+| `plain-ladder5-e1-8000` | `defadd7f…77e946be` | `31ad5f7f5` | `plain 1` |
+| `plain-z1-10000` | `65a1c35a…5ce49f24` | `0bb33c0db` | `plain 1 --chance 8` |
+| `plain-m1-20000` | `f00f703b…75525b47` | `b84d7340c` | `plain 1 --chance 8 --still 4 --movement 1 --press` |
+| `plain-m1b-20000` | `c2ca24de…898edad` | `16444c98f` | `plain 2`, as `plain-m1`, `--start plain-m1-20000.pt` |
+| `plain-m2-20000` | `e2cdcd47…e2a39969` | `16444c98f` | `plain 1 --chance 4 --movement 1 --press` |
+| `plain-m3-20000` | `bf43772d…ec07cf5d8` | `2a938f9d1` | `plain 1 --chance 4 --still 0 --movement 1 --press --airy` |
+
+`plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
