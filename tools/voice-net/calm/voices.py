@@ -2,6 +2,7 @@
 
     voices.py pick SHARED OUT                       OUT/choose.txt and OUT/judge.txt: learned takes, no singer's two sets the same phrase
     voices.py sing CHECKPOINT SHARED OUT IDS [WAY...]     OUT/<way>/<id>.npy, the takes by their measured curves; ../singer's Python, a graphics card
+    voices.py bow CHECKPOINT MATERIAL SHARED OUT IDS [WAY...]     the violin's takes, their pitch as ../instruments/takes.py read it
     voices.py tell SHARED ROOT OUT IDS              beside the recordings under ROOT: movement, colour, the vibrato's colour, starts, noise, flicker
 """
 
@@ -130,6 +131,28 @@ def sing(checkpoint, shared, out, ids, only):
     print(len(ids), "takes sung")
 
 
+def bow(checkpoint, material, shared, out, ids, only):
+    reach("instruments", "clarinet")
+    import torch
+    import voice as v
+    from calm import by_curve
+
+    torch.cuda.set_per_process_memory_fraction(0.2)
+    voice, singers, _ = v.load(checkpoint)
+    all_ = ways(voice) | {"no_breath": None, "own_reading": None}
+    for take in (t for t in torch.load(f"{material}.0") if t["id"] in ids):
+        for name in only or all_:
+            voice.breath = -100.0 if name == "no_breath" else 0.0
+            voice.net.__dict__.pop("filters", None)
+            if all_[name]:
+                voice.net.filters = all_[name]
+            # `own_reading`: the pitch by the partials' phases, as the violin was judged until now.
+            y = v.play(voice, v.given(take if name == "own_reading" else by_curve(take, shared), singers), 1).cpu().numpy()
+            (out / name).mkdir(parents=True, exist_ok=True)
+            np.save(out / name / f"{take['id']}.npy", y.astype(np.float32))
+        print(take["id"], "played", flush=True)
+
+
 def swing(x, key, notes, near, moves):
     """What each band does with the vibrato, dB at the pitch's top (and, turned a quarter, on the way): one row a held note with one, the note's loudness taken out."""
     from scipy.signal import hilbert
@@ -171,17 +194,35 @@ def one(job):
 
     shared, root, out, take, names = job
     score = json.loads((shared / "scores" / f"{take}.json").read_text())
-    notes = [[100 * a, 100 * b, k] for a, b, k in score["notes"]]
-    row = next(r for r in csv.DictReader(open(shared / "split.csv")) if r["id"] == take)
-    real = measure.read(root / row["file"]).astype(float)
+    if bowed := (shared / "sound" / f"{take}.npy").exists():
+        import proof
+        import takes
+
+        parts, notes = proof.breaths(score)
+        parts = [[notes[j] for j in p] for p in parts]
+        real = np.load(shared / "sound" / f"{take}.npy").astype(float)
+    else:
+        notes = [[100 * a, 100 * b, k] for a, b, k in score["notes"]]
+        parts = [notes]
+        row = next(r for r in csv.DictReader(open(shared / "split.csv")) if r["id"] == take)
+        real = measure.read(root / row["file"]).astype(float)
     got = {}
     for name in ("recording", *names):
         x = real if name == "recording" else np.load(out / name / f"{take}.npy").astype(float)
-        curves = measure.measure(x, score["singer"])
+        if bowed:
+            level, bright = measure.level_and_bright(x)
+            key = takes.pitch(x, level, "violin")[0][: len(level)]
+            curves = {"key": key, "level": level[: len(key)], "bright": bright[: len(key)]}
+        else:
+            curves = measure.measure(x, score["singer"])
         key = np.asarray(curves["key"], float)
         key = fill(key, np.isfinite(key)) - score["tuning"]
         body = np.stack([key, curves["level"], curves["bright"]], 1)
-        got[name] = {"moves": moves.of(notes, body), "swing": swing(x, key, notes, near, moves), "starts": near.starts(x, notes), "flicker": flicker(x, near, notes)}
+        got[name] = {"moves": moves.gather([moves.of(p, body) for p in parts]), "swing": swing(x, key, notes, near, moves), "starts": near.starts(x, notes), "flicker": flicker(x, near, notes)}
+        if name == "recording":
+            asked = key
+        off = 100 * (key[: len(asked)] - asked[: len(key)])
+        got[name]["added"] = [float((y - moves.mean(y, 5))[2:-2].std()) for y in (off[int(a) + 15 : int(b) - 8] for a, b, _ in notes if b - a > 70) if len(y) > 30]
         path = out / name / f"{take}.wav"
         path.parent.mkdir(parents=True, exist_ok=True)
         wavfile.write(path, measure.RATE, (x / np.abs(x).max() * 0.9).astype(np.float32))
@@ -200,14 +241,20 @@ def tell(shared, root, out, ids):
     names.sort(key=lambda n: n != "as_it_is")
     with multiprocessing.get_context("spawn").Pool(8) as pool:
         got = pool.map(one, [(shared, root, out, t, names) for t in ids])
-    for sex in ("f", "m"):
-        part = [g for g, t in zip(got, ids) if t[0] == sex]
+    for sex, who in (("f", "women"), ("m", "men"), ("ke", "the violin")):
+        part = [g for g, t in zip(got, ids) if t[0] in sex]
+        if not part:
+            continue
         crowd = {n: moves.gather([g[n]["moves"] for g in part]) for n in ("recording", *names)}
         real = crowd["recording"]
         far = {n: moves.distances(crowd[n], real) for n in names}
         rows = {"1 movement, mean of all": [np.mean(list(far[n].values())) for n in names]}
         rows |= {f"  {k}": [far[n][k] for n in names] for k in far[names[0]]}
         rows["tremble, middle, cents"] = [np.median(crowd[n]["tremble"]) for n in names]
+        # Vibrato's own bend is in the tremble: held notes without one, by the recording, tell it apart; and what the network adds to the pitch asked.
+        still = lambda n: [t for g in part for t, v in zip(g[n]["moves"]["tremble"], g["recording"]["moves"]["vibrato depth"]) if v < 15] or [np.nan]
+        rows["  in notes without vibrato"] = [np.median(still(n)) for n in names]
+        rows["pitch off the recording's, quick part, cents"] = [np.median([v for g in part for v in g[n]["added"]]) for n in names]
         rows["3 colour in time, dB"] = [np.mean([g[n]["colour"]["colour in time"] for g in part]) for n in names]
         rows["  all, dB"] = [np.mean([g[n]["colour"]["all"] for g in part]) for n in names]
         pairs = lambda n: [(a, b) for g in part for a, b in zip(g[n]["swing"], g["recording"]["swing"]) if a is not None and b is not None]
@@ -223,7 +270,7 @@ def tell(shared, root, out, ids):
         noise = lambda n: np.nanmedian([g[n]["noise"] - g["recording"]["noise"] for g in part], 0)
         for k, what in enumerate(("held low", "held middle", "held high", "change low", "change middle", "change high")):
             rows[f"4 noise {what}, dB"] = [noise(n)[k] for n in names]
-        print(f"\n{dict(f='women', m='men')[sex]}: {len(part)} takes, {len(real['tremble'])} held notes, {len(pairs(names[0]))} with vibrato; recordings: tremble {np.median(real['tremble']):.2f}, flicker {flick('recording'):.2f}")
+        print(f"\n{who}: {len(part)} takes, {len(real['tremble'])} held notes, {len(pairs(names[0]))} with vibrato, {len(still('recording'))} without; recordings: tremble {np.median(real['tremble']):.2f}, without vibrato {np.median(still('recording')):.2f}, flicker {flick('recording'):.2f}")
         print(" " * 44 + "".join(f"{n[:17]:>18}" for n in names))
         for k, v in rows.items():
             print(f"{k:44}" + "".join(f"{x:18.2f}" for x in v))
@@ -236,5 +283,7 @@ if __name__ == "__main__":
         pick(*map(Path, rest))
     elif way == "sing":
         sing(rest[0], Path(rest[1]), Path(rest[2]), listed(rest[3]), rest[4:])
+    elif way == "bow":
+        bow(rest[0], rest[1], Path(rest[2]), Path(rest[3]), listed(rest[4]), rest[5:])
     else:
         tell(Path(rest[0]), Path(rest[1]), Path(rest[2]), listed(rest[3]))
