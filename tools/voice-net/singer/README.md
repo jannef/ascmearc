@@ -320,6 +320,7 @@ Weights older than `dc416901e` learned on the material's old loudness scale, whi
 | `free-e3-20000` | `208d6481…73e8752b` | `b1c08d39c` | `free 1 --chance 8 --still 4 --movement 1 --reach` |
 | `free-e4-20000` | `61827cf0…277a0505` | `ec7bce60d` | `free 1 --chance 8 --still 4 --movement 1 --reach --ceiling` |
 | `free-e4-rest-20000` | `5b1a198d…3a6df38` | `5a9ffe07f` | the same weights, with the standing noises at 0.4488, -0.4167, 0.2091, -0.2852 (`rest`) |
+| `free-e4-second-rest-20000` | `3792bfbc…50e9f69` | `70c21b6d6` | as `free-e4` with seed 2, 20,000 steps; standing noises at 0.1373, 0.5159, 0.0812, -0.0207 |
 
 `plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
 
@@ -550,3 +551,33 @@ Sung (10:14): the known phrase, Woglinde 4 semitones up, Wellgunde as it is, Flo
 *Can singing meet it?* On training takes with the standing noises held: 8000 sounds, none over 11 dB. But with blends of three, 7 semitones off, 4 dB louder or softer: 13 of 40,000 over 20 dB, 3 over 40, the worst 113 (at 71 Hz; two at 117 and 125 Hz). **So yes, rarely: a fault of the recipe, whatever the four conditions say.**
 Cure in singing: `guarded` in `hybrid.py`, on for `free` in `sing.load`: no frame more than 12 dB over the usual strength for the loudness asked. The same 40,000: none over 20 dB, 15 over 10. It alters 152 of 4800 everyday sounds. The game needs the same few lines. The colour of such a frame may still be wrong; only its strength is held.
 Cure in the recipe, for the next network: the guard in the training too, and standing noises cut at 2.
+
+Result of `free-e4-second` (10:29; its best standing values, set 35 of 49; no step left out): alone it fails too, in one band. **The mean of the two seeds keeps all four conditions, so by the rule above the recipe passes.**
+
+| | first seed, women; men | second seed | mean |
+|---|---|---|---|
+| jumps on takes (bounds 7.0, 4.2) | 0.0; 0.3 | 2.5; 1.5 | 1.3; 0.9 |
+| on performed curves, singly, in a blend | 1.5, 1.8; 1.4, 0.8 | 3.3, 3.6; 0.8, 1.8 | 2.4, 2.7; 1.1, 1.3 |
+| movement | 0.90 0.90 0.87; 0.94 0.94 0.93 | 0.95 0.96 0.88; 1.03 1.02 0.93 | 0.93 0.93 0.88; 0.99 0.98 0.93 |
+| bands, dB off | 1.49; 1.49 | 1.92; 1.52 | 1.70; 1.51 |
+| noise less real, women | 0.4 1.4 0.6 2.8 | -1.9 -1.0 **-3.5** 0.8 | -0.8 0.2 -1.5 1.8 |
+| noise less real, men | **-3.1** -1.4 -1.1 2.0 | -1.9 -2.5 **-3.6** 1.1 | -2.5 -2.0 -2.4 1.6 |
+
+Did the leaps touch the second seed? Not visibly: its distance on the exam runs as the first's (1.005 against 0.994 at the end), and each leap is one clipped step in 20,000. Its poorer bands in women may have to do with them or not: two seeds cannot say. The guard alters none of the first seed's figures for jumps, movement and bands.
+
+**The fourth look at validation** (10:30, before it). Takes of the part `val`: scales and arpeggios, vibrato and slow forte (women 26, men 21; vibrato alone would be 7 and 6), both seeds with their standing values and the guard, and mended `plain`. The recipe holds if the mean of the seeds keeps the conditions with this part's own real figures:
+movement within a third, noise within 3 dB and `shared` under 0.15, bands no worse than mended `plain` by 0.2, jumps at most twice the real. The noise goes by every take that can be measured.
+
+Result of the validation look (10:31): **it does not hold: two figures miss.**
+
+| mean of the two seeds (first; second) | women | men | |
+|---|---|---|---|
+| movement | 0.89, 0.92, 0.87 | 0.97, 1.01, 0.97 | pass |
+| bands, dB off (mended `plain`) | 1.56 (2.09) | 1.74 (2.23) | pass, far better |
+| jumps a minute (real 2.1; 0.0) | 1.1 (0.0; 2.1) | 0.7 (0.0; 1.4) | men **miss** a bound of nought: the real ones have none in 64 s |
+| noise less real | -1.8, 0.9, -1.1, 2.1 | **-6.3** (-5.2; -7.3), -2.9, -2.4, 1.4 | men **miss** at 200-1200 Hz: too clean |
+
+So what is wrong is one thing, seen in training and validation alike: men sing too cleanly between their low partials. All else carries over to takes not learned. The second seed is worse than the first in every noise figure of men's lower three bands. The first seed stays the network in use, not validated. That was the fourth look; no choice was made by it.
+
+**The three Rhinemaidens stand** (told by the coordinator between 10:15 and 10:31): the owner on the first four files, "rhinemaidens are pretty good. they do sound distinct". So 5.5 dB between Woglinde and Wellgunde was enough for the ear, and the bound of 6.2 stricter than needed. They are data now, `singers.toml` (`sing.py --who woglinde`), for `free-e4-rest` alone:
+if another network is used, the second seed's too, they must be measured there again.

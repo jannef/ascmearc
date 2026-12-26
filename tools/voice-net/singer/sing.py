@@ -5,7 +5,7 @@
     python sing.py CHECKPOINT SHARED OUT --sung NAME...    what the performer sang, sung/NAME.npz
         [--performed DIR]    the takes with the performer's curves, DIR/ID.npz, in place of the measured
         [--dull]             brightness held at the singers' usual: what the score owes to that curve
-        [--who f1:1,f3:0.5]  whose voice: shares of the singers' places (else the take's own singer)
+        [--who f1:1,f3:0.5]  whose voice: shares of the singers' places, or one of ours in singers.toml (else the take's own singer)
 
 Prints how many seconds of sound a second of work makes.
 """
@@ -14,6 +14,7 @@ import csv
 import json
 import pathlib
 import time
+import tomllib
 
 import numpy as np
 import soundfile
@@ -22,6 +23,7 @@ import torch
 import hybrid
 from measure import HOP, RATE
 
+OURS = tomllib.loads((pathlib.Path(__file__).parent / "singers.toml").read_text())
 SAID = {"ah": 0, "eh": 1, "ee": 2, "oh": 3, "ooh": 4}
 
 
@@ -87,14 +89,14 @@ def main():
         parser.add_argument(name)
     parser.add_argument("--takes", nargs="*", default=[])
     parser.add_argument("--sung", nargs="*", default=[])
-    parser.add_argument("--who")
+    parser.add_argument("--who", help="shares, as `f1:0.5,f9:0.5`, or a name in singers.toml")
     parser.add_argument("--performed")
     parser.add_argument("--lift", type=float, default=0, help="dB of loudness more: 25.84 makes again what was sung until 2026-12-26 01:32, by a fault")
     parser.add_argument("--heat", type=float, default=1.0, help="how much of the chance a network with life is given")
     parser.add_argument("--stray", type=float, default=0.0, help="how far from the usual voice one draw may stand (noises that hold still)")
     parser.add_argument("--slow", type=float, default=0.0, help="the chance smoothed over so many frames of 5 ms")
     parser.add_argument("--breath", type=float, default=0.0, help="dB laid on the breath by hand, not learned")
-    parser.add_argument("--size", type=float, default=1.0, help="`free` alone: a mouth so much larger than the singer's")
+    parser.add_argument("--size", type=float, help="`free` alone: a mouth so much larger than the singer's")
     parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
     parser.add_argument("--dull", action="store_true")
     parser.add_argument("--chance", type=int, default=1, help="another breath, and another start of the cycles")
@@ -103,7 +105,7 @@ def main():
     shared, out = pathlib.Path(a.shared), pathlib.Path(a.out)
     voice, singers = load(a.checkpoint)
     voice.heat, voice.stray, voice.breath = a.heat, a.stray, a.breath
-    voice.slow, voice.net.size = a.slow, a.size
+    voice.slow = a.slow
     rows = {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}
     made, begun = 0, time.time()
     for name in a.takes + a.sung:
@@ -115,8 +117,10 @@ def main():
         end = len(curves["key"]) / 100
         vowel = score.get("vowel") or dict(zip("aeiou", SAID))[rows[name]["vowel"]]
         given = on_frames(curves, (vowel, score.get("says", [])), end)
-        who = a.who or score.get("singer") or rows[name]["singer"]
-        level, bright = (float(x) for x in usual(shared, rows, who, vowel))
+        ours = OURS.get(a.who, {})
+        who = ours.get("who") or a.who or score.get("singer") or rows[name]["singer"]
+        voice.net.size = a.size or ours.get("size", 1.0)
+        level, bright = (float(x) for x in usual(shared, rows, ours.get("usual", who), vowel))
         if sung or a.performed:
             given[1], given[2] = given[1] + level, given[2] + bright
         given[1] = given[1] + a.lift

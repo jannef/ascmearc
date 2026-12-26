@@ -1,0 +1,17 @@
+# Our singers, as places between real ones: `sing.py --who woglinde`. No one has more than half of one person.
+# They hold for `free-e4-rest-20000` alone: with another network's weights they must be measured again.
+#   who    shares of the real singers' places
+#   usual  whose middle loudness and brightness they sing at, where not all of `who`'s
+#   size   a mouth so much larger than theirs
+# The owner on the first three, by ear, 2026-12-26: "rhinemaidens are pretty good. they do sound distinct".
+
+[woglinde]  # light, clear, high
+who = "f1:0.5,f9:0.5"
+
+[wellgunde]  # fuller, warmer, the middle voice
+who = "f2:0.5,f6:0.5"
+
+[flosshilde]  # the lowest and darkest
+who = "f5:0.5,f2:0.25,m2:0.25"
+usual = "f5:0.5,f2:0.25"
+size = 1.08
