@@ -51,6 +51,7 @@ fn alphabet() -> Alphabet {
         falls: 0.3,
         rises: 0.7,
         clear: [0.0, -8.0, -14.0, -20.0, -18.0],
+        gone: 0.4,
         weak: "ə".into(),
         sign: vec![
             vowel("a", 0.0, Mix { ah: 1.0, ..none }),

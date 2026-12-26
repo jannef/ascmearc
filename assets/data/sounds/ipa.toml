@@ -11,6 +11,8 @@
 # falls, rises: where in the consonants' time the pitch leaves for a lower note and for a higher one. It
 #   is then half way some 55 and 30 ms before the vowel, as trained singers' is.
 # clear: dB of each formant against the first that a dark singer still brings to a consonant.
+# gone: the share of a breath's last stop or hiss in which the voice under it goes: German's last d is
+#   nearly a t. Only a network's voice reads it, and sag.
 # weak: the vowel of a syllable with no stress, before which no r rolls.
 #
 # A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
@@ -36,6 +38,8 @@
 #             takes the place of]
 #   beats     the tongue's tip, [times a second, dB each beat takes, the share they differ by, the share
 #             of each that it is up]
+#   sag       semitones the pitch sags while the mouth is shut or narrow, the air's push on the folds
+#             being less
 #   rolled    the sign it is sung as before a full vowel, at a breath's beginning and after a consonant
 #
 # Where the numbers are from:
@@ -85,6 +89,7 @@ held = 1.5
 falls = 0.3
 rises = 0.7
 clear = [0, -8, -14, -20, -18]
+gone = 0.4
 weak = "ə"
 
 [[sign]]
@@ -163,11 +168,13 @@ consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 
 [[sign]]
 ipa = "b"
 hold = 0.08
+sag = 1.4
 consonant = { mouth = [[230, 0, 15.6], [900, 0.89, 45], [2470, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.023, out = 0.035, shut = 0.008, noise = [900, 0, -26.1, 1527], burst = 0.023 }
 
 [[sign]]
 ipa = "d"
 hold = 0.06
+sag = 1.4
 consonant = { mouth = [[230, 0, 14], [2088, 0.42, 45], [2990, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.045, out = 0.045, shut = 0.008, noise = [2500, 0, -27, 9000], burst = 0.015 }
 
 [[sign]]
@@ -178,6 +185,7 @@ consonant = { mouth = [[230, 0, 70], [2088, 0.42, 70], [2990, 0.5, 70], [4000, 0
 [[sign]]
 ipa = "ɡ"
 hold = 0.075
+sag = 1.4
 consonant = { mouth = [[230, 0, 14], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.055, out = 0.055, shut = 0.008, noise = [3090, 0.58, -22, 900], burst = 0.028 }
 
 [[sign]]
@@ -328,6 +336,7 @@ vowel = { eh = 0.5, oh = 0.3, ah = 0.2 }
 [[sign]]
 ipa = "ɹ"
 hold = 0.14
+sag = 0.5
 consonant = { mouth = [[430, 0.2, -6], [1300, 0.3, 1], [1856, 0.2, 6.9], [4000, 0.8, 32.3], [5000, 1, 31.4]], into = 0.039, out = 0.048, shut = 0.06 }
 
 [[sign]]

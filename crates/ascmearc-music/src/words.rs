@@ -57,6 +57,9 @@ pub struct Alphabet {
     pub rises: f64,
     /// dB of each formant against the first, that a dark singer still brings to a consonant.
     pub clear: [f64; FORMANTS],
+    /// The share of a breath's last stop or hiss in which the voice under it goes. Only a network's
+    /// voice reads it.
+    pub gone: f64,
     /// The vowel of a syllable with no stress, before which no r rolls.
     pub weak: String,
     /// The signs.
@@ -77,6 +80,9 @@ pub struct Sign {
     /// which lasts as long as its note.
     #[cfg_attr(feature = "serde", serde(default))]
     pub hold: f64,
+    /// Semitones the pitch sags under a consonant. Only a network's voice reads it.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub sag: f64,
     /// The sign it is sung as before a full vowel, at a breath's beginning and after a consonant.
     #[cfg_attr(feature = "serde", serde(default))]
     pub rolled: Option<String>,
@@ -115,10 +121,11 @@ impl Sign {
                 return Err("neither a vowel nor a consonant".into());
             }
             within("hold", self.hold, 0.005..=1.0)?;
+            within("sag", self.sag, 0.0..=12.0)?;
             within("burst", self.consonant.burst, 0.0..=self.hold)?;
             return self.consonant.check(false);
         };
-        if consonant {
+        if consonant || self.sag != 0.0 {
             return Err("a vowel and a consonant".into());
         }
         within("hold", self.hold, 0.0..=1.0)?;
@@ -191,6 +198,7 @@ impl Alphabet {
             ("held", self.held, &times),
             ("falls", self.falls, &share),
             ("rises", self.rises, &share),
+            ("gone", self.gone, &share),
         ] {
             within(name, x, range.clone())?;
         }
@@ -468,8 +476,8 @@ impl<'a> Layer<'a> {
             // One after another; `run` is where the vowels' glide has got to.
             let (mut at, mut run) = (from, from);
             for (i, &(sound, hold)) in sounds.iter().enumerate() {
-                if i == ended && singer.is_some() {
-                    self.step(place, (at, to))?;
+                if i == ended {
+                    self.step(singer.is_none(), place, (at, to))?;
                 }
                 let sign = &self.ipa.sign[sound];
                 let pace = pace * if firm(sound) { 1.0 } else { soft };
@@ -490,9 +498,8 @@ impl<'a> Layer<'a> {
                 }
                 at = until;
             }
-            // A network's voice plans its pitch from the notes as they are written.
-            if ended == sounds.len() && singer.is_some() {
-                self.step(place, (at, at))?;
+            if ended == sounds.len() {
+                self.step(singer.is_none(), place, (at, at))?;
             }
             if let Some((_, syllable)) = next
                 && k > 0
@@ -528,8 +535,9 @@ impl<'a> Layer<'a> {
     }
 
     /// The note's pitch that steps at `beat` steps while its consonants are sung, `from` to `to`, but
-    /// no sooner than half way from the step in front of it: a short note held there is heard.
-    fn step(&mut self, beat: u64, (from, to): (u64, u64)) -> Result<(), Error> {
+    /// no sooner than half way from the step in front of it: a short note held there is heard. A
+    /// network is `told` where, and its notes stay as they are written.
+    fn step(&mut self, told: bool, beat: u64, (from, to): (u64, u64)) -> Result<(), Error> {
         let at = self.time(beat)?;
         let ramps = &self.out.score.note_ramps;
         let (mut before, mut last) = (Fixed::ZERO, None);
@@ -547,7 +555,18 @@ impl<'a> Layer<'a> {
                 };
                 let mut place = from + ((to - from) as f64 * leaves) as u64;
                 if let Some(last) = last {
-                    place = place.max(self.ticks(last)?.midpoint(beat));
+                    let last = self.ticks(last)?;
+                    let mut steps = (self.out.sounds.iter().rev())
+                        .take_while(|r| r.owner == self.note)
+                        .filter(|r| r.param == RampParam::Leaves);
+                    let left = steps.find(|r| r.to == last).map_or(last, |r| r.from);
+                    place = place.max(left.midpoint(beat));
+                }
+                if told {
+                    if place < beat {
+                        self.record(RampParam::Leaves, place..beat, 0, 0);
+                    }
+                    break;
                 }
                 self.out.score.note_ramps[k].from = self.time(place)?;
                 break;

@@ -1,5 +1,6 @@
 //! What the networks are told of a breath, worked out from the piece alone: the performer its notes
-//! and how each is meant ([`TimedScore::told`]), the voice its vowels ([`TimedScore::vowels`]).
+//! and how each is meant ([`TimedScore::told`]), the voice its vowels ([`TimedScore::vowels`]) and its
+//! consonants ([`TimedScore::consonants`]).
 //!
 //! The numbers are those the lessons measured on recordings, taken here from what is written, and
 //! the constants are the lessons' own.
@@ -7,7 +8,8 @@
 use alloc::vec::Vec;
 use core::array::from_fn;
 
-use ascmearc_neural::{HOP, Note, RATE, VOWELS};
+use ascmearc_neural::{Consonant, HOP, Held, Note, RATE, VOWELS};
+use ascmearc_synth::Phone;
 
 use crate::networks::{Breath, Networks, Sung, Swell, Written};
 use crate::timed::TimedScore;
@@ -27,6 +29,12 @@ const DB: f64 = 8.0;
 /// Seconds before a breath's end where the mouth begins to relax, and how long that takes.
 const RELAX: [f64; 2] = [0.03, 0.2];
 
+/// Seconds before the end of a breath's last sound with a voice where its last note ends, and into its
+/// first last one where none has a voice.
+const DONE: [f64; 2] = [0.02, 0.03];
+/// dB of the third resonance from which on a consonant shuts the voice off or hisses.
+const SHUT: f64 = 25.0;
+
 /// What a performer is told that the score does not say.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Usual {
@@ -39,12 +47,32 @@ pub struct Usual {
 /// A written note, as a performer is told of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Told {
-    /// Its times in seconds from the breath's beginning.
+    /// Its times in seconds from the breath's beginning, as the voice meets it: with words it begins
+    /// where the voice leaves for it, the first with the first of its consonants that has a voice, and
+    /// the last ends as the voice does.
     pub note: Note,
     /// The network's own inputs, dB as eighths: its loudness, 1 for a loudness that is known, its rise
     /// from the first third to the last, its swing, and 1 for a long note, whose rise and swing are
     /// known.
     pub manner: [f32; MANNER],
+}
+
+/// A row of the table of sounds as the voice of a network takes it.
+fn made(phone: &Phone) -> Consonant {
+    fn some<const N: usize>(numbers: [f64; N]) -> Option<[f32; N]> {
+        (numbers != [0.0; N]).then(|| numbers.map(|x| x as f32))
+    }
+    Consonant {
+        mouth: phone.mouth.map(|row| row.map(|x| x as f32)),
+        into: phone.into as f32,
+        out: phone.out as f32,
+        shut: phone.shut as f32,
+        // A nose of no width is shut.
+        nose: some(phone.nose).filter(|nose| nose[2] != 0.0),
+        dip: phone.dip.map(|x| x as f32),
+        breath: some(phone.breath),
+        beats: some(phone.beats),
+    }
 }
 
 /// Places from 0 to 1.
@@ -62,8 +90,8 @@ fn level(note: &Written, swells: &[Swell], at: f64) -> f64 {
 }
 
 impl<B: AsRef<[u8]>> TimedScore<B> {
-    /// `breath`'s notes and how each is meant, in order. It allocates.
-    pub fn told(&self, breath: &Breath, usual: Usual) -> Vec<Told> {
+    /// `breath`'s notes and how each is meant, in order. It allocates. `networks` are the piece's own.
+    pub fn told(&self, networks: &Networks, breath: &Breath, usual: Usual) -> Vec<Told> {
         let rate = f64::from(self.rate());
         let swells: Vec<Swell> = self.swells(breath).collect();
         let one = |note: Written| {
@@ -90,14 +118,85 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             let loud = loud - usual.loud;
             Told {
                 note: Note {
-                    on: (from / rate) as f32,
+                    on: (note.leaves as f64 / rate) as f32,
                     off: (to / rate) as f32,
                     key: note.key as f32,
                 },
                 manner: [loud / DB, 1.0, rise / DB, swing / DB, known].map(|x| x as f32),
             }
         };
-        self.written(breath).map(one).collect()
+        let mut told: Vec<Told> = self.written(breath).map(one).collect();
+        for k in 1..told.len() {
+            told[k - 1].note.off = told[k].note.on;
+        }
+        // The breath's consonants: from, to, whether after its last vowel, and how each is made.
+        let consonants: Vec<_> = (self.sounds(breath))
+            .filter_map(|sound| match sound {
+                Sung::Consonant {
+                    from,
+                    to,
+                    sign,
+                    last,
+                    ..
+                } => {
+                    let made = networks.signs.get(usize::from(sign))?.consonant;
+                    Some((from as f64 / rate, to as f64 / rate, last, made))
+                }
+                Sung::Vowel { .. } => None,
+            })
+            .collect();
+        let (Some(beat), true) = (
+            self.written(breath).next(),
+            self.sounds(breath).next().is_some(),
+        ) else {
+            return told;
+        };
+        let beat = beat.from as f64 / rate;
+        let before = consonants.iter().filter(|c| c.0 < beat).rev();
+        let first = before.take_while(|c| c.3.voiced()).last();
+        if let (Some(first), Some(told)) = (first, told.first_mut()) {
+            told.note.on = first.0 as f32;
+        }
+        let mut lasts = consonants.iter().filter(|c| c.2);
+        let shuts = |made: &Phone| made.mouth[2][2] >= SHUT || made.breath != [0.0; 2];
+        let end = match (lasts.clone().rfind(|c| !shuts(&c.3)), lasts.next()) {
+            (Some(voiced), _) => voiced.1 - DONE[0],
+            (None, Some(first)) => first.0 + DONE[1],
+            (None, None) => breath.length as f64 / rate,
+        };
+        if let Some(told) = told.last_mut() {
+            told.note.off = end as f32;
+        }
+        told
+    }
+
+    /// `breath`'s consonants in their places, in seconds from its beginning, and how many semitones the
+    /// pitch sags under each. It allocates. `networks` are the piece's own.
+    pub fn consonants(&self, networks: &Networks, breath: &Breath) -> Vec<(Held, f32)> {
+        let rate = f64::from(self.rate());
+        let one = |sound| {
+            let Sung::Consonant {
+                from,
+                to,
+                sign,
+                pace,
+                last,
+            } = sound
+            else {
+                return None;
+            };
+            let sign = networks.signs.get(usize::from(sign))?;
+            let held = Held {
+                made: made(&sign.consonant),
+                at: (from as f64 / rate) as f32,
+                to: (to as f64 / rate) as f32,
+                pace: pace as f32,
+                last: last.then_some(networks.gone as f32),
+                leak: None,
+            };
+            Some((held, sign.sag as f32))
+        };
+        self.sounds(breath).filter_map(one).collect()
     }
 
     /// The shares of the voice's vowels ([`Wish::vowels`](ascmearc_neural::Wish::vowels)) where each

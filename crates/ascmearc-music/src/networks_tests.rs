@@ -39,6 +39,7 @@ fn alphabet() -> Alphabet {
         spill: 0.8,
         free: 0.1,
         held: 1.5,
+        gone: 0.4,
         falls: 0.3,
         rises: 0.7,
         weak: "a".into(),
@@ -65,6 +66,19 @@ fn alphabet() -> Alphabet {
                     ..Phone::default()
                 },
                 ..sign("m")
+            },
+            Sign {
+                hold: 0.1,
+                sag: 1.5,
+                consonant: Phone {
+                    mouth: [[300.0, 0.0, 70.0]; 5],
+                    into: 0.03,
+                    out: 0.03,
+                    shut: 0.01,
+                    burst: 0.02,
+                    ..Phone::default()
+                },
+                ..sign("t")
             },
         ],
         ..Alphabet::default()
@@ -270,13 +284,17 @@ fn a_performer_is_told_its_notes() {
     let of = |abc: &str, loud: f64| {
         let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
         let breath = timed.breath(0).expect("one");
+        let networks = timed.networks().expect("they read");
         let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
-        (timed.told(&breath, Usual { loud, swing: 2.0 }), gains)
+        (
+            timed.told(&networks, &breath, Usual { loud, swing: 2.0 }),
+            gains,
+        )
     };
     let (told, gains) = of("z C/ !f!E|\nw: ma a", -4.0);
     let times: Vec<_> = told.iter().map(|t| (t.note.on, t.note.key)).collect();
-    // The m is sung in front of the first beat.
-    assert_eq!(times, [(0.08, 60.0), (0.58, 64.0)]);
+    // From the m in front of the first beat, and from where the second vowel is glided to.
+    assert_eq!(times, [(0.0, 60.0), (0.52, 64.0)]);
     assert_eq!(told[0].note.off, told[1].note.on);
     let first = ((gains[0] + 4.0) / 8.0) as f32;
     assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.0, 0.0]);
@@ -293,6 +311,42 @@ fn a_performer_is_told_its_notes() {
     );
     let (told, _) = of("!f!!>(!C4!>)!|!p!z4|\nw: a", 0.0);
     assert!(8.0 * told[0].manner[2] < -2.0, "{told:?}");
+}
+
+/// With words a note begins where the voice leaves for it, the first with its first consonant that has
+/// a voice, and the last ends with the last that has one; its loudness is still the written note's.
+#[test]
+fn a_performers_notes_are_as_the_voice_meets_them() {
+    let of = |abc: &str| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let networks = timed.networks().expect("they read");
+        let breath = timed.breath(0).expect("one");
+        let told = timed.told(&networks, &breath, Usual::default());
+        let end = breath.length as f32 / RATE as f32;
+        let written: Vec<_> = timed.written(&breath).collect();
+        let consonants = timed.consonants(&networks, &breath);
+        (told, written, consonants, end)
+    };
+    let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-3, "{a} {b}");
+    let (told, written, consonants, end) = of("z C E C z3|\nw: tma mi tam");
+    // The t is sung first, and has no voice.
+    near(told[0].note.on, 0.1);
+    let beat = |k: usize| written[k].from as f32 / RATE as f32;
+    near(beat(0), 0.18);
+    // It rises late in the m's 0.08 s, and falls early in the t's 0.1.
+    near(told[1].note.on, beat(1) - 0.3 * 0.08);
+    near(told[2].note.on, beat(2) - 0.7 * 0.1);
+    assert_eq!(told[0].note.off, told[1].note.on);
+    near(told[2].note.off, end - 0.02);
+    let held: Vec<_> = (consonants.iter())
+        .map(|(h, sag)| (h.last, *sag, h.made.mouth[0][2]))
+        .collect();
+    let (m, t) = ((None, 0.0, 6.0), (None, 1.5, 70.0));
+    assert_eq!(held, [t, m, m, t, (Some(0.4), 0.0, 6.0)]);
+    near(consonants[1].0.at, 0.1);
+    // One with no voice shuts it off.
+    let (told, _, consonants, _) = of("C z3|\nw: at");
+    near(told[0].note.off, consonants[0].0.at + 0.03);
 }
 
 /// The voice's vowels are the breath's, frame by frame, in the voice's own order.

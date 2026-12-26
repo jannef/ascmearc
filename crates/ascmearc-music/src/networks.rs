@@ -24,6 +24,7 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{Marks, Note, NoteParam, NoteRamp, Score};
 use ascmearc_score::time::Time;
 use ascmearc_synth::Phone;
+use ascmearc_synth::phone::within;
 
 use crate::Error;
 use crate::bytes::{In, Out};
@@ -42,6 +43,8 @@ pub struct Networks {
     /// Each once: the vowel a mouth relaxes to ([`Alphabet::weak`](crate::words::Alphabet::weak)),
     /// then in the order of their first use. None without words.
     pub signs: Vec<Sign>,
+    /// The share of a breath's last stop or hiss in which the voice under it goes.
+    pub gone: f64,
 }
 
 impl Networks {
@@ -56,6 +59,7 @@ impl Networks {
         for sign in &self.signs {
             text(out, &sign.ipa);
             out.f64(sign.hold);
+            out.f64(sign.sag);
             out.u8(u8::from(sign.vowel.is_some()));
             let mix = sign.vowel.unwrap_or_default();
             [mix.ah, mix.ooh, mix.oh, mix.eh, mix.ee]
@@ -63,6 +67,7 @@ impl Networks {
                 .for_each(|share| out.f64(share));
             write_phone(out, sign.consonant);
         }
+        out.f64(self.gone);
     }
 
     /// [`Networks::write`] read back, each sign checked.
@@ -79,7 +84,7 @@ impl Networks {
             out.names.push(text(input)?);
         }
         for _ in 0..input.count(4)? {
-            let (ipa, hold) = (text(input)?, input.f64()?);
+            let (ipa, hold, sag) = (text(input)?, input.f64()?, input.f64()?);
             let vowel = match input.u8()? {
                 0 => false,
                 1 => true,
@@ -99,6 +104,7 @@ impl Networks {
             let sign = Sign {
                 ipa,
                 hold,
+                sag,
                 rolled: None,
                 vowel: vowel.then_some(mix),
                 consonant,
@@ -107,6 +113,8 @@ impl Networks {
                 .map_err(|why| Error::damaged(format!("the sign \"{}\": {why}", sign.ipa)))?;
             out.signs.push(sign);
         }
+        out.gone = input.f64()?;
+        within("gone", out.gone, 0.0..=1.0).map_err(Error::damaged)?;
         Ok(out)
     }
 
@@ -257,6 +265,8 @@ pub struct Written {
     pub from: i64,
     /// Where it ends: where the next begins, or as its gate has it.
     pub to: i64,
+    /// Where the voice leaves for its pitch: before its beat, while its consonants are sung.
+    pub leaves: i64,
     /// Semitones, 60 the middle C.
     pub key: f64,
     /// dB where it begins: its dynamic, its marks, and its expression, which are how it is sung.
@@ -391,10 +401,14 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             lines.filter_map(move |(p, line)| (p == Some(param)).then_some(line))
         };
         let mut marks = of(RampParam::Marks).peekable();
+        let mut leaves = of(RampParam::Leaves).peekable();
         of(RampParam::Written).map(move |line| {
             while marks.next_if(|m| m.from < line.from).is_some() {}
             let marks = marks.next_if(|m| m.from == line.from);
+            while leaves.next_if(|l| l.to < line.from).is_some() {}
+            let leaves = leaves.next_if(|l| l.to == line.from);
             Written {
+                leaves: leaves.map_or(line.from, |l| l.from),
                 from: line.from,
                 to: line.to,
                 key: key + line.start,
