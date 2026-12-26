@@ -621,7 +621,7 @@ description = { text = "Olet poiminut tieltä vähän kaikkea ja taistellut sill
 news = { text = "Huomaat osaavasi vähän kaikkea, jokaista asettakin.", of = "14e616" }
 
 [jarl]
-description = { text = "Hallitset jättiläisten salia." }
+description = { text = "Hallitset jättiläisten salia.", of = "233771" }
 
 [keen_ears]
 description = { text = "Kuulet heikompia ääniä.", of = "d71431" }
