@@ -1,6 +1,8 @@
 """Whole takes played by `voice.py`, measured breath by breath as `proof.py` measured a and b, and beside those.
 
     hear.py PROOF_OUT SHARED LIST INSTRUMENT NAME=FOLDER... -- ID...
+
+In a folder's place `-`: the breaths `<breath>.NAME.wav` that lie in PROOF_OUT already (`noise.py`).
 """
 
 import csv
@@ -56,14 +58,14 @@ def one(job):
     for side in ("a", "b"):
         held[side] = jumps(proof.fit(measure.read(out / f"{take}_{k}.{side}.wav"), last - first), mine)
     for name, folder in folders:
-        x = np.load(Path(folder) / f"{take}.npy").astype(float)[first * measure.HOP : last * measure.HOP]
-        x = proof.fit(x, last - first)
         wav = out / f"{take}_{k}.{name}.wav"
-        proof.write(wav, x)
+        if folder != "-":
+            proof.write(wav, np.load(Path(folder) / f"{take}.npy").astype(float)[first * measure.HOP : last * measure.HOP])
+        x = proof.fit(measure.read(wav).astype(float), last - first)
         level, bright = proof.measured(x, mine)
         pitch, _ = takes.pitch(x, measure.level_and_bright(x)[0], instrument)
         now = np.interp(np.arange(len(pitch)), [n[0] for n in mine], [n[2] for n in mine])
-        pitch = fill(pitch, ~np.isnan(pitch) & (np.abs(pitch - now) < 14)) - score["tuning"]
+        pitch = fill(pitch, ~np.isnan(pitch) & (np.abs(pitch - now) < 14)) - (score["tuning"] if folder != "-" else 0)
         breath["sides"][name] = {
             "moves": {n: [float(v) for v in vs] for n, vs in moves.of(mine, np.stack([pitch, level, bright], 1)).items()},
             "starts": near.starts(x, mine), **near.colour(x, real, mine), "noise": (np.array(near.noise(wav, mine)) - quiet).tolist()}

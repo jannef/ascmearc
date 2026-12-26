@@ -91,6 +91,14 @@ violinist's softest and loudest. A patch wants for a violin noise in all bands u
 the loudness at half its dB; for a clarinet about -44 from 600 Hz to 3 kHz (together about -38), less above. Today's patches have about 12 dB (violin) and
 7 dB (clarinet) too little of it in all, most in the treble, and theirs moves with the tone dB for dB.
 
+### That noise laid on (2026-12-26 12:24, before any result)
+
+`noise.py`: broad noise in those bands on a and on b, growing at the measured part of the tone's dB. The bands and the slope are the mean of the players' (violin two, clarinet three),
+from takes of the learned part only; judged on all breaths of the first question, and on the held-out pieces by themselves. No recording of the phrase goes into it.
+
+- The noise is cured if each of the six figures of measure 4 is within 3 dB of the recording's in a+n and in b+n, and measures 3 and 6 are not worse than without it.
+- (b) keeps its rule if b+n against a+n holds all four conditions of the first question.
+
 ## The instrument network, d (2026-12-26 12:12, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
