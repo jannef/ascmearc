@@ -153,7 +153,8 @@ worse; **plain's colour in the vowels 98 and 129 %**. It lies above 1.1 kHz and 
 **Half of it does both** (criteria before; chosen from five ways of taking a part): English +0.20 ± 0.07 and +0.34 ± 0.06, German -0.04 ± 0.03 and +0.07 ± 0.05; on 18 other sentences English +0.12 ± 0.04 and
 +0.24 ± 0.06, German +0.06 ± 0.03 and +0.06 ± 0.07. That is: both mouths sing the vowel, the difference of their spectra (partial by partial to 5.5 kHz, smoothed over 11 frames, without its middle) is halved and laid on
 `free`. **The owner chose it by ear** ("sounds less like paralyzed lips"): it is on in `sung_words.py` (`[colour]` in `../singer/singers.toml`, `--colour 0` for none). It is computed now from the two mouths' numbers and no
-longer measured on two sounds, so it holds for low voices too, and each frame stays as loud as `free` sang it. For the three maids and for Wotan they found it better as well.
+longer measured on two sounds, so it holds for low voices too, and each frame stays as loud as `free` sang it. For the three maids and for Wotan they found it better as well. Its words, on the 36 sentences and today's consonants (Whisper / letters): sopranos English
++0.21 ± 0.07 and +0.35 ± 0.07, German -0.07 ± 0.03 and +0.08 ± 0.05; three men together English +0.08 ± 0.04 and +0.15 ± 0.04, German +0.05 ± 0.06 and +0.03 ± 0.06. It adds no leap and gives the limiter nothing to do.
 The maids' scene with all they have chosen is the reference: `../scenes/rheingold.toml` and `rheingold.py` make the same file again, sample for sample.
 
 **The r after a vowel** (rule before the run): 23 English lines, `free`, three seeds, with it against without: Whisper +0.33 ± 0.10, letters +0.15 ± 0.09, words 86 for 76 %. The recognisers learned mostly from
