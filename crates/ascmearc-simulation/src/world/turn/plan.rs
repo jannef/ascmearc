@@ -6,11 +6,13 @@
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
 //! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
-//! throw, a cast, a gaze, or a breath here; what else they do is still carried out beside `Action`.
+//! throw, a cast, a gaze, a breath, or a weapon active here; what else they do is still carried out
+//! beside `Action`.
 
 use crate::action::{Event, ReadTarget};
-use crate::content::{ActionKind, SignActive, SpellId};
+use crate::content::{ActionKind, SignActive, SpellId, WeaponAbilityId};
 use crate::geom::{Dir, Pos};
+use crate::world::combat::weapon_active::Aimed;
 use crate::world::{ActorId, World};
 
 /// What a throw throws.
@@ -56,6 +58,11 @@ pub(in crate::world) enum Plan {
         spell: SpellId,
         at: ReadTarget,
     },
+    /// Use a weapon active, aimed so (`combat/weapon_active.rs`).
+    Technique {
+        id: WeaponAbilityId,
+        aim: Aimed,
+    },
     Step(Dir),
     Patrol,
     Wait,
@@ -81,6 +88,7 @@ impl World {
                         | Plan::Cast { .. }
                         | Plan::Gaze(_)
                         | Plan::Breathe { .. }
+                        | Plan::Technique { .. }
                 )
         );
         match plan {
@@ -94,6 +102,7 @@ impl World {
             Plan::Spin(at) => self.creature_spins(id, at, events),
             Plan::Swing(_) => self.swings_at_air(id),
             Plan::Cast { spell, at } => self.cast_at(id, (spell, at), events),
+            Plan::Technique { id: active, aim } => self.technique(id, active, aim, events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),
             Plan::Wait => self.price_of(id, ActionKind::Wait),

@@ -1,6 +1,6 @@
 # Alternative resources: integer pools beside hit points and mana that a character holds once
 # something grants them (a class ability, a song), or from creation (`everyone`: stamina). A
-# character may hold any number of them at once; creatures hold none. The player sees each one they
+# character may hold any number of them at once; creatures hold only `everyone`'s. The player sees each one they
 # hold in the status bar after MP and on the character screen; never how fast it changes.
 #
 # The list is ordered: the game numbers resources in file order (saves record them), so a new
@@ -34,7 +34,7 @@
 #                 resource is granted and ends with it (and the resource with the status, if
 #                 something cures that); a status that `eases` by itself may end first (rage: Raging)
 #   everyone      every character holds it from creation, at its start (default false; on one
-#                 resource at most); creatures never do
+#                 resource at most), creatures too
 #   builds        what builds it up: [{ on = "kill", amount = 5 }]; events are
 #                 kill (a kill credited to the holder), hit (a blow of theirs hits),
 #                 critical (a blow of theirs is a critical), and struck (they are hit)

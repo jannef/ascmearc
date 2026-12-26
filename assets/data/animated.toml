@@ -156,14 +156,15 @@ rare = { from = 20, base = 0.25, per_level = 0.25, most = 2.5 }
 # The panoply: the full kit of a knight with no knight, one type per level
 # (`animated_panoply_20` … `animated_panoply_70`), the family `animated_panoply`. It wields and
 # wears everything, and everything its pieces' magic does works for it, a ring's and an amulet's
-# too (from level 50). Its shield line is passed over beside a two-handed weapon.
+# too (from level 50). Its shield line is passed over beside a two-handed weapon. Its hit points are
+# fewer for the weapon actives it uses.
 [[tier]]
 id = "panoply"
 name = "Panoplies"
 creature = "animated panoply"
 levels = [20, 70]
 stats = { toughness = 2 }
-hp_factor = 1.2
+hp_factor = 0.9
 size = "medium"
 footsteps = 60
 dies = "collapses with a clang"

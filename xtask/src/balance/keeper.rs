@@ -204,8 +204,8 @@ fn duel(content: &Arc<Content>, seed: u64, side: Side, kit: &Kit) -> Option<(boo
     None
 }
 
-/// A run in a scenario (the shop's), the character at `kit`'s level with its arms (a wizard in a
-/// robe with a staff), skills, and potions, at full hit points and mana.
+/// A run in a scenario (the shop's), the character at `kit`'s level (or the last there is) with its
+/// arms (a wizard in a robe with a staff), skills, and potions, at full hit points and mana.
 pub(super) fn armed(
     content: &Arc<Content>,
     (scenario, seed): (&str, u64),
@@ -216,7 +216,8 @@ pub(super) fn armed(
     let class = if wizard { "wizard" } else { "warrior" };
     let mut w = rig::start(content, scenario, seed, &format!("human,{class}"));
     // Experience is refused while a level's choices are due: each step spends them.
-    while w.player_level() < kit.level {
+    let level = kit.level.min(content.experience().max_level());
+    while w.player_level() < level {
         let xp = u32::from(w.player_level()) * 20;
         rig::act(&mut w, &format!("xp:{xp} levelup:auto"));
     }

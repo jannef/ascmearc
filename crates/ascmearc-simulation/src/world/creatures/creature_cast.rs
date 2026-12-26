@@ -232,7 +232,7 @@ impl World {
     }
 
     /// Whether any of `cells` holds a friend of creature `id`'s: someone else not hostile to it.
-    fn friend_in(&self, id: ActorId, cells: &[Pos]) -> bool {
+    pub(super) fn friend_in(&self, id: ActorId, cells: &[Pos]) -> bool {
         let near = self.state.in_focus(&self.state.actors[&id].level);
         (self.state.actors.of(&near)).any(|a| {
             a.id != id && cells.contains(&a.pos) && self.stance(id, a.id) != Stance::Hostile
