@@ -429,6 +429,7 @@ Three passages of 24 s: Magic Fire from bar 66 (arpeggios and tremolo at 0.107 s
 | 4. tremolos with the written rate (within 10 %) | **14 to 39 %** | 94 to 100 % | | 100 % |
 
 - *The instrument network plays brief notes as truly as it is asked to*, 3 to 5 points in a hundred at most lost, though its lessons hold 314 of them. All that failed was the performer's: wrong pitches in runs, lost strokes in tremolos.
+- **The owner on the Storm, today against network: "i think the storm sound pretty good"** (17:00). So the rules stay.
 - `sing --land`: *every note's middle is brought to within 0.3 semitones of the score* (`drawn`: only the excess goes, straight between the middles, so slides and vibrato stay), *a tremolo's strokes are parted by dips as deep as real ones* (`bowed`), and a player's lead over the others changes within a second and not with each note (`placed`: singers' spread, drawn anew for notes of 0.1 s, tore them apart).
 - Both rules are made of what is measured here, so 1, 3 and 4 say that they work through the network and not that it sounds as a real one does. That the tremolo's noise and colour are real ones' is not measured, nor how a section of real players does either.
 - Not as planned: the real violins' tremolo came down after ours was played, so the rule's depths (4.5 to 8.5 dB) are a real cello section's; the violins' were read last and hold it too.
@@ -446,6 +447,23 @@ Kept from the lessons: a cello's second take (music, a known player), and each i
 4. No frame more than 12 dB over the asked loudness; pitch as asked (the middle within 5 cents).
 
 If 1 fails and 2 to 4 hold, the lower strings get a network of their own.
+
+### The answer (17:37, one seed): one network for all does not hold
+
+`strings`, seed 1, 15,000 steps. Read twice. First with one standing set for all four instruments (chosen as before, on learned takes): the violin's colour in time was 5.52 and 5.53 dB, so it failed. Then, *changed after that look and so a second look at the same takes*, each instrument with its own set (`FOR=-cello voice.py rest`: on learned takes the violin's best set stands at 1.90, the zero one at 3.39) and the lower ones with calm filters (`../clarinet/calm.py`, 150 ms, taken because on learned low takes it brought movement and noise nearer and lost nothing). The second look, draws 1 and 2:
+
+| | violin, music | cello, music | cello's notes | viola's notes | bass's notes |
+|---|---|---|---|---|---|
+| colour in time, dB | **5.15, 5.20** (4.99 allowed) | 4.42, 4.37 | 2.34, 2.33 | 2.90, 2.89 | 2.87, 2.84 |
+| the same, b | 5.49 | 5.64 | 4.71 | 4.20 | 4.37 |
+| noise, worst single one, dB | **4.6, 5.5** (3 allowed) | **7.4, 7.1** (3 allowed) | 5.6, 5.1 | 8.9, 8.2 | 5.7, 5.8 |
+| movement, semitones | 0.20, 0.19 | 0.28, 0.52 | 3.99, 6.45 | 0.52, 0.57 | 1.10, 2.63 |
+
+- **1 fails**, in colour and in noise (all 5.51, jumps 24, movement and starts hold). The violin keeps the network of its own.
+- **2 fails in the noise alone**: held notes are within 2 dB, but where the note changes the cello has 4 to 7 dB too little. Its colour holds and is better than the violin's.
+- **3 holds** for all three. No frame is more than 8.0 dB over (4, first half); the pitch's middle was not read.
+- So the rule above ("if 1 fails and 2 to 4 hold") does not say it by the letter. Taken all the same: a network for the lower strings beside the violin's, as nothing here speaks for sharing with it at the violin's cost. The violins stay among its lessons, for the bow between notes.
+- The movement of the lower strings' kept notes (up to 6 semitones; b 0.4) is not explained: it had no criterion. It may be the pitch reader losing an octave on low strings, or ours at fault.
 
 ## Short separate notes (criteria 16:41, before any of ours was measured)
 
