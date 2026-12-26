@@ -38,7 +38,7 @@ Each number stands beside its rule in `signs.py` and `mouth.py`, and was measure
   little in ɹ. With the marks at 0.3 and 0.7 ours is at 57 and 51 (short, long), and at 20 and 36; before (0 and 0.5) at 90 and 77, and at 27 and 65. Words are neither clearer nor
   less clear for it (36 new sentences: English +0.01 ± 0.04 and -0.02 ± 0.06, German -0.02 ± 0.08 and 0.00 ± 0.08). One consonant takes 70 ms of a note under 0.25 s, 43 % of it, so ours take
   no more than real ones. `words.rs` still has the old marks.
-- `loud -3` before a breath makes that breath alone so much louder, dB; the performer does it, brightness too.
+- `loud -3` before a breath: how loud that breath alone is sung, in the dB of the game's dynamics, where a voice with no mark is at -4.8 (`UNMARKED` in `signs.py`; no line means that); the performer does it, brightness too.
 
 ## On trial
 
@@ -95,7 +95,7 @@ limit was set after seeing the result.
 1 dB. A row's `follows = [share, middle]` says so, `middle` the vowels' usual loudness (-27 dB), and `ends` how long a hiss takes to fall.
 **An h is dark.** Between 2.5 and 3.5 kHz a sung one lies 14 dB under its vowel; ours went through the singer's formant whole and lay up to
 11 dB over it, the loudest noise of a line. The rows for s, z, ʃ, f, ç, x, and h that mend all this cost no words (+0.03 ± 0.02 at most, on
-the 24 lines) and wait for the ear.
+the 24 lines), and the owner chose them.
 
 **The ɹ, measured once more without the aligner's labels** ("merrily" in the round, 15 singers): 80 ms long, middle half 70 to 90, and 3.9 dB softer
 than its vowels (1.9 to 5.2). Ours 100 ms and 2.6 dB, on notes a tenth longer. Not plainly off, and the row won on clear words: it stays. But over
@@ -207,7 +207,7 @@ vowel at once, fades one spectrum into the other: neither's second resonance is 
 It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quarters as high as plain's; (2) on 52 German lines (`final_de.txt` and those of `untouched.txt`) and the 24 English of `untouched.txt`, three seeds, neither recogniser is worse by 2 standard errors in either language, nor on the German lines that hold ö or ü taken alone;
 (3) no leaps, as above. It is not set a second time.
 
-**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear decides.** The owner chose the second, `mixed` 1.
+**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear chose it, so `mixed` is 1.**
 
 1. *The second resonance*, share of plain's height, women / men: ø 0.92 / **0.72**, œ 0.85 / **0.65**, y 0.88 / 0.86, ʏ 0.89 / 0.86 (0.75 asked). Before: 0.2 to 0.6. ə, not asked: 0.72 / 0.61, before 0.5 / 0.05.
 2. *The recognisers*, log probability, three seeds, the line the unit: holds.
@@ -222,3 +222,39 @@ It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quar
 3. *Leaps:* at most 0.26 dB more in any band. Holds.
 
 For the ear: Flosshilde's lines from the reference scene ("hütet", "büßt", and nine ə), alone, `mixed` 0.5 against 1.
+
+**The ends of breaths, and the breath of p, t, k (2026-12-26).** After a breath's last n, m, l, or r the voice takes 0.1 s to fade, and the
+mouth had gone back to the vowel by then: "Bangen" ended in "nə", its middle band (0.6 to 3 kHz) up to 25 dB up again. The mouth now stays. After a last t or s
+there was no such thing. The breath after p, t, k has a little hiss over 3.5 kHz. Log probability on the 24 lines seen before, two draws:
+
+| | Whisper, quick | letters, quick | Whisper, even | letters, even |
+|---|---|---|---|---|
+| the mouth stays | +0.044 ± 0.022 | +0.023 ± 0.010 | +0.006 ± 0.005 | +0.005 ± 0.011 |
+| and the breath's hiss | +0.013 ± 0.012 | +0.006 ± 0.013 | +0.011 ± 0.008 | -0.017 ± 0.022 |
+
+So the first helps a little and the second does no harm; no more is claimed for it.
+
+## The clearer vowels, taught to the voice itself (2026-12-26, before any training; #4413)
+
+**The question:** can the voice's network sing the clearer vowels by its own weights, so that the plain mouth beside it (`coloured` in
+`../singer/sung_words.py`, `[colour]` in `singers.toml`) goes for vowels? It is to copy what the ear chose, not to better it: no word is expected to become
+clearer. Real sung vowels were tried above and did not help; there is no sung German to learn from, and no ö or ü in what there is.
+
+*Inputs.* Beside the five vowels of the old lessons a place for each vowel of the table that is a sound of its own: a e i o u ɛ ɔ ɪ ʊ ə ɐ e̯ y ʏ ø œ æ ʌ ɜ (ɑ is a).
+Each begins as the table's mixture. The breath's place comes with it if the common list has one by then.
+
+*Lessons.* Half of each batch the old real ones, with the five old places, unchanged. Half made by our own tools: today's voice with `coloured` at
+`share` 0.5 and `mixed` 1, for every singer's place and the blends in use, held notes and glides from one vowel to another, over each voice's whole range. No recording is in them.
+
+*Runs.* From `free-e4` at 20,000 steps, 8,000 more, seeds 1 to 3, one at a time. All are told, none is chosen by its result.
+
+*It passes if all four hold*, the mean of the three seeds against today's tools (the plain mouth beside the voice):
+
+1. **Words.** 40 new German and 24 new English lines, written before the first run and used once, by women and men: neither recogniser is worse by two standard errors in
+   either language, the line the unit.
+2. **Colour.** Each vowel, women and men, low, middle, and high: no more than 1 dB from today's in the mean over seven bands.
+3. **The old voice.** On the real validation takes the distance is no more than 2 % over `free-e4`'s, and no singer's bands have moved towards the mean of all by more than a tenth of
+   the way between.
+4. **No leaps.** The 99.9th hundredth of the change over 30 ms, of the loudness and of each band, is no more than 1 dB over today's.
+
+"küsst", "Paar", "Stern", "webendem" are sung and told, and decide nothing. If it fails, `coloured` stays as one small function. No second set of numbers is tried on the same lines.

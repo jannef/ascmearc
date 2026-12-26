@@ -1,6 +1,6 @@
 """The takes of two folders as lessons for `../singer/train.py`. Needs ../singer's Python and a graphics card; apart from `brass.py`, for ../singer and ../curves each have a `measure`.
 
-    lessons.py LESSONS.pt.0 KIND,... TIMES PHRASES NOTES     the horn's phrases TIMES over
+    lessons.py LESSONS.pt.0 KIND,... TIMES PHRASES NOTES     the first kind's phrases TIMES over
 """
 
 import csv
@@ -25,11 +25,11 @@ def lessons(out, kinds, times, *folders):
             voice.lessons(folder, folder / "split.csv", str(out) + ".part", kind)
             got = [by_curve(t, folder) for t in torch.load(str(out) + ".part.0")]
             every += got
-            if kind == "horn" and folder == Path(folders[0]):
+            if kind == kinds.split(",")[0] and folder == Path(folders[0]):
                 every += [t for t in got if t["part"] == "train"] * (int(times) - 1)
     Path(str(out) + ".part.0").unlink()
     # The trainer wants something to watch: two learned takes again. It decides nothing, the steps are fixed.
-    every += [t | {"id": t["id"] + "-watched", "part": "val"} for t in [t for t in every if t["part"] == "train" and t["singer"] == "h11"][:2]]
+    every += [t | {"id": t["id"] + "-watched", "part": "val"} for t in [t for t in every if t["part"] == "train"][:2]]
     torch.save(every, out)
     for player in sorted({t["singer"] for t in every}):
         print(player, round(sum(len(t["sound"]) for t in every if t["singer"] == player and t["part"] == "train") / voice.RATE / 60, 1), "minutes heard")

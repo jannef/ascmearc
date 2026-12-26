@@ -30,3 +30,56 @@ The kept song, b+one+n (a in brackets):
 
 One player for each in the chorales, all at one loudness, keys 73 to 86 (flute), 59 to 74 (oboe), 55 to 69 (English horn): narrower than what our scores ask. The lessons need the single notes, and the shapes of `../brass/teach.py` (SHAPES) for quick notes.
 
+## Brightness breaks above key 90, and a mend (26.12, 20:18)
+
+1100 single notes of eleven players (flute 4, oboe 3, piccolo 2, bassoon 2). What all our networks are told as *brightness*, the energy over 1500 Hz against what is under, jumps by 40 to 50 dB where the fundamental itself passes 1500 Hz:
+a flute is -11 at keys 82 to 89 and +36 at 90 to 97. Above that it says nothing of the tone. It concerns the flute's upper fifth, the piccolo nearly always, the oboe's last notes, and by the same arithmetic a violin over key 90 (not measured).
+
+**The mend**: the edge at 1500 Hz or two and a half times the fundamental, whichever is higher. Under key 77 nothing changes, so bassoon, horn, and nearly all singers keep their numbers. The flute then goes smoothly from -12 to -26, the piccolo from
+-4 to -28; what key and loudness leave unexplained falls from 14 to 20 dB to 4 to 11 (flute), 11.4 to 8.3 (piccolo, one player; the other has nine notes). It has to be decided before the last round, for it changes an input of every network.
+
+Brighter by so many dB for each dB louder, with the moving edge: flute about 0 (-0.7 to 0.15), piccolo 0.2, oboe about 0 (-0.9 to 0.2, players differ), bassoon 0.2 to 0.5. A wind does not open with loudness as a horn does (1.05).
+
+## The bassoon has no music: can single notes teach one? (26.12, 20:28, written before it is run)
+
+Looked once more. A symphony's movement with the bassoons on a track of their own (open, credit asked): two period bassoons, mostly on different notes, 0.8 minutes of one clear voice. An orchestra session given to the public domain: its two bassoon
+microphones hear everybody, not a second of bassoon alone. A big collection of scores with recordings keeps programs out of its files: left alone; **a person could look there** for recorded studies. A set of single instruments behind a form (public domain,
+a few bassoon parts) also needs a person. So: single notes only, 230 of two players, soft to loud.
+
+**The test is made with a horn, whose true answer is known.** Everything is taught again as if no horn had ever been recorded playing music:
+
+1. *Sound*: a network from the horns' single notes alone, as many steps. The kept song by its player's own curves, played with a single-note player's place; beside it horn-1 with that same place, which did hear music. Passable if starts are at most 0.39,
+   movement at most 0.1 and "all" at most 0.5 dB over horn-1's, jumps as allowed.
+2. *Movement*: the performer (LOUD, SHAPES) from the other brass's music and all single notes, the horn's music left out. The kept song and the canon's notes. Passable if no note of the song is a half-tone astray, the canon has at most 8 % over 0.3
+   half-tones, and movement and starts are at most 0.2 over those of the performer that heard horns.
+
+Both hold: the bassoon goes into the last round with single notes and the others' music. One fails: that half needs a real player, and the bassoon keeps today's patch there, or is asked for.
+
+## The flute's breath in today's patch (26.12, 20:29)
+
+It is not only too loud but in the wrong place: too much over 1.2 kHz, too little under. Seven settings tried on four learned pieces, the closest taken, then judged on the kept song (**a**, by the score; dB off the real player):
+
+| breath | held 0.2-1.2, 1.2-3, 3-6 kHz | changes | starts | colour in time, at rest |
+|---|---|---|---|---|
+| today: level -24, centre 2500, q 0.6, onset -10 | -7.6, 17.5, 19.4 | -14.7, 9.4, 13.5 | 1.56 | 5.75, 3.87 |
+| **level -21, centre 350, q 1.4, onset -3** (fall 0.06 as before) | 0.0, 4.9, 1.5 | -5.2, -1.2, -1.6 | 1.46 | 5.54, 4.14 |
+
+Asked was 3 dB in each held band: one is still 2 over. Colour at rest loses 0.3 dB. One player, keys 73 to 86; higher and lower notes are not measured, nor is the piccolo, whose breath is built the same way.
+
+### The movement's answer (26.12, 20:33): fails
+
+One draw, one seed, by horn-1; beside it the performer that heard horn music:
+
+| | asked | never heard it | heard it |
+|---|---|---|---|
+| the song: furthest note off, half-tones | under 0.5 | 0.45 | 0.37 |
+| the canon: notes over 0.3 half-tones off | 8 % | 7.5 % (31 of 416) | 5.0 to 5.5 % |
+| movement | at most 0.2 more | **1.08** | 0.76 |
+| starts | at most 0.2 more | **0.81** | 0.34 |
+
+Pitch can be had from others' music. How a note begins and is shaped cannot: its starts are no better than today's patch's (0.79). So that half needs a real bassoon player's music. The sound's half is still being taught.
+
+### If no music turns up (26.12, 20:37, decided for the last round)
+
+The bassoon's sound comes from its own single notes; in the performer it is a kind of its own beside the clarinet and the horn, and its beginnings are taught from the single notes' real beginnings. It is judged against today's patch, not against a player.
+

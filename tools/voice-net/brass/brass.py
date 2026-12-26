@@ -240,7 +240,8 @@ def kept(shared, folder, *ids):
     for k, name in enumerate(("soft", "middle", "loud")):
         told(name, v[:, 0] == k)
     for name, low, high in (("low", 0, 50), ("mid", 50, 62), ("high", 62, 99)):
-        told(name, (v[:, 1] >= low) & (v[:, 1] < high))
+        if (here := (v[:, 1] >= low) & (v[:, 1] < high)).any():
+            told(name, here)
     told("every", v[:, 0] >= 0)
 
 
