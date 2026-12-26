@@ -524,3 +524,10 @@ Result of the second attempt (10:01): **better, still not good by the rule.** Wo
 | `free-e4-rest`, not smoothed | 44 | 41 | -0.218 ± 0.056 |
 
 So `free` is not yet fit for words: about a third of its loss is the way's, two thirds its own. Its songs can be listened to; for words that must be understood the mended `plain` stays the better.
+
+**Why are `free`'s own words less clear?** (10:02, before the run.) Three suspects, each taken away alone from `free-e4-rest` on the same sentences and seeds; one is a cause if the words' log probability rises by more than two standard errors:
+its *chance* (`--heat 0`); its fuller *breath* (`--breath -12`); its *vowels between* the five it learned (ɪ, ə, æ, ʌ, the diphthongs: `plain` moves its resonances between two vowels, `free` may only fade one spectrum into the other):
+with `--nearest` it sings the nearest of the five, and the plain mouth bends that to the word's.
+
+Result (10:11): **none of the three by the rule.** Against `free-e4-rest`: nearest vowel -0.017 ± 0.078 (English 48 for 44 %, German 54 for 41 %, but the true words no more probable); chance off -0.014 ± 0.046; breath 12 dB down +0.033 ± 0.024, in three seeds of three, but small.
+The cause of `free`'s share is not found. A guess, not tested: it has learned the singers' own way of singing a vowel, and the five-resonance mouth keeps vowels plainer than singers do. The line rests here until someone has listened to the songs.
