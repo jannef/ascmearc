@@ -45,6 +45,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
     mine.sort_by_key(|(n, _)| n.onset);
     let others = kept.len();
     let mut ramps = Vec::new();
+    let mut of: Vec<u32> = (0..).take(built.notes.len()).collect();
     for (k, &(note, span)) in mine.iter().enumerate() {
         if k > 0 && note.onset < mine[k - 1].0.end() {
             let message = "a voice that sings words sings one note at a time, and this one begins \
@@ -55,6 +56,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
             kept.push((note, span));
         }
         let first = &mut kept.last_mut().expect("a breath begun").0;
+        of[note.id as usize] = first.id;
         let less = |a: Fixed, b: Fixed| a.checked_sub(b).ok_or_else(|| overflow(span));
         let (pitch, gain) = (less(note.pitch, first.pitch)?, less(note.gain, first.gain)?);
         first.length = (note.end().checked_sub(first.onset)).ok_or_else(|| overflow(span))?;
@@ -120,6 +122,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
         .words
         .iter_mut()
         .for_each(|(w, _)| w.note = place[w.note as usize]);
+    (built.marks.iter_mut()).for_each(|m| m.note = place[of[m.note as usize] as usize]);
     (built.notes, built.spans) = kept.into_iter().unzip();
     Ok(())
 }

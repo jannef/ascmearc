@@ -24,6 +24,8 @@ pub struct Score {
     pub note_ramps: Vec<NoteRamp>,
     /// What its singers sing, sorted by (note, at): none but of a voice that sings its words.
     pub words: Vec<Word>,
+    /// How its notes are played, sorted by (note, at): of the written notes that have a mark.
+    pub marks: Vec<Marked>,
     /// Sorted by (channel, param, from). For each channel and param that has a lane, the ramps
     /// cover the piece from 0 to its end with no gap.
     pub channel_ramps: Vec<ChannelRamp>,
@@ -155,6 +157,64 @@ pub struct Word {
     pub at: Time,
     /// As written, in the phonetic alphabet.
     pub text: String,
+}
+
+/// The marks of a written note ([`Score::marks`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Marked {
+    /// The note it is, or is in: a breath is one note of several.
+    pub note: NoteId,
+    /// Where it begins.
+    pub at: Time,
+    /// Its marks.
+    pub marks: Marks,
+}
+
+/// How a note is to be played, as its marks say, whatever its gate made of its length and an accent
+/// of its loudness.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Marks(u8);
+
+impl Marks {
+    /// A slur goes on from it to its voice's next note; so does an ornament from each of its steps to
+    /// the next, and a grace to its note.
+    pub const SLUR: Marks = Marks(1);
+    /// `!staccato!`, or a dot.
+    pub const STACCATO: Marks = Marks(2);
+    /// `!wedge!`.
+    pub const WEDGE: Marks = Marks(4);
+    /// `!tenuto!`.
+    pub const TENUTO: Marks = Marks(8);
+    /// `!accent!`. An ornament has it, and an sfz, on its first step.
+    pub const ACCENT: Marks = Marks(16);
+    /// `!sfz!`.
+    pub const SFZ: Marks = Marks(32);
+
+    /// The marks of `bits`; those past the last are left out.
+    pub fn of_bits(bits: u8) -> Marks {
+        Marks(bits & 63)
+    }
+
+    /// A bit for each mark, in the order they stand here, the slur's the lowest.
+    pub fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Whether it has all of `marks`.
+    pub fn has(self, marks: Marks) -> bool {
+        self.0 & marks.0 == marks.0
+    }
+
+    /// These and `marks`.
+    pub fn and(self, marks: Marks) -> Marks {
+        Marks(self.0 | marks.0)
+    }
+
+    /// These without `marks`.
+    pub fn without(self, marks: Marks) -> Marks {
+        Marks(self.0 & !marks.0)
+    }
 }
 
 impl Word {
@@ -329,6 +389,7 @@ impl Score {
             notes: Vec::new(),
             note_ramps: Vec::new(),
             words: Vec::new(),
+            marks: Vec::new(),
             channel_ramps: Vec::new(),
             tempo,
             length,

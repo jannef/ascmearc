@@ -5,7 +5,7 @@
 //! A packed piece and a timed score hold their notes after the synth's, each a **breath**: of a voice
 //! that sings words the notes up to a rest or a breath mark, of any other one note. In it are
 //!
-//! - the notes as they are written ([`Written`]): each on its beat, with its own key and loudness;
+//! - the notes as they are written ([`Written`]): each on its beat, with its own key, loudness, and marks;
 //! - the swells inside them ([`Swell`]), where a hairpin rises or falls under a held note;
 //! - its sounds ([`Sung`]), if it has words: which of the piece's signs is sung when. A breath begins
 //!   as early as its first consonants need, and lasts as long as its last do.
@@ -20,7 +20,7 @@ use alloc::borrow::ToOwned;
 use alloc::string::String;
 use alloc::vec::Vec;
 use ascmearc_score::fixed::Fixed;
-use ascmearc_score::score::{Note, NoteParam, NoteRamp, Score};
+use ascmearc_score::score::{Marks, Note, NoteParam, NoteRamp, Score};
 use ascmearc_score::time::Time;
 use ascmearc_synth::Phone;
 
@@ -151,6 +151,7 @@ pub(crate) fn written(
             end,
         })
     };
+    let mut out = Vec::with_capacity(steps.len().max(1));
     let loud = |level: Fixed| level.raw().saturating_add(note.gain.raw());
     // As the player reads the lines: the first one's value holds before it, and each one's after it.
     // No note begins inside one.
@@ -163,7 +164,13 @@ pub(crate) fn written(
         };
         loud(value)
     };
-    let mut out = Vec::with_capacity(steps.len().max(1));
+    let first = score.marks.partition_point(|m| m.note < note.id);
+    let marks = score.marks[first..].iter();
+    for m in marks.take_while(|m| m.note == note.id) {
+        // Where it begins tells whose it is.
+        let bits = Fixed::int(m.marks.bits().into()).map_or(0, Fixed::raw);
+        out.push(line(RampParam::Marks, (m.at, end), bits, 0)?);
+    }
     if steps.is_empty() {
         out.push(line(
             RampParam::Written,
@@ -229,6 +236,8 @@ pub struct Written {
     /// dB where it begins: its dynamic, its marks, and its expression, which are how it is sung.
     /// Nothing of the mix is in it.
     pub gain: f64,
+    /// How it is played. Its accent is in its loudness too.
+    pub marks: Marks,
 }
 
 /// A hairpin under a held note: its loudness goes from one to the other in a straight line. A turn of
@@ -320,14 +329,22 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     /// `breath`'s notes as written, in order.
     pub fn written<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Written> + 'a {
         let key = breath.key;
-        let lines = breath.lines.clone().map(|k| self.line(k));
-        lines.filter_map(move |(param, line)| {
-            (param == Some(RampParam::Written)).then_some(Written {
+        let lines = breath.lines.clone();
+        let of = move |param| {
+            let lines = lines.clone().map(|k| self.line(k));
+            lines.filter_map(move |(p, line)| (p == Some(param)).then_some(line))
+        };
+        let mut marks = of(RampParam::Marks).peekable();
+        of(RampParam::Written).map(move |line| {
+            while marks.next_if(|m| m.from < line.from).is_some() {}
+            let marks = marks.next_if(|m| m.from == line.from);
+            Written {
                 from: line.from,
                 to: line.to,
                 key: key + line.start,
                 gain: line.end,
-            })
+                marks: marks.map_or(Marks::default(), |m| Marks::of_bits(m.start as u8)),
+            }
         })
     }
 

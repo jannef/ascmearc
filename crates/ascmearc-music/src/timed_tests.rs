@@ -298,7 +298,7 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
         assert_eq!(RampParam::of_byte(byte), Some(param));
         assert_eq!(param.player(), Some(player));
     }
-    assert_eq!(RampParam::of_byte(7), None);
+    assert_eq!(RampParam::of_byte(8), None);
 }
 
 #[test]

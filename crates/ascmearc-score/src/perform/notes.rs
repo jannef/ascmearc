@@ -26,7 +26,7 @@ use super::{Fault, Origin, voice_list};
 use crate::abc::ast::Span;
 use crate::expand::{ChordNote, Item, Limits, Mark, Pitch, Timeline};
 use crate::fixed::Fixed;
-use crate::score::{Note, NoteParam, NoteRamp, Word};
+use crate::score::{Marked, Marks, Note, NoteParam, NoteRamp, Word};
 use crate::time::{Share, Time};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -119,6 +119,7 @@ pub(crate) struct Built {
     pub ramps: Vec<NoteRamp>,
     /// The syllables sung ([`super::words`]), and their lines' places.
     pub words: Vec<(Word, Span)>,
+    pub marks: Vec<Marked>,
     /// The stretches under fermatas, with the written mark's place.
     pub fermatas: Vec<(Time, Time, Span)>,
 }
@@ -221,6 +222,7 @@ pub(crate) fn build(
         limit: limits.notes,
         ramps: Vec::new(),
         words: Vec::new(),
+        marks: Vec::new(),
         fermatas: Vec::new(),
     };
     for (c, voice) in timeline.voices.iter().enumerate() {
@@ -273,13 +275,28 @@ pub(crate) fn build(
                     let all: Vec<&str> = names(&item.marks).chain(names(&n.marks)).collect();
                     // The item where the note ends: its last that starts before the end.
                     let last = k + run[k..].partition_point(|i| i.at < wend) - 1;
+                    let mut marks = Marks::default();
+                    if joined[last] {
+                        marks = Marks::SLUR;
+                    }
+                    for (name, mark) in [
+                        ("staccato", Marks::STACCATO),
+                        ("wedge", Marks::WEDGE),
+                        ("tenuto", Marks::TENUTO),
+                        ("accent", Marks::ACCENT),
+                        ("sfz", Marks::SFZ),
+                    ] {
+                        if all.contains(&name) {
+                            marks = marks.and(mark);
+                        }
+                    }
                     let articulation = [
-                        ("staccato", s.staccato),
-                        ("wedge", s.wedge),
-                        ("tenuto", s.tenuto),
+                        (Marks::STACCATO, s.staccato),
+                        (Marks::WEDGE, s.wedge),
+                        (Marks::TENUTO, s.tenuto),
                     ]
                     .into_iter()
-                    .filter(|(m, _)| all.contains(m))
+                    .filter(|&(m, _)| marks.has(m))
                     .map(|(_, g)| g)
                     .min();
                     let g = articulation
@@ -313,10 +330,10 @@ pub(crate) fn build(
                         length = length.min(cut);
                     }
                     let mut bump = Fixed::ZERO;
-                    if all.contains(&"accent") {
+                    if marks.has(Marks::ACCENT) {
                         bump = bump.checked_add(s.accent).ok_or_else(|| overflow(n.span))?;
                     }
-                    if all.contains(&"sfz") {
+                    if marks.has(Marks::SFZ) {
                         bump = bump.checked_add(s.sfz).ok_or_else(|| overflow(n.span))?;
                     }
                     if let Some(e) = window {
@@ -327,6 +344,7 @@ pub(crate) fn build(
                         on,
                         length,
                         bump,
+                        marks,
                     });
                 }
                 if sounds.len() > 1 && ornaments::has(item, "arpeggio") {
@@ -345,6 +363,7 @@ pub(crate) fn build(
                     let kind = ornaments::ornament(item, n, trilled[k])?;
                     let steps = ornaments::steps(kind, &s.ornament, x.length)
                         .ok_or_else(|| overflow(n.span))?;
+                    let end = steps.len() - 1;
                     for (i, (offset, len, degree)) in steps.into_iter().enumerate() {
                         let pitch = match degree {
                             Degree::Main => n.pitch,
@@ -367,6 +386,16 @@ pub(crate) fn build(
                         let note = sound(
                             &mut built, c, onset, len, pitch, n.span, &level, extra, bump,
                         )?;
+                        // How it begins is its first step's, how it ends its last one's.
+                        let begins = Marks::ACCENT.and(Marks::SFZ);
+                        let mut marks = x.marks;
+                        if i > 0 {
+                            marks = marks.without(begins);
+                        }
+                        if i < end {
+                            marks = Marks::of_bits(marks.bits() & begins.bits()).and(Marks::SLUR);
+                        }
+                        built.mark(&note, marks);
                         if i == 0 && slide && s.ornament.slide_from != Fixed::ZERO {
                             built.ramps.push(NoteRamp {
                                 note: note.id,
@@ -385,7 +414,7 @@ pub(crate) fn build(
                 let span = item.notes.first().map_or(item.span, |n| n.span);
                 for g in &graces.sounds[k] {
                     for &p in &g.pitches {
-                        sound(
+                        let note = sound(
                             &mut built,
                             c,
                             g.onset,
@@ -396,6 +425,7 @@ pub(crate) fn build(
                             extra,
                             Fixed::ZERO,
                         )?;
+                        built.mark(&note, Marks::SLUR);
                     }
                 }
             }
@@ -413,6 +443,16 @@ struct Sound<'a> {
     length: Time,
     /// An accent's and an sfz's dB, on its first step.
     bump: Fixed,
+    marks: Marks,
+}
+
+impl Built {
+    fn mark(&mut self, note: &Note, marks: Marks) {
+        if marks != Marks::default() {
+            let (note, at) = (note.id, note.onset);
+            self.marks.push(Marked { note, at, marks });
+        }
+    }
 }
 
 /// Adds a note of the event list on channel `c`: its gain the voice's level at its onset with
@@ -705,10 +745,18 @@ fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>)
 }
 
 /// Sorts the notes by (onset, channel, pitch, the place written, length) and gives each its
-/// index as its id; the ramps and the words follow their notes and are sorted by (note, from).
+/// index as its id; the ramps, the words, and the marks follow their notes and are sorted by (note, from).
 /// The spans come back in the notes' new order.
 #[allow(clippy::type_complexity)]
-pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>, Vec<(Word, Span)>, Vec<Span>) {
+pub(crate) fn order(
+    built: Built,
+) -> (
+    Vec<Note>,
+    Vec<NoteRamp>,
+    Vec<(Word, Span)>,
+    Vec<Marked>,
+    Vec<Span>,
+) {
     let mut placed: Vec<(Note, Span)> = built.notes.into_iter().zip(built.spans).collect();
     placed.sort_by_key(|(n, span)| (n.onset, n.channel, n.pitch, span.start, n.length));
     let (mut notes, spans): (Vec<Note>, Vec<Span>) = placed.into_iter().unzip();
@@ -728,5 +776,10 @@ pub(crate) fn order(built: Built) -> (Vec<Note>, Vec<NoteRamp>, Vec<(Word, Span)
         w.note = new_id[w.note as usize];
     }
     words.sort_by_key(|(w, _)| (w.note, w.at));
-    (notes, ramps, words, spans)
+    let mut marks = built.marks;
+    for m in &mut marks {
+        m.note = new_id[m.note as usize];
+    }
+    marks.sort_by_key(|m| (m.note, m.at));
+    (notes, ramps, words, marks, spans)
 }
