@@ -27,6 +27,7 @@ import hybrid
 import mouth
 import signs
 from judge import frames, open_net, perform
+from limit import limited
 from measure import HOP, RATE
 from phrases import LEAD, SINGERS, STEP, TAIL, Phrase, knows
 from sing import load, place, usual
@@ -108,7 +109,7 @@ def loudness(path):
 
 
 def write(path, x, rate=RATE):
-    x = resample_poly(x, 160, 147) if rate == 44100 else x
+    x = limited(resample_poly(x, 160, 147) if rate == 44100 else x, 48000)
     with tempfile.TemporaryDirectory() as folder:
         test = Path(folder) / "x.wav"
         soundfile.write(test, 0.1 * x / np.abs(x).max(), 48000, subtype="FLOAT")
