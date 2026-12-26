@@ -35,6 +35,15 @@ goetterdaemmerung_hagen_call hall 96000 16097178 47d503eb4755ad90 -28.42LUFS 0.1
 goetterdaemmerung_hagen_call medium 48000 1440000 55f5edf267a45529 -23.07LUFS 0.36751714
 goetterdaemmerung_hagen_call high 48000 1440000 55f5edf267a45529 -23.07LUFS 0.36751714
 goetterdaemmerung_hagen_call max 48000 1440000 fa199d5aa596efde -23.04LUFS 0.3750057
+goetterdaemmerung_rhine_journey low 44100 17938959 736a0d56bceb96b6 -22.68LUFS 0.49784
+goetterdaemmerung_rhine_journey low 48000 19525397 8bc0ed2a8afe3880 -22.68LUFS 0.49948025
+goetterdaemmerung_rhine_journey low 96000 39050795 722314b6f7d865e0 -22.67LUFS 0.49827996
+goetterdaemmerung_rhine_journey hall 44100 17938959 ba74f10585376d5e -29.05LUFS 0.2348498
+goetterdaemmerung_rhine_journey hall 48000 19525397 629d65c1283f249c -29.04LUFS 0.22866185
+goetterdaemmerung_rhine_journey hall 96000 39050795 4c95df561dd4f318 -29.04LUFS 0.23244806
+goetterdaemmerung_rhine_journey medium 48000 1440000 45a0ad9eeed93085 -21.38LUFS 0.39947116
+goetterdaemmerung_rhine_journey high 48000 1440000 45a0ad9eeed93085 -21.38LUFS 0.39947116
+goetterdaemmerung_rhine_journey max 48000 1440000 29bbfad47d805cbc -21.30LUFS 0.42637748
 rheingold_nibelheim low 44100 6958404 c9ef632bd4ba4d16 -22.39LUFS 0.55240184
 rheingold_nibelheim low 48000 7573773 a4d7c7ccd86e82c4 -22.39LUFS 0.54869527
 rheingold_nibelheim low 96000 15147547 d2ebc540d73358b8 -22.38LUFS 0.5565092
