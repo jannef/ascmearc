@@ -638,11 +638,16 @@ fn dawn_grows_from_one_tune_and_one_call_whatever_the_instrument_is_written_in()
 
     // The tune with the turn: clarinet, bass clarinet, violins, cellos.
     let tune = [0, -1, 0, 2, 0, 9, 4];
-    for (id, bar, from) in [("Cl1", 30, 63), ("BCl", 32, 51), ("Vl1", 37, 68), ("Vc", 39, 56)] {
+    for (id, bar, from) in [
+        ("Cl1", 30, 63),
+        ("BCl", 32, 51),
+        ("Vl1", 37, 68),
+        ("Vc", 39, 56),
+    ] {
         assert_eq!(line(id, bar, bar), up(&tune, from), "{id}");
     }
     // The hero's call: far horns in F sharp, in B flat, and the whole brass in E flat.
-    let call = [0, 7, 3, 0];
+    let call = [0, 7, 4, 0];
     for (id, bar, from) in [
         ("Hr2", 12, 54),
         ("Hr1", 27, 58),

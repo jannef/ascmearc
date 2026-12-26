@@ -9,6 +9,9 @@
 # "Etwas belebter" (41), driven to 80 by the sunrise (49), 66 for "Etwas zurueckhaltend" (52), 74 for "Im
 # Zeitmaass" (54).
 #
+# THE LEVEL: the piece grows from one section at pp to the whole orchestra at ff. The first bars are lifted by 5.5 dB,
+# the dark after them by 3, which go by the sunrise (37 to 47).
+#
 # THE SEATS are the orchestra's of the other Wagner pieces.
 #
 # THE WEDGES last half their notes, not a quarter as elsewhere: they mark the hero's call, broad and strong.
@@ -22,7 +25,7 @@
 #   54  Vc CB         "sehr gehalten": their gate
 
 [score.piece]
-gain = -10.0
+gain = -8.5
 
 [score.ornament]
 trill = { step = 1, from = "main" }
@@ -41,6 +44,19 @@ from = "61"
 to = "end"
 bpm = 50
 step = "1/4"
+
+[[score.lane]]    # ours: the dark is lifted, to be heard in a game, and the last chord fades
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 5.5 },
+  { at = "9", value = 5.5 },
+  { at = "12", value = 3.0 },
+  { at = "37", value = 3.0 },
+  { at = "47", value = 0.0 },
+  { at = "61", value = 0.0 },
+  { at = "end", value = -8.0 },
+]
 
 [score.loop]
 from = "1"
