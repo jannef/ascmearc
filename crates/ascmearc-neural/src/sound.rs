@@ -40,8 +40,8 @@ pub(crate) const ZERO: f32 = 25.843_312;
 const NEAR: usize = 10;
 /// How many frames a frame's sound comes after it.
 pub(crate) const LATE: usize = NEAR;
-/// Frames kept: from the one that sounds to the newest, and one before for its partials.
-const HELD: usize = NEAR + 2;
+/// Frames kept: from the one that sounds to the newest.
+const HELD: usize = NEAR + 1;
 /// Samples kept: from half a span before the frame that sounds to the newest.
 const KEPT: usize = SPAN / 2 + NEAR * HOP;
 
@@ -164,7 +164,7 @@ pub(crate) struct Frame {
 }
 
 /// One voice's sound, frame after frame.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) struct Sound {
     /// The newest last.
     frames: [Frame; HELD],
@@ -269,7 +269,7 @@ impl Sound {
 
     /// The oldest frame through its two filters, laid over what sounds already.
     fn shape(&mut self, mouth: &Mouth, bench: &mut Bench) {
-        let frame = &self.frames[1];
+        let frame = &self.frames[0];
         let Bench {
             transform,
             spectra: [air, tr, ti, re, im],
@@ -315,7 +315,9 @@ impl Sound {
             re[k] = re[k] * g + tr[k];
             im[k] = im[k] * g + ti[k];
         }
-        let cut = guard(re, im, &self.levels);
+        let Some(cut) = guard(re, im, &self.levels) else {
+            return;
+        };
         transform.back(re, im, samples);
         for ((out, sample), lap) in self.out.iter_mut().zip(samples).zip(&mouth.lap) {
             *out += *sample * lap * cut;
@@ -370,8 +372,9 @@ fn pulse(re: &mut [f32; BINS], im: &mut [f32; BINS], mouth: &Mouth, hertz: f32, 
 }
 
 /// What a frame's strength is turned down by: a rare draw of the chance can ask the filters for any
-/// strength at all, and none may stand far over what was wished near it.
-fn guard(re: &[f32; BINS], im: &[f32; BINS], levels: &[f32]) -> f32 {
+/// strength at all, and none may stand far over what was wished near it. `None` for a frame that is
+/// not to sound, as its strength is no number.
+fn guard(re: &[f32; BINS], im: &[f32; BINS], levels: &[f32]) -> Option<f32> {
     /// dB of a frame's usual strength over the loudness wished for.
     const USUAL: f32 = 4.7;
     /// dB over the usual that pass untouched.
@@ -385,12 +388,15 @@ fn guard(re: &[f32; BINS], im: &[f32; BINS], levels: &[f32]) -> f32 {
         }
     }
     let power = sums.iter().sum::<f32>() + re[BINS - 1] * re[BINS - 1] + 1e-20;
+    if !power.is_finite() {
+        return None;
+    }
     let wished = levels.iter().fold(-200.0, |a: f32, b| a.max(*b));
     let over = 10.0 * libm::log10f(power) - wished - USUAL - FREE;
     if over <= 0.0 {
-        return 1.0;
+        return Some(1.0);
     }
-    exp((MORE * tanh(over / MORE) - over) * DB)
+    Some(exp((MORE * tanh(over / MORE) - over) * DB))
 }
 
 #[cfg(test)]
@@ -405,7 +411,7 @@ mod tests {
             re[100] = 10.0_f32.powf((20.0 + over) / 20.0);
             let mut levels = [-60.0; 2 * NEAR + 1];
             levels[0] = 20.0;
-            20.0 * guard(&re, &[0.0; BINS], &levels).log10()
+            20.0 * guard(&re, &[0.0; BINS], &levels).unwrap().log10()
         };
         for over in [-80.0, 0.0, 4.7, 13.6] {
             assert_eq!(cut(over), 0.0, "{over}");
@@ -414,5 +420,42 @@ mod tests {
             let left = over + cut(over);
             assert!(left > 13.7 && left < 16.71, "{over} dB over: {left} left");
         }
+    }
+
+    #[test]
+    fn the_guard_looks_as_far_ahead_as_back() {
+        // Filters that ask for far too much throughout, and one frame that is wished loud: only the
+        // frames near it may be.
+        const LOUD: usize = 30;
+        let mut answer = [0.0; OUTPUTS];
+        answer[..KNOTS].fill(2.0);
+        let (mouth, mut bench) = (Mouth::new(1.0), Bench::new());
+        let mut sound = Sound::new(Chance(1));
+        let mut all = Vec::new();
+        for k in 0..60 + LATE {
+            let frame = Frame {
+                hertz: 880.0,
+                level: if k == LOUD { 20.0 } else { -60.0 },
+                breath: 0.0,
+                answer,
+            };
+            let mut hop = [0.0; HOP];
+            sound.push(&mouth, frame, &mut hop, &mut bench);
+            all.extend(hop);
+        }
+        let loud = |x: &f32| x.abs() > 1e-3;
+        let first = all.iter().position(loud).unwrap();
+        let last = all.iter().rposition(loud).unwrap();
+        // The frames' sound lies half a span to either side of their middles.
+        let middle = (LOUD + LATE) * HOP + SPAN / 2;
+        assert!(
+            (first + last).abs_diff(2 * middle) < HOP,
+            "{first} to {last} about {middle}"
+        );
+        let long = last - first;
+        assert!(
+            (2 * NEAR * HOP..2 * NEAR * HOP + SPAN).contains(&long),
+            "{long} samples"
+        );
     }
 }

@@ -12,7 +12,8 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-# The transform's table and the square root, pure Rust: the platform's own last bits differ.
+# Sines and logarithms for the tables, a few logarithms a frame, and the square root, pure Rust: the
+# platform's own last bits differ.
 libm.workspace = true
 
 [features]

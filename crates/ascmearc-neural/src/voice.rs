@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use crate::chance::Chance;
 use crate::network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
-use crate::sound::{Bench, Frame, HOP, LATE, Mouth, OUTPUTS, SPAN, Sound, ZERO};
+use crate::sound::{Bench, Frame, HOP, LATE, Mouth, OUTPUTS, RATE, SPAN, Sound, ZERO};
 
 /// Kinds of vowel a wish is mixed of.
 pub const VOWELS: usize = 5;
@@ -16,13 +16,17 @@ pub const REST: usize = 4;
 /// Noises that move from frame to frame, for the life in the voice.
 const MOVING: usize = 4;
 
+/// The level of silence.
+const SILENCE: f32 = -60.0;
+
 /// What is wished of a voice for one frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wish {
-    /// The pitch, never 0: where nothing sounds, the pitch on the way to the next note.
+    /// The pitch; where nothing sounds, the pitch on the way to the next note. Held to 20 Hz to
+    /// half the rate.
     pub hertz: f32,
     /// How loud, in dB as the lessons count them: about 22 in the middle of a voice's range, and
-    /// −60 for silence.
+    /// −60 for silence, which is the least.
     pub level: f32,
     /// How bright, in dB as the lessons count them.
     pub bright: f32,
@@ -34,6 +38,29 @@ pub struct Wish {
     pub life: f32,
     /// dB laid on the breath.
     pub breath: f32,
+}
+
+impl Wish {
+    /// Silence, before anything was wished for.
+    const NONE: Self = Self {
+        hertz: 440.0,
+        level: SILENCE,
+        bright: 0.0,
+        voiced: 0.0,
+        vowels: [0.0; VOWELS],
+        life: 1.0,
+        breath: 0.0,
+    };
+
+    /// With a pitch and a loudness that the folds and the network can take, also where they are no
+    /// numbers.
+    fn held(self) -> Self {
+        Self {
+            hertz: self.hertz.max(20.0).min(RATE as f32 / 2.0),
+            level: self.level.max(SILENCE),
+            ..self
+        }
+    }
 }
 
 /// Who sings: shared by all voices of the same singer.
@@ -130,15 +157,17 @@ impl Desk {
 ///     breath: 0.0,
 /// };
 /// let mut sound = [0.0; 8 * HOP];
-/// for _ in 0..(song + Voice::late(&network) / HOP + 1) / 8 {
+/// for _ in 0..(song * HOP + Voice::late(&network)).div_ceil(sound.len()) {
 ///     voice.sing(&network, &singer, &[wish; 8], &mut sound, &mut desk);
 /// }
 /// ```
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Voice {
     song: usize,
     /// Frames wished for so far.
     next: usize,
+    /// The song's last wish so far.
+    last: Wish,
     hearing: Hearing,
     life: Chance,
     /// The wishes that the network has not answered yet.
@@ -153,6 +182,7 @@ impl Voice {
         Self {
             song,
             next: 0,
+            last: Wish::NONE,
             hearing: Hearing::new(network),
             life: Chance(!seed),
             waiting: VecDeque::with_capacity(network.ahead() + MOST_FRAMES),
@@ -193,22 +223,20 @@ impl Voice {
         assert_eq!(sound.len(), wishes.len() * HOP, "a hop for each wish");
         let controls = &mut desk.controls[..wishes.len() * inputs];
         let answers = &mut desk.answers[..wishes.len() * outputs];
-        for (wish, controls) in wishes.iter().zip(controls.chunks_exact_mut(inputs)) {
-            singer.controls(wish, &mut self.life, controls);
+        for (k, controls) in controls.chunks_exact_mut(inputs).enumerate() {
+            if self.next + k < self.song {
+                self.last = wishes[k].held();
+            } else {
+                // The last pitch goes on, for the last frames' sound to fade under.
+                self.last.level = SILENCE;
+            }
+            self.waiting.push_back(self.last);
+            singer.controls(&self.last, &mut self.life, controls);
         }
         self.hearing
             .step(network, self.song, controls, answers, &mut desk.room);
         let frames = answers.as_chunks().0.iter().zip(sound.as_chunks_mut().0);
-        for (wish, (answer, sound)) in wishes.iter().zip(frames) {
-            // After the end the last pitch goes on, for the last frames' sound to fade under.
-            let wish = match self.waiting.back() {
-                Some(last) if self.next >= self.song => Wish {
-                    level: -60.0,
-                    ..*last
-                },
-                _ => *wish,
-            };
-            self.waiting.push_back(wish);
+        for (answer, sound) in frames {
             self.next += 1;
             if self.next <= network.ahead() {
                 sound.fill(0.0);
@@ -245,8 +273,17 @@ mod tests {
 
     /// A song from its first frame's middle on, by weights of no meaning times `strength`.
     fn sung(strength: f32, frames: usize, wish: impl Fn(usize) -> Wish) -> Vec<f32> {
+        sung_by(3, strength, frames, wish)
+    }
+
+    fn sung_by(
+        layers: usize,
+        strength: f32,
+        frames: usize,
+        wish: impl Fn(usize) -> Wish,
+    ) -> Vec<f32> {
         let singer = Singer::new(1.05, [0.3, -1.0, 0.5, 1.2], &[0.5, -0.5]);
-        let sizes = singer.sizes(20, 3);
+        let sizes = singer.sizes(20, layers);
         let mut weights = made_up(sizes.weights(), 1);
         weights.iter_mut().for_each(|w| *w *= strength);
         let network = Network::new(sizes, &weights).unwrap();
@@ -298,13 +335,52 @@ mod tests {
     }
 
     #[test]
+    fn a_wish_that_makes_no_sense_never_reaches_the_ears() {
+        let nan = f32::NAN;
+        for wrong in [
+            Wish { hertz: 0.0, ..WISH },
+            Wish { hertz: nan, ..WISH },
+            Wish { level: nan, ..WISH },
+            Wish {
+                level: f32::NEG_INFINITY,
+                ..WISH
+            },
+            Wish {
+                bright: f32::INFINITY,
+                ..WISH
+            },
+        ] {
+            let sound = sung(0.3, 8, |frame| if frame == 100 { wrong } else { WISH });
+            assert!(sound.iter().all(|x| x.is_finite()), "{wrong:?}");
+            let end = &sound[(SONG - 50) * HOP..SONG * HOP];
+            let power = end.iter().map(|x| x * x).sum::<f32>() / end.len() as f32;
+            assert!(power > 1e-7, "silent after {wrong:?}: {power}");
+        }
+    }
+
+    #[test]
+    fn wishes_after_the_songs_end_change_nothing() {
+        let other = Wish {
+            hertz: 100.0,
+            level: 40.0,
+            vowels: [0.0, 1.0, 0.0, 0.0, 0.0],
+            ..WISH
+        };
+        for layers in [0, 3] {
+            let song = sung_by(layers, 0.3, 8, |_| WISH);
+            let then = |frame| if frame < SONG { WISH } else { other };
+            assert!(song == sung_by(layers, 0.3, 8, then), "{layers} layers");
+        }
+    }
+
+    #[test]
     fn the_same_bits_everywhere_and_whatever_is_asked_at_once() {
         // Up and down through two octaves and in and out of silence; `at` is a whole number.
         let wish = |frame: usize| {
             let at = (frame % 200).abs_diff(100) as f32;
             Wish {
                 hertz: 220.0 + 6.0 * at,
-                level: if frame % 90 < 10 {
+                level: if frame % 90 < 30 {
                     -60.0
                 } else {
                     14.0 + 0.125 * at
@@ -317,7 +393,7 @@ mod tests {
         for frames in [1, 8, MOST_FRAMES] {
             let hash = hash(&sung(0.3, frames, wish));
             assert_eq!(
-                hash, 0xd8d3_f8d0_e01d_4e36,
+                hash, 0x68d8_6b1e_2323_8102,
                 "{frames} frames at once: {hash:#x}"
             );
         }

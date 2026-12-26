@@ -36,7 +36,15 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut desk = Desk::new(&network);
     let mut sound = [0.0; BLOCK * HOP];
     for count in [1, 8, 32] {
-        let voice = |seed| Voice::new(&network, blocks * BLOCK, seed);
+        // Until its first frame is out a voice has nothing to make a sound of: that is not timed.
+        let before = Voice::late(&network).div_ceil(sound.len());
+        let voice = |seed| {
+            let mut voice = Voice::new(&network, (before + blocks) * BLOCK, seed);
+            for _ in 0..before {
+                voice.sing(&network, &singer, &[wish; BLOCK], &mut sound, &mut desk);
+            }
+            voice
+        };
         let mut voices: Vec<Voice> = (0..count).map(voice).collect();
         let mut times = Vec::new();
         for _ in 0..blocks {
