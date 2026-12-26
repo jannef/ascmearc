@@ -341,8 +341,6 @@
 "troll_shaman.0" = { word = "kynsi/28", many = true }
 "two_headed_troll.0" = { word = "puraisu/2", many = true }
 "ultroloth.0" = "nyrkki/5*A"
-"vampire.0" = "puraisu/2"
-"vampire_lord.0" = "puraisu/2"
 "vrock.0" = { word = "kynsi/28", many = true }
 "waelcyrge.0" = "keihäs/41"
 "waelcyrge.1" = "keihäs/41"

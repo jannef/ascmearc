@@ -709,11 +709,11 @@ the same shape. The sixteen casters' `attack` sparkles become one kind and a `ti
 (*new*: `tint`):
 
 ```toml
-# assets/data/creatures/dark_wizard.toml
+# assets/data/creatures/drow_matron.toml
 [[creature.particles]]
 kind = "spell_sparkle"
 on = "attack"
-tint = "#c890ff"
+tint = "#f4b0e0"
 ```
 
 Their three colour stops differ by more than a tint in places; where a tint does not give

@@ -78,7 +78,7 @@ deeper than any found so far:
   [headless knights](creatures.md#creature-headless-knight) in their armour,
   [bodachs](creatures.md#creature-bodach), [banshees](creatures.md#creature-banshee),
   [dread wraiths](creatures.md#creature-dread-wraith),
-  and [vampires](creatures.md#creature-vampire) that drink your life, the
+  and [vampires](creatures.md#creature-human-thane-vampire) that drink your life, the
   [charnel heaps](creatures.md#creature-charnel-heap) and [wormhosts](creatures.md#creature-wormhost),
   the [bones of drakes](creatures.md#creature-bone-drake) and
   [drakes that rose](creatures.md#creature-rotting-drake) with their flesh still on, and the
@@ -94,7 +94,7 @@ deeper than any found so far:
   [bone colossus](creatures.md#creature-bone-colossus), a charnel house of bones stood up on its
   own.
 - Deepest of all, the kings of the dead: [barrow kings](creatures.md#creature-barrow-king),
-  [ghoul kings](creatures.md#creature-ghoul-king), [vampire lords](creatures.md#creature-vampire-lord),
+  [ghoul kings](creatures.md#creature-ghoul-king), [vampire kings](creatures.md#creature-human-king-vampire),
   [death knights](creatures.md#creature-death-knight) and
   [nightgangers](creatures.md#creature-nightganger), [wormlords](creatures.md#creature-wormlord),
   the [drowned king](creatures.md#creature-drowned-king), the [bone](creatures.md#creature-bone-dragon)
