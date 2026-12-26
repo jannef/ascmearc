@@ -11,7 +11,7 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::report::Compiled;
-use ascmearc_score::score::Score;
+use ascmearc_score::score::{NoteParam, Score};
 use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
@@ -353,9 +353,19 @@ fn wotans_farewell_has_his_song_the_sleep_and_the_slumber_motif() {
     };
     let down = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p - by).collect() };
 
-    // "Der Augen leuchtendes Paar"; from "zum letzten Mal" the second violins have his line.
-    assert_eq!(line("Wot", 26, 28), [55, 55, 55, 57, 52, 54, 55, 55]);
-    assert_eq!(line("Wot", 43, 46), []);
+    // What Wotan sings: a breath is one note, whose pitch steps.
+    let sung = |from: i64, to: i64| -> Vec<i64> {
+        let steps = s.note_ramps.iter().filter(|r| {
+            let own = s.channels[usize::from(s.notes[r.note as usize].channel)].id == "Wot";
+            own && r.param == NoteParam::Pitch && bar(from) <= r.from && r.from < bar(to + 1)
+        });
+        let key = |x: Fixed| x.ratio().num();
+        (steps.map(|r| key(s.notes[r.note as usize].pitch) + key(r.start))).collect()
+    };
+
+    // "Der Augen leuchtendes Paar"; from "zum letzten Mal" the second violins have his line too.
+    assert_eq!(sung(26, 28), [55, 55, 55, 57, 52, 54, 55, 55]);
+    assert_eq!(sung(43, 43), [59, 60, 61]);
     assert_eq!(line("Vl2", 43, 43), [59, 60, 61]);
 
     // The sleep: the tune comes down by half tones, the bass goes up.

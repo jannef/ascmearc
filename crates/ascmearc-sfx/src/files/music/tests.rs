@@ -303,7 +303,11 @@ fn a_seam_is_in_one_language() {
             let path = format!("music/{piece}.toml");
             let text = files[&(false, path.clone())].clone();
             let play = format!("[play]\n{language}\n\n[[play.voice]]\n");
-            insert(&mut files, &path, &text.replacen("[[play.voice]]\n", &play, 1));
+            insert(
+                &mut files,
+                &path,
+                &text.replacen("[[play.voice]]\n", &play, 1),
+            );
         }
         loaded(&files).map(|_| ())
     };
@@ -312,7 +316,11 @@ fn a_seam_is_in_one_language() {
         both(first, second).unwrap_or_else(|e| panic!("{first}, {second}: {}", e.message));
     }
     let refused = both(german, other).expect_err("two languages");
-    assert!(refused.message.contains("two languages"), "{}", refused.message);
+    assert!(
+        refused.message.contains("two languages"),
+        "{}",
+        refused.message
+    );
 }
 
 #[test]
