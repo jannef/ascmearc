@@ -133,6 +133,19 @@ the singers: taught from nothing it does the same; there are few beginnings of b
 to 0.36. That was found on the held-out pieces, so it is a repair to be tried on other pieces and not a success; the file for the ear has it, and says so.
 What stays too small besides: how loudness and brightness swing within a held note (0.6 and 0.8 against 0.4 and 0.3 between halves of the recordings).
 
+### Why it slides in, and two cures (2026-12-26 12:38; cause measured, cures not yet run)
+
+The mark of a breath's first note does not sit late, and the network is told that no note goes before. But the lessons begin 0.1 s before the mark, and there the **note before still sounds**: a violin's
+pause is often not silent. At the mark's 80 ms before, 58 % of the first player's 199 breaths (42 % of the second's 65) are over 0.6 semitones off the first note, at a median of only 3 dB under it for the first player; 44 % (8 %) are at the mark, 10 %
+(2 %) 60 ms after. So the network was taught to begin on a pitch that nothing it knows can tell, and draws one.
+
+- *Cure in the lessons* (`OWN=1`): before the mark and up to 60 ms after it, the pitch of a breath is the one it has when it first comes within 0.6 semitones of its first note. Nothing else changes.
+- *The clamp* (`--stopped`), as it is: 40 cents, a quarter of a second.
+
+One test for each, on pieces neither trained on nor looked at with the network: no such are left, so four of the learned ones, drawn by chance from those not among the first tried, are left out, and the performer is taught again
+without them, three seeds with today's lessons (for the clamp) and three with the cured. The same three conditions: movement in each seed at most half way between a's and 0.143 (other real breaths, 91 of them), starts under a's,
+no more jumps than the recordings. If both hold, the cure in the lessons is the one to keep.
+
 ## The instrument network, d (2026-12-26 12:10, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
