@@ -132,7 +132,12 @@ fn a_tied_note_moves_from_its_level_to_the_seconds() {
         (Fixed::ZERO, louder),
     );
     ramp.eased = true;
-    assert_eq!(joined.note_ramps, [ramp]);
+    // The trims' part of it is the mix's.
+    let mut mix = NoteRamp::new(0, NoteParam::Mix, (t(1, 1), t(2, 1)), (Fixed::ZERO, db(-2)));
+    mix.eased = true;
+    assert_eq!(joined.note_ramps, [ramp, mix]);
+    let mixes: Vec<_> = joined.notes.iter().map(|n| n.mix).collect();
+    assert_eq!(mixes, [Fixed::ZERO, db(-2)]);
 }
 
 #[test]
@@ -299,7 +304,7 @@ fn words_go_over_the_line_with_their_notes() {
         .collect();
     let end = joined.notes[0].end();
     assert_eq!(pitches, [(Time::ZERO, t(3, 2)), (t(3, 2), end)]);
-    // Its marks are of both its parts, and the slur ends with the second.
+    // Its marks are its first part's, and the slur ends with the second.
     let marks: Vec<_> = joined.marks.iter().map(|m| (m.at, m.marks)).collect();
-    assert_eq!(marks, [(Time::ZERO, Marks::STACCATO.and(Marks::ACCENT))]);
+    assert_eq!(marks, [(Time::ZERO, Marks::STACCATO)]);
 }

@@ -93,8 +93,11 @@ pub struct Note {
     pub length: Time,
     /// Semitones, 60 = middle C.
     pub pitch: Fixed,
-    /// dB: the dynamic, an accent, an expression.
+    /// dB: the dynamic, an accent, an expression, and `mix`.
     pub gain: Fixed,
+    /// How many dB of `gain` say nothing of how it is played: what two joined pieces are apart in
+    /// their trims and their voices' gains ([`Score::join`]). 0 in a piece alone.
+    pub mix: Fixed,
 }
 
 impl Note {
@@ -114,6 +117,7 @@ impl Note {
             length,
             pitch,
             gain,
+            mix: Fixed::ZERO,
         }
     }
 
@@ -171,12 +175,21 @@ pub struct Marked {
     pub marks: Marks,
 }
 
+impl Marked {
+    /// `marks` of the written note of `note` that begins at `at`.
+    pub fn new(note: NoteId, at: Time, marks: Marks) -> Marked {
+        Marked { note, at, marks }
+    }
+}
+
 /// How a note is to be played, as its marks say, whatever its gate made of its length and an accent
 /// of its loudness.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Marks(u8);
 
 impl Marks {
+    /// Every mark.
+    pub const ALL: Marks = Marks(63);
     /// A slur goes on from it to its voice's next note; so does an ornament from each of its steps to
     /// the next, and a grace to its note.
     pub const SLUR: Marks = Marks(1);
@@ -193,7 +206,7 @@ impl Marks {
 
     /// The marks of `bits`; those past the last are left out.
     pub fn of_bits(bits: u8) -> Marks {
-        Marks(bits & 63)
+        Marks(bits & Marks::ALL.0)
     }
 
     /// A bit for each mark, in the order they stand here, the slur's the lowest.
@@ -295,6 +308,9 @@ pub enum NoteParam {
     Gain,
     /// Semitones.
     Pitch,
+    /// dB, added to [`Note::mix`]: how much of its `Gain` lines is the mix's, in a note held over a
+    /// seam. It changes no sound.
+    Mix,
 }
 
 /// What a [`ChannelRamp`] changes.

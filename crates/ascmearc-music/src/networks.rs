@@ -5,7 +5,8 @@
 //! A packed piece and a timed score hold their notes after the synth's, each a **breath**: of a voice
 //! that sings words the notes up to a rest or a breath mark, of any other one note. In it are
 //!
-//! - the notes as they are written ([`Written`]): each on its beat, with its own key, loudness, marks, and stress;
+//! - the notes as they are written ([`Written`]): each on its beat, with its own key, loudness,
+//!   marks, and stress;
 //! - the swells inside them ([`Swell`]), where a hairpin rises or falls under a held note;
 //! - its sounds ([`Sung`]), if it has words: which of the piece's signs is sung when. A breath begins
 //!   as early as its first consonants need, and lasts as long as its last do.
@@ -136,11 +137,12 @@ pub(crate) fn written(
     end: Time,
     ticks: impl Fn(Time) -> Result<u64, Error>,
 ) -> Result<Vec<Ramp>, Error> {
-    let first = score.note_ramps.partition_point(|r| r.note < note.id);
-    let own = score.note_ramps[first..].iter();
-    let own = own.take_while(|r| r.note == note.id);
-    let (steps, levels): (Vec<&NoteRamp>, Vec<&NoteRamp>) =
-        own.partition(|r| r.param == NoteParam::Pitch);
+    let own = |param| {
+        let ramps = score.ramps_of(note.id).iter();
+        ramps.filter(|r| r.param == param).collect::<Vec<_>>()
+    };
+    let (steps, levels) = (own(NoteParam::Pitch), own(NoteParam::Gain));
+    let mixes = own(NoteParam::Mix);
     let line = |param, (from, to), start, end| {
         Ok::<Ramp, Error>(Ramp {
             owner: note.id,
@@ -152,34 +154,25 @@ pub(crate) fn written(
         })
     };
     let mut out = Vec::with_capacity(steps.len().max(1));
-    let loud = |level: Fixed| level.raw().saturating_add(note.gain.raw());
-    // As the player reads the lines: the first one's value holds before it, and each one's after it.
-    // No note begins inside one.
-    let level = |at: Time| {
-        let last = levels.iter().rfind(|r| r.from <= at);
-        let value = match (last, levels.first()) {
-            (Some(r), _) if r.to <= at && r.from < at => r.end,
-            (Some(r), _) | (None, Some(r)) => r.start,
-            (None, None) => Fixed::ZERO,
-        };
-        loud(value)
+    // How loud it is played: its level without what the mix has of it. `after`: just after `at`.
+    let level = |at: Time, after: bool| {
+        let own = note.gain.raw().saturating_sub(note.mix.raw());
+        let moved = value(&levels, at, after)?.saturating_sub(value(&mixes, at, after)?);
+        Ok::<i32, Error>(own.saturating_add(moved))
     };
-    let first = score.marks.partition_point(|m| m.note < note.id);
-    let marks = score.marks[first..]
-        .iter()
-        .take_while(|m| m.note == note.id);
-    let marks: Vec<_> = marks.collect();
-    let first = score.words.partition_point(|w| w.note < note.id);
-    let words = score.words[first..]
-        .iter()
-        .take_while(|w| w.note == note.id);
-    let words: Vec<_> = words.map(|w| (w.at, Stress::of(&w.text))).collect();
+    let marks = score.marks_of(note.id);
+    let words = score.words_of(note.id);
     let mut write = |from: Time, to: Time, key| {
-        out.push(line(RampParam::Written, (from, to), key, level(from))?);
+        out.push(line(
+            RampParam::Written,
+            (from, to),
+            key,
+            level(from, true)?,
+        )?);
         let marks = marks.iter().find(|m| m.at == from);
         let marks = marks.map_or(0, |m| m.marks.bits());
-        let begun = words.iter().find(|w| from <= w.0 && w.0 < to);
-        let stress = begun.map_or(Stress::None, |w| w.1);
+        let begun = words.iter().find(|w| from <= w.at && w.at < to);
+        let stress = begun.map_or(Stress::None, |w| Stress::of(&w.text));
         if marks != 0 || stress != Stress::None {
             let raw = |n: u8| Fixed::int(n.into()).map_or(0, Fixed::raw);
             let (marks, stress) = (raw(marks), raw(stress as u8));
@@ -195,14 +188,36 @@ pub(crate) fn written(
         write(step.from, to, step.end.raw())?;
     }
     for r in levels.iter().filter(|r| !r.eased) {
+        let (start, end) = (level(r.from, true)?, level(r.to, false)?);
+        out.push(line(RampParam::Gain, (r.from, r.to), start, end)?);
+    }
+    for r in &mixes {
         out.push(line(
-            RampParam::Gain,
+            RampParam::Mix,
             (r.from, r.to),
-            loud(r.start),
-            loud(r.end),
+            r.start.raw(),
+            r.end.raw(),
         )?);
     }
     Ok(out)
+}
+
+/// The value of `lines` at `at`, or just after it, as the player reads them: the first one's holds
+/// before it, and each one's end after it.
+fn value(lines: &[&NoteRamp], at: Time, after: bool) -> Result<i32, Error> {
+    let begun = |r: &&&NoteRamp| r.from < at || (after && r.from == at);
+    let Some(r) = lines.iter().rfind(begun) else {
+        return Ok(lines.first().map_or(0, |r| r.start.raw()));
+    };
+    if r.to <= at {
+        return Ok(r.end.raw());
+    }
+    let inside = || {
+        let share = (at.checked_sub(r.from)?).checked_div(r.to.checked_sub(r.from)?)?;
+        let moved = r.end.checked_sub(r.start)?.ratio().checked_mul(share)?;
+        Fixed::nearest(r.start.ratio().checked_add(moved)?)
+    };
+    (inside().map(Fixed::raw)).ok_or_else(|| Error::invalid("a level past the arithmetic"))
 }
 
 /// A breath of a voice a network sings, or a note of one it plays. Its samples are at
@@ -244,13 +259,14 @@ pub struct Written {
     /// Semitones, 60 the middle C.
     pub key: f64,
     /// dB where it begins: its dynamic, its marks, and its expression, which are how it is sung.
-    /// Nothing of the mix is in it. **The zero** is that of the piece's dynamics
-    /// (`assets/music/defaults.toml`), for whoever is told a loudness: a voice with no mark is at
-    /// their `mf`, −4.8 there, not at 0.
+    /// Nothing of the mix is in it, after a seam neither. **0 dB is the 0 of the piece's
+    /// `[dynamics]`**, for whoever is told a loudness, and not a voice's usual level: one with no
+    /// mark is at their `start`, which is their `mf` unless the piece says otherwise.
     pub gain: f64,
-    /// How it is played. Its accent is in its loudness too.
+    /// How it is played. Its accent and its sfz are in its loudness too.
     pub marks: Marks,
-    /// The stress of the syllable that begins on it; none on a note that one goes on over.
+    /// The stress of the syllable that begins on it; none on a note that one goes on over. After a
+    /// rest a grace is on the beat, and so is what it is sung on.
     pub stress: Stress,
 }
 
@@ -390,9 +406,19 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
 
     /// `breath`'s swells, in order.
     pub fn swells<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Swell> + 'a {
+        self.moves(breath, RampParam::Gain)
+    }
+
+    /// What the mix moves under `breath`, in dB over [`Breath::mix`], which a breath held over a seam
+    /// alone has: nothing before the first of them, and after each what it ended with.
+    pub fn mixes<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Swell> + 'a {
+        self.moves(breath, RampParam::Mix)
+    }
+
+    fn moves<'a>(&'a self, breath: &Breath, of: RampParam) -> impl Iterator<Item = Swell> + 'a {
         let lines = breath.lines.clone().map(|k| self.line(k));
-        lines.filter_map(|(param, line)| {
-            (param == Some(RampParam::Gain)).then_some(Swell {
+        lines.filter_map(move |(param, line)| {
+            (param == Some(of)).then_some(Swell {
                 from: line.from,
                 to: line.to,
                 start: line.start,
