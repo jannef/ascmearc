@@ -474,6 +474,7 @@ fn made_in_code() -> crate::score::Score {
             length: quarter,
             pitch: Fixed::int(60 + 2 * k).expect("fits"),
             gain: Fixed::ZERO,
+            mix: Fixed::ZERO,
         })
         .collect();
     Score {

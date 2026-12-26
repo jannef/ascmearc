@@ -246,6 +246,7 @@ pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
         let param = match ramp.param {
             NoteParam::Gain => "gain",
             NoteParam::Pitch => "pitch",
+            NoteParam::Mix => "mix",
         };
         let _ = writeln!(
             out,

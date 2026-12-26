@@ -275,8 +275,14 @@ pub(crate) fn build(
                     let all: Vec<&str> = names(&item.marks).chain(names(&n.marks)).collect();
                     // The item where the note ends: its last that starts before the end.
                     let last = k + run[k..].partition_point(|i| i.at < wend) - 1;
+                    // The items of the layer that start where the note ends (the run is
+                    // sorted by time).
+                    let mut after = run[last + 1..].iter().take_while(|i| i.at == wend);
+                    let sounds_on = after.clone().any(|i| !i.rest);
+                    let breath = after.any(breathes);
                     let mut marks = Marks::default();
-                    if joined[last] {
+                    // Over a rest or a breath it goes on to nothing.
+                    if joined[last] && sounds_on && !breath {
                         marks = Marks::SLUR;
                     }
                     for (name, mark) in [
@@ -304,13 +310,6 @@ pub(crate) fn build(
                         .or(window.and_then(|e| exprs[e].gate))
                         .unwrap_or(gate);
                     let mut length = g.of(written).ok_or_else(|| overflow(n.span))?;
-                    // The items of the layer that start where the note ends (the run is
-                    // sorted by time).
-                    let after = last + 1;
-                    let breath = run[after..]
-                        .iter()
-                        .take_while(|i| i.at == wend)
-                        .any(breathes);
                     if breath {
                         let cut = written
                             .checked_sub(s.breath)
@@ -493,6 +492,7 @@ fn sound(
         length,
         pitch: Fixed::int(pitch.0).ok_or_else(|| overflow(span))?,
         gain,
+        mix: Fixed::ZERO,
     };
     held_across(&note, base, level, &mut built.ramps);
     built.notes.push(note);
@@ -745,7 +745,8 @@ fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>)
 }
 
 /// Sorts the notes by (onset, channel, pitch, the place written, length) and gives each its
-/// index as its id; the ramps, the words, and the marks follow their notes and are sorted by (note, from).
+/// index as its id; the ramps, the words, and the marks follow their notes and are sorted by
+/// (note, from).
 /// The spans come back in the notes' new order.
 #[allow(clippy::type_complexity)]
 pub(crate) fn order(
