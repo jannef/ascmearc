@@ -5,8 +5,9 @@
 //!
 //! Its size is the cost: the whole *Rheingold* (2.5 hours at the density of the pieces we have)
 //! would be about 25 MiB timed, and its tempo, counted over the common multiple of every piece's
-//! tempo base, may pass the exact arithmetic. Past the limits, or to choose the next piece while one plays, a
-//! player would have to read ahead over the seams instead; the file would stay as it is.
+//! tempo base, may pass the exact arithmetic. Past the limits, or to choose the next piece while
+//! one plays, a player would have to read ahead over the seams instead; the file would stay as it
+//! is.
 
 use super::file::PerformanceFile;
 use ascmearc_music::Playback;
