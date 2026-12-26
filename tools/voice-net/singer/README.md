@@ -777,3 +777,16 @@ Result (13:45; the look taken once, 13:31 to 13:45): **it is not validated. One 
 - It is the known weak place, on training takes -6.0 against 6.2. On takes never learned it is 3 dB worse. In held notes, which the fourth look's old measure mixed with it, nothing is wrong.
 - *A slip in the rule above:* the men's takes are 21 with `m10` and 18 without, not 24 and 21. The choosing is as written; only my count was wrong.
 - By the rule nothing is done about it. `free-e4-rest` stays in use, not validated.
+
+#### Breath at changes of note, for men (26.12, 13:46, before its numbers are set)
+
+The fifth look's miss, and the same in training takes: for some 100 ms after one note follows another, recordings of men have more noise between the partials than ours. No training for it, one rule, as with `[reach]`: there the voice's own breath rises, by band, in a shape set on real men's training takes. The question to the ear is whether it is a gain at all; whether it is breath or the old note ringing on is not known (`../curves/README.md`).
+
+- **Set on** one half of the men's training takes (scales, arpeggios; vibrato, slow forte; parted by key and vowel, every other group of a singer's), **checked on** the other. The validation takes are not touched.
+- A change is where a note follows another within 0.15 s; its moment is where the pitch passes half-way. The step's size and direction and the loudness are asked for only if the first half shows that they matter: by more than 2 dB, in more than half of the singers.
+- **It holds if, on the half not used** (three draws, singers' middles, `../scratch.py` as in the table):
+  1. after a change every band lies within 2 dB of the real men;
+  2. in held notes no band moves by more than 0.3 dB;
+  3. no step: within 0.15 s of a change the quickest movement in 10 ms, over ten bands and the loudness, 95 of 100 changes, grows by no more than two draws differ; and no more jumps a minute than without it by more than two draws differ;
+  4. a sound without a change, and every woman's, is the same to the bit.
+- One fails: the numbers may be set once more, with fresh draws; then what fails is told. Then the ear: a phrase of Siegfried's, voice alone, without and with it. No gain heard, and it goes, and the figure stays as it is.
