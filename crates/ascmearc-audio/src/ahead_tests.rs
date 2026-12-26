@@ -8,6 +8,7 @@
 use super::{Ahead, Reader};
 use crate::priority::{self, Qos};
 use ascmearc_engine::{Mark, Stream};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::sleep;
@@ -387,10 +388,12 @@ fn one_that_gets_ready_lets_the_others_play() {
     let mut new = std::thread::scope(|scope| {
         let new = scope.spawn(|| ahead.reader(slow, RATE, 0.05));
         // Many times its lead, while the other is waited for.
-        assert!(read(&mut old, 48_000, &[256]) == Count::frames(0, 48_000));
-        assert!(!new.is_finished());
+        let played = catch_unwind(AssertUnwindSafe(|| read(&mut old, 48_000, &[256])));
+        let early = new.is_finished();
         open.store(true, Ordering::SeqCst);
-        new.join().expect("no panic").expect("a reader")
+        let new = new.join().expect("no panic").expect("a reader");
+        assert!(played.is_ok_and(|played| played == Count::frames(0, 48_000)) && !early);
+        new
     });
     assert!(read(&mut new, 4800, &[256]) == Count::frames(0, 4800));
     assert_eq!((ahead.dry(), ahead.hurried()), ((0, 0), 0));
