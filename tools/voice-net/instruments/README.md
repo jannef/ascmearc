@@ -146,6 +146,10 @@ One test for each, on pieces neither trained on nor looked at with the network: 
 without them, three seeds with today's lessons (for the clamp) and three with the cured. The same three conditions: movement in each seed at most half way between a's and 0.143 (other real breaths, 91 of them), starts under a's,
 no more jumps than the recordings. If both hold, the cure in the lessons is the one to keep.
 
+Result (13:14), pieces kept out, a 0.74, so at most 0.44 asked: no cure 0.47, 0.48, 0.46; the clamp 0.50, 0.50, 0.49; the cured lessons 0.50, 0.50, 0.47. **Neither passes, all fail narrowly**; starts and jumps hold in all.
+On these pieces the players begin their breaths as far off pitch as the network does without a cure (distance 0.14; 0.5 with either), so the slide is no general fault and neither cure is kept as a rule. What is left: brightness
+swings in held notes (1.3; b has 0.9 with the player's own curves, so that is mostly the patch), vibrato's depth, slides, tremble.
+
 ### "It sometimes breaks on higher notes, like fraying on the top ends" (2026-12-26 12:37, before any measuring)
 
 The owner of the violin with noise, probably c+n. Searched note by note on the phrase (`fray.py`), high notes (key 76 and over) and low, bodies and the last 0.15 s: the noise of each band against the partials, the wobble
