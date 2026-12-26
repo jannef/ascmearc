@@ -229,10 +229,28 @@ Movement passes, women and men, at every rate. Noise, from the four bands' edges
 (0.2 allowed), and no better than 20,000 steps before (2.54). So no validation takes and no second seed. The run goes on unchanged
 to its end by the equivalence test, and is judged there once more, by the same conditions, and not in between.
 
-What the men's miss is (04:35): a singer's own real takes, same vowel and another tune, differ in a band by 2.2 dB (women, 19 pairs) and 1.8
+What the men's miss is (04:26): a singer's own real takes, same vowel and another tune, differ in a band by 2.2 dB (women, 19 pairs) and 1.8
 (men, 33), so the networks stand near what a take can tell. On all 82 men's takes `plain-m1b` misses by 2.48, the mended `plain` by 2.00. The
 excess is each singer's colour of each vowel: with each singer's mean taken off, 3.9 dB (rms) is left against 2.5.
 
 *Do the weights wander?* (before the result) Two draws a step make a noisier lesson than `plain`'s. The mean of `plain-m1b`'s weights over
 its kept checkpoints from 10,000 to 20,000 is judged by the same three conditions. If the men's bands come within 0.2 dB of the mended `plain` on
 the same takes, wandering was the cause, and a running mean of the weights belongs in the training; if they gain under 0.1 dB, it was not.
+
+Result: **the weights' wandering is not the men's cause.** With the mean of six checkpoints men miss by 2.72 dB, against 2.57. Women gain (1.95
+against 2.11, the mended `plain` 2.24). Noise: women -4, -5, 0, 4, men -5, -2, -2, 2, still a fail.
+
+*Two suspects, asked before the look.* (a) In every network the breath slants: too little low, too much high, by 7 to 9 dB in women. If its
+colour (`air_centre`, `air_q`) stands within 2 % of a bound in over 20 % of frames, the bound is the cause. (b) The men's miss: `plain-m2`,
+which has no standing noises, had 2.16 by the mean of 8 draws, `plain-m1b` 2.57. If the mean of 8 draws with the standing noises drawn (`stray` 1)
+misses by at least 0.2 dB less than at their middle, they carry the singers' colour of the vowels.
+
+Result (04:29; training takes): **both hold.** (a) `air_q` stands at its widest in all frames of `plain-m1b` and `plain-m2`, `air_centre` at its top in
+83 to 100 %: the networks want a breath flatter than today's 37 numbers can make. (b) With the standing noises drawn, the mean of 8 draws misses by
+1.81 dB (women) and 1.89 (men), at their middle by 2.11 and 2.57. They carry the singers' colour, and their middle is nobody's voice; what was
+called refuted after `plain-m2` was judged by single draws. So `plain-m1b` is ended at 22,000 steps, before its end by the test: more steps move no bound.
+
+`plain-m3` (before any result): `plain-m2` again (`--chance 4 --still 0 --movement 1 --press`, seed 1), with one change, `--airy`: `air_q` may go down
+to 0.03, a breath as good as white before the mouth (the synth's band filter can do it; its bound is ours). The slant was the bound's if the noise of the
+women's four bands, less real, spreads by under 5 dB from the least to the most (9 in `plain-m2`). At 20,000 steps the three conditions as they stand,
+on the last checkpoint. If the slant stays, the breath is given its own colour in bands or left to `free`, and this line is closed.

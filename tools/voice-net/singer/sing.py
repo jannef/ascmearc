@@ -47,7 +47,7 @@ def on_frames(curves, vowels, end):
 
 def load(checkpoint):
     state = torch.load(checkpoint)
-    voice = hybrid.Voice(state["kind"], len(state["singers"]), state.get("chance", 0), state.get("press", False), state.get("still", 0)).cuda().eval()
+    voice = hybrid.Voice(state["kind"], len(state["singers"]), state.get("chance", 0), state.get("press", False), state.get("still", 0), state.get("airy", False)).cuda().eval()
     voice.load_state_dict(state["net"])
     return voice, state["singers"]
 

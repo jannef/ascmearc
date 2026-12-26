@@ -134,11 +134,12 @@ class Trunk(nn.Module):
 class Plain(nn.Module):
     """Today's singer, its numbers turned by a network of 256 nodes."""
 
-    def __init__(self, singers, nodes=128, chance=0, press=False):
+    def __init__(self, singers, nodes=128, chance=0, press=False, airy=False):
         """`press`: the folds may shut harder than in today's synth, up to 15 dB at 3 kHz; the first `plain` held its
-        tilt at the bound in 93 % of men's frames."""
+        tilt at the bound in 93 % of men's frames. `airy`: the breath may be as good as white before the mouth; every
+        `plain` before it held `air_q` at its widest in all frames."""
         super().__init__()
-        self.space = SPACE | ({"tilt": (-15, 36, 0, 0)} if press else {})
+        self.space = SPACE | ({"tilt": (-15, 36, 0, 0)} if press else {}) | ({"air_q": (0.03, 3, 1, 1)} if airy else {})
         self.trunk = Trunk(singers, nodes, len(NAMES) + 1, chance=chance)
         self.register_buffer("start", torch.tensor([raw(n, START[n], self.space) for n in NAMES]))
 
@@ -254,7 +255,7 @@ class Full(nn.Module):
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
-    def __init__(self, kind, singers, chance=0, press=False, still=0, **size):
+    def __init__(self, kind, singers, chance=0, press=False, still=0, airy=False, **size):
         """`chance`: so many noises among the controls, all white but the first `still`, which hold through the sound, for the network to make slow life of. The energy
         distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
@@ -264,6 +265,8 @@ class Voice(nn.Module):
             size["chance"] = chance
         if press:
             size["press"] = True
+        if airy:
+            size["airy"] = True
         self.net = {"plain": Plain, "free": Free, "full": Full}[kind](singers, **size)
 
     def controls(self, *curves):
