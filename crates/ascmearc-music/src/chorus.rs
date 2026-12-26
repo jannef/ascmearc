@@ -1,17 +1,18 @@
 //! What networks sing and play of a piece, beside the synthesiser's voices: the [`Chorus`] of a
 //! [`MusicStream`](crate::MusicStream).
 //!
-//! Each breath ([`crate::networks::Breath`]) is performed and then made, by [`crate::sing`], some
-//! seconds before it sounds, a little with every block and the first to sound first. What is not done
-//! when its time comes is done at once: how the work falls is a matter of time alone, and the samples
-//! are the same. A performance is kept, up to [`KEPT`] bytes of them, the oldest let go first: a loop
-//! and a part that comes again cost only the voice.
+//! Each breath ([`crate::networks::Breath`]) is performed and then made, by [`crate::sing`], ahead of
+//! its time, a little with every block: always the one whose sound is done the least far. What is not
+//! done when its time comes is done at once: how the work falls is a matter of time alone, and the
+//! samples are the same.
 //!
-//! Unlike the synthesiser's voices this allocates, and a block may take long: a stream with a chorus
-//! is rendered ahead of the audio thread, never on it.
+//! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
+//! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
+//! out is other breaths, performed anew. Of the sound only what is to come is held, up to [`AHEAD`]
+//! seconds of it, 0.7 MB; and of each breath on its way what [`Take`] says.
 
 use alloc::boxed::Box;
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -32,11 +33,12 @@ use crate::told::{Told, loud};
 pub type Artists = BTreeMap<String, Artist>;
 
 /// The most bytes of performances that are kept: some two hours of one voice.
-pub const KEPT: usize = 8 << 20;
-/// Seconds before a breath sounds that its work may begin.
-const AHEAD: u64 = 4;
-/// Pieces of work a second for each breath that is on its way: twice as many as a second of a breath
-/// of six has.
+const KEPT: usize = 8 << 20;
+/// Seconds before a breath sounds that its work may begin, and half its own length more, for the
+/// performer has all of it to do before the first sample; and how far ahead its sound is made.
+const AHEAD: i64 = 4;
+/// Pieces of work a second for each breath on its way. Each second of one has some 50 with 4 draws, and
+/// 90 with 16, at most 60 of them before its first sample.
 const PIECES: u64 = 130;
 /// Samples from one place to the next where a breath's loudness and pan are worked out.
 const GRID: usize = 64;
@@ -67,31 +69,27 @@ struct Coming {
     sound: Vec<f32>,
 }
 
-/// The performances that are kept, and which came first.
+/// The performances that are kept, and their bytes.
 #[derive(Debug, Default)]
 struct Kept {
     all: BTreeMap<u32, Performance>,
-    order: VecDeque<u32>,
     bytes: usize,
 }
 
 impl Kept {
+    /// Keeps one if there is room. None is let go for it: in a loop that one would come again first.
     fn keep(&mut self, breath: u32, performance: Performance) {
-        let size = |performance: &Performance| size_of_val(performance.moments.as_slice());
-        self.bytes += size(&performance);
-        self.order.push_back(breath);
-        self.all.insert(breath, performance);
-        while self.bytes > KEPT
-            && let Some(first) = self.order.pop_front()
-        {
-            self.bytes -= self.all.remove(&first).as_ref().map_or(0, size);
+        let size = size_of_val(performance.moments.as_slice());
+        if self.bytes + size <= KEPT && !self.all.contains_key(&breath) {
+            self.bytes += size;
+            self.all.insert(breath, performance);
         }
     }
 }
 
 /// The networks' voices of a piece that is playing.
 #[derive(Debug)]
-pub struct Chorus {
+pub(crate) struct Chorus {
     artists: Arc<Artists>,
     networks: Networks,
     /// For each of the piece's networks: the artist's name, and room to work in.
@@ -101,12 +99,13 @@ pub struct Chorus {
     resampler: Resampler,
     /// Samples made.
     position: u64,
-    /// Whether every pan is read as 0.
-    pub(crate) mono: bool,
-    /// The pass and the breath that come next.
+    /// The breaths in the order in which their work begins: of the first pass, and of a later one.
+    order: [Vec<u32>; 2],
+    /// The pass that is met now, whether it is a later one, and the next place in its order.
     origin: u64,
     carry: u128,
-    next: u32,
+    later: bool,
+    next: usize,
     coming: Vec<Coming>,
     kept: Kept,
     /// Work that is due, in pieces times the rate.
@@ -125,6 +124,11 @@ impl Chorus {
             return Ok(None);
         }
         let networks = timed.networks()?;
+        // Those of a choir each need a seed and a place of their own.
+        let mut breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
+        if breaths.any(|breath| breath.players > 1) {
+            return Err(Error::invalid("a network's voice has more than one player"));
+        }
         let studio = |name: &String| {
             let artist = artists.get(name);
             let missing = || Error::invalid(alloc::format!("no network is named \"{name}\""));
@@ -141,15 +145,21 @@ impl Chorus {
             .iter()
             .map(studio)
             .collect::<Result<_, Error>>()?;
+        let order = |first: u32| {
+            let mut order: Vec<u32> = (first..timed.breaths()).collect();
+            order.sort_by_key(|k| timed.breath(*k).map(|breath| breath.at - lead(&breath)));
+            order
+        };
         let origins = timed.origins();
         Ok(Some(Self {
+            order: [order(0), order(timed.breaths_body())],
             studios,
             networks,
             artists,
             draws,
             resampler: Resampler::new(RATE, timed.rate()),
             position: 0,
-            mono: false,
+            later: false,
             origin: origins.origin,
             carry: origins.carry,
             next: 0,
@@ -161,14 +171,9 @@ impl Chorus {
 
     /// Puts it to the stream's sample `position` in the pass that begins at `origin`, the first one or
     /// a later one. What was performed is kept.
-    pub(crate) fn put<B: AsRef<[u8]>>(
-        &mut self,
-        timed: &TimedScore<B>,
-        (position, origin, carry): (u64, u64, u128),
-        later: bool,
-    ) {
+    pub(crate) fn put(&mut self, (position, origin, carry): (u64, u64, u128), later: bool) {
         (self.position, self.origin, self.carry) = (position, origin, carry);
-        self.next = if later { timed.breaths_body() } else { 0 };
+        (self.later, self.next) = (later, 0);
         (self.owed, self.coming) = (0, Vec::new());
     }
 
@@ -177,60 +182,89 @@ impl Chorus {
         !self.coming.is_empty()
     }
 
-    /// Adds the next frames to `out`, two samples each.
-    pub(crate) fn add<B: AsRef<[u8]>>(&mut self, timed: &TimedScore<B>, out: &mut [f32]) {
+    /// Adds the next frames to `out`, two samples each; `mono` reads every pan as 0.
+    pub(crate) fn add<B: AsRef<[u8]>>(
+        &mut self,
+        timed: &TimedScore<B>,
+        out: &mut [f32],
+        mono: bool,
+    ) {
         let (from, frames) = (self.position as i64, out.len() / 2);
         let to = from + frames as i64;
-        let rate = u64::from(timed.rate());
-        self.meet(timed, to + (AHEAD * rate) as i64);
-        // What sounds now first, whatever it takes.
-        for k in 0..self.coming.len() {
-            while !self.coming[k].covers(to, &self.resampler) {
-                self.work(k);
-            }
-        }
-        self.owed += frames as u64 * PIECES * self.coming.len() as u64;
-        while self.owed >= rate {
-            self.owed -= rate;
-            let undone = |coming: &Coming| !matches!(coming.stage, Stage::Done);
-            let Some(k) = self.coming.iter().position(undone) else {
-                self.owed = 0;
-                break;
-            };
-            self.work(k);
-        }
+        self.meet(timed, to);
+        self.catch_up(to);
+        self.work_ahead(frames, to, timed.rate());
         for coming in &mut self.coming {
             let gain = self.artists[&self.networks.names[coming.artist]].gain;
-            coming.add(timed, &self.resampler, gain, from..to, out, self.mono);
+            coming.add(timed, &self.resampler, gain, from..to, out, mono);
+            coming.forget(to, &self.resampler);
         }
         let resampler = &self.resampler;
         (self.coming).retain(|c| !(matches!(c.stage, Stage::Done) && c.ends(resampler) <= to));
         self.position = to as u64;
     }
 
-    /// Takes in the breaths that begin before the stream's sample `until`.
-    fn meet<B: AsRef<[u8]>>(&mut self, timed: &TimedScore<B>, until: i64) {
+    /// Does all that is needed up to the stream's sample `to`, however long it takes, and says how
+    /// many pieces of work that was.
+    fn catch_up(&mut self, to: i64) -> usize {
+        let mut pieces = 0;
+        for k in 0..self.coming.len() {
+            while !self.coming[k].covers(to, &self.resampler) {
+                self.work(k);
+                pieces += 1;
+            }
+        }
+        pieces
+    }
+
+    /// Does the work that is due after so many frames more, up to the stream's sample `to`.
+    fn work_ahead(&mut self, frames: usize, to: i64, rate: u32) {
+        let (rate, until) = (u64::from(rate), to + AHEAD * i64::from(rate));
+        self.owed += frames as u64 * PIECES * self.coming.len() as u64;
+        while self.owed >= rate {
+            self.owed -= rate;
+            let done = |k: &usize| self.coming[*k].done(&self.resampler);
+            let open = |k: &usize| match self.coming[*k].stage {
+                Stage::Rehearsed(_) => true,
+                Stage::Made(_) => self.coming[*k].sound.is_empty() || done(k) < until,
+                Stage::Done => false,
+            };
+            let Some(k) = (0..self.coming.len()).filter(open).min_by_key(done) else {
+                self.owed = 0;
+                break;
+            };
+            self.work(k);
+        }
+    }
+
+    /// Takes in the breaths whose work begins before the stream's sample `to`.
+    fn meet<B: AsRef<[u8]>>(&mut self, timed: &TimedScore<B>, to: i64) {
+        let until = to + AHEAD * i64::from(timed.rate());
         loop {
-            while let Some(breath) = timed.breath(self.next) {
+            while let Some(&index) = self.order[usize::from(self.later)].get(self.next) {
+                let Some(breath) = timed.breath(index) else {
+                    return;
+                };
                 let at = self.origin as i64 + breath.at;
-                if at >= until {
+                if at - lead(&breath) >= until {
                     return;
                 }
                 // One that is over, where the stream begins in the middle.
                 if at + breath.length as i64 > self.position as i64 {
-                    let coming = self.begin(timed, breath, at);
+                    let coming = self.begin(timed, index, breath, at);
                     self.coming.extend(coming);
                 }
                 self.next += 1;
             }
-            if !timed.looped() || timed.breaths_body() == timed.breaths() {
+            if !timed.looped() || self.order[1].is_empty() {
                 return;
             }
             let (origin, carry) = timed.origins().turn(self.origin, self.carry);
             if origin as i64 >= until {
                 return;
             }
-            (self.origin, self.carry, self.next) = (origin, carry, timed.breaths_body());
+            (self.origin, self.carry) = (origin, carry);
+            (self.later, self.next) = (true, 0);
         }
     }
 
@@ -238,18 +272,19 @@ impl Chorus {
     fn begin<B: AsRef<[u8]>>(
         &self,
         timed: &TimedScore<B>,
+        index: u32,
         breath: Breath,
         at: i64,
     ) -> Option<Coming> {
         let artist = usize::from(breath.network);
         let own = self.artists.get(self.networks.names.get(artist)?)?;
         let line = line(timed, &self.networks, &breath, own);
-        let stage = match self.kept.all.get(&self.next) {
+        let stage = match self.kept.all.get(&index) {
             Some(performance) => Stage::Made(Box::new(Take::new(own, &line, performance)?)),
             None => Stage::Rehearsed(Box::new(Rehearsal::new(own, &line, self.draws)?)),
         };
         let mut coming = Coming {
-            index: self.next,
+            index,
             breath,
             artist,
             line,
@@ -288,6 +323,11 @@ impl Chorus {
             Stage::Done => {}
         }
     }
+}
+
+/// Samples more than [`AHEAD`] before a breath that its work begins.
+fn lead(breath: &Breath) -> i64 {
+    breath.length as i64 / 2
 }
 
 /// What `artist` sings in a breath.
@@ -337,6 +377,25 @@ impl Coming {
             // The voice comes some 0.2 s before the breath's beginning.
             Stage::Rehearsed(_) => to <= self.at - resampler.steps(0.3) / resampler.stride(),
             Stage::Made(_) => resampler.needs(self.step(to, resampler)) <= self.sound.len() as i64,
+        }
+    }
+
+    /// The stream's sample up to which its sound is done; its beginning before there is any.
+    fn done(&self, resampler: &Resampler) -> i64 {
+        match self.sound.is_empty() {
+            true => self.at,
+            false => self.ends(resampler),
+        }
+    }
+
+    /// Lets go of what sounds no more after the stream's sample `to`, some of it at a time.
+    fn forget(&mut self, to: i64, resampler: &Resampler) {
+        let heard = resampler
+            .passed(self.step(to, resampler))
+            .min(self.sound.len());
+        if heard >= RATE as usize / 4 {
+            self.sound.drain(..heard);
+            self.first += resampler.old(heard);
         }
     }
 

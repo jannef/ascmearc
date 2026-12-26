@@ -88,7 +88,7 @@ pub struct Artist {
     /// For words.
     pub mouth: Option<Mouth>,
     /// The performer's first numbers for how a note is meant, the same for every note; those of the
-    /// piece ([`crate::told::Told::manner`]) come after them.
+    /// piece ([`crate::told::Told::manner`]) come after them, as many as its network knows.
     pub manner: Vec<f32>,
     /// What the performer counts a piece's loudness and swing from.
     pub zero: Usual,
@@ -123,7 +123,7 @@ impl Artist {
             first: 0.0,
             moments: vec![moment; 20],
         };
-        self.manner.len() + MANNER >= line.manner.len()
+        (self.manner.len()..=self.manner.len() + MANNER).contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
             && [self.zero.loud, self.zero.swing, self.gain]
                 .iter()

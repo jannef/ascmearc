@@ -74,6 +74,16 @@ impl Resampler {
         step.div_euclid(self.whole) + self.half as i64 + 1
     }
 
+    /// The steps of so many old samples.
+    pub fn old(&self, samples: usize) -> i64 {
+        samples as i64 * self.whole
+    }
+
+    /// How many old samples from the first on no new one at `step` or later needs.
+    pub fn passed(&self, step: i64) -> usize {
+        (step.div_euclid(self.whole) + 1 - self.half as i64).max(0) as usize
+    }
+
     /// The first new sample that hears nothing of a sound of so many old ones, whose first lies `first`
     /// steps from the new ones' own.
     pub fn after(&self, first: i64, samples: usize) -> i64 {
