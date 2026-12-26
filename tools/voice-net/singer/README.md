@@ -317,6 +317,9 @@ Weights older than `dc416901e` learned on the material's old loudness scale, whi
 | `plain-m3-20000` | `bf43772d…ec07cf5d8` | `2a938f9d1` | `plain 1 --chance 4 --still 0 --movement 1 --press --airy` |
 | `plain-m4-20000` | `1cde1f8e…c1472573` | `7f4696ef3` | `plain 1 --chance 8 --still 4 --movement 1 --press --airy` |
 | `free-e1-20000` | `0686ef26…41576dd6` | `7f4696ef3` | `free 1 --chance 4 --still 0 --movement 1` |
+| `free-e3-20000` | `208d6481…73e8752b` | `b1c08d39c` | `free 1 --chance 8 --still 4 --movement 1 --reach` |
+| `free-e4-20000` | `61827cf0…277a0505` | `ec7bce60d` | `free 1 --chance 8 --still 4 --movement 1 --reach --ceiling` |
+| `free-e4-rest-20000` | `5b1a198d…3a6df38` | `5a9ffe07f` | the same weights, with the standing noises at 0.4488, -0.4167, 0.2091, -0.2852 (`rest`) |
 
 `plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
 
@@ -507,3 +510,5 @@ the *recipe* passes if the mean of the two seeds keeps all four conditions; then
 Result (09:51): **the way is not good, as first made.** Words made out, English and German, middle of three seeds: `words.py` 67 and 61 %; the plain voice sent this way 41 and 61 %; `free-e3` 37 and 49 %. Much of the English loss is Whisper falling
 into a loop ("log, log, log"), where a sentence counts as lost whole, but it falls there oftener. Beside `words.py` the way was 0.96 dB off in the consonants (two draws of `words.py`: 0.5), most below 600 Hz: the change had been smoothed over 430 Hz, too wide for a moving first resonance.
 Without smoothing 0.73 dB. Second attempt (rule unchanged, seeds the same), and beside it the steadier `words/sure.py` (how probable the true words are to the recogniser): the way is good by it if it lies no more than two standard errors under `words.py`.
+
+Game cost of `free-e4` (counted, and measured on one processor thread, 5 s of sound): 618,082 weights, 124 million multiplications a second of sound; the network 0.3 % of a thread (`free-e1` 1.5 %: convolutions run together, a recurrence step by step), with the sound's making 4.9 % (6.0 %). It must know 1.27 s ahead. Baked 58 kB a second.
