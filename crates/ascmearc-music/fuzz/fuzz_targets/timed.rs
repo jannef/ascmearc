@@ -9,9 +9,7 @@ use ascmearc_music::{MusicStream, Quality, TimedScore, timed_size};
 use libfuzzer_sys::fuzz_target;
 
 /// Rates from the ends of the range and the usual ones.
-const RATES: [u32; 8] = [
-    8_000, 11_025, 44_100, 48_000, 96_000, 192_000, 384_000, 768_000,
-];
+const RATES: [u32; 8] = [8_000, 11_025, 44_100, 48_000, 96_000, 192_000, 384_000, 768_000];
 
 fuzz_target!(|bytes: &[u8]| {
     let Some((&pick, packed)) = bytes.split_first() else {
@@ -27,11 +25,7 @@ fuzz_target!(|bytes: &[u8]| {
     for breath in (0..again.breaths()).filter_map(|k| again.breath(k)) {
         let networks = again.networks().expect("they read back");
         assert!(usize::from(breath.network) < networks.names.len());
-        assert!(
-            again
-                .written(&breath)
-                .all(|n| n.key.is_finite() && n.gain.is_finite())
-        );
+        assert!(again.written(&breath).all(|n| n.key.is_finite() && n.gain.is_finite()));
         let mut moves = again.swells(&breath).chain(again.mixes(&breath));
         assert!(moves.all(|s| s.start.is_finite() && s.end.is_finite()));
         let told = again.told(&networks, &breath, Default::default());

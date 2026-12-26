@@ -15,7 +15,9 @@ traits = ["drow", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "drow"
 callings = [
-    "mage", "stalker",
+    "mage", "stalker", "sharpshooter",
+    # The best shot of a house.
+    { id = "arbalester", scores = { strength = 25 } },
     # A long life of study and rivals.
     { id = "archmage", scores = { dexterity = 22, intelligence = 28, willpower = 28 } },
     # Trained to kill with one thrust.

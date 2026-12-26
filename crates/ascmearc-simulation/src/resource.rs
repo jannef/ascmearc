@@ -29,7 +29,8 @@ pub struct Pool {
     pub progress: u32,
 }
 
-/// The resources an actor holds, in resource order; none for most (and every creature's).
+/// The resources an actor holds, in resource order; none for most. What everyone
+/// holds is written down for a creature only while it is not full (`Actor::held`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Pools(Vec<Pool>);

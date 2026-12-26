@@ -1,0 +1,37 @@
+# The sharpshooter's calling (../callings/sharpshooter.toml), its higher rank: a heavy hand crossbow
+# that reaches far down the deep roads and is slow to wind, and a stronger drug on its bolts.
+[[template]]
+id = "arbalester"
+layer = "calling"
+name = "Arbalester"
+description = "Few of your people shoot as far, and none as surely."
+needs = []
+
+[template.creature]
+name = "{} arbalester"
+class = "sharpshooter"
+levels = 20
+fg = "#70a8a0"
+rarity = "uncommon"
+traits = ["archer"]
+sight = 14
+loot = 8
+[template.creature.throw]
+object = "bolt"
+name = "poisoned bolt"
+damage = "3d8"
+damage_type = "piercing"
+range = 10
+verb = "shoots"
+cost = 2000
+on_hit = [{ status = "drowsy", chance = 25, severity = 2 }, { status = "poisoned", chance = 20, severity = 3 }]
+[[template.creature.gear]]
+chance = 60
+one_of = ["chain_mail"]
+magic = 4
+[[template.creature.gear]]
+chance = 60
+one_of = ["wool_cloak"]
+[[template.creature.gear]]
+chance = 50
+one_of = ["leather_boots"]

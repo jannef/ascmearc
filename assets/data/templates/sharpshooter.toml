@@ -1,0 +1,36 @@
+# The sharpshooter's calling (../callings/sharpshooter.toml): one who keeps to the shadows behind the
+# blades with a hand crossbow, its bolts tipped with a drug that sends the hit to sleep.
+[[template]]
+id = "sharpshooter"
+layer = "calling"
+name = "Sharpshooter"
+description = "You shoot for your people from the shadows."
+needs = []
+
+[template.creature]
+name = "{} sharpshooter"
+class = "sharpshooter"
+levels = 2
+fg = "#5a60b8"
+rarity = "common"
+traits = ["archer"]
+sight = 13
+loot = 3
+[template.creature.throw]
+object = "bolt"
+name = "poisoned bolt"
+damage = "3d6"
+damage_type = "piercing"
+range = 8
+verb = "shoots"
+on_hit = [{ status = "drowsy", chance = 20, severity = 1 }, { status = "poisoned", chance = 15, severity = 2 }]
+[[template.creature.gear]]
+chance = 70
+one_of = ["studded_leather"]
+magic = 1
+[[template.creature.gear]]
+chance = 60
+one_of = ["wool_cloak"]
+[[template.creature.gear]]
+chance = 40
+one_of = ["leather_boots"]

@@ -629,7 +629,7 @@ impl World {
         }
         if effect.push.is_some() || cast.def.shape == Shape::Burst || effect.zone.is_some() {
             self.may_loose_here()?;
-            return self.may_reach(at, range, crate::msg::combat::AIM_CAST);
+            return self.may_reach(self.player_pos(), at, range, crate::msg::combat::AIM_CAST);
         }
         self.hex_target(at, range).map(|_| ())
     }
@@ -681,7 +681,7 @@ impl World {
     /// The creature a hex at `at` within `range` falls on: one the player sees there, that is
     /// not friendly to them; else why not.
     pub(in crate::world) fn hex_target(&self, at: Pos, range: i32) -> Result<&Actor, Msg> {
-        self.may_reach(at, range, crate::msg::combat::AIM_HEX)?;
+        self.may_reach(self.player_pos(), at, range, crate::msg::combat::AIM_HEX)?;
         let target = (self.state.actor_at(&self.state.current_level, at))
             .filter(|_| self.perception.sees_actors_at(at))
             .ok_or(msg::magic::NO_ONE_TO_HEX)?;
@@ -715,7 +715,7 @@ impl World {
             }
         } else if !def.about_caster() && !(def.aims_corpse() && at == here) {
             let range = cast.reach.range.unwrap_or(1);
-            self.may_reach(at, range, crate::msg::combat::AIM_CAST)?;
+            self.may_reach(self.player_pos(), at, range, crate::msg::combat::AIM_CAST)?;
         }
         if def.open_sky && !self.under_open_sky() {
             return Err(msg::magic::OPEN_SKY.into());
