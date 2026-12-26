@@ -233,9 +233,9 @@ fn the_hall_travels_packed_and_timed_and_a_damaged_one_is_refused() {
     let mut long = wet.clone();
     long[at + 9..at + 17].copy_from_slice(&9.0_f64.to_le_bytes());
     assert!(PackedPiece::read(&long).is_err());
-    // And in the timed score: its byte and its numbers stand before the count of the phones.
+    // And in the timed score: its byte and its numbers stand before the four last counts.
     let bytes = timed.bytes().to_vec();
-    let hall_at = HEADER - 45;
+    let hall_at = HEADER - 57;
     assert_eq!(bytes[hall_at], 1);
     let mut damaged = bytes.clone();
     damaged[hall_at] = 7;

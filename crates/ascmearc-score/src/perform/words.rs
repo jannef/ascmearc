@@ -45,6 +45,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
     mine.sort_by_key(|(n, _)| n.onset);
     let others = kept.len();
     let mut ramps = Vec::new();
+    let mut of: Vec<u32> = (0..).take(built.notes.len()).collect();
     for (k, &(note, span)) in mine.iter().enumerate() {
         if k > 0 && note.onset < mine[k - 1].0.end() {
             let message = "a voice that sings words sings one note at a time, and this one begins \
@@ -55,6 +56,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
             kept.push((note, span));
         }
         let first = &mut kept.last_mut().expect("a breath begun").0;
+        of[note.id as usize] = first.id;
         let less = |a: Fixed, b: Fixed| a.checked_sub(b).ok_or_else(|| overflow(span));
         let (pitch, gain) = (less(note.pitch, first.pitch)?, less(note.gain, first.gain)?);
         first.length = (note.end().checked_sub(first.onset)).ok_or_else(|| overflow(span))?;
@@ -67,16 +69,29 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
             (NoteParam::Pitch, pitch, pitch),
         ] {
             let own = (built.ramps.iter()).filter(|r| r.note == note.id && r.param == param);
-            let before = ramps.len();
+            let (mut at, mut value, before) = (note.onset, start, ramps.len());
+            let level = param == NoteParam::Gain;
+            let mut lead = |at, value, to, next| {
+                let mut line = NoteRamp::new(first.id, param, (at, to), (value, next));
+                line.eased = level;
+                ramps.push(line);
+            };
+            let mut swells = Vec::new();
             for r in own {
                 let add = |x: Fixed| x.checked_add(start).ok_or_else(|| overflow(span));
                 let ends = (add(r.start)?, add(r.end)?);
-                ramps.push(NoteRamp::new(first.id, param, (r.from, r.to), ends));
+                // Up to a swell the note's level is its own.
+                if level && at < r.from {
+                    lead(at, value, r.from, ends.0);
+                }
+                swells.push(NoteRamp::new(first.id, param, (r.from, r.to), ends));
+                (at, value) = (r.to, ends.1);
             }
-            if ramps.len() == before {
-                let line = NoteRamp::new(first.id, param, (note.onset, to), (start, end));
-                ramps.push(line);
+            if swells.is_empty() || (level && at < to) {
+                lead(at, value, to, end);
             }
+            ramps.extend(swells);
+            ramps[before..].sort_by_key(|r| r.from);
         }
     }
     for item in &voice.items {
@@ -107,6 +122,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
         .words
         .iter_mut()
         .for_each(|(w, _)| w.note = place[w.note as usize]);
+    (built.marks.iter_mut()).for_each(|m| m.note = place[of[m.note as usize] as usize]);
     (built.notes, built.spans) = kept.into_iter().unzip();
     Ok(())
 }

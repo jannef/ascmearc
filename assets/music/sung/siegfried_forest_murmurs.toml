@@ -1,0 +1,8 @@
+# How softly Siegfried sings (`cargo xtask sung`; xtask/src/music_sung.rs): the print's words that are no mark. It holds
+# until the crescendo of 48.
+
+[[score.expression]]    # "Da bang sie mich geboren": pp, as the orchestra's reading of it is
+word = "sehr leise"
+at = "28:6"
+voices = ["Sgf"]
+gain = -5.7     # under a voice with no mark: pp, 5.7 dB under mf

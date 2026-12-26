@@ -264,7 +264,7 @@ effects never write the rears.**
 
 | What | As built |
 |---|---|
-| What the packed bytes hold | everything the build needs: the tempo map, loop, channels, notes, ramps, lanes, the patches, the voice count, and `PlaybackLimits`, so `TimedScore::build(packed, rate)` takes nothing else. The bytes are made at load and never saved |
+| What the packed bytes hold | everything the build needs: the tempo map, loop, channels, notes, ramps, lanes, the patches, the voice count, and `PlaybackLimits`, so `TimedScore::build(packed, rate)` takes nothing else. The breaths of a voice of a network (`[[voice]].network`) stand apart: the synth's tables, voice count, and cost hold nothing of them (`ascmearc_music::networks`). The bytes are made at load and never saved |
 | How the patches are stored (#2426) | as the synthesiser's list of sounds, which carries its own version, not as the game's sound set: a change to the sound set leaves the music formats alone |
 | The voice check | `pack` counts the voices once and refuses a piece past the pool; the loader only places the refusal. The tail's rounding has one home, the synthesiser's |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point |

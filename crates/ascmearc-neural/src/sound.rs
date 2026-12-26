@@ -11,6 +11,7 @@ use core::f32::consts::{LN_10, TAU};
 use core::f64::consts;
 
 use crate::chance::Chance;
+use crate::colour::{SLOW, Tint};
 use crate::curves::{exp, sin_cos, tanh};
 use crate::transform::{BINS, SIZE, Transform};
 
@@ -46,7 +47,7 @@ const HELD: usize = NEAR + 1;
 const KEPT: usize = SPAN / 2 + NEAR * HOP;
 
 /// A decibel, as the logarithm of a strength.
-const DB: f32 = LN_10 / 20.0;
+pub(crate) const DB: f32 = LN_10 / 20.0;
 const HZ: f32 = RATE as f32;
 
 /// For each bin the first of the three points of a curve it lies between, and their shares.
@@ -72,28 +73,40 @@ impl Mouth {
         let hertz: Vec<f64> = (0..BINS)
             .map(|k| (k as f64 * f64::from(RATE) / SIZE as f64).max(20.0))
             .collect();
-        let window: Vec<f64> = (0..SPAN)
-            .map(|i| 0.5 - 0.5 * libm::cos(consts::TAU * i as f64 / SPAN as f64))
-            .collect();
-        let laid = |i: usize| -> f64 {
-            let over = window.iter().skip(i % HOP).step_by(HOP);
-            window[i] / over.map(|w| w * w).sum::<f64>()
-        };
+        let (window, lap) = bells(SPAN, HOP);
         let table = |f: &dyn Fn(f64) -> f64| hertz.iter().map(|hertz| f(*hertz) as f32).collect();
         Self {
             slope: table(&|hertz| -libm::log(1.0 + hertz / 1500.0)),
-            soft: table(&|hertz| {
-                let x = consts::PI * hertz / 48_000.0;
-                let s = libm::sin(x) / x;
-                s * s
-            }),
+            soft: hertz.iter().map(|hertz| soft(*hertz)).collect(),
             tone: shares(&hertz, KNOTS, f64::from(size)),
             air: shares(&hertz, NOISE, f64::from(size)),
-            lap: (0..SPAN).map(|i| laid(i) as f32).collect(),
-            window: window.iter().map(|w| *w as f32).collect(),
+            window,
+            lap,
             hertz: table(&|hertz| hertz),
         }
     }
+}
+
+/// How the folds' flow is softened at a frequency, as by two samples' averaging.
+pub(crate) fn soft(hertz: f64) -> f32 {
+    let x = consts::PI * hertz / 48_000.0;
+    let s = libm::sin(x) / x;
+    (s * s) as f32
+}
+
+/// The bell that a filter is laid on through, over `span` samples of every `hop`th on, and the bell
+/// for what comes out of it: over the sum of the squares of all that lie over a sample, so that a
+/// filter that changes nothing leaves the sound as it was.
+pub(crate) fn bells(span: usize, hop: usize) -> (Vec<f32>, Vec<f32>) {
+    let bell: Vec<f64> = (0..span)
+        .map(|i| 0.5 - 0.5 * libm::cos(consts::TAU * i as f64 / span as f64))
+        .collect();
+    let lap = |i: usize| -> f64 {
+        let over = bell.iter().skip(i % hop).step_by(hop);
+        bell[i] / over.map(|w| w * w).sum::<f64>()
+    };
+    let laps = (0..span).map(|i| lap(i) as f32).collect();
+    (bell.iter().map(|w| *w as f32).collect(), laps)
 }
 
 /// Where the bins lie between `knots` points that stand evenly to the ear (on the mel scale) up to
@@ -140,7 +153,7 @@ fn draw(curve: &mut [f32; BINS], shares: &Shares, points: &[f32]) {
 #[derive(Debug)]
 pub(crate) struct Bench {
     transform: Transform,
-    spectra: [[f32; BINS]; 5],
+    spectra: [[f32; BINS]; 6],
     samples: [f32; SIZE],
 }
 
@@ -148,7 +161,7 @@ impl Bench {
     pub(crate) fn new() -> Self {
         Self {
             transform: Transform::new(),
-            spectra: [[0.0; BINS]; 5],
+            spectra: [[0.0; BINS]; 6],
             samples: [0.0; SIZE],
         }
     }
@@ -179,6 +192,7 @@ pub(crate) struct Sound {
     air: Vec<f32>,
     /// What sounds already of the samples to come.
     out: Vec<f32>,
+    pub(crate) tint: Tint,
 }
 
 impl Sound {
@@ -199,6 +213,7 @@ impl Sound {
             tone: vec![0.0; KEPT],
             air: vec![0.0; KEPT],
             out: vec![0.0; SPAN],
+            tint: Tint::new(Vec::new()),
         }
     }
 
@@ -221,6 +236,9 @@ impl Sound {
             self.excite();
         }
         self.count += 1;
+        if self.count > LATE - SLOW {
+            self.see(mouth, bench);
+        }
         if self.count > LATE {
             self.shape(mouth, bench);
         }
@@ -267,24 +285,38 @@ impl Sound {
         }
     }
 
+    /// Shows the frame that sounds [`SLOW`] later to its colour.
+    fn see(&mut self, mouth: &Mouth, bench: &mut Bench) {
+        let Some(colour) = self.tint.of(self.count + SLOW - LATE - 1) else {
+            return;
+        };
+        let frame = &self.frames[SLOW];
+        let curve = &mut bench.spectra[0];
+        strength(curve, mouth, frame);
+        partials(
+            curve,
+            mouth,
+            frame.hertz,
+            &frame.answer[KNOTS + NOISE..][..OWN],
+        );
+        let pulse = Flow::of(&frame.answer[KNOTS + NOISE + OWN..]);
+        self.tint.see(colour, frame.hertz, curve, &pulse);
+    }
+
     /// The oldest frame through its two filters, laid over what sounds already.
     fn shape(&mut self, mouth: &Mouth, bench: &mut Bench) {
         let frame = &self.frames[0];
         let Bench {
             transform,
-            spectra: [air, tr, ti, re, im],
+            spectra: [air, tr, ti, re, im, colour],
             samples,
         } = bench;
-        let (knots, rest) = frame.answer.split_at(KNOTS);
+        let (_, rest) = frame.answer.split_at(KNOTS);
         let (noise, rest) = rest.split_at(NOISE);
         let (strengths, shape) = rest.split_at(OWN);
 
         // The mouth's strength, and from it the phase of least delay: its cepstrum folded forward.
-        draw(tr, &mouth.tone, &held::<KNOTS>(knots, 20.0, 0.25));
-        let loud = (frame.level - ZERO - 25.0) * DB;
-        tr.iter_mut()
-            .zip(&mouth.slope)
-            .for_each(|(gain, slope)| *gain += slope + loud);
+        strength(tr, mouth, frame);
         ti.fill(0.0);
         transform.back(tr, ti, samples);
         samples[0] = 0.0;
@@ -293,6 +325,8 @@ impl Sound {
         transform.forward(samples, re, ti);
 
         partials(tr, mouth, frame.hertz, strengths);
+        self.tint.draw(frame.hertz, colour);
+        tr.iter_mut().zip(&*colour).for_each(|(t, c)| *t += c);
         pulse(tr, ti, mouth, frame.hertz, shape);
 
         let mut spectrum = |x: &[f32], re: &mut [f32; BINS], im: &mut [f32; BINS]| {
@@ -311,7 +345,7 @@ impl Sound {
         spectrum(&self.air, re, im);
         let loud = (frame.level - ZERO - 45.0 + frame.breath) * DB;
         for k in 0..BINS {
-            let g = exp(air[k] + loud);
+            let g = exp(air[k] + loud + colour[k]);
             re[k] = re[k] * g + tr[k];
             im[k] = im[k] * g + ti[k];
         }
@@ -323,6 +357,15 @@ impl Sound {
             *out += *sample * lap * cut;
         }
     }
+}
+
+/// The mouth's strength for every bin, as a logarithm.
+fn strength(gain: &mut [f32; BINS], mouth: &Mouth, frame: &Frame) {
+    draw(gain, &mouth.tone, &held::<KNOTS>(&frame.answer, 20.0, 0.25));
+    let loud = (frame.level - ZERO - 25.0) * DB;
+    gain.iter_mut()
+        .zip(&mouth.slope)
+        .for_each(|(gain, slope)| *gain += slope + loud);
 }
 
 /// Lays the first partials' own strengths on the mouth's: in between from each to the next, and
@@ -349,25 +392,73 @@ fn partials(gain: &mut [f32; BINS], mouth: &Mouth, hertz: f32, strengths: &[f32]
 /// logarithm of the mouth's strength and its phase, and go as the two parts of the product.
 fn pulse(re: &mut [f32; BINS], im: &mut [f32; BINS], mouth: &Mouth, hertz: f32, shape: &[f32]) {
     let over = 1.0 / hertz;
-    let open = 0.3 + 0.65 / (1.0 + exp(-(shape[0] + 0.2)));
-    let round = tanh(shape[1]);
-    let (a1, e1) = (2.0 + 2.0 * round, -4.0 + 2.0 * round);
-    let (a2, e2) = (-6.0 - 12.0 * round, -6.0 + 12.0 * round);
-    let e3 = 24.0 * round;
+    let flow = Flow::of(shape);
     for k in 0..BINS {
         let n = mouth.hertz[k] * over;
         // Under the first partial nothing sounds.
-        let sounds = if n > 0.5 { 5.0 * open } else { 0.0 };
-        let turns = if n < 0.5 { 0.5 } else { n } * open;
-        let (s, c) = sin_cos(turns);
-        let v = 1.0 / (TAU * turns);
-        let (v2, soft) = (v * v, mouth.soft[k]);
-        let pr = -s * v * soft - (a1 - e1 * c) * v2 - e2 * s * v2 * v + e3 * (1.0 - c) * v2 * v2;
-        let pi = -c * v * soft - e1 * s * v2 + (a2 - e2 * c) * v2 * v + e3 * s * v2 * v2;
+        let sounds = if n > 0.5 { 5.0 * flow.open } else { 0.0 };
+        let (pr, pi) = flow.at(if n < 0.5 { 0.5 } else { n }, mouth.soft[k]);
         let (ms, mc) = sin_cos(im[k] * (1.0 / TAU));
         let g = sounds * exp(re[k]);
         re[k] = g * (pr * mc - pi * ms);
         im[k] = g * (pr * ms + pi * mc);
+    }
+}
+
+/// The folds' flow while they stand open: the values and the slopes at its two ends.
+pub(crate) struct Flow {
+    open: f32,
+    a1: f32,
+    e1: f32,
+    a2: f32,
+    e2: f32,
+    e3: f32,
+}
+
+impl Flow {
+    /// Of folds that stand open for a share of a turn.
+    pub(crate) fn new(open: f32, round: f32) -> Self {
+        Self {
+            open,
+            a1: 2.0 + 2.0 * round,
+            e1: -4.0 + 2.0 * round,
+            a2: -6.0 - 12.0 * round,
+            e2: -6.0 + 12.0 * round,
+            e3: 24.0 * round,
+        }
+    }
+
+    /// Of the network's answer.
+    fn of(shape: &[f32]) -> Self {
+        let open = 0.3 + 0.65 / (1.0 + exp(-(shape[0] + 0.2)));
+        Self::new(open, tanh(shape[1]))
+    }
+
+    /// The power of the partial after the `n`th.
+    pub(crate) fn power(&self, n: usize, soft: f32) -> f32 {
+        let (re, im) = self.at((n + 1) as f32, soft);
+        re * re + im * im
+    }
+
+    /// The two parts of its `n`th partial, over 5 times `open`, the share of a turn that the folds
+    /// stand open; `soft` softens its end.
+    #[inline]
+    pub(crate) fn at(&self, n: f32, soft: f32) -> (f32, f32) {
+        let Self {
+            open,
+            a1,
+            e1,
+            a2,
+            e2,
+            e3,
+        } = self;
+        let turns = n * open;
+        let (s, c) = sin_cos(turns);
+        let v = 1.0 / (TAU * turns);
+        let v2 = v * v;
+        let pr = -s * v * soft - (a1 - e1 * c) * v2 - e2 * s * v2 * v + e3 * (1.0 - c) * v2 * v2;
+        let pi = -c * v * soft - e1 * s * v2 + (a2 - e2 * c) * v2 * v + e3 * s * v2 * v2;
+        (pr, pi)
     }
 }
 

@@ -405,6 +405,7 @@ fn a_slide_is_a_pitch_ramp_into_its_note() {
             to: t(1, 32),
             start: Fixed::int(-2).expect("fits"),
             end: Fixed::ZERO,
+            eased: false,
         }]
     );
 }

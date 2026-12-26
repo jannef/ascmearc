@@ -125,13 +125,19 @@ fn a_tied_note_moves_from_its_level_to_the_seconds() {
         [p, to],
         "the second's trim is in its notes"
     );
-    let ramp = NoteRamp::new(
+    let mut ramp = NoteRamp::new(
         0,
         NoteParam::Gain,
         (t(1, 1), t(2, 1)),
         (Fixed::ZERO, louder),
     );
-    assert_eq!(joined.note_ramps, [ramp]);
+    ramp.eased = true;
+    // The trims' part of it is the mix's.
+    let mut mix = NoteRamp::new(0, NoteParam::Mix, (t(1, 1), t(2, 1)), (Fixed::ZERO, db(-2)));
+    mix.eased = true;
+    assert_eq!(joined.note_ramps, [ramp, mix]);
+    let mixes: Vec<_> = joined.notes.iter().map(|n| n.mix).collect();
+    assert_eq!(mixes, [Fixed::ZERO, db(-2)]);
 }
 
 #[test]
@@ -274,7 +280,10 @@ fn words_go_over_the_line_with_their_notes() {
         assert_eq!(joined.words, whole.words, "{after}");
     }
     // Tied, one breath goes on over the line with the next syllable.
-    let (first, second) = (sung("C4|\nw: la"), sung("C2 D2|\nw: ma me"));
+    let (first, second) = (
+        sung("(.C4|C4)|\nw: la la"),
+        sung("!accent!C2 D2|\nw: ma me"),
+    );
     let tied = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[0]);
     let joined = first.join(&second, &tied).expect("they join");
     let words: Vec<_> = (joined.words.iter())
@@ -288,4 +297,14 @@ fn words_go_over_the_line_with_their_notes() {
             (0, t(3, 2), "me")
         ]
     );
+    // The held note is one still: C, and D after it.
+    let pitches: Vec<_> = (joined.note_ramps.iter())
+        .filter(|r| r.param == NoteParam::Pitch)
+        .map(|r| (r.from, r.to))
+        .collect();
+    let end = joined.notes[0].end();
+    assert_eq!(pitches, [(Time::ZERO, t(3, 2)), (t(3, 2), end)]);
+    // Its marks are its first part's, and the slur ends with the second.
+    let marks: Vec<_> = joined.marks.iter().map(|m| (m.at, m.marks)).collect();
+    assert_eq!(marks, [(Time::ZERO, Marks::STACCATO)]);
 }
