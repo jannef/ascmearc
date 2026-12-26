@@ -1,5 +1,5 @@
-# The archer's calling (../callings/archer.toml) with a sling and a pouch of stones: one of the young,
-# who keep to the back of the line, with a hand axe half the time for whoever comes close.
+# The archer's calling (../callings/archer.toml) with a sling and a pouch of stones: one who keeps
+# to the back of the line, with a hand axe half the time for whoever comes close.
 [[template]]
 id = "stone_slinger"
 layer = "calling"
