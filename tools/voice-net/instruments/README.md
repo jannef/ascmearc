@@ -299,3 +299,10 @@ one small section is a thin yardstick.
 
 What is taken from the singers' measures (`../curves/together.toml`), and is a guess for strings: each player's spread at entries, changes, and ends (35, 30, 45 ms). What is a guess outright: the
 places between the two learned players, bodies 2 % larger or smaller, vibrato left whole or at 0.6 (the choir's fifth would be too little for violins), ff as 4 dB over the learned middle.
+
+## Smaller networks (criteria 14:35, before any was taught)
+
+The violin's network at about a half and a quarter of its weights: 104 nodes (329,722 weights, 0.53) and 72 (163,802, 0.27) in place of 144 (617,762), by the same recipe, material, steps, and seed 1, judged by
+the same six conditions as d on the same three pieces. Beside the conditions: how far each lies from the large one of the same seed. First taught by the recordings alone, as the large one was. The large one's own playing as further lessons is
+tried only if a small one fails where the large one passes: on pieces it learned the large one is hardly better than on others (4.8 and 5.0 dB), so it does not lack lessons, and what a small one lacks would be room.
+`many.py` then asks of each size how few players sound like many.

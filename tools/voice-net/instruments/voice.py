@@ -17,7 +17,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "singer"))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent / "singer")]
+import small  # noqa: E402
 import hybrid  # noqa: E402
 import material  # noqa: E402
 import measure  # noqa: E402
@@ -92,6 +93,7 @@ def drawn(take, folder):
 
 def load(checkpoint):
     state = torch.load(checkpoint)
+    small.sized(len(state["net"]["net.trunk.into.bias"]))
     voice = hybrid.Voice(state["kind"], len(state["singers"]), state["chance"], state["press"], state["still"], state["airy"], state["reach"], state["ceiling"]).cuda().eval()
     voice.load_state_dict(state["net"])
     voice.guard, voice.stray = True, 0.0

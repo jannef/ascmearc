@@ -49,7 +49,7 @@ def notes(dump, channel, begin, end, out):
     print(len(kept), "notes,", round(kept[-1][1], 1), "s from", round(first, 2), "keys", min(n[2] for n in kept), "to", max(n[2] for n in kept))
 
 
-def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1):
+def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None):
     import torch
 
     torch.cuda.set_per_process_memory_fraction(0.24)
@@ -105,10 +105,53 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
         level = torch.where(off, torch.tensor(-34.0), level + float(middle[0]))
         given = [v.float().cuda()[None] for v in (440 * 2 ** ((key - 69) / 12), level, bright + float(middle[1]), ~off)]
         voice.net.size = 1.0 if k == 0 else float(dice.uniform(0.98, 1.02))
+        if song and k == 0:
+            export(voice, [*given, shares], who, song)
         y = instrument.play(voice, [*given, shares, who], 100 * seed + k)
         np.save(folder / f"{k}.npy", y.cpu().numpy())
         np.savez(folder / f"{k}.curves.npz", x=x)
     print(folder, players, "players")
+
+
+def export(voice, given, who, out):
+    """The weights and one player's song for `../live`, as its `export.py` writes them."""
+    import struct
+
+    import torch
+
+    kept, ask, draw = {}, voice.controls, torch.randn
+    voice.controls = lambda *a: kept.setdefault("controls", ask(*a))
+    torch.randn = lambda *a, **k: kept.update(noise=draw(*a, **k)) or kept["noise"]
+    hook = voice.net.trunk.register_forward_hook(lambda m, i, o: kept.update(trunk=o))
+    torch.manual_seed(1)
+    with torch.no_grad():
+        y = voice(*given, who, torch.tensor([0.37], device="cuda"))[0]
+    voice.controls, torch.randn = ask, draw
+    hook.remove()
+    t, out = voice.net.trunk, Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def raw(file, *tensors):
+        for v in tensors:
+            file.write(np.ascontiguousarray(v.detach().cpu().numpy(), "<f4").tobytes())
+
+    with open(out / "weights.bin", "wb") as f:
+        f.write(struct.pack("<4I", t.into.in_features, t.into.out_features, len(t.near), t.out.out_features))
+        raw(f, t.into.weight, t.into.bias)
+        for near, norm, mix in zip(t.near, t.norm, t.mix):
+            raw(f, near.weight[:, 0], near.bias, norm.weight, norm.bias, mix[0].weight, mix[0].bias, mix[2].weight, mix[2].bias)
+        raw(f, t.out.weight, t.out.bias)
+    with open(out / "violin.song", "wb") as f:
+        f.write(struct.pack("<I3f", given[0].shape[1], voice.net.size, float(getattr(voice, "breath", 0.0)), 0.37))
+        raw(f, (who @ t.who.weight)[0], *(g[0] for g in given[:4]), given[4][0], kept["controls"][0, :, instrument_controls():], kept["noise"][0])
+    with open(out / "violin.torch", "wb") as f:
+        raw(f, kept["trunk"][0], y)
+
+
+def instrument_controls():
+    import hybrid
+
+    return hybrid.CONTROLS
 
 
 def shadow(x, late, depth, speed):
@@ -148,6 +191,7 @@ def main():
         ask.add_argument("--players", type=int, default=12)
         ask.add_argument("--share", type=float, default=1.0)
         ask.add_argument("--seed", type=int, default=1)
+        ask.add_argument("--song", help="a folder for `../live`'s files of the first player")
         return sing(**vars(ask.parse_args(rest)))
     score = json.load(open(rest[0]))["notes"]
     print("players, doubles each, wander: agreement (middle, nine tenths), rise and fall, width; the four choices' middles")
