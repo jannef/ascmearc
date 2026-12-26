@@ -11,6 +11,9 @@
 //! A [`Performer`] makes the wishes' curves of a phrase's notes, as a person would sing them: the slides,
 //! the swells, and the vibrato.
 //!
+//! A [`Poser`] tells how a mouth of few numbers stands on the same wishes, for what must know where
+//! its resonances lie.
+//!
 //! A [`Filter`] changes a voice that is made already, 800 times a second, quicker than its own frames
 //! can: what a consonant does to it. A [`Sieve`] is one thread's room for that, as a `Desk` is.
 //!
@@ -47,6 +50,7 @@ mod filter;
 mod limiter;
 mod network;
 mod performer;
+mod poser;
 mod sound;
 mod strokes;
 #[cfg(test)]
@@ -59,6 +63,7 @@ pub use filter::{Filter, Sieve};
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
+pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
 pub use strokes::Strokes;
 pub use transform::{BINS, Halves, SIZE, Transform};
