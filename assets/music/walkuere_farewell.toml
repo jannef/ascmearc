@@ -519,7 +519,7 @@ gm = 45
 [[score.voice]]
 id = "Brp"
 pan = 0.18
-gain = 1.0
+gain = -1.0
 gm = 45
 
 [[score.voice]]

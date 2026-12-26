@@ -451,14 +451,14 @@ gm = 43
 id = "V2p"
 players = 3
 pan = -0.35
-gain = -0.5
+gain = -1.5
 gm = 45
 
 [[score.voice]]
 id = "Brp"
 players = 3
 pan = 0.2
-gain = 0.5
+gain = -2.5
 gm = 45
 
 [[score.voice]]
