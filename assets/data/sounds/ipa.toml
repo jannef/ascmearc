@@ -39,8 +39,9 @@
 #     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
 #   the second formant of s and z: k 0.592 and c 702 Hz, the mean of 38 speakers (Iskarous, Fowler,
 #     and Whalen, JASA 128(4), 2010, table 3)
-#   the bursts' places: b and p low (here a wide band about 1500 Hz), d and t over
-#     4000 Hz, g about 1800 to 2000 Hz and at the vowel's second formant (Coleman)
+#   the bursts' bands: one man's songs in English (the Lem corpus, below), k's and ɡ's places moved up some 12 % for a
+#     woman: 1600 to 2200 Hz before back and open vowels, 2200 to 3000 Hz before front ones, and narrow; b and p under
+#     1000 Hz, t over 7000 Hz. d's is by its place over 4000 Hz (Coleman)
 #   the hisses of s, z, and ʃ, their places, widths, and lengths, the bursts' lengths, how strong all
 #     of these, f, θ, and ð are, and how much of the voice is left in v, z, ð, b, d, and ɡ: near what
 #     two women read, 800 sentences of CMU ARCTIC (slt, clb), measured beside the vowels; all hisses and
@@ -142,7 +143,7 @@ consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 
 [[sign]]
 ipa = "b"
 hold = 0.08
-consonant = { mouth = [[230, 0, 14], [900, 0.89, 45], [2470, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.035, out = 0.035, shut = 0.008, noise = [1500, 0, -29, 7000], burst = 0.012 }
+consonant = { mouth = [[230, 0, 14], [900, 0.89, 45], [2470, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.035, out = 0.035, shut = 0.008, noise = [900, 0, -29, 2000], burst = 0.012 }
 
 [[sign]]
 ipa = "d"
@@ -152,12 +153,12 @@ consonant = { mouth = [[230, 0, 14], [2088, 0.42, 45], [2990, 0.5, 60], [4000, 0
 [[sign]]
 ipa = "t"
 hold = 0.09
-consonant = { mouth = [[230, 0, 70], [2088, 0.42, 70], [2990, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.008, noise = [2500, 0, -21, 9000], burst = 0.022 }
+consonant = { mouth = [[230, 0, 70], [2088, 0.42, 70], [2990, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.008, noise = [7500, 0, -21, 6000], burst = 0.022 }
 
 [[sign]]
 ipa = "ɡ"
 hold = 0.075
-consonant = { mouth = [[230, 0, 14], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.055, out = 0.055, shut = 0.008, noise = [2731, 0.71, -22, 3500], burst = 0.028 }
+consonant = { mouth = [[230, 0, 14], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.055, out = 0.055, shut = 0.008, noise = [3090, 0.58, -22, 900], burst = 0.028 }
 
 # The tongue's tip, never the throat, at a syllable's end too: Siebs, pp. 55-56; Hey, pp. 66-67.
 [[sign]]
@@ -253,12 +254,12 @@ consonant = { mouth = [[280, 0, 6], [2731, 0.71, 13], [2700, 0.5, 20], [4000, 0.
 [[sign]]
 ipa = "p"
 hold = 0.11
-consonant = { mouth = [[230, 0, 70], [900, 0.89, 70], [2470, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.035, out = 0.035, shut = 0.008, noise = [1500, 0, -22, 7000], burst = 0.015 }
+consonant = { mouth = [[230, 0, 70], [900, 0.89, 70], [2470, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.035, out = 0.035, shut = 0.008, noise = [900, 0, -22, 2000], burst = 0.015 }
 
 [[sign]]
 ipa = "k"
 hold = 0.1
-consonant = { mouth = [[230, 0, 70], [2731, 0.71, 70], [2700, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.055, out = 0.055, shut = 0.008, noise = [2731, 0.71, -17, 3500], burst = 0.028 }
+consonant = { mouth = [[230, 0, 70], [2731, 0.71, 70], [2700, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.055, out = 0.055, shut = 0.008, noise = [3090, 0.58, -17, 900], burst = 0.028 }
 
 # The two German sounds of ch, by hand: ʃ's hiss a little weaker, at the second formant of an i and of the
 # vowel before.
