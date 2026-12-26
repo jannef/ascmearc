@@ -24,6 +24,8 @@
 #   throat     how many times as short as the consonants' table has it (ipa.toml) its throat is
 #   usual      its middle [loudness, brightness] on ah, eh, ee, oh, and ooh, in the lessons' own dB
 #   breath     dB laid on the noise of its breath
+#   apart      the most seconds that a breath begins before or after its time, up to 0.15: those who come in
+#              together are never quite together
 #   gain       dB that bring it to its place among the patches
 
 [lessons.singers]
@@ -52,6 +54,7 @@ size = 0.96
 throat = 0.9907
 usual = [[20.8, -11.33], [22.3, -5.5], [24.34, -5.5], [22.41, -11.19], [25.35, -16.77]]
 breath = 0.0
+apart = 0.06
 gain = 9.0
 
 [[artist]]
@@ -70,6 +73,7 @@ size = 1.0
 throat = 1.0916
 usual = [[28.65, -18.2], [26.82, -9.43], [28.77, -17.59], [28.93, -18.2], [32.1, -18.2]]
 breath = -1.5
+apart = 0.06
 gain = 3.5
 
 [[artist]]
@@ -88,6 +92,7 @@ size = 1.08
 throat = 0.9122
 usual = [[27.35, -16.75], [26.47, -7.6], [30.71, -11.11], [27.85, -18.2], [29.13, -18.2]]
 breath = -3.5
+apart = 0.06
 gain = 3.0
 
 [[artist]]
@@ -106,4 +111,5 @@ size = 1.0
 throat = 0.8345
 usual = [[23.89, -7.1], [24.57, -0.99], [22.18, 2.99], [24.26, -9.05], [22.35, -8.68]]
 breath = 0.0
+apart = 0.0
 gain = 0.0

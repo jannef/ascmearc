@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ascmearc_music::Artists;
-use ascmearc_music::sing::{Artist, Mouth};
+use ascmearc_music::sing::{APART, Artist, Mouth};
 use ascmearc_music::told::Usual;
 use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
 use serde::Deserialize;
@@ -56,6 +56,7 @@ struct Row {
     throat: f32,
     usual: [[f32; 2]; 5],
     breath: f32,
+    apart: f64,
     gain: f64,
 }
 
@@ -93,6 +94,7 @@ impl Row {
         all("throat", &[self.throat], (0.5, 2.0))?;
         all("usual", self.usual.as_flattened(), (-100.0, 100.0))?;
         all("breath", &[self.breath], (-60.0, 60.0))?;
+        within("apart", self.apart, (0.0, APART))?;
         within("gain", self.gain, (-60.0, 60.0))
     }
 }
@@ -181,6 +183,7 @@ impl Sounds {
                     swing: 0.0,
                 },
                 gain: row.gain,
+                apart: row.apart,
             };
             if !artist.fits() {
                 let why = format!(
