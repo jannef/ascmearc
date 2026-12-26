@@ -384,6 +384,101 @@ fn a_charge_ends_at_one_the_charger_does_not_see() {
     assert!(!strikes(&events, goblin));
 }
 
+/// Its own turn, through the player's wait: the bump is told after the charge.
+#[test]
+fn a_charge_is_told_before_the_bump_that_ends_it() {
+    let (mut w, goblin) = charger();
+    let (player, at) = (w.state.player, w.player_pos());
+    w.move_actor(goblin, Pos::new(at.x + 3, at.y));
+    let wolf = w.content.creature_id("wolf").expect("wolf");
+    let source = crate::world::allies::ally::AllySource::Summoned { spell: None };
+    let wolf = w.make_ally(wolf, at.step(Dir::W), source, None);
+    noticed(&mut w);
+    lull(&mut w, wolf);
+    // The wolf is whom it sees, the player who stands in its way.
+    let invisible = crate::test_support::status(&w, "invisible");
+    w.afflict(player, invisible, 1, None, &mut Vec::new());
+    let label = format!("technique/{}", w.state.actors[&goblin].key);
+    let chance = w.content.tuning().creature_ability.percent;
+    rig(&mut w, &label, |rng| rng.chance(chance));
+    run(&mut w, "wait");
+    assert_eq!(w.state.actors[&goblin].pos, w.player_pos().step(Dir::E));
+    said_in_order(&w, "The goblin charges!", "The goblin bumps into you.");
+}
+
+#[test]
+fn the_oath_pays_a_creature_s_charge_in_blood() {
+    let (mut w, goblin) = charger();
+    let oath = w.content.unique("oath").expect("the Oath").stack.clone();
+    outfit(&mut w, goblin, vec![oath]);
+    let (of, all) = (
+        w.content.everyone_resource().expect("stamina"),
+        stamina(&w, goblin),
+    );
+    w.spend_resource(goblin, of, all - 1, &mut Vec::new());
+    let hp = w.state.actors[&goblin].hp;
+    let (events, _) = charges(&mut w, goblin);
+    assert!(strikes(&events, goblin));
+    assert!(w.state.actors[&goblin].hp < hp);
+    // The Oath's blow may give a point back.
+    assert!(stamina(&w, goblin) <= 1);
+}
+
+#[test]
+fn onraes_makes_a_creature_s_charge_free() {
+    let (mut w, goblin) = charger();
+    let boots = w.content.unique("onraes").expect("Onrǣs").stack.clone();
+    outfit(&mut w, goblin, vec![boots]);
+    let full = stamina(&w, goblin);
+    let (events, _) = charges(&mut w, goblin);
+    assert!(strikes(&events, goblin));
+    assert_eq!(stamina(&w, goblin), full);
+}
+
+/// A creature that strikes, with trait `kind`.
+fn bound(kind: &str) -> String {
+    format!(
+        r##"
+[[creature]]
+id = "te_bound"
+name = "bound"
+glyph = "b"
+fg = "#806040"
+weight = 60000
+faction = "vermin"
+speed = 100
+base_hp = 100
+traits = ["{kind}"]
+[[creature.attack]]
+damage = "1d4"
+damage_type = "blunt"
+name = "knob"
+verb = "knocks"
+"##
+    )
+}
+
+#[test]
+fn neither_the_rooted_nor_an_unharmed_lurker_charges() {
+    for (kind, wounded, does) in [
+        ("breathing", 0, &["charge"][..]),
+        ("rooted", 1, &[]),
+        ("lurker", 0, &[]),
+        ("lurker", 1, &["charge"]),
+    ] {
+        let mut w = scene(HALL)
+            .level("ambient = [200, 200, 200, 0]")
+            .file("data/creatures/zz_te_test.toml", &bound(kind))
+            .world();
+        let id = spawn_at(&mut w, "te_bound", Pos::new(7, 3), 100, Noticed::Each);
+        let content = w.content.clone();
+        let me = w.state_mut().actors.get_mut(&id).expect("it");
+        me.take_talent(&content, "charge", None);
+        me.hp = me.max_hp() - wounded;
+        assert_eq!(chosen(&mut w, id), does, "{kind}, {wounded} down");
+    }
+}
+
 #[test]
 fn an_orc_berserker_has_learnt_to_charge() {
     let mut w = scene(HALL)

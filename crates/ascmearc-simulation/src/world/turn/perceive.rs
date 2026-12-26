@@ -3,8 +3,8 @@
 //! they see change. `world/mod.rs` has only the call from the turn pipeline.
 
 use crate::ability::Ability;
-use crate::action::{AttackKind, Breach, DiseaseNews, Event, MissileEnd};
-use crate::content::{CreatureId, TrapEffect, data_line};
+use crate::action::{AttackKind, Breach, DiseaseNews, Event, MissileEnd, Stumble};
+use crate::content::{ClassActive, CreatureId, TrapEffect, data_line};
 use crate::geom::Pos;
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -13,6 +13,7 @@ use crate::perception::{Perception, VIEW_RADIUS};
 use crate::sight::LineOfSight;
 use crate::skills::Use;
 use crate::weather::{self, Weather};
+use crate::world::turn::phrase::something;
 use crate::world::turn::scratch::Long;
 use crate::world::{
     ActorId, ActorKind, World, combat::fight, combat::hurl, enter_room, magic::spell,
@@ -406,9 +407,11 @@ impl World {
                 reports.extend(me.map(|me| {
                     let who = self.called_phrase(me);
                     let line = match ability {
+                        Ability::Class(ClassActive::Charge) => Msg::new(msg::creatures::CHARGES),
                         Ability::Weapon(_, id) => Msg::new(msg::creatures::USES_TECHNIQUE)
                             .role("ability", content.weapon_ability_phrase(id)),
-                        _ => Msg::new(msg::creatures::CHARGES),
+                        _ => Msg::new(msg::creatures::USES_TECHNIQUE)
+                            .role("ability", content.ability_phrase(ability)),
                     };
                     (line.role("who", who), close(at))
                 }));
@@ -423,6 +426,27 @@ impl World {
                         _ => fight::slammed_message(&who),
                     };
                     reports.push((line, close(at)));
+                }
+                seen
+            }
+            Event::Stumbled { actor, at, over } => {
+                let who = (self.actor_or_fallen(actor))
+                    .filter(|_| self.sees_doer(actor, at))
+                    .map(|a| self.called_phrase(a));
+                let bumped = over == Stumble::Into(player);
+                let seen = who.is_some() || bumped;
+                if seen {
+                    let line = match over {
+                        Stumble::Into(_) if bumped => Msg::new(msg::creatures::BUMPS_INTO_YOU),
+                        Stumble::Into(_) => Msg::new(msg::creatures::BUMPS_INTO_SOMETHING),
+                        Stumble::Web => match content.seen_phrase(content.webs().status) {
+                            Some(seen) => Msg::new(msg::levels::WEB_CAUGHT).role("seen", seen),
+                            None => Msg::new(msg::levels::WEB_CAUGHT_PLAIN),
+                        },
+                        Stumble::Slick => Msg::new(msg::magic::SLIPS),
+                    };
+                    let line = line.role("who", who.unwrap_or_else(something));
+                    reports.push((line, bumped || close(at)));
                 }
                 seen
             }

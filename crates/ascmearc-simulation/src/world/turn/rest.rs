@@ -355,7 +355,8 @@ impl World {
             Event::Died { at, .. }
             | Event::Used { at, .. }
             | Event::Driven { from: at, .. }
-            | Event::Slammed { at, .. } => close(*at),
+            | Event::Slammed { at, .. }
+            | Event::Stumbled { at, .. } => close(*at),
             Event::Missile { .. } | Event::Spell { .. } => self.stirs(event),
             Event::TrapStruck { .. }
             | Event::WallBroken { .. }

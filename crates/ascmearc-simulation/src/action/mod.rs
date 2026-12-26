@@ -804,6 +804,13 @@ pub enum Event {
         actor: ActorId,
         at: Pos,
     },
+    /// Creature `actor`, at `at`, was checked in its step by `over`. Kept when the player saw it,
+    /// or was the one bumped into.
+    Stumbled {
+        actor: ActorId,
+        at: Pos,
+        over: Stumble,
+    },
     /// A missile flew: a shot or a throw. As the player perceives it
     /// (the rest of the turn's events are kept only when seen; this one is cut to what was
     /// seen): `from` is where it was loosed if the player saw that cell, `path` the cells it
@@ -982,6 +989,18 @@ pub enum SpellShape {
     Burst { center: Pos, radius: i32 },
     /// A line along `path`, in order, from the cell next to its origin on.
     Bolt { path: Vec<Pos> },
+}
+
+/// What checked a creature's step ([`Event::Stumbled`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stumble {
+    /// It bumped into an actor it did not see.
+    Into(ActorId),
+    /// A web caught it.
+    Web,
+    /// It slipped on slick ground.
+    Slick,
 }
 
 /// What broke a wall.

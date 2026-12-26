@@ -9,16 +9,18 @@
 //! - `ranged`: a shot, with no friend of its on the line;
 //! - `melee` and `area`: a sweep, with two foes it knows of beside it;
 //! - `guard`: with a foe beside it, itself below half its hit points, and not guarded so yet;
-//! - `melee` and `ranged`: a charge, not beside its target yet, over no fire that would burn it;
+//! - `melee` and `ranged`, at a cell: a charge, not beside its target yet, over no fire that would
+//!   burn it, by one that neither is rooted nor lies in wait (`lurk.rs`);
 //! - `melee` alone: a blow at its target.
 //!
 //! One that is `player_only` it never considers.
 
 use crate::ability::{Ability, Aim, Fit};
 use crate::action::AttackKind;
-use crate::content::{Tag, WeaponDoes};
+use crate::content::{Tag, Trait, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::rng::draw;
+use crate::world::combat::lurk::lies_in_wait;
 use crate::world::combat::notice;
 use crate::world::combat::weapon_active::Aimed;
 use crate::world::creatures::unseen::invisible_to;
@@ -77,16 +79,17 @@ impl World {
         }
         let beside = me.pos.chebyshev(at) <= 1;
         let level = self.state.current();
-        if tags.has(Tag::Melee) && tags.has(Tag::Ranged) {
+        let at_a_cell = ability.aim(&self.content) == Aim::Cell;
+        if at_a_cell && tags.has(Tag::Melee) && tags.has(Tag::Ranged) {
             let burns = |p| level.is_burning(p) && !self.fireproof(me.id);
-            let rushes = kind == AttackKind::Melee && !beside;
+            let stays = me.is(Trait::Rooted) || lies_in_wait(me);
+            let rushes = kind == AttackKind::Melee && !beside && !stays;
             return (rushes && !me.pos.line_between(at).any(burns)).then_some(Aimed::Cell(at));
         }
-        let shoots = ability.aim(&self.content) == Aim::Cell;
-        if shoots != (kind == AttackKind::Ranged) {
+        if at_a_cell != (kind == AttackKind::Ranged) {
             return None;
         }
-        if shoots {
+        if at_a_cell {
             let range = me.shot(&self.content)?.range;
             let friend = self.friend_in(me.id, &self.bolt_line(me.pos, at, range));
             return (tags.has(Tag::Ranged) && !friend).then_some(Aimed::Cell(at));

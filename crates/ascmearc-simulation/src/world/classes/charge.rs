@@ -1,18 +1,19 @@
 //! Charge: a class active aimed at a hostile its user sees, the player's by
 //! [`crate::action::Action::UseAt`] (`use:charge:12,5`), a creature's by its choice
-//! (`world/creatures/technique.rs`), one piece of code for both ([`World::use_ability`]). The charger
-//! rushes along the straight line to it ([`Pos::line_between`], the line a missile flies) and
-//! ends in the last cell before it, then strikes it once, as a step into it would
+//! (`world/creatures/technique.rs`), one piece of code for both ([`World::use_ability`]). The
+//! charger rushes along the straight line to it ([`Pos::line_between`], the line a missile flies)
+//! and ends in the last cell before it, then strikes it once, as a step into it would
 //! ([`World::attack`]: the off hand's blow, a cleave, a riposte follow as ever).
 //!
 //! - **The way**: every cell between must be open ground, decided before anything moves:
 //!   walkable terrain that is no deep water, no ice, no place the charger shuns, no trap the
-//!   player knows of when it is theirs, and nobody the charger sees. Anything else refuses the charge, taking no time and spending nothing, and so
-//!   does a target beside them already (no cell to gain), one they do not see, one not hostile,
-//!   the overworld, deep water, or a load too heavy to move under.
+//!   player knows of when it is theirs, and nobody the charger sees. Anything
+//!   else refuses the charge, taking no time and spending nothing, and so does a target beside
+//!   them already (no cell to gain), one they do not see, one not hostile, the overworld, deep water, or a load too heavy to move under.
 //! - **Unseen in the way**: someone the charger does not see on the line stops the charge short
 //!   in the cell before them ("You run into something!"; a creature bumps into them, `swing.rs`);
-//!   the cells moved are paid, and no blow is struck. A trap unknown to them goes off as on any step, and the charge stops there too.
+//!   the cells moved are paid, and no blow is struck. A trap unknown to them that goes off
+//!   under them stops it there too, and so does a web that catches them.
 //! - **Each step enters its cell** as a step does ([`World::enter_cell`], `enter.rs`):
 //!   the noise, a shop entered or left, a zone's work, a marsh's wade and its disease, the marks
 //!   of a rough step or a deep wade, stairs, a feature, and what lies there told, a trap unknown
@@ -106,7 +107,7 @@ impl World {
                 if player {
                     self.say(msg::classes::RUN_INTO_SOMETHING);
                 } else {
-                    self.bump_into(by, to);
+                    self.bump_into(by, to, events);
                 }
                 return time.max(self.price_of(by, ActionKind::Step));
             }
@@ -122,12 +123,16 @@ impl World {
                 willing: true,
                 swap: None,
             };
+            let before = events.len();
             let climb = self.enter_cell(by, entry, events);
             time += price + climb;
-            // One the player knew of was refused; a creature knows of none.
-            let sprung = (self.state.current().traps.get(&to)).is_some_and(|t| t.known || !player);
-            let there = self.stands(by) && self.state.actors[&by].pos == to;
-            if !there || climb > 0 || sprung {
+            let sprung = (events[before..].iter())
+                .any(|e| matches!(e, Event::TrapSprung { victim, .. } if *victim == by));
+            if sprung || !self.stands(by) {
+                return time;
+            }
+            let me = &self.state.actors[&by];
+            if me.pos != to || me.effects.blocking(&content, ActionKind::Step).is_some() {
                 return time;
             }
             if whirling {

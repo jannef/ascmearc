@@ -10,6 +10,8 @@
 use crate::action::AttackKind;
 use crate::content::STAMINA;
 use crate::test_support::{Rolled, Scene, refuses, rig_blow, said, scene};
+use crate::world::combat::weapon_active::Aimed;
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 const CREATURES: &str = r##"
@@ -355,11 +357,100 @@ fn a_charge_enters_each_cell_as_a_step_does() {
     assert!(seen(&w), "{:#?}", said(&w));
 }
 
-/// The player wears Onrǣs on their feet, and carries nothing else.
-fn wear_onraes(w: &mut World) {
+/// On `map` made ready by `lay`, the player and the post `p` each charge the other: where each
+/// ended, the blows it struck, and what the player was told.
+fn both_charge(map: &str, lay: impl Fn(&mut World)) -> [(Pos, usize, Vec<String>); 2] {
+    [true, false].map(|players| {
+        let mut w = world(map);
+        let player = w.player_id();
+        let kind = w.content().creature_id("ch_post").expect("posts");
+        let post = (w.state.actors.values().find(|a| a.creature == kind).expect("it")).id;
+        let content = w.content().clone();
+        let me = w.state_mut().actors.get_mut(&post).expect("it");
+        me.take_talent(&content, "charge", None);
+        crate::test_support::noticed(&mut w);
+        lay(&mut w);
+        let (by, target) = match players {
+            true => (player, post),
+            false => (post, player),
+        };
+        let charge = Plan::Use {
+            ability: crate::ability::Ability::Class(crate::content::ClassActive::Charge),
+            aim: Aimed::Cell(w.state.actors[&target].pos),
+        };
+        let before = said(&w).len();
+        let mut events = Vec::new();
+        w.carry_out(by, charge, &mut events);
+        let blows = (events.iter())
+            .filter(|e| matches!(e, Event::Attacked { attacker, kind: AttackKind::Melee, .. } if *attacker == by))
+            .count();
+        w.perceive(&mut events);
+        (w.state.actors[&by].pos, blows, said(&w).split_off(before))
+    })
+}
+
+const WAY: &str = "#######\n#@...p#\n#######\n";
+
+fn hide_trap(w: &mut World, id: &str, at: Pos) {
+    let content = w.content().clone();
+    let kind = content.trap_id(id).expect("a trap");
+    let trap = crate::content::Trap::new(kind, content.trap(kind), false, None);
+    w.state.current_mut().traps.insert(at, trap);
+}
+
+/// A trap of one charge is gone when the charge asks what stopped it.
+#[test]
+fn a_trap_that_goes_off_on_the_way_stops_a_charge() {
+    let middle = Pos::new(3, 1);
+    for (at, blows, said) in both_charge(WAY, |w| hide_trap(w, "frost", middle)) {
+        assert_eq!((at, blows), (middle, 0), "{said:#?}");
+    }
+}
+
+#[test]
+fn a_trap_that_does_not_go_off_stops_no_charge() {
+    let ends = [Pos::new(4, 1), Pos::new(2, 1)];
+    let open_door = |w: &mut World| {
+        let door = w.content().terrain_id("door_open").expect("a door");
+        w.set_terrain(Pos::new(3, 1), door);
+        hide_trap(w, "frost", Pos::new(3, 1));
+    };
+    for ((at, blows, said), end) in both_charge(WAY, open_door).into_iter().zip(ends) {
+        assert_eq!((at, blows), (end, 1), "{said:#?}");
+    }
+}
+
+/// Told after the charge it ends.
+#[test]
+fn a_web_that_catches_the_charger_stops_a_charge() {
+    let middle = Pos::new(3, 1);
+    let ends = both_charge(WAY, |w| {
+        crate::test_support::lay_terrain(w, middle, "web");
+        let post = w.state.actors[&at(w, 5, 1)].key;
+        let caught =
+            |rng: &mut crate::rng::Rng| crate::combat::roll_natural(rng) == crate::combat::FUMBLE;
+        let posts = format!("web/catch/{post}");
+        crate::test_support::rig_each(w, &[("web/catch/player", &caught), (&posts, &caught)]);
+    });
+    let lines = [
+        ("You charge", "Sticky strands hold you fast."),
+        ("The post charges!", "The post is "),
+    ];
+    for ((at, blows, said), (first, then)) in ends.into_iter().zip(lines) {
+        assert_eq!((at, blows), (middle, 0), "{said:#?}");
+        let line = |text: &str| said.iter().position(|m| m.contains(text));
+        assert!(
+            line(first).is_some() && line(first) < line(then),
+            "{said:#?}"
+        );
+    }
+}
+
+/// Actor `id` wears Onrǣs on their feet, and carries nothing else.
+fn wear_onraes(w: &mut World, id: ActorId) {
     let content = w.content().clone();
     let boots = content.unique("onraes").expect("Onrǣs").stack.clone();
-    let me = w.player_mut();
+    let me = w.state_mut().actors.get_mut(&id).expect("them");
     me.edit(&content)
         .inventory
         .set_stacks(vec![boots], &content);
@@ -382,7 +473,8 @@ fn onraes_makes_a_charge_free_however_long() {
     assert!(!outcome.took_turn);
     // With it, out of breath, the charge goes the whole way and costs nothing.
     let mut w = world(map);
-    wear_onraes(&mut w);
+    let player = w.player_id();
+    wear_onraes(&mut w, player);
     set_stamina(&mut w, 0);
     let charge = crate::ability::Ability::Class(crate::content::ClassActive::Charge);
     let fit = |w: &World| charge.fit(w.state.player(), w.content());
@@ -432,7 +524,8 @@ fn the_onset_drives_the_foe_back_or_staggers_it_where_it_is_stopped() {
 /// where the post stands after.
 fn driven(rolled: Rolled) -> Pos {
     let mut w = world("##########\n#@....p..#\n##########\n");
-    wear_onraes(&mut w);
+    let player = w.player_id();
+    wear_onraes(&mut w, player);
     let (player, post) = (w.state.player, at(&w, 6, 1));
     rig_blow(&mut w, (player, post), rolled);
     use_(&mut w, "use:charge:6,1");
@@ -453,7 +546,8 @@ fn an_iron_shod_charge_is_heard_louder() {
     let heard = |onraes: bool| {
         let mut w = world(map);
         if onraes {
-            wear_onraes(&mut w);
+            let player = w.player_id();
+            wear_onraes(&mut w, player);
         }
         let outcome = use_(&mut w, "use:charge:6,1");
         assert!(outcome.took_turn, "{:#?}", said(&w));

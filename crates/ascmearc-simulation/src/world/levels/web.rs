@@ -20,7 +20,7 @@
 //! Determinism: one check per catch (`web/catch/<actor>`); nothing else draws, and a level
 //! without webs costs a look at its terrain on a step.
 
-use crate::action::Event;
+use crate::action::{Event, Stumble};
 use crate::check::check;
 use crate::content::{LevelKind, TerrainId, Trait, WebRules};
 use crate::geom::Pos;
@@ -172,13 +172,11 @@ impl World {
             return false;
         }
         self.afflict(id, rules.status, rules.severity, by, events);
-        if id != self.state.player && self.perception.sees_actors_at(pos) {
-            let who = self.called_phrase(&self.state.actors[&id]);
-            self.say(match content.seen_phrase(rules.status) {
-                Some(seen) => Msg::new(msg::levels::WEB_CAUGHT)
-                    .role("who", who)
-                    .role("seen", seen),
-                None => Msg::new(msg::levels::WEB_CAUGHT_PLAIN).role("who", who),
+        if id != self.state.player {
+            events.push(Event::Stumbled {
+                actor: id,
+                at: pos,
+                over: Stumble::Web,
             });
         }
         self.webbed(id)

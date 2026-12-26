@@ -341,7 +341,7 @@ fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, 
 }
 
 /// What creature `id` does and suffers by an ability on `at`.
-fn techniques(id: ActorId, at: Pos) -> [Event; 3] {
+fn techniques(id: ActorId, at: Pos) -> [Event; 4] {
     [
         Event::Used {
             by: id,
@@ -353,6 +353,11 @@ fn techniques(id: ActorId, at: Pos) -> [Event; 3] {
             from: at,
         },
         Event::Slammed { actor: id, at },
+        Event::Stumbled {
+            actor: id,
+            at,
+            over: crate::action::Stumble::Web,
+        },
     ]
 }
 
@@ -478,7 +483,7 @@ fn a_technique_far_off_is_told_and_does_not_stop_a_rest() {
         let mut events = techniques(of(&w, "kobold"), at).to_vec();
         let (reports, _) = w.perceive_events(&mut events);
         let stopping: Vec<bool> = reports.into_iter().map(|(_, stops)| stops).collect();
-        assert_eq!(stopping, [stops; 3]);
+        assert_eq!(stopping, [stops; 4]);
     }
 }
 
