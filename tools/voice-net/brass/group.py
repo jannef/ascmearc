@@ -25,6 +25,7 @@ LEAD = 1.0  # seconds before the piece begins
 MARKS, BRIGHTER = [-13.0, -10.5, -4.8, -1.0, 2.0], [-12.0, -8.6, 0.0, 11.6, 14.0]  # dB of the mark (pp, mf, ff in the middle), and dB brighter than mf
 LOUDER = 1 / 1.15  # dB louder for each dB brighter, two players' single notes
 CLOSE = {"horn": 0.7}  # how much of the performer's miss of a held note's key is left: real ones 0.105 half-tones off
+SWING = {"horn": 0.067, "trumpet": 0.062, "trombone": 0.098, "tuba": 0.115}  # half-tones, `tuning.still`: nine tenths of the real held notes swing less
 PLACES = {"horn": ({"h11": 1.0}, ["h11", "hI", "hV"])}  # the performer's players, the sound's
 
 
@@ -49,7 +50,7 @@ def play(ask):
 
     torch.cuda.set_per_process_memory_fraction(0.2)
     torch.set_num_threads(2)
-    tuning.SURE = CLOSE[ask.kind]
+    tuning.SURE, tuning.SWING = CLOSE[ask.kind], SWING[ask.kind]
     heard, sound = PLACES[ask.kind]
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, ask.kind, "normal")[0][0]), "cpu")
     who = sum(v * net.who(torch.tensor([SINGERS.index(n)])).detach() for n, v in heard.items())
@@ -72,7 +73,7 @@ def play(ask):
             told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), ask.kind, "normal")
             p = Phrase("s", "test", "s", 0, own, told, now, None)
             got = frames(min(perform(net, [p] * DRAWS, 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who), key=lambda y: stray(own, y)))
-            got[:, 0] = tuning.quick(own, tuning.tuned(own, got[:, 0]))
+            got[:, 0] = tuning.still(own, tuning.quick(own, tuning.tuned(own, got[:, 0])))
             brighter = np.interp(np.interp(np.arange(len(got)), own[:, :2].mean(1), marks[at : at + len(own)]), MARKS, BRIGHTER)
             got[:, 2] += brighter
             a = int(round(first))
