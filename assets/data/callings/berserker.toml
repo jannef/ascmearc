@@ -12,4 +12,5 @@ practises = ["attack", "great_weapon"]
 abilities = [
     { level = 9, talent = "charge" },
     { level = 12, talent = "rage" },
+    { level = 25, talent = "war_cry" },
 ]

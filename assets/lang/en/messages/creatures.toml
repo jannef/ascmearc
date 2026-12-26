@@ -34,8 +34,8 @@ casts_at = "{who:The} casts {spell:bare} at {target:the}."
 casts_at_you = "{who:The} casts {spell:bare} at you!"
 # A heal cast on another.
 casts_on = "{who:The} casts {spell:bare} on {target:the}."
-# `chest`: what the mimic was taken for; `who`: the mimic, revealed.
 charges = "{who:The} charges!"
+# `chest`: what the mimic was taken for; `who`: the mimic, revealed.
 chest_breathing = "You notice {chest:the} breathing: {who:a}!"
 chest_lurches = "{chest:The} lurches: it is {who:a}!"
 chest_shudders = "{chest:The} shudders: it is {who:a}!"
@@ -60,6 +60,7 @@ no_room_dev = "There is no free cell there (dev)."
 no_summoning_here_dev = "Nothing can be summoned on the overworld (dev)."
 off_the_level_dev = "That cell is off the level (dev)."
 raise_eyes = "You raise your eyes again."
+roars_fury = "{who:The} roars in fury!"
 see_again = "You can see {who:the} again."
 # `who`: the thief, or "something" unseen; `what`: the stack it took.
 snatches = "{who:The} snatches {what:a} from you!"
@@ -82,6 +83,7 @@ tear_eyes_from = "You tear your eyes from {who:poss}."
 # `summons`'s `verb` for a type whose data gives none.
 verb_summons = "summons"
 uses_technique = "{who:The} uses {ability:bare}."
+utters_threat = "{who:The} utters a threat."
 wakes_up = "{who:The} wakes up."
 
 # `what`: the creatures that appeared, counted: one creature, one type of several, or a list.

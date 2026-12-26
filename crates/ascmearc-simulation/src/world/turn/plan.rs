@@ -6,8 +6,8 @@
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
 //! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
-//! throw, a cast, a gaze, a breath, a weapon active, or a charge here; what else they do is still carried out
-//! beside `Action`.
+//! throw, a cast, a gaze, a breath, or an ability creatures use too here; what else they do is still
+//! carried out beside `Action`.
 
 use crate::ability::Ability;
 use crate::action::{Event, ReadTarget};
@@ -126,12 +126,15 @@ impl World {
             (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
                 self.may_charge(by, at).map(|_| ())
             }
+            (Ability::Class(ClassActive::WarCry), Aimed::Nothing) => Ok(()),
+            (Ability::Intimidate, Aimed::Cell(at)) => self.may_threaten(by, at).map(|_| ()),
             _ => Err(msg::classes::NO_SUCH_ABILITY.into()),
         }
     }
 
     /// Actor `by` uses `ability`, `aim`ed so, its refusals behind it ([`World::may_aim`]).
-    /// Returns the price; with nothing to use it on, it waits.
+    /// Returns the price; with nothing to use it on, it waits. A creature's is told in its place
+    /// among the turn's events, and after it whatever was said meanwhile ([`Event::Told`]).
     fn use_ability(
         &mut self,
         by: ActorId,
@@ -139,15 +142,36 @@ impl World {
         aim: Aimed,
         events: &mut Vec<Event>,
     ) -> i64 {
-        if by != self.state.player {
-            let at = self.state.actors[&by].pos;
-            events.push(Event::Used { by, at, ability });
+        if by == self.state.player {
+            return self.do_ability(by, ability, aim, events);
         }
+        let at = self.state.actors[&by].pos;
+        events.push(Event::Used { by, at, ability });
+        let mut price = 0;
+        let lines = self.aside(|w| price = w.do_ability(by, ability, aim, events));
+        events.extend(lines.into_iter().map(|line| Event::Told { line, at }));
+        price
+    }
+
+    /// [`World::use_ability`]'s work.
+    fn do_ability(
+        &mut self,
+        by: ActorId,
+        ability: Ability,
+        aim: Aimed,
+        events: &mut Vec<Event>,
+    ) -> i64 {
         match (ability, aim) {
             (Ability::Weapon(_, id), _) => return self.technique(by, id, aim, events),
             (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
                 if let Ok(rush) = self.may_charge(by, at) {
                     return self.charge(by, rush, events);
+                }
+            }
+            (Ability::Class(active), Aimed::Nothing) => return self.class_deed(by, active, events),
+            (Ability::Intimidate, Aimed::Cell(at)) => {
+                if let Ok(foe) = self.may_threaten(by, at) {
+                    return self.threaten(by, foe, events);
                 }
             }
             _ => {}

@@ -31,7 +31,6 @@
 use crate::action::Event;
 use crate::content::{StatusId, Trait};
 use crate::dice::Dice;
-use crate::lang::{Arg, data_line};
 use crate::rng::draw;
 use crate::stats::Stat;
 use crate::world::{ActorId, World};
@@ -165,12 +164,7 @@ impl World {
             };
         }
         if self.fearless(target, fear.status) {
-            // A ward is told of, as `afflict` tells it.
-            let ward =
-                (self.state.actors.get(&target)).and_then(|a| a.ward(&self.content, fear.status));
-            if let Some(key) = ward.filter(|_| target == self.state.player) {
-                self.say(data_line(Arg::said(key)));
-            }
+            self.warded(target, fear.status, events);
             return Fright::NoHeed;
         }
         let mut rng = draw!(self, "fear/{}/{key}", fear.source);

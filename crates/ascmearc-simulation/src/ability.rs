@@ -997,6 +997,8 @@ impl Ability {
         const MAKING: &str = "no AI can choose what to make, mend, or take apart";
         const LOOKING: &str = "no AI has a use for doors, locks, and traps yet";
         const LEADS: &str = "only the player leads allies";
+        const SIGNLESS: &str = "no creature is born under a sign";
+        const FAVOUR: &str = "only the player stands in a god's favour";
         // The deed is anyone's already (`Plan::Gaze`, `Plan::Breathe`).
         const GIFT: &str = "no AI chooses the stare or the breath of a gift yet";
         let (tags, player_only): (&[Tag], &str) = match self {
@@ -1014,11 +1016,12 @@ impl Ability {
             }
             Ability::Class(active) => match active {
                 C::Rage => (&[Strengthen], YET),
-                C::WarCry => (&[Hinder, Area], YET),
-                C::LayOnHands => (&[Heal, Magic], YET),
-                C::Smite | C::QuiveringPalm => (&[Melee], YET),
+                C::WarCry => return (Tags::of(&[Hinder, Area]), None),
+                C::LayOnHands => (&[Heal, Magic], FAVOUR),
+                C::Smite => (&[Melee], FAVOUR),
+                C::QuiveringPalm => (&[Melee], YET),
                 C::StunningStrike => (&[Melee, Hinder], YET),
-                C::HolyWrath => (&[Melee, Area, Strengthen], YET),
+                C::HolyWrath => (&[Melee, Area, Strengthen], FAVOUR),
                 C::Roundhouse => (&[Melee, Area], YET),
                 C::StepOfTheWind => (&[Strengthen, Flee], YET),
                 C::Stillness => (&[Heal, Flee], YET),
@@ -1027,10 +1030,10 @@ impl Ability {
                 C::Cackle => (&[Hinder, Area, Magic], YET),
             },
             Ability::Sign(active) => match active {
-                SignActive::HornsGrace => (&[Heal], YET),
+                SignActive::HornsGrace => (&[Heal], SIGNLESS),
                 SignActive::TransfixingStare => (&[Hinder], GIFT),
-                SignActive::Blaze => (&[Melee, Area, Magic], YET),
-                SignActive::HoundsBay => (&[Hinder, Area, Flee], YET),
+                SignActive::Blaze => (&[Melee, Area, Magic], SIGNLESS),
+                SignActive::HoundsBay => (&[Hinder, Area, Flee], SIGNLESS),
                 SignActive::FireBreath
                 | SignActive::FrostBreath
                 | SignActive::BileSpit
@@ -1044,7 +1047,7 @@ impl Ability {
                 "a creature fades by itself as its turn begins",
             ),
             Ability::Resume => (&[Strengthen], "no creature takes another shape by itself"),
-            Ability::Intimidate => (&[Hinder], YET),
+            Ability::Intimidate => return (Tags::of(&[Hinder]), None),
             Ability::Mark => (&[Strengthen], YET),
             Ability::Heal => (&[Heal], "no AI tends wounds yet"),
             Ability::ThrowVoice => (&[Flee], "no AI has a use for a false noise yet"),
@@ -1066,7 +1069,7 @@ impl Ability {
             | Ability::Rig => (&[Craft], MAKING),
             Ability::Scribe => (&[Craft, Magic], MAKING),
             Ability::Drink => (&[Heal], "no AI seeks out a spring yet"),
-            Ability::Pray => (&[Dealings], "only the player stands in a god's favour"),
+            Ability::Pray => (&[Dealings], FAVOUR),
             Ability::Steal => (&[Dealings], "a thieving creature robs by a blow of its own"),
             Ability::Tame => (&[Dealings], "only the player keeps a beast"),
             Ability::Heel | Ability::Hold | Ability::SetOn | Ability::Give => (&[Dealings], LEADS),

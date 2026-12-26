@@ -164,6 +164,10 @@ pays you no heed, and the turn is spent all the same.
 
 You may threaten as often as you like. Every threat trains Intimidate, whatever comes of it.
 
+A creature trained in Intimidate, such as
+[Sergeant Herrick](creatures.md#creature-herrick), threatens you by the same rules. If you fail the
+check you do not run, but you are frightened and hit less often. It does not threaten you again until that passes.
+
 ## Treating yourself
 
 If you are trained in **[Heal](skills.md#skill-heal)** ([priests](class-priest.md), [witches](class-witch.md), [druids](class-druid.md), and [paladins](class-paladin.md) are), **[Heal](abilities.md#ability-heal)** is in your
