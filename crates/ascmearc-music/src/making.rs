@@ -8,7 +8,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use crate::chorus::Artists;
-use crate::sing::{Artist, Line, Performance, Rehearsal, Studio, Take};
+use crate::sing::{Line, Performance, Rehearsal, Studio, Take};
 
 /// How far a breath is.
 #[derive(Debug)]
@@ -25,14 +25,21 @@ pub(crate) struct Making {
     artists: Arc<Artists>,
     name: String,
     line: Line,
+    draws: usize,
     studio: Studio,
     stage: Stage,
+    performance: Option<Performance>,
+    /// Whether the performance is new, and nobody has kept it.
+    fresh: bool,
     /// When its sound begins, in seconds from the breath's beginning, once that is known.
     pub(crate) first: Option<f32>,
     /// What was made of its sound since it was last taken out.
-    pub(crate) sound: Vec<f32>,
-    /// Its performance, once, if it had to be performed.
-    pub(crate) performance: Option<Performance>,
+    sound: Vec<f32>,
+    /// Samples taken out, and those of them that must be made once more.
+    taken: usize,
+    again: usize,
+    /// Whether work on it broke off in the middle.
+    pub(crate) broken: bool,
 }
 
 impl Making {
@@ -45,41 +52,69 @@ impl Making {
         performed: Option<&Performance>,
         draws: usize,
     ) -> Option<Self> {
-        let artist = artists.get(name)?;
         let mut making = Self {
             artists: Arc::clone(artists),
             name: name.into(),
-            studio: Studio::new(artist),
+            studio: Studio::new(artists.get(name)?),
+            line,
+            draws,
             stage: Stage::Done,
+            performance: performed.cloned(),
+            fresh: false,
             first: None,
             sound: Vec::new(),
-            performance: None,
-            line,
+            taken: 0,
+            again: 0,
+            broken: false,
         };
-        match performed {
-            Some(performance) => making.perform(artist, performance)?,
-            None => {
-                let rehearsal = Rehearsal::new(artist, &making.line, draws)?;
-                making.stage = Stage::Rehearsed(Box::new(rehearsal));
-            }
-        }
+        making.begin()?;
         Some(making)
     }
 
-    fn perform(&mut self, artist: &Artist, performance: &Performance) -> Option<()> {
-        let take = Take::new(artist, &self.line, performance)?;
-        self.first = Some(take.first());
-        self.stage = Stage::Made(Box::new(take));
+    /// Begins its take if there is a performance, or else its rehearsal.
+    fn begin(&mut self) -> Option<()> {
+        let artist = self.artists.get(&self.name)?;
+        self.stage = Stage::Done;
+        self.stage = match &self.performance {
+            Some(performance) => {
+                let take = Take::new(artist, &self.line, performance)?;
+                self.first = Some(take.first());
+                Stage::Made(Box::new(take))
+            }
+            None => {
+                let rehearsal = Rehearsal::new(artist, &self.line, self.draws)?;
+                Stage::Rehearsed(Box::new(rehearsal))
+            }
+        };
         Some(())
+    }
+
+    /// Mends one that broke off: from the beginning, up to where it was.
+    pub(crate) fn mend(&mut self) {
+        self.sound.clear();
+        self.again = self.taken;
+        if let Some(artist) = self.artists.get(&self.name) {
+            self.studio = Studio::new(artist);
+        }
+        let _ = self.begin();
+    }
+
+    /// Lays what was made of its sound behind `sound`.
+    pub(crate) fn hand_over(&mut self, sound: &mut Vec<f32>) {
+        let known = self.again.min(self.sound.len());
+        self.again -= known;
+        self.taken += self.sound.len() - known;
+        sound.extend(self.sound.drain(..).skip(known));
+    }
+
+    /// Its performance, once, if it had to be performed.
+    pub(crate) fn performed(&mut self) -> Option<Performance> {
+        let fresh = core::mem::take(&mut self.fresh);
+        self.performance.as_ref().filter(|_| fresh).cloned()
     }
 
     pub(crate) fn done(&self) -> bool {
         matches!(self.stage, Stage::Done)
-    }
-
-    /// Leaves it as it is, with no more sound to come.
-    pub(crate) fn give_up(&mut self) {
-        self.stage = Stage::Done;
     }
 
     /// Does one piece of work on it.
@@ -93,10 +128,10 @@ impl Making {
                 }
                 self.performance = rehearsal.performance();
                 self.stage = Stage::Done;
-                if let Some(performance) = self.performance.take() {
+                if self.performance.is_some() {
+                    self.fresh = true;
                     // Where nothing sounds in it, it is done.
-                    let _ = self.perform(artist, &performance);
-                    self.performance = Some(performance);
+                    let _ = self.begin();
                 }
             }
             Stage::Made(take) => {
@@ -113,6 +148,8 @@ impl Making {
 pub(crate) trait Hands: core::fmt::Debug + Send {
     /// Gives them breath `serial`, whose sound is missed in so many microseconds.
     fn give(&mut self, serial: u64, spare: i64, making: Box<Making>);
+    /// Takes breath `serial` back if nobody has begun on it.
+    fn recall(&mut self, serial: u64) -> Option<Box<Making>>;
     /// The next that is back; with `wait` it waits for one, and one must be out.
     fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)>;
 }

@@ -258,7 +258,7 @@ fn what_has_no_room_is_not_kept() {
 fn a_workshop_changes_nothing() {
     let three = "z C z E|z4|C4|\nw: a ma a\n";
     let whole = heard(&mut sung(three, ""), 13.0, 480);
-    for threads in [0, 1, 3] {
+    for threads in [0, 1, 4] {
         let workshop = crate::Workshop::new(threads, || {});
         assert_eq!(workshop.threads(), threads);
         let new = || {
@@ -275,4 +275,100 @@ fn a_workshop_changes_nothing() {
             other.reset();
         }
     }
+}
+
+/// A breath as it is given to others.
+#[cfg(feature = "std")]
+pub(crate) fn someone_making() -> Box<Making> {
+    let timed = timed(TWO, "");
+    let networks = timed.networks().expect("it has them");
+    let line = line(
+        &timed,
+        &networks,
+        &timed.breath(0).expect("a breath"),
+        &artist(true),
+    );
+    Box::new(Making::new(&someone(), "someone", line, None, 2).expect("it can be sung"))
+}
+
+/// Hands that take breaths in any order, give them back when they like, and break some off.
+#[derive(Debug)]
+struct Odd {
+    orders: Vec<(u64, Box<Making>)>,
+    chance: u64,
+    breaks: bool,
+    broken: Arc<core::sync::atomic::AtomicUsize>,
+}
+
+impl Odd {
+    fn chance(&mut self, of: usize) -> usize {
+        self.chance = self
+            .chance
+            .wrapping_mul(0x5851_F42D_4C95_7F2D)
+            .wrapping_add(1);
+        (self.chance >> 33) as usize % of
+    }
+}
+
+impl Hands for Odd {
+    fn give(&mut self, serial: u64, _: i64, making: Box<Making>) {
+        assert!(!making.broken);
+        self.orders.push((serial, making));
+    }
+
+    fn recall(&mut self, serial: u64) -> Option<Box<Making>> {
+        let k = self.orders.iter().position(|order| order.0 == serial)?;
+        (self.chance(3) == 0).then(|| self.orders.swap_remove(k).1)
+    }
+
+    fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)> {
+        if self.orders.is_empty() || (!wait && self.chance(2) == 0) {
+            assert!(!wait, "nothing is out");
+            return None;
+        }
+        let k = self.chance(self.orders.len());
+        let (serial, mut making) = self.orders.swap_remove(k);
+        for _ in 0..self.chance(40) {
+            making.go_on();
+        }
+        if self.breaks && !making.done() && self.chance(4) == 0 {
+            making.broken = true;
+            self.broken
+                .fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        }
+        Some((serial, making))
+    }
+}
+
+/// In whatever order and slices the breaths are made, and if work on one breaks off, it is the same
+/// samples.
+#[test]
+fn neither_the_order_nor_a_mishap_changes_a_sample() {
+    let two = "z C z E|z4|C4|\nw: a ma a\nV:2\nC4|z2 E2|C2 z2|\nw: a a ma\n";
+    let timed = timed(two, "[[voice]]\nid = \"2\"\nwords = true\n");
+    let broken = Arc::default();
+    let of = |hands: Option<Odd>| {
+        let hands = hands.map(|hands| Box::new(hands) as Box<dyn Hands>);
+        let mut chorus = Chorus::new(&timed, someone(), 2, hands)
+            .expect("it is sung")
+            .expect("there are breaths");
+        let mut out = vec![0.0; 2 * 13 * HZ as usize];
+        for block in out.chunks_mut(2 * 480) {
+            chorus.add(&timed, block, false);
+        }
+        assert!(!chorus.sounds());
+        out
+    };
+    let whole = of(None);
+    assert!(whole.iter().any(|x| *x != 0.0));
+    for chance in 0..6 {
+        let odd = Odd {
+            orders: Vec::new(),
+            chance,
+            breaks: chance > 2,
+            broken: Arc::clone(&broken),
+        };
+        assert!(of(Some(odd)) == whole, "{chance}");
+    }
+    assert!(broken.load(core::sync::atomic::Ordering::Relaxed) > 3);
 }

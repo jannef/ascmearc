@@ -4,7 +4,8 @@
 //!
 //! - **The same bits** whatever their number and the order in which they are done: each breath carries
 //!   all that it is made from, and one thread at a time has it.
-//! - **Only off the audio thread**: a stream whose sound is not there yet waits for it.
+//! - **Only off the audio thread**: where a stream's sound is not there yet, its thread makes it if
+//!   nobody has begun on it, or waits for it. A breath whose work broke off is begun again there.
 //! - **Shared**: a workshop is a handle. Its threads end with the last one, whose drop waits for them.
 //!   One whose threads cannot be started has none, and its streams make their breaths themselves.
 
@@ -26,6 +27,8 @@ const BATCH: usize = 10;
 struct Order {
     /// When its sound is missed, in microseconds since the workshop began.
     due: i64,
+    /// Whose it is: the client's number, and the breath's with it.
+    client: u64,
     serial: u64,
     making: Box<Making>,
     home: Sender<(u64, Box<Making>)>,
@@ -35,6 +38,7 @@ struct Order {
 #[derive(Default)]
 struct Bench {
     orders: Vec<Order>,
+    clients: u64,
     closed: bool,
 }
 
@@ -75,7 +79,7 @@ impl Room {
                 }
             };
             if catch_unwind(AssertUnwindSafe(work)).is_err() {
-                order.making.give_up();
+                order.making.broken = true;
             }
             // Its stream may be gone.
             let _ = order.home.send((order.serial, order.making));
@@ -137,9 +141,18 @@ impl Workshop {
 
     /// The hands of one stream; `None` where there is no thread.
     pub(crate) fn hands(&self) -> Option<Box<dyn Hands>> {
+        if self.threads() == 0 {
+            return None;
+        }
+        let mut bench = self.0.room.bench();
+        bench.clients += 1;
         let (home, back) = channel();
-        let shop = self.clone();
-        (self.threads() > 0).then(|| Box::new(Client { shop, home, back }) as Box<dyn Hands>)
+        Some(Box::new(Client {
+            shop: self.clone(),
+            number: bench.clients,
+            home,
+            back,
+        }))
     }
 }
 
@@ -147,6 +160,7 @@ impl Workshop {
 #[derive(Debug)]
 struct Client {
     shop: Workshop,
+    number: u64,
     home: Sender<(u64, Box<Making>)>,
     back: Receiver<(u64, Box<Making>)>,
 }
@@ -156,6 +170,7 @@ impl Hands for Client {
         let shop = &self.shop.0;
         let order = Order {
             due: shop.began.elapsed().as_micros() as i64 + spare,
+            client: self.number,
             serial,
             making,
             home: self.home.clone(),
@@ -164,10 +179,58 @@ impl Hands for Client {
         shop.room.news.notify_one();
     }
 
+    fn recall(&mut self, serial: u64) -> Option<Box<Making>> {
+        let orders = &mut self.shop.0.room.bench().orders;
+        let own = |order: &Order| (order.client, order.serial) == (self.number, serial);
+        let k = orders.iter().position(own)?;
+        Some(orders.swap_remove(k).making)
+    }
+
     fn back(&mut self, wait: bool) -> Option<(u64, Box<Making>)> {
         match wait {
             true => self.back.recv().ok(),
             false => self.back.try_recv().ok(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::chorus::tests::someone_making;
+
+    /// Who is missed first comes first, whoever gave it and when.
+    #[test]
+    fn the_breath_that_is_needed_soonest_comes_first() {
+        let threads = Threads {
+            room: Arc::default(),
+            began: Instant::now(),
+            all: Vec::new(),
+        };
+        let room = Arc::clone(&threads.room);
+        let shop = Workshop(Arc::new(threads));
+        let client = |number| {
+            let (home, back) = channel();
+            let shop = shop.clone();
+            Client {
+                shop,
+                number,
+                home,
+                back,
+            }
+        };
+        let (mut one, mut other) = (client(1), client(2));
+        one.give(1, 4_000_000, someone_making());
+        one.give(2, 2_000_000, someone_making());
+        other.give(1, 1_000_000, someone_making());
+        other.give(2, 3_000_000, someone_making());
+        // One that its stream cannot wait for is its stream's again.
+        assert!(one.recall(2).is_some());
+        assert!(one.recall(2).is_none());
+        let order = || room.next().map(|order| (order.client, order.serial));
+        assert_eq!(
+            [order(), order(), order()],
+            [(2, 1), (2, 2), (1, 1)].map(Some)
+        );
     }
 }
