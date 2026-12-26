@@ -14,6 +14,8 @@
 //! A [`Poser`] tells how a mouth of few numbers stands on the same wishes, for what must know where
 //! its resonances lie.
 //!
+//! A [`Colour`] moves a voice's vowel towards such a mouth's, for a network that is dull on it.
+//!
 //! A [`Filter`] changes a voice that is made already, 800 times a second, quicker than its own frames
 //! can: what a consonant does to it. A [`Sieve`] is one thread's room for that, as a `Desk` is.
 //! [`Bends`] ask it for what the consonants of a breath do, each a [`Consonant`] in its place
@@ -47,6 +49,7 @@ extern crate alloc;
 
 mod bend;
 mod chance;
+mod colour;
 pub mod curves;
 mod file;
 mod filter;
@@ -63,6 +66,7 @@ mod transform;
 mod voice;
 
 pub use bend::{Bends, Consonant, Held};
+pub use colour::Colour;
 pub use file::Fault;
 pub use filter::{Filter, Sieve};
 pub use limiter::Limiter;

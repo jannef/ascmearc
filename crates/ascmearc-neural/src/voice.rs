@@ -6,6 +6,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::chance::Chance;
+use crate::colour::{Colour, Tint};
 use crate::network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 use crate::sound::{Bench, Frame, HOP, LATE, Mouth, OUTPUTS, RATE, SPAN, Sound, ZERO};
 
@@ -34,7 +35,7 @@ pub struct Wish {
     pub bright: f32,
     /// 1 where the folds sound, 0 where only breath does.
     pub voiced: f32,
-    /// The shares of the vowels the lessons were sung on. They sum to 1.
+    /// The shares of the vowels the lessons were sung on: ah, eh, ee, oh, ooh. They sum to 1.
     pub vowels: [f32; VOWELS],
     /// How much of the chance that moves reaches the network, 1 for all of it.
     pub life: f32,
@@ -208,6 +209,18 @@ impl Voice {
         (network.ahead() + LATE) * HOP + SPAN / 2
     }
 
+    /// The same with its vowels moved, a colour for each of the song's frames from the first.
+    ///
+    /// # Panics
+    ///
+    /// When there are not as many as frames.
+    #[must_use]
+    pub fn coloured(mut self, colours: Vec<Colour>) -> Self {
+        assert_eq!(colours.len(), self.song, "a colour for each frame");
+        self.sound.tint = Tint::new(colours);
+        self
+    }
+
     /// Hears the next wishes and sings [`HOP`] samples for each, [`Voice::late`] behind. The wishes
     /// after the song's last frame count for nothing: go on until the sound is out.
     ///
@@ -270,7 +283,8 @@ impl Voice {
 mod tests {
     use super::*;
     use crate::test_support::{hash, made_up};
-    use crate::{BINS, RATE, SIZE, Transform};
+    use crate::tract::partials;
+    use crate::{BINS, Dip, Peak, Pose, RATE, SIZE, Transform};
 
     const SONG: usize = 300;
     const WISH: Wish = Wish {
@@ -285,13 +299,14 @@ mod tests {
 
     /// A song from its first frame's middle on, by weights of no meaning times `strength`.
     fn sung(strength: f32, frames: usize, wish: impl Fn(usize) -> Wish) -> Vec<f32> {
-        sung_by(3, strength, frames, wish)
+        sung_by(3, strength, frames, vec![], wish)
     }
 
     fn sung_by(
         layers: usize,
         strength: f32,
         frames: usize,
+        colours: Vec<Colour>,
         wish: impl Fn(usize) -> Wish,
     ) -> Vec<f32> {
         let singer = Singer::new(1.05, [0.3, -1.0, 0.5, 1.2], &[0.5, -0.5]);
@@ -300,6 +315,9 @@ mod tests {
         weights.iter_mut().for_each(|w| *w *= strength);
         let network = Network::new(sizes, &weights).unwrap();
         let (mut voice, mut desk) = (Voice::new(&network, SONG, 7), Desk::new(&network));
+        if !colours.is_empty() {
+            voice = voice.coloured(colours);
+        }
         let late = Voice::late(&network);
         let wishes: Vec<Wish> = (0..SONG + late.div_ceil(HOP)).map(wish).collect();
         let mut all = Vec::new();
@@ -311,14 +329,95 @@ mod tests {
         all.split_off(late)
     }
 
-    /// The strengths of the bins of a held note's middle, sung with next to no breath.
-    fn spectrum(level: f32) -> Vec<f32> {
-        let breath = -60.0;
-        let sound = sung(0.0, 8, |_| Wish {
+    /// A clear mouth on an ah.
+    fn ah() -> Pose {
+        let peak = |hertz, width, level| Peak {
+            hertz,
+            width,
             level,
-            breath,
-            ..WISH
-        });
+        };
+        let dip = |hertz| Dip {
+            hertz,
+            gain: -1.0,
+            q: 2.0,
+        };
+        Pose {
+            hertz: 440.0,
+            open: 0.6,
+            round: 0.0,
+            tilt: 3.0,
+            lowpass: 9000.0,
+            highpass: 40.0,
+            gain: 0.0,
+            peaks: [
+                peak(800.0, 150.0, 0.0),
+                peak(1300.0, 200.0, -4.0),
+                peak(2800.0, 300.0, -10.0),
+                peak(3900.0, 300.0, -12.0),
+                peak(5000.0, 400.0, -15.0),
+                peak(8000.0, 5000.0, -25.0),
+            ],
+            dips: [dip(1800.0), dip(4500.0), dip(7000.0)],
+        }
+    }
+
+    /// `share` for each frame of the song.
+    fn towards_ah(share: impl Fn(usize) -> f32) -> Vec<Colour> {
+        let one = |frame| Colour {
+            pose: ah(),
+            share: share(frame),
+        };
+        (0..SONG).map(one).collect()
+    }
+
+    #[test]
+    fn a_colour_reaches_its_own_frame() {
+        const FROM: usize = 100;
+        let colours = towards_ah(|frame| if frame < FROM { 0.0 } else { 1.0 });
+        let plain = sung(1.0, 8, |_| WISH);
+        let coloured = sung_by(3, 1.0, 8, colours, |_| WISH);
+        let first = plain.iter().zip(&coloured).position(|(a, b)| a != b);
+        // A frame sounds from half a span before its middle on.
+        let sounds = FROM * HOP - SPAN / 2;
+        assert!(
+            (sounds..sounds + HOP).contains(&first.unwrap()),
+            "{first:?}"
+        );
+    }
+
+    #[test]
+    fn a_coloured_vowel_is_the_clear_mouths_in_the_tone_and_in_the_breath() {
+        // In dB, the strengths about a held note's first partials.
+        let heard = |breath, colours| {
+            let sound = sung_by(3, 0.0, 8, colours, |_| Wish { breath, ..WISH });
+            let power = powers(&sound);
+            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(|n| {
+                let at = (n as f32 * 440.0 * SIZE as f32 / RATE as f32).round() as usize;
+                10.0 * power[at - 3..=at + 3].iter().sum::<f32>().log10()
+            })
+        };
+        let plain = heard(-60.0, vec![]);
+        let clear = heard(-60.0, towards_ah(|_| 1.0));
+        let sure = partials(&ah(), 440.0).map(|power| 10.0 * power.log10());
+        // How the partials stand to each other; between two of them the way has a corner at each, so
+        // one that stands out loses a little.
+        let same = |ours: [f32; 12], sure: [f32; 12]| {
+            let apart: [f32; 12] = core::array::from_fn(|n| ours[n] - sure[n]);
+            let mean = apart.iter().sum::<f32>() / 12.0;
+            assert!(
+                apart.iter().all(|apart| (apart - mean).abs() < 0.6),
+                "{ours:?} for {sure:?}"
+            );
+        };
+        same(clear, core::array::from_fn(|n| sure[n]));
+        // With so much breath nothing of the tone is left.
+        let (windy, clear_wind) = (heard(60.0, vec![]), heard(60.0, towards_ah(|_| 1.0)));
+        let more = |a: [f32; 12], b: [f32; 12]| core::array::from_fn(|n| a[n] - b[n]);
+        same(more(clear_wind, windy), more(clear, plain));
+    }
+
+    /// The strengths of the bins in the middle of a song.
+    fn powers(sound: &[f32]) -> Vec<f32> {
         let (mut re, mut im) = ([0.0; BINS], [0.0; BINS]);
         let mut middle = sound[SONG / 2 * HOP..][..SIZE].to_vec();
         for (i, v) in middle.iter_mut().enumerate() {
@@ -328,6 +427,16 @@ mod tests {
         }
         Transform::new().forward(&middle, &mut re, &mut im);
         re.iter().zip(&im).map(|(a, b)| a * a + b * b).collect()
+    }
+
+    /// Of a held note, sung with next to no breath.
+    fn spectrum(level: f32) -> Vec<f32> {
+        let breath = -60.0;
+        powers(&sung(0.0, 8, |_| Wish {
+            level,
+            breath,
+            ..WISH
+        }))
     }
 
     #[test]
@@ -380,9 +489,12 @@ mod tests {
             ..WISH
         };
         for layers in [0, 3] {
-            let song = sung_by(layers, 0.3, 8, |_| WISH);
+            let song = sung_by(layers, 0.3, 8, vec![], |_| WISH);
             let then = |frame| if frame < SONG { WISH } else { other };
-            assert!(song == sung_by(layers, 0.3, 8, then), "{layers} layers");
+            assert!(
+                song == sung_by(layers, 0.3, 8, vec![], then),
+                "{layers} layers"
+            );
         }
     }
 
