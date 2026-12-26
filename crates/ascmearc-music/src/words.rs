@@ -833,6 +833,10 @@ impl Sung {
             .iter_mut()
             .for_each(|r| r.note = place[r.note as usize]);
         ramps.sort_by_key(|r| (r.note, r.from, r.param));
+        (self.score.words.iter_mut()).for_each(|w| w.note = place[w.note as usize]);
+        (self.score.words).sort_by_key(|w| (w.note, w.at));
+        (self.score.marks.iter_mut()).for_each(|m| m.note = place[m.note as usize]);
+        (self.score.marks).sort_by_key(|m| (m.note, m.at));
         (self.sounds.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);
         self.sounds.sort_by_key(|r| (r.owner, r.from));
     }
