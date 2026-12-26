@@ -99,34 +99,34 @@ Valhalla's densest bar has no singer. The lament (95 to 110) has at most four, e
   the slower cores join.
 - **Threads change no bit.** Voices are summed in their own order, whoever sang them: one hash for each number of voices on 1, 2, 4, 8 and 16 threads, and with 8 voices in one step.
 - **In a game's rhythm it costs more.** Where each block waits for its own 40 ms, the cores fall asleep between: 95 voices on 8 threads take 25 % of the time
-  instead of about 12, worst 13 ms; on 16 threads one block of 750 was late (96 voices, 49 ms; not seen again). Eight blocks at once, as the ring of 0.3 s allows: 17 %. Few busy threads are better than many sleepy ones.
+  instead of about 12, worst 13 ms; on 16 threads one block was late in six runs (96 voices, 49 ms). Eight blocks at once, as the ring of 0.3 s allows: 17 %. Few busy threads are better than many sleepy ones.
 - **wasm, one thread**: 0.89 % a voice; 64 voices 57 %, 96 voices 86 % (worst 35 ms), 128 voices 114 %: it breaks at about 110, with no performer beside it.
 
 **The performer costs more than the voice.** 1.30 % of a thread a player alone, 1.49 % each with four at work, 1.92 % with eight; 1.8 % in wasm. That is with 6.1
 draws a breath on average; were all 16 needed, 3.4 % (computed). The longest breath takes 170 ms, 212 with four at work, 274 with eight. It works
 ahead, so no block waits for it. The start of the Vorspiel (computed): 95 first breaths and 1.33 s of run-up are 5 s of work, 0.7 s on 8 threads.
-The violin has a performer of 219,875 weights and one draw today: about 0.15 % (estimated by its weights, four draws being the least this code makes).
+The violin's performer has 219,875 weights: about 0.23 % with as many draws, 0.15 % with one (estimated by its weights; four draws are the least this code makes).
 
 **What each passage costs.** A passage *fits* if it takes at most half of what the game can spare (all cores less two, for drawing and simulation) and no block is late.
 100 % is one thread fully busy. M5: from the runs on 8 threads. Browser: from the wasm runs, one thread. Laptop: **estimated**, four cores, SSE2, 2.8 times the M5's cost, a budget of one core (100 %).
 
 | | M5, budget 800 % | browser on the M5, one thread | four-core laptop, estimated | the same after cuts 1 to 3 |
 |---|---|---|---|---|
-| Vorspiel | 280 %: fits | 260 %: no | 550 %: no | 80 % |
-| Funeral march | 160 % (94 players: 280 %): fits | 150 %: no | 320 %: no | 90 % |
-| Valhalla | 125 % (96: 290 %): fits | 115 %: no | 250 %: no | 90 % |
-| Hagen's call | 180 % (119: 330 %): fits | 165 %: no | 360 %: no | 105 %: just not |
+| Vorspiel | 280 %: fits | 260 %: no | 550 %: no | 85 % |
+| Funeral march | 160 % (94 players: 280 %): fits | 150 %: no | 320 %: no | 100 %: barely |
+| Valhalla | 125 % (96: 290 %): fits | 115 %: no | 250 %: no | 100 %: barely |
+| Hagen's call | 180 % (119: 330 %): fits | 165 %: no | 360 %: no | 115 %: not quite |
 
 In a game's rhythm add up to half again on the M5. If all 16 draws were always needed: the Vorspiel 570 % there (computed). Synth, hall and mixer are in these figures at under 10 % of an M5 thread:
-the *whole* pieces on today's synth at Max, hall and all, average 38, 29, 8 and 14 % (measured, `music --bench-ahead`).
+the *whole* pieces on today's synth at Max, as the game renders them ahead, average 38, 29, 8 and 14 % (measured, `music --bench-ahead`).
 
 **What to cut first**, where it does not fit:
 
-1. *The instruments' performers*: the small network and one draw, as the violin has. Two thirds of everything goes at a stroke, and nothing is lost that the owner has heard. Singers keep theirs.
+1. *The instruments' performers*: the violin's small network for all, still the truest of up to 16 draws, as one draw in four strays by semitones. More than half of everything goes at a stroke (Vorspiel on the M5: 280 to about 130 %, estimated). Singers keep theirs.
 2. *The sections*: two real players a section, the others as shadows (0.02 % each); the choir 4 real. Vorspiel 95 to 43 networks, Hagen's call 69 to 49.
-3. *Smaller networks for instruments*: 96 nodes cost 0.59 % a voice, 64 nodes 0.49 %, instead of 0.79. They must be trained and heard.
+3. *Smaller networks for instruments*: 96 nodes cost 0.59 % a voice, 64 nodes 0.49 %, instead of 0.79; the table takes 64. They must be trained and heard.
 
-The browser on the M5 then needs 35 to 45 % of its thread: about the third the game allows its music there. The laptop's own browser does not manage these passages even then (estimated).
+The browser on the M5 then needs 35 to 50 % of its thread (estimated): more than the third the game allows its music there. The laptop's own browser does not manage these passages even then (estimated).
 
 **Tricks tried**, 96 voices on one thread:
 
