@@ -1,17 +1,18 @@
-//! Clearer vowels, laid on a voice by hand until its network has learned them: then this file goes.
+//! Clearer vowels, laid on a voice by hand until its network has learned them (#4413): then this file
+//! goes, and with it [`Voice::coloured`](crate::Voice::coloured), and in `sound.rs` the field `tint`,
+//! `Sound::see`, the sixth spectrum, and what `shape` lays on. `Flow::power` and what `tract.rs` has
+//! for this serve a breath's hisses too, and stay.
 //!
 //! The voices' network is dull on the vowels between the ones its lessons were sung on, and lacks
 //! the second resonance of ö, ü, and ə, which the lessons had none of. A [`crate::Poser`]'s mouth
 //! has them clear. So a voice's partials are moved a share of the way to that mouth's, and what
 //! lies between two partials goes with them. Each frame stays as loud as it was.
 
-use alloc::collections::VecDeque;
-use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::curves::{exp, sin_cos};
+use crate::curves::exp;
 use crate::poser::Pose;
-use crate::sound::{DB, Flow, RATE, soft};
+use crate::sound::{DB, Flow, RATE, bells, soft};
 use crate::tract::{PARTIALS, partials};
 use crate::transform::{BINS, SIZE};
 use crate::voice::{VOWELS, held};
@@ -60,12 +61,12 @@ struct Seen {
 /// The colours of a voice's frames.
 #[derive(Debug)]
 pub(crate) struct Tint {
-    /// Of the frames whose answers have not been looked at yet.
-    pub(crate) coming: VecDeque<Colour>,
-    last: Option<Colour>,
+    /// One for each frame of the song, or none.
+    colours: Vec<Colour>,
     /// Those around the frame that sounds, the newest last; none before the first.
     seen: Vec<Seen>,
-    bell: [f32; 2 * SLOW + 1],
+    /// How much each of them counts; the sum is 1.
+    bell: Vec<f32>,
 }
 
 /// How loud the partials are that count, as a strength.
@@ -80,21 +81,19 @@ fn db(power: f32) -> f32 {
 }
 
 impl Tint {
-    pub(crate) fn new() -> Self {
-        let turn = |k: usize| (k + 1) as f32 / (2 * SLOW + 2) as f32;
+    pub(crate) fn new(colours: Vec<Colour>) -> Self {
+        // The bell's own first step is nothing.
+        let (bell, _) = bells(2 * SLOW + 2, SLOW + 1);
         Self {
-            coming: VecDeque::new(),
-            last: None,
-            seen: vec![],
-            // Its sum is half its steps.
-            bell: core::array::from_fn(|k| (0.5 - 0.5 * sin_cos(turn(k)).1) / (SLOW + 1) as f32),
+            seen: Vec::with_capacity(if colours.is_empty() { 0 } else { bell.len() }),
+            colours,
+            bell: bell[1..].iter().map(|w| w / (SLOW + 1) as f32).collect(),
         }
     }
 
-    /// The next frame's colour: after the last one it goes on.
-    pub(crate) fn next(&mut self) -> Option<Colour> {
-        self.last = self.coming.pop_front().or(self.last);
-        self.last
+    /// The colour of the song's frame `at`, and after the song its last one's.
+    pub(crate) fn of(&self, at: usize) -> Option<Colour> {
+        self.colours.get(at).or(self.colours.last()).copied()
     }
 
     /// The next frame, [`SLOW`] before it sounds: its pitch, and its mouth's strength by frequency
@@ -118,7 +117,7 @@ impl Tint {
         };
         if self.seen.is_empty() {
             // Before the first frame it was as in it.
-            self.seen = vec![seen; 2 * SLOW + 1];
+            self.seen.resize(2 * SLOW + 1, seen);
         } else {
             self.seen.rotate_left(1);
             self.seen[2 * SLOW] = seen;
@@ -157,13 +156,21 @@ impl Tint {
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
+
     use super::*;
+    use crate::curves::sin_cos;
     use crate::poser::{Dip, Peak};
     use crate::test_support::hash;
 
+    /// The crate's own, as the bits are pinned.
+    fn sin(x: f32) -> f32 {
+        sin_cos(x / core::f32::consts::TAU).0
+    }
+
     fn pose(frame: f32) -> Pose {
         let peak = |hertz: f32, width, level| Peak {
-            hertz: hertz * (1.0 + 0.05 * (frame / 5.0).sin()),
+            hertz: hertz * (1.0 + 0.05 * sin(frame / 5.0)),
             width,
             level,
         };
@@ -193,9 +200,9 @@ mod tests {
 
     /// What is laid on each of 25 frames, from a learned vowel to a mixed one.
     fn laid() -> Vec<[f32; BINS]> {
-        let mut tint = Tint::new();
+        let mut tint = Tint::new(vec![]);
         let pulse = Flow::new(0.55, 0.2);
-        let hertz = |k: usize| 300.0 + 60.0 * (k as f32 / 4.0).sin();
+        let hertz = |k: usize| 300.0 + 60.0 * sin(k as f32 / 4.0);
         let mut all = vec![];
         for k in 0..30 {
             let mixed = [0.1, 0.5, 0.0, 0.0, 0.4];
@@ -203,7 +210,7 @@ mod tests {
             let vowels = if k < 15 { learned } else { mixed };
             let mouth = core::array::from_fn(|bin| {
                 let hertz = (bin as f32 * RATE as f32 / SIZE as f32).max(20.0);
-                0.8 * (hertz / 700.0 + k as f32 / 9.0).sin() - (1.0 + hertz / 1500.0).ln()
+                0.8 * sin(hertz / 700.0 + k as f32 / 9.0) - libm::logf(1.0 + hertz / 1500.0)
             });
             let colour = Colour {
                 pose: pose(k as f32),
@@ -221,7 +228,8 @@ mod tests {
 
     #[test]
     fn it_lays_on_what_the_original_did() {
-        // By that one's own code, in dB.
+        // In dB, by `coloured` in tools/voice-net/singer/sung_words.py of the branch voice-lab, at
+        // e2dbb89b6.
         const AT: [usize; 9] = [3, 14, 40, 77, 120, 200, 262, 270, 500];
         #[rustfmt::skip]
         let sure = [
@@ -243,19 +251,12 @@ mod tests {
     }
 
     #[test]
-    fn with_no_colour_nothing_is_laid_on_and_the_last_colour_goes_on() {
-        let mut tint = Tint::new();
-        assert!(tint.next().is_none());
+    fn with_no_colour_nothing_is_laid_on() {
+        let tint = Tint::new(vec![]);
+        assert!(tint.of(0).is_none());
         let mut gain = [1.0; BINS];
         tint.draw(300.0, &mut gain);
         assert_eq!(gain, [0.0; BINS]);
-
-        let colour = Colour {
-            pose: pose(0.0),
-            share: 0.5,
-        };
-        tint.coming.push_back(colour);
-        assert_eq!([tint.next(), tint.next()], [Some(colour); 2]);
     }
 
     #[test]
@@ -273,7 +274,7 @@ mod tests {
                 ..pose(0.0)
             };
             for (pose, share) in [(wrong, 0.5), (pose(0.0), x)] {
-                let mut tint = Tint::new();
+                let mut tint = Tint::new(vec![]);
                 let colour = Colour { pose, share };
                 tint.see(colour, 300.0, &[0.0; BINS], &Flow::new(0.55, 0.2));
                 let mut gain = [0.0; BINS];
@@ -286,16 +287,7 @@ mod tests {
 
     #[test]
     fn the_same_bits_everywhere() {
-        let mut tint = Tint::new();
-        let colour = Colour {
-            pose: pose(0.0),
-            share: 0.75,
-        };
-        let mouth = core::array::from_fn(|bin| (bin % 50) as f32 / -25.0);
-        tint.see(colour, 250.0, &mouth, &Flow::new(0.5, 0.25));
-        let mut gain = [0.0; BINS];
-        tint.draw(250.0, &mut gain);
-        let hash = hash(&gain);
-        assert_eq!(hash, 0x298e_81a2_edf6_2219, "{hash:#x}");
+        let hash = hash(laid().as_flattened());
+        assert_eq!(hash, 0xa2a5_51ae_cbe2_0141, "{hash:#x}");
     }
 }

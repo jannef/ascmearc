@@ -66,12 +66,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         // Until its first frame is out a voice has nothing to make a sound of: that is not timed.
         let before = Voice::late(&network).div_ceil(sound.len());
         let voice = |seed| {
-            let mut voice = Voice::new(&network, (before + blocks) * BLOCK, seed);
+            let song = (before + blocks) * BLOCK;
+            let mut voice = Voice::new(&network, song, seed);
             if coloured {
-                voice.colour(&[Colour {
-                    pose: POSE,
-                    share: 0.5,
-                }]);
+                let (pose, share) = (POSE, 0.5);
+                voice = voice.coloured(vec![Colour { pose, share }; song]);
             }
             for _ in 0..before {
                 voice.sing(&network, &singer, &[wish; BLOCK], &mut sound, &mut desk);

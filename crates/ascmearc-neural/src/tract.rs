@@ -43,7 +43,7 @@ pub(crate) fn power<const N: usize>(bent: &Bent, tilt: f32, grid: &Grid<N>, powe
     let mut sign = 1.0;
     for (k, peak) in bent.pose.peaks.iter().enumerate() {
         let fade = held((0.45 - peak.hertz / RATE as f32) / 0.1, 0.0, 1.0);
-        let height = sign * exp(peak.level * DB) * peak.width / bent.first * fade;
+        let height = sign * exp(peak.level * DB) * peak.width / bent.first.max(1.0) * fade;
         let shape = Resonance::new(peak.hertz, peak.width);
         shape.add(height, k > 0, &grid.tangents, &mut re, &mut im);
         sign = -sign;
@@ -51,7 +51,7 @@ pub(crate) fn power<const N: usize>(bent: &Bent, tilt: f32, grid: &Grid<N>, powe
     if bent.open > 0.0 {
         let [hertz, db, width] = bent.nose;
         let hertz = hertz.max(bent.pose.hertz);
-        let height = bent.open * exp(db * DB) * width / bent.first;
+        let height = bent.open * exp(db * DB) * width / bent.first.max(1.0);
         let shape = Resonance::new(hertz, width);
         shape.add(height, false, &grid.tangents, &mut re, &mut im);
 
@@ -129,7 +129,7 @@ impl<const N: usize> Grid<N> {
         for dip in &pose.dips {
             let a = exp(0.5 * dip.gain * DB);
             let (mut re, mut im) = ([1.0; N], [0.0; N]);
-            let narrow = 1.0 / (dip.q * a);
+            let narrow = 1.0 / (dip.q.max(0.01) * a);
             let shape = Resonance::new(dip.hertz, dip.hertz * narrow);
             let height = (a * a - 1.0) * narrow;
             shape.add(height, true, &self.tangents, &mut re, &mut im);
@@ -149,7 +149,9 @@ struct Resonance {
 }
 
 impl Resonance {
+    /// At least at 1 Hz: at none it would be no number.
     fn new(hertz: f32, width: f32) -> Self {
+        let hertz = hertz.max(1.0);
         let (sin, cos) = sin_cos(0.5 * (hertz / RATE as f32).min(0.45));
         Self {
             scale: cos / sin,

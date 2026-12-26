@@ -213,7 +213,7 @@ impl Sound {
             tone: vec![0.0; KEPT],
             air: vec![0.0; KEPT],
             out: vec![0.0; SPAN],
-            tint: Tint::new(),
+            tint: Tint::new(Vec::new()),
         }
     }
 
@@ -287,7 +287,7 @@ impl Sound {
 
     /// Shows the frame that sounds [`SLOW`] later to its colour.
     fn see(&mut self, mouth: &Mouth, bench: &mut Bench) {
-        let Some(colour) = self.tint.next() else {
+        let Some(colour) = self.tint.of(self.count + SLOW - LATE - 1) else {
             return;
         };
         let frame = &self.frames[SLOW];
@@ -440,8 +440,8 @@ impl Flow {
         re * re + im * im
     }
 
-    /// The two parts of its `n`th partial, by the share `open` of its height; `soft` softens its
-    /// end.
+    /// The two parts of its `n`th partial, over 5 times `open`, the share of a turn that the folds
+    /// stand open; `soft` softens its end.
     #[inline]
     pub(crate) fn at(&self, n: f32, soft: f32) -> (f32, f32) {
         let Self {
