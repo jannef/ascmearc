@@ -10,5 +10,6 @@ weapon_skills = { attack = 30 }
 styles = { great_weapon = 10 }
 practises = ["attack", "great_weapon"]
 abilities = [
+    { level = 9, talent = "charge" },
     { level = 12, talent = "rage" },
 ]

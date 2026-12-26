@@ -13,6 +13,7 @@
 //! voice has it is ([`Mix`]). A consonant's places are the [`REFERENCE`]'s, and are moved by how
 //! much shorter the singer's throat is ([`Singer::shorter`]). Who sings is apart from what is sung.
 
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::ops::Range;
@@ -57,16 +58,50 @@ pub struct Alphabet {
     pub rises: f64,
     /// dB of each formant against the first, that a dark singer still brings to a consonant.
     pub clear: [f64; FORMANTS],
+    /// The mean square, in dB, of the vowel beside which every noise's dB was set. Only a network's
+    /// voice reads it.
+    pub beside: f64,
     /// The vowel of a syllable with no stress, before which no r rolls.
     pub weak: String,
-    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable, for a
-    /// network's voice. Not laid out yet (#4386).
-    pub weak_stop: WeakStop,
+    /// What is one language's own, by its name ([`Playback::language`](crate::Playback::language)).
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub language: BTreeMap<String, Language>,
     /// The signs.
     pub sign: Vec<Sign>,
     /// The five vowels of each kind of voice: given by the program, from the synthesiser's own rows.
     #[cfg_attr(feature = "serde", serde(skip))]
     pub vowels: Vec<VowelRow>,
+}
+
+/// How a language says its consonants. Only a network's voice reads it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Language {
+    /// The share of a breath's last stop or hiss in which the voice under it goes: with 1 it lasts
+    /// to the end.
+    pub gone: f64,
+    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable; without
+    /// it as any other.
+    pub weak_stop: Option<WeakStop>,
+}
+
+impl Default for Language {
+    /// A piece that names none: every consonant is said in full.
+    fn default() -> Self {
+        Self {
+            gone: 1.0,
+            weak_stop: None,
+        }
+    }
+}
+
+impl Language {
+    pub(crate) fn check(&self) -> Result<(), String> {
+        within("gone", self.gone, 0.0..=1.0)?;
+        let weak = self.weak_stop.map_or(Ok(()), |rule| rule.check());
+        weak.map_err(|why| format!("weak_stop: {why}"))
+    }
 }
 
 /// A stop said with little weight, as the t of "Dünste".
@@ -91,6 +126,24 @@ pub struct WeakStop {
 }
 
 impl WeakStop {
+    /// How much of this a stop has beside a syllable of `seconds`: from 0, nothing, to 1.
+    fn share(&self, seconds: f64) -> f64 {
+        ((self.none - seconds) / (self.none - self.all).max(1e-9)).clamp(0.0, 1.0)
+    }
+
+    /// Every number, in the order of the fields.
+    pub(crate) fn numbers(&mut self) -> [&mut f64; 7] {
+        [
+            &mut self.hold,
+            &mut self.burst,
+            &mut self.softer,
+            &mut self.leak,
+            &mut self.hiss,
+            &mut self.all,
+            &mut self.none,
+        ]
+    }
+
     fn check(&self) -> Result<(), String> {
         within("hold", self.hold, 0.0..=1.0)?;
         within("burst", self.burst, 0.0..=self.hold)?;
@@ -117,6 +170,9 @@ pub struct Sign {
     /// which lasts as long as its note.
     #[cfg_attr(feature = "serde", serde(default))]
     pub hold: f64,
+    /// Semitones the pitch sags under a consonant. Only a network's voice reads it.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub sag: f64,
     /// The sign it is sung as before a full vowel, at a breath's beginning and after a consonant.
     #[cfg_attr(feature = "serde", serde(default))]
     pub rolled: Option<String>,
@@ -177,10 +233,11 @@ impl Sign {
                 return Err("neither a vowel nor a consonant".into());
             }
             within("hold", self.hold, 0.005..=1.0)?;
+            within("sag", self.sag, 0.0..=12.0)?;
             within("burst", self.consonant.burst, 0.0..=self.hold)?;
             return self.consonant.check(false);
         };
-        if consonant {
+        if consonant || self.sag != 0.0 {
             return Err("a vowel and a consonant".into());
         }
         within("hold", self.hold, 0.0..=1.0)?;
@@ -260,7 +317,10 @@ impl Alphabet {
         if !(self.sign.iter()).any(|sign| sign.ipa == self.weak && sign.vowel.is_some()) {
             return Err(format!("weak: \"{}\" is no vowel of the table", self.weak));
         }
-        (self.weak_stop.check()).map_err(|why| format!("weak_stop: {why}"))?;
+        within("beside", self.beside, -200.0..=0.0)?;
+        for (name, language) in &self.language {
+            (language.check()).map_err(|why| format!("language {name}: {why}"))?;
+        }
         for (k, sign) in self.sign.iter().enumerate() {
             let ipa = &sign.ipa;
             if ipa.is_empty() {
@@ -361,7 +421,12 @@ pub(crate) enum Mouth<'a> {
 }
 
 /// `score`'s words laid out, channel `c`'s as `mouths[c]` sings them.
-pub(crate) fn lay(score: &Score, mouths: &[Mouth<'_>], ipa: &Alphabet) -> Result<Sung, Refusal> {
+pub(crate) fn lay(
+    score: &Score,
+    mouths: &[Mouth<'_>],
+    ipa: &Alphabet,
+    language: &Language,
+) -> Result<Sung, Refusal> {
     let mut sung = Sung {
         score: score.clone(),
         ends: score.notes.iter().map(|n| n.end()).collect(),
@@ -371,6 +436,7 @@ pub(crate) fn lay(score: &Score, mouths: &[Mouth<'_>], ipa: &Alphabet) -> Result
     };
     let mut layer = Layer {
         ipa,
+        weak: language.weak_stop,
         tempo: &score.tempo,
         made: Vec::new(),
         signed: Vec::new(),
@@ -398,6 +464,8 @@ pub(crate) fn lay(score: &Score, mouths: &[Mouth<'_>], ipa: &Alphabet) -> Result
 /// The work of laying a breath's words out.
 struct Layer<'a> {
     ipa: &'a Alphabet,
+    /// The language's weak stops.
+    weak: Option<WeakStop>,
     tempo: &'a TempoMap,
     /// The phones made: whose, of which sign.
     made: Vec<(&'a Singer, usize)>,
@@ -415,6 +483,12 @@ impl<'a> Layer<'a> {
         words: &[Word],
         first: usize,
     ) -> Result<(), Refusal> {
+        if singer.is_none() {
+            // The first of the networks' signs is the one a mouth relaxes to.
+            let mut signs = self.ipa.sign.iter();
+            let weak = signs.position(|sign| sign.ipa == self.ipa.weak);
+            self.phone(None, weak.ok_or_else(|| Error::invalid("no weak vowel"))?)?;
+        }
         let score = &self.out.score;
         let note = score.notes[self.note as usize];
         let (mut onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
@@ -487,6 +561,17 @@ impl<'a> Layer<'a> {
                 }
             }
             let place = next.map_or(end, |(at, _)| *at);
+            let mut weak = vec![0.0; sounds.len()];
+            if let (None, Some(rule), Some((_, syllable))) = (singer, self.weak, next) {
+                let until = read.get(k + 1).map_or(end, |(at, _)| *at);
+                let mut quick = self.seconds(place, until)?;
+                if let Some((before, _)) = k.checked_sub(1).map(|k| &read[k]) {
+                    quick = quick.min(self.seconds(*before, place)?);
+                }
+                let vowel = &self.ipa.sign[syllable.signs[syllable.vowel]];
+                let bare = vowel.ipa == self.ipa.weak;
+                self.weaken(&rule, &mut sounds, &mut weak, quick, bare);
+            }
             let need: f64 = sounds.iter().map(|&(_, hold)| hold).sum();
             // A vowel straight after a vowel is glided to.
             let open = (sounds.last()).is_none_or(|&(s, _)| self.ipa.sign[s].vowel.is_some());
@@ -525,8 +610,8 @@ impl<'a> Layer<'a> {
             // One after another; `run` is where the vowels' glide has got to.
             let (mut at, mut run) = (from, from);
             for (i, &(sound, hold)) in sounds.iter().enumerate() {
-                if i == ended && singer.is_some() {
-                    self.step(place, (at, to))?;
+                if i == ended && !(k == 0 && singer.is_none()) {
+                    self.step(singer.is_none(), place, (at, to))?;
                 }
                 let sign = &self.ipa.sign[sound];
                 let pace = pace * if firm(sound) { 1.0 } else { soft };
@@ -544,12 +629,14 @@ impl<'a> Layer<'a> {
                         RampParam::Consonant
                     };
                     self.record(param, at..until, phone, pace);
+                    if weak[i] > 0.0 {
+                        self.record(RampParam::Weak, at..until, 0, (weak[i] * ONE as f64) as i64);
+                    }
                 }
                 at = until;
             }
-            // A network's voice plans its pitch from the notes as they are written.
-            if ended == sounds.len() && singer.is_some() {
-                self.step(place, (at, at))?;
+            if ended == sounds.len() && !(k == 0 && singer.is_none()) {
+                self.step(singer.is_none(), place, (at, at))?;
             }
             if let Some((_, syllable)) = next
                 && k > 0
@@ -574,6 +661,44 @@ impl<'a> Layer<'a> {
         (seconds / whole * self.tempo.grid() as f64) as u64
     }
 
+    /// Shortens each t, k, and p of `sounds` that stands after a hiss or before the weak vowel,
+    /// which comes next if `bare`, and says how much in `weak`: beside a syllable `quick` seconds
+    /// long.
+    fn weaken(
+        &self,
+        rule: &WeakStop,
+        sounds: &mut [(usize, f64)],
+        weak: &mut [f64],
+        quick: f64,
+        bare: bool,
+    ) {
+        let much = rule.share(quick);
+        let shorter = |hold: &mut f64, most: f64| *hold -= much * (*hold - most).max(0.0);
+        for i in 0..sounds.len() {
+            let sign = &self.ipa.sign[sounds[i].0];
+            let hissed = i > 0 && self.ipa.sign[sounds[i - 1].0].kind() == Kind::Hiss;
+            let bare = bare && i + 1 == sounds.len();
+            // One with a voice under it is weak as it is, and a glottal stop has no burst.
+            let hard = sign.consonant.burst > 0.0 && sign.consonant.mouth[0][2] >= 40.0;
+            if !hard || !(hissed || bare) {
+                continue;
+            }
+            weak[i] = much;
+            shorter(&mut sounds[i].1, rule.hold);
+            if hissed && bare {
+                shorter(&mut sounds[i - 1].1, rule.hiss);
+            }
+        }
+    }
+
+    /// The seconds from `from` to `to`, over every turn of the tempo between.
+    fn seconds(&self, from: u64, to: u64) -> Result<f64, Error> {
+        let (from, to) = (self.tempo.seconds(from), self.tempo.seconds(to));
+        let long = to.zip(from).and_then(|(to, from)| to.checked_sub(from));
+        let long = long.ok_or_else(|| Error::invalid("a syllable past the piece's end"))?;
+        Ok(long.num() as f64 / long.den() as f64)
+    }
+
     /// The breath sounds from `from` to `to`: from before its first beat, and past its written end.
     fn sound(&mut self, from: u64, to: u64) -> Result<(), Error> {
         let onset = self.time(from)?;
@@ -585,8 +710,9 @@ impl<'a> Layer<'a> {
     }
 
     /// The note's pitch that steps at `beat` steps while its consonants are sung, `from` to `to`, but
-    /// no sooner than half way from the step in front of it: a short note held there is heard.
-    fn step(&mut self, beat: u64, (from, to): (u64, u64)) -> Result<(), Error> {
+    /// no sooner than half way from the step in front of it: a short note held there is heard. A
+    /// network is `told` where, and its notes stay as they are written.
+    fn step(&mut self, told: bool, beat: u64, (from, to): (u64, u64)) -> Result<(), Error> {
         let at = self.time(beat)?;
         let ramps = &self.out.score.note_ramps;
         let (mut before, mut last) = (Fixed::ZERO, None);
@@ -604,7 +730,18 @@ impl<'a> Layer<'a> {
                 };
                 let mut place = from + ((to - from) as f64 * leaves) as u64;
                 if let Some(last) = last {
-                    place = place.max(self.ticks(last)?.midpoint(beat));
+                    let last = self.ticks(last)?;
+                    let mut steps = (self.out.sounds.iter().rev())
+                        .take_while(|r| r.owner == self.note)
+                        .filter(|r| r.param == RampParam::Leaves);
+                    let left = steps.find(|r| r.to == last).map_or(last, |r| r.from);
+                    place = place.max(left.midpoint(beat));
+                }
+                if told {
+                    if place < beat {
+                        self.record(RampParam::Leaves, place..beat, 0, 0);
+                    }
+                    break;
                 }
                 self.out.score.note_ramps[k].from = self.time(place)?;
                 break;
@@ -696,6 +833,10 @@ impl Sung {
             .iter_mut()
             .for_each(|r| r.note = place[r.note as usize]);
         ramps.sort_by_key(|r| (r.note, r.from, r.param));
+        (self.score.words.iter_mut()).for_each(|w| w.note = place[w.note as usize]);
+        (self.score.words).sort_by_key(|w| (w.note, w.at));
+        (self.score.marks.iter_mut()).for_each(|m| m.note = place[m.note as usize]);
+        (self.score.marks).sort_by_key(|m| (m.note, m.at));
         (self.sounds.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);
         self.sounds.sort_by_key(|r| (r.owner, r.from));
     }

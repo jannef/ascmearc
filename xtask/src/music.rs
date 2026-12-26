@@ -433,6 +433,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
              w: ʃtra lae̯ _ hɛmt bis\n"
                 .to_string(),
             "[[score.voice]]\nid = \"1\"\nwords = true\n\
+             [play]\nlanguage = \"german\"\n\
              [[play.voice]]\nid = \"1\"\npatch = \"singer\"\n"
                 .to_string(),
         ),
@@ -441,6 +442,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
              w: ʃtra lae̯ _ hɛmt bis\nV:B\nC,4|E,4|\n"
                 .to_string(),
             "[[score.voice]]\nid = \"A\"\nwords = true\n[[score.voice]]\nid = \"B\"\n\
+             [play]\nlanguage = \"german\"\n\
              [[play.voice]]\nid = \"A\"\nnetwork = \"x\"\n\
              [[play.voice]]\nid = \"B\"\npatch = \"sine\"\n\
              [score.loop]\nfrom = \"1\"\nrest = 0\n"

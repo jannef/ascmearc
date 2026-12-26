@@ -5,7 +5,7 @@ allow-expect-in-tests = true
 
 # The synthesiser's float rule (`crates/ascmearc-synth/clippy.toml`, the same list): every `std`
 # float method whose last bits are the platform's is refused, so that only the operations IEEE
-# 754 defines exactly make a number here. The crate calls no `libm` function at all.
+# 754 defines exactly make a number here. The crate calls `libm` in `sing.rs` and nowhere else.
 disallowed-methods = [
     { path = "f64::sin", reason = "the platform's last bits differ: use libm::sin" },
     { path = "f64::cos", reason = "the platform's last bits differ: use libm::cos" },

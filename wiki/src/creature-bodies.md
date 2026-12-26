@@ -248,7 +248,12 @@ An arbalester is the best of the sharpshooters. A kobold alchemist, a goblin fir
 cultist chymist are [bombers](creature-powers.md#throws). An orc warlord is a berserker who has
 outlived the rest.
 
-A berserker can be driven to [rage](rage.md). One blow that takes a third of its
+A berserker [charges](talents-fighting.md#talent-charge), as a [warrior](class-warrior.md) does: from
+a distance, along a straight open way, for its own [stamina](stances.md#stamina). A tight corner or
+a friend of its own on the line keeps it from charging. In each of its turns when it could charge or
+use a [weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
+
+It can also be driven to [rage](rage.md). One blow that takes a third of its
 [hit points](hit-points.md#hit-points) may do it, unless its will holds.
 
 {{#include generated/callings.md}}

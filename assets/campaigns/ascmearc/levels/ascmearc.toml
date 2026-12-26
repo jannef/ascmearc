@@ -281,6 +281,9 @@ area = [10, 40, 64, 59]
 name = "Micelfenn"
 area = [65, 32, 96, 59]
 
+# The water and its causeway, the way to the dukes' seat: as the hero comes down the Rhine to the
+# Gibichungs' hall. Heretogaburg has its own.
 [[region]]
 name = "Grægsæ"
 area = [97, 45, 119, 59]
+music = { pieces = ["goetterdaemmerung_rhine_journey"], repeats = 1, silence = 600 }

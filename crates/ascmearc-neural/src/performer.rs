@@ -241,7 +241,23 @@ pub struct Phrase {
     best: Option<(Vec<Moment>, f32)>,
 }
 
+impl Moment {
+    /// So large a share of the way to another.
+    #[must_use]
+    pub fn towards(&self, to: &Self, share: f32) -> Self {
+        let mix = |a: f32, b: f32| a + (b - a) * share;
+        Self {
+            key: mix(self.key, to.key),
+            level: mix(self.level, to.level),
+            bright: mix(self.bright, to.bright),
+        }
+    }
+}
+
 impl Performer {
+    /// The [`Moment::level`] up to which nothing sounds.
+    pub const SILENT: f32 = FLOOR + 1.0;
+
     /// From its weights: the layer the inputs enter by, the recurrent ones, and the one the answer
     /// leaves by. `None` when they are too many or too few, or there are no nodes or no parts.
     ///
@@ -271,6 +287,12 @@ impl Performer {
             layers,
             leave,
         })
+    }
+
+    /// How large it is.
+    #[must_use]
+    pub fn shape(&self) -> Shape {
+        self.shape
     }
 
     /// Begins a phrase, its notes in order, of `length` hundredths of a second or one more where that
@@ -372,16 +394,8 @@ fn hundredths(steps: &[Moment]) -> Vec<Moment> {
     let one = |k: usize| {
         let at = (k as f32 - 0.5 * (STEP as f32 - 1.0)) / STEP as f32;
         let at = at.clamp(0.0, steps.len() as f32 - 1.0);
-        let (a, b) = (
-            steps[at as usize],
-            steps[(at as usize + 1).min(steps.len() - 1)],
-        );
-        let mix = |a: f32, b: f32| a + (b - a) * (at - at as usize as f32);
-        Moment {
-            key: mix(a.key, b.key),
-            level: mix(a.level, b.level),
-            bright: mix(a.bright, b.bright),
-        }
+        let next = steps[(at as usize + 1).min(steps.len() - 1)];
+        steps[at as usize].towards(&next, at - at as usize as f32)
     };
     (0..steps.len() * STEP).map(one).collect()
 }
@@ -588,14 +602,14 @@ fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
 
 /// How many semitones the middle of a note lies off its key, `time` telling when each moment is.
 /// `None` where it was not sung.
-pub(crate) fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
+fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
     let at = |share: f32| note.on + share * (note.off - note.on);
     let keys = among(sung, time, at(0.35), at(0.8)).iter().map(|x| x.key);
     (keys.len() > 0).then(|| middle(keys.collect()) - note.key)
 }
 
 /// The moments from `a` to `b` seconds, one at the least; none where `a` is past the end.
-pub(crate) fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
+fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
     let from = |t| (0..sung.len()).find(|k| time(*k) >= t);
     let Some(a) = from(a) else {
         return &[];
@@ -604,7 +618,7 @@ pub(crate) fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> 
 }
 
 /// The one in the middle, or the mean of the two that are; 0 of none.
-pub(crate) fn middle(mut x: Vec<f32>) -> f32 {
+fn middle(mut x: Vec<f32>) -> f32 {
     x.sort_by(f32::total_cmp);
     match x.len() {
         0 => 0.0,
@@ -628,7 +642,7 @@ fn at_loudness(notes: &[Note], draw: &mut [Moment], loud: f32, brighter: f32) {
     let level = loud - of(|x| x.level).max(QUIET);
     let bright = brighter * loud - of(|x| x.bright);
     for moment in draw {
-        if moment.level > FLOOR + 1.0 {
+        if moment.level > Performer::SILENT {
             moment.level += level;
         }
         moment.bright += bright;

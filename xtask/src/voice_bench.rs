@@ -1,19 +1,30 @@
 //! `cargo xtask voice-bench [NODES]`: what a voice of the networks costs (`ascmearc-neural`), on
 //! one thread: 10 s of song by 1, 8, and 32 voices in turn, and by one whose vowels are made
 //! clearer, 8 frames at a time as the music's render thread asks for them, on weights of no meaning,
-//! with the shape of the singers' own unless `NODES` says how many nodes; then what a breath's
-//! consonants cost, and a phrase of 6 s by the performer, all its draws made. It prints the share of
-//! real time and the slowest block. Nothing is played.
+//! with the shape of the singers' own unless `NODES` says how many nodes; then a whole breath of
+//! 10 s with words and one without, and a phrase of 6 s by the performer, all its draws made. It
+//! prints the share of real time and the slowest block. Nothing is played.
 
 use std::time::Instant;
 
+use ascmearc_music::sing::{Artist, Line, Mouth, Performance, Studio, Take};
+use ascmearc_music::told::Usual;
 use ascmearc_neural::{
-    Asked, Breath, Colour, Consonant, Desk, Dip, HOP, Held, Network, Note, Peak, Performer, Pose,
-    RATE, Shape, Sieve, Singer, Voice, Wish,
+    Asked, Colour, Consonant, Desk, Dip, HOP, Held, Moment, Network, Note, Peak, Performer, Pose,
+    Poser, RATE, Shape, Singer, Voice, Wish,
 };
 
 /// Frames a block.
 const BLOCK: usize = 8;
+
+/// A performer as large as today's.
+const SHAPE: Shape = Shape {
+    manner: 16,
+    place: 8,
+    nodes: 256,
+    layers: 3,
+    parts: 8,
+};
 
 /// A mouth of no meaning.
 const POSE: Pose = Pose {
@@ -93,12 +104,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
             1000.0 * long,
         );
     }
-    consonants();
+    breaths()?;
     phrase()
 }
 
-/// 40 consonants of a breath of 10 s, each with a nose and a hiss, and every fourth with an h's breath.
-fn consonants() {
+/// A breath of 10 s as a singer with words has it, 40 consonants in it, and as a string player.
+fn breaths() -> Result<(), String> {
     let made = Consonant {
         mouth: [[2000.0, 0.5, 20.0]; 5],
         into: 0.045,
@@ -106,7 +117,7 @@ fn consonants() {
         shut: 0.012,
         nose: Some([270.0, -1.0, 100.0]),
         dip: [1800.0, 500.0],
-        noise: [7800.0, 0.3, -26.0, 5500.0],
+        noise: [7800.0, 0.3, -18.7, 5500.0],
         ..Consonant::default()
     };
     let one = |k: u8| Held {
@@ -119,31 +130,99 @@ fn consonants() {
         pace: 1.0,
         ..Held::default()
     };
-    let held: Vec<Held> = (0..40).map(one).collect();
-    let steps = 10 * RATE as usize / Breath::STEP;
-    let start = Instant::now();
-    let poses = vec![POSE; 10 * RATE as usize / HOP];
-    if let Some(mut breath) = Breath::new(&held, [9.0, 10.0], 1.0, 1, poses) {
-        let (mut sound, mut sieve) = ([0.25; Breath::STEP], Sieve::new());
-        (0..steps).for_each(|_| breath.pass(&mut sound, &mut sieve));
+    let line = |words: bool| Line {
+        notes: vec![Note {
+            on: 0.0,
+            off: 10.0,
+            key: 69.0,
+        }],
+        manner: vec![0.0; 16],
+        loud: 0.0,
+        vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
+        consonants: (0..if words { 40 } else { 0 })
+            .map(|k| (one(k), 0.0))
+            .collect(),
+        end: 10.0,
+        seed: 1,
+    };
+    let performance = Performance {
+        first: -0.1,
+        moments: vec![
+            Moment {
+                key: 69.0,
+                level: 0.0,
+                bright: 0.0,
+            };
+            1020
+        ],
+    };
+    for (name, nodes, words) in [("a singer", 144, true), ("a string player", 144, false)] {
+        let artist = artist(nodes, words)?;
+        let (mut studio, mut sound) = (Studio::new(&artist), Vec::new());
+        let begun = Instant::now();
+        let mut take = Take::new(&artist, &line(words), &performance).ok_or("no take")?;
+        let (mut slowest, mut first) = (begun.elapsed().as_secs_f64(), None);
+        loop {
+            let start = Instant::now();
+            let more = take.go_on(&artist, &mut studio, &mut sound);
+            slowest = slowest.max(start.elapsed().as_secs_f64());
+            if !sound.is_empty() && first.is_none() {
+                first = Some(begun.elapsed().as_secs_f64());
+            }
+            if !more {
+                break;
+            }
+        }
+        println!(
+            "a breath of 10 s by {name}: {:.2} % of one thread, the first sample after {:.0} ms, the slowest piece {:.2} ms",
+            100.0 * begun.elapsed().as_secs_f64() * f64::from(RATE) / sound.len() as f64,
+            1000.0 * first.unwrap_or(0.0),
+            1000.0 * slowest,
+        );
     }
-    println!(
-        "40 consonants laid on 10 s of a voice: {:.3} % of one thread",
-        10.0 * start.elapsed().as_secs_f64(),
-    );
+    Ok(())
+}
+
+/// Someone of no meaning, of the size of today's.
+fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
+    let singer = Singer::new(1.0, [0.0; 4], &[0.0; 16]);
+    let sizes = singer.sizes(nodes, 7);
+    let mouth = || {
+        Some(Mouth {
+            poser: Poser::new(16, 128, &vec![0.001; Poser::weights(16, 128)])?.into(),
+            place: vec![0.0; 16],
+            size: 1.0,
+            clearer: [0.5, 1.0],
+        })
+    };
+    Ok(Artist {
+        voice: Network::new(sizes, &vec![0.001; sizes.weights()])
+            .ok_or("no voice")?
+            .into(),
+        singer,
+        performer: Performer::new(SHAPE, &vec![0.001; SHAPE.weights()])
+            .ok_or("no performer")?
+            .into(),
+        place: vec![0.0; SHAPE.place],
+        brighter: 1.0,
+        stray: 0.5,
+        usual: [[22.0, -12.0]; 5],
+        breath: 0.0,
+        low: [[[46.0, -9.0], [54.0, 0.0]], [[45.0, 0.5], [52.0, 1.0]]],
+        mouth: match words {
+            true => Some(mouth().ok_or("no mouth")?),
+            false => None,
+        },
+        manner: Vec::new(),
+        zero: Usual::default(),
+        gain: 0.0,
+    })
 }
 
 /// The performer, on notes that no weight has a meaning for: none of its draws is true, so it makes
 /// them all.
 fn phrase() -> Result<(), String> {
-    let shape = Shape {
-        manner: 16,
-        place: 8,
-        nodes: 256,
-        layers: 3,
-        parts: 8,
-    };
-    let performer = Performer::new(shape, &vec![0.001; shape.weights()]).ok_or("no performer")?;
+    let performer = Performer::new(SHAPE, &vec![0.001; SHAPE.weights()]).ok_or("no performer")?;
     let note = |k: u8| Note {
         on: 0.1 + 0.5 * f32::from(k),
         off: 0.6 + 0.5 * f32::from(k),

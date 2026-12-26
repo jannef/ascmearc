@@ -44,6 +44,10 @@ const HAGEN_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_hagen_call.toml");
 const DAWN: &str = include_str!("../../../../../assets/music/goetterdaemmerung_dawn.abc");
 const DAWN_FILE: &str = include_str!("../../../../../assets/music/goetterdaemmerung_dawn.toml");
+const JOURNEY: &str =
+    include_str!("../../../../../assets/music/goetterdaemmerung_rhine_journey.abc");
+const JOURNEY_FILE: &str =
+    include_str!("../../../../../assets/music/goetterdaemmerung_rhine_journey.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -664,6 +668,62 @@ fn dawn_grows_from_one_tune_and_one_call_whatever_the_instrument_is_written_in()
     for channel in &s.channels {
         for p in line(&channel.id, 60, 61).iter().rev().take(1) {
             assert!([0, 3, 5, 7, 9].contains(&(p % 12)), "{}: {p}", channel.id);
+        }
+    }
+}
+
+#[test]
+fn the_rhine_journey_carries_one_horn_call_through_the_orchestra_into_the_dark() {
+    let s = game_piece(JOURNEY, JOURNEY_FILE);
+    // The meters: 4/4, 6/8 from 36, 3/4 from 54, 9/8 from 209, 3/4 from 234; the fermata of 38 adds none.
+    let bar = |n: i64| -> Time {
+        let spans = [(36, 8), (54, 6), (209, 6), (234, 9), (259, 6)];
+        let (mut at, mut first) = (0, 1);
+        for (end, each) in spans {
+            at += (n.min(end) - first).max(0) * each;
+            first = end;
+        }
+        Time::new(at, 8).expect("a time")
+    };
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // The hero's horn from below, and who takes it up: horn, oboe, the low horns with cellos and basses.
+    let call = [0, 7, 4, 0, 2, 4, 5];
+    for (id, bar, from) in [
+        ("HrT", 36, 65),
+        ("HrT", 39, 65),
+        ("HrT", 49, 65),
+        ("Hr1", 83, 65),
+        ("Ob1", 93, 72),
+        ("Pzl", 103, 53),
+        ("Hr7", 113, 48),
+        ("Vc", 113, 48),
+    ] {
+        assert_eq!(line(id, bar, bar + 3)[..7], up(&call, from), "{id} {bar}");
+    }
+    // The Gibichungs' call in the dark, each lower or stranger: horn, low horn, bass trumpet in minor.
+    let gibichungs = |third: i64| [0, 0, 5, 0, 0, 5, 5 + third, 12];
+    for (id, bar, from, third) in [
+        ("Hr2", 239, 53, 4),
+        ("Hr4", 242, 41, 4),
+        ("BTr", 246, 47, 3),
+    ] {
+        assert_eq!(line(id, bar, bar + 2), up(&gibichungs(third), from), "{id}");
+    }
+    // The strings have gone, and the brass closes on F sharp.
+    for id in ["Vl1", "Vl2", "Br", "Vc", "CB"] {
+        assert_eq!(line(id, 241, 258), Vec::<i64>::new(), "{id}");
+    }
+    for channel in &s.channels {
+        for p in line(&channel.id, 258, 258) {
+            assert!([1, 6, 10].contains(&(p % 12)), "{}: {p}", channel.id);
         }
     }
 }

@@ -6,21 +6,23 @@ use ascmearc_score::join::Seam;
 use ascmearc_score::score::{Marks, Score};
 use ascmearc_score::time::Time;
 
-use crate::networks::{NAME, Stress, Sung, Written};
+use crate::bytes::{In, Out};
+use crate::networks::{NAME, Networks, Stress, Sung, Written};
 use crate::packed::{PackedPiece, PlaybackLimits, pack, pack_sung};
 use crate::playback::{Playback, Refusal};
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
-use crate::words::{Alphabet, Mix, Sign};
+use crate::told::{self, Usual};
+use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
-const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
-const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\n";
+pub(crate) const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
+pub(crate) const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// "a", and "m" (0.08 s).
-fn alphabet() -> Alphabet {
+pub(crate) fn alphabet() -> Alphabet {
     let mix = Mix {
         ah: 1.0,
         ..Mix::default()
@@ -38,9 +40,29 @@ fn alphabet() -> Alphabet {
         spill: 0.8,
         free: 0.1,
         held: 1.5,
+        beside: -7.0,
         falls: 0.3,
         rises: 0.7,
         weak: "a".into(),
+        language: [
+            (
+                "one".into(),
+                Language {
+                    gone: 0.4,
+                    weak_stop: Some(WeakStop {
+                        hold: 0.05,
+                        burst: 0.01,
+                        softer: 8.0,
+                        leak: -36.0,
+                        hiss: 0.1,
+                        all: 0.25,
+                        none: 0.45,
+                    }),
+                },
+            ),
+            ("two".into(), Language::default()),
+        ]
+        .into(),
         clear: [0.0, -8.0, -14.0, -20.0, -18.0],
         sign: vec![
             Sign {
@@ -58,6 +80,38 @@ fn alphabet() -> Alphabet {
                 },
                 ..sign("m")
             },
+            Sign {
+                vowel: Some(Mix {
+                    ee: 1.0,
+                    ..Mix::default()
+                }),
+                ..sign("i")
+            },
+            Sign {
+                hold: 0.1,
+                sag: 1.5,
+                consonant: Phone {
+                    mouth: [[300.0, 0.0, 70.0]; 5],
+                    into: 0.03,
+                    out: 0.03,
+                    shut: 0.01,
+                    burst: 0.02,
+                    ..Phone::default()
+                },
+                ..sign("t")
+            },
+            Sign {
+                hold: 0.2,
+                consonant: Phone {
+                    mouth: [[300.0, 0.0, 70.0]; 5],
+                    into: 0.03,
+                    out: 0.03,
+                    shut: 0.01,
+                    noise: [3000.0, 0.0, -20.0, 5000.0],
+                    ..Phone::default()
+                },
+                ..sign("ʃ")
+            },
         ],
         ..Alphabet::default()
     }
@@ -66,7 +120,11 @@ fn alphabet() -> Alphabet {
 fn timed(abc: &str, perf: &str, playback: &Playback) -> TimedScore<Vec<u8>> {
     let score = score(&format!("{HEAD}{abc}"), perf);
     let limits = PlaybackLimits::DEFAULT;
-    let packed = pack_sung(&score, playback, &patches(), &limits, &alphabet()).expect("it packs");
+    let playback = match &playback.language {
+        Some(_) => playback.clone(),
+        None => playback.clone().language("one"),
+    };
+    let packed = pack_sung(&score, &playback, &patches(), &limits, &alphabet()).expect("it packs");
     let built = TimedScore::build(&packed, RATE, Quality::Auto).expect("it is timed");
     TimedScore::new(built.bytes().to_vec()).expect("its bytes hold")
 }
@@ -201,6 +259,30 @@ fn a_note_has_its_syllables_stress() {
     assert_eq!(stress, [Main, None, None, Main]);
 }
 
+/// A breath whose consonant comes before another voice's beat keeps its stress and its marks.
+#[test]
+fn a_breath_begun_earlier_keeps_what_is_its_own() {
+    let abc = "V:A\nz15/16 C33/16 z|\nw: a\nV:B\nz !accent!C2 z|\nw: ˈma\n";
+    let perf = format!(
+        "{}{}",
+        WORDS.replace("\"1\"", "\"A\""),
+        WORDS.replace("\"1\"", "\"B\"")
+    );
+    let play = Playback::default().network("A", "x").network("B", "x");
+    let timed = timed(abc, &perf, &play);
+    let first = timed.breath(0).expect("one");
+    assert_eq!(first.channel, 1, "its m is before the other's beat");
+    let own = |k: u32| {
+        let breath = timed.breath(k).expect("a breath");
+        let note = timed.written(&breath).next().expect("a note");
+        (note.stress, note.marks.bits() != 0)
+    };
+    assert_eq!(
+        [own(0), own(1)],
+        [(Stress::Main, true), (Stress::None, false)]
+    );
+}
+
 /// Two pieces apart in their trims and their voices' gains are as loud as they are marked on both
 /// sides of a seam, and the mix has the rest, in a breath held over it too.
 #[test]
@@ -213,7 +295,7 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
     };
     let first = piece("!p!C2 !f!D2|\nw: a a", -9, 0);
     let second = piece("!f!D2 !p!E2|z2 !f!C2|\nw: a a a", -11, -3);
-    let play = Playback::default().network("1", "x");
+    let play = Playback::default().network("1", "x").language("one");
     let told = |tied: &[u16]| {
         let seam = Seam {
             leave: Time::WHOLE,
@@ -253,6 +335,188 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
         (mix, moves),
         (vec![-9.0, -14.0], vec![(0.0, -5.0), (-5.0, -5.0)])
     );
+}
+
+/// A performer is told each note's times, its loudness over the usual, and what a hairpin makes of
+/// a long one.
+#[test]
+fn a_performer_is_told_its_notes() {
+    let of = |abc: &str, loud: f64| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let breath = timed.breath(0).expect("one");
+        let networks = timed.networks().expect("they read");
+        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
+        (
+            timed.told(&networks, &breath, Usual { loud, swing: 2.0 }),
+            gains,
+        )
+    };
+    let (told, gains) = of("z C/ !f!E|\nw: ma a", -4.0);
+    let times: Vec<_> = told.iter().map(|t| (t.note.on, t.note.key)).collect();
+    // From the m in front of the first beat, and from where the second vowel is glided to.
+    assert_eq!(times, [(0.0, 60.0), (0.52, 64.0)]);
+    assert_eq!(told[0].note.off, told[1].note.on);
+    let first = ((gains[0] + 4.0) / 8.0) as f32;
+    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.0, 0.0]);
+    let (told, gains) = of("C2 z2|\nw: a", 0.0);
+    assert_eq!(
+        told[0].manner,
+        [(gains[0] / 8.0) as f32, 1.0, 0.0, 0.25, 1.0]
+    );
+    let (told, gains) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", 0.0);
+    let [loud, _, rise, ..] = told[0].manner;
+    assert!(
+        8.0 * loud > gains[0] as f32 + 3.0 && 8.0 * rise > 2.0,
+        "{told:?}"
+    );
+    // A hairpin that begins with the next note is not this one's.
+    let (told, gains) = of("!p!C/4 !f!!>(!E4!>)! z|\nw: a a", 0.0);
+    assert_eq!(told[0].manner[0], (gains[0] / 8.0) as f32);
+    // Half of the breath's time is written as loud as that or louder.
+    assert_eq!(told::loud(&told), 8.0 * told[1].manner[0]);
+    let (told, _) = of("!f!!>(!C4!>)!|!p!z4|\nw: a", 0.0);
+    assert!(8.0 * told[0].manner[2] < -2.0, "{told:?}");
+}
+
+/// With words a note begins where the voice leaves for it, the first with its first consonant that
+/// has a voice, and the last ends with the last that has one; its loudness is still the written
+/// note's.
+#[test]
+fn a_performers_notes_are_as_the_voice_meets_them() {
+    let of = |abc: &str| {
+        let timed = timed(
+            abc,
+            WORDS,
+            &Playback::default().network("1", "x").language("one"),
+        );
+        let networks = timed.networks().expect("they read");
+        let breath = timed.breath(0).expect("one");
+        let told = timed.told(&networks, &breath, Usual::default());
+        let end = breath.length as f32 / RATE as f32;
+        let written: Vec<_> = timed.written(&breath).collect();
+        let consonants = timed.consonants(&networks, &breath);
+        (told, written, consonants, end)
+    };
+    let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-3, "{a} {b}");
+    let (told, written, consonants, end) = of("z C E C z3|\nw: tma mi tam");
+    // The t is sung first, and has no voice.
+    near(told[0].note.on, 0.1);
+    let beat = |k: usize| written[k].from as f32 / RATE as f32;
+    near(beat(0), 0.18);
+    // It rises late in the m's 0.08 s, and falls early in the t's 0.1.
+    near(told[1].note.on, beat(1) - 0.3 * 0.08);
+    near(told[2].note.on, beat(2) - 0.7 * 0.1);
+    assert_eq!(told[0].note.off, told[1].note.on);
+    near(told[2].note.off, end - 0.02);
+    let held: Vec<_> = (consonants.iter())
+        .map(|(h, sag)| (h.last, (sag * 100.0).round() / 100.0, h.made.mouth[0][2]))
+        .collect();
+    let (m, t) = ((None, 0.0, 6.0), (None, 1.5, 70.0));
+    assert_eq!(held, [t, m, m, t, (Some(0.4), 0.0, 6.0)]);
+    near(consonants[1].0.at, 0.1);
+    // One with no voice shuts it off.
+    let (told, _, consonants, _) = of("C z3|\nw: at");
+    near(told[0].note.off, consonants[0].0.at + 0.03);
+}
+
+/// A t before the weak vowel is short in a quick syllable and as the table has it in a slow one.
+#[test]
+fn a_quick_syllables_t_is_weak() {
+    let of = |abc: &str| {
+        let timed = timed(
+            abc,
+            WORDS,
+            &Playback::default().network("1", "x").language("one"),
+        );
+        let networks = timed.networks().expect("they read");
+        let breath = timed.breath(0).expect("one");
+        let held = timed.consonants(&networks, &breath);
+        let seconds = |h: &ascmearc_neural::Held| h.to - h.at;
+        (seconds(&held[0].0), held[0].0.leak)
+    };
+    let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-3, "{a} {b}");
+    // The weak vowel of this table is the "a".
+    let (long, leak) = of("C/ C/ z3|\nw: i ta");
+    near(long, 0.1);
+    assert_eq!(leak, None);
+    let (long, leak) = of("C// C// z3|\nw: i ta");
+    near(long, 0.05);
+    assert_eq!(leak, Some(-36.0));
+    // Another vowel has none of it.
+    let (_, leak) = of("C// C// z3|\nw: a ti");
+    assert_eq!(leak, None);
+    // After a hiss it is weak before any vowel; the hiss itself is shorter before the weak one
+    // alone.
+    let all = |abc: &str| {
+        let timed = timed(
+            abc,
+            WORDS,
+            &Playback::default().network("1", "x").language("one"),
+        );
+        let networks = timed.networks().expect("they read");
+        let held = timed.consonants(&networks, &timed.breath(0).expect("one"));
+        assert_eq!([held[0].0.leak, held[1].0.leak], [None, Some(-36.0)]);
+        let seconds = |k: usize| held[k].0.to - held[k].0.at;
+        seconds(0) / seconds(1)
+    };
+    // The long note in front has room for them.
+    near(all("C2 C// z|\nw: i ʃta"), 0.1 / 0.05);
+    near(all("C2 C// z|\nw: a ʃti"), 0.2 / 0.05);
+    // A glottal stop is no t: nothing of it leaks.
+    let mut ipa = alphabet();
+    ipa.sign[3].consonant.burst = 0.0;
+    let score = score(&format!("{HEAD}C2 C// z|\nw: i ta"), WORDS);
+    let play = Playback::default().network("1", "x").language("one");
+    let packed = pack_sung(&score, &play, &patches(), &PlaybackLimits::DEFAULT, &ipa);
+    let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto).expect("timed");
+    let networks = built.networks().expect("they read");
+    let held = built.consonants(&networks, &built.breath(0).expect("one"));
+    assert_eq!(held[0].0.leak, None);
+    // A language without such a rule: said in full, and with its voice to the end.
+    let timed = timed(
+        "C2 C// z|\nw: i tat",
+        WORDS,
+        &Playback::default().network("1", "x").language("two"),
+    );
+    let networks = timed.networks().expect("they read");
+    let held = timed.consonants(&networks, &timed.breath(0).expect("one"));
+    assert_eq!((held[0].0.leak, held[1].0.last), (None, Some(1.0)));
+}
+
+/// An instrument's breath, or a hum, has notes and nothing else.
+#[test]
+fn a_breath_without_words_is_its_notes() {
+    let timed = timed("z !f!C2 E z|", ONE, &Playback::default().network("1", "x"));
+    let networks = timed.networks().expect("they read");
+    let breath = timed.breath(0).expect("one");
+    let told = timed.told(&networks, &breath, Usual::default());
+    let end = breath.length as f32 / RATE as f32;
+    assert_eq!(told.len(), 1);
+    assert_eq!((told[0].note.on, told[0].note.off), (0.0, end));
+    assert!(timed.consonants(&networks, &breath).is_empty());
+    assert!(timed.vowels(&networks, &breath, 50).is_empty());
+}
+
+/// The voice's vowels are the breath's, frame by frame, in the voice's own order.
+#[test]
+fn a_voice_is_told_its_vowels() {
+    let vowels = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let networks = timed.networks().expect("they read");
+        let breath = timed.breath(0).expect("one");
+        let end = breath.length as usize * 200 / RATE as usize;
+        let frames = timed.vowels(&networks, &breath, end + 40);
+        (frames, end)
+    };
+    let (frames, end) = vowels("C E z2|\nw: a i", WORDS);
+    let (ah, ee) = ([1.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0, 0.0]);
+    assert_eq!((frames[0], frames[150], frames[end - 10]), (ah, ah, ee));
+    // The mouth relaxes to its weak vowel, here the "a", from just before the end on.
+    assert!(frames[end][0] > 0.0 && frames[end][0] < 0.2);
+    assert_eq!((frames.len(), frames[end + 39]), (end + 40, ah));
+    let whole = |f: &[f32; 5]| (f.iter().sum::<f32>() - 1.0).abs() < 1e-5;
+    assert!(frames.iter().all(whole));
+    assert!(vowels("C E z2|", ONE).0.is_empty());
 }
 
 /// The last note ends where it is written, though its consonant goes on, slid into or not.
@@ -403,7 +667,7 @@ fn a_hiss_keeps_how_it_follows_its_vowel() {
     (s.follows, s.ends) = (Some([0.3, -27.0]), Some(0.045));
     ipa.sign.extend([s, z]);
     let score = score(&format!("{HEAD}C D|\nw: sa za\n"), WORDS);
-    let playback = Playback::default().network("1", "someone");
+    let playback = Playback::default().network("1", "someone").language("one");
     let packed = pack_sung(
         &score,
         &playback,
@@ -425,4 +689,21 @@ fn a_hiss_keeps_how_it_follows_its_vowel() {
         );
     }
     assert_eq!(networks.signs.len(), 3);
+}
+
+/// The first of the signs is the one the mouth relaxes to, so bytes with another there are damaged.
+#[test]
+fn a_mouth_relaxes_to_a_vowel() {
+    let [vowel, consonant] = [0, 1].map(|k| alphabet().sign[k].clone());
+    let read = |signs: Vec<Sign>| {
+        let networks = Networks {
+            signs,
+            ..Networks::default()
+        };
+        let mut out = Out::default();
+        networks.write(&mut out);
+        Networks::read(&mut In::at(&out.0, 0)).map(|_| ())
+    };
+    assert_eq!(read(vec![vowel.clone(), consonant.clone()]), Ok(()));
+    assert!(read(vec![consonant, vowel]).is_err());
 }

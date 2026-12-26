@@ -213,7 +213,7 @@ fn an_area_spell_spares_the_casters_friends() {
     assert_eq!(cast.map(|(s, _)| s), Some(burning));
 }
 
-/// The hall with an ogre mage (rime, a cone; frost, a burst; magic missile, a bolt) of mana enough
+/// The hall with an ogre mage (rime, a cone; frost, a burst; ray of frost, a ray) of mana enough
 /// for anything; the mage.
 fn mage() -> (World, ActorId) {
     let mut w = world(HALL, "ogre+mage", "kobold");
@@ -251,7 +251,7 @@ fn cooling_it_casts_the_first_on_its_list_that_harms_no_area() {
     let (mut w, caster) = mage();
     let cooling = status(&w, "area_spell");
     w.afflict(caster, cooling, 1, None, &mut Vec::new());
-    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "magic_missile")));
+    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "ray_of_frost")));
 }
 
 #[test]
