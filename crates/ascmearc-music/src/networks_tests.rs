@@ -4,7 +4,7 @@ use ascmearc_synth::Phone;
 
 use ascmearc_score::score::{Marks, Score};
 
-use crate::networks::{NAME, Sung, Written};
+use crate::networks::{NAME, Stress, Sung, Written};
 use crate::packed::{PackedPiece, PlaybackLimits, pack, pack_sung};
 use crate::playback::{Playback, Refusal};
 use crate::render::render;
@@ -177,6 +177,17 @@ fn a_note_has_its_marks() {
         assert_eq!(rest.last(), Some(&none));
         assert_eq!(of("{D}C z3|\nw: a", perf), [slur, none]);
     }
+}
+
+/// A syllable's stress is the note's it begins on, after a grace too.
+#[test]
+fn a_note_has_its_syllables_stress() {
+    let abc = "C D {F}E F|\nw: ˈma ˌam * a";
+    let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+    let breath = timed.breath(0).expect("one");
+    let stress: Vec<_> = timed.written(&breath).map(|n| n.stress).collect();
+    use Stress::{Main, None, Second};
+    assert_eq!(stress, [Main, Second, None, None, None]);
 }
 
 /// The last note ends where it is written, though its consonant goes on, slid into or not.

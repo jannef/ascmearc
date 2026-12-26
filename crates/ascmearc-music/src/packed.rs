@@ -228,7 +228,8 @@ pub enum RampParam {
     Last,
     /// A note as it is written, in its breath: its semitones, added to the breath's, and its dB.
     Written,
-    /// How it is played: the bits of its [`Marks`](ascmearc_score::score::Marks), and 0.
+    /// How it is played: the bits of its [`Marks`](ascmearc_score::score::Marks), and its
+    /// syllable's [`Stress`](crate::networks::Stress), 0 to 2.
     Marks,
 }
 
@@ -304,7 +305,7 @@ impl RampParam {
             RampParam::Vowel | RampParam::Consonant => self.of_note(signs),
             RampParam::Last => RampParam::Consonant.of_note(signs),
             RampParam::Written => Some([BEND, GAIN]),
-            RampParam::Marks => Some([(0, 63 * ONE), (0, 0)]),
+            RampParam::Marks => Some([(0, 63 * ONE), (0, 2 * ONE)]),
             RampParam::Gain => Some([GAIN; 2]),
             RampParam::Pitch | RampParam::Pan => None,
         }

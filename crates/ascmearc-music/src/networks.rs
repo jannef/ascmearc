@@ -5,7 +5,7 @@
 //! A packed piece and a timed score hold their notes after the synth's, each a **breath**: of a voice
 //! that sings words the notes up to a rest or a breath mark, of any other one note. In it are
 //!
-//! - the notes as they are written ([`Written`]): each on its beat, with its own key, loudness, and marks;
+//! - the notes as they are written ([`Written`]): each on its beat, with its own key, loudness, marks, and stress;
 //! - the swells inside them ([`Swell`]), where a hairpin rises or falls under a held note;
 //! - its sounds ([`Sung`]), if it has words: which of the piece's signs is sung when. A breath begins
 //!   as early as its first consonants need, and lasts as long as its last do.
@@ -165,24 +165,34 @@ pub(crate) fn written(
         loud(value)
     };
     let first = score.marks.partition_point(|m| m.note < note.id);
-    let marks = score.marks[first..].iter();
-    for m in marks.take_while(|m| m.note == note.id) {
-        // Where it begins tells whose it is.
-        let bits = Fixed::int(m.marks.bits().into()).map_or(0, Fixed::raw);
-        out.push(line(RampParam::Marks, (m.at, end), bits, 0)?);
-    }
+    let marks = score.marks[first..]
+        .iter()
+        .take_while(|m| m.note == note.id);
+    let marks: Vec<_> = marks.collect();
+    let first = score.words.partition_point(|w| w.note < note.id);
+    let words = score.words[first..]
+        .iter()
+        .take_while(|w| w.note == note.id);
+    let words: Vec<_> = words.map(|w| (w.at, Stress::of(&w.text))).collect();
+    let mut write = |from: Time, to: Time, key| {
+        out.push(line(RampParam::Written, (from, to), key, level(from))?);
+        let marks = marks.iter().find(|m| m.at == from);
+        let marks = marks.map_or(0, |m| m.marks.bits());
+        let begun = words.iter().find(|w| from <= w.0 && w.0 < to);
+        let stress = begun.map_or(Stress::None, |w| w.1);
+        if marks != 0 || stress != Stress::None {
+            let raw = |n: u8| Fixed::int(n.into()).map_or(0, Fixed::raw);
+            let (marks, stress) = (raw(marks), raw(stress as u8));
+            out.push(line(RampParam::Marks, (from, to), marks, stress)?);
+        }
+        Ok::<(), Error>(())
+    };
     if steps.is_empty() {
-        out.push(line(
-            RampParam::Written,
-            (note.onset, end),
-            0,
-            level(note.onset),
-        )?);
+        write(note.onset, end, 0)?;
     }
     for (k, step) in steps.iter().enumerate() {
         let to = steps.get(k + 1).map_or(end, |next| next.from);
-        let (key, gain) = (step.end.raw(), level(step.from));
-        out.push(line(RampParam::Written, (step.from, to), key, gain)?);
+        write(step.from, to, step.end.raw())?;
     }
     for r in levels.iter().filter(|r| !r.eased) {
         out.push(line(
@@ -234,10 +244,39 @@ pub struct Written {
     /// Semitones, 60 the middle C.
     pub key: f64,
     /// dB where it begins: its dynamic, its marks, and its expression, which are how it is sung.
-    /// Nothing of the mix is in it.
+    /// Nothing of the mix is in it. **The zero** is that of the piece's dynamics
+    /// (`assets/music/defaults.toml`), for whoever is told a loudness: a voice with no mark is at
+    /// their `mf`, −4.8 there, not at 0.
     pub gain: f64,
     /// How it is played. Its accent is in its loudness too.
     pub marks: Marks,
+    /// The stress of the syllable that begins on it; none on a note that one goes on over.
+    pub stress: Stress,
+}
+
+/// How much a syllable is stressed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stress {
+    /// No sign.
+    #[default]
+    None,
+    /// `ˌ`, as a compound's second part is.
+    Second,
+    /// `ˈ`.
+    Main,
+}
+
+impl Stress {
+    fn of(syllable: &str) -> Stress {
+        let has = |sign, stress| syllable.contains(sign).then_some(stress);
+        has('ˈ', Stress::Main)
+            .or(has('ˌ', Stress::Second))
+            .unwrap_or_default()
+    }
+
+    fn of_number(number: f64) -> Stress {
+        [Stress::None, Stress::Second, Stress::Main][(number as usize).min(2)]
+    }
 }
 
 /// A hairpin under a held note: its loudness goes from one to the other in a straight line. A turn of
@@ -343,7 +382,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 to: line.to,
                 key: key + line.start,
                 gain: line.end,
-                marks: marks.map_or(Marks::default(), |m| Marks::of_bits(m.start as u8)),
+                marks: (marks.as_ref()).map_or(Marks::default(), |m| Marks::of_bits(m.start as u8)),
+                stress: marks.map_or(Stress::None, |m| Stress::of_number(m.end)),
             }
         })
     }
