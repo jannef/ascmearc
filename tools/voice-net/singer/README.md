@@ -251,6 +251,28 @@ Result (04:29; training takes): **both hold.** (a) `air_q` stands at its widest 
 called refuted after `plain-m2` was judged by single draws. So `plain-m1b` is ended at 22,000 steps, before its end by the test: more steps move no bound.
 
 `plain-m3` (before any result): `plain-m2` again (`--chance 4 --still 0 --movement 1 --press`, seed 1), with one change, `--airy`: `air_q` may go down
-to 0.03, a breath as good as white before the mouth (the synth's band filter can do it; its bound is ours). The slant was the bound's if the noise of the
+to 0.03, a breath as good as white before the mouth (whether the game's synth can: below). The slant was the bound's if the noise of the
 women's four bands, less real, spreads by under 5 dB from the least to the most (9 in `plain-m2`). At 20,000 steps the three conditions as they stand,
 on the last checkpoint. If the slant stays, the breath is given its own colour in bands or left to `free`, and this line is closed.
+
+**Can the game's synth make that breath?** The filter can, the check refuses it. `BreathVoice`'s own formulas (`breath.rs`), run in Python at 48 kHz with
+a Q of 0.03, lie within 0.002 dB of the copy and die away; at a centre of 12 kHz the breath is then 2 dB down at 600 Hz, where a Q of 0.3 is 18. But `check.rs`
+holds `breath.q` to 0.5 to 16 (`range::Q`, shared with the formants), so the 0.3 of every network so far, the liked one too, is refused already. Needed: a
+range of its own for `breath.q`, from 0.03. Needed besides, for any of these networks: breath, bells and tract that move within a note, and for `--press` a
+fold filter turned over (`glottis.tilt` ends at 0).
+
+**Every number's bound, once** (`plain-m2`, share of frames within 2 % of a bound, women and men; and whether the training distance falls if those frames
+alone are moved a little past it, 192 training excerpts of each, nothing trained again):
+
+| number | bound | women, men | past the bound |
+|---|---|---|---|
+| `air_q` | widest, 0.3 | 1.00, 1.00 | falls: 0.003 (women) and 0.018 (men) at 0.03 |
+| `air_centre` | top, 12 kHz | 0.92, 1.00 | 0.001 and 0.004 at 16 kHz: little |
+| `lowpass` | top, 20 kHz | 1.00, 1.00 | nothing: it is off |
+| `puff` | 0 | 0.61, 0.99 | nothing; 0 is its natural end |
+| two of the three bells: 12 kHz, -24 dB, Q 0.5 | all three | 0.4 to 1.0, 0.7 to 1.0 | nothing |
+| `round` | sharpest, -1 | 0.25, 0.57 | nothing |
+| `open` | 0.3 | 0.00, 0.08 | nothing |
+
+The other 24 stand at a bound in 5 % of frames or fewer. So the breath's width is the only bound worth a run by this test. It moves one number and lets no other
+follow: it can miss a bound that pays only when several move together.
