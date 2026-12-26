@@ -114,7 +114,7 @@ pub(crate) fn surround(
 }
 
 /// The mixer's numbers from the content's mix file, as the client gives them.
-fn params(music: &Pieces, sounds: &Sounds) -> MixParams {
+pub(crate) fn params(music: &Pieces, sounds: &Sounds) -> MixParams {
     let mix = sounds.mix();
     MixParams {
         voices: mix.voices.count,
@@ -136,7 +136,7 @@ fn params(music: &Pieces, sounds: &Sounds) -> MixParams {
 
 /// `frames` of a stream of `timed` on the music's bus of a mixer on a device of `channels`
 /// channels in the count's own layout, every level at 1: the device's frames, interleaved.
-fn mixed(
+pub(crate) fn mixed(
     timed: &TimedScore<Arc<[u8]>>,
     params: &MixParams,
     channels: usize,

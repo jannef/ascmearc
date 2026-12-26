@@ -55,7 +55,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   references are updated deliberately, never to pass (`golden.md`).
 - `abc-oracle [--check]`: abcjs's notes for the ABC corpus and the pieces (needs Node.js; run when
   the corpus or the pin changes; `music.md`).
-- `music [PIECE.abc...] [--midi] [--dump] [--wav] [--sheet]`, `--check [--bless]` (the golden
+- `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry]] [--sheet]` (the WAV is what the game plays in
+  stereo, its hall folded in; `--dry`: the front alone), `--check [--bless]` (the golden
   hashes), `PIECE.abc --against READING` (proofread it against a second reading of the print:
   `xtask/src/music_compare.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).

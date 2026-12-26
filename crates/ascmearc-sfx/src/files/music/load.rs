@@ -308,15 +308,14 @@ fn programme(
     })
 }
 
-/// `score` packed as the piece `id`, held to the limits; a refusal of its own names `path`.
-fn pack_piece(
-    id: &str,
-    path: &str,
-    (score, play): (&Score, &Playback),
+/// `score` packed as the game packs it, played as `play` says: on the patches of `sounds`, its words
+/// read by their alphabet, with the mix's `[music]` numbers and the `voices` of `limits`.
+pub fn pack_for_game(
+    score: &Score,
+    play: &Playback,
     sounds: &Sounds,
     limits: &MusicLimits,
-    refused: impl FnOnce(&Refusal) -> Refused,
-) -> Result<MusicPiece, Refused> {
+) -> Result<Vec<u8>, Refusal> {
     let mix = sounds.mix();
     let playback = PlaybackLimits {
         voices: limits.voices,
@@ -331,8 +330,19 @@ fn pack_piece(
         // Given to a piece whose `[play]` asks for it.
         hall: mix.music.hall.map(|hall| hall.reverb()),
     };
-    let packed = pack_sung(score, play, sounds.patches(), &playback, &sounds.ipa)
-        .map_err(|r| refused(&r))?;
+    pack_sung(score, play, sounds.patches(), &playback, &sounds.ipa)
+}
+
+/// `score` packed as the piece `id`, held to the limits; a refusal of its own names `path`.
+fn pack_piece(
+    id: &str,
+    path: &str,
+    (score, play): (&Score, &Playback),
+    sounds: &Sounds,
+    limits: &MusicLimits,
+    refused: impl FnOnce(&Refusal) -> Refused,
+) -> Result<MusicPiece, Refused> {
+    let packed = pack_for_game(score, play, sounds, limits).map_err(|r| refused(&r))?;
     // Read once, for the peak and the timed score's size (`pack` read it back to check it).
     let read = PackedPiece::read(&packed)
         .map_err(|e| Refused::new(path, format!("cannot be read back: {e}")))?;
