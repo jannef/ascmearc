@@ -1,0 +1,111 @@
+%abc-2.1
+% What Donner and Froh sing in rheingold_rainbow_bridge.abc (Das Rheingold, WWV 86A, scene 4), its bars and its
+% clock: "Heda! Heda! Hedo!", to "beschreitet kuehn ihren schrecklosen"
+%
+% SOURCE: the two prints that rheingold_rainbow_bridge.abc names, its pages and bars there: the study score (Schott,
+%   [about 1900], plate 27001 b; Sibley Music Library) and the full score, first edition (Schott, [1873], plate
+%   20800; Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1). The words are the study score's, in its spelling, but one
+%   (39, below). Transcribed by hand from the scans; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY:
+%   - Donner: the voice BTr of rheingold_rainbow_bridge.abc, a bass trumpet, has his every note from 4 to 22, and
+%     nothing else: it is silent when he sings. "Bruder, hieher!" (39 to 40) nobody has
+%   - Froh: nobody. In 53 to 61 horns, bassoons, violas and cellos have the bridge's theme under him, close to his
+%     line: that is the orchestra's own and stays
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - a baritone (Donner) and a tenor (Froh, printed in the tenor clef), at sounding pitch
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e
+%   - a dotted eighth, a sixteenth and an eighth with a 3 are one quarter: a triplet with its first note dotted, as
+%     BTr has it. The arc of 14 is a tie
+%   - ff (20) is the print's, and the only dynamic either has. BTr's f at his entry is ours, and is not here
+%   - no breath mark is printed: none is written
+%   - left out: Donner's "hell'!" (1, D4), the end of the sentence before; Froh's "Pfad!", the word after 61, whose
+%     bar the piece no longer has: his last sentence stops one word short. Donner's stroke in 35 is the
+%     hammer's, not his voice's. Bars 62 and 63 are the piece's own turn
+%
+% HOW THEY SING, by the stage directions: 2 "Donner besteigt einen hohen Felsstein am Thalabhange, und schwingt dort
+%   seinen Hammer" (he climbs a high rock and swings his hammer there); 4 "den Hammer schwingend" (swinging the
+%   hammer), and again at 11; 23 he vanishes in a thundercloud, darker and darker; 39 "unsichtbar, nachdem Froh mit ihm
+%   im Gewoelk verschwunden" (unseen: Froh has vanished in the clouds with him); 46 Froh "der der Bruecke mit der
+%   ausgestreckten Hand den Weg ueber das Thal angewiesen" (who has shown the bridge its way over the valley with his
+%   outstretched hand); 53 "zu den Goettern" (to the gods)
+%
+% READINGS THE PRINTS LEAVE IN DOUBT, as they are settled here:
+%   - 39: "hieher" in the first edition, "hierher" in the study score: the first. The study score has a single
+%     flag on the note of "hier-", the first edition two, as the bar needs
+%   - 39: the second and third D have no flat of their own: flat, by the first
+%
+% PROOFREADING: every note read from the study score and from the first edition, each at two to five times its size:
+%   no difference but those of 39. Donner's 4 to 22 then compared by machine with BTr: no difference.
+X:1
+T:Das Rheingold, scene 4: Donner and Froh
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold study score, about 1900, plate 27001 b (Sibley Music Library, hdl.handle.net/1802/16222), volume 2, pages 291-323
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/16
+Q:1/4=66
+I:propagate-accidentals pitch
+K:Bb
+V:Don name="Donner"
+V:Fro name="Froh"
+%
+[V:Don] % Donner
+z16 | z16 | z16 | z8 z4 z3F, | % bar 4
+w: | | | He- |
+w: | | | he- |
+B,12 z3F, | D3F, B,8 z2F,2 | (3:2:3A,3A,A,2 D8 z2F,2 | (3:2:3A,3A,A,2 D8 z4 | % bar 8
+w: da! He- | da! He- do! Zu | mir du Ge- düft! Ihr | Dün- ste zu mir! |
+w: da he- | da he- do tsu | mir du ɡə- dʏft ir | dʏns- tə tsu mir |
+(3:2:3A,3F,A,2 C8 (3A,2F,2A,2 | C12 z4 | z16 | z8 z4 (3z2G,2G,2 | % bar 12
+w: Don- ner, der Herr, ruft euch zu | Heer! | | Auf des |
+w: dɔ- nər der hɛr ruft ɔɪ̯ç tsu | her | | aʊ̯f dɛs |
+B,3G, D12 | (3:2:3B,3G,B,2 D8- D2z2 | z16 | z16 | % bar 16
+w: Ham- mers Schwung | schwe- bet her- bei! _ | | |
+w: ha- mərs ʃvʊŋ | ʃve- bət hɛr- bae̯ _ | | |
+(3:2:3B,3B,B,2 E8 z4 | (3:2:3B,3B,B,2 E8 z4 | (3:2:3F3F,F,2 B,8 (3C2F,2C2 | D8 z4 z3!ff!F, | % bar 20
+w: Dun- stig Ge- dämpf! | Schwe- bend Ge- düft! | Don- ner, der Herr, ruft euch zu | Heer! He- |
+w: dʊns- tɪç ɡə- dɛmpf | ʃve- bənt ɡə- dʏft | dɔ- nər der hɛr ruft ɔɪ̯ç tsu | her he- |
+B,12 z3F, | D3F, B,12 | z16 | z16 | % bar 24
+w: da! He- | da! He- do! | | |
+w: da he- | da he- do | | |
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | _D2B,B, D2z2 B,2B,B, (3D2=A,2B,2 | C4 z12 | % bar 40
+w: | | Bru- der, hie- her! Wei- se der Brü- cke den | Weg! |
+w: | | bru- dər hi- her vae̯- zə der brʏ- kə den | vek |
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Fro] % Froh
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z8 D,4 | G,4 B,6D2 | G4 G,4 z4 | z4 D6E2 | % bar 56
+w: Zur | Burg führt die | Brü- cke, | leicht, doch |
+w: tsur | bʊrk fyrt di | brʏ- kə | lae̯çt dɔx |
+D8 G,2A,2 | B,8 z2D2 | G8 D4 | B,8 G,2A,2 | % bar 60
+w: fest eu- rem | Fuss: be- | schrei- tet | kühn ih- ren |
+w: fɛst ɔɪ̯- rəm | fus bə- | ʃrae̯- tət | kʰyn i- rən |
+B,4 G,6B,2 | z12 | z12 |] % bar 63
+w: schreck- lo- sen | | |
+w: ʃrɛk- lo- zən | | |
