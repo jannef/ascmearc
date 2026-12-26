@@ -252,6 +252,22 @@ Step 10,000 (validation 1.196, flat since 5,000), standing set 7. The middle bre
   colour at rest without a filter fitted to the recording; not, by this measure, a livelier colour. On pieces it learned it is hardly better (4.8): so more material would not help here either.
 - One frame of a learned piece lies 13.0 dB over the asked. The condition is on the tests, so it holds, but a game would need its limiter.
 
+### The clarinet, second seed, and the verdict (14:20)
+
+Standing set 41. Both seeds, chorale and stranger:
+
+| | chorale: seed 1 | 2 | asked | stranger: seed 1 | 2 | asked |
+|---|---|---|---|---|---|---|
+| 3. colour in time, dB | 3.2 | 3.5 | 6.1 | 3.8 | 3.8 | 6.8 |
+| 6. all, dB | 3.4 | 4.0 | 8.8 | 4.2 | 4.1 | 8.4 |
+| 4. noise, mean miss, dB | 1.3 | 1.3 | each 3 | 3.6 | 5.3 | each 3 |
+| 1. movement | 0.62 | 0.79 | 0.37 | 0.82 | 0.95 | 0.38 |
+| 2. starts | 0.11 | 0.16 | 0.42 | 0.11 | 0.16 | 0.69 |
+| jumps | 0 | 2 | 3 | 5 | 6 | 12 |
+
+**By the letter the clarinet fails, in both seeds alike**: its movement (1), and the noise of a player it does not know (up to 8.7 dB too little over 1.2 kHz). Colour, starts, jumps, and loudness hold in both tests, by a wide margin: it is less than
+half as far from the recording as our patch.
+
 ## The performer through the instrument network, c on d (criteria 13:50, before anything was played)
 
 The performer as taught (seeds 1, 2, 3, no clamp, nothing changed) draws the curves of the three pieces from their notes alone; the violin's network makes the sound, with
@@ -262,3 +278,47 @@ and no instrument can mend that, so what is asked is whether the network can be 
 5. Jumps as for d. 6. No frame more than 12 dB over the asked.
 
 Colour in time says nothing here: another playing is another playing.
+
+### Its first answer (13:52, the instrument network's seed 1; three performer seeds)
+
+| | a | the same curves on our patch, three seeds | **through the network** | asked | |
+|---|---|---|---|---|---|
+| 1. movement | 0.60 | 0.51 0.53 0.53 | **0.42 0.44 0.44** | 0.1 over the patch's | holds |
+| 2. starts | 0.94 | 0.31 0.30 0.32 | **0.13 0.13 0.18** | under a's | holds |
+| 3. noise, the worst of six, dB | 19.9 | 23.8 23.5 24.3 | **1.8 3.3 1.7** | 3 in each | **one number in one seed misses** |
+| 4. colour at rest, dB | 4.8 | 4.3 4.4 4.3 | **2.0 2.0 2.1** | 2.3 | holds |
+| 5. jumps in 76 s (recordings 13) | 3 | 6 11 12 | **23 20 21** | 26 | holds |
+| 6. loudest frame over the asked, dB | | | **8.4 9.1 8.3** | 12 | holds |
+
+By the letter it fails, by 0.3 dB in one of 18 noise numbers. The network makes the drawn curves livelier than the patch does: loudness and brightness swing in held notes as in the recordings (0.2 to 0.4, half against half of the
+recordings 0.3 and 0.4), where on our patch they missed by 0.7 and 1.3. So that part of the performer's fault was the patch's. What is left of its movement is the slide into first notes (2.4 to 2.7), as before.
+
+*Fraying*, on the high phrase, the last 0.15 s of the high notes, noise from 2 to 4.5 kHz: d is 3 to 5 dB over the recording, the performer through the network 3 to 5, the patch with fitted noise 4 to 6. In the notes' bodies d is within 2 dB in every band.
+
+## A section (criteria 14:25, before any section of ours was made)
+
+**The piece**: Wotan's Farewell, bars 13 to 20, 29 s, "the great song of the orchestra": both violins carry the tune, ff and slurred, in notes of half a second to four and a half; keys 64 to 93, of which the
+lessons know all to 88 well and 92 and 93 hardly (4 s each); no tremolo and no plucking, which the network has not learned. Elsewhere our violins shimmer or accompany.
+Both parts are replaced, for the seconds double the firsts (in unison in bars 14 to 17); the rest of the orchestra is rendered as today, without those two voices. The violins are as loud together as today's are.
+
+**What tells many from one** (`many.py`): held notes of a real section and of a real soloist from one open collection, same hall and hands (keys 69 to 90, stretches of 1.5 s; tenth, middle, nine tenths):
+
+| | section (number of players not told) | soloist |
+|---|---|---|
+| agreement of the partials' pitch | 0.09 **0.22** 0.44 | 0.50 **0.70** 0.87 |
+| rise and fall of a partial, dB | 4.9 **5.2** 5.5 | 4.0 **4.9** 5.3 |
+| width of a partial, cents | 3.8 **5.3** 7.9 | 4.1 **7.1** 12.0 |
+
+Only the first parts them; the others are told and decide nothing. **A few of ours sound like many** by it if, over the first violins' long notes and four choices of the players, the middle agreement is within 0.09 to 0.44 and nine
+tenths of the stretches lie under 0.50. The cheapest that does is the section. This cannot hear a doubled sound's hollowness (the comb of a copy that is late): **that, and whether it is beautiful, only the ear judges**, and
+one small section is a thin yardstick.
+
+What is taken from the singers' measures (`../curves/together.toml`), and is a guess for strings: each player's spread at entries, changes, and ends (35, 30, 45 ms). What is a guess outright: the
+places between the two learned players, bodies 2 % larger or smaller, vibrato left whole or at 0.6 (the choir's fifth would be too little for violins), ff as 4 dB over the learned middle.
+
+## Smaller networks (criteria 14:35, before any was taught)
+
+The violin's network at about a half and a quarter of its weights: 104 nodes (329,722 weights, 0.53) and 72 (163,802, 0.27) in place of 144 (617,762), by the same recipe, material, steps, and seed 1, judged by
+the same six conditions as d on the same three pieces. Beside the conditions: how far each lies from the large one of the same seed. First taught by the recordings alone, as the large one was. The large one's own playing as further lessons is
+tried only if a small one fails where the large one passes: on pieces it learned the large one is hardly better than on others (4.8 and 5.0 dB), so it does not lack lessons, and what a small one lacks would be room.
+`many.py` then asks of each size how few players sound like many.

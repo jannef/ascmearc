@@ -68,6 +68,10 @@ place, seen only afterwards: heard more often before a vowel (62 to 76 %, 68 to 
 (`german_r_roll.txt`, used once) its letters gained 0.39 [0.21, 0.58], the sentences 0.11 [0.05, 0.20] with the speller and
 0.06 [-0.01, 0.12] with Whisper.
 
+**An r at a syllable's end stays as it was.** Singers mostly tap it once; the voice goes on for some 30 ms before a consonant and 56 ms
+at a breath's end, 3 to 4 dB down, and after o and u the vowel bends towards 1600 Hz from 0.1 s ahead. Made so, its letters lost 1.50
+[1.11, 1.92] and the sentences 0.33 and 0.26 on 40 more sentences (`german_r_end.txt`, used once). Which part did the harm is not known.
+
 ## Measuring
 
 | | |

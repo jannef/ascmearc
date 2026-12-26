@@ -1,6 +1,6 @@
-// node wasm.mjs live.wasm WEIGHTS SONG VOICES [COPIES]: the timing of `live time`, in the browser's kind of machine.
+// node wasm.mjs live.wasm WEIGHTS SONG VOICES [COPIES [whole]]: the timing of `live time` (whole: the network in whole numbers), in the browser's kind of machine.
 import { readFileSync } from "node:fs";
-const [module, weights, song, voices, copies = "0"] = process.argv.slice(2);
+const [module, weights, song, voices, copies = "0", whole] = process.argv.slice(2);
 const { instance } = await WebAssembly.instantiate(readFileSync(module), {});
 const e = instance.exports;
 const put = (path) => {
@@ -21,7 +21,7 @@ if (voices === "perform") {
 }
 const once = () => {
   const begun = performance.now();
-  const c = e.choir(...files, +voices, +copies);
+  const c = e.choir(...files, +voices, +copies, whole ? 1 : 0);
   const silent = e.silent(c);
   const times = [];
   let first = 0;
