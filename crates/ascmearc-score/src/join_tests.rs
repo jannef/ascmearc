@@ -125,12 +125,13 @@ fn a_tied_note_moves_from_its_level_to_the_seconds() {
         [p, to],
         "the second's trim is in its notes"
     );
-    let ramp = NoteRamp::new(
+    let mut ramp = NoteRamp::new(
         0,
         NoteParam::Gain,
         (t(1, 1), t(2, 1)),
         (Fixed::ZERO, louder),
     );
+    ramp.eased = true;
     assert_eq!(joined.note_ramps, [ramp]);
 }
 
@@ -288,4 +289,11 @@ fn words_go_over_the_line_with_their_notes() {
             (0, t(3, 2), "me")
         ]
     );
+    // The held note is one still: C, and D after it.
+    let pitches: Vec<_> = (joined.note_ramps.iter())
+        .filter(|r| r.param == NoteParam::Pitch)
+        .map(|r| (r.from, r.to))
+        .collect();
+    let end = joined.notes[0].end();
+    assert_eq!(pitches, [(Time::ZERO, t(3, 2)), (t(3, 2), end)]);
 }

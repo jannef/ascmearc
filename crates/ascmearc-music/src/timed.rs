@@ -11,17 +11,19 @@
 //!
 //! | Table | A record | Bytes |
 //! |---|---|---|
-//! | notes | `at` (`i64`, samples from its pass's origin), `length` (`u64`, at least 1), pitch and gain (`f64`), seed (`u64`), channel and patch (`u16`), its ramps' range (two `u32`) | 52 |
-//! | note ramps | from, to (`i64`, samples of the note's life), start, end (`f64`), param (`u8`: 0 gain, 1 pitch, 2 pan, 3 a vowel, 4 a consonant) | 33 |
+//! | notes | the synth's, then the networks' breaths, whose patch is their network: `at` (`i64`, samples from its pass's origin), `length` (`u64`, at least 1), pitch and gain (`f64`), seed (`u64`), channel and patch (`u16`), its ramps' range (two `u32`) | 52 |
+//! | note ramps | from, to (`i64`, samples of the note's life), start, end (`f64`), param (`u8`: 0 gain, 1 pitch, 2 pan, 3 a vowel, 4 a consonant, and of a breath's 5 a last consonant, 6 a written note) | 33 |
 //! | channels | its gain curve's range and its pan curve's (four `u32`), its notes' tail in samples (`u64`), its section's players at the tier (`u16`) | 26 |
 //! | curves | as a note ramp, from and to in samples from the pass's origin | 33 |
 //! | levels | each patch's, dB (`f64`) | 8 |
 //! | patches | a list of sounds' bytes (`ascmearc_synth::bank`, with its own version) | |
 //! | phones | a sound of the words: its numbers in order (`f64`) | 312 |
+//! | networks | their names and the signs of their words ([`crate::networks`]) | |
 //!
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
 //! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall (a
-//! byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without), and the count of the phones (`u32`).
+//! byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without), the count of the phones,
+//! the count of the breaths, how many of them are the lead's, and the bytes of the networks (four `u32`).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`TimedScore::new`]); a record asked for by an index outside its table reads as nothing.
@@ -39,16 +41,17 @@ use ascmearc_synth::{Hall, Phone, Reverb, bank, check::range, tail_samples};
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
+use crate::networks::Networks;
 use crate::packed::{
-    GAIN, PAN, PHONE, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at, write_hall,
-    write_phone,
+    By, GAIN, PAN, PHONE, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at,
+    write_hall, write_phone,
 };
 use crate::reading::Reading;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 6;
+pub(crate) const KIND: u16 = 7;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -57,9 +60,11 @@ const PLAYERS_AT: usize = 128;
 const HALL_AT: usize = 192;
 
 /// The header's size in bytes.
-pub(crate) const HEADER: usize = 237;
+pub(crate) const HEADER: usize = 249;
 /// Where the count of the phones is.
 const PHONES_AT: usize = 233;
+/// Where the networks' counts are: their breaths, the lead's among them, their names' and signs' bytes.
+const BREATHS_AT: usize = 237;
 const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 26;
@@ -201,6 +206,7 @@ struct Sizes {
     patches: usize,
     bank: usize,
     phones: usize,
+    cast: usize,
 }
 
 impl Sizes {
@@ -224,13 +230,14 @@ impl Sizes {
             patches: piece.patches.len(),
             bank: bank::write(&piece.patches).len(),
             phones: piece.phones.len(),
+            cast: cast(&piece.networks).len(),
         }
     }
 
     /// Where each table begins (notes, ramps, channels, curves, levels, the patches, the
-    /// phones), and the end.
-    fn starts(&self) -> [usize; 8] {
-        let mut starts = [HEADER; 8];
+    /// phones, the networks), and the end.
+    fn starts(&self) -> [usize; 9] {
+        let mut starts = [HEADER; 9];
         let sizes = [
             self.notes * NOTE,
             self.ramps * RAMP,
@@ -239,6 +246,7 @@ impl Sizes {
             self.patches * LEVEL_SIZE,
             self.bank,
             self.phones * PHONE,
+            self.cast,
         ];
         for (k, size) in sizes.into_iter().enumerate() {
             starts[k + 1] = starts[k] + size;
@@ -247,7 +255,7 @@ impl Sizes {
     }
 
     fn total(&self) -> usize {
-        self.starts()[7]
+        self.starts()[8]
     }
 }
 
@@ -270,6 +278,9 @@ struct Layout {
     patches: usize,
     bank: usize,
     phones: usize,
+    breaths: usize,
+    breaths_body: usize,
+    cast: usize,
     notes_at: usize,
     ramps_at: usize,
     channels_at: usize,
@@ -277,6 +288,7 @@ struct Layout {
     levels_at: usize,
     bank_at: usize,
     phones_at: usize,
+    cast_at: usize,
 }
 
 /// A piece at one sample rate. Immutable, and generic over what holds its bytes:
@@ -329,28 +341,35 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         patches: count(119),
         bank: count(123),
         phones: count(PHONES_AT),
+        breaths: count(BREATHS_AT),
+        breaths_body: count(BREATHS_AT + 4),
+        cast: count(BREATHS_AT + 8),
         ..Layout::default()
     };
+    // On a 32-bit target a damaged pair of counts may be past a `usize`.
+    let apart = || Error::damaged("a timed score's tables do not add up");
+    let notes = (layout.notes.checked_add(layout.breaths)).ok_or_else(apart)?;
     let sizes = [
-        (layout.notes, NOTE),
+        (notes, NOTE),
         (layout.ramps, RAMP),
         (layout.channels, CHANNEL),
         (layout.curves, RAMP),
         (layout.patches, LEVEL_SIZE),
         (layout.bank, 1),
         (layout.phones, PHONE),
+        (layout.cast, 1),
     ];
     let mut at = HEADER;
-    let mut starts = [0; 7];
+    let mut starts = [0; 8];
     for (k, (n, size)) in sizes.into_iter().enumerate() {
         starts[k] = at;
         at = n
             .checked_mul(size)
             .and_then(|s| at.checked_add(s))
-            .ok_or_else(|| Error::damaged("a timed score's tables do not add up"))?;
+            .ok_or_else(apart)?;
     }
     if at != b.len() {
-        return Err(Error::damaged("a timed score's tables do not add up"));
+        return Err(apart());
     }
     [
         layout.notes_at,
@@ -360,6 +379,7 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         layout.levels_at,
         layout.bank_at,
         layout.phones_at,
+        layout.cast_at,
     ] = starts;
     Ok(layout)
 }
@@ -378,7 +398,12 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     fn check(&self) -> Result<(), Error> {
         let l = &self.layout;
         let fail = |what: &str| Err(Error::damaged(format!("a damaged timed score: {what}")));
-        if l.body > l.notes || l.channels == 0 || l.patches == 0 {
+        let networks = self.networks()?;
+        if l.body > l.notes
+            || l.breaths_body > l.breaths
+            || l.channels == 0
+            || l.patches + networks.names.len() == 0
+        {
             return fail("its counts");
         }
         let rate = self.rate();
@@ -428,12 +453,26 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         }
         let db = |x: f64| x * 65536.0;
         let holds = |x: f64, (low, high): (i64, i64)| x >= low as f64 && x <= high as f64;
+        // The lines of the synth's notes, then those of the breaths.
+        let lines = match l.breaths {
+            0 => l.ramps,
+            _ => self.note(l.notes as u32).ramps.start as usize,
+        };
         let mut last = i64::MIN;
-        for k in 0..l.notes {
+        for k in 0..l.notes + l.breaths {
             let n = self.note(k as u32);
-            if !within(&n.ramps, l.ramps)
+            let (players, own) = if k < l.notes {
+                (l.patches, 0..lines)
+            } else {
+                (networks.names.len(), lines..l.ramps)
+            };
+            if k == l.notes {
+                last = i64::MIN;
+            }
+            if !within(&n.ramps, own.end)
+                || (n.ramps.start as usize) < own.start
                 || usize::from(n.channel) >= l.channels
-                || usize::from(n.patch) >= l.patches
+                || usize::from(n.patch) >= players
                 || n.length == 0
                 || n.length > SAMPLES
                 || n.at.unsigned_abs() > SAMPLES
@@ -445,7 +484,18 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             }
             last = n.at;
         }
-        for k in 0..(l.ramps + l.curves) {
+        let place = |x: i64| x.unsigned_abs() <= 2 * SAMPLES;
+        for k in lines..l.ramps {
+            let (param, r) = self.line(k as u32);
+            if r.from > r.to
+                || !place(r.from)
+                || !place(r.to)
+                || !param.is_some_and(|param| networks.holds(param, r.start, r.end))
+            {
+                return fail("a line of a breath");
+            }
+        }
+        for k in (0..lines).chain(l.ramps..l.ramps + l.curves) {
             let r = if k < l.ramps {
                 self.ramp(k as u32)
             } else {
@@ -460,7 +510,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             let Some([start, end]) = ranges else {
                 return fail("a ramp");
             };
-            let place = |x: i64| x.unsigned_abs() <= 2 * SAMPLES;
             if !holds(db(r.start), start)
                 || !holds(db(r.end), end)
                 || r.from > r.to
@@ -583,7 +632,25 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         u64_at(self.bytes(), 91)
     }
 
-    /// How many notes.
+    /// How many breaths, and how many of them are the lead's.
+    pub(crate) fn breath_counts(&self) -> (u32, u32) {
+        (self.layout.breaths as u32, self.layout.breaths_body as u32)
+    }
+
+    /// The bytes of the networks' names and signs.
+    pub(crate) fn cast(&self) -> &[u8] {
+        let at = self.layout.cast_at;
+        &self.bytes()[at..at + self.layout.cast]
+    }
+
+    /// Note ramp `k` as a breath's line, and what it is; past the table, nothing.
+    pub(crate) fn line(&self, k: u32) -> (Option<RampParam>, player::Ramp) {
+        let at = self.layout.ramps_at + k as usize * RAMP;
+        let byte = self.bytes().get(at + 32).copied();
+        (byte.and_then(RampParam::of_byte), self.ramp(k))
+    }
+
+    /// How many notes the synth plays.
     pub fn notes(&self) -> u32 {
         self.layout.notes as u32
     }
@@ -687,7 +754,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             end: f64_at(b, at + 24),
             param: (b.get(at + 32).copied())
                 .and_then(RampParam::of_byte)
-                .map_or(Param::Gain, RampParam::player),
+                .and_then(RampParam::player)
+                .unwrap_or(Param::Gain),
         }
     }
 }
@@ -823,7 +891,8 @@ struct Work {
     /// The quality tier, and each channel's players at it.
     tier: usize,
     players: Vec<u16>,
-    body: usize,
+    /// The first note of the loop's body, and the first breath.
+    bodies: [usize; 2],
     /// Each channel's tail in samples at the rate.
     tails: Vec<u64>,
     sizes: Sizes,
@@ -1008,20 +1077,13 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
                         param: RampParam::Gain,
                         lane: None,
                     },
+                    None if w.piece.patches.is_empty() => w.peak(),
                     None => Phase::Levels(0, None),
                 }
             }
             Phase::Levels(k, measure) => match w.measure(k, measure) {
                 Some(m) => Phase::Levels(k, Some(m)),
-                None if k + 1 == w.piece.patches.len() => {
-                    let looped = w.piece.looped.is_some();
-                    Phase::Peak(Box::new(Peak::new(
-                        w.lives.len(),
-                        w.body,
-                        w.origins,
-                        looped,
-                    )))
-                }
+                None if k + 1 == w.piece.patches.len() => w.peak(),
                 None => Phase::Levels(k + 1, None),
             },
             Phase::Peak(mut peak) => match peak.step(&w.lives) {
@@ -1058,9 +1120,11 @@ impl Work {
             .map(|c| players_at(c.players, share))
             .collect();
         let tails = (0..piece.channels.len())
-            .map(|c| {
-                let patch = &piece.patches[usize::from(piece.channels[c].patch)];
-                tail_samples(patch, f64::from(rate))
+            .map(|c| match piece.channels[c].by {
+                By::Patch(patch) => {
+                    tail_samples(&piece.patches[usize::from(patch)], f64::from(rate))
+                }
+                By::Network(_) => 0,
             })
             .collect();
         Ok(Work {
@@ -1070,7 +1134,7 @@ impl Work {
             hold,
             tier,
             players,
-            body: piece.body(),
+            bodies: piece.bodies(),
             tails,
             sizes: Sizes::begin(&piece),
             panned: None,
@@ -1089,6 +1153,13 @@ impl Work {
             levels: Vec::with_capacity(piece.patches.len()),
             piece,
         })
+    }
+
+    /// The peak's count begun, once every level is known.
+    fn peak(&self) -> Phase {
+        let (looped, body) = (self.piece.looped.is_some(), self.bodies[0]);
+        let peak = Peak::new(self.lives.len(), body, self.origins, looped);
+        Phase::Peak(Box::new(peak))
     }
 
     /// The budgets the piece costs at its tier and its rate (as [`choose`] counts them),
@@ -1158,8 +1229,10 @@ impl Work {
             .checked_add((length + tail) as i64)
             .ok_or_else(|| Error::invalid("a note past the arithmetic"))?;
         self.end = self.end.max(last.max(0) as u64);
-        self.lives
-            .push((at, length + tail, self.players[usize::from(n.channel)]));
+        if k < self.piece.played {
+            let players = self.players[usize::from(n.channel)];
+            self.lives.push((at, length + tail, players));
+        }
         let out = &mut self.notes;
         out.i64(at);
         out.u64(length);
@@ -1167,7 +1240,8 @@ impl Work {
         out.f64(f64::from(n.gain) / 65536.0);
         out.u64(n.seed);
         out.u16(n.channel);
-        out.u16(self.piece.channels[usize::from(n.channel)].patch);
+        let (By::Patch(by) | By::Network(by)) = self.piece.channels[usize::from(n.channel)].by;
+        out.u16(by);
         out.u32(first);
         out.u32(self.ramp_count);
         Ok(ramp)
@@ -1268,8 +1342,8 @@ impl Work {
         } else {
             self.end
         });
-        out.len(self.piece.notes.len());
-        out.len(self.body);
+        out.len(self.piece.played);
+        out.len(self.bodies[0]);
         out.len(self.ramp_count as usize);
         out.len(self.piece.channels.len());
         out.len(self.curve_count as usize);
@@ -1281,6 +1355,9 @@ impl Work {
         }
         write_hall(&mut out, self.piece.limits.hall);
         out.len(self.sizes.phones);
+        out.len(self.piece.notes.len() - self.piece.played);
+        out.len(self.bodies[1]);
+        out.len(self.sizes.cast);
         debug_assert_eq!(out.0.len(), HEADER);
         for &level in &self.levels {
             out.f64(level);
@@ -1297,13 +1374,21 @@ impl Work {
         self.bytes[starts[5]..starts[6]].copy_from_slice(&bank);
         let mut phones = Out::default();
         (self.piece.phones.iter()).for_each(|p| write_phone(&mut phones, *p));
-        self.bytes[starts[6]..].copy_from_slice(&phones.0);
+        self.bytes[starts[6]..starts[7]].copy_from_slice(&phones.0);
+        self.bytes[starts[7]..].copy_from_slice(&cast(&self.piece.networks));
         let layout = layout(&self.bytes)?;
         Ok(TimedScore {
             bytes: self.bytes,
             layout,
         })
     }
+}
+
+/// The networks' names and signs as bytes.
+fn cast(networks: &Networks) -> Vec<u8> {
+    let mut out = Out::default();
+    networks.write(&mut out);
+    out.0
 }
 
 /// The records `lines` become (see [`pieces`]).

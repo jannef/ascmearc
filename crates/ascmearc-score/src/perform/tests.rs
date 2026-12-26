@@ -311,6 +311,7 @@ fn a_hairpin_between_two_marks_joins_them() {
             to: t(12, 25),
             start: Fixed::ZERO,
             end: Fixed(292_422),
+            eased: false,
         }]
     );
 }
@@ -334,6 +335,7 @@ fn a_note_sounding_into_a_hairpin_from_before_follows_it() {
                 to: t(3, 4),
                 start: Fixed::ZERO,
                 end: Fixed(635_699),
+                eased: false,
             },
             NoteRamp {
                 note: 1,
@@ -342,6 +344,7 @@ fn a_note_sounding_into_a_hairpin_from_before_follows_it() {
                 to: t(12, 25),
                 start: Fixed::ZERO,
                 end: Fixed(292_422),
+                eased: false,
             },
         ]
     );
@@ -382,6 +385,7 @@ fn a_note_held_across_a_hairpin_swells() {
             start: Fixed::ZERO,
             // 393216 × 23/25 = 361758.72 over -851968, half up: -490209.28 → -490209.
             end: Fixed(361_759),
+            eased: false,
         }]
     );
 }

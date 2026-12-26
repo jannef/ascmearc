@@ -374,7 +374,8 @@ fn render_wav(
 }
 
 /// Small pieces packed, for `cargo xtask fuzz timed` to begin from: a lead and a loop, lanes
-/// and a hairpin over a ritardando, two voices, and words.
+/// and a hairpin over a ritardando, two voices, words, and a network's beside
+/// the synth's.
 pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
     let defaults_text = read(&workspace_root().join("assets/music/defaults.toml"))?;
     let defaults: Defaults =
@@ -411,6 +412,16 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
                 .to_string(),
             "[[score.voice]]\nid = \"1\"\nwords = true\n\
              [[play.voice]]\nid = \"1\"\npatch = \"singer\"\n"
+                .to_string(),
+        ),
+        (
+            "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nV:A\nz C (D/ E/) F|C4|\n\
+             w: ʃtra lae̯ _ hɛmt bis\nV:B\nC,4|E,4|\n"
+                .to_string(),
+            "[[score.voice]]\nid = \"A\"\nwords = true\n[[score.voice]]\nid = \"B\"\n\
+             [[play.voice]]\nid = \"A\"\nnetwork = \"x\"\n\
+             [[play.voice]]\nid = \"B\"\npatch = \"sine\"\n\
+             [score.loop]\nfrom = \"1\"\nrest = 0\n"
                 .to_string(),
         ),
     ];
