@@ -131,6 +131,34 @@ impl Scale {
     }
 }
 
+impl Pose {
+    /// A `share` of the way to another.
+    pub(crate) fn towards(&self, other: &Self, share: f32) -> Self {
+        let on = |a: f32, b: f32| a + (b - a) * share;
+        let peak = |(a, b): (&Peak, &Peak)| Peak {
+            hertz: on(a.hertz, b.hertz),
+            width: on(a.width, b.width),
+            level: on(a.level, b.level),
+        };
+        let dip = |(a, b): (&Dip, &Dip)| Dip {
+            hertz: on(a.hertz, b.hertz),
+            gain: on(a.gain, b.gain),
+            q: on(a.q, b.q),
+        };
+        Self {
+            hertz: on(self.hertz, other.hertz),
+            open: on(self.open, other.open),
+            round: on(self.round, other.round),
+            tilt: on(self.tilt, other.tilt),
+            lowpass: on(self.lowpass, other.lowpass),
+            highpass: on(self.highpass, other.highpass),
+            gain: on(self.gain, other.gain),
+            peaks: from_fn(|k| peak((&self.peaks[k], &other.peaks[k]))),
+            dips: from_fn(|k| dip((&self.dips[k], &other.dips[k]))),
+        }
+    }
+}
+
 /// A resonance.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Peak {

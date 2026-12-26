@@ -73,8 +73,9 @@
 #   levels           how many levels it stands above its people (required). Each creature rises
 #                    them as it is made; its `xp` goes up with them by ../experience.toml's guideline
 #   gear             its gear lines, in place of the base's and of the torch it carries
-#   racial_weapon, combat, range, loot, throw
-#                    replace the base's; a `throw`'s verb is a line of the template's
+#   racial_weapon, combat, range, loot, throw, summon
+#                    replace the base's; the verb of a `throw` or a `summon` is a line of the
+#                    template's
 #   spells, mana     added to the base's
 # A trait says the rest: a `mindless` body forgets its skills, spells, gear, and every trick of a
 # mind (without it, all of them stay); one that is not `breathing` has no breath; a `lifeless` one

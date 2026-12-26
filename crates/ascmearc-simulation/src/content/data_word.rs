@@ -501,6 +501,9 @@ pub(super) fn lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         if let Some(throw) = given.and_then(|c| c.throw.as_ref()) {
             add(throw_verb(&whose), &throw.verb);
         }
+        if let Some(summon) = given.and_then(|c| c.summon.as_ref()) {
+            add(creature_verb(&whose, "summon"), &summon.verb);
+        }
         if let Some(bare) = given.and_then(|c| c.bare_attack.as_ref()) {
             add(attack_verb(&whose, 0, false), &bare.verb);
             add(attack_verb(&whose, 0, true), &second_person(&bare.verb));

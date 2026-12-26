@@ -20,7 +20,7 @@ and its [Strength](stats.md#stat-strength) modifier to the [damage](combat.md#da
 A boulder that does two kinds of damage does whichever hurts its target more.
 
 **Bombers** throw [flasks](potions.md#flasks) instead: a kobold alchemist its flasks of oil, a
-goblin firebomber flasks of fire, a cult chymist stinking flasks. A bomber's flask has no roll
+goblin firebomber flasks of fire, a cultist chymist stinking flasks. A bomber's flask has no roll
 to [hit](combat.md#hitting): it breaks where a flask you throw would, on the first one in its
 way, and its spell's splash is the attack (the table names the spell). Whoever else stands in the
 splash catches it too, the bomber's own kind and the bomber itself. If you see where it breaks,
@@ -37,8 +37,8 @@ left fall where it dies.
 
 Summoners call up creatures of their own side. A
 [goblin wizard](creatures.md#creature-goblin-wizard) calls its kin and their
-[wargs](creatures.md#creature-warg), a [necromancer](creatures.md#creature-necromancer) the lesser
-dead, and a [dark wizard](creatures.md#creature-dark-wizard) devils.
+[wargs](creatures.md#creature-warg), a [cultist necromancer](creatures.md#creature-cultist-necromancer)
+the lesser dead, and a [cultist diabolist](creatures.md#creature-cultist-diabolist) devils.
 
 A summoner that sees a foe within its reach (you, or anyone its side fights) summons before it
 does anything else. The creatures appear on free cells around it that it can see, nearest first.

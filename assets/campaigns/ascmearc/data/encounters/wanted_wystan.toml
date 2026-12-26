@@ -9,5 +9,5 @@ when = { landscapes = ["road"], regions = ["Cēapdenu", "Hlāwdūn"], quest_acti
 id = "wystan_archers"
 name = "Wystan's archers"
 weight = 5
-lead = "footpad_archer"
-group = [{ creature = "footpad_archer", count = "1d3" }, { creature = "footpad", count = "1d2" }]
+lead = "footpad+archer"
+group = [{ creature = "footpad+archer", count = "1d3" }, { creature = "footpad", count = "1d2" }]

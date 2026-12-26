@@ -11,7 +11,7 @@ id = "road_footpads"
 name = "a band of footpads"
 weight = 3
 grows = true
-group = [{ creature = "footpad", count = "1d3+1" }, { creature = "footpad_archer", count = "1d2-1" }]
+group = [{ creature = "footpad", count = "1d3+1" }, { creature = "footpad+archer", count = "1d2-1" }]
 # A purse is what they want, and a good story is worth hearing: one trained in Bluff may talk
 # their way past them when they meet face to face.
 talk_past = true
