@@ -1,0 +1,109 @@
+# Wellgunde, sung over one pass of the piece from its first bar. A length is seconds.
+tempo 60
+z:0.3000
+# bar 1
+z:2.0000
+# bar 2
+z:2.0000
+# bar 3
+z:2.0000
+# bar 4
+z:2.0000
+# bar 5
+z:2.0000
+# bar 6
+z:2.0000
+# bar 7
+z:2.0000
+# bar 8
+z:2.0000
+# bar 9 Wog-
+F5:1.0000=vok
+# lin-
+C5:0.6667=lɪn
+# de,
+A#4:0.3333=də
+# bar 10 wachst
+G#4:0.3333=vaxst
+# du
+F4:0.3334=du
+# al-
+G#4:0.3333=a
+# lein?
+C5:0.6667=lae̯n z:0.3333
+# bar 11
+z:2.0000
+# bar 12
+z:0.6667
+# Lass'
+A#4:0.3333=las
+# seh'n,
+D#5:0.6667=zen
+# wie
+A#4:0.1666=vi
+# du
+A#4:0.1667=du
+# bar 13 wachst!
+C5:0.6667=vaxst z:1.3333
+# bar 14
+z:2.0000
+# bar 15
+z:2.0000
+# bar 16
+z:2.0000
+# bar 17
+z:2.0000
+# bar 18 Floss-
+G5:0.3333=flɔs
+# hil-
+D#5:0.5000=hɪl
+# de,
+G4:0.1667=də
+# schwimm'!
+A#4:0.6667=ʃvɪm z:0.3333
+# bar 19 Wog-
+D#5:0.3333=vok
+# lin-
+A#4:0.5000=lɪn
+# de
+D#4:0.1667=də
+# flieht:
+G4:0.6667=flit z:0.3333
+# bar 20 hilf
+A#4:0.3333=hɪlf
+# mir
+G4:0.3334=mir
+# die
+D#4:0.3333=di
+# Flie-
+D#5:0.5000=fli
+# ssen-
+A#4:0.1667=sən
+# de
+G4:0.3333=də
+# bar 21 fan-
+G5:1.0000=faŋ
+# gen!
+G4:0.3333=ən z:0.6667
+# bar 22
+z:2.0000
+# bar 23
+z:2.0000
+# bar 24
+z:2.0000
+# bar 25
+z:2.0000
+# bar 26
+z:2.0000
+# bar 27
+z:2.0000
+# bar 28
+z:2.0000
+# bar 29
+z:2.0000
+# bar 30
+z:2.0000
+# bar 31
+z:2.0000
+# bar 32
+z:2.0000

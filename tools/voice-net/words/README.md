@@ -154,6 +154,7 @@ worse; **plain's colour in the vowels 98 and 129 %**. It lies above 1.1 kHz and 
 +0.24 ± 0.06, German +0.06 ± 0.03 and +0.06 ± 0.07. That is: both mouths sing the vowel, the difference of their spectra (partial by partial to 5.5 kHz, smoothed over 11 frames, without its middle) is halved and laid on
 `free`. **The owner chose it by ear** ("sounds less like paralyzed lips"): it is on in `sung_words.py` (`[colour]` in `../singer/singers.toml`, `--colour 0` for none). It is computed now from the two mouths' numbers and no
 longer measured on two sounds, so it holds for low voices too, and each frame stays as loud as `free` sang it. For the three maids and for Wotan they found it better as well.
+The maids' scene with all they have chosen is the reference: `../scenes/rheingold.toml` and `rheingold.py` make the same file again, sample for sample.
 
 **The r after a vowel** (rule before the run): 23 English lines, `free`, three seeds, with it against without: Whisper +0.33 ± 0.10, letters +0.15 ± 0.09, words 86 for 76 %. The recognisers learned mostly from
 Americans, but the owner chose it by ear too: it is the rule ("Spelling English in sounds").
