@@ -199,14 +199,19 @@ class Free(nn.Module):
 
     KNOTS, NOISE, OWN = 80, 48, 12
 
-    def __init__(self, singers, nodes=256, chance=0, reach=False):
+    def __init__(self, singers, nodes=256, chance=0, reach=False, ceiling=False):
+        """`ceiling`: the outputs end softly a little over their everyday most (4.6, 1.3 and 4.7 in `free-e3`), so that no sound
+        overflows. Without it a rare draw of the chance put them at 100 and more, and the sound was no number."""
         super().__init__()
+        self.ceiling = ceiling
         out = self.KNOTS + self.NOISE + self.OWN + 2 + 4
         self.trunk = Reach(singers, out, chance=chance) if reach else Trunk(singers, nodes, out, chance=chance)
 
     def filters(self, c, f0, level, who):
         x = self.trunk(c, who)
         mouth, noise, own, pulse, puff = x.split([self.KNOTS, self.NOISE, self.OWN, 2, 4], -1)
+        if self.ceiling:
+            mouth, noise, own = 4 * torch.tanh(mouth / 4), 3 * torch.tanh(noise / 3), 4 * torch.tanh(own / 4)
         size = SIZES["free"]
         freq = hertz(size, f0.device)
         slope = -torch.log(1 + freq / 1500)
@@ -280,7 +285,7 @@ class Full(nn.Module):
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
-    def __init__(self, kind, singers, chance=0, press=False, still=0, airy=False, reach=False, **size):
+    def __init__(self, kind, singers, chance=0, press=False, still=0, airy=False, reach=False, ceiling=False, **size):
         """`chance`: so many noises among the controls, all white but the first `still`, which hold through the sound, for the network to make slow life of. The energy
         distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
@@ -296,6 +301,8 @@ class Voice(nn.Module):
             size["airy"] = True
         if reach:
             size["reach"] = True
+        if ceiling:
+            size["ceiling"] = True
         self.net = {"plain": Plain, "free": Free, "full": Full}[kind](singers, **size)
 
     def controls(self, *curves):

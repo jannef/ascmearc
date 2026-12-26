@@ -454,3 +454,20 @@ each note's inputs held for 6 s, when a memory that is only slow has faded. Shar
 takes the jumps away is not shown before `free-e3`. **Both faults are then of the recurrence, but not the same one**: the break is a state in which small things grow, the jumps are a choice between resting places.
 
 `free-e3` was begun twice: the first trunk had 1.08 million weights, not "about as many", and was stopped after a minute; now 618,082 (`free-e1` 638,418), begun 08:18.
+
+Result of `free-e3` at 20,000 steps (09:05; training takes, one seed, 45 minutes): **the jumps are gone; three conditions pass, the noise fails.** So they came of the recurrence.
+
+| | women | men | |
+|---|---|---|---|
+| jumps a minute, on takes (real 3.5, 2.1) | 0.4 | 1.5 | pass |
+| on performed curves, singly and in a blend (bounds 7.0, 4.2) | 6.4, 5.9 | 3.9, 1.5 | pass, singly not by much |
+| movement against the real | 0.90, 0.89, 0.95 | 0.96, 0.97, 0.94 | pass |
+| bands, dB off (`free-e1`, mended `plain`) | 1.69 (1.26, 2.24) | 1.89 (1.62, 2.18) | pass |
+| noise less real, four bands (bound 3) | -3.3, -2.4, -3.0, 2.0 | -7.0, -3.8, -4.6, 0.8 | **fail**: too clean |
+
+**And a second fault, now caught:** 23 of 20,180 steps were not finite, from 13,744 on and ever more often. Made again from their seed: on everyday curves a rare draw of the noises, one sound in some hundreds, drives the mouth's outputs from
+12 to 29 or even 453, and the exponential overflows. The weights are sound and the steps were left out. So the exponential without a ceiling is a true fault, beside the recurrence's; a rare draw could also have been loud beyond sense in a song.
+
+`free-e4` (09:06, before any result): `free-e3` with one change, `--ceiling`: the outputs end softly at 4 (mouth), 3 (noise) and 4 (first partials), where everyday ones reach 4.6, 1.3 and 4.7. The four conditions as they stand, and no
+step may be left out. If only the noise fails again, and is too clean again, the middle of the standing noises is suspected (the middle of many breaths is a clean one): then one set of standing values for all singers is chosen
+for noise and bands on half of the takes and judged on the rest.
