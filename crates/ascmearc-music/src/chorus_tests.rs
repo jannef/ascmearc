@@ -287,7 +287,8 @@ fn no_two_come_in_quite_together() {
                 .iter()
                 .all(|breath| breath[2] == 0)
         );
-    } // And it is heard.
+    }
+    // And it is heard.
     let mut own = artist(true);
     own.apart = 0.1;
     let artists = Arc::new(Artists::from([("someone".into(), own)]));
