@@ -198,3 +198,19 @@ vowel at once, fades one spectrum into the other: neither's second resonance is 
 **One rule by number, written before it is sung:** where a front and a back taught vowel are mixed the share of plain's colour rises from half to all, by how even the mixture is (`mixed`); all other vowels stay as the owner chose them. An earlier trial gave *all* in-between vowels the whole of it and nothing to the rest, and cost German 0.21; this one leaves ɪ, ɛ, ʊ, ɔ alone.
 It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quarters as high as plain's; (2) on 52 German lines (`final_de.txt` and those of `untouched.txt`) and the 24 English of `untouched.txt`, three seeds, neither recogniser is worse by 2 standard errors in either language, nor on the German lines that hold ö or ü taken alone;
 (3) no leaps, as above. It is not set a second time.
+
+**The rule sung (26.12, 18:04): two of three hold, the first by the women's voices only; the ear decides, and until then `mixed` stays 0.5.**
+
+1. *The second resonance*, share of plain's height, women / men: ø 0.92 / **0.72**, œ 0.85 / **0.65**, y 0.88 / 0.86, ʏ 0.89 / 0.86 (0.75 asked). Before: 0.2 to 0.6. ə, not asked: 0.72 / 0.61, before 0.5 / 0.05.
+2. *The recognisers*, log probability, three seeds, the line the unit: holds.
+
+| | lines | Whisper | letters |
+|---|---|---|---|
+| German | 52 | -0.014 ± 0.009 | +0.033 ± 0.019 |
+| of them with ö or ü | 9 | +0.013 ± 0.034 | **+0.141 ± 0.060** |
+| English | 24 | -0.002 ± 0.016 | **+0.068 ± 0.023** |
+
+   The 43 German lines without ö or ü, looked at afterwards: Whisper -0.020 ± 0.009, letters +0.010 ± 0.018. There only the ə differs.
+3. *Leaps:* at most 0.26 dB more in any band. Holds.
+
+For the ear: Flosshilde's lines from the reference scene ("hütet", "büßt", and nine ə), alone, `mixed` 0.5 against 1.

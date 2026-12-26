@@ -110,6 +110,26 @@ It takes the old one's place if, in the mean of the two seeds:
 3. *The breath*, in the chorale: each of the six within 3 dB. For the stranger, whose breath is nothing that pitch, loudness, and brightness tell, the player to sing in place of is now chosen by one of the two takes and judged by the
    other, both ways: the six within 3 dB there, or else at least half of the mean miss gone (3.9).
 
+### The answer (26.12, 18:01)
+
+Two seeds, 38 minutes each. **By the letter it does not take the old one's place: the compass is won, the chorale loses 0.4 dB of colour where 0.2 was allowed, and the stranger's breath is no better.**
+
+| | old | new, seeds 1 and 2 | asked | |
+|---|---|---|---|---|
+| chorale: colour in time, all (dB) | 3.30, 3.68 | 3.55 3.50, 4.10 4.02 | 3.50, 3.88 | fails: +0.22, +0.38 |
+| stranger: colour in time, all | 3.76, 4.11 | 3.44 3.84, 3.82 4.25 | 3.96, 4.31 | holds |
+| movement, chorale and stranger | 0.19, 0.17 | 0.20 0.19, 0.19 0.15 | 0.37, 0.38 | holds |
+| starts; jumps; the loudest frame | | | | hold |
+| **notes kept out, keys under 57: all** | 6.8 | **4.1 4.0** | 4.5 | holds |
+| **keys over 75: all** | 6.9 | **3.2 3.6** | 4.6 | holds |
+| (keys 57 to 75) | 5.2 | 3.6 3.7 | told | |
+| chorale: the noise furthest off, of six | -3.6 | -2.9 (low band, at changes) | 3 | holds |
+| stranger: mean miss of the noise, the player chosen on the other take | 7.8 | 4.1 5.6 | 3.9 | fails |
+
+- The new players' notes give the network the low register and the high one, which the old one had to guess at. The chorale's own player is 13 minutes of ninety now, and is sung 0.4 dB less truly.
+- For the stranger the first seed takes the place of the third new player on both takes, the second of another each time: which player's breath fits is not told surely by one take.
+- **What is used:** for our pieces, which go from key 51 to 81, the new one, since the old one is 7 dB off at both ends; for a tune between 57 and 75 by the chorale's player the old one stays the truer.
+
 ## The performer (criteria 16:38, before it was taught)
 
 The performer of the voices and the violin (`../instruments/teach.py`), begun from the violin's (seed 1 of those begun from the singers'), taught by the clarinet's phrases: seven of the ten chorale tunes and the slow tune by two of its three players; two chorale
