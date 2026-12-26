@@ -174,8 +174,9 @@ def lay(breaths, table):
             for i, x in enumerate(ending + coming):
                 if sounds and table.same(sounds[-1][0], x):
                     # Shut once and let go once: "und die", "still like".
-                    sounds[-1] = [x, 1.5 * table.signs[x]["hold"]]
-                    ended -= i < len(ending)
+                    sounds[-1] = [x, max(1.5, LAST[table.kind(x)] if last else 1.0) * table.signs[x]["hold"]]
+                    # One that both syllables share is the second's, whose pitch it takes.
+                    ended -= i <= len(ending)
                 else:
                     sounds.append([x, table.signs[x]["hold"] * (LAST[table.kind(x)] if last else 1.0)])
             firm = [table.kind(x) == "stop" for x, _ in sounds]
@@ -200,7 +201,9 @@ def lay(breaths, table):
             for i, (s, _) in enumerate(sounds):
                 if i == ended and 0 < k < len(said):
                     n = said[k][0]
-                    laid.leaves[n] = now + (RISES if breath[n][2] > breath[n - 1][2] else FALLS) * (to - now)
+                    leaves = now + (RISES if breath[n][2] > breath[n - 1][2] else FALLS) * (to - now)
+                    # A short note held in front is heard: no sooner than half way from its step.
+                    laid.leaves[n] = max(leaves, (laid.leaves[n - 1] + breath[n][0]) / 2)
                 row, until = table.signs[s], now + long[i]
                 pace = long[i] / row["hold"]
                 if "vowel" in row:
@@ -211,7 +214,8 @@ def lay(breaths, table):
                 now = until
             if 0 < k < len(said):
                 if ended == len(sounds):
-                    laid.leaves[said[k][0]] = now
+                    n = said[k][0]
+                    laid.leaves[n] = max(now, (laid.leaves[n - 1] + breath[n][0]) / 2)
                 vowel = said[k][2][said[k][3]]
                 laid.vowels.append((vowel, run, to - run, table.shares(vowel)))
         free = laid.end = max([end] + [h.to for h in laid.held])
