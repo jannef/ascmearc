@@ -1,6 +1,6 @@
 """Whole takes played by `voice.py`, measured breath by breath as `proof.py` measured a and b, and beside those.
 
-    hear.py PROOF_OUT SHARED LIST INSTRUMENT NAME=FOLDER... -- ID...
+    hear.py PROOF_OUT SHARED LIST INSTRUMENT NAME=FOLDER... -- ID... [each]
 
 In a folder's place `-`: the breaths `<breath>.NAME.wav` that lie in PROOF_OUT already (`noise.py`).
 """
@@ -77,7 +77,7 @@ def one(job):
 def main():
     cut = sys.argv.index("--")
     out, shared, listing, instrument = sys.argv[1:5]
-    folders, ids = [w.split("=") for w in sys.argv[5:cut]], sys.argv[cut + 1 :]
+    folders, ids = [w.split("=") for w in sys.argv[5:cut]], [w for w in sys.argv[cut + 1 :] if w != "each"]
     assert any(r["instrument"] == instrument for r in csv.DictReader(open(listing)))
     done = [d for d in json.loads((Path(out) / "result.json").read_text()) if d["id"].split("#")[0] in ids]
     with multiprocessing.get_context("spawn").Pool(6) as pool:
@@ -88,6 +88,11 @@ def main():
     for kind, name in (("moves", "1 movement"), ("starts", "2 starts")):
         crowds = {s: near.crowd([d["sides"][s][kind] for d in done]) for s in ["real", *sides]}
         row(name, [near.distance(crowds[s], crowds["real"])[0] if any(len(v) >= 8 for v in crowds["real"].values()) else np.nan for s in sides])
+        if "each" in sys.argv:
+            halves = [near.crowd([d["sides"]["real"][kind] for d in done[k::2]]) for k in (0, 1)]
+            far = {s: near.distance(crowds[s], crowds["real"])[1] for s in sides} | {"half": near.distance(*halves)[1]}
+            for what in far["a"]:
+                row("  " + what[:16], [far[s].get(what, np.nan) for s in [*sides, "half"]])
     for name in ("colour in time", "colour at rest", "all"):
         row(name, [np.median([d["sides"][s][name] for d in done]) for s in sides])
     for j, name in enumerate(f"noise {w} {b}" for w in ("held", "change") for b in ("0.2-1.2", "1.2-3", "3-6")):

@@ -291,6 +291,7 @@ class Full(nn.Module):
 
 
 USUAL, FREE, MORE = 4.7, 9.0, 3.0  # dB: `free`'s frames over the asked loudness; how much more passes; how much more yet, at the end
+HELD = 3.1  # dB: the same on the women's held notes from C5 to E5, which `lifted` goes on from
 
 
 def guarded(spec, level):
@@ -302,6 +303,29 @@ def guarded(spec, level):
     over = 10 * torch.log10(spec.abs().square().sum(-1) + 1e-20) - asked - USUAL - FREE
     cut = torch.where(over > 0, MORE * torch.tanh(over / MORE) - over, 0 * over)
     return spec * 10 ** (cut / 20)[..., None]
+
+
+def lifted(spec, level, share, reach=25):
+    """High up the network falls short of the asked loudness, by 0 to 9 dB as the vowel's mouth meets the few partials: here
+    `share` of what is missing over a quarter of a second is made up, 12 dB at most. Never less, and nothing where `share` is 0."""
+    if not share.any():
+        return spec
+    bell = torch.hann_window(2 * reach + 3, periodic=False, dtype=spec.real.dtype, device=spec.device)[1:-1][None, None]
+    n = share.shape[1]
+    mean = lambda x: nn.functional.conv1d((x[:, :n] * share)[:, None], bell, padding=reach)[:, 0]
+    missing = 10 * torch.log10((mean(10 ** ((level + HELD) / 10)) + 1e-9) / (mean(spec.abs().square().sum(-1)) + 1e-9))
+    gain = share * missing.clamp(0, 12)
+    return spec * 10 ** (nn.functional.pad(gain, (0, spec.shape[1] - n), value=0.0) / 20)[..., None]
+
+
+def at_key(f0, table):
+    """What `table`, [key, value] from low to high, says at each frame's pitch: from one key to the next with no corner,
+    and outside them as at the nearest."""
+    keys, values = torch.tensor(table, dtype=f0.dtype, device=f0.device).T.contiguous()
+    key = 69 + 12 * torch.log2(f0.clamp(min=20) / 440)
+    above = torch.searchsorted(keys, key.contiguous(), right=True).clamp(1, len(keys) - 1)
+    x = ((key - keys[above - 1]) / (keys[above] - keys[above - 1])).clamp(0, 1)
+    return values[above - 1] + (values[above] - values[above - 1]) * (x * x * (3 - 2 * x))
 
 
 class Voice(nn.Module):
@@ -318,6 +342,7 @@ class Voice(nn.Module):
         self.slow = 0.0  # when singing: the chance smoothed over so many frames, as strong as before
         self.guard = False  # when singing: no frame much louder than it was asked to be
         self.breath = 0.0  # dB laid on the breath by hand, not learned
+        self.beyond = None  # when singing: `[reach]` of singers.toml, what is laid on by hand where the lessons grow few
         if chance:
             size["chance"] = chance
         if press:
@@ -346,7 +371,10 @@ class Voice(nn.Module):
         held = z[..., :1, : self.still]
         # The voice learned with the guard has met none beyond 2: several large ones at once make the leaps.
         z[..., : self.still] = self.rest + self.stray * (held.clamp(-2, 2) if self.guard else held)
-        return torch.cat([c, self.heat * z], -1)
+        z = self.heat * z
+        if self.beyond:  # drawn as ever; only what moves is calmed, not where the voice stands
+            z = torch.cat([z[..., : self.still], z[..., self.still :] * at_key(curves[0], self.beyond["calm"])[..., None]], -1)
+        return torch.cat([c, z], -1)
 
     def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):
         """The sound; with `twice`, a second one too, which differs only in what is drawn: breath, and life."""
@@ -368,7 +396,11 @@ class Voice(nn.Module):
             c, tone, air, puffs = same or drawn()
             noise = torch.randn(len(f0), length, device=f0.device) * math.sqrt(0.5 * RATE / 48000)
             tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air * 10 ** (self.breath / 20)
+            if self.beyond:
+                air = air * 10 ** (at_key(f0, self.beyond["breath"]) / 20)[..., None]
             both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
+            if self.beyond:
+                both = lifted(both, level, at_key(f0, self.beyond["lift"]))
             return sound(guarded(both, level) if self.guard else both, length)
 
         return (once(), once()) if twice else once()

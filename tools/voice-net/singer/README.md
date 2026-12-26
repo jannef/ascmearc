@@ -712,3 +712,25 @@ In `singers.toml` under `[reach]`, used by `sing.py` for every voice on `free`: 
 4. *Elsewhere the same bits:* from F#3 to G5 a note sung with the rule is the same file as without it, and the chance is drawn alike everywhere.
 
 One fails: the numbers may be set once more; then what fails is told as it is.
+
+First check of the rule by pitch (12:33; breath -9 dB at B flat 2 to 0 at F#3, chance 0.5 at A2 to 1 at C#3; high up no table would do, since at C6 the shortfall is 0 to 9 dB by the vowel, so the voice measures its own loudness and makes up what is missing):
+
+- *Low:* bass and Alberich all 360 figures within the real men's, where 34 were out; from the real middle 1.7 to 2.6 dB on average, where it was 2.2 to 6.5. Siegfried 1 of 120 out ("ah" on D3, by 0.2 dB), where 6 were.
+- *Step:* the glides move no faster than before. Of 600 steps between neighbours two are over the bound (1.99 and 1.67 dB more, at B2).
+- *Top:* **fails**: 1.0 to 2.0 dB too loud from A5, evenly: the aim was 1.6 dB too high. The vowels, 11 dB too quiet at worst, now lie within 1 dB of each other. Noise and colour as before.
+- *The same bits* from F#3 to G5: 78 of 78.
+
+Set once more (12:33): the aim 1.6 dB lower (`HELD`), the chance rising to 1 only at E3. Checked with fresh draws.
+
+**The noise condition, mended** (12:27; `../scratch.py`, by the performer agent). From now on the noise is judged on held notes and on the first 100 ms after a change apart, and the bound is what 9 of 10 real singers keep against the middle of the others of their sex. `free-e4-rest` passes (no figure of 8 out, women and men); `free-e5-rest` fails (2 and 1 out), `free-e4-second-rest` fails (men 1 out), `plain-weia` fails (4 and 6). So with its two old conditions `free-e4-rest` now keeps all four; its second seed does not. Its weak place: men after a change, 200-1200 Hz, -6.0 dB against a bound of 6.2, which two outlying men make wide. No fifth look at validation is spent on it; that waits for the network that would ship.
+
+Second and last check of the rule by pitch, on fresh draws (12:49): **what it was made for it does; by the letter it fails in five places, all small, and it is not set a third time.** It stays in `singers.toml`, unless the ear refuses it.
+
+- *Low:* bass and Alberich 0 of 360 figures out of the real men's (36 without the rule). Siegfried 3 of 120, all on "ah", by at most 0.2 dB too rough (6 without).
+- *Step:* the glides move no faster. One step of 600 is over the bound of 1.5 dB ("ah" from A2, highest band, bass: 1.7).
+- *Top:* from B5 to C#6 within 0.4 dB of the asked, where 5 dB were missing and up to 11 on single vowels. Out: Woglinde's G5 1.2 too quiet (the rule begins above it), Wellgunde's A5 and B flat 5 1.1 and 1.6 too loud, as they were before: the rule only adds. Noise and colour move by under 0.1 dB.
+- *The same bits* from F#3 to G5: 78 of 78.
+
+It holds for `free-e4-rest`; another network needs it checked again. For the game: one number a frame for the breath, one for the chance, and high up the frame's own loudness, averaged over a quarter of a second with 0.12 s ahead.
+
+*For the ear* (`sung_words.py`, numbers as above): Wotan's farewell, bars 49 to 53 and 59 to 62, by the bass blend, without and with the rule; Helmwige's call, bars 53 to 60, by the high blend, her trill made by hand. On "-heit" (B2) the noise at 200-1200 Hz falls from -16 to -25 dB, on "von" from -12 to -23; real men have about -23.
