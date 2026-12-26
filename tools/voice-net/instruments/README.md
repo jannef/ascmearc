@@ -278,3 +278,24 @@ By the letter it fails, by 0.3 dB in one of 18 noise numbers. The network makes 
 recordings 0.3 and 0.4), where on our patch they missed by 0.7 and 1.3. So that part of the performer's fault was the patch's. What is left of its movement is the slide into first notes (2.4 to 2.7), as before.
 
 *Fraying*, on the high phrase, the last 0.15 s of the high notes, noise from 2 to 4.5 kHz: d is 3 to 5 dB over the recording, the performer through the network 3 to 5, the patch with fitted noise 4 to 6. In the notes' bodies d is within 2 dB in every band.
+
+## A section (criteria 14:25, before any section of ours was made)
+
+**The piece**: Wotan's Farewell, bars 13 to 20, 29 s, "the great song of the orchestra": both violins carry the tune, ff and slurred, in notes of half a second to four and a half; keys 64 to 93, of which the
+lessons know all to 88 well and 92 and 93 hardly (4 s each); no tremolo and no plucking, which the network has not learned. Elsewhere our violins shimmer or accompany.
+Both parts are replaced, for the seconds double the firsts (in unison in bars 14 to 17); the rest of the orchestra is rendered as today, without those two voices. The violins are as loud together as today's are.
+
+**What tells many from one** (`many.py`): held notes of a real section and of a real soloist from one open collection, same hall and hands (keys 69 to 90, stretches of 1.5 s; tenth, middle, nine tenths):
+
+| | section (number of players not told) | soloist |
+|---|---|---|
+| agreement of the partials' pitch | 0.09 **0.22** 0.44 | 0.50 **0.70** 0.87 |
+| rise and fall of a partial, dB | 4.9 **5.2** 5.5 | 4.0 **4.9** 5.3 |
+| width of a partial, cents | 3.8 **5.3** 7.9 | 4.1 **7.1** 12.0 |
+
+Only the first parts them; the others are told and decide nothing. **A few of ours sound like many** by it if, over the first violins' long notes and four choices of the players, the middle agreement is within 0.09 to 0.44 and nine
+tenths of the stretches lie under 0.50. The cheapest that does is the section. This cannot hear a doubled sound's hollowness (the comb of a copy that is late): **that, and whether it is beautiful, only the ear judges**, and
+one small section is a thin yardstick.
+
+What is taken from the singers' measures (`../curves/together.toml`), and is a guess for strings: each player's spread at entries, changes, and ends (35, 30, 45 ms). What is a guess outright: the
+places between the two learned players, bodies 2 % larger or smaller, vibrato left whole or at 0.6 (the choir's fifth would be too little for violins), ff as 4 dB over the learned middle.

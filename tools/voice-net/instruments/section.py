@@ -1,0 +1,169 @@
+"""A section of few: one part of one of our pieces played by several players of the network.
+
+    section.py notes DUMP CHANNEL FROM TO OUT.json              `cargo xtask music PIECE --dump`; FROM, TO in whole notes
+    section.py sing NOTES.json CHECKPOINT-rest.pt MATERIAL.pt PERFORMER FOLDER [--players 12] [--share 1.0] [--seed 1]     FOLDER/K.npy, and curves
+    section.py many NOTES.json FOLDER...                        `many.py`'s numbers for 1 to 6 of them, with doubles
+"""
+
+import json
+import re
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "curves")]
+RATE = 44100
+LOUD = 4.0  # dB: where the score's loudest stands over the player's usual
+LEAD, REST = 0.5, 0.8  # seconds before the first note and after the last
+PLACES = [0.0, 1.0, 0.5, 0.25, 0.75, 0.1, 0.9, 0.4, 0.6, 0.0, 0.7, 0.3]  # how much of the second player
+
+
+def notes(dump, channel, begin, end, out):
+    tempo, found, lanes = [], [], []
+    number = lambda text: float(Fraction(text))
+    for line in open(dump):
+        w = line.split()
+        if w[:1] == ["tempo"]:
+            tempo.append((number(w[1]), number(w[3])))
+        elif w[:1] == ["note"] and w[4] == f"ch{channel}":
+            on, length = number(w[2]), number(w[3][1:])
+            found.append([on, on + length, float(w[6]), float(w[7])])
+        elif w[:3] == ["lane", f"ch{channel}", "gain"]:
+            lanes.append((number(w[3]), number(w[4][2:]), float(w[5]), float(w[7])))
+
+    def seconds(at):
+        done = 0.0
+        for (a, period), after in zip(tempo, [t for t, _ in tempo[1:]] + [1e9]):
+            done += max(min(at, after) - a, 0) * period
+        return done
+
+    def lane(at):
+        return next((u + (v - u) * (at - a) / (b - a) for a, b, u, v in lanes if a <= at < b), 0.0)
+
+    first = seconds(float(begin))
+    kept = [[seconds(a) - first, seconds(b) - first, key, gain + lane(a)] for a, b, key, gain in found if float(begin) <= a < float(end)]
+    json.dump({"begin": first, "notes": kept}, open(out, "w"))
+    print(len(kept), "notes,", round(kept[-1][1], 1), "s from", round(first, 2), "keys", min(n[2] for n in kept), "to", max(n[2] for n in kept))
+
+
+def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1):
+    import torch
+
+    torch.cuda.set_per_process_memory_fraction(0.24)
+    import teach  # noqa: F401
+    import together
+    import voice as instrument
+    from judge import frames, open_net, perform
+    from phrases import STEP, Phrase, knows
+
+    torch.set_num_threads(4)
+    score = json.load(open(asked))["notes"]
+    net = open_net(performer, len(knows(np.array([[0, 50, 60.0]]), 50, "violin", "normal")[0][0]), "cpu")
+    voice, names, _ = instrument.load(checkpoint)
+    learned = [t for t in torch.load(f"{material}.0") if t["part"] == "train"]
+    middles = np.array([instrument.middle([t for t in learned if t["singer"] == who]) for who in names])
+    # How much brighter a player is a decibel louder, within a take.
+    slopes = []
+    for t in learned:
+        on = ((t["unlike"] < 0.5) & (t["level"] > t["level"].max() - 25)).numpy()
+        slopes.append(np.polyfit(t["level"].numpy()[on], t["bright"].numpy()[on], 1)[0])
+    slope = float(np.median(slopes))
+    print("a decibel louder is", round(slope, 2), "dB brighter; the players' middles", middles.round(1).tolist())
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    plain = [(a + LEAD, b + LEAD, key) for a, b, key, _ in score]
+    count = int((plain[-1][1] + REST) * 100) // STEP * STEP
+    for k in range(players):
+        dice = np.random.default_rng([seed, k])
+        mine = together.moved([plain], plain, dice)[0]
+        line = np.array(mine) * [100, 100, 1]
+        known, now = knows(line, count, "violin", "normal")
+        place = PLACES[k % len(PLACES)]
+        whose = net.who(torch.tensor([0, 1])).detach()
+        whose = ((1 - place) * whose[0] + place * whose[1])[None]
+        p = Phrase("s", "test", "s", 0, line, known, now, None)
+        x = perform(net, [p], 1000 * seed + k, 1.0, "cpu", whose)[0]
+        if share < 1:
+            x = together.narrowed(x, line / [STEP, STEP, 1], [share] * len(line))
+        x = frames(x)
+        # The score's loudness: straight from note to note, as the lanes and hairpins mean it.
+        swell = np.interp(np.arange(len(x)) / 100, [n[0] for n in mine], [n[3] for n in score]) - max(n[3] for n in score) + LOUD
+        x[:, 1] += np.where(x[:, 1] > -29, swell, 0)
+        x[:, 2] += slope * swell
+        sounds = (np.arange(len(x)) / 100 > mine[0][0] - 0.05) & (np.arange(len(x)) / 100 < mine[-1][1] + 0.15)
+        at = np.arange(int(count / 100 * RATE) // instrument.HOP) * instrument.HOP / RATE * 100
+        key, level, bright = (torch.tensor(np.interp(at, np.arange(len(x)), c), dtype=torch.float32) for c in x.T)
+        off = torch.tensor(np.interp(at, np.arange(len(x)), sounds.astype(float)) < 0.5) | (level < -29)
+        middle = (1 - place) * middles[names.index("v1")] + place * middles[names.index("v2")]
+        shares = torch.zeros(1, len(at), instrument.hybrid.VOWELS, device="cuda")
+        shares[..., 0] = 1
+        who = torch.zeros(1, len(names), device="cuda")
+        who[0, names.index("v1")], who[0, names.index("v2")] = 1 - place, place
+        level = torch.where(off, torch.tensor(-34.0), level + float(middle[0]))
+        given = [v.float().cuda()[None] for v in (440 * 2 ** ((key - 69) / 12), level, bright + float(middle[1]), ~off)]
+        voice.net.size = 1.0 if k == 0 else float(dice.uniform(0.98, 1.02))
+        y = instrument.play(voice, [*given, shares, who], 100 * seed + k)
+        np.save(folder / f"{k}.npy", y.cpu().numpy())
+        np.savez(folder / f"{k}.curves.npz", x=x)
+    print(folder, players, "players")
+
+
+def shadow(x, late, depth, speed):
+    """`../live`'s: the finished sound late by `late` samples, wandering by `depth`, `speed` turns a second."""
+    t = np.arange(len(x))
+    at = t - late - depth * np.sin(2 * np.pi * (late * 0.618 % 1 + speed * t / RATE))
+    return np.interp(at, t, x, left=0)
+
+
+def doubled(x, many, depth=40, k=0):
+    """`many` doubles beside a player; each player's wander at a pace of their own."""
+    return x + sum(shadow(x, 900 + 500 * c + 60 * k, depth, 0.3 + 0.1 * c + 0.023 * k) for c in range(many))
+
+
+def judged(x, score, lead=LEAD, length=1.5):
+    import many
+
+    out = []
+    for a, b, key, _ in score:
+        t = a + lead + 0.3
+        while t + length <= b + lead - 0.1:
+            out.append(many.of(x[int(t * RATE) : int((t + length) * RATE)], key))
+            t += length
+    return np.array(out)
+
+
+def main():
+    what, *rest = sys.argv[1:]
+    if what == "notes":
+        return notes(*rest)
+    if what == "sing":
+        import argparse
+
+        ask = argparse.ArgumentParser()
+        for name in ("asked", "checkpoint", "material", "performer", "folder"):
+            ask.add_argument(name)
+        ask.add_argument("--players", type=int, default=12)
+        ask.add_argument("--share", type=float, default=1.0)
+        ask.add_argument("--seed", type=int, default=1)
+        return sing(**vars(ask.parse_args(rest)))
+    score = json.load(open(rest[0]))["notes"]
+    print("players, doubles each, wander: agreement (middle, nine tenths), rise and fall, width; the four choices' middles")
+    for folder in rest[1:]:
+        pool = [np.load(f) for f in sorted(Path(folder).glob("[0-9]*.npy"))]
+        for n in (1, 2, 3, 4, 5, 6):
+            for doubles, depth in ((0, 0), (1, 40), (2, 40), (1, 100), (2, 100)):
+                rows = []
+                for choice in range(4):
+                    who = np.random.default_rng(choice).permutation(len(pool))[:n]
+                    rows.append(judged(sum(doubled(pool[k], doubles, depth, j) for j, k in enumerate(who)), score))
+                each = [np.median(r[:, 0 + 1]) for r in rows]
+                r = np.concatenate(rows)
+                good = 0.09 <= np.median(r[:, 1]) <= 0.44 and np.quantile(r[:, 1], 0.9) < 0.5
+                print(f"{Path(folder).name:12}{n} {doubles} {depth:4}: {np.median(r[:, 1]):.2f} {np.quantile(r[:, 1], 0.9):.2f}  {np.median(r[:, 0]):.1f}  {np.median(r[:, 2]):.1f}   " + " ".join(f"{v:.2f}" for v in each) + ("  like many" if good else ""), flush=True)
+
+
+if __name__ == "__main__":
+    main()
