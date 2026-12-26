@@ -50,7 +50,10 @@ def on_frames(curves, vowels, end):
 
 def load(checkpoint):
     state = torch.load(checkpoint)
+    five, hybrid.CONTROLS = hybrid.CONTROLS, 4 + hybrid.VOWELS + len(state.get("more", ()))  # `said.py`'s have more vowels
     voice = hybrid.Voice(state["kind"], len(state["singers"]), state.get("chance", 0), state.get("press", False), state.get("still", 0), state.get("airy", False), state.get("reach", False), state.get("ceiling", False)).cuda().eval()
+    hybrid.CONTROLS = five
+    voice.more = state.get("more", [])
     voice.load_state_dict(state["net"])
     voice.guard = state["kind"] == "free"
     rest = state.get("rest", 0.0)

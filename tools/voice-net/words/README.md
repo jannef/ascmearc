@@ -69,3 +69,16 @@ vowel, m, ö.
 
 `--louder 25.84` asks the hybrid for more than it ever learned, as all samples before 2026-12-26, 01:40, did by a fault;
 it sounds like full force, and is what was judged good.
+
+## Vowels from real sung words, for the free voice (2026-12-26 11:20, before any training)
+
+`free` knew five vowels, sung on scales, and had to fade one spectrum into another for all others. `../singer/said.py` gives it thirteen more
+inputs (ɑ æ ʌ ɔ ə ɛ ɪ i ʊ u e o a), each beginning as the table's mixture, and lets it learn them from sung words: about three hours of one speaker's
+sung syllables, labelled by hand, and the songs of the same singers as before, labelled by `align.py`. Only the vowels are heard; the consonants
+stay as `sung_words.py` makes them. ɜ, y, ø, ʏ, œ, ɐ have no lessons and stay mixtures.
+
+*Test.* From `free-e5` at 20,000 steps, 8,000 more, seed 1: `free-w1` with half of each batch words, `free-w0` the same without (`--without`). One run of each, no
+choice between checkpoints. 36 new sentences (`untouched.txt`, 24 English, 12 German), three seeds, the seven women's blend, the trial table. Judged by
+Whisper's log probability of the true words and by the letter recognisers', a sentence's mean over the seeds. **The words are clearer if in English `free-w1` lies over
+`free-w0` by more than two standard errors with both judges**, in German is not under it by more than two with either, and the old lessons' validation distance is no more
+than 0.02 above `free-w0`'s. The one speaker is a place of his own among the singers and is in no voice we sing with.
