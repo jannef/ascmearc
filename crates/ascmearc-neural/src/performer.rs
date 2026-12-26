@@ -289,6 +289,12 @@ impl Performer {
         })
     }
 
+    /// How large it is.
+    #[must_use]
+    pub fn shape(&self) -> Shape {
+        self.shape
+    }
+
     /// Begins a phrase, its notes in order, of `length` hundredths of a second or one more where that
     /// is odd. `None` where there is no note, a number is not finite, or there are not as many of
     /// them for the manner or the place as the network has.

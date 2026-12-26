@@ -14,7 +14,7 @@ fn made_up(count: usize) -> Vec<f32> {
     (0..count).map(|_| next()).collect()
 }
 
-fn artist(words: bool) -> Artist {
+pub(crate) fn artist(words: bool) -> Artist {
     let singer = Singer::new(1.0, [0.0; 4], &[0.1; 2]);
     let sizes = singer.sizes(8, 3);
     let shape = Shape {
@@ -25,15 +25,21 @@ fn artist(words: bool) -> Artist {
         parts: 2,
     };
     let mouth = || Mouth {
-        poser: Poser::new(2, 8, &made_up(Poser::weights(2, 8))).unwrap(),
+        poser: Poser::new(2, 8, &made_up(Poser::weights(2, 8)))
+            .unwrap()
+            .into(),
         place: vec![0.1; 2],
         size: 1.0,
         clearer: [0.5, 1.0],
     };
     Artist {
-        voice: Network::new(sizes, &made_up(sizes.weights())).unwrap(),
+        voice: Network::new(sizes, &made_up(sizes.weights()))
+            .unwrap()
+            .into(),
         singer,
-        performer: Performer::new(shape, &made_up(shape.weights())).unwrap(),
+        performer: Performer::new(shape, &made_up(shape.weights()))
+            .unwrap()
+            .into(),
         place: vec![0.5],
         brighter: 1.0,
         stray: 0.5,
@@ -47,6 +53,9 @@ fn artist(words: bool) -> Artist {
         breath: -1.0,
         low: [[[46.0, -9.0], [54.0, 0.0]], [[45.0, 0.5], [52.0, 1.0]]],
         mouth: words.then(mouth),
+        manner: Vec::new(),
+        zero: Usual::default(),
+        gain: 0.0,
     }
 }
 

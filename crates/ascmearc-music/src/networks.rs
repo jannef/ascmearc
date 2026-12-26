@@ -351,6 +351,14 @@ pub struct Swell {
     pub end: f64,
 }
 
+impl Swell {
+    /// The dB at a sample of the breath from `from` on.
+    pub(crate) fn value(&self, at: f64) -> f64 {
+        let share = (at - self.from as f64) / (self.to - self.from).max(1) as f64;
+        self.start + (self.end - self.start) * share.min(1.0)
+    }
+}
+
 /// A sound of the words, from `from` to `to` in samples from the breath's beginning. A sign is an
 /// index into [`Networks::signs`].
 #[derive(Clone, Copy, Debug, PartialEq)]
