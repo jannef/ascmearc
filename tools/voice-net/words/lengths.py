@@ -1,7 +1,7 @@
 """How long consonants are sung: what the table's rule says, and what a factor for each sound, a line through note
 lengths, and a small net make better of it, on singers none of them saw, or on a song none of them saw.
 
-    lengths.py ALIGNED ALIGNED_TOO [--sex f]      (two alignments by align.py; a length counts where they agree)
+    lengths.py ALIGNED ALIGNED_TOO [--sex f]      (two alignments by align.py; a length counts where they agree; SONG_TEXTS as there)
 """
 
 import argparse
@@ -13,12 +13,14 @@ import numpy as np
 import torch
 
 import signs
+from align import texts
 
 VOWEL = "aɑɛeəiɪoɔuʊʌæɜ"
 FOLDS = 5
 
 
 def rows(one, two, sex):
+    known = texts()
     for file in sorted(Path(one).glob(f"{sex}*.json")):
         a, b = (json.loads((Path(d) / file.name).read_text()) for d in (one, two))
         a_, b_ = ([s for s in x["sounds"] if s["ipa"]] for x in (a, b))
@@ -38,7 +40,7 @@ def rows(one, two, sex):
             # The note: from this vowel to the next, or to the breath's end.
             note = (a_[run[-1]]["to"] if last else a_[full[i + 1]]["at"]) - a_[k]["at"]
             for q in run:
-                yield {"who": file.name.split("_")[0], "song": next(w for w in ("caro", "dona", "row") if w in file.name), "ipa": a_[q]["ipa"], "long": a_[q]["to"] - a_[q]["at"], "note": note, "last": last, "many": len(run), "run": [a_[r]["ipa"] for r in run], "place": q - run[0]}
+                yield {"who": file.name.split("_")[0], "song": next(w for w in known if w in file.name), "ipa": a_[q]["ipa"], "long": a_[q]["to"] - a_[q]["at"], "note": note, "last": last, "many": len(run), "run": [a_[r]["ipa"] for r in run], "place": q - run[0]}
 
 
 def told(table, r):
@@ -72,7 +74,7 @@ def main():
     line = np.column_stack([one] + [f * x for f in (of("stop"), of("hum"), of("hiss")) for x in (note, last, many)])
     singers = sorted({r["who"] for r in data})
     # Three songs are few: a net told by a note's length where in the song it is knows the answer by heart.
-    fold = np.array([singers.index(r["who"]) % FOLDS if ask.unseen == "singer" else ["caro", "dona", "row"].index(r["song"]) for r in data])
+    fold = np.array([singers.index(r["who"]) % FOLDS if ask.unseen == "singer" else list(texts()).index(r["song"]) for r in data])
     folds = range(max(fold) + 1)
 
     def least(x, train):

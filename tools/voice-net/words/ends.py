@@ -1,6 +1,6 @@
 """How sung words end: level, brightness, harmonicity, and pitch around the end of the last vowel, by what follows it.
 
-    ends.py lem METADATA.jsonl WAVS [--count 150] [--inside]       a labelled corpus (its phones: ARPAbet)
+    ends.py labelled METADATA.jsonl WAVS [--count 150] [--inside]       songs labelled by hand (phones: ARPAbet)
     ends.py songs ALIGNED ALIGNED_TOO MATERIAL SPLIT.csv [--who f] songs aligned twice by align.py
     ends.py ours OUT.wav...                                        our own, with the .json words.py writes
 
@@ -57,7 +57,7 @@ def of(x, start, end, low, high):
     return np.stack([get(level, 400) - np.median(level[core]), get(bright, 400) - np.median(bright[core]), harm[index], 100 * (key[index] - near)])
 
 
-def lem(metadata, wavs, count, inside):
+def labelled(metadata, wavs, count, inside):
     rows = [json.loads(line) for line in open(metadata)]
     rows = [r for r in rows if r["language"] == "en"]
     np.random.default_rng(1).shuffle(rows)
@@ -121,14 +121,14 @@ def ours(files):
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("what", choices=["lem", "songs", "ours"])
+    ask.add_argument("what", choices=["labelled", "songs", "ours"])
     ask.add_argument("files", nargs="+")
     ask.add_argument("--count", type=int, default=150)
     ask.add_argument("--who", default="f", help="songs: whose names begin so")
     ask.add_argument("--inside", action="store_true", help="before another vowel, not before a rest")
     ask = ask.parse_args()
     found = collections.defaultdict(list)
-    each = {"lem": lambda: lem(*ask.files, ask.count, ask.inside), "songs": lambda: songs(*ask.files, ask.who, ask.inside), "ours": lambda: ours(ask.files)}
+    each = {"labelled": lambda: labelled(*ask.files, ask.count, ask.inside), "songs": lambda: songs(*ask.files, ask.who, ask.inside), "ours": lambda: ours(ask.files)}
     for kind, long, x in each[ask.what]():
         found[kind].append((long, x))
     print("s after the vowel's end ", "".join(f"{1000 * t:7.0f}" for t in AT))

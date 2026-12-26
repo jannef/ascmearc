@@ -1,4 +1,4 @@
-"""All takes of VocalSet that may be used, measured once and kept as one file to train from.
+"""All takes that may be used, measured once and kept as one file to train from.
 
     python material.py SHARED VOICE_TRAINING OUT.pt [SHARD OF]
 

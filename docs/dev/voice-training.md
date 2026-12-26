@@ -22,26 +22,19 @@ last word is the owner's ear; the score only decides what they hear.
 
 ## The material
 
-| Collection | What it is | Licence | Used for |
-|---|---|---|---|
-| VocalSet 1.2 (Wilkins, Seetharaman, Wahl, Pardo; <https://zenodo.org/records/1442513>) | 20 professional singers, one voice at a time, five vowels, 17 techniques | CC BY 4.0 | Woglinde; the score's test |
-| EMVD 1.1 (Tailleur, Pinquier, Millot, Vogel, Lagrange, Marmoret, Pasdeloup; <https://zenodo.org/records/17813678>) | 27 singers' growls and screams with no band and no effects | CC BY 4.0 | the growl, which was dropped |
-
-The archives are `VocalSet11.zip` (md5 `0c09396242f946e7111ad7d8fc649b81`) and `audio.tar.xz` (md5
-`179f9d3aca33d1f4fb6b3d3c47192e73`). `xtask/voices/<voice>.csv` is the manifest: each excerpt's
-file, its checksum, the singer's code in its collection, the technique, the vowel, the seconds,
-the notes, and its part of the split.
-
-The licences are those the two records' pages state; neither archive holds a licence file.
+Recordings of real singers, one voice at a time, on five vowels and in many techniques. No recording and no
+list of them is in the repository: they lie on the training machine, with a record of where each is from and its
+terms. `MATERIAL/private/takes/<voice>.csv` is a voice's list: each excerpt's file, its checksum, the singer's
+label, the technique, the vowel, the seconds, the notes, and its part of the split.
 
 **Choosing the singers.** One or two for each voice, never an average of twenty. Left out:
-clipped, noisy, and out-of-tune takes, and in EMVD every file not graded 2. First the singer's
+clipped, noisy, and out-of-tune takes. First the singer's
 quality (the pitch held true, clean takes, enough on all vowels and several pitches), then the
 nearness to the kind of voice; what our synth finds easy counts for nothing. All by measure:
 
 | Voice | Chosen | Why | Runners-up |
 |---|---|---|---|
-| Woglinde | f6 of VocalSet, a soprano, her takes with vibrato | bright (1 to 5 kHz as strong as what is below), clean, a vibrato of about 45 cents | f4 (a soprano less steady), f8 (as bright and steady, but a mezzo), f3 (airy, the least steady) |
+| Woglinde | f6, a soprano, her takes with vibrato | bright (1 to 5 kHz as strong as what is below), clean, a vibrato of about 45 cents | f4 (a soprano less steady), f8 (as bright and steady, but a mezzo), f3 (airy, the least steady) |
 | Woglinde, straight | the same f6, belted | the steadiest in tune of the bright ones (9 cents), but she hardly moves within a note: 5 cents, 0.15 dB | |
 | Wellgunde | f5 and f8, mezzos, with vibrato | the only two mezzos | |
 
@@ -65,7 +58,7 @@ validation, from the table alone, is reported beside the vowels it was trained o
 
 ## The split
 
-Fixed and committed before the first search.
+Fixed before the first search.
 
 - **Training**: the search sees it.
 - **Validation**: it chooses among runs and says when a run learns by heart. The search never sees
@@ -85,7 +78,7 @@ Never sample against sample: no two takes agree. For each excerpt our singer sin
 at the same times on the same vowel. Both are brought to one loudness and measured alike, and each
 measure's difference is divided by how much **real takes of the same singer differ among
 themselves** (the root mean square over pairs of takes of one singer, in one manner, on one vowel, within two
-semitones, from different recordings; for the women over all three manifests' training takes and `spread`, 58 pairs). So
+semitones, from different recordings; for the women over all three lists' training takes and `spread`, 58 pairs). So
 0 is no difference, and about 1 is what one real take is from another.
 
 | Term | Measures | Why |
@@ -300,5 +293,5 @@ branch `voice-lab`.
 ## Doing it again
 
 `cargo run --release -p xtask -- voice` lists the steps: `test`, `strangers`, `train`, `score`, `why`, `numbers`, `phrase`. The folder with the
-two unpacked collections is an argument; the seeds are in the config. The score counts in floats,
+recordings is an argument; the seeds are in the config. The score counts in floats,
 so another machine may end in other numbers; nothing depends on that, since the patch is data.

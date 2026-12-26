@@ -7,7 +7,6 @@ How to run it (results with dates below; the format of all files: `../FORMAT.md`
 
 ```
 python3 -m venv venv && venv/bin/pip install torch numpy scipy      # BSD-3-Clause, BSD, BSD
-venv/bin/python split.py MATERIAL MANIFESTS shared-features/split.csv
 venv/bin/python measure.py MATERIAL shared-features/split.csv shared-features/curves
 venv/bin/python align.py shared-features/split.csv shared-features
 venv/bin/python train.py shared-features runs/small-1 --seed 1          # about 5 minutes, 0.7 GB of the card
@@ -15,14 +14,14 @@ venv/bin/python judge.py shared-features val runs/small-1 --only f      # how it
 cargo build --release -p xtask                                          # the synth, for the rest
 venv/bin/python sound.py XTASK singers.toml:woglinde shared-features val out/small-1 --curves runs/small-1
 venv/bin/python judge.py shared-features val --only f --also net=out/small-1
-venv/bin/python demo.py XTASK singers.toml:woglinde shared-features 'f9_dona_vibrato#2-4' out NAME --run runs/small-1
+venv/bin/python demo.py XTASK singers.toml:woglinde shared-features 'TAKE#2-4' out NAME --run runs/small-1
 ```
 
 `excerpts.py` cuts performances for the search's score (`xtask voice score CONFIG PART MATERIAL --curves FOLDER
 PATCH`); `copies.py` asks whether it repeats its lessons. singers.toml is `crates/ascmearc-synth/tests/`'s.
 
-MATERIAL holds `vocalset/` (<https://zenodo.org/records/1442513>, CC BY 4.0, unpacked); MANIFESTS is the
-folder with `woglinde.csv`, `woglinde_straight.csv`, and `wellgunde.csv` of the voice search (#4384).
+MATERIAL is the folder with the recordings, which are not in the repository; `split.csv` says what each may be used for,
+and gives a take of the voice search (#4384) the part it had there.
 
 ## What counts, fixed before the first result (2026-12-25)
 
@@ -50,8 +49,7 @@ synth's own rules make it?
 **2026-12-26, the first proof.** Two recurrent layers of 128 (219,872 weights) that draw each 50th of a second's
 move from a mixture of eight Gaussians. Learned from 1857 takes (261 minutes) of 20 singers; 193 takes (24
 minutes) said when to stop, 272 (37 minutes) were kept for the end. Of 2602 usable takes 280 did not align, mostly fast
-arpeggios. The songs "Caro mio ben", "Dona nobis pacem", and "Row, row, row your boat" are among the lessons,
-sung by others than f6. Three seeds ended by the rule after about 17,000 steps, at 1.271 to 1.278 nats a step.
+arpeggios. Three songs are among the lessons, sung by others than f6. Three seeds ended by the rule after about 17,000 steps, at 1.271 to 1.278 nats a step.
 
 Mean distance over the 14 measures, 155 held-out takes of women, through the synth (0 is the same):
 

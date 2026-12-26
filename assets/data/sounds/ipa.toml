@@ -39,17 +39,16 @@
 #     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
 #   the second formant of s and z: k 0.592 and c 702 Hz, the mean of 38 speakers (Iskarous, Fowler,
 #     and Whalen, JASA 128(4), 2010, table 3)
-#   the bursts' bands: one man's songs in English (the Lem corpus, below), k's and ɡ's places moved up some 12 % for a
+#   the bursts' bands: measured on real singing in English, k's and ɡ's places moved up some 12 % for a
 #     woman: 1600 to 2200 Hz before back and open vowels, 2200 to 3000 Hz before front ones, and narrow; b and p under
 #     1000 Hz, t over 7000 Hz. d's is by its place over 4000 Hz (Coleman)
 #   the hisses of s, z, and ʃ, their places, widths, and lengths, the bursts' lengths, how strong all
 #     of these, f, θ, and ð are, and how much of the voice is left in v, z, ð, b, d, and ɡ: near what
-#     two women read, 800 sentences of CMU ARCTIC (slt, clb), measured beside the vowels; all hisses and
+#     two women read, measured beside the vowels; all hisses and
 #     bursts some 5 dB weaker against the vowel than theirs, since a sung vowel is the louder
-#   since corrected towards singing, some by half, against the vowels beside: the lengths, by 19 trained singers in three
-#     songs (VocalSet, Wilkins and others, CC BY 4.0); the levels of l, m, n, ŋ, w, j, and ɹ, the bursts of t, k, p, b,
-#     d, and ɡ and their breadth, and the places of s, z, and ʃ, by those and by one man's songs in English (the Lem
-#     corpus, wik-wav, CC BY 4.0)
+#   since corrected towards singing, some by half, against the vowels beside, measured on real
+#     singing: the lengths, the levels of l, m, n, ŋ, w, j, and ɹ, the bursts of t, k, p, b, d, and ɡ and their
+#     breadth, and the places of s, z, and ʃ
 #   r's beats: 23 to 28 a second, most often two, and about 80 ms long ("Counting Closures in Spanish
 #     Trills", arXiv 2609.17424)
 #   f, θ, ð, ʃ, and the third formants of p and k: Klatt's table III as above; ð's second formant,
@@ -57,7 +56,7 @@
 #   the breath after a burst: 45 ms, of which 5 the burst (Klatt, p. 983)
 #   English vowels: the shares of the five vowels whose first two formants are nearest to the vowel's,
 #     all by Klatt's table II (e as [e] begins, i as [i] ends, u and o as they end)
-#     The vowel of "row" is written oʊ̯: trained women begin it as an o, not as a ə (eight of the singers above)
+#     The vowel of "row" is written oʊ̯: trained women begin it as an o, not as a ə (measured on real singing)
 #   r's formants, the other times, and the other losses: set by hand
 
 share = 0.5

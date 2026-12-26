@@ -87,8 +87,8 @@ What the real takes showed: f6 belted hardly moves within a note (5 cents, 0.15 
 
 ## The split, its doubles, and what is sealed
 
-- `xtask/voices/<voice>.csv`, column `part`. **`verification` was never opened: keep it so.** f6's `f6_caro_*`, `f6_dona_*`, and
-  `f6_row_*` are reserved for listening, never scored.
+- The lists of takes (`MATERIAL/private/takes/<voice>.csv`), column `part`. **`verification` was never opened: keep it so.** f6's songs are
+  reserved for listening, never scored.
 - A phrase (singer, exercise, key, vowel) stands in one part, whatever the manner: one such pair had slipped through.
 - Equal bytes and near doubles were looked for: none across the parts; the likest pair stood at 0.94.
 - "ee" is in no training part, and did not come along with the others: 10 dB too strong at 1 to 2.5 kHz.

@@ -42,7 +42,7 @@ pub(super) fn manifest(text: &str) -> Result<Vec<Take>, String> {
             file: file.into(),
             sum: sum.into(),
             singer: singer.into(),
-            // VocalSet's slow exercises, sung loud, have the vibrato of those named for it.
+            // The slow exercises, sung loud, have the vibrato of those named for it.
             manner: manner.replace("slow_forte", "vibrato"),
             part: part.into(),
             from: number(from)?,

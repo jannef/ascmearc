@@ -1,10 +1,9 @@
 # Scores and curves: what the two halves of the voice net hand each other
 
 The performer (`curves/`) sings a score as curves; the singer makes sound of curves. Both read the same
-files, made from VocalSet 1.2 (Wilkins, Seetharaman, Wahl, Pardo; CC BY 4.0; not in the repository) in one
-folder, `shared-features`:
+files, made from real singing (not in the repository) in one folder, `shared-features`:
 
-- **`split.csv`**, a row for each recording: `id`, `file`, `singer` (f6), `section` (arpeggios, scales, long,
+- **`split.csv`**, made once by hand-written rules, a row for each recording: `id`, `file`, `singer` (f6), `section` (arpeggios, scales, long,
   excerpt), `key` (c or f; a song's name), `vowel` (a e i o u, or song), `manner`, `group`, `part`, `why`.
   A group is one phrase (singer, section, key, vowel) and stands in one part, whatever the manner. Parts:
   `train`, `val`, `test`, `unused` (no steady pitch: fry, trills, whispers, breath, speech; or an unclear

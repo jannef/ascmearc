@@ -1,7 +1,7 @@
 """What colour and course consonants have: bands at their middle, and the level over their time, against the vowel
 beside them.
 
-    colour.py lem METADATA.jsonl WAVS | colour.py ours OUT.wav...   [--count 80] [--final] [--save FILE.json]
+    colour.py labelled METADATA.jsonl WAVS | colour.py ours OUT.wav...   [--count 80] [--final] [--save FILE.json]
 
 Between two vowels, or with --final between a vowel and a rest.
 """
@@ -44,7 +44,7 @@ def study(x, before, start, end, after):
     return np.concatenate([[1000 * (end - start)], 10 * np.log10((10 ** (middle / 10)).mean(0)) - loud, course - loud, burst - loud])
 
 
-def lem(metadata, wavs, count, final):
+def labelled(metadata, wavs, count, final):
     rows = [json.loads(line) for line in open(metadata)]
     rows = [r for r in rows if r["language"] == "en"]
     np.random.default_rng(1).shuffle(rows)
@@ -78,14 +78,14 @@ def ours(files, final):
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("what", choices=["lem", "ours"])
+    ask.add_argument("what", choices=["labelled", "ours"])
     ask.add_argument("files", nargs="+")
     ask.add_argument("--count", type=int, default=80)
     ask.add_argument("--final", action="store_true")
     ask.add_argument("--save")
     ask = ask.parse_args()
     found = collections.defaultdict(list)
-    for p, x in lem(*ask.files, ask.count, ask.final) if ask.what == "lem" else ours(ask.files, ask.final):
+    for p, x in labelled(*ask.files, ask.count, ask.final) if ask.what == "labelled" else ours(ask.files, ask.final):
         found[p].append(x)
     middle = {p: np.median(x, 0).round(1).tolist() for p, x in sorted(found.items())}
     if ask.save:

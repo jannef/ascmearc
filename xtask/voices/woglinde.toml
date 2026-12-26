@@ -1,5 +1,5 @@
 # Woglinde's search (docs/dev/voice-training.md): cargo xtask voice train. Toward the takes with
-# vibrato: woglinde.csv.
+# vibrato.
 beside = ["wellgunde", "woglinde_straight"]
 
 [[stage]]

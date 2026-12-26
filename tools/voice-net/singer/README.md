@@ -7,9 +7,8 @@ touched. No recording, no sound and no weights are in the repository.
 ## Running it
 
 Python 3.12 or later with `torch` (BSD-3), `numpy`, `scipy` (BSD-3) and `soundfile` (BSD-3; its
-library libsndfile LGPL-2.1), and a graphics card. Material: VocalSet 1.2 (CC BY 4.0, Wilkins,
-Seetharaman, Wahl, Pardo; <https://zenodo.org/records/1442513>) and the split and format of the
-performance curves beside this folder. No other recordings, and no weights of others.
+library libsndfile LGPL-2.1), and a graphics card. Material: recordings of real singing, one
+voice at a time, and the split and format of the performance curves beside this folder. No weights of others.
 
 | Step | Command |
 |---|---|

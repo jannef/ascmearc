@@ -1,7 +1,7 @@
 //! `cargo xtask voice`: fits a singer's numbers to recordings of real singers
 //! (`docs/dev/voice-training.md`: the plan, the material, the score, the results). MATERIAL is the
-//! folder with the unpacked collections; a CONFIG is `xtask/voices/<id>.toml`, its manifest the
-//! `.csv` beside it; a PATCH is `FILE.toml:ID`.
+//! folder with the recordings, and holds the lists of takes in `private/takes`; a CONFIG is
+//! `xtask/voices/<id>.toml`, its list `<id>.csv` there; a PATCH is `FILE.toml:ID`.
 //!
 //! - `test VOICES MATERIAL`: whether the score puts what we know in its order.
 //! - `score CONFIG PART MATERIAL PATCH...`: how near each patch is to the real takes of a part.
@@ -330,6 +330,12 @@ struct Lesson {
 /// The threads that hear the real takes at the start.
 const LOADERS: usize = 3;
 
+/// The takes a voice's list names. The recordings and their lists are not in the repository.
+fn listed(material: &Path, id: &str) -> Result<Vec<Take>, String> {
+    let list = material.join("private/takes").join(format!("{id}.csv"));
+    score::manifest(&read(&list)?)
+}
+
 impl Lesson {
     /// `but`: a singer left out of the real voices, to judge her own takes fairly.
     fn load(
@@ -344,16 +350,16 @@ impl Lesson {
             .and_then(|s| s.to_str())
             .ok_or("a config")?;
         let config: Config = toml::from_str(&read(path)?).map_err(|e| e.to_string())?;
-        let mut takes = score::manifest(&read(&path.with_extension("csv"))?)?;
+        let mut takes = listed(material, id)?;
         for other in &config.beside {
-            let other = score::manifest(&read(&path.with_file_name(format!("{other}.csv")))?)?;
+            let other = listed(material, other)?;
             let known = |t: &Take| ["training", "spread"].contains(&t.part.as_str());
             takes.extend(other.into_iter().filter(known).map(|mut take| {
                 take.part = "spread".into();
                 take
             }));
         }
-        takes.extend(score::manifest(&read(&path.with_file_name("women.csv"))?)?);
+        takes.extend(listed(material, "women")?);
         let known = |t: &Take| ["training", "spread", "women"].contains(&t.part.as_str());
         takes.retain(|t| known(t) || parts.contains(&t.part.as_str()));
         takes.retain(|t| but.is_none() || t.singer.split(' ').next() != but);
@@ -709,7 +715,8 @@ fn excerpts(
     patch: &str,
     out: &str,
 ) -> Result<(), String> {
-    let takes = score::manifest(&read(&Path::new(config).with_extension("csv"))?)?;
+    let id = Path::new(config).file_stem().and_then(|s| s.to_str());
+    let takes = listed(Path::new(material), id.ok_or("a config")?)?;
     let takes: Vec<&Take> = takes.iter().filter(|t| t.part == part).collect();
     let songs: Vec<&Song> = takes.iter().map(|t| &t.song).collect();
     let sung = if patch == "real" {

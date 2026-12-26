@@ -1,5 +1,5 @@
 # Wellgunde's search (docs/dev/voice-training.md): cargo xtask voice train. Toward two mezzos with
-# vibrato: wellgunde.csv.
+# vibrato.
 beside = ["woglinde", "woglinde_straight"]
 
 [[stage]]

@@ -3,7 +3,7 @@ the singer's own pitch and loudness with the rules' consonants, and corrected by
 by a small net that also knows where in the consonant it is, the pitch, the vowels, and the neighbours (`net`).
 
     touch.py cut ALIGNED ALIGNED_TOO SHARED MATERIAL OUT.pt [--who f]
-    touch.py teach CUT.pt PLAIN.pt SHARED OUT.pt --kind each|net --without caro|dona|row|none --seed 1
+    touch.py teach CUT.pt PLAIN.pt SHARED OUT.pt --kind each|net --without SONG|none --seed 1
 
 Distance: dB in 28 bands, 200 times a second, from 100 ms before the consonants to 100 ms after, on a song not taught.
 """
@@ -25,6 +25,7 @@ import torch
 import hybrid
 import mouth
 import signs
+from align import texts
 from measure import HOP, RATE
 from sing import load
 
@@ -78,7 +79,7 @@ def cut(ask):
                 held += [(p, u - begin, v - begin) for p, u, v in parts]
             first, last = (TWO.get(s["ipa"], (s["ipa"],) * 2) for s in (run[0], run[-1]))
             sound = x[int(begin * RATE) : int(begin * RATE) + count * HOP]
-            out.append({"who": rows[file.stem]["singer"], "song": next(w for w in ("caro", "dona", "row") if w in file.stem),
+            out.append({"who": rows[file.stem]["singer"], "song": next(w for w in texts() if w in file.stem),
                         "key": key, "level": level, "bright": bright, "held": held, "from": table.shares(first[1]), "to": table.shares(last[0]), "sound": sound.astype(np.float32)})
     print(len(out), "passages,", round(sum(len(o["sound"]) for o in out) / RATE), "seconds")
     torch.save(out, ask.out)

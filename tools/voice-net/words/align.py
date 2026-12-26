@@ -3,7 +3,7 @@ taught by hand labels, and the best way through the text.
 
     align.py teach METADATA.jsonl WAVS NET.pt [--songs SPLIT.csv MATERIAL OUT]   with --songs, also what it aligned in OUT
     align.py check METADATA.jsonl WAVS NET.pt [OUR.wav...]                       errors on takes it never saw, and on ours
-    align.py songs SPLIT.csv MATERIAL NET.pt OUT                                 each song's sounds, OUT/<id>.json
+    align.py songs SPLIT.csv MATERIAL NET.pt OUT                                 each song's sounds, OUT/<id>.json (its text: SONG_TEXTS)
     align.py told SPLIT.csv MATERIAL NET.pt OUT [OUR.wav...]                     whether the consonants can be told
 
 The labels are one man's; for women's throats and heights each take is also heard up to 1.6 times as fast.
@@ -12,6 +12,7 @@ The labels are one man's; for women's throats and heights each take is also hear
 import argparse
 import csv
 import json
+import os
 import re
 import sys
 import zlib
@@ -33,12 +34,11 @@ FAST = (1.0, 1.15, 1.3, 1.6)
 # What a sign may sound like to the net.
 LIKE = {"a": "aa ah ay aw", "ɑ": "aa ah", "ɛ": "eh", "e": "ey eh", "ə": "ax ah ow", "i": "iy", "ɪ": "ih", "o": "ow ao", "ɔ": "ao aa", "u": "uw", "ʊ": "uh", "ʌ": "ah",
         "æ": "ae", "aɪ": "ay", "aʊ": "aw", "əʊ": "ow", "eɪ": "ey", "ɜ": "er", "r": "dx r d", "ɹ": "r", "ʃ": "sh", "tʃ": "ch", "dʒ": "jh", "ð": "dh d", "θ": "th", "ŋ": "ng n", "ɡ": "g", "j": "y iy", "h": "hh", "l": "l", "ʰ": "hh t k p"}
-CARO = "k a r o|m i o|b ɛ n _ k r e d i m i|a l m e n _ s ɛ n t s a|d i|t e|l a n ɡ w i ʃ e|i l|k ɔ r"
-TEXTS = {
-    "caro": [CARO + " _ " + CARO, CARO + " _ " + CARO.replace(" _ k r e d i m i|a l m e n", ""), CARO],
-    "dona": ["d o n a|n o b i s|p a tʃ e m|p a tʃ e m _ d o n a|n o b i s|p a tʃ e m", "d o n a|n o b i s|p a tʃ e m _ d o n a|n o b i s|p a tʃ e m"],
-    "row": ["ɹ əʊ|ɹ əʊ|ɹ əʊ|j ɔ|b əʊ t _ dʒ ɛ n t l i|d aʊ n|ð ə|s t ɹ i m _ " + "m ɛ ɹ ə l i|" * 3 + "m ɛ ɹ ə l i _ l aɪ f|ɪ z|b ʌ t|ə|d ɹ i m"],
-}
+
+
+def texts():
+    """`{a word of a song's name: [the ways its text goes, in sounds]}`: the JSON file that SONG_TEXTS names."""
+    return json.loads(Path(os.environ["SONG_TEXTS"]).read_text())
 
 
 def features(x):
@@ -214,11 +214,12 @@ def states_of(text):
 
 
 def songs(split, material):
+    known = texts()
     for r in csv.DictReader(open(split)):
         r = list(r.values())
         name, path, who, song, use = r[0], r[1], r[2], r[4], r[8]
-        if song in TEXTS and who != "f6" and use in ("train", "val", "test") and "spoken" not in name:
-            yield name, Path(material) / path, TEXTS[song], use
+        if song in known and who != "f6" and use in ("train", "val", "test") and "spoken" not in name:
+            yield name, Path(material) / path, known[song], use
 
 
 def check(ask):
