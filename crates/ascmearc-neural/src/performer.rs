@@ -29,7 +29,7 @@ const HEARD: usize = 9;
 /// Numbers for each curve of the mixture: its weight, middle (3), spread (3), and how the three
 /// hang together (3).
 const PART: usize = 10;
-/// What the notes tell in each step, before the phrase's manner.
+/// What the notes tell in each step, before the note's manner.
 const TOLD: usize = 27;
 /// A usual move in a step: semitones, dB, dB.
 const MOVES: [f32; 3] = [0.35, 1.6, 1.5];
@@ -70,7 +70,7 @@ pub struct Moment {
 /// How large a performer's network is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shape {
-    /// Numbers that say how a phrase is meant.
+    /// Numbers that say how a note is meant.
     pub manner: usize,
     /// Numbers that say who sings.
     pub place: usize,
@@ -196,7 +196,7 @@ pub struct Performer {
 /// How a phrase is to be sung.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Asked<'a> {
-    /// How it is meant, as many numbers as the network has for it.
+    /// How each note is meant, one after the other: as many numbers for each as the network has.
     pub manner: &'a [f32],
     /// Who sings, as many numbers as the network has for it.
     pub place: &'a [f32],
@@ -286,8 +286,9 @@ impl Performer {
         let mut all = (notes.iter().flat_map(|note| [note.on, note.off, note.key]))
             .chain([asked.loud, asked.brighter, asked.stray])
             .chain(manner.iter().chain(place).copied());
+        let manners = notes.len().checked_mul(self.shape.manner);
         if notes.is_empty()
-            || (manner.len(), place.len()) != (self.shape.manner, self.shape.place)
+            || (Some(manner.len()), place.len()) != (manners, self.shape.place)
             || !all.all(f32::is_finite)
         {
             return None;
@@ -389,13 +390,15 @@ fn time(step: usize) -> f32 {
 }
 
 impl Score {
+    /// `manner` has as many numbers for each note.
     fn new(notes: &[Note], steps: usize, manner: &[f32], place: &[f32]) -> Self {
-        let mut rows = Vec::with_capacity(steps * (TOLD + manner.len()));
+        let each = manner.len() / notes.len();
+        let mut rows = Vec::with_capacity(steps * (TOLD + each));
         let mut keys = Vec::with_capacity(steps);
         for t in (0..steps).map(time) {
             let now = notes.iter().rposition(|note| note.on <= t).unwrap_or(0);
             rows.extend(told(notes, now, t));
-            rows.extend(manner);
+            rows.extend(&manner[now * each..][..each]);
             keys.push(notes[now].key);
         }
         Self {
@@ -663,7 +666,7 @@ mod tests {
     ];
     const STEPS: usize = 75;
     const ASKED: Asked<'_> = Asked {
-        manner: &[1.0, 0.0],
+        manner: &[1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
         place: &[0.5, -0.25, 0.75],
         loud: -2.0,
         brighter: 1.06,
@@ -736,6 +739,19 @@ mod tests {
             for (k, (told, sure)) in told(&notes, now, t).iter().zip(&sure).enumerate() {
                 assert!((told - sure).abs() < 1e-6, "{t}, {k}: {told} for {sure}");
             }
+        }
+    }
+
+    #[test]
+    fn a_steps_manner_is_its_notes() {
+        let manner = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        let score = Score::new(&NOTES, STEPS, &manner, ASKED.place);
+        // Before the first note, in each, in the gap after the second, and after the last.
+        let sure = [(2, 1), (10, 1), (30, 3), (40, 3), (45, 5), (72, 5)];
+        for (step, first) in sure {
+            let row = &score.rows[step * (TOLD + 2)..][..TOLD + 2];
+            assert_eq!(row[TOLD..], [first as f32, first as f32 + 1.0], "{step}");
+            assert_eq!(row[0], (score.keys[step] - 60.0) / 12.0);
         }
     }
 
@@ -817,8 +833,9 @@ mod tests {
         assert!(begin(&[], ASKED).is_none());
         let place = &[0.5, f32::NAN, 0.0];
         assert!(begin(&NOTES, Asked { place, ..ASKED }).is_none());
-        let manner = &[1.0];
-        assert!(begin(&NOTES, Asked { manner, ..ASKED }).is_none());
+        for manner in [&[1.0, 0.0][..], &[1.0; 5], &[1.0; 8]] {
+            assert!(begin(&NOTES, Asked { manner, ..ASKED }).is_none());
+        }
         let loud = f32::INFINITY;
         assert!(begin(&NOTES, Asked { loud, ..ASKED }).is_none());
         let key = f32::NAN;
