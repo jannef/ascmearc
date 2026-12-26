@@ -20,7 +20,7 @@ callings = [
     {
         id = "shaman",
         levels = 8,
-        scores = { intelligence = 11, willpower = 15 },
+        scores = { intelligence = 14, willpower = 16 },
         spells = ["cure_wounds", "rime", "lightning_bolt"],
         gear = [{ chance = 50, one_of = ["ironwood_staff"], keep = "wield" }],
     },
