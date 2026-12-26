@@ -32,7 +32,7 @@ use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
 use ascmearc_sfx::files::music::PerformanceFile;
 use ascmearc_synth::loudness::integrated;
-use ascmearc_synth::sound::{Layer, Move, PatchLimits, Wave};
+use ascmearc_synth::sound::{Layer, Move, Part, PatchLimits, Singer, Vowel, Wave};
 use ascmearc_synth::{Sound, validate_patch};
 
 use crate::{target_dir, workspace_root};
@@ -374,7 +374,7 @@ fn render_wav(
 }
 
 /// Small pieces packed, for `cargo xtask fuzz timed` to begin from: a lead and a loop, lanes
-/// and a hairpin over a ritardando, and two voices.
+/// and a hairpin over a ritardando, two voices, and words.
 pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
     let defaults_text = read(&workspace_root().join("assets/music/defaults.toml"))?;
     let defaults: Defaults =
@@ -405,8 +405,29 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
              [score.loop]\nfrom = \"1\"\nrest = 0\n"
                 .to_string(),
         ),
+        (
+            "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nz C (D/ E/) F|C4|\n\
+             w: ma lae̯ _ wɛm nja\n"
+                .to_string(),
+            "[[score.voice]]\nid = \"1\"\nwords = true\n\
+             [[play.voice]]\nid = \"1\"\npatch = \"singer\"\n"
+                .to_string(),
+        ),
     ];
-    let patches = patches()?;
+    let mut patches = patches()?;
+    let sounds = workspace_root().join("assets/data/sounds");
+    let vowels: ascmearc_synth::File =
+        toml::from_str(&read(&sounds.join("vowels.toml"))?).map_err(|e| e.to_string())?;
+    let mut ipa: ascmearc_music::Alphabet =
+        toml::from_str(&read(&sounds.join("ipa.toml"))?).map_err(|e| e.to_string())?;
+    ipa.vowels = vowels.vowels;
+    let mut layer = Layer::new(Wave::Glottal);
+    layer.freq = Some(Move::fixed(440.0));
+    layer.singer = Some(Box::new(Singer::new(Part::Alto, Vowel::Ah)));
+    let mut singer = Sound::new("singer", vec![layer]);
+    singer.root = Some(69);
+    singer.give_vowels(&ipa.vowels);
+    patches.push(singer);
     let mut out = Vec::new();
     for (abc, perf_text) in pieces {
         let file: PerformanceFile = toml::from_str(&perf_text).map_err(|e| e.to_string())?;
@@ -416,7 +437,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
             .score;
         let play = file.play.get_ref();
         out.push(
-            ascmearc_music::pack(&score, play, &patches, &PlaybackLimits::DEFAULT)
+            ascmearc_music::pack_sung(&score, play, &patches, &PlaybackLimits::DEFAULT, &ipa)
                 .map_err(|e| e.to_string())?,
         );
     }

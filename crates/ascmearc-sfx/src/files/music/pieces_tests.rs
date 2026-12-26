@@ -16,6 +16,8 @@ use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
+const MAIDENS: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.abc");
+const MAIDENS_FILE: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -706,6 +708,35 @@ fn the_forest_murmurs_under_one_tune_and_the_birds_answer_each_other() {
     let answer: Vec<i64> = call[1..].iter().map(|p| p - 7).collect();
     assert_eq!(line("Cl", 90, 90)[1..], answer);
     assert_eq!(line("Fl", 71, 72), line("Fl", 73, 74));
+}
+
+#[test]
+fn the_rhinemaidens_waves_pass_between_the_violins_over_the_vorspiels_e_flat() {
+    let s = game_piece(MAIDENS, MAIDENS_FILE);
+    let line = |id: &str, bar: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let at = |bar: i64| Time::new(3 * (bar - 1), 4).expect("a time");
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && at(bar) <= n.onset && n.onset < at(bar + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+
+    // The first violins' wave on A-flat, then the seconds' half a bar later; the horns' E-flat holds.
+    assert_eq!(line("Vl1", 1), [68, 63, 60, 63, 68, 72, 75]);
+    assert_eq!(line("Vl2", 1), [63, 60, 56, 60, 63, 68]);
+    assert_eq!([line("Hr1", 1), line("Hr2", 1)], [[51], [39]]);
+    assert!(line("Hr1", 9).is_empty());
+
+    // Flosshilde's dive at 30: B-flat, plucked under the woodwinds, the bassoons leaning on it.
+    assert_eq!([line("Vcp", 30), line("CBp", 30)], [[46], [34]]);
+    assert_eq!(line("Fag3", 30), [33, 34]);
+    assert_eq!(line("Ob1", 30), [70, 72, 74, 75]);
+    assert_eq!(line("Fl1", 31), [77, 82, 86]);
+
+    // Alberich's G minor: the basses' plucked octaves and the violas' limp.
+    assert_eq!(line("CBp", 47), [43, 31, 43, 31]);
+    assert_eq!(line("Br", 46), [49, 50, 51]);
 }
 
 #[test]

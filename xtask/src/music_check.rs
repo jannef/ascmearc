@@ -9,6 +9,7 @@
 //! - any warning of a score (§4.1: a mod's warning is logged; ours fails here);
 //! - `limits.toml`'s `voices` under the rule of §9.4: the largest peak, plus a quarter,
 //!   rounded up to a multiple of 4;
+//! - a sung file (`music/sung/`, [`crate::music_sung`]) whose bars or clock are not its piece's;
 //! - a piece with no rate within `[music].budget` at a rate a device offers (§11.5), at the
 //!   Music quality's Auto (its lowest tier, held, when no other fits);
 //! - the golden hashes (§15.6): each looped piece rendered (`ascmearc_music::render`, the
@@ -88,15 +89,21 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     for warning in music.warnings() {
         failures.push(format!("a built-in score warns: {warning}"));
     }
+    if let Err(e) = crate::music_sung::all() {
+        failures.push(e);
+    }
     let root = workspace_root().join("assets/music");
     let mut most = 0;
     let mut hashes = String::new();
     let mut goldens = Vec::new();
     for piece in music.all() {
-        let path = root.join(format!("{}.abc", piece.id));
-        let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        for refusal in refusals(&abc) {
-            failures.push(format!("music/{}.abc:{refusal}", piece.id));
+        // A programme's pieces are each here by themselves too: it has no text of its own.
+        if !piece.id.contains('+') {
+            let path = root.join(format!("{}.abc", piece.id));
+            let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            for refusal in refusals(&abc) {
+                failures.push(format!("music/{}.abc:{refusal}", piece.id));
+            }
         }
         let read = PackedPiece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e))?;
         most = most.max(read.peak);

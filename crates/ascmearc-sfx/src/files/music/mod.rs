@@ -10,6 +10,7 @@
 //!   by the voices' ids.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `cues.rs`: `cues.toml`, which piece plays where, and which a performer plays.
+//! - `seams.rs`: `seams.toml`, where one piece runs on into another, and pieces joined.
 //! - `voices.rs`: the voice check's refusals (a piece's peak against `limits.toml`'s `voices`,
 //!   each voice's against its `[[play.voice]].voices`; the check is `ascmearc_music::fit`),
 //!   placed at the note.
@@ -24,6 +25,7 @@ mod pieces_tests;
 mod prepack_tests;
 #[cfg(test)]
 mod score_tests;
+mod seams;
 #[cfg(test)]
 mod tests;
 mod voices;
@@ -41,7 +43,8 @@ pub use load::prepack;
 /// audio side (`ascmearc_music::pack`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MusicPiece {
-    /// The files' stem: `rheingold_vorspiel` for `music/rheingold_vorspiel.abc` and `.toml`.
+    /// The files' stem: `rheingold_vorspiel` for `music/rheingold_vorspiel.abc` and `.toml`; a
+    /// programme's, its pieces' with `+` between them.
     pub id: String,
     /// The piece packed: its score, its patches, and the numbers it is timed and played with.
     pub packed: Arc<[u8]>,

@@ -59,6 +59,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   hashes), `PIECE.abc --against READING` (proofread it against a second reading of the print:
   `xtask/src/music_compare.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
+- `sung [ID...] [--check]`: the singers' scores of `assets/music/sung/`, on the pieces' clock, into
+  `target/sung/ID/VOICE.txt` (`xtask/src/music_sung.rs`).
 - `fuzz <abc | timed> [--minutes N]`: libFuzzer; needs nightly and `cargo-fuzz`; not in CI.
 - `hygiene`: conflict markers, backup files, any `docs/dev/` file over 400 lines, and a
   command that builds an ascmearc-simulation of its own (`merging.md` "One build of
@@ -79,6 +81,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   machine's cores (`xtask/src/style.rs`).
 - `bench-frames [WxH]`, `bench-turns [ROW...]`: frame and turn benchmarks in release; budgets and
   rows in `xtask/src/bench.rs` and `docs/perf.md`.
+- `voice-bench [NODES]` (with `cargo run --release -p xtask --`): what a voice of `ascmearc-neural`
+  costs on one thread, on weights of no meaning (`xtask/src/voice_bench.rs`).
 
 ## The game: `ascmearc`
 

@@ -31,6 +31,8 @@
 //! - `music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`: compile the
 //!   game's pieces (or the named ones), print their event lists, export them as `.mid`, and
 //!   render them to `.wav`, into `target/music` (`music.rs`, docs/dev/music.md).
+//! - `sung [ID...] [--check]`: the pieces' sung lines as singers' scores on the orchestra's clock, into
+//!   `target/sung` (`music_sung.rs`).
 //! - `fuzz <abc | timed> [--minutes N]`: libFuzzer on the ABC parser, seeded with its corpus,
 //!   or on the timed score's build, seeded with packed pieces (needs a nightly toolchain and
 //!   `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).
@@ -64,6 +66,8 @@
 //!   a big grass fire with and without its burn mask).
 //! - `bench-turns [ROW...]`: release-mode turn-time table for the hub, the vast level, and the
 //!   rest (`bench.rs`); rows named by label run alone.
+//! - `voice-bench [NODES]`: what a voice of the networks costs, in release
+//!   (`voice_bench.rs`).
 //!
 //! `target/` above is Cargo's target directory, wherever it is ([`target_dir`]): build output
 //! is looked for there and xtask's own output (`xtask/`, `web/`, `engine-web/`) goes there too.
@@ -94,6 +98,7 @@ mod music_album;
 mod music_bench;
 mod music_check;
 mod music_compare;
+mod music_sung;
 mod music_surround;
 mod no_std;
 mod one_build;
@@ -103,6 +108,7 @@ mod spell_glow;
 mod style;
 #[cfg(unix)]
 mod tui_capture;
+mod voice_bench;
 mod wasm_check;
 mod web_audio;
 mod wiki;
@@ -133,6 +139,7 @@ fn main() -> ExitCode {
         Some("abc-oracle") => abc_oracle::run(&args[1..]),
         Some("balance") => balance::run(&args[1..]),
         Some("music") => music::run(&args[1..]),
+        Some("sung") => music_sung::run(&args[1..]),
         Some("fuzz") => fuzz::run(&args[1..]),
         Some("licenses") => licenses::run(args.get(1).is_some_and(|a| a == "--check")),
         Some("msrv") => msrv::run(&args[1..]),
@@ -147,9 +154,10 @@ fn main() -> ExitCode {
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
+        Some("voice-bench") => voice_bench::run(&args[1..]),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | balance duel OLD=NEW... [--seeds N] [--as SPEC[:SPELL]] [--creatures DIR] [--content-dir DIR] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | style ID [--gens N] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | balance duel OLD=NEW... [--seeds N] [--as SPEC[:SPELL]] [--creatures DIR] [--content-dir DIR] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | sung [ID...] [--check] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | style ID [--gens N] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH] | voice-bench [NODES]>"
             );
             return ExitCode::from(2);
         }

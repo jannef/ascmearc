@@ -84,6 +84,9 @@ pub(super) fn place(
                 ),
             )
         }
+        Refusal::Word { word, why } => {
+            sources.score_error(report.words[*word], "5.1", "w: field", why.clone())
+        }
         _ => return None,
     })
 }

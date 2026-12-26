@@ -1,0 +1,58 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
+//! Small neural networks for sound that is made as it is heard.
+//!
+//! A [`Voice`] sings, or plays an instrument that holds its notes: it is told frame by frame how
+//! high, how loud, and on what vowel ([`Wish`]), and gives samples, some 1.3 s behind with a network
+//! of seven layers, so a song is handed over that much ahead. A [`Network`]'s weights and a
+//! [`Singer`] are shared by any number of voices; a [`Desk`] is one thread's room to work in.
+//!
+//! A [`Performer`] makes the wishes' curves of a phrase's notes, as a person would sing them: the slides,
+//! the swells, and the vibrato.
+//!
+//! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
+//! into spectra and back.
+//!
+//! No trained weights come with the crate, and it has no I/O, no clock, no threads, and no
+//! `unsafe`.
+//!
+//! # The same bits everywhere
+//!
+//! The same weights and controls give the same bits on every platform and however many frames a
+//! step takes, so a test can hold a sound by its hash. That rests on three rules:
+//!
+//! - only `+ − × ÷`, comparisons, and the square root, which IEEE 754 defines to the last bit;
+//!   the platform's own `exp` and `sin` are refused by clippy (`clippy.toml`). [`curves`] has the
+//!   crate's own, and the tables and the few logarithms a frame needs come of `libm`: pure Rust,
+//!   and its version pinned;
+//! - every sum has one order, whatever the lanes the compiler lays it in;
+//! - no fused multiply-add: it rounds once where the others round twice, and not every target has
+//!   one.
+
+#![cfg_attr(not(feature = "std"), no_std)]
+#![deny(missing_docs)]
+// The tests' second opinion is the platform's own maths, within tolerances.
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
+extern crate alloc;
+
+mod chance;
+pub mod curves;
+mod limiter;
+mod network;
+mod performer;
+mod sound;
+mod strokes;
+#[cfg(test)]
+mod test_support;
+mod transform;
+mod voice;
+
+pub use limiter::Limiter;
+pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
+pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
+pub use sound::{HOP, RATE};
+pub use strokes::Strokes;
+pub use transform::{BINS, SIZE, Transform};
+pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};

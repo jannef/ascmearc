@@ -111,6 +111,7 @@ impl VoiceEntry {
             gain: None,
             gate: None,
             players: None,
+            words: false,
             gm: None,
         }
     }
@@ -168,6 +169,7 @@ impl LoopTable {
         LoopTable {
             from: here(from.to_owned()),
             rest: here(Exact(rest)),
+            turn: None,
         }
     }
 }

@@ -25,7 +25,8 @@
 //!    performance can be built in code, so ABC text becomes a score with no file at all; with
 //!    the `serde` feature a performance is read from TOML ([`perform::file`] has its format).
 //! 4. [`time::TempoMap`] turns the score's positions into exact seconds and samples, and
-//!    [`midi`] exports a score as a Standard MIDI File.
+//!    [`midi`] exports a score as a Standard MIDI File. [`join`] makes one score of two, for pieces
+//!    that run on into each other.
 //!
 //! # Quick start
 //!
@@ -79,6 +80,7 @@ pub mod diagnostic;
 pub mod dump;
 pub mod expand;
 pub mod fixed;
+pub mod join;
 pub mod midi;
 pub mod perform;
 pub mod report;

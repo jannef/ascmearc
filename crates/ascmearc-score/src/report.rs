@@ -8,6 +8,7 @@ use crate::Diagnostic;
 use crate::abc::ast::Span;
 use crate::expand::{Bar, TempoMark};
 use crate::fixed::Fixed;
+use crate::perform::Position;
 use crate::score::{NoteId, Score};
 use crate::time::{Share, Time};
 use alloc::string::String;
@@ -30,6 +31,13 @@ impl Compiled {
     pub fn position(&self, at: Time) -> String {
         crate::perform::position_name(at, &self.report.bars, self.score.length)
     }
+
+    /// The time of the bar line `position` names as a performance file does: `"137"`, `"12@2"`,
+    /// `"end"`. The refusal calls it `what` (`"the seam's leave"`).
+    pub fn bar_line(&self, position: &str, what: &str) -> Result<Time, String> {
+        let bars = &self.report.bars;
+        Position::bar_line(position, what, bars, self.score.length)
+    }
 }
 
 /// What compiling ABC found out besides the events.
@@ -42,6 +50,8 @@ pub struct Report {
     pub bars: Vec<Bar>,
     /// The written note each note of [`Score::notes`] came from, indexed by its [`NoteId`].
     pub spans: Vec<Span>,
+    /// The `w:` line each of [`Score::words`] came from.
+    pub words: Vec<Span>,
     /// The performance's expressions, for the dump: each word beside what it was turned into.
     pub expressions: Vec<Expression>,
     /// The score's `Q:` marks a performance's `[tempo]` replaced, for the dump.

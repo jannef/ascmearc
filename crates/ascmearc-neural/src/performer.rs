@@ -1,0 +1,872 @@
+//! From a phrase's notes to how a person sings them: the bends of pitch, loudness, and brightness
+//! between and on them.
+//!
+//! The network draws each step's move from a mixture of normal curves, knowing the notes and what
+//! it sang so far. No two draws are the same, and some lie off, so a phrase is drawn a few times and
+//! the truest is kept.
+//!
+//! The constants in here are the lessons': the weights were learned against them. What a person may
+//! turn is [`Asked`].
+
+use alloc::vec;
+use alloc::vec::Vec;
+use core::array::from_fn;
+
+use crate::chance::Chance;
+use crate::curves::{exp, tanh};
+
+/// Draws at most: so many have a chance of their own.
+const DRAWS: usize = 16;
+/// Draws side by side in every sum.
+const LANES: usize = 4;
+/// Rows of a matrix that go together, so that no sum waits for its own last addition.
+const ROWS: usize = 8;
+/// Hundredths of a second in a step.
+const STEP: usize = 2;
+/// What it hears of its own last steps.
+const HEARD: usize = 9;
+/// Numbers for each curve of the mixture: its weight, middle (3), spread (3), and how the three
+/// hang together (3).
+const PART: usize = 10;
+/// What the notes tell in each step, before the phrase's manner.
+const TOLD: usize = 27;
+/// A usual move in a step: semitones, dB, dB.
+const MOVES: [f32; 3] = [0.35, 1.6, 1.5];
+/// Semitones past the notes about: no voice goes there.
+const FAR: f32 = 5.0;
+/// Steps to either side whose notes are about.
+const ABOUT: usize = 25;
+/// Silence, dB under the phrase's middle.
+const FLOOR: f32 = -30.0;
+/// dB a phrase's middle counts as at least: one that is nearly all silence would be blown up.
+const QUIET: f32 = -20.0;
+
+type Lanes = [f32; LANES];
+
+/// A note to be sung, its times in seconds from the phrase's beginning, which is some 0.1 s before
+/// the first note's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Note {
+    /// When it begins.
+    pub on: f32,
+    /// When it ends.
+    pub off: f32,
+    /// Its pitch as a MIDI key.
+    pub key: f32,
+}
+
+/// How a phrase is sung at one moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Moment {
+    /// The pitch as a MIDI key.
+    pub key: f32,
+    /// dB over the singer's middle loudness.
+    pub level: f32,
+    /// dB over the singer's middle brightness.
+    pub bright: f32,
+}
+
+/// How large a performer's network is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shape {
+    /// Numbers that say how a phrase is meant.
+    pub manner: usize,
+    /// Numbers that say who sings.
+    pub place: usize,
+    /// Nodes in each layer.
+    pub nodes: usize,
+    /// Recurrent layers.
+    pub layers: usize,
+    /// Normal curves in the mixture.
+    pub parts: usize,
+}
+
+impl Shape {
+    /// What it knows of the notes in a step.
+    fn score(&self) -> usize {
+        TOLD + self.manner
+    }
+
+    /// How many weights such a network has.
+    #[must_use]
+    pub fn weights(&self) -> usize {
+        let linear = |inputs, outputs| (inputs + 1) * outputs;
+        linear(self.score() + self.place + HEARD, self.nodes)
+            + self.layers * 2 * linear(self.nodes, 3 * self.nodes)
+            + linear(self.score() + self.nodes, PART * self.parts)
+    }
+}
+
+/// A matrix by rows, and what is added after.
+#[derive(Clone, Debug)]
+struct Linear {
+    inputs: usize,
+    weights: Vec<f32>,
+    bias: Vec<f32>,
+}
+
+impl Linear {
+    fn take(from: &mut &[f32], inputs: usize, outputs: usize) -> Self {
+        let mut some = |count| {
+            let (now, rest) = from.split_at(count);
+            *from = rest;
+            now.to_vec()
+        };
+        Self {
+            inputs,
+            weights: some(inputs * outputs),
+            bias: some(outputs),
+        }
+    }
+
+    /// Each row's sum over the first inputs, which all draws share.
+    fn shared(&self, x: &[f32], y: &mut [f32]) {
+        let rows = self.weights.chunks_exact(self.inputs).zip(&self.bias);
+        for (y, (row, bias)) in y.iter_mut().zip(rows) {
+            *y = row.iter().zip(x).fold(*bias, |sum, (w, x)| sum + w * x);
+        }
+    }
+
+    /// Goes on with each row's sum from `begin`, over the last inputs, `x`.
+    fn run(&self, begin: &[f32], x: &[Lanes], y: &mut [Lanes]) {
+        let first = self.inputs - x.len();
+        let rows = self.weights.chunks(ROWS * self.inputs);
+        for ((y, rows), begin) in y.chunks_mut(ROWS).zip(rows).zip(begin.chunks(ROWS)) {
+            let row = |k: usize| &rows[k * self.inputs..][first..self.inputs];
+            if let (Ok(y), Ok(begin)) = (<&mut [Lanes; ROWS]>::try_from(&mut *y), begin.try_into())
+            {
+                *y = sums(from_fn(row), begin, x);
+            } else {
+                for (k, (y, begin)) in y.iter_mut().zip(begin).enumerate() {
+                    [*y] = sums([row(k)], [*begin], x);
+                }
+            }
+        }
+    }
+}
+
+#[inline]
+fn sums<const N: usize>(rows: [&[f32]; N], begin: [f32; N], x: &[Lanes]) -> [Lanes; N] {
+    let rows = rows.map(|row| &row[..x.len()]);
+    let mut sums = begin.map(|b| [b; LANES]);
+    for (i, x) in x.iter().enumerate() {
+        for (sum, row) in sums.iter_mut().zip(rows) {
+            for (sum, x) in sum.iter_mut().zip(x) {
+                *sum += row[i] * x;
+            }
+        }
+    }
+    sums
+}
+
+/// A gated recurrent layer: rows for what to reset, what to keep, and what is new, in this order.
+#[derive(Clone, Debug)]
+struct Gates {
+    into: Linear,
+    own: Linear,
+}
+
+impl Gates {
+    fn step(&self, x: &[Lanes], state: &mut [Lanes], [a, b]: &mut [Vec<Lanes>; 2]) {
+        self.into.run(&self.into.bias, x, a);
+        self.own.run(&self.own.bias, state, b);
+        let nodes = state.len();
+        for (k, state) in state.iter_mut().enumerate() {
+            for (d, state) in state.iter_mut().enumerate() {
+                let gate = |k: usize| 1.0 / (1.0 + exp(-(a[k][d] + b[k][d])));
+                let (reset, keep) = (gate(k), gate(nodes + k));
+                let new = tanh(a[2 * nodes + k][d] + reset * b[2 * nodes + k][d]);
+                *state = (1.0 - keep) * new + keep * *state;
+            }
+        }
+    }
+}
+
+/// The weights of a performer, shared by all who sing.
+#[derive(Clone, Debug)]
+pub struct Performer {
+    shape: Shape,
+    enter: Linear,
+    layers: Vec<Gates>,
+    leave: Linear,
+}
+
+/// How a phrase is to be sung.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Asked<'a> {
+    /// How it is meant, as many numbers as the network has for it.
+    pub manner: &'a [f32],
+    /// Who sings, as many numbers as the network has for it.
+    pub place: &'a [f32],
+    /// dB over the singer's middle loudness.
+    pub loud: f32,
+    /// dB brighter for each dB louder: 0.85 as men sing, 1.06 as women do.
+    pub brighter: f32,
+    /// Semitones a note's middle may lie off at no cost; 0.5 is as real singers do.
+    pub stray: f32,
+    /// How often it is drawn at most, of 16; four are drawn at once. More are truer and cost more.
+    pub draws: usize,
+}
+
+/// What the network knows of a phrase.
+#[derive(Clone, Debug)]
+struct Score {
+    /// A row for each step.
+    rows: Vec<f32>,
+    place: Vec<f32>,
+    /// The key of each step's note.
+    keys: Vec<f32>,
+}
+
+/// A phrase on its way from notes to how it is sung.
+#[derive(Debug)]
+pub struct Phrase {
+    /// Its network's.
+    shape: Shape,
+    notes: Vec<Note>,
+    score: Score,
+    loud: f32,
+    brighter: f32,
+    stray: f32,
+    draws: usize,
+    seed: u64,
+    /// Draws that are done.
+    drawn: usize,
+    hand: Hand,
+    /// The truest of them, its steps, and how far it lies off.
+    best: Option<(Vec<Moment>, f32)>,
+}
+
+impl Performer {
+    /// From its weights: the layer the inputs enter by, the recurrent ones, and the one the answer
+    /// leaves by; of each a matrix by rows, then its bias. `None` when they are too many or too few,
+    /// or there are no nodes or no parts.
+    ///
+    /// Of the inputs come first what the notes tell, then the manner; after them where the inputs
+    /// enter the place and what it hears of itself, and where the answer leaves the last layer's
+    /// nodes.
+    #[must_use]
+    pub fn new(shape: Shape, weights: &[f32]) -> Option<Self> {
+        if [shape.nodes, shape.parts].contains(&0) || weights.len() != shape.weights() {
+            return None;
+        }
+        let (from, nodes) = (&mut &*weights, shape.nodes);
+        let enter = Linear::take(from, shape.score() + shape.place + HEARD, nodes);
+        let gates = |_| Gates {
+            into: Linear::take(from, nodes, 3 * nodes),
+            own: Linear::take(from, nodes, 3 * nodes),
+        };
+        let layers = (0..shape.layers).map(gates).collect();
+        let leave = Linear::take(from, shape.score() + nodes, PART * shape.parts);
+        Some(Self {
+            shape,
+            enter,
+            layers,
+            leave,
+        })
+    }
+
+    /// Begins a phrase, its notes in order, of `length` hundredths of a second or one more where that
+    /// is odd. `None` where there is no note, a number is not finite, or there are not as many of
+    /// them for the manner or the place as the network has.
+    #[must_use]
+    pub fn begin(
+        &self,
+        notes: &[Note],
+        length: usize,
+        asked: &Asked<'_>,
+        seed: u64,
+    ) -> Option<Phrase> {
+        let Asked { manner, place, .. } = *asked;
+        let mut all = (notes.iter().flat_map(|note| [note.on, note.off, note.key]))
+            .chain([asked.loud, asked.brighter, asked.stray])
+            .chain(manner.iter().chain(place).copied());
+        if notes.is_empty()
+            || (manner.len(), place.len()) != (self.shape.manner, self.shape.place)
+            || !all.all(f32::is_finite)
+        {
+            return None;
+        }
+        let score = Score::new(notes, length.div_ceil(STEP), manner, place);
+        let seed = seed.wrapping_mul(DRAWS as u64);
+        Some(Phrase {
+            shape: self.shape,
+            notes: notes.to_vec(),
+            hand: Hand::new(self.shape, &score, seed),
+            score,
+            loud: asked.loud,
+            brighter: asked.brighter,
+            stray: asked.stray,
+            draws: asked.draws.clamp(1, DRAWS),
+            seed,
+            drawn: 0,
+            best: None,
+        })
+    }
+}
+
+impl Phrase {
+    /// Goes on with it for so many steps, each of them 20 ms of [`LANES`] draws, and says whether
+    /// there is more to do. How it is cut up changes nothing.
+    ///
+    /// All of a long phrase takes some tenths of a second, and it allocates: it never belongs on the
+    /// thread that must not wait. `usize::MAX` steps are all of it.
+    ///
+    /// # Panics
+    ///
+    /// When it was begun by a performer of another shape.
+    pub fn draw(&mut self, performer: &Performer, steps: usize) -> bool {
+        assert_eq!(self.shape, performer.shape, "the performer it was begun by");
+        for _ in 0..steps {
+            if self.is_drawn() {
+                return false;
+            }
+            if self.hand.next < self.score.keys.len() {
+                self.hand.step(performer, &self.score);
+            }
+            if self.hand.next == self.score.keys.len() {
+                self.judge();
+            }
+        }
+        !self.is_drawn()
+    }
+
+    /// The truest draw so far, as loud as asked: a moment for each hundredth of a second. `None`
+    /// before the first are done.
+    #[must_use]
+    pub fn sung(&self) -> Option<Vec<Moment>> {
+        let (mut best, _) = self.best.clone()?;
+        at_loudness(&self.notes, &mut best, self.loud, self.brighter);
+        Some(hundredths(&best))
+    }
+
+    /// Whether all draws are done, or no later one could win.
+    fn is_drawn(&self) -> bool {
+        self.drawn >= self.draws || self.best.as_ref().is_some_and(|(_, off)| *off == 0.0)
+    }
+
+    /// Keeps the truest of the draws that are done now, and begins the next.
+    fn judge(&mut self) {
+        self.drawn += LANES;
+        let seed = self.seed.wrapping_add(self.drawn as u64);
+        let next = Hand::new(self.shape, &self.score, seed);
+        for draw in core::mem::replace(&mut self.hand, next).draws {
+            let off = astray(&self.notes, &draw, self.stray);
+            if self.best.as_ref().is_none_or(|(_, least)| off < *least) {
+                self.best = Some((draw, off));
+            }
+        }
+    }
+}
+
+/// A moment for each hundredth of a second, drawn straight between the steps' middles.
+fn hundredths(steps: &[Moment]) -> Vec<Moment> {
+    let one = |k: usize| {
+        let at = (k as f32 - 0.5 * (STEP as f32 - 1.0)) / STEP as f32;
+        let at = at.clamp(0.0, steps.len() as f32 - 1.0);
+        let (a, b) = (
+            steps[at as usize],
+            steps[(at as usize + 1).min(steps.len() - 1)],
+        );
+        let mix = |a: f32, b: f32| a + (b - a) * (at - at as usize as f32);
+        Moment {
+            key: mix(a.key, b.key),
+            level: mix(a.level, b.level),
+            bright: mix(a.bright, b.bright),
+        }
+    };
+    (0..steps.len() * STEP).map(one).collect()
+}
+
+/// The time of a step's middle, in seconds.
+fn time(step: usize) -> f32 {
+    ((step * STEP) as f32 + 0.5 * (STEP as f32 - 1.0)) / 100.0
+}
+
+impl Score {
+    fn new(notes: &[Note], steps: usize, manner: &[f32], place: &[f32]) -> Self {
+        let mut rows = Vec::with_capacity(steps * (TOLD + manner.len()));
+        let mut keys = Vec::with_capacity(steps);
+        for t in (0..steps).map(time) {
+            let now = notes.iter().rposition(|note| note.on <= t).unwrap_or(0);
+            rows.extend(told(notes, now, t));
+            rows.extend(manner);
+            keys.push(notes[now].key);
+        }
+        Self {
+            rows,
+            place: place.to_vec(),
+            keys,
+        }
+    }
+}
+
+/// What the notes tell at `t`, in the note `now`: its key and times, its neighbours, and how far
+/// the phrase has come. The lessons' own numbers.
+fn told(notes: &[Note], now: usize, t: f32) -> [f32; TOLD] {
+    let note = notes[now];
+    let (first, last) = (notes[0], notes[notes.len() - 1]);
+    // A time twice: finely where it is short, and as it is.
+    let time = |x: f32| {
+        let x = x.max(0.0);
+        [libm::log1pf(10.0 * x) / 3.0, x.min(2.0)]
+    };
+    // Whether there is a note so many on, the step to it, up or down, and its length.
+    let near = |on: isize| {
+        let near = now.checked_add_signed(on).and_then(|at| notes.get(at));
+        let step = near.map_or(0.0, |near| near.key - note.key);
+        let way = if step == 0.0 { 0.0 } else { step.signum() };
+        let [short, long] = time(near.map_or(0.0, |near| near.off - near.on));
+        let there = f32::from(u8::from(near.is_some()));
+        [there, step.clamp(-12.0, 12.0) / 6.0, way, short, long]
+    };
+    let silent = f32::from(u8::from(t < first.on || t > last.off));
+    let mut told = [0.0; TOLD];
+    let all = ([(note.key - 60.0) / 12.0].into_iter())
+        .chain(
+            [t - note.on, note.off - t, note.off - note.on]
+                .into_iter()
+                .flat_map(time),
+        )
+        .chain([-1, 1, 2].into_iter().flat_map(near))
+        .chain([t, last.off - t].into_iter().flat_map(time))
+        .chain([silent]);
+    told.iter_mut().zip(all).for_each(|(told, x)| *told = x);
+    told
+}
+
+/// [`LANES`] draws on their way through a phrase.
+#[derive(Debug)]
+struct Hand {
+    chance: [Chance; LANES],
+    /// The step that comes next.
+    next: usize,
+    /// Pitch, loudness, and brightness of the last three steps, the last first.
+    past: [[Lanes; 3]; 3],
+    draws: [Vec<Moment>; LANES],
+    known: Vec<f32>,
+    state: Vec<Vec<Lanes>>,
+    begin: Vec<f32>,
+    x: Vec<Lanes>,
+    gates: [Vec<Lanes>; 2],
+    end: Vec<f32>,
+    out: Vec<Lanes>,
+}
+
+impl Hand {
+    /// Before the first step, their chance from `seed` on.
+    fn new(shape: Shape, score: &Score, seed: u64) -> Self {
+        let start = |d| Chance((seed.wrapping_add(d as u64)).wrapping_mul(0x9e6c_63d0_876a_68ed));
+        let first = [score.keys.first().copied().unwrap_or(0.0), FLOOR, 0.0];
+        let none = |count: usize| vec![[0.0; LANES]; count];
+        let Shape {
+            nodes,
+            layers,
+            parts,
+            ..
+        } = shape;
+        Self {
+            chance: from_fn(start),
+            next: 0,
+            past: [first.map(|x| [x; LANES]); 3],
+            draws: [(); LANES].map(|()| Vec::with_capacity(score.keys.len())),
+            known: Vec::with_capacity(shape.score() + shape.place),
+            state: vec![none(nodes); layers],
+            begin: vec![0.0; nodes],
+            x: none(nodes),
+            gates: [none(3 * nodes), none(3 * nodes)],
+            end: vec![0.0; PART * parts],
+            out: none(PART * parts),
+        }
+    }
+
+    /// The next step of each.
+    fn step(&mut self, net: &Performer, score: &Score) {
+        let (t, keys) = (self.next, &score.keys);
+        self.mix(net, score);
+        let about = &keys[t.saturating_sub(ABOUT)..(t + ABOUT + 1).min(keys.len())];
+        let low = about.iter().copied().fold(f32::INFINITY, f32::min) - FAR;
+        let high = about.iter().copied().fold(-f32::INFINITY, f32::max) + FAR;
+        let bounds = [(low, high), (FLOOR, 12.0), (-25.0, 25.0)];
+        let mut next = self.past[0];
+        for d in 0..LANES {
+            let step = self.pick(d);
+            let [key, level, bright] = from_fn(|c| {
+                let (low, high) = bounds[c];
+                next[c][d] = (next[c][d] + step[c] * MOVES[c]).clamp(low, high);
+                next[c][d]
+            });
+            self.draws[d].push(Moment { key, level, bright });
+        }
+        self.past = [next, self.past[0], self.past[1]];
+        self.next += 1;
+    }
+
+    /// The mixture for the next step, from the three before.
+    fn mix(&mut self, net: &Performer, score: &Score) {
+        let (row, past) = (net.shape.score(), &self.past);
+        let key = score.keys[self.next];
+        let told = &score.rows[self.next * row..][..row];
+        let mut heard = [[0.0; LANES]; HEARD];
+        for d in 0..LANES {
+            let of = |k: usize, c: usize| past[k][c][d];
+            let off = (of(0, 0) - key).clamp(-14.0, 14.0);
+            let move_ = |c: usize| (of(0, c) - of(1, c)) / MOVES[c];
+            let turn = |c: usize| (of(0, c) - 2.0 * of(1, c) + of(2, c)) / MOVES[c];
+            let all = [
+                off,
+                tanh(off / 0.7),
+                of(0, 1) / 8.0,
+                of(0, 2) / 8.0,
+                move_(0),
+                move_(1),
+                move_(2),
+                turn(0),
+                turn(1),
+            ];
+            heard
+                .iter_mut()
+                .zip(all)
+                .for_each(|(h, x)| h[d] = x.clamp(-8.0, 8.0));
+        }
+        self.known.clear();
+        self.known.extend(told.iter().chain(&score.place));
+        net.enter.shared(&self.known, &mut self.begin);
+        net.enter.run(&self.begin, &heard, &mut self.x);
+        self.x.iter_mut().flatten().for_each(|x| *x = tanh(*x));
+        for (gates, state) in net.layers.iter().zip(&mut self.state) {
+            gates.step(&self.x, state, &mut self.gates);
+            self.x.copy_from_slice(state);
+        }
+        net.leave.shared(told, &mut self.end);
+        net.leave.run(&self.end, &self.x, &mut self.out);
+    }
+
+    /// A move of draw `d`, from one curve of the mixture.
+    fn pick(&mut self, d: usize) -> [f32; 3] {
+        let chance = &mut self.chance[d];
+        let parts = self.out.as_chunks::<PART>().0;
+        let top = parts.iter().fold(f32::MIN, |top, part| top.max(part[0][d]));
+        let weight = |part: &[Lanes; PART]| exp(part[0][d] - top);
+        let mut left = chance.even() * parts.iter().fold(0.0, |sum, part| sum + weight(part));
+        let chosen = parts.iter().position(|part| {
+            left -= weight(part);
+            left < 0.0
+        });
+        let part = parts[chosen.unwrap_or(parts.len() - 1)].map(|x| x[d]);
+        let [first, second, third] =
+            from_fn(|c| chance.normal() * exp(part[4 + c].clamp(-6.0, 4.0)));
+        let second = second - part[7] * first;
+        let third = third - part[8] * first - part[9] * second;
+        [part[1] + first, part[2] + second, part[3] + third]
+    }
+}
+
+/// How far the notes' middles lie off beyond `stray`, summed over them, semitones; without end where
+/// one is no number.
+fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
+    let far = |note: &Note| {
+        let far = off(note, draw, time).unwrap_or(0.0).abs();
+        if far.is_nan() {
+            f32::INFINITY
+        } else {
+            (far - stray).max(0.0)
+        }
+    };
+    notes.iter().fold(0.0, |sum, note| sum + far(note))
+}
+
+/// How many semitones the middle of a note lies off its key, `time` telling when each moment is.
+/// `None` where it was not sung.
+pub(crate) fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
+    let at = |share: f32| note.on + share * (note.off - note.on);
+    let keys = among(sung, time, at(0.35), at(0.8)).iter().map(|x| x.key);
+    (keys.len() > 0).then(|| middle(keys.collect()) - note.key)
+}
+
+/// The moments from `a` to `b` seconds, one at the least; none where `a` is past the end.
+pub(crate) fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
+    let from = |t| (0..sung.len()).find(|k| time(*k) >= t);
+    let Some(a) = from(a) else {
+        return &[];
+    };
+    &sung[a..from(b).unwrap_or(sung.len()).max(a + 1)]
+}
+
+/// The one in the middle, or the mean of the two that are; 0 of none.
+pub(crate) fn middle(mut x: Vec<f32>) -> f32 {
+    x.sort_by(f32::total_cmp);
+    match x.len() {
+        0 => 0.0,
+        n if n % 2 == 1 => x[n / 2],
+        n => 0.5 * (x[n / 2 - 1] + x[n / 2]),
+    }
+}
+
+/// Brings a phrase's middle loudness to `loud`, and its brightness to a singer's there. Its shape
+/// stays: left to itself the performer sings a short phrase too softly.
+fn at_loudness(notes: &[Note], draw: &mut [Moment], loud: f32, brighter: f32) {
+    let sung = |s: usize| {
+        notes
+            .iter()
+            .any(|note| (note.on..note.off).contains(&time(s)))
+    };
+    let of = |what: fn(&Moment) -> f32| {
+        let all = draw.iter().enumerate().filter(|(s, _)| sung(*s));
+        middle(all.map(|(_, x)| what(x)).collect())
+    };
+    let level = loud - of(|x| x.level).max(QUIET);
+    let bright = brighter * loud - of(|x| x.bright);
+    for moment in draw {
+        if moment.level > FLOOR + 1.0 {
+            moment.level += level;
+        }
+        moment.bright += bright;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{hash, made_up};
+
+    const SHAPE: Shape = Shape {
+        manner: 2,
+        place: 3,
+        nodes: 11,
+        layers: 2,
+        parts: 4,
+    };
+    /// A phrase of 1.5 s: two notes that touch, and one after a gap, whose times binary numbers
+    /// hold exactly.
+    const NOTES: [Note; 3] = [
+        Note {
+            on: 0.125,
+            off: 0.5,
+            key: 60.0,
+        },
+        Note {
+            on: 0.5,
+            off: 0.75,
+            key: 67.0,
+        },
+        Note {
+            on: 0.875,
+            off: 1.375,
+            key: 64.0,
+        },
+    ];
+    const STEPS: usize = 75;
+    const ASKED: Asked<'_> = Asked {
+        manner: &[1.0, 0.0],
+        place: &[0.5, -0.25, 0.75],
+        loud: -2.0,
+        brighter: 1.06,
+        stray: 0.5,
+        draws: DRAWS,
+    };
+
+    fn performer() -> Performer {
+        let mut weights = made_up(SHAPE.weights(), 3);
+        weights.iter_mut().for_each(|w| *w *= 0.5);
+        Performer::new(SHAPE, &weights).unwrap()
+    }
+
+    #[test]
+    fn another_number_of_weights_is_no_performer() {
+        assert!(Performer::new(SHAPE, &vec![0.0; SHAPE.weights() - 1]).is_none());
+        assert!(Performer::new(SHAPE, &vec![0.0; SHAPE.weights() + 1]).is_none());
+        let none = Shape { parts: 0, ..SHAPE };
+        assert!(Performer::new(none, &vec![0.0; none.weights()]).is_none());
+    }
+
+    #[test]
+    fn the_notes_tell_what_the_lessons_told() {
+        let (short, long) = (|x: f32| (1.0 + 10.0 * x).ln() / 3.0, |x: f32| x);
+        let two = |x: f32| [short(x), long(x)];
+        // In the second note, 0.1 s after its beginning.
+        let t = 0.6;
+        let sure = [
+            &[7.0 / 12.0][..],
+            &two(t - 0.5),
+            &two(0.75 - t),
+            &two(0.25),
+            &[1.0, -7.0 / 6.0, -1.0],
+            &two(0.375),
+            &[1.0, -0.5, -1.0],
+            &two(0.5),
+            &[0.0, 0.0, 0.0],
+            &two(0.0),
+            &two(t),
+            &two(1.375 - t),
+            &[0.0],
+        ]
+        .concat();
+        let told = told(&NOTES, 1, t);
+        assert_eq!(sure.len(), TOLD);
+        for (k, (told, sure)) in told.iter().zip(&sure).enumerate() {
+            assert!((told - sure).abs() < 1e-6, "{k}: {told} for {sure}");
+        }
+    }
+
+    #[test]
+    fn long_notes_and_wide_leaps_tell_no_more_than_their_limits() {
+        let note = |on, off, key| Note { on, off, key };
+        let notes = [
+            note(0.5, 3.0, 60.0),
+            note(3.0, 3.5, 79.0),
+            note(3.75, 4.0, 62.0),
+        ];
+        // What the lessons' own code says of them: late in the first note, and after the last.
+        let late = [
+            0.0, 1.051623, 2.0, 0.4223159, 0.255, 1.086032, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0,
+            1.0, 0.5972531, 0.5, 1.0, 0.3333333, 1.0, 0.4175877, 0.25, 1.116049, 2.0, 0.8687955,
+            1.255, 0.0,
+        ];
+        let after = [
+            0.1666667, 0.5050424, 0.355, 0.0, 0.0, 0.4175877, 0.25, 1.0, 2.0, 1.0, 0.5972531, 0.5,
+            0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.246287, 2.0, 0.0, 0.0, 1.0,
+        ];
+        for (now, t, sure) in [(0, 2.745, late), (2, 4.105, after)] {
+            for (k, (told, sure)) in told(&notes, now, t).iter().zip(&sure).enumerate() {
+                assert!((told - sure).abs() < 1e-6, "{t}, {k}: {told} for {sure}");
+            }
+        }
+    }
+
+    /// All of a phrase's draws, each by itself.
+    fn draws(notes: &[Note], seed: u64) -> Vec<Vec<Moment>> {
+        let performer = performer();
+        let score = Score::new(notes, STEPS, ASKED.manner, ASKED.place);
+        let hands = (0..DRAWS).step_by(LANES).flat_map(|k| {
+            let mut hand = Hand::new(SHAPE, &score, seed * DRAWS as u64 + k as u64);
+            (0..STEPS).for_each(|_| hand.step(&performer, &score));
+            hand.draws
+        });
+        hands.collect()
+    }
+
+    fn distances(notes: &[Note], seed: u64) -> Vec<f32> {
+        let far = |draw: &Vec<Moment>| astray(notes, draw, ASKED.stray);
+        draws(notes, seed).iter().map(far).collect()
+    }
+
+    fn sing(notes: &[Note], asked: &Asked<'_>, seed: u64, steps: usize) -> Vec<Moment> {
+        let performer = performer();
+        let mut phrase = performer.begin(notes, 2 * STEPS, asked, seed).unwrap();
+        assert!(phrase.sung().is_none());
+        while phrase.draw(&performer, steps) {}
+        phrase.sung().unwrap()
+    }
+
+    #[test]
+    fn it_keeps_the_truest_of_as_many_draws_as_asked_for() {
+        let (all, off) = (draws(&NOTES, 6), distances(&NOTES, 6));
+        let truest =
+            |count: usize| (0..count).fold(0, |best, k| if off[k] < off[best] { k } else { best });
+        assert!(
+            truest(DRAWS) >= LANES,
+            "the first draws are the truest: no test"
+        );
+        for count in [1, LANES, DRAWS, 100] {
+            let asked = Asked {
+                draws: count,
+                ..ASKED
+            };
+            let mut sure = all[truest(count.next_multiple_of(LANES).min(DRAWS))].clone();
+            at_loudness(&NOTES, &mut sure, ASKED.loud, ASKED.brighter);
+            assert!(
+                sing(&NOTES, &asked, 6, usize::MAX) == hundredths(&sure),
+                "of {count}"
+            );
+        }
+    }
+
+    #[test]
+    fn it_is_as_loud_and_as_bright_as_asked() {
+        let mut draw = draws(&NOTES, 18).swap_remove(14);
+        at_loudness(&NOTES, &mut draw, 4.0, 1.06);
+        let on = |s: &usize| NOTES.iter().any(|n| (n.on..n.off).contains(&time(*s)));
+        let of = |what: fn(&Moment) -> f32| {
+            middle((0..STEPS).filter(on).map(|s| what(&draw[s])).collect())
+        };
+        assert!((of(|x| x.level) - 4.0).abs() < 1e-5);
+        assert!((of(|x| x.bright) - 4.24).abs() < 1e-5);
+
+        // All but a few steps silent: those are not blown up.
+        let step = |s| Moment {
+            key: 60.0,
+            level: if s % 10 == 0 { 0.0 } else { FLOOR },
+            bright: 0.0,
+        };
+        let mut silent: Vec<Moment> = (0..STEPS).map(step).collect();
+        at_loudness(&NOTES, &mut silent, 0.0, 1.0);
+        assert!(silent.iter().all(|x| x.level <= -QUIET));
+    }
+
+    #[test]
+    fn what_is_no_number_is_refused_and_a_draw_that_is_none_loses() {
+        let performer = performer();
+        let begin = |notes: &[Note], asked: Asked<'_>| performer.begin(notes, 150, &asked, 1);
+        assert!(begin(&NOTES, ASKED).is_some());
+        assert!(begin(&[], ASKED).is_none());
+        let place = &[0.5, f32::NAN, 0.0];
+        assert!(begin(&NOTES, Asked { place, ..ASKED }).is_none());
+        let manner = &[1.0];
+        assert!(begin(&NOTES, Asked { manner, ..ASKED }).is_none());
+        let loud = f32::INFINITY;
+        assert!(begin(&NOTES, Asked { loud, ..ASKED }).is_none());
+        let key = f32::NAN;
+        assert!(begin(&NOTES.map(|note| Note { key, ..note }), ASKED).is_none());
+
+        let none = [Moment {
+            key,
+            level: 0.0,
+            bright: 0.0,
+        }; STEPS];
+        assert_eq!(astray(&NOTES, &none, 0.5), f32::INFINITY);
+        // By weights that overflow no draw is a number; the phrase still ends, as long as asked.
+        let broken = Performer::new(SHAPE, &vec![f32::MAX; SHAPE.weights()]).unwrap();
+        let mut phrase = broken.begin(&NOTES, 150, &ASKED, 1).unwrap();
+        assert!(!phrase.draw(&broken, usize::MAX));
+        assert_eq!(phrase.sung().unwrap().len(), 150);
+    }
+
+    #[test]
+    fn between_the_steps_it_goes_straight() {
+        let steps = [1.0, 2.0, 4.0].map(|x| Moment {
+            key: x,
+            level: 10.0 * x,
+            bright: -x,
+        });
+        // The steps' middles lie half a hundredth after every second hundredth.
+        let sure = [1.0, 1.25, 1.75, 2.5, 3.5, 4.0];
+        let all = hundredths(&steps);
+        assert_eq!(all.iter().map(|x| x.key).collect::<Vec<_>>(), sure);
+        assert!(
+            all.iter()
+                .all(|x| x.level == 10.0 * x.key && x.bright == -x.key)
+        );
+    }
+
+    #[test]
+    fn the_same_bits_everywhere_even_where_it_hangs_on_the_last_one() {
+        // A step's middle lies on the edge of the first note's: 0.1 s + 0.35 of 0.3 s.
+        let mut notes = NOTES;
+        (notes[0].on, notes[0].off) = (0.1, 0.4);
+        // Of this seed's draws two are equally true but for the last bit or so of a key.
+        let close = 23_077;
+        let mut off = distances(&notes, close);
+        off.sort_by(f32::total_cmp);
+        assert!(off[1] - off[0] < 1e-5, "{off:?}");
+        let all = |steps| -> Vec<f32> {
+            let sung = [1, 2, 3, close].into_iter();
+            let sung = sung.flat_map(|seed| sing(&notes, &ASKED, seed, steps));
+            sung.flat_map(|x| [x.key, x.level, x.bright]).collect()
+        };
+        let all_at_once = all(usize::MAX);
+        assert!(all(1) == all_at_once && all(7) == all_at_once);
+        let hash = hash(&all_at_once);
+        assert_eq!(hash, 0x0651_cc1b_474f_46b2, "{hash:#x}");
+    }
+}

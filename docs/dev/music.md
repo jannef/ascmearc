@@ -167,6 +167,7 @@ width are one because the patches, the seats and the hall are.
 | A note's gate | the shortest of its articulations; else `[gate].slur` under a slur that goes on; else an expression's; else its voice's; else `[gate].default` |
 | A breath | cuts `[gate].breath` from each note ending where the marked item starts, unless the gate cut more; a cut that leaves nothing is refused |
 | A hairpin | from its first item's onset to its last's end; its target the voice's next dynamic up to its end, else `[dynamics].hairpin`. A note that starts under it takes the level at its onset; only a note **held across** it gets a gain ramp. Hairpins of a voice may not overlap |
+| Words | of two `w:` lines under one line of music the last is sung, the others are printed |
 | A dynamic | the voice's from its onset; `sfz` and an accent on their note only |
 | An expression | holds to the voice's next dynamic or expression |
 | A fermata | on a note its own length, on a rest the rest's, on a chord its first note's |
@@ -295,12 +296,12 @@ volume; the loop is not exported; a unison or a note with its own ramps takes a 
 
 `crates/ascmearc-sfx/src/files/music/` loads `assets/music/` after the sounds, whose music-category
 patches it plays; the client loads both at start, beside the content
-(`crates/ascmearc/src/audio/files.rs`). The simulation reads neither. A piece is `<id>.abc` with
-`<id>.toml`; one without the other, a folder under `music/`, or a score named `limits`, `defaults`,
-`cues`, or `README` fails the load. `limits.toml` and `defaults.toml` are required once there is a
-piece; `cues.toml` says which piece plays where (`[[cue]]`: a `place`, `"title"` or `"death"`, or a
-`performer`, a creature type), each once. `assets/music/README.toml` is the authors' reference to
-every key.
+(`crates/ascmearc/src/audio/files.rs`), and the simulation reads neither. A piece is `<id>.abc` with
+`<id>.toml`; one without the other, a folder, or a score named as one of the folder's own files
+fails the load. `limits.toml` and `defaults.toml` are required once there is a piece; `cues.toml`
+says which piece plays where: a `place` or a `performer`, each once. Pieces a cue names with `+` are
+joined at load into one score, over the seams of `seams.toml`: no player knows of a seam.
+`assets/music/README.toml` is the authors' reference to every key.
 
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
 patch, named or not; the performance file and the compile; the join of its halves; the score's

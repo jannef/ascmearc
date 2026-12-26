@@ -6,7 +6,9 @@
 #   [[cue]]
 #     place   where: "title" (there is no run: the main menu and every screen over it), or
 #             "death" (the death screen is open)
-#     piece   the piece's id, the stem of its .abc and .toml
+#     piece   the piece's id, the stem of its .abc and .toml; or a programme, ids with "+" between them:
+#             each piece leads into the next over their seam (seams.toml), and the last back to the
+#             first's beginning
 #
 # A cue may name a performer instead of a place (docs/dev/music.md "A piece placed in the world"): a
 # creature type that makes music (its `performs`, data/creatures/README.toml: its instrument, and how

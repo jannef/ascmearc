@@ -31,19 +31,14 @@ pub(crate) fn looped(
         return Ok(None);
     };
     let l = l.get_ref();
-    let position = Position::parse(l.from.get_ref()).map_err(|m| Fault::perf(l.from.span(), m))?;
-    if !position.is_bar_line() {
-        return Err(Fault::perf(
-            l.from.span(),
-            format!(
-                "the loop's from is \"{}\": it must be a bar line, a bar with no beat",
-                l.from.get_ref()
-            ),
-        ));
+    let line = |at: &super::file::Spanned<String>, what| {
+        Position::bar_line(at.get_ref(), what, &timeline.bars, timeline.length)
+            .map_err(|m| Fault::perf(at.span(), m))
+    };
+    if let Some(turn) = &l.turn {
+        line(turn, "the loop's turn")?;
     }
-    let from = position
-        .time(&timeline.bars, timeline.length)
-        .map_err(|m| Fault::perf(l.from.span(), m))?;
+    let from = line(&l.from, "the loop's from")?;
     if from >= timeline.length {
         return Err(Fault::perf(
             l.from.span(),
@@ -208,6 +203,10 @@ fn grid(
     looped: Option<&Loop>,
 ) -> Result<u64, Fault> {
     let mut d: u64 = 1;
+    if !built.words.is_empty() {
+        // A word's sounds begin off the beat: under a millisecond apart at any tempo sung.
+        d = 4096;
+    }
     let mut join = |t: Time, fault: &dyn Fn() -> Fault| {
         d = lcm(d, t.den().unsigned_abs())
             .filter(|&g| g <= GRID)

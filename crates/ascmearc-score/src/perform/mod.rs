@@ -31,7 +31,7 @@
 //! many voices it needs, whether its pool holds them) is the player's.
 
 pub mod file;
-mod lanes;
+pub(crate) mod lanes;
 mod notes;
 mod ornaments;
 mod position;
@@ -40,6 +40,7 @@ mod standard;
 #[cfg(test)]
 mod standard_tests;
 mod tempo;
+mod words;
 
 #[cfg(all(test, feature = "serde"))]
 mod errors_tests;
@@ -49,6 +50,8 @@ mod ornament_tests;
 pub(crate) mod proptests;
 #[cfg(all(test, feature = "serde"))]
 mod tests;
+#[cfg(all(test, feature = "serde"))]
+mod words_tests;
 
 use core::ops::Range;
 
@@ -64,7 +67,7 @@ use crate::score::{Channel, Score};
 
 use alloc::string::String;
 use alloc::vec::Vec;
-pub(crate) use position::name as position_name;
+pub(crate) use position::{Position, name as position_name};
 
 /// The texts of a piece, which the diagnostics' places are counted in: the score's ABC, its
 /// performance file's, and the defaults'.
@@ -196,6 +199,32 @@ impl Fault {
     }
 }
 
+impl Performance {
+    /// The performance of a piece that runs on into another instead of looping: what it does from
+    /// `[loop].turn` on for the turn's sake is left out. With no `turn`, the same.
+    #[must_use]
+    pub fn onward(&self) -> Performance {
+        let mut onward = self.clone();
+        let turn = (self.looped.as_ref()).and_then(|l| l.get_ref().turn.as_ref());
+        let Some(turn) = turn.and_then(|t| Position::parse(t.get_ref()).ok()) else {
+            return onward;
+        };
+        // What does not parse stays, for the compile to refuse.
+        let before = |at: &file::Spanned<String>| {
+            Position::parse(at.get_ref()).map_or(true, |at| !at.reaches(&turn))
+        };
+        if let Some(tempo) = &mut onward.tempo {
+            tempo.get_mut().ramp.retain(|r| before(&r.get_ref().from));
+        }
+        onward.lane.retain_mut(|lane| {
+            let points = &mut lane.get_mut().points;
+            points.retain(|p| before(&p.get_ref().at));
+            !points.is_empty()
+        });
+        onward
+    }
+}
+
 /// The `X:` number the performance names, if it names one.
 pub fn tune(perf: &Performance) -> Option<u32> {
     perf.piece
@@ -286,7 +315,8 @@ fn perform_faults(
         })
         .collect();
     let mut expressions = notes::expressions(timeline, perf)?;
-    let built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
+    let mut built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
+    words::sing(timeline, perf, &mut built)?;
     let lanes = lanes::build(timeline, perf, &channels)?;
     let looped = tempo::looped(timeline, perf, &built)?;
     let tempo = tempo::map(
@@ -297,11 +327,13 @@ fn perform_faults(
         &lanes.points,
         looped.as_ref(),
     )?;
-    let (notes, note_ramps, spans) = notes::order(built);
+    let (notes, note_ramps, words, spans) = notes::order(built);
+    let (words, word_spans) = words.into_iter().unzip();
     let score = Score {
         channels,
         notes,
         note_ramps,
+        words,
         channel_ramps: lanes.ramps,
         tempo: tempo.map,
         length: timeline.length,
@@ -312,6 +344,7 @@ fn perform_faults(
         tune,
         bars: timeline.bars.clone(),
         spans,
+        words: word_spans,
         expressions: expressions
             .iter()
             .map(|e| Expression {

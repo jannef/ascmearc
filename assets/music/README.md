@@ -43,6 +43,31 @@ stays out of the repository.
 - abcjs scales its times after a `Q:` inside a tune, so a piece with one differs from it and is
   listed in `tests/music/abcjs/differences.toml`.
 
+## Sung lines
+
+A piece's singers have a file of their own, `sung/ID.abc`, that the game does not load: a voice a
+singer, with the bars, meters, and `Q:` fields of `ID.abc`. Two `w:` lines stand under each line of
+music: the words as printed, then the same syllables in the phonetic alphabet, in the stage German of
+the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). `sung/fixture.abc` shows the form.
+`cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
+holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
+
+There are ten beside the fixture, each with its source, its singers, and what plays them today in its
+header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
+
+| File | Who sings |
+|---|---|
+| `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
+| `rheingold_rainbow_bridge` | Donner, Froh |
+| `rheingold_rhinemaidens` | Woglinde, Wellgunde, Flosshilde |
+| `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
+| `siegfried_forest_murmurs` | Siegfried |
+| `siegfried_forging` | Siegfried |
+| `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
+| `walkuere_farewell` | Wotan |
+| `walkuere_magic_fire` | Wotan |
+| `walkuere_ride` | Helmwige, Gerhilde, Waltraute, Schwertleite |
+
 ## `rheingold_vorspiel.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat
@@ -119,6 +144,31 @@ set against the parts that play the same notes.
   after it.
 - Where one slur ends on the note that starts the next, the note is written `(x)` (ABC 2.1,
   section 4.11): four places, named in the header.
+
+## `rheingold_rhinemaidens.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the Rhinemaidens at play in the green
+depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices,
+a minute and a half. The orchestra alone; the three maidens are in `sung/rheingold_rhinemaidens.abc`.
+
+**Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 32 to 41:
+Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
+[1873]), plate **20800**, pages 16 to 20: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 30-34).
+
+**Ours:** the tempo value, which is the *Vorspiel*'s (no print gives one here), and the turn: bar 48 dies
+away.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the singers' too, the
+second time from the other print, then **read whole by a second**: no note was wrong; a wedge, the start of six
+others, and some slurs were put right. The places the prints leave in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- The plucked cellos and basses are voices of their own (`Vcp`, `CBp`).
+- The small notes that end a violin trill are written out, as thirty-seconds taken from the trill.
+
+**Performance.** `rheingold_rhinemaidens.toml`: the *Vorspiel*'s orchestra in its seats; it loops whole.
 
 ## `wagner_death.abc`
 

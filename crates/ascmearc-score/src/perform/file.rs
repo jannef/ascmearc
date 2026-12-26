@@ -48,6 +48,7 @@
 //! | | `gain` | dB, −60 to 12, default 0 |
 //! | | `gate` | this voice's gate, over `[gate].default` |
 //! | | `players` | 1 to 32, default 1: each written note is played by this many players (a section) |
+//! | | `words` | a boolean, default false: it sings its `w:` lines, IPA by syllable (ABC 2.1 §5.1); each breath, up to a rest or a breath mark, is one note whose pitch steps |
 //! | | `gm` | 0 to 127: a General MIDI program, for the MIDI export only |
 //! | `[[lane]]` | `voices` | the voices it moves |
 //! | | `param` | `"gain"` (dB, −60 to 12) or `"pan"` (−1 to 1, and the voice's pan with it stays inside −1 to 1) |
@@ -59,6 +60,7 @@
 //! | | `gate` | the gate of the same notes. An expression gives a `gain`, a `gate`, or both |
 //! | `[loop]` | `from` | a position on a bar line: after the end, the piece plays again from here |
 //! | | `rest` | seconds of silence before it does, 0 to 60 ([`Exact`]) |
+//! | | `turn` | optional, a bar line: the tempo ramps that begin in its bar or later, and the lane points there, are only for the loop (a fade, a slowing). They are left out where the piece runs on into another, and a lane then keeps the value of its last point before them ([`Performance::onward`]) |
 //!
 //! The mark tables, which the defaults give whole and a piece may restate:
 //!
@@ -265,6 +267,9 @@ pub struct VoiceEntry {
     pub gate: Option<Spanned<Exact>>,
     /// The section's players: each written note played by this many voices.
     pub players: Option<Spanned<u32>>,
+    /// It sings the words of its `w:` lines: each breath is one note, whose pitch steps.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub words: bool,
     /// A General MIDI program, for the export only.
     pub gm: Option<Spanned<u32>>,
 }
@@ -323,6 +328,9 @@ pub struct LoopTable {
     pub from: Spanned<String>,
     /// Seconds of silence before the turn.
     pub rest: Spanned<Exact>,
+    /// A bar line: what the performance does from here on is for the turn
+    /// ([`Performance::onward`]).
+    pub turn: Option<Spanned<String>>,
 }
 
 /// `"all"`, or a list of voice ids.

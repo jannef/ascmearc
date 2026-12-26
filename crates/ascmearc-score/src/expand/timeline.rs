@@ -108,6 +108,8 @@ pub struct Item {
     pub marks: Vec<Mark>,
     /// The grace notes written before it (§4.12).
     pub graces: Vec<Grace>,
+    /// The syllable a `w:` line puts under it (§5.1), and where that line is.
+    pub syllable: Option<(String, Span)>,
     /// Where it was written.
     pub span: Span,
 }
