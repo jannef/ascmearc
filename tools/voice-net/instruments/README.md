@@ -322,3 +322,25 @@ The violin's network at about a half and a quarter of its weights: 104 nodes (32
 the same six conditions as d on the same three pieces. Beside the conditions: how far each lies from the large one of the same seed. First taught by the recordings alone, as the large one was. The large one's own playing as further lessons is
 tried only if a small one fails where the large one passes: on pieces it learned the large one is hardly better than on others (4.8 and 5.0 dB), so it does not lack lessons, and what a small one lacks would be room.
 `many.py` then asks of each size how few players sound like many.
+
+### The section's answer (14:50, violin network seed 1)
+
+*The performer strays.* Of twelve players' single draws of the 31 s, three held a note four to six semitones wrong for near a second, after the long note of bar 19. The truest of 16 draws, as the singers have it (`../curves/breath.py`), cured all: each of 24 players
+had one with nothing astray. All below is with it. Players then stand 13 to 15 cents apart (measured before the cure, on medians); the choir's do 15.
+
+Agreement of the first violins' long notes, middle and nine tenths of the stretches (asked 0.09 to 0.44, and under 0.50). Doubles are the finished sound 20 and 32 ms late, wandering by 2 ms:
+
+| real players | whole vibrato: no doubles | one each | two each | vibrato at 0.6: no doubles | one each | two each |
+|---|---|---|---|---|---|---|
+| 1 | 0.76 0.98 | 0.69 0.91 | 0.72 0.83 | 0.96 0.98 | 0.84 0.91 | 0.75 0.82 |
+| 2 | 0.58 0.89 | 0.51 0.78 | 0.45 0.73 | 0.74 0.92 | 0.59 0.80 | 0.56 0.71 |
+| 3 | 0.49 0.82 | 0.39 0.72 | 0.38 0.67 | 0.59 0.83 | 0.44 0.68 | 0.43 0.62 |
+| 4 | 0.46 0.78 | 0.39 0.61 | 0.37 0.62 | 0.55 0.78 | 0.47 0.62 | 0.40 0.54 |
+| 5 | 0.41 0.68 | 0.34 0.57 | 0.29 0.52 | 0.49 0.70 | 0.35 0.56 | 0.31 0.54 |
+| 6 | 0.40 0.60 | 0.31 0.55 | **0.30 0.43** | 0.46 0.63 | 0.32 0.51 | **0.30 0.46** |
+
+- **Six real players with two doubles each**, whatever the vibrato and with either depth of wander tried (0.9 and 2.3 ms). Six without doubles do not, nor do five with them. From three with doubles on the middle is right already, and single notes still give them away.
+- The yardstick is strict: it was recorded in a hall, which blurs the partials too (its soloist has 0.70, our dry one 0.76 to 0.96), and a hall laid on ours would let fewer pass. Not tried.
+- *Today's patch* (twenty and fifteen detuned saws) has 0.42 and 0.53, on the notes in unison: nearly many. What it lacks is not number.
+- With whole vibrato the partials are 10.6 cents wide, with 0.6 7.7; the real section's are 3.8 to 7.9. So the section's file has 0.6.
+- *Cost* (M5, one thread, measured): one player 0.77 % and the performer 0.19 %; both parts as sections, twelve players with two doubles each, 10 % and 2.3 % (the performer's by its share); one player a part 1.5 % and 0.4 %.
