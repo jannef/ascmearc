@@ -271,7 +271,8 @@ impl Take {
     pub fn go_on(&mut self, artist: &Artist, studio: &mut Studio, sound: &mut Vec<f32>) -> bool {
         if let Some((posing, mouth)) = self.posing.as_mut().zip(artist.mouth.as_ref()) {
             if !posing.go_on(&mouth.poser, POSED) {
-                let poses = posing.poses().to_vec();
+                let own = |pose: &Pose| artist.singer.standing(*pose);
+                let poses = posing.poses().iter().map(own).collect();
                 self.posing = None;
                 self.speak(artist, mouth, poses);
             }

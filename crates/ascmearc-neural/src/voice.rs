@@ -8,6 +8,7 @@ use alloc::vec::Vec;
 use crate::chance::Chance;
 use crate::colour::{Colour, Tint};
 use crate::network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
+use crate::poser::Pose;
 use crate::sound::{Bench, Frame, HOP, LATE, Mouth, OUTPUTS, RATE, SPAN, Sound, ZERO};
 
 /// Kinds of vowel a wish is mixed of.
@@ -89,6 +90,7 @@ impl Wish {
 /// Who sings: shared by all voices of the same singer.
 #[derive(Clone, Debug)]
 pub struct Singer {
+    size: f32,
     mouth: Mouth,
     rest: [f32; REST],
     place: Vec<f32>,
@@ -100,6 +102,7 @@ impl Singer {
     #[must_use]
     pub fn new(size: f32, rest: [f32; REST], place: &[f32]) -> Self {
         Self {
+            size: held(size, 0.1, 10.0),
             mouth: Mouth::new(size),
             rest,
             place: place.to_vec(),
@@ -115,6 +118,16 @@ impl Singer {
             layers,
             outputs: OUTPUTS,
         }
+    }
+
+    /// How a mouth that a [`crate::Poser`] gives stands in this singer: a larger one has all its
+    /// resonances lower.
+    #[must_use]
+    pub fn standing(&self, mut pose: Pose) -> Pose {
+        pose.peaks
+            .iter_mut()
+            .for_each(|peak| peak.hertz /= self.size);
+        pose
     }
 
     /// A frame of the network's controls.
@@ -372,6 +385,18 @@ mod tests {
             share: share(frame),
         };
         (0..SONG).map(one).collect()
+    }
+
+    #[test]
+    fn a_larger_singers_simple_mouth_is_lower_too() {
+        let mut pose = Pose {
+            hertz: 200.0,
+            ..Pose::default()
+        };
+        pose.peaks[1].hertz = 1200.0;
+        let stands = Singer::new(1.2, [0.0; REST], &[]).standing(pose);
+        assert!((stands.peaks[1].hertz - 1000.0).abs() < 0.01);
+        assert_eq!(stands.hertz, 200.0);
     }
 
     #[test]
