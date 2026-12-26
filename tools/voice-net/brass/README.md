@@ -119,3 +119,20 @@ The eight, the prelude's canon and one test: all eight hold the same five notes 
 one by 7 to 11 dB (9 for eight strangers, 18 for copies); the partials' agreement lies below one player's, and rise and fall and width above it, each in at least four of the five notes; every note within 0.3 half-tones of its key; the
 file passes `limit.py`. Each player's seat, moment and size are cues and data, not corrections.
 
+## All brass in one network: its answer (26.12, 19:51; horns alone is still being taught)
+
+The horn's kept song by the player's own curves, two draws, and 19 kept single notes:
+
+| | asked | brass, draw 1 / 2 | |
+|---|---|---|---|
+| 1 colour in time, at rest | under 3.24, 1.74 | 3.02 / 2.92, 1.47 / 1.41 | holds |
+| 2 each noise within 3 dB | 3 | furthest 1.6 / 2.0 | holds |
+| 3 starts; movement; jumps | 0.39; 0.31; 4 | 0.28; **0.75 / 0.72**; 0 | movement fails |
+| 4 loudest frame over the asked | 12 | 7.1 / 10.3 | holds |
+| 5 kept single notes at rest: soft, middle, loud | 3 | 3.00, 2.73, **4.60** | loud fails |
+
+*Movement* fails by two of its twelve parts. The tremble: 0.9 cents in the middle, 3.6 in one of ten, where the player has 0.4 and 0.8: many times the real spread and still nothing an ear can hear. And the pitch before a step to the next
+note: it leaves early, by 30 cents in the middle where the player goes 3 to 5. That one is real.
+*Loud*: two of the six notes, keys 60 and 64 of one player's ff, are 12 and 14 dB off; the other four 2 to 3. So the tone does follow from soft to loud, but not everywhere: that player has few ff notes about there.
+The other horn player, by the first one's place: colour as the patch with the learned filter (3.46 against 3.34 in time), starts and noise far better.
+
