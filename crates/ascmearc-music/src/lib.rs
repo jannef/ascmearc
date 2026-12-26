@@ -15,6 +15,9 @@
 //! | time | the bytes and a device's rate → a [`TimedScore`], every note on its sample | [`TimedScore::build`], or in bounded steps with [`TimedBuilder`] | once for each rate a piece plays at |
 //! | play | a timed score → frames, a block at a time | [`MusicStream::render`] | every block |
 //!
+//! What neural networks sing or play of a piece ([`networks`]) is not the synthesiser's: [`sing`]
+//! takes a breath of it from its notes to its sound, with the networks of `ascmearc-neural`.
+//!
 //! [`render()`] times a packed piece and plays it whole, on one thread. The bytes are plain
 //! data: a program may pack a piece in one place and time it in another, and a timed score's
 //! bytes can be handed to another thread or another module as they are, with no score type in
@@ -145,6 +148,7 @@ pub mod packed;
 pub mod playback;
 mod reading;
 mod render;
+pub mod sing;
 mod stream;
 pub mod timed;
 pub mod voices;

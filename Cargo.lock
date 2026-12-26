@@ -327,10 +327,12 @@ dependencies = [
 name = "ascmearc-music"
 version = "0.29.1"
 dependencies = [
+ "ascmearc-neural",
  "ascmearc-score",
  "ascmearc-synth",
  "assert_no_alloc",
  "insta",
+ "libm",
  "proptest",
  "serde",
  "toml",
