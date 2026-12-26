@@ -156,3 +156,12 @@ few steps) is still read from the file and must be written here too, before it i
 
 Four draws are made at a time, and none after one with nothing astray, as it would win in any case: 6.1 on average. The work comes in one piece, a
 breath at a time, so it belongs ahead on the thread that renders, not in a block.
+
+## The limiter in the game (a rule for the port, not built)
+
+`../singer/limit.py` takes its bounds from the middle of the notes sung, which the game does not know ahead. It needs no file: the
+middle is a fixed number for each singer. On four of ours (three maids, Siegfried; 2026-12-26) the notes' middle, as the mean power of
+the network's samples in dB, lies 54.8 dB under the singer's usual loudness (`usual` in `../singer/sing.py`, the mean of the five
+vowels), from 53.6 to 56.4. So the port stores for each singer `middle = usual - 54.8` and lets the mean power over 0.1 s go to
+`middle + 16` and a sample's to `middle + 23`, looking 50 ms ahead (55 with the 5 ms the gain needs to come down). The song's marks (`loud`) do not move the bound: the loudest 0.1 s of
+the four is 9 to 12 dB over the middle, so ff at +2.5 still passes. `guarded` stays before it: that one holds a frame to the loudness asked.

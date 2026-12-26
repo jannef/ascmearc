@@ -622,6 +622,7 @@ Three suspects refused, one check failed: **the cause is not found, and by the r
 
 **A limiter at the end** (10:57): `limit.py`, used by `sing.py` and `listen.py`. No 0.1 s more than 16 dB over the middle of what sounds, no peak more than 23; `limit.py FILE...` tells how loud a file is, and every file is checked so before anyone listens. On 519 recordings of real singing the loudest 0.1 s lies 9.5 dB over the middle in half of them and 18 in one of twenty.
 Made-up leaps of 60 and 113 dB for 5 ms came out within the bounds; a sound within them is not touched. Everything sung from `free-e4` for the ear so far has 13 dB at most.
+*Its middle, mended (13:36).* It was counted from a share of the whole file, so for a maid who sings 29 % of a scene it was the middle of her rests: Wellgunde was turned down by up to 11.5 dB over 8.5 s, and her held notes had 7 dB between the softest and the loudest where she had sung 16. She was asked nothing odd, and the network answers 3.0 to 3.7 dB over the asked loudness for every maid and for Siegfried. Now the middle is that of all within 25 dB of the loudest second. No held note of the four is turned down by more than 0.2 dB. Leaps of 5 ms end within 0.5 dB of the bounds; five of 25 dB for 0.1 s within 1.6, nearly as before where the old one worked. On 519 recordings the loudest 0.1 s lies 9.4 and 17.2 dB over the middle (9.6 and 18.3 the old way), so the bounds stay. The words tools tell the limiter their notes, and then the middle is the notes' own, however few; without notes one who sings under a second in a long file is still measured by the rests. `check_limit.py`.
 
 *What the game needs for `free`, beside the network and its sound:* the guard (`guarded` in `hybrid.py`); this limiter, which in the game must go by the loudness asked for, since a song's middle is not known ahead.
 
@@ -738,3 +739,54 @@ It holds for `free-e4-rest`; another network needs it checked again. For the gam
 **Settled by the owner's ear** (told by the coordinator, 12:54): "2nd wotan is better, helmwige is good"; the second is the one with the rule. So the rule stays, the sopranos' top is taken as it is, with no lessons shifted up and no new material for it, and both blends stand in `singers.toml` beside the maids, as `wotan` and `helmwige`. Their way of singing is noted in equal parts, unlike the voice: `../words/words.py` takes the names in `--who` for the performer and leaves out the shares, so that is what was heard.
 
 **The chooser of the standing noises stands in the repository** (`rest.py`; tried 12:48 to 12:57). On `free-e4-20000`, with the measure as it was at the time of the first choice, it picks the same set of 49 as then (number 22), and with `--at` it writes the same weights as `free-e4-rest-20000`. Under ten minutes on the processor alone. With today's `../scratch.py` it has not been run: that may pick another.
+
+#### The fifth look at validation: the voice in use (26.12, 13:31, before it)
+
+The words network's verdict is no, so `free-e4-rest` stays the voice, and the one look kept for the network that would ship is spent on it. One look, nothing chosen by it, nothing done about it.
+
+- **What sings:** `free-e4-rest-20000` as a game would have it: the guard on, the standing noises at their rest (`stray` 0), the rule by pitch on (`[reach]`), nothing else laid on. Each singer's own place, on the recording's own pitch, loudness and brightness. Beside it, for knowledge only: the same without the rule by pitch.
+- **On what:** the takes of the part `val`, scales and arpeggios, vibrato and slow forte, as in the fourth look: 26 of women; of men 21 for bands, movement and jumps (without `m10`, as ever) and 24 for the noise (with `m10`, as its table has him).
+- **It is validated if all four hold, in women and in men:**
+  1. *Noise* (mended, `../scratch.py`; bounds in `../curves/README.md`, "The noise condition, mended"): ours less the recording, the middle of a singer's takes, then of the singers, then of three draws; none of the 8 figures of a sex, rounded to 0.1 dB, over its bound. Women held 4.1 4.3 4.0 4.0, change 4.0 5.8 4.1 4.6; men 9.5 5.6 4.9 4.4 and 6.2 4.8 4.8 3.3. And `shared`, the middle over the takes, under 0.15 in every draw. A figure that cannot be read counts as failed; under 5 singers read is told.
+  2. *Bands*: by the mean of 8 draws, off the recording by no more than the mended `plain` on the same takes and 0.2 dB.
+  3. *Movement*: the middle over ten bands within a third of the real at 1-4, 4-8 and 8-20 Hz; two draws.
+  4. *Jumps* a minute in held notes: at most twice the real, or the most the real count allows if that is more (the upper 95 % limit of a Poisson count over the seconds counted; written 10:49, before this look). Two draws.
+- **How blind it is:** not wholly. The fourth look has shown this very network's bands, movement and jumps on these takes, without the rule by pitch; all held but men's jumps, by the old bound. New are the noise measure, its bounds, and the rule by pitch. The noise measure was mended after the fourth look had failed by it, on training takes alone. The bounds come of whole singers' training takes; here a singer has one to seven, so chance weighs more, and both ways.
+- On the processor, so its draws are others than the card's. The tools were tried first on 12 training takes: recordings read as in the table to the last digit, the voice within 0.3 dB of it at the middle.
+
+Result (13:45; the look taken once, 13:31 to 13:45): **it is not validated. One figure of all fails: after a change of note men are 9.1 dB too clean at 200-1200 Hz, where 6.2 is allowed: over by 2.9 dB.** Everything else holds.
+
+| noise, ours less real, dB; 200-1200, 1200-3000, 3000-6000, 6000-12000 Hz | held | change | |
+|---|---|---|---|
+| women, bound | 4.1 4.3 4.0 4.0 | 4.0 5.8 4.1 4.6 | |
+| women | +0.3 +3.7 +1.0 +1.5 | -1.2 -0.2 +0.7 -0.1 | pass |
+| men, bound | 9.5 5.6 4.9 4.4 | 6.2 4.8 4.8 3.3 | |
+| men | -1.6 0.0 -0.3 +1.1 | **-9.1** -4.4 -3.4 +0.5 | **fail**, 1 of 8 |
+| *men, without the rule by pitch* | -1.0 +0.4 -0.3 +1.6 | *-9.1* -4.3 -3.0 +0.9 | the same one |
+| *men, with the rule, without `m10`* | -0.9 -0.6 -0.2 +0.9 | *-9.0* -3.8 -3.4 +1.0 | the same one |
+
+| | women | men | |
+|---|---|---|---|
+| `shared` in three draws (bound 0.15; real 0.11, 0.07) | 0.100 0.106 0.104 | 0.070 0.065 0.072 | pass |
+| bands, dB off (mended `plain`; allowed) | 1.38 (2.09; 2.29) | 1.62 (2.24; 2.44) | pass |
+| movement at the three rates | 0.86 0.90 0.88 | 0.91 1.05 0.98 | pass |
+| jumps a minute (real; allowed) | 1.0 (2.1; at least 4.2) | 0.5 (0.0; 2.8) | pass; by the fourth look's bound of nought men would miss |
+
+- Three draws differ by at most 1.3 dB in any noise figure: the miss is not one draw's luck. All sounds were read, seven singers of each sex.
+- The rule by pitch is not the cause: without it the same figure is the same. It takes up to 0.6 dB from the men's other figures, and leaves the women's as they are.
+- It is the known weak place, on training takes -6.0 against 6.2. On takes never learned it is 3 dB worse. In held notes, which the fourth look's old measure mixed with it, nothing is wrong.
+- *A slip in the rule above:* the men's takes are 21 with `m10` and 18 without, not 24 and 21. The choosing is as written; only my count was wrong.
+- By the rule nothing is done about it. `free-e4-rest` stays in use, not validated.
+
+#### Breath at changes of note, for men (26.12, 13:46, before its numbers are set)
+
+The fifth look's miss, and the same in training takes: for some 100 ms after one note follows another, recordings of men have more noise between the partials than ours. No training for it, one rule, as with `[reach]`: there the voice's own breath rises, by band, in a shape set on real men's training takes. The question to the ear is whether it is a gain at all; whether it is breath or the old note ringing on is not known (`../curves/README.md`).
+
+- **Set on** one half of the men's training takes (scales, arpeggios; vibrato, slow forte; parted by key and vowel, every other group of a singer's), **checked on** the other. The validation takes are not touched.
+- A change is where a note follows another within 0.15 s; its moment is where the pitch passes half-way. The step's size and direction and the loudness are asked for only if the first half shows that they matter: by more than 2 dB, in more than half of the singers.
+- **It holds if, on the half not used** (three draws, singers' middles, `../scratch.py` as in the table):
+  1. after a change every band lies within 2 dB of the real men;
+  2. in held notes no band moves by more than 0.3 dB;
+  3. no step: within 0.15 s of a change the quickest movement in 10 ms, over ten bands and the loudness, 95 of 100 changes, grows by no more than two draws differ; and no more jumps a minute than without it by more than two draws differ;
+  4. a sound without a change, and every woman's, is the same to the bit.
+- One fails: the numbers may be set once more, with fresh draws; then what fails is told. Then the ear: a phrase of Siegfried's, voice alone, without and with it. No gain heard, and it goes, and the figure stays as it is.

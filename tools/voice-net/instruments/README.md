@@ -231,3 +231,50 @@ Step 10,000 (training 0.66, validation 0.777, flat since 3,500), standing set 40
 - *What is left of its 3.2 dB* (13:15; chorale, 105 held notes, after their first 80 ms: 3.18 dB, 10.1 squared): 12 % is a pitch's mean colour missed, all that more material could mend; 35 % is that notes of one pitch differ, and it does
   not know how (the player's differ by 3.7 dB, by 3.0 with loudness and brightness taken out; the network leaves 1.9 of it, and two draws of it differ by 0.3); 53 % is movement within the notes, two fifths of it mere chance of the breath.
   A fourth curve could tell the second part; a slow chance for each note would only make it less even.
+
+### The violin, first seed (13:45)
+
+Step 10,000 (validation 1.196, flat since 5,000), standing set 7. The middle breath, mean of two draws (they lie within 0.1 dB):
+
+| | never heard, three pieces: a | b | b+noise | b+eq | **d** | asked | learned: d |
+|---|---|---|---|---|---|---|---|
+| 3. colour in time, dB | 8.1 | 5.49 | 5.32 | 5.15 | **4.97** | 4.99 | 4.8 |
+| 5. colour at rest, dB | 4.8 | 3.9 | 3.8 | 2.0 | **1.8** | | 1.4 |
+| 6. all, dB | 9.5 | 6.9 | 6.6 | 5.54 | **5.34** | 5.54 | 5.0 |
+| 4. noise, mean miss, dB (worst single one) | 10.8 | 13.9 | 5.1 | 13.2 | **0.9 (2.3)** | each 3 | 1.9 |
+| jumps in 76 s (recordings 13) | 3 | 9 | 8 | | **20, 13** | 26 | |
+| 1. movement | 0.60 | 0.11 | 0.11 | 0.12 | **0.15** | 0.21 | 0.24 |
+| 2. starts | 0.94 | 0.20 | 0.20 | 0.25 | **0.15** | 0.30 | 0.21 |
+| loudest frame over the asked, dB | | | | | **7.1** | 12 | 13.0 |
+
+- All six hold, **the first by 0.02 dB**, which is less than two draws differ by: one draw alone passes and the other does not. The second seed decides.
+- Against b with noise and against b with the filter the colour in time is only 0.35 and 0.2 dB better. What the network brings the violin is the noise, right where the note changes too, and the
+  colour at rest without a filter fitted to the recording; not, by this measure, a livelier colour. On pieces it learned it is hardly better (4.8): so more material would not help here either.
+- One frame of a learned piece lies 13.0 dB over the asked. The condition is on the tests, so it holds, but a game would need its limiter.
+
+## The performer through the instrument network, c on d (criteria 13:50, before anything was played)
+
+The performer as taught (seeds 1, 2, 3, no clamp, nothing changed) draws the curves of the three pieces from their notes alone; the violin's network makes the sound, with
+loudness and brightness brought to the player's own middle on learned takes. No number of the recordings goes in but the notes' times. The performer is known to miss its own first condition narrowly on our patch,
+and no instrument can mend that, so what is asked is whether the network can be *driven* by drawn curves. In each performer's seed:
+
+1. Movement at most 0.1 over the same curves' on our patch. 2. Starts under a's. 3. Noise: each of the six within 3 dB of the recordings'. 4. Colour at rest at most 0.5 dB over d's.
+5. Jumps as for d. 6. No frame more than 12 dB over the asked.
+
+Colour in time says nothing here: another playing is another playing.
+
+### Its first answer (13:52, the instrument network's seed 1; three performer seeds)
+
+| | a | the same curves on our patch, three seeds | **through the network** | asked | |
+|---|---|---|---|---|---|
+| 1. movement | 0.60 | 0.51 0.53 0.53 | **0.42 0.44 0.44** | 0.1 over the patch's | holds |
+| 2. starts | 0.94 | 0.31 0.30 0.32 | **0.13 0.13 0.18** | under a's | holds |
+| 3. noise, the worst of six, dB | 19.9 | 23.8 23.5 24.3 | **1.8 3.3 1.7** | 3 in each | **one number in one seed misses** |
+| 4. colour at rest, dB | 4.8 | 4.3 4.4 4.3 | **2.0 2.0 2.1** | 2.3 | holds |
+| 5. jumps in 76 s (recordings 13) | 3 | 6 11 12 | **23 20 21** | 26 | holds |
+| 6. loudest frame over the asked, dB | | | **8.4 9.1 8.3** | 12 | holds |
+
+By the letter it fails, by 0.3 dB in one of 18 noise numbers. The network makes the drawn curves livelier than the patch does: loudness and brightness swing in held notes as in the recordings (0.2 to 0.4, half against half of the
+recordings 0.3 and 0.4), where on our patch they missed by 0.7 and 1.3. So that part of the performer's fault was the patch's. What is left of its movement is the slide into first notes (2.4 to 2.7), as before.
+
+*Fraying*, on the high phrase, the last 0.15 s of the high notes, noise from 2 to 4.5 kHz: d is 3 to 5 dB over the recording, the performer through the network 3 to 5, the patch with fitted noise 4 to 6. In the notes' bodies d is within 2 dB in every band.

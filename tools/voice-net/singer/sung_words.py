@@ -1,7 +1,7 @@
 """A score with words, its vowels sung by a rung that has no numbers for the consonants to bend (`free`).
 
     python sung_words.py SCORE.txt OUT.wav --voice FREE.pt --mouth PLAIN.pt --performer RUN --shared SHARED [--trial TOML]
-                         [--who f1,f2:0.5] [--seed 1] [--up 0] [--plain]
+                         [--who f1,f2:0.5] [--seed 1] [--up 0] [--plain] [--with B.txt,C.txt --among trio]
 
 `../words` bends today's mouth. Both networks sing the same curves; what the consonants change in the plain mouth from frame
 to frame (its bent response over its unbent one, and the voice's share) is laid as a filter on the free voice, and the hisses, the h's
@@ -80,10 +80,13 @@ def main():
     ask.add_argument("--heat", type=float, default=1.0)
     ask.add_argument("--breath", type=float, default=0.0)
     ask.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons, as keys over 80")
+    ask.add_argument("--with", dest="others", help="the scores of the others who sing, with commas")
+    ask.add_argument("--among", default="trio", choices=words.together.RULES["vibrato"])
     ask.add_argument("--nearest", action="store_true", help="the free voice sings only the five vowels it learned, and the plain mouth bends them to the word's")
     ask = ask.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.1)
-    breaths = signs.lay(signs.read(ask.score.read_text()), signs.Table(ask.ipa, ask.trial))
+    breaths, left = words.scored(ask.score, ask.others, ask.among, ask.who, ask.seed)
+    breaths = signs.lay(breaths, signs.Table(ask.ipa, ask.trial))
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
     lips = words.Singer(ask.mouth, ask.shared, ask.who, beyond=ask.beyond)
@@ -94,7 +97,7 @@ def main():
     x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
     tensor = lambda y: torch.tensor(np.asarray(y), dtype=torch.float32, device="cuda")[None]
     for k, laid in enumerate(breaths):
-        begin, key, level, bright, said = words.curves(laid, net, ask.who, ask.manner, ask.seed + k)
+        begin, key, level, bright, said = words.curves(laid, net, ask.who, ask.manner, ask.seed + k, left[k])
         torch.manual_seed(ask.seed + k)
         p = lips.numbers(key, level, bright, said)
         pure = None
@@ -110,7 +113,7 @@ def main():
         y, at = y[max(-at, 0) :], max(at, 0)
         x[at : at + len(y)] += y[: len(x) - at]
     words.heard(x, breaths)
-    words.write(ask.out, x)
+    words.write(ask.out, x, notes=[n for b in breaths for n in b.notes])
     print(ask.out.name, f"{len(x) / RATE:.1f} s")
 
 

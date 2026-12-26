@@ -11,7 +11,7 @@ of notes with syllables (`signs.py`); the signs are `assets/data/sounds/ipa.toml
 
 | | Vowels | Beside and on a consonant |
 |---|---|---|
-| Pitch | the performer; it leaves for a note where that note's consonants begin, so that it has come when the vowel does | the performer |
+| Pitch | the performer; it leaves for a note 0.3 into the time of that note's consonants if it falls, 0.7 if it rises, so that it has come when the vowel does | the performer |
 | Loudness, brightness | the performer, off each vowel's own usual in the lessons of the singers asked for | the same: the vowel's voice runs on underneath, and the table's losses are taken from its formants |
 | Mouth | the hybrid, given the five vowels' shares over time; a vowel glides to the next by `glide`, or under the consonants between | bent from the hybrid's formants towards the consonant's place by its locus equation, and let go; the places are moved by how much shorter this throat is than the table's |
 | Hiss, burst, h, nose, beats | none | the table. A hiss stands as many dB from the vowel beside it as it did from the voices it was set beside |
@@ -28,7 +28,11 @@ Each number stands beside its rule in `signs.py` and `mouth.py`, and was measure
 - The voice softens for 90 ms before the folds part, is a few dB down as the last consonant begins, and gone 30 ms in.
 - A breath's last hum is twice as long as another, a last hiss 1.3 times; part of it lies in the rest.
 - A last t, k, p is silence, a tick 20 to 25 dB under the vowel, and a breath that falls 230 dB a second.
-- The pitch steps down as a consonant begins, up when half of it is over, and sags in b, d, ɡ, and a little in ɹ.
+- The pitch is half way to the next note 50 to 60 ms before the vowel when it falls, 20 to 35 when it rises, on short notes as on long (19 singers, 681 steps), and sags in b, d, ɡ, and a
+  little in ɹ. With the marks at 0.3 and 0.7 ours is at 57 and 51 (short, long), and at 20 and 36; before (0 and 0.5) at 90 and 77, and at 27 and 65. Words are neither clearer nor
+  less clear for it (36 new sentences: English +0.01 ± 0.04 and -0.02 ± 0.06, German -0.02 ± 0.08 and 0.00 ± 0.08). One consonant takes 70 ms of a note under 0.25 s, 43 % of it, so ours take
+  no more than real ones. `words.rs` still has the old marks.
+- `loud -3` before a breath makes that breath alone so much louder, dB; the performer does it, brightness too.
 
 ## On trial
 
@@ -105,3 +109,12 @@ twentieth: he alone sings ɑ æ ʌ ə ɔ ɪ ʊ as such. So the yes needs besides
 the real, or no more than `free-w0`'s) as the four conditions ask; and on the five old vowels the women's blend has not moved from `free-w0` towards the man by more than a tenth of the way (the change's
 share along the line between their bands). Both begin at `free-e4-rest` and not at `free-e5`, which came out worse (too much noise over 6 kHz); as that one they learn
 without the guard, and no takes are kept back beyond the split's own. If the gain lies between two and three standard errors, both are trained again with seed 2, and both seeds must show it.
+
+**Result (13:25): no.** `free-w1` over `free-w0`, log probability: English +0.003 ± 0.078 (Whisper) and +0.032 ± 0.098 (letters), German -0.156 ± 0.098 and -0.048 ± 0.137. It fails besides on
+the drift: the women's old vowels moved 18 % of the way to the one speaker (10 allowed), and their bands are 1.51 dB off, against 1.24 without words. Movement and jumps hold, and noise is no
+farther off than `free-w0`'s. By training's own distance it did learn (sung words 2.77 to 0.84); that did not make a word clearer. So real vowels were not what `free` lacked, or not in this way.
+`free-e4-rest` stays.
+
+What may have been in the way, for whoever tries again (found by others while it ran): of the songs' 24.5 minutes of vowels an estimated 10 to 19 % bear a wrong name (`align.py` puts an r in a held note most
+of a second off, and two nets make the same mistake: do not trust their agreement there); between the heard vowels the network was given the real dips of level and voice, which no curve of ours has;
+ɑ æ ʊ u ɪ came from one speaker alone, and the new inputs never heard the held notes of the others.

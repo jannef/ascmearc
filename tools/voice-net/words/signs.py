@@ -6,7 +6,8 @@ A score is text: `tempo 80` (quarters a minute), then a token for each note, `<n
     tempo 60
     F5:1=vae̯ F5:.5=a z:1 C5:2=vo C5:1
 
-`z` is a rest and parts two breaths; a note with no syllable holds the vowel. `#` begins a comment.
+`z` is a rest and parts two breaths; a note with no syllable holds the vowel. `#` begins a comment. `loud -3` before a
+breath's first note makes that breath alone so many dB louder.
 """
 
 import json
@@ -21,8 +22,9 @@ VOWELS = ("ah", "eh", "ee", "oh", "ooh")
 MARKS = "ˈˌː~"
 REST = "ə"  # what a mouth relaxes to
 LAST = {"hum": 2.0, "hiss": 1.3, "stop": 1.0}  # so much longer a breath's last consonants are, as sung
-# Of the time the consonants before a note take, when its pitch is stepped to: at once if it falls, late if it rises.
-RISES = 0.5
+# Of the time the consonants before a note take, when its pitch is stepped to: soon if it falls, late if it rises. Sung so,
+# it is half way some 55 ms before the vowel falling and 30 rising, on short notes and long, as 19 real singers are.
+FALLS, RISES = 0.3, 0.7
 # Semitones a voice sags while the mouth is shut or narrow, the air's push on the folds being less.
 SAGS = {"b": 1.4, "d": 1.4, "ɡ": 1.4, "ɹ": 0.5}
 BEFORE = 0.4  # and this share of them lies before the note's written end, the rest in the rest
@@ -50,6 +52,7 @@ class Laid:
     held: list = field(default_factory=list)
     vowels: list = field(default_factory=list)
     end: float = 0.0  # when its last sound ends
+    loud: float = 0.0  # dB
 
 
 class Table:
@@ -101,18 +104,25 @@ def texts():
     return json.loads(Path(os.environ["SONG_TEXTS"]).read_text())
 
 
+class Breath(list):
+    loud = 0.0  # dB
+
+
 def key(name):
     step, sharp, octave = re.fullmatch(r"([A-G])([#b]*)(\d)", name).groups()
     return 12 * (int(octave) + 1) + "C D EF G A B".index(step) + sharp.count("#") - sharp.count("b")
 
 
 def read(text):
-    """The breaths: each a list of (on, off, key, syllable or None)."""
-    beat, now, out, open_ = 0.75, 0.3, [], False
+    """The breaths: each a list of (on, off, key, syllable or None), with its `loud`."""
+    beat, now, out, open_, loud = 0.75, 0.3, [], False, 0.0
     tokens = iter(re.sub(r"#(?!\d).*", "", text, flags=re.M).split())
     for token in tokens:
         if token == "tempo":
             beat = 60 / float(next(tokens))
+            continue
+        if token == "loud":
+            loud = float(next(tokens))
             continue
         note, _, syllable = token.partition("=")
         name, _, long = note.partition(":")
@@ -121,7 +131,8 @@ def read(text):
             open_ = False
         else:
             if not open_:
-                out.append([])
+                out.append(Breath())
+                out[-1].loud, loud = loud, 0.0
             open_ = True
             out[-1].append((now, now + long, key(name), syllable or None))
         now += long
@@ -144,7 +155,7 @@ def lay(breaths, table):
     out, free = [], 0.0
     for number, breath in enumerate(breaths):
         coming_ = breaths[number + 1][0][0] - 0.1 if number + 1 < len(breaths) else math.inf
-        laid = Laid([list(n[:3]) for n in breath], [n[0] for n in breath])
+        laid = Laid([list(n[:3]) for n in breath], [n[0] for n in breath], loud=getattr(breath, "loud", 0.0))
         said = [(k, n[0], *table.read(n[3])) for k, n in enumerate(breath) if n[3]]
         assert said and said[0][0] == 0, "a breath begins with a syllable"
         end = breath[-1][1]
@@ -189,7 +200,7 @@ def lay(breaths, table):
             for i, (s, _) in enumerate(sounds):
                 if i == ended and 0 < k < len(said):
                     n = said[k][0]
-                    laid.leaves[n] = now + RISES * (to - now) * (breath[n][2] > breath[n - 1][2])
+                    laid.leaves[n] = now + (RISES if breath[n][2] > breath[n - 1][2] else FALLS) * (to - now)
                 row, until = table.signs[s], now + long[i]
                 pace = long[i] / row["hold"]
                 if "vowel" in row:
