@@ -258,6 +258,9 @@ It can also be driven to [rage](rage.md). One blow that takes a third of its
 
 {{#include generated/callings.md}}
 
+[Shopkeepers](shops.md#fighting-a-shopkeeper) have a calling too. Theirs only says how they grow
+stronger as you do.
+
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So

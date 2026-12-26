@@ -486,11 +486,7 @@ fn a_branch_with_traders_keeps_its_own_shops() {
         .expect("a keeper at the post");
     assert_eq!(keeper.creature, kobold);
     let purse = Stack::new(shops.currency, shops.get(store).purse.at(1));
-    let kit = [shops.keeper.carry.clone(), vec![purse]].concat();
-    assert_eq!(
-        keeper.carry, kit,
-        "the shared keeper's kit and the trade's purse"
-    );
+    assert_eq!(keeper.carry, [purse], "the trade's purse");
 }
 
 /// `room_effects = { chance = 0 }` means never a special room.

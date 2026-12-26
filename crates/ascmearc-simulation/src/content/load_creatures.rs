@@ -191,6 +191,16 @@ impl Content {
                 .map(|t| t.resolve(self))
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            if let Some(class) = spec
+                .class
+                .as_ref()
+                .filter(|c| self.callings.named(c).is_none())
+            {
+                let id = &spec.id;
+                return Err(err(format!(
+                    "creature `{id}`: `class`: no calling `{class}` in data/callings/"
+                )));
+            }
             let stats = Stats::from_data(&spec.stats, &spec.potential)
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let size = spec.size.map(Ref::id);
