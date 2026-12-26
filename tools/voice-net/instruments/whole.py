@@ -9,6 +9,7 @@ A second player is another; the rest of a section are doubles (`section.py`).
 """
 
 import json
+import os
 import sys
 import time
 from fractions import Fraction
@@ -23,6 +24,9 @@ PARTS = {"Vl": "violin", "Br": "viola", "Vc": "cello", "CB": "bass"}
 REST = 0.5  # s: a longer rest parts two passages
 MOST = 60  # s: a longer passage is parted at its longest rest, or its longest note's end, near the middle
 DOUBLES = 2
+AHEAD = not os.environ.get("AFTER")  # AFTER=1: levelled once more on the finished sound, which a live player cannot
+OVER = -46.0  # dB: from the curves' loudness to the sound's, a note's upper quarter
+SHORT = {"Vc": -5, "CB": -5}  # dB for notes under 0.2 s: chosen, between the full mark and today's slow patch, which lies 10 to 15 under it
 FREE, FAR = 2, 12  # dB: how far a note's loudness may lie from the score's, and how far it is brought at most
 
 
@@ -144,39 +148,50 @@ def play(plan, folder, violin, violins, lower, lowers, performer, *voices):
             for k in range(many(name, len(v["lines"]))):
                 whole, begun, log, played = np.zeros(int(total * RATE), np.float32), time.time(), [], []
                 for j, notes in enumerate(passages):
+                    notes = [[a, b, key, g + (SHORT.get(name[:2], 0) if b - a < 0.2 else 0)] for a, b, key, g in notes]
                     first = notes[0][0]
                     y, x, mine, strays = band.play([[a - first, b - first, key, g] for a, b, key, g in notes], k, 1000 * list(plan).index(name) + 40 * i + j + 1, 0.6, True, True, v["top"])
                     np.savez(folder / f"{name}.{i}.{k}.{j}.npz", x=x, notes=np.array(mine), first=first)
-                    played.append([first, y, misses(y, first, notes), [b - a for a, b, *_ in notes]])
+                    played.append([first, y, misses(y, first, notes), notes])
                     log.append(strays)
                     sung += len(y) / RATE
-                usual = middle(np.concatenate([p[2] for p in played]), np.concatenate([p[3] for p in played]))
-                more = []
-                for (first, y, miss, _), notes in zip(played, passages):
+                usual = middle(np.concatenate([p[2] for p in played]), np.array([b - a for p in played for a, b, *_ in p[3]]))
+                if AHEAD:
+                    # All of it known before a sound is made: where the player's curves stand, and how a network over its asked loudness.
+                    usual = v["top"] - float(band.middle(k)[0]) - OVER
+                more, left = [], []
+                for first, y, miss, notes in played:
                     # The network does not always play as loud as it is asked, by single notes: what is over FREE goes, straight from note to note.
                     by, curve = np.zeros(len(notes)), 0
-                    for _ in range(3):
+                    fade = np.linspace(0, 1, int(0.03 * RATE))  # a passage may end while its last note still sounds
+                    y[: len(fade)] *= fade
+                    y[-len(fade) :] *= fade[::-1]
+                    for _ in range(0 if AHEAD else 3):
                         off = np.array(miss) - usual
                         by = np.clip(by + off - np.clip(off, -FREE, FREE), -FAR, FAR)
                         curve = np.interp(np.arange(len(y)) / RATE, [(a + b) / 2 - first + LEAD for a, b, *_ in notes], by)
                         miss = misses(y * 10 ** (curve / 20), first, notes)
                     more += by.tolist()
+                    left += [[usual + float(np.interp((a + b) / 2 - first + LEAD, np.arange(len(y)) / RATE, curve + np.zeros(len(y)))) - m, b - a, key] for m, (a, b, key, _) in zip(misses(y, first, notes), notes)]
                     y = (y * 10 ** ((usual + v["gain"] + curve) / 20)).astype(np.float32)
                     at = int((first - LEAD) * RATE)
                     y, at = (y[-at:], 0) if at < 0 else (y, at)
                     whole[at : at + len(y)] += y[: len(whole) - at]
                 spent += time.time() - begun
                 np.save(folder / f"{name}.{i}.{k}.npy", whole)
+                np.save(folder / f"{name}.{i}.{k}.left.npy", np.array(left))
                 print(f"{name} line {i} player {k}: {time.time() - begun:.0f} s; usual {usual:.1f} dB, notes by {min(more):.1f} to {max(more):.1f}, {np.mean(np.array(more) != 0):.0%} of them; most astray {max(log):.1f}", flush=True)
     print(f"{spent:.0f} s for {sung:.0f} s of single players")
 
 
 def lay(plan, folder, out, seconds, wide=0.12):
+    """`wide`: how far to either side of its voice's seat a line's players sit."""
     from scipy.io import wavfile
     from scipy.signal import resample_poly
 
     plan, folder, n = json.loads(Path(plan).read_text()), Path(folder), int(float(seconds) * 48000)
-    seat = lambda x, pan: x[:, None] * np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)], np.float32)
+    wide, angle = float(wide), lambda pan: (np.clip(pan, -1, 1) + 1) * np.pi / 4
+    seat = lambda x, pan: x[:, None] * np.array([np.cos(angle(pan)), np.sin(angle(pan))], np.float32)
     for part in PARTS:
         ours = np.zeros((n, 2), np.float32)
         for name, v in plan.items():

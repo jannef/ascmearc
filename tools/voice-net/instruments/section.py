@@ -69,6 +69,7 @@ def drawn(x, notes, free=0.3, rounds=3):
     return x
 
 
+STEADY, ALONE = 5.0, 10.0  # dB: how far a long note's slow course swings, held as a section and by a soloist
 USUAL = 3.0  # dB: the performer's middle note, its upper quarter
 
 
@@ -89,24 +90,51 @@ def levelled(x, notes, slope, free=2.0, rounds=3):
     return x
 
 
-def held(x, notes, slope, free=3.9, long=1.0, wide=41):
+def marked(level, notes, marks, free=1.0, far=30.0, rounds=3, glide=0.12):
+    """What brings the asked loudness (100 a second) to within `free` dB of every note's mark, read as the ear reads the sound: the upper
+    quarter of tenths of a second, a brief note's loudest. The last rule, for the others move it. A note's own course stays: what is added is one
+    number over all of it but `glide` s at either side, where it goes straight to the next one's."""
+    t, tenth = np.arange(len(level)) / 100, 10
+    at, whose = [], []
+    for i, (on, end, *_) in enumerate(notes):
+        inner = [on + glide, end - glide] if end - on > 4 * glide else [(on + end) / 2]
+        at, whose = at + inner, whose + [i] * len(inner)
+    by, more = np.zeros(len(notes)), 0
+    for _ in range(rounds):
+        power = np.concatenate([[0], np.cumsum(10 ** ((level + more) / 10))])
+        for i, ((on, end, *_), mark) in enumerate(zip(notes, marks)):
+            a, b = int(100 * on), min(int(100 * (end + 0.05)), len(level))
+            wide = min(tenth, b - a)
+            tenths = (power[a + wide : b + 1] - power[a : b + 1 - wide]) / wide
+            off = 10 * np.log10(np.quantile(tenths, 0.75 if b - a > 3 * tenth else 1) + 1e-10) - mark
+            by[i] = np.clip(by[i] + np.clip(off, -free, free) - off, -far, far)
+        more = np.interp(t, at, by[whose])
+    return more
+
+
+def held(x, notes, slope, free=3.9, long=1.0, wide=41, tint=5.0):
     """Long notes as a section holds them: their slow swelling and sagging strays `free` dB at most from the player's middle, as in
-    the steadiest quarter of real violinists' long notes. Alone a player goes much farther (the middle one 10 dB from end to end), and so does the performer."""
+    the steadiest quarter of real violinists' long notes. Alone a player goes much farther (the middle one 10 dB from end to end), and so does the performer.
+    Their brightness strays `tint` dB at most from the note's own middle: it sank by 30 dB over a held low G, and the tone with it."""
     x, t = x.copy(), np.arange(len(x))
     bell = np.hanning(wide + 2)[1:-1] / np.hanning(wide + 2).sum()
     spans = [(int(100 * on), int(100 * end)) for on, end, *_ in notes]
     sounding = np.concatenate([x[a:b, 1] for a, b in spans])
-    middle, at, by = np.median(sounding), [0], [0.0]
+    middle, at, by, tints = np.median(sounding), [0], [0.0], [0.0]
     for a, b in spans:
         if b - a < 100 * long:
             continue
         slow = np.convolve(np.pad(x[a:b, 1], wide // 2, mode="edge"), bell, "valid") - middle
         inner = slice(15, b - a - 15)  # the note's own beginning and end stay
         at += t[a:b][inner].tolist()
-        by += (np.clip(slow, -free, free) - slow)[inner].tolist()
+        louder = np.clip(slow, -free, free) - slow
+        by += louder[inner].tolist()
+        tone = np.convolve(np.pad(x[a:b, 2] + slope * louder, wide // 2, mode="edge"), bell, "valid")
+        tone -= np.median(tone)
+        tints += (np.clip(tone, -tint, tint) - tone)[inner].tolist()
     more = np.interp(t, at, by)
     x[:, 1] += more
-    x[:, 2] += slope * more
+    x[:, 2] += slope * more + np.interp(t, at, tints)
     return x
 
 
@@ -126,8 +154,9 @@ def placed(notes, dice, spread=0.03, hold=1.0, own=0.005):
     return [tuple(n) for n in out]
 
 
-def bowed(x, notes, dice, depth=(4.5, 8.5), brief=0.2):
-    """Brief strokes on one pitch: between two the level dips as deep as in real players' tremolo, and none is lost."""
+def bowed(x, notes, dice, depth=(4.5, 8.5), brief=0.2, plans=None):
+    """Brief strokes on one pitch: between two the level dips as deep as in real players' tremolo, and none is lost.
+    `plans`: real tremolos, [peak against its own middle, dip under it] stroke by stroke, one drawn for each run."""
     x, t = x.copy(), np.arange(len(x)) / 100
     again = lambda i: 0 < i < len(notes) and notes[i][2] == notes[i - 1][2] and notes[i][0] - notes[i - 1][1] < 0.02 and max(notes[k][1] - notes[k][0] for k in (i, i - 1)) < brief
     for i in range(len(notes)):
@@ -141,10 +170,15 @@ def bowed(x, notes, dice, depth=(4.5, 8.5), brief=0.2):
         middles = [(on + end) / 2 for on, end, *_ in run]
         tops = [x[np.searchsorted(t, on) : np.searchsorted(t, end), 1].max() for on, end, *_ in run]
         low = np.zeros(b - a)
-        for (on, end, *_), before in zip(run[1:], run):
+        depths = dice.uniform(*depth, len(run))
+        if plans is not None:
+            plan = plans[dice.integers(len(plans))]
+            plan = plan[(np.arange(len(run)) + dice.integers(len(plan))) % len(plan)]
+            tops, depths = np.median(tops) + plan[:, 0], plan[:, 1]
+        for (on, end, *_), before, deep in zip(run[1:], run, depths):
             half = min(end - on, before[1] - before[0]) / 2
             near = np.clip(np.abs(t[a:b] - on) / half, 0, 1)
-            low = np.maximum(low, dice.uniform(*depth) * (0.5 + 0.5 * np.cos(np.pi * near)))
+            low = np.maximum(low, deep * (0.5 + 0.5 * np.cos(np.pi * near)))
         c = np.searchsorted(t, middles[0]) - a
         d = np.searchsorted(t, middles[-1]) - a
         x[a + c : a + d, 1] = (np.interp(t[a:b], middles, tops) - low)[c:d]
@@ -163,8 +197,9 @@ STROKE = np.array([
 ])  # fmt: skip
 
 
-def struck(x, notes, dice, brief=0.2, rest=0.03, over=0.08):
-    """Short notes with a rest behind them as a bow plays them: `STROKE`, its top held for what is written over `over` seconds."""
+def struck(x, notes, dice, brief=0.2, rest=0.03, over=0.08, plans=None):
+    """Short notes with a rest behind them as a bow plays them: `STROKE`, its top held for what is written over `over` seconds.
+    `plans`: single real strokes in `STROKE`'s place, one drawn for each note."""
     x, t = x.copy(), np.arange(len(x)) / 100
     for i, (on, end, key, *_) in enumerate(notes):
         until = notes[i + 1][0] if i + 1 < len(notes) else end + 0.4
@@ -174,10 +209,10 @@ def struck(x, notes, dice, brief=0.2, rest=0.03, over=0.08):
         since = t[a:b] - on + 0.02  # the stroke's first step lies 16 dB under its top
         held = 0.025 + max(end - on - over, 0)  # and a little: the network's own stir ends its strokes early
         at = np.where(since < 0.06, since, np.maximum(since - held, 0.06)) * 100
-        steps = np.arange(STROKE.shape[1])
-        x[a:b, 1] = np.interp(at, steps, STROKE[0]) + dice.normal() * 1.0
+        steps, stroke = np.arange(STROKE.shape[1]), STROKE if plans is None else plans[dice.integers(len(plans))]
+        x[a:b, 1] = np.interp(at, steps, stroke[0]) + dice.normal() * 1.0
         x[a:b, 1] = np.where(at > steps[-1], -45, x[a:b, 1])
-        x[a:b, 2] = np.interp(at, steps, STROKE[1]) + 3  # the network stays that much under what is asked here
+        x[a:b, 2] = np.interp(at, steps, stroke[1]) + 3  # the network stays that much under what is asked here
         x[a:b, 0] = key + 0.08 * np.clip(dice.normal(), -2, 2)
         before = np.searchsorted(t, max(on - 0.1, notes[i - 1][1] + 0.3 if i else 0))
         x[before:a, 1] = np.minimum(x[before:a, 1], -45)
@@ -197,7 +232,10 @@ class Players:
         from phrases import knows
 
         torch.set_num_threads(4)
-        self.net = open_net(performer, len(knows(np.array([[0, 50, 60.0]]), 50, "violin", "normal")[0][0]), "cpu")
+        known = len(knows(np.array([[0, 50, 60.0]]), 50, "violin", "normal")[0][0])
+        state = torch.load(Path(performer) / "best.pt", map_location="cpu", weights_only=True)
+        self.told = state["leave.weight"].shape[1] - int(json.loads((Path(performer) / "run.json").read_text())["hidden"]) - known
+        self.net = open_net(performer, known + self.told, "cpu")
         # Each instrument's own standing set, where one was chosen; the lower ones' held notes with calm filters.
         own = Path(str(checkpoint).replace("-rest.pt", f"-rest-{part}.pt"))
         self.voice, self.names, _ = instrument.load(own if own.exists() else checkpoint)
@@ -217,9 +255,15 @@ class Players:
         self.slope = float(np.median(slopes))
         print("a decibel louder is", round(self.slope, 2), "dB brighter; the players' middles", {k: v.round(1).tolist() for k, v in self.middles.items()})
 
+    def middle(self, k):
+        """The loudness and brightness that player k's curves stand on."""
+        place = PLACES[k % len(PLACES)]
+        return (1 - place) * self.middles[self.one] + place * self.middles[self.other]
+
     def play(self, score, k, seed=1, share=1.0, land=False, steady=False, top=None, song=None):
         """Player k's sound of these notes, from LEAD before the first; its curves, its notes, and how far the performer strayed.
         `top`: the gain that is as loud as the part gets, if not in these notes."""
+        import teach
         import torch
         import together
         import voice as instrument
@@ -228,6 +272,7 @@ class Players:
         from phrases import STEP, Phrase, knows
 
         voice, slope = self.voice, self.slope
+        rules = os.environ.get("RULES", "bowed drawn struck risen" if self.told else "levelled bowed drawn struck held marked risen").split()
         plain = [(a + LEAD, b + LEAD, key) for a, b, key, _ in score]
         count = int((plain[-1][1] + REST) * 100) // STEP * STEP
         dice = np.random.default_rng([seed, k])
@@ -235,33 +280,50 @@ class Players:
         line = np.array(mine) * [100, 100, 1]
         line[:, 2] += self.up
         known, now = knows(line, count, "violin", "normal")
+        if self.told:
+            # The marks against the passage's middle one, which the network never hears: it is only louder or softer.
+            wide = np.array([n[3] for n in score], float)
+            still = float(np.median(wide))
+            loud = np.clip(wide - still, -12, 12)
+            known = np.concatenate([known, teach.told(line, count, loud, 0 * loud, 0 * loud + (STEADY if steady else ALONE))], 1)
         place = PLACES[k % len(PLACES)]
         whose = self.net.who(torch.tensor([0, 1])).detach()
         whose = ((1 - place) * whose[0] + place * whose[1])[None]
         p = Phrase("s", "test", "s", 0, line, known, now, None)
         # The truest of 16 draws, as the singers do: one in four strays by semitones after a long leap.
-        x = min(perform(self.net, [p] * DRAWS, 1000 * seed + k, 1.0, "cpu", whose), key=lambda x: stray(line, x))
+        x = min(perform(self.net, [p] * DRAWS, 1000 * seed + k, 1.0, "cpu", whose), key=lambda x: stray(line, x) + (teach.astray(line, x) if self.told else 0))
         strays = stray(line, x)
         if share < 1:
             x = together.narrowed(x, line / [STEP, STEP, 1], [share] * len(line))
         x = frames(x) - [self.up, 0, 0]
-        if steady:
+        if steady and "levelled" in rules:
             x = levelled(x, mine, slope)
         if land:
-            x = bowed(drawn(x, mine), mine, dice)
-            x = struck(x, mine, dice) if land != "noshort" else x
-        if steady:
+            x = drawn(x, mine) if "drawn" in rules else x
+            x = bowed(x, mine, dice) if "bowed" in rules else x
+            x = struck(x, mine, dice) if land != "noshort" and "struck" in rules else x
+        if steady and "held" in rules:
             x = held(x, mine, slope)
         # The score's loudness: straight from note to note, as the lanes and hairpins mean it.
         swell = np.interp(np.arange(len(x)) / 100, [n[0] for n in mine], [n[3] for n in score]) + LOUD
+        if self.told:
+            swell = teach.course(np.array([n[:3] for n in mine]) * [100, 100, 1], wide, len(x), 100) + LOUD
         swell -= max(n[3] for n in score) if top is None else top
         x[:, 1] += np.where(x[:, 1] > -29, swell, 0)
         x[:, 2] += slope * swell
+        if steady and "marked" in rules:
+            most = max(n[3] for n in score) if top is None else top
+            more = marked(x[:, 1], mine, [USUAL + LOUD + n[3] - most for n in score])
+            x[:, 1] += np.where(x[:, 1] > -29, more, 0)
+            x[:, 2] += slope * more
+        # The performer may stand at full strength before its first note; let in there, the network clicks.
+        rise = 1 if "risen" not in rules else np.clip((np.arange(len(x)) / 100 - mine[0][0] + 0.05) / 0.08, 0, 1)
+        x[:, 1] -= np.where(x[:, 1] > -29, 24 * (1 - rise), 0)
         sounds = (np.arange(len(x)) / 100 > mine[0][0] - 0.05) & (np.arange(len(x)) / 100 < mine[-1][1] + 0.15)
         at = np.arange(int(count / 100 * RATE) // instrument.HOP) * instrument.HOP / RATE * 100
         key, level, bright = (torch.tensor(np.interp(at, np.arange(len(x)), c), dtype=torch.float32) for c in x.T)
         off = torch.tensor(np.interp(at, np.arange(len(x)), sounds.astype(float)) < 0.5) | (level < -29)
-        middle = (1 - place) * self.middles[self.one] + place * self.middles[self.other]
+        middle = self.middle(k)
         shares = torch.zeros(1, len(at), instrument.hybrid.VOWELS, device="cuda")
         shares[..., 0] = 1
         who = torch.zeros(1, len(self.names), device="cuda")

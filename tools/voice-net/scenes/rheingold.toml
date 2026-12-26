@@ -1,6 +1,7 @@
-# The Rhinemaidens' scene as the owner knows it: OURS_rheingold_6_clearer_vowels, "improvement on all accounts" (2026-12-26). Every later
-# version is made with these numbers but for the one thing that is new, and is heard beside it.
-commit = "192d1f46b"  # of the tools, singers.toml, trial.toml and ipa.toml it was made with
+# The Rhinemaidens' scene as the owner knows it: OURS_rheingold_7_softer_s_and_h, "the second is better" (2026-12-26). Every later
+# version is made with these numbers but for the one thing that is new, and is heard beside it. Two things are newer than it: `mixed` in
+# singers.toml, 0.5 then, 1.0 since; and the mouth that stays shut after a breath's last n, m, l, or r.
+commit = "e2dbb89b6"  # of the tools it was made with, and the rows of s, z, ʃ, f, ç, x and h that trial.toml has had since
 seed = 1               # and one more for each breath of a singer
 voice = "free-e4-rest-20000"
 mouth = "plain-weia-8000"
