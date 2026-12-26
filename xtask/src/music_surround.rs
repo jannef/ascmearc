@@ -31,7 +31,8 @@ pub(crate) fn surround(
     sheets: bool,
 ) -> Result<(), String> {
     let music = crate::sfx::shipped_music()?;
-    let params = params(music.limits(), &crate::sfx::shipped()?);
+    let sounds = crate::sfx::shipped()?;
+    let params = params(music.limits(), &sounds);
     let out_dir = target_dir()?.join("music");
     fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
     let frames = seconds.unwrap_or(SECONDS) as usize * rate as usize;
@@ -46,8 +47,8 @@ pub(crate) fn surround(
         any = true;
         let stem = &piece.id;
         let shared = timed.clone();
-        let five = mixed(&shared, &params, 6, frames)?;
-        let stereo = mixed(&shared, &params, 2, frames)?;
+        let five = mixed(&shared, (&sounds, &params), 6, frames)?;
+        let stereo = mixed(&shared, (&sounds, &params), 2, frames)?;
         let plane = |out: &[f32], channels: usize, slot: usize| -> Vec<f32> {
             out.iter().skip(slot).step_by(channels).copied().collect()
         };
@@ -138,11 +139,11 @@ pub(crate) fn params(limits: &MusicLimits, sounds: &Sounds) -> MixParams {
 /// channels in the count's own layout, every level at 1: the device's frames, interleaved.
 pub(crate) fn mixed(
     timed: &TimedScore<Arc<[u8]>>,
-    params: &MixParams,
+    (sounds, params): (&Sounds, &MixParams),
     channels: usize,
     frames: usize,
 ) -> Result<Vec<f32>, String> {
-    let stream = crate::sfx::stream(timed.clone())?;
+    let stream = crate::sfx::stream(timed.clone(), sounds)?;
     let mut mixer: Mixer<Arc<[f32]>> =
         Mixer::new(timed.rate() * timed.rate_divisor(), channels).ok_or("no mixer at that rate")?;
     mixer.command(Command::Levels {

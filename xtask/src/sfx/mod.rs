@@ -255,17 +255,21 @@ pub(crate) fn shipped() -> Result<Sounds, String> {
     Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
 }
 
-/// The game's usual number of draws for a breath.
+/// How often a breath is drawn, the truest of them sung.
 const DRAWS: usize = 4;
 
-/// The stream of a piece as the game hears it, its networks' artists in it.
-pub(crate) fn stream<B: AsRef<[u8]>>(timed: TimedScore<B>) -> Result<MusicStream<B>, String> {
+/// The stream of a piece, sung and played by the artists of `sounds` where it names networks: the game's
+/// own streams have none yet.
+pub(crate) fn stream<B: AsRef<[u8]>>(
+    timed: TimedScore<B>,
+    sounds: &Sounds,
+) -> Result<MusicStream<B>, String> {
     let sung = timed.breaths() > 0;
     let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
     if !sung {
         return Ok(stream);
     }
-    let artists = shipped()?.artists(ascmearc_assets::NETWORKS);
+    let artists = sounds.artists(ascmearc_assets::NETWORKS);
     let artists = artists.map_err(|e| e.to_string())?;
     stream
         .sung_by(Arc::new(artists), DRAWS)

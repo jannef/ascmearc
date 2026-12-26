@@ -4,22 +4,26 @@
 #
 # [lessons.NAME]: networks that were taught together, music/networks/NAME_voice.net, NAME_performer.net, and
 # for words NAME_mouth.net. These numbers belong to those files, not to an artist:
-#   rest       the noises that hold still, chosen after the lessons
+#   rest       the four noises that the voice's network draws, held still: chosen after the lessons
 #   breath     low notes, of which the lessons had few: [key, dB on the breath] from there down, and from there up
 #   calm       the same, [key, how much of the moving chance]
-#   manner     how a note is meant, the same for all of them
-#   brighter   dB brighter for each dB louder
-#   stray      how freely the performer draws
+#   manner     what the performer's network is told of every note, 1 for what holds. Six say what is sung: ah,
+#              eh, ee, oh, ooh, or a song. Ten say how: straight, with vibrato, belted, slow and loud, slow and
+#              soft, fast and loud, fast and soft, loud, very soft, or swelling and dying away. It has no room
+#              for what a piece says of a note
+#   brighter   dB brighter for each dB louder: 0.85 was measured in men and 1.06 in women. All have the men's,
+#              as they had when they were chosen by ear
+#   stray      semitones a note's middle may lie off before another draw is the better one
 #   loud       the piece's dB at which an artist sings at its middle loudness: mf's (music/defaults.toml)
-#   swing      dB between a long note's loudest and softest moment
-#   clearer    how far a vowel goes to the mouth's: one they learned, and one between a front and a back vowel
+#   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
+#              back vowel
 #
 # [[artist]]:
 #   voice, performer, mouth   where it stands in each network
-#   size       a mouth so much larger than those of the lessons
+#   size       how many times as large as in the lessons its mouth is
 #   throat     how many times as short as the consonants' table has it (ipa.toml) its throat is
-#   usual      its middle loudness and brightness in dB on ah, eh, ee, oh, and ooh
-#   breath     dB laid on the breath
+#   usual      its middle [loudness, brightness] on ah, eh, ee, oh, and ooh, in the lessons' own dB
+#   breath     dB laid on the noise of its breath
 #   gain       dB that bring it to its place among the patches
 
 [lessons.singers]
@@ -30,7 +34,6 @@ manner = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.85
 stray = 0.5
 loud = -4.8
-swing = 0.0
 clearer = [0.5, 1.0]
 
 [[artist]]

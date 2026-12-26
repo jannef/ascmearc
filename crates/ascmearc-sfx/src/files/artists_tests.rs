@@ -39,12 +39,12 @@ fn the_shipped_artists_fit_their_networks() {
     let networks = networks();
     let all = artists(&shipped_files("data/sounds"), &networks).expect("they load");
     assert!(all.iter().any(|name| name == "woglinde"), "{all:?}");
-    // Every file is some lessons', and no more than 5 MB are.
-    let files = shipped_files("data/sounds");
-    let text = &files[&(false, FILE.to_string())];
-    for (name, _) in &networks {
-        let lessons = name.split('_').next().expect("a name");
-        assert!(text.contains(&format!("[lessons.{lessons}]")), "{name}");
+    // Every file is needed, and no more than 5 MB are.
+    for k in 0..networks.len() {
+        let mut fewer = networks.clone();
+        let (name, _) = fewer.remove(k);
+        let refused = artists(&shipped_files("data/sounds"), &fewer).expect_err("refused");
+        assert_eq!(refused.message, format!("there is no {name}"));
     }
     assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 5_000_000);
 }
@@ -70,7 +70,33 @@ fn what_does_not_fit_is_refused() {
         (
             "performer = [",
             "performer = [0.5, ",
-            "the numbers of \"woglinde\" do not fit",
+            "\"woglinde\": its networks take more or fewer numbers",
+        ),
+        (
+            "breath = [[46.0, -9.0], [54.0, 0.0]]",
+            "breath = [[54.0, 0.0], [46.0, -9.0]]",
+            "lessons \"singers\": `breath`: the lower key comes first",
+        ),
+        (
+            "calm = [[45.0",
+            "calm = [[nan",
+            "lessons \"singers\": `calm` is NaN: it goes from 0 to 127",
+        ),
+        (
+            "rest = [0.4488",
+            "rest = [inf",
+            "lessons \"singers\": `rest` is inf",
+        ),
+        (
+            "throat = 0.9907",
+            "throat = 0.0",
+            "\"woglinde\": `throat` is 0: it goes from 0.5 to 2",
+        ),
+        ("size = 0.96", "size = nan", "\"woglinde\": `size` is NaN"),
+        (
+            "voice = [",
+            "voice = [nan, ",
+            "\"woglinde\": `voice` is NaN",
         ),
         (
             "[lessons.singers]",

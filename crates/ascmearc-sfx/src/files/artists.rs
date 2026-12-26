@@ -1,6 +1,6 @@
 //! `data/sounds/artists.toml`: who sings and plays by networks ([`Artist`]), each a place among those
 //! that the networks of its `lessons` learned from and a few numbers of its own. A piece's voice names
-//! one of them as its `network`.
+//! one of them as its `network`; the game plays none yet (`music/load.rs`).
 //!
 //! The networks themselves are no text: whoever holds their files gives them ([`Sounds::artists`]).
 
@@ -14,6 +14,7 @@ use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
 use serde::Deserialize;
 
 use super::load::ARTISTS;
+use super::mix::within;
 use super::{Refused, Sounds};
 
 /// `artists.toml`; the file says what each number is.
@@ -37,7 +38,6 @@ struct Lessons {
     brighter: f32,
     stray: f32,
     loud: f64,
-    swing: f64,
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -63,8 +63,51 @@ fn one() -> f32 {
     1.0
 }
 
+impl Lessons {
+    fn check(&self) -> Result<(), String> {
+        all("rest", &self.rest, (-10.0, 10.0))?;
+        for (name, [[low, a], [high, b]], range) in [
+            ("breath", self.breath, (-60.0, 60.0)),
+            ("calm", self.calm, (0.0, 1.0)),
+        ] {
+            all(name, &[low, high], (0.0, 127.0))?;
+            all(name, &[a, b], range)?;
+            if low >= high {
+                return Err(format!("`{name}`: the lower key comes first"));
+            }
+        }
+        all("manner", &self.manner, (-10.0, 10.0))?;
+        all("brighter", &[self.brighter], (0.0, 10.0))?;
+        all("stray", &[self.stray], (0.0, 12.0))?;
+        within("loud", self.loud, (-100.0, 100.0))?;
+        all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
+    }
+}
+
+impl Row {
+    fn check(&self) -> Result<(), String> {
+        all("voice", &self.voice, (-10.0, 10.0))?;
+        all("performer", &self.performer, (-10.0, 10.0))?;
+        all("mouth", &self.mouth, (-10.0, 10.0))?;
+        all("size", &[self.size], (0.5, 2.0))?;
+        all("throat", &[self.throat], (0.5, 2.0))?;
+        all("usual", self.usual.as_flattened(), (-100.0, 100.0))?;
+        all("breath", &[self.breath], (-60.0, 60.0))?;
+        within("gain", self.gain, (-60.0, 60.0))
+    }
+}
+
+/// Whether each of the numbers is in its range.
+fn all(name: &str, numbers: &[f32], range: (f64, f64)) -> Result<(), String> {
+    (numbers.iter()).try_for_each(|&x| within(name, f64::from(x), range))
+}
+
 impl ArtistsFile {
     pub(super) fn check(&self) -> Result<(), String> {
+        for (name, lessons) in &self.lessons {
+            let blame = |why| format!("lessons \"{name}\": {why}");
+            lessons.check().map_err(blame)?;
+        }
         for (k, row) in self.artist.iter().enumerate() {
             let id = &row.id;
             if self.artist[..k].iter().any(|other| other.id == *id) {
@@ -73,6 +116,7 @@ impl ArtistsFile {
             if !self.lessons.contains_key(&row.lessons) {
                 return Err(format!("\"{id}\": no lessons \"{}\"", row.lessons));
             }
+            row.check().map_err(|why| format!("\"{id}\": {why}"))?;
         }
         Ok(())
     }
@@ -100,11 +144,6 @@ fn network<T>(
 }
 
 impl Sounds {
-    /// Whether `name` is an artist's.
-    pub(super) fn sings(&self, name: &str) -> bool {
-        self.artists.artist.iter().any(|row| row.id == name)
-    }
-
     /// The artists with their networks, `files` by their names, as they are in `music/networks/`. It
     /// takes a while: never on the game's thread.
     pub fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {
@@ -138,12 +177,17 @@ impl Sounds {
                 manner: lessons.manner.clone(),
                 zero: Usual {
                     loud: lessons.loud,
-                    swing: lessons.swing,
+                    // No network that ships has room to be told of it.
+                    swing: 0.0,
                 },
                 gain: row.gain,
             };
             if !artist.fits() {
-                let why = format!("the numbers of \"{}\" do not fit its networks", row.id);
+                let why = format!(
+                    "\"{}\": its networks take more or fewer numbers than `voice`, `performer`, \
+                     `mouth`, or its lessons' `manner` has",
+                    row.id
+                );
                 return Err(Refused::new(ARTISTS, why));
             }
             all.insert(row.id.clone(), artist);

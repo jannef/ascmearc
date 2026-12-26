@@ -21,7 +21,17 @@ pub fn render(
     blocks: &[usize],
     frames: u64,
 ) -> Result<Vec<f32>, Error> {
-    let (out, rears) = render_rears(packed, (rate, quality), blocks, frames)?;
+    let timed = TimedScore::build(packed, rate, quality)?;
+    render_stream(MusicStream::new(timed)?, blocks, frames)
+}
+
+/// [`render`] of a stream that is made already, one with artists as it may be.
+pub fn render_stream<B: AsRef<[u8]>>(
+    stream: MusicStream<B>,
+    blocks: &[usize],
+    frames: u64,
+) -> Result<Vec<f32>, Error> {
+    let (out, rears) = played(stream, blocks, frames)?;
     if !rears {
         return Ok(out);
     }
@@ -39,7 +49,15 @@ pub fn render_rears(
     frames: u64,
 ) -> Result<(Vec<f32>, bool), Error> {
     let timed = TimedScore::build(packed, rate, quality)?;
-    let mut stream = MusicStream::new(timed)?;
+    played(MusicStream::new(timed)?, blocks, frames)
+}
+
+/// What `stream` plays, with its rears if it has any.
+fn played<B: AsRef<[u8]>>(
+    mut stream: MusicStream<B>,
+    blocks: &[usize],
+    frames: u64,
+) -> Result<(Vec<f32>, bool), Error> {
     let width = if stream.rears() { 4 } else { 2 };
     let sizes: Vec<usize> = match blocks
         .iter()

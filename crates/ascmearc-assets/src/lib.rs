@@ -102,6 +102,20 @@ mod tests {
         }
     }
 
+    /// Each of [`NETWORKS`] is the file of its name, and no file is missing.
+    #[test]
+    fn the_networks_are_the_folder() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music/networks");
+        for (name, bytes) in NETWORKS {
+            assert!(
+                std::fs::read(folder.join(name)).expect("reads") == *bytes,
+                "{name}"
+            );
+        }
+        let files = std::fs::read_dir(folder).expect("the folder").count();
+        assert_eq!(files, NETWORKS.len());
+    }
+
     #[test]
     fn the_built_in_content_loads() {
         content().expect("the built-in content loads");
