@@ -2,8 +2,11 @@
 //! never a noise.
 //!
 //! All of it is little-endian: [`MARK`], [`VERSION`], [`INPUTS`], the [`Kind`], the sizes in the
-//! order of their fields, each a `u32`; the weights in the order `new` takes them, each an `f32`;
-//! and the 64-bit FNV-1a hash of every byte before it.
+//! order of their fields, each a `u32`; the weights in the order `new` takes them, each in the 16
+//! bits of IEEE 754's binary16; and the 64-bit FNV-1a hash of every byte before it.
+//!
+//! Sixteen bits are enough: what rounding to them changes in a trained voice's sound lies some 66 dB
+//! under it, and a performance moves by a thousandth of a semitone.
 
 use alloc::vec::Vec;
 use core::fmt;
@@ -15,7 +18,7 @@ use crate::poser::Poser;
 /// What every file begins with.
 const MARK: [u8; 4] = *b"NEUR";
 /// Goes up with every change of the format.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// The list of inputs that the networks are taught with. Goes up when one of them moves or comes to
 /// mean something else; more of them at the end only make a network larger.
 const INPUTS: u32 = 1;
@@ -81,8 +84,9 @@ impl fmt::Display for Fault {
 impl core::error::Error for Fault {}
 
 impl Sizes {
-    /// The file of a network of these sizes, for [`Network::read`], which checks what is not
-    /// checked here: that the weights are as many as they should be, and finite.
+    /// The file of a network of these sizes, its weights rounded to 16 bits, for [`Network::read`],
+    /// which checks what is not checked here: that the weights are as many as they should be, and
+    /// finite.
     #[must_use]
     pub fn file(&self, weights: &[f32]) -> Vec<u8> {
         let sizes = [self.inputs, self.nodes, self.layers, self.outputs];
@@ -164,7 +168,7 @@ fn write(kind: Kind, sizes: &[usize], weights: &[f32]) -> Vec<u8> {
     let head = [VERSION, INPUTS, kind as u32].into_iter().chain(sizes);
     let mut file = MARK.to_vec();
     file.extend(head.flat_map(u32::to_le_bytes));
-    file.extend(weights.iter().flat_map(|w| w.to_le_bytes()));
+    file.extend(weights.iter().flat_map(|w| half(*w).to_le_bytes()));
     file.extend(hash(&file).to_le_bytes());
     file
 }
@@ -181,24 +185,55 @@ fn read<const N: usize>(kind: Kind, file: &[u8]) -> Result<([usize; N], Vec<f32>
     if hash(&file[..file.len() - sum.len()]) != u64::from_le_bytes(*sum) {
         return Err(Fault::Damaged);
     }
-    let (words, []) = rest.as_chunks() else {
-        return Err(Fault::Damaged);
-    };
-    let (list, words) = words.split_first().ok_or(Fault::Damaged)?;
+    let (list, rest) = rest.split_first_chunk().ok_or(Fault::Damaged)?;
     let list = u32::from_le_bytes(*list);
     if list != INPUTS {
         return Err(Fault::Inputs(list));
     }
-    let (found, words) = words.split_first().ok_or(Fault::Damaged)?;
+    let (found, mut rest) = rest.split_first_chunk().ok_or(Fault::Damaged)?;
     if u32::from_le_bytes(*found) != kind as u32 {
         return Err(Fault::Kind);
     }
-    let (sizes, weights) = words.split_first_chunk::<N>().ok_or(Fault::Damaged)?;
-    let weights: Vec<f32> = weights.iter().map(|w| f32::from_le_bytes(*w)).collect();
+    let mut sizes = [0; N];
+    for size in &mut sizes {
+        let (first, more) = rest.split_first_chunk().ok_or(Fault::Damaged)?;
+        (*size, rest) = (u32::from_le_bytes(*first) as usize, more);
+    }
+    let (weights, []) = rest.as_chunks() else {
+        return Err(Fault::Damaged);
+    };
+    let weights: Vec<f32> = (weights.iter())
+        .map(|w| whole(u16::from_le_bytes(*w)))
+        .collect();
     if let Some(at) = weights.iter().position(|w| !w.is_finite()) {
         return Err(Fault::Weight(at));
     }
-    Ok((sizes.map(|size| u32::from_le_bytes(size) as usize), weights))
+    Ok((sizes, weights))
+}
+
+/// The nearest number of 16 bits; past the largest, 65504, infinity.
+fn half(x: f32) -> u16 {
+    let sign = if x.is_sign_negative() { 1 << 15 } else { 0 };
+    // Its power of two over the smallest that is written in full, 2^-14, whose step is 2^-24.
+    let power = (x.abs().to_bits() >> 23).saturating_sub(113);
+    if power > 29 {
+        return sign | if x.is_nan() { 0x7e00 } else { 0x7c00 };
+    }
+    let steps = libm::rintf(x.abs() * f32::from_bits((127 + 24 - power) << 23));
+    // The first bit, which is not written, adds one to the power, and so does one carried over.
+    sign | ((power << 10) + steps as u32) as u16
+}
+
+/// The number that 16 bits hold.
+fn whole(bits: u16) -> f32 {
+    let (power, steps) = (u32::from(bits >> 10 & 31), f32::from(bits & 0x3ff));
+    let size = match power {
+        0 => steps * f32::from_bits((127 - 24) << 23),
+        31 if steps == 0.0 => f32::INFINITY,
+        31 => f32::NAN,
+        _ => (1024.0 + steps) * f32::from_bits((power + 127 - 25) << 23),
+    };
+    if bits >> 15 == 0 { size } else { -size }
 }
 
 fn counted(needed: usize, weights: &[f32]) -> Result<(), Fault> {
@@ -250,8 +285,45 @@ mod tests {
         breath: 0.0,
     };
 
+    /// Weights that a file holds as they are.
+    fn weights(count: usize) -> Vec<f32> {
+        let made = made_up(count, 1);
+        made.iter().map(|w| whole(half(*w))).collect()
+    }
+
     fn sizes_file() -> Vec<u8> {
-        SIZES.file(&made_up(SIZES.weights(), 1))
+        SIZES.file(&weights(SIZES.weights()))
+    }
+
+    #[test]
+    fn sixteen_bits_hold_the_nearest_number() {
+        for bits in 0..=u16::MAX {
+            let x = whole(bits);
+            assert!(x.is_nan() || half(x) == bits, "{bits:#x}: {x}");
+            // Halfway to the next one the even one is nearer.
+            let next = whole(bits.wrapping_add(1));
+            if x.is_finite() && next.is_finite() && (x < 0.0) == (next < 0.0) {
+                let between = |share: f32| half(x + (next - x) * share);
+                assert_eq!([between(0.49), between(0.51)], [bits, bits + 1], "{x}");
+                assert_eq!(between(0.5), bits + (bits & 1), "{x}");
+            }
+        }
+        let known = [
+            (1.0, 0x3c00),
+            (-2.0, 0xc000),
+            (65504.0, 0x7bff),
+            (65519.0, 0x7bff),
+            (65520.0, 0x7c00),
+            (1e5, 0x7c00),
+            (1e30, 0x7c00),
+            (f32::NEG_INFINITY, 0xfc00),
+            (6.103_515_6e-5, 0x0400),
+            (5.960_464_5e-8, 0x0001),
+            (1e-30, 0x0000),
+        ];
+        for (x, bits) in known {
+            assert_eq!(half(x), bits, "{x}");
+        }
     }
 
     #[test]
@@ -262,13 +334,13 @@ mod tests {
             voice.step(network, 8, &made_up(8 * 3, 2), &mut answer, &mut room);
             answer
         };
-        let network = Network::new(SIZES, &made_up(SIZES.weights(), 1)).unwrap();
+        let network = Network::new(SIZES, &weights(SIZES.weights())).unwrap();
         assert_eq!(
             answer(&Network::read(&sizes_file()).unwrap()),
             answer(&network)
         );
 
-        let weights = made_up(SHAPE.weights(), 1);
+        let made = weights(SHAPE.weights());
         let note = Note {
             on: 0.1,
             off: 0.5,
@@ -287,17 +359,17 @@ mod tests {
             phrase.draw(&performer, usize::MAX);
             phrase.sung().unwrap()
         };
-        let read = Performer::read(&SHAPE.file(&weights)).unwrap();
-        assert_eq!(sing(read), sing(Performer::new(SHAPE, &weights).unwrap()));
+        let read = Performer::read(&SHAPE.file(&made)).unwrap();
+        assert_eq!(sing(read), sing(Performer::new(SHAPE, &made).unwrap()));
 
-        let weights = made_up(Poser::weights(1, 4), 1);
+        let made = weights(Poser::weights(1, 4));
         let pose = |poser: Poser| {
             let mut posing = poser.begin(&[WISH; 3], &[0.5]).unwrap();
             posing.go_on(&poser, usize::MAX);
             posing.poses().to_vec()
         };
-        let read = Poser::read(&Poser::file(1, 4, &weights)).unwrap();
-        assert_eq!(pose(read), pose(Poser::new(1, 4, &weights).unwrap()));
+        let read = Poser::read(&Poser::file(1, 4, &made)).unwrap();
+        assert_eq!(pose(read), pose(Poser::new(1, 4, &made).unwrap()));
     }
 
     #[test]
@@ -385,15 +457,14 @@ mod tests {
 
     #[test]
     fn a_files_bytes_stay_what_they_are() {
-        assert_eq!(hash(&sizes_file()), 0x4be2_ad74_5f9b_2bd9);
         let performer = SHAPE.file(&made_up(SHAPE.weights(), 1));
-        assert_eq!(
-            hash(&performer),
-            0x4496_e01a_bb3d_a69a,
-            "{:#x}",
-            hash(&performer)
-        );
         let poser = Poser::file(1, 4, &made_up(Poser::weights(1, 4), 1));
-        assert_eq!(hash(&poser), 0x149a_cbbe_e089_6d60);
+        let hashes = [&sizes_file(), &performer, &poser].map(|file| hash(file));
+        let known = [
+            0xbc8e_20e2_6304_c1ea,
+            0x232d_0f60_9fe9_fddb,
+            0x8dad_f10c_0270_ac29,
+        ];
+        assert_eq!(hashes, known, "{hashes:#x?}");
     }
 }
