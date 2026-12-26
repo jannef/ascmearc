@@ -15,6 +15,7 @@
 //! | Key | Value |
 //! |---|---|
 //! | `hall` | a boolean, default false: the piece plays with the hall in the rear speakers ([`PlaybackLimits::hall`](crate::PlaybackLimits::hall)) |
+//! | `language` | optional: the language of the piece's words, one of [`Alphabet::language`](crate::Alphabet::language); without it no consonant is said in a language's own way |
 //! | `[[voice]]` `id` | a voice of the score, by its `V:` id |
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
 //! | `network` | in place of `patch`: the name of the network that sings or plays it ([`crate::networks`]) |
@@ -44,6 +45,8 @@ pub const VOICES: RangeInclusive<u32> = 1..=128;
 pub struct Playback {
     /// Whether the piece plays with the hall in the rear speakers.
     pub hall: Option<Spanned<bool>>,
+    /// The language of its words: one of [`Alphabet::language`](crate::Alphabet::language).
+    pub language: Option<Spanned<String>>,
     /// One for each voice of the score.
     #[cfg_attr(feature = "serde", serde(default))]
     pub voice: Vec<Spanned<PlayVoice>>,
@@ -100,6 +103,13 @@ impl Playback {
     pub fn network(mut self, id: &str, name: &str) -> Playback {
         let voice = PlayVoice::network(id, name);
         self.voice.push(Spanned::new(0..0, voice));
+        self
+    }
+
+    /// This playback, its words in `language`.
+    #[must_use]
+    pub fn language(mut self, language: &str) -> Playback {
+        self.language = Some(Spanned::new(0..0, language.to_owned()));
         self
     }
 
@@ -161,6 +171,8 @@ pub enum Refusal {
         /// Which, and why.
         why: String,
     },
+    /// The playback's language is not in the table of sounds.
+    Language,
     /// The playback asks for the hall, and [`PlaybackLimits::hall`](crate::PlaybackLimits::hall) has none.
     NoHall,
     /// The notes could not be counted: a looped piece whose pass is too short for its tails.
@@ -216,6 +228,9 @@ impl fmt::Display for Refusal {
                 )
             }
             Refusal::Word { why, .. } => f.write_str(why),
+            Refusal::Language => {
+                f.write_str("the playback's language is not in the table of sounds")
+            }
             Refusal::NoHall => f.write_str("the playback asks for the hall, and there is none"),
             Refusal::Count(e) => e.fmt(f),
             Refusal::Pool { voices, limit } => write!(

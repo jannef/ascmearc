@@ -74,6 +74,7 @@
 #   [play]
 #     hall                 true: the piece plays with the hall in the rear speakers
 #                          (data/sounds/mix.toml [music.hall]); default false
+#     language             the language of its words, a [language] of data/sounds/ipa.toml; optional
 #   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
 #     id                   the score's voice id
 #     patch                a sound of category "music" (data/sounds/), with a root
