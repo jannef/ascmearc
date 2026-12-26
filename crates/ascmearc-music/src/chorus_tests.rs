@@ -451,6 +451,8 @@ fn a_hurry_leaves_no_false_time() {
     };
     assert!(out(false).expect("it is given") > 60_000_000);
     out(true);
+    // It is kept, and no order of it is left behind.
+    assert!(chorus.coming.len() == 1 && chorus.coming[0].making.is_some());
     chorus.add(&timed, &mut [0.0; 960], false);
     let last = given.lock().expect("no panic").last().map(|order| order.1);
     assert!(last.expect("it is given anew") < 5_000_000);
