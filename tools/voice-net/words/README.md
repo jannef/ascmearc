@@ -164,9 +164,9 @@ swapped one at a time. It cannot be told so: every part of either voice spoils t
 (700 to 2500 Hz: -23 dB; a hand-labelled singer, 286 cases: -35), "g" has a burst of its own before "z" (-16 for -41), and z's voice is 9 dB too strong. Mended, first the opening, then all three, it lies
 on that singer's course, and **words are no clearer** (24 new lines full of clusters: English -0.07 ± 0.05 and -0.04 ± 0.03, then -0.11 ± 0.06 and -0.09 ± 0.04). So nothing was changed.
 
-## The mouth and the lengths (26.12, 17:29, before anything is measured)
+## Does the mouth move enough? (26.12, 17:29, before anything is measured)
 
-A listener on sung Finnish: like an old Swedish-speaking Finn, "the jaw was not moving at all"; earlier on English: "paralyzed lips". Such speakers know y, ä, ö well; what they miss is chiefly length, and a wide mouth. So two questions of equal weight.
+A listener on a trial in Finnish: "the jaw was not moving at all"; earlier on English: "paralyzed lips".
 
 **1. Do our vowels in words lie closer together than real singers'?**
 
@@ -178,11 +178,22 @@ A listener on sung Finnish: like an old Swedish-speaking Finn, "the jaw was not 
 - **A rule, if there is too little,** set on these takes alone, once: each vowel moved away from the middle by what the span lacks. It holds if (1) the span comes within 0.1 of the real; (2) on sentences not used for it, English and German, neither recogniser is worse by 2 standard errors; (3) no leaps: the 99.9th hundredth
   of the change in 30 ms, in loudness and seven bands, at most 1 dB over today's.
 
-**2. Are the lengths Finnish?**
+**2. The lengths of Finnish** were to be asked too, and are not: the songs to sing are stage German (told 17:30, nothing measured). So the question is German's: long and short a, e, ɛ, i, o, u, ö, ü, ä, and the weak ə. Recognisers judge German alone, and English must not lose.
 
-- Published measurements say how long a long consonant is against a short one, a long vowel against a short one, and a short stressed vowel against the consonant after it. Ours are read from the laid sounds of the song, and only read.
-- **Wrong** if a short vowel before a long consonant is longer than that consonant where real Finnish has it shorter, or the long consonant is under 1.7 times the short one.
-- **A rule, if wrong,** from the published numbers alone, for all Finnish and not for the song: what the tune gives beyond a short vowel's share goes to the long consonant. It holds if on new Finnish sentences, not the song, laid on tunes of quavers and crotchets, the recogniser is no worse by 2 standard errors, with minimal pairs of length
-  (tuli, tuuli, tulli) heard right more often.
+Then one German pair for the ear; the owner's chosen scene stays the reference.
 
-Then one German pair and one Finnish pair for the ear; the owner's chosen scene stays the reference.
+**The answer (26.12, 17:38): the vowels do not lie too close together.** 1178 vowels a, e, i, o of 19 singers, real over ours, span in dB a band: real 4.34, ours in words 4.71, **1.08 ± 0.02**; with ɛ and ə 1.06 ± 0.02; in long vowels 1.02 ± 0.02, in short ones 1.21 ± 0.06: real singers move *less* in short
+notes than ours. With the tool's own loudness and brightness for each vowel 1.11 ± 0.03. Real open vowels are 1 to 3 dB louder than i, ours 2. So nothing is stretched. Weakest of the measured: ɛ, 0.71 to 0.85 of its real distance along the real direction, and ə.
+
+**But ö, ü, and ə have hardly a second resonance.** No learned singer sings them, so they were held against published German places (24 readers' corpora, both sexes; the five taught vowels carry one mouth over to the other). The plain mouth's ø, œ, y, ʏ stand where they should within 0.1 to 1 Bark. The free voice, given a front and a back
+vowel at once, fades one spectrum into the other: neither's second resonance is left, and none stands between. How far it stands over the valley below it, dB, men / women:
+
+| | i | e | ø | œ | y | ʏ | ə |
+|---|---|---|---|---|---|---|---|
+| plain | 33 / 25 | 30 / 24 | 21 / 15 | 21 / 17 | 25 / 18 | 24 / 18 | 14 / 8 |
+| free | 34 / 20 | 18 / 23 | 1 / 0 | -1 / 4 | 13 / 4 | 6 / 5 | -5 / 0 |
+| today, half of plain's colour | 31 / 21 | 21 / 22 | 5 / 7 | 4 / 8 | 14 / 9 | 13 / 9 | 1 / 4 |
+
+**One rule by number, written before it is sung:** where a front and a back taught vowel are mixed the share of plain's colour rises from half to all, by how even the mixture is (`mixed`); all other vowels stay as the owner chose them. An earlier trial gave *all* in-between vowels the whole of it and nothing to the rest, and cost German 0.21; this one leaves ɪ, ɛ, ʊ, ɔ alone.
+It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quarters as high as plain's; (2) on 52 German lines (`final_de.txt` and those of `untouched.txt`) and the 24 English of `untouched.txt`, three seeds, neither recogniser is worse by 2 standard errors in either language, nor on the German lines that hold ö or ü taken alone;
+(3) no leaps, as above. It is not set a second time.

@@ -46,10 +46,12 @@ def change(p, laid, begin, short, seed, many=4, pure=None):
     return gain.clamp(max=10 ** (MOST / 20)) * bent["voice"][:, None]
 
 
-def coloured(p, table):
+def coloured(p, table, said):
     """For `Voice.colour`: the free voice's partials moved towards those of the plain mouth with the numbers `p`, `table["share"]` of the
-    way. What lies between two partials goes with them, and each frame stays as loud as it was."""
+    way, and further where a front and a back vowel are mixed (`said`, their shares: ö, ü, ə), all the way where they are even. What lies between two partials goes with them, and each frame stays as loud as it was."""
     f0, (last, gone) = p["f0"], table["to"]
+    even = 2 * torch.minimum(said[..., 1:3].sum(-1), said[..., 3:5].sum(-1)).clamp(max=0.5).reshape(-1, 1)
+    share = table["share"] + (table["mixed"] - table["share"]) * even
     n = torch.arange(1, int(gone / float(f0.min())) + 3, device=f0.device)
     at = n * f0[:, None]
     unbent = dict(p, first=p["freq"][:, 0], clear=0 * f0, nasal=0 * f0, nose=[0 * f0 + x for x in (270, -99, 100)], swallow=[0 * f0 + 1000] * 2)
@@ -71,7 +73,7 @@ def coloured(p, table):
         power = lambda x: (x.square() * here).sum(1, keepdim=True) + 1e-14
         # The two at one loudness, then what differs.
         apart = db(aim / power(aim).sqrt()) - db(have / power(have).sqrt())
-        move = table["share"] * slow(apart.clamp(-table["most"], table["most"]))
+        move = share * slow(apart.clamp(-table["most"], table["most"]))
         fade = lambda hertz: ((gone - hertz) / (gone - last)).clamp(0, 1)
         same = 10 * torch.log10(power(have) / power(have * 10 ** (move * fade(at) / 20)))
         hertz = torch.linspace(0, RATE / 2, bins + 1, device=f0.device)[None]
@@ -87,7 +89,7 @@ def coloured(p, table):
 def sung(voice, who, p, given, laid, begin, short, seed, pure=None, colour=OURS["colour"]):
     """`colour`: `[colour]` of singers.toml, or None for the free voice's own vowels, as all was sung until 2026-12-26, 17:00."""
     f0, level, bright, said = given
-    voice.colour = coloured(pure or p, colour) if colour and colour["share"] else None
+    voice.colour = coloured(pure or p, colour, said) if colour and colour["share"] else None
     with torch.no_grad():
         y = voice(f0, level, bright, torch.ones_like(f0), said, who)[0]
         gain = change(p, laid, begin, short, seed, pure=pure)
