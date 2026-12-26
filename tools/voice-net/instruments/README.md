@@ -133,7 +133,7 @@ the singers: taught from nothing it does the same; there are few beginnings of b
 to 0.36. That was found on the held-out pieces, so it is a repair to be tried on other pieces and not a success; the file for the ear has it, and says so.
 What stays too small besides: how loudness and brightness swing within a held note (0.6 and 0.8 against 0.4 and 0.3 between halves of the recordings).
 
-### Why it slides in, and two cures (2026-12-26 12:38; cause measured, cures not yet run)
+### Why it slides in, and two cures (2026-12-26 12:36; cause measured, cures not yet run)
 
 The mark of a breath's first note does not sit late, and the network is told that no note goes before. But the lessons begin 0.1 s before the mark, and there the **note before still sounds**: a violin's
 pause is often not silent. At the mark's 80 ms before, 58 % of the first player's 199 breaths (42 % of the second's 65) are over 0.6 semitones off the first note, at a median of only 3 dB under it for the first player; 44 % (8 %) are at the mark, 10 %
@@ -145,6 +145,25 @@ pause is often not silent. At the mark's 80 ms before, 58 % of the first player'
 One test for each, on pieces neither trained on nor looked at with the network: no such are left, so four of the learned ones, drawn by chance from those not among the first tried, are left out, and the performer is taught again
 without them, three seeds with today's lessons (for the clamp) and three with the cured. The same three conditions: movement in each seed at most half way between a's and 0.143 (other real breaths, 91 of them), starts under a's,
 no more jumps than the recordings. If both hold, the cure in the lessons is the one to keep.
+
+### "It sometimes breaks on higher notes, like fraying on the top ends" (2026-12-26 12:37, before any measuring)
+
+The owner of the violin with noise, probably c+n. Searched note by note on the phrase (`fray.py`), high notes (key 76 and over) and low, bodies and the last 0.15 s: the noise of each band against the partials, the wobble
+of pitch and of loudness at 10 to 50 Hz, breaks of loudness. Each of a, b, c with and without the noise, and the recording.
+
+A suspect is guilty if its measure stands clear of the recording's (3 dB of noise, half as much again of wobble) on high notes or on ends, in the files that have it and not in those that lack it, and if it is taken
+away alone the measure comes back. Mended if afterwards, on a phrase that lies high from a piece not learned from as well: noise within 3 dB of the recording in every band, high and low, body and end; wobble at most 1.5 times the
+recording's; and nothing of the four old conditions lost.
+
+Found (12:46). The first phrase has no note over 68, so "high" there is its own top; a second phrase of the same held-out piece lies at 74 to 83.
+
+- **A digital fault of the tool, in b and c alike, in the tone and not in the noise**: `by_curves` corrected loudness and brightness frame by frame, and switched the correction off wherever the tone lay 25 dB under its middle.
+  So single hundredths stepped by 3 to 5 dB, and every quick wobble was raised (over 10 Hz: loudness 0.50 to 0.75 dB, brightness 0.6 to 1.06, its largest step 7 to 18 dB). Soft high notes had it worst. The
+  correction now goes over 0.4 s and fades; what is asked is the curve's own wobble. All of b's and c's figures above were measured with the fault.
+- **The noise alone is clean** at 1 ms: no steps, no peaks, nothing cut. But one table did for all heights, taken from moments whose pitch still moved by up to 35 cents. Taken within 12 cents and by height the noise at 2 to 4.5 kHz lies about 5 dB lower on keys over 82
+  than on the middle ones (first player; the second's is flat). `noise.py` has it by height now, and on a made tone it is read back within 1 dB, one band 2.
+- **The network overshoots in joins**, by up to 2.6 semitones: over one semitone past the notes about it 1.0 % of the time, the players 0.4. `--within` stops it at 0.6. Its treble dips as deep and as often as the players'.
+- By the criterion: wobble holds; noise on the high phrase is within 3 dB in the bodies but for the lowest band of c (6), and in the last 0.15 s 4 to 6 dB too strong at 2 to 4.5 kHz: **not wholly mended**. The ear decides.
 
 ## The instrument network, d (2026-12-26 12:10, before any result)
 

@@ -1,4 +1,4 @@
-"""Whole takes by the performer's curves on our own instrument, for `hear.py`; no recording is used, only the notes' times. STOPPED=1: see `ear.performed`.
+"""Whole takes by the performer's curves on our own instrument, for `hear.py`; no recording is used, only the notes' times. STOPPED=1, WITHIN=1: see `ear.performed`.
 
     perform.py PLAY PATCHES SHARED LIST RUN SEED FOLDER ID...
 """
@@ -25,7 +25,7 @@ if __name__ == "__main__":
         score = json.loads((shared / "scores" / f"{take}.json").read_text())
         notes = [[round(100 * a), round(100 * b), k + score["tuning"]] for a, b, k in score["notes"]]
         count = len(np.load(shared / "curves" / f"{take}.npz")["key"])
-        drawn = ear.performed(run, shared, take, 0, count, int(seed), stopped=bool(os.environ.get("STOPPED")))
+        drawn = ear.performed(run, shared, take, 0, count, int(seed), stopped=bool(os.environ.get("STOPPED")), within=bool(os.environ.get("WITHIN")))
         drawn[:, 0] += score["tuning"]
         wav = folder / f"{take}.wav"
         proof.by_curves(play, f"{patches}:{proof.PATCH[rows[take]['instrument']]}", "solo", notes, drawn, wav)

@@ -1,7 +1,7 @@
 """Bow and reed noise laid on our dry sounds: broad, and growing more slowly than the tone.
 
-    noise.py fit SHARED OUT.json INSTRUMENT PLAYER ID...    the bands (dB under the whole sound at the middle loudness) and the slope,
-                                                            from these takes' held notes; run once a player, OUT holds all
+    noise.py fit SHARED OUT.json INSTRUMENT PLAYER ID...    the bands (dB under the whole sound at the middle loudness) by height, and
+                                                            the slope, from these takes' held notes; run once a player, OUT holds all
     noise.py add PROOF_OUT FIT.json INSTRUMENT SHARED            every breath's a and b with noise, as sides `a+n` and `b+n` for hear.py
 """
 
@@ -18,20 +18,21 @@ import measure  # noqa: E402
 
 EDGES = [200, 600, 1200, 2000, 3000, 4500, 6000, 9000, 13000]
 WINDOW = 4096
+HEIGHTS = [61, 67, 73, 79, 85]  # keys: each table is of the notes within three of it, the last of all above too
 
 
 def held(x, notes, key):
-    """For each held note: its loudness, and the noise between its partials in each band under the whole, dB."""
+    """For each held note: its loudness, its key, and the noise between its partials in each band under the whole, dB."""
     out = []
     window, f = np.hanning(WINDOW), np.fft.rfftfreq(WINDOW, 1 / measure.RATE)
     level, _ = measure.level_and_bright(x)
     bands = [(f >= a) & (f < b) for a, b in zip(EDGES, EDGES[1:])]
-    for on, off, _ in notes:
+    for on, off, notes_key in notes:
         noise, whole, loud = np.zeros(len(bands)), 0.0, []
         for t in range(int(on) + 15, int(off) - 8, 2):
             c = t * measure.HOP
             near_by = key[max(t - 5, 0) : t + 6]
-            if c < WINDOW // 2 or c + WINDOW // 2 > len(x) or not np.isfinite(near_by).all() or np.ptp(near_by) > 0.35:
+            if c < WINDOW // 2 or c + WINDOW // 2 > len(x) or not np.isfinite(near_by).all() or np.ptp(near_by) > 0.12:
                 continue
             hertz = 440 * 2 ** ((key[t] - 69) / 12)
             if hertz < 190:
@@ -44,9 +45,9 @@ def held(x, notes, key):
                 noise[j] += power[w & gap].mean() * w.sum() if (w & gap).sum() >= 4 else np.nan
             whole += power[(f > 60) & (f < 13000)].sum()
             loud.append(level[t])
-        if len(loud) >= 8:
-            out.append([np.mean(loud), *10 * np.log10(noise / whole + 1e-12)])
-    return np.array(out).reshape(-1, len(bands) + 1)
+        if len(loud) >= 4:
+            out.append([np.mean(loud), notes_key, *10 * np.log10(noise / whole + 1e-12)])
+    return np.array(out).reshape(-1, len(bands) + 2)
 
 
 def fit(shared, path, instrument, player, ids):
@@ -56,18 +57,27 @@ def fit(shared, path, instrument, player, ids):
         key = np.load(shared / "curves" / f"{take}.npz")["key"].astype(float)
         found.append(held(np.load(shared / "sound" / f"{take}.npy").astype(float), [[100 * a, 100 * b, k] for a, b, k in score["notes"]], key))
     v = np.concatenate(found)
-    loud, noise = v[:, 0] - np.median(v[:, 0]), v[:, 1:]
-    slopes, middle = [], []
-    for y in noise.T:
-        ok = np.isfinite(y)
-        slope, at = np.polyfit(loud[ok], y[ok], 1)
-        slopes.append(1 + slope)
-        middle.append(at)
+    loud, key, noise = v[:, 0] - np.median(v[:, 0]), v[:, 1], v[:, 2:]
+    zone = np.clip(np.round((key - HEIGHTS[0]) / 6), 0, len(HEIGHTS) - 1).astype(int)
+    # Straight lines through all heights together: one slope, a middle for each height.
+    slopes, middle = [], np.full((len(HEIGHTS), noise.shape[1]), np.nan)
+    enough = [z for z in range(len(HEIGHTS)) if (zone == z).sum() >= 8]
+    for j, y in enumerate(noise.T):
+        ok = np.isfinite(y) & np.isin(zone, enough)
+        a = np.column_stack([loud[ok], *(zone[ok] == z for z in enough)]).astype(float)
+        fitted = np.linalg.lstsq(a, y[ok], rcond=None)[0]
+        slopes.append(1 + fitted[0])
+        middle[enough, j] = np.where([(ok & (zone == z)).sum() >= 8 for z in enough], fitted[1:], np.nan)
+    for y in middle.T:  # a height without notes, or a band without gaps, is as its neighbour
+        ok = np.flatnonzero(np.isfinite(y))
+        y[:] = np.interp(np.arange(len(y)), ok, y[ok])
     path = Path(path)
     all_ = json.loads(path.read_text()) if path.exists() else {}
-    all_.setdefault(instrument, {})[player] = {"notes": len(v), "bands": middle, "slope": float(np.mean(slopes))}
+    all_.setdefault(instrument, {})[player] = {"notes": len(v), "bands": middle.tolist(), "slope": float(np.mean(slopes))}
     path.write_text(json.dumps(all_, indent=1))
-    print(instrument, player, len(v), "notes, bands", np.round(middle, 1), "slopes", np.round(slopes, 2))
+    print(instrument, player, len(v), "notes, slopes", np.round(slopes, 2))
+    for h, row in zip(HEIGHTS, middle):
+        print("  key", h, np.round(row, 1))
 
 
 def lay(x, notes, bands, slope, seed=1):
@@ -80,19 +90,29 @@ def lay(x, notes, bands, slope, seed=1):
     over = level - middle
     asked = np.where(over > -20, slope * over, over + 20 * (1 - slope))
     smooth = np.convolve(np.pad(asked, 3, mode="edge"), np.ones(7) / 7, "valid")
-    centre = np.sqrt(np.array(EDGES[1:]) * EDGES[:-1])
-    density = np.array(bands) - 10 * np.log10(np.diff(EDGES))
-    f = np.linspace(0, measure.RATE / 2, 513)
-    shape = np.interp(np.log(np.maximum(f, 20)), np.log(centre), density) - 12 * np.maximum(np.log2(200 / np.maximum(f, 20)), 0)
-    white = np.random.default_rng(seed).standard_normal(len(x))
-    noise = fftconvolve(white, firwin2(1025, f / f[-1], 10 ** ((shape - shape.max()) / 20)), "same")
-    # As loud in each of the bands, together, as asked.
-    power = np.abs(np.fft.rfft(noise)) ** 2
-    hertz = np.fft.rfftfreq(len(noise), 1 / measure.RATE)
-    now = 10 * np.log10(power[(hertz > EDGES[0]) & (hertz < EDGES[-1])].sum() * 2 / len(noise) ** 2)
-    want = 10 * np.log10((10 ** (np.array(bands) / 10)).sum()) + 10 * np.log10(usual(x, level, middle))
-    gain = np.interp(np.arange(len(x)) / measure.HOP, np.arange(len(level)), smooth)
-    return x + noise * 10 ** ((want - now + gain) / 20)
+    bands = np.asarray(bands, float)
+    keys = np.interp(np.arange(len(level)), [n[0] for n in notes], [n[2] for n in notes])
+    keys = np.convolve(np.pad(keys, 3, mode="edge"), np.ones(7) / 7, "valid")
+    power = 10 * np.log10(usual(x, level, middle))
+    centre = np.log(np.sqrt(np.array(EDGES[1:]) * EDGES[:-1]))
+    f = np.linspace(0, measure.RATE / 2, 1025)
+    at = np.log(np.maximum(f, 20))
+    # The bands overlap so that their powers add to one (each its own noise), and end flat; under 200 Hz the noise falls by 12 dB an octave.
+    fall = -12 * np.maximum(np.log2(200 / np.maximum(f, 20)), 0)
+    shapes = [np.sqrt(np.interp(at, centre, row)) * 10 ** (fall / 20) for row in np.eye(len(centre))]
+    # What each lays into each band, of white of height 1; then as much of each as makes the bands what the table says.
+    into = np.array([[2 * (s[(f >= a) & (f < b)] ** 2).sum() / 2 / (len(f) - 1) for s in shapes] for a, b in zip(EDGES, EDGES[1:])])
+    asked = 10 ** (bands / 10)
+    gains = asked / into.sum(1)
+    for _ in range(200):
+        gains *= (asked / (gains @ into.T)) ** 0.5
+    gains = 10 * np.log10(gains)
+    dice = np.random.default_rng(seed)
+    out, t = x.copy(), np.arange(len(x)) / measure.HOP
+    for j, shape in enumerate(shapes):
+        noise = fftconvolve(dice.standard_normal(len(x)), firwin2(2049, f / f[-1], shape), "same")
+        out += noise * 10 ** (np.interp(t, np.arange(len(level)), np.interp(keys, HEIGHTS, gains[:, j]) + power + smooth) / 20)
+    return out
 
 
 def usual(x, level, middle):
@@ -112,7 +132,7 @@ def add(out, path, instrument, shared):
     import proof
 
     bands, slope = of(path, instrument)
-    print("bands", np.round(bands, 1), f"slope {slope:.2f}")
+    print("bands", np.round(bands, 1).tolist(), f"slope {slope:.2f}")
     for d in json.loads((out / "result.json").read_text()):
         take, k = d["id"].split("#")
         parts, notes = proof.breaths(json.loads((shared / "scores" / f"{take}.json").read_text()))

@@ -76,6 +76,7 @@ def on_processor():
     torch.cuda.set_per_process_memory_fraction = lambda *_: None
     many = int(os.environ.get("CPU", "4"))
     torch.set_num_threads(many)
+    torch.set_num_threads = lambda *_: None  # train.py asks for one
     torch.set_num_threads = lambda _: None
 
     def swap(of):
