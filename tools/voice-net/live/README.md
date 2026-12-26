@@ -109,7 +109,7 @@ The violin's performer has 219,875 weights: 0.19 % a player alone, 4.9 draws a b
 long notes only: fast passages may need more draws). The cuts below were reckoned with 0.23 %. Its instrument network, real weights: 0.79 %, as the stand-in.
 
 **What each passage costs.** A passage *fits* if it takes at most half of what the game can spare (all cores less two, for drawing and simulation) and no block is late.
-100 % is one thread fully busy. M5: from the runs on 8 threads. Browser: from the wasm runs, one thread. Laptop: **estimated**, four cores, SSE2, 2.8 times the M5's cost, a budget of one core (100 %).
+100 % is one thread fully busy. M5: from the runs on 8 threads. Browser: from the wasm runs, one thread. Laptop: **estimated**, four cores, SSE2, 2.8 times the M5's cost (too low for the performer: see the Ryzen below), a budget of one core (100 %).
 
 | | M5, budget 800 % | browser on the M5, one thread | four-core laptop, estimated | the same after cuts 1 to 3 |
 |---|---|---|---|---|
@@ -120,6 +120,38 @@ long notes only: fast passages may need more draws). The cuts below were reckone
 
 In a game's rhythm add up to half again on the M5. If all 16 draws were always needed: the Vorspiel 570 % there (computed). Synth, hall and mixer are in these figures at under 10 % of an M5 thread:
 the *whole* pieces on today's synth at Max, as the game renders them ahead, average 38, 29, 8 and 14 % (measured, `music --bench-ahead`).
+
+**The Ryzen 9 5900X, idle** (12 cores, 24 threads; `runs-max.sh`, load 0.7 before the first run). SSE2 is how the game is built today.
+
+| | M5 | Ryzen, AVX2 | Ryzen, SSE2 |
+|---|---|---|---|
+| a voice, one thread | 0.79 % | 1.16 % | 1.60 % |
+| 128 voices on 1, 4, 8, 16 threads | 102, 27, 16, 9.4 % | 161, 37, 20, 13 % | 206, 53, 27, 19 % |
+| their slowest block | 47, 11, 6.5, 4.0 ms | 66, 17, 10, 6 ms | 84, 27, 12, 10 ms |
+| 95 voices in a game's rhythm, 8 threads | 25 %, 13 ms | 18 %, 8 ms | 23 %, 14 ms |
+| the big performer alone | 1.30 %, longest breath 170 ms | 2.67 %, 356 ms | 2.79 %, 369 ms |
+| with all at work | 1.92 % (8) | 3.2 to 4.7 %, 4.0 on average (16), 957 ms | 3.3 to 4.9 %, 4.2 on average (16), 996 ms |
+| a voice with 96 and 64 nodes | 0.59, 0.49 % | 1.00, 0.91 % | 1.23, 1.06 % |
+| in whole numbers | 0.71 % | 1.07 % | 1.31 % |
+| wasm, one thread | 0.89 % | 1.66 %: breaks at about 60 voices | |
+
+The passages reckoned as above, from voices on 8 threads and performers with all 16 at work (harps and drums 20 %, estimated):
+
+| | Ryzen, AVX2 | Ryzen, SSE2 | with Wagner's strings, SSE2 |
+|---|---|---|---|
+| Vorspiel | 500 % | 560 % | the same |
+| Funeral march | 290 % | 320 % | 570 % |
+| Valhalla | 230 % | 255 % | 580 % |
+| Hagen's call | 315 % | 355 % | 650 % |
+
+All fit half of the 22 threads left (1100 %), and no block was late with 95 or 119 voices on 4 threads or more. Two threads of one core are not two cores, though: against half of
+the 10 cores left (500 %) the Vorspiel, and anything with Wagner's strings, is too much on SSE2. Performers must begin a second ahead there, not 0.3 s.
+
+**The same bits**: every fingerprint is the M5's, voices from 1 to 128 on 1 to 16 threads, eight in one step, whole numbers, the performer, and wasm, in both builds.
+
+**Is 2.8 times the M5 right for the laptop?** For the voices, yes: the Ryzen's SSE2 build costs 2.0 times the M5, and 2.8 makes a laptop's core 1.4 times slower than this desktop's. For the big performer
+it is too low: alone 3.0 (2.1 times 1.4), and with several at work up to 4.5, as its 4.9 MB of weights are read by all at once. The laptop's Vorspiel is then 580 to 770 % rather than 550. No verdict
+changes: none fits as it is. After the three cuts, about 90, 105, 105 and 120 % instead of 85, 100, 100 and 115, as small networks gain less on SSE2. Only a real laptop can settle it.
 
 **What to cut first**, where it does not fit:
 
@@ -140,7 +172,7 @@ The browser on the M5 then needs 35 to 50 % of its thread (estimated): more than
 
 Half the frames would give most of the three. The matrices are only a third of a voice (computed from the smaller networks): the making of sound is 0.36 %, the rest of the network 0.17 %.
 
-**Not known yet**: the Ryzen (`bash runs-max.sh LIVE DATA 1 2 4 8 16 -- live.wasm`, when idle; SSE2 and AVX2 are built), a real laptop, the game running beside it, and how two draws or one sound for the wind players.
+**Not known yet**: a real laptop, the game running beside it, and how two draws or one sound for the wind players.
 
 ## Choirs
 
