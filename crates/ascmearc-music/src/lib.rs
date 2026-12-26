@@ -147,6 +147,7 @@ mod reading;
 mod render;
 mod stream;
 pub mod timed;
+pub mod told;
 pub mod voices;
 pub mod words;
 

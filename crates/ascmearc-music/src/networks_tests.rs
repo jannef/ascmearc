@@ -10,6 +10,7 @@ use crate::playback::{Playback, Refusal};
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
+use crate::told::Usual;
 use crate::words::{Alphabet, Mix, Sign};
 
 const RATE: u32 = 8000;
@@ -44,6 +45,13 @@ fn alphabet() -> Alphabet {
             Sign {
                 vowel: Some(mix),
                 ..sign("a")
+            },
+            Sign {
+                vowel: Some(Mix {
+                    ee: 1.0,
+                    ..Mix::default()
+                }),
+                ..sign("i")
             },
             Sign {
                 hold: 0.08,
@@ -188,6 +196,58 @@ fn a_note_has_its_syllables_stress() {
     let stress: Vec<_> = timed.written(&breath).map(|n| n.stress).collect();
     use Stress::{Main, None, Second};
     assert_eq!(stress, [Main, Second, None, None, None]);
+}
+
+/// A performer is told each note's times, its loudness over the usual, and what a hairpin makes of a
+/// long one.
+#[test]
+fn a_performer_is_told_its_notes() {
+    let of = |abc: &str, loud: f64| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let breath = timed.breath(0).expect("one");
+        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
+        (timed.told(&breath, Usual { loud, swing: 1.5 }), gains)
+    };
+    let (told, gains) = of("z C/ !f!E|\nw: ma a", -4.0);
+    let times: Vec<_> = told.iter().map(|t| (t.note.on, t.note.key)).collect();
+    // The m is sung in front of the first beat.
+    assert_eq!(times, [(0.08, 60.0), (0.58, 64.0)]);
+    assert_eq!(told[0].note.off, told[1].note.on);
+    let first = (gains[0] + 4.0) as f32;
+    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.0, 0.0]);
+    let (told, gains) = of("C2 z2|\nw: a", 0.0);
+    assert_eq!(told[0].manner, [gains[0] as f32, 1.0, 0.0, 1.5, 1.0]);
+    let (told, gains) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", 0.0);
+    let [loud, _, rise, ..] = told[0].manner;
+    assert!(loud > gains[0] as f32 + 3.0 && rise > 2.0, "{told:?}");
+    let (told, _) = of("!f!!>(!C4!>)!|!p!z4|\nw: a", 0.0);
+    assert!(told[0].manner[2] < -2.0, "{told:?}");
+}
+
+/// The voice's vowels are the breath's, frame by frame, in the voice's own order.
+#[test]
+fn a_voice_is_told_its_vowels() {
+    let vowels = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let networks = timed.networks().expect("they read");
+        timed.vowels(&networks, &timed.breath(0).expect("one"))
+    };
+    let frames = vowels("C E z2|\nw: a i", WORDS);
+    // 0.005 s apart, over a breath of 2 s less its gate.
+    assert!((380..=400).contains(&frames.len()), "{}", frames.len());
+    assert_eq!(
+        (frames[0], frames[150]),
+        ([1.0, 0.0, 0.0, 0.0, 0.0], frames[0])
+    );
+    let last = frames.last().expect("one");
+    assert_eq!(*last, [0.0, 0.0, 1.0, 0.0, 0.0]);
+    assert!(
+        frames
+            .iter()
+            .all(|f| (f.iter().sum::<f32>() - 1.0).abs() < 1e-5)
+    );
+    assert!(frames.windows(2).all(|w| w[1][0] <= w[0][0]));
+    assert!(vowels("C E z2|", ONE).is_empty());
 }
 
 /// The last note ends where it is written, though its consonant goes on, slid into or not.
