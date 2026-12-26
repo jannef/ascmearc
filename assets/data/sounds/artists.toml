@@ -18,7 +18,8 @@
 #   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
 #              back vowel
 #
-# [[artist]]:
+# [[artist]], where a voice has several players (`players`, music/README.toml) one after another under the
+# same id, who take turns:
 #   voice, performer, mouth   where it stands in each network
 #   size       how many times as large as in the lessons its mouth is
 #   throat     how many times as short as the consonants' table has it (ipa.toml) its throat is

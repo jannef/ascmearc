@@ -39,6 +39,18 @@ fn the_shipped_artists_fit_their_networks() {
     let networks = networks();
     let all = artists(&shipped_files("data/sounds"), &networks).expect("they load");
     assert!(all.iter().any(|name| name == "woglinde"), "{all:?}");
+    // One more player of a voice comes right after the first.
+    let second = with(
+        "[[artist]]\nid = \"wellgunde\"",
+        "[[artist]]\nid = \"woglinde\"",
+    );
+    let artists = load(&second).expect("it loads");
+    let files: Vec<_> = networks
+        .iter()
+        .map(|(name, bytes)| (&**name, &**bytes))
+        .collect();
+    let all = artists.artists(&files).expect("they fit");
+    assert_eq!((all.len(), all["woglinde"].len()), (3, 2));
     // Every file is needed, and no more than 5 MB are.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();

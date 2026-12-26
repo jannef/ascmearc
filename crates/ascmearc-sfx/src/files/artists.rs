@@ -112,7 +112,9 @@ impl ArtistsFile {
         }
         for (k, row) in self.artist.iter().enumerate() {
             let id = &row.id;
-            if self.artist[..k].iter().any(|other| other.id == *id) {
+            // Those who share a voice stand together.
+            let before = self.artist[..k].iter().rev().skip_while(|o| o.id == *id);
+            if before.clone().any(|other| other.id == *id) {
                 return Err(format!("a second artist \"{id}\""));
             }
             if !self.lessons.contains_key(&row.lessons) {
@@ -193,7 +195,7 @@ impl Sounds {
                 );
                 return Err(Refused::new(ARTISTS, why));
             }
-            all.insert(row.id.clone(), artist);
+            all.entry(row.id.clone()).or_default().push(artist);
         }
         Ok(all)
     }
