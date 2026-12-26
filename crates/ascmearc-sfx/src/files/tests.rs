@@ -610,6 +610,16 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"w\": a place: 3 is not",
         ),
         (
+            "breath = [-14, 1]",
+            "breath = [-14, 2]",
+            "the sign \"ʰ\": the breath's share: 2 is not",
+        ),
+        (
+            "rolled = \"rː\"",
+            "rolled = \"R\"",
+            "the sign \"r\": no sign \"R\" to roll as",
+        ),
+        (
             "dip = [1000, 300]",
             "dip = [1000, 0]",
             "the sign \"m\": dip: 0 is not",

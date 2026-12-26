@@ -461,7 +461,7 @@ fn cost_at(sound: &Sound, rates: &[u32]) -> Vec<f64> {
 /// of a section of `players` (which divides 80).
 fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     let sound = sound.clone();
-    // A singer has words: a vowel and an m, the dearest consonant, five times a second.
+    // A singer has words: five times a second a vowel, and in turn an m and all a consonant may have.
     let sung = sound.layers.iter().any(|layer| layer.singer.is_some());
     let voices = 80;
     let setup = Setup {
@@ -486,7 +486,10 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
             end: 1.0,
             param,
         };
-        ramps.extend([sound(Param::Vowel, 1.0), sound(Param::Consonant, 0.0)]);
+        ramps.extend([
+            sound(Param::Vowel, 1.0),
+            sound(Param::Consonant, (k % 2 * 2) as f64),
+        ]);
     }
     let last = ramps.len() as u32;
     let mut hum = Phone {
@@ -495,6 +498,10 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     };
     (hum.into, hum.out, hum.shut) = (0.04, 0.04, 0.012);
     (hum.nose, hum.dip) = ([270.0, -1.0, 100.0], [1000.0, 300.0]);
+    let mut rolled = hum;
+    (rolled.nose, rolled.dip) = ([0.0; 3], [0.0; 2]);
+    (rolled.noise, rolled.beats) = ([5000.0, 0.0, -20.0, 3000.0], [27.0, 11.0, 0.2, 0.75]);
+    rolled.breath = [-10.0, 0.5];
     let vowel = Phone {
         mouth: [
             [800.0, 0.0, 80.0],
@@ -506,7 +513,7 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
         ..Phone::default()
     };
     let tables = Lists {
-        phones: vec![hum, vowel],
+        phones: vec![hum, vowel, rolled],
         ramps,
         curves: vec![
             Ramp {

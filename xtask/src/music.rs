@@ -407,7 +407,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
         ),
         (
             "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nz C (D/ E/) F|C4|\n\
-             w: ma lae̯ _ wɛm nja\n"
+             w: ʃtra lae̯ _ hɛmt bis\n"
                 .to_string(),
             "[[score.voice]]\nid = \"1\"\nwords = true\n\
              [[play.voice]]\nid = \"1\"\npatch = \"singer\"\n"
