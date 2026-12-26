@@ -90,7 +90,7 @@ The noise, dB under the whole sound in 200-600, -1200, -2000, -3000, -4500, -600
 ## The network: criteria, written before it is taught
 
 Lessons: chorale parts, one player at a time (horn 1 player, 8 parts; trumpet, flugelhorn, baritone, trombone, tuba about 60), and single notes from soft to loud (horn 2 players, trumpet 4, trombone 3, bass trombone 1, tuba 2). Every player
-with every instrument is a place of its own. Every sixth single note is kept out, and one whole song of every instrument. Held out as well: the other horn player's take, played with the first one's place.
+with every instrument is a place of its own. Every sixth single note is kept out, and one whole song of every instrument (*corrected later: not of the trombone, whose eight parts were all learned*). Held out as well: the other horn player's take, played with the first one's place.
 
 Two are taught, one seed each, 10,000 steps, with calm filters and the pitch curve as the clarinet's: **brass**, all of it, the horn's music counted four times; **horn**, the horns alone, the music five times.
 On the horn's kept song (two parts), by the player's own curves:
@@ -200,3 +200,11 @@ Movement is told and not counted: horns alone cured it there, so a failure says 
 - Anything fails: that kind is taught alone, one run, and judged by the same four. Alone is taken if it mends what failed or is over 0.3 dB better in "all".
 - The *Wagner tuba* has no recording of its own. It is played by horn players with horn mouthpieces, so it stays the horns' network's, darker by data; nothing here can say how near that is.
 
+### First answers (26.12, 20:33)
+
+*Trumpet*, by **brass**, its kept song and 47 kept single notes: colour in time 3.74 and at rest 2.40 (b+one+n 4.23, 3.80), starts 0.25 (a 2.37), noise within 3 dB but for held notes at 3 to 6 kHz, **-4.8**; single notes 2.52, 2.51, **3.22**.
+Fails narrowly at two points, so by the rule it is taught alone once.
+
+*Trombone* has no kept song, so its music is judged on two learned parts and says only what cannot be done; its kept single notes count.
+
+*Muted and stopped horns* change inside a part in three pieces. Decided: a second voice for those bars, once there is such a sound, and no slur or breath may cross the change (not checked yet). Until then 4 dB softer, as now.

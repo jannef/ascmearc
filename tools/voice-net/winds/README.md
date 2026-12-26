@@ -66,3 +66,16 @@ It is not only too loud but in the wrong place: too much over 1.2 kHz, too littl
 
 Asked was 3 dB in each held band: one is still 2 over. Colour at rest loses 0.3 dB. One player, keys 73 to 86; higher and lower notes are not measured, nor is the piccolo, whose breath is built the same way.
 
+### The movement's answer (26.12, 20:33): fails
+
+One draw, one seed, by horn-1; beside it the performer that heard horn music:
+
+| | asked | never heard it | heard it |
+|---|---|---|---|
+| the song: furthest note off, half-tones | under 0.5 | 0.45 | 0.37 |
+| the canon: notes over 0.3 half-tones off | 8 % | 7.5 % (31 of 416) | 5.0 to 5.5 % |
+| movement | at most 0.2 more | **1.08** | 0.76 |
+| starts | at most 0.2 more | **0.81** | 0.34 |
+
+Pitch can be had from others' music. How a note begins and is shaped cannot: its starts are no better than today's patch's (0.79). So that half needs a real bassoon player's music. The sound's half is still being taught.
+
