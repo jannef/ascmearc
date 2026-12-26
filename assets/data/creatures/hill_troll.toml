@@ -17,7 +17,7 @@ vision = "darkvision"
 sight = 8
 callings = [
     # The biggest and meanest of a clan, in the mail of those it ate.
-    { id = "war_chief", levels = 22, scores = { strength = 22, toughness = 20 }, gear = [
+    { id = "war_chief", levels = 22, scores = { strength = 21, toughness = 19 }, racial_weapon = "great_axe", gear = [
         { chance = 80, one_of = ["great_axe"], keep = "wield", magic = 10 },
         { chance = 60, one_of = ["scale_mail"], magic = 6 },
         { chance = 60, one_of = ["iron_helm"] },
