@@ -153,6 +153,7 @@ fn the_note_player_allocates_nothing_with_them() {
             level: 0.0,
         }],
         voices: 3,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: ascmearc_synth::section::Players::DEFAULT,
     };
