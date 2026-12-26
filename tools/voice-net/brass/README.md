@@ -156,3 +156,32 @@ one note of 121 is a half-tone astray; starts 0.44, noise, jumps and the loudest
 **The cure is in the lessons** (`teach.py`, SHAPES=6): the same music an octave lower to half one higher, its steps up to twice as wide, up to two and a half times as quick. One try, two seeds. It holds if, with both, of the canon's notes at
 most 3 % lie over 0.3 half-tones off and none over 0.5, and on the kept song neither movement, starts, nor colour at rest is worse by more than a tenth than above.
 
+## The verdict (26.12, 20:16): horns alone, and what the last round needs
+
+**Horns alone against all brass**, by the player's own curves, two draws, equal steps:
+
+| | asked | all brass | horns alone |
+|---|---|---|---|
+| "all", kept song / kept single notes | the decision: 0.3 | 3.36 / 4.15 | **2.95 / 3.34** |
+| 1 colour in time, at rest | under 3.24, 1.74 | 3.02, 1.47 | 2.66, 1.11 |
+| 2 noise, the furthest of six | 3 | 2.0 | 1.6 |
+| 3 starts; movement; jumps | 0.39; 0.31; 4 | 0.28; **0.75**; 0 | 0.21; **0.32**; 0 |
+| 4 loudest frame over the asked | 12 | 10.3 | 5.4 (kept single notes 10.5) |
+| 5 single notes at rest: soft, middle, loud | 3 | 3.00, 2.73, **4.60** | 2.88, 1.82, **3.34** |
+
+By the rule **horns alone is taken** (0.4 and 0.8 dB better). By the letter it fails two bounds narrowly: movement by 0.01, loud notes by 0.34 dB. The other horn player by the first one's place: 4.22 against 3.95, there all brass is better.
+The second seed is being taught. Weights: `horn-1-10000-rest.pt` on the training machine, made by the steps above.
+
+**The performer with wider lessons** (seed 1 / 2): of the canon's 416 notes 23 / 21 lie over 0.3 half-tones off, 5 %, where 47 did; 3 % were asked, and none over 0.5, where the worst are 0.6 / over 1.5: **fails**, though halved. On the
+kept song movement 1.11 / 1.18, starts 0.33 / 0.31, colour at rest 1.89 / 2.11: nothing lost. Soft notes still come 4 dB too loud.
+
+**The eight horns** (horns alone, wide-1, one draw, no rule after it): in unison 7.5 to 12.1 dB over one, two of five just outside 7 to 11; agreement 0.8 to 0.99 for one, -0.01 to 0.17 for eight. One horn eight times it is not.
+**Not good yet**: at one mark the performer's notes spread over 19 dB of brightness (5 to 95 %), the chorale player's over 8, so now and then one horn stands out (one at 80 s, 13 dB brighter than the middle).
+
+**For the last round's common list** (each fault with its cause):
+
+1. *Not told*: what brightness is usual at each key. Single notes change colour with the key (0.3 to 0.6 dB a half-tone), and the performer takes that for the player's whim. Take it away from the curves with the loudness, as data of the instrument.
+2. *Not told finely enough*: loudness evened over 1.5 s leaves soft notes 4 dB too loud; the strings take each note's own away and stray 1.6. But then the notes of one mark lie nearer (1.3 dB) than a soloist's (4): phrasing needs a place in the score.
+3. *Too little to learn from*: quick wide leaps, and everything low. Wider shapes halve the fault; made-up lines are the next step.
+4. A network for each kind, or a larger one for all: at equal steps the horn loses 0.4 dB by sharing.
+
