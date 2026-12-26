@@ -148,7 +148,8 @@ impl Network {
     /// there are not [`Sizes::weights`] of them.
     ///
     /// They stand in the order they are used. A matrix is its weights output by output, then its
-    /// bias. A layer is five taps for each node, their bias, the scale and the shift that follow
+    /// bias. A layer is five taps for each node, from the earliest frame to the
+    /// latest, their bias, the scale and the shift that follow
     /// its norm, and its two matrices, to twice the nodes and back.
     #[must_use]
     pub fn new(sizes: Sizes, weights: &[f32]) -> Option<Self> {

@@ -245,8 +245,11 @@ pub struct Phrase {
 
 impl Performer {
     /// From its weights: the layer the inputs enter by, the recurrent ones, and the one the answer
-    /// leaves by; of each a matrix by rows, then its bias. `None` when they are too many or too few,
-    /// or there are no nodes or no parts.
+    /// leaves by. `None` when they are too many or too few, or there are no nodes or no parts.
+    ///
+    /// A layer is a matrix by rows, then its bias. A recurrent one is two such: from the layer below
+    /// it, then from its own last state, each with the rows for what to reset, then those for what
+    /// to keep, then those for what is new.
     ///
     /// Of the inputs come first what the notes tell, then the manner; after them where the inputs
     /// enter the place and what it hears of itself, and where the answer leaves the last layer's

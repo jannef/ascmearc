@@ -13,7 +13,7 @@ use crate::performer::{Performer, Shape};
 
 /// What every file begins with.
 const MARK: [u8; 4] = *b"NEUR";
-/// Goes up when files made before can no longer be read.
+/// Goes up with every change of the format.
 const VERSION: u32 = 1;
 
 /// Which network a file holds.
@@ -34,8 +34,17 @@ pub enum Fault {
     Damaged,
     /// It holds another kind of network than the one asked for.
     Kind,
-    /// Its sizes make no network of its weights, or a weight is no number.
-    Weights,
+    /// It has another number of weights than its sizes ask for.
+    Count {
+        /// So many they ask for, or the most a `usize` holds.
+        needed: usize,
+        /// So many there are.
+        found: usize,
+    },
+    /// The weight of this number, counted from 0, is not finite.
+    Weight(usize),
+    /// One of its sizes is 0 that may not be.
+    Sizes,
 }
 
 impl fmt::Display for Fault {
@@ -47,7 +56,11 @@ impl fmt::Display for Fault {
             }
             Self::Damaged => f.write_str("a network's file that is cut short or changed"),
             Self::Kind => f.write_str("the file of another kind of network"),
-            Self::Weights => f.write_str("a network's file whose weights make no network"),
+            Self::Count { needed, found } => {
+                write!(f, "a network of {needed} weights whose file has {found}")
+            }
+            Self::Weight(at) => write!(f, "a network whose weight {at} is not finite"),
+            Self::Sizes => f.write_str("a network with a size of 0"),
         }
     }
 }
@@ -55,7 +68,8 @@ impl fmt::Display for Fault {
 impl core::error::Error for Fault {}
 
 impl Sizes {
-    /// The file of a network of these sizes, for [`Network::read`].
+    /// The file of a network of these sizes, for [`Network::read`], which checks what is not
+    /// checked here: that the weights are as many as they should be, and finite.
     #[must_use]
     pub fn file(&self, weights: &[f32]) -> Vec<u8> {
         let sizes = [self.inputs, self.nodes, self.layers, self.outputs];
@@ -77,12 +91,14 @@ impl Network {
             layers,
             outputs,
         };
-        Self::new(sizes, &weights).ok_or(Fault::Weights)
+        counted(sizes.weights(), &weights)?;
+        Self::new(sizes, &weights).ok_or(Fault::Sizes)
     }
 }
 
 impl Shape {
-    /// The file of a performer of this shape, for [`Performer::read`].
+    /// The file of a performer of this shape, for [`Performer::read`], which checks what is not
+    /// checked here: that the weights are as many as they should be, and finite.
     #[must_use]
     pub fn file(&self, weights: &[f32]) -> Vec<u8> {
         let sizes = [self.manner, self.place, self.nodes, self.layers, self.parts];
@@ -105,7 +121,8 @@ impl Performer {
             layers,
             parts,
         };
-        Self::new(shape, &weights).ok_or(Fault::Weights)
+        counted(shape.weights(), &weights)?;
+        Self::new(shape, &weights).ok_or(Fault::Sizes)
     }
 }
 
@@ -140,10 +157,19 @@ fn read<const N: usize>(kind: Kind, file: &[u8]) -> Result<([usize; N], Vec<f32>
     }
     let (sizes, weights) = words.split_first_chunk::<N>().ok_or(Fault::Damaged)?;
     let weights: Vec<f32> = weights.iter().map(|w| f32::from_le_bytes(*w)).collect();
-    if !weights.iter().all(|w| w.is_finite()) {
-        return Err(Fault::Weights);
+    if let Some(at) = weights.iter().position(|w| !w.is_finite()) {
+        return Err(Fault::Weight(at));
     }
     Ok((sizes.map(|size| u32::from_le_bytes(size) as usize), weights))
+}
+
+fn counted(needed: usize, weights: &[f32]) -> Result<(), Fault> {
+    let found = weights.len();
+    if found == needed {
+        Ok(())
+    } else {
+        Err(Fault::Count { needed, found })
+    }
 }
 
 /// FNV-1a.
@@ -171,7 +197,7 @@ mod tests {
         manner: 2,
         place: 1,
         nodes: 5,
-        layers: 2,
+        layers: 4,
         parts: 3,
     };
 
@@ -244,13 +270,17 @@ mod tests {
         weights[7] = f32::NAN;
         assert_eq!(
             Network::read(&SIZES.file(&weights)).unwrap_err(),
-            Fault::Weights
+            Fault::Weight(7)
         );
+        let none = Sizes { nodes: 0, ..SIZES };
+        let file = none.file(&vec![0.0; none.weights()]);
+        assert_eq!(Network::read(&file).unwrap_err(), Fault::Sizes);
     }
 
     #[test]
     fn sizes_that_run_over_make_no_network() {
-        // Among them counts of weights that would come round to a small number.
+        // Among them such whose count of weights is more than a `usize` holds.
+        let count = |fault| matches!(fault, Fault::Count { needed, found } if needed != found);
         let weights = made_up(SIZES.weights(), 1);
         for size in [0, 4, 1 << 16, 1 << 31, u32::MAX as usize] {
             for field in 0..4 {
@@ -260,17 +290,16 @@ mod tests {
                 }
                 of[field] = size;
                 let file = write(Kind::Network, &of, &weights);
-                assert_eq!(Network::read(&file).unwrap_err(), Fault::Weights, "{of:?}");
+                assert!(count(Network::read(&file).unwrap_err()), "{of:?}");
             }
             for field in 0..5 {
-                let mut of = [2, 1, 5, 2, 3];
+                let mut of = [2, 1, 5, 4, 3];
+                if of[field] == size {
+                    continue;
+                }
                 of[field] = size;
                 let file = write(Kind::Performer, &of, &made_up(SHAPE.weights(), 1));
-                assert_eq!(
-                    Performer::read(&file).unwrap_err(),
-                    Fault::Weights,
-                    "{of:?}"
-                );
+                assert!(count(Performer::read(&file).unwrap_err()), "{of:?}");
             }
         }
         let most = usize::MAX;
@@ -286,5 +315,12 @@ mod tests {
     #[test]
     fn a_files_bytes_stay_what_they_are() {
         assert_eq!(hash(&sizes_file()), 0x76af_a335_ee60_3a65);
+        let performer = SHAPE.file(&made_up(SHAPE.weights(), 1));
+        assert_eq!(
+            hash(&performer),
+            0xcace_28dc_efcd_0a19,
+            "{:#x}",
+            hash(&performer)
+        );
     }
 }
