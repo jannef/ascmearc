@@ -361,4 +361,21 @@ Agreement of the first violins' long notes, middle and nine tenths of the stretc
 - The yardstick is strict: it was recorded in a hall, which blurs the partials too (its soloist has 0.70, our dry one 0.76 to 0.96), and a hall laid on ours would let fewer pass. Not tried.
 - *Today's patch* (twenty and fifteen detuned saws) has 0.42 and 0.53, on the notes in unison: nearly many. What it lacks is not number.
 - With whole vibrato the partials are 10.6 cents wide, with 0.6 7.7; the real section's are 3.8 to 7.9. So the section's file has 0.6.
-- *Cost* (M5, one thread, measured): one player 0.77 % and the performer 0.19 %; both parts as sections, twelve players with two doubles each, 10 % and 2.3 % (the performer's by its share); one player a part 1.5 % and 0.4 %.
+- *Cost* (M5, one thread, measured): one player 0.77 % and the performer 0.19 %; both parts as sections, twelve players with two doubles each, 9.5 % and 2.3 % (the performer's by its share); one player a part 1.5 % and 0.4 %.
+
+## The half-size network's answer (15:15; 104 nodes, seed 1, taught by the recordings alone)
+
+| | large, seed 1 | **half** | asked |
+|---|---|---|---|
+| 3. colour in time, dB | 4.97 | **5.14** | 4.99: **missed by 0.15** |
+| 6. all, dB | 5.34 | 5.42 | 5.54 |
+| 4. noise, the worst of six, dB | 2.0 | 2.9 | 3 |
+| jumps in 76 s | 20, 13 | 12, 12 | 26 |
+| 1. movement, 2. starts | 0.15, 0.15 | 0.16, 0.13 | 0.21, 0.30 |
+| loudest frame over the asked, dB | 7.1 | 8.0 | 12 |
+| *c through it*: movement, starts, colour at rest | 0.43, 0.15, 2.0 | 0.41, 0.19, 2.3 | |
+
+- By the letter it fails, by one condition that the large one holds by 0.02. It has one seed. In every number it is nearer to the large one than the large one's two seeds are to each other in noise.
+- **Not tried: lessons from the large one's playing**, though the rule allowed it now. The half is as good on pieces it never heard (5.14) as on those it learned (5.02): it lacks no lessons. And not the quarter, as the half is no easy pass.
+- *What it saves* (M5, a player): 0.60 % of a thread in place of 0.77; a quarter would take 0.49 (timed with made-up weights). Making the sound is what remains.
+- *In a section* the doubles hide it wholly, by `many.py`: with vibrato at 0.6, six with two doubles 0.31 and 0.45 (large 0.30 and 0.46), and even five with two just pass (0.30 and 0.46; the large one's five missed, 0.31 and 0.54). That is chance between draws and not a virtue of the small one.
