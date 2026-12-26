@@ -274,5 +274,5 @@ alone are moved a little past it, 192 training excerpts of each, nothing trained
 | `round` | sharpest, -1 | 0.25, 0.57 | nothing |
 | `open` | 0.3 | 0.00, 0.08 | nothing |
 
-The other 24 stand at a bound in 5 % of frames or fewer. So the breath's width is the only bound worth a run by this test. It moves one number and lets no other
+The other 23 of the 35 that have bounds stand at a bound in 5 % of frames or fewer. So the breath's width is the only bound worth a run by this test. It moves one number and lets no other
 follow: it can miss a bound that pays only when several move together.
