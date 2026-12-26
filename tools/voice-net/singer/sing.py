@@ -71,6 +71,20 @@ def place(who, singers):
     return shares / shares.sum()
 
 
+def changes(notes, key):
+    """When a note follows another within 0.15 s, and by how many semitones: [(s, step)]. `notes`: (from, to, key), s; `key`: the sung
+    pitch each 1/100 s. The moment is where that passes half-way, sought from 0.15 s before the note to 0.2 s after."""
+    out = []
+    for (_, off, old), (on, to, new) in zip(notes, notes[1:]):
+        if on - off >= 0.15 or old == new:
+            continue
+        a, b = (max(round(100 * x), 0) for x in (on, to))
+        middle = (old + new) / 2 + np.median(key[a : max(b, a + 1)] - new)
+        near = [t for t in range(max(a - 15, 0), min(a + 20, len(key)) - 1) if (key[t] - middle) * (key[t + 1] - middle) <= 0 < (key[t + 1] - key[t]) * (new - old)]
+        out.append((min(near, key=lambda t: abs(t - a)) / 100 if near else on, new - old))
+    return out
+
+
 def usual(shared, rows, who, vowel, manners=("vibrato", "slow_forte", "forte")):
     """The performer's level and brightness are off a take's own middle: that middle, as these singers'
     training takes on this vowel have it."""
@@ -103,6 +117,7 @@ def main():
     parser.add_argument("--breath", type=float, default=0.0, help="dB laid on the breath by hand, not learned")
     parser.add_argument("--size", type=float, help="`free` alone: a mouth so much larger than the singer's")
     parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
+    parser.add_argument("--stir", action="store_true", help="men's breath rises at changes of note: on trial")
     parser.add_argument("--dull", action="store_true")
     parser.add_argument("--chance", type=int, default=1, help="another breath, and another start of the cycles")
     a = parser.parse_args()
@@ -137,9 +152,12 @@ def main():
         if not a.beyond:
             hybrid.known(*given[:4])
         who = place(who, singers)
+        voice.stir = OURS["stir"] if a.stir and sum(float(x) for x, name in zip(who[0], singers) if name[0] == "m") > 0.5 else None
+        known = np.isfinite(curves["key"])
+        line = np.interp(np.arange(len(known)), np.flatnonzero(known), curves["key"][known])
         torch.manual_seed(a.chance)
         with torch.no_grad():
-            y = voice(*given, who)[0].cpu().numpy()
+            y = voice(*given, who, changes=changes(score.get("notes", []), line))[0].cpu().numpy()
         path = out / f"{name}.wav" if sung else out / rows[name]["file"]
         path.parent.mkdir(parents=True, exist_ok=True)
         soundfile.write(path, limited(y, RATE), RATE, subtype="FLOAT")

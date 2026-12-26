@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::net::{BLOCK, Hearing, Reader, Weights};
+use crate::net::{self, BLOCK, Hearing, Reader, Weights};
 use crate::sound::{Breath, Chance, Desk, Frame, HOP, LATE, OUTPUTS, Sound, Tables, ZERO};
 
 /// Samples a block.
@@ -133,17 +133,39 @@ impl Voice {
         w: &Weights,
         desk: &mut Desk,
         y: &mut [f32; SAMPLES],
-        mut trunk: Option<&mut Vec<f32>>,
+        trunk: Option<&mut Vec<f32>>,
     ) {
-        let n = self.song.frames;
+        self.listen(w);
+        let ends = [self.song.frames];
+        net::step(
+            w,
+            &mut [&mut self.hearing],
+            &ends,
+            &self.controls,
+            &mut self.out,
+            &mut desk.room,
+        );
+        self.sound(w, desk, y, trunk);
+    }
+
+    fn listen(&mut self, w: &Weights) {
         for (row, t) in self.controls.chunks_exact_mut(w.inputs).zip(self.next..) {
-            if t < n {
+            if t < self.song.frames {
                 self.song.controls(t, self.fresh.as_mut(), row);
             } else {
                 row.fill(0.0);
             }
         }
-        self.hearing.step(w, &self.controls, n, &mut self.out);
+    }
+
+    fn sound(
+        &mut self,
+        w: &Weights,
+        desk: &mut Desk,
+        y: &mut [f32; SAMPLES],
+        mut trunk: Option<&mut Vec<f32>>,
+    ) {
+        let n = self.song.frames;
         for (row, t) in self.out.chunks_exact(w.outputs).zip(self.next..) {
             let mut piece = [0.0f32; HOP];
             let Some(at) = t.checked_sub(w.ahead()) else {
@@ -175,6 +197,27 @@ impl Voice {
         }
         self.next += BLOCK;
     }
+}
+
+/// The next block of several voices, each into its own place; the network works on all of them at once.
+pub fn together(w: &Weights, desk: &mut Desk, voices: &mut [(Voice, [f32; SAMPLES])]) {
+    let mut controls = std::mem::take(&mut desk.controls);
+    let mut out = std::mem::take(&mut desk.out);
+    controls.clear();
+    for (v, _) in voices.iter_mut() {
+        v.listen(w);
+        controls.extend_from_slice(&v.controls);
+    }
+    out.resize(voices.len() * BLOCK * w.outputs, 0.0);
+    let ends: Vec<_> = voices.iter().map(|v| v.0.song.frames).collect();
+    let mut hearings: Vec<_> = voices.iter_mut().map(|v| &mut v.0.hearing).collect();
+    net::step(w, &mut hearings, &ends, &controls, &mut out, &mut desk.room);
+    for ((v, y), out) in (voices.iter_mut()).zip(out.chunks_exact(BLOCK * w.outputs)) {
+        v.out.copy_from_slice(out);
+        y.fill(0.0);
+        v.sound(w, desk, y, None);
+    }
+    (desk.controls, desk.out) = (controls, out);
 }
 
 /// The cheapest second singer: the first one's finished sound, late by a time that wanders, so that the pitch does too.

@@ -132,6 +132,98 @@ mod own {
     }
 }
 
+/// Whole numbers: `whole_sums` gives ROWS rows' sums of a strip of 16 outputs, `place` says where a pair of inputs' weights
+/// lie for it. Another way on each machine, and the same sums, as whole numbers have no rounding.
+#[cfg(target_arch = "aarch64")]
+mod whole {
+    use super::own::ROWS;
+    use core::arch::aarch64::*;
+
+    pub const fn place(output: usize, input: usize) -> usize {
+        16 * input + output
+    }
+    #[inline(always)]
+    pub fn whole_sums(strip: &[i16], rows: &[i16]) -> [[i32; 16]; ROWS] {
+        let n = strip.len() / 16;
+        assert!(rows.len() >= ROWS * n);
+        // SAFETY: every aarch64 has NEON; a strip holds n times 16, the rows ROWS times n.
+        unsafe {
+            let mut sums = [[vdupq_n_s32(0); 4]; ROWS];
+            for i in 0..n {
+                let (w, v) = (
+                    vld1q_s16(strip.as_ptr().add(16 * i)),
+                    vld1q_s16(strip.as_ptr().add(16 * i + 8)),
+                );
+                for (r, s) in sums.iter_mut().enumerate() {
+                    let a = vdupq_n_s16(*rows.get_unchecked(r * n + i));
+                    s[0] = vmlal_s16(s[0], vget_low_s16(w), vget_low_s16(a));
+                    s[1] = vmlal_high_s16(s[1], w, a);
+                    s[2] = vmlal_s16(s[2], vget_low_s16(v), vget_low_s16(a));
+                    s[3] = vmlal_high_s16(s[3], v, a);
+                }
+            }
+            core::mem::transmute(sums)
+        }
+    }
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+mod whole {
+    use super::own::ROWS;
+    #[cfg(target_arch = "wasm32")]
+    use core::arch::wasm32::*;
+    #[cfg(target_arch = "x86_64")]
+    use core::arch::x86_64::*;
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+    type W = __m256i;
+    #[cfg(all(target_arch = "x86_64", not(target_feature = "avx2")))]
+    type W = __m128i;
+    #[cfg(target_arch = "wasm32")]
+    type W = v128;
+    const PARTS: usize = 64 / size_of::<W>();
+
+    pub const fn place(output: usize, input: usize) -> usize {
+        2 * output + input
+    }
+
+    #[inline(always)]
+    fn add_pairs(sum: W, w: W, a: i32) -> W {
+        // SAFETY: the program is built for the lanes it uses here.
+        #[allow(unused_unsafe)]
+        unsafe {
+            #[cfg(all(target_arch = "x86_64", target_feature = "avx2"))]
+            return _mm256_add_epi32(sum, _mm256_madd_epi16(w, _mm256_set1_epi32(a)));
+            #[cfg(all(target_arch = "x86_64", not(target_feature = "avx2")))]
+            return _mm_add_epi32(sum, _mm_madd_epi16(w, _mm_set1_epi32(a)));
+            #[cfg(target_arch = "wasm32")]
+            return i32x4_add(sum, i32x4_dot_i16x8(w, i32x4_splat(a)));
+        }
+    }
+
+    #[inline(always)]
+    pub fn whole_sums(strip: &[i16], rows: &[i16]) -> [[i32; 16]; ROWS] {
+        let pairs = strip.len() / 32;
+        assert!(rows.len() >= ROWS * 2 * pairs);
+        // SAFETY: a strip holds `pairs` times 32, the rows ROWS times twice `pairs`; the lanes are plain numbers.
+        unsafe {
+            let mut sums: [[W; PARTS]; ROWS] = core::mem::zeroed();
+            for i in 0..pairs {
+                let at = strip.as_ptr().add(32 * i).cast::<W>();
+                for (r, s) in sums.iter_mut().enumerate() {
+                    let a =
+                        (rows.as_ptr().add(r * 2 * pairs + 2 * i).cast::<i32>()).read_unaligned();
+                    for (p, s) in s.iter_mut().enumerate() {
+                        *s = add_pairs(*s, at.add(p).read_unaligned(), a);
+                    }
+                }
+            }
+            core::mem::transmute(sums)
+        }
+    }
+}
+
 pub use own::*;
+pub use whole::*;
 /// Floats in a `V`.
 pub const WIDE: usize = size_of::<V>() / 4;

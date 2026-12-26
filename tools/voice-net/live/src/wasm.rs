@@ -29,6 +29,7 @@ pub unsafe extern "C" fn choir(
     song_bytes: usize,
     voices: usize,
     copies: usize,
+    whole: bool,
 ) -> *mut Choir {
     let (w, song) = unsafe {
         (
@@ -36,7 +37,10 @@ pub unsafe extern "C" fn choir(
             std::slice::from_raw_parts(song, song_bytes),
         )
     };
-    let w = Weights::read(w);
+    let mut w = Weights::read(w);
+    if whole {
+        w.make_whole();
+    }
     let song = Arc::new(Song::read(song, w.inputs));
     let tables = Arc::new(Tables::new(song.size));
     let voices = (0..voices)

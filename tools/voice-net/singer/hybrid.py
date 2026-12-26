@@ -12,6 +12,7 @@ multiplied in short transforms). They differ in who makes the filters:
 """
 import math
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -328,6 +329,25 @@ def at_key(f0, table):
     return values[above - 1] + (values[above] - values[above - 1]) * (x * x * (3 - 2 * x))
 
 
+def stirred(changes, table, n, freq):
+    """[n, bins] dB more breath about each change of note (seconds, semitones): `table["bands"]` says for a frequency how much
+    after a large step and for how long, `table["steps"]` how much of it a step has. Where two meet, the greater."""
+    bands = torch.tensor(table["bands"], dtype=freq.dtype, device=freq.device)
+    at = torch.log(freq.clamp(min=20)).contiguous()
+    to = torch.log(bands[:, 0]).contiguous()
+    k = torch.searchsorted(to, at).clamp(1, len(to) - 1)
+    share = ((at - to[k - 1]) / (to[k] - to[k - 1])).clamp(0, 1)[:, None]
+    most, last = (bands[k - 1, 1:] * (1 - share) + bands[k, 1:] * share).T
+    soft = lambda x: (lambda y: y * y * (3 - 2 * y))(x.clamp(0, 1))
+    out = torch.zeros(n, len(freq), device=freq.device)
+    keys, sizes = zip(*table["steps"])
+    for when, step in changes:
+        ms = 1000 * (torch.arange(n, device=freq.device)[:, None] * HOP / RATE - when)
+        size = float(np.interp(step, keys, sizes))
+        out = torch.maximum(out, size * most * soft((ms - table["from"]) / -table["from"]) * soft((last + table["fall"] - ms) / table["fall"]))
+    return out
+
+
 class Voice(nn.Module):
     """One rung, from curves to sound."""
 
@@ -342,6 +362,7 @@ class Voice(nn.Module):
         self.slow = 0.0  # when singing: the chance smoothed over so many frames, as strong as before
         self.guard = False  # when singing: no frame much louder than it was asked to be
         self.breath = 0.0  # dB laid on the breath by hand, not learned
+        self.stir = None  # when singing: more breath about a change of note (`stirred`)
         self.beyond = None  # when singing: `[reach]` of singers.toml, what is laid on by hand where the lessons grow few
         if chance:
             size["chance"] = chance
@@ -376,7 +397,7 @@ class Voice(nn.Module):
             z = torch.cat([z[..., : self.still], z[..., self.still :] * at_key(curves[0], self.beyond["calm"])[..., None]], -1)
         return torch.cat([c, z], -1)
 
-    def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):
+    def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False, changes=()):
         """The sound; with `twice`, a second one too, which differs only in what is drawn: breath, and life."""
         length = f0.shape[1] * HOP
         if start is None:
@@ -398,6 +419,8 @@ class Voice(nn.Module):
             tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air * 10 ** (self.breath / 20)
             if self.beyond:
                 air = air * 10 ** (at_key(f0, self.beyond["breath"]) / 20)[..., None]
+            if self.stir and changes:
+                air = air * 10 ** (stirred(changes, self.stir, air.shape[1], hertz(size, f0.device)) / 20)
             both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
             if self.beyond:
                 both = lifted(both, level, at_key(f0, self.beyond["lift"]))
