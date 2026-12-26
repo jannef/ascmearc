@@ -252,6 +252,50 @@ fn what_has_no_room_is_not_kept() {
     assert!(kept.bytes <= KEPT);
 }
 
+/// Two voices with the same line are moved each for itself, no breath by more than a quarter of the
+/// rest beside it; and what a third voice sings moves neither.
+#[test]
+fn no_two_come_in_quite_together() {
+    let line = "z2 C z E z/16 F z7/16 G z/|\nw: a ma a a\n";
+    let words = |k: u32| WORDS.replace('1', &k.to_string());
+    let perf = format!(
+        "{}{}[loop]\nfrom = \"1\"\nrest = \"1/1\"\n",
+        words(2),
+        words(3)
+    );
+    // Of each breath of the voice: where it is written, where it ends, and how far it is moved.
+    let of = |third: &str, apart: f64, voice: u16| -> Vec<[i64; 3]> {
+        let piece = timed(&format!("{line}V:2\n{line}V:3\n{third}\n"), &perf);
+        let breaths = (0..).map_while(|k| piece.breath(k));
+        let own = breaths.zip(moved(&piece, |_| apart));
+        own.filter(|(breath, _)| breath.channel == voice)
+            .map(|(breath, by)| [breath.at, breath.at + breath.length as i64, by])
+            .collect()
+    };
+    let [one, two] = [0, 1].map(|voice| of("z7 C|\nw: a", 0.1, voice));
+    assert!(one.iter().zip(&two).all(|(a, b)| a[..2] == b[..2]));
+    assert!(one.iter().zip(&two).any(|(a, b)| a[2].abs_diff(b[2]) > 80));
+    for (voice, own) in (0..).zip([one, two]) {
+        assert_eq!(own.len(), 4);
+        for pair in own.windows(2) {
+            let rest = pair[1][0] - pair[0][1];
+            assert!(pair.iter().all(|breath| 4 * breath[2].abs() <= rest));
+        }
+        assert_eq!(of("C z6 C|\nw: a a", 0.1, voice), own);
+        assert!(
+            of("z7 C|\nw: a", 0.0, voice)
+                .iter()
+                .all(|breath| breath[2] == 0)
+        );
+    }
+    // And it is heard.
+    let mut own = artist(true);
+    own.apart = 0.1;
+    let artists = Arc::new(Artists::from([("someone".into(), own)]));
+    let mut moved = stream(TWO, "").sung_by(artists, 2).expect("it is sung");
+    assert!(heard(&mut moved, 5.0, 480) != heard(&mut sung(TWO, ""), 5.0, 480));
+}
+
 /// In the middle of a breath, the work before the first block is done a piece at a time, and the sound
 /// is the same; in a hurry that breath is left out, and the next is sung.
 #[test]
