@@ -2,13 +2,14 @@
 //! one thread: 10 s of song by 1, 8, and 32 voices in turn, 8 frames at a time as the music's render
 //! thread asks for them, on weights of no meaning, with the shape of the singers' own unless
 //! `NODES` says how many nodes; then the filter that lies on a made voice, at every step
-//! and at none, and a phrase of 6 s by the performer, all its draws made. It prints the share of
+//! and at none, what a breath's consonants ask of it, and a phrase of 6 s by the performer, all its draws made. It prints the share of
 //! real time and the slowest block. Nothing is played.
 
 use std::time::Instant;
 
 use ascmearc_neural::{
-    Asked, Desk, Filter, HOP, Network, Note, Performer, RATE, Shape, Sieve, Singer, Voice, Wish,
+    Asked, Bends, Consonant, Desk, Filter, HOP, Held, Network, Note, Peak, Performer, Pose, RATE,
+    Shape, Sieve, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -65,7 +66,54 @@ pub fn run(args: &[String]) -> Result<(), String> {
         );
     }
     filter();
+    consonants();
     phrase()
+}
+
+/// What 40 consonants of a breath of 10 s, a nasal each, ask of the filter: at every step.
+fn consonants() {
+    let made = Consonant {
+        mouth: [[2000.0, 0.5, 20.0]; 5],
+        into: 0.045,
+        out: 0.045,
+        shut: 0.012,
+        nose: Some([270.0, -1.0, 100.0]),
+        dip: [1800.0, 500.0],
+        ..Consonant::default()
+    };
+    let one = |k: u8| Held {
+        made,
+        at: 0.25 * f32::from(k),
+        to: 0.25 * f32::from(k) + 0.2,
+        pace: 1.0,
+        ..Held::default()
+    };
+    let bends = Bends::new(&(0..40).map(one).collect::<Vec<_>>(), 10.0, 1.0, 1);
+    let peak = Peak {
+        hertz: 1000.0,
+        width: 200.0,
+        level: 0.0,
+    };
+    let pose = Pose {
+        hertz: 440.0,
+        tilt: 6.0,
+        lowpass: 9000.0,
+        peaks: [peak; 6],
+        ..Pose::default()
+    };
+    let steps = 10 * RATE as usize / Filter::STEP;
+    let start = Instant::now();
+    let bent = (0..steps).filter(|step| {
+        let t = (step * Filter::STEP) as f32 / RATE as f32;
+        bends.gains(t, &pose).is_some()
+    });
+    let bent = bent.count();
+    let took = start.elapsed().as_secs_f64();
+    println!(
+        "40 consonants in 10 s: {:.3} % of one thread, {:.1} us for each of the {bent} steps they change",
+        10.0 * took,
+        1e6 * took / bent as f64,
+    );
 }
 
 /// The filter on 10 s of a voice.

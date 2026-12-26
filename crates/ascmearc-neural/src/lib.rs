@@ -16,6 +16,8 @@
 //!
 //! A [`Filter`] changes a voice that is made already, 800 times a second, quicker than its own frames
 //! can: what a consonant does to it. A [`Sieve`] is one thread's room for that, as a `Desk` is.
+//! [`Bends`] ask it for what the consonants of a breath do, each a [`Consonant`] in its place
+//! ([`Held`]), to a mouth that stands in a [`Pose`].
 //!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
@@ -43,6 +45,7 @@
 
 extern crate alloc;
 
+mod bend;
 mod chance;
 pub mod curves;
 mod file;
@@ -55,9 +58,11 @@ mod sound;
 mod strokes;
 #[cfg(test)]
 mod test_support;
+mod tract;
 mod transform;
 mod voice;
 
+pub use bend::{Bends, Consonant, Held};
 pub use file::Fault;
 pub use filter::{Filter, Sieve};
 pub use limiter::Limiter;

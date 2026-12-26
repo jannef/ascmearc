@@ -46,7 +46,7 @@ const HELD: usize = NEAR + 1;
 const KEPT: usize = SPAN / 2 + NEAR * HOP;
 
 /// A decibel, as the logarithm of a strength.
-const DB: f32 = LN_10 / 20.0;
+pub(crate) const DB: f32 = LN_10 / 20.0;
 const HZ: f32 = RATE as f32;
 
 /// For each bin the first of the three points of a curve it lies between, and their shares.
