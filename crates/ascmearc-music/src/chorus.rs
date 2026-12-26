@@ -43,6 +43,8 @@ const AHEAD: i64 = 4;
 /// Seconds more than it is asked for that a chorus makes ready before it begins: a breath that begins
 /// soon after has not had the time before it that others have.
 const SOON: i64 = 1;
+/// Seconds that no breath lasts.
+const LONGEST: i64 = 60;
 /// Pieces of work a second for each breath on its way. Each second of one has some 50 with 4 draws, and
 /// 90 with 16, at most 60 of them before its first sample.
 const PIECES: u64 = 130;
@@ -199,12 +201,25 @@ impl Chorus {
         if hurry {
             let resampler = &self.resampler;
             self.coming.retain(|coming| coming.covers(to, resampler));
+            return true;
         }
-        self.give(to);
-        let resampler = &self.resampler;
-        let open = |k: &usize| !self.coming[*k].covers(to, resampler);
-        let next = (0..self.coming.len()).filter(open);
-        let Some(k) = next.min_by_key(|k| self.coming[*k].done(resampler)) else {
+        // One breath is finished before the next, the shortest first, so that a hurry leaves out few.
+        // After those that sound soon, the first sound of each whose work should have begun before now.
+        let rate = i64::from(self.rate);
+        let ahead = self.position as i64 + AHEAD * rate;
+        let wants = |coming: &Coming, resampler: &Resampler| {
+            let begun = coming.done || !coming.sound.is_empty();
+            let after = match coming.covers(to, resampler) {
+                false => 0,
+                true if !begun && coming.at - lead(&coming.breath) < ahead => LONGEST * rate,
+                true => return None,
+            };
+            Some(coming.breath.length as i64 + after)
+        };
+        self.give(wants);
+        let next = self.coming.iter().enumerate();
+        let next = next.filter_map(|(k, coming)| Some((wants(coming, &self.resampler)?, k)));
+        let Some((_, k)) = next.min() else {
             return true;
         };
         self.help(k, Duration::from_millis(1));
@@ -237,7 +252,8 @@ impl Chorus {
     fn catch_up(&mut self, to: i64) -> usize {
         let mut late = 0;
         self.take_back(Duration::ZERO);
-        self.give(to);
+        let ahead = AHEAD * i64::from(self.rate);
+        self.give(|coming, resampler| coming.spare(to, ahead, resampler));
         for k in 0..self.coming.len() {
             while !self.coming[k].covers(to, &self.resampler) {
                 late += 1;
@@ -263,16 +279,18 @@ impl Chorus {
     /// Does the work that is due after so many frames more, up to the stream's sample `to`, or gives it
     /// to others.
     fn work_ahead(&mut self, frames: usize, to: i64) {
+        let ahead = AHEAD * i64::from(self.rate);
+        let spare = |coming: &Coming, resampler: &Resampler| coming.spare(to, ahead, resampler);
         if self.hands.is_some() {
-            return self.give(to);
+            return self.give(spare);
         }
         let rate = u64::from(self.rate);
         self.owed += frames as u64 * PIECES * self.coming.len() as u64;
         while self.owed >= rate {
             self.owed -= rate;
-            let done = |k: &usize| self.coming[*k].done(&self.resampler);
-            let open = (0..self.coming.len()).filter(|k| self.open(*k, to));
-            let Some(k) = open.min_by_key(done) else {
+            let all = self.coming.iter().enumerate();
+            let open = all.filter_map(|(k, coming)| Some((spare(coming, &self.resampler)?, k)));
+            let Some((_, k)) = open.min() else {
                 self.owed = 0;
                 break;
             };
@@ -280,27 +298,19 @@ impl Chorus {
         }
     }
 
-    /// Whether breath `k` is here, and there is work on it that may be done at the stream's sample `to`.
-    fn open(&self, k: usize, to: i64) -> bool {
-        let coming = &self.coming[k];
-        let until = to + AHEAD * i64::from(self.rate);
-        coming.making.is_some() && (coming.sound.is_empty() || coming.done(&self.resampler) < until)
-    }
-
-    /// Gives every breath that is open at the stream's sample `to` to those who help, if any do. One that
-    /// broke off with them stays, and is made when it is needed.
-    fn give(&mut self, to: i64) {
-        let rate = i64::from(self.rate);
-        for k in 0..self.coming.len() {
-            if self.open(k, to) {
-                let coming = &mut self.coming[k];
-                let spare = (coming.done(&self.resampler) - to) * 1_000_000 / rate;
-                let Some(hands) = &mut self.hands else {
-                    return;
-                };
-                if let Some(making) = coming.making.take_if(|making| !making.broken) {
-                    hands.give(coming.serial, spare, making);
-                }
+    /// Gives every breath that is here and wants work to those who help, if any do: in so many samples, as
+    /// `wants` says. One that broke off with them stays, and is made when it is needed.
+    fn give(&mut self, wants: impl Fn(&Coming, &Resampler) -> Option<i64>) {
+        let Some(hands) = &mut self.hands else {
+            return;
+        };
+        for coming in &mut self.coming {
+            let Some(spare) = wants(coming, &self.resampler) else {
+                continue;
+            };
+            if let Some(making) = coming.making.take_if(|making| !making.broken) {
+                let spare = spare * 1_000_000 / i64::from(self.rate);
+                hands.give(coming.serial, spare, making);
             }
         }
     }
@@ -489,6 +499,13 @@ impl Coming {
                 None => to <= self.at - resampler.steps(0.3) / resampler.stride(),
                 Some(_) => resampler.needs(self.step(to, resampler)) <= self.sound.len() as i64,
             }
+    }
+
+    /// How many samples after the stream's sample `to` its next work must be done, where any may be done
+    /// already: at most `ahead` of them, but for its beginning.
+    fn spare(&self, to: i64, ahead: i64, resampler: &Resampler) -> Option<i64> {
+        let spare = self.done(resampler) - to;
+        (!self.done && (self.sound.is_empty() || spare < ahead)).then_some(spare)
     }
 
     /// The stream's sample up to which its sound is done; its beginning before there is any.
