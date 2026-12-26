@@ -183,3 +183,21 @@ and women apart, it passes if
 - the typical miss of a band is no worse than 1.9 dB (women) and 2.3 (men), the mended `plain`'s.
 
 All three must hold before the owner is asked to listen to it.
+
+Result of `plain-m1` at 10,000 steps: **it fails.** Its bands move within a third of the real in nearly all bands and rates, women and
+men: what the movement's distance was for. But a band is 3.0 dB off (women) and 3.1 (men) at its middle voice, against 1.9 and 2.3,
+mostly too weak above 4.5 kHz.
+
+A fault in the judging, found by it: one seed gave every take the same four standing noises, and that draw was an extreme voice (7.1 dB
+off; the other seven 2.1 to 4.5). From 02:10 on a network with standing noises is judged at their middle (`--stray 0`, now what
+`sing.py` does unasked), which is the voice that would be used. The distance was still falling, so the run goes on; the same three
+conditions are asked of it at 20,000 steps.
+
+Result at 20,000 steps (validation distance 1.156, still falling slowly): **it fails, by less.** Movement passes, women and men, at
+every rate. Noise: women -3, -5, 0, +5 dB from the four bands' edges up, men -2, 0, 1, 4; the bound was 3. Bands: 2.6 dB off (women,
+bound 1.9) and 2.5 (men, bound 2.3), 3 to 6 dB too weak above 8 kHz.
+
+`plain-m2` (02:33, before any result): the same without standing noises (`--chance 4 --still 0`), one change. The guess: the network puts
+part of a singer's own timbre into them, and their middle is then nobody's. It holds if the bands come under 1.9 and 2.3 dB at 20,000
+steps while the movement stays within a third. If the bands stay over 2.4 in both, the standing noises were not the cause. The three
+conditions for the owner's ear stay as they are.

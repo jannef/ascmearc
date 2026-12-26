@@ -2,7 +2,8 @@
 //! measure, each difference over the one two real takes of a singer have.
 
 use super::dsp::{RATE, in_booth, mean, read_wav};
-use super::ear::{Measure, Notes, TERMS, THINGS, hear};
+use super::ear::{Measure, Notes, SECOND, TERMS, THINGS, hear};
+use super::hearing::Pool;
 use super::sing::{Song, VOWELS};
 use std::path::Path;
 
@@ -58,6 +59,13 @@ pub(super) fn manifest(text: &str) -> Result<Vec<Take>, String> {
     .collect()
 }
 
+/// A file's samples, at `RATE`.
+pub(super) fn sound(path: &Path) -> Result<Vec<f64>, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let (rate, x) = read_wav(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(if rate == RATE { x } else { at_rate(&x, rate) })
+}
+
 impl Take {
     /// Its samples in the folder of the collections.
     pub(super) fn samples(&self, material: &Path) -> Result<Vec<f64>, String> {
@@ -66,7 +74,12 @@ impl Take {
         if checksum(&bytes) != self.sum {
             return Err(format!("{}: not the manifest's file", self.file));
         }
-        let (rate, x) = read_wav(&bytes).map_err(|e| format!("{}: {e}", self.file))?;
+        self.cut(&bytes)
+    }
+
+    /// Its seconds of a file's bytes, whatever that holds in the recording's place.
+    pub(super) fn cut(&self, bytes: &[u8]) -> Result<Vec<f64>, String> {
+        let (rate, x) = read_wav(bytes).map_err(|e| format!("{}: {e}", self.file))?;
         let at = |seconds: f64| ((seconds * f64::from(rate)) as usize).min(x.len());
         let part = x.get(at(self.from)..at(self.from + self.song.end));
         let x = part.ok_or(format!("{}: no such seconds", self.file))?;
@@ -113,9 +126,23 @@ pub(super) type Terms = [Option<f64>; TERMS.len()];
 /// What a measure costs that the real take has and ours has not, in usual differences.
 const MISSED: f64 = 3.0;
 
+/// The second score's terms that are no difference between two takes: the colour, already a
+/// distance from real moments, over the one real takes have.
+fn is_colour(term: usize) -> bool {
+    ["hollow", "glare"].contains(&TERMS[term])
+}
+
+/// Those whose measures add up, being shares of one loudness.
+fn is_sum(term: usize) -> bool {
+    is_colour(term) || TERMS[term] == "breath"
+}
+
 pub(super) struct Judge {
     /// What two real takes of one singer differ by, for each measure.
     usual: Vec<f64>,
+    /// The same for the terms that are sums.
+    whole: [f64; TERMS.len()],
+    pub(super) pool: Pool,
     /// How many pairs of takes that comes from.
     pub(super) pairs: usize,
 }
@@ -123,7 +150,7 @@ pub(super) struct Judge {
 impl Judge {
     /// A judge who has heard `takes`, real ones: what two of them, of one singer in one manner, on one
     /// vowel, near in pitch but not of one recording, differ by.
-    pub(super) fn new(takes: &[(&Take, Vec<Measure>)]) -> Result<Judge, String> {
+    pub(super) fn new(takes: &[(&Take, Vec<Measure>)], pool: Pool) -> Result<Judge, String> {
         let key = |take: &Take| {
             mean(
                 &take
@@ -155,7 +182,16 @@ impl Judge {
             let off: Vec<f64> = off.map(|d| d * d).collect();
             mean(&off).sqrt().max(takes[0].1[k].floor)
         };
+        let whole = |term: usize| {
+            let each = pairs
+                .iter()
+                .flat_map(|(a, b)| [added(a, b, term), added(b, a, term)]);
+            let each: Vec<f64> = each.flatten().map(|d| d * d).collect();
+            mean(&each).sqrt().max(1e-6)
+        };
         Ok(Judge {
+            pool,
+            whole: std::array::from_fn(whole),
             usual: (0..takes[0].1.len()).map(usual).collect(),
             pairs: pairs.len(),
         })
@@ -166,7 +202,7 @@ impl Judge {
         // A real take is cut there; ours goes on into its release.
         let end = (song.end * f64::from(RATE)) as usize;
         let x = &x[..end.min(x.len())];
-        hear(&in_booth(x), &song.notes)
+        hear(&in_booth(x), &song.notes, (&self.pool, None))
     }
 
     /// Each measure's difference over the usual one.
@@ -203,21 +239,45 @@ impl Judge {
                 (sum.0, sum.1) = (sum.0 + cost, sum.1 + 1.0);
             }
         }
-        sums.map(|(sum, count)| (count > 0.0).then(|| (sum / count).sqrt()))
+        let mut terms = sums.map(|(sum, count)| (count > 0.0).then(|| (sum / count).sqrt()));
+        for (k, term) in terms.iter_mut().enumerate().filter(|(k, _)| is_sum(*k)) {
+            *term = added(ours, real, k).map(|off| off / self.whole[k]);
+        }
+        terms
     }
 }
 
-/// The takes' terms, each the mean of those that have it; and the score, the mean of the five things
-/// heard, a thing's terms sharing its place.
+/// A term that is a sum over its measures, none where one of the two has none.
+fn added(ours: &[Measure], real: &[Measure], term: usize) -> Option<f64> {
+    let own = ours.iter().zip(real).filter(|(m, _)| m.term == term);
+    own.map(|(a, b)| match is_colour(term) {
+        true => a.value,
+        false => Some((a.value? - b.value?).abs()),
+    })
+    .sum()
+}
+
+/// The takes' terms, each the mean of those that have it; and the score, the plain mean of the second
+/// score's terms.
 pub(super) fn total(takes: &[Terms]) -> (Terms, f64) {
     let mut whole: Terms = [None; TERMS.len()];
     for (k, term) in whole.iter_mut().enumerate() {
         let all: Vec<f64> = takes.iter().filter_map(|t| t[k]).collect();
         *term = (!all.is_empty()).then(|| mean(&all));
     }
+    let known: Vec<f64> = whole[SECOND..TERMS.len() - 1]
+        .iter()
+        .flatten()
+        .copied()
+        .collect();
+    (whole, mean(&known))
+}
+
+/// The first score, of the same terms: the mean of its five things heard.
+pub(super) fn first(whole: &Terms) -> f64 {
     let things = THINGS.iter().filter_map(|of| {
         let terms: Vec<f64> = whole[of.clone()].iter().flatten().copied().collect();
         (!terms.is_empty()).then(|| mean(&terms))
     });
-    (whole, mean(&things.collect::<Vec<_>>()))
+    mean(&things.collect::<Vec<_>>())
 }
