@@ -233,4 +233,5 @@ so on that song the comparison leans towards **brass**.
 | kept single notes: soft, middle, loud | 3 dB | 2.88, 1.82, **3.34** | 2.90, 1.93, **4.00** |
 | the other horn player, "all" | told only | 4.22 | 4.31 |
 
-The same in everything, with the same two misses: so it is the material and not the seed. The loud miss sits in the loud notes above key 62 (four notes, 4.4 dB): the players have few of those, and the last round has to count them more. Seed 1 stays in use.
+The same in everything, with the same two misses: so it is the material and not the seed. Note by note, both seeds: the loud notes from key 60 up are the bad ones (3.1 to 8.5 dB at keys 60, 62, 65, 68), those at 43 and 57 are right (1.3 to 2.5); one soft
+note at 64 is as far off (9.4, 7.9). So the upper register of single notes is the weak place, loud above all; the likely cause is too few lessons there, not shown yet. The last round counts them more, which will show it. Seed 1 stays in use.
