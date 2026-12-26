@@ -129,3 +129,5 @@ cheaper; not worth its trouble.
 - The network knows 44.1 kHz only. At 48 the frames' spacing and the tables must be made anew (not tried), or the sound be turned to the other rate.
 - AVX2 chosen at run time: the game is built for plain x86-64.
 - One network with words, in place of two.
+
+**Open: the rule by pitch.** Since this trial `sing.py` sings `free` with less breath and a calmer chance under F#3, and makes up missing loudness over G5 (`[reach]` in `../singer/singers.toml`, `at_key` and `lifted` in `../singer/hybrid.py`). `live` has none of it: its low men and high sopranos sound as before the rule, and `export.py` switches it off to compare like with like. It comes in when the network that also sings words is settled. The loudness needs a frame's own strength averaged over a quarter of a second, 0.12 s ahead: more waiting, next to no work.

@@ -48,6 +48,7 @@ shared, out = pathlib.Path(shared), pathlib.Path(out)
 out.mkdir(parents=True, exist_ok=True)
 torch.set_num_threads(1)
 voice, singers = sing.load(checkpoint)
+voice.beyond = None  # the rule by pitch, which the Rust side does not have yet
 voice.stray = 0.0
 
 rows = {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}
