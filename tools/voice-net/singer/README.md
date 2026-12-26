@@ -320,6 +320,7 @@ Weights older than `dc416901e` learned on the material's old loudness scale, whi
 | `free-e4-20000` | `61827cf0…277a0505` | `ec7bce60d` | `free 1 --chance 8 --still 4 --movement 1 --reach --ceiling` |
 | `free-e4-rest-20000` | `5b1a198d…3a6df38` | `5a9ffe07f` | the same weights, with the standing noises at 0.4488, -0.4167, 0.2091, -0.2852 (`rest`) |
 | `free-e4-second-rest-20000` | `3792bfbc…50e9f69` | `70c21b6d6` | as `free-e4` with seed 2, 20,000 steps; standing noises at 0.1373, 0.5159, 0.0812, -0.0207 |
+| `free-e5-rest-20000` | `1176de6a…3f9fa66` | `f09eefe93` | as `free-e4`, with `--guard --hold FILE`; standing noises at 0.5268, -1.8115, 0.7159, 0.0330; **fails, not in use** |
 
 `plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
 
@@ -644,3 +645,22 @@ So the noise figures of men above in this file are too harsh by up to some 1.7 d
 
 **The Rhinemaidens are chosen** (told 11:14). The owner, of the trio with the vibrato set by hand against the one from the performer alone: "i think the second is better overall". So `woglinde`, `wellgunde` and `flosshilde` in `singers.toml` have the farther set's voices and sing as the performer does for two halves each. The first set, `*_far` and the hand-set vibrato (`swing`) are gone from the data and the code.
 **Here the ear went against the measure**, which had the first of the two farther apart in all three pairs: distance between ways of singing is no aim in itself. It said how different, not how good; a vibrato bent by hand also slowed the steps between notes. This is closed; no more variants.
+
+Result of `free-e5` at 20,000 steps (47 minutes; read 11:47, with standing set 38 of 49 as the chooser gave it; no step left out): **the leaps are gone, and it fails: too much noise, and men's bands. `free-e4-rest` stays in use.**
+
+1. *Do the leaps go?* **Yes.** No row of the log over 3; of 8000 sounds drawn as in training 20 were over 10 dB, none over 20.
+2. *Is what validation showed there in all unlearned takes?* **No.** On the 28 held groups (29 takes of men, 15 of women) the men's noise at 200-1200 Hz is 0.3 dB too clean. So the -6.3 of the fourth look is not explained by takes being unlearned; it came of those few takes, of the measure's fault, or of chance. The held takes do not become the measure by this question.
+3. *No worse than `free-e4`?* **Worse.**
+
+| | `free-e4-rest`, women | men | `free-e5-rest`, women | men | bound |
+|---|---|---|---|---|---|
+| bands, mean of 8 draws, dB | 1.49 | 1.49 | 1.96 | **2.62** | 2.44, 2.38 |
+| noise between partials, four bands, dB | 0.4, 1.4, 0.6, 2.8 | **-3.1**, -1.4, -1.1, 2.0 | 2.1, 0.0, 3.0, **4.4** | -0.2, -1.4, 2.9, **4.9** | 3 |
+| the same on the held takes | 1.0, -0.1, -1.0, 1.7 | -1.7, 0.1, 0.3, 1.6 | 2.7, 1.3, 1.2, 4.7 | -0.3, 0.3, 4.8, 3.5 | |
+| jumps a minute, on takes | 0.0 | 0.3 | 0.4 | 0.2 | 7.0, 4.2 |
+| the most jumps a minute, performed | 1.8 | 1.4 | 3.1 | 2.5 | 7.0, 4.2 |
+
+Movement passes in both. (`free-e4` has learned the held takes, `free-e5` has not.) Which of the two changes cost it, or whether the standing set did, is not told apart: one seed. The first judging stopped for want of a data file and was run again; two empty tables it had left were deleted.
+
+**A short room about the leaps: the distance refuses it too** (read 11:47). The performer agent's question: does the training's distance want the old note ringing on? Noise falling by 60 dB in 0.10, 0.15 or 0.20 s, 13 to 22 dB under the voice, on `free-e4`, only in windows of 0.25 s about changes of 3 to 14 semitones; 183 batches of men, 144 of women. **In all 24 cases the distance grows**, the more the louder the room: men +0.004 to +0.035, women +0.007 to +0.060, each at least 7 standard errors; the same between 100 and 1500 Hz alone. The mildest costs least.
+So training with a room would not be asked for by this distance. It does not say there is no room in the recordings: the test's room is plain noise with one decay for all pitches, and it says nothing of a room under -22 dB.
