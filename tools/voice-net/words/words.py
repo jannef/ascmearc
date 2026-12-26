@@ -26,7 +26,8 @@ from scipy.signal import resample_poly
 import hybrid
 import mouth
 import signs
-from judge import frames, open_net, perform
+from breath import breath
+from judge import frames, open_net
 from limit import limited
 from measure import HOP, RATE
 from phrases import LEAD, SINGERS, STEP, TAIL, Phrase, knows
@@ -78,7 +79,7 @@ def performed(laid, net, who, manner, seed):
     knows_, now = knows(notes, length, "ah", manner)
     phrase = Phrase("", "", "", 0, notes, knows_, now, None)
     mean = net.who(torch.tensor([SINGERS.index(s.split(":")[0]) for s in who.split(",")])).mean(0, keepdim=True).detach()
-    return first / 100, frames(perform(net, [phrase], seed, 1.0, "cpu", mean)[0])
+    return first / 100, frames(breath(net, phrase, mean, seed, laid.loud))
 
 
 def curves(laid, net, who, manner, seed):
