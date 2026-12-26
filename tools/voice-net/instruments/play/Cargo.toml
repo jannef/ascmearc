@@ -1,0 +1,13 @@
+[package]
+name = "play"
+description = "One solo line on an instrument of the game: by its own rules, or by a performance's curves."
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ascmearc-synth = { path = "../../../../crates/ascmearc-synth", features = ["serde"] }
+toml = "1"
+
+# Alone: no member of the game's workspace.
+[workspace]
