@@ -346,7 +346,7 @@ fn a_fight_with_casters_replays_and_saves() {
 
 #[test]
 fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
-    // The kobold stands between the nymph and the player: no clear line, but a seeking bolt
+    // The kobold stands between the caster and the player: no clear line, but a seeking bolt
     // needs none.
     let map = "\
 ############
@@ -355,14 +355,21 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 #..........#
 ############
 ";
-    let mut w = world(map, "nymph", "kobold");
-    let caster = first_of(&w, "nymph");
+    let mut w = scene(map)
+        .file(
+            "data/creatures/odd.toml",
+            "[[creature]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"o\"\nfg = \"#808080\"\n\
+         weight = 30000\nfaction = \"kobolds\"\ncombat = \"caster\"\nrange = 6\nmana = 100\n\
+         spells = [\"magic_missile\"]\n",
+        )
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', "creature = \"odd\"")
+        .legend('f', "creature = \"kobold\"")
+        .start("hp = 400")
+        .world();
+    let caster = first_of(&w, "odd");
     let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
-    w.state.actors.get_mut(&caster).expect("there").mana = 1000;
-    // The player transfixed already: the magic missile is what is left.
-    let (player, transfixed) = (w.state.player, status(&w, "transfixed"));
-    w.afflict(player, transfixed, 2, None, &mut Vec::new());
     let missile = w.content.spell_id("magic_missile").expect("a spell");
     let at = w.player_pos();
     let cast = w.creature_spell(caster, w.state.player, at);
