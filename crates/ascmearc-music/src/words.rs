@@ -27,6 +27,7 @@ use ascmearc_synth::sound::{FORMANTS, Formants, Part, Singer, Vowel, VowelRow};
 use crate::Error;
 use crate::packed::{ONE, Ramp, RampParam};
 use crate::playback::Refusal;
+use crate::together::{self, Together};
 
 /// Whose mouth, at size 1, the table's consonants are written for.
 const REFERENCE: Part = Part::Alto;
@@ -71,6 +72,9 @@ pub struct Alphabet {
     /// The five vowels of each kind of voice: given by the program, from the synthesiser's own rows.
     #[cfg_attr(feature = "serde", serde(skip))]
     pub vowels: Vec<VowelRow>,
+    /// How the networks' singers sing together: given by the program, from beside the singers' own numbers.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub together: Together,
 }
 
 /// How a language says its consonants. Only a network's voice reads it.
@@ -297,6 +301,7 @@ impl Alphabet {
         let share = 0.0..=1.0;
         // A consonant is packed as at most twice its own length.
         let times = 0.5..=2.0;
+        self.together.check()?;
         for (name, x, range) in [
             ("share", self.share, &share),
             ("least", self.least, &share),
@@ -427,6 +432,7 @@ pub(crate) fn lay(
     ipa: &Alphabet,
     language: &Language,
 ) -> Result<Sung, Refusal> {
+    let score = &together::spread(score, mouths, &ipa.together)?;
     let mut sung = Sung {
         score: score.clone(),
         ends: score.notes.iter().map(|n| n.end()).collect(),
@@ -437,7 +443,7 @@ pub(crate) fn lay(
     let mut layer = Layer {
         ipa,
         weak: language.weak_stop,
-        tempo: &score.tempo,
+        grid: Grid(&score.tempo),
         made: Vec::new(),
         signed: Vec::new(),
         out: &mut sung,
@@ -461,12 +467,47 @@ pub(crate) fn lay(
     Ok(sung)
 }
 
+/// The finest places of a piece, its tempo map's.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Grid<'a>(pub(crate) &'a TempoMap);
+
+impl Grid<'_> {
+    /// `at` in ticks.
+    pub(crate) fn ticks(&self, at: Time) -> Result<u64, Error> {
+        (self.0.ticks(at)).ok_or_else(|| Error::invalid(format!("{at} is off the grid")))
+    }
+
+    /// `seconds` in ticks, at the tempo just before `at`.
+    pub(crate) fn length(&self, seconds: f64, at: u64) -> u64 {
+        let segments = self.0.segments();
+        let k = segments.partition_point(|s| s.from() < at).max(1) - 1;
+        let whole = segments[k].period() as f64 / self.0.base() as f64;
+        (seconds / whole * self.0.grid() as f64) as u64
+    }
+
+    /// The seconds from `from` to `to`, over every turn of the tempo between.
+    pub(crate) fn seconds(&self, from: u64, to: u64) -> Result<f64, Error> {
+        let (from, to) = (self.0.seconds(from), self.0.seconds(to));
+        let long = to.zip(from).and_then(|(to, from)| to.checked_sub(from));
+        let long = long.ok_or_else(|| Error::invalid("a syllable past the piece's end"))?;
+        Ok(long.num() as f64 / long.den() as f64)
+    }
+
+    /// `ticks` as the score counts.
+    pub(crate) fn time(&self, ticks: u64) -> Result<Time, Error> {
+        let grid = i64::try_from(self.0.grid()).ok();
+        (i64::try_from(ticks).ok().zip(grid))
+            .and_then(|(t, grid)| Time::new(t, grid))
+            .ok_or_else(|| Error::invalid("a word past the arithmetic"))
+    }
+}
+
 /// The work of laying a breath's words out.
 struct Layer<'a> {
     ipa: &'a Alphabet,
     /// The language's weak stops.
     weak: Option<WeakStop>,
-    tempo: &'a TempoMap,
+    grid: Grid<'a>,
     /// The phones made: whose, of which sign.
     made: Vec<(&'a Singer, usize)>,
     /// The networks' signs.
@@ -491,20 +532,20 @@ impl<'a> Layer<'a> {
         }
         let score = &self.out.score;
         let note = score.notes[self.note as usize];
-        let (mut onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
+        let (mut onset, end) = (self.grid.ticks(note.onset)?, self.grid.ticks(note.end())?);
         // What is free before it: up to the voice's last note, or where the piece or its loop begins.
-        let turn = score.looped.map_or(Ok(0), |l| self.ticks(l.from))?;
+        let turn = score.looped.map_or(Ok(0), |l| self.grid.ticks(l.from))?;
         let mut free = if onset >= turn { turn } else { 0 };
         let before = score.notes[..self.note as usize].iter();
         if let Some(last) = before.rev().find(|n| n.channel == note.channel) {
-            free = free.max(self.ticks(last.end())?);
+            free = free.max(self.grid.ticks(last.end())?);
         }
         // And after it: up to the voice's next note, or where the piece ends.
-        let mut until = self.ticks(score.length)?;
+        let mut until = self.grid.ticks(score.length)?;
         let after = score.notes[self.note as usize + 1..].iter();
         for next in after.filter(|n| n.channel == note.channel).take(1) {
-            let onset = self.ticks(next.onset)?;
-            until = until.min(onset.saturating_sub(self.length(self.ipa.free, onset)));
+            let onset = self.grid.ticks(next.onset)?;
+            until = until.min(onset.saturating_sub(self.grid.length(self.ipa.free, onset)));
         }
         let rest = (self.ipa.spill * until.saturating_sub(end) as f64) as u64;
         let mut read = Vec::with_capacity(words.len());
@@ -513,7 +554,7 @@ impl<'a> Layer<'a> {
                 word: first + k,
                 why,
             })?;
-            read.push((self.ticks(word.at)?, syllable));
+            read.push((self.grid.ticks(word.at)?, syllable));
         }
         let start = read[0].1.signs[read[0].1.vowel];
         let mut vowel = self.phone(singer, start)?;
@@ -564,9 +605,9 @@ impl<'a> Layer<'a> {
             let mut weak = vec![0.0; sounds.len()];
             if let (None, Some(rule), Some((_, syllable))) = (singer, self.weak, next) {
                 let until = read.get(k + 1).map_or(end, |(at, _)| *at);
-                let mut quick = self.seconds(place, until)?;
+                let mut quick = self.grid.seconds(place, until)?;
                 if let Some((before, _)) = k.checked_sub(1).map(|k| &read[k]) {
-                    quick = quick.min(self.seconds(*before, place)?);
+                    quick = quick.min(self.grid.seconds(*before, place)?);
                 }
                 let vowel = &self.ipa.sign[syllable.signs[syllable.vowel]];
                 let bare = vowel.ipa == self.ipa.weak;
@@ -580,7 +621,7 @@ impl<'a> Layer<'a> {
             } else {
                 0.0
             };
-            let need = self.length(need + glide, place);
+            let need = self.grid.length(need + glide, place);
             let (from, to) = if k == 0 {
                 let from = place.saturating_sub(need).max(free.min(place));
                 let own = read.get(1).map_or(end, |(at, _)| *at) - place;
@@ -602,7 +643,7 @@ impl<'a> Layer<'a> {
             }
             let firm = |s: usize| self.ipa.sign[s].kind() == Kind::Stop;
             let stops: f64 = (sounds.iter().filter(|(s, _)| firm(*s)))
-                .map(|&(_, hold)| self.length(hold, place) as f64)
+                .map(|&(_, hold)| self.grid.length(hold, place) as f64)
                 .sum();
             let (room, others) = ((to - from) as f64, (need as f64 - stops).max(1.0));
             let soft = ((room - stops) / others).max(self.ipa.least).min(1.0);
@@ -615,7 +656,7 @@ impl<'a> Layer<'a> {
                 }
                 let sign = &self.ipa.sign[sound];
                 let pace = pace * if firm(sound) { 1.0 } else { soft };
-                let until = (at + (pace * self.length(hold, place) as f64) as u64).min(to);
+                let until = (at + (pace * self.grid.length(hold, place) as f64) as u64).min(to);
                 let phone = self.phone(singer, sound)?;
                 if sign.vowel.is_some() {
                     self.record(RampParam::Vowel, at..until, vowel, i64::from(phone) * ONE);
@@ -649,18 +690,6 @@ impl<'a> Layer<'a> {
         Ok(())
     }
 
-    fn ticks(&self, at: Time) -> Result<u64, Error> {
-        (self.tempo.ticks(at)).ok_or_else(|| Error::invalid(format!("{at} is off the grid")))
-    }
-
-    /// `seconds` in ticks, at the tempo just before `at`.
-    fn length(&self, seconds: f64, at: u64) -> u64 {
-        let segments = self.tempo.segments();
-        let k = segments.partition_point(|s| s.from() < at).max(1) - 1;
-        let whole = segments[k].period() as f64 / self.tempo.base() as f64;
-        (seconds / whole * self.tempo.grid() as f64) as u64
-    }
-
     /// Shortens each t, k, and p of `sounds` that stands after a hiss or before the weak vowel,
     /// which comes next if `bare`, and says how much in `weak`: beside a syllable `quick` seconds
     /// long.
@@ -691,18 +720,10 @@ impl<'a> Layer<'a> {
         }
     }
 
-    /// The seconds from `from` to `to`, over every turn of the tempo between.
-    fn seconds(&self, from: u64, to: u64) -> Result<f64, Error> {
-        let (from, to) = (self.tempo.seconds(from), self.tempo.seconds(to));
-        let long = to.zip(from).and_then(|(to, from)| to.checked_sub(from));
-        let long = long.ok_or_else(|| Error::invalid("a syllable past the piece's end"))?;
-        Ok(long.num() as f64 / long.den() as f64)
-    }
-
     /// The breath sounds from `from` to `to`: from before its first beat, and past its written end.
     fn sound(&mut self, from: u64, to: u64) -> Result<(), Error> {
-        let onset = self.time(from)?;
-        let length = self.time(to)?.checked_sub(onset);
+        let onset = self.grid.time(from)?;
+        let length = self.grid.time(to)?.checked_sub(onset);
         let note = &mut self.out.score.notes[self.note as usize];
         note.onset = onset;
         note.length = length.ok_or_else(|| Error::invalid("a breath past the arithmetic"))?;
@@ -713,7 +734,7 @@ impl<'a> Layer<'a> {
     /// no sooner than half way from the step in front of it: a short note held there is heard. A
     /// network is `told` where, and its notes stay as they are written.
     fn step(&mut self, told: bool, beat: u64, (from, to): (u64, u64)) -> Result<(), Error> {
-        let at = self.time(beat)?;
+        let at = self.grid.time(beat)?;
         let ramps = &self.out.score.note_ramps;
         let (mut before, mut last) = (Fixed::ZERO, None);
         let first = ramps.partition_point(|r| r.note < self.note);
@@ -730,7 +751,7 @@ impl<'a> Layer<'a> {
                 };
                 let mut place = from + ((to - from) as f64 * leaves) as u64;
                 if let Some(last) = last {
-                    let last = self.ticks(last)?;
+                    let last = self.grid.ticks(last)?;
                     let mut steps = (self.out.sounds.iter().rev())
                         .take_while(|r| r.owner == self.note)
                         .filter(|r| r.param == RampParam::Leaves);
@@ -743,20 +764,12 @@ impl<'a> Layer<'a> {
                     }
                     break;
                 }
-                self.out.score.note_ramps[k].from = self.time(place)?;
+                self.out.score.note_ramps[k].from = self.grid.time(place)?;
                 break;
             }
             (before, last) = (r.end, Some(r.from));
         }
         Ok(())
-    }
-
-    /// `ticks` as the score counts.
-    fn time(&self, ticks: u64) -> Result<Time, Error> {
-        let grid = i64::try_from(self.tempo.grid()).ok();
-        (i64::try_from(ticks).ok().zip(grid))
-            .and_then(|(t, grid)| Time::new(t, grid))
-            .ok_or_else(|| Error::invalid("a word past the arithmetic"))
     }
 
     /// The number of `sign`'s phone for `singer`, made the first time it is asked for; a network's
@@ -833,6 +846,10 @@ impl Sung {
             .iter_mut()
             .for_each(|r| r.note = place[r.note as usize]);
         ramps.sort_by_key(|r| (r.note, r.from, r.param));
+        (self.score.words.iter_mut()).for_each(|w| w.note = place[w.note as usize]);
+        (self.score.words).sort_by_key(|w| (w.note, w.at));
+        (self.score.marks.iter_mut()).for_each(|m| m.note = place[m.note as usize]);
+        (self.score.marks).sort_by_key(|m| (m.note, m.at));
         (self.sounds.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);
         self.sounds.sort_by_key(|r| (r.owner, r.from));
     }
