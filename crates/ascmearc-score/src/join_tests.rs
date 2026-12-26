@@ -1,0 +1,176 @@
+//! Halves joined are the piece written whole; what crosses the line, and what does not.
+
+use super::*;
+use crate::expand::Limits;
+use crate::perform::file::{Defaults, Performance};
+use crate::perform::{Sources, compile_piece};
+
+fn t(n: i64, d: i64) -> Time {
+    Time::new(n, d).expect("a time")
+}
+
+fn db(n: i32) -> Fixed {
+    Fixed::int(n).expect("dB")
+}
+
+/// `voices` in 4/4 at `tempo` quarters, every note at its whole length, with `perf` after them.
+fn piece(tempo: u32, voices: &[(&str, &str)], perf: &str) -> Score {
+    let mut abc = format!("%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4={tempo}\nK:C\n");
+    let mut text = String::new();
+    for (id, music) in voices {
+        abc.push_str(&format!("V:{id}\n{music}\n"));
+        text.push_str(&format!("[[voice]]\nid = \"{id}\"\ngate = 1\n"));
+    }
+    let perf: Performance = toml::from_str(&(text + perf)).expect("toml");
+    let defaults = Defaults::standard();
+    let sources = Sources::code(&abc);
+    compile_piece(&sources, &perf, &defaults, &Limits::DEFAULT)
+        .unwrap_or_else(|e| panic!("{}", e.first()))
+        .score
+}
+
+fn seam(leave: Time, enter: Time, same: &[(u16, u16)], tied: &[u16]) -> Seam {
+    Seam {
+        leave,
+        enter,
+        same: same.to_vec(),
+        tied: tied.to_vec(),
+    }
+}
+
+/// What a listener could tell two scores apart by: the notes with their ramps, and the seconds they
+/// begin and end at, the loop, and each channel's gain and pan at each eighth.
+fn heard(s: &Score) -> impl PartialEq + fmt::Debug + use<> {
+    let seconds = |at: Time| {
+        let s = s.tempo.seconds_at(at).expect("in the piece");
+        // Whatever the grid and the base it was counted over.
+        let den = 1 << 20;
+        s.num() * den / s.den()
+    };
+    let notes: Vec<_> = (s.notes.iter())
+        .map(|n| (*n, seconds(n.onset), seconds(n.end())))
+        .collect();
+    let mut levels = Vec::new();
+    for c in 0..s.channels.len() as u16 {
+        for param in [ChanParam::Gain, ChanParam::Pan] {
+            let lane = s.lane(c, param);
+            for k in 0..=(s.length.num() * 8 / s.length.den()) {
+                levels.push(value_at(&lane, t(k, 8), true).expect("fits"));
+            }
+        }
+    }
+    (notes, s.note_ramps.clone(), s.looped, s.length, levels)
+}
+
+#[test]
+fn halves_joined_are_the_piece_written_whole() {
+    let lane = |points: &str| {
+        format!("[[lane]]\nvoices = [\"A\"]\nparam = \"gain\"\npoints = [{points}]\n")
+    };
+    let looped = |rest: u32| format!("[loop]\nfrom = \"1\"\nrest = {rest}\n");
+    let whole = piece(
+        120,
+        &[
+            ("A", "C D E2|F2 G2-|[Q:1/4=90]G2 E2|C4|"),
+            ("B", "C,4|C,4-|C,4|C,4|"),
+        ],
+        &(lane(
+            "{ at = \"1\", value = -6 }, { at = \"3\", value = 0 }, { at = \"4\", value = -3 }",
+        ) + &looped(2)),
+    );
+    let first = piece(
+        120,
+        &[("A", "C D E2|F2 G2|"), ("B", "C,4|C,4|")],
+        &(lane("{ at = \"1\", value = -6 }, { at = \"end\", value = 0 }") + &looped(0)),
+    );
+    // The second half has a bar before the line, its voices the other way about.
+    let second = piece(
+        90,
+        &[("B", "z4|C,4|C,4|"), ("A", "c4|G2 E2|C4|")],
+        &(lane("{ at = \"2\", value = 0 }, { at = \"3\", value = -3 }") + &looped(2)),
+    );
+    let seam = seam(t(2, 1), t(1, 1), &[(0, 1), (1, 0)], &[0, 1]);
+    let joined = first.join(&second, &seam).expect("they join");
+    assert_eq!(heard(&joined), heard(&whole));
+    assert_eq!(joined.channels, whole.channels);
+}
+
+#[test]
+fn a_note_past_the_line_ends_there_and_a_voice_of_its_own_is_one_more() {
+    let first = piece(120, &[("A", "C4-|C4|")], "");
+    let second = piece(120, &[("A", "C4|")], "");
+    let joined = (first.join(&second, &seam(t(1, 1), Time::ZERO, &[], &[]))).expect("they join");
+    let ids: Vec<&str> = joined.channels.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(ids, ["A", "A'"]);
+    let notes: Vec<_> = (joined.notes.iter())
+        .map(|n| (n.id, n.channel, n.onset, n.length))
+        .collect();
+    let bar = Time::WHOLE;
+    assert_eq!(notes, [(0, 0, Time::ZERO, bar), (1, 1, bar, bar)]);
+}
+
+#[test]
+fn a_tied_note_moves_from_its_level_to_the_seconds() {
+    let trim = |n: i32| format!("[piece]\ngain = {n}\n");
+    let first = piece(120, &[("A", "!p!C4|")], &trim(-2));
+    let second = piece(120, &[("A", "!f!C4|C4|")], &trim(-4));
+    let tied = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[0]);
+    let joined = first.join(&second, &tied).expect("they join");
+    let (p, f) = (first.notes[0].gain, second.notes[0].gain);
+    let louder = (f.checked_sub(p)).and_then(|d| d.checked_sub(db(2)));
+    let louder = louder.expect("fits");
+    let to = p.checked_add(louder).expect("fits");
+    assert_eq!(
+        joined.notes.iter().map(|n| n.gain).collect::<Vec<_>>(),
+        [p, to],
+        "the second's trim is in its notes"
+    );
+    let ramp = NoteRamp::new(
+        0,
+        NoteParam::Gain,
+        (t(1, 1), t(2, 1)),
+        (Fixed::ZERO, louder),
+    );
+    assert_eq!(joined.note_ramps, [ramp]);
+}
+
+#[test]
+fn a_seam_outside_the_music_or_with_nothing_to_tie_is_refused() {
+    let first = piece(120, &[("A", "C4|D4|")], "");
+    let second = piece(120, &[("A", "C4|")], "");
+    let refused = |leave, enter, tied: &[u16]| {
+        first
+            .join(&second, &seam(leave, enter, &[(0, 0)], tied))
+            .expect_err("refused")
+    };
+    assert_eq!(refused(Time::ZERO, Time::ZERO, &[]), JoinError::Place);
+    assert_eq!(refused(t(3, 1), Time::ZERO, &[]), JoinError::Place);
+    assert_eq!(refused(t(2, 1), t(1, 1), &[]), JoinError::Place);
+    assert_eq!(refused(t(2, 1), Time::ZERO, &[0]), JoinError::Untied(0));
+}
+
+#[test]
+fn a_performance_onward_is_without_what_it_does_for_the_turn() {
+    let compiled = |perf: &Performance| {
+        let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nC D E F|G F E D|C4|\n";
+        let (sources, defaults) = (Sources::code(abc), Defaults::standard());
+        compile_piece(&sources, perf, &defaults, &Limits::DEFAULT)
+            .unwrap_or_else(|e| panic!("{}", e.first()))
+            .score
+    };
+    let perf = |turn: &str, point: &str, ramp: &str| -> Performance {
+        let text = format!(
+            "[[voice]]\nid = \"1\"\n[loop]\nfrom = \"1\"\nrest = 1\n{turn}\n\
+             [[lane]]\nvoices = \"all\"\nparam = \"gain\"\n\
+             points = [{{ at = \"1\", value = -1 }}, {{ at = \"1:3\", value = 0 }}{point}]\n\
+             [[tempo.ramp]]\nfrom = \"1\"\nto = \"2\"\nbpm = 100\nstep = \"1/4\"\n{ramp}"
+        );
+        toml::from_str(&text).expect("toml")
+    };
+    let slowing = "[[tempo.ramp]]\nfrom = \"2:3\"\nto = \"end\"\nbpm = 60\nstep = \"1/4\"\n";
+    let fade = ", { at = \"2\", value = 0 }, { at = \"end\", value = -30 }";
+    let whole = perf("turn = \"2\"", fade, slowing);
+    let without = heard(&compiled(&perf("", "", "")));
+    assert_eq!(heard(&compiled(&whole.onward())), without);
+    assert_ne!(heard(&compiled(&whole)), without);
+}

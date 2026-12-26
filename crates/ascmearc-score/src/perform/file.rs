@@ -59,6 +59,7 @@
 //! | | `gate` | the gate of the same notes. An expression gives a `gain`, a `gate`, or both |
 //! | `[loop]` | `from` | a position on a bar line: after the end, the piece plays again from here |
 //! | | `rest` | seconds of silence before it does, 0 to 60 ([`Exact`]) |
+//! | | `turn` | optional, a bar line: the tempo ramps that begin in its bar or later, and the lane points there, are only for the loop (a fade, a slowing). They are left out where the piece runs on into another ([`Performance::onward`]) |
 //!
 //! The mark tables, which the defaults give whole and a piece may restate:
 //!
@@ -323,6 +324,9 @@ pub struct LoopTable {
     pub from: Spanned<String>,
     /// Seconds of silence before the turn.
     pub rest: Spanned<Exact>,
+    /// A bar line: what the performance does from here on is for the turn
+    /// ([`Performance::onward`]).
+    pub turn: Option<Spanned<String>>,
 }
 
 /// `"all"`, or a list of voice ids.

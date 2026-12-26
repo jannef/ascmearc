@@ -168,6 +168,7 @@ impl LoopTable {
         LoopTable {
             from: here(from.to_owned()),
             rest: here(Exact(rest)),
+            turn: None,
         }
     }
 }
