@@ -1,0 +1,67 @@
+# Brass: horns first
+
+Part of #4393 and #4403. Development only: nothing here is in the game, no recording and no weights are in the repository.
+
+## What our scores ask (26.12, 18:48, `asked.py`, 15 pieces)
+
+| | notes | minutes | under 0.3 s, % of notes | over 1 s | keys, 1 to 99 % of the time | joined, % | two or more on one key, % of the time | four or more keys at once |
+|---|---|---|---|---|---|---|---|---|
+| **horn** | 7188 | **113** | 48 | 27 | 39 to 72 | 42 | 34 | 44 |
+| trombone | 2259 | 38 | 47 | 24 | 34 to 66 | 34 | 16 | 0 (three: 51) |
+| Wagner tuba | 1302 | 28 | 23 | 29 | 39 to 68 | 54 | 17 | 48 |
+| trumpet | 2001 | 24 | 52 | 19 | 58 to 80 | 37 | 16 | 0 (three: 28) |
+| bass trumpet | 1277 | 15 | 45 | 16 | 49 to 71 | 26 | 3 | 0 |
+| tuba | 530 | 14 | 26 | 38 | 27 to 50 | 38 | 0 | 0 |
+| contrabass trombone | 585 | 11 | 41 | 26 | 29 to 60 | 39 | 0 | 0 |
+
+- **The order: horn, trombone, Wagner tuba, trumpet, the rest.** Horns are in all 15 pieces, and play almost three times what the trombones do.
+- Loud and soft both: a tenth of the horns' time lies at -10.5 dB (pp) or under, a tenth at -1 (ff) or over.
+- Muted or stopped brass is asked for twice (horns: 15 bars of the forest, five of the march), each played today by the open patch, softer. No reason for a sound of its own yet.
+- A horn is hardly ever alone: for over half the time three or more different notes, and for a third two players on one note. So a horn must also be right **beside itself**: two of one key
+  must differ as two players do.
+
+## What is different from strings and reeds
+
+1. **Colour goes with loudness**, far more than a clarinet's: the network hears loudness as a curve, and today's patch opens its low-pass by 0.055 octaves a dB. To be measured: dB of brightness for each dB of loudness, by key.
+2. **The attack**: lips take some cycles to lock; a loud one spits, a low one is late. To be measured: `starts`.
+3. **Slurs step over the instrument's own harmonics**: no slide, now and then a touched note between.
+4. **Many at once**: copies of one player beat like a chorus effect. Different places in the players' map, chance, and tuning; to be measured as the strings' section was (`many.py`).
+
+## The cheap way first: rule, written before any figure
+
+As with the clarinet (`../instruments/proof.py`): the horn's takes at the player's own note times; **a** today's patch by the score's rules, **b** the patch moved by the player's own curves (the best
+any performer could do), **b+eq** with one fixed filter (the best any better numbers could do at rest), **b+eq+n** with the measured noise laid on.
+
+**Today's patch is enough, with a performer and better numbers, if b+eq+n holds all of:** colour in time at most 5.5 dB (two real takes of one tune by two players lie 4.1 to 5.5 apart, clarinet);
+colour at rest at most 3 dB; each of the six noises within 3 dB; starts at most half of a's. Then no network. If it fails, a network, by the clarinet's recipe.
+
+**Held out**, never tried on: the last song in the alphabet with both horn parts, and the one take of the other horn player.
+
+## The horn's first answer (26.12, 19:01): the tone nearly, the attack and the noise not
+
+Eight chorale parts of one player, 50 breaths; three more are held out (two parts, and one of another player). **b+one** is b through one filter for the whole
+instrument, learned from the *other* songs; it was added after the rule, as the harder test.
+
+| | asked | a, today | b | b+eq | b+eq+n | b+one+n | the clarinet's network |
+|---|---|---|---|---|---|---|---|
+| colour in time, dB | ≤ 5.5 | 6.1 | 5.4 | 3.1 | **3.0** | 3.1 | 3.5 |
+| colour at rest | ≤ 3 | 8.8 | 8.9 | 1.6 | **1.4** | 1.8 | 2.0 |
+| noise, held notes (three bands) | within 3 | -17 -11 -19 | -17 -12 -24 | -15 -12 -19 | -4.3, 0.5, -2.3 | -4.2, 0.4, -1.7 | |
+| noise, changes | within 3 | -7 -9 -21 | -11 -14 -26 | -8 -15 -20 | **-5.5 -7.7 -6.6** | -6.0 -6.5 -7.5 | |
+| starts | ≤ 0.34 | 0.68 | 0.75 | 0.77 | **0.52** | 0.51 | |
+
+By the letter it fails: the noise at changes and the starts. But unlike the clarinet's, the horn's **tone is right with one fixed filter**: +12 dB at 450 to 800 Hz, -20 to -28 dB from 3 to 8 kHz. Today's
+horn is simply too bright and too thin.
+
+The real horn here: a step takes 17 ms (a quarter over 29, a tenth over 59: lips do glide), a breath's first note 50 ms to rise; held notes lie 0.105 half-tones off; at a start the noise over 5 kHz
+stands 8 dB higher against the tone than in the note's middle, in b 3 dB lower.
+
+## Second and last try of the cheap way: written before it is run
+
+These takes are all of a middle loudness (nine tenths within 11 dB), and brass is loud and soft. So, on single notes of two other collections, softest to loudest and over the whole range:
+
+1. **Loud and soft.** b through one filter *for each collection* (another room, another horn), the player's curves given. It holds if the colour at rest stays at most 3 dB (middle note) in each loudness
+   and in low, middle, and high keys apart. If only the way brightness follows loudness is wrong, one number for that may be fitted on half the notes and judged on the other half.
+2. **Attack and change**: the noise of the lips laid on at each start and change, one burst, its height and length measured on the eight chorale parts, judged there: starts ≤ 0.34, each noise at changes within 3 dB.
+
+Both hold: no network for the horn, the patch with a performer. One fails: the network, by the clarinet's recipe, and the cheap one stays as the low setting.

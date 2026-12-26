@@ -2,6 +2,8 @@
 
     piece.py play NOTES.json CHECKPOINT-rest.pt MATERIAL.pt PERFORMER OUT [--players c1=0.4,cP5=0.3,...] [--seed 1]      OUT.npy, OUT.curves.npz; ../singer's Python
     piece.py mix OUT.npy TODAY.wav WITHOUT.wav FOLDER NAME FROM TO                                       FOLDER/NAME_1_today.wav, NAME_2_network.wav; no graphics card
+    piece.py lines NOTES.json OUT                                                                        a voice of up to two notes at once as OUT-1.json and OUT-2.json, one player each
+    piece.py wav OUT.wav SECONDS OUT.npy...                                                              the players added, 48 kHz, no hall
 
 NOTES as `../instruments/section.py notes` writes them: seconds, key, dB. The network stands where today's clarinet stands: as loud over each stretch FROM to TO, and as far to the left.
 """
@@ -31,7 +33,8 @@ def play(ask):
     assert teach.PLAYERS
     torch.cuda.set_per_process_memory_fraction(0.2)
     torch.set_num_threads(2)
-    score = json.load(open(ask.notes))["notes"]
+    whole = json.load(open(ask.notes))
+    score = whole["notes"]
     shares = {k: float(v) for k, v in (w.split("=") for w in ask.players.split(","))}
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, "clarinet", "normal")[0][0]), "cpu")
     known = {k: v for k, v in shares.items() if k in LEARNED} or {k: 1 for k in LEARNED}
@@ -39,7 +42,7 @@ def play(ask):
     count = int(100 * score[-1][1]) + 200
     x = np.stack([np.zeros(count), np.full(count, -34.0), np.zeros(count)], 1)
     off = np.ones(count, bool)
-    usual = np.median([n[3] for n in score])
+    usual = whole.get("usual", np.median([n[3] for n in score]))
     line = np.array([n[:3] for n in score]) * [100, 100, 1]
     gains = np.array([n[3] for n in score]) - usual
     worst, at = 0.0, 0
@@ -58,6 +61,8 @@ def play(ask):
         got[:, 1] += np.where(got[:, 1] > -29, swell, 0)
         got[:, 2] += ask.brighter * swell
         a = int(round(first))
+        if a < 0:  # the piece begins with this note
+            got, a = got[-a:], 0
         x[a : a + len(got)] = got
         off[a : a + len(got)] = got[:, 1] < -29
         at += len(own)
@@ -114,9 +119,39 @@ def mix(sound, today, without, folder, name, *spans):
             soundfile.write(f"{stem}_{what}.wav", z.astype(np.float32), rate, subtype="FLOAT")
 
 
+def lines(notes, out):
+    """The upper of two notes to the first player, the lower to the second; a note alone to whoever played last and is free."""
+    score, players, last = json.load(open(notes)), ([], []), 0
+    todo = sorted(score["notes"], key=lambda n: (round(n[0], 3), -n[2]))
+    for k, n in enumerate(todo):
+        free = [p for p in (0, 1) if not players[p] or players[p][-1][1] < n[0] + 0.05]
+        assert free, f"three notes at once at {n[0]:.2f} s"
+        others = [m[2] for m in todo if m is not n and m[0] < n[1] - 0.05 and m[1] > n[0] + 0.05]
+        want = last if not others else int(n[2] < max(others))
+        last = want if want in free else free[0]
+        if players[last]:
+            players[last][-1][1] = min(players[last][-1][1], n[0])
+        players[last].append(list(n))
+    for p, own in enumerate(players):
+        if own:
+            json.dump({**score, "notes": own, "usual": float(np.median([n[3] for n in todo]))}, open(f"{out}-{p + 1}.json", "w"))
+        print("player", p + 1, len(own), "notes")
+
+
+def wav(out, seconds, *sounds):
+    import soundfile
+    from scipy.signal import resample_poly
+
+    whole = np.zeros(int(float(seconds) * 48000))
+    for sound in sounds:
+        y = resample_poly(np.load(sound).astype(float), 160, 147)[: len(whole)]
+        whole[: len(y)] += y
+    soundfile.write(out, whole.astype(np.float32), 48000, subtype="FLOAT")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "mix":
-        mix(*sys.argv[2:])
+    if sys.argv[1] in ("mix", "lines", "wav"):
+        globals()[sys.argv[1]](*sys.argv[2:])
     else:
         ask = argparse.ArgumentParser()
         for word in ("what", "notes", "checkpoint", "material", "performer", "out"):
