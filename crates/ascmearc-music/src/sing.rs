@@ -7,6 +7,7 @@
 //!
 //! All times are seconds from the breath's beginning, which is its first sound's.
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::array::from_fn;
 
@@ -15,6 +16,8 @@ use ascmearc_neural::{
     Asked, Breath, Colour, Desk, HOP, Held, Limiter, Moment, Network, Note, Performer, Phrase,
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
+
+use crate::told::{MANNER, Usual};
 
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
@@ -44,8 +47,8 @@ const SECOND: f32 = RATE as f32;
 /// What sings the words of a breath: the mouth's network, and what is done with its poses.
 #[derive(Debug)]
 pub struct Mouth {
-    /// The mouth's network.
-    pub poser: Poser,
+    /// The mouth's network, which artists may share.
+    pub poser: Arc<Poser>,
     /// Where the artist stands among the singers of its lessons.
     pub place: Vec<f32>,
     /// How many times as short as the consonants' table has it the artist's throat is.
@@ -62,12 +65,12 @@ pub struct Mouth {
 /// silent.
 #[derive(Debug)]
 pub struct Artist {
-    /// The voice's network, and the singer's place in it.
-    pub voice: Network,
+    /// The voice's network, which artists may share, and the singer's place in it.
+    pub voice: Arc<Network>,
     /// See `voice`.
     pub singer: Singer,
     /// The performer's network.
-    pub performer: Performer,
+    pub performer: Arc<Performer>,
     /// Where the artist stands among those of its lessons.
     pub place: Vec<f32>,
     /// dB brighter for each dB louder ([`Asked::brighter`]).
@@ -84,6 +87,50 @@ pub struct Artist {
     pub low: [[[f32; 2]; 2]; 2],
     /// For words.
     pub mouth: Option<Mouth>,
+    /// The performer's first numbers for how a note is meant, the same for every note; those of the
+    /// piece ([`crate::told::Told::manner`]) come after them.
+    pub manner: Vec<f32>,
+    /// What the performer counts a piece's loudness and swing from.
+    pub zero: Usual,
+    /// dB that bring the artist to its place among the synthesiser's voices.
+    pub gain: f64,
+}
+
+impl Artist {
+    /// Whether its numbers are finite and fit its networks: what does not fit sings nothing.
+    #[must_use]
+    pub fn fits(&self) -> bool {
+        let note = Note {
+            on: 0.0,
+            off: 0.2,
+            key: 60.0,
+        };
+        let line = Line {
+            notes: vec![note],
+            manner: vec![0.0; self.performer.shape().manner],
+            loud: 0.0,
+            vowels: Vec::new(),
+            consonants: Vec::new(),
+            end: 0.2,
+            seed: 0,
+        };
+        let moment = Moment {
+            key: 60.0,
+            level: 0.0,
+            bright: 0.0,
+        };
+        let performance = Performance {
+            first: 0.0,
+            moments: vec![moment; 20],
+        };
+        self.manner.len() + MANNER >= line.manner.len()
+            && self.manner.iter().all(|x| x.is_finite())
+            && [self.zero.loud, self.zero.swing, self.gain]
+                .iter()
+                .all(|x| x.is_finite())
+            && Rehearsal::new(self, &line, 1).is_some()
+            && Take::new(self, &line, &performance).is_some()
+    }
 }
 
 /// What an artist sings in one breath.
@@ -93,7 +140,8 @@ pub struct Line {
     pub notes: Vec<Note>,
     /// How each is meant, one after the other ([`Asked::manner`]).
     pub manner: Vec<f32>,
-    /// The breath's written loudness, in dB over the one that is the artist's middle. The performance
+    /// The breath's written loudness, in dB over the one that is the artist's middle
+    /// ([`crate::told::loud`]). The performance
     /// is brought to it, so 0 for want of a better one would make every breath as loud.
     pub loud: f32,
     /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
@@ -430,4 +478,4 @@ fn between([[low, under], [high, over]]: [[f32; 2]; 2], key: f32) -> f32 {
 
 #[cfg(test)]
 #[path = "sing_tests.rs"]
-mod tests;
+pub(crate) mod tests;

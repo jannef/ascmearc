@@ -18,6 +18,9 @@
 //!   allocated, and the hall's lines); **started again in place** by [`MusicStream::reset`],
 //!   which allocates nothing. `render`, the setters, and `reset` allocate nothing, free nothing, and
 //!   lock nothing.
+//! - **What networks sing or play of it** is silent unless the stream is given its artists
+//!   ([`MusicStream::sung_by`]). Then `render` allocates, and belongs on a thread that works ahead
+//!   ([`crate::chorus`]).
 //! - **Its voices are rendered by a crew** (`ascmearc_synth::crew`): [`InTurn`], one group on
 //!   the caller's thread, unless it is made [`MusicStream::with_crew`] (a
 //!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
@@ -26,7 +29,10 @@
 use ascmearc_synth::place::Placer;
 use ascmearc_synth::{Crew, Hall, InTurn, Player};
 
+use alloc::sync::Arc;
+
 use crate::Error;
+use crate::chorus::{Artists, Chorus};
 use crate::cursor::{Cursor, Mark};
 use crate::timed::TimedScore;
 
@@ -40,6 +46,7 @@ pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
     cursor: Cursor,
     player: Player,
     crew: C,
+    chorus: Option<Chorus>,
     /// The hall, and the samples it rings on for after the piece's end.
     hall: Option<(Hall, u64)>,
     /// The frame being held (its rears too, with a hall), and the copies of it still to write.
@@ -83,10 +90,36 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
             timed,
             player,
             crew,
+            chorus: None,
             hall,
             frame: [0.0; 4],
             copies: 0,
         })
+    }
+
+    /// The stream with its networks' voices, which are `artists` by their names, each breath the best
+    /// of so many draws ([`ascmearc_neural::Asked::draws`]). Refused where the piece names one that is
+    /// not among them.
+    pub fn sung_by(mut self, artists: Arc<Artists>, draws: usize) -> Result<Self, Error> {
+        self.chorus = Chorus::new(&self.timed, artists, draws)?;
+        self.place_chorus();
+        Ok(self)
+    }
+
+    /// Puts the networks' voices where the cursor is.
+    fn place_chorus(&mut self) {
+        if let Some(chorus) = &mut self.chorus {
+            let (place, later) = self.cursor.place();
+            chorus.put(&self.timed, place, later);
+        }
+    }
+
+    /// The next frames at the piece's rate, before the hall.
+    fn make(&mut self, out: &mut [f32]) {
+        (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
+        if let Some(chorus) = &mut self.chorus {
+            chorus.add(&self.timed, out);
+        }
     }
 
     /// From the start again, every voice free and the hall silent. No allocation; the work is
@@ -99,6 +132,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         }
         self.copies = 0;
         self.placer.reset();
+        self.place_chorus();
     }
 
     /// From `mark` again ([`MusicStream::at`]), every voice free, in the middle and unmuffled:
@@ -107,6 +141,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     pub fn reset_at(&mut self, mark: Mark) -> Result<(), Error> {
         self.reset();
         self.cursor = Cursor::at(&self.timed, mark, &mut self.player)?;
+        self.place_chorus();
         Ok(())
     }
 
@@ -127,7 +162,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         assert!(out.len().is_multiple_of(width), "whole frames, interleaved");
         let hold = self.timed.rate_divisor();
         if hold == 1 && self.hall.is_none() {
-            (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
+            self.make(out);
             self.crew.rest();
             self.placer.process(out);
             return self.more();
@@ -144,7 +179,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
             let want = (frames - done).div_ceil(hold as usize).min(HELD);
             let mut scratch = [0.0_f32; 2 * HELD];
             let made = &mut scratch[..2 * want];
-            (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, made);
+            self.make(made);
             for &[left, right] in made.as_chunks::<2>().0 {
                 let [rear_left, rear_right] = match &mut self.hall {
                     Some((hall, _)) => {
@@ -170,12 +205,18 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
 
     fn more(&self) -> bool {
         let tail = self.hall.as_ref().map_or(0, |&(_, tail)| tail);
-        self.timed.looped() || self.cursor.position() < self.timed.end().saturating_add(tail)
+        let sings = self.chorus.as_ref().is_some_and(Chorus::sounds);
+        self.timed.looped()
+            || sings
+            || self.cursor.position() < self.timed.end().saturating_add(tail)
     }
 
     /// Mono or not, from the next block: mono reads every pan of the piece as 0.
     pub fn set_mono(&mut self, mono: bool) {
         self.player.set_mono(mono);
+        if let Some(chorus) = &mut self.chorus {
+            chorus.mono = mono;
+        }
     }
 
     /// The stream placed left or right, from the next block: a balance from −1 (left) to 1

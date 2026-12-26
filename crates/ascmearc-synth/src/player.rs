@@ -122,7 +122,7 @@ pub enum Param {
 
 impl Ramp {
     /// The line's value at `x`.
-    fn value(&self, x: i64) -> f64 {
+    pub fn value(&self, x: i64) -> f64 {
         if x <= self.from {
             self.start
         } else if x >= self.to {
@@ -432,8 +432,8 @@ impl Control {
     }
 }
 
-/// A pan's two gains: constant power, and at 0 both exactly `√½`.
-fn pan_gains(pan: f64) -> (f64, f64) {
+/// The two gains, left and right, of a pan from −1 to 1: constant power, and at 0 both exactly `√½`.
+pub fn pan_gains(pan: f64) -> (f64, f64) {
     if pan == 0.0 {
         return (FRAC_1_SQRT_2, FRAC_1_SQRT_2);
     }

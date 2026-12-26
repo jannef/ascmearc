@@ -17,12 +17,12 @@ use crate::told::{self, Usual};
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
-const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
-const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\n";
+pub(crate) const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
+pub(crate) const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\n";
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// "a", and "m" (0.08 s).
-fn alphabet() -> Alphabet {
+pub(crate) fn alphabet() -> Alphabet {
     let mix = Mix {
         ah: 1.0,
         ..Mix::default()

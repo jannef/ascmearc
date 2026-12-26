@@ -16,7 +16,8 @@
 //! | play | a timed score → frames, a block at a time | [`MusicStream::render`] | every block |
 //!
 //! What neural networks sing or play of a piece ([`networks`]) is not the synthesiser's: [`sing`]
-//! takes a breath of it from its notes to its sound, with the networks of `ascmearc-neural`.
+//! takes a breath of it from its notes to its sound, with the networks of `ascmearc-neural`, and the
+//! [`chorus`] all of a piece's.
 //!
 //! [`render()`] times a packed piece and plays it whole, on one thread. The bytes are plain
 //! data: a program may pack a piece in one place and time it in another, and a timed score's
@@ -25,7 +26,8 @@
 //!
 //! The crate has no I/O, no clock, and no `unsafe`. It starts threads in one place only, the
 //! [`Band`], for a program that renders a large piece ahead of its audio thread; a
-//! [`MusicStream`] alone renders on the caller's thread and allocates nothing as it plays.
+//! [`MusicStream`] alone renders on the caller's thread and, without a [`chorus`], allocates nothing as
+//! it plays.
 //!
 //! # Quick start
 //!
@@ -113,6 +115,7 @@
 //! - [`words`]: sung words, the table of the phonetic alphabet's signs, its reader, and when each
 //!   sound is.
 //! - [`networks`]: the voices that networks sing or play, as the program that runs them reads them.
+//! - [`chorus`]: those voices in a stream, made ahead of their time, at the piece's rate, in their place.
 //! - [`voices`]: the voice count, the most notes of a score that sound at once with their
 //!   tails, at every rate; what the player's pool is held to.
 //!
@@ -142,6 +145,7 @@ use core::fmt;
 #[cfg(feature = "std")]
 pub mod band;
 mod bytes;
+pub mod chorus;
 mod clock;
 mod cursor;
 pub mod networks;
@@ -149,6 +153,7 @@ pub mod packed;
 pub mod playback;
 mod reading;
 mod render;
+mod resample;
 pub mod sing;
 mod stream;
 pub mod timed;
@@ -188,6 +193,7 @@ mod words_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
+pub use chorus::Artists;
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
 pub use playback::{PlayVoice, Playback, Refusal, fit};
