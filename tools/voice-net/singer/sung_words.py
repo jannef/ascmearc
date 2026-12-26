@@ -1,11 +1,11 @@
 """A score with words, its vowels sung by a rung that has no numbers for the consonants to bend (`free`).
 
     python sung_words.py SCORE.txt OUT.wav --voice FREE.pt --mouth PLAIN.pt --performer RUN --shared SHARED [--trial TOML]
-                         [--who f1,f2:0.5] [--seed 1] [--up 0] [--plain] [--with B.txt,C.txt --among trio]
+                         [--who f1,f2:0.5] [--seed 1] [--up 0] [--plain] [--colour 0.5] [--with B.txt,C.txt --among trio]
 
 `../words` bends today's mouth. Both networks sing the same curves; what the consonants change in the plain mouth from frame
 to frame (its bent response over its unbent one, and the voice's share) is laid as a filter on the free voice, and the hisses, the h's
-breath and the last breath are added as `mouth.render` makes them. `--plain`: the plain voice itself through the same filter, to hear
+breath and the last breath are added as `mouth.render` makes them. The vowels go half of the way to the plain mouth's (`--colour`). `--plain`: the plain voice itself through the same filter, to hear
 what the way costs against `words.py`.
 """
 import argparse
@@ -26,7 +26,7 @@ import words
 from judge import open_net
 from measure import HOP, RATE
 from phrases import knows
-from sing import load, place
+from sing import OURS, load, place
 
 MOST = 15.0  # dB a consonant may lift a band: over a trough of the plain mouth the free one need have none
 
@@ -46,8 +46,50 @@ def change(p, laid, begin, short, seed, many=4, pure=None):
     return gain.clamp(max=10 ** (MOST / 20)) * bent["voice"][:, None]
 
 
-def sung(voice, who, p, given, laid, begin, short, seed, pure=None):
+def coloured(p, table, said):
+    """For `Voice.colour`: the free voice's partials moved towards those of the plain mouth with the numbers `p`, `table["share"]` of the
+    way, and further where a front and a back vowel are mixed (`said`, their shares: ö, ü, ə), all the way where they are even. What lies between two partials goes with them, and each frame stays as loud as it was."""
+    f0, (last, gone) = p["f0"], table["to"]
+    even = 2 * torch.minimum(said[..., 1:3].sum(-1), said[..., 3:5].sum(-1)).clamp(max=0.5).reshape(-1, 1)
+    share = table["share"] + (table["mixed"] - table["share"]) * even
+    n = torch.arange(1, int(gone / float(f0.min())) + 3, device=f0.device)
+    at = n * f0[:, None]
+    unbent = dict(p, first=p["freq"][:, 0], clear=0 * f0, nasal=0 * f0, nose=[0 * f0 + x for x in (270, -99, 100)], swallow=[0 * f0 + 1000] * 2)
+    aim = singer.source(n, p["open"], p["round"], f0).abs().float() * singer.tilt(at, p["tilt"][:, None], RATE).abs() * mouth.tract(at, unbent, RATE).abs()
+    bell = torch.hann_window(table["slow"] + 2, periodic=False, device=f0.device)[1:-1]
+    db = lambda x: 20 * torch.log10(x + 1e-7)
+
+    def slow(x):
+        x = torch.nn.functional.pad(x.T[:, None], [table["slow"] // 2] * 2, mode="replicate")
+        return torch.nn.functional.conv1d(x, (bell / bell.sum())[None, None])[:, 0].T
+
+    def gain(tone, _):
+        tone = tone[0].abs()
+        bins = tone.shape[1] - 1
+        place = (at / (RATE / 2) * bins).clamp(max=bins - 1)
+        low = place.long()
+        have = torch.gather(tone, 1, low) * (1 - place + low) + torch.gather(tone, 1, low + 1) * (place - low)
+        here = at < gone
+        power = lambda x: (x.square() * here).sum(1, keepdim=True) + 1e-14
+        # The two at one loudness, then what differs.
+        apart = db(aim / power(aim).sqrt()) - db(have / power(have).sqrt())
+        move = share * slow(apart.clamp(-table["most"], table["most"]))
+        fade = lambda hertz: ((gone - hertz) / (gone - last)).clamp(0, 1)
+        same = 10 * torch.log10(power(have) / power(have * 10 ** (move * fade(at) / 20)))
+        hertz = torch.linspace(0, RATE / 2, bins + 1, device=f0.device)[None]
+        turn = (hertz / f0[:, None]).clamp(1, len(n) - 1.001)
+        k = turn.long()
+        share = torch.log(turn / k) / torch.log((k + 1) / k)
+        move = torch.gather(move, 1, k - 1) * (1 - share) + torch.gather(move, 1, k) * share
+        return 10 ** ((move * fade(hertz) + same) / 20)[None]
+
+    return gain
+
+
+def sung(voice, who, p, given, laid, begin, short, seed, pure=None, colour=OURS["colour"]):
+    """`colour`: `[colour]` of singers.toml, or None for the free voice's own vowels, as all was sung until 2026-12-26, 17:00."""
     f0, level, bright, said = given
+    voice.colour = coloured(pure or p, colour, said) if colour and colour["share"] else None
     with torch.no_grad():
         y = voice(f0, level, bright, torch.ones_like(f0), said, who)[0]
         gain = change(p, laid, begin, short, seed, pure=pure)
@@ -83,6 +125,7 @@ def main():
     ask.add_argument("--with", dest="others", help="the scores of the others who sing, with commas")
     ask.add_argument("--among", default="trio", choices=words.together.RULES["vibrato"])
     ask.add_argument("--nearest", action="store_true", help="the free voice sings only the five vowels it learned, and the plain mouth bends them to the word's")
+    ask.add_argument("--colour", type=float, default=OURS["colour"]["share"], help="how far the vowels go towards the plain mouth's; 0: not at all")
     ask = ask.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.1)
     breaths, left = words.scored(ask.score, ask.others, ask.among, ask.who, ask.seed)
@@ -107,7 +150,7 @@ def main():
         given = [tensor(440 * 2 ** ((key - 69) / 12)), tensor(np.maximum(level + said @ lips.usual[:, 0], -34)), tensor(bright + said @ lips.usual[:, 1]), tensor(near if ask.nearest else said)]
         if getattr(voice, "more", None):
             given[3] = tensor(words.shares(laid, begin + np.arange(len(said)) * HOP / RATE, voice.more))
-        y = sung(voice, who, p, given, laid, begin, lips.short, ask.seed + k, pure)
+        y = sung(voice, who, p, given, laid, begin, lips.short, ask.seed + k, pure, None if ask.plain else dict(OURS["colour"], share=ask.colour))
         assert np.isfinite(y).all(), "the voice is no number"
         at = int(begin * RATE)
         y, at = y[max(-at, 0) :], max(at, 0)

@@ -66,6 +66,8 @@ cost; the M5's slow core, measured, is a second opinion.
 **Words** need the second network and its filters today. Computed, not built: 32 M more multiplications a second in the network, and about 260 M operations in
 filters that move 800 times a second. That is as much again as the voice: **count a voice with words as two.** `plain` also reads a whole breath
 both ways before its first sound; for 10 s of song that is 15 to 60 ms of work, to be cut in pieces.
+The clearer vowels (`coloured` in `../singer/sung_words.py`) need the plain mouth's numbers, which words need anyway, and little more: a stand-in with the same sums took 0.03 % of an M5's
+thread a voice at 440 Hz and 0.08 at 82 (measured 2026-12-26). They look 5 frames ahead.
 
 ## Everything at the maximum
 

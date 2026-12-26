@@ -778,41 +778,13 @@ Result (13:45; the look taken once, 13:31 to 13:45): **it is not validated. One 
 - *A slip in the rule above:* the men's takes are 21 with `m10` and 18 without, not 24 and 21. The choosing is as written; only my count was wrong.
 - By the rule nothing is done about it. `free-e4-rest` stays in use, not validated.
 
-#### Breath at changes of note, for men (26.12, 13:46, before its numbers are set)
+#### Breath at changes of note, for men: tried, and dropped (26.12, 13:46 to 17:20)
 
-The fifth look's miss, and the same in training takes: for some 100 ms after one note follows another, recordings of men have more noise between the partials than ours. No training for it, one rule, as with `[reach]`: there the voice's own breath rises, by band, in a shape set on real men's training takes. The question to the ear is whether it is a gain at all; whether it is breath or the old note ringing on is not known (`../curves/README.md`).
+Men's voices are too clean after a change of note: at 200-1200 Hz about 7 dB less noise between the partials than the recordings, 25 ms after the pitch is half-way. A rule that laid breath on by hand was set on half of the eleven men's training takes (1624 changes) and checked on the other (1425).
 
-- **Set on** one half of the men's training takes (scales, arpeggios; vibrato, slow forte; parted by key and vowel, every other group of a singer's), **checked on** the other. The validation takes are not touched.
-- A change is where a note follows another within 0.15 s; its moment is where the pitch passes half-way. The step's size and direction and the loudness are asked for only if the first half shows that they matter: by more than 2 dB, in more than half of the singers.
-- **It holds if, on the half not used** (three draws, singers' middles, `../scratch.py` as in the table):
-  1. after a change every band lies within 2 dB of the real men;
-  2. in held notes no band moves by more than 0.3 dB;
-  3. no step: within 0.15 s of a change the quickest movement in 10 ms, over ten bands and the loudness, 95 of 100 changes, grows by no more than two draws differ; and no more jumps a minute than without it by more than two draws differ;
-  4. a sound without a change, and every woman's, is the same to the bit.
-- One fails: the numbers may be set once more, with fresh draws; then what fails is told. Then the ear: a phrase of Siegfried's, voice alone, without and with it. No gain heard, and it goes, and the figure stays as it is.
+- **One size for every change of a step** brought the mean to 2.3 dB under the real one, just outside its bound. The owner heard a man who runs out of breath.
+- **The real spread is wide:** half of the changes have under 4 dB more noise than ours, a quarter under 0.2, a tenth over 11.7; within a singer and a size of step they spread 1.42 times as far as with the rule.
+- **What tells a strong one:** only the step, a little (5 semitones and more: down 10.2 dB, up 6.1), which takes the unexplained spread from 5.2 to 4.8 dB. The place in the breath, the notes' lengths, the loudness, its dip and the slide's length say next to nothing. One vowel only: whether a new syllable does it was not asked.
+- **Each change drawing its strength from the spread** missed its bounds too (the middle change 2.2 dB too little, the ninth tenth 2.6; bound 2), and was over the whole spread no better than one size.
 
-The numbers, set on the first half (142 takes of eleven men, 1624 changes; 14:26, before the check): `[stir]` in `singers.toml`, `stirred` in `hybrid.py`, sung only with `sing.py --stir` until the ear has spoken.
-
-- *What the recordings do there:* at 200-1200 Hz the gaps begin to fill some 30 ms before the pitch is half-way, are fullest at about 25 ms after it, and are as before at 75 ms. Ours lack 7.1 dB at 25 ms and 3.7 at 50; over 1200 Hz they lack 3 to 5 dB, and only to 25 ms. Over 6000 Hz nothing lacks.
-- *What matters:* the step's size (at 25 ms 5.3 dB for steps of 1 or 2 semitones, 10.5 for 5 and more). Down against up differs surely only in the largest steps, and at the half-way moment alone; the loudness not by more than 2 dB with one voice. Both are left out.
-- *On the first half* after a change: -6.1 -2.6 -2.4 +1.1 dB without it, -1.1 -1.2 -1.1 +1.5 with it; held notes the same to 0.1 dB.
-
-First check, on the 131 takes not used (1425 changes; read 14:38): **it fails, in two places.**
-
-1. *After a change:* -6.5 -2.6 -2.6 +0.4 dB without it, **-2.9** -0.5 -1.0 +0.8 with it: 0.9 too little at 200-1200 Hz (bound 2), the other bands pass. It lacks most after steps of 5 and more.
-2. *Held notes:* all four bands the same to 0.1 dB. Pass.
-3. *No step:* jumps a minute the same (0.59; real 2.24). The quickest movements in 10 ms grow by at most 0.2 dB, but two draws differ by 0.1 in two of those bands (200-700 and 1200-1800 Hz): **a fail by the letter, by 0.1 dB**. They stay under the real singers' (5.1 and 8.4 dB against 7.5 and 10.3).
-4. *The same bits:* a man's note without a change, two of a woman's takes, and all that lies outside the changes. Pass.
-
-Set once more (14:38), the last time: under 1200 Hz 2 to 2.5 dB more, small steps a little less of it. This was read off both halves, so the second check is on fresh draws but no longer on unused takes.
-
-Second and last check (14:46; fresh draws, the same 131 takes): **by the letter it still fails, by little; it is not set a third time. The ear decides.**
-
-1. *After a change:* **-2.3** -0.5 -1.2 +1.0 dB (bound 2; without it -6.5 -2.6 -2.6 +0.4): 0.3 over at 200-1200 Hz.
-2. *Held notes:* 0.5 dB at 200-1200 Hz (bound 0.3), the others 0.1. These are other draws than those they are held against; with the same draws the first check had 0.0. So most likely the draws, but it was not measured again with the same ones.
-3. *No step:* no more jumps a minute (0.47 against 0.59). The quickest movements in 10 ms grow by 0.2 to 0.3 dB in the loudness and under 1800 Hz, where two draws differ by 0.1 in three of them: a fail by the letter. Under the real singers' in every band; in the loudness 4.9 against 4.8.
-4. *The same bits:* pass, as before.
-
-*For the ear:* Siegfried's rising call on "ah", nine notes with seven changes, in two performances, voice alone, both files at one loudness, the same draws; nothing but the breath at the changes differs. At 200-1200 Hz after its changes the noise goes from -33 to -28 and -27 dB. It says nothing of words: with a consonant between two notes nothing was measured, and there the rule should stay off until it is.
-
-For the game: the changes are in the score; one gain a frame on the noise bands it has already.
+The owner, 26.12: "drop the breaths, if you can't figure out a way to guess." Nothing of it is left in the tools; the lack after changes stands as it is.

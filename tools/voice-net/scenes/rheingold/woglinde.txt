@@ -1,0 +1,125 @@
+# Woglinde, sung over one pass of the piece from its first bar. A length is seconds.
+tempo 60
+z:0.3000
+# bar 1 Wei-
+F5:0.6667=vae̯
+# a!
+D#5:0.3333=a
+# Wa-
+C5:0.6667=va
+# ga!
+A#4:0.3333=ɡa
+# bar 2 Wo-
+G#4:0.3333=vo
+# ge,
+D#4:0.3334=ɡə
+# du
+G#4:0.3333=du
+# Wel-
+A#4:0.6667=vɛ
+# le,
+G#4:0.1633=lə z:0.1700  # a breath, ours
+# bar 3 wal-
+C5:0.3333=va
+# le
+G#4:0.3334=lə
+# zur
+C5:0.3333=tsʊr
+# Wie-
+D#5:0.6667=vi
+# ge!
+C5:0.3333=ɡə
+# bar 4 wa-
+F5:0.3333=va
+# ga-
+D#5:0.3334=ɡa
+# la
+C5:0.3333=la
+# wei-
+G#5:0.6667=vae̯
+# a!
+D#5:0.1633=a z:0.1700  # a breath, ours
+# bar 5 wal-
+C5:0.5000=va
+# la-
+G#4:0.1667=la
+# la
+D#4:0.3333=la
+# wei-
+D#5:0.5000=vae̯
+# a-
+C5:0.1667=a
+# la
+G#4:0.3333=la
+# bar 6 wei-
+F5:2.0000=vae̯
+# bar 7 a!
+D#5:1.6667=a z:0.3333
+# bar 8
+z:2.0000
+# bar 9
+z:2.0000
+# bar 10
+z:1.6667
+# Mit
+C5:0.3333=mɪt
+# bar 11 Well-
+F5:0.3333=vɛl
+# gun-
+C5:0.5000=ɡʊn
+# de
+G#4:0.1667=də
+# wär'
+F4:0.3333=vɛr
+# ich
+G#4:0.3334=ɪç
+# zu
+C5:0.3333=tsu
+# bar 12 zwei!
+D#5:0.6667=tsvae̯ z:1.3333
+# bar 13
+z:1.0000
+# Si-
+F5:0.5000=zɪ
+# cher
+D5:0.1667=çər
+# vor
+A#4:0.3333=for
+# bar 14 dir!
+G5:0.6667=dir z:1.3333
+# bar 15
+z:2.0000
+# bar 16
+z:2.0000
+# bar 17
+z:2.0000
+# bar 18
+z:2.0000
+# bar 19
+z:2.0000
+# bar 20
+z:2.0000
+# bar 21
+z:2.0000
+# bar 22
+z:2.0000
+# bar 23
+z:2.0000
+# bar 24
+z:2.0000
+# bar 25
+z:2.0000
+# bar 26
+z:2.0000
+# bar 27
+z:2.0000
+# bar 28
+z:2.0000
+# bar 29
+z:2.0000
+# bar 30
+z:2.0000
+# bar 31
+z:2.0000
+# bar 32
+z:2.0000

@@ -2,6 +2,7 @@
 
     tones.py PICKED.json FOLDER OUT [--jobs 4]            PICKED: [{file, player, id}], files under FOLDER by their flat names; OUT as `takes.py` makes it
     tones.py lessons OUT OLD_SHARED OLD_MATERIAL LESSONS.pt.0      needs ../singer's Python and a graphics card
+    tones.py judge OUT NAME=FOLDER...                              the takes kept out, as `calm.py` played them, by the notes' height
 """
 
 import csv
@@ -93,8 +94,32 @@ def lessons(shared, old_shared, old_material, out):
         print(player, round(sum(len(t["sound"]) for t in all_ if t["singer"] == player and t["part"] == "train") / voice.RATE / 60, 1), "minutes heard")
 
 
+def judge(shared, *folders):
+    import near
+
+    shared = Path(shared)
+    kept = [r["id"] for r in csv.DictReader(open(shared / "split.csv")) if r["part"] == "test"]
+    print(f"{'':12}{'keys':>10}{'takes':>7}{'in time':>9}{'at rest':>9}{'all':>7}   (dB, the middle take), and all by player")
+    for name, folder in (f.split("=") for f in folders):
+        for low, high in ((0, 57), (57, 76), (76, 200)):
+            got = []
+            for take in kept:
+                notes = [n for n in json.loads((shared / "scores" / f"{take}.json").read_text())["notes"] if low <= n[2] < high and n[1] - n[0] > 0.15]
+                if not notes:
+                    continue
+                notes = [[round(100 * a), round(100 * b), k] for a, b, k in notes]
+                real, ours = (np.load(Path(at) / f"{take}.npy").astype(float) for at in (shared / "sound", folder))
+                far = near.colour(ours, real, notes)
+                got.append((take.split("_")[0], far["colour in time"], far["colour at rest"], far["all"]))
+            middle = np.median([g[1:] for g in got], 0)
+            each = {p: round(float(np.median([g[3] for g in got if g[0] == p])), 1) for p in sorted({g[0] for g in got})}
+            print(f"{name:12}{low:5}-{high - 1:<4}{len(got):7}{middle[0]:9.2f}{middle[1]:9.2f}{middle[2]:7.2f}   {each}")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "lessons":
+    if sys.argv[1] == "judge":
+        judge(*sys.argv[2:])
+    elif sys.argv[1] == "lessons":
         lessons(*sys.argv[2:])
     else:
         main(*sys.argv[1:4])

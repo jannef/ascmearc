@@ -152,7 +152,9 @@ worse; **plain's colour in the vowels 98 and 129 %**. It lies above 1.1 kHz and 
 
 **Half of it does both** (criteria before; chosen from five ways of taking a part): English +0.20 ± 0.07 and +0.34 ± 0.06, German -0.04 ± 0.03 and +0.07 ± 0.05; on 18 other sentences English +0.12 ± 0.04 and
 +0.24 ± 0.06, German +0.06 ± 0.03 and +0.06 ± 0.07. That is: both mouths sing the vowel, the difference of their spectra (partial by partial to 5.5 kHz, smoothed over 11 frames, without its middle) is halved and laid on
-`free`. Not in the tools until someone has listened.
+`free`. **The owner chose it by ear** ("sounds less like paralyzed lips"): it is on in `sung_words.py` (`[colour]` in `../singer/singers.toml`, `--colour 0` for none). It is computed now from the two mouths' numbers and no
+longer measured on two sounds, so it holds for low voices too, and each frame stays as loud as `free` sang it. For the three maids and for Wotan they found it better as well.
+The maids' scene with all they have chosen is the reference: `../scenes/rheingold.toml` and `rheingold.py` make the same file again, sample for sample.
 
 **The r after a vowel** (rule before the run): 23 English lines, `free`, three seeds, with it against without: Whisper +0.33 ± 0.10, letters +0.15 ± 0.09, words 86 for 76 %. The recognisers learned mostly from
 Americans, but the owner chose it by ear too: it is the rule ("Spelling English in sounds").
@@ -161,3 +163,37 @@ Americans, but the owner chose it by ear too: it is the rule ("Spelling English 
 swapped one at a time. It cannot be told so: every part of either voice spoils the other, the real one's in ours too, so what is heard is the joining. By eye, then measured: between "d" and "z" our mouth opens for a moment
 (700 to 2500 Hz: -23 dB; a hand-labelled singer, 286 cases: -35), "g" has a burst of its own before "z" (-16 for -41), and z's voice is 9 dB too strong. Mended, first the opening, then all three, it lies
 on that singer's course, and **words are no clearer** (24 new lines full of clusters: English -0.07 ± 0.05 and -0.04 ± 0.03, then -0.11 ± 0.06 and -0.09 ± 0.04). So nothing was changed.
+
+## Does the mouth move enough? (26.12, 17:29, before anything is measured)
+
+A listener on a trial in Finnish: "the jaw was not moving at all"; earlier on English: "paralyzed lips".
+
+**1. Do our vowels in words lie closer together than real singers'?**
+
+- **Material:** the learned singers' songs with words, the vowels two labellings put at the same place (0.04 s), 18 singers, at the pitch they are sung. Ours sings the same takes: the same singer's place, pitch, loudness, and brightness, once each step of the way.
+- **The span:** each vowel's middle spectrum in 28 bands without its loudness, its mean by singer and vowel; the span is the root of the mean square distance of the vowels' means from their own middle (dB a band). This holds at any pitch. Beside it, below key 60, the first two formants in hertz.
+  y, æ, ø are in none of these songs: their places are held against published ones, and nothing is said of them before that.
+- **Too little** if ours over real is at most 0.85 and surely under 1 (2 standard errors, the singer the unit). Where it is lost is read off the steps: the network on the words' vowels without glides, the plain mouth's half, the glides and consonants (vowels under 0.25 s against over 0.4 s).
+- **Loudness by vowel:** how much louder real open vowels are than closed ones in words, against ours.
+- **A rule, if there is too little,** set on these takes alone, once: each vowel moved away from the middle by what the span lacks. It holds if (1) the span comes within 0.1 of the real; (2) on sentences not used for it, English and German, neither recogniser is worse by 2 standard errors; (3) no leaps: the 99.9th hundredth
+  of the change in 30 ms, in loudness and seven bands, at most 1 dB over today's.
+
+**2. The lengths of Finnish** were to be asked too, and are not: the songs to sing are stage German (told 17:30, nothing measured). So the question is German's: long and short a, e, ɛ, i, o, u, ö, ü, ä, and the weak ə. Recognisers judge German alone, and English must not lose.
+
+Then one German pair for the ear; the owner's chosen scene stays the reference.
+
+**The answer (26.12, 17:38): the vowels do not lie too close together.** 1178 vowels a, e, i, o of 19 singers, real over ours, span in dB a band: real 4.34, ours in words 4.71, **1.08 ± 0.02**; with ɛ and ə 1.06 ± 0.02; in long vowels 1.02 ± 0.02, in short ones 1.21 ± 0.06: real singers move *less* in short
+notes than ours. With the tool's own loudness and brightness for each vowel 1.11 ± 0.03. Real open vowels are 1 to 3 dB louder than i, ours 2. So nothing is stretched. Weakest of the measured: ɛ, 0.71 to 0.85 of its real distance along the real direction, and ə.
+
+**But ö, ü, and ə have hardly a second resonance.** No learned singer sings them, so they were held against published German places (24 readers' corpora, both sexes; the five taught vowels carry one mouth over to the other). The plain mouth's ø, œ, y, ʏ stand where they should within 0.1 to 1 Bark. The free voice, given a front and a back
+vowel at once, fades one spectrum into the other: neither's second resonance is left, and none stands between. How far it stands over the valley below it, dB, men / women:
+
+| | i | e | ø | œ | y | ʏ | ə |
+|---|---|---|---|---|---|---|---|
+| plain | 33 / 25 | 30 / 24 | 21 / 15 | 21 / 17 | 25 / 18 | 24 / 18 | 14 / 8 |
+| free | 34 / 20 | 18 / 23 | 1 / 0 | -1 / 4 | 13 / 4 | 6 / 5 | -5 / 0 |
+| today, half of plain's colour | 31 / 21 | 21 / 22 | 5 / 7 | 4 / 8 | 14 / 9 | 13 / 9 | 1 / 4 |
+
+**One rule by number, written before it is sung:** where a front and a back taught vowel are mixed the share of plain's colour rises from half to all, by how even the mixture is (`mixed`); all other vowels stay as the owner chose them. An earlier trial gave *all* in-between vowels the whole of it and nothing to the rest, and cost German 0.21; this one leaves ɪ, ɛ, ʊ, ɔ alone.
+It holds if (1) the second resonance of ø, œ, y, ʏ stands at least three quarters as high as plain's; (2) on 52 German lines (`final_de.txt` and those of `untouched.txt`) and the 24 English of `untouched.txt`, three seeds, neither recogniser is worse by 2 standard errors in either language, nor on the German lines that hold ö or ü taken alone;
+(3) no leaps, as above. It is not set a second time.

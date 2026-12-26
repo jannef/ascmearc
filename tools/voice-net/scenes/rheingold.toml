@@ -1,0 +1,21 @@
+# The Rhinemaidens' scene as the owner knows it: OURS_rheingold_6_clearer_vowels, "improvement on all accounts" (2026-12-26). Every later
+# version is made with these numbers but for the one thing that is new, and is heard beside it.
+commit = "192d1f46b"  # of the tools, singers.toml, trial.toml and ipa.toml it was made with
+seed = 1               # and one more for each breath of a singer
+voice = "free-e4-rest-20000"
+mouth = "plain-weia-8000"
+performer = "large-1"
+manner = "vibrato"
+among = "trio"         # the rule for singing together, together.toml
+colour = 0.5           # the clearer vowels, singers.toml
+
+[mix]
+bars = 32              # of 2 s
+lead = 0.3             # s before the first bar, in the scores too
+over = 3.0             # LU the voices lie over the orchestra while they sing
+loudness = -20.0       # LUFS of the whole file
+peak = -1.5            # dB, or it is made softer
+fade = 5.0             # s at the end
+# dB more for one who would fall under the orchestra, and the seats from left to right.
+gain = { woglinde = 0.0, wellgunde = 1.0, flosshilde = 1.5 }
+seat = { woglinde = -0.35, wellgunde = 0.0, flosshilde = 0.35 }
