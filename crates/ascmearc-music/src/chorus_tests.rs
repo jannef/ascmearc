@@ -371,6 +371,7 @@ fn neither_the_order_nor_a_mishap_changes_a_sample() {
         assert!(of(Some(odd)) == whole, "{chance}");
     }
     assert!(broken.load(core::sync::atomic::Ordering::Relaxed) > 3);
+}
 
 /// Two voices with the same line are moved each for itself, no breath by more than a quarter of the
 /// rest beside it; and what a third voice sings moves neither.
