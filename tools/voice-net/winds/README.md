@@ -40,3 +40,18 @@ a flute is -11 at keys 82 to 89 and +36 at 90 to 97. Above that it says nothing 
 
 Brighter by so many dB for each dB louder, with the moving edge: flute about 0 (-0.7 to 0.15), piccolo 0.2, oboe about 0 (-0.9 to 0.2, players differ), bassoon 0.2 to 0.5. A wind does not open with loudness as a horn does (1.05).
 
+## The bassoon has no music: can single notes teach one? (26.12, 20:28, written before it is run)
+
+Looked once more. A symphony's movement with the bassoons on a track of their own (open, credit asked): two period bassoons, mostly on different notes, 0.8 minutes of one clear voice. An orchestra session given to the public domain: its two bassoon
+microphones hear everybody, not a second of bassoon alone. A big collection of scores with recordings refuses programs: not tried further; **a person could look there** for recorded studies. A set of single instruments behind a form (public domain,
+a few bassoon parts) also needs a person. So: single notes only, 230 of two players, soft to loud.
+
+**The test is made with a horn, whose true answer is known.** Everything is taught again as if no horn had ever been recorded playing music:
+
+1. *Sound*: a network from the horns' single notes alone, as many steps. The kept song by its player's own curves, played with a single-note player's place; beside it horn-1 with that same place, which did hear music. Passable if starts are at most 0.39,
+   movement at most 0.1 and "all" at most 0.5 dB over horn-1's, jumps as allowed.
+2. *Movement*: the performer (LOUD, SHAPES) from the other brass's music and all single notes, the horn's music left out. The kept song and the canon's notes. Passable if no note of the song is a half-tone astray, the canon has at most 8 % over 0.3
+   half-tones, and movement and starts are at most 0.2 over those of the performer that heard horns.
+
+Both hold: the bassoon goes into the last round with single notes and the others' music. One fails: that half needs a real player, and the bassoon keeps today's patch there, or is asked for.
+
