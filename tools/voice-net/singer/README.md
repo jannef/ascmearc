@@ -623,3 +623,24 @@ Three suspects refused, one check failed: **the cause is not found, and by the r
 Made-up leaps of 60 and 113 dB for 5 ms came out within the bounds; a sound within them is not touched. Everything sung from `free-e4` for the ear so far has 13 dB at most.
 
 *What the game needs for `free`, beside the network and its sound:* the guard (`guarded` in `hybrid.py`); this limiter, which in the game must go by the loudness asked for, since a song's middle is not known ahead.
+
+**The Rhinemaidens' ways of singing from the performer** (11:05, before the run). The habits trial (`../curves/HABITS.md`) found that the performer's own numbers for each singer carry vibrato well, so nothing need be set by hand. A third set: voices as in `*_far`, the performer singing from two halves for each maid, no `vibrato` line. (Flosshilde's performer in `*_far` had two thirds of one singer: mended to half and half.)
+It becomes the maids' data if its pairs are no closer than in `*_far`: the voices are the same, so their 6.6, 6.8 and 7.3 dB stand; the ways of singing are compared by `moves.py` on the known phrase, twelve performances for each maid: the mean over its measures of how far two maids' crowds lie apart, over the real women's own spread. No closer: for no pair lower by more than the spread between two halves of the twelve.
+
+Result (11:12): **no; `*_far` stays, with Flosshilde mended.** How far apart the ways of singing are, twelve performances each:
+
+| | Woglinde, Wellgunde | Woglinde, Flosshilde | Wellgunde, Flosshilde |
+|---|---|---|---|
+| `*_far` (halves of the twelve) | 0.54 (0.56, 0.55) | 0.58 (0.60, 0.58) | 0.36 (0.34, 0.43) |
+| from the performer alone | 0.44 (0.47, 0.46) | 0.43 (0.49, 0.41) | 0.20 (0.22, 0.23) |
+
+The performer alone gives 5.8, 5.1 and 5.3 swings a second of 89, 125 and 127 cents: right for each of its singers, and Wellgunde comes close to Flosshilde. *A fault of mine, mended first:* the depth set by hand was measured over whole breaths, so Wellgunde's held notes swung 170 cents where 125 were asked, more than any of the nine women (84 to 145). `swing` now goes by the held notes: 89 and 130 cents. The four `*_far` files sung before 11:08 have the old, too wide vibrato.
+What setting it by hand costs: it smooths the pitch, so steps from note to note take 70 ms, not the performer's 50 to 60.
+
+*What does the guard touch in a song?* The live trial counted 258 of 2124 frames in Woglinde's phrase. They are all in the silences: asked for 67 dB and more under the loudest, the network goes less low, still 39 dB and more under the singing. In what is sung no frame of any maid is touched, the loudest 7.4 dB over the asked where 13.7 is the bound.
+
+**The men's missing noise, taken up by the performer agent** (told 11:12; its diary and `net-gap`, training takes only). Most of it is not in the held notes (-1.3 dB) but in the first 100 ms after a change of note (-4.5), above all after leaps; and part is the measure's: it hears no pitch under 130 Hz, so men's low notes drop out or are read an octave up. Best supported, not proven: the old note ringing on in the room.
+So the noise figures of men above in this file are too harsh by up to some 1.7 dB, differently for each network. The measure is mended there, the condition split into held notes and changes with bounds set first, and all kept networks measured anew. Until then no new recipe against this and no look at validation. `free-e5` is still judged by the old rule.
+
+**The Rhinemaidens are chosen** (told 11:14). The owner, of the trio with the vibrato set by hand against the one from the performer alone: "i think the second is better overall". So `woglinde`, `wellgunde` and `flosshilde` in `singers.toml` have the farther set's voices and sing as the performer does for two halves each. The first set, `*_far` and the hand-set vibrato (`swing`) are gone from the data and the code.
+**Here the ear went against the measure**, which had the first of the two farther apart in all three pairs: distance between ways of singing is no aim in itself. It said how different, not how good; a vibrato bent by hand also slowed the steps between notes. This is closed; no more variants.

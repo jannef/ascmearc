@@ -26,7 +26,7 @@ import words
 from judge import open_net
 from measure import HOP, RATE
 from phrases import knows
-from sing import load
+from sing import load, place
 
 MOST = 15.0  # dB a consonant may lift a band: over a trough of the plain mouth the free one need have none
 
@@ -86,7 +86,8 @@ def main():
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
     lips = words.Singer(ask.mouth, ask.shared, ask.who)
-    voice = lips.voice if ask.plain else load(ask.voice)[0]
+    voice, singers = (lips.voice, None) if ask.plain else load(ask.voice)
+    who = place(ask.who, singers) if singers else lips.who
     voice.stray, voice.heat, voice.breath = 0.0, ask.heat, ask.breath
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, "ah", ask.manner)[0][0]), "cpu")
     x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
@@ -100,7 +101,9 @@ def main():
             near = nearest(said)
             pure = lips.numbers(key, level + (said - near) @ lips.usual[:, 0], bright + (said - near) @ lips.usual[:, 1], near)
         given = [tensor(440 * 2 ** ((key - 69) / 12)), tensor(np.maximum(level + said @ lips.usual[:, 0], -34)), tensor(bright + said @ lips.usual[:, 1]), tensor(near if ask.nearest else said)]
-        y = sung(voice, lips.who, p, given, laid, begin, lips.short, ask.seed + k, pure)
+        if getattr(voice, "more", None):
+            given[3] = tensor(words.shares(laid, begin + np.arange(len(said)) * HOP / RATE, voice.more))
+        y = sung(voice, who, p, given, laid, begin, lips.short, ask.seed + k, pure)
         assert np.isfinite(y).all(), "the voice is no number"
         at = int(begin * RATE)
         y, at = y[max(-at, 0) :], max(at, 0)

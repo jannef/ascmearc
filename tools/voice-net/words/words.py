@@ -38,12 +38,15 @@ BESIDE = -7.3
 STEEP = 300.0  # dB a second
 
 
-def shares(laid, t):
-    """The vowels' shares at the seconds `t`."""
-    out = np.zeros((len(t), 5))
-    for _, at, over, to in laid.vowels:
+def shares(laid, t, more=()):
+    """The vowels' shares at the seconds `t`; `more`: the signs that the voice knows beside the five."""
+    out = np.zeros((len(t), 5 + len(more)))
+    for sign, at, over, to in laid.vowels:
+        sign = sign.rstrip("\u032f")
+        to = np.eye(len(more))[more.index(sign)] if sign in more else to
+        to = np.concatenate([np.zeros(5), to]) if sign in more else np.concatenate([to, np.zeros(len(more))])
         x = np.clip((t - at) / max(over, 1e-3), 0, 1)[:, None]
-        out += (np.array(to) - out) * x * x * (3 - 2 * x)
+        out += (to - out) * x * x * (3 - 2 * x)
     return out
 
 

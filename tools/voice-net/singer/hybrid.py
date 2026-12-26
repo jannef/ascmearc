@@ -295,7 +295,7 @@ USUAL, FREE, MORE = 4.7, 9.0, 3.0  # dB: `free`'s frames over the asked loudness
 
 def guarded(spec, level):
     """A rare draw, or curves far from the lessons, can make a frame any strength at all: here never more than 12 dB over the
-    usual. One frame in some thousands of an everyday song is touched, by a dB or two."""
+    usual. In a song it touches silences alone, 40 dB under the singing, where the network does not go as low as asked."""
     n = spec.shape[1]
     asked = nn.functional.max_pool1d(level[:, None], 21, 1, 10)[:, 0]  # a frame's window hears its neighbours' loudness
     asked = nn.functional.pad(asked, (0, max(0, n - asked.shape[1])), mode="replicate")[:, :n]
@@ -312,6 +312,7 @@ class Voice(nn.Module):
         distance asks for as much difference between two draws as there is between ours and the recordings."""
         super().__init__()
         self.kind, self.chance, self.still, self.heat = kind, chance, still, 1.0
+        self.wide = CONTROLS
         self.stray = 1.0  # as `heat`, for the noises that hold still: how far one sound may lie from the usual
         self.rest = 0.0  # where the usual voice stands among them: a number for each, chosen after the training
         self.slow = 0.0  # when singing: the chance smoothed over so many frames, as strong as before
@@ -331,6 +332,8 @@ class Voice(nn.Module):
 
     def controls(self, *curves):
         c = controls(*curves)
+        if (lack := self.wide - c.shape[-1]) > 0:  # a voice that knows more vowels than it is asked for
+            c = nn.functional.pad(c, (0, lack))
         if not self.chance:
             return c
         z = torch.randn(*c.shape[:-1], self.chance, device=c.device)
