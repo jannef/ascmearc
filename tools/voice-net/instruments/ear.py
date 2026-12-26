@@ -60,6 +60,7 @@ def main():
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--eq", action="store_true")
     ask.add_argument("--stopped", action="store_true", help="c: see `performed`")
+    ask.add_argument("--within", action="store_true", help="c: see `performed`")
     ask.add_argument("--noise")
     ask.add_argument("--takes", nargs="*", default=[])
     ask = ask.parse_args()
@@ -91,7 +92,7 @@ def main():
         proof.by_curves(ask.play, patch, "solo", tuned, curves, wav("b"))
         sides = ["a", "b"]
         if ask.run:
-            drawn = performed(ask.run, shared, ask.take, first, len(curves), ask.seed, ask.stopped)
+            drawn = performed(ask.run, shared, ask.take, first, len(curves), ask.seed, ask.stopped, ask.within)
             drawn[:, 0] += score["tuning"]
             proof.by_curves(ask.play, patch, "solo", tuned, drawn, wav("c"))
             sides.append("c")
@@ -112,9 +113,10 @@ def main():
         save(out / f"{side}_{ask.name}.wav", x)
 
 
-def performed(run, shared, take, first, count, seed, stopped=False):
+def performed(run, shared, take, first, count, seed, stopped=False, within=False):
     """The network's curves on the phrase's frames; silence where it does not play. With `stopped` a breath's first note begins as a
-    stopped string does, within 40 cents of its pitch: a rule by hand, for the network scoops into it."""
+    stopped string does, within 40 cents of its pitch: a rule by hand, for the network scoops into it. With `within` the pitch goes at most 0.6 semitones past the notes about it: the players
+    do so in 99 hundredths of the time, the network overshoots by up to three in joins."""
     import teach  # noqa: F401  (the players' names)
     from judge import frames, open_net, perform
     from phrases import load
@@ -128,6 +130,12 @@ def performed(run, shared, take, first, count, seed, stopped=False):
             until = min(p.notes[0, 0] + 25, p.notes[0, 1])
             begin = np.arange(len(x)) < until
             x[begin, 0] = np.clip(x[begin, 0], p.notes[0, 2] - 0.4, p.notes[0, 2] + 0.4)
+        if within:
+            t = np.arange(len(x))
+            n = np.clip(np.searchsorted(p.notes[:, 0], t, side="right") - 1, 0, len(p.notes) - 1)
+            about = np.stack([p.notes[np.clip(n + k, 0, len(p.notes) - 1), 2] for k in (-1, 0, 1)])
+            soft = lambda over: np.where(over > 0.4, 0.4 + 0.2 * np.tanh((over - 0.4) / 0.2) - over, 0)
+            x[:, 0] += soft(x[:, 0] - about.max(0)) - soft(about.min(0) - x[:, 0])
         x[:, 1] = np.where(np.arange(len(x)) < p.notes[0, 0] - 4, -45, x[:, 1])
         low, high = max(at, 0), min(at + len(x), count)
         if high > low:

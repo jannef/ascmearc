@@ -146,6 +146,15 @@ One test for each, on pieces neither trained on nor looked at with the network: 
 without them, three seeds with today's lessons (for the clamp) and three with the cured. The same three conditions: movement in each seed at most half way between a's and 0.143 (other real breaths, 91 of them), starts under a's,
 no more jumps than the recordings. If both hold, the cure in the lessons is the one to keep.
 
+### "It sometimes breaks on higher notes, like fraying on the top ends" (2026-12-26 12:44, before any measuring)
+
+The owner of the violin with noise, probably c+n. Searched note by note on the phrase (`fray.py`), high notes (key 76 and over) and low, bodies and the last 0.15 s: the noise of each band against the partials, the wobble
+of pitch and of loudness at 10 to 50 Hz, breaks of loudness. Each of a, b, c with and without the noise, and the recording.
+
+A suspect is guilty if its measure stands clear of the recording's (3 dB of noise, half as much again of wobble) on high notes or on ends, in the files that have it and not in those that lack it, and if it is taken
+away alone the measure comes back. Mended if afterwards, on a phrase that lies high from a piece not learned from as well: noise within 3 dB of the recording in every band, high and low, body and end; wobble at most 1.5 times the
+recording's; and nothing of the four old conditions lost.
+
 ## The instrument network, d (2026-12-26 12:10, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
