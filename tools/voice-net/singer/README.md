@@ -471,3 +471,11 @@ Result of `free-e3` at 20,000 steps (09:05; training takes, one seed, 45 minutes
 `free-e4` (09:06, before any result): `free-e3` with one change, `--ceiling`: the outputs end softly at 4 (mouth), 3 (noise) and 4 (first partials), where everyday ones reach 4.6, 1.3 and 4.7. The four conditions as they stand, and no
 step may be left out. If only the noise fails again, and is too clean again, the middle of the standing noises is suspected (the middle of many breaths is a clean one): then one set of standing values for all singers is chosen
 for noise and bands on half of the takes and judged on the rest.
+
+**The owner's ear on `free`** (told by the coordinator between 09:07 and 09:36): of the mended `plain` against `free-e3` on the same phrase, women and men, "i am quite sure the freer is a net positive". So `free` is the line.
+
+*The second score's first test on a verdict it was not fitted to* (09:36, before the run). `xtask voice hear` (acf27ddcac80eb729's, 0.05 is a tie) on the four files. It agrees if `free-e3` is nearer the real takes than the mended `plain` by over
+0.05 in women and in men; it disagrees if the other way by over 0.05 in either; else it says nothing.
+
+Result (09:36; `woglinde.toml`; the least is nearest): women, mended `plain` 0.797, `free-e3` 0.720: the owner's order, by 0.08. Men 1.652 and 1.806: the other way, by 0.15. **By the rule it disagrees.** The rule was badly put: the score knows
+women's takes only (its own words), all men lie far from them, and it has no material for men. So: right in its first true test, of one pair; not to be asked about men.
