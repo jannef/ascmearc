@@ -37,6 +37,7 @@ impl Sounds {
                 map = Some(text);
             } else if path == IPA {
                 table.ipa = toml::from_str(text).map_err(toml)?;
+                table.ipa.check().map_err(blame)?;
             } else if ["/limits.toml", "/mix.toml", "/map.toml", "/ipa.toml"]
                 .iter()
                 .any(|name| path.ends_with(name))

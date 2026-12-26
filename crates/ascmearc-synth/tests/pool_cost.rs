@@ -24,14 +24,16 @@ use std::time::Instant;
 
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
+use ascmearc_synth::sound::{Part, Singer, Vowel};
 use ascmearc_synth::{
-    Breath, File, Formant, Layer, Move, Onset, Partial, Pluck, Scoop, Sound, Tremolo, Unison,
-    Vibrato, Wave, cost,
+    Breath, File, Formant, Layer, Move, Onset, Partial, Phone, Pluck, Scoop, Sound, Tremolo,
+    Unison, Vibrato, Wave, cost,
 };
 
 struct Lists {
     ramps: Vec<Ramp>,
     curves: Vec<Ramp>,
+    phones: Vec<Phone>,
 }
 
 impl Tables for Lists {
@@ -41,6 +43,10 @@ impl Tables for Lists {
 
     fn curve(&self, index: u32) -> Ramp {
         self.curves[index as usize]
+    }
+
+    fn phone(&self, index: u32) -> Phone {
+        self.phones[index as usize]
     }
 }
 
@@ -215,6 +221,17 @@ fn the_stages_cost() {
         q: None,
         onset: None,
     };
+    let sung = |l: &mut Layer| {
+        let mut singer = Singer::new(Part::Alto, Vowel::Ah);
+        singer.formants = Some([[800.0, 0.0, 80.0]; 5]);
+        singer.waver = 10.0;
+        l.singer = Some(Box::new(singer));
+        l.vibrato = Some(Vibrato {
+            depth: 0.5,
+            rate: 5.5,
+            after: 0.2,
+        });
+    };
     let stages: Vec<(&str, Sound)> = vec![
         ("the planning voice", patch()),
         ("a sine", alone(Wave::Sine, |_| {})),
@@ -338,6 +355,15 @@ fn the_stages_cost() {
             }),
         ),
         ("white noise", alone(Wave::White, |l| l.freq = None)),
+        ("a glottis", alone(Wave::Glottal, |_| {})),
+        ("a glottis, a singer with words", alone(Wave::Glottal, sung)),
+        (
+            "a glottis, a still singer with words",
+            alone(Wave::Glottal, |l| {
+                sung(l);
+                l.vibrato = None;
+            }),
+        ),
     ];
     let base = cost_at(&patch(), &[48_000])[0];
     println!("| Stage | ns a voice-sample | Against the planning voice | The model |");
@@ -435,6 +461,8 @@ fn cost_at(sound: &Sound, rates: &[u32]) -> Vec<f64> {
 /// of a section of `players` (which divides 80).
 fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     let sound = sound.clone();
+    // A singer has words: a vowel and an m, the dearest consonant, five times a second.
+    let sung = sound.layers.iter().any(|layer| layer.singer.is_some());
     let voices = 80;
     let setup = Setup {
         patches: vec![Patch { sound, level: 0.0 }],
@@ -442,14 +470,44 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
         steal_fade: 0.008,
         players: ascmearc_synth::section::Players::DEFAULT,
     };
+    let mut ramps = vec![Ramp {
+        from: 0,
+        to: 1 << 40,
+        start: 0.0,
+        end: -6.0,
+        param: Param::Gain,
+    }];
+    for k in 0..if sung { 200 } else { 0 } {
+        let from = k * i64::from(rates[0]) / 5;
+        let sound = |param, start| Ramp {
+            from,
+            to: from + i64::from(rates[0]) / 10,
+            start,
+            end: 1.0,
+            param,
+        };
+        ramps.extend([sound(Param::Vowel, 1.0), sound(Param::Consonant, 0.0)]);
+    }
+    let last = ramps.len() as u32;
+    let mut hum = Phone {
+        mouth: [[1000.0, 0.5, 20.0]; 5],
+        ..Phone::default()
+    };
+    (hum.into, hum.out, hum.shut) = (0.04, 0.04, 0.012);
+    (hum.nose, hum.dip) = ([270.0, -1.0, 100.0], [1000.0, 300.0]);
+    let vowel = Phone {
+        mouth: [
+            [800.0, 0.0, 80.0],
+            [1150.0, -4.0, 90.0],
+            [2800.0, -20.0, 120.0],
+            [3500.0, -36.0, 130.0],
+            [4950.0, -60.0, 140.0],
+        ],
+        ..Phone::default()
+    };
     let tables = Lists {
-        ramps: vec![Ramp {
-            from: 0,
-            to: 1 << 40,
-            start: 0.0,
-            end: -6.0,
-            param: Param::Gain,
-        }],
+        phones: vec![hum, vowel],
+        ramps,
         curves: vec![
             Ramp {
                 from: 0,
@@ -480,7 +538,7 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
                 pitch: 36.0 + index as f64 * 0.5,
                 gain_db: -12.0,
                 age: 0,
-                ramps: 0..1,
+                ramps: 0..last,
                 gain: 0..1,
                 pan: 1..2,
                 origin: 0,

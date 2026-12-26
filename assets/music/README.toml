@@ -49,6 +49,8 @@
 #     players              a section's players: each note played by this many voices, each its
 #                          own player, as the Music quality setting allows (1 to 32;
 #                          docs/dev/music.md "Section players")
+#     words                true: the notes are sung, on the syllables of the last of the w: lines under
+#                          them, in the phonetic alphabet (data/sounds/ipa.toml); its patch has a singer
 #     gm                   a General MIDI program, for the export only (0 to 127)
 #   [[score.lane]]         automation of the voices' channels, summed with the rest
 #     voices               a list of voice ids, or "all"

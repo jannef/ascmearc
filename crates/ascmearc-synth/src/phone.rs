@@ -73,6 +73,11 @@ impl Phone {
         self.mouth[0][2] < 40.0
     }
 
+    /// Whether it can be a vowel: every resonance has a width.
+    pub fn opens(&self) -> bool {
+        self.mouth.iter().all(|peak| peak[2] > 0.0)
+    }
+
     /// Whether a mouth can make it: every number is one, no place under 20 Hz, no width or time
     /// below nothing.
     pub fn holds(&self) -> bool {

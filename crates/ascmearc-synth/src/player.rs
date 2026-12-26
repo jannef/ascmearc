@@ -368,6 +368,9 @@ impl Control {
     fn said(&mut self, tables: &impl Tables, rate: f64) -> Option<Said> {
         let life = self.grid + 2 * GRID as i64 - self.onset;
         let [vowels, consonants] = &mut self.words;
+        if vowels.ready && vowels.at == vowels.end {
+            return None;
+        }
         vowels.value(tables, life);
         consonants.value(tables, life);
         let at = [vowels.at, consonants.at];
