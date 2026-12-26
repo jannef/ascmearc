@@ -790,3 +790,9 @@ The fifth look's miss, and the same in training takes: for some 100 ms after one
   3. no step: within 0.15 s of a change the quickest movement in 10 ms, over ten bands and the loudness, 95 of 100 changes, grows by no more than two draws differ; and no more jumps a minute than without it by more than two draws differ;
   4. a sound without a change, and every woman's, is the same to the bit.
 - One fails: the numbers may be set once more, with fresh draws; then what fails is told. Then the ear: a phrase of Siegfried's, voice alone, without and with it. No gain heard, and it goes, and the figure stays as it is.
+
+The numbers, set on the first half (142 takes of eleven men, 1624 changes; 14:26, before the check): `[stir]` in `singers.toml`, `stirred` in `hybrid.py`, sung only with `sing.py --stir` until the ear has spoken.
+
+- *What the recordings do there:* at 200-1200 Hz the gaps begin to fill some 30 ms before the pitch is half-way, are fullest at about 25 ms after it, and are as before at 75 ms. Ours lack 7.1 dB at 25 ms and 3.7 at 50; over 1200 Hz they lack 3 to 5 dB, and only to 25 ms. Over 6000 Hz nothing lacks.
+- *What matters:* the step's size (at 25 ms 5.3 dB for steps of 1 or 2 semitones, 10.5 for 5 and more). Down against up differs surely only in the largest steps, and at the half-way moment alone; the loudness not by more than 2 dB with one voice. Both are left out.
+- *On the first half* after a change: -6.1 -2.6 -2.4 +1.1 dB without it, -1.1 -1.2 -1.1 +1.5 with it; held notes the same to 0.1 dB.
