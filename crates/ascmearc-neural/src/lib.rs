@@ -44,6 +44,7 @@ mod limiter;
 mod network;
 mod performer;
 mod sound;
+mod strokes;
 #[cfg(test)]
 mod test_support;
 mod transform;
@@ -54,5 +55,6 @@ pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
 pub use sound::{HOP, RATE};
+pub use strokes::Strokes;
 pub use transform::{BINS, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};
