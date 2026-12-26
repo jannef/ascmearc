@@ -67,16 +67,29 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
             (NoteParam::Pitch, pitch, pitch),
         ] {
             let own = (built.ramps.iter()).filter(|r| r.note == note.id && r.param == param);
-            let before = ramps.len();
+            let (mut at, mut value, before) = (note.onset, start, ramps.len());
+            let level = param == NoteParam::Gain;
+            let mut lead = |at, value, to, next| {
+                let mut line = NoteRamp::new(first.id, param, (at, to), (value, next));
+                line.eased = level;
+                ramps.push(line);
+            };
+            let mut swells = Vec::new();
             for r in own {
                 let add = |x: Fixed| x.checked_add(start).ok_or_else(|| overflow(span));
                 let ends = (add(r.start)?, add(r.end)?);
-                ramps.push(NoteRamp::new(first.id, param, (r.from, r.to), ends));
+                // Up to a swell the note's level is its own.
+                if level && at < r.from {
+                    lead(at, value, r.from, ends.0);
+                }
+                swells.push(NoteRamp::new(first.id, param, (r.from, r.to), ends));
+                (at, value) = (r.to, ends.1);
             }
-            if ramps.len() == before {
-                let line = NoteRamp::new(first.id, param, (note.onset, to), (start, end));
-                ramps.push(line);
+            if swells.is_empty() || (level && at < to) {
+                lead(at, value, to, end);
             }
+            ramps.extend(swells);
+            ramps[before..].sort_by_key(|r| r.from);
         }
     }
     for item in &voice.items {

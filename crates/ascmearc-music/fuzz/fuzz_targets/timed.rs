@@ -22,6 +22,13 @@ fuzz_target!(|bytes: &[u8]| {
     };
     assert_eq!(Some(timed.bytes().len()), timed_size(packed).ok());
     let again = TimedScore::new(timed.bytes().to_vec()).expect("a built score reads back");
+    for breath in (0..again.breaths()).filter_map(|k| again.breath(k)) {
+        let networks = again.networks().expect("they read back");
+        assert!(usize::from(breath.network) < networks.names.len());
+        assert!(again.written(&breath).all(|n| n.key.is_finite() && n.gain.is_finite()));
+        assert!(again.swells(&breath).all(|s| s.start.is_finite() && s.end.is_finite()));
+        assert!(again.sounds(&breath).count() < again.bytes().len());
+    }
     let mut stream = MusicStream::new(again).expect("a built score plays");
     let mut out = vec![0.0_f32; 2 * 2048];
     for _ in 0..4 {

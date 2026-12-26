@@ -108,7 +108,7 @@ impl Sign {
 }
 
 impl Sign {
-    fn check(&self) -> Result<(), String> {
+    pub(crate) fn check(&self) -> Result<(), String> {
         let consonant = self.consonant != Phone::default();
         let Some(mix) = &self.vowel else {
             if !consonant {
@@ -282,23 +282,35 @@ pub(crate) struct Sung {
     pub(crate) score: Score,
     pub(crate) phones: Vec<Phone>,
     pub(crate) sounds: Vec<Ramp>,
+    /// Where each note ends as it is written, without what its last consonants add.
+    pub(crate) ends: Vec<Time>,
+    /// The signs the networks' voices sing, their sounds' numbers.
+    pub(crate) signs: Vec<Sign>,
 }
 
-/// `score`'s words laid out, channel `c`'s as `singers[c]` sings them.
-pub(crate) fn lay(
-    score: &Score,
-    singers: &[Option<&Singer>],
-    ipa: &Alphabet,
-) -> Result<Sung, Refusal> {
+/// Who sings a channel's words.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Mouth<'a> {
+    /// No one: its patch has no singer.
+    None,
+    Singer(&'a Singer),
+    Network,
+}
+
+/// `score`'s words laid out, channel `c`'s as `mouths[c]` sings them.
+pub(crate) fn lay(score: &Score, mouths: &[Mouth<'_>], ipa: &Alphabet) -> Result<Sung, Refusal> {
     let mut sung = Sung {
         score: score.clone(),
+        ends: score.notes.iter().map(|n| n.end()).collect(),
         phones: Vec::new(),
         sounds: Vec::new(),
+        signs: Vec::new(),
     };
     let mut layer = Layer {
         ipa,
         tempo: &score.tempo,
         made: Vec::new(),
+        signed: Vec::new(),
         out: &mut sung,
         note: 0,
     };
@@ -307,8 +319,10 @@ pub(crate) fn lay(
         let words = &score.words[first..];
         let count = words.partition_point(|w| w.note == word.note);
         let channel = score.notes[word.note as usize].channel;
-        let Some(singer) = singers[usize::from(channel)] else {
-            return Err(Refusal::NoSinger { channel });
+        let singer = match mouths[usize::from(channel)] {
+            Mouth::None => return Err(Refusal::NoSinger { channel }),
+            Mouth::Singer(singer) => Some(singer),
+            Mouth::Network => None,
         };
         layer.note = word.note;
         layer.breath(singer, &words[..count], first)?;
@@ -324,13 +338,20 @@ struct Layer<'a> {
     tempo: &'a TempoMap,
     /// The phones made: whose, of which sign.
     made: Vec<(&'a Singer, usize)>,
+    /// The networks' signs.
+    signed: Vec<usize>,
     out: &'a mut Sung,
     note: u32,
 }
 
 impl<'a> Layer<'a> {
-    /// The words of one breath, `first` the index of the first.
-    fn breath(&mut self, singer: &'a Singer, words: &[Word], first: usize) -> Result<(), Refusal> {
+    /// The words of one breath, `first` the index of the first; `singer` `None`: a network's.
+    fn breath(
+        &mut self,
+        singer: Option<&'a Singer>,
+        words: &[Word],
+        first: usize,
+    ) -> Result<(), Refusal> {
         let score = &self.out.score;
         let note = score.notes[self.note as usize];
         let (mut onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
@@ -441,7 +462,7 @@ impl<'a> Layer<'a> {
             // One after another; `run` is where the vowels' glide has got to.
             let (mut at, mut run) = (from, from);
             for (i, &(sound, hold)) in sounds.iter().enumerate() {
-                if i == ended {
+                if i == ended && singer.is_some() {
                     self.step(place, (at, to))?;
                 }
                 let sign = &self.ipa.sign[sound];
@@ -453,11 +474,18 @@ impl<'a> Layer<'a> {
                     (vowel, run) = (phone, until);
                 } else {
                     let pace = (pace * (hold / sign.hold) * ONE as f64) as i64;
-                    self.record(RampParam::Consonant, at..until, phone, pace);
+                    let last = singer.is_none() && next.is_none();
+                    let param = if last {
+                        RampParam::Last
+                    } else {
+                        RampParam::Consonant
+                    };
+                    self.record(param, at..until, phone, pace);
                 }
                 at = until;
             }
-            if ended == sounds.len() {
+            // A network's voice plans its pitch from the notes as they are written.
+            if ended == sounds.len() && singer.is_some() {
                 self.step(place, (at, at))?;
             }
             if let Some((_, syllable)) = next
@@ -531,8 +559,22 @@ impl<'a> Layer<'a> {
             .ok_or_else(|| Error::invalid("a word past the arithmetic"))
     }
 
-    /// The number of `sign`'s phone for `singer`, made the first time it is asked for.
-    fn phone(&mut self, singer: &'a Singer, sign: usize) -> Result<u32, Error> {
+    /// The number of `sign`'s phone for `singer`, made the first time it is asked for; a network's
+    /// is the sign's own.
+    fn phone(&mut self, singer: Option<&'a Singer>, sign: usize) -> Result<u32, Error> {
+        let Some(singer) = singer else {
+            let known = self.signed.iter().position(|&s| s == sign);
+            return Ok(known.unwrap_or_else(|| {
+                let mut row = self.ipa.sign[sign].clone();
+                row.rolled = None;
+                if row.vowel.is_none() {
+                    row.consonant.clear = self.ipa.clear;
+                }
+                self.out.signs.push(row);
+                self.signed.push(sign);
+                self.signed.len() - 1
+            }) as u32);
+        };
         let same = |made: &(&Singer, usize)| core::ptr::eq(made.0, singer) && made.1 == sign;
         if let Some(k) = self.made.iter().position(same) {
             return Ok(k as u32);
@@ -581,6 +623,7 @@ impl Sung {
         let notes = &mut self.score.notes;
         notes.sort_by_key(|n| (n.onset, n.channel, n.pitch));
         let mut place = vec![0; notes.len()];
+        self.ends = (notes.iter()).map(|n| self.ends[n.id as usize]).collect();
         for (k, note) in notes.iter_mut().enumerate() {
             place[note.id as usize] = k as u32;
             note.id = k as u32;

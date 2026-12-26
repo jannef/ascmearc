@@ -1,0 +1,283 @@
+//! The voices of networks, in a piece beside the synth's or alone.
+
+use ascmearc_synth::Phone;
+
+use ascmearc_score::score::Score;
+
+use crate::networks::{NAME, Sung, Written};
+use crate::packed::{PackedPiece, PlaybackLimits, pack, pack_sung};
+use crate::playback::{Playback, Refusal};
+use crate::render::render;
+use crate::test_support::{on, patches, score};
+use crate::timed::{Quality, TimedScore};
+use crate::words::{Alphabet, Mix, Sign};
+
+const RATE: u32 = 8000;
+const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
+const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\n";
+const ONE: &str = "[[voice]]\nid = \"1\"\n";
+
+/// "a", and "m" (0.08 s).
+fn alphabet() -> Alphabet {
+    let mix = Mix {
+        ah: 1.0,
+        ..Mix::default()
+    };
+    let sign = |ipa: &str| Sign {
+        ipa: ipa.into(),
+        ..Sign::default()
+    };
+    Alphabet {
+        share: 0.5,
+        least: 0.8,
+        glide: 0.06,
+        last: [2.0, 1.3, 1.0],
+        before: 0.4,
+        spill: 0.8,
+        free: 0.1,
+        held: 1.5,
+        falls: 0.3,
+        rises: 0.7,
+        weak: "a".into(),
+        clear: [0.0, -8.0, -14.0, -20.0, -18.0],
+        sign: vec![
+            Sign {
+                vowel: Some(mix),
+                ..sign("a")
+            },
+            Sign {
+                hold: 0.08,
+                consonant: Phone {
+                    mouth: [[300.0, 0.0, 6.0]; 5],
+                    into: 0.03,
+                    out: 0.03,
+                    shut: 0.01,
+                    ..Phone::default()
+                },
+                ..sign("m")
+            },
+        ],
+        ..Alphabet::default()
+    }
+}
+
+fn timed(abc: &str, perf: &str, playback: &Playback) -> TimedScore<Vec<u8>> {
+    let score = score(&format!("{HEAD}{abc}"), perf);
+    let limits = PlaybackLimits::DEFAULT;
+    let packed = pack_sung(&score, playback, &patches(), &limits, &alphabet()).expect("it packs");
+    let built = TimedScore::build(&packed, RATE, Quality::Auto).expect("it is timed");
+    TimedScore::new(built.bytes().to_vec()).expect("its bytes hold")
+}
+
+/// The notes of a breath stand on their beats with their own keys and loudness, whatever its
+/// consonants need; the sounds say which come after its last vowel.
+#[test]
+fn a_breath_is_its_notes_and_its_sounds() {
+    let abc = "z !p!C !f!E D z|\nw: ma ma am\n";
+    let timed = timed(abc, WORDS, &Playback::default().network("1", "someone"));
+    let networks = timed.networks().expect("they read");
+    assert_eq!(networks.names, ["someone"]);
+    let clear = |k: usize| networks.signs[k].consonant.clear[1];
+    assert_eq!([clear(0), clear(1)], [0.0, -8.0]);
+    let ipa: Vec<_> = networks.signs.iter().map(|s| &*s.ipa).collect();
+    assert_eq!((timed.notes(), timed.breaths()), (0, 1));
+    let breath = timed.breath(0).expect("one");
+    assert_eq!(timed.breath(1), None);
+    // The first m is before the beat, at 1 s.
+    assert_eq!(breath.at, 8000 - 640);
+    let written: Vec<Written> = timed.written(&breath).collect();
+    let beat = |w: &Written| (w.from - 640, w.key);
+    let beats: Vec<_> = written.iter().map(beat).collect();
+    assert_eq!(beats, [(0, 60.0), (8000, 64.0), (16000, 62.0)]);
+    assert_eq!(written[0].to, written[1].from);
+    assert!(written[2].to < breath.length as i64);
+    assert!(written[0].gain < written[1].gain);
+    // How it is sung is one number, and the mix another.
+    let quiet = format!("[piece]\ngain = -2.0\n{WORDS}gain = -3.0\n");
+    let quiet = self::timed(abc, &quiet, &Playback::default().network("1", "someone"));
+    let softer = quiet.breath(0).expect("one");
+    assert_eq!((breath.mix, softer.mix), (0.0, -5.0));
+    assert!(quiet.written(&softer).eq(written.iter().copied()));
+    assert_eq!(written[1].gain, written[2].gain);
+    let consonants: Vec<_> = (timed.sounds(&breath))
+        .filter_map(|sound| match sound {
+            Sung::Consonant {
+                sign, pace, last, ..
+            } => Some((ipa[usize::from(sign)], pace, last)),
+            Sung::Vowel { .. } => None,
+        })
+        .collect();
+    let m = |pace, last| ("m", pace, last);
+    assert_eq!(consonants, [m(1.0, false), m(1.0, false), m(2.0, true)]);
+}
+
+/// A note's loudness is the one on its own beat, and it swells only under a hairpin: a leap from one
+/// note's to the next's is none.
+#[test]
+fn a_swell_is_where_the_score_has_one() {
+    let of = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let breath = timed.breath(0).expect("one");
+        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
+        let swells: Vec<_> = (timed.swells(&breath))
+            .map(|s| (s.from, s.to, s.start, s.end))
+            .collect();
+        (gains, swells)
+    };
+    let [p, f, ff] = ["p", "f", "ff"].map(|mark| {
+        let (gains, swells) = of(&format!("!{mark}!C z3|"), ONE);
+        assert_eq!(swells, []);
+        gains[0]
+    });
+    // The hairpin is under the second half of the tied note; the C before it is quiet throughout.
+    let tied = "!p!C !f!E- !<(!E !<)!!ff!D|\nw: a a * a";
+    let (gains, swells) = of(tied, WORDS);
+    assert_eq!((gains, swells.len()), (vec![p, f, ff], 1));
+    let (from, to, start, end) = swells[0];
+    // Up to the note's gate.
+    assert_eq!((from, to, start), (16000, 22720, f));
+    assert!(f < end && end < ff);
+    // Under one held note, with words and without.
+    for perf in [WORDS, ONE] {
+        let (gains, swells) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", perf);
+        assert_eq!((gains, swells.len()), (vec![p], 1), "{perf}");
+        assert_eq!((swells[0].0, swells[0].2), (0, p));
+        assert!(swells[0].3 > p + 6.0, "{swells:?}");
+    }
+    assert_eq!(of("!p!C !f!E|\nw: a a", WORDS), (vec![p, f], vec![]));
+}
+
+/// The last note ends where it is written, though its consonant goes on, slid into or not.
+#[test]
+fn a_last_note_ends_as_it_is_written() {
+    let last = |abc: &str| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let breath = timed.breath(0).expect("one");
+        let note = timed.written(&breath).last().expect("one");
+        assert!(note.to < breath.length as i64);
+        (note.to, note.key)
+    };
+    assert_eq!(last("C D z2|\nw: a am"), last("C !slide!D z2|\nw: a am"));
+}
+
+/// A score made in code whose ids are not its notes' places.
+#[test]
+fn a_score_of_odd_ids_is_refused() {
+    let whole = score(&format!("{HEAD}CD|\nw: a a"), WORDS);
+    for change in [
+        |s: &mut Score| s.notes[0].id = 9,
+        |s: &mut Score| s.notes[0].channel = 9,
+        |s: &mut Score| s.note_ramps[0].note = 9,
+        |s: &mut Score| s.words[0].note = 9,
+    ] {
+        for play in [on(&whole, "sine"), Playback::default().network("1", "x")] {
+            let mut score = whole.clone();
+            change(&mut score);
+            let packed = pack_sung(
+                &score,
+                &play,
+                &patches(),
+                &PlaybackLimits::DEFAULT,
+                &alphabet(),
+            );
+            assert!(matches!(packed, Err(Refusal::Pack(_))), "{packed:?}");
+        }
+    }
+}
+
+/// A voice with no words: each note is a breath, and ends where it does as written.
+#[test]
+fn a_voice_with_no_words_is_note_by_note() {
+    let timed = timed(".C D [EG] z|", ONE, &Playback::default().network("1", "x"));
+    let notes: Vec<_> = (0..timed.breaths())
+        .map(|k| {
+            let breath = timed.breath(k).expect("one");
+            assert_eq!(timed.sounds(&breath).count(), 0);
+            let written: Vec<_> = timed.written(&breath).collect();
+            assert_eq!(written.len(), 1);
+            assert_eq!((written[0].from, written[0].to as u64), (0, breath.length));
+            (breath.at, written[0].key, breath.length < 5000)
+        })
+        .collect();
+    let expected = [
+        (0, 60.0, true),
+        (8000, 62.0, false),
+        (16000, 64.0, false),
+        (16000, 67.0, false),
+    ];
+    assert_eq!(notes, expected);
+}
+
+/// What the synth plays beside a network is what it plays without it, to the bit, and is counted
+/// so; a piece with no synth at all is silence to it.
+#[test]
+fn the_synth_plays_its_own_voices_alone() {
+    let one = "V:1\nCDEF|GABc|\n";
+    let both = format!("V:2\nc4|z4|\n{one}V:3\nz2 e2|e4|\n");
+    let score = |abc: &str| {
+        let voices = ["1", "2", "3"]
+            .into_iter()
+            .filter(|v| abc.contains(&format!("V:{v}")));
+        let perf: String = voices
+            .map(|v| format!("[[voice]]\nid = \"{v}\"\n"))
+            .collect();
+        score(&format!("{HEAD}{abc}"), &perf)
+    };
+    let limits = PlaybackLimits::DEFAULT;
+    let packed = |abc: &str, play: &Playback| {
+        pack(&score(abc), play, &patches(), &limits).expect("it packs")
+    };
+    let sound = |bytes: &[u8]| {
+        render(bytes, (48_000, Quality::Auto), &[512], 9 * 48_000).expect("it plays")
+    };
+    let play = Playback::default()
+        .network("2", "x")
+        .voice("1", "sine")
+        .network("3", "x");
+    let mixed = packed(&both, &play);
+    let alone = packed(one, &on(&score(one), "sine"));
+    let read = |bytes: &[u8]| PackedPiece::read(bytes).expect("it reads");
+    let (a, b) = (read(&mixed), read(&alone));
+    assert_eq!((a.peak, a.costs), (b.peak, b.costs));
+    assert_eq!((a.played, a.notes.len()), (8, 11));
+    assert_eq!(a.networks.names, ["x"]);
+    // The seed of a synth's note is still that of its id in the score.
+    let ids = score(&both).notes;
+    let seeds = ids.iter().filter(|n| n.channel == 1);
+    let seeds = seeds.map(|n| ascmearc_synth::slot::seed("sine", n.id));
+    assert!((a.notes[..a.played].iter().map(|n| n.seed)).eq(seeds));
+    assert!(sound(&alone).iter().any(|x| *x != 0.0));
+    let silent = packed(one, &Playback::default().network("1", "x"));
+    assert!(sound(&silent).iter().all(|x| *x == 0.0));
+    assert!(sound(&mixed) == sound(&alone));
+}
+
+/// A loop's lead and its body are split among the breaths as among the notes.
+#[test]
+fn a_loop_begins_among_the_breaths_too() {
+    let perf = format!("[loop]\nfrom = \"2\"\nrest = \"0\"\n{ONE}");
+    let timed = timed("CDEF|GABc|", &perf, &Playback::default().network("1", "x"));
+    assert_eq!((timed.breaths(), timed.breaths_body()), (8, 4));
+    let first = timed.breath(4).expect("the body's first");
+    assert_eq!((first.at, timed.loop_start()), (0, 32000));
+}
+
+/// One player a voice, and one with a name.
+#[test]
+fn a_voice_has_one_player() {
+    let score = score(&format!("{HEAD}C|"), ONE);
+    let refused = |play: &Playback| pack(&score, play, &patches(), &PlaybackLimits::DEFAULT).err();
+    let mut both = Playback::default().voice("1", "sine");
+    let network = Playback::default().network("1", "x").voice[0].clone();
+    let mut entry = both.voice[0].get_ref().clone();
+    entry.network.clone_from(&network.get_ref().network);
+    both.voice[0] = ascmearc_score::perform::file::Spanned::new(0..0, entry);
+    let long = "x".repeat(NAME + 1);
+    for play in [
+        both,
+        Playback::default().network("1", ""),
+        Playback::default().network("1", &long),
+    ] {
+        assert_eq!(refused(&play), Some(Refusal::NoPlayer { voice: 0 }));
+    }
+}

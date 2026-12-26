@@ -108,6 +108,7 @@ proptest! {
                 to: n.onset.checked_add(half).expect("fits"),
                 start: Fixed::ZERO,
                 end: Fixed::int(semitones).expect("fits"),
+                eased: false,
             });
         }
         s.score.note_ramps.sort_by_key(|r| (r.note, r.from, r.param));

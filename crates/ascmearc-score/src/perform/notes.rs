@@ -377,6 +377,7 @@ pub(crate) fn build(
                                     .ok_or_else(|| overflow(n.span))?,
                                 start: s.ornament.slide_from,
                                 end: Fixed::ZERO,
+                                eased: false,
                             });
                         }
                     }
@@ -698,6 +699,7 @@ fn held_across(note: &Note, base: Fixed, level: &Level, out: &mut Vec<NoteRamp>)
             to,
             start,
             end: finish,
+            eased: false,
         });
     }
 }

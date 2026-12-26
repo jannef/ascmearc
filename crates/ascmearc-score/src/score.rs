@@ -140,6 +140,9 @@ pub struct NoteRamp {
     pub start: Fixed,
     /// The value added at `to`.
     pub end: Fixed,
+    /// It only leads from one level to the next, between two notes of a breath or over a seam, and is
+    /// no swell the score asks for.
+    pub eased: bool,
 }
 
 /// A syllable a note is sung on: a note has several when it is a breath ([`Score::words`]).
@@ -180,6 +183,7 @@ impl NoteRamp {
             to,
             start,
             end,
+            eased: false,
         }
     }
 }

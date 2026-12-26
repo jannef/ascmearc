@@ -350,6 +350,7 @@ fn perform_faults(
             .map(|e| Expression {
                 word: e.word.clone(),
                 at: e.at_text.clone(),
+                times: e.times.clone(),
                 voices: e.names.clone(),
                 gain: e.gain,
                 gate: e.gate,

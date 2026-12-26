@@ -296,9 +296,9 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
     ] {
         assert_eq!(param.byte(), byte);
         assert_eq!(RampParam::of_byte(byte), Some(param));
-        assert_eq!(param.player(), player);
+        assert_eq!(param.player(), Some(player));
     }
-    assert_eq!(RampParam::of_byte(5), None);
+    assert_eq!(RampParam::of_byte(7), None);
 }
 
 #[test]
@@ -429,7 +429,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
             rest: (1, 1 << 48),
         }),
         channels: vec![Channel {
-            patch: 0,
+            by: crate::packed::By::Patch(0),
             pan: 0,
             players: 1,
         }],
@@ -441,10 +441,12 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
             gain: 0,
             seed: 0,
         }],
+        played: 1,
         ramps: Vec::new(),
         lanes: Vec::new(),
         phones: Vec::new(),
         patches: patches()[..1].to_vec(),
+        networks: Default::default(),
     };
     let packed = at_limits().write();
     assert_eq!(PackedPiece::read(&packed).as_ref(), Ok(&at_limits()));
@@ -523,6 +525,7 @@ fn large(notes: u64, lanes: u64) -> Vec<u8> {
             ..first
         })
         .collect();
+    p.played = p.notes.len();
     p.ramps = (0..notes)
         .step_by(4)
         .map(|k| crate::packed::Ramp {

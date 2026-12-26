@@ -90,9 +90,8 @@ fn the_shipped_pieces_load_and_pack() {
     for piece in music.all() {
         let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read");
         assert_eq!(read.limits.voices, music.limits().voices, "{}", piece.id);
-        // `PlaybackLimits::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
-        // shipped numbers, so a piece the game loads renders there too; but
-        // for the hall, which the orchestral pieces ask for.
+        // `PlaybackLimits::DEFAULT`, what the music crate's tests pack with, are the shipped
+        // numbers but for the hall, which the orchestral pieces ask for.
         let music_numbers = ascmearc_music::PlaybackLimits {
             hall: None,
             ..read.limits
@@ -606,6 +605,17 @@ fn a_voice_names_a_patch() {
     assert_eq!(file, "music/t.toml");
     assert!(
         message.starts_with("9:9: voice A: no patch is named `ophicleide`"),
+        "{message}"
+    );
+    // The game has no network yet, and a voice is played by something.
+    let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "network = \"x\"");
+    assert!(
+        message.starts_with("9:11: voice A: no network is named `x`"),
+        "{message}"
+    );
+    let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "");
+    assert!(
+        message.starts_with("8:6: voice A: no `patch` says what plays it"),
         "{message}"
     );
     // A sound, but not a patch.
