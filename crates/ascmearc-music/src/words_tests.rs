@@ -126,7 +126,7 @@ fn a_sung_piece_plays() {
 /// nor "am" "ame".
 #[test]
 fn a_breaths_last_consonant_is_its_end() {
-    // The loudest just after the words end, against the vowel's, in dB.
+    // The loudest just after the words end, as a share of the vowel's.
     let after = |syllable: &str| {
         let mut piece = sung(&format!("C z3|\nw: {syllable}")).expect("it packs");
         piece.patches[0].layers[0].decay = 0.28;
@@ -139,11 +139,11 @@ fn a_breaths_last_consonant_is_its_end() {
                 .iter()
                 .fold(0.0_f32, |most, x| most.max(x.abs()))
         };
-        20.0 * (most(end + 0.02, end + 0.1) / most(0.5, 0.6)).log10()
+        most(end + 0.02, end + 0.1) / most(0.5, 0.6)
     };
-    assert!(after("at") < -40.0, "{}", after("at"));
-    assert!(after("am") < -10.0, "{}", after("am"));
-    assert!(after("a") > -5.0, "{}", after("a"));
+    assert!(after("at") < 0.01, "{}", after("at"));
+    assert!(after("am") < 0.3, "{}", after("am"));
+    assert!(after("a") > 0.55, "{}", after("a"));
 }
 
 #[test]
