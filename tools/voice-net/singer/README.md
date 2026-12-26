@@ -315,6 +315,7 @@ Weights older than `dc416901e` learned on the material's old loudness scale, whi
 | `plain-m1b-20000` | `c2ca24de…898edad` | `16444c98f` | `plain 2`, as `plain-m1`, `--start plain-m1-20000.pt` |
 | `plain-m2-20000` | `e2cdcd47…e2a39969` | `16444c98f` | `plain 1 --chance 4 --movement 1 --press` |
 | `plain-m3-20000` | `bf43772d…ec07cf5d8` | `2a938f9d1` | `plain 1 --chance 4 --still 0 --movement 1 --press --airy` |
+| `free-e1-20000` | `0686ef26…41576dd6` | `7f4696ef3` | `free 1 --chance 4 --still 0 --movement 1` |
 
 `plain-m3` and later need this code or newer: older code loads it without an error and sings it wrongly.
 
@@ -366,3 +367,32 @@ or was that luck? At 20,000 steps, at the middle voice, with the breath as learn
 under 0.15; bands by the mean of 8 draws no worse than the mended `plain` on the same takes by more than 0.2 dB; jumps at most twice the real. All in women and in men.
 If all but the noise hold, -2.5 dB is laid on, as for `plain-m3`, and only that. If it jumps, the standing noises are not the cure and sudden change needs a term of its own.
 Then validation takes and a second seed.
+
+Result of `free-e1` at 20,000 steps (06:15; training takes, one seed, 48 minutes): **the first network to pass the three first conditions, women and men, with nothing laid on by hand; it
+fails the fourth.**
+
+| | women | men | |
+|---|---|---|---|
+| bands, dB off (`plain-m3`, mended `plain`) | 1.26 (1.66, 2.24) | 1.62 (2.10, 2.18) | pass, and nearer than `plain-m3` by 0.4 and 0.5: over the 0.2 asked |
+| noise less real, four bands | 2.7, 0.9, 2.3, -0.9 | 0.2, -0.8, 0.7, 1.7 | pass |
+| movement against the real, three rates | 1.18, 0.92, 0.99 | 1.17, 0.90, 0.97 | pass |
+| jumps a minute (real) | 11.9 (3.5) | 8.7 (2.1) | **fail** |
+
+So a freer mouth, and a breath with its own colour, are worth their price to the measures; the ear has not spoken. Stopped just after 20,000, not ended.
+
+**What it would cost the game**, one voice, while it sounds (200 frames a second, as trained):
+
+| | `plain-m3` | `free-e1` |
+|---|---|---|
+| weights (32 bits; 8 would be a quarter) | 157,796 (0.6 MB) | 638,418 (2.6 MB) |
+| multiplications in the network, counted | 32 million a second | 128 million a second |
+| making the sound, estimated | today's filters, moving | about 70 million operations a second: five transforms of 2048 a frame |
+| all of it in PyTorch, one processor thread, measured | 8 % of real time | 8 % of real time |
+| baked instead: numbers a frame, at 16 bits | 36: 14 kB a second | 146: 58 kB a second |
+
+Half or a quarter of the frames may do for baked curves; not tried. Both networks read a phrase both ways, so it must be known before it is sung: a score is.
+The synth lacks for `free`: a mouth of 80 gains, minimum phase, that moves within a note; noise in 48 bands; strengths of their own for the first 12 partials; puffs by four numbers in place of one. In short a
+second way to make sound, by transforms, beside its filters. `plain` needs only moving numbers, a wider breath and a turned fold filter.
+
+`free-e2` (06:15, before any result), after `plain-m4`: `free-e1` with noises that hold still, `--chance 8 --still 4 --movement 1`, seed 1. All four conditions at 20,000 steps, at the middle voice.
+If `plain-m4` jumps, the standing noises are no cure and `free-e2` gets a term for sudden change instead, whose terms are written then.
