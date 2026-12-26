@@ -12,6 +12,10 @@
 #   is then half way some 55 and 30 ms before the vowel, as trained singers' is.
 # clear: dB of each formant against the first that a dark singer still brings to a consonant.
 # weak: the vowel of a syllable with no stress, before which no r rolls.
+# weak_stop: how a t, k, or p after a hiss or before the weak vowel is said in a quick syllable (the end of
+#   "Dünste"): its hold and its burst in seconds, how many dB softer it is, the dB of the open voice that its
+#   closure lets through, and the hold of a hiss before it, where it has both. A syllable of `all` seconds or
+#   less has all of this, one of `none` or more nothing. For the networks' voices, by whoever sings them.
 #
 # A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
 # With a hold it is the end of a diphthong, and takes that long to come.
@@ -37,6 +41,9 @@
 #   beats     the tongue's tip, [times a second, dB each beat takes, the share they differ by, the share
 #             of each that it is up]
 #   rolled    the sign it is sung as before a full vowel, at a breath's beginning and after a consonant
+#   follows   for the networks' voices: [how many dB the hiss grows with each dB of the vowel beside it, the
+#             loudness of that vowel, in dB of a full wave, at which it is as loud as without this]
+#   ends      for the networks' voices: seconds a hiss takes to fall, where it is not the breath's last
 #
 # Where the numbers are from:
 #   the second formant of b (and m, v), of d (and n, t), and of g: k 0.89 and c 99 Hz, k 0.42 and c
@@ -71,6 +78,8 @@
 #     all by Klatt's table II (e as [e] begins, i as [i] ends, u and o as they end)
 #     The vowel of "row" is written oʊ̯: trained women begin it as an o, not as a ə (measured on real singing)
 #   w, l, m, n, ŋ, b, v, h, f, ɹ, θ, and ð: then searched for the clearest words, near the sung ones, and heard
+#   follows, ends, weak_stop, and the breath of h and after a burst, softer and with highs: beside many
+#     speakers, and heard: a hiss that grows as its vowel does is harsh in a loud voice
 #   r's formants, the other times, and the other losses: set by hand
 
 
@@ -86,6 +95,7 @@ falls = 0.3
 rises = 0.7
 clear = [0, -8, -14, -20, -18]
 weak = "ə"
+weak_stop = { hold = 0.055, burst = 0.009, softer = 8, leak = -36, hiss = 0.1, all = 0.25, none = 0.45 }
 
 [[sign]]
 ipa = "a"
@@ -153,11 +163,14 @@ consonant = { mouth = [[250, 0, 15.4], [900, 0.89, 28], [2390, 0.5, 26.5], [4000
 [[sign]]
 ipa = "z"
 hold = 0.09
+follows = [0.47, -27]
 consonant = { mouth = [[275, 0, 5], [1721, 0.592, 32], [2900, 0.5, 34], [4000, 0.8, 30], [5000, 1, 30]], into = 0.045, out = 0.045, shut = 0.015, noise = [7800, 0, -26, 5500] }
 
 [[sign]]
 ipa = "s"
 hold = 0.144
+follows = [0.27, -27]
+ends = 0.045
 consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.012, noise = [7800, 0, -22, 5500] }
 
 [[sign]]
@@ -208,22 +221,24 @@ vowel = { ah = 0.5, oh = 0.5 }
 [[sign]]
 ipa = "h"
 hold = 0.084
-consonant = { mouth = [[500, 1, 0], [1500, 1, 0], [2500, 1, 0], [4000, 1, 0], [5000, 1, 0]], into = 0.017, out = 0.021, shut = 0.02, breath = [-0.183, 0.772] }
+consonant = { mouth = [[500, 1, 0], [1500, 1, 4], [2500, 1, 10], [4000, 1, 12], [5000, 1, 12]], into = 0.017, out = 0.021, shut = 0.02, breath = [-5.18, 0.772] }
 
 # Written where a stop is breathed, before a stressed vowel and not after an s.
 [[sign]]
 ipa = "ʰ"
 hold = 0.04
-consonant = { mouth = [[500, 1, 0], [1500, 1, 0], [2500, 1, 0], [4000, 1, 0], [5000, 1, 0]], into = 0.01, out = 0.01, shut = 0.01, breath = [-14, 1] }
+consonant = { mouth = [[500, 1, 0], [1500, 1, 3], [2500, 1, 3], [4000, 1, 0], [5000, 1, 0]], into = 0.01, out = 0.01, shut = 0.01, breath = [-15, 1], noise = [5500, 0, -31, 5000] }
 
 [[sign]]
 ipa = "f"
 hold = 0.12
+follows = [0.55, -27]
 consonant = { mouth = [[390, 0, 70], [900, 0.89, 70], [2390, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.04, out = 0.04, shut = 0.012, noise = [3000, 0, -31, 12000] }
 
 [[sign]]
 ipa = "ʃ"
 hold = 0.145
+follows = [0.67, -27]
 consonant = { mouth = [[345, 0, 70], [2115, 0.5, 70], [3160, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4000, 0, -20, 2800] }
 
 [[sign]]
@@ -244,11 +259,13 @@ consonant = { mouth = [[230, 0, 70], [2731, 0.71, 70], [2700, 0.5, 70], [4000, 0
 [[sign]]
 ipa = "ç"
 hold = 0.12
+follows = [0.67, -27]
 consonant = { mouth = [[300, 0, 70], [2500, 0.4, 70], [3200, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4000, 0, -24, 2600] }
 
 [[sign]]
 ipa = "x"
 hold = 0.12
+follows = [0.67, -27]
 consonant = { mouth = [[400, 0.3, 70], [1400, 0.7, 70], [2500, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.015, noise = [1500, 0.6, -24, 1600] }
 
 # The German ü and ö, by hand: the tongue of i or e behind the lips of u or o. The ö is closer than e and o

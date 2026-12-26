@@ -281,3 +281,43 @@ fn a_voice_has_one_player() {
         assert_eq!(refused(&play), Some(Refusal::NoPlayer { voice: 0 }));
     }
 }
+
+/// What only the networks' voices are told of a hiss is in the piece as the table has it; a table whose
+/// hum follows a vowel is refused.
+#[test]
+fn a_hiss_keeps_how_it_follows_its_vowel() {
+    let mut ipa = alphabet();
+    let mut s = ipa.sign[1].clone();
+    s.ipa = "s".into();
+    s.consonant.noise = [7000.0, 0.0, -20.0, 5000.0];
+    let mut z = s.clone();
+    z.ipa = "z".into();
+    (s.follows, s.ends) = (Some([0.3, -27.0]), Some(0.045));
+    ipa.sign.extend([s, z]);
+    let score = score(&format!("{HEAD}C D|\nw: sa za\n"), WORDS);
+    let playback = Playback::default().network("1", "someone");
+    let packed = pack_sung(
+        &score,
+        &playback,
+        &patches(),
+        &PlaybackLimits::DEFAULT,
+        &ipa,
+    );
+    let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto).expect("timed");
+    let networks = built.networks().expect("they read");
+    for sign in &networks.signs {
+        let row = (ipa.sign.iter())
+            .find(|row| row.ipa == sign.ipa)
+            .expect("a row");
+        assert_eq!(
+            (sign.follows, sign.ends),
+            (row.follows, row.ends),
+            "{}",
+            sign.ipa
+        );
+    }
+    assert_eq!(networks.signs.len(), 3);
+
+    ipa.sign[1].follows = Some([0.3, -27.0]);
+    assert!(ipa.check().is_err());
+}

@@ -59,11 +59,47 @@ pub struct Alphabet {
     pub clear: [f64; FORMANTS],
     /// The vowel of a syllable with no stress, before which no r rolls.
     pub weak: String,
+    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable. Not laid out
+    /// here: it is for who sings a network's words.
+    pub weak_stop: WeakStop,
     /// The signs.
     pub sign: Vec<Sign>,
     /// The five vowels of each kind of voice: given by the program, from the synthesiser's own rows.
     #[cfg_attr(feature = "serde", serde(skip))]
     pub vowels: Vec<VowelRow>,
+}
+
+/// A stop said with little weight, as the t of "Dünste".
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct WeakStop {
+    /// Seconds it is held at most.
+    pub hold: f64,
+    /// Seconds of its burst.
+    pub burst: f64,
+    /// dB its burst is softer.
+    pub softer: f64,
+    /// dB of the open voice that the closure lets through.
+    pub leak: f64,
+    /// Seconds a hiss before it is held at most, where the weak vowel follows.
+    pub hiss: f64,
+    /// A syllable of so many seconds or less has all of this,
+    pub all: f64,
+    /// and one of so many or more has nothing of it.
+    pub none: f64,
+}
+
+impl WeakStop {
+    fn check(&self) -> Result<(), String> {
+        within("hold", self.hold, 0.0..=1.0)?;
+        within("burst", self.burst, 0.0..=self.hold)?;
+        within("softer", self.softer, 0.0..=100.0)?;
+        within("leak", self.leak, -200.0..=0.0)?;
+        within("hiss", self.hiss, 0.0..=1.0)?;
+        within("none", self.none, 0.0..=10.0)?;
+        within("all", self.all, 0.0..=self.none)
+    }
 }
 
 /// A sign of the phonetic alphabet, a vowel or a consonant.
@@ -80,6 +116,13 @@ pub struct Sign {
     /// The sign it is sung as before a full vowel, at a breath's beginning and after a consonant.
     #[cfg_attr(feature = "serde", serde(default))]
     pub rolled: Option<String>,
+    /// A hiss of a network's voice: how many dB it grows with each dB of the vowel beside it, and the
+    /// loudness of that vowel, in dB of a full wave, at which it is as loud as without this.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub follows: Option<[f64; 2]>,
+    /// Seconds such a hiss takes to fall, where it is not the breath's last.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub ends: Option<f64>,
     /// A vowel's place among the singer's own.
     #[cfg_attr(feature = "serde", serde(default))]
     pub vowel: Option<Mix>,
@@ -110,6 +153,16 @@ impl Sign {
 impl Sign {
     pub(crate) fn check(&self) -> Result<(), String> {
         let consonant = self.consonant != Phone::default();
+        if self.consonant.noise[3] == 0.0 && (self.follows.is_some() || self.ends.is_some()) {
+            return Err("it follows or ends as a hiss, and has no noise".into());
+        }
+        if let Some([share, middle]) = self.follows {
+            within("follows' share", share, 0.0..=1.0)?;
+            within("follows' loudness", middle, -200.0..=0.0)?;
+        }
+        if let Some(ends) = self.ends {
+            within("ends", ends, 0.001..=1.0)?;
+        }
         let Some(mix) = &self.vowel else {
             if !consonant {
                 return Err("neither a vowel nor a consonant".into());
@@ -198,6 +251,7 @@ impl Alphabet {
         if !(self.sign.iter()).any(|sign| sign.ipa == self.weak && sign.vowel.is_some()) {
             return Err(format!("weak: \"{}\" is no vowel of the table", self.weak));
         }
+        (self.weak_stop.check()).map_err(|why| format!("weak_stop: {why}"))?;
         for (k, sign) in self.sign.iter().enumerate() {
             let ipa = &sign.ipa;
             if ipa.is_empty() {
