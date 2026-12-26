@@ -201,10 +201,21 @@ impl Chorus {
         let resampler = &self.resampler;
         if hurry {
             self.coming.retain(|coming| coming.covers(to, resampler));
+            return true;
         }
-        let open = |k: &usize| !self.coming[*k].covers(to, resampler);
-        let next = (0..self.coming.len()).filter(open);
-        let Some(k) = next.min_by_key(|k| self.coming[*k].done(resampler)) else {
+        // One breath is finished before the next, the shortest first, so that a hurry leaves out few.
+        // After those that sound soon, the first sound of each whose work should have begun before now.
+        let ahead = self.position as i64 + AHEAD * i64::from(timed.rate());
+        let next = |open: &dyn Fn(&Coming) -> bool| {
+            let open = (0..self.coming.len()).filter(|k| open(&self.coming[*k]));
+            open.min_by_key(|k| self.coming[*k].breath.length)
+        };
+        let soon = next(&|coming| !coming.covers(to, resampler));
+        let late = |coming: &Coming| {
+            let begun = matches!(coming.stage, Stage::Done) || !coming.sound.is_empty();
+            !begun && coming.at - lead(&coming.breath) < ahead
+        };
+        let Some(k) = soon.or_else(|| next(&late)) else {
             return true;
         };
         self.work(k);

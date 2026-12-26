@@ -216,7 +216,7 @@ impl Ahead {
 
     /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest
     /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its
-    /// ring is primed (or [`PRIME_WAIT`] has passed). A render thread gone gives `stream` back.
+    /// ring is primed (or [`READY_WAIT`] and [`PRIME_WAIT`] have passed). A render thread gone gives `stream` back.
     pub fn wrap(&mut self, stream: Streamed, rate: u32, lead: f32) -> Streamed {
         self.try_wrap(stream, rate, lead)
             .unwrap_or_else(|stream| stream)
@@ -325,7 +325,11 @@ fn run(inbox: &Receiver<ToAhead>, counted: &Dry) {
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
         };
-        while let Some(ToAhead::Add(entry)) = message.take() {
+        while let Some(ToAhead::Add(mut entry)) = message.take() {
+            // At once, so that one with no work to do waits for no other.
+            if entry.stream.ready(entry.lead, false) {
+                entry.waits = None;
+            }
             entries.push(entry);
             message = inbox.try_recv().ok();
         }
