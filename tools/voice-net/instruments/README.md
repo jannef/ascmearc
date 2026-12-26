@@ -534,3 +534,21 @@ Draws 1 and 2:
 - 2 fails again in the noise, now in held notes over 1.2 kHz (too much) and at changes (too little, 4.5 dB); 3 and 4 hold (no frame over 7.5 dB, the pitch's middle within 0.2 cents).
 - **By the letter of the rule above `bows` is taken**, no colour being over 0.3 dB worse. But every colour is a little worse (0.1 to 0.3 dB), the bass's noise too, and in 5 % of the held bass note's hundredths the pitch is read an octave or so off, in `strings` in none. The rule asked only that it not be much worse, and should have asked that it be better. *So `strings` seed 1 is what the passage above is played with, and what is proposed, against the rule's letter.*
 - A cello and a bass more, playing scales and single notes, did not mend the noise between notes; nor is one seed each enough to say which of lessons and chance made the difference. What is missing is lower strings playing music.
+
+## A real section, for the held notes and the noise (18:27)
+
+Ten minutes each of a real orchestra's violas, cellos and basses on tracks of their own (old instruments). Notes were cut out by the pitch reader, not by a score.
+
+- *Held notes*: over 1.5 s they stray from their middle by 8.5 to 11 dB (middle ones), as much as a soloist's; the steadiest quarter by 4 to 8. Part of that is the swelling written in that music. So `held`'s 3.9 dB **is not how a real section plays**; it stays because our scores write the swelling themselves.
+- *Noise where notes change*: not decided. Many players a little apart fill the gaps between the partials (the cellos' −10 to 0 dB, a solo cello's −23 to −15), so the measure cannot set a section beside one cello.
+
+## A whole piece (the Farewell, 349 s; 19:02; no criterion was set beforehand)
+
+`whole.py`: each voice's chords parted into lines, lines into passages at rests over 0.5 s; six players a whole violin line, three any other, two doubles each. 18 lines, 60 players' parts, 2125 notes. The clarinets by their network, Wotan by the singers'; plucked notes by the patch with the new numbers; the rest today's patches. Each family of strings is as loud over the piece as today's.
+
+Found on the way and mended, by figures:
+
+- *Loudness from note to note* strayed from the score by 5 dB (one standard deviation), a viola's note by 12: two thirds the performer's own swelling (`levelled`, before the network), the rest the network, which plays some notes louder or softer than asked (`whole.py`, on the finished sound: over 2 dB goes). Now the middle half lies within 2 dB.
+- *Pitch*, every player's every note: of those of 0.3 s and more none is off by a semitone; 4 % are read an octave off, nearly all high ones, and the nine looked at that are read low have nothing at half their pitch: the reader's mistake. Under 0.13 s 97.5 % are within 50 cents.
+
+What it does not do: levelling the finished sound needs a note's end before its beginning is played; live it must be learned or looked up beforehand.
