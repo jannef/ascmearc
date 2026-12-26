@@ -579,5 +579,5 @@ Result of the validation look (10:31): **it does not hold: two figures miss.**
 
 So what is wrong is one thing, seen in training and validation alike: men sing too cleanly between their low partials. All else carries over to takes not learned. The second seed is worse than the first in every noise figure of men's lower three bands. The first seed stays the network in use, not validated. That was the fourth look; no choice was made by it.
 
-**The three Rhinemaidens stand** (told by the coordinator between 10:15 and 10:31): the owner on the first four files, "rhinemaidens are pretty good. they do sound distinct". So 5.5 dB between Woglinde and Wellgunde was enough for the ear, and the bound of 6.2 stricter than needed. They are data now, `singers.toml` (`sing.py --who woglinde`), for `free-e4-rest` alone:
+**The three Rhinemaidens stand** (told by the coordinator between 10:15 and 10:31): the owner on the first four files, "rhinemaidens are pretty good. they do sound distinct". And then: "they are slightly too similar, but they are distinct. you can set them farther a part if you can". So the bound of 6.2 dB was right. These three stay as the fallback, and one more set is to be made. They are data now, `singers.toml` (`sing.py --who woglinde`), for `free-e4-rest` alone:
 if another network is used, the second seed's too, they must be measured there again.
