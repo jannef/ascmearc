@@ -6,9 +6,9 @@
 //! ([`Ability::fit`]) and that its tags say suit the moment, each as likely as another:
 //!
 //! - `ranged`: a shot, with no friend of its on the line;
-//! - `area`: a sweep, with two foes it knows of beside it;
+//! - `melee` and `area`: a sweep, with two foes it knows of beside it;
 //! - `guard`: with a foe beside it, itself below half its hit points, and not guarded so yet;
-//! - `melee`: a blow at its target.
+//! - `melee` alone: a blow at its target.
 //!
 //! One that is `player_only` it never considers.
 
@@ -78,7 +78,7 @@ impl World {
         }
         let beside = me.pos.chebyshev(at) <= 1;
         let dir = Dir::from_delta((at.x - me.pos.x).signum(), (at.y - me.pos.y).signum())?;
-        if tags.has(Tag::Area) {
+        if tags.has(Tag::Melee) && tags.has(Tag::Area) {
             let known = self.hostiles_beside(me.id).into_iter().filter(|(them, _)| {
                 let them = &self.state.actors[them];
                 notice::knows(&self.state, &self.content, me, them) && !invisible_to(me, them)
