@@ -22,7 +22,7 @@ const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// "a", and "m" (0.08 s).
-pub(crate) fn alphabet() -> Alphabet {
+fn alphabet() -> Alphabet {
     let mix = Mix {
         ah: 1.0,
         ..Mix::default()

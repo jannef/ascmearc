@@ -41,7 +41,6 @@ fn alphabet() -> Alphabet {
     let formants = [[500.0, 0.0, 80.0]; 5];
     Alphabet {
         beside: 0.0,
-        together: Default::default(),
         language: [("one".into(), Default::default())].into(),
         share: 0.5,
         least: 0.8,
