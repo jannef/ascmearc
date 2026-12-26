@@ -535,8 +535,8 @@
 # spider rider, the mindbreaker) a natural attack on the undead's dice with a rider. Glyph h.
 #
 # The drow (content::drow_roster_tests): the common one, whose `callings` are the mage, the archmage,
-# the stalker, the assassin, the sharpshooter, the arbalester, and the captain; and those with a
-# trick of their own: the blademaster, the priestesses and the matron (the demons they call). Faction
+# the stalker, the assassin, the sharpshooter, the arbalester, the captain, and the priestesses; and
+# those of their own: the blademaster (two blades that disarm) and the matron, who is unique. Faction
 # "drow", race "drow". Each fights with a natural attack, its venomed weapon, and wields none; the
 # shots of its sharpshooters are throws. Glyph e.
 #

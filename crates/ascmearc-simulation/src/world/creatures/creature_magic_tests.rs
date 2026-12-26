@@ -10,7 +10,7 @@ use crate::world::*;
 /// The showcase's summoning hall, its goblin wizard stripped of whatever gear it rolled.
 fn hall(content: &Arc<Content>) -> (World, ActorId) {
     let mut w = World::new(content.clone(), "summoners", None).expect("the summoning hall");
-    let kind = content.creature_id("goblin_wizard").expect("a type");
+    let kind = content.creature_id("goblin+wizard").expect("a type");
     let wizard = (w.state.actors.values())
         .find(|a| a.creature == kind)
         .expect("the wizard")
@@ -80,7 +80,7 @@ fn a_creature_wearing_mana_affixes_has_more_mana_sooner() {
     wear(&mut worn, id, ("jade_amulet", "neck"), ("of_clarity", 50));
 
     // Without them it is as its type makes it: its mana and mind, the normal pace.
-    let def = content.creature(content.creature_id("goblin_wizard").expect("type"));
+    let def = content.creature(content.creature_id("goblin+wizard").expect("type"));
     let me = &plain.state.actors[&id];
     let stats = me.effective_stats();
     let base = crate::mana::max_mana(&stats, def.base_mana);
@@ -108,7 +108,7 @@ fn a_creature_wearing_mana_affixes_has_more_mana_sooner() {
 /// The goblin wizard's summoning's mana cost.
 fn summoning_cost(content: &Content) -> i32 {
     content
-        .creature(content.creature_id("goblin_wizard").expect("type"))
+        .creature(content.creature_id("goblin+wizard").expect("type"))
         .summon
         .as_ref()
         .expect("a summoner")
