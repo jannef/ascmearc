@@ -170,3 +170,32 @@ take's tuning taken out; validation takes, the performer on the same scores (thr
 So a last note that sinks is what these singers do, and it is left so. One draw can still be well off: of a line with
 seven long notes, 30 % of draws have all within 40 cents. For a song, sing some draws and take the first that passes.
 Falls of an octave are rare in the lessons (24 notes) and stray most, in real takes too.
+
+## The noise condition, mended (2026-12-26)
+
+`../scratch.py` had a pitch floor of 130 Hz and so misheard low men; now 75. `scratch(path, notes)` reads held notes (`held`) and
+the first 100 ms after a change of note (`change`) apart; `../scratch_check.py` tries it on 108 made-up voices with known noise.
+A network's figure: its sound less the recording it sings, on 456 training takes; the middle of a singer's takes, then of the
+singers, then of three draws. The bound: how far one real singer lies from the others of their sex, as 9 of 10 keep. dB:
+
+| 200-1200, 1200-3000, 3000-6000, 6000-12000 Hz | held | change |
+|---|---|---|
+| women, bound | 4.1 4.3 4.0 4.0 | 4.0 5.8 4.1 4.6 |
+| free-e4-rest | +0.8 +2.6 +1.5 +1.7 | -1.5 0.0 -0.4 +0.5 |
+| plain-weia-8000 | -4.0 -5.2 -3.1 -1.9 | -6.0 -7.4 -5.7 -3.5 |
+| men, bound | 9.5 5.6 4.9 4.4 | 6.2 4.8 4.8 3.3 |
+| free-e4-rest | -0.9 +0.3 +0.4 +1.8 | -6.0 -2.2 -1.6 +1.3 |
+| plain-weia-8000 | -11.0 -6.4 -4.4 -3.2 | -11.6 -7.7 -7.3 -3.5 |
+
+Of eleven networks three pass: free-e4-rest, free-e1, and plain-m3 with its breath 2.5 dB down (the last two fail for their
+jumps). Two outlying men make the men's first bound wide; half of the men keep 1.1 there and 2.4 after a change. After a change
+of note the recordings' gaps fill by more than their pitch explains; no common room is proven from how breaths end.
+
+## Short breaths, short notes (2026-12-26)
+
+- Breaths of 0.6 to 1.2 s: real men sing them as loud as the others, the performer 5 dB softer. The lessons have few (40 of
+  the men's 1533 under 1.2 s), and nothing in the score tells it a loudness.
+- Notes from 0.2 s on are as true as real ones. Those of 0.15 s at a breath's beginning, before a leap, are not (56 cents
+  off; real men on fast scales 24): no lesson has them. The best of 16 draws has 21.
+- It leaves a short note as late as real singers do (20 ms before its mark, they 10). Songs with words left it 70 to 100 ms early,
+  because `../words` hands over a note as beginning with its consonant.
