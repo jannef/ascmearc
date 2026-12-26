@@ -204,7 +204,7 @@ impl<B: AsRef<[u8]>> Program<B> {
     /// Samples, at the timed rate, from the origin of the piece seam `k` leaves (its bar 1, or its
     /// loop's start) to where the seam is decided: at the bar line it leaves at, or where the
     /// first of its tied notes would be let go, if that is sooner. A stream decides once it has read
-    /// that far ([`crate::MusicStream::horizon`] before it is heard).
+    /// that far (the horizon of [`crate::MusicStream::of`] before it is heard).
     pub fn commit(&self, from: usize, into: usize) -> Option<i64> {
         let turn = (self.0.turns.iter()).find(|t| (t.from, t.into) == (from, into))?;
         Some(turn.commit)

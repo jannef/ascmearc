@@ -380,12 +380,34 @@ struct Carried {
 
 impl Control {
     /// The gain and the dynamic in dB, and the pan, at the player's sample `point`.
+    #[inline(always)]
     fn levels(&mut self, tables: &impl Tables, point: i64) -> [f64; 3] {
         let pass = point - self.curves;
         let ramp = self.gain_ramp.value(tables, point - self.onset);
         let db = self.gain_db + ramp + self.gain_curve.value(tables, pass);
         let pan = self.pan_curve.value(tables, pass);
         [db, self.dynamic_db + ramp, pan]
+    }
+
+    /// The levels of a note held over a seam, from the leg's start on.
+    #[cold]
+    #[inline(never)]
+    fn onward(&mut self, tables: &impl Tables, point: i64) -> [f64; 3] {
+        if let Some(leg) = self.leg.take_if(|leg| leg.at <= point) {
+            self.go_on(tables, leg, point);
+        }
+        let mut levels = self.levels(tables, point);
+        if let Some(carried) = self.carried {
+            let share = 1.0 - (point - carried.at) as f64 / carried.over as f64;
+            if share > 0.0 {
+                for (level, off) in levels.iter_mut().zip(carried.levels) {
+                    *level += share * off;
+                }
+            } else {
+                self.carried = None;
+            }
+        }
+        levels
     }
 
     /// Goes on as `leg` from `point`, the first grid point it is due at.
@@ -406,20 +428,11 @@ impl Control {
 
     /// The values at the player's sample `point`, a grid point.
     fn at(&mut self, tables: &impl Tables, point: i64) -> Values {
-        if let Some(leg) = self.leg.take_if(|leg| leg.at <= point) {
-            self.go_on(tables, leg, point);
-        }
-        let [mut db, mut dynamic, mut pan] = self.levels(tables, point);
-        if let Some(carried) = self.carried {
-            let share = 1.0 - (point - carried.at) as f64 / carried.over as f64;
-            if share > 0.0 {
-                db += share * carried.levels[0];
-                dynamic += share * carried.levels[1];
-                pan += share * carried.levels[2];
-            } else {
-                self.carried = None;
-            }
-        }
+        let [db, dynamic, mut pan] = if self.leg.is_some() || self.carried.is_some() {
+            self.onward(tables, point)
+        } else {
+            self.levels(tables, point)
+        };
         let mut semitones = self.semitones + self.pitch_ramp.value(tables, point - self.onset);
         if let Some(musician) = &self.musician {
             semitones += musician.detune(point - self.origin as i64);
