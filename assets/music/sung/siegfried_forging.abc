@@ -14,7 +14,7 @@
 %   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
 %     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
 %     in a closed e
-%   - two notes under one beam have one syllable (17, 19, 28, 64, 66, 76): the print has no arc there, a
+%   - two notes under one beam have one syllable (17, 19, 30, 66, 68, 79): the print has no arc there, a
 %     slur here. The arcs of 23, 36, 50, 72 and 84 are ties
 %   - the print gives him no dynamic, no accent and no breath mark: none is written
 %   - left out: "Allem!" (1), the end of the sentence before, and Mime, who speaks aside from 37 to 48
@@ -25,9 +25,9 @@
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
 %   - 4: "Ho-hei" is printed the first time, "Ha-hei" ever after: as printed
-%   - 27: the quarter has two dots, which fill the bar; so in 74
-%   - 28, 76: no natural before the second F: sharp, as the first
-%   - 66: a blot beside the second eighth of the second beat is no note
+%   - 28, 77: the quarter has one dot; what looks like another is the end of the ledger line
+%   - 30, 79: no natural before the second F: sharp, as the first
+%   - 68: a blot beside the second eighth of the second beat is no note
 %
 % PROOFREADING: read from the scan bar by bar at three times its size, notes and words, then compared by
 %   machine with Sgf: no difference.
