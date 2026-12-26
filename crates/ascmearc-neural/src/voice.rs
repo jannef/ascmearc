@@ -16,6 +16,9 @@ pub const REST: usize = 4;
 /// Noises that move from frame to frame, for the life in the voice.
 const MOVING: usize = 4;
 
+/// Numbers a network is told of a wish.
+pub(crate) const KNOWN: usize = 4 + VOWELS;
+
 /// The level of silence.
 const SILENCE: f32 = -60.0;
 
@@ -39,6 +42,11 @@ pub struct Wish {
     pub breath: f32,
 }
 
+/// `x` within its bounds, and the least where it is no number.
+pub(crate) fn held(x: f32, least: f32, most: f32) -> f32 {
+    x.max(least).min(most)
+}
+
 impl Wish {
     /// Silence, before anything was wished for.
     const NONE: Self = Self {
@@ -53,8 +61,7 @@ impl Wish {
 
     /// With all its numbers within what a voice can take. One that is no number becomes the least:
     /// the network would remember it for seconds.
-    fn held(self) -> Self {
-        let held = |x: f32, least: f32, most: f32| x.max(least).min(most);
+    pub(crate) fn held(self) -> Self {
         Self {
             hertz: held(self.hertz, 20.0, RATE as f32 / 2.0),
             level: held(self.level, SILENCE, 60.0),
@@ -64,6 +71,14 @@ impl Wish {
             life: held(self.life, 0.0, 4.0),
             breath: held(self.breath, -60.0, 60.0),
         }
+    }
+
+    /// What every network is told of it.
+    pub(crate) fn known(&self) -> [f32; KNOWN] {
+        let [a, b, c, d, e] = self.vowels;
+        let key = libm::log2f(self.hertz / 440.0);
+        let level = (self.level - ZERO) / 20.0;
+        [key, level, self.bright / 10.0, self.voiced, a, b, c, d, e]
     }
 }
 
@@ -91,7 +106,7 @@ impl Singer {
     #[must_use]
     pub fn sizes(&self, nodes: usize, layers: usize) -> Sizes {
         Sizes {
-            inputs: 4 + VOWELS + REST + MOVING + self.place.len(),
+            inputs: KNOWN + REST + MOVING + self.place.len(),
             nodes,
             layers,
             outputs: OUTPUTS,
@@ -100,16 +115,9 @@ impl Singer {
 
     /// A frame of the network's controls.
     fn controls(&self, wish: &Wish, chance: &mut Chance, controls: &mut [f32]) {
-        let known = [
-            libm::log2f(wish.hertz / 440.0),
-            (wish.level - ZERO) / 20.0,
-            wish.bright / 10.0,
-            wish.voiced,
-        ];
         let moving: [f32; MOVING] = core::array::from_fn(|_| chance.normal() * wish.life);
-        let all = known
-            .iter()
-            .chain(&wish.vowels)
+        let known = wish.known();
+        let all = (known.iter())
             .chain(&self.rest)
             .chain(&moving)
             .chain(&self.place);
