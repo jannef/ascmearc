@@ -29,9 +29,10 @@
 %     has its syllable; "_" holds the last one; "|" is the next bar
 %   - the print has the Latin words "Perspice Christicola" under the English ones: not written down
 %   - the piece ends with Rockstro's bar 48, so the singers who came in late stop inside the tune: Can2 after
-%     "cuccu, ne" (its "swik thu nauer nu" would be the next three bars), Can3 after "Cuccu, cuccu", Can4 in the
-%     rest after "murie sing cuccu". Rockstro goes on to a common close in his bar 67. To end on a whole
-%     phrase, leave out Can2's last note, "ne"
+%     "Wel singes thu cuccu", Can3 after "Cuccu, cuccu", Can4 in the rest after "murie sing cuccu". Rockstro
+%     goes on to a common close in his bar 67
+%   - ours: Can2's last note, C5 with the word "ne" (169), is left out and a rest stands for it, so that this
+%     singer ends on a whole phrase; the full stop after that "cuccu" is ours too, the print has a comma
 %   - three groups of notes on one syllable, as the manuscript's ligatures have them: "in", the "cu" before
 %     "Wel", and "nu" in the pes. No slur is printed over them
 %   - the print has no dynamics, no breath marks and no pause before its last bar
@@ -43,8 +44,8 @@
 %   (London: Truebner, 1869), pp. 419-428, who gives this song sound by sound, "Conjectured Pronunciation", on
 %   p. 427 (Internet Archive, "onearlyenglishpr02elli"); his letters are explained in part I, pp. 3-10. The
 %   vowels have their old values: u as in "cuckoo" everywhere, long i as in "machine", e and o open, the a of
-%   Italian; each r is trilled, and every -e and -eth is sung. Where the signs here leave his line:
-%   - his whispered l in "Lhude" and "lhouth" has no sign in the voice's table: written h and l
+%   Italian; each r is trilled, and every -e and -eth is sung. The l of "Lhude" and "lhouth" is
+%   whispered, as he has it. Where the signs here leave his line:
 %   - short i is the one of "fish": he prints the other, and says on p. 425 that this was the sound
 %   - "wode": he prints a long u and no w; the w of the print and of Old English "wudu" is kept
 %   - "murie" is "merie", as he has it, though he allows an older French u; its "-ie" is one note, so a
@@ -87,7 +88,7 @@ w: Sum- er | is i- | cum- en | in, _ _ |
 w: su- mɛr | ɪs ɪ- | ku- mɛn | ɪn _ _ |
 A8 A4 | B8 G4 | A12 | z12 | % bar 129
 w: Lhud- e | sing cuc- | cu. | |
-w: hlu- dɛ | sɪŋ kuk- | ku | |
+w: l̥u- dɛ | sɪŋ kuk- | ku | |
 F8 A4 | G8 B4 | A8 A4 | G8 F4 | % bar 133
 w: Grow- eth | sed and | blow- eth | med, and |
 w: ɡrɔʊ̯- ɛθ | sɛd and | blɔʊ̯- ɛθ | mɛd and |
@@ -99,7 +100,7 @@ w: Sing | cuc- | cu. | |
 w: sɪŋ | kuk- | ku | |
 c8 A4 | B8 G4 | A8 c4 | B8 A4 | % bar 145
 w: A- we | blet- eth | af- ter | lomb, lhouth |
-w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb hlɔʊ̯θ |
+w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb l̥ɔʊ̯θ |
 F8 A4 | G8 E4 | F12 | z12 | % bar 149
 w: af- ter | calv- e | cu. | |
 w: af- tɛr | kal- vɛ | ku | |
@@ -136,7 +137,7 @@ w: Sum- er | is i- | cum- en | in, _ _ |
 w: su- mɛr | ɪs ɪ- | ku- mɛn | ɪn _ _ |
 A8 A4 | B8 G4 | A12 | z12 | % bar 133
 w: Lhud- e | sing cuc- | cu. | |
-w: hlu- dɛ | sɪŋ kuk- | ku | |
+w: l̥u- dɛ | sɪŋ kuk- | ku | |
 F8 A4 | G8 B4 | A8 A4 | G8 F4 | % bar 137
 w: Grow- eth | sed and | blow- eth | med, and |
 w: ɡrɔʊ̯- ɛθ | sɛd and | blɔʊ̯- ɛθ | mɛd and |
@@ -148,7 +149,7 @@ w: Sing | cuc- | cu. | |
 w: sɪŋ | kuk- | ku | |
 c8 A4 | B8 G4 | A8 c4 | B8 A4 | % bar 149
 w: A- we | blet- eth | af- ter | lomb, lhouth |
-w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb hlɔʊ̯θ |
+w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb l̥ɔʊ̯θ |
 F8 A4 | G8 E4 | F12 | z12 | % bar 153
 w: af- ter | calv- e | cu. | |
 w: af- tɛr | kal- vɛ | ku | |
@@ -161,9 +162,9 @@ w: mɛ- rjɛ | sɪŋ kuk- | ku | |
 c12 | d12 | c12 | B8 A4 | % bar 165
 w: Cuc- | cu, | cuc- | cu. _ |
 w: kuk- | ku | kuk- | ku _ |
-F8 A4 | B8 G4 | A12 | B8 c4 |] % bar 169
-w: Wel sing- | es thu | cuc- | cu, ne |
-w: wɛl sɪŋ- | ɛs ðu | kuk- | ku nɛ |
+F8 A4 | B8 G4 | A12 | B8 z4 |] % bar 169
+w: Wel sing- | es thu | cuc- | cu. |
+w: wɛl sɪŋ- | ɛs ðu | kuk- | ku |
 [V:Can3] % Cantus III
 % The estampie and the saltarello: silent
 Z44 | z8 | z8 |1 Z12 :|2 Z13 || z8 || % bar 72
@@ -183,7 +184,7 @@ w: Sum- er | is i- | cum- en | in, _ _ |
 w: su- mɛr | ɪs ɪ- | ku- mɛn | ɪn _ _ |
 A8 A4 | B8 G4 | A12 | z12 | % bar 137
 w: Lhud- e | sing cuc- | cu. | |
-w: hlu- dɛ | sɪŋ kuk- | ku | |
+w: l̥u- dɛ | sɪŋ kuk- | ku | |
 F8 A4 | G8 B4 | A8 A4 | G8 F4 | % bar 141
 w: Grow- eth | sed and | blow- eth | med, and |
 w: ɡrɔʊ̯- ɛθ | sɛd and | blɔʊ̯- ɛθ | mɛd and |
@@ -195,7 +196,7 @@ w: Sing | cuc- | cu. | |
 w: sɪŋ | kuk- | ku | |
 c8 A4 | B8 G4 | A8 c4 | B8 A4 | % bar 153
 w: A- we | blet- eth | af- ter | lomb, lhouth |
-w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb hlɔʊ̯θ |
+w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb l̥ɔʊ̯θ |
 F8 A4 | G8 E4 | F12 | z12 | % bar 157
 w: af- ter | calv- e | cu. | |
 w: af- tɛr | kal- vɛ | ku | |
@@ -228,7 +229,7 @@ w: Sum- er | is i- | cum- en | in, _ _ |
 w: su- mɛr | ɪs ɪ- | ku- mɛn | ɪn _ _ |
 A8 A4 | B8 G4 | A12 | z12 | % bar 141
 w: Lhud- e | sing cuc- | cu. | |
-w: hlu- dɛ | sɪŋ kuk- | ku | |
+w: l̥u- dɛ | sɪŋ kuk- | ku | |
 F8 A4 | G8 B4 | A8 A4 | G8 F4 | % bar 145
 w: Grow- eth | sed and | blow- eth | med, and |
 w: ɡrɔʊ̯- ɛθ | sɛd and | blɔʊ̯- ɛθ | mɛd and |
@@ -240,7 +241,7 @@ w: Sing | cuc- | cu. | |
 w: sɪŋ | kuk- | ku | |
 c8 A4 | B8 G4 | A8 c4 | B8 A4 | % bar 157
 w: A- we | blet- eth | af- ter | lomb, lhouth |
-w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb hlɔʊ̯θ |
+w: aʊ̯- ɛ | blɛ- tɛθ | af- tɛr | lɔmb l̥ɔʊ̯θ |
 F8 A4 | G8 E4 | F12 | z12 | % bar 161
 w: af- ter | calv- e | cu. | |
 w: af- tɛr | kal- vɛ | ku | |
