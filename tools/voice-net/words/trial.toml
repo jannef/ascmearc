@@ -44,3 +44,32 @@ consonant = { mouth = [[390, 0, 70], [900, 0.89, 70], [2390, 0.5, 70], [4000, 0.
 [[sign]]
 ipa = "ɐ"
 vowel = { eh = 0.45, ah = 0.3, oh = 0.25 }
+
+# The ends of "au" and "eu" on the stage: "a bright short a with a closed o after it" (Haus, Laub), "a short, quite open
+# o with a closed ö after it" (Leute, and the cry "hoiho"): Siebs, "Deutsche Bühnenaussprache", 2nd ed., 1901, pp. 54-55.
+# Write aʊ̯ and ɔɪ̯ as ao̯ and ɔø̯ there. The shares are those of o and ø.
+[[sign]]
+ipa = "o̯"
+hold = 0.13
+vowel = { oh = 1 }
+
+[[sign]]
+ipa = "ø̯"
+hold = 0.13
+vowel = { ee = 0.3, eh = 0.25, ooh = 0.25, oh = 0.2 }
+
+# The firm start of a vowel: the folds shut and spring open, and the mouth already stands as the vowel wants it.
+# Where to write it: before the vowel that begins a German word or its stem ("ʔal", "ʔae̯t", also after er-, ver-, be-,
+# ge-: "fɛr ʔal tət"), but not inside "allein", "vollenden", "beobachten", and it is the weaker the less the word is
+# stressed, "not to be overdone" (Siebs, p. 34): so a small unstressed word in the middle of a phrase goes without it.
+# That a singer binds there is taken from this, not from a book on singing. Its length and times are set by hand.
+[[sign]]
+ipa = "ʔ"
+hold = 0.05
+consonant = { mouth = [[500, 1, 70], [1400, 1, 70], [2400, 1, 70], [4000, 1, 70], [5000, 1, 70]], into = 0.01, out = 0.01, shut = 0.012 }
+
+# The whispered l of the Middle English "lhude": the l's mouth, with breath and no voice. Its breath is set by hand.
+[[sign]]
+ipa = "l̥"
+hold = 0.1
+consonant = { mouth = [[360, 0, -2.4], [1500, 0.2, 11], [3360, 0.3, 8], [4000, 0.8, 3.1], [5000, 1, 33.5]], into = 0.045, out = 0.045, shut = 0.015, breath = [-3, 1.0] }
