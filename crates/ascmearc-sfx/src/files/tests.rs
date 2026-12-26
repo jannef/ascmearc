@@ -586,7 +586,7 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "share: 1.5 is not from 0 to 1",
         ),
         ("glide = 0.09", "glide = inf", "glide: inf is not"),
-        ("last = 2", "last = 9", "last: 9 is not"),
+        ("last = [2, 1.3, 1]", "last = [2, 9, 1]", "last: 9 is not"),
         (
             "ipa = \"w\"",
             "ipa = \"j\"",
@@ -610,23 +610,63 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"w\": a place: 3 is not",
         ),
         (
+            "breath = [-14, 1]",
+            "breath = [-14, 2]",
+            "the sign \"ʰ\": the breath's share: 2 is not",
+        ),
+        (
+            "rolled = \"rː\"",
+            "rolled = \"a\"",
+            "the sign \"r\": it rolls, and one of it and \"a\" is a vowel",
+        ),
+        (
+            "ipa = \"o\"\n",
+            "ipa = \"o\"\nrolled = \"rː\"\n",
+            "the sign \"o\": it rolls, and one of it and \"rː\" is a vowel",
+        ),
+        (
+            "breath = [-14, 1]",
+            "breath = [14, 1]",
+            "the sign \"ʰ\": the breath's dB: 14 is not from -100 to 0",
+        ),
+        (
+            "beats = [25, 15",
+            "beats = [25, -15",
+            "the sign \"r\": the beats' dB: -15 is not from 0 to 100",
+        ),
+        (
+            "burst = 0.022",
+            "burst = 0.22",
+            "the sign \"t\": burst: 0.22 is not from 0 to 0.09",
+        ),
+        (
+            "weak = \"ə\"",
+            "weak = \"t\"",
+            "weak: \"t\" is no vowel of the table",
+        ),
+        (
+            "rolled = \"rː\"",
+            "rolled = \"R\"",
+            "the sign \"r\": no sign \"R\" to roll as",
+        ),
+        (
             "dip = [1000, 300]",
             "dip = [1000, 0]",
             "the sign \"m\": dip: 0 is not",
         ),
         (
-            "vowel = { ah = 1 }",
-            "vowel = {}",
+            "ipa = \"a\"\nvowel = { ah = 1 }",
+            "ipa = \"a\"\nvowel = {}",
             "the sign \"a\": the vowels' shares: 0 is not",
         ),
         (
-            "vowel = { ah = 1 }",
-            "",
+            "ipa = \"a\"\nvowel = { ah = 1 }",
+            "ipa = \"a\"",
             "the sign \"a\": neither a vowel nor a consonant",
         ),
         (
-            "vowel = { ah = 1 }",
-            "vowel = { ah = 1 }\nconsonant = { into = 0.1 }",
+            "ipa = \"a\"\nvowel = { ah = 1 }",
+            "ipa = \"a\"\nvowel = { ah = 1 }\nconsonant = { into = 0.1 }",
             "the sign \"a\": a vowel and a consonant",
         ),
     ];

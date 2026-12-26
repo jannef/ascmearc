@@ -138,6 +138,8 @@ pub(crate) struct Throat {
     /// The first formant while the glottis is open, when that differs, and whether it is now.
     opened: Option<Coeffs>,
     is_open: bool,
+    /// How strong the breath hisses under the voice: half while the folds are shut (Klatt 1980).
+    puff: f64,
     /// The join the singer is in: when it began, how long it takes, the semitones it began off and
     /// those it misses by; and the pitch written at the last sample, 0 before the first.
     joined: (f64, f64),
@@ -202,6 +204,7 @@ impl Throat {
         tilted: [0.0; 2],
         opened: None,
         is_open: false,
+        puff: 1.0,
         joined: (-1.0, 1.0),
         from: 0.0,
         miss: 0.0,
@@ -293,7 +296,7 @@ impl Throat {
         self.alive = true;
         match &mut self.words {
             Some(words) => words.say(said),
-            None => self.words = Some(Words::new(said)),
+            None => self.words = Some(Words::new(said, self.rng.clone().next())),
         }
     }
 
@@ -437,10 +440,12 @@ impl Throat {
         };
     }
 
-    /// The pulse in each lane, `open` or not, as the folds make it.
+    /// The pulse in each lane, `open` or not, as the folds make it; `None` for copies in unison, each
+    /// open in its own time.
     #[inline(always)]
-    pub(crate) fn source<const N: usize>(&mut self, x: &mut [f64; N], open: bool) {
-        self.is_open = open;
+    pub(crate) fn source<const N: usize>(&mut self, x: &mut [f64; N], open: Option<bool>) {
+        self.is_open = open == Some(true);
+        self.puff = open.map_or(0.75, |open| if open { 1.0 } else { 0.5 });
         for (x, last) in x.iter_mut().zip(&mut self.tilted) {
             if self.shut < 1.0 {
                 *last = flush(*last + (*x - *last) * self.shut);
@@ -473,9 +478,7 @@ impl Throat {
         let first = shape[0][0];
         let mut top = self.top;
         if let Some(words) = &mut self.words {
-            let highest = shape[FORMANTS - 1][1];
-            words.bend(&mut shape, size, (first, pitch, rate));
-            top += shape[FORMANTS - 1][1] - highest;
+            top -= words.bend(&mut shape, size, (first, pitch, rate));
         }
         let low = shape[0][0] + self.glottis.lift;
         let (lift, widen) = (self.glottis.lift, self.glottis.widen);
@@ -506,12 +509,21 @@ impl Throat {
         }
     }
 
+    /// The voice through the layer's low-pass, `dark`: a singer's words undo some of it.
+    #[inline(always)]
+    pub(crate) fn clear<const N: usize>(&mut self, voice: [f64; N], dark: &mut [f64; N]) {
+        if let Some(words) = &mut self.words {
+            words.clear(voice, dark);
+        }
+    }
+
     /// Each lane through the tract in place (`Filter::lanes`).
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(&mut self, x: &mut [f64; N]) {
-        let given = *x;
+        let mut given = *x;
         *x = [0.0; N];
-        if self.words.is_some() {
+        if let Some(words) = &mut self.words {
+            given = words.breathe(given);
             for (peak, step) in self.peaks.iter_mut().zip(self.steps) {
                 if let Some((_, gain)) = peak {
                     *gain += step;
@@ -535,7 +547,7 @@ impl Throat {
             }
         }
         if let Some(words) = &mut self.words {
-            words.lanes(&given, x);
+            words.lanes(&given, x, self.puff);
         }
     }
 
@@ -640,7 +652,7 @@ pub(crate) fn by_pitch(register: &Register, pitch: f64) -> (f64, f64, f64) {
 }
 
 /// `sin²` over half a turn, `x` from 0 to 1.
-fn hump(x: f64) -> f64 {
+pub(crate) fn hump(x: f64) -> f64 {
     let s = sine(0.5 * x);
     s * s
 }

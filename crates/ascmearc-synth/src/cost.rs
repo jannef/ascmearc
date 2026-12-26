@@ -55,7 +55,7 @@ const FORMANT: u32 = 75;
 /// A breath: a draw and its band (measured 44).
 const BREATH: u32 = 50;
 /// A singer's six resonances, unsteady pitch, and life (a growl with every control on: measured 1.83 to
-/// 1.96 for the whole voice), and the words it sings (measured 1.18 for a plain voice, priced 1.41).
+/// 1.96 for the whole voice), and the words it sings (measured 1.29 for a plain voice, priced 1.41).
 const SINGER: u32 = 6 * FORMANT + 160;
 /// A tremolo (measured 128).
 const TREMOLO: u32 = 130;

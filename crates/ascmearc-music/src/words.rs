@@ -21,7 +21,7 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{NoteParam, Score, Word};
 use ascmearc_score::time::{TempoMap, Time};
 use ascmearc_synth::phone::{Phone, within};
-use ascmearc_synth::sound::{Formants, Part, Singer, Vowel, VowelRow};
+use ascmearc_synth::sound::{FORMANTS, Formants, Part, Singer, Vowel, VowelRow};
 
 use crate::Error;
 use crate::packed::{ONE, Ramp, RampParam};
@@ -37,10 +37,12 @@ const REFERENCE: Part = Part::Alto;
 pub struct Alphabet {
     /// The most of a note the consonants after it may take.
     pub share: f64,
+    /// Where they need more, all but the stops shrink to this share of their length first.
+    pub least: f64,
     /// Seconds from a vowel to one that follows with no consonant between.
     pub glide: f64,
-    /// A breath's last consonants are so much longer,
-    pub last: f64,
+    /// A breath's last consonants are so much longer: hums, hisses, and stops,
+    pub last: [f64; 3],
     /// and this share of them lies before its written end.
     pub before: f64,
     /// The rest go on into the rest after it, over this share of it at most,
@@ -53,6 +55,10 @@ pub struct Alphabet {
     pub falls: f64,
     /// See `falls`.
     pub rises: f64,
+    /// dB of each formant against the first, that a dark singer still brings to a consonant.
+    pub clear: [f64; FORMANTS],
+    /// The vowel of a syllable with no stress, before which no r rolls.
+    pub weak: String,
     /// The signs.
     pub sign: Vec<Sign>,
     /// The five vowels of each kind of voice: given by the program, from the synthesiser's own rows.
@@ -61,7 +67,7 @@ pub struct Alphabet {
 }
 
 /// A sign of the phonetic alphabet, a vowel or a consonant.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Sign {
@@ -71,12 +77,34 @@ pub struct Sign {
     /// which lasts as long as its note.
     #[cfg_attr(feature = "serde", serde(default))]
     pub hold: f64,
+    /// The sign it is sung as before a full vowel, at a breath's beginning and after a consonant.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub rolled: Option<String>,
     /// A vowel's place among the singer's own.
     #[cfg_attr(feature = "serde", serde(default))]
     pub vowel: Option<Mix>,
     /// A consonant's place.
     #[cfg_attr(feature = "serde", serde(default))]
     pub consonant: Phone,
+}
+
+/// How a consonant sounds.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Hum,
+    Hiss,
+    Stop,
+}
+
+impl Sign {
+    fn kind(&self) -> Kind {
+        match &self.consonant {
+            phone if phone.burst > 0.0 => Kind::Stop,
+            phone if phone.noise[3] > 0.0 => Kind::Hiss,
+            phone if !phone.voiced() && phone.breath[1] == 0.0 => Kind::Stop,
+            _ => Kind::Hum,
+        }
+    }
 }
 
 impl Sign {
@@ -87,6 +115,7 @@ impl Sign {
                 return Err("neither a vowel nor a consonant".into());
             }
             within("hold", self.hold, 0.005..=1.0)?;
+            within("burst", self.consonant.burst, 0.0..=self.hold)?;
             return self.consonant.check(false);
         };
         if consonant {
@@ -151,8 +180,11 @@ impl Alphabet {
         let times = 0.5..=2.0;
         for (name, x, range) in [
             ("share", self.share, &share),
+            ("least", self.least, &share),
             ("glide", self.glide, &share),
-            ("last", self.last, &times),
+            ("last", self.last[0], &times),
+            ("last", self.last[1], &times),
+            ("last", self.last[2], &times),
             ("before", self.before, &share),
             ("spill", self.spill, &share),
             ("free", self.free, &share),
@@ -161,6 +193,10 @@ impl Alphabet {
             ("rises", self.rises, &share),
         ] {
             within(name, x, range.clone())?;
+        }
+        (self.clear.iter()).try_for_each(|x| within("clear", *x, -100.0..=0.0))?;
+        if !(self.sign.iter()).any(|sign| sign.ipa == self.weak && sign.vowel.is_some()) {
+            return Err(format!("weak: \"{}\" is no vowel of the table", self.weak));
         }
         for (k, sign) in self.sign.iter().enumerate() {
             let ipa = &sign.ipa;
@@ -171,15 +207,41 @@ impl Alphabet {
                 return Err(format!("a second row for the sign \"{ipa}\""));
             }
             (sign.check()).map_err(|why| format!("the sign \"{ipa}\": {why}"))?;
+            if let Some(rolled) = &sign.rolled {
+                let Some(other) = self.sign.iter().find(|other| other.ipa == *rolled) else {
+                    return Err(format!(
+                        "the sign \"{ipa}\": no sign \"{rolled}\" to roll as"
+                    ));
+                };
+                if sign.vowel.is_some() || other.vowel.is_some() {
+                    return Err(format!(
+                        "the sign \"{ipa}\": it rolls, and one of it and \"{rolled}\" is a vowel"
+                    ));
+                }
+            }
         }
         Ok(())
     }
 
-    /// Whether two signs are consonants made at one place.
+    /// Whether `text` is a syllable of these signs; the error names the one that is not.
+    pub fn reads(&self, text: &str) -> Result<(), String> {
+        self.read(text).map(drop)
+    }
+
+    /// Whether two signs are consonants of one kind made at one place, both with a voice or neither.
     fn same(&self, one: usize, two: usize) -> bool {
         let [one, two] = [one, two].map(|k| &self.sign[k]);
         let place = |sign: &Sign| [1, 2].map(|k| [0, 1].map(|x| sign.consonant.mouth[k][x]));
-        one.vowel.is_none() && two.vowel.is_none() && place(one) == place(two)
+        let alike = one.kind() == two.kind() && one.consonant.voiced() == two.consonant.voiced();
+        one.vowel.is_none() && two.vowel.is_none() && alike && place(one) == place(two)
+    }
+
+    /// The sign `sound` is sung as where it rolls, before the vowel `before`.
+    fn rolled(&self, sound: usize, before: usize) -> usize {
+        let name = self.sign[sound].rolled.as_ref();
+        let long = name.and_then(|name| self.sign.iter().position(|sign| sign.ipa == *name));
+        long.filter(|_| self.sign[before].ipa != self.weak)
+            .unwrap_or(sound)
     }
 
     /// `text` read, the longest sign first; the marks of stress and length say nothing here, where
@@ -311,8 +373,25 @@ impl<'a> Layer<'a> {
             let begins = next.map_or(&[][..], |(_, s)| &s.signs[..s.vowel]);
             let (mut sounds, mut ended) = (Vec::<(usize, f64)>::new(), ends.len());
             for (i, &sound) in ends.iter().chain(begins).enumerate() {
-                let hold = self.ipa.sign[sound].hold;
-                let longer = if next.is_none() { self.ipa.last } else { 1.0 };
+                // Between two vowels it does not, and the end of a diphthong is one.
+                let starts = k == 0
+                    || (i
+                        .checked_sub(1)
+                        .and_then(|i| ends.iter().chain(begins).nth(i)))
+                    .is_some_and(|&before| self.ipa.sign[before].vowel.is_none());
+                let sound = match next {
+                    Some((_, s)) if starts && i + 1 == ends.len() + s.vowel => {
+                        self.ipa.rolled(sound, s.signs[s.vowel])
+                    }
+                    _ => sound,
+                };
+                let sign = &self.ipa.sign[sound];
+                let hold = sign.hold;
+                let longer = if next.is_none() {
+                    self.ipa.last[sign.kind() as usize]
+                } else {
+                    1.0
+                };
                 match sounds.last_mut() {
                     // The mouth shuts once and lets go once.
                     Some(last) if self.ipa.same(last.0, sound) => {
@@ -352,7 +431,13 @@ impl<'a> Layer<'a> {
                 onset = onset.min(from);
                 self.sound(onset, to.max(end))?;
             }
-            let pace = (to - from) as f64 / need.max(1) as f64;
+            let firm = |s: usize| self.ipa.sign[s].kind() == Kind::Stop;
+            let stops: f64 = (sounds.iter().filter(|(s, _)| firm(*s)))
+                .map(|&(_, hold)| self.length(hold, place) as f64)
+                .sum();
+            let (room, others) = ((to - from) as f64, (need as f64 - stops).max(1.0));
+            let soft = ((room - stops) / others).max(self.ipa.least).min(1.0);
+            let pace = (room / (stops + soft * others)).min(1.0);
             // One after another; `run` is where the vowels' glide has got to.
             let (mut at, mut run) = (from, from);
             for (i, &(sound, hold)) in sounds.iter().enumerate() {
@@ -360,6 +445,7 @@ impl<'a> Layer<'a> {
                     self.step(place, (at, to))?;
                 }
                 let sign = &self.ipa.sign[sound];
+                let pace = pace * if firm(sound) { 1.0 } else { soft };
                 let until = (at + (pace * self.length(hold, place) as f64) as u64).min(to);
                 let phone = self.phone(singer, sound)?;
                 if sign.vowel.is_some() {
@@ -453,6 +539,7 @@ impl<'a> Layer<'a> {
         }
         let row = &self.ipa.sign[sign];
         let mut phone = row.consonant;
+        phone.clear = self.ipa.clear;
         if let Some(mix) = &row.vowel {
             let formants = mix.formants(&singer.sings(&self.ipa.vowels));
             phone.mouth = formants.ok_or_else(|| {
@@ -466,7 +553,7 @@ impl<'a> Layer<'a> {
             let shorter = singer.shorter(REFERENCE, &self.ipa.vowels) / singer.size;
             let places = phone.mouth.iter_mut().map(|formant| &mut formant[0]);
             places
-                .chain([&mut phone.nose[0], &mut phone.dip[0]])
+                .chain([&mut phone.nose[0], &mut phone.dip[0], &mut phone.noise[0]])
                 .for_each(|place| *place *= shorter);
         }
         (phone.check(row.vowel.is_some()))
