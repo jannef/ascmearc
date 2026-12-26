@@ -16,7 +16,7 @@ const HZ: u32 = 8000;
 fn timed(abc: &str, perf: &str) -> TimedScore<Vec<u8>> {
     let score = score(&format!("{HEAD}{abc}"), &format!("{WORDS}{perf}"));
     let voices = 1..=score.channels.len();
-    let playback = voices.fold(Playback::default(), |p, k| {
+    let playback = voices.fold(Playback::default().language("one"), |p, k| {
         p.network(&k.to_string(), "someone")
     });
     let limits = PlaybackLimits::DEFAULT;
