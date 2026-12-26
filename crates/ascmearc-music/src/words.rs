@@ -59,8 +59,8 @@ pub struct Alphabet {
     pub clear: [f64; FORMANTS],
     /// The vowel of a syllable with no stress, before which no r rolls.
     pub weak: String,
-    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable. Not laid out
-    /// here: it is for who sings a network's words.
+    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable, for a
+    /// network's voice. Not laid out yet (#4386).
     pub weak_stop: WeakStop,
     /// The signs.
     pub sign: Vec<Sign>,
@@ -98,7 +98,11 @@ impl WeakStop {
         within("leak", self.leak, -200.0..=0.0)?;
         within("hiss", self.hiss, 0.0..=1.0)?;
         within("none", self.none, 0.0..=10.0)?;
-        within("all", self.all, 0.0..=self.none)
+        within("all", self.all, 0.0..=self.none)?;
+        if self.all == self.none {
+            return Err("all is none: a syllable of that length has both".into());
+        }
+        Ok(())
     }
 }
 
@@ -117,10 +121,12 @@ pub struct Sign {
     #[cfg_attr(feature = "serde", serde(default))]
     pub rolled: Option<String>,
     /// A hiss of a network's voice: how many dB it grows with each dB of the vowel beside it, and the
-    /// loudness of that vowel, in dB of a full wave, at which it is as loud as without this.
+    /// loudness of that vowel, in dB of a full wave, at which it is as loud as without this. `None`: 1 dB with
+    /// each dB.
     #[cfg_attr(feature = "serde", serde(default))]
     pub follows: Option<[f64; 2]>,
-    /// Seconds such a hiss takes to fall, where it is not the breath's last.
+    /// Seconds such a hiss takes to fall, where it is not the breath's last. `None`: 0.025. A
+    /// burst has none.
     #[cfg_attr(feature = "serde", serde(default))]
     pub ends: Option<f64>,
     /// A vowel's place among the singer's own.
@@ -161,6 +167,9 @@ impl Sign {
             within("follows' loudness", middle, -200.0..=0.0)?;
         }
         if let Some(ends) = self.ends {
+            if self.consonant.burst > 0.0 {
+                return Err("ends: a burst has its own length".into());
+            }
             within("ends", ends, 0.001..=1.0)?;
         }
         let Some(mix) = &self.vowel else {

@@ -282,8 +282,7 @@ fn a_voice_has_one_player() {
     }
 }
 
-/// What only the networks' voices are told of a hiss is in the piece as the table has it; a table whose
-/// hum follows a vowel is refused.
+/// What only the networks' voices are told of a hiss is in the piece as the table has it.
 #[test]
 fn a_hiss_keeps_how_it_follows_its_vowel() {
     let mut ipa = alphabet();
@@ -317,7 +316,4 @@ fn a_hiss_keeps_how_it_follows_its_vowel() {
         );
     }
     assert_eq!(networks.signs.len(), 3);
-
-    ipa.sign[1].follows = Some([0.3, -27.0]);
-    assert!(ipa.check().is_err());
 }

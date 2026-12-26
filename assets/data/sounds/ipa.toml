@@ -15,7 +15,8 @@
 # weak_stop: how a t, k, or p after a hiss or before the weak vowel is said in a quick syllable (the end of
 #   "Dünste"): its hold and its burst in seconds, how many dB softer it is, the dB of the open voice that its
 #   closure lets through, and the hold of a hiss before it, where it has both. A syllable of `all` seconds or
-#   less has all of this, one of `none` or more nothing. For the networks' voices, by whoever sings them.
+#   less has all of this, one of `none` or more nothing. Only for the networks' voices, and not laid out
+#   yet (#4386).
 #
 # A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
 # With a hold it is the end of a diphthong, and takes that long to come.
@@ -42,8 +43,9 @@
 #             of each that it is up]
 #   rolled    the sign it is sung as before a full vowel, at a breath's beginning and after a consonant
 #   follows   for the networks' voices: [how many dB the hiss grows with each dB of the vowel beside it, the
-#             loudness of that vowel, in dB of a full wave, at which it is as loud as without this]
-#   ends      for the networks' voices: seconds a hiss takes to fall, where it is not the breath's last
+#             loudness of that vowel, in dB of a full wave, at which it is as loud as without this]. Without it: 1 dB with each dB
+#   ends      for the networks' voices: seconds a hiss takes to fall, where it is not the breath's last. Without it:
+#             0.025. A burst has none
 #
 # Where the numbers are from:
 #   the second formant of b (and m, v), of d (and n, t), and of g: k 0.89 and c 99 Hz, k 0.42 and c
@@ -77,9 +79,12 @@
 #   English vowels: the shares of the five vowels whose first two formants are nearest to the vowel's,
 #     all by Klatt's table II (e as [e] begins, i as [i] ends, u and o as they end)
 #     The vowel of "row" is written oʊ̯: trained women begin it as an o, not as a ə (measured on real singing)
-#   w, l, m, n, ŋ, b, v, h, f, ɹ, θ, and ð: then searched for the clearest words, near the sung ones, and heard
-#   follows, ends, weak_stop, and the breath of h and after a burst, softer and with highs: beside many
-#     speakers, and heard: a hiss that grows as its vowel does is harsh in a loud voice
+#   w, l, m, n, ŋ, b, v, f, ɹ, θ, and ð: then searched for the clearest words, near the sung ones, and heard
+#   h: 5 dB softer than the clearest one, and duller, after it was heard as harsh
+#   the breath after a burst, its highs: beside many speakers, whose own has 14 dB more over 3.5 kHz than a
+#     breath with no hiss of its own
+#   follows: how s, z, f, and ʃ grow in real singing; ç and x are given ʃ's. ends: s's in real singing
+#   weak_stop: the t of "-ste" as many speakers say it
 #   r's formants, the other times, and the other losses: set by hand
 
 
