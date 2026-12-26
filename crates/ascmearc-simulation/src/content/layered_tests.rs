@@ -2,7 +2,7 @@
 //! fits.
 
 use crate::content::{
-    BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Layer, PowerDef, Trait,
+    BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Layer, MonsterPool, PowerDef, Trait,
 };
 use crate::lang::Phrase;
 use crate::object::Stack;
@@ -116,6 +116,7 @@ fn a_vampire_holds_eyes_still_and_is_seldom_met() {
     assert_eq!(mind(living), mind(dead));
     assert!(living.gaze.is_none() && dead.gaze.is_some());
     assert!(!living.dread && dead.dread);
+    assert_eq!((living.glyph, dead.glyph), ('g', 'V'));
     assert_eq!(dead.speed, living.speed * 120 / 100);
     let rarity = |def: &CreatureDef| {
         content
@@ -362,6 +363,18 @@ fn a_zombie_leaves_its_bases_corpse_rotten() {
         content.corpse_of(id(&content, "ogre"))
     );
     assert!(left("wolf+skeleton").is_none());
+}
+
+/// A people that never strays is kept out of a vault's pool alive, not dead.
+#[test]
+fn a_pool_of_the_undead_draws_a_vampire_whose_people_never_stray() {
+    let content = builtin();
+    let pool =
+        |tag: &str| MonsterPool::Tags(vec![tag.to_string()]).types(&content, Some("ascmearc"));
+    for vampire in ["human+thane+vampire", "human+king+vampire"] {
+        assert!(pool("undead").contains(&id(&content, vampire)), "{vampire}");
+    }
+    assert!(!pool("outlaw").contains(&id(&content, "human+thane")));
 }
 
 /// One that lives in a branch is hunted there as any type is, one nothing names never.

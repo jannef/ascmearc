@@ -20,12 +20,15 @@ effects = [
 
 [template.creature]
 name = "{} vampire"
+glyph = "V"
 fg = "#b02850"
 speed_percent = 120
 faction = "undead"
+stray = true
 traits = ["undead"]
 sheds = ["breathing", "cultist", "outlaw", "tower_wizard"]
 alignment = "evil"
+sight = 14
 blood = "#4a0a14"
 rarity = "rare"
 dread = true

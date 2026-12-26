@@ -11,12 +11,17 @@ name = "human"
 glyph = "@"
 fg = "#a89878"
 faction = "outlaws"
-traits = ["sapient", "breathing", "opens-doors"]
+traits = ["outlaw", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "human"
 callings = [
     # One who held land, and kept its peace with their own arm.
-    { id = "thane", levels = 18, racial_weapon = "long_sword" },
+    { id = "thane", levels = 18, racial_weapon = "long_sword", gear = [
+        { chance = 80, one_of = ["large_shield"], magic = 5 },
+        { chance = 85, one_of = ["banded_mail"], magic = 8 },
+        { chance = 70, one_of = ["great_helm"], magic = 5 },
+        { chance = 80, one_of = ["gold_coin*5", "gold_coin*12"] },
+    ] },
     { id = "king", levels = 38, scores = { strength = 28 }, racial_weapon = "long_sword" },
 ]
 footsteps = 100
