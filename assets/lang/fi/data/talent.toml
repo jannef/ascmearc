@@ -620,6 +620,9 @@ description = { text = "Olet poiminut tieltä vähän kaikkea ja taistellut sill
 [jack_of_all_trades.effects.take_up_skills]
 news = { text = "Huomaat osaavasi vähän kaikkea, jokaista asettakin.", of = "14e616" }
 
+[jarl]
+description = { text = "Hallitset jättiläisten salia." }
+
 [keen_ears]
 description = { text = "Kuulet heikompia ääniä.", of = "d71431" }
 

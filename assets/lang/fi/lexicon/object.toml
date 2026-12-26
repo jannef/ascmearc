@@ -171,9 +171,7 @@ ghoul_king_corpse = { word = "kalmonsyöjäkuninkaan raato/1*F", forms = { mater
 ghoul_lord_corpse = { word = "kalmonsyöjäruhtinaan raato/1*F", forms = { material = "lihainen" } }
 giant_centipede_corpse = { word = "jättijuoksiaisen raato/1*F", forms = { material = "lihainen" } }
 giant_frog_corpse = { word = "jättisammakon raato/1*F", forms = { material = "lihainen" } }
-giant_jarl_corpse = { word = "jättiläisjaarlin ruumis/41", forms = { material = "lihainen" } }
 giant_leech_corpse = { word = "jätti-iilimadon raato/1*F", forms = { material = "lihainen" } }
-giant_shaman_corpse = { word = "jättiläistietäjän ruumis/41", forms = { material = "lihainen" } }
 glaive = { word = "säilä|keihäs/41", forms = { material = "rautainen" } }
 glowcap = { word = "hohto|sieni/26", forms = { material = "kasviperäinen" } }
 gnaegan_corpse = { word = "Rottakuningas Gnæganin ruumis/41", forms = { material = "lihainen" } }
@@ -344,8 +342,6 @@ nithdraca_corpse = { word = "Vihakäärme Nīðdracan ruumis/41", forms = { mate
 nosferatu_corpse = { word = "nosferatun raato/1*F", forms = { material = "lihainen" } }
 nymph_corpse = { word = "nymfin ruumis/41", forms = { material = "lihainen" } }
 ogre_corpse = { word = "isohisen ruumis/41", forms = { material = "lihainen" } }
-ogre_mage_corpse = { word = "isohismaagin ruumis/41", forms = { material = "lihainen" } }
-ogre_mauler_corpse = { word = "isohismurskaajan ruumis/41", forms = { material = "lihainen" } }
 orc_corpse = { word = "örkin ruumis/41", forms = { material = "lihainen" } }
 orc_runt_corpse = { word = "örkkirääpäleen ruumis/41", forms = { material = "lihainen" } }
 ordgar_corpse = { word = "mestari Ordgarin ruumis/41", forms = { material = "lihainen" } }

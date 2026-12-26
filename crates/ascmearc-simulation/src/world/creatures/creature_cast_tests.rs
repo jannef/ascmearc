@@ -216,8 +216,8 @@ fn an_area_spell_spares_the_casters_friends() {
 /// The hall with an ogre mage (rime, a cone; frost, a burst; magic missile, a bolt) of mana enough
 /// for anything; the mage.
 fn mage() -> (World, ActorId) {
-    let mut w = world(HALL, "ogre_mage", "kobold");
-    let caster = first_of(&w, "ogre_mage");
+    let mut w = world(HALL, "ogre+mage", "kobold");
+    let caster = first_of(&w, "ogre+mage");
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
     (w, caster)
 }
@@ -355,8 +355,8 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 #..........#
 ############
 ";
-    let mut w = world(map, "ogre_mage", "kobold");
-    let caster = first_of(&w, "ogre_mage");
+    let mut w = world(map, "ogre+mage", "kobold");
+    let caster = first_of(&w, "ogre+mage");
     let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
