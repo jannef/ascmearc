@@ -10,6 +10,15 @@ const put = (path) => {
   return [at, bytes.length];
 };
 const files = [...put(weights), ...put(song)];
+if (voices === "perform") {
+  // node wasm.mjs live.wasm PERFORMER BREATHS perform ROUNDS: `live perform`
+  const rounds = +copies;
+  e.perform(...files, 1);
+  const begun = performance.now();
+  const hash = e.perform(...files, rounds);
+  console.log(`${rounds} rounds in ${((performance.now() - begun) / 1000).toFixed(2)} s; ${BigInt.asUintN(64, hash).toString(16).padStart(16, "0")}`);
+  process.exit();
+}
 const once = () => {
   const begun = performance.now();
   const c = e.choir(...files, +voices, +copies);
