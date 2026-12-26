@@ -3,7 +3,8 @@
     voice.py material SHARED LIST OUT.pt INSTRUMENT       lessons for ../singer/train.py (reads split.csv's part; LIST's `teach` column, if
                                                           there, goes over it)
     voice.py rest CHECKPOINT OUT.pt ID...                 the standing noises that suit these learned takes best, written beside the weights
-    voice.py play CHECKPOINT OUT.pt FOLDER [--as PLAYER] [--draw N] ID...     FOLDER/ID.npy, each a whole take by its own curves
+    voice.py play CHECKPOINT OUT.pt FOLDER [--as PLAYER] [--draw N] [--curves DRAWN] ID...     FOLDER/ID.npy, each a whole take by its own curves,
+                                                          or by the performer's, DRAWN/ID.curves.npz of `perform.py`
 
 Loudness: one gain a player brings the middle of its takes to USUAL, where the network's fixed numbers expect a voice.
 """
@@ -81,6 +82,14 @@ def given(take, singers, player=None, takes=()):
     return [v.float().cuda()[None] for v in (take["f0"], level, bright, take["unlike"] < 0.25, shares)] + [who.cuda()]
 
 
+def drawn(take, folder):
+    """The take with the performer's curves (100 a second, less their middle) in its own ones' place."""
+    x = np.load(Path(folder) / f"{take['id']}.curves.npz")["x"]
+    at = np.arange(len(take["f0"])) * HOP / RATE * 100
+    key, level, bright = (torch.tensor(np.interp(at, np.arange(len(x)), c), dtype=torch.float32) for c in x.T)
+    return take | {"f0": 440 * 2 ** ((key - 69) / 12), "level": level, "bright": bright, "unlike": (level < -29).float()}
+
+
 def load(checkpoint):
     state = torch.load(checkpoint)
     voice = hybrid.Voice(state["kind"], len(state["singers"]), state["chance"], state["press"], state["still"], state["airy"], state["reach"], state["ceiling"]).cuda().eval()
@@ -148,6 +157,7 @@ def main():
         ask.add_argument(name)
     ask.add_argument("--as", dest="player")
     ask.add_argument("--draw", type=int, default=1)
+    ask.add_argument("--curves")
     ask.add_argument("rest", nargs="+")
     ask = ask.parse_args()
     takes = torch.load(f"{ask.material}.0")
@@ -157,7 +167,10 @@ def main():
     Path(folder).mkdir(parents=True, exist_ok=True)
     voice, singers, _ = load(ask.checkpoint)
     for t in (t for t in takes if t["id"] in ids):
-        inputs = given(t, singers, ask.player, [u for u in takes if u["part"] == "train"])
+        player = ask.player
+        if ask.curves:
+            t, player = drawn(t, ask.curves), player or t["singer"]
+        inputs = given(t, singers, player, [u for u in takes if u["part"] == "train"])
         y = play(voice, inputs, ask.draw)
         level = material.curves(y)[0][: inputs[1].shape[1]]
         asked = torch.nn.functional.max_pool1d(inputs[1][:, None], 21, 1, 10)[0, 0][: len(level)]
@@ -166,5 +179,5 @@ def main():
 
 
 if __name__ == "__main__":
-    torch.cuda.set_per_process_memory_fraction(0.12)
+    torch.cuda.set_per_process_memory_fraction(0.24)
     main()

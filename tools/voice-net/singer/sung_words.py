@@ -113,7 +113,7 @@ def main():
         y, at = y[max(-at, 0) :], max(at, 0)
         x[at : at + len(y)] += y[: len(x) - at]
     words.heard(x, breaths)
-    words.write(ask.out, x)
+    words.write(ask.out, x, notes=[n for b in breaths for n in b.notes])
     print(ask.out.name, f"{len(x) / RATE:.1f} s")
 
 
