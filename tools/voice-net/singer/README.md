@@ -222,3 +222,9 @@ more than 0.2 dB.
 
 `plain-m1b` (before any result): `plain-m1`'s run goes on from step 20,000, for it was stopped while its distance fell. The conditions are the
 three, with the bands judged as just said; then validation takes and a second seed.
+
+Result of `plain-m1b` at 20,000 further steps (04:24; training takes, distance on validation 1.128, still falling slowly): **it fails, narrowly.**
+Movement passes, women and men, at every rate. Noise, from the four bands' edges up: men -3, -1, -2, 0 dB, a pass; women -3.2, -4.0, 0.9,
+3.4, over the bound of 3 in three bands. Bands: women 2.11 dB off against the mended `plain`'s 2.24, a pass; men 2.57 against 2.18, a fail
+(0.2 allowed), and no better than 20,000 steps before (2.54). So no validation takes and no second seed. The run goes on unchanged
+to its end by the equivalence test, and is judged there once more, by the same conditions, and not in between.
