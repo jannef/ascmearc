@@ -35,12 +35,19 @@ def levelled(notes, level, quiet=-29):
 
 
 QUICK = 0.5  # real players go from note to note (20 to 80 % of the way) in 12 to 14 ms, the performer in 25
+LONGEST = 2.5  # hundredths of a second, however far the leap
 
 
 def quick(notes, key):
     """The step from each note to one that touches it in `QUICK` of the time, about the moment the performer is half way. Over a short gap (they are of one breath) each note keeps its own
     pitch up to the gap's middle: what rings there is the old note and not a slide."""
     t, out = np.arange(len(key), dtype=float), key.copy()
+
+    def rests(on, end, want):
+        """The pitch the note itself comes to."""
+        held = key[(t >= on + 0.35 * (end - on)) & (t < on + 0.8 * (end - on))]
+        return np.median(held) if len(held) and abs(np.median(held) - want) < 0.5 else want
+
     for (a, b, k), (c, d, m) in zip(notes, notes[1:]):
         if c - b > 3:
             half = (b + c) / 2
@@ -48,11 +55,12 @@ def quick(notes, key):
             out[old] = np.interp(b - 2, t, key) if abs(np.interp(b - 2, t, key) - k) < 0.5 else k
             late = min(c + 3, d)
             out[new] = np.interp(late, t, key) if abs(np.interp(late, t, key) - m) < 0.5 else m
-            near = (t >= c + 1) & (t < c + 8) & (np.abs(key - m) > 0.5)  # still on its way in when it should have come
+            near = (t >= c + 1) & (t < c + (d - c) / 2) & (np.abs(key - m) > 0.5)  # still on its way in when it should have come
             out[near] = m
             continue
         if abs(m - k) < 1:
             continue
+        k, m = rests(a, b, k), rests(c, d, m)
         begin, end = max(a, c - min(15, (b - a) / 2)), min(d, c + min(15, (d - c) / 2))
         fine = np.arange(begin, end, 0.1)
         way = (np.interp(fine, t, key) - k) / (m - k)
@@ -66,7 +74,8 @@ def quick(notes, key):
         reach = min(0.8 * (last - first), 0.7 * wide)  # 0.8: a little past the slide's ends
         wide = min(2.5 * reach, wide)
         near = np.abs(t - half) < wide
-        far = np.interp(np.abs(t[near] - half), [0, QUICK * reach, wide], [0, reach, wide])
+        less = min(QUICK, LONGEST / (last - first)) if last > first else QUICK
+        far = np.interp(np.abs(t[near] - half), [0, less * reach, wide], [0, reach, wide])
         out[near] = np.interp(half + np.sign(t[near] - half) * far, t, key)
     return out
 
