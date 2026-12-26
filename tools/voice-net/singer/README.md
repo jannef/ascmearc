@@ -201,3 +201,7 @@ bound 1.9) and 2.5 (men, bound 2.3), 3 to 6 dB too weak above 8 kHz.
 part of a singer's own timbre into them, and their middle is then nobody's. It holds if the bands come under 1.9 and 2.3 dB at 20,000
 steps while the movement stays within a third. If the bands stay over 2.4 in both, the standing noises were not the cause. The three
 conditions for the owner's ear stay as they are.
+
+Agreed with the coordinator at 02:35, before `plain-m2`'s result: nothing is called the winner before it meets the same conditions on
+**validation** takes and with a **second seed**. `plain-m1` was given to the ear in spite of its failed conditions, marked so, to learn
+whether the bounds ask for what an ear minds; its failure stands.
