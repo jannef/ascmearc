@@ -701,3 +701,14 @@ Seconds of lessons, all singers of the sex (the countertenor left out): women G5
 - **For the top**: ask for the missing loudness (3 to 4 dB at C6, 5 to 6 at C#6). Not tried.
 
 The countertenor is among the men's real notes, so the men's bounds over A4 are mostly one light voice's. Under 75 Hz (D2) the measure reads no pitch.
+
+#### A rule by pitch for the low "ah" and the top (26.12, 12:09, before its numbers are set)
+
+In `singers.toml` under `[reach]`, used by `sing.py` for every voice on `free`: low down less breath and a calmer chance, fading out upward; high up as many dB more as the voice falls short. **It stays if**, on notes not used to set the numbers (other takes of the real men, other draws, another vibrato and another length of ours):
+
+1. *Low:* at every semitone from A2 to F3, on all five vowels, for the bass blend and Alberich, the noise in each of the four bands (middle of three draws) lies within what 95 % of the real men's held notes on that vowel keep, neither rougher nor cleaner. Siegfried the same from C3.
+2. *No step:* between neighbouring semitones from A2 to G3 no band's noise changes by over 1.5 dB more than it does without the rule; on a glide of 4 s over the same way neither the loudness (0.1 s) nor a colour band moves faster than without it, by more than two draws of it differ.
+3. *Top:* the level within 1 dB of what was asked, at every semitone from G5 to C#6, for the four women, at usual loudness and 6 dB over (middle of five vowels and three draws); noise and colour no worse than now by more than two draws differ.
+4. *Elsewhere the same bits:* from F#3 to G5 a note sung with the rule is the same file as without it, and the chance is drawn alike everywhere.
+
+One fails: the numbers may be set once more; then what fails is told as it is.
