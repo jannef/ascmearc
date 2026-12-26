@@ -62,8 +62,8 @@ pub struct Alphabet {
     pub gone: f64,
     /// The vowel of a syllable with no stress, before which no r rolls.
     pub weak: String,
-    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable, for a
-    /// network's voice. Not laid out yet (#4386).
+    /// How a t, k, or p after a hiss or before the weak vowel is said in a quick syllable, by a
+    /// network's voice.
     pub weak_stop: WeakStop,
     /// The signs.
     pub sign: Vec<Sign>,
@@ -94,7 +94,25 @@ pub struct WeakStop {
 }
 
 impl WeakStop {
-    fn check(&self) -> Result<(), String> {
+    /// How much of this a stop has beside a syllable of `seconds`: from 0, nothing, to 1.
+    fn share(&self, seconds: f64) -> f64 {
+        ((self.none - seconds) / (self.none - self.all).max(1e-9)).clamp(0.0, 1.0)
+    }
+
+    /// Every number, in the order of the fields.
+    pub(crate) fn numbers(&mut self) -> [&mut f64; 7] {
+        [
+            &mut self.hold,
+            &mut self.burst,
+            &mut self.softer,
+            &mut self.leak,
+            &mut self.hiss,
+            &mut self.all,
+            &mut self.none,
+        ]
+    }
+
+    pub(crate) fn check(&self) -> Result<(), String> {
         within("hold", self.hold, 0.0..=1.0)?;
         within("burst", self.burst, 0.0..=self.hold)?;
         within("softer", self.softer, 0.0..=100.0)?;
@@ -501,6 +519,18 @@ impl<'a> Layer<'a> {
                 }
             }
             let place = next.map_or(end, |(at, _)| *at);
+            let mut weak = vec![0.0; sounds.len()];
+            if singer.is_none()
+                && let Some((_, syllable)) = next
+            {
+                let until = read.get(k + 1).map_or(end, |(at, _)| *at);
+                let before = (k.checked_sub(1)).map_or(f64::INFINITY, |k| {
+                    self.seconds(place.saturating_sub(read[k].0), place)
+                });
+                let quick = before.min(self.seconds(until.saturating_sub(place), place));
+                let vowel = &self.ipa.sign[syllable.signs[syllable.vowel]];
+                self.weaken(&mut sounds, &mut weak, quick, vowel.ipa == self.ipa.weak);
+            }
             let need: f64 = sounds.iter().map(|&(_, hold)| hold).sum();
             // A vowel straight after a vowel is glided to.
             let open = (sounds.last()).is_none_or(|&(s, _)| self.ipa.sign[s].vowel.is_some());
@@ -558,6 +588,9 @@ impl<'a> Layer<'a> {
                         RampParam::Consonant
                     };
                     self.record(param, at..until, phone, pace);
+                    if weak[i] > 0.0 {
+                        self.record(RampParam::Weak, at..until, 0, (weak[i] * ONE as f64) as i64);
+                    }
                 }
                 at = until;
             }
@@ -581,10 +614,42 @@ impl<'a> Layer<'a> {
 
     /// `seconds` in ticks, at the tempo just before `at`.
     fn length(&self, seconds: f64, at: u64) -> u64 {
+        (seconds / self.whole(at) * self.tempo.grid() as f64) as u64
+    }
+
+    /// Seconds a whole note lasts just before `at`.
+    fn whole(&self, at: u64) -> f64 {
         let segments = self.tempo.segments();
         let k = segments.partition_point(|s| s.from() < at).max(1) - 1;
-        let whole = segments[k].period() as f64 / self.tempo.base() as f64;
-        (seconds / whole * self.tempo.grid() as f64) as u64
+        segments[k].period() as f64 / self.tempo.base() as f64
+    }
+
+    /// Shortens each t, k, and p of `sounds` that stands after a hiss or before the weak vowel, which
+    /// comes next if `bare`, and says how much in `weak`: beside a syllable `quick` seconds long.
+    fn weaken(&self, sounds: &mut [(usize, f64)], weak: &mut [f64], quick: f64, bare: bool) {
+        let rule = &self.ipa.weak_stop;
+        let much = rule.share(quick);
+        let shorter = |hold: &mut f64, most: f64| *hold -= much * (*hold - most).max(0.0);
+        for i in 0..sounds.len() {
+            let sign = &self.ipa.sign[sounds[i].0];
+            let hissed = i > 0 && self.ipa.sign[sounds[i - 1].0].kind() == Kind::Hiss;
+            let bare = bare && i + 1 == sounds.len();
+            // One with a voice under it is weak as it is.
+            let hard = sign.kind() == Kind::Stop && sign.consonant.mouth[0][2] >= 40.0;
+            if !hard || !(hissed || bare) {
+                continue;
+            }
+            weak[i] = much;
+            shorter(&mut sounds[i].1, rule.hold);
+            if hissed && bare {
+                shorter(&mut sounds[i - 1].1, rule.hiss);
+            }
+        }
+    }
+
+    /// `ticks` in seconds, at the tempo just before `at`.
+    fn seconds(&self, ticks: u64, at: u64) -> f64 {
+        ticks as f64 / self.tempo.grid() as f64 * self.whole(at)
     }
 
     /// The breath sounds from `from` to `to`: from before its first beat, and past its written end.

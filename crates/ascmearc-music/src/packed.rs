@@ -233,6 +233,8 @@ pub enum RampParam {
     Mix,
     /// The time from where the voice leaves for a written note to the note's beat.
     Leaves,
+    /// Of a consonant from and to the same places: how much of a weak stop it is, 0 to 1.
+    Weak,
     /// How it is played: the bits of its [`Marks`], and its syllable's
     /// [`Stress`](crate::networks::Stress), 0 to 2.
     Marks,
@@ -242,7 +244,7 @@ impl RampParam {
     /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
     /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
     /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note, 7 its marks, 8 the mix, 9
-    /// where the voice leaves for it. Which a
+    /// where the voice leaves for it, 10 how weak a stop is. Which a
     /// record may hold (a note ramp no pan, a lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
         match self {
@@ -256,10 +258,11 @@ impl RampParam {
             RampParam::Marks => 7,
             RampParam::Mix => 8,
             RampParam::Leaves => 9,
+            RampParam::Weak => 10,
         }
     }
 
-    /// [`RampParam::byte`] read back; `None` past 9.
+    /// [`RampParam::byte`] read back; `None` past 10.
     pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
         match byte {
             0 => Some(RampParam::Gain),
@@ -272,6 +275,7 @@ impl RampParam {
             7 => Some(RampParam::Marks),
             8 => Some(RampParam::Mix),
             9 => Some(RampParam::Leaves),
+            10 => Some(RampParam::Weak),
             _ => None,
         }
     }
@@ -289,6 +293,7 @@ impl RampParam {
             | RampParam::Written
             | RampParam::Marks
             | RampParam::Leaves
+            | RampParam::Weak
             | RampParam::Mix => {
                 return None;
             }
@@ -314,6 +319,7 @@ impl RampParam {
             | RampParam::Written
             | RampParam::Marks
             | RampParam::Leaves
+            | RampParam::Weak
             | RampParam::Mix => None,
             RampParam::Vowel => Some([phone; 2]),
             RampParam::Consonant => Some([phone, (0, 2 * ONE)]),
@@ -326,6 +332,7 @@ impl RampParam {
             RampParam::Vowel | RampParam::Consonant => self.of_note(signs),
             RampParam::Last => RampParam::Consonant.of_note(signs),
             RampParam::Leaves => Some([(0, 0); 2]),
+            RampParam::Weak => Some([(0, 0), (0, ONE)]),
             RampParam::Written => Some([BEND, GAIN]),
             RampParam::Marks => Some([(0, i64::from(Marks::ALL.bits()) * ONE), (0, 2 * ONE)]),
             RampParam::Gain | RampParam::Mix => Some([GAIN; 2]),
@@ -335,8 +342,11 @@ impl RampParam {
 
     /// Whether it is of the words or a written note: a place in time, which no turn of the tempo cuts.
     pub(crate) fn sung(self) -> bool {
-        use RampParam::{Consonant, Last, Leaves, Marks, Vowel, Written};
-        matches!(self, Vowel | Consonant | Last | Written | Marks | Leaves)
+        use RampParam::{Consonant, Last, Leaves, Marks, Vowel, Weak, Written};
+        matches!(
+            self,
+            Vowel | Consonant | Last | Written | Marks | Leaves | Weak
+        )
     }
 }
 
@@ -486,7 +496,7 @@ pub fn pack_sung(
         sung = words::lay(score, &mouths, ipa)?;
         networks.signs.clone_from(&sung.signs);
         if !networks.signs.is_empty() {
-            networks.gone = ipa.gone;
+            (networks.gone, networks.weak_stop) = (ipa.gone, ipa.weak_stop);
         }
         (&sung.score, &*sung.phones, &*sung.sounds, &sung.ends)
     };

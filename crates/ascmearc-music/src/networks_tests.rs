@@ -13,7 +13,7 @@ use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
 use crate::told::Usual;
-use crate::words::{Alphabet, Mix, Sign};
+use crate::words::{Alphabet, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
 const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
@@ -43,18 +43,20 @@ fn alphabet() -> Alphabet {
         falls: 0.3,
         rises: 0.7,
         weak: "a".into(),
+        weak_stop: WeakStop {
+            hold: 0.05,
+            burst: 0.01,
+            softer: 8.0,
+            leak: -36.0,
+            hiss: 0.1,
+            all: 0.25,
+            none: 0.45,
+        },
         clear: [0.0, -8.0, -14.0, -20.0, -18.0],
         sign: vec![
             Sign {
                 vowel: Some(mix),
                 ..sign("a")
-            },
-            Sign {
-                vowel: Some(Mix {
-                    ee: 1.0,
-                    ..Mix::default()
-                }),
-                ..sign("i")
             },
             Sign {
                 hold: 0.08,
@@ -66,6 +68,13 @@ fn alphabet() -> Alphabet {
                     ..Phone::default()
                 },
                 ..sign("m")
+            },
+            Sign {
+                vowel: Some(Mix {
+                    ee: 1.0,
+                    ..Mix::default()
+                }),
+                ..sign("i")
             },
             Sign {
                 hold: 0.1,
@@ -347,6 +356,30 @@ fn a_performers_notes_are_as_the_voice_meets_them() {
     // One with no voice shuts it off.
     let (told, _, consonants, _) = of("C z3|\nw: at");
     near(told[0].note.off, consonants[0].0.at + 0.03);
+}
+
+/// A t before the weak vowel is short in a quick syllable and as the table has it in a slow one.
+#[test]
+fn a_quick_syllables_t_is_weak() {
+    let of = |abc: &str| {
+        let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
+        let networks = timed.networks().expect("they read");
+        let breath = timed.breath(0).expect("one");
+        let held = timed.consonants(&networks, &breath);
+        let seconds = |h: &ascmearc_neural::Held| h.to - h.at;
+        (seconds(&held[0].0), held[0].0.leak)
+    };
+    let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-3, "{a} {b}");
+    // The weak vowel of this table is the "a".
+    let (long, leak) = of("C/ C/ z3|\nw: i ta");
+    near(long, 0.1);
+    assert_eq!(leak, None);
+    let (long, leak) = of("C// C// z3|\nw: i ta");
+    near(long, 0.05);
+    assert_eq!(leak, Some(-36.0));
+    // Another vowel has none of it.
+    let (_, leak) = of("C// C// z3|\nw: a ti");
+    assert_eq!(leak, None);
 }
 
 /// The voice's vowels are the breath's, frame by frame, in the voice's own order.

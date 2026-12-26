@@ -181,6 +181,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 sign,
                 pace,
                 last,
+                weak,
             } = sound
             else {
                 return None;
@@ -192,7 +193,9 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 to: (to as f64 / rate) as f32,
                 pace: pace as f32,
                 last: last.then_some(networks.gone as f32),
-                leak: None,
+                // A closure of 40 dB more is one that lets nothing through.
+                leak: (weak > 0.0)
+                    .then_some((networks.weak_stop.leak - 40.0 * (1.0 - weak)) as f32),
             };
             Some((held, sign.sag as f32))
         };

@@ -30,7 +30,7 @@ use crate::Error;
 use crate::bytes::{In, Out};
 use crate::packed::{ONE, Ramp, RampParam, write_phone};
 use crate::timed::TimedScore;
-use crate::words::{Mix, Sign};
+use crate::words::{Mix, Sign, WeakStop};
 
 /// The most letters (bytes) of a network's name.
 pub const NAME: usize = 64;
@@ -45,6 +45,8 @@ pub struct Networks {
     pub signs: Vec<Sign>,
     /// The share of a breath's last stop or hiss in which the voice under it goes.
     pub gone: f64,
+    /// How a weak stop is said ([`Sung::Consonant`]'s `weak`).
+    pub weak_stop: WeakStop,
 }
 
 impl Networks {
@@ -72,7 +74,11 @@ impl Networks {
                 .into_iter()
                 .for_each(|x| out.f64(x));
         }
-        out.f64(self.gone);
+        if !self.signs.is_empty() {
+            out.f64(self.gone);
+            let mut rule = self.weak_stop;
+            rule.numbers().into_iter().for_each(|x| out.f64(*x));
+        }
     }
 
     /// [`Networks::write`] read back, each sign checked.
@@ -122,8 +128,14 @@ impl Networks {
                 .map_err(|why| Error::damaged(format!("the sign \"{}\": {why}", sign.ipa)))?;
             out.signs.push(sign);
         }
-        out.gone = input.f64()?;
-        within("gone", out.gone, 0.0..=1.0).map_err(Error::damaged)?;
+        if !out.signs.is_empty() {
+            out.gone = input.f64()?;
+            within("gone", out.gone, 0.0..=1.0).map_err(Error::damaged)?;
+            for x in out.weak_stop.numbers() {
+                *x = input.f64()?;
+            }
+            out.weak_stop.check().map_err(Error::damaged)?;
+        }
         Ok(out)
     }
 
@@ -357,6 +369,8 @@ pub enum Sung {
         pace: f64,
         /// Whether it comes after the breath's last vowel.
         last: bool,
+        /// How much of a weak stop it is ([`Networks::weak_stop`]), 0 to 1: as short as that already.
+        weak: f64,
     },
 }
 
@@ -453,8 +467,12 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
 
     /// `breath`'s sounds, by where they begin; none without words.
     pub fn sounds<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Sung> + 'a {
-        breath.lines.clone().filter_map(|k| {
-            let (param, line) = self.line(k);
+        let lines = breath.lines.clone().map(|k| self.line(k));
+        let mut weak = lines
+            .clone()
+            .filter(|(p, _)| *p == Some(RampParam::Weak))
+            .peekable();
+        lines.filter_map(move |(param, line)| {
             let (from, to) = (line.from, line.to);
             match param? {
                 RampParam::Vowel => Some(Sung::Vowel {
@@ -469,6 +487,9 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                     sign: line.start as u16,
                     pace: line.end,
                     last: param == RampParam::Last,
+                    weak: weak
+                        .next_if(|(_, w)| w.from == from)
+                        .map_or(0.0, |(_, w)| w.end),
                 }),
                 _ => None,
             }
