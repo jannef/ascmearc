@@ -11,6 +11,9 @@
 //! A [`Performer`] makes the wishes' curves of a phrase's notes, as a person would sing them: the slides,
 //! the swells, and the vibrato.
 //!
+//! A [`Poser`] tells how a mouth of few numbers stands on the same wishes, for what must know where
+//! its resonances lie.
+//!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
 //!
@@ -43,6 +46,7 @@ mod file;
 mod limiter;
 mod network;
 mod performer;
+mod poser;
 mod sound;
 mod strokes;
 #[cfg(test)]
@@ -54,6 +58,7 @@ pub use file::Fault;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
+pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
 pub use strokes::Strokes;
 pub use transform::{BINS, SIZE, Transform};

@@ -11,7 +11,7 @@ use core::array::from_fn;
 use core::iter::Copied;
 use core::slice::Iter;
 
-use crate::curves::gelu;
+use crate::curves::{exp, gelu, tanh};
 
 /// The most frames a step takes.
 pub const MOST_FRAMES: usize = 128;
@@ -55,9 +55,27 @@ pub(crate) fn matrix(inputs: usize, outputs: usize) -> usize {
     inputs.saturating_add(1).saturating_mul(outputs)
 }
 
+/// A gated recurrent layer's next state, from the sums over what it gets, `a`, and over its last
+/// state, `b`: a third each for what to reset, what to keep, and what is new, in this order.
+pub(crate) fn gated(a: &mut [f32], b: &[f32], state: &mut [f32]) {
+    let nodes = state.len();
+    let (gates, news) = a.split_at_mut(2 * nodes);
+    let (of_gates, of_news) = b.split_at(2 * nodes);
+    for (a, b) in gates.iter_mut().zip(of_gates) {
+        *a = 1.0 / (1.0 + exp(-(*a + b)));
+    }
+    let gates = gates.split_at(nodes);
+    let sums = news.iter().zip(of_news);
+    for ((state, (a, b)), (reset, keep)) in
+        state.iter_mut().zip(sums).zip(gates.0.iter().zip(gates.1))
+    {
+        *state = (1.0 - keep) * tanh(a + reset * b) + keep * *state;
+    }
+}
+
 /// A matrix, and what is added after it.
 #[derive(Debug)]
-struct Matrix {
+pub(crate) struct Matrix {
     inputs: usize,
     outputs: usize,
     /// All that an input adds to the outputs, input by input.
@@ -67,7 +85,7 @@ struct Matrix {
 
 impl Matrix {
     /// From the weights output by output.
-    fn new(inputs: usize, outputs: usize, next: &mut Copied<Iter<f32>>) -> Self {
+    pub(crate) fn new(inputs: usize, outputs: usize, next: &mut Copied<Iter<f32>>) -> Self {
         let mut weights = vec![0.0; inputs * outputs];
         for output in 0..outputs {
             let column = weights[output..].iter_mut().step_by(outputs);
@@ -83,7 +101,7 @@ impl Matrix {
 
     /// `y`, rows of outputs, from as many rows of inputs. Four inputs at a time go into every row,
     /// so their weights are read from memory once; each output is still one sum in one order.
-    fn run(&self, x: &[f32], y: &mut [f32]) {
+    pub(crate) fn run(&self, x: &[f32], y: &mut [f32]) {
         const SOME: usize = 4;
         let n = self.outputs;
         for row in y.chunks_exact_mut(n) {

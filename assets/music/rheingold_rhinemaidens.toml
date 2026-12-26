@@ -171,13 +171,13 @@ gm = 42
 [[score.voice]]
 id = "Vcp"
 pan = 0.42
-gain = 2.0
+gain = 0.0
 gm = 45
 
 [[score.voice]]
 id = "CBp"
 pan = 0.65
-gain = 3.0
+gain = 1.0
 gm = 45
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
@@ -282,8 +282,8 @@ patch = "cellos"
 
 [[play.voice]]
 id = "Vcp"
-patch = "pizzicato"
+patch = "pizzicato_low"
 
 [[play.voice]]
 id = "CBp"
-patch = "pizzicato"
+patch = "pizzicato_low"

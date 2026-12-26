@@ -10,6 +10,7 @@ use core::fmt;
 
 use crate::network::{Network, Sizes};
 use crate::performer::{Performer, Shape};
+use crate::poser::Poser;
 
 /// What every file begins with.
 const MARK: [u8; 4] = *b"NEUR";
@@ -24,6 +25,7 @@ const INPUTS: u32 = 1;
 enum Kind {
     Network = 1,
     Performer = 2,
+    Poser = 3,
 }
 
 /// Why a file is no network.
@@ -48,7 +50,7 @@ pub enum Fault {
     },
     /// The weight of this number, counted from 0, is not finite.
     Weight(usize),
-    /// One of its sizes is 0 that may not be.
+    /// One of its sizes is 0, or odd, that may not be.
     Sizes,
 }
 
@@ -71,7 +73,7 @@ impl fmt::Display for Fault {
                 write!(f, "a network of {needed} weights whose file has {found}")
             }
             Self::Weight(at) => write!(f, "a network whose weight {at} is not finite"),
-            Self::Sizes => f.write_str("a network with a size of 0"),
+            Self::Sizes => f.write_str("a network of a size that none can have"),
         }
     }
 }
@@ -134,6 +136,26 @@ impl Performer {
         };
         counted(shape.weights(), &weights)?;
         Self::new(shape, &weights).ok_or(Fault::Sizes)
+    }
+}
+
+impl Poser {
+    /// The file of such a network, for [`Poser::read`], which checks what is not checked here: that
+    /// the weights are as many as they should be, and finite.
+    #[must_use]
+    pub fn file(place: usize, nodes: usize, weights: &[f32]) -> Vec<u8> {
+        write(Kind::Poser, &[place, nodes], weights)
+    }
+
+    /// A network from its file.
+    ///
+    /// # Errors
+    ///
+    /// When the file is not whole, or no such network's.
+    pub fn read(file: &[u8]) -> Result<Self, Fault> {
+        let ([place, nodes], weights) = read(Kind::Poser, file)?;
+        counted(Self::weights(place, nodes), &weights)?;
+        Self::new(place, nodes, &weights).ok_or(Fault::Sizes)
     }
 }
 
@@ -201,6 +223,7 @@ mod tests {
     use crate::network::{Hearing, Room};
     use crate::performer::{Asked, Note};
     use crate::test_support::made_up;
+    use crate::voice::Wish;
     use alloc::vec;
 
     const SIZES: Sizes = Sizes {
@@ -215,6 +238,16 @@ mod tests {
         nodes: 5,
         layers: 4,
         parts: 3,
+    };
+
+    const WISH: Wish = Wish {
+        hertz: 300.0,
+        level: 22.0,
+        bright: 0.0,
+        voiced: 1.0,
+        vowels: [1.0, 0.0, 0.0, 0.0, 0.0],
+        life: 1.0,
+        breath: 0.0,
     };
 
     fn sizes_file() -> Vec<u8> {
@@ -256,6 +289,15 @@ mod tests {
         };
         let read = Performer::read(&SHAPE.file(&weights)).unwrap();
         assert_eq!(sing(read), sing(Performer::new(SHAPE, &weights).unwrap()));
+
+        let weights = made_up(Poser::weights(1, 4), 1);
+        let pose = |poser: Poser| {
+            let mut posing = poser.begin(&[WISH; 3], &[0.5]).unwrap();
+            posing.go_on(&poser, usize::MAX);
+            posing.poses().to_vec()
+        };
+        let read = Poser::read(&Poser::file(1, 4, &weights)).unwrap();
+        assert_eq!(pose(read), pose(Poser::new(1, 4, &weights).unwrap()));
     }
 
     #[test]
@@ -325,6 +367,12 @@ mod tests {
                 assert!(count(Performer::read(&file).unwrap_err()), "{of:?}");
             }
         }
+        for (place, nodes) in [(1 << 31, 4), (1, 1 << 31), (1, 0), (1, 6)] {
+            let file = Poser::file(place, nodes, &made_up(Poser::weights(1, 4), 1));
+            assert!(count(Poser::read(&file).unwrap_err()), "{place}, {nodes}");
+        }
+        let odd = Poser::file(1, 5, &made_up(Poser::weights(1, 5), 1));
+        assert_eq!(Poser::read(&odd).unwrap_err(), Fault::Sizes);
         let most = usize::MAX;
         let huge = Sizes {
             inputs: most,
@@ -345,5 +393,7 @@ mod tests {
             "{:#x}",
             hash(&performer)
         );
+        let poser = Poser::file(1, 4, &made_up(Poser::weights(1, 4), 1));
+        assert_eq!(hash(&poser), 0x149a_cbbe_e089_6d60);
     }
 }
