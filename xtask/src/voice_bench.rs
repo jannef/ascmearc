@@ -1,19 +1,41 @@
 //! `cargo xtask voice-bench [NODES]`: what a voice of the networks costs (`ascmearc-neural`), on
-//! one thread: 10 s of song by 1, 8, and 32 voices in turn, 8 frames at a time as the music's render
-//! thread asks for them, on weights of no meaning, with the shape of the singers' own unless
-//! `NODES` says how many nodes; then the filter that lies on a made voice, at every step
-//! and at none, what a breath's consonants ask of it, and a phrase of 6 s by the performer, all its draws made. It prints the share of
-//! real time and the slowest block. Nothing is played.
+//! one thread: 10 s of song by 1, 8, and 32 voices in turn, and by one whose vowels are made
+//! clearer, 8 frames at a time as the music's render thread asks for them, on weights of no meaning,
+//! with the shape of the singers' own unless `NODES` says how many nodes; then the filter that lies
+//! on a made voice, at every step and at none, what a breath's consonants ask of it, and a phrase of
+//! 6 s by the performer, all its draws made. It prints the share of real time and the slowest block.
+//! Nothing is played.
 
 use std::time::Instant;
 
 use ascmearc_neural::{
-    Asked, Bends, Consonant, Desk, Filter, HOP, Held, Network, Note, Peak, Performer, Pose, RATE,
-    Shape, Sieve, Singer, Voice, Wish,
+    Asked, Bends, Colour, Consonant, Desk, Dip, Filter, HOP, Held, Network, Note, Peak, Performer,
+    Pose, RATE, Shape, Sieve, Singer, Voice, Wish,
 };
 
 /// Frames a block.
 const BLOCK: usize = 8;
+
+/// A mouth of no meaning.
+const POSE: Pose = Pose {
+    hertz: 440.0,
+    open: 0.6,
+    round: 0.0,
+    tilt: 6.0,
+    lowpass: 9000.0,
+    highpass: 40.0,
+    gain: 0.0,
+    peaks: [Peak {
+        hertz: 1000.0,
+        width: 200.0,
+        level: 0.0,
+    }; 6],
+    dips: [Dip {
+        hertz: 1800.0,
+        gain: -1.0,
+        q: 2.0,
+    }; 3],
+};
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let nodes = match args {
@@ -39,11 +61,18 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let blocks = (10.0 / long) as usize;
     let mut desk = Desk::new(&network);
     let mut sound = [0.0; BLOCK * HOP];
-    for count in [1, 8, 32] {
+    // Vowels on their way to a clearer mouth's, or not.
+    for (count, coloured) in [(1, false), (8, false), (32, false), (1, true)] {
         // Until its first frame is out a voice has nothing to make a sound of: that is not timed.
         let before = Voice::late(&network).div_ceil(sound.len());
         let voice = |seed| {
             let mut voice = Voice::new(&network, (before + blocks) * BLOCK, seed);
+            if coloured {
+                voice.colour(&[Colour {
+                    pose: POSE,
+                    share: 0.5,
+                }]);
+            }
             for _ in 0..before {
                 voice.sing(&network, &singer, &[wish; BLOCK], &mut sound, &mut desk);
             }
@@ -59,7 +88,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             times.push(start.elapsed().as_secs_f64());
         }
         println!(
-            "{count:2} voices of {nodes} nodes: {:5.2} % of one thread, the slowest block {:.2} ms of {:.1}",
+            "{count:2} voices of {nodes} nodes{}: {:5.2} % of one thread, the slowest block {:.2} ms of {:.1}",
+            if coloured { ", coloured" } else { "" },
             100.0 * times.iter().sum::<f64>() / (blocks as f64 * long),
             1000.0 * times.iter().copied().fold(0.0, f64::max),
             1000.0 * long,
@@ -89,23 +119,11 @@ fn consonants() {
         ..Held::default()
     };
     let bends = Bends::new(&(0..40).map(one).collect::<Vec<_>>(), 10.0, 1.0, 1);
-    let peak = Peak {
-        hertz: 1000.0,
-        width: 200.0,
-        level: 0.0,
-    };
-    let pose = Pose {
-        hertz: 440.0,
-        tilt: 6.0,
-        lowpass: 9000.0,
-        peaks: [peak; 6],
-        ..Pose::default()
-    };
     let steps = 10 * RATE as usize / Filter::STEP;
     let start = Instant::now();
     let bent = (0..steps).filter(|step| {
         let t = (step * Filter::STEP) as f32 / RATE as f32;
-        bends.gains(t, &pose).is_some()
+        bends.gains(t, &POSE).is_some()
     });
     let bent = bent.count();
     let took = start.elapsed().as_secs_f64();

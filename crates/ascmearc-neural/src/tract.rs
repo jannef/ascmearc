@@ -2,7 +2,7 @@
 
 use crate::curves::{exp, sin_cos};
 use crate::poser::Pose;
-use crate::sound::{DB, RATE};
+use crate::sound::{DB, Flow, RATE, soft};
 use crate::voice::held;
 
 /// A mouth as the consonants have bent it.
@@ -84,6 +84,23 @@ pub(crate) fn power<const N: usize>(bent: &Bent, tilt: f32, grid: &Grid<N>, powe
     }
 }
 
+/// Partials that count: up to 6 kHz from 47 Hz on.
+pub(crate) const PARTIALS: usize = 128;
+
+/// The power of each partial of the unbent mouth's sound at a pitch, but for its gain.
+pub(crate) fn partials(pose: &Pose, hertz: f32) -> [f32; PARTIALS] {
+    let at: [f32; PARTIALS] = core::array::from_fn(|n| (n + 1) as f32 * hertz);
+    let grid = Grid::new(at.map(|at| at / RATE as f32));
+    let mut all = [0.0; PARTIALS];
+    power(&Bent::from(*pose), pose.tilt, &grid, &mut all);
+    grid.rest(pose, &mut all);
+    let flow = Flow::new(pose.open, pose.round);
+    for (n, all) in all.iter_mut().enumerate() {
+        *all *= flow.power(n, soft(at[n].into()));
+    }
+    all
+}
+
 /// Frequencies, as the filters take them: the tangent of half the angle, and the square of its sine.
 #[derive(Clone, Debug)]
 pub(crate) struct Grid<const N: usize> {
@@ -98,6 +115,27 @@ impl<const N: usize> Grid<N> {
         Self {
             tangents: half.map(|(sin, cos)| sin / cos),
             sines: half.map(|(sin, _)| sin * sin),
+        }
+    }
+
+    /// Lays on the power of a mouth's sound what [`power`] leaves out.
+    pub(crate) fn rest(&self, pose: &Pose, power: &mut [f32; N]) {
+        let shape = Resonance::new(pose.highpass, core::f32::consts::SQRT_2 * pose.highpass);
+        for (power, tangent) in power.iter_mut().zip(&self.tangents) {
+            let x = tangent * shape.scale;
+            let (a, b) = (1.0 - x * x, shape.narrow * x);
+            *power *= x * x * x * x / (a * a + b * b);
+        }
+        for dip in &pose.dips {
+            let a = exp(0.5 * dip.gain * DB);
+            let (mut re, mut im) = ([1.0; N], [0.0; N]);
+            let narrow = 1.0 / (dip.q * a);
+            let shape = Resonance::new(dip.hertz, dip.hertz * narrow);
+            let height = (a * a - 1.0) * narrow;
+            shape.add(height, true, &self.tangents, &mut re, &mut im);
+            for (power, (re, im)) in power.iter_mut().zip(re.iter().zip(&im)) {
+                *power *= re * re + im * im;
+            }
         }
     }
 }
