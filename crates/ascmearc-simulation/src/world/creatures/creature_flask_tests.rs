@@ -15,12 +15,12 @@ use crate::world::turn::plan::{Plan, Throws};
 use crate::world::*;
 
 /// A lit hall of `map` (`@` the player, `k` a kobold alchemist, `g` a goblin firebomber, `c` a
-/// cult chymist), the player with plenty of hit points.
+/// cultist chymist), the player with plenty of hit points.
 fn hall(map: &str) -> World {
     scene(map)
         .legend('k', "creature = \"kobold+alchemist\"")
         .legend('g', "creature = \"goblin+firebomber\"")
-        .legend('c', "creature = \"cult_chymist\"")
+        .legend('c', "creature = \"cultist+chymist\"")
         .world()
 }
 

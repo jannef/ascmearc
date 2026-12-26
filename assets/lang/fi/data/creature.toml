@@ -919,15 +919,6 @@ you = { text = "lyöt", of = "b4af6a" }
 [crystal_guardian.throw]
 verb = { text = "viskaa", of = "ab98be" }
 
-[cult_chymist.on_eat]
-message = { text = "Se maistuu tulikiveltä ja pahemmalta.", of = "af2156" }
-
-[cult_chymist.throw]
-verb = { text = "sinkoaa", of = "29f535" }
-
-[dark_wizard.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
-
 [darkling]
 first_sight = { text = "Hämäräinen, puoliksi varjoa. Pysy valossa.", of = "f0cb57" }
 
@@ -2075,9 +2066,6 @@ touch = { text = "{subject:Ela} vyöryy kauhua.", of = "73a8c9" }
 verb = { text = "puree", of = "bd3846" }
 you = { text = "puret", of = "624b7b" }
 
-[necromancer.summon]
-verb = { text = "nostattaa", of = "709423" }
-
 [night_hag.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
@@ -2469,8 +2457,17 @@ message = { text = "Se maistuu joltakin, jolle et löydä nimeä.", of = "7faf28
 [template.alchemist.throw]
 verb = { text = "sinkoaa", of = "29f535" }
 
+[template.chymist.throw]
+verb = { text = "sinkoaa", of = "29f535" }
+
+[template.diabolist.summon]
+verb = { text = "kutsuu esiin", of = "163877" }
+
 [template.firebomber.throw]
 verb = { text = "sinkoaa", of = "29f535" }
+
+[template.necromancer.summon]
+verb = { text = "nostattaa", of = "709423" }
 
 [template.skeleton.attack.0]
 verb = { text = "kynsii", of = "46f960" }

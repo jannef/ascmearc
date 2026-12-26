@@ -1,0 +1,23 @@
+# The bomber's calling (../callings/bomber.toml) with stinking flasks, one at most every 36 seconds, its
+# cloud's lingering included. Used to its own fumes.
+[[template]]
+id = "chymist"
+layer = "calling"
+name = "Chymist"
+description = "You brew foulness for your people, and throw it. Your own fumes trouble you less."
+needs = []
+effects = [{ kind = "resist", damage = "poison", value = 25 }]
+
+[template.creature]
+name = "{} chymist"
+class = "bomber"
+levels = 2
+fg = "#a08850"
+rarity = "uncommon"
+loot = 8
+[template.creature.throw]
+object = "stinking_flask"
+range = 6
+verb = "hurls"
+cooldown = 36
+supply = "1d3+1"

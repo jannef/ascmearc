@@ -332,7 +332,7 @@ fn spell(w: &World, id: &str) -> crate::content::SpellId {
 
 #[test]
 fn a_fight_with_casters_replays_and_saves() {
-    replays_and_saves(fresh(HALL, "dark_wizard", "kobold"), "wait*6");
+    replays_and_saves(fresh(HALL, "cultist+diabolist", "kobold"), "wait*6");
 }
 
 #[test]

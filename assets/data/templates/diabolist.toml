@@ -1,0 +1,43 @@
+# The warcaster's calling (../callings/warcaster.toml) of one who has bargained with the hells, and calls
+# devils up through the floor.
+[[template]]
+id = "diabolist"
+layer = "calling"
+name = "Diabolist"
+description = "You have bargained with the hells, and they answer."
+needs = []
+
+[template.creature]
+name = "{} diabolist"
+class = "warcaster"
+levels = 18
+fg = "#9a50d8"
+rarity = "rare"
+traits = ["caster", "summoner"]
+combat = "caster"
+range = 7
+spells = ["haste", "fireball", "lightning_bolt", "magic_missile"]
+mana = 10
+loot = 15
+racial_weapon = "quarterstaff"
+[[template.creature.gear]]
+chance = 70
+one_of = ["wool_cloak", "travelling_cloak"]
+magic = 8
+[[template.creature.gear]]
+chance = 60
+one_of = ["gold_amulet", "jade_amulet"]
+magic = 10
+[[template.creature.gear]]
+chance = 50
+one_of = ["copper_coin*30", "copper_coin*60"]
+# Devils (every devil type of level 5 to 20: the lemure, the imp, the bearded devil), one to three at
+# a time, every half a minute while the mana lasts, five of them at most.
+[template.creature.summon]
+tag = "devil"
+levels = [5, 20]
+count = "1d3"
+cooldown = 30
+mana = 12
+most = 5
+verb = "calls forth"
