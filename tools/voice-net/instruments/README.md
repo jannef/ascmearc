@@ -508,3 +508,10 @@ rise (20 to 3 dB under the peak, ms); fall in the first 0.3 s and from 0.3 to 0.
 | partials off the real middle, dB (a real note 3.9; 5.8 allowed) | | **17.1** | **6.7** |
 
 Today's pluck is gone in a third of a second and its first four partials are nearly as strong as each other; a real one is almost only its first partial (the second 16 dB under it) and rings on. The new numbers hold in three of the first four, and miss the first fall by 3 dB and the partials by 1: *not wholly held by the letter*, yet far nearer than today. A network is not worth it for 0.1 to 5 % of the notes. The game's patch is unchanged; one cello and one bass are all that was compared, and written lengths, where the hand stops the string, were not.
+
+## A slow passage of the lower strings (Forest Murmurs, 32 to 40.5 whole notes; 18:06)
+
+Violins by their own network, violas, cellos and basses by `strings` seed 1; three players and two doubles a part. No criterion was set for this beforehand; what was found wrong on the way, by level and spectrum and not by ear:
+
+- *Long notes sagged by 10 to 20 dB.* That is what the performer was taught: 169 long notes (over 1.5 s) of real violinists swell and sag by 10 dB (middle half 7 to 18). A soloist may; a section holding a chord may not. `held` (`sing --steady`) lets the slow course stray 3.9 dB at most from the player's middle, as the steadiest quarter of the real ones do. The number is a choice: how a real section holds was not measured. For accompaniment only, a solo line keeps its swelling.
+- *Players' middles lay up to 7 dB from each other*, and so did the parts. `mix` now brings each player to the score's loudness.
