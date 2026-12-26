@@ -586,7 +586,8 @@ impl Coming {
         out: &mut [f32],
         mono: bool,
     ) {
-        if self.sound.is_empty() || self.ends(resampler) + self.tail <= span.start {
+        let silent = self.sound.is_empty() && self.heard.is_empty();
+        if silent || self.ends(resampler) + self.tail <= span.start {
             return;
         }
         let mut heard = core::mem::take(&mut self.heard);

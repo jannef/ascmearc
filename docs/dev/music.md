@@ -227,6 +227,11 @@ every player at the device's rate whatever it costs. **On the web the music is n
 want of room** (owner, 2026-12-02): a stream must fit a third of the worklet's room, and the
 worker builds a tier lower until it does, down to Low, which always fits.
 
+**A voice that networks sing or play** has at most so many players of its own, each a performance;
+up to two copies of each are the rest of the section, the same sound a little later from another
+seat (`crates/ascmearc-music/src/section.rs`). The artists of one id in
+`assets/data/sounds/artists.toml` are its players in turn.
+
 ### Rendered ahead
 
 On the desktop the music is not rendered on the audio thread (owner's design, 2026-12-02,

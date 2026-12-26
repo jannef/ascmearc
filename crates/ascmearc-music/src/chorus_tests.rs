@@ -608,7 +608,9 @@ fn a_section_is_players_and_their_copies() {
     let eight = |abc: &str| sung(abc, "players = 8\n");
     let out = heard(&mut eight(TWO), 5.0, 480);
     assert!(loud(&out, 1.3, 1.9) > 1e-3);
-    assert!(heard(&mut eight(TWO), 5.0, 37) == out);
+    for block in [37, 24_000, 30_000, 48_000] {
+        assert!(heard(&mut eight(TWO), 5.0, block) == out, "{block}");
+    }
     let (mut first, mut later) = (eight(TWO), eight(TWO));
     heard(&mut first, 1.5, 480);
     later.reset_at(first.mark()).expect("the mark holds");

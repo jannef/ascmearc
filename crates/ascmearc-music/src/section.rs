@@ -113,6 +113,10 @@ impl Heard {
         self.samples.extend((next..span.end).map(sample));
     }
 
+    pub(crate) fn is_empty(&self) -> bool {
+        self.samples.is_empty()
+    }
+
     /// The sound at a moment between two samples.
     pub(crate) fn at(&self, moment: f64) -> f64 {
         let before = floor(moment);
