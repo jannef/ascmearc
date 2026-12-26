@@ -8,6 +8,7 @@
 """
 
 import json
+import os
 import re
 import sys
 from fractions import Fraction
@@ -51,7 +52,63 @@ def notes(dump, channel, begin, end, out):
     print(len(kept), "notes,", round(kept[-1][1], 1), "s from", round(first, 2), "keys", min(n[2] for n in kept), "to", max(n[2] for n in kept))
 
 
-def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None):
+def drawn(x, notes, free=0.3, rounds=3):
+    """Pitch curves with every note's middle brought to within `free` semitones of the score, straight between the
+    notes' middles, so that slides and vibrato stay. A player lands a fast note; the performer often does not."""
+    x, t = x.copy(), np.arange(len(x)) / 100
+    notes = np.array(notes)
+    for _ in range(rounds):
+        off = []
+        for on, end, key in notes:
+            a, b = np.searchsorted(t, [on + 0.35 * (end - on), on + 0.8 * (end - on)])
+            off.append(np.median(x[a : max(b, a + 1), 0]) - key)
+        off = np.array(off)
+        x[:, 0] -= np.interp(t, notes[:, :2].mean(1), off - np.clip(off, -free, free))
+    return x
+
+
+def placed(notes, dice, spread=0.03, hold=1.0, own=0.005):
+    """A player's own moments: before or behind the others by `spread` s, a lead that changes within `hold` s, and
+    `own` of unevenness. Drawn anew for each note, as for singers, it would tear a fast passage apart."""
+    out, lead, last = [list(n) for n in notes], dice.normal(), notes[0][0]
+    for i, (on, end, *_) in enumerate(notes):
+        keep = np.exp(-(on - last) / hold)
+        lead, last = keep * lead + np.sqrt(1 - keep**2) * dice.normal(), on
+        room = (end - on) / 4
+        at = on + float(np.clip(spread * np.clip(lead, -2, 2), -room, room) + own * np.clip(dice.normal(), -2, 2))
+        tied = i > 0 and abs(notes[i - 1][1] - on) < 0.02
+        out[i][0] = at
+        if tied:
+            out[i - 1][1] = at
+    return [tuple(n) for n in out]
+
+
+def bowed(x, notes, dice, depth=(4.5, 8.5), brief=0.2):
+    """Brief strokes on one pitch: between two the level dips as deep as in real players' tremolo, and none is lost."""
+    x, t = x.copy(), np.arange(len(x)) / 100
+    again = lambda i: 0 < i < len(notes) and notes[i][2] == notes[i - 1][2] and notes[i][0] - notes[i - 1][1] < 0.02 and max(notes[k][1] - notes[k][0] for k in (i, i - 1)) < brief
+    for i in range(len(notes)):
+        if not again(i) or again(i - 1):
+            continue
+        j = i
+        while again(j):
+            j += 1
+        run = notes[i - 1 : j]  # the first stroke to the last
+        a, b = np.searchsorted(t, [run[0][0], run[-1][1]])
+        middles = [(on + end) / 2 for on, end, *_ in run]
+        tops = [x[np.searchsorted(t, on) : np.searchsorted(t, end), 1].max() for on, end, *_ in run]
+        low = np.zeros(b - a)
+        for (on, end, *_), before in zip(run[1:], run):
+            half = min(end - on, before[1] - before[0]) / 2
+            near = np.clip(np.abs(t[a:b] - on) / half, 0, 1)
+            low = np.maximum(low, dice.uniform(*depth) * (0.5 + 0.5 * np.cos(np.pi * near)))
+        c = np.searchsorted(t, middles[0]) - a
+        d = np.searchsorted(t, middles[-1]) - a
+        x[a + c : a + d, 1] = (np.interp(t[a:b], middles, tops) - low)[c:d]
+    return x
+
+
+def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, seed=1, song=None, land=False):
     import torch
 
     torch.cuda.set_per_process_memory_fraction(0.24)
@@ -81,7 +138,7 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
     count = int((plain[-1][1] + REST) * 100) // STEP * STEP
     for k in range(players):
         dice = np.random.default_rng([seed, k])
-        mine = together.moved([plain], plain, dice)[0]
+        mine = placed(plain, dice) if land else together.moved([plain], plain, dice)[0]
         line = np.array(mine) * [100, 100, 1]
         known, now = knows(line, count, "violin", "normal")
         place = PLACES[k % len(PLACES)]
@@ -94,6 +151,8 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
         if share < 1:
             x = together.narrowed(x, line / [STEP, STEP, 1], [share] * len(line))
         x = frames(x)
+        if land:
+            x = bowed(drawn(x, mine), mine, dice)
         # The score's loudness: straight from note to note, as the lanes and hairpins mean it.
         swell = np.interp(np.arange(len(x)) / 100, [n[0] for n in mine], [n[3] for n in score]) - max(n[3] for n in score) + LOUD
         x[:, 1] += np.where(x[:, 1] > -29, swell, 0)
@@ -114,7 +173,7 @@ def sing(asked, checkpoint, material, performer, folder, players=12, share=1.0, 
             export(voice, [*given, shares], who, song)
         y = instrument.play(voice, [*given, shares, who], 100 * seed + k)
         np.save(folder / f"{k}.npy", y.cpu().numpy())
-        np.savez(folder / f"{k}.curves.npz", x=x)
+        np.savez(folder / f"{k}.curves.npz", x=x, notes=np.array(mine))
     print(folder, players, "players")
 
 
@@ -171,7 +230,7 @@ def doubled(x, many, depth=40, k=0):
     return x + sum(shadow(x, 900 + 500 * c + 60 * k, depth, 0.3 + 0.1 * c + 0.023 * k) for c in range(many))
 
 
-def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100, end=30.0):
+def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100):
     """The passage with these violins in today's place, as loud as today's; and them alone."""
     import tempfile
 
@@ -179,8 +238,9 @@ def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100,
     from scipy.io import wavfile
     from scipy.signal import resample_poly
 
-    begin = json.load(open(asked))["begin"]
-    n = int(end * 48000)
+    asked = json.load(open(asked))
+    begin = asked["begin"]
+    n = int(min(asked["notes"][-1][1], 30) * 48000)
     cut = lambda file: wavfile.read(f"{stems}/{file}.wav")[1][int(begin * 48000) :][:n].astype(float)
     orchestra, today = cut("without"), cut("alone")
 
@@ -209,11 +269,12 @@ def mix(asked, stems, out, name, players, doubles, *parts, wide=0.12, depth=100,
         ours *= 10 ** ((loud(today) - loud(ours)) / 20)
     ramp = np.minimum(np.minimum(np.arange(n) / 2400, 1), (n - np.arange(n)) / 28800).clip(0, 1)[:, None]
     # One factor for every version, so that the orchestra is the same in all.
-    same = 10 ** ((-20 - loud(orchestra + today)) / 20)
+    same = 10 ** ((float(os.environ.get("LOUD", -20)) - loud(orchestra + today)) / 20)
     for tail, x in (("", orchestra + ours), ("_alone", ours)):
         x = x * ramp * same
         db = 10 * np.log10((x[: n // 4800 * 4800].reshape(-1, 9600) ** 2).mean(1) + 1e-12)
-        over, peak = db.max() - np.median(db), 20 * np.log10(np.abs(x).max())
+        # Alone they rest between their phrases: the middle is that of the sound.
+        over, peak = db.max() - np.median(db[db > db.max() - 40] if tail else db), 20 * np.log10(np.abs(x).max())
         assert over <= 16 and peak < -0.2, (name, over, peak)
         wavfile.write(f"{out}/{name}{tail}.wav", 48000, np.round(x * 32767).astype(np.int16))
         print(f"{name}{tail}: {loud(x):.1f} LUFS, peak {peak:.1f} dB, loudest tenth {over:.1f} dB over the middle")
@@ -244,6 +305,7 @@ def main():
         ask.add_argument("--players", type=int, default=12)
         ask.add_argument("--share", type=float, default=1.0)
         ask.add_argument("--seed", type=int, default=1)
+        ask.add_argument("--land", action="store_true", help="every note's middle to its written pitch, and every stroke of a tremolo")
         ask.add_argument("--song", help="a folder for `../live`'s files of the first player")
         return sing(**vars(ask.parse_args(rest)))
     if what == "mix":
