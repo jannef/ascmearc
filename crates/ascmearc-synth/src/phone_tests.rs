@@ -20,6 +20,7 @@ fn mouth(time: f64, (place, lean): (f64, f64), vowels: [f64; 2]) -> Formants {
         from: 0.2,
         to: 0.3,
         pace: 1.0,
+        last: false,
         phone,
     };
     let mut words = Words::new(
@@ -76,6 +77,7 @@ fn alone(phone: Phone, hold: f64, pace: f64) -> Words {
         from,
         to,
         pace,
+        last: false,
         phone,
     };
     Words::new(
@@ -100,6 +102,8 @@ fn a_rolled_r_beats_as_often_as_it_has_time_for() {
         (0.13, 1.0, 3, 15.0),
         (0.09, 0.5, 2, 7.5),
         (0.01, 0.1, 1, 1.5),
+        // A last one is longer, and shuts no more.
+        (0.13, 2.0, 3, 15.0),
     ] {
         let mut words = alone(phone, hold, pace);
         let levels: Vec<f64> = (0..=1000)
@@ -136,7 +140,7 @@ fn a_stop_bursts_as_it_lets_go() {
             words.bend(&mut shape, (1.0, 1.0), (500.0, 220.0, 48000.0));
             for _ in 0..32 {
                 let mut out = [0.0];
-                words.lanes(&[0.0], &mut out, true);
+                words.lanes(&[0.0], &mut out, 1.0);
                 most = most.max(out[0].abs());
             }
         }
@@ -155,6 +159,7 @@ fn a_dark_voice_is_clear_beside_a_consonant() {
         mouth: [[500.0, 1.0, 0.0]; 5],
         into: 0.05,
         out: 0.05,
+        clear: [0.0, -8.0, -14.0, -20.0, -18.0],
         ..Phone::default()
     };
     let words = alone(phone, 0.08, 1.0);
@@ -186,6 +191,7 @@ fn a_stop_stays_shut_before_an_r() {
             from,
             to,
             pace: 1.0,
+            last: false,
             phone,
         })
     };
@@ -233,4 +239,69 @@ fn an_h_is_breath_for_voice() {
     given(0.35);
     let (voiced, air) = given(0.35);
     assert!((voiced - 1.0).abs() < 1e-9 && air == 0.0, "{voiced} {air}");
+}
+
+/// From an h into an l the voice comes back as the breath goes: nothing jumps where one ends and the
+/// other begins.
+#[test]
+fn an_h_hands_its_breath_over_to_a_consonant() {
+    let phone = |breath| Phone {
+        mouth: [[500.0, 1.0, 0.0]; 5],
+        shut: 0.01,
+        breath,
+        ..Phone::default()
+    };
+    let mut words = alone(phone([0.0; 2]), 0.08, 1.0);
+    let held = |from: f64, breath| {
+        Some(Held {
+            from,
+            to: from + 0.08,
+            pace: 1.0,
+            last: false,
+            phone: phone(breath),
+        })
+    };
+    let (h, l, next) = (
+        held(0.2, [-20.0, 1.0]),
+        held(0.28, [0.0; 2]),
+        held(0.5, [0.0; 2]),
+    );
+    let vowel = words.vowel(0.0);
+    let mut last: f64 = 1.0;
+    // A reading each 32 samples, and the pair moves on when the l begins.
+    for k in 260..480 {
+        let time = f64::from(k) * 32.0 / 48000.0;
+        let held = if time < 0.28 { [h, l] } else { [l, next] };
+        words.say(Said {
+            glide: (0.0, 0.0, [vowel; 2]),
+            held,
+        });
+        let mut shape = words.vowel(time);
+        words.bend(&mut shape, (1.0, 1.0), (500.0, 220.0, 48000.0));
+        let given = (0..32).map(|_| words.breathe([1.0, 0.0])).last();
+        let voice = given.map_or(0.0, |[voice, air]| voice - air);
+        assert!((voice - last).abs() < 0.11, "{time}: {last} to {voice}");
+        last = voice;
+    }
+    assert!((last - 1.0).abs() < 1e-9);
+}
+
+/// White noise is as strong in the ear's band at every rate.
+#[test]
+fn a_breath_is_as_loud_at_every_rate() {
+    let phone = Phone {
+        mouth: [[500.0, 1.0, 0.0]; 5],
+        shut: 0.01,
+        breath: [-20.0, 1.0],
+        ..Phone::default()
+    };
+    // The same draw of the noise, at each rate.
+    let draw = |rate: f64| {
+        let mut words = alone(phone, 0.08, 1.0);
+        let mut shape = words.vowel(0.24);
+        words.bend(&mut shape, (1.0, 1.0), (500.0, 220.0, rate));
+        let [draw] = words.breathe([0.0]);
+        draw * draw / rate
+    };
+    assert!((draw(96000.0) / draw(48000.0) - 1.0).abs() < 1e-9);
 }

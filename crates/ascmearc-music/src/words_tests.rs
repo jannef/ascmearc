@@ -11,7 +11,7 @@ use crate::timed::Quality;
 use crate::words::{Alphabet, Mix, Sign};
 
 /// The vowels "a", "e", "ə", and the end of a diphthong "e̯" (0.1 s); the consonants "m" (0.08 s), "l"
-/// (0.04 s), "t" and "d" (0.06 s), and "r" (0.04 s, rolled 0.1).
+/// and "l̥" (0.04 s), "t", "d", and "ʔ" (0.06 s), and "r" (0.04 s, rolled 0.1).
 fn alphabet() -> Alphabet {
     let vowel = |ipa: &str, hold, mix| Sign {
         ipa: ipa.into(),
@@ -50,6 +50,8 @@ fn alphabet() -> Alphabet {
         held: 1.5,
         falls: 0.3,
         rises: 0.7,
+        clear: [0.0, -8.0, -14.0, -20.0, -18.0],
+        weak: "ə".into(),
         sign: vec![
             vowel("a", 0.0, Mix { ah: 1.0, ..none }),
             vowel("e", 0.0, Mix { eh: 1.0, ..none }),
@@ -58,6 +60,16 @@ fn alphabet() -> Alphabet {
             consonant("l", 0.04, 400.0),
             stop("t", 70.0),
             stop("d", 14.0),
+            {
+                let mut sign = stop("ʔ", 70.0);
+                sign.consonant.burst = 0.0;
+                sign
+            },
+            {
+                let mut sign = consonant("l̥", 0.04, 400.0);
+                sign.consonant.breath = [-10.0, 1.0];
+                sign
+            },
             Sign {
                 rolled: Some("rː".into()),
                 ..consonant("r", 0.04, 600.0)
@@ -108,6 +120,30 @@ fn a_sung_piece_plays() {
     assert!(words == play(&piece, &[1, 77, 256]));
     piece.ramps.retain(|r| !r.param.sung());
     assert!(words != play(&piece, &[512]));
+}
+
+/// The mouth stays as a breath's last consonant left it while the voice dies away: "at" is not "ate",
+/// nor "am" "ame".
+#[test]
+fn a_breaths_last_consonant_is_its_end() {
+    // The loudest just after the words end, against the vowel's, in dB.
+    let after = |syllable: &str| {
+        let mut piece = sung(&format!("C z3|\nw: {syllable}")).expect("it packs");
+        piece.patches[0].layers[0].decay = 0.28;
+        let out = render(&piece.write(), (48_000, Quality::Auto), &[512], 96_000);
+        let out = out.expect("it plays");
+        let end = 4.0 * piece.notes[0].end as f64 / piece.tempo.grid() as f64;
+        let most = |from: f64, to: f64| {
+            let [from, to] = [from, to].map(|t| (t * 48_000.0) as usize * 2);
+            out[from..to]
+                .iter()
+                .fold(0.0_f32, |most, x| most.max(x.abs()))
+        };
+        20.0 * (most(end + 0.02, end + 0.1) / most(0.5, 0.6)).log10()
+    };
+    assert!(after("at") < -40.0, "{}", after("at"));
+    assert!(after("am") < -10.0, "{}", after("am"));
+    assert!(after("a") > -5.0, "{}", after("a"));
 }
 
 #[test]
@@ -220,6 +256,7 @@ fn a_last_consonant_takes_no_more_than_its_share_of_a_short_vowel() {
 fn a_stop_shrinks_last() {
     let expected = [(V, 0, 0), (C, 125, 190), (V, 125, 250), (C, 190, 250)];
     assert_eq!(sounds("C/4D/4 z3/2 z2|\nw: a mta"), expected);
+    assert_eq!(sounds("C/4D/4 z3/2 z2|\nw: a mʔa"), expected);
 }
 
 /// A stop with a voice and one without are two, though the tongue stays where it is.
@@ -229,7 +266,7 @@ fn only_stops_alike_in_voice_are_one() {
         let sounds = sounds(&format!("CD z2|\nw: {words}"));
         sounds.iter().filter(|(param, ..)| *param == C).count()
     };
-    assert_eq!([count("at ta"), count("at da")], [1, 2]);
+    assert_eq!([count("at ta"), count("at da"), count("al l̥a")], [1, 2, 2]);
 }
 
 /// The tongue's tip rolls before a full vowel, at a breath's beginning and after a consonant.
@@ -244,6 +281,7 @@ fn an_r_rolls_where_singers_roll_it() {
         ("ra a", 100),
         ("am ra", 100),
         ("a ra", 40),
+        ("ae̯ ra", 40),
         ("am rə", 40),
         ("a rːa", 100),
     ];

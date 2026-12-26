@@ -616,6 +616,36 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
         ),
         (
             "rolled = \"rː\"",
+            "rolled = \"a\"",
+            "the sign \"r\": it rolls, and one of it and \"a\" is a vowel",
+        ),
+        (
+            "ipa = \"o\"\n",
+            "ipa = \"o\"\nrolled = \"rː\"\n",
+            "the sign \"o\": it rolls, and one of it and \"rː\" is a vowel",
+        ),
+        (
+            "breath = [-14, 1]",
+            "breath = [14, 1]",
+            "the sign \"ʰ\": the breath's dB: 14 is not from -100 to 0",
+        ),
+        (
+            "beats = [25, 15",
+            "beats = [25, -15",
+            "the sign \"r\": the beats' dB: -15 is not from 0 to 100",
+        ),
+        (
+            "burst = 0.022",
+            "burst = 0.22",
+            "the sign \"t\": burst: 0.22 is not from 0 to 0.09",
+        ),
+        (
+            "weak = \"ə\"",
+            "weak = \"t\"",
+            "weak: \"t\" is no vowel of the table",
+        ),
+        (
+            "rolled = \"rː\"",
             "rolled = \"R\"",
             "the sign \"r\": no sign \"R\" to roll as",
         ),

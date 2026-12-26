@@ -442,6 +442,27 @@ mod tests {
     }
 
     #[test]
+    fn every_sign_of_the_sung_lines_has_a_row() {
+        let table = crate::workspace_root().join("assets/data/sounds/ipa.toml");
+        let table = std::fs::read_to_string(table).expect("the table");
+        let table: ascmearc_music::Alphabet = toml::from_str(&table).expect("it reads");
+        for (id, voices) in super::all().expect("they read") {
+            // Its English signs have no rows yet.
+            if id == "tavern_set" {
+                continue;
+            }
+            for (voice, text) in voices {
+                let lines = text.lines().filter(|line| !line.starts_with('#'));
+                let said = lines.flat_map(str::split_whitespace);
+                for syllable in said.filter_map(|note| Some(note.split_once('=')?.1)) {
+                    let read = table.reads(syllable);
+                    assert_eq!(read, Ok(()), "{id}, {voice}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_singers_score_is_on_the_pieces_clock() {
         let text = sung(SUNG, PIECE).unwrap();
         let notes: Vec<&str> = (text.lines().filter(|l| !l.starts_with('#')))
