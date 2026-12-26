@@ -91,7 +91,7 @@ violinist's softest and loudest. A patch wants for a violin noise in all bands u
 the loudness at half its dB; for a clarinet about -44 from 600 Hz to 3 kHz (together about -38), less above. Today's patches have about 12 dB (violin) and
 7 dB (clarinet) too little of it in all, most in the treble, and theirs moves with the tone dB for dB.
 
-### That noise laid on (2026-12-26 12:24, before any result)
+### That noise laid on (2026-12-26 12:19, before any result)
 
 `noise.py`: broad noise in those bands on a and on b, growing at the measured part of the tone's dB. The bands and the slope are the mean of the players' (violin two, clarinet three),
 from takes of the learned part only; judged on all breaths of the first question, and on the held-out pieces by themselves. No recording of the phrase goes into it.
@@ -99,7 +99,24 @@ from takes of the learned part only; judged on all breaths of the first question
 - The noise is cured if each of the six figures of measure 4 is within 3 dB of the recording's in a+n and in b+n, and measures 3 and 6 are not worse than without it.
 - (b) keeps its rule if b+n against a+n holds all four conditions of the first question.
 
-## The instrument network, d (2026-12-26 12:12, before any result)
+| | violin a | b | a+n | b+n | clarinet a | b | a+n | b+n |
+|---|---|---|---|---|---|---|---|---|
+| 1. movement | 0.64 | 0.09 | 0.64 | 0.09 | 0.95 | 0.15 | 0.93 | 0.15 |
+| 2. starts | 0.61 | 0.17 | 0.57 | 0.17 | 1.02 | 0.17 | 0.92 | 0.14 |
+| 3. colour in time, dB | 8.0 | 5.6 | 7.9 | 5.5 | 9.2 | 8.2 | 9.1 | 8.2 |
+| 6. all, dB | 9.5 | 7.0 | 9.1 | 6.8 | 12.0 | 10.9 | 11.8 | 10.8 |
+| 4. held notes | -20 -13 -11 | -19 -16 -14 | -2 -1 -1 | -3 -2 -2 | -10 -13 -20 | -11 -12 -20 | 0 -3 -6 | -1 -4 -8 |
+| 4. changes | -10 -3 -1 | -15 -6 -5 | -7 -2 0 | -10 -4 -3 | -11 -14 -20 | -10 -12 -19 | -6 -6 -8 | -7 -7 -11 |
+
+(Violin 91 breaths, clarinet 145; the five held-out violin pieces say the same.)
+
+- **Violin: (b) keeps its rule once the noise is there** (3: 0.70; 4: 1.6 dB worse than a+n, 2 allowed). The noise is cured in held notes, b+n's lowest band by 0.1 dB
+  not, and **not at changes** below 1.2 kHz: a bow's change makes a noise that loudness alone does not ask for.
+- **Clarinet: no.** The held notes are nearer, not cured above 3 kHz, and the colour stays: the partials are its fault, not the noise.
+- **What the synth would need**: `Breath` has one band (Q 0.5 at the widest) and no slope; it goes through the envelope and the voice's gain, dB for dB.
+  A field for the slope, left out as today, and perhaps a second band.
+
+## The instrument network, d (2026-12-26 12:10, before any result)
 
 The voice's `free` network (`../singer/`, the recipe of `free-e4`) learns the instrument in the patch's place: from the pitch, loudness and
 brightness of a take it makes the strengths of partials and bands of noise. Asked of it as of b: the player's own curves of a take it never heard.

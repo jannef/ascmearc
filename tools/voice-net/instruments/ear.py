@@ -1,9 +1,9 @@
 """One phrase for the ear, each side a file: the recording, a, b, and c.
 
-    ear.py PLAY PATCHES SHARED LIST TAKE FIRST LAST OUT NAME [--run RUN --seed 1] [--eq]
+    ear.py PLAY PATCHES SHARED LIST TAKE FIRST LAST OUT NAME [--run RUN --seed 1] [--eq] [--noise FIT.json] [--takes D=FOLDER ...]
 
 FIRST and LAST are breaths of `proof.py`. 48 kHz, one channel, -22 LUFS all, no hall. Ours stand in the player's tuning.
---eq adds a and b with the recording's mean spectrum laid on by one fixed filter. Each file is refused if its loudest tenth of a
+--noise adds a and b with the noise of `noise.py`; --takes whole takes that lie as FOLDER/TAKE.npy already (`voice.py`), as OURS_D. --eq adds a and b with the recording's mean spectrum laid on by one fixed filter. Each file is refused if its loudest tenth of a
 second lies more than 16 dB over its middle one.
 """
 
@@ -59,6 +59,8 @@ def main():
     ask.add_argument("--run")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--eq", action="store_true")
+    ask.add_argument("--noise")
+    ask.add_argument("--takes", nargs="*", default=[])
     ask = ask.parse_args()
     shared, out = Path(ask.shared), Path(ask.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -94,6 +96,14 @@ def main():
             sides.append("c")
         for side in sides:
             sounds[f"OURS_{side}"] = proof.fit(measure.read(wav(side)), last - first)
+    if ask.noise:
+        import noise
+
+        for side in sides[:2]:
+            sounds[f"OURS_{side}_noise"] = noise.lay(sounds[f"OURS_{side}"], mine, *noise.of(ask.noise, row["instrument"]))
+    for one in ask.takes:
+        side, folder = one.split("=")
+        sounds[f"OURS_{side}"] = np.load(Path(folder) / f"{ask.take}.npy").astype(float)[first * measure.HOP : last * measure.HOP]
     if ask.eq:
         for side in ("a", "b"):
             sounds[f"EXTRA_{side}_filtered"] = proof.equal(sounds[f"OURS_{side}"], real, mine)
