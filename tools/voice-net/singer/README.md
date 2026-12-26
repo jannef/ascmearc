@@ -276,3 +276,17 @@ alone are moved a little past it, 192 training excerpts of each, nothing trained
 
 The other 23 of the 35 that have bounds stand at a bound in 5 % of frames or fewer. So the breath's width is the only bound worth a run by this test. It moves one number and lets no other
 follow: it can miss a bound that pays only when several move together.
+
+Result of `plain-m3` at 20,000 steps (05:25): **it fails, and is the best `plain` so far.** Bands pass: 1.66 dB off (women, the mended `plain` 2.24) and 2.10
+(men, 2.18). Movement passes by the middle of the bands (at 1-4 Hz 1.2 and 1.3 times the real), though the men's top two bands move 1.6 and 1.9 times too much.
+Noise fails above 3 kHz: women 0.6, -1.2, 4.1, 5.4, men 0.4, 1.8, 4.3, 2.6. The slant in women fell from 9 to 6.6 dB, not under 5: the bound was part of it.
+By the rule above **the `plain` line is closed**; `plain-m3` is stopped at 20,500 steps, not ended, one seed, no validation takes.
+
+*Breath turned down by hand* (05:30, before any result). `sing.py --breath DB`, one number for all bands and singers, laid on and not learned. -1.5, -2, -2.5,
+-3 are tried on the same training takes. The one with the least worst band of the eight is used for the ear, passed or not. It is chosen on those takes, so
+its figure there is flattering; validation takes and a second seed stand before the word "winner" as before.
+
+`free-e1` (before any result): the 80-knot mouth, its breath in 48 bands of its own, with what `plain` taught: energy distance, `--movement 1 --chance 4
+--still 0`, seed 1. Does a freer mouth beat a `plain` that breathes? At 20,000 steps, on the same takes: the three conditions, and its bands nearer than
+`plain-m3`'s by 0.2 dB in women or men, and not worse in the other. If it is no nearer, `plain` stays, for it costs the game far less; the ear may
+overrule either way.

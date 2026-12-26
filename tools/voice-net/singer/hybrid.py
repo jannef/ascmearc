@@ -175,9 +175,9 @@ class Free(nn.Module):
 
     KNOTS, NOISE, OWN = 80, 48, 12
 
-    def __init__(self, singers, nodes=256):
+    def __init__(self, singers, nodes=256, chance=0):
         super().__init__()
-        self.trunk = Trunk(singers, nodes, self.KNOTS + self.NOISE + self.OWN + 2 + 4)
+        self.trunk = Trunk(singers, nodes, self.KNOTS + self.NOISE + self.OWN + 2 + 4, chance=chance)
 
     def filters(self, c, f0, level, who):
         x = self.trunk(c, who)
@@ -261,6 +261,7 @@ class Voice(nn.Module):
         super().__init__()
         self.kind, self.chance, self.still, self.heat = kind, chance, still, 1.0
         self.stray = 1.0  # as `heat`, for the noises that hold still: how far one sound may lie from the usual
+        self.breath = 0.0  # dB laid on the breath by hand, not learned
         if chance:
             size["chance"] = chance
         if press:
@@ -296,7 +297,7 @@ class Voice(nn.Module):
         def once():
             c, tone, air, puffs = same or drawn()
             noise = torch.randn(len(f0), length, device=f0.device) * math.sqrt(0.5 * RATE / 48000)
-            tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air
+            tone, air = comb * tone, spectrum(noise * puffs(phase), size) * air * 10 ** (self.breath / 20)
             return sound(self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air, length)
 
         return (once(), once()) if twice else once()
