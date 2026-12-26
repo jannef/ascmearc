@@ -100,3 +100,22 @@ On the horn's kept song (two parts), by the player's own curves:
 5. on the horn's kept single notes, colour at rest at most 3 dB in the soft, the middle, and the loud third, each.
 
 **brass is taken unless it is worse than horn by more than 0.3 dB** in "all" on the kept song or on the kept single notes. The one taken gets a second seed.
+
+## The performer told how loud, and no rule after it (#4413): criteria (26.12, 19:38, before it is taught)
+
+The owner wants no corrections in code between the performer and the sound: each is taught, or is a cue of the score, or data of the instrument; and all networks are taught once more with one common list of inputs. So for the brass
+`../clarinet/tuning.py` is **not** used and nothing takes its place. What our performers never knew is the written loudness; this one is told it (`teach.py`, LOUD=1), with the single notes among its lessons, for they alone reach from pp
+to ff. One seed: it is to show what the last round's list needs. The one begun before, not told and without the single notes, runs on as the comparison and is judged raw as well.
+
+On the horn's kept song, two parts, by the network that is taken, **one draw, not the truest of 16**:
+
+1. movement at most half way between a's and what the player's other breaths have against these; 2. starts under a's; 3. each noise at most 1 dB further off than by the player's own curves; 4. colour at rest at most 0.5 dB over the same;
+5. jumps as the recording's count allows; no note a half-tone astray, the middle one within 0.1 (real spread 0.105); 6. the loudest frame under 12 dB over the asked; 7. the middle step between 12 and 24 ms (real 17);
+8. told pp, mf, ff (-7, 0, 10.5 dB) between three players, none over half: the notes' loudness within 2 dB of what is told, and ff at least 12 dB brighter than pp (a real horn: 18).
+
+What fails is named with its cause (not told, or too little to learn from): that is the list. If 16 draws are needed to hold a bound, that is a failure of point 5, told as such.
+
+The eight, the prelude's canon and one test: all eight hold the same five notes (keys 46, 51, 55, 58, 63, three seconds each), against one of them alone and one copied eight times. `../instruments/many.py`'s numbers: eight are louder than
+one by 7 to 11 dB (9 for eight strangers, 18 for copies); the partials' agreement lies below one player's, and rise and fall and width above it, each in at least four of the five notes; every note within 0.3 half-tones of its key; the
+file passes `limit.py`. Each player's seat, moment and size are cues and data, not corrections.
+
