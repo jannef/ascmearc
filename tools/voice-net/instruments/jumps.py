@@ -1,6 +1,6 @@
 """Jumps within held notes, a minute: over 100 cents or over 6 dB within 30 ms, the vibrato's own turn and a note's ends left out.
 
-    jumps.py SHARED PART RUN...     with the performer's own curves beside the real ones (4 draws)
+    jumps.py SHARED PART RUN...     (or ID,ID,... in PART's place) with the performer's own curves beside the real ones (4 draws)
 """
 
 import sys
@@ -34,7 +34,8 @@ if __name__ == "__main__":
     from judge import frames, open_net, perform
     from phrases import load
 
-    held = load(sys.argv[1], {sys.argv[2]})
+    parts = {"train", "val", "test"}
+    held = load(sys.argv[1], {sys.argv[2]}) if sys.argv[2] in parts else [p for p in load(sys.argv[1], parts) if p.id.split("#")[0] in sys.argv[2].split(",")]
     show = lambda name, each: print(f"{name:24}" + "  ".join(f"{v:6.2f}" for v in 60 * sum(each)[:2] / sum(each)[2]) + f"   pitch, loudness a minute, {sum(each)[2]:.0f} s")
     show("real", [count(p.notes, frames(p.curves)) for p in held])
     for run in sys.argv[3:]:

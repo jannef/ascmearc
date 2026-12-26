@@ -207,3 +207,20 @@ one of the two with more takes, loudness and brightness moved by one number each
 
 Told beside it: the same on learned takes (what it knows by heart), each seed alone, and what one seed's draws differ by. A distance less than that of two real takes is
 no fault here by itself, since the curves are the take's own; one under 2 dB is one until explained.
+
+### The clarinet, first seed (13:07)
+
+Step 10,000 (training 0.66, validation 0.777, flat since 3,500), standing set 40 of 49. The middle breath; two draws agree within 0.1 dB in colour, so one is shown:
+
+| | chorale: a | b | b+eq | **d** | stranger: a | b | b+eq | **d** | learned: d |
+|---|---|---|---|---|---|---|---|---|---|
+| 3. colour in time, dB | 8.7 | 8.1 | 7.5 | **3.2** | 10.2 | 9.1 | 7.7 | **3.8** | 2.4 |
+| 6. all, dB | 11.9 | 10.9 | 8.8 | **3.4** | 12.5 | 11.1 | 8.4 | **4.2** | 2.5 |
+| 4. noise, mean miss, dB | 16.6 | 15.8 | 12.3 | **1.3** | 14.0 | 16.6 | 14.3 | **3.6** | 1.3 |
+| jumps, allowed | 0 | 5 | | 0 of 3 | 0 | 14 | | 5 of 12 | 0 |
+| 2. starts | 1.9 | 0.32 | 0.31 | **0.11** | 0.82 | 0.59 | 0.57 | **0.11** | 0.12 |
+| 1. movement | 1.6 | 0.27 | 0.29 | **0.62** | 1.18 | 0.28 | 0.35 | **0.82** | 0.46 |
+
+- Conditions 1, 2, 4 and 6 hold in both tests, 3 (each noise figure within 3 dB) for the known player and not for the stranger, whose held notes have 5 and 8 dB more noise over 1.2 kHz than ours.
+- 5 fails in both, by the movement: at step 5,000 the pitch trembled by 0.9 cents, the player's by 0.3. Tiny, but this player hardly moves.
+- It has not learned by heart alone: 2.4 dB on learned takes, 3.2 on a tune never heard.
