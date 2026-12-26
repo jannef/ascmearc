@@ -157,3 +157,18 @@ with its commit dc416901e.
   near their bounds on low notes only. A pressed voice needs a pulse that closes harder.
 - More `level` alone adds no ring (from -6 to +12 dB a tenor blend's falls by 3 dB); brightness has to go with it.
 - The tenors have 396 s of lessons from E4 up, 68 s from F sharp 4, and none from G sharp 4.
+
+## Notes a little flat (2026-12-26)
+
+The mean pitch of a note's middle (35 to 80 % of its length, notes of 0.3 s or more) less the written, in cents, the
+take's tuning taken out; validation takes, the performer on the same scores (three networks, four draws each):
+
+| | real | performer |
+|---|---|---|
+| last note of a breath | -10.3 | -9.1 |
+| all other notes | -0.5 | -0.3 |
+| spread (half of the 16 to 84 % range), all notes | 20.0 | 19.2 |
+
+So a last note that sinks is what these singers do, and it is left so. One draw can still be well off: of a line with
+seven long notes, 30 % of draws have all within 40 cents. For a song, sing some draws and take the first that passes.
+Falls of an octave are rare in the lessons (24 notes) and stray most, in real takes too.
