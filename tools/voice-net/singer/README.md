@@ -413,3 +413,12 @@ in women and 0.5 in men (real 3.5, 2.1), movement 1.03, 1.00, 0.99 and 0.96, 0.9
 
 More than on the takes' own curves for the women (`plain-m4` 7.4 and 9.2, bound 7.0), who sing men's phrases there. **From `free-e2` on, and before its result, the fourth condition is asked here as well: at
 most twice the real (women 7.0, men 4.2) in all four rows.** (A first count here was void: the singer's usual loudness was left out.)
+
+**`free-e2` broke at step 6,216** (07:26) and ran on dead to 07:45: every step not finite, found by the coordinator; nothing here looked. The weights kept at 6,000 are sound (slopes 1.6 in the middle, 2.5 at most), the 600
+steps after them on the same batches and noises ran without a fault from those weights with a new optimiser, and the machine's log shows no fault of the card then. **The cause is not found**: what stood in the
+weights and the optimiser at 6,215 was not kept. What is found is where such a run can break: the mouth, the noise and the first partials set loudness by an exponential without a
+ceiling. The highest mouth value is 6.5; 10 more in one frame of a thousand and no step is finite any more. Pulse and puffs bear 30 more, and everything bears 30 less.
+
+`train.py` now keeps the whole state at every look (`NAME.state.pt`), goes on from it with `--resume`, writes at the first bad step what stood where and keeps it (`NAME.broken-STEP.pt`), and stops with an error after 20
+bad steps in a row. A resumed run is not the unbroken one to the bit: after 500 and 500 steps weights lie up to 0.05 from those of 1,000 straight; how much of that two straight runs differ by is not measured.
+The same command was begun again at 07:53, same seed. If it breaks, the kept state tells; a ceiling is laid on the exponentials if they are the cause, and before any longer run.

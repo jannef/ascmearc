@@ -44,6 +44,17 @@ def ended(course):
     return len(course) > 20 and all(fastest(course[: len(course) - back]) < WORTH for back in (0, 10, 20))
 
 
+def account(voice, adam, slopes, parts):
+    """What stands where when a step is not finite: the first thing to read afterwards."""
+    print("  the distance, and the movement's:", *parts)
+    worst = lambda named: sorted(((float(x.abs().max()), n) for n, x in named), key=lambda q: -math.inf if q[0] != q[0] else -q[0])[:4]
+    print("  largest slopes:", worst(slopes))
+    print("  largest weights:", worst(voice.named_parameters()))
+    names = [n for n, _ in voice.named_parameters()]
+    for key in ("exp_avg", "exp_avg_sq"):
+        print(f"  largest {key}:", worst((n, adam.state[p][key]) for n, p in zip(names, voice.parameters()) if p in adam.state), flush=True)
+
+
 class Takes:
     """All takes; excerpts are drawn by their length, so that every second counts alike."""
 
@@ -81,6 +92,7 @@ def main():
         parser.add_argument(name)
     parser.add_argument("seed", type=int)
     parser.add_argument("--start")
+    parser.add_argument("--resume", action="store_true", help="goes on from OUT/NAME.state.pt, as if never stopped")
     parser.add_argument("--only")
     parser.add_argument("--steps", type=int, default=200000)
     parser.add_argument("--batch", type=int, default=16)
@@ -129,13 +141,26 @@ def main():
         hear = torch.optim.AdamW(listeners.parameters(), 2e-4, (0.8, 0.99))
     decay = 0.9999 if a.kind == "full" else 0.999
     kept = {k: v.detach().clone() for k, v in voice.state_dict().items()}
-    file = open(out / f"{a.name}.csv", "w")
+    file = open(out / f"{a.name}.csv", "a" if a.resume else "w")
     log = csv.writer(file)
-    log.writerow(["step", "seconds", "training", "validation", "fastest", "listeners", "match"])
+    if not a.resume:
+        log.writerow(["step", "seconds", "training", "validation", "fastest", "listeners", "match"])
     best, course, slow, total, begun = 1e9, [], 1.0, [0.0, 0.0, 0.0], time.time()
     end = "STOPPED at the last step, not shown to have ended;"
     warm = 1000
-    for step in range(1, a.steps + 1):
+    first, dead = 1, 0
+    if a.resume:
+        if a.listeners:
+            raise SystemExit("--resume does not hold the listeners")
+        was = torch.load(out / f"{a.name}.state.pt", weights_only=False)
+        voice.load_state_dict(was["voice"])
+        adam.load_state_dict(was["adam"])
+        kept = {k: v.cuda() for k, v in was["kept"].items()}
+        best, course, slow, first = was["best"], was["course"], was["slow"], was["step"] + 1
+        begun -= was["seconds"]
+        torch.manual_seed(a.seed * 1000003 + was["step"])
+        print("goes on from step", was["step"], flush=True)
+    for step in range(first, a.steps + 1):
         for group in adam.param_groups:
             group["lr"] = a.rate * min(1, step / warm) * slow
         real, given = learn.draw(a.batch, frames=a.frames)
@@ -160,10 +185,19 @@ def main():
             total[2] += float(match)
         adam.zero_grad()
         loss.backward()
+        # Copies of the slopes would cost a step's time: only their largest, before they are cut.
+        slopes = [(n, p.grad.detach().abs().max()) for n, p in voice.named_parameters() if p.grad is not None]
         size = torch.nn.utils.clip_grad_norm_(voice.parameters(), 5.0 if listeners is None else 100.0)
         if not torch.isfinite(size):
+            dead += 1
             print("step", step, "skipped: not finite", flush=True)
+            if dead == 1:
+                account(voice, adam, slopes, (float(near), float(loss)))
+                torch.save({"voice": voice.state_dict(), "adam": adam.state_dict(), "step": step}, out / f"{a.name}.broken-{step}.pt")
+            if dead >= 20:
+                raise SystemExit(f"BROKEN: {dead} steps in a row are not finite; {a.name}.state.pt is the last whole one")
             continue
+        dead = 0
         adam.step()
         total[0] += near.item()
         with torch.no_grad():
@@ -196,6 +230,10 @@ def main():
             if far < best:
                 best = far
                 torch.save(state, out / f"{a.name}.pt")
+            if listeners is None:
+                whole = {"voice": now, "adam": adam.state_dict(), "kept": kept, "step": step, "best": best, "course": course, "slow": slow, "seconds": time.time() - begun}
+                torch.save(whole, out / f"{a.name}.state.part")
+                (out / f"{a.name}.state.part").replace(out / f"{a.name}.state.pt")
             # With listeners the distance is no longer the aim, and no reason to end.
             if listeners is None and ended(course):
                 if slow < 1:
