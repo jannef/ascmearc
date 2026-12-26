@@ -22,6 +22,18 @@ You would notice sooner by these:
 4. Listen to the best singer after every change, not at the end.
 5. Look for numbers at the edge of their range, and ask what they buy there.
 
+## Consonants: nearer to the sung ones is not clearer
+
+A search of `ipa.toml`'s numbers, by the distance to sung consonants in length, bands, course and release (three seeds
+each, one man's 11,275 consonants and eight women's songs), brought most rows nearer, on other songs and other voices too.
+A speech recogniser found the words no clearer with any row, and less clear with t, d, h, v, ð. So:
+
+- Let another judge, one that knows what the sound is *for*, pass every gain before it is used.
+- One singer is not "sung": the man silences b and d on high notes (-42 dB), the women do not (-19).
+- Ask of a distance whether it knows a real k from a real p. Ours did not (55 %), and called a worse k nearer.
+- Counting the words a recogniser writes is rough: +9 and -14 of 231 words were luck. Ask for the probability of the words
+  that were sung (`words/sure.py`).
+
 ## The singer's numbers
 
 All, with their ranges: `crates/ascmearc-synth/src/singer_numbers.rs`. The search moved 71.
