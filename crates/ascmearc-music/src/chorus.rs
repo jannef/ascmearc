@@ -10,7 +10,7 @@
 //! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
 //! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
 //! out is other breaths, performed anew. Of the sound only what is to come is held, up to [`AHEAD`]
-//! seconds of it, 0.7 MB; and of each breath on its way what [`Take`] says.
+//! seconds of it, 0.7 MB; and of each breath on its way what [`crate::sing::Take`] says.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
