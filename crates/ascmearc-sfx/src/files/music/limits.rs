@@ -98,7 +98,7 @@ impl Default for MusicLimits {
             notes: 200_000,
             bars: 4000,
             piece_kib: 8192,
-            music_kib: 16_384,
+            music_kib: 24_576,
         }
     }
 }
