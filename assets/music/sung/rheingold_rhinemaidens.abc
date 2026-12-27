@@ -1,6 +1,7 @@
 %abc-2.1
 % Das Rheingold (WWV 86A), scene 1, the Rhinemaidens' opening song: the three singers of
-% ../rheingold_rhinemaidens.abc, with its bars and clock, whose header has the source and the bounds
+% ../rheingold_rhinemaidens.abc, with its bars and clock, whose header has the source and the bounds, and
+% Alberich's upbeat, whose word goes on in rheingold_alberich.abc
 % (../README.md "Sung lines"; `cargo xtask sung rheingold_rhinemaidens` writes each singer's score).
 %
 % Sounding pitch is the printed pitch. Every note, slur, and rest is the print's; both prints agree but for
@@ -22,6 +23,7 @@ K:Eb
 V:Woglinde name="Woglinde"
 V:Wellgunde name="Wellgunde"
 V:Flosshilde name="Flosshilde"
+V:Alberich name="Alberich"
 %
 [V:Woglinde] % Woglinde
 (f2e) (c2B) | (AEA B2A) | !breath!(cAc e2c) | (fec a2e) | % bar 1
@@ -90,3 +92,19 @@ z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 |] % bar 45
+%
+[V:Alberich] % Alberich
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | z6 | % bar 13
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z3 z2z/D,/ |] % bar 45
+w:  |  |  | He- |
+w:  |  |  | ˈhe |
