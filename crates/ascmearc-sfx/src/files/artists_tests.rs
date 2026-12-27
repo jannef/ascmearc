@@ -62,21 +62,21 @@ fn the_shipped_artists_fit_their_networks() {
     ] {
         assert_eq!(cast.artists()[strings].len(), players);
     }
-    for winds in ["clarinets", "flutes", "oboes", "horns"] {
+    for winds in ["clarinets", "flutes", "oboes", "bassoons", "horns"] {
         assert_eq!(cast.artists()[winds].len(), 4);
     }
     // A file that several lessons name is read once.
     let [a, b, c] = ["violas", "cellos", "basses"].map(|id| &cast.artists()[id][0].voice);
     assert!(std::sync::Arc::ptr_eq(a, b) && std::sync::Arc::ptr_eq(b, c));
     assert_eq!((cast.draws, cast.section.players), (4, 3));
-    // Every file is needed, and no more than 13 MB are.
+    // Every file is needed, and no more than 14 MB are.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();
         let (name, _) = fewer.remove(k);
         let refused = artists(&shipped_files("data/sounds"), &fewer).expect_err("refused");
         assert_eq!(refused.message, format!("there is no {name}"));
     }
-    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 13_000_000);
+    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 14_000_000);
 }
 
 #[test]

@@ -82,6 +82,10 @@ pub const NETWORKS: &[(&str, &[u8])] = &[
         include_bytes!("../../../assets/music/networks/oboe_voice.net"),
     ),
     (
+        "bassoon_voice.net",
+        include_bytes!("../../../assets/music/networks/bassoon_voice.net"),
+    ),
+    (
         "horn_voice.net",
         include_bytes!("../../../assets/music/networks/horn_voice.net"),
     ),
