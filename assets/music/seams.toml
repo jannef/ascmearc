@@ -104,6 +104,13 @@ enter = "1"
 # Nothing is tied: the hammers sink away, and the violas and cellos run down as Loge looks about.
 
 [[seam]]
+from = "rheingold_mime"
+leave = "end"
+into = "rheingold_hoard"
+enter = "1"
+# Nothing is tied: the clarinets' and the bassoon's run ends on the first eighth of the new bar.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
