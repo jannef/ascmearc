@@ -42,8 +42,8 @@ pub(crate) struct Making {
 }
 
 impl Making {
-    /// Begins `line`, sung by that player of the artists of that name: performed as it was, or anew, the best of so many
-    /// draws. `None` for one that cannot be sung.
+    /// Begins `line`, sung by that player of the artists of that name: performed as it was, or anew, the
+    /// best of so many draws. `None` for one that cannot be sung.
     pub(crate) fn new(
         artists: &Arc<Artists>,
         (name, player): (&str, u16),
@@ -98,6 +98,7 @@ impl Making {
         #[cfg(test)]
         assert!(!self.fails || self.done(), "asked to fail");
         let Some(artist) = artist_of(&self.artists, &self.name, self.player) else {
+            self.stage = Stage::Done;
             return;
         };
         match &mut self.stage {

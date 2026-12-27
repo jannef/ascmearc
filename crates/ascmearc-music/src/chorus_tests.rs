@@ -14,6 +14,10 @@ const HZ: u32 = 8000;
 
 /// The voices from "1" on, each `someone`'s.
 fn timed(abc: &str, perf: &str) -> TimedScore<Vec<u8>> {
+    timed_at(abc, perf, Quality::Auto)
+}
+
+fn timed_at(abc: &str, perf: &str, quality: Quality) -> TimedScore<Vec<u8>> {
     let score = score(&format!("{HEAD}{abc}"), &format!("{WORDS}{perf}"));
     let voices = 1..=score.channels.len();
     let playback = voices.fold(Playback::default().language("one"), |p, k| {
@@ -21,7 +25,7 @@ fn timed(abc: &str, perf: &str) -> TimedScore<Vec<u8>> {
     });
     let limits = PlaybackLimits::DEFAULT;
     let packed = pack_sung(&score, &playback, &patches(), &limits, &alphabet());
-    let timed = TimedScore::build(&packed.expect("it packs"), HZ, Quality::Auto);
+    let timed = TimedScore::build(&packed.expect("it packs"), HZ, quality);
     TimedScore::new(timed.expect("it is timed").bytes().to_vec()).expect("it reads")
 }
 
@@ -37,8 +41,22 @@ fn cast(artists: Arc<Artists>, draws: usize) -> Cast {
     Cast {
         artists,
         draws,
-        players: 3,
+        section: SECTION,
     }
+}
+
+pub(crate) const SECTION: Section = Section {
+    players: 3,
+    copies: 2,
+    wide: 0.12,
+    late: [0.018, 0.038],
+    wander: 0.0023,
+    turns: [0.3, 0.5],
+};
+
+/// The seed of some breath.
+pub(crate) fn a_seed(k: u64) -> u64 {
+    ascmearc_synth::slot::seed("breath", k as u32)
 }
 
 fn sung(abc: &str, perf: &str) -> MusicStream<Vec<u8>> {
@@ -727,6 +745,65 @@ fn a_long_breath_soon_after_is_ready_too() {
         assert_eq!(chorus.catch_up(to), 0, "at {to}");
         chorus.add(&timed, &mut [0.0; 800], false);
     }
+}
+
+/// The Music quality's share is the patches': the networks' sections are as large as they are written,
+/// whatever it is.
+#[test]
+fn a_section_is_whole_at_every_quality() {
+    for tier in 0..4 {
+        let timed = timed_at(TWO, "players = 8\n", Quality::Tier(tier));
+        let mut cast = cast(someone(), 2);
+        cast.section.players = 2;
+        let chorus = Chorus::new(&timed, cast, None).expect("it is sung");
+        let mut chorus = chorus.expect("there are breaths");
+        chorus.meet(&timed, 1);
+        let copies: Vec<usize> = (chorus.coming.iter())
+            .map(|coming| coming.player.copies.len())
+            .collect();
+        // Of both breaths.
+        assert_eq!(copies, [2; 4], "{tier}");
+    }
+}
+
+/// A click of a player with two copies is heard three times, each in its place and as loud as the
+/// others, the last after the player has ended.
+#[test]
+fn copies_are_heard_late() {
+    let timed = timed(TWO, "players = 3\n");
+    let mut cast = cast(someone(), 2);
+    cast.section.players = 1;
+    let chorus = Chorus::new(&timed, cast, None).expect("it is sung");
+    let mut chorus = chorus.expect("there are breaths");
+    chorus.meet(&timed, 1);
+    let coming = &mut chorus.coming[0];
+    (coming.at, coming.first, coming.making, coming.done) = (0, Some(0), None, true);
+    // Low enough to pass the stream's rate, and short: 10 ms from 50 ms on.
+    let of = |k: usize| libm::sinf(k as f32 * core::f32::consts::PI / 441.0);
+    coming.sound = vec![0.0; 2205];
+    coming.sound.extend((0..441).map(of));
+    let ended = 480;
+    let expected: Vec<f64> = core::iter::once(0.0)
+        .chain(coming.player.copies.iter().map(|copy| copy.late(480, HZ)))
+        .collect();
+    let mut out = vec![0.0; 2 * 2000];
+    for (k, block) in out.chunks_mut(2 * 100).enumerate() {
+        let span = 100 * k as i64..100 * (k as i64 + 1);
+        chorus.coming[0].add(&timed, &chorus.resampler, span, block, true);
+    }
+    let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+    let at = |late: f64| (440.0 + late) as usize;
+    let own = left[at(0.0)];
+    assert!(own > 1e-3);
+    for late in &expected {
+        assert!((left[at(*late)] / own - 1.0).abs() < 0.05, "{late}");
+        // Silent before it and after it.
+        for beside in [at(*late) - 60, at(*late) + 60] {
+            assert!(left[beside].abs() < own / 50.0, "{late}, {beside}");
+        }
+    }
+    assert!(expected[1] > 100.0 && at(expected[2]) > ended);
+    assert!(left[at(expected[2]) + 60..].iter().all(|x| *x == 0.0));
 }
 
 /// A voice of eight: three are performed, each their own way, and the rest are copies of them. It

@@ -2,14 +2,16 @@
 //! that the networks of its `lessons` learned from and a few numbers of its own. A piece's voice names
 //! one of them as its `network`; the game plays none yet (`music/load.rs`).
 //!
-//! The networks themselves are no text: whoever holds their files gives them ([`Sounds::artists`]).
+//! The networks themselves are no text: whoever holds their files gives them ([`Sounds::cast`]).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use ascmearc_music::Artists;
+use ascmearc_music::packed::TIERS;
+use ascmearc_music::section::TAIL;
 use ascmearc_music::sing::{APART, Artist, Mouth};
 use ascmearc_music::told::Usual;
+use ascmearc_music::{Artists, Cast, Section};
 use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
 use serde::Deserialize;
 
@@ -21,10 +23,40 @@ use super::{Refused, Sounds};
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ArtistsFile {
+    all: Option<All>,
     #[serde(default)]
     lessons: BTreeMap<String, Lessons>,
     #[serde(default)]
     artist: Vec<Row>,
+}
+
+/// What holds for all who sing and play.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct All {
+    draws: u16,
+    players: [u16; TIERS],
+    copies: u16,
+    wide: f64,
+    late: [f64; 2],
+    wander: f64,
+    turns: [f64; 2],
+}
+
+impl All {
+    fn check(&self) -> Result<(), String> {
+        within("draws", f64::from(self.draws), (1.0, 16.0))?;
+        for players in self.players {
+            within("players", f64::from(players), (1.0, 64.0))?;
+        }
+        within("copies", f64::from(self.copies), (0.0, 8.0))?;
+        within("wide", self.wide, (0.0, 1.0))?;
+        within("wander", self.wander, (0.0, 0.01))?;
+        for late in self.late {
+            within("late", late, (self.wander, TAIL - self.wander))?;
+        }
+        (self.turns.iter()).try_for_each(|&turns| within("turns", turns, (0.0, 5.0)))
+    }
 }
 
 /// What holds for all whose networks had the same lessons.
@@ -106,6 +138,11 @@ fn all(name: &str, numbers: &[f32], range: (f64, f64)) -> Result<(), String> {
 
 impl ArtistsFile {
     pub(super) fn check(&self) -> Result<(), String> {
+        match &self.all {
+            Some(all) => all.check().map_err(|why| format!("all: {why}"))?,
+            None if self.artist.is_empty() => {}
+            None => return Err("there is no `[all]`".into()),
+        }
         for (name, lessons) in &self.lessons {
             let blame = |why| format!("lessons \"{name}\": {why}");
             lessons.check().map_err(blame)?;
@@ -148,9 +185,26 @@ fn network<T>(
 }
 
 impl Sounds {
-    /// The artists with their networks, `files` by their names, as they are in `music/networks/`. It
-    /// takes a while: never on the game's thread.
-    pub fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {
+    /// Who performs a piece at a tier of the Music quality setting: the artists with their networks,
+    /// `files` by their names, as they are in `music/networks/`. It takes a while: never on the game's
+    /// thread.
+    pub fn cast(&self, files: &[(&str, &[u8])], tier: usize) -> Result<Cast, Refused> {
+        let all = (self.artists.all).ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
+        Ok(Cast {
+            artists: Arc::new(self.artists(files)?),
+            draws: usize::from(all.draws),
+            section: Section {
+                players: all.players[tier.min(TIERS - 1)],
+                copies: all.copies,
+                wide: all.wide,
+                late: all.late,
+                wander: all.wander,
+                turns: all.turns,
+            },
+        })
+    }
+
+    fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {
         let (mut voices, mut performers, mut mouths) = Default::default();
         let mut all = Artists::new();
         for row in &self.artists.artist {
