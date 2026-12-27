@@ -32,7 +32,7 @@ use super::priority;
 pub use super::ring::Reader;
 use super::ring::{Dry, Writer, ring};
 pub use super::turns::READY_WAIT;
-use super::turns::{Fill, Sink, turn};
+use super::turns::{Fill, Short, Sink, turn};
 use ascmearc_engine::Stream;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -113,8 +113,8 @@ pub struct Ahead {
     to: Option<Sender<Entry>>,
     thread: Option<JoinHandle<()>>,
     dry: Arc<Dry>,
-    /// Streams that began before they were ready.
-    hurried: Arc<AtomicU64>,
+    /// What time was too short for: [`Short`]'s two.
+    short: Arc<[AtomicU64; 2]>,
     /// What the render thread's times count from.
     since: Instant,
     /// [`READY_WAIT`], but for the tests.
@@ -139,8 +139,8 @@ impl Ahead {
     /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
     pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
-        let (hurried, since) = (Arc::<AtomicU64>::default(), Instant::now());
-        let counted = Arc::clone(&hurried);
+        let (short, since) = (Arc::<[AtomicU64; 2]>::default(), Instant::now());
+        let counted = Arc::clone(&short);
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
             .spawn(move || {
@@ -152,7 +152,7 @@ impl Ahead {
             to: Some(to),
             thread: Some(thread),
             dry: Arc::default(),
-            hurried,
+            short,
             since,
             ready_wait: READY_WAIT,
         })
@@ -211,9 +211,10 @@ impl Ahead {
         Ok((reader, primed))
     }
 
-    /// How many streams began before they were ready, so far.
-    pub fn hurried(&self) -> u64 {
-        self.hurried.load(Ordering::Relaxed)
+    /// What time was too short for, so far.
+    pub fn short(&self) -> Short {
+        let [hurried, lost] = [0, 1].map(|k| self.short[k].load(Ordering::Relaxed));
+        Short { hurried, lost }
     }
 
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
@@ -232,10 +233,10 @@ impl Drop for Ahead {
 }
 
 /// The render thread: until the set-up thread's end of the channel is gone.
-fn run(inbox: &Receiver<Entry>, since: Instant, counted: &AtomicU64) {
+fn run(inbox: &Receiver<Entry>, since: Instant, counted: &[AtomicU64; 2]) {
     let mut fills: Vec<Fill<Streamed, Road>> = Vec::new();
     let mut nap = Duration::ZERO;
-    let mut hurried = 0;
+    let mut short = Short::default();
     loop {
         let first = if nap.is_zero() {
             inbox.try_recv().map_err(|e| match e {
@@ -257,8 +258,9 @@ fn run(inbox: &Receiver<Entry>, since: Instant, counted: &AtomicU64) {
         }
         // A stream whose reader is gone is dropped here.
         fills.retain(|fill| !fill.sink.ring.abandoned());
-        let worked = turn(&mut fills, since.elapsed(), &mut hurried);
-        counted.store(hurried, Ordering::Relaxed);
+        let worked = turn(&mut fills, since.elapsed(), &mut short);
+        counted[0].store(short.hurried, Ordering::Relaxed);
+        counted[1].store(short.lost, Ordering::Relaxed);
         for fill in fills.iter().filter(|fill| fill.primed()) {
             fill.sink.primed.store(true, Ordering::Release);
         }

@@ -132,24 +132,44 @@ impl Quality {
     }
 }
 
-/// A request to time a piece, as one buffer: the quality's byte ([`Quality::byte`]), then the
-/// packed piece. For a program that hands both to another thread or module, which reads them
-/// back with [`requested`].
-pub fn request(quality: Quality, packed: &[u8]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(1 + packed.len());
+/// A request to time a piece, as one buffer, for a program that hands it to another thread or module, which
+/// reads it back with [`requested`]: the quality, the packed piece (empty: none), and the one with its
+/// networks, if there is one ([`Playback::by_patches`](crate::Playback::by_patches)).
+pub fn request(quality: Quality, packed: &[u8], sung: Option<&[u8]>) -> Vec<u8> {
+    let sung = sung.unwrap_or_default();
+    let mut bytes = Vec::with_capacity(5 + packed.len() + sung.len());
     bytes.push(quality.byte());
+    bytes.extend_from_slice(&(packed.len() as u32).to_le_bytes());
     bytes.extend_from_slice(packed);
+    bytes.extend_from_slice(sung);
     bytes
 }
 
-/// A [`request`]'s quality and packed piece.
-pub fn requested(bytes: &[u8]) -> Result<(Quality, &[u8]), Error> {
-    let (&first, packed) = bytes
-        .split_first()
-        .ok_or_else(|| Error::damaged("an empty request"))?;
+/// What a [`request`] asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Request<'a> {
+    /// The quality.
+    pub quality: Quality,
+    /// The packed piece; empty where it is wanted with its networks only.
+    pub packed: &'a [u8],
+    /// The piece with its networks.
+    pub sung: Option<&'a [u8]>,
+}
+
+/// Reads a [`request`].
+pub fn requested(bytes: &[u8]) -> Result<Request<'_>, Error> {
+    let short = || Error::damaged("a request that is cut short");
+    let (&first, rest) = bytes.split_first().ok_or_else(short)?;
     let quality =
         Quality::from_byte(first).ok_or_else(|| Error::damaged(format!("a quality of {first}")))?;
-    Ok((quality, packed))
+    let (length, rest) = rest.split_first_chunk().ok_or_else(short)?;
+    let packed = rest.split_at_checked(u32::from_le_bytes(*length) as usize);
+    let (packed, sung) = packed.ok_or_else(short)?;
+    Ok(Request {
+        quality,
+        packed,
+        sung: Some(sung).filter(|sung| !sung.is_empty()),
+    })
 }
 
 /// The tier `quality` asks of `piece` on a device at `device` Hz, the rate it is timed at, and

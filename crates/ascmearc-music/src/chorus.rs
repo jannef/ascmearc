@@ -182,6 +182,8 @@ pub(crate) struct Chorus {
     hands: Option<Box<dyn Hands>>,
     /// It waits for no breath.
     live: bool,
+    /// Breaths that fell silent since [`Chorus::lost`] was asked.
+    lost: u64,
     /// Whether the machine keeps up, where players may go.
     pace: Option<Pace>,
     /// Work that is due where it has no hands but its own, in pieces times the rate.
@@ -241,6 +243,7 @@ impl Chorus {
             begun: 0,
             hands,
             live: false,
+            lost: 0,
             owed: 0,
         }))
     }
@@ -258,6 +261,11 @@ impl Chorus {
     /// Whether a breath sounds or is on its way.
     pub(crate) fn sounds(&self) -> bool {
         !self.coming.is_empty()
+    }
+
+    /// See [`crate::MusicStream::lost`].
+    pub(crate) fn lost(&mut self) -> u64 {
+        core::mem::take(&mut self.lost)
     }
 
     /// See [`crate::MusicStream::ready`].
@@ -345,6 +353,8 @@ impl Chorus {
             if there && !coming.leaves && coming.step(from, &self.resampler) < 0 {
                 coming.share = 1.0;
             }
+            self.lost +=
+                u64::from(!there && !coming.leaves && coming.share > 0.0 && coming.rises >= 0.0);
             coming.rises = match there {
                 false => -down,
                 true if coming.leaves => -away,

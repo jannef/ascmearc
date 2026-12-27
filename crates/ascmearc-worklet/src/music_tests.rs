@@ -107,7 +107,7 @@ fn streams(worker: &mut Worker, commands: &[StreamCommand]) {
 
 /// A piece's packed bytes into the worker, as its script puts them.
 fn load(worker: &mut Worker, piece: u32, packed: &[u8]) {
-    let request = ascmearc_music::request(Quality::Auto, packed);
+    let request = ascmearc_music::request(Quality::Auto, packed, None);
     worker.inbox(request.len()).copy_from_slice(&request);
     worker.piece(piece, MUSIC);
 }

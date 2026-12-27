@@ -255,7 +255,7 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
         mixer.process(block);
     }
     Ok(json!({
-        "piece": crate::pr_assets::base64(&ascmearc_music::request(Quality::Auto, &piece.packed)),
+        "piece": crate::pr_assets::base64(&ascmearc_music::request(Quality::Auto, &piece.packed, None)),
         "kind": 1,
         "play": play_words,
         "levels": words(&levels),

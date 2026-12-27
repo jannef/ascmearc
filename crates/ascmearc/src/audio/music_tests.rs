@@ -192,7 +192,7 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
         let packed = &content.2.all()[number as usize].packed;
         assert_eq!(
             bytes[..],
-            ascmearc_music::request(Quality::Auto, packed)[..]
+            ascmearc_music::request(Quality::Auto, packed, None)[..]
         );
     }
     assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
@@ -307,7 +307,10 @@ fn another_music_quality_loads_the_pieces_again() {
             panic!("{streams:?}");
         };
         let packed = &content.2.all()[*piece as usize].packed;
-        assert_eq!(bytes[..], ascmearc_music::request(Quality::MAX, packed)[..]);
+        assert_eq!(
+            bytes[..],
+            ascmearc_music::request(Quality::MAX, packed, None)[..]
+        );
     }
     assert!(
         matches!(streams[7], StreamCommand::Play { .. }),
@@ -332,7 +335,7 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     assert_eq!(makers.len(), 1);
     let (kind, maker) = &mut makers[0];
     assert_eq!(*kind, MUSIC);
-    let request = ascmearc_music::request(Quality::Auto, packed);
+    let request = ascmearc_music::request(Quality::Auto, packed, None);
     maker.load(piece, &request).expect("loads");
     // Not built: no stream.
     maker.open(48000);

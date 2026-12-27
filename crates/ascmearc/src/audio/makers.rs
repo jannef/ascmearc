@@ -6,13 +6,21 @@
 //! ([`StreamMaker::threads`]), and each stream's voices are rendered by a shared [`Band`] of
 //! them, on as many as its piece costs budgets ([`TimedBuilder::budgets`]; docs/dev/music.md
 //! "Rendered ahead").
+//!
+//! **What networks sing and play** ([`Cast`]) needs threads of its own ([`Workshop`]), at most
+//! `[music.ahead] most_workers` of the host's; the band then has the others. A piece comes packed for the
+//! networks, and with Auto a second time on its patches alone, for a machine that cannot keep up
+//! (`playing.rs`).
 
+use super::playing::{Playing, Timed};
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
-use ascmearc_music::{Band, MusicStream, Progress, Quality, TimedBuilder, TimedScore};
+use ascmearc_music::{Band, Cast, Progress, Quality, TimedBuilder, Workshop};
+use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::set;
-use ascmearc_synth::{Crew, InTurn};
+use ascmearc_synth::InTurn;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::iter;
+use std::sync::{Arc, Mutex};
 
 /// The kind of piece the [`MusicMaker`] builds: what a `Load` names it by.
 pub const MUSIC: u16 = 1;
@@ -43,21 +51,88 @@ impl BufferMaker for SetMaker {
     }
 }
 
-/// A piece the maker holds: its packed bytes and the quality it is played at, and what is built
-/// of them for the open rate.
+/// One packing of a piece, and what is built of it for the open rate.
 #[derive(Debug)]
-struct Piece {
+struct Packing {
     packed: Arc<[u8]>,
-    quality: Quality,
     build: Option<TimedBuilder<Arc<[u8]>>>,
-    timed: Option<TimedScore<Arc<[u8]>>>,
-    /// The budgets the built piece costs: the threads its streams need.
+    timed: Option<Timed>,
+    /// The budgets it costs once it is built: the threads its streams need.
     budgets: u32,
 }
 
+impl Packing {
+    fn new(packed: &[u8]) -> Self {
+        Self {
+            packed: Arc::from(packed),
+            build: None,
+            timed: None,
+            budgets: 1,
+        }
+    }
+
+    fn step(&mut self, rate: u32, quality: Quality) -> Step<()> {
+        let build = match &mut self.build {
+            Some(build) => build,
+            None => match TimedBuilder::new(Arc::clone(&self.packed), rate, quality) {
+                Ok(build) => self.build.insert(build),
+                Err(e) => return Step::Failed(e.to_string()),
+            },
+        };
+        match build.step() {
+            Progress::More => Step::More,
+            Progress::Done(timed) => {
+                self.budgets = build.budgets().unwrap_or(1);
+                (self.build, self.timed) = (None, Some(timed.shared()));
+                Step::Done(())
+            }
+            Progress::Failed(e) => {
+                self.build = None;
+                Step::Failed(e.to_string())
+            }
+        }
+    }
+}
+
+/// A piece the maker holds, and the quality it is played at.
+#[derive(Debug)]
+struct Piece {
+    quality: Quality,
+    plays: Packing,
+    /// Whether networks sing or play some of it; and then the piece on its patches, where it may be needed.
+    sung: bool,
+    relief: Option<Packing>,
+}
+
+impl Piece {
+    fn packings(&mut self) -> impl Iterator<Item = &mut Packing> {
+        iter::once(&mut self.plays).chain(&mut self.relief)
+    }
+}
+
+/// The sounds whose artists sing and play the music, as the client last had them: the client's end and the
+/// [`MusicMaker`]'s, which reads the networks' files on its own thread.
+#[derive(Clone, Debug, Default)]
+pub struct Stage(Arc<Mutex<Option<Arc<Sounds>>>>);
+
+impl Stage {
+    fn with<T>(&self, what: impl FnOnce(&mut Option<Arc<Sounds>>) -> T) -> T {
+        what(&mut self.0.lock().unwrap_or_else(|held| held.into_inner()))
+    }
+
+    /// The content's sounds are these from now on.
+    pub fn set(&self, sounds: &Arc<Sounds>) {
+        self.with(|held| {
+            if !(held.as_ref()).is_some_and(|held| Arc::ptr_eq(held, sounds)) {
+                *held = Some(Arc::clone(sounds));
+            }
+        });
+    }
+}
+
 /// The music's pieces: each timed for the device's rate in [`TimedBuilder`]'s steps, and played as a
-/// [`MusicStream`] over the timed score's shared bytes. The maker keeps a reference to each
-/// timed score for as long as its piece is loaded, so a stream that leaves never frees one.
+/// [`MusicStream`](ascmearc_music::MusicStream) over the timed score's shared bytes. The maker keeps a
+/// reference to each timed score for as long as its piece is loaded, so a stream that leaves never frees one.
 #[derive(Debug, Default)]
 pub struct MusicMaker {
     rate: Option<u32>,
@@ -68,32 +143,77 @@ pub struct MusicMaker {
     band: Option<Band<Arc<[u8]>>>,
     /// What the band's helpers call first (the host's priority for a render thread).
     start: Option<fn()>,
+    /// The networks' artists, those of the sounds beside them, once a piece wants them: one cast for all
+    /// streams, so that what one performed is there for the next.
+    stage: Stage,
+    cast: Option<(Arc<Sounds>, Cast)>,
+    /// Who makes their breaths, of the host's threads too.
+    workshop: Option<Workshop>,
+}
+
+impl MusicMaker {
+    /// One whose artists are those of the `stage`'s sounds.
+    pub fn new(stage: Stage) -> Self {
+        Self {
+            stage,
+            ..Self::default()
+        }
+    }
+
+    /// Has the networks read, and their threads begun, if they are not.
+    fn engage(&mut self) -> Result<(), String> {
+        let sounds = (self.stage.with(|held| held.clone())).ok_or("there are no artists")?;
+        if !(self.cast.as_ref()).is_some_and(|(of, _)| Arc::ptr_eq(of, &sounds)) {
+            let cast = sounds.cast(ascmearc_assets::NETWORKS, 0);
+            self.cast = Some((Arc::clone(&sounds), cast.map_err(|e| e.to_string())?));
+        }
+        if self.workshop.is_none() {
+            let most = sounds.mix().music.ahead.most_workers as usize;
+            let workers = most.min(self.threads.saturating_sub(1));
+            let start = self.start.unwrap_or(|| {});
+            (self.workshop, self.band) = (Some(Workshop::new(workers, start)), None);
+        }
+        Ok(())
+    }
+
+    /// The cast as it plays at `quality`. With Auto a voice has as many players as at Medium, and fewer where
+    /// the machine does not keep up.
+    fn cast(&self, quality: Quality) -> Option<(Cast, &Workshop)> {
+        let ((sounds, cast), workshop) = (self.cast.as_ref()?, self.workshop.as_ref()?);
+        let mut cast = cast.clone();
+        cast.yields = quality == Quality::Auto;
+        cast.section = sounds.section(match quality {
+            Quality::Auto => 1,
+            Quality::Tier(tier) => tier.into(),
+        })?;
+        Some((cast, workshop))
+    }
 }
 
 impl StreamMaker for MusicMaker {
-    /// `bytes` is the client's request (`ascmearc_music::request`): the quality, then the
-    /// packed piece.
+    /// `bytes` is the client's request (`ascmearc_music::request`).
     fn load(&mut self, piece: u32, bytes: &[u8]) -> Result<(), String> {
-        let (quality, packed) = ascmearc_music::requested(bytes).map_err(|e| e.to_string())?;
-        let packed: Arc<[u8]> = Arc::from(packed);
-        self.pieces.insert(
-            piece,
-            Piece {
-                packed,
-                quality,
-                build: None,
-                timed: None,
-                budgets: 1,
-            },
-        );
+        let request = ascmearc_music::requested(bytes).map_err(|e| e.to_string())?;
+        let patches = Some(request.packed).filter(|packed| !packed.is_empty());
+        let plays = request
+            .sung
+            .or(patches)
+            .ok_or("a piece with nothing in it")?;
+        let held = Piece {
+            quality: request.quality,
+            plays: Packing::new(plays),
+            sung: request.sung.is_some(),
+            relief: patches.filter(|_| request.sung.is_some()).map(Packing::new),
+        };
+        self.pieces.insert(piece, held);
         Ok(())
     }
 
     fn open(&mut self, rate: u32) {
         if self.rate != Some(rate) {
             self.rate = Some(rate);
-            for piece in self.pieces.values_mut() {
-                (piece.build, piece.timed) = (None, None);
+            for packing in self.pieces.values_mut().flat_map(Piece::packings) {
+                (packing.build, packing.timed) = (None, None);
             }
         }
     }
@@ -102,50 +222,57 @@ impl StreamMaker for MusicMaker {
         let (Some(rate), Some(held)) = (self.rate, self.pieces.get_mut(&piece)) else {
             return Step::Failed(format!("piece {piece} is not loaded, or no device is open"));
         };
-        if held.timed.is_some() {
-            return Step::Done(());
+        let (quality, sung) = (held.quality, held.sung);
+        if let Some(packing) = held.packings().find(|packing| packing.timed.is_none()) {
+            return match packing.step(rate, quality) {
+                Step::Done(()) => Step::More,
+                other => other,
+            };
         }
-        let build = match &mut held.build {
-            Some(build) => build,
-            None => match TimedBuilder::new(Arc::clone(&held.packed), rate, held.quality) {
-                Ok(build) => held.build.insert(build),
-                Err(e) => return Step::Failed(e.to_string()),
-            },
-        };
-        match build.step() {
-            Progress::More => Step::More,
-            Progress::Done(timed) => {
-                held.budgets = build.budgets().unwrap_or(1);
-                (held.build, held.timed) = (None, Some(timed.shared()));
-                Step::Done(())
-            }
-            Progress::Failed(e) => {
-                held.build = None;
-                Step::Failed(e.to_string())
-            }
+        match sung.then(|| self.engage()) {
+            Some(Err(why)) => Step::Failed(why),
+            _ => Step::Done(()),
         }
     }
 
-    /// A stream on as many threads as its piece costs budgets, at most the host's: one renders
-    /// on the render thread alone, more on a handle of the band ([`Band::limited`]).
+    /// A stream on as many threads as its piece costs budgets, at most the host's but for the workshop's: one
+    /// renders on the render thread alone, more on a handle of the band ([`Band::limited`]).
     fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>> {
-        let held = self.pieces.get(&piece)?;
-        let timed = held.timed.clone()?;
-        let threads = (held.budgets as usize).min(self.threads);
         let mark = match resume {
             None => None,
             Some(mark) => Some(ascmearc_sfx::music::mark(mark.0)?),
         };
-        if threads <= 1 {
-            let stream = MusicStream::with_crew(timed, mark, InTurn(1)).ok()?;
-            return Some(Box::new(Playing(stream)));
+        if self.pieces.get(&piece)?.sung {
+            self.engage().ok()?;
         }
-        let (most, start) = (self.threads, self.start.unwrap_or(|| {}));
-        let band = self
-            .band
-            .get_or_insert_with(|| Band::with_start(most, start));
-        let stream = MusicStream::with_crew(timed, mark, band.limited(threads)).ok()?;
-        Some(Box::new(Playing(stream)))
+        let held = self.pieces.get(&piece)?;
+        let timed = held.plays.timed.clone()?;
+        let relief = held.relief.as_ref().and_then(|relief| relief.timed.clone());
+        let costs = [Some(&held.plays), held.relief.as_ref()];
+        let costs = costs.into_iter().flatten().map(|packing| packing.budgets);
+        let workers = self.workshop.as_ref().map_or(0, Workshop::threads);
+        let most = self.threads.saturating_sub(workers);
+        let threads = (costs.max()? as usize).min(most);
+        let (sung, quality) = (held.sung, held.quality);
+        if threads > 1 && self.band.is_none() {
+            self.band = Some(Band::with_start(most, self.start.unwrap_or(|| {})));
+        }
+        let cast = match sung {
+            true => Some(self.cast(quality)?),
+            false => None,
+        };
+        if let Some(band) = self.band.as_ref().filter(|_| threads > 1) {
+            let relief = relief.map(|timed| (timed, band.limited(threads)));
+            let stream = Playing::new((timed, band.limited(threads)), mark, cast, relief)?;
+            return Some(Box::new(stream));
+        }
+        let relief = relief.map(|timed| (timed, InTurn(1)));
+        Some(Box::new(Playing::new(
+            (timed, InTurn(1)),
+            mark,
+            cast,
+            relief,
+        )?))
     }
 
     fn forget(&mut self, piece: u32) {
@@ -159,36 +286,7 @@ impl StreamMaker for MusicMaker {
         self.start = Some(start);
         if self.threads != threads {
             self.threads = threads;
-            self.band = None;
+            (self.band, self.workshop) = (None, None);
         }
-    }
-}
-
-/// A piece sounding, as the seam's stream.
-struct Playing<C>(MusicStream<Arc<[u8]>, C>);
-
-impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
-    fn rears(&self) -> bool {
-        self.0.rears()
-    }
-
-    fn ready(&mut self, frames: usize, hurry: bool) -> bool {
-        self.0.ready(frames, hurry)
-    }
-
-    fn late_work(&mut self) -> bool {
-        self.0.late_work()
-    }
-
-    fn render(&mut self, out: &mut [f32]) -> bool {
-        self.0.render(out)
-    }
-
-    fn set(&mut self, control: u16, value: f32) {
-        ascmearc_sfx::music::set(&mut self.0, control, value);
-    }
-
-    fn mark(&self) -> Mark {
-        Mark(ascmearc_sfx::music::words(self.0.mark()))
     }
 }

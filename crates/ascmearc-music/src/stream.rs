@@ -136,6 +136,11 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         self.chorus.as_mut().is_some_and(Chorus::late_work)
     }
 
+    /// How many voices of the networks fell silent for want of time since it was last asked.
+    pub fn lost(&mut self) -> u64 {
+        self.chorus.as_mut().map_or(0, Chorus::lost)
+    }
+
     /// Whether a cast that [yields](Cast::yields) is down to one player a voice and the machine still does not
     /// keep up: time for the piece without networks.
     pub fn overtaxed(&self) -> bool {

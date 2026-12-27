@@ -207,16 +207,23 @@ impl Sounds {
     /// `files` by their names, as they are in `music/networks/`. It takes a while: never on the game's
     /// thread.
     pub fn cast(&self, files: &[(&str, &[u8])], tier: usize) -> Result<Cast, Refused> {
-        let all = (self.artists.all).ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
-        let section = Section {
+        let all = self.artists.all.zip(self.section(tier));
+        let (all, section) = all.ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
+        Ok(Cast::new(self.artists(files)?, all.draws.into(), section))
+    }
+
+    /// How those who share a voice are made at a tier: for a [`Cast`] that is there, which so keeps what it
+    /// performed. `None` where there are no artists.
+    pub fn section(&self, tier: usize) -> Option<Section> {
+        let all = self.artists.all?;
+        Some(Section {
             players: all.players[tier.min(TIERS - 1)],
             copies: all.copies,
             wide: all.wide,
             late: all.late,
             wander: all.wander,
             turns: all.turns,
-        };
-        Ok(Cast::new(self.artists(files)?, all.draws.into(), section))
+        })
     }
 
     fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {

@@ -226,6 +226,10 @@ pub trait Stream: Send {
     fn late_work(&mut self) -> bool {
         false
     }
+    /// How many of its voices fell silent for want of time since it was last asked: for the log.
+    fn lost(&mut self) -> u64 {
+        0
+    }
     /// The next frames, interleaved ([`Stream::rears`] says how many samples a frame), at the
     /// device's rate: `out` is wholly written.
     /// It allocates nothing, frees nothing, locks nothing, and does no I/O when it is on the
@@ -253,6 +257,10 @@ impl<T: Stream + ?Sized> Stream for Box<T> {
 
     fn late_work(&mut self) -> bool {
         (**self).late_work()
+    }
+
+    fn lost(&mut self) -> u64 {
+        (**self).lost()
     }
 
     fn render(&mut self, out: &mut [f32]) -> bool {

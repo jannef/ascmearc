@@ -353,7 +353,8 @@ fn pack_piece(
     let read = PackedPiece::read(&packed)
         .map_err(|e| Refused::new(path, format!("cannot be read back: {e}")))?;
     let (peak, size) = (read.peak, read.timed_size());
-    let beside = (sung.as_ref()).map_or(0, |sung| timed_size(sung));
+    let beside = (sung.as_ref()).map_or(Ok(0), |sung| ascmearc_music::timed_size(sung));
+    let beside = beside.map_err(|e| Refused::new(path, e.to_string()))?;
     let size = size.max(beside);
     if size as u64 > u64::from(limits.piece_kib) * 1024 {
         return Err(Refused::new(
