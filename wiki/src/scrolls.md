@@ -51,6 +51,30 @@ one, unread. If you fail, the ten minutes are gone and the scroll stays a label.
 again. Every check earns [training marks](skills.md#improving-a-skill) in Decipher script, just as
 reading does.
 
+## When a creature reads
+
+A creature that carries a scroll may read it at you. [Cultists](creatures.md#creature-cultist) are
+the ones to watch: some carry a fireball or a frost. A [thief](creature-tricks.md#thieves) may read
+a scroll it took from you. A scroll it read does not fall where it dies.
+
+It always knows what it carries, and it reads for the same reasons a creature casts its own
+[spells](creature-tricks.md#spells):
+
+- **Below half its [hit points](hit-points.md#hit-points)**, a scroll that heals. It may heal a
+  friend beside it too.
+- **To make itself stronger or safer**, if it is not so already.
+- **Against you**, a scroll that harms or hinders, when you are in reach. It never reads one whose
+  area would catch a friend. After an area scroll it waits a while before the next.
+
+It must [make the scroll out](#making-out-a-scroll) as you must, and it tries only one it would
+make out more often than not. If it fails, it has lost its turn and still has the scroll. Beasts
+never read, nor does anyone who is [Silenced](status-list.md#status-silenced). Scrolls that call
+creatures, teleport, identify, or cure a disease are of no use to a creature, and so is the scroll
+of restoration.
+
+If you see a creature read a scroll, you learn its kind: "The cultist reads a scroll labelled
+ZUNBAR. It is a scroll of fireball."
+
 ## Unknown scrolls
 
 A scroll you have never read shows a **label** instead of its name: "a scroll labelled ZUNBAR",

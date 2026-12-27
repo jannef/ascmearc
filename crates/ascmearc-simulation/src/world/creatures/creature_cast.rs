@@ -33,7 +33,7 @@
 //! creature.
 //!
 //! **Area spells are paced**: having chosen one that harms (a burst, a cone, a line, or Chain
-//! lightning's arcs; `creature_spells.rs::harms_an_area`), it chooses no other for
+//! lightning's arcs; `creature_spells.rs::harms_an_area`), a scroll's too, it chooses no other for
 //! `[creature_area_spell]` seconds of `data/rules/tuning.toml`, or until the fight is over for it
 //! ([`crate::world::turn::actor::Mind::no_area_until`]). It is a choice, no rule of casting.
 //!
@@ -63,7 +63,7 @@ use crate::world::{Actor, ActorId, World};
 
 /// What a spell is cast for, the most pressing first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Moment {
+pub(super) enum Moment {
     /// Someone is badly hurt.
     Hurt,
     /// Before the first blow.
@@ -87,21 +87,29 @@ impl World {
     fn castable_now(&self, id: ActorId) -> Vec<SpellId> {
         let me = &self.state.actors[&id];
         let mut known = me.spells_known(&self.content).peekable();
-        if known.peek().is_none()
-            || self.state.current().kind() == LevelKind::Overworld
-            || self.hushed(id)
-        {
+        if known.peek().is_none() || !self.spells_go(id) {
             return Vec::new();
         }
-        let paced = (me.mind.no_area_until).is_some_and(|until| self.state.time < until);
         known
             .filter(|&spell| {
-                let ability = Ability::Spell(spell);
-                !(paced && harms_an_area(self.content.spell(spell)))
-                    && ability.purpose(&self.content).1.is_none()
-                    && ability.fit(me, &self.content) == Fit::Ready
+                self.considers(me, spell)
+                    && Ability::Spell(spell).fit(me, &self.content) == Fit::Ready
             })
             .collect()
+    }
+
+    /// Whether a creature's spell goes off where creature `id` stands: none on the overworld or in
+    /// a unique's silence.
+    pub(super) fn spells_go(&self, id: ActorId) -> bool {
+        self.state.current().kind() != LevelKind::Overworld && !self.hushed(id)
+    }
+
+    /// Whether `me` considers `spell` now, its own or a scroll's: one creatures cast, and no
+    /// harmful area spell too soon after another (module docs).
+    pub(super) fn considers(&self, me: &Actor, spell: SpellId) -> bool {
+        let paced = (me.mind.no_area_until).is_some_and(|until| self.state.time < until);
+        !(paced && harms_an_area(self.content.spell(spell)))
+            && Ability::Spell(spell).purpose(&self.content).1.is_none()
     }
 
     /// The spell creature `id` casts now, fighting `target` on `at`, and on whom (module docs).
@@ -125,7 +133,7 @@ impl World {
 
     /// The moment `spell` is for, cast by creature `id` now, and on whom; `None` if this is no
     /// such moment (module docs).
-    fn suits_now(
+    pub(super) fn suits_now(
         &self,
         id: ActorId,
         spell: SpellId,
@@ -161,10 +169,13 @@ impl World {
     /// Creature `id` chose `plan`: after a harmful area spell it chooses no other for a while
     /// (module docs).
     pub(super) fn paces_area_spells(&mut self, id: ActorId, plan: Plan) {
-        let Plan::Cast { spell, .. } = plan else {
-            return;
+        let spell = match plan {
+            Plan::Cast { spell, .. } => Some(spell),
+            Plan::Read { item, .. } => (self.state.actors[&id].inventory.get(item))
+                .and_then(|stack| self.content.object(stack.object).read.as_ref()?.spell()),
+            _ => None,
         };
-        if harms_an_area(self.content.spell(spell))
+        if spell.is_some_and(|spell| harms_an_area(self.content.spell(spell)))
             && let Some(me) = self.state.actors.get_mut(&id)
         {
             let pace = u64::from(self.content.tuning().creature_area_spell.seconds);

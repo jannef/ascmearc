@@ -86,6 +86,6 @@ impl World {
             stack.use_charge();
             stack.clone()
         });
-        self.learn_by_use(&wand, msg::magic::ZAP);
+        self.learn_by_use(self.state.player, &wand, msg::magic::ZAP);
     }
 }

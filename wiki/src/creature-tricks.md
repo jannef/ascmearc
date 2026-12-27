@@ -26,7 +26,7 @@ casts spells strikes you instead of casting when it is beside you with its theft
 you.
 
 A thief does not run. It fights on with your things in its pack, and they fall where it dies, as
-anything a creature carries does. A [potion](potions.md#when-a-creature-drinks) it may drink first. The message log names what it took, so you know what to look
+anything a creature carries does. A [potion](potions.md#when-a-creature-drinks) it may drink first, and a [scroll](scrolls.md#when-a-creature-reads) it may read. The message log names what it took, so you know what to look
 for. If you cannot see it, "Something" snatches it.
 
 {{#include generated/creature-thieves.md}}

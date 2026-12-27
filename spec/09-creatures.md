@@ -15,7 +15,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A creature hostile to the player never steps into a sanctuary from outside. It may still strike or shoot into one.
 - What a creature has in mind (last seen, noise, post) is world state and is saved.
 - Creatures know nothing of traps, hidden or known. Luring them onto traps is a tactic.
-- Creatures never open or break chests, never dig, never pick locks. They drink the potions they carry when hurt, as a fight begins, or to get away, by the player's own rules, and never one that would harm them. A held or webbed creature struggles free by the player's check (#2582).
+- Creatures never open or break chests, never dig, never pick locks. They drink the potions they carry when hurt, as a fight begins, or to get away, by the player's own rules, and never one that would harm them. They read the scrolls they carry the same way, when they would cast that spell, if they are likely to make it out. A held or webbed creature struggles free by the player's check (#2582).
 
 ## Stair followers
 

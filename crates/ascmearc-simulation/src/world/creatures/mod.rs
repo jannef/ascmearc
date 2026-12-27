@@ -19,6 +19,7 @@ pub(in crate::world) mod parley;
 pub(in crate::world) mod path;
 pub(in crate::world) mod pursuer;
 mod rooted;
+mod scroll;
 pub(in crate::world) mod snatch;
 pub(in crate::world) mod spawn;
 mod spin;

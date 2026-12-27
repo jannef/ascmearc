@@ -118,7 +118,7 @@ impl World {
             return self.refuse(msg::magic::NO_MANA_FOR_ROD);
         }
         if let Some(used) = self.state.player().inventory.get(item).cloned() {
-            self.learn_by_use(&used, msg::magic::ZAP);
+            self.learn_by_use(player, &used, msg::magic::ZAP);
         }
         match effect.does {
             RodDoes::Dig { power } => self.rod_dig(effect, (here, at, reach), power, events),

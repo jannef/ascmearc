@@ -1,5 +1,5 @@
 //! Making out a scroll (the skill uses design §6.6): whether the
-//! reading the player has asked for, with nothing left to refuse it, goes ahead.
+//! reading asked for, with nothing left to refuse it, goes ahead, whoever reads.
 //!
 //! A scroll of a spell the reader knows reads at once: no draw, and [`Use::Decipher`] still marks
 //! (a trained skill only, as any mark; a scroll they wrote themselves too). Every other read is a
@@ -28,7 +28,7 @@
 //! nothing (`scribe.rs`), and casting a spell one knows needs no scroll.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content, Reading, SpellId};
+use crate::content::{ActionKind, Content, Reading};
 use crate::lang::Msg;
 use crate::msg;
 use crate::object::Stack;
@@ -37,38 +37,46 @@ use crate::scroll_label::Lore;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::world::crafting::work::{Job, Task, Work};
-use crate::world::{Spent, World};
+use crate::world::{Actor, ActorId, Spent, World};
 
 impl World {
-    /// The player tries to make out a scroll of `spell` of `difficulty` (`None`: no spell behind
-    /// it, `no_spell`): a check, unless they know the spell, which trains Decipher script (module
-    /// docs). Whether they did; `false` has said so.
-    pub(super) fn make_out_scroll(
-        &mut self,
-        spell: Option<SpellId>,
-        difficulty: Option<u8>,
-    ) -> bool {
-        let content = self.content.clone();
-        let rules = content.decipher();
-        let me = self.state.player();
-        if spell.is_some_and(|s| me.knows_spell(&content, s)) {
-            self.train(Use::Decipher);
-            return true;
+    /// What actor `me` adds to its check to make out a scroll of `reading`, and the difficulty it
+    /// is made against; `None`: it knows the spell, and reads it with no check (module docs).
+    pub(in crate::world) fn makes_out_by(
+        &self,
+        me: &Actor,
+        reading: &Reading,
+    ) -> Option<(i32, i32)> {
+        let content = &self.content;
+        if (reading.spell()).is_some_and(|s| me.knows_spell(content, s)) {
+            return None;
         }
         // Untrained, the skill does nothing: not even what an item adds to it.
-        let skill = match me.skills.trains_effect(&content, Effect::Decipher) {
-            true => me.skill_effect(&content, Effect::Decipher),
+        let skill = match me.skills.trains_effect(content, Effect::Decipher) {
+            true => me.skill_effect(content, Effect::Decipher),
             false => 0,
         };
-        let bonus = me.check_modifier(&content, Stat::Intelligence) + skill;
-        let made = crate::check::check(
-            &mut draw!(self, "decipher/player"),
-            bonus,
-            rules.difficulty(difficulty),
-        );
-        self.train(Use::Decipher);
-        if !made {
-            self.say(msg::magic::WRITING_SWIMS);
+        let bonus = me.check_modifier(content, Stat::Intelligence) + skill;
+        let difficulty = content.decipher().difficulty(reading.difficulty(content));
+        Some((bonus, difficulty))
+    }
+
+    /// Actor `by` tries to make out a scroll of `reading`: a check, unless they know its spell,
+    /// which trains the player's Decipher script (module docs). Whether they did; the player is
+    /// told when they did not.
+    pub(super) fn make_out_scroll(&mut self, by: ActorId, reading: &Reading) -> bool {
+        let made = match self.makes_out_by(&self.state.actors[&by], reading) {
+            None => true,
+            Some((bonus, difficulty)) => {
+                let key = self.state.actors.key(by);
+                crate::check::check(&mut draw!(self, "decipher/{key}"), bonus, difficulty)
+            }
+        };
+        if by == self.state.player {
+            self.train(Use::Decipher);
+            if !made {
+                self.say(msg::magic::WRITING_SWIMS);
+            }
         }
         made
     }
@@ -140,14 +148,10 @@ impl World {
             self.say(msg::magic::NOTHING_LEFT_TO_MAKE_OUT);
             return;
         }
-        let (spell, difficulty) = match content.object(object).read.as_ref() {
-            Some(Reading::Cast(scroll)) => (
-                Some(scroll.spell),
-                Some(content.spell(scroll.spell).difficulty),
-            ),
-            _ => (None, None),
+        let Some(reading) = &content.object(object).read else {
+            return;
         };
-        if !self.make_out_scroll(spell, difficulty) {
+        if !self.make_out_scroll(self.state.player, reading) {
             return;
         }
         self.learn_scroll(object);

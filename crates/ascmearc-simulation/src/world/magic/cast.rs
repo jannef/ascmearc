@@ -65,7 +65,7 @@
 //! the kinds only they cast.
 //!
 //! A scroll read and a wand used cast through the same path at their own rungs, paid by the
-//! scroll or a charge instead of mana ([`World::read_cast`], [`World::wand_cast`]).
+//! scroll or a charge instead of mana ([`World::read_scroll`], [`World::wand_cast`]).
 //!
 //! A cast is refused, taking no time and no mana, without the spell, without the mana, without its
 //! material, without the cell it asks, and where it cannot go (out of range, no one there to hex or touch, a
@@ -82,14 +82,12 @@
 use super::spell::mark_cast;
 use super::spell_rung::CastBy;
 use crate::ability::{Ability, Fit, Unavailable};
-use crate::action::position_text;
 use crate::action::{AttackKind, Event, ReadTarget, SpellCast, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::{
-    Component, Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose,
-    StatusId, Trait, TrapNoise, merge_rider,
+    Component, Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellId,
+    SpellPurpose, SpellScroll, StatusId, Trait, TrapNoise, merge_rider,
 };
-use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};
 use crate::dice::Roll;
 use crate::geom::Pos;
@@ -270,32 +268,6 @@ impl World {
         self.echo_cast(cast, events);
     }
 
-    /// The player reads the scroll in inventory stack `item`, which casts `spell` at its own
-    /// `rungs`: the cast path's, but paid by the scroll, not mana,
-    /// and never refused for what the player knows or holds. Whether it went off (`false`: the
-    /// scroll is kept, no time).
-    pub(super) fn read_cast(
-        &mut self,
-        item: usize,
-        (spell, rungs): (SpellId, u8),
-        target: Option<ReadTarget>,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let content = self.content.clone();
-        let def = content.spell(spell);
-        let usage = format!("read:{}", position_text(item));
-        let at = match cast_aim(def, target, &usage, self.player_pos()) {
-            Ok(at) => at,
-            Err(why) => {
-                self.say(why);
-                return false;
-            }
-        };
-        let pay = Pay::Scroll(item, rungs);
-        let cast = Cast::settle(self.state.player(), &content, (spell, def), pay);
-        self.perform(&cast, at, events)
-    }
-
     /// The player uses the wand in inventory stack `item`, which casts `spell` at its own
     /// `rungs` at cell `at`: the cast path's, paid by a
     /// charge, not mana, and never refused for what the player knows or holds. Whether it went
@@ -316,8 +288,7 @@ impl World {
 
     /// The player casts `cast` at `target`, once nothing refuses it ([`World::may_go_off`]): it
     /// is paid for, said, and does what its kind does. Whether it was cast; else it is said why
-    /// not, and nothing is spent. A scroll read is said kept by Scroll savant afterwards, and a
-    /// death by it is put down to the scroll.
+    /// not, and nothing is spent.
     pub(super) fn perform(
         &mut self,
         cast: &Cast<'_>,
@@ -331,17 +302,11 @@ impl World {
         if self.pay_cast(cast) {
             self.goes_off(cast, target, events);
         }
-        if let Some(read) = cast.read.get() {
-            if read.kept && self.state.death.is_none() {
-                self.say(msg::magic::WRITING_DOES_NOT_FADE);
-            }
-            self.died_undealt(Cause::Scroll(read.object));
-        }
         true
     }
 
     /// The cell `by`'s cast at `target` goes to: its own for one on a stack.
-    fn aimed_cell(&self, by: ActorId, target: ReadTarget) -> Pos {
+    pub(super) fn aimed_cell(&self, by: ActorId, target: ReadTarget) -> Pos {
         match target {
             ReadTarget::Cell(at) => at,
             ReadTarget::Item(_) => self.state.actors[&by].pos,
@@ -350,7 +315,7 @@ impl World {
 
     /// Whether the player's `cast` may go off at `target`, by its kind (module docs), or what
     /// they are told of why not. Asked before anything is paid; it changes nothing.
-    fn may_go_off(&self, cast: &Cast<'_>, target: ReadTarget) -> Result<(), Msg> {
+    pub(super) fn may_go_off(&self, cast: &Cast<'_>, target: ReadTarget) -> Result<(), Msg> {
         let (def, at) = (cast.def, self.aimed_cell(cast.by, target));
         match def.kind {
             SpellPurpose::Buff => Ok(()),
@@ -407,11 +372,9 @@ impl World {
     }
 
     /// Pays for `cast` as nothing refuses it any more: the caster's mana, then its Spellcraft
-    /// check (`miscast.rs`), or the scroll read (used up, unless Scroll savant keeps it, said
-    /// as read, and its type learned), or the wand's charge; what came of the check and the
-    /// reading is kept on the cast. Whether it goes off: a cast that fizzles does not, nor a
-    /// scroll the reader fails to make out (`decipher.rs`), and the caller ends the cast there,
-    /// its time spent and nothing else.
+    /// check (`miscast.rs`), whose miscast is kept on the cast, or the wand's charge. Whether it
+    /// goes off: a cast that fizzles does not, and the caller ends it there, its time spent and
+    /// nothing else.
     #[must_use]
     pub(in crate::world) fn pay_cast(&mut self, cast: &Cast<'_>) -> bool {
         match cast.pay {
@@ -424,25 +387,9 @@ impl World {
                     self.spend_material(cast.by, material);
                 }
             }
-            Pay::Scroll(item, _) => {
-                let spell = self.content.spell_id(&cast.def.id);
-                if !self.make_out_scroll(spell, Some(cast.def.difficulty)) {
-                    return false;
-                }
-                let stacks = self.state.player().inventory.len();
-                let Some((scroll, kept)) = self.use_up(item) else {
-                    return false;
-                };
-                self.learn_by_use(&scroll, msg::magic::READ_THE);
-                cast.read.set(Some(ScrollRead {
-                    object: scroll.object,
-                    kept,
-                    last: self.state.player().inventory.len() < stacks,
-                }));
-            }
             Pay::Wand(item, _) => self.use_charge(item),
-            // The flask broke as it landed (`flask.rs`).
-            Pay::Flask | Pay::Power | Pay::Echo => {}
+            // The scroll was read (`read.rs`), the flask broke as it landed (`flask.rs`).
+            Pay::Scroll(_) | Pay::Flask | Pay::Power | Pay::Echo => {}
         }
         true
     }
@@ -508,16 +455,10 @@ impl World {
     }
 
     /// Identify: the truth of the inventory stack `target`, as the scroll of identify told it
-    /// ([`World::identify`]). A scroll read on its own stack identifies nothing more: the read
-    /// named it.
+    /// ([`World::identify`]).
     fn cast_identify(&mut self, cast: &Cast<'_>, target: ReadTarget, events: &mut Vec<Event>) {
         let ReadTarget::Item(on) = target else {
             return;
-        };
-        let on = match (cast.pay, cast.read.get()) {
-            (Pay::Scroll(item, _), _) if on == item => return,
-            (Pay::Scroll(item, _), Some(read)) if on > item && read.last => on - 1,
-            _ => on,
         };
         if matches!(self.identify(on), crate::world::Identified::Now(_)) {
             self.train_stat(crate::content::StatUse::Identified);
@@ -990,8 +931,8 @@ impl World {
 enum Pay {
     /// The caster's mana: what it gives [`World::spend_mana`].
     Mana(ManaPrice),
-    /// The scroll read from this inventory stack, which casts at these rungs.
-    Scroll(usize, u8),
+    /// A scroll, read out before the cast, which casts at these rungs.
+    Scroll(u8),
     /// A charge of the wand in this inventory stack, which casts at these rungs.
     Wand(usize, u8),
     /// A flask, thrown and shattered (`flask.rs`): gone before the cast.
@@ -1008,7 +949,7 @@ impl Pay {
     fn cast_by(self) -> CastBy {
         match self {
             Pay::Mana(_) | Pay::Flask | Pay::Power | Pay::Echo => CastBy::Own,
-            Pay::Scroll(_, rungs) => CastBy::Scroll(rungs),
+            Pay::Scroll(rungs) => CastBy::Scroll(rungs),
             Pay::Wand(_, rungs) => CastBy::Wand(rungs),
         }
     }
@@ -1034,23 +975,11 @@ pub(in crate::world) struct Cast<'c> {
     pub(in crate::world) riders: Vec<(StatusId, u16)>,
     /// A buff's or a hex's degrees, a summon's minutes ([`Actor::spell_degrees`]).
     pub(in crate::world) degrees: Option<u16>,
-    /// The scroll read, once paid.
-    read: Cell<Option<ScrollRead>>,
     /// What it came to, as its kind fills it ([`World::spell_landed`]), for its marks.
     outcome: Cell<Outcome>,
     /// The miscast its Spellcraft check drew as it was paid ([`World::check_cast`]), until
     /// [`World::after_cast`] takes it.
     pub(in crate::world) checked: Cell<Option<Miscast>>,
-}
-
-/// A scroll read as its cast was paid.
-#[derive(Clone, Copy, Debug)]
-struct ScrollRead {
-    object: ObjectId,
-    /// Whether Scroll savant kept it.
-    kept: bool,
-    /// Whether it was the last of its stack: the stacks after it moved a place up.
-    last: bool,
 }
 
 /// What a cast came to, for its school's marks ([`World::practise_cast`]): whether it landed on
@@ -1103,6 +1032,12 @@ impl<'c> Cast<'c> {
         self.pay.cast_by()
     }
 
+    /// `reader`'s cast of the spell of `scroll`, which pays for it.
+    pub(super) fn of_scroll(reader: &Actor, content: &'c Content, scroll: &SpellScroll) -> Self {
+        let spell = (scroll.spell, content.spell(scroll.spell));
+        Self::settle(reader, content, spell, Pay::Scroll(scroll.rungs))
+    }
+
     /// `caster`'s own spell once more, by its miscast (`miscast.rs`) or its bargain (`echo.rs`).
     pub(in crate::world) fn echo(
         caster: &Actor,
@@ -1133,7 +1068,6 @@ impl<'c> Cast<'c> {
             reroll: 0,
             degrees: splash.degrees,
             riders: Vec::new(),
-            read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),
             checked: Cell::new(None),
         }
@@ -1163,7 +1097,6 @@ impl<'c> Cast<'c> {
             reroll: 0,
             degrees: None,
             riders: Vec::new(),
-            read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),
             checked: Cell::new(None),
         }
@@ -1192,7 +1125,6 @@ impl<'c> Cast<'c> {
             reroll: mods.reroll,
             degrees: caster.spell_degrees_with(def, &mods),
             riders: mods.riders,
-            read: Cell::new(None),
             outcome: Cell::new(Outcome::default()),
             checked: Cell::new(None),
         }
@@ -1202,7 +1134,7 @@ impl<'c> Cast<'c> {
 /// Where a cast of `def` goes from the cell `here`: there for a spell on oneself, else the
 /// `target` it was given: a cell for an aimed one, a stack for one on a stack. For one without
 /// what it asks, why not (`usage`: the action text that would name one).
-fn cast_aim(
+pub(super) fn cast_aim(
     def: &SpellData,
     target: Option<ReadTarget>,
     usage: &str,
