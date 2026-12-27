@@ -80,9 +80,10 @@ impl World {
         };
         let held = self.state.actors[&target].effects.has(status);
         self.afflict(target, status, 1, Some(attacker), events);
-        let at = self.state.actors[&target].pos;
-        if !held && attacker == self.state.player && self.perception.sees_actors_at(at) {
-            let who = self.called_phrase(&self.state.actors[&target]);
+        if !held
+            && attacker == self.state.player
+            && let Some(who) = self.seen_phrase(&self.state.actors[&target])
+        {
             // Said after the blow's own report ("You hit the kobold.").
             (self.action.news).push(Msg::new(msg::character::CAUGHT_IN_GRIP).role("who", who));
         }

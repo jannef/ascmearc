@@ -571,13 +571,12 @@ impl World {
             }
         } else {
             let them = &self.state.actors[&target];
-            let line = match cast.by == self.state.player {
-                true => Some(msg::magic::LOOKS_BETTER),
-                false => (self.perception.sees_actors_at(them.pos))
-                    .then_some(msg::creatures::LOOKS_BETTER),
+            // The player's own touch is told whatever they see of whom it heals.
+            let told = match cast.by == self.state.player {
+                true => Some((msg::magic::LOOKS_BETTER, self.called_phrase(them))),
+                false => (self.seen_phrase(them)).map(|who| (msg::creatures::LOOKS_BETTER, who)),
             };
-            if let Some(line) = line {
-                let who = self.called_phrase(them);
+            if let Some((line, who)) = told {
                 self.say(Msg::new(line).role("who", who));
             }
         }

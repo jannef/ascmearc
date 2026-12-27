@@ -128,11 +128,11 @@ impl World {
             let fright = self.lay_status(Some(cast.by), id, (status, degrees), fear, events);
             let them = &self.state.actors[&id];
             // The player's own is said by the status's words.
-            if id != self.state.player && self.perception.sees_actors_at(them.pos) {
-                let who = self.called_phrase(them);
-                if let Some(line) = self.hex_words(cast, who, status, fright) {
-                    self.say(line);
-                }
+            if id != self.state.player
+                && let Some(who) = self.seen_phrase(them)
+                && let Some(line) = self.hex_words(cast, who, status, fright)
+            {
+                self.say(line);
             }
             self.spell_landed(cast, id, self.suffers(id, status));
         }

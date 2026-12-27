@@ -529,8 +529,7 @@ impl World {
         blow: FreeBlow,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
-        let seen = (self.state.actors.get(&blow.at))
-            .is_some_and(|a| self.perception.sees_actors_at(a.pos));
+        let seen = (self.state.actors.get(&blow.at)).is_some_and(|a| self.sees_doer(a.id, a.pos));
         if blow.by != self.state.player || !blow.kind.out_of_turn() {
             return self.strike_more(blow, seen, events);
         }

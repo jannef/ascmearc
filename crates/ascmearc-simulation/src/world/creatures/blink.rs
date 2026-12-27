@@ -83,7 +83,7 @@ impl World {
             return price;
         }
         self.afflict(id, blinks.status, blinks.degrees, None, events);
-        if self.perception.sees_actors_at(to) {
+        if self.sees_doer(id, to) {
             let player = self.state.player;
             let level = self.state.current_level.clone();
             let beside = match self.state.actor_at(&level, at) {

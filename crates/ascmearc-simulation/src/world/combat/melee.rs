@@ -230,9 +230,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
         let first = MeleeBlow::plain(self.state.actors.get(&by)?, &self.content);
-        let seen = self
-            .perception
-            .sees_actors_at(self.state.actors.get(&at)?.pos);
+        let seen = self.sees_doer(at, self.state.actors.get(&at)?.pos);
         let attack = MeleeAttack {
             more: true,
             feints: true,

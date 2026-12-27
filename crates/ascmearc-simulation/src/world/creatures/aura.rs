@@ -155,7 +155,7 @@ impl World {
         if player && had.is_none() && began {
             let at = self.state.actors[&id].pos;
             // Lines of data, said by their keys (`docs/dev/localization.md` "Lines of data").
-            let line = if self.perception.sees_actors_at(at) {
+            let line = if self.sees_doer(id, at) {
                 let bearer = Phrase::id(format!("creature:{}", def.id));
                 Some(Arg::said(touch_key(def.words(), false)).with(TOUCH_SOURCE, bearer))
             } else {

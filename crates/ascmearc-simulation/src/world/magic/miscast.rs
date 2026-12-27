@@ -195,8 +195,7 @@ impl World {
                 // A line of data, by its key (`docs/dev/localization.md` "Lines of data").
                 None => self.say(data_line::said(data_line::miscast_message(&entry.id))),
             }
-        } else if self.perception.sees_actors_at(here) {
-            let who = self.called_phrase(me);
+        } else if let Some(who) = self.seen_phrase(me) {
             match refused {
                 Some(why) => self.say(Msg::new(pit_refused_words(why).1).role("who", who)),
                 // A line of data, by its key (`docs/dev/localization.md` "Lines of data").

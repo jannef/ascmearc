@@ -77,8 +77,7 @@ impl World {
     /// sees it. Returns its price, a blow's.
     pub(in crate::world) fn swings_at_air(&mut self, id: ActorId) -> i64 {
         let price = self.blow_price(id);
-        if self.perception.shows(id) {
-            let who = self.called_phrase(&self.state.actors[&id]);
+        if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
             self.say(Msg::new(msg::creatures::SWINGS_AT_AIR).role("who", who));
         }
         self.make_noise(id, Act::Attack(AttackKind::Melee));
