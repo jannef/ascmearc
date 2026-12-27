@@ -233,3 +233,13 @@ fn every_parsing_case_survives_the_printer() {
         assert_eq!(print(&again.file), printed, "{name}");
     }
 }
+
+/// A `!` read loosely as a line-break is not closed by the decoration printed after it (found by
+/// the fuzzer, #4406).
+#[test]
+fn a_lone_bang_before_a_plus_decoration_survives_the_printer() {
+    let parsed = parse("X:\nI:abc-vers\nK:C\nABC|!DE+trill+G|").expect("it parses");
+    let printed = print(&parsed.file);
+    let again = parse(&printed).unwrap_or_else(|e| panic!("printed\n{printed}\n{e}"));
+    assert_eq!(dump(&again.file), dump(&parsed.file), "printed\n{printed}");
+}
