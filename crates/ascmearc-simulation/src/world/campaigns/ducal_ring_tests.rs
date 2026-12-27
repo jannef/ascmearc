@@ -95,7 +95,10 @@ fn the_ring_wards_its_wearer_off_the_stone() {
             wear_the_ring(&mut w);
         }
         let player = w.state.player;
-        afflict(&mut w, player, "stiffening", 4);
+        let stiffening = crate::test_support::status(&w, "stiffening");
+        let mut events = Vec::new();
+        w.afflict(player, stiffening, 4, None, &mut events);
+        w.perceive(&mut events);
         w
     };
     let warded = stone(true);

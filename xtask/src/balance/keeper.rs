@@ -5,7 +5,7 @@
 //! store, in the open shop, and fights to the death; the samples are whether they won and how
 //! many turns it lasted. A warrior (blade and shield), a wizard (the strongest bolt of their
 //! level, from as far as it reaches, then wherever they stand), and the warrior with a party of
-//! called beasts and elementals, each at levels 10, 25, and 40. Each drinks a potion of greater
+//! called beasts and elementals, each at levels 10, 25, 40, and 60. Each drinks a potion of greater
 //! healing (five carried) below two fifths of their hit points.
 
 use super::rig;
@@ -35,8 +35,8 @@ pub(super) enum Side {
 }
 
 /// What a character of a level brings: the values of a warrior's blade and style or a wizard's
-/// spell and spellcraft (the growth probes'), points over their starting stats, arms, the spell,
-/// and the party.
+/// spell and spellcraft (the growth probes'), points over their starting stats (a stat one lives
+/// by ends sixty levels at about 30), arms, the spell, and the party.
 #[derive(Clone, Copy)]
 pub(super) struct Kit {
     level: u8,
@@ -47,7 +47,7 @@ pub(super) struct Kit {
     party: &'static str,
 }
 
-const KITS: [Kit; 3] = [
+const KITS: [Kit; 4] = [
     Kit {
         level: 10,
         skill: 80,
@@ -66,7 +66,7 @@ const KITS: [Kit; 3] = [
     Kit {
         level: 25,
         skill: 130,
-        stats: 4,
+        stats: 6,
         arms: [
             "long_sword:mithril",
             "large_shield:mithril",
@@ -81,7 +81,23 @@ const KITS: [Kit; 3] = [
     Kit {
         level: 40,
         skill: 160,
-        stats: 6,
+        stats: 10,
+        arms: [
+            "long_sword:adamantium",
+            "large_shield:adamantium",
+            "full_plate:adamantium",
+            "great_helm:adamantium",
+            "gauntlets:adamantium",
+            "leather_boots",
+        ],
+        spell: "sunfire",
+        party: "ally:bear:2 ally:wolf:2 ally:greater_earth_elemental ally:greater_water_elemental \
+                ally:greater_air_elemental ally:greater_fire_elemental",
+    },
+    Kit {
+        level: 60,
+        skill: 200,
+        stats: 14,
         arms: [
             "long_sword:adamantium",
             "large_shield:adamantium",
@@ -215,17 +231,28 @@ pub(super) fn armed(
     let wizard = side == Side::Wizard;
     let class = if wizard { "wizard" } else { "warrior" };
     let mut w = rig::start(content, scenario, seed, &format!("human,{class}"));
+    // Their stats grow with their levels, whose hit points are of the Toughness they come with: half
+    // the points before, half after.
+    let (c, player) = (content.clone(), w.player_id());
+    let grow = |w: World, points: i32| {
+        rig::edit(w, |actors| {
+            let mut me = actors.get_mut(&player).expect("the player").edit(&c);
+            me.stats = me.stats.raised(|_| points);
+        })
+    };
+    let early = kit.stats / 2;
+    w = grow(w, early);
     // Experience is refused while a level's choices are due: each step spends them.
     let level = kit.level.min(content.experience().max_level());
     while w.player_level() < level {
         let xp = u32::from(w.player_level()) * 20;
         rig::act(&mut w, &format!("xp:{xp} levelup:auto"));
     }
+    w = grow(w, kit.stats - early);
     let arms: Vec<&str> = match wizard {
         true => vec!["quarterstaff", "robe", "leather_boots"],
         false => kit.arms.to_vec(),
     };
-    let (c, player) = (content.clone(), w.player_id());
     let mut w = rig::edit(w, |actors| {
         let me = actors.get_mut(&player).expect("the player");
         let mut stacks = Vec::new();
@@ -254,7 +281,6 @@ pub(super) fn armed(
         }
         let mut edit = me.edit(&c);
         edit.inventory.replace(stacks, Default::default(), &c);
-        edit.stats = edit.stats.raised(|_| kit.stats);
     });
     for (item, slot) in (0..arms.len()).zip(match wizard {
         true => &["main_hand", "body", "feet"][..],

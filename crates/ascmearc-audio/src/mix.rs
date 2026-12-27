@@ -149,6 +149,19 @@ pub enum Supply<B, S = Box<dyn Stream>> {
     Stop { slot: u8, fade: f32 },
 }
 
+impl<B, S> Supply<B, S> {
+    /// The stream slot it is for.
+    pub fn slot(&self) -> Option<u8> {
+        match self {
+            Supply::Buffer { .. } | Supply::Forget { .. } => None,
+            Supply::Start { slot, .. }
+            | Supply::Gain { slot, .. }
+            | Supply::Set { slot, .. }
+            | Supply::Stop { slot, .. } => Some(*slot),
+        }
+    }
+}
+
 /// What the mixer lets go of, with its name, for the set-up thread to free.
 #[derive(Debug, PartialEq)]
 pub enum Garbage<B, S = Box<dyn Stream>> {

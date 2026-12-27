@@ -1712,8 +1712,9 @@ map = '''
         let w = World::new(content, "hall", None).expect("hall");
         assert_eq!(
             describe(&w.perception(), Pos::new(2, 1), true),
-            "A shopkeeper (unhurt), on stone floor. The shopkeeper watches your hands with the \
-             calm of someone who has buried thieves."
+            "A shopkeeper (unhurt), wielding a spear and a small shield, wearing an iron helm and \
+             a chain mail shirt, on stone floor. The shopkeeper watches your hands with the calm \
+             of someone who has buried thieves."
         );
     }
 

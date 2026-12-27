@@ -102,7 +102,6 @@ impl World {
     pub(super) fn nearest_hostile(&mut self, caster: ActorId) -> Option<ActorId> {
         let me = self.state.actors.get(&caster)?;
         let (level, here) = (me.level, me.pos);
-        let player = self.state.player;
         let ids = self.state.in_focus(&level);
         let mut near: Vec<(i32, ActorId)> = (self.state.actors.of(&ids))
             .filter(|a| a.id != caster && a.hp > 0)
@@ -113,13 +112,7 @@ impl World {
             if !self.may_strike(caster, id) {
                 continue;
             }
-            let seen = if caster == player {
-                let at = self.state.actors[&id].pos;
-                self.perception.sees_actors_at(at)
-            } else {
-                self.sees_now(caster, id)
-            };
-            if seen {
+            if self.sees_now(caster, id) {
                 return Some(id);
             }
         }

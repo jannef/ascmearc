@@ -179,6 +179,8 @@ pub(super) struct CreatureSpec {
     /// each it is a type of its own (`content/layered.rs`).
     #[serde(default, deserialize_with = "CallingSpec::list")]
     pub callings: Vec<CallingSpec>,
+    /// The calling it rises by ([`super::Content::calling_of`]), one of `data/callings/`.
+    pub class: Option<String>,
     /// The race it is one of (`data/races.toml`), if any.
     #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     pub race: Option<String>,
@@ -734,6 +736,7 @@ impl CreatureSpec {
             factions: r.factions,
             alignment: self.alignment,
             race: self.race,
+            class: self.class,
             vision: r.vision,
             sight: self.sight,
             combat: self.combat,
@@ -887,6 +890,9 @@ pub struct CreatureDef {
     /// Gameplay: the race it is one of (an id in `data/races.toml`), if any: its people
     /// ([`super::Content::people_of`]).
     pub race: Option<String>,
+    /// Gameplay: the calling it rises by ([`super::Content::calling_of`]): its entry's own, or its
+    /// calling template's.
+    pub class: Option<String>,
     /// Its eyes, if it names any: an index into [`super::Content::vision_profiles`]
     /// ([`super::Content::vision_of`]).
     pub vision: Option<usize>,

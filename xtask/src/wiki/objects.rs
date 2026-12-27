@@ -10,6 +10,7 @@ use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::content::{BASE_TURN, Content, ItemClassId, ObjectDef, ObjectId, price};
 use ascmearc_simulation::object::format_weight;
 use ascmearc_simulation::text::and_list;
+use ascmearc_simulation::world::keep_pace;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -22,6 +23,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("restock.md", restock),
     ("shop-levels.md", shop_levels),
     ("keeper-growth.md", keeper_growth),
+    ("keeper-arms.md", keeper_arms),
     ("magic-worth.md", magic_worth),
     ("equipment.md", equipment),
     ("pack.md", pack),
@@ -230,11 +232,9 @@ pub(super) fn keeper_growth(content: &Content) -> String {
         "| Your highest level | Hit points | To hit | Damage | Defence |\n|---:|---:|---:|---:|---:|\n",
     );
     let keeper = &content.shops().keeper;
-    for level in [1, 10, 20, 30, 40, 50] {
+    for level in [1, 10, 20, 30, 40, 50, 60] {
         let mut actor = bare(content, keeper.creature);
-        let (carry, worn) = (keeper.carry.clone(), keeper.equipment.clone());
-        (actor.edit(content).inventory).replace(carry, worn, content);
-        actor.grow_to(content, keeper.level(level));
+        keep_pace(&mut actor, content, level);
         let blow = actor.melee(content);
         let _ = writeln!(
             out,
@@ -244,6 +244,16 @@ pub(super) fn keeper_growth(content: &Content) -> String {
             damage_text(blow.damage, blow.bonus),
             actor.defence(content, Burden::Unburdened).total(),
         );
+    }
+    out
+}
+
+/// What every shopkeeper wields and wears, from which of the player's levels.
+fn keeper_arms(content: &Content) -> String {
+    let mut out = String::from("| From your level | Wields and wears |\n|---:|---|\n");
+    for (from, items) in content.shops().keeper.kits() {
+        let items: Vec<String> = items.iter().map(|s| s.describe(content)).collect();
+        let _ = writeln!(out, "| {from} | {} |", and_list(&items));
     }
     out
 }

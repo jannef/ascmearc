@@ -4,6 +4,7 @@
 //! of rage; each cry a mark of Intimidate.
 
 use super::class_active_tests::{hall, in_hall, suffers, world_in};
+use super::war_cry::threat;
 use crate::ability::{Ability, Source, Unavailable};
 use crate::content::ClassActive;
 use crate::noise::SoundKind;
@@ -143,7 +144,7 @@ fn the_roar_is_a_howl_heard_by_those_who_do_not_see_and_do_not_quail() {
     let (player, me) = (w.state.player, w.player_pos());
     let kobold = foe_at(&mut w, "kobold", Pos::new(1, 3), 3);
     assert!(!w.sees_now(kobold, player), "the premise");
-    let _ = w.war_cry(&mut Vec::new());
+    let _ = w.war_cry(w.state.player, &mut Vec::new());
     let mut heard = w.state.actors[&kobold].heard.iter();
     assert!(heard.any(|h| h.kind == SoundKind::Howl && h.source == me));
     assert!(!suffers(&w, kobold, "frightened"));
@@ -157,12 +158,16 @@ fn roared_at(creature: &str, stands: bool) -> (World, ActorId) {
     let foe = foe_at(&mut w, creature, at, 14);
     w.perceive(&mut Vec::new());
     let cry = w.state.player().talent_mods(w.content()).martial.war_cry;
-    let difficulty = w.threat_difficulty(cry.expect("War cry").difficulty);
+    let difficulty = threat(
+        w.state.player(),
+        w.content(),
+        cry.expect("War cry").difficulty,
+    );
     let them = &w.state.actors[&foe];
     let nerve = them.check_modifier(w.content(), Stat::Willpower);
     let label = format!("fear/war_cry/{}", them.key);
     rig_check(&mut w, &label, nerve, difficulty, stands);
-    let _ = w.war_cry(&mut Vec::new());
+    let _ = w.war_cry(w.state.player, &mut Vec::new());
     w.say_news();
     (w, foe)
 }
@@ -215,7 +220,7 @@ fn the_fearless_and_the_peaceful_draw_nothing() {
     w.perceive(&mut Vec::new());
     let rng = draws(&w);
     let mut events = Vec::new();
-    let _ = w.war_cry(&mut events);
+    let _ = w.war_cry(w.state.player, &mut events);
     assert_eq!(draws(&w), rng, "no draw");
     assert!(!suffers(&w, bones, "frightened"));
 }
@@ -224,14 +229,14 @@ fn the_fearless_and_the_peaceful_draw_nothing() {
 fn intimidate_hardens_the_check() {
     let mut w = crier(14);
     trained(&mut w, "intimidate", None);
-    let untrained = w.threat_difficulty(0);
+    let untrained = threat(w.state.player(), w.content(), 0);
     trained(&mut w, "intimidate", Some(200));
     let more = w
         .state
         .player()
         .skill_effect(w.content(), Effect::Intimidate);
     assert!(more > 0);
-    assert_eq!(w.threat_difficulty(0), untrained + more);
+    assert_eq!(threat(w.state.player(), w.content(), 0), untrained + more);
 }
 
 #[test]
