@@ -177,7 +177,7 @@ They choose nothing. Every roll goes to the [weapon skill](weapon-skills.md) the
 it stands at 100, then to the next best, and last to their other [skills](skills.md). One who knows
 no weapon practises its bite or claws, which count as [Unarmed](weapon-skills.md#weapon-skill-unarmed).
 A roll counts as one with 25 [training marks](skills.md#improving-a-skill), and adds the average of
-its dice. A level never raises their stats, and brings no [talents](talents.md) but to those with a
-[calling](creature-bodies.md#callings). They practise their calling's skills first.
+its dice. A level itself never raises their stats, and brings [talents](talents.md) only to those
+with a [calling](creature-bodies.md#callings). They practise their calling's skills first.
 
 See also: [Talents](talents.md) and [Skills](skills.md).

@@ -21,6 +21,7 @@
 //! - **A stream gets ready before its first batch** ([`Stream::ready`]), a piece of work at a time and
 //!   only while no other wants a batch, so one that begins never makes another run dry. After
 //!   [`READY_WAIT`] it begins with what it has, which is counted for the log ([`Ahead::hurried`]).
+//!   What is late then, or later, is made up for in the same way ([`Stream::late_work`]).
 //! - **A ring that runs dry** (the render thread starved of a core) is a block of silence for
 //!   that stream, nothing taken from the ring, so the music goes on from where it was; each
 //!   such block and its frames are counted ([`Ahead::dry`]) for the log.
@@ -365,7 +366,7 @@ fn run(inbox: &Receiver<ToAhead>, counted: &Dry) {
             }
         }
         // The stream least ahead of its lead, a batch; and when none wants one, some work on the
-        // first that is not ready.
+        // first that is not ready, or else on what is late in one that plays.
         let next = (entries.iter_mut())
             .filter(|entry| entry.wants())
             .min_by_key(|entry| entry.queued());
@@ -383,6 +384,11 @@ fn run(inbox: &Receiver<ToAhead>, counted: &Dry) {
                     if entry.stream.ready(entry.lead, false) {
                         entry.waits = None;
                     }
+                    nap = Duration::ZERO;
+                    continue;
+                }
+                let mut playing = entries.iter_mut().filter(|entry| !entry.ended);
+                if playing.any(|entry| entry.stream.late_work()) {
                     nap = Duration::ZERO;
                     continue;
                 }

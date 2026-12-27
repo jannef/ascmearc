@@ -62,7 +62,7 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
 - `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry]] [--sheet]` (the WAV is what the game plays in
   stereo, its hall folded in; `--dry`: the front alone; its line ends with `once through N frames`), `--check [--bless]` (the golden
   hashes), `PIECE.abc --against READING` (proofread it against a second reading of the print:
-  `xtask/src/music_compare.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
+  `xtask/src/music_compare.rs`; a folder of typed pages: as it is played, `xtask/src/music_pages.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
 - `sung [ID...] [--check]`: the singers' scores of `assets/music/sung/`, on the pieces' clock, into
   `target/sung/ID/VOICE.txt` (`xtask/src/music_sung.rs`).

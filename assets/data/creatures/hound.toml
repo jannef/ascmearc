@@ -4,6 +4,7 @@
 # it.
 [[creature]]
 id = "hound"
+class = "beast"
 level = 1
 xp = 15
 name = "hound"

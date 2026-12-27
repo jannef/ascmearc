@@ -3,6 +3,7 @@
 # and the loudest feet in the wood. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "great_boar"
+class = "beast"
 level = 6
 xp = 40
 name = "great boar"
