@@ -1050,3 +1050,98 @@ The trombone the same way only if it misses its bar at the low notes.
 3. *colour*: kept takes' colour in time as judged in `../instruments/README.md` (holds), and brightness at the game's places within 0.5 dB of today's distance from what is asked.
 
 Known against it and told whatever comes: the middle rise of learned bass notes is 60 ms, today's 85, the real one 75.
+
+*The basses' answer* (17:26): **one figure misses, and they are taken all the same: an exception the coordinator accepts (17:27), not a pass.** One seed; the bars above were pushed before these figures were read, and stay as they are for the next ones.
+
+| | today | with the cure |
+|---|---|---|
+| keys that miss, of 14 from 28 to 67, at the game's six places | 2 to 4 | 0 |
+| first 80 ms, off the player: all / short strokes | 3.4 / 2.0 dB | 1.2 / 0.5 |
+| 150 to 300 ms: short strokes | 3.3 | 0.6 |
+| **150 to 300 ms: all strokes** | 0.8 | **2.4** (1.3 allowed) |
+| brightness off what is asked, middle of the places, keys under 40, 40 to 47, from 48 | 2.7, 3.8, 2.8 | 2.0, 1.3, 1.5 |
+
+*The singers' sweep*: Fricka misses nowhere. Donner and Loge, with the breath the game gives low notes, miss at 38 by 2 to 5 dB, Donner at 44 by 1. Wotan, Alberich and Froh, swept without that breath, miss at 38 to 44 only, by 1 to 9 dB; the game's breath takes up to 9 dB off there. No real singer to compare on those keys. Left as they are.
+
+*The flute's sound on corrected labels*: **fails**, 5 jumps where 4.7 are allowed (the one in use passed); everything else is as good or better. The one in use stays.
+
+*The trombone's, trumpet's and tuba's sound, key by key* (17:36): the tuba (taught with the cure) and the trumpet miss nowhere (nearest 11 and 12 dB). **The trombone misses** at 34 (3 dB, 5 allowed; at 35 to 38 it holds by 1 to 4 dB), and at 67 and 71 to 74 (3 to 12 dB, where the players have 24 to 35).
+So by the rule above it is taught once more, behind the horn: one seed, seed 3, `--noise 3 --slowed 20`, 10,000 steps, single notes with corrected labels (its high keys may be the bassoon's fault again). Bars, before its first step: `last.py`'s judging; no key from 34 to 74 misses; the whole band on strokes at 50 and under at most 1 dB farther from the player than today's. If it misses, today's stands and its misses are told.
+
+The whole band beside the players, off by at most 1.0 dB in the first 80 ms for all three; at 150 to 300 ms the tuba +1.1 dB (short notes +1.4), the trumpet -0.8 (+0.7), the trombone -2.1 (-1.6).
+
+*The horn on its own lines* (17:52), five sets: longer notes off or silent 9 the old way, **4 with the new pick**, of 48,797, each in another breath; all short ones 42 and 42 of 6,718. How it plays is the same in every figure, no seam. With that the pick's table above is whole.
+
+*A rule less* (18:19, the owner): how near a player stands to one of those the network learned from no longer counts, so "none over half" is no bar any more. Places are chosen by sound alone; the players of a section must still differ from each other, for the sound's sake. What is handed over keeps its places, and `group.py shares` stays as it draws them, for another draw would seat everybody anew.
+
+*The bassoon's new sound* (18:35; corrected labels, seed 3): **passes.** Its notes lie 3.48, 3.04 and 3.05 dB from the recordings, soft, middle and loud (today's patch 8.2 to 9.4); the calming is not needed. No key of 41 from 34 to 74 misses, the nearest at 19 dB. The whole band against the players: first 80 ms +0.9 dB, 150 to 300 ms +1.9; the short notes +0.5 and +3.7 (the held-back one +2.8 and +3.0). It goes in with the horn's performer, whose count on its lines is 2 of 27,398.
+
+*The oboe's sound on corrected labels* (19:33): **passes, but is no better,** so the one in use stays. New and in use: all 4.29 and 4.30 dB, starts 0.27 and 0.24, movement 0.23 and 0.24; the English horn 4.17 and 4.30, 0.22 and 0.18, 0.19 and 0.26. One thing speaks for it: the oboe itself is as calm without the calming (0.22; in use 0.35), only the English horn needs it (0.26 for 0.19). Worth remembering for the English horn and when the calming is to go.
+So of the three on corrected labels one goes in, the bassoon's.
+
+*The horn's lowest partials* (20:01; the coordinator found them missing in the game). The network in use gives the first partial 27 to 46 dB under the strongest at keys 34 to 39, where a player recorded over the full range has 17 to 20; from 40 to 44 it is within 1 to 6 dB (`partials.py`). **The lessons are at fault:** of one player nearly nothing under 130 Hz was recorded (first partial 71 dB down at 60 to 80 Hz, 52 at 80 to 100; the other 19 and 17), and that player has most of the low notes. The muted horn the same, 35 dB down at 100 to 130 Hz.
+And some labels were read too low by a twelfth or an octave: only every third or second partial sounds in those notes. `octave.py` looked for the octave alone.
+
+The horn's teaching, begun 19:33, was stopped after 13 minutes for this. Its lessons now:
+- without those two players' notes under key 48 (`nolow.py`; 128 s, the rest of their notes stay), so the lowest notes rest on one player, some four to eight seconds a key;
+- 35 s of labels put right (`relabel.py`). Four loud notes of under a second, slipped in a quarter of their length or less, were left as they were.
+
+It is taught behind the trombone, by the bars above and one more, **the partials' balance**, written before its first step: keys 34 to 46 one by one, soft and louder half, the first and the second partial within 6 dB of the full-range player's; and no key's first partial over 6 dB under both its neighbours'. `last.py`'s judging holds it against recordings that are partly low-cut themselves; where that decides, it is told.
+
+**Before anything is taught, from now on:** `lowcut.py` (whose low end is missing) and `slips.py` (labels an octave or a twelfth too low) over the lessons. Once over all in use:
+- *missing low end:* only that horn, the muted horn, and one bassoon player under 60 Hz (key 34 alone; the network gives 20 dB there, so nothing is lost). Low strings, violins, the other winds and brass, and the singers have none; what falls there falls for every player of the kind;
+- *labels:* trombone and bassoon none; trumpet 48 s of 6,572, tuba 29 s of 2,435, the horn as above. The trumpet's and tuba's networks sound at the octave asked all the same (odd partials beside even ones, every key from 60 to 80 and 28 to 52), so they stay; the labels are put right before they are taught again.
+The rest of the labels (20:07): singers 0.1 s of 5,656; oboe 5 of 4,432; flute 8 of 4,638; clarinet 44 of 9,710, all at labels 81 to 84, the reader's ceiling; violins 16 of 2,304; low strings 67 of 4,579 and 64 of 1,180. They are put right before the next teaching of each.
+
+*The lowest partials of the others* (20:07), each network from its players' own curves, soft and louder half:
+- *trombone in use:* the first partial 5 to 14 dB weaker than the players' at 34 to 39, 3 to 11 at 40 to 44, within 3 from 45 on. Its recordings hold their low end, so here the lessons are not the cause;
+- *bassoon, taught with the cure:* 0 to 9 dB stronger than the players' at 35 to 44, nowhere missing;
+- *tuba, taught with the cure:* within 5 dB from 27 to 33 and from 35 to 40, 1 to 9 dB stronger at 34, 39, 41 and 42; the second partial up to 9 dB weak at 28, up to 8 at 31 and 32.
+
+The two that are too weak without a fault in the recordings, or beyond it, were taught without `--noise 3`, the two with it are not weak: a guess that the cure helps here too, which the trombone's new sound will show.
+**Its bar for this,** written while it is being taught (some 1,500 steps of 10,000) and before anything of it was heard or measured: at keys 34 to 46, soft and louder half, the first partial at most 6 dB weaker than the players', the second within 6 dB; no first partial over 6 dB under both its neighbours'. If it is only better than today's here and misses the bar, that is told, not called a pass.
+
+*Do the slipped labels sound?* (20:11) **No.** The networks in the game, every place of theirs, held notes, soft and loud (`odd.py`): clarinets 76 to 96, flutes 66 to 98, violins 57 to 95, violas 48 to 80, cellos 40 to 76. On no key is the octave asked for in doubt: the strongest odd partial lies at most 9 dB under the strongest even one (in a slipped note 30 and more), and nothing under the pitch comes within 29 dB. So no new teaching; the labels are put right when each is taught again anyway. The basses are being tested by whoever brings them in.
+
+*The trumpet's lowest partials*, 52 to 62: the first within 4 dB of the players', but 8 dB weak on the loud half of 52; the second within 3. Nothing to hold it back for.
+
+*The trombone's new sound* (21:04; seed 3, the cure, corrected labels, the baritone's music beside the trombone's own): **fails, so today's stands,** as written before. By `last.py`: all 3.12 dB off the recordings (today's 2.56), colour of held notes 1.83 (0.95), loud single notes 2.73 (2.02), and 4 to 5 dB too little noise at 0.2 to 1.2 kHz. Its own bars:
+- *noise, key by key:* 1 of 41 keys misses, 74 (14 dB, 15 asked), where today's misses at 34, 67 and 71 to 74: the cure does what it is for;
+- *lowest partials:* the first is no longer weak at 34 to 39 (2 dB under to 7 over the players', but 6 under on the loud half of 38), today's 5 to 14 under. **It misses the bar all the same:** at 40 softer (-14), 42 softer (-13), 43 louder (-8), and the second partial by 7 to 12 dB on the loud half of 38 to 41, 43 and 44;
+- *the whole band* was not read to its end: decided without it.
+
+What made the rest worse is not known. Two things changed at once, the cure and the baritone's music, and one seed can't part them. No further teaching (one seed was agreed).
+
+*Who plays trumpet, tuba and trombone* (21:04), judged once, five new performers on our own lines; nearest first, no further round. Every one misses the trombone's quick repeats (six notes in all our lines) and its marks.
+
+| | clean-1 | clean-2 | **clean-3** | leaps-1 | brass-1 (the horn's, in the game) |
+|---|---|---|---|---|---|
+| trumpet, all bars but marks | pass | pass | **pass** | pass | pass |
+| trumpet, marks at the worst (1.5 dB allowed) | 1.5, misses | 1.6 | **1.3, passes** | 2.4 | 1.5, passes |
+| tuba, marks | 1.7 | 1.7 | **1.3, passes** | 2.3 | 2.4 |
+| trombone, gap of quick repeats (15 dB asked) | 14.3 | 12.2 | **11.3** | 11.7 | 9.4 |
+| trombone, marks | 2.5 | 2.4 | **2.6** | 2.5 | 1.9 |
+| longer notes off or silent: trumpet of 9,604; tuba of 2,945; trombone of 11,343 | 0; 1; 0 | 1; 0; 0 | **1; 0; 4** | 0; 1; 0 | 0; 0; 3 |
+| the same without the silence's rule | 2; 1; 9 | 4; 1; 4 | **1; 0; 11** | 0; 1; 5 | 1; 0; 8 |
+
+The tuba's lines have no quick repeats, so that bar can't be judged there. **clean-3 plays all three**: the only one that passes on two. The trombone's marks are off on the two pieces kept aside; on the 48 lines its row was fitted on they are within 0.2 dB. The coordinator accepts both misses.
+On the horn's own lines clean-3 has one note a whole half-tone off, where none is allowed and the horn's own performer has none; so the horn and the bassoon keep theirs (21:07: brass-1 played on the same 17 kept lines passes every bar, with no note a whole half-tone off and marks at most 1.4 dB off; the count of clean-3 on all horn lines was therefore ended before it was through). All three are handed over with today's sounds.
+
+*The trombone's second and last try* (21:07, the coordinator's yes, written before its first step): the cure without the baritone's music (`trombone-plain`), the same seed 3, all else the same, so that only that one thing differs. Behind the horn. The same bars: `last.py`'s judging; no key from 34 to 74 misses; the whole band on strokes at 50 and under at most 1 dB farther from the player than today's; the first partial at 34 to 46 at most 6 dB weaker than the players', the second within 6 dB, no first partial over 6 dB under both its neighbours'. If it fails, today's stands and this round is over for the trombone.
+
+*What a miss weighs: today's patches by the same bars* (21:07; `patch_low.py`, held notes, one player, soft and loud):
+
+| | horn's patch | horn's network in the game | trombone's patch | trombone's network handed over |
+|---|---|---|---|---|
+| keys that miss for noise | 0 of 45 | 38 to 44, and 34 | 0 of 41 | 34, 67, 71 to 74 |
+| first partial, 34 to 46, against the players' | **15 to 21 dB too strong, on every key** | 8 to 28 too weak at 34 to 39, near from 40 on | **6 to 22 too strong,** but at 39 softer (+3) | 3 to 14 too weak at 34 to 44 |
+| second partial | 1 weaker to 11 stronger, over 6 on half the notes | up to 12 stronger at 34 to 38 | 4 weaker to 10 stronger, over 6 on 3 of 26 | up to 14 weaker at 34 to 39 |
+
+So the patch hisses nowhere, for it has hardly any breath, and it misses the partials' bar nearly everywhere, in the other direction: its low notes stand on their lowest partial as no player's do. The bar held the network to what the patch never came near. The horn's players here are the one recorded over the full range.
+
+*The same at the game's own places* (21:09, `held_low.py`): **worse than the table above says.** That table has each recorded player's own place and curves; the game's players stand between them, and hold still notes at the usual brightness.
+- *horn:* the first partial 12 to 42 dB too weak at 34 to 39 on all four places, and still 2 to 17 at 40 to 46; the second up to 17 too weak on loud notes;
+- *trombone:* the first 7 to 29 dB too weak at 34 to 39 and 2 to 18 at 40 to 44, near from 45 on; the second up to 17.
+So on the first partial the networks are about as far from the players as the patches, the other way round, and not nearer.
+
+*For the horn's new sound, therefore, before it is judged* (it is at some 4,000 of 10,000 steps): the partials' bar is read twice, with the full-range player's own curves and at four places of the game's kind (`ship.py`). It passes the bar if both hold; if only the first does, that is told as a miss, and places nearer the full-range player are tried before anything is taught again: places are data, chosen by sound. In the trombone's second try the same.
