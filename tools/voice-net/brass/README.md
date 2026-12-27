@@ -1071,3 +1071,5 @@ So by the rule above it is taught once more, behind the horn: one seed, seed 3, 
 The whole band beside the players, off by at most 1.0 dB in the first 80 ms for all three; at 150 to 300 ms the tuba +1.1 dB (short notes +1.4), the trumpet -0.8 (+0.7), the trombone -2.1 (-1.6).
 
 *The horn on its own lines* (17:52), five sets: longer notes off or silent 9 the old way, **4 with the new pick**, of 48,797, each in another breath; all short ones 42 and 42 of 6,718. How it plays is the same in every figure, no seam. With that the pick's table above is whole.
+
+*A rule less* (18:19, the owner): how near a player stands to one of those the network learned from no longer counts, so "none over half" is no bar any more. Places are chosen by sound alone; the players of a section must still differ from each other, for the sound's sake. What is handed over keeps its places, and `group.py shares` stays as it draws them, for another draw would seat everybody anew.

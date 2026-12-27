@@ -38,7 +38,7 @@ WEIGHT = {"flute": [4, 4, 1]}  # two of the flutes have a vibrato, and a section
 
 
 def shares(k, names, dice, weight=None):
-    """A place of its own for each voice: no player over half, no two voices alike."""
+    """A place of its own for each voice: no two voices alike. That none takes over half of one is a rule no longer; it stays because every place handed over was drawn so."""
     if len(names) <= 2:
         return dict.fromkeys(names, 1 / len(names))
     while True:
