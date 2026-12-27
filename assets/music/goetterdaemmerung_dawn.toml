@@ -28,7 +28,7 @@
 gain = -8.5
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [score.gate]
 wedge = "1/2"

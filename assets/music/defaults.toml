@@ -43,8 +43,9 @@ takes = "before"        # "before": the time comes off the note before; "on": of
 most = "1/2"            # the largest share of a note graces may take from it (above 0, below 1)
 
 [ornament]
-# Ornaments to notes. Each step, spread, and slide length is in whole notes (1/256 to 1),
-# exact. A piece may restate one field of an ornament and keep the other.
+# Ornaments to notes. Each step, spread, and slide length is in whole notes, exact (1/256 to 1;
+# a trill's step to 64, so that a drum's roll is one held note). A piece may restate one field of
+# an ornament and keep the other.
 trill = { step = "1/32", from = "main" }  # with the scale degree above; "upper" starts there
 mordent = { step = "1/32" }               # !mordent! !lowermordent! M: main, lower, main
 pralltriller = { step = "1/32" }          # !pralltriller! !uppermordent! P: main, upper, main

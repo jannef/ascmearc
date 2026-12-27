@@ -28,7 +28,7 @@
 gain = -12.0
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # "Beschleunigend", to "Sehr schnell"
 from = "33"

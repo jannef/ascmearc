@@ -34,7 +34,7 @@
 gain = -8.0           # the whole orchestra at f and ff: brought to the album's -22 LUFS
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # "acceler."
 from = "83"

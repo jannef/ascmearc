@@ -35,7 +35,7 @@
 gain = -11.4           # the whole orchestra at ff: brought to about -22 LUFS
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [score.loop]
 from = "28"
