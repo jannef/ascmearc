@@ -861,6 +861,7 @@ One teaching for all of it. What each fault would need in the lessons; the needs
 | The gap between repeated notes | the clarinet's 14 to 15 dB, 15 to 21 asked | Repeated notes from the players' own recordings, more of them under 0.3 s |
 | Short notes after leaps | over 0.3 half-tones off in 1 to 3 % as counted over all, up to 8 % of the hardest | Real ones: 23 in all the lessons. The made lessons teach the pitch, but nobody's way there |
 | The bassoon's high notes are too noisy | from 350 Hz up, 1.2 to 3 kHz, soft: the noise 26 dB under the partials, the player's 32, the patch's 40 | The figure stands with the wrongly read notes left out (26.2 against 32.2) |
+| The bassoon's performer loses its key too often | 5.7 of a thousand longer notes over a half-tone off or silent, the clarinet's 0.7 | It learned from single notes alone: phrases of a real bassoon, or if none may be used, the other winds' music moved down to its keys and played at its place |
 | Some single notes are labelled an octave off | 245 of 5,803 held ones, the flute's worst: 97 of 550; the music's takes none | Teach from the corrected copies ("Wrong octaves", below) |
 | The bassoon's phrasing | learned from single notes, no music | Real phrases of a bassoon, if any may be used |
 | Notes of 0.15 s and shorter | a guess, in all of it | The same: there are hardly any to learn from |
@@ -901,3 +902,9 @@ Said wrongly at first: that four bassoon notes were read an octave off. Those fo
 *The proof beside the test itself* is the takes that climb by half-tones: leaps of ten half-tones and more between neighbours fall from 10 to 7 (winds), 3 to 0 (clarinet), 16 to 5 (brass), and the steps of one half-tone grow (245 to 250, 32 to 35, 369 to 378). The leaps that stay were not looked at one by one: some takes have real ones.
 
 **Today's networks were taught with the wrong labels.** Their finished sound was looked at with the same test: 0 of 323 held notes of the clarinet, flute and oboe in our own pieces sound an octave from what was asked, and 0 of 100 kept single notes (bassoon with them). In the kept songs 16 of 1,304 are doubtful, none by an octave. So nothing in use is taken back; what the slip cost the high notes' tone isn't known, and the next teaching will show it. The corrected lessons are new copies beside the old ones, which stay as those networks learned them.
+
+**The bassoon's count: it misses, and stays on its patch** (27.12, 15:42). Five sets of draws of all its lines, leaps put back, silence in the pick. Of 27,419 notes of 0.12 s and longer 149 lie over a half-tone off and 6 are silent: **5.7 in a thousand, the bar 0.7**. None has three voices or fewer beside it, so that bar holds. The marks pass (0.2 to 0.5 dB). No note is wrong in more than one set of five: it is chance, not a place it cannot play. Most lie in the Rhine journey (96 of 4,558) and the Rhinegold's prelude (22 of 2,717), at all keys and lengths.
+
+*Its phrases pass* beside the clarinet's and the horn's (535 breaths): slide 20 ms like both; swing of loudness 0.36 dB (0.23 and 0.40), of pitch 1.2 cents (0.7 and 2.2); short notes sound 73 % of their length (81 and 81, 10 allowed).
+
+So its sound is ready and its performer isn't. The sound network waits with the performer for the next teaching.
