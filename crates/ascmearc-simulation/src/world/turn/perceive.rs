@@ -140,6 +140,7 @@ impl World {
         self.say_news();
         // A dread thing seen for the first time (`first_sight.rs`).
         self.first_sight();
+        self.party_shouts();
         let me = self.state.player;
         if (events.iter()).any(|e| matches!(e, Event::Died { actor, .. } if *actor == me)) {
             // What killed the player is known only if they saw its kind strike them.

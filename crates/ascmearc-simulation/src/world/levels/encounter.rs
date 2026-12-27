@@ -191,6 +191,8 @@ pub struct Party {
     pub met: Option<GameTime>,
     /// Come on foot, where it goes and when, if it means no harm (`encounter_walk.rs`).
     pub leaves: Option<(Pos, GameTime)>,
+    /// One of them has yet to shout at the player they come for, whom they know (`true`) or not.
+    pub shout: Option<bool>,
 }
 
 /// How a fight opens (`encounter_area.rs`).
