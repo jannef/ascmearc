@@ -26,7 +26,7 @@ def under(y, f0, low, high):
     f = np.fft.rfftfreq(1 << 17, 1 / instrument.RATE)
     power = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 17)) ** 2
     far, band = np.abs(f - np.maximum(np.round(f / f0), 1) * f0), (f > low) & (f < high)
-    return 10 * np.log10(power[band & (far < 20)].mean() / power[band & (far > 0.25 * f0)].mean())
+    return 10 * np.log10(power[band & (far < min(20, 0.15 * f0))].mean() / power[band & (far > 0.3 * f0)].mean())
 
 
 def main():
@@ -37,6 +37,7 @@ def main():
     ask.add_argument("keys", type=int, nargs="+")
     ask.add_argument("--vowels", default="0")
     ask.add_argument("--band", type=float, nargs=2, default=(1200, 6000))
+    ask.add_argument("--low", type=float, nargs=4, metavar=("KEY", "KEY", "BREATH", "CALM"), help="laid on by hand below the first key, nothing above the second: dB on the breath, how much of the moving chance")
     ask = ask.parse_args()
     who = next(a for a in tomllib.loads(Path(ask.artists).read_text())["artist"] if a["id"] == ask.id)
     voice, _, _ = calm.load(ask.checkpoint)
@@ -44,6 +45,9 @@ def main():
     with torch.no_grad():
         seats[0] = torch.tensor(who["voice"], dtype=seats.dtype)
     voice.net.size = who.get("size", 1.0)
+    if ask.low:
+        low, high, breath, chance = ask.low
+        voice.beyond = {"breath": [[low, breath], [high, 0.0]], "calm": [[low, chance], [high, 1.0]], "lift": [[low, 0.0], [high, 0.0]]}
     rate, n = instrument.RATE, int(1.4 * instrument.RATE) // instrument.HOP
     share = torch.zeros(1, seats.shape[0])
     share[0, 0] = 1

@@ -9,6 +9,8 @@ import torch
 from net import FAR
 from phrases import STEP
 
+EVERY = 8  # notes; set before anything was counted, no other was tried
+
 
 def cuts(notes, steps, most):
     """The steps at which a stretch begins: the first within its note."""
@@ -17,8 +19,8 @@ def cuts(notes, steps, most):
 
 
 @torch.no_grad()
-def sing(net, p, draws, seed, who, most, cost):
-    """The curves of the breath `p`; `cost`: of some notes and the curves up to their end, the lower the truer."""
+def sing(net, p, draws, seed, who, cost, most=EVERY):
+    """The curves of the breath `p`; `cost`: of some notes and the curves up to their end, the lower the truer (`group.true`)."""
     net.eval()
     score, now = torch.tensor(p.score)[None].expand(draws, -1, -1), torch.tensor(p.now)[None].expand(draws, -1)
     who = who.expand(draws, -1)

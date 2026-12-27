@@ -51,7 +51,7 @@ def loudest(notes, x):
     """How far under its asked loudness each note's loudest step lies, dB, past its first fifth, where the note before it may still sound."""
     t = np.arange(len(x)) * 2 + 0.5
     of = [np.searchsorted(t, [on + 0.2 * (end - on), end]) for on, end, _ in notes]
-    return np.array([x[a : max(b, a + 1), 1].max() for a, b in of])
+    return np.array([x[min(a, len(x) - 1) : max(b, a + 1), 1].max() for a, b in of])
 
 
 def unheard(notes, x):
@@ -65,7 +65,15 @@ def wrong(notes, x):
     """How many of the longer notes, 0.12 s and more, lie over a half-tone off or hardly sound."""
     t = np.arange(len(x)) * 2 + 0.5
     off = [abs(np.median(x[(t >= a + 0.35 * (b - a)) & (t <= a + 0.8 * (b - a) + 2), 0]) - key) > 1 for a, b, key in notes]
-    return int(((np.array(off) | (loudest(notes, x) < SOFTEST)) & (notes[:, 1] - notes[:, 0] >= 12)).sum())
+    silent = loudest(notes, x) < (-99 if os.environ.get("NO_SILENCE") else SOFTEST)
+    return int(((np.array(off) | silent) & (notes[:, 1] - notes[:, 0] >= 12)).sum())
+
+
+def true(notes, x):
+    """How true a draw is, the less the truer: first how many longer notes are wrong, among equals the sum. `breath.STRAY` is `FREE` here."""
+    from breath import stray
+
+    return wrong(notes, x), stray(notes, x) + unheard(notes, x)
 
 
 def play(ask):
@@ -76,7 +84,7 @@ def play(ask):
     import breath
     from between import frames
     import stretch
-    from judge import open_net, perform
+    from judge import open_net
     from phrases import SINGERS, STEP, Phrase, breaths, knows
     from section import placed
 
@@ -114,10 +122,7 @@ def play(ask):
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, ask.tell or (DYNAMIC if ask.plain else TELL.get(ask.kind, DYNAMIC))), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
             chance = 10000 * ask.seed + 1000 * k + j
-            if ask.stretch:
-                got = stretch.sing(net, p, ask.draws, chance, who, ask.stretch, lambda some, y: breath.stray(some, y) + unheard(some, y) + (1000 * wrong(some, y) if ask.first else 0))
-            else:
-                got = min(perform(net, [p] * ask.draws, chance, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
+            got = stretch.sing(net, p, ask.draws, chance, who, true)
             low.extend(loudest(own, got))
             got = teach.whole(told, got)
             loud, bright = teach.usual_there(told)
@@ -220,8 +225,6 @@ if __name__ == "__main__":
         ask.add_argument("--seed", type=int, default=1)
         ask.add_argument("--draws", type=int, default=4, help="the truest of so many is played, as in the game")
         ask.add_argument("--borrow", action="store_true", help="by another instrument's performer (`BORROWS`)")
-        ask.add_argument("--first", action="store_true", help="the draw with fewer wrong longer notes (`wrong`), and only among equals the truest")
-        ask.add_argument("--stretch", type=int, default=0, help="picked anew every so many notes (`stretch.py`); 0: once a breath")
         ask.add_argument("--free", type=float, default=FREE)
         ask.add_argument("--plain", action="store_true", help="told the marks as they are, without `TELL`")
         ask.add_argument("--tell", type=lambda x: [float(v) for v in x.split(",")], help="five numbers in `TELL`'s place: --tell=-9,-6,0,10,13")

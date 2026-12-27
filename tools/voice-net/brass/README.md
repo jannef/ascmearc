@@ -951,7 +951,7 @@ What it is not: *the phrases are a horn's*, never held against a real bassoon, f
 
 *Held back after all* (16:33): its sound hisses on three keys. In the gold's three nearly bare notes (381.9, 382.9, 385.9 s; eight draws, the whole orchestra with and without the first bassoon, 1.2 to 3 kHz between everybody's partials) the noise rises by 1.1 dB at most in the first two, but at the A4 by 3.3, 7.7 and 12.7 dB in three draws. `sweep.py`, held notes key by key: at 68 to 70, loud and bright, the noise is as strong as the partials (2 dB over them at worst); at 73 and 74 it lies 6 to 13 dB under them; everywhere from 58 to 67 at least 24. The average told above, 26 dB, had hidden it. Those keys are 1 % of the bassoon's time in our pieces.
 Two low notes had been read as 70.9 and 71.6 and stood in its lessons so: their own partials would be noise to the network. That is a guess until the network taught on corrected labels is swept.
-**A bar more for the new one, set before it is taught**: on no key from 58 to 74, at two loudnesses and seven brightnesses, does the noise lie less than 15 dB under the partials at 1.2 to 3 kHz. If it misses, the bassoon stays on its patch. A sweep like this belongs to every sound network's judging from now on, against what the real player does there.
+**A bar more for the new one, set before it is taught**: on no key from 34 to 74 (58 to 74 at first; widened at 17:06, still before its teaching, for every network swept is too noisy under its lowest notes), at two loudnesses and five brightnesses, does the noise lie less than 15 dB under the partials at 1.2 to 6 kHz, or, where the real players are noisier themselves, over 6 dB nearer than their worst tenth (`hiss.py`); a `breath` laid on its low notes may be used to keep it. If it misses, the bassoon stays on its patch. A sweep like this belongs to every sound network's judging from now on, against what the real player does there.
 
 ## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
 
@@ -984,3 +984,19 @@ So the measure was the cause, and the change is taken (`group.wrong`, `--first`)
 *The strings with the first change alone*, five sets: quick notes within 50 cents, Ride 70.3 to 73.0 % (85 asked; most of what misses comes from the lessons' slides, for the violins' next teaching), Storm violins 93.9 to 94.9, cellos 75.0 to 78.9, basses 75.3 to 78.4, Farewell all a little more. No seam. Two bars missed: the cellos' longer notes, 3 wrong of 3,467 where the old way had none, which stays a bar for both changes together; and in the Ride the violins lean 5.0 cents before a step instead of 4.1. **That one is missed and accepted by the coordinator** (16:47): nobody hears a cent there.
 
 *The sweep of the winds* (16:41; `sweep.py`, `hiss.py`): flute, oboe and clarinet have no key that hisses; the noise lies at least 22, 20 and 16 dB under the partials (1.2 to 6 kHz; five brightnesses). At its softest and dullest the clarinet comes to 14 on keys 56 and 57, where the real player's worst tenth is 12 and 13.
+
+*The bars for wrong notes, wider* (the coordinator, after the owner's word: "just get it close, it's fine if they make some mistakes"; 16:53): longer notes off or silent up to about 3 in a thousand, short ones now and then, the horn call too; what may not happen more than about once in a hundred plays is a wrong note of half a second and more with little beside it. The horn goes in with the new pick, of the first round's seeds; the second round's performers replace one only if clearly better. Trombone, trumpet and tuba: the new performers judged once, the nearest taken, its misses told. Noise, marks and seams stay as they are.
+
+*The horn's seeds with the new pick*, the pieces kept aside: all three pass everything (gap at repeats 10.7, 12.8, 12.4 dB; of 3,117 notes of 0.12 s and longer none a half-tone off; marks within 1.4). **Seed 1**, for it plays the bassoon too.
+
+*The sweep of what is in the game, and the horn* (16:55 to 17:06), against the real players on the same keys:
+
+| | |
+|---|---|
+| violins | no key misses, 20 dB at the nearest |
+| cellos | none misses; low notes some 8 dB nearer than the real cello's middle |
+| basses | 29 to 37, 41 and 43 miss: 0 to 12 dB where the players have 14 to 24. With 12 dB less breath at 40 and under, none from 50 up, only 29 to 31 miss |
+| horn | 38 to 44 miss (and 34): 5 to 14 dB, the players 24 to 27. With 10 dB less at 44 and under, none from 52 up, **none misses** |
+| Rhinemaidens | Wellgunde at 55 to 59 and Flosshilde at 55 miss by 1 to 2 dB; hardly a real singer there to compare |
+
+It is breath and not trembling partials: calming the moving chance does nothing, and 10 dB less breath give 10 dB. A rule on top (`breath`, as the singers have it), to be taught away.
