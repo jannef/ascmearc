@@ -348,6 +348,7 @@ mod tests {
         };
         let asked = Asked {
             manner: &[1.0, 0.0],
+            vibrato: &[],
             place: &[0.5],
             loud: 0.0,
             brighter: 1.0,

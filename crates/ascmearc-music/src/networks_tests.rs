@@ -244,6 +244,31 @@ fn a_note_has_its_marks() {
     }
 }
 
+/// An expression leaves its notes a share of their vibrato, graces and an ornament's steps too, up to the
+/// voice's next expression or dynamic mark; the piece without one packs as before.
+#[test]
+fn a_note_has_the_share_of_vibrato_that_a_cue_leaves_it() {
+    let cue = |at, says| {
+        format!("[[expression]]\nword = \"ours\"\nat = \"{at}\"\nvoices = \"all\"\n{says}\n")
+    };
+    let of = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
+        breaths
+            .flat_map(|b| timed.written(&b).map(|n| n.vibrato).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+    let abc = "CD EF|{G}C D E F|(C D) E !f!F|\nw: a a a a a a a a a a a a";
+    for perf in [WORDS, ONE] {
+        let half = format!("{perf}{}", cue("1:3", "vibrato = 0.5"));
+        let all = [&[1.0; 2][..], &[0.5; 10], &[1.0]].concat();
+        assert_eq!(of(abc, &half), all, "{perf}");
+        let then = format!("{half}{}", cue("3", "gain = 2.0"));
+        let until = [&[1.0; 2][..], &[0.5; 7], &[1.0; 4]].concat();
+        assert_eq!(of(abc, &then), until, "{perf}");
+    }
+}
+
 /// A syllable's stress is the note's it begins on, after a grace too.
 #[test]
 fn a_note_has_its_syllables_stress() {
