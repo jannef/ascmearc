@@ -39,6 +39,8 @@ die = "You die..."
 drained = "You feel your {stat:bare} drain away!"
 draught_kept = "There is enough left in the flask for another draught."
 drink = "You drink {what:the}."
+# `who`: a creature the player sees; `what`: the potion as they know it.
+drinks = "{who:The} drink{who:s} {what:a}."
 drown = "You drown..."
 # `disease`: the disease treated, whose it is said in place of the article ("the sickness", "your
 # wolf's sickness").

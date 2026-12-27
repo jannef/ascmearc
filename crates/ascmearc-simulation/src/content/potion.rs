@@ -22,6 +22,7 @@
 //! outcomes = "draught_of_chance"  # gamble: the table of data/outcomes/ it draws one outcome of
 //! colour = "red"             # what an unknown one is called by ("a fizzy red potion")
 //! marks = { toughness = 5 }  # sure training marks it gives, by stat
+//! tags = ["guard"]           # status: what it is good for ([`Drink::tags`])
 //! ```
 //!
 //! Only its kind's fields: a heal has `dice` and maybe `cures`; a cure has `cures` and/or
@@ -55,7 +56,7 @@
 //! potion too, with a `drink` table.
 
 use super::table::Ref;
-use super::{Content, SpellData, SpellId, StatusDef, StatusId, TrapNoise};
+use super::{Content, SpellData, SpellId, StatusDef, StatusId, Tag, Tags, TrapNoise};
 use crate::dice::{Dice, Roll};
 use crate::noise::{SHATTER_NOISE, SoundKind};
 use crate::stats::Stat;
@@ -179,6 +180,9 @@ impl Draught {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Drink {
     pub does: Draught,
+    /// What a creature may drink it for in a fight (`world/creatures/draught.rs`): its kind tells,
+    /// but a `status`, whose `tags` its file says. None: it is no use in one.
+    pub tags: Tags,
     /// The colour's name ("red"): an unknown potion is called by it; its `fg` is the object's.
     pub colour: String,
     /// The training marks it gives, by stat, in stat order (sure marks: the `drank` use).
@@ -207,6 +211,8 @@ pub struct DrinkSpec {
     colour: String,
     #[serde(default)]
     marks: BTreeMap<String, u16>,
+    #[serde(default)]
+    tags: Tags,
 }
 
 impl DrinkSpec {
@@ -417,8 +423,33 @@ impl DrinkSpec {
             marks.push((stat, count));
         }
         marks.sort_by_key(|&(stat, _)| Stat::ALL.iter().position(|&s| s == stat));
+        let tags = match &does {
+            Draught::Status { .. } if self.tags.is_empty() => {
+                return Err("`drink`: a status needs `tags`".into());
+            }
+            Draught::Status { .. } => self.tags,
+            _ if !self.tags.is_empty() => {
+                return Err(format!("`drink`: a {} has no `tags`", self.kind));
+            }
+            Draught::Heal { .. } | Draught::Cure { .. } | Draught::Restore => {
+                Tags::of(&[Tag::Heal])
+            }
+            Draught::Boost { .. } | Draught::Haste { .. } => Tags::of(&[Tag::Strengthen]),
+            Draught::Resistance { .. } => Tags::of(&[Tag::Guard]),
+            Draught::Vision { .. } => Tags::of(&[Tag::Explore]),
+            Draught::Mana { .. } => Tags::of(&[Tag::Magic]),
+            Draught::Blink => Tags::of(&[Tag::Flee]),
+            // An elixir is for life, a gamble may do anything, and the rest does its drinker no
+            // good in a fight.
+            Draught::Elixir { .. }
+            | Draught::Gamble { .. }
+            | Draught::Harm { .. }
+            | Draught::Nourish { .. }
+            | Draught::Polymorph => Tags::default(),
+        };
         Ok(Drink {
             does,
+            tags,
             colour: self.colour,
             marks,
         })

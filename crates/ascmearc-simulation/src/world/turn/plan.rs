@@ -10,7 +10,7 @@
 //! carried out beside `Action`.
 
 use crate::ability::Ability;
-use crate::action::{Event, ReadTarget};
+use crate::action::{Event, Meal, ReadTarget};
 use crate::content::{ActionKind, ClassActive, SignActive, SpellId};
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
@@ -66,6 +66,8 @@ pub(in crate::world) enum Plan {
         ability: Ability,
         aim: Aimed,
     },
+    /// Drink a potion it carries, or one at its feet (`health/potion.rs`).
+    Drink(Meal),
     Step(Dir),
     Patrol,
     Wait,
@@ -92,6 +94,7 @@ impl World {
                         | Plan::Gaze(_)
                         | Plan::Breathe { .. }
                         | Plan::Use { .. }
+                        | Plan::Drink(_)
                 )
         );
         match plan {
@@ -106,6 +109,7 @@ impl World {
             Plan::Swing(_) => self.swings_at_air(id),
             Plan::Cast { spell, at } => self.cast_at(id, (spell, at), events),
             Plan::Use { ability, aim } => self.use_ability(id, ability, aim, events),
+            Plan::Drink(meal) => self.drink_potion(id, meal, events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),
             Plan::Wait => self.price_of(id, ActionKind::Wait),

@@ -15,6 +15,7 @@ frequency = 15
 
 [object.drink]
 kind = "status"
+tags = ["guard", "strengthen"]
 status = "barkskin"
 severity = 2
 colour = "bronze"

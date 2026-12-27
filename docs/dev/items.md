@@ -44,8 +44,8 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
 ## Potions, flasks, and scrolls
 
 - A potion is stackable and nothing else, never magic. Drinking comes through `Action::Eat`:
-  `World::eat` hands a drink to `World::drink_potion` before any hunger check; to a status's
-  `blocks` it is a drink. Creatures do not drink. A potion's description is words, never dice.
+  `World::eat` hands a drink to `World::drink_potion` (a creature's too) before any hunger check;
+  to a status's `blocks` it is a drink. A potion's description is words, never dice.
 - A flask breaks through `World::shatter_flask`, the one path for the player's throw and a
   creature's hurl: the spell's effect at its rung with nobody's stats, where it broke.
 - **Every scroll is a real spell** (#592) but the scroll of restoration; a scroll teaches

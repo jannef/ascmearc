@@ -47,7 +47,8 @@ use crate::rng::draw;
 use crate::stats::Stat;
 use crate::talent::TalentMods;
 use crate::time::GameTime;
-use crate::world::{Actor, Cause, Ended, Spent, World};
+use crate::world::turn::plan::Plan;
+use crate::world::{Actor, ActorId, Cause, Ended, Spent, World};
 use std::cell::Cell;
 
 /// A meal under way: where the food is, the food as it lay when the meal began (its object and
@@ -122,7 +123,8 @@ impl World {
         }
         let def = content.object(stack.object);
         if def.drink.is_some() {
-            return self.drink_potion(meal, &stack, events);
+            let player = self.state.player;
+            return Spent::Turn(self.carry_out(player, Plan::Drink(meal), events));
         }
         let Some(food) = def.food else {
             let what = self.lore().object_phrase(stack.object).count(1);
@@ -526,12 +528,15 @@ impl World {
         }
     }
 
-    /// The player gains `points` of nutrition at once, not from a meal (a potion of sustenance):
+    /// Actor `id` gains `points` of nutrition at once, not from a meal (a potion of sustenance):
     /// the eat path's add, never into Bloated (no overeating, no choking), never lowering it.
-    /// Returns whether they are fuller.
-    pub(super) fn satiate(&mut self, points: i32) -> bool {
+    /// Returns whether it is fuller: never one that knows no hunger, as no creature does yet.
+    pub(super) fn satiate(&mut self, id: ActorId, points: i32) -> bool {
         let bloated = self.content.hunger().states.bloated;
-        let mut edit = self.edit_player();
+        let Some(actor) = self.state.actors.get_mut(&id) else {
+            return false;
+        };
+        let mut edit = actor.edit(&self.content);
         let Some(fed) = edit.satiation() else {
             return false;
         };

@@ -19,7 +19,7 @@ use crate::content::Cleansing;
 use crate::lang::Msg;
 use crate::msg;
 use crate::stats::Stat;
-use crate::world::World;
+use crate::world::{ActorId, World};
 
 /// The means the scroll of restoration cures by (`cured_by`): Stiffening's.
 pub const RESTORATION: &str = "restoration";
@@ -33,7 +33,7 @@ impl World {
         cleansing: Cleansing,
         events: &mut Vec<Event>,
     ) -> bool {
-        if !self.needs_cleansing(cleansing) {
+        if !self.needs_cleansing(self.state.player, cleansing) {
             self.say(msg::magic::NOTHING_TO_RESTORE);
             return false;
         }
@@ -45,25 +45,22 @@ impl World {
             return false;
         };
         self.learn_by_use(&scroll, msg::magic::READ_THE);
-        self.restore(cleansing, events);
+        self.restore(self.state.player, cleansing, events);
         if kept {
             self.say(msg::magic::WRITING_DOES_NOT_FADE);
         }
         true
     }
 
-    /// Whether `cleansing` would do anything for the player: stat damage to mend, drained points
+    /// Whether `cleansing` would do anything for actor `id`: stat damage to mend, drained points
     /// to give back, or a status `restoration` cures.
-    fn needs_cleansing(&self, cleansing: Cleansing) -> bool {
-        let me = self.state.player();
-        let cures = |by: &[String]| by.iter().any(|c| c == RESTORATION);
-        (me.effects.iter()).any(|e| cures(&self.content.status(e.status).cured_by))
-            || !self.cleansed_stats(cleansing).is_empty()
+    pub(in crate::world) fn needs_cleansing(&self, id: ActorId, cleansing: Cleansing) -> bool {
+        !self.cured_by(id, RESTORATION).is_empty() || !self.cleansed_stats(id, cleansing).is_empty()
     }
 
-    /// The stats `cleansing` would bring back for the player, in stat order.
-    fn cleansed_stats(&self, cleansing: Cleansing) -> Vec<Stat> {
-        let me = self.state.player();
+    /// The stats `cleansing` would bring back for actor `id`, in stat order.
+    fn cleansed_stats(&self, id: ActorId, cleansing: Cleansing) -> Vec<Stat> {
+        let me = &self.state.actors[&id];
         (Stat::ALL.into_iter())
             .filter(|&stat| {
                 (cleansing.mends && me.rare().damage.get(stat) > 0)
@@ -75,25 +72,26 @@ impl World {
     /// The one cleanse (the scroll of restoration's read and the potion of restoration's
     /// draught): every point of stat damage mended (`mends`), every drained point back
     /// (`restores`), and every status `restoration` cures ended (Stiffening, its end line
-    /// said); each stat that comes back is named. Draws nothing. Returns whether anything was
+    /// said); each stat that comes back to the player is named. Draws nothing. Returns whether anything was
     /// done.
     pub(in crate::world) fn restore(
         &mut self,
+        id: ActorId,
         cleansing: Cleansing,
         events: &mut Vec<Event>,
     ) -> bool {
-        let back = self.cleansed_stats(cleansing);
-        let player = self.state.player;
+        let back = self.cleansed_stats(id, cleansing);
         if cleansing.mends
-            && let Some(actor) = self.state.actors.get_mut(&player)
+            && let Some(actor) = self.state.actors.get_mut(&id)
         {
             actor.edit(&self.content).rare().damage.mend_all();
         }
         if cleansing.restores {
-            self.restore_drained(player);
+            self.restore_drained(id);
         }
-        let cured = self.cure(player, RESTORATION, events);
-        for stat in &back {
+        let cured = self.cure(id, RESTORATION, events);
+        let own = id == self.state.player;
+        for stat in back.iter().filter(|_| own) {
             self.say(Msg::new(msg::magic::FEEL_STAT_RETURN).role("stat", stat.name()));
         }
         cured || !back.is_empty()

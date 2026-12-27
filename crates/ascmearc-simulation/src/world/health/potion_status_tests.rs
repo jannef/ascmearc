@@ -220,7 +220,7 @@ fn a_drink_may_lend_any_status() {
     drink_loads("kind = \"resistance\"\nstatus = \"owl_eyed\"");
     drink_loads("kind = \"boost\"\nstatus = \"fortified\"\nseverity = 3");
     // One that eases by actions too.
-    drink_loads("kind = \"status\"\nstatus = \"staggered\"\nseverity = 1");
+    drink_loads("kind = \"status\"\nstatus = \"staggered\"\nseverity = 1\ntags = [\"guard\"]");
 }
 
 #[test]
@@ -236,6 +236,14 @@ fn a_drink_that_lends_a_status_takes_its_kinds_fields_alone() {
             "a vision has no `dice`",
         ),
         (barkskin, "a status needs `severity`"),
+        (
+            &format!("{barkskin}\nseverity = 1"),
+            "a status needs `tags`",
+        ),
+        (
+            "kind = \"haste\"\nseverity = 1\ntags = [\"flee\"]",
+            "a haste has no `tags`",
+        ),
         (
             &format!("{barkskin}\nseverity = 1\ndice = \"1d4\""),
             "a status has no `dice`",

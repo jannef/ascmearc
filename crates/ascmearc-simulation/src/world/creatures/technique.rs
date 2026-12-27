@@ -22,7 +22,7 @@
 //! One that is `player_only` it never considers.
 
 use crate::ability::{Ability, Aim, Fit};
-use crate::action::AttackKind;
+use crate::action::{AttackKind, Meal};
 use crate::content::{ClassActive, StatusId, Tag, Trait, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::rng::draw;
@@ -35,8 +35,12 @@ use crate::world::{Actor, ActorId, World};
 
 impl World {
     /// What creature `id` does to fight `target` on `at`: an attack or a step toward one
-    /// ([`World::attack_or_close`]), or an ability in its place (module docs).
+    /// ([`World::attack_or_close`]), or an ability in its place (module docs); but first a potion
+    /// it needs (`draught.rs`).
     pub(in crate::world) fn fight(&mut self, id: ActorId, target: ActorId, at: Pos) -> Plan {
+        if let Some(item) = self.draught_for(id, at) {
+            return Plan::Drink(Meal::Pack(item));
+        }
         let plan = self.attack_or_close(id, target, at);
         let kind = match plan {
             Plan::Shoot(_) => AttackKind::Ranged,

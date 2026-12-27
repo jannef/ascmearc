@@ -17,6 +17,7 @@ frequency = 20
 
 [object.drink]
 kind = "status"
+tags = ["explore"]
 status = "lit"
 severity = 1
 colour = "silver"

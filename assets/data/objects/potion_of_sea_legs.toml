@@ -16,6 +16,7 @@ frequency = 10
 
 [object.drink]
 kind = "status"
+tags = ["explore"]
 status = "water_borne"
 severity = 3
 colour = "sky blue"

@@ -16,6 +16,7 @@ frequency = 12
 
 [object.drink]
 kind = "status"
+tags = ["dealings"]
 status = "glamoured"
 severity = 2
 colour = "bronze"

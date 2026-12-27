@@ -22,7 +22,7 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::world::World;
+use crate::world::{ActorId, World};
 
 /// What an elixir of `stat` says: `rose` whether the score rose, `widened` whether the potential
 /// rose by 2 or more besides.
@@ -38,14 +38,21 @@ fn news(stat: Stat, rose: bool, widened: bool) -> Msg {
 }
 
 impl World {
-    /// The player drank an elixir of `stat` (module docs): `points` trained rises, then the
-    /// potential raised by a roll of `potential` (one draw, `elixir/player`), and the hit points a
-    /// Toughness rise brings.
-    pub(super) fn drink_elixir(&mut self, stat: Stat, points: u8, potential: Dice) {
+    /// Actor `by` drank an elixir of `stat` (module docs): `points` trained rises, then the
+    /// potential raised by a roll of `potential` (one draw, `elixir/{key}`), and the hit points a
+    /// Toughness rise brings. A creature's shows in nothing.
+    pub(super) fn drink_elixir(
+        &mut self,
+        by: ActorId,
+        (stat, points, potential): (Stat, u8, Dice),
+    ) {
         let content = self.content.clone();
-        let roll = u8::try_from(potential.roll(&mut draw!(self, "elixir/player")).max(0))
+        let key = self.state.actors.key(by);
+        let roll = u8::try_from(potential.roll(&mut draw!(self, "elixir/{key}")).max(0))
             .unwrap_or(u8::MAX);
-        let me = self.player_mut();
+        let Some(me) = self.state.actors.get_mut(&by) else {
+            return;
+        };
         let before = me.max_hp();
         let rose = (0..points)
             .filter(|_| me.edit(&content).stats.train(stat))
@@ -62,6 +69,8 @@ impl World {
         if grown > 0 {
             me.hp += grown;
         }
-        self.say(news(stat, rose, widened));
+        if by == self.state.player {
+            self.say(news(stat, rose, widened));
+        }
     }
 }

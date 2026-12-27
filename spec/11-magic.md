@@ -148,7 +148,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Potions and flasks
 
-- Potions are drunk through Consume, in one turn; creatures never drink.
+- Potions are drunk through Consume, in one turn. A creature that carries one drinks it by the same rules, and one seen to work is learned.
 - Kinds: heal, cure, mana, stat boost, vision, haste, resistance, lent status, nourish, restore, blink, elixir (a permanent stat point), harm, gamble.
 - Unknown types show a word and a colour. The colour follows the effect family, never the type.
 - Known potions describe what they do in words, never dice or numbers. Prices are true.
