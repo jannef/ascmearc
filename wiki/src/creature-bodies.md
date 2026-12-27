@@ -79,7 +79,7 @@ them and their archers will find you.
   [stone](creatures.md#creature-stone-troll), [two-headed](creatures.md#creature-two-headed-troll),
   and [fire trolls](creatures.md#creature-fire-troll), the
   [troll shaman](creatures.md#creature-troll-shaman), the
-  [troll chieftain](creatures.md#creature-troll-chieftain), and the
+  [hill troll war chief](creatures.md#creature-hill-troll-war-chief), and the
   [elder troll](creatures.md#creature-elder-troll).
 
 Every creature's [hit points](hit-points.md#hit-points) come back at a pace set by its
@@ -266,7 +266,8 @@ The [templates' table](races.md#half-elves-and-templates) says how many levels e
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
 far the cultists, the drow, the duergar, the footpads, the frost giants, the goblins, the hill giants,
-the hobgoblins, the humans, the kobolds, the ogres, and the orcs have callings.
+the hill trolls, the hobgoblins, the humans, the kobolds, the ogres, the orcs, and the trolls have
+callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.

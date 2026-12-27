@@ -337,8 +337,6 @@
 "thunderhead.0" = "kosketus/39"
 "toad.0" = "puraisu/2"
 "troll.0" = { word = "kynsi/28", many = true }
-"troll_chieftain.0" = { word = "kynsi/28", many = true }
-"troll_shaman.0" = { word = "kynsi/28", many = true }
 "two_headed_troll.0" = { word = "puraisu/2", many = true }
 "ultroloth.0" = "nyrkki/5*A"
 "vrock.0" = { word = "kynsi/28", many = true }

@@ -46,7 +46,7 @@ population = [
     "drow", "water_elemental", "duergar+crossbowman", "duergar+skeleton", "ogre+veteran",
     "basilisk", "drow+sharpshooter", "meenlock", "duergar+veteran", "troll+zombie",
     "black_pudding", "ogre+mage", "drow+stalker", "duergar+priest", "fetch", "revenant",
-    "troll_shaman", "drow+mage", "duergar_hulk", "grave_knight", "invisible_stalker",
+    "troll+shaman", "drow+mage", "duergar_hulk", "grave_knight", "invisible_stalker",
     "greater_earth_elemental", "drow_priestess", "stone_giant",
     # The dead are its own folk's: the raiders who never went home, and a troll that rotted here.
     "drow+skeleton", "drow+stalker+skeleton", "duergar+veteran+wight", "drow_priestess+wight",
