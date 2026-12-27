@@ -951,7 +951,7 @@ What it is not: *the phrases are a horn's*, never held against a real bassoon, f
 
 *Held back after all* (16:33): its sound hisses on three keys. In the gold's three nearly bare notes (381.9, 382.9, 385.9 s; eight draws, the whole orchestra with and without the first bassoon, 1.2 to 3 kHz between everybody's partials) the noise rises by 1.1 dB at most in the first two, but at the A4 by 3.3, 7.7 and 12.7 dB in three draws. `sweep.py`, held notes key by key: at 68 to 70, loud and bright, the noise is as strong as the partials (2 dB over them at worst); at 73 and 74 it lies 6 to 13 dB under them; everywhere from 58 to 67 at least 24. The average told above, 26 dB, had hidden it. Those keys are 1 % of the bassoon's time in our pieces.
 Two low notes had been read as 70.9 and 71.6 and stood in its lessons so: their own partials would be noise to the network. That is a guess until the network taught on corrected labels is swept.
-**A bar more for the new one, set before it is taught**: on no key from 34 to 74 (58 to 74 at first; widened at 17:06, still before its teaching, for every network swept is too noisy under its lowest notes), at two loudnesses and five brightnesses, does the noise lie less than 15 dB under the partials at 1.2 to 6 kHz, or, where the real players are noisier themselves, over 6 dB nearer than their worst tenth (`hiss.py`); a `breath` laid on its low notes may be used to keep it. If it misses, the bassoon stays on its patch. A sweep like this belongs to every sound network's judging from now on, against what the real player does there.
+**A bar more for the new one, set before it is taught**: on no key from 34 to 74 (58 to 74 at first; widened at 17:06, still before its teaching, for every network swept is too noisy under its lowest notes), at two loudnesses and five brightnesses, does the noise lie less than 15 dB under the partials at 1.2 to 6 kHz, or, where the real players are noisier themselves, over 6 dB nearer than their worst tenth (`hiss.py`); nothing is laid on its breath to keep it (below). If it misses, the bassoon stays on its patch. A sweep like this belongs to every sound network's judging from now on, against what the real player does there.
 
 ## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
 
@@ -1000,3 +1000,37 @@ So the measure was the cause, and the change is taken (`group.wrong`, `--first`)
 | Rhinemaidens | Wellgunde at 55 to 59 and Flosshilde at 55 miss by 1 to 2 dB; hardly a real singer there to compare |
 
 It is breath and not trembling partials: calming the moving chance does nothing, and 10 dB less breath give 10 dB. A rule on top (`breath`, as the singers have it), to be taught away.
+
+*Corrected* (17:12): **no less breath, neither for the basses nor for the horn.** Heard as a whole, from 1.2 to 6 kHz, partials and noise together, the network from the real players' own curves is as strong as they are, and with less breath it is not (`dB` of the note's strength):
+
+| first 80 ms / 150 to 300 ms of a stroke | player | as it is | with less breath |
+|---|---|---|---|
+| basses, 95 strokes at key 44 and under | -35.1 / -28.4 | -31.7 / -27.6 | -40.4 / -32.8 |
+| their 10 short ones | -22.5 / -26.3 | -20.5 / -23.0 | -27.2 / -30.8 |
+| horns, 40 at 46 and under | -31.3 / -25.5 | -31.9 / -27.0 | -34.6 / -30.0 |
+
+The noise stands where partials should be; without it there is a hole. So the sweep's bar has a second half: the noise under the partials *and* the whole band beside the player's; a cue is allowed only if neither gets worse.
+
+*The cause* is the one found for the tuba ("Where the tuba's breath ... come from", above): the common distance cannot part a low note's partials in its short windows and asks for too much noise. The cure (`--noise 3`) takes it away. The same sweep, middle of all loudnesses and brightnesses:
+
+| dB under the partials, key | 34 | 36 | 38 | 40 | 42 | 44 | 46 |
+|---|---|---|---|---|---|---|---|
+| bassoon without the cure / with it | 0 / 32 | 1 / 31 | 2 / 36 | 3 / 33 | 6 / 35 | 10 / 34 | 13 / 36 |
+| basses without (in the game) / with (`strings-noise-1`) | 2 / 24 | 4 / 25 | 8 / 26 | 12 / 26 | 16 / 27 | 18 / 26 | 20 / 25 |
+
+One fault, one cause: the horn, the trombone, the trumpet, the cellos and the basses of today were taught without it.
+
+**The answer: the pick every eight notes, a wrong longer note first, holds for all who play** (17:16), five sets, off or silent of the notes of 0.12 s and longer:
+
+| | once a breath | now | of |
+|---|---|---|---|
+| bassoon, by the horn's performer | 13 | 2 | 27,398 |
+| clarinet | 23 | 4 | 36,809 |
+| flute | 12 | 6 | 23,482 |
+| oboe | 10 | 2 | 28,923 |
+| violins (Ride; Farewell; Storm) | 54; 1; 2 | 12; 0; 0 | 2,490; 3,378; 596 |
+| cellos (Farewell; Storm) | 0; 0 | 1; 1 | 3,035; 432 |
+| basses (Farewell; Storm) | 1; 5 | 1; 1 | 400; 772 |
+
+Quick notes of the strings within 50 cents: Ride 71.3 to 74.1 % (85 asked), Storm violins 93.9 to 94.9, cellos 75.0 to 78.9, basses 75.3 to 78.3. No figure of the way they play leaves its bar but the violins' lean in the Ride (accepted, above); no seam anywhere. The cellos' two are within the wider bar. The horn on its own lines is still being counted; the same performer passes on the bassoon's.
+It is now the lab's one way for players (`group.true`, `stretch.py`); `stretch.json` is made for the game's player to be held against.

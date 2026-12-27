@@ -20,8 +20,6 @@ import group  # noqa: E402
 from phrases import SINGERS  # noqa: E402
 
 HIGHEST = {"clarinet": 94.0, "flute": 97.0, "oboe": 92.0, "bassoon": 74.0, "horn": 77.0}  # learned to 93, 95, 92, 74 and 77; the few notes past it in our pieces were played and lie on their keys
-# [key, dB on the breath]: where the network breathes too loudly under its low partials (`../brass/sweep.py`, `../brass/hiss.py`)
-BREATH = {"horn": [[44.0, -10.0], [52.0, 0.0]]}
 UNCALMED = {"bassoon"}  # those whose held notes need no calming of the tone
 row = lambda v, n=4: str([round(float(x), n) for x in v])
 
@@ -45,7 +43,7 @@ def main(performer, *kinds):
         by, up = group.BORROWS.get(kind, (kind, 0))
         manner = [int(k in (teach.KINDS.index(by), 6)) for k in range(14)]
         told = [float(v) for v in Path(table).read_text().split(",")]
-        print(f"\n[lessons.{kind}]\nrest = {row(state['rest'].flatten())}\nspeed = {state.get('speed', 0.0)}\nbreath = {BREATH.get(kind, [[45.0, 0.0], [52.0, 0.0]])}\ncalm = [[45.0, 1.0], [52.0, 1.0]]")
+        print(f"\n[lessons.{kind}]\nrest = {row(state['rest'].flatten())}\nspeed = {state.get('speed', 0.0)}\nbreath = [[45.0, 0.0], [52.0, 0.0]]\ncalm = [[45.0, 1.0], [52.0, 1.0]]")
         print(f"{'' if kind in UNCALMED else '# held notes' + chr(39) + ' tone calmed over 150 ms to either side' + chr(10)}manner = {manner}\nbrighter = {teach.BRIGHTER.get(kind, 0.0)}\nstray = {group.FREE}\nloud = -4.8")
         print(f"dynamics = [{', '.join(row(r, 1) for r in zip(group.MARKS, group.DYNAMIC, told))}]")
         dice, other = np.random.default_rng(1), np.random.default_rng(2)
