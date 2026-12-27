@@ -144,7 +144,7 @@ fn each_rank_above_the_first_eases_the_check() {
         .insert(spark, crate::skills::Trained::at(50));
     let fifth = w.state.player().cast_difficulty(&content, (spark, def));
     assert_eq!(first - fifth, 4, "four tens above 10, four easier");
-    // A creature's spells are value 10.
+    // A creature without the spell casts it as one at value 10.
     let k = kobold_at(&mut w, (2, 0), 10);
     let kobold = &w.state.actors[&k];
     assert_eq!(kobold.cast_difficulty(&content, (spark, def)), first);

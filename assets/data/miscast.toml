@@ -10,7 +10,7 @@
 #                  somatic component (spells.toml `[somatic]`, after Battle caster's ease; a
 #                  spoken-only spell, none)
 #                − rank_ease for each 10 points of the caster's value in the spell above 10,
-#                  level from 100 (a creature's spells, and a scroll's or a wand's, are value 10)
+#                  level from 100 (a scroll's or a wand's are value 10)
 #
 # No sure ends: a bonus that reaches the difficulty on a 1 and 1 never miscasts. A failure is a
 # miscast, and the caster rolls on the miscast table (miscasts/):

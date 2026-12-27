@@ -13,17 +13,16 @@ use ascmearc_simulation::action::AttackKind;
 use ascmearc_simulation::burden::{self, Burden};
 use ascmearc_simulation::combat::Category;
 use ascmearc_simulation::content::{
-    ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, CombatStance, Content,
-    CorrodesWhat, CreatureDef, CreatureId, FactionId, Leaving, NORMAL_COST, NaturalAttack, OnHit,
-    PowerDoes, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId, harms_an_area, price, spoken,
+    ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, Content, CorrodesWhat,
+    CreatureDef, CreatureId, FactionId, Leaving, NORMAL_COST, NaturalAttack, OnHit, PowerDoes,
+    Stance, Takes, TalentEffect, Trait, TraitDef, TraitId, harms_an_area, price, spoken,
 };
-use ascmearc_simulation::geom::Pos;
 use ascmearc_simulation::object::format_weight;
 use ascmearc_simulation::skills::Effect;
 use ascmearc_simulation::stats::{AVERAGE, Stat};
 use ascmearc_simulation::talent::MovementEffect;
 use ascmearc_simulation::text::article;
-use ascmearc_simulation::world::{Actor, ActorId, ActorKind, Mind};
+use ascmearc_simulation::world::Actor;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -505,56 +504,12 @@ fn strikes_nothing(c: &CreatureDef) -> bool {
     c.traits.has(Trait::Rooted) && c.attack.is_none() && c.gear.is_empty()
 }
 
-/// A creature of type `id` as a level spawns it, but bare: carrying, wearing, and wielding
-/// nothing, with no route, nowhere in particular (`world/levels/travel.rs` makes the real ones),
-/// risen by its calling if it has one. The
-/// tables read its numbers through the rules' own [`Actor`] methods, so they cannot drift from
-/// what a fight uses.
-///
-/// It is read from the actor's saved form (the rare fields' block left out, as a fresh
-/// creature's is), with its type's numbers, skills, and weapon skills.
+/// A creature of type `id` as the game makes it ([`Actor::born`]), but bare: carrying, wearing,
+/// and wielding nothing. The tables read its numbers through the rules' own [`Actor`] methods, so
+/// they cannot drift from what a fight uses.
 pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
-    let def = content.creature(id);
-    let saved = serde_json::json!({
-        "id": ActorId(0),
-        "key": "wiki",
-        "kind": ActorKind::Creature,
-        "level": "",
-        "pos": Pos::new(0, 0),
-        "patrol": null,
-        "energy": 0,
-        "heard": [],
-        "mind": Mind::default(),
-        "noticed": {},
-        "waited": false,
-        "hp": 0,
-        "regen": 0,
-        "mana": 0,
-        "mana_regen": 0,
-        "weapon_skills": def.weapon_skills,
-        "stance": CombatStance::Neutral,
-        "spells": {},
-        "frozen_at": null,
-        "rare": null,
-        "inputs": {
-            "creature": id,
-            "inventory": { "stacks": [], "equipment": {} },
-            "stats": content.born_stats(def),
-            "hp_base": def.base_hp,
-            "mana_base": 0,
-            "skills": def.skills,
-            "effects": [],
-            "people": content.people_of(id),
-            "own_level": content.born_level(def),
-            "grade": 0,
-        },
-    });
-    let mut actor: Actor = serde_json::from_value(saved)
-        .unwrap_or_else(|e| panic!("a bare {} does not load: {e}", def.id));
-    actor.rebuild(content);
-    actor.grow_to(content, def.level);
-    actor.hp = actor.max_hp();
-    actor
+    let weapon_skills = content.creature(id).weapon_skills.clone();
+    Actor::born(content, id, Default::default(), weapon_skills, 0)
 }
 
 /// The energy price of a blow by `actor` with nothing in its hands, as the rules price it for one
@@ -1325,8 +1280,8 @@ pub(super) fn creature_unseen(content: &Content) -> String {
     out
 }
 
-/// The spells each caster starts with, what each costs it at first (and "area" by those it chooses
-/// only now and then), and its pool of mana; how rare it is beside it.
+/// The spells each caster starts with, what each costs it as it is made (and "area" by those it
+/// chooses only now and then), and its pool of mana; how rare it is beside it.
 pub(super) fn creature_spells(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Level | Rarity | Mana | Spells it starts with (mana each) |\n|---|---:|---|---:|---|\n",
@@ -1335,9 +1290,7 @@ pub(super) fn creature_spells(content: &Content) -> String {
         if c.spells.is_empty() {
             continue;
         }
-        let mut actor = bare(content, id);
-        // Beside what its calling's levels gave.
-        actor.edit(content).mana_base += c.base_mana;
+        let actor = bare(content, id);
         let spells: Vec<String> = (c.spells.iter())
             .map(|&s| {
                 let spell = content.spell(s);

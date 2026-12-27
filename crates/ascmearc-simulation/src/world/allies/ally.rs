@@ -411,7 +411,8 @@ impl World {
             }
             return self.fight(id, target, at);
         }
-        if let Some(me) = self.state.actors.get_mut(&id) {
+        // Called off by its leash, it is still in the fight.
+        if !leashed && let Some(me) = self.state.actors.get_mut(&id) {
             me.forget_fight();
         }
         // 3. Its order.

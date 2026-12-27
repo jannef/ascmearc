@@ -896,9 +896,8 @@ pub struct CreatureDef {
     pub combat: Combat,
     /// How far its attacks reach, in cells: 1 for melee.
     pub range: i32,
-    /// Gameplay: a `caster`'s spells, in the order it prefers them
-    /// (`world/creatures/creature_cast.rs`); empty for every other type. Rules only (the wiki
-    /// states them).
+    /// Gameplay: the spells a `caster` is made knowing (`world/creatures/creature_cast.rs`), in
+    /// no order that matters; empty for every other type. Rules only (the wiki states them).
     pub spells: Vec<super::SpellId>,
     /// Gameplay: its fading from sight on a cooldown (docs/dev/creatures.md "The unseen").
     /// Rules only (the wiki states it).
