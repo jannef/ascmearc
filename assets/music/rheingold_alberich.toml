@@ -9,6 +9,93 @@
 [score.piece]
 gain = -2.5            # brought to the album's -22 LUFS
 
+# HOW LOUD THEY SING is ours but for the marks of 7 to 13, 76, 103, 136, 201 and 217: the print gives their notes
+# no others. In quotation marks are its stage directions.
+
+[[score.expression]]    # he calls up to them from the depth
+word = "ours"
+at = "1"
+voices = ["Alberich"]
+gain = 4.0
+
+[[score.expression]]    # after the outcry, whose f is the print's: mf again
+word = "ours"
+at = "17"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -1.8
+
+[[score.expression]]    # "hastig": he climbs, slips, and sneezes
+word = "ours"
+at = "50"
+voices = ["Alberich"]
+gain = 6.0
+
+[[score.expression]]    # "Mein Friedel sei": he has come near her
+word = "ours"
+at = "60"
+voices = ["Alberich"]
+gain = 0.0
+
+[[score.expression]]    # "O weh!", and up and down the rocks
+word = "ours"
+at = "67"
+voices = ["Alberich"]
+gain = 4.0
+
+[[score.expression]]    # after the laugh, as after the outcry
+word = "ours"
+at = "78"
+voices = ["Wellgunde", "Flosshilde"]
+gain = -1.8
+
+[[score.expression]]    # he sings higher from here, and is heard
+word = "ours"
+at = "113"
+voices = ["Alberich"]
+gain = 0.0
+
+[[score.expression]]    # "lachend"
+word = "ours"
+at = "136"
+voices = ["Woglinde", "Flosshilde"]
+gain = 2.0
+
+[[score.expression]]    # mf again
+word = "ours"
+at = "138"
+voices = ["Woglinde", "Flosshilde"]
+gain = -1.8
+
+[[score.expression]]    # "feurig": f, from the p of 201
+word = "ours"
+at = "203"
+voices = ["Flosshilde"]
+gain = 5.0
+
+[[score.expression]]    # mf again
+word = "ours"
+at = "220"
+voices = ["Flosshilde"]
+gain = 3.2
+
+[[score.expression]]    # "lachend", over the winds
+word = "ours"
+at = "223"
+voices = ["Woglinde", "Wellgunde"]
+gain = 2.0
+
+[[score.expression]]    # mf again
+word = "ours"
+at = "225"
+voices = ["Woglinde", "Wellgunde"]
+gain = -1.8
+
+[[score.expression]]    # the three together: hers is the lowest part
+word = "ours"
+at = "237"
+voices = ["Flosshilde"]
+gain = 6.0
+
 [score.loop]
 from = "1"
 rest = 2
@@ -264,14 +351,14 @@ gm = 52
 id = "Wellgunde"
 words = true
 pan = 0.0
-gain = 1.0
+gain = 0.0
 gm = 52
 
 [[score.voice]]
 id = "Flosshilde"
 words = true
 pan = 0.35
-gain = 1.5
+gain = 0.0
 gm = 52
 
 [[score.voice]]
