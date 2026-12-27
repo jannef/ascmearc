@@ -191,6 +191,23 @@ pub fn tier(piece: &PackedPiece, device: u32, quality: Quality) -> Option<(usize
         }
     }
 }
+
+/// How many budgets ([`PlaybackLimits::budget`](crate::PlaybackLimits::budget)) `packed` costs at the tier and
+/// the rate it is timed at ([`tier`]), rounded up and at least 1: with a budget a thread's share of the work, the
+/// threads its voices are rendered on need be no more (a [`Band`](crate::Band)'s). Only its head is read.
+pub fn budgets(packed: &[u8], device: u32, quality: Quality) -> Result<u32, Error> {
+    let head = Reading::head(packed)?;
+    let (cost, rate) = match tier(&head, device, quality) {
+        Some((tier, rate, _)) => (head.costs[tier], rate),
+        // It is refused when it is timed.
+        None => (0, 0),
+    };
+    let cost = u128::from(cost) * u128::from(rate);
+    let budget = u128::from(head.limits.budget) * u128::from(UNIT);
+    let budgets = u32::try_from(cost.div_ceil(budget.max(1)));
+    Ok(budgets.unwrap_or(u32::MAX).max(1))
+}
+
 const LEVEL_SIZE: usize = 8;
 
 /// The most samples a place or a length may count: a piece's 2^17 s at 2^20 Hz, with room.
@@ -970,8 +987,6 @@ pub struct TimedBuilder<P: AsRef<[u8]>> {
     quality: Quality,
     phase: Phase,
     work: Option<Box<Work>>,
-    /// The budgets the piece costs at its tier and rate, once it is read ([`TimedBuilder::budgets`]).
-    budgets: Option<u32>,
 }
 
 impl<P: AsRef<[u8]>> TimedBuilder<P> {
@@ -989,16 +1004,7 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
             quality,
             phase: Phase::Read(Box::new(Reading::new())),
             work: None,
-            budgets: None,
         })
-    }
-
-    /// How many budgets ([`PlaybackLimits::budget`](crate::PlaybackLimits::budget)) the piece
-    /// costs at the tier and the rate chosen, rounded up and at least 1: with a budget a
-    /// thread's share of the work, the threads its voices are rendered on need be no more (a
-    /// [`Band`](crate::Band)'s). `None` until a step has read the piece.
-    pub fn budgets(&self) -> Option<u32> {
-        self.budgets
     }
 
     /// The device's rate the build is for.
@@ -1025,7 +1031,6 @@ impl<P: AsRef<[u8]>> TimedBuilder<P> {
             self.phase = match reading.step(self.packed.as_ref())? {
                 Some(piece) => {
                     let work = Work::new(piece, self.device, self.quality)?;
-                    self.budgets = Some(work.budgets());
                     self.work = Some(Box::new(work));
                     Phase::Clock
                 }
@@ -1207,16 +1212,6 @@ impl Work {
         let (looped, body) = (self.turns(), self.bodies[0]);
         let peak = Peak::new(self.lives.len(), body, self.origins, looped);
         Phase::Peak(Box::new(peak))
-    }
-
-    /// The budgets the piece costs at its tier and its rate (as [`choose`] counts them),
-    /// rounded up, at least 1.
-    fn budgets(&self) -> u32 {
-        let cost = u128::from(self.piece.costs[self.tier]) * u128::from(self.rate);
-        let budget = u128::from(self.piece.limits.budget) * u128::from(UNIT);
-        u32::try_from(cost.div_ceil(budget.max(1)))
-            .unwrap_or(u32::MAX)
-            .max(1)
     }
 
     /// Room for the timed score's bytes, and each table's first place. The bytes are zeroed

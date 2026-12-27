@@ -141,8 +141,8 @@ fn a_limited_band_plays_a_single_threads_bits() {
 }
 
 #[test]
-fn a_build_counts_the_budgets_its_piece_costs() {
-    use crate::timed::{Progress, TimedBuilder};
+fn the_costliest_scene_says_how_many_budgets_a_programme_costs() {
+    use crate::scenes::{Reel, bind};
     let packed = piece();
     let cost = crate::packed::PackedPiece::read(&packed)
         .expect("it reads")
@@ -152,16 +152,21 @@ fn a_build_counts_the_budgets_its_piece_costs() {
     // The default budget holds the little piece many times over; one that Max at 96 kHz is
     // two and a half of needs three.
     let tight = (cost[max] as f64 * 96_000.0 / unit / 2.5) as u64;
-    for (budget, want) in [(PlaybackLimits::DEFAULT.budget, 1), (tight, 3)] {
+    let scenes = [(PlaybackLimits::DEFAULT.budget, 1), (tight, 3)].map(|(budget, want)| {
         let music = PlaybackLimits {
             budget,
             ..PlaybackLimits::DEFAULT
         };
         let packed = packed_with_music(&music);
-        let mut build = TimedBuilder::new(packed, 96_000, Quality::MAX).expect("a build");
-        assert_eq!(build.budgets(), None);
-        while let Progress::More = build.step() {}
-        assert_eq!(build.budgets(), Some(want), "a budget of {budget}");
+        let reel = Reel::new(&packed, 96_000, Quality::MAX).expect("a piece");
+        assert_eq!(reel.budgets(), want, "a budget of {budget}");
+        packed
+    });
+    // Known before anything is timed, whichever scene it is.
+    let [light, dear] = scenes.each_ref().map(|scene| &scene[..]);
+    for programme in [[light, dear], [dear, light]] {
+        let reel = Reel::new(&bind(&programme), 96_000, Quality::MAX).expect("a programme");
+        assert_eq!(reel.budgets(), 3);
     }
 }
 
