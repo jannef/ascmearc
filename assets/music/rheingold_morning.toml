@@ -423,7 +423,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vc1", "Vc2", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vc8a", "Vc8b", "CB1", "CB2"]
+voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vc1", "Vc2", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vc8a", "Vc8b", "CB1", "CB2", "Br1", "Br2", "Br3", "Br4"]
 vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
@@ -593,18 +593,22 @@ patch = "pizzicato_violins"
 [[play.voice]]
 id = "Br1"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br2"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br3"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br4"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Brp"
