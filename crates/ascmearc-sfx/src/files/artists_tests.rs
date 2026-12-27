@@ -52,23 +52,26 @@ fn the_shipped_artists_fit_their_networks() {
     let cast = sounds.cast(&files, 1).expect("they fit");
     assert_eq!(
         (cast.artists().len(), cast.artists()["woglinde"].len()),
-        (6, 2)
+        (9, 2)
     );
     for strings in ["violins", "cellos", "basses"] {
         assert_eq!(cast.artists()[strings].len(), 11);
+    }
+    for winds in ["clarinets", "flutes", "oboes"] {
+        assert_eq!(cast.artists()[winds].len(), 4);
     }
     // A file that two lessons name is read once.
     let voices = ["cellos", "basses"].map(|id| &cast.artists()[id][0].voice);
     assert!(std::sync::Arc::ptr_eq(voices[0], voices[1]));
     assert_eq!((cast.draws, cast.section.players), (4, 3));
-    // Every file is needed, and no more than 7 MB are.
+    // Every file is needed, and no more than 12 MB are.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();
         let (name, _) = fewer.remove(k);
         let refused = artists(&shipped_files("data/sounds"), &fewer).expect_err("refused");
         assert_eq!(refused.message, format!("there is no {name}"));
     }
-    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 7_000_000);
+    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 12_000_000);
 }
 
 #[test]

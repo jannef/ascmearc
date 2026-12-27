@@ -69,6 +69,22 @@ pub const NETWORKS: &[(&str, &[u8])] = &[
         "low_strings_voice.net",
         include_bytes!("../../../assets/music/networks/low_strings_voice.net"),
     ),
+    (
+        "clarinet_voice.net",
+        include_bytes!("../../../assets/music/networks/clarinet_voice.net"),
+    ),
+    (
+        "flute_voice.net",
+        include_bytes!("../../../assets/music/networks/flute_voice.net"),
+    ),
+    (
+        "oboe_voice.net",
+        include_bytes!("../../../assets/music/networks/oboe_voice.net"),
+    ),
+    (
+        "winds_performer.net",
+        include_bytes!("../../../assets/music/networks/winds_performer.net"),
+    ),
 ];
 
 /// The content compiled into the binary from `assets/`, its texts borrowed from the binary.

@@ -601,18 +601,22 @@ patch = "piccolo"
 [[play.voice]]
 id = "Fl1"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Fl23"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Ob1"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "Ob23"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "EH"
@@ -621,10 +625,12 @@ patch = "cor_anglais"
 [[play.voice]]
 id = "Cl1"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "Cl23"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "BCl"
@@ -725,6 +731,7 @@ patch = "harp"
 [[play.voice]]
 id = "R"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "V1a"

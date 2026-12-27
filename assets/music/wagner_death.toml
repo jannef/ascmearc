@@ -279,14 +279,17 @@ patch = "piccolo"
 [[play.voice]]
 id = "Fl1"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Fl23"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Ob"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "EH"
@@ -295,6 +298,7 @@ patch = "cor_anglais"
 [[play.voice]]
 id = "Cl"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "BCl"

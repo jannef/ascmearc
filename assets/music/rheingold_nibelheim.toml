@@ -443,26 +443,32 @@ hall = true
 [[play.voice]]
 id = "Fl1"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Fl2"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Fl3"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Ob1"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "Ob2"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "Ob3"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "EH"
@@ -471,14 +477,17 @@ patch = "cor_anglais"
 [[play.voice]]
 id = "Cl1"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "Cl2"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "Cl3"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "BCl"
