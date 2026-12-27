@@ -23,7 +23,7 @@ LOUD = 4.0  # dB: where the score's loudest stands over the player's usual; a gu
 LEAD, REST = 0.5, 0.8  # seconds before the first note and after the last
 # How much of the second player each of a section has: nobody is the double of one real player. A seventh player is the first again, with chances of its own.
 PLACES = [0.2, 0.8, 0.5, 0.35, 0.65, 0.27]
-# One violist was recorded: each leans to a cellist or a violinist, by this much. Measured and refused (README.md): the game's violas stay on their patches.
+# One violist was recorded: each leans to a cellist or a violinist, by this much.
 VIOLAS = [("ci", 0.2), ("v1", 0.2), ("cp", 0.27), ("v2", 0.27), ("ci", 0.35), ("v1", 0.35)]
 SIZES = [1.0, 0.99, 1.01, 0.985, 1.015, 0.995]  # their instruments' bodies
 

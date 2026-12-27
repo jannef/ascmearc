@@ -967,3 +967,16 @@ Starts and rise hold. The miss is 1.3 dB where 1 was allowed, on twelve notes: t
 | both | 37, 31 | 41, 32 | 41, 32 |
 
 So it is **too much**, by 6 to 9 dB and 2 to 4. In loud notes most of it is the tone's own unrest from frame to frame, in soft ones the breath. It is not the violas': the cellist's low notes have 4 to 8 dB too much in the lower band in the same keys. Nothing was changed for it.
+
+*Less breath for the low violas?* (2026-12-27; the coordinator's test: all that sounds from 1.2 to 6 kHz beside the real violist's, not the noise alone.) **No.** Learned takes, keys 48 to 61, six players at their places, dB against the violist, held and in the first 80 ms; the last column is the mean miss of a start:
+
+| | as it is | 6 dB less | 12 dB less | miss at the start |
+|---|---|---|---|---|
+| loud | -2.6, -1.7 | -2.6, -1.8 | -2.6, -1.8 | 2.4 in all |
+| middle | 0.4, 0.3 | 0.3, -0.1 | 0.3, -0.3 | 1.9 in all |
+| soft | -2.0, -1.7 | -2.2, -3.5 | -2.2, -4.6 | 3.0, 4.1, 4.7 |
+
+In soft notes it leaves a hole where the violist has partials. So the noise stays, for the next teaching: too few partials there, and noise in their place.
+
+**The violas go into the game** as they are (2026-12-27): `strings-1`'s own weights, the places of `VIOLAS`, no lessons more. Their short and repeated notes, which no real violist of ours plays, were held to the violins' and the cellos' networks on the same 16 passages, a fifth higher and lower:
+between the two or within 1 dB and 8 ms, but for repeats of 45 to 90 ms (dip 3.6 dB for 4.6 and 4.7, 16 ms sooner than the violins).
