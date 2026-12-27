@@ -348,6 +348,35 @@ fn a_kept_beast_grows_with_its_masters_level() {
 }
 
 #[test]
+fn a_small_beast_raised_high_outdoes_a_wild_bear_whether_at_once_or_slowly() {
+    let mut w = fixture(EMPTY);
+    run(&mut w, "ally:bear");
+    let bear = &w.state.actors[&first_of(&w, "bear")];
+    // A rat is mindless, as all vermin are, and learns all the same.
+    for kind in ["hound", "rat"] {
+        let grown = |steps: &[u8]| {
+            let mut w = fixture(EMPTY);
+            run(&mut w, &format!("ally:{kind}"));
+            let beast = adopt(&mut w, kind);
+            let actor = w.state.actors.get_mut(&beast).unwrap();
+            for &level in steps {
+                actor.grow_to(&BUILTIN, level);
+            }
+            let blow = actor.melee(&BUILTIN);
+            let talents = actor.rare().talents.clone();
+            (actor.max_hp(), blow.bonus, blow.to_hit, talents)
+        };
+        let beast = grown(&[40]);
+        assert!(
+            beast == grown(&[10, 20, 30, 40]),
+            "{kind}: tamed late, or kept long"
+        );
+        assert!(beast.0 > bear.max_hp(), "{kind}");
+        assert!(beast.1 > bear.melee(&BUILTIN).bonus, "{kind}");
+    }
+}
+
+#[test]
 fn a_beasts_body_protects_it_at_its_level_once_that_is_more_than_its_own() {
     // The hound has no natural armour: a hide. The lynx' is bony.
     for (kind, body, own) in [

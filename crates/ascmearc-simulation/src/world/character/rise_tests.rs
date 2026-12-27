@@ -23,8 +23,8 @@ fn weapon(content: &Content, me: &Actor, id: &str) -> u16 {
 
 #[test]
 fn a_creature_gains_its_peoples_hit_points_and_mana_for_the_levels_that_come() {
-    // A drow, of a race; a wolf, of its own type.
-    for kind in ["drow_priestess", "wolf"] {
+    // A drow, of a race; a sheep, of its own type.
+    for kind in ["drow_priestess", "sheep"] {
         let (mut w, id) = beside(kind);
         let content = w.content().clone();
         let me = w.state.actors.get_mut(&id).expect("it");
@@ -50,7 +50,7 @@ fn a_creature_gains_its_peoples_hit_points_and_mana_for_the_levels_that_come() {
 
 #[test]
 fn no_level_past_the_last_that_gives_hit_points_gives_any() {
-    let (mut w, id) = beside("wolf");
+    let (mut w, id) = beside("sheep");
     let content = w.content().clone();
     let last = content.experience().hp_level();
     let me = w.state.actors.get_mut(&id).expect("it");

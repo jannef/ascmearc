@@ -68,6 +68,9 @@ description = { text = "Näet hieman pimeään, kuin se olisi ohuempaa.", of = "
 [barrow_kings_will]
 description = { text = "Tahto, joka kesti kauemmin kuin valtakunta: tahtosi on vahvempi, ja haudan kylmä kosketus ja se, mikä imee eläviä, tehoavat sinuun heikommin, mutta haavasi umpeutuvat hitaasti.", of = "a8fac2" }
 
+[battle_hardened]
+description = { text = "Monet taistelut ovat karaisseet sinut: Voima +4 ja osumapiste lisää tasoa kohti.", of = "d7b7bb" }
+
 [battle_rhythm]
 description = { text = "Taistelu itse pitää hengityksesi yllä: jokainen lähitaistelussa osuva iskusi palauttaa yhden pisteen puhtia, ja vihollisen kaatava isku kaksi.", of = "425802" }
 
@@ -124,6 +127,9 @@ description = { text = "Veresi on voimaa: anna osumapisteitäsi, et koskaan viim
 
 [blood_scent]
 description = { text = "Haistat verta vuotavat olennot pimeässä paljon kauempaa kuin pimeänäkösi ulottuu, ja tiedät, missä kukin on.", of = "f3c76f" }
+
+[bone_breaker]
+description = { text = "Purusi ja kyntesi yltävät luuhun asti: 1d6 lisää vahinkoa.", of = "507e1f" }
 
 [bowman]
 description = { text = "Olet kansasi paras ampuja.", of = "c91e58" }
@@ -443,6 +449,9 @@ description = { text = "Kuuraa keuhkoissasi: voit puhaltaa purevan kylmän puusk
 [frugal_caster]
 description = { text = "Et tuhlaa voimastasi mitään: kyvyt maksavat sinulle viidenneksen vähemmän manaa.", of = "6aeb65" }
 
+[full_grown]
+description = { text = "Olet kasvanut voimiisi: Voima +4 ja osumapiste lisää tasoa kohti.", of = "74f14d" }
+
 [fury_hearted]
 description = { text = "Sinussa asuu nyt raivo, joka ei tunne sukuaan: voit raivostua, ja jo raivoava raivoaa syvemmin; raivotessasi et säästä ketään, et ystävää etkä vihollista, ja kun joku kaatuu edessäsi, raivo voi kantaa sinut eteenpäin syntyneeseen aukkoon; pienempikin isku voi päästää sen valloilleen, etkä juuri pysty hillitsemään sitä.", of = "a5a101" }
 
@@ -727,6 +736,9 @@ description = { text = "Iskusi pahaa-aavistamattomiin uppoavat yhä syvemmälle 
 
 [masters_hand]
 description = { text = "Mestarin käsi: jokainen laatuaste ja jokainen hionta tulee aiemmin.", of = "baa63b" }
+
+[mauler]
+description = { text = "Purusi ja kyntesi repivät syvältä: 1d6 lisää vahinkoa.", of = "3cd804" }
 
 [meditation]
 description = { text = "Lepäät hiljaisuudessa: lepo palauttaa manasi puolitoista kertaa niin nopeasti.", of = "0b115b" }

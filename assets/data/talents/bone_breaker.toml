@@ -1,0 +1,8 @@
+[[talent]]
+id = "bone_breaker"
+name = "Bone breaker"
+tree = "class"
+granted = true
+description = "Your bite and claws go to the bone: 1d6 more damage."
+effects = [{ kind = "blows", damage = "1d6", damage_type = "piercing" }]
+systems = ["combat"]
