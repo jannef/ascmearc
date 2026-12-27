@@ -7,6 +7,11 @@
 //! samples are the same. So a chorus may have others make its breaths ([`Hands`]): then it only waits
 //! for what is not there in time.
 //!
+//! **One that plays as it is heard waits for nothing**: from the first [`Chorus::ready`] on, a breath whose
+//! sound does not come in time fades out before it ends ([`DOWN`]), and comes in from where the music is
+//! ([`UP`]) once it is there. Such a one is worked on only when the others want nothing, so that it makes
+//! none of them late.
+//!
 //! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
 //! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
 //! out is other breaths, performed anew. Of the sound only what is to come is held, up to [`AHEAD`]
@@ -65,6 +70,9 @@ const AHEAD: i64 = 4;
 const SOON: i64 = 1;
 /// Seconds that no breath lasts: an hour.
 const LONGEST: i64 = 3600;
+/// Seconds over which a breath that is late fades out, and comes in.
+const DOWN: f64 = 0.02;
+const UP: f64 = 0.2;
 /// Pieces of work a second for each breath on its way. Each second of one has some 50 with 4 draws, and
 /// 90 with 16, at most 60 of them before its first sample.
 const PIECES: u64 = 130;
@@ -94,6 +102,10 @@ struct Coming {
     /// is known.
     first: Option<i64>,
     sound: Vec<f32>,
+    /// How strong it is at the next sample, and by how much more at each that follows: from 0 to 1, less
+    /// than 1 only for one that is late, or was.
+    share: f64,
+    rises: f64,
 }
 
 /// The performances that are kept, and their bytes.
@@ -138,6 +150,8 @@ pub(crate) struct Chorus {
     /// Breaths begun.
     begun: u64,
     hands: Option<Box<dyn Hands>>,
+    /// It waits for no breath.
+    live: bool,
     kept: Kept,
     /// Work that is due where it has no hands but its own, in pieces times the rate.
     owed: u64,
@@ -185,6 +199,7 @@ impl Chorus {
             coming: Vec::new(),
             begun: 0,
             hands,
+            live: false,
             kept: Kept::default(),
             owed: 0,
         }))
@@ -196,7 +211,7 @@ impl Chorus {
         (self.position, self.origin, self.carry) = (position, origin, carry);
         (self.later, self.next) = (later, 0);
         self.recall();
-        (self.owed, self.coming) = (0, Vec::new());
+        (self.owed, self.coming, self.live) = (0, Vec::new(), false);
     }
 
     /// Whether a breath sounds or is on its way.
@@ -212,16 +227,21 @@ impl Chorus {
         hurry: bool,
     ) -> bool {
         let to = self.position as i64 + frames as i64 + SOON * i64::from(timed.rate());
+        self.live = true;
         self.meet(timed, to);
         self.take_back(Duration::ZERO);
         if hurry {
             // They are given out anew, each with its own time.
             self.recall();
-            let resampler = &self.resampler;
-            self.coming.retain(|coming| coming.covers(to, resampler));
+            let soon = self.position as i64 + self.samples(DOWN);
+            for coming in &mut self.coming {
+                if !coming.covers(soon, &self.resampler) {
+                    coming.share = 0.0;
+                }
+            }
             return true;
         }
-        // One breath is finished before the next, the shortest first, so that a hurry leaves out few.
+        // One breath is finished before the next, the shortest first, so that few are late in a hurry.
         // After those that sound soon, the first sound of each whose work should have begun before now.
         let rate = i64::from(self.rate);
         let ahead = self.position as i64 + AHEAD * rate;
@@ -252,17 +272,40 @@ impl Chorus {
         mono: bool,
     ) {
         let (from, frames) = (self.position as i64, out.len() / 2);
+        let rate = f64::from(self.rate);
         let to = from + frames as i64;
         self.meet(timed, to);
-        self.catch_up(to);
+        match self.live {
+            true => self.take_back(Duration::ZERO),
+            false => _ = self.catch_up(to),
+        }
         self.work_ahead(frames, to);
+        let (up, down) = (1.0 / (UP * rate), 1.0 / (DOWN * rate));
+        let (soon, past) = (to + self.samples(DOWN), self.samples(0.125));
         for coming in &mut self.coming {
+            let there = !self.live || coming.covers(soon, &self.resampler);
+            if there && coming.step(from, &self.resampler) < 0 {
+                coming.share = 1.0;
+            }
+            coming.rises = if there { up } else { -down };
             coming.add(timed, &self.resampler, from..to, out, mono);
-            coming.forget(to, &self.resampler);
+            coming.share = coming.share_at(to - from);
+            // What its copies may still want stays.
+            coming.forget(to - past, &self.resampler);
+        }
+        // One that is late may be over before it is done.
+        let (live, rings) = (self.live, self.samples(0.6));
+        let late = |c: &Coming| live && !c.done && c.at + c.breath.length as i64 + rings <= to;
+        if self.coming.iter().any(late) {
+            self.recall();
         }
         let resampler = &self.resampler;
-        (self.coming).retain(|c| !(c.done && c.ends(resampler) + c.tail <= to));
+        (self.coming).retain(|c| !(late(c) || c.done && c.ends(resampler) + c.tail <= to));
         self.position = to as u64;
+    }
+
+    fn samples(&self, seconds: f64) -> i64 {
+        (seconds * f64::from(self.rate)) as i64
     }
 
     /// Has all done that is needed up to the stream's sample `to`, however long it takes, and says how
@@ -301,7 +344,12 @@ impl Chorus {
     /// to others.
     fn work_ahead(&mut self, frames: usize, to: i64) {
         let ahead = AHEAD * i64::from(self.rate);
-        let spare = |coming: &Coming, resampler: &Resampler| coming.spare(to, ahead, resampler);
+        // Those that are late come after the others, the one that is there soonest first.
+        let last = LONGEST * i64::from(self.rate);
+        let spare = |coming: &Coming, resampler: &Resampler| {
+            let spare = coming.spare(to, ahead, resampler)?;
+            Some(if spare < 0 { last - spare } else { spare })
+        };
         if self.hands.is_some() {
             return self.give(spare);
         }
@@ -433,6 +481,8 @@ impl Chorus {
             making: Some(Box::new(making)),
             done: false,
             sound: Vec::new(),
+            share: 1.0,
+            rises: 0.0,
         })
     }
 
@@ -577,6 +627,11 @@ impl Coming {
         self.at + resampler.after(self.first.unwrap_or(0), self.sound.len())
     }
 
+    /// How strong it is so many samples on.
+    fn share_at(&self, samples: i64) -> f64 {
+        (self.share + self.rises * samples as f64).clamp(0.0, 1.0)
+    }
+
     /// Adds its samples of `span` to `out`, and its copies'.
     fn add<B: AsRef<[u8]>>(
         &mut self,
@@ -586,7 +641,12 @@ impl Coming {
         out: &mut [f32],
         mono: bool,
     ) {
-        let silent = self.sound.is_empty() && self.heard.is_empty();
+        if self.share == 0.0 {
+            // There may be holes in it.
+            self.heard = Heard::default();
+        }
+        let left_out = self.share == 0.0 && self.rises < 0.0;
+        let silent = left_out || self.sound.is_empty() && self.heard.is_empty();
         if silent || self.ends(resampler) + self.tail <= span.start {
             return;
         }
@@ -649,7 +709,7 @@ impl Coming {
                 let to = next.map_or(0.0, |next| next[k]);
                 now[k] + (to - now[k]) * (share as f64 / GRID as f64)
             };
-            let sample = sound(at, between(2));
+            let sample = sound(at, between(2)) * self.share_at(at - span.start);
             for (k, side) in frame.iter_mut().enumerate() {
                 *side += (sample * between(k)) as f32;
             }

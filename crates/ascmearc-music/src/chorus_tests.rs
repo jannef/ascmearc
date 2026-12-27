@@ -516,8 +516,8 @@ fn no_two_come_in_quite_together() {
 }
 
 /// In the middle of a breath, the work before the first block is done a piece at a time, and the sound
-/// is the same; in a hurry that breath is left out, and the next is sung. Also where others do the
-/// work.
+/// is the same; in a hurry that breath comes in late, and all is the same from then on. Also where
+/// others do the work.
 #[test]
 fn a_chorus_gets_ready() {
     gets_ready(&|| None);
@@ -533,27 +533,154 @@ fn gets_ready(hands: &dyn Fn() -> Option<Box<dyn Hands>>) {
         chorus.put((12_000, 0, 0), false);
         chorus
     };
-    let block = |chorus: &mut Chorus, seconds: usize| {
-        let mut out = vec![0.0; 2 * seconds * HZ as usize];
-        chorus.add(&timed, &mut out, false);
-        out
-    };
+    let whole = played(&timed, &mut begun(), 200, |_, _| {});
     let mut ready = begun();
     let pieces = (0..)
         .take(9999)
         .take_while(|_| !ready.ready(&timed, 800, false))
         .count();
     assert!(pieces > 1, "{pieces}");
-    assert_eq!(ready.catch_up(12_000 + 800), 0);
-    let whole = block(&mut begun(), 4);
-    assert!(block(&mut ready, 4) == whole);
+    assert!(played(&timed, &mut ready, 200, in_time(&timed)) == whole);
     let mut hurried = begun();
     assert!(!hurried.ready(&timed, 800, false) && hurried.ready(&timed, 800, true));
-    let out = block(&mut hurried, 4);
-    // The breath that is left out rings until 2.52 s.
-    let second = 2 * HZ as usize * 11 / 10;
-    assert!(out[..second].iter().all(|x| *x == 0.0));
-    assert!(out[second..] == whole[second..] && loud(&out, 1.7, 2.3) > 1e-3);
+    // It is there after 0.2 s, and the breath rings until 2.52 s.
+    let mut in_time = in_time(&timed);
+    let out = played(&timed, &mut hurried, 200, |k, chorus| {
+        if k >= 4 {
+            in_time(k, chorus);
+        }
+    });
+    assert_eq!(out[0], 0.0);
+    assert!(out != whole);
+    glides(&out, &whole);
+    let second = 2 * HZ as usize * 45 / 100;
+    assert!(out[second..] == whole[second..] && loud(&whole, 0.45, 0.6) > 1e-3);
+}
+
+/// So many blocks of 50 ms, `first` done before each.
+fn played(
+    timed: &TimedScore<Vec<u8>>,
+    chorus: &mut Chorus,
+    blocks: usize,
+    mut first: impl FnMut(usize, &mut Chorus),
+) -> Vec<f32> {
+    let mut out = vec![0.0; 2 * 400 * blocks];
+    for (k, block) in out.chunks_mut(2 * 400).enumerate() {
+        first(k, chorus);
+        chorus.add(timed, block, false);
+    }
+    out
+}
+
+/// Has all there that the next block needs.
+fn in_time(timed: &TimedScore<Vec<u8>>) -> impl FnMut(usize, &mut Chorus) {
+    |_, chorus| while !chorus.ready(timed, 400, false) {}
+}
+
+/// `out` is `whole` from place to place, more or less strong, and that changes by no more than a sample
+/// of [`DOWN`] at each.
+fn glides(out: &[f32], whole: &[f32]) {
+    let mut last: Option<(usize, f64)> = None;
+    for (k, (out, whole)) in out.iter().zip(whole).step_by(2).enumerate() {
+        if whole.abs() < 1e-4 {
+            continue;
+        }
+        let share = f64::from(out / whole);
+        assert!((0.0..=1.0).contains(&share), "{share} at {k}");
+        if let Some((before, old)) = last {
+            let most = (k - before) as f64 / (DOWN * f64::from(HZ)) + 1e-4;
+            assert!((share - old).abs() <= most, "{old} to {share} at {k}");
+        }
+        last = Some((k, share));
+    }
+}
+
+/// Hands that no block may wait for, and that do nothing while they are `idle`.
+#[derive(Debug)]
+struct Slow {
+    orders: Vec<(u64, Box<Making>)>,
+    idle: Arc<core::sync::atomic::AtomicBool>,
+}
+
+impl Hands for Slow {
+    fn give(&mut self, serial: u64, _: i64, making: Box<Making>) {
+        self.orders.push((serial, making));
+    }
+
+    fn recall(&mut self, _: u64) -> Option<Box<Making>> {
+        None
+    }
+
+    fn back(&mut self, wait: Duration) -> Option<(u64, Box<Making>)> {
+        assert!(wait <= Duration::from_millis(1), "a block waits");
+        if self.idle.load(core::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
+        let (serial, mut making) = self.orders.pop()?;
+        (0..10).for_each(|_| making.go_on());
+        Some((serial, making))
+    }
+}
+
+/// Where nobody works for a while, no block waits: a section fades out before its sound ends, all of it
+/// together, and comes in again where the music is.
+#[test]
+fn a_breath_that_runs_dry_comes_in_again() {
+    use core::sync::atomic::{AtomicBool, Ordering};
+    let abc = format!("{}C8|\nw: a\n", "C8-|".repeat(4));
+    let timed = timed(&abc, "players = 8\n");
+    let idle = Arc::new(AtomicBool::new(false));
+    let begun = |hands| {
+        let chorus = Chorus::new(&timed, cast(someone(), 2), hands).expect("it is sung");
+        chorus.expect("there are breaths")
+    };
+    let whole = played(&timed, &mut begun(None), 360, |_, _| {});
+    let at = |seconds: usize| 2 * seconds * HZ as usize;
+    // No longer than it is heard; until its sound comes from just before the block; and for long.
+    for until in [0, 161, 240] {
+        let orders = Vec::new();
+        let slow = Slow {
+            orders,
+            idle: Arc::clone(&idle),
+        };
+        let mut chorus = begun(Some(Box::new(slow)));
+        in_time(&timed)(0, &mut chorus);
+        let mut dry = false;
+        let out = played(&timed, &mut chorus, 360, |k, chorus| {
+            dry |= chorus.coming[0].share == 0.0;
+            idle.store(k >= 60 && (!dry || k < until), Ordering::Relaxed);
+        });
+        assert!(dry);
+        glides(&out, &whole);
+        assert!(out[..at(3)] == whole[..at(3)] && loud(&whole, 1.0, 3.0) > 1e-3);
+        if until == 240 {
+            assert!(loud(&whole, 11.0, 12.0) > 1e-3 && loud(&out, 11.0, 12.0) == 0.0);
+        }
+        assert!(out[at(15)..] == whole[at(15)..] && loud(&whole, 15.0, 16.0) > 1e-3);
+    }
+}
+
+/// One that is hopelessly late makes no other late, and is let go when it is over.
+#[test]
+fn what_is_late_waits_for_what_is_not() {
+    let abc = format!(
+        "{}C8|\nw: a\nV:2\n{}z4 C4|\nw: a\n",
+        "C8-|".repeat(3),
+        "z8|".repeat(3)
+    );
+    let timed = timed(&abc, SECOND);
+    let chorus = Chorus::new(&timed, cast(someone(), 16), None).expect("it is sung");
+    let mut chorus = chorus.expect("there are breaths");
+    chorus.put((24 * u64::from(HZ), 0, 0), false);
+    chorus.ready(&timed, 400, true);
+    let out = played(&timed, &mut chorus, 180, |_, chorus| {
+        for coming in &chorus.coming {
+            let sure = f64::from(coming.breath.channel);
+            assert_eq!(coming.share, sure);
+        }
+    });
+    assert!(loud(&out, 5.0, 7.0) > 1e-3);
+    assert!(!chorus.sounds());
 }
 
 /// So many voices, each with the same line, from the stream's sample `from`.
@@ -576,7 +703,7 @@ fn together(voices: u32, line: &str, from: u64) -> (TimedScore<Vec<u8>>, Chorus)
 
 /// With time for one of two voices, one is there.
 #[test]
-fn a_hurry_leaves_out_few() {
+fn few_are_late_in_a_hurry() {
     let line = "C8|\nw: a\n";
     let (timed, mut alone) = together(1, line, 8000);
     let ready = |_: &usize| !alone.ready(&timed, 800, false);
@@ -584,7 +711,8 @@ fn a_hurry_leaves_out_few() {
     let (timed, mut both) = together(2, line, 8000);
     assert!((0..pieces).all(|_| !both.ready(&timed, 800, false)));
     both.ready(&timed, 800, true);
-    assert_eq!(both.coming.len(), 1);
+    let there = both.coming.iter().filter(|coming| coming.share == 1.0);
+    assert_eq!((there.count(), both.coming.len()), (1, 2));
 }
 
 /// Long breaths that begin soon after the stream leave no work for the moment they sound.

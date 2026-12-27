@@ -221,7 +221,7 @@ pub trait Stream: Send {
     }
     /// Asked before its first frames of a stream that is rendered ahead, until it says yes: one short
     /// piece of the work that its next `frames` need, and whether they can now be had without a long
-    /// wait. In a `hurry` it leaves out what is not done yet, and says yes.
+    /// wait. In a `hurry` it begins without what is not done yet, and says yes.
     fn ready(&mut self, _frames: usize, _hurry: bool) -> bool {
         true
     }
