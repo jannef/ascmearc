@@ -49,7 +49,7 @@ population = [
     "orc+berserker", "orc+veteran", "orc+bowman",
     "animated_blade", "animated_armour",
     "lesser_earth_elemental", "lesser_air_elemental", "water_elemental",
-    "lesser_lightning_elemental", "lemure", "imp", "goblin_wizard", "meenlock",
+    "lesser_lightning_elemental", "lemure", "imp", "goblin+wizard", "meenlock",
     "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # Orcs who came down from the hills above and never climbed out.
     "orc+veteran+skeleton",

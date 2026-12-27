@@ -1,0 +1,38 @@
+# The warcaster's calling (../callings/warcaster.toml) of a hedge-wizard, who whistles up the goblin
+# tribe and the wolves they ride from somewhere out of sight.
+[[template]]
+id = "wizard"
+layer = "calling"
+name = "Wizard"
+description = "Your people come when you whistle."
+needs = []
+
+[template.creature]
+name = "{} wizard"
+class = "warcaster"
+levels = 6
+fg = "#c070e0"
+rarity = "very_rare"
+traits = ["caster", "summoner"]
+combat = "caster"
+range = 6
+spells = ["burning_hands", "spark"]
+mana = 20
+loot = 10
+racial_weapon = "quarterstaff"
+[[template.creature.gear]]
+chance = 60
+one_of = ["bone_amulet"]
+magic = 5
+[[template.creature.gear]]
+chance = 40
+one_of = ["copper_coin*10", "copper_coin*20"]
+# A goblin twice as likely as any other, one to three at a time, every half a minute while the mana
+# lasts, six of them at most.
+[template.creature.summon]
+creatures = ["goblin", "goblin", "goblin+archer", "hobgoblin", "warg"]
+count = "1d3"
+cooldown = 30
+mana = 8
+most = 6
+verb = "calls forth"

@@ -1020,16 +1020,6 @@ you = { text = "sivallat", of = "73e821" }
 [drow_blademaster.on_eat]
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
 
-[drow_high_priestess.attack.0]
-verb = { text = "piiskaa", of = "4dca04" }
-you = { text = "piiskaat", of = "e20452" }
-
-[drow_high_priestess.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_high_priestess.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
-
 [drow_matron.attack.0]
 verb = { text = "piiskaa", of = "4dca04" }
 you = { text = "piiskaat", of = "e20452" }
@@ -1038,16 +1028,6 @@ you = { text = "piiskaat", of = "e20452" }
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
 
 [drow_matron.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
-
-[drow_priestess.attack.0]
-verb = { text = "piiskaa", of = "4dca04" }
-you = { text = "piiskaat", of = "e20452" }
-
-[drow_priestess.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_priestess.summon]
 verb = { text = "kutsuu esiin", of = "163877" }
 
 [drow.attack.0]
@@ -1369,12 +1349,6 @@ verb = { text = "vinkuu luokseen", of = "b11d88" }
 
 [goblin.on_eat]
 message = { text = "Tämä hiidenliha on eltaantunutta!", of = "03e1b6" }
-
-[goblin_wizard.on_eat]
-message = { text = "Tämä hiidenliha on eltaantunutta ja kihelmöi kielellä.", of = "35620f" }
-
-[goblin_wizard.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
 
 [gorgon]
 first_sight = { text = "Gorgo. Pidätä henkeäsi ja väisty sen tieltä.", of = "791415" }
@@ -2630,3 +2604,12 @@ you = { text = "moukaroit", of = "ac2fdb" }
 
 [zombie.on_eat]
 message = { text = "Se oli mätä jo kauan ennen kuolemaansa.", of = "1a4171" }
+
+[template.wizard.summon]
+verb = { text = "kutsuu esiin", of = "163877" }
+
+[template.priestess.summon]
+verb = { text = "kutsuu esiin", of = "163877" }
+
+[template.high_priestess.summon]
+verb = { text = "kutsuu esiin", of = "163877" }

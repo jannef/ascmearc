@@ -25,7 +25,7 @@ map = '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
 "t" = "sconce"
-"G" = { terrain = "floor", creature = "goblin_wizard" }
+"G" = { terrain = "floor", creature = "goblin+wizard" }
 "N" = { terrain = "floor", creature = "cultist+necromancer" }
 "C" = { terrain = "floor", creature = "cultist+chymist" }
 "D" = { terrain = "floor", creature = "cultist+diabolist" }

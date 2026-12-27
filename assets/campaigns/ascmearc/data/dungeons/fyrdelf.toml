@@ -69,7 +69,7 @@ population = [
     # the revenant, the mummy priest) wait for deeper places.
     "stone_mote", "ember_mote", "dust_devil", "lesser_earth_elemental", "spark_mote",
     "lesser_air_elemental", "water_elemental", "lesser_lightning_elemental",
-    "lemure", "imp", "goblin_wizard", "goblin+firebomber", "meenlock",
+    "lemure", "imp", "goblin+wizard", "goblin+firebomber", "meenlock",
     "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # The bones of those who fought over the delf: its guards, and the war bands that came to raid.
     "duergar+crossbowman+skeleton", "hobgoblin+sergeant+skeleton",
