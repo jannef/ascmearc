@@ -61,7 +61,8 @@
 #     voices               a list of voice ids, or "all"
 #     param                "gain" (dB, -60 to 12) or "pan" (-1 to 1, with the voice's pan)
 #     points               [{ at = position, value }, ...], rising in time
-#   [[score.expression]]   a printed word ABC has no decoration for: a dynamic, a gate and a vibrato beside it
+#   [[score.expression]]   a printed word ABC has no decoration for: a dynamic, a gate, a vibrato, and a tone
+#                          beside it
 #     word                 as printed: for the reader and the dump, never shown to the player
 #     at                   a position; it holds until each voice's next dynamic mark or expression
 #     voices               a list of voice ids
@@ -70,7 +71,12 @@
 #     vibrato              how much of its own vibrato an artist (data/sounds/artists.toml) has, 0 to 1; less
 #                          where several sing together. It holds past marks, until each voice's next expression
 #                          that names a vibrato: 1 ends it. Optional; a patch keeps its own.
-#                          One of the three is given
+#     tone                 a mute put on, or a hand in the bell: "muted", or another that the voice's patch has in
+#                          data/sounds/tones.toml, for the notes that begin from there on, until each voice's next
+#                          expression that names a tone: "open" is the instrument's own again. A note held over
+#                          the place keeps the tone that it began with, as nobody puts a mute on while they play.
+#                          A piece begins open, also where it follows another (seams.toml). Optional
+#                          One of the four is given
 #   [score.loop]           optional: without it the piece plays once
 #     from                 a bar line: the loop runs from here to the end of the piece
 #     rest                 seconds of silence before the turn, exact (0 to 60)

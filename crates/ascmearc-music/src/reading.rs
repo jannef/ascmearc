@@ -310,6 +310,7 @@ fn read(
             pitch: input.i32()?,
             gain: input.i32()?,
             seed: input.u64()?,
+            by: input.u16()?,
         }),
         Table::Phones => {
             let mut phone = Phone::default();

@@ -30,7 +30,7 @@ use core::ops::Range;
 use core::sync::atomic::{AtomicU16, Ordering::Relaxed};
 use core::time::Duration;
 
-use ascmearc_neural::{HOP, RATE};
+use ascmearc_neural::{HOP, RATE, Tone};
 use ascmearc_synth::{Tables, pan_gains};
 
 use crate::Error;
@@ -819,9 +819,14 @@ fn line<B: AsRef<[u8]>>(
     let end = breath.length as f64 / f64::from(timed.rate());
     // Up to so long after its end.
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
+    let curves: Vec<_> = (networks.tones.iter())
+        .map(|bells| Arc::new(Tone::new(bells.iter().map(|b| [b.freq, b.gain, b.q]))))
+        .collect();
+    let curve = |tone: Option<u16>| curves.get(usize::from(tone?)).cloned();
     Line {
         manner,
         vibrato: told.iter().map(|told| told.vibrato).collect(),
+        tones: told.iter().map(|told| curve(told.tone)).collect(),
         notes: told.iter().map(|told| told.note).collect(),
         loud,
         course,

@@ -63,6 +63,7 @@ mod poser;
 mod sound;
 #[cfg(test)]
 mod test_support;
+mod tone;
 mod tract;
 mod transform;
 mod voice;
@@ -78,5 +79,6 @@ pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Loudness, Moment, Note, Performer, Phrase, Reach, Shape};
 pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
+pub use tone::Tone;
 pub use transform::{BINS, Halves, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};

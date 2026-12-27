@@ -14,7 +14,7 @@ use core::array::from_fn;
 use ascmearc_neural::curves::{exp, sin_cos, smooth};
 use ascmearc_neural::{
     Asked, Breath, Colour, Desk, HOP, Held, Limiter, Loudness, Moment, Network, Note, Performer,
-    Phrase, Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
+    Phrase, Pose, Poser, Posing, RATE, Sieve, Singer, Tone, VOWELS, Voice, Wish,
 };
 
 use crate::told::{Dynamics, MARKS, Usual};
@@ -134,6 +134,7 @@ impl Artist {
             notes: vec![note],
             manner: vec![0.0; self.performer.shape().manner],
             vibrato: Vec::new(),
+            tones: Vec::new(),
             course: Vec::new(),
             dynamics: vec![0.0],
             back: Vec::new(),
@@ -180,6 +181,8 @@ pub struct Line {
     pub manner: Vec<f32>,
     /// What is left of the performer's vibrato on each ([`Asked::vibrato`]); with none, all of it.
     pub vibrato: Vec<f32>,
+    /// The tone each has in place of the instrument's own; with none, all have that.
+    pub tones: Vec<Option<Arc<Tone>>>,
     /// The breath's written loudness, in dB over the one that is the artist's middle
     /// ([`crate::told::loud`]). The performance
     /// is brought to it, so 0 for want of a better one would make every breath as loud.
@@ -311,6 +314,8 @@ pub struct Take {
     ends: [f32; 2],
     seed: u64,
     wishes: Vec<Wish>,
+    /// The tone of each, or with no tone at all none.
+    tones: Vec<Option<Arc<Tone>>>,
     posing: Option<Posing>,
     /// With words, once the mouth is known.
     voice: Option<Voice>,
@@ -353,7 +358,8 @@ impl Take {
             ..*held
         };
         let words = if posing.is_some() { Breath::LATE } else { 0 };
-        let voice = || Voice::new(&artist.voice, wishes.len(), line.seed);
+        let tones = line.toned(first, wishes.len());
+        let voice = || Voice::new(&artist.voice, wishes.len(), line.seed).toned(tones.clone());
         Some(Self {
             first,
             held: line.consonants.iter().map(from).collect(),
@@ -370,6 +376,7 @@ impl Take {
             back: line.back.clone(),
             laid: 0,
             wishes,
+            tones,
             posing,
             breath: None,
             heard: 0,
@@ -395,8 +402,10 @@ impl Take {
             return false;
         };
         self.wishes.drain(..gone);
+        self.tones.drain(..gone.min(self.tones.len()));
         self.first += (gone * HOP) as f32 / SECOND;
-        self.voice = Some(Voice::new(&artist.voice, self.wishes.len(), self.seed));
+        let voice = Voice::new(&artist.voice, self.wishes.len(), self.seed);
+        self.voice = Some(voice.toned(self.tones.clone()));
         self.late = [Voice::late(&artist.voice, &artist.singer), Limiter::LATE];
         self.left = self.wishes.len() * HOP;
         self.laid = 0;
@@ -484,7 +493,7 @@ impl Take {
             })
             .collect();
         let voice = Voice::new(&artist.voice, colours.len(), self.seed);
-        self.voice = Some(voice.coloured(colours));
+        self.voice = Some(voice.coloured(colours).toned(self.tones.clone()));
         // Another row of chance than the voice's two.
         self.breath = Breath::new(
             &self.held,
@@ -501,6 +510,25 @@ fn after<'a>(late: &mut usize, sound: &'a [f32]) -> &'a [f32] {
     let first = sound.len().min(*late);
     *late -= first;
     &sound[first..]
+}
+
+impl Line {
+    /// The tone of each of so many frames from `first` on; none where no note has one. It changes with the
+    /// note, in the middle of what is silent before it.
+    fn toned(&self, first: f32, frames: usize) -> Vec<Option<Arc<Tone>>> {
+        if self.tones.iter().all(Option::is_none) {
+            return Vec::new();
+        }
+        let turns = (self.notes.iter().zip(self.notes.iter().skip(1)))
+            .map(|(note, next)| (note.off.min(next.on) + next.on) / 2.0);
+        let turns: Vec<f32> = turns.collect();
+        let one = |frame: usize| {
+            let at = first + (frame * HOP) as f32 / SECOND;
+            let note = turns.partition_point(|turn| *turn <= at);
+            self.tones.get(note).cloned().flatten()
+        };
+        (0..frames).map(one).collect()
+    }
 }
 
 /// What the voice is asked for in each frame, from `first` until [`AFTER`] the line's end; `None` where

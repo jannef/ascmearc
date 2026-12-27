@@ -15,6 +15,7 @@ use crate::playback::Playback;
 use crate::sing::tests::artist;
 use crate::test_support::{patches, score};
 use crate::timed::Quality;
+use crate::tones::Tones;
 
 const HZ: u32 = 8000;
 
@@ -34,7 +35,14 @@ fn timed_score(score: &Score, quality: Quality) -> TimedScore<Vec<u8>> {
         p.network(&k.to_string(), "someone")
     });
     let limits = PlaybackLimits::DEFAULT;
-    let packed = pack_sung(score, &playback, &patches(), &limits, &alphabet());
+    let packed = pack_sung(
+        score,
+        &playback,
+        &patches(),
+        &limits,
+        &alphabet(),
+        &Tones::default(),
+    );
     let timed = TimedScore::build(&packed.expect("it packs"), HZ, quality);
     TimedScore::new(timed.expect("it is timed").bytes().to_vec()).expect("it reads")
 }

@@ -18,7 +18,7 @@
 //! breath mark (`!breath!`, and the phrase marks) cuts `[gate].breath` from the end of each note
 //! that ends where the marked item starts, in its layer, unless the gate cut more.
 
-use super::file::Performance;
+use super::file::{OPEN, Performance};
 use super::ornaments::{self, Degree};
 use super::position::Position;
 use super::settings::{self, Settings};
@@ -44,6 +44,7 @@ pub(crate) struct Expr {
     pub gain: Option<Fixed>,
     pub gate: Option<Share>,
     pub vibrato: Option<Fixed>,
+    pub tone: Option<String>,
     /// How many notes it reached.
     pub reached: u32,
 }
@@ -69,11 +70,12 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
         let vibrato = (x.vibrato.as_ref())
             .map(|v| settings::VIBRATO.check(v, Origin::Performance, "[[expression]].vibrato"))
             .transpose()?;
-        if gain.is_none() && gate.is_none() && vibrato.is_none() {
+        let tone = x.tone.as_ref().map(|tone| tone.get_ref().clone());
+        if gain.is_none() && gate.is_none() && vibrato.is_none() && tone.is_none() {
             return Err(Fault::perf(
                 e.span(),
                 format!(
-                    "the expression \"{}\" says nothing: give it a gain, a gate, or a vibrato",
+                    "the expression \"{}\" says nothing: give it a gain, a gate, a vibrato, or a tone",
                     x.word.get_ref()
                 ),
             ));
@@ -106,6 +108,7 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
             gain,
             gate,
             vibrato,
+            tone,
             reached: 0,
         });
     }
@@ -125,6 +128,8 @@ pub(crate) struct Built {
     /// The syllables sung ([`super::words`]), and their lines' places.
     pub words: Vec<(Word, Span)>,
     pub marks: Vec<Marked>,
+    /// [`Score::tones`](crate::score::Score::tones).
+    pub tones: Vec<String>,
     /// The stretches under fermatas, with the written mark's place.
     pub fermatas: Vec<(Time, Time, Span)>,
 }
@@ -228,6 +233,7 @@ pub(crate) fn build(
         ramps: Vec::new(),
         words: Vec::new(),
         marks: Vec::new(),
+        tones: Vec::new(),
         fermatas: Vec::new(),
     };
     for (c, voice) in timeline.voices.iter().enumerate() {
@@ -247,6 +253,7 @@ pub(crate) fn build(
         let level = level(s, &marks, &hairpins)?;
         let windows = expression_windows(c, exprs, &marks, timeline.length);
         let vibratos = starts(c, exprs, |e| e.vibrato.is_some());
+        let tones = starts(c, exprs, |e| e.tone.is_some());
         let gate = voice_gates[c].unwrap_or(s.gate);
         // Each layer in turn: the items are sorted by layer, then by time.
         let mut start = 0;
@@ -263,7 +270,9 @@ pub(crate) fn build(
                     .iter()
                     .find(|w| w.0 <= item.at && item.at < w.1)
                     .map(|w| w.2);
-                let vibrato = vibratos.iter().rfind(|v| v.0 <= item.at).map(|v| v.1);
+                let holds =
+                    |starts: &[(Time, usize)]| starts.iter().rfind(|s| s.0 <= item.at).map(|s| s.1);
+                let (vibrato, tone) = (holds(&vibratos), holds(&tones));
                 let shift = graces.shift[k];
                 let mut sounds: Vec<Sound> = Vec::new();
                 for (j, n) in item.notes.iter().enumerate() {
@@ -345,6 +354,7 @@ pub(crate) fn build(
                     for e in window
                         .into_iter()
                         .chain(vibrato.filter(|&v| Some(v) != window))
+                        .chain(tone.filter(|&t| Some(t) != window && Some(t) != vibrato))
                     {
                         exprs[e].reached += 1;
                     }
@@ -368,6 +378,7 @@ pub(crate) fn build(
                 let extra = window.and_then(|e| exprs[e].gain).unwrap_or(Fixed::ZERO);
                 let vibrato = vibrato.and_then(|e| exprs[e].vibrato);
                 let vibrato = vibrato.unwrap_or(Fixed::ONE);
+                let tone = tone.and_then(|e| built.tone(exprs[e].tone.as_deref()?));
                 let slide = ornaments::has(item, "slide");
                 for x in &sounds {
                     let n = x.note;
@@ -406,7 +417,7 @@ pub(crate) fn build(
                         if i < end {
                             marks = Marks::of_bits(marks.bits() & begins.bits()).and(Marks::SLUR);
                         }
-                        built.mark(&note, marks, vibrato);
+                        built.mark(&note, marks, (vibrato, tone));
                         if i == 0 && slide && s.ornament.slide_from != Fixed::ZERO {
                             built.ramps.push(NoteRamp {
                                 note: note.id,
@@ -436,7 +447,7 @@ pub(crate) fn build(
                             extra,
                             Fixed::ZERO,
                         )?;
-                        built.mark(&note, Marks::SLUR, vibrato);
+                        built.mark(&note, Marks::SLUR, (vibrato, tone));
                     }
                 }
             }
@@ -458,9 +469,24 @@ struct Sound<'a> {
 }
 
 impl Built {
-    fn mark(&mut self, note: &Note, marks: Marks, vibrato: Fixed) {
+    /// The place of the tone `name` among [`Built::tones`]; `None` for [`OPEN`].
+    fn tone(&mut self, name: &str) -> Option<u16> {
+        if name == OPEN {
+            return None;
+        }
+        let known = self.tones.iter().position(|tone| tone == name);
+        let place = known.unwrap_or_else(|| {
+            self.tones.push(name.into());
+            self.tones.len() - 1
+        });
+        // A performance names a handful.
+        u16::try_from(place).ok()
+    }
+
+    fn mark(&mut self, note: &Note, marks: Marks, (vibrato, tone): (Fixed, Option<u16>)) {
         let marked = Marked {
             vibrato,
+            tone,
             ..Marked::new(note.id, note.onset, marks)
         };
         if marked.says() {

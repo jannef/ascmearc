@@ -52,7 +52,7 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 12;
+pub(crate) const KIND: u16 = 13;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -1286,8 +1286,7 @@ impl Work {
         out.f64(f64::from(n.gain) / 65536.0);
         out.u64(n.seed);
         out.u16(n.channel);
-        let (By::Patch(by) | By::Network(by)) = self.piece.channels[usize::from(n.channel)].by;
-        out.u16(by);
+        out.u16(n.by);
         out.u32(first);
         out.u32(self.ramp_count);
         Ok(ramp)
@@ -1344,6 +1343,15 @@ impl Work {
 
     /// One step of measuring patch `k` (the synth's [`Level`]); `None` once its level is known.
     fn measure(&mut self, k: usize, level: Option<Box<Level>>) -> Option<Box<Level>> {
+        // One under a tone is made as loud as the one it is: a mute takes what it takes.
+        let patches = &self.piece.patches;
+        let open = patches[..k]
+            .iter()
+            .position(|open| open.id == patches[k].id);
+        if let Some(open) = open {
+            self.levels.push(self.levels[open]);
+            return None;
+        }
         let mut level = level.unwrap_or_else(|| {
             let music = &self.piece.limits;
             // Checked by the piece's reader.

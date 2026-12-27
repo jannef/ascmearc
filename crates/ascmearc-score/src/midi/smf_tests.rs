@@ -490,6 +490,7 @@ fn made_in_code() -> crate::score::Score {
         note_ramps: Vec::new(),
         words: Vec::new(),
         marks: Vec::new(),
+        tones: Vec::new(),
         channel_ramps: Vec::new(),
         // Two seconds a whole note, over the four quarters.
         tempo: TempoMap {

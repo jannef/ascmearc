@@ -207,6 +207,13 @@ pub enum Refusal {
         /// The entry.
         voice: usize,
     },
+    /// A note has a tone that its entry's patch lacks ([`Tones`](crate::Tones)), or has no room for.
+    NoTone {
+        /// The entry.
+        voice: usize,
+        /// The tone, by its name.
+        tone: String,
+    },
     /// A voice whose words are sung is on a patch with no singer, and not in place of a network.
     NoSinger {
         /// The score's channel.
@@ -268,6 +275,10 @@ impl fmt::Display for Refusal {
                 "the playback's voice {voice}: its voices is outside {} to {}",
                 VOICES.start(),
                 VOICES.end()
+            ),
+            Refusal::NoTone { voice, tone } => write!(
+                f,
+                "the playback's voice {voice}: its patch has no tone `{tone}`"
             ),
             Refusal::NoSinger { channel } => {
                 write!(

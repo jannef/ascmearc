@@ -359,7 +359,14 @@ pub fn pack_for_game(
         // Given to a piece whose `[play]` asks for it.
         hall: mix.music.hall.map(|hall| hall.reverb()),
     };
-    pack_sung(score, play, sounds.patches(), &playback, &sounds.ipa)
+    pack_sung(
+        score,
+        play,
+        sounds.patches(),
+        &playback,
+        &sounds.ipa,
+        &sounds.tones,
+    )
 }
 
 /// `score` packed as the piece `id`, held to the limits; a refusal of its own names `path`.
@@ -533,6 +540,21 @@ impl Piece<'_> {
                 let id = &play.voice[*voice].get_ref().id;
                 let why = format!("voice {}: no `patch` says what plays it", id.get_ref());
                 at_offset(perf_path, perf_text, id.span().start, why)
+            }
+            Refusal::NoTone { voice, tone } => {
+                let entry = play.voice[*voice].get_ref();
+                let id = entry.id.get_ref();
+                let patch = entry.patch.as_ref().map_or("", |p| p.get_ref());
+                let cues = file.score.get_ref().expression.iter();
+                let named = |tone: &str| {
+                    cues.clone().find_map(|e| {
+                        let own = e.get_ref().tone.as_ref()?;
+                        (own.get_ref() == tone).then(|| own.span().start)
+                    })
+                };
+                let why =
+                    format!("voice {id}: `{patch}` has no tone `{tone}` in data/sounds/tones.toml");
+                at_offset(perf_path, perf_text, named(tone).unwrap_or(0), why)
             }
             Refusal::Language => {
                 let (at, why) = match &play.language {

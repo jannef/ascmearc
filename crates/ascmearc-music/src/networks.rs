@@ -19,18 +19,20 @@
 use core::ops::Range;
 
 use alloc::borrow::ToOwned;
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{Marks, Note, NoteParam, NoteRamp, Score};
 use ascmearc_score::time::Time;
-use ascmearc_synth::Phone;
 use ascmearc_synth::phone::within;
+use ascmearc_synth::{Formant, Phone};
 
 use crate::Error;
 use crate::bytes::{In, Out};
 use crate::packed::{ONE, Ramp, RampParam, write_phone};
 use crate::timed::TimedScore;
+use crate::tones;
 use crate::words::{Language, Mix, Sign, WeakStop};
 
 /// The most letters (bytes) of a network's name.
@@ -48,6 +50,8 @@ pub struct Networks {
     pub beside: f64,
     /// How the piece's language says its consonants.
     pub language: Language,
+    /// The tones its notes have, each the filters of one instrument ([`crate::tones`]).
+    pub tones: Vec<Vec<Formant>>,
 }
 
 impl Networks {
@@ -81,6 +85,11 @@ impl Networks {
             out.u8(u8::from(self.language.weak_stop.is_some()));
             let mut rule = self.language.weak_stop.unwrap_or_default();
             rule.numbers().into_iter().for_each(|x| out.f64(*x));
+        }
+        out.len(self.tones.len());
+        for bells in &self.tones {
+            out.len(bells.len());
+            (bells.iter().flat_map(|b| [b.freq, b.gain, b.q])).for_each(|x| out.f64(x));
         }
     }
 
@@ -146,6 +155,18 @@ impl Networks {
             out.language.weak_stop = weak.then_some(rule);
             out.language.check().map_err(Error::damaged)?;
         }
+        for _ in 0..input.count(4)? {
+            let mut bells = Vec::new();
+            for _ in 0..input.count(24)? {
+                bells.push(Formant {
+                    freq: input.f64()?,
+                    gain: input.f64()?,
+                    q: input.f64()?,
+                });
+            }
+            tones::check(&bells).map_err(Error::damaged)?;
+            out.tones.push(bells);
+        }
         Ok(out)
     }
 
@@ -154,7 +175,7 @@ impl Networks {
         let one = ONE as f64;
         let within =
             |x: f64, (low, high): (i64, i64)| x * one >= low as f64 && x * one <= high as f64;
-        let Some([first, last]) = param.of_breath(self.signs.len()) else {
+        let Some([first, last]) = param.of_breath(self.signs.len(), self.tones.len()) else {
             return false;
         };
         let vowel = |x: f64| self.signs[x as usize].vowel.is_some();
@@ -176,6 +197,7 @@ pub(crate) fn written(
     note: &Note,
     end: Time,
     ticks: impl Fn(Time) -> Result<u64, Error>,
+    toned: &BTreeMap<(u16, u16), u16>,
 ) -> Result<Vec<Ramp>, Error> {
     let own = |param| {
         let ramps = score.ramps_of(note.id).iter();
@@ -220,6 +242,11 @@ pub(crate) fn written(
         }
         if let Some(m) = marked.filter(|m| m.vibrato != Fixed::ONE) {
             out.push(line(RampParam::Vibrato, (from, to), m.vibrato.raw(), 0)?);
+        }
+        let tone = marked.and_then(|m| toned.get(&(note.channel, m.tone?)));
+        if let Some(tone) = tone {
+            let tone = i32::from(*tone) * ONE as i32;
+            out.push(line(RampParam::Tone, (from, to), tone, 0)?);
         }
         Ok::<(), Error>(())
     };
@@ -312,6 +339,8 @@ pub struct Written {
     pub marks: Marks,
     /// How much of the vibrato is left that its artist has by nature, 0 to 1.
     pub vibrato: f64,
+    /// Its tone, an index into [`Networks::tones`]; `None`, its instrument's own.
+    pub tone: Option<u16>,
     /// The stress of the syllable that begins on it; none on a note that one goes on over. After a
     /// rest a grace is on the beat, and so is what it is sung on.
     pub stress: Stress,
@@ -450,6 +479,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         let mut marks = of(RampParam::Marks).peekable();
         let mut leaves = of(RampParam::Leaves).peekable();
         let mut vibrato = of(RampParam::Vibrato).peekable();
+        let mut tone = of(RampParam::Tone).peekable();
         of(RampParam::Written).map(move |line| {
             while marks.next_if(|m| m.from < line.from).is_some() {}
             let marks = marks.next_if(|m| m.from == line.from);
@@ -457,6 +487,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             let leaves = leaves.next_if(|l| l.to == line.from);
             while vibrato.next_if(|v| v.from < line.from).is_some() {}
             let vibrato = vibrato.next_if(|v| v.from == line.from);
+            while tone.next_if(|t| t.from < line.from).is_some() {}
+            let tone = tone.next_if(|t| t.from == line.from);
             Written {
                 leaves: leaves.map_or(line.from, |l| l.from),
                 from: line.from,
@@ -466,6 +498,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 marks: (marks.as_ref()).map_or(Marks::default(), |m| Marks::of_bits(m.start as u8)),
                 stress: marks.map_or(Stress::None, |m| Stress::of_number(m.end)),
                 vibrato: vibrato.map_or(1.0, |v| v.start),
+                tone: tone.map(|t| t.start as u16),
             }
         })
     }

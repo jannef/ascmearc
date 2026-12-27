@@ -12,11 +12,11 @@ use crate::loudness::Loudness;
 use crate::noise::Rng;
 use crate::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use crate::sound::{
-    Breath, Formant, Layer, Limits, MAX_FORMANTS, Move, Onset, Scoop, Sound, Vibrato, Wave,
+    Breath, FORMANT_PLACES, Formant, Layer, Limits, Move, Onset, Scoop, Sound, Vibrato, Wave,
 };
 use crate::stats::{Stats, band_power, hash};
 use crate::test_support::PATCH_LIMITS;
-use crate::test_support::{decibels, power_at, sound};
+use crate::test_support::{decibels, places, power_at, sound};
 use crate::voice::render;
 
 /// The tables as plain lists.
@@ -72,7 +72,7 @@ pub(crate) fn horn() -> Sound {
                     fall: 0.05,
                 }),
             }),
-            formants: [formant(450.0, 4.0, 1.5), None, None],
+            formants: places([formant(450.0, 4.0, 1.5), None, None]),
             vibrato: Some(Vibrato {
                 depth: 0.05,
                 rate: 5.0,
@@ -94,11 +94,11 @@ pub(crate) fn oboe() -> Sound {
             attack: 0.03,
             decay: 0.12,
             lowpass: Some(Move::fixed(6000.0)),
-            formants: [
+            formants: places([
                 formant(1100.0, 10.0, 5.0),
                 formant(2900.0, 7.0, 6.0),
                 formant(350.0, -6.0, 1.0),
-            ],
+            ]),
             breath: Some(Breath {
                 level: -36.0,
                 centre: 3000.0,
@@ -353,7 +353,7 @@ fn a_formant_is_its_gain_at_its_frequency_and_nothing_far_from_it() {
             (2900.0, -6.0, 2.0),
             (400.0, 18.0, 12.0),
         ] {
-            let formants = [formant(freq, gain, q), None, None];
+            let formants = places([formant(freq, gain, q)]);
             let gain_at = |hz: f64| {
                 let mut stage = Formants::new(&formants, rate).expect("a formant");
                 let count = (rate * 0.5) as usize;
@@ -382,7 +382,7 @@ fn a_formant_is_its_gain_at_its_frequency_and_nothing_far_from_it() {
 
 /// The largest gain a row of formants gives any frequency the device carries, in dB: a sine at
 /// each of 200 frequencies up to 0.45 of the rate.
-fn loudest(formants: &[Option<Formant>; MAX_FORMANTS], rate: f64) -> f64 {
+fn loudest(formants: &[Option<Formant>; FORMANT_PLACES], rate: f64) -> f64 {
     (1..=200)
         .map(|k| {
             let hz = 0.45 * rate * f64::from(k) / 200.0;
@@ -399,12 +399,12 @@ fn loudest(formants: &[Option<Formant>; MAX_FORMANTS], rate: f64) -> f64 {
 #[test]
 fn a_formant_past_what_the_rate_carries_is_flat_and_one_near_it_is_faded() {
     for rate in [8000.0, 11025.0] {
-        let past = [formant(12000.0, 24.0, 4.0), None, None];
+        let past = places([formant(12000.0, 24.0, 4.0)]);
         let at = loudest(&past, rate);
         assert!(at.abs() < 0.05, "12 kHz at {rate}: {at:.3} dB somewhere");
         // Halfway into the fade (0.4 of the rate): half the gain in dB, at its own frequency.
         let halfway = 0.4 * rate;
-        let faded = [formant(halfway, 12.0, 4.0), None, None];
+        let faded = places([formant(halfway, 12.0, 4.0)]);
         let mut stage = Formants::new(&faded, rate).expect("a formant");
         let count = (rate * 0.5) as usize;
         let out: Vec<f64> = (0..count)
@@ -416,7 +416,7 @@ fn a_formant_past_what_the_rate_carries_is_flat_and_one_near_it_is_faded() {
             "{halfway} Hz at {rate}: {gain:.3} dB"
         );
         // One under the fade is its whole gain.
-        let low = [formant(0.3 * rate, 10.0, 4.0), None, None];
+        let low = places([formant(0.3 * rate, 10.0, 4.0)]);
         let full = loudest(&low, rate);
         assert!(
             (full - 10.0).abs() < 0.3,
@@ -458,9 +458,9 @@ fn a_breath_past_what_the_rate_carries_is_silent_and_one_near_it_is_faded() {
 
 #[test]
 fn a_formant_left_out_is_not_there() {
-    assert!(Formants::<1>::new(&[None; MAX_FORMANTS], 48000.0).is_none());
+    assert!(Formants::<1>::new(&places([]), 48000.0).is_none());
     // A bell of 0 dB passes everything unchanged.
-    let mut flat = Formants::new(&[formant(1000.0, 0.0, 3.0), None, None], 48000.0).expect("one");
+    let mut flat = Formants::new(&places([formant(1000.0, 0.0, 3.0)]), 48000.0).expect("one");
     for n in 0..1000 {
         let x = (n as f64 * 0.37).sin();
         assert_eq!(flat.tick(x), x);
@@ -577,7 +577,7 @@ fn the_brass_and_woodwind_fields_are_checked() {
     );
     assert_eq!(
         field(Layer {
-            formants: [formant(1000.0, 30.0, 2.0), None, None],
+            formants: places([formant(1000.0, 30.0, 2.0), None, None]),
             ..tone()
         })
         .0,
@@ -709,7 +709,7 @@ fn the_files_write_the_brass_and_woodwind_fields() {
         })
     );
     assert_eq!(
-        layer.formants,
+        layer.formants[..3],
         [formant(1100.0, 10.0, 5.0), formant(2900.0, 7.0, 6.0), None]
     );
     let four = text.replace(
