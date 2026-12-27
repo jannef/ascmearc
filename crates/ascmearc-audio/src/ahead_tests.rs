@@ -420,6 +420,27 @@ fn one_that_is_never_ready_begins_all_the_same() {
     assert_eq!(ahead.hurried(), 1);
 }
 
+/// What a stream has to say of its block reaches the set-up thread, a line for each.
+#[test]
+fn a_streams_news_is_handed_on() {
+    struct Told(Count);
+    impl Stream for Told {
+        fn news(&mut self) -> Option<String> {
+            Some("slow".into())
+        }
+        fn render(&mut self, out: &mut [f32]) -> bool {
+            self.0.render(out)
+        }
+        fn set(&mut self, _: u16, _: f32) {}
+        fn mark(&self) -> Mark {
+            self.0.mark()
+        }
+    }
+    let mut ahead = Ahead::start().expect("a thread");
+    let _reader = (ahead.reader(Box::new(Told(Count::new())), RATE, 0.05)).expect("a reader");
+    assert!(ahead.news().next().is_some_and(|line| line == "slow"));
+}
+
 /// One that is ready at once does not wait for another that always wants a batch.
 #[test]
 fn one_with_nothing_to_do_begins_at_once() {

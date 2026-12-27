@@ -237,7 +237,7 @@ of threads. The web's worker does the same on one thread.
   the samples are summed in the order the voices started, so a piece is the same bits for any
   number of groups and whoever renders them.
 - **A stream uses as many threads as its piece costs budgets**, at most the host's (cores less
-  `spare_cores`); a thread more than the work needs only spins. Helpers rest between blocks.
+  `spare_cores`, and those that make what networks play, `most_workers`); one more only spins.
 - **The budget is unchanged**: the threads are headroom under it, not more of it.
 - `cargo xtask music --bench-ahead` measures it; `--check --threads N` renders every golden with
   a band of `N`, which must give the same hashes.

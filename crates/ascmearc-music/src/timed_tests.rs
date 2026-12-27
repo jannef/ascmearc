@@ -654,3 +654,18 @@ fn a_score_made_in_code_packs_and_plays() {
     clean(&out);
     assert!(left(&out).iter().any(|x| x.abs() > 0.01), "it sounds");
 }
+
+#[test]
+fn a_request_is_read_back() {
+    let read = |packed: &[u8], sung: Option<&[u8]>| {
+        let bytes = request(Quality::Tier(2), packed, sung);
+        let read = requested(&bytes).expect("it reads");
+        assert_eq!(read.quality, Quality::Tier(2));
+        assert_eq!((read.packed, read.sung), (packed, sung));
+        assert!((0..5 + packed.len()).all(|cut| requested(&bytes[..cut]).is_err()));
+    };
+    read(b"piece", None);
+    read(b"piece", Some(b"sung"));
+    read(b"", Some(b"sung"));
+    assert!(requested(&[9, 0, 0, 0, 0]).is_err());
+}
