@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 
 use crate::chance::Chance;
 use crate::colour::{Colour, Tint};
+use crate::curves::exp;
 use crate::network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 use crate::poser::Pose;
 use crate::sound::{Bench, Frame, HOP, LATE, Mouth, OUTPUTS, RATE, SPAN, Sound, ZERO};
@@ -94,6 +95,8 @@ pub struct Singer {
     mouth: Mouth,
     rest: [f32; REST],
     place: Vec<f32>,
+    /// See [`Singer::slowed`]; one 1 where nothing is slowed.
+    bell: Vec<f32>,
 }
 
 impl Singer {
@@ -106,7 +109,27 @@ impl Singer {
             mouth: Mouth::new(size),
             rest,
             place: place.to_vec(),
+            bell: vec![1.0],
         }
+    }
+
+    /// With the chance that moves no faster than so many hertz, for a network that was taught so: each of its
+    /// noises is the mean of its draws under a bell, half as strong at that speed as one that holds still.
+    /// What is slowed is weaker, and is left so. With 0 nothing is slowed.
+    #[must_use]
+    pub fn slowed(mut self, hertz: f32) -> Self {
+        self.bell = vec![1.0];
+        if hertz > 0.0 {
+            // No wider than a second: the bell has four of these to each side.
+            let wide = libm::sqrtf(core::f32::consts::LN_2) / core::f32::consts::TAU / hertz;
+            let wide = (wide * (RATE as f32 / HOP as f32)).min(50.0);
+            let reach = libm::ceilf(4.0 * wide) as i32;
+            let bell = (-reach..=reach).map(|k| exp(-0.5 * (k as f32 / wide) * (k as f32 / wide)));
+            self.bell = bell.collect();
+            let sum: f32 = self.bell.iter().sum();
+            self.bell.iter_mut().for_each(|share| *share /= sum);
+        }
+        self
     }
 
     /// How large a network for this singer is, but for its nodes and layers.
@@ -131,14 +154,38 @@ impl Singer {
     }
 
     /// A frame of the network's controls.
-    fn controls(&self, wish: &Wish, chance: &mut Chance, controls: &mut [f32]) {
-        let moving: [f32; MOVING] = core::array::from_fn(|_| chance.normal() * wish.life);
+    fn controls(&self, wish: &Wish, life: &mut Life, controls: &mut [f32]) {
+        let moving = life.next(&self.bell).map(|noise| noise * wish.life);
         let known = wish.known();
         let all = (known.iter())
             .chain(&self.rest)
             .chain(&moving)
             .chain(&self.place);
         controls.iter_mut().zip(all).for_each(|(c, v)| *c = *v);
+    }
+}
+
+/// The noises that move, with the draws that those to come are made of.
+#[derive(Debug)]
+struct Life {
+    chance: Chance,
+    drawn: VecDeque<[f32; MOVING]>,
+}
+
+impl Life {
+    /// The next frame's, each the sum of its draws by the shares of `bell`.
+    fn next(&mut self, bell: &[f32]) -> [f32; MOVING] {
+        while self.drawn.len() < bell.len() {
+            let draws = core::array::from_fn(|_| self.chance.normal());
+            self.drawn.push_back(draws);
+        }
+        let each = |n: usize| {
+            let draws = self.drawn.iter().zip(bell);
+            draws.map(|(draws, share)| draws[n] * share).sum()
+        };
+        let moving = core::array::from_fn(each);
+        self.drawn.pop_front();
+        moving
     }
 }
 
@@ -198,7 +245,7 @@ pub struct Voice {
     /// The song's last wish so far.
     last: Wish,
     hearing: Hearing,
-    life: Chance,
+    life: Life,
     /// The wishes that the network has not answered yet.
     waiting: VecDeque<Wish>,
     sound: Sound,
@@ -214,7 +261,10 @@ impl Voice {
             next: 0,
             last: Wish::NONE,
             hearing: Hearing::new(network),
-            life: Chance(!seed),
+            life: Life {
+                chance: Chance(!seed),
+                drawn: VecDeque::new(),
+            },
             waiting: VecDeque::with_capacity(network.ahead() + MOST_FRAMES),
             sound: Sound::new(Chance(seed)),
         }
@@ -397,6 +447,34 @@ mod tests {
         let stands = Singer::new(1.2, [0.0; REST], &[]).standing(pose);
         assert!((stands.peaks[1].hertz - 1000.0).abs() < 0.01);
         assert_eq!(stands.hertz, 200.0);
+    }
+
+    /// A bell of 20 Hz, and what goes through it: weaker by as much as the bell says, and slower.
+    #[test]
+    fn a_slowed_chance_moves_slowly() {
+        let singer = Singer::new(1.0, [0.0; REST], &[]);
+        assert_eq!(singer.clone().slowed(0.0).bell, [1.0]);
+        let bell = singer.slowed(20.0).bell;
+        let half = [0.300_39, 0.226_24, 0.096_66, 0.023_42, 0.003_22, 0.000_25];
+        for (k, share) in half.into_iter().enumerate() {
+            for share_there in [bell[6 - k], bell[6 + k]] {
+                assert!((share_there - share).abs() < 2e-5, "{k}: {share_there}");
+            }
+        }
+        assert_eq!(bell.len(), 13);
+        let noise = |bell: &[f32]| -> Vec<f32> {
+            let (chance, drawn) = (Chance(3), VecDeque::new());
+            let mut life = Life { chance, drawn };
+            (0..20_000).map(|_| life.next(bell)[1]).collect()
+        };
+        let mean = |noise: &[f32], by: usize| {
+            let each = noise.iter().zip(&noise[by..]);
+            each.map(|(a, b)| a * b).sum::<f32>() / noise.len() as f32
+        };
+        let (quick, slow) = (noise(&[1.0]), noise(&bell));
+        assert!((mean(&quick, 0) - 1.0).abs() < 0.03 && mean(&quick, 1).abs() < 0.03);
+        assert!((libm::sqrtf(mean(&slow, 0)) - 0.461).abs() < 0.01);
+        assert!((0.8..0.92).contains(&(mean(&slow, 1) / mean(&slow, 0))));
     }
 
     #[test]
