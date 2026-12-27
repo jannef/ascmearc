@@ -34,6 +34,10 @@ const OFFER: &str = include_str!("../../../../../assets/music/rheingold_offer.ab
 const OFFER_FILE: &str = include_str!("../../../../../assets/music/rheingold_offer.toml");
 const APPLES: &str = include_str!("../../../../../assets/music/rheingold_apples.abc");
 const APPLES_FILE: &str = include_str!("../../../../../assets/music/rheingold_apples.toml");
+const TARNHELM: &str = include_str!("../../../../../assets/music/rheingold_tarnhelm.abc");
+const TARNHELM_FILE: &str = include_str!("../../../../../assets/music/rheingold_tarnhelm.toml");
+const MIME: &str = include_str!("../../../../../assets/music/rheingold_mime.abc");
+const MIME_FILE: &str = include_str!("../../../../../assets/music/rheingold_mime.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1142,6 +1146,83 @@ fn the_gods_grow_old_without_the_golden_apples() {
     assert_eq!(line("Hr2", 51..53), apples);
     // The way down opens: the violas climb by half steps from their lowest C.
     assert_eq!(line("Br1", 119..120), (48..=63).collect::<Vec<_>>());
+}
+
+#[test]
+fn the_tarnhelm_takes_alberich_out_of_sight_and_the_hammers_begin() {
+    let s = game_piece(TARNHELM, TARNHELM_FILE);
+    // 2/4, then 6/8 from 91 and 9/8 from 121: a bar's start in eighths.
+    let bar = |n: i64| {
+        let eighths = match n {
+            ..=90 => 4 * (n - 1),
+            91..=120 => 360 + 6 * (n - 91),
+            _ => 540 + 9 * (n - 121),
+        };
+        Time::new(eighths, 8).expect("a time")
+    };
+    assert_eq!(s.length, bar(142));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The Tarnhelm: from G sharp minor to E minor in the four muted horns.
+    for (horn, notes) in [
+        ("Hr1", [63, 64]),
+        ("Hr2", [56, 59]),
+        ("Hr3", [59, 55]),
+        ("Hr4", [56, 52]),
+    ] {
+        assert_eq!(line(horn, 37..39), notes, "{horn}");
+        assert_eq!(line(horn, 60..62), notes, "{horn}");
+    }
+    // The Nibelungs' hammers, in the violins and then deep in the cellos.
+    let hammers = [65, 65, 65, 65, 61, 63, 65, 65, 65];
+    assert_eq!(line("Vl1", 124..125), hammers);
+    assert_eq!(line("Vc1", 133..134), hammers.map(|pitch| pitch - 24));
+}
+
+#[test]
+fn mime_tells_of_the_ring_and_of_the_tarnhelm() {
+    let s = game_piece(MIME, MIME_FILE);
+    // A bar's start in eighths: 4/4, 3/4 at 4, 4/4 at 7, 2/4 at 10, 4/4 at 12, 2/4 at 19, and 6/8 from 50.
+    let bar = |n: i64| {
+        let eighths = match n {
+            ..=3 => 8 * (n - 1),
+            4..=6 => 24 + 6 * (n - 4),
+            7..=9 => 42 + 8 * (n - 7),
+            10..=11 => 66 + 4 * (n - 10),
+            12..=18 => 74 + 8 * (n - 12),
+            19..=49 => 130 + 4 * (n - 19),
+            _ => 254 + 6 * (n - 50),
+        };
+        Time::new(eighths, 8).expect("a time")
+    };
+    assert_eq!(s.length, bar(187));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The smiths' tune of old, in the horn.
+    assert_eq!(line("Hr1", 51..52), [62, 58, 60, 62, 62, 62]);
+    // The Tarnhelm, half a step lower than when Alberich put it on: from G minor to E flat minor.
+    for (horn, notes) in [
+        ("Hr1", [62, 63]),
+        ("Hr2", [55, 58]),
+        ("Hr3", [58, 54]),
+        ("Hr4", [55, 51]),
+    ] {
+        assert_eq!(line(horn, 102..104), notes, "{horn}");
+    }
 }
 
 #[test]
