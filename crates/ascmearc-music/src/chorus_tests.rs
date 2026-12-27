@@ -475,11 +475,9 @@ fn a_slow_machine_goes_on_with_fewer() {
         (chorus.cast.section.players, chorus.overtaxed(), missed)
     };
     assert_eq!(play(100_000), (6, false, 0));
-    for n in [280, 240, 200, 180, 160, 140, 120, 100, 80] {
-        std::eprintln!("SCAN {n} {:?}", play(n));
-    }
     // Six want some 270 pieces a second.
     assert_eq!(play(160), (3, false, 0));
+    assert_eq!(play(100), (1, false, 0));
     let (players, overtaxed, _) = play(10);
     assert_eq!((players, overtaxed), (1, true));
 }
