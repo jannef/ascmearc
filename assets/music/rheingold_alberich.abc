@@ -15,8 +15,9 @@
 %
 % BOUNDS: from the bar after rheingold_rhinemaidens.abc, whose last sixteenth is Alberich's upbeat, to the last bar
 %   before "Von hier an gleichmaessig ruhig" (from here on evenly quiet), where the light comes down through the water.
-%   Oboe 1, clarinet 1, English horn and bass trumpet hold their last note an eighth into that bar; the piece
-%   ends without it, and the bass trumpet's last hairpin closes inside 329.
+%   Oboe 1, clarinet 1, English horn and bass trumpet hold their last note an eighth into that bar, which is the
+%   first of rheingold_gold.abc (seams.toml); alone the piece ends without it, and the bass trumpet's last hairpin
+%   closes inside 329.
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark; its words are at 47, 65, 78, 82, 226, 228, 230 and
 %   322), and the loop: the turn from 329 back to 1, with two seconds of rest (rheingold_alberich.toml). Muted strings

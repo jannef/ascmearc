@@ -34,7 +34,7 @@ pub struct MusicLimits {
     pub bars: u32,
     /// KiB of one piece's timed score.
     pub piece_kib: u32,
-    /// KiB of every piece's timed score together: what the web module's music region holds.
+    /// KiB of every piece's timed score together: the web's worker may hold them all.
     pub music_kib: u32,
 }
 
@@ -93,7 +93,7 @@ impl Default for MusicLimits {
     fn default() -> Self {
         MusicLimits {
             voices: 120,
-            channels: 48,
+            channels: 64,
             patch_layers: 2,
             notes: 200_000,
             bars: 4000,

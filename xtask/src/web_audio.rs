@@ -126,7 +126,6 @@ fn params() -> MixParams {
         wake: 0.25,
         cache_mb: 32.0,
         resume_fade: 0.25,
-        music_kib: 16384,
         ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }
@@ -258,7 +257,6 @@ fn music_spec(rate: u32, frames: usize) -> Result<serde_json::Value, String> {
     Ok(json!({
         "piece": crate::pr_assets::base64(&ascmearc_music::request(Quality::Auto, &piece.packed)),
         "kind": 1,
-        "musicKib": music.limits().music_kib,
         "play": play_words,
         "levels": words(&levels),
         "rate": rate,

@@ -528,7 +528,7 @@ fn every_limit_is_held_to_its_range() {
             "voices = 129",
             "`voices` is 129: its ceiling is 128",
         ),
-        ("channels = 48", "channels = 257", "its ceiling is 256"),
+        ("channels = 64", "channels = 257", "its ceiling is 256"),
         ("patch_layers = 2", "patch_layers = 5", "its ceiling is 4"),
         (
             "notes = 200000",
@@ -722,7 +722,7 @@ fn the_voices_are_counted_against_the_limit() {
 
 #[test]
 fn the_channels_and_the_sizes_are_held_to_the_limits() {
-    let (file, message) = refused_with("music/limits.toml", "channels = 48", "channels = 1");
+    let (file, message) = refused_with("music/limits.toml", "channels = 64", "channels = 1");
     assert_eq!(file, "music/t.abc");
     assert!(
         message.contains("2 voices: the limit `channels` is 1"),

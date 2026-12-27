@@ -452,7 +452,6 @@ fn mix_params(content: &GameContent) -> MixParams {
         wake: mix.setup.wake as f32,
         cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
-        music_kib: content.2.limits().music_kib,
         ahead: RenderAhead {
             lead: mix.music.ahead.lead as f32,
             spare_cores: mix.music.ahead.spare_cores,

@@ -119,7 +119,7 @@ fn read(reader: &mut Reader, frames: usize, blocks: &[usize]) -> Vec<f32> {
     let (mut done, mut sizes) = (0, blocks.iter().cycle());
     while done < frames {
         let size = (*sizes.next().expect("a size")).min(frames - done);
-        eventually("the ring holds a block", || reader.ring.slots() >= 2 * size);
+        eventually("the ring holds a block", || reader.queued() >= size);
         assert!(reader.render(&mut out[2 * done..2 * (done + size)]));
         done += size;
     }
@@ -136,7 +136,7 @@ fn a_reader_plays_its_stream_to_the_bit() {
         // Primed: the lead (at least the mixer's piece and a batch) is there, to within a
         // batch, before it is handed over.
         let lead_frames = ((lead * RATE as f32).ceil() as usize).max(256 + BATCH as usize);
-        let queued = reader.ring.slots() / 2;
+        let queued = reader.queued();
         assert!(
             queued + BATCH as usize > lead_frames,
             "lead {lead}: {queued}"
@@ -156,7 +156,7 @@ fn run_dry() -> (Ahead, Reader, Arc<AtomicU64>, Vec<f32>, Vec<f32>) {
     let gate = Arc::clone(&held.gate);
     gate.store(960, Ordering::SeqCst);
     let mut reader = ahead.reader(Box::new(held), RATE, 0.02).expect("a reader");
-    eventually("the render at the gate", || reader.ring.slots() >= 2 * 960);
+    eventually("the render at the gate", || reader.queued() >= 960);
     let heard = read(&mut reader, 960, &[240]);
     let mut dry = vec![1.0; 2 * 240];
     assert!(reader.render(&mut dry));
@@ -329,7 +329,7 @@ fn a_stream_with_rears_is_carried_four_samples_a_frame_to_the_bit() {
     let (mut done, mut sizes) = (0, [1_usize, 97, 256, 1000].iter().cycle());
     while done < frames {
         let size = (*sizes.next().expect("a size")).min(frames - done);
-        eventually("the ring holds a block", || reader.ring.slots() >= 4 * size);
+        eventually("the ring holds a block", || reader.queued() >= size);
         assert!(reader.render(&mut out[4 * done..4 * (done + size)]));
         done += size;
     }
@@ -429,7 +429,7 @@ fn one_with_nothing_to_do_begins_at_once() {
     let mut old = (ahead.reader(slow, RATE, 0.5)).expect("a reader");
     let _ = read(&mut old, 24_000, &[256]);
     let mut new = (ahead.reader(Box::new(Count::new()), RATE, 0.02)).expect("a reader");
-    assert!(old.ring.slots() < 24_000, "the old one's ring is full");
+    assert!(old.queued() < 12_000, "the old one's ring is full");
     assert!(read(&mut new, 480, &[256]) == Count::frames(0, 480));
 }
 

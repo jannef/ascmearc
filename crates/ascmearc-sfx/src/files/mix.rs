@@ -250,7 +250,7 @@ impl HallMix {
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AheadMix {
-    /// Seconds rendered ahead of what is heard; 0 renders it on the audio thread.
+    /// Seconds rendered ahead of what is heard.
     pub lead: f64,
     /// Cores left to the rest of the game: the music's voices are rendered on the others, on
     /// at least one thread.
@@ -365,7 +365,7 @@ mod range {
     pub(super) const MUTE_FADE: (f64, f64) = (0.001, 2.0);
     pub(super) const START_DELAY: (f64, f64) = (0.0, 10.0);
     pub(super) const RESUME_FADE: (f64, f64) = (0.0, 2.0);
-    pub(super) const LEAD: (f64, f64) = (0.0, 0.5);
+    pub(super) const LEAD: (f64, f64) = (0.05, 0.5);
     pub(super) const SPARE_CORES: (f64, f64) = (0.0, 64.0);
     pub(super) const MOST_THREADS: (f64, f64) = (1.0, 64.0);
     pub(super) const PLACED_FADE: (f64, f64) = (0.001, 10.0);

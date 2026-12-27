@@ -10,10 +10,10 @@
 
 [limits]
 voices = 120            # note voices sounding at once, tails and the loop's turn counted (128)
-channels = 48           # voices of one score (256), each piece of a programme alone. The Vorspiel has 37
+channels = 64           # voices of one score (256), each piece of a programme alone. The gold has 59
 patch_layers = 2        # layers of a sound used as a patch (4)
 notes = 200000          # notes of one unrolled piece, graces and ornaments' steps counted (1000000)
 bars = 4000             # bars of one unrolled piece (20000)
 piece_kib = 8192        # KiB of one piece's timed score (65536)
-music_kib = 16384       # KiB of every piece's timed score together (131072): what the web
-                        # module's music region holds
+music_kib = 16384       # KiB of every piece's timed score together (131072): the web's
+                        # worker may hold them all
