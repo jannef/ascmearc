@@ -966,3 +966,44 @@ fn it_comes_in_where_a_long_passage_is() {
     let out = played(&timed, &mut behind, 20, |_, _| {});
     assert!(out[0] == 0.0 && loud(&out, 0.5, 1.0) > 1e-3);
 }
+
+/// A stream that begins far inside a passage as it is heard makes little of what is over, and sounds; so
+/// does a passage that fell behind.
+#[test]
+fn it_comes_in_where_a_long_passage_is() {
+    let score = score(
+        &format!("{HEAD}{}", "C8|".repeat(5)),
+        "[[voice]]\nid = \"1\"\ngate = \"1\"\n",
+    );
+    let playback = Playback::default().network("1", "someone");
+    let packed = pack(&score, &playback, &patches(), &PlaybackLimits::DEFAULT).expect("it packs");
+    let timed = TimedScore::build(&packed, HZ, Quality::Auto).expect("it is timed");
+    let timed = TimedScore::new(timed.bytes().to_vec()).expect("it reads");
+    let artists = Arc::new(Artists::from([("someone".into(), vec![artist(false)])]));
+    let begun = |from: u64| {
+        let chorus = Chorus::new(&timed, cast(Arc::clone(&artists), 4), None);
+        let mut chorus = chorus.expect("it is played").expect("there is a breath");
+        chorus.put((from * u64::from(HZ), 0, 0), false);
+        chorus
+    };
+    let pieces = |chorus: &mut Chorus| {
+        (0..)
+            .take_while(|_| !chorus.ready(&timed, 400, false))
+            .count()
+    };
+    let mut chorus = begun(30);
+    let (first, late) = (pieces(&mut begun(0)), pieces(&mut chorus));
+    assert!(
+        late < first + 40,
+        "{late} pieces, and {first} from the beginning"
+    );
+    let mut out = vec![0.0; 2 * 4000];
+    chorus.add(&timed, &mut out, false);
+    assert!(loud(&out, 0.1, 0.5) > 1e-3);
+    let mut behind = begun(0);
+    behind.ready(&timed, 400, true);
+    behind.position = 30 * u64::from(HZ);
+    assert!(pieces(&mut behind) <= late);
+    let out = played(&timed, &mut behind, 20, |_, _| {});
+    assert!(out[0] == 0.0 && loud(&out, 0.5, 1.0) > 1e-3);
+}
