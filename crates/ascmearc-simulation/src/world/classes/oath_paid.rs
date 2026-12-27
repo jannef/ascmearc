@@ -62,9 +62,7 @@ impl World {
         if hp <= 0 || !self.stands(by) {
             return;
         }
-        if by == self.state.player {
-            self.say(msg::uniques::OATH_PAID);
-        }
+        self.say_as(by, msg::uniques::OATH_PAID);
         let harm = Harm::Status {
             of: None,
             by: None,

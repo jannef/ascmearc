@@ -47,7 +47,6 @@ use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
 use crate::world::combat::free_blow::{Free, FreeBlow};
-use crate::world::creatures::swing::unseen_by;
 use crate::world::levels::enter::Entry;
 use crate::world::levels::ice::Footing;
 use crate::world::{Actor, ActorId, World};
@@ -92,9 +91,7 @@ impl World {
     ) -> i64 {
         let content = self.content.clone();
         let player = by == self.state.player;
-        if player {
-            self.say(msg::classes::CHARGE);
-        }
+        self.say_as(by, msg::classes::CHARGE);
         let me = &self.state.actors[&by];
         let onset = me.onset(&content);
         let whirling = me.talent_mods(&content).martial.whirling_charge;
@@ -204,10 +201,7 @@ impl World {
             return Err(burden::MOVE_REFUSED.into());
         }
         let player = by == self.state.player;
-        let sees = |a: &Actor| match player {
-            true => self.perception.sees_actors_at(a.pos),
-            false => !unseen_by(&self.state, content, me, a),
-        };
+        let sees = |a: &Actor| self.makes_out(by, a);
         let target = (self.state.actor_at(level.id(), at))
             .filter(|a| a.id != by && sees(a) && !a.effects.hides(content))
             .map(|a| a.id);

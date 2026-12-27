@@ -99,6 +99,8 @@ struct Record {
     builds: AtomicU32,
     /// The thread each stream and each timed score was dropped on.
     drops: Mutex<Vec<String>>,
+    /// No stream is ready.
+    unready: AtomicBool,
 }
 
 impl Record {
@@ -139,6 +141,10 @@ struct Tone {
 }
 
 impl ascmearc_engine::Stream for Tone {
+    fn ready(&mut self, _frames: usize, _hurry: bool) -> bool {
+        !self._probe.0.unready.load(Ordering::SeqCst)
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         assert!(!self.live.boom.load(Ordering::SeqCst), "the stream broke");
         let mut more = true;
@@ -776,12 +782,12 @@ struct AheadRun {
     heard: u64,
 }
 
-fn rendered_ahead() -> AheadRun {
-    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+/// A host whose music is rendered ahead, its device open at 48 kHz, with a set of no buffers.
+fn ahead_host(fake: &Fake) -> (Host, Arc<Record>, Arc<Asked>) {
     let asked = Arc::new(Asked::default());
     let record = Arc::new(Record::default());
     let music = Music::new(&record, &asked);
-    let mut host = Host::with_streams(&fake, Maker::new(&asked), music.boxed());
+    let mut host = Host::with_streams(fake, Maker::new(&asked), music.boxed());
     let ahead = RenderAhead {
         lead: 0.05,
         spare_cores: 0,
@@ -794,8 +800,52 @@ fn rendered_ahead() -> AheadRun {
         ..Audio::default()
     });
     host.until_opened(48000);
+    (host, record, asked)
+}
+
+/// Whether the client was told that piece 1 began.
+fn told(host: &mut Host) -> bool {
+    host.streams(Vec::new());
+    let told = |e: &InputEvent| {
+        matches!(
+            e,
+            InputEvent::AudioStarted {
+                slot: 0,
+                piece: 1,
+                ..
+            }
+        )
+    };
+    host.events.iter().any(told)
+}
+
+/// While a piece waits to begin, the set-up thread makes the effects and hands them over.
+#[test]
+fn effects_are_heard_while_a_piece_waits_to_begin() {
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let (mut host, record, asked) = ahead_host(&fake);
+    record.unready.store(true, Ordering::SeqCst);
+    host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
+    eventually("the piece's stream", || record.count() == 1);
+    host.frame(Audio {
+        params: levels(),
+        sounds: Some(set(1)),
+        ..Audio::default()
+    });
+    until_rendered(&fake, &asked, 1, 48000);
+    host.plays(vec![play(0)]);
+    assert!(peak(&pulled(&fake, 2048, 256)) > 0.0, "the effect is heard");
+    assert!(!told(&mut host), "the piece still waits");
+    record.unready.store(false, Ordering::SeqCst);
+    eventually("the client told of the start", || told(&mut host));
+}
+
+fn rendered_ahead() -> AheadRun {
+    let fake = Fake::new(Some(device("speakers", 48000, 2)));
+    let (mut host, record, _) = ahead_host(&fake);
     pulled(&fake, settling(48000), 256);
     host.streams(vec![load(1, false), play_in(0, 1, 1.0)]);
+    eventually("the client told of the start", || told(&mut host));
     // The first block it sounds in: primed before it was handed over, it sounds from the
     // block its start is taken in.
     let mut all = Vec::new();

@@ -227,6 +227,9 @@ impl Sound {
         match event {
             InputEvent::AudioOpened { .. } => self.open = true,
             InputEvent::AudioClosed => self.open = false,
+            &InputEvent::AudioStarted { slot, piece, late } => {
+                self.music.started(slot, piece, late.into());
+            }
             InputEvent::AudioStopped => (self.open, self.untold) = (false, true),
             _ => {}
         }

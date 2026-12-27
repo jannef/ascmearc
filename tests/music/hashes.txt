@@ -44,6 +44,15 @@ goetterdaemmerung_rhine_journey hall 96000 39050795 db1ae35660d3bdde -29.14LUFS 
 goetterdaemmerung_rhine_journey medium 48000 1440000 3417018eec191067 -21.17LUFS 0.42419106
 goetterdaemmerung_rhine_journey high 48000 1440000 3417018eec191067 -21.17LUFS 0.42419106
 goetterdaemmerung_rhine_journey max 48000 1440000 d6d085f27d3deaa0 -21.17LUFS 0.4278278
+rheingold_alberich low 44100 31237492 a8980cdb77ae6ac0 -23.17LUFS 0.72144026
+rheingold_alberich low 48000 33999992 95af07da56a30ba5 -23.17LUFS 0.7261868
+rheingold_alberich low 96000 67999984 7d7b06064c226b3f -23.16LUFS 0.7331163
+rheingold_alberich hall 44100 31237492 41746a85de8eab92 -29.67LUFS 0.28475055
+rheingold_alberich hall 48000 33999992 a9385132887f6b9d -29.65LUFS 0.29015404
+rheingold_alberich hall 96000 67999984 2282bea4e04b0497 -29.65LUFS 0.2915817
+rheingold_alberich medium 48000 1440000 3ef7e9da38fdff1f -28.89LUFS 0.32782847
+rheingold_alberich high 48000 1440000 c3d4449d4690e989 -28.91LUFS 0.3276016
+rheingold_alberich max 48000 1440000 250e5975ca35da53 -28.94LUFS 0.3279869
 rheingold_nibelheim low 44100 6958404 c9ef632bd4ba4d16 -22.39LUFS 0.55240184
 rheingold_nibelheim low 48000 7573773 a4d7c7ccd86e82c4 -22.39LUFS 0.54869527
 rheingold_nibelheim low 96000 15147547 d2ebc540d73358b8 -22.38LUFS 0.5565092

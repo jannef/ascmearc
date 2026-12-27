@@ -60,6 +60,7 @@ mod page {
                     | InputEvent::FillMeasured(_)
                     | InputEvent::AudioOpened { .. }
                     | InputEvent::AudioClosed
+                    | InputEvent::AudioStarted { .. }
                     | InputEvent::AudioStopped => {}
                     InputEvent::CloseRequested => quit = true,
                 }

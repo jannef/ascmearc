@@ -51,7 +51,7 @@ pub enum ActorKind {
 }
 
 /// What a creature remembers between its actions; all `None` while
-/// it goes about its routine. The player has none.
+/// it goes about its routine. The player has none but [`Mind::heard_roar`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mind {
     /// Where it last saw a hostile it has since lost sight of: it goes there.
@@ -66,15 +66,25 @@ pub struct Mind {
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
-    /// until it goes back to its routine, the fight over for it. Not part of its routine:
-    /// [`Mind::is_calm`] ignores it.
+    /// until the fight is over for it ([`Mind::forget_fight`]), the player too. Not part of its
+    /// routine: [`Mind::is_calm`] ignores it.
     pub heard_roar: bool,
+    /// Its threat or war cry met a ward it cannot see: it makes no more of them until the fight is
+    /// over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
+    pub warded_off: bool,
 }
 
 impl Mind {
     /// Whether it is going about its routine (what the player knows of it aside).
     pub fn is_calm(&self) -> bool {
         self.last_seen.is_none() && self.noise.is_none() && self.post.is_none()
+    }
+
+    /// The fight is over for it, a creature back at its routine or the player with no foe in
+    /// view: a roar may frighten it again (`roar.rs`), and it may threaten again.
+    pub fn forget_fight(&mut self) {
+        self.heard_roar = false;
+        self.warded_off = false;
     }
 
     /// Whether it holds nothing at all.
