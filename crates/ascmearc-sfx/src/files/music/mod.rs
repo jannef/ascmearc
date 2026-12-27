@@ -48,7 +48,9 @@ pub struct MusicPiece {
     pub id: String,
     /// The piece packed: its score, its patches, and the numbers it is timed and played with.
     pub packed: Arc<[u8]>,
-    /// Bytes of its timed score at any rate (`ascmearc_music::timed_size`).
+    /// The same with its networks' voices, if it has any: in `packed` their patches play them.
+    pub sung: Option<Arc<[u8]>>,
+    /// Bytes of its timed score at any rate (`ascmearc_music::timed_size`), the larger of the two.
     pub timed_size: usize,
     /// The most notes that ever sound at once, tails and the loop's turn counted (design §9.4).
     pub peak: u32,

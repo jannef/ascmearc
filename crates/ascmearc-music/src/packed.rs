@@ -448,7 +448,7 @@ pub fn pack_sung(
         let entry = playback.voice[k].get_ref();
         let patch = match (&entry.patch, &entry.network) {
             (Some(patch), None) => patch.get_ref(),
-            (None, Some(name)) if (1..=NAME).contains(&name.get_ref().len()) => {
+            (_, Some(name)) if (1..=NAME).contains(&name.get_ref().len()) => {
                 let name = name.get_ref();
                 let known = networks.names.iter().position(|n| n == name);
                 let index = known.unwrap_or_else(|| {
