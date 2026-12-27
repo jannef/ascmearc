@@ -11,7 +11,7 @@
 # half of bar 48 instead; then two seconds of silence, and the violins' rocking of bar 1 again.
 
 [score.piece]
-gain = -2.5            # brought to the album's -22 LUFS
+gain = -4.8            # brought to the album's -22 LUFS
 
 [[score.expression]]    # his call, as loud as it goes on (rheingold_alberich.toml)
 word = "ours"

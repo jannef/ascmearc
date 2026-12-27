@@ -7,7 +7,7 @@
 # both violins' double notes at once.
 
 [score.piece]
-gain = -2.5            # brought to the album's -22 LUFS
+gain = -5.1            # brought to the album's -22 LUFS
 
 # HOW LOUD THEY SING is ours but for the marks of 7 to 13, 76, 103, 136, 201 and 217: the print gives their notes
 # no others. In quotation marks are its stage directions. Where the three sing at once each has half of
