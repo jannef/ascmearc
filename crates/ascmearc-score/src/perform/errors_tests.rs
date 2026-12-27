@@ -341,7 +341,7 @@ fn an_expression_says_something_to_voices_that_exist() {
                  vibrato = {vibrato}\n"
             ),
             7,
-            "outside 0.0 to 1.0",
+            "outside 0.00 to 1.00",
         );
     }
     in_performance(
