@@ -27,6 +27,12 @@
 #   loud       the piece's dB at which an artist sings at its middle loudness: mf's (music/defaults.toml)
 #   swing      dB that a long note swells and sags by, for a performer's network that has room to be told of a
 #              piece's loudness: 5 for those of a section, 10 for a soloist (none: 0)
+#   full       dB over its middle loudness at which a voice's loudest note is asked of its players, whatever its
+#              place in the piece, and made up in the sound (none: they are asked as loud as the piece has it).
+#              4 for strings, a guess
+#   uneven     seconds by which a player is before or behind the others for a second or so, and by which each
+#              note is for itself (none: 0). For strings 0.03, measured in singers who change notes together,
+#              and 0.005, a guess
 #   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
 #              back vowel
 #
@@ -40,6 +46,8 @@
 #              together are never quite together
 #   higher     semitones that its performer's network hears and answers above what sounds: a cello's strings are
 #              19 below a violin's, whose lessons were all that it had (none: 0)
+#   highest    the highest key of its lessons: a phrase that goes higher is left to those of its id whose lessons
+#              did, in turn; they may stand after all the players a voice has, for that alone (none: 127)
 #   gain       dB that bring it to its place among the patches
 
 [all]

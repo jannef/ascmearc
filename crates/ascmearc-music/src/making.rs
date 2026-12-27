@@ -8,8 +8,12 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::time::Duration;
 
-use crate::chorus::{Artists, artist_of};
-use crate::sing::{Line, Performance, Rehearsal, Studio, Take};
+use crate::chorus::Artists;
+use crate::sing::{Artist, Line, Performance, Rehearsal, Studio, Take};
+
+fn artist_of<'a>(artists: &'a Artists, name: &str, which: usize) -> Option<&'a Artist> {
+    artists.get(name)?.get(which)
+}
 
 /// How far a breath is.
 #[derive(Debug)]
@@ -25,8 +29,8 @@ enum Stage {
 pub(crate) struct Making {
     artists: Arc<Artists>,
     name: String,
-    /// Which of those who sing or play the voice.
-    player: u16,
+    /// Which of the artists of that name.
+    which: usize,
     line: Line,
     studio: Studio,
     stage: Stage,
@@ -46,16 +50,16 @@ pub(crate) struct Making {
 }
 
 impl Making {
-    /// Begins `line`, sung by that player of the artists of that name: performed as it was, or anew, the
+    /// Begins `line`, sung by that one of the artists of that name: performed as it was, or anew, the
     /// best of so many draws. `None` for one that cannot be sung.
     pub(crate) fn new(
         artists: &Arc<Artists>,
-        (name, player): (&str, u16),
+        (name, which): (&str, usize),
         line: Line,
         performed: Option<&Performance>,
         draws: usize,
     ) -> Option<Self> {
-        let artist = artist_of(artists, name, player)?;
+        let artist = artist_of(artists, name, which)?;
         let mut first = None;
         let stage = match performed {
             Some(performance) => {
@@ -68,7 +72,7 @@ impl Making {
         Some(Self {
             artists: Arc::clone(artists),
             name: name.into(),
-            player,
+            which,
             studio: Studio::new(artist),
             line,
             stage,
@@ -80,6 +84,11 @@ impl Making {
             #[cfg(test)]
             fails: false,
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn line(&self) -> &Line {
+        &self.line
     }
 
     pub(crate) fn done(&self) -> bool {
@@ -103,7 +112,7 @@ impl Making {
     fn work(&mut self) {
         #[cfg(test)]
         assert!(!self.fails || self.done(), "asked to fail");
-        let Some(artist) = artist_of(&self.artists, &self.name, self.player) else {
+        let Some(artist) = artist_of(&self.artists, &self.name, self.which) else {
             self.stage = Stage::Done;
             return;
         };
