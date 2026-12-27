@@ -32,7 +32,7 @@ impl ascmearc_pump::App for Hosted {
     }
 
     fn streams(&mut self) -> Vec<(u16, Box<dyn StreamMaker>)> {
-        self.0.streams()
+        self.0.streams(0)
     }
 }
 

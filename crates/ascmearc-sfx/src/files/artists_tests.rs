@@ -52,17 +52,18 @@ fn the_shipped_artists_fit_their_networks() {
     let cast = sounds.cast(&files, 1).expect("they fit");
     assert_eq!(
         (cast.artists().len(), cast.artists()["woglinde"].len()),
-        (3, 2)
+        (4, 2)
     );
+    assert_eq!(cast.artists()["violins"].len(), 11);
     assert_eq!((cast.draws, cast.section.players), (4, 3));
-    // Every file is needed, and no more than 5 MB are.
+    // Every file is needed, and no more than 6 MB are.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();
         let (name, _) = fewer.remove(k);
         let refused = artists(&shipped_files("data/sounds"), &fewer).expect_err("refused");
         assert_eq!(refused.message, format!("there is no {name}"));
     }
-    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 5_000_000);
+    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 6_000_000);
 }
 
 #[test]

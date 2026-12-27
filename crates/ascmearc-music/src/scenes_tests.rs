@@ -14,6 +14,7 @@ use crate::networks_tests::{HEAD, WORDS, alphabet};
 use crate::packed::{PlaybackLimits, pack_sung};
 use crate::playback::{Playback, Scene};
 use crate::scenes::{Reel, Scenes, Timed, bind, unbind};
+use crate::sing::Artist;
 use crate::sing::tests::artist;
 use crate::test_support::{patches, score};
 use crate::timed::{Quality, TimedScore};
@@ -57,9 +58,12 @@ fn cut(score: &Score, playback: &Playback, at: &[i64]) -> Vec<u8> {
     bind(&scenes.iter().map(|scene| &**scene).collect::<Vec<_>>())
 }
 
-fn cast(sung: bool) -> Option<Cast> {
-    let someone = || Artists::from([("someone".into(), vec![artist(true)])]);
-    sung.then(|| Cast::new(someone(), 2, SECTION))
+fn cast(someone: Artist) -> Cast {
+    Cast::new(
+        Artists::from([("someone".into(), vec![someone])]),
+        2,
+        SECTION,
+    )
 }
 
 fn stream(timed: Timed, cast: Option<Cast>) -> MusicStream<Arc<[u8]>> {
@@ -87,10 +91,17 @@ fn apart(one: &[f32], other: &[f32]) -> (f32, f32) {
 }
 
 /// `seconds` of the score in one piece, round its loop, and of its scenes, cut at these bars.
-fn both(score: &Score, playback: &Playback, at: &[i64], sung: bool, seconds: usize) -> (f32, f32) {
+fn both(
+    score: &Score,
+    playback: &Playback,
+    at: &[i64],
+    by: Option<Artist>,
+    seconds: usize,
+) -> (f32, f32) {
+    let cast = by.map(cast);
     let whole = TimedScore::build(&pack(score, playback), HZ, Quality::MAX);
-    let mut whole = stream(whole.expect("it is timed").shared(), cast(sung));
-    let mut scenes = scenes(&cut(score, playback, at), cast(sung));
+    let mut whole = stream(whole.expect("it is timed").shared(), cast.clone());
+    let mut scenes = scenes(&cut(score, playback, at), cast);
     let wide = if whole.rears() { 4 } else { 2 };
     let mut outs = [(); 2].map(|()| vec![0.0; wide * HZ as usize * seconds]);
     for block in outs[0].chunks_mut(wide * 480) {
@@ -114,7 +125,7 @@ fn a_programme_is_the_score_in_one() {
         // A scene's hall is let go once it is 75 dB down.
         let least = if hall { 2e-4 } else { 1e-6 };
         for at in [&[0, 8][..], &[0, 3, 8], &[0, 2, 4, 8], &[0, 2, 4, 5, 8]] {
-            let (apart, loud) = both(&score, &playback, at, false, 40);
+            let (apart, loud) = both(&score, &playback, at, None, 40);
             assert!(loud > 0.05, "{loud}");
             assert!(apart < least * loud, "{at:?}: {apart} of {loud}");
         }
@@ -133,7 +144,7 @@ fn a_passage_goes_over_the_line() {
     ] {
         let score = score(&format!("{HEAD}{tune}\n"), &perf);
         let bars = score.length.num() * 2 / score.length.den();
-        let (apart, loud) = both(&score, &playback, &[0, 2, 4, bars], true, 20);
+        let (apart, loud) = both(&score, &playback, &[0, 2, 4, bars], Some(artist(true)), 20);
         assert!(
             loud > 1e-3 && apart < 1e-4 * loud,
             "{tune}: {apart} of {loud}"
@@ -145,6 +156,22 @@ fn a_passage_goes_over_the_line() {
     }
 }
 
+/// A string player's bow goes over a line, and another begins on one, by a player who counts from the voice's loudest note
+/// and is never quite in time.
+#[test]
+fn a_bow_goes_over_the_line() {
+    let perf = "[[voice]]\nid = \"1\"\nplayers = 3\n[loop]\nfrom = \"1\"\nrest = \"1/2\"\n";
+    let playback = Playback::default().network("1", "someone");
+    let player = Artist {
+        full: Some(4.0),
+        uneven: [0.03, 0.005],
+        ..artist(false)
+    };
+    let score = score(&format!("{HEAD}z (C2 E-|E G) .C z|(C4-|C2 E) z|\n"), perf);
+    let (apart, loud) = both(&score, &playback, &[0, 2, 4, 8], Some(player), 24);
+    assert!(loud > 1e-3 && apart < 1e-4 * loud, "{apart} of {loud}");
+}
+
 /// A line that comes before the next scene is ready does not wait for its voices: they are late, and counted.
 #[test]
 fn a_line_waits_for_no_voice() {
@@ -153,7 +180,7 @@ fn a_line_waits_for_no_voice() {
     let playback = Playback::default().language("one").network("1", "someone");
     let programme = cut(&score, &playback, &[0, 2, 4]);
     for (hosted, late) in [(false, 0), (true, 1)] {
-        let mut scenes = scenes(&programme, cast(true));
+        let mut scenes = scenes(&programme, Some(cast(artist(true))));
         if hosted {
             assert!(scenes.ready(0, true));
         }
