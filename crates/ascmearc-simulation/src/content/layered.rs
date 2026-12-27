@@ -81,7 +81,7 @@ pub struct Layered {
     /// Whose words its natural attack is told with: the base's id, or `template.<id>` for one the
     /// template gave.
     attack_words: String,
-    /// Whose first-sight line it has: the base's id, or `template.<id>` for one the template gave.
+    /// Whose first-sight line it has: the base's own id, a rank's too, or `template.<id>` for one the template gave.
     sight_words: String,
     /// Whose words its throw is told with, likewise.
     throw_words: String,
@@ -471,7 +471,7 @@ impl Content {
                         templates: Vec::new(),
                         words: words.clone(),
                         attack_words: words.clone(),
-                        sight_words: words.clone(),
+                        sight_words: spec.id.clone(),
                         throw_words: words.clone(),
                         summon_words: words.clone(),
                     });
@@ -682,9 +682,10 @@ impl CreatureDef {
         (self.layered.as_ref()).map_or(self.words(), |l| &l.attack_words)
     }
 
-    /// The id its first-sight line is found by, as [`CreatureDef::attack_words`].
+    /// The id its first-sight line is found by: its own, a rank's too, its base's, or the
+    /// template's that gave it one.
     pub fn sight_words(&self) -> &str {
-        (self.layered.as_ref()).map_or(self.words(), |l| &l.sight_words)
+        (self.layered.as_ref()).map_or(&self.id, |l| &l.sight_words)
     }
 
     /// The id its throw's words are found by, as [`CreatureDef::attack_words`].

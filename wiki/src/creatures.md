@@ -77,15 +77,15 @@ deeper than any found so far:
 - [grave knights](creatures.md#creature-grave-knight) and
   [headless knights](creatures.md#creature-headless-knight) in their armour,
   [bodachs](creatures.md#creature-bodach), [banshees](creatures.md#creature-banshee),
-  [dread wraiths](creatures.md#creature-dread-wraith),
+  [dread wraiths](creatures.md#creature-greater-wraith),
   and [vampires](creatures.md#creature-human-thane-vampire) that drink your life, the
   [charnel heaps](creatures.md#creature-charnel-heap) and [wormhosts](creatures.md#creature-wormhost),
   the [bones of drakes](creatures.md#creature-bone-drake) and
   [drakes that rose](creatures.md#creature-rotting-drake) with their flesh still on, and the
   [lich](creatures.md#creature-lich), a sorcerer who would not die.
-- Deeper still, the lords of their kinds: [ghoul lords](creatures.md#creature-ghoul-lord),
+- Deeper still, the lords of their kinds: [ghoul lords](creatures.md#creature-greater-ghast),
   [draugr lords](creatures.md#creature-draugr-lord), and
-  [mummy lords](creatures.md#creature-mummy-lord), the plague-bearing
+  [mummy lords](creatures.md#creature-greater-mummy-priest), the plague-bearing
   [nosferatu](creatures.md#creature-nosferatu), [greater shadows](creatures.md#creature-greater-shadow)
   and [white ladies](creatures.md#creature-white-lady), the black dogs of the churchyards and the
   shore lanes ([black shucks](creatures.md#creature-black-shuck) and
@@ -94,16 +94,17 @@ deeper than any found so far:
   [bone colossus](creatures.md#creature-bone-colossus), a charnel house of bones stood up on its
   own.
 - Deepest of all, the kings of the dead: [barrow kings](creatures.md#creature-barrow-king),
-  [ghoul kings](creatures.md#creature-ghoul-king), [vampire kings](creatures.md#creature-human-king-vampire),
+  [ghoul kings](creatures.md#creature-elder-ghast), [vampire kings](creatures.md#creature-human-king-vampire),
   [death knights](creatures.md#creature-death-knight) and
   [nightgangers](creatures.md#creature-nightganger), [wormlords](creatures.md#creature-wormlord),
   the [drowned king](creatures.md#creature-drowned-king), the [bone](creatures.md#creature-bone-dragon)
   and [rotting dragons](creatures.md#creature-rotting-dragon), the
   [archlich](creatures.md#creature-archlich), and the
   [hounds of the Wild Hunt](creatures.md#creature-hound-of-the-hunt).
-- At the very bottom, the last of the dead: the [mummy king](creatures.md#creature-mummy-king)
+- At the very bottom, the last of the dead: the [mummy king](creatures.md#creature-elder-mummy-priest)
   and the [wild huntsman](creatures.md#creature-wild-huntsman) of the old tales,
-  [elder](creatures.md#creature-elder-vampire) and [eldest vampires](creatures.md#creature-eldest-vampire),
+  the [elder nosferatu](creatures.md#creature-elder-nosferatu) and the
+  [eldest vampire](creatures.md#creature-eldest-vampire),
   the [dread lord](creatures.md#creature-dread-lord) of the death knights, the
   [deathshade](creatures.md#creature-deathshade), the
   [ankou](creatures.md#creature-ankou) of Breton tales, the

@@ -289,7 +289,7 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         if on_eat.message.is_some() {
-            let key = data_line::on_eat(&self.content.creature(creature).id);
+            let key = data_line::on_eat(self.content.creature(creature).words());
             self.say(crate::lang::data_line(Arg::said(key)));
         }
         // Herb lore, Nourished: a corpse's own harm never touches

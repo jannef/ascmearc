@@ -147,9 +147,9 @@ behind them. They are:
   [Fennmynster](dungeon-guide.md#fennmynster), and the [knockers](creatures.md#creature-knocker)
   and [spectres](creatures.md#creature-spectre) of [Fyrdelf](dungeon-guide.md#fyrdelf);
 - far deeper, [banshees](creatures.md#creature-banshee),
-  [dread wraiths](creatures.md#creature-dread-wraith),
+  [dread wraiths](creatures.md#creature-greater-wraith),
   [greater shadows](creatures.md#creature-greater-shadow),
-  [white ladies](creatures.md#creature-white-lady), [wraith lords](creatures.md#creature-wraith-lord),
+  [white ladies](creatures.md#creature-white-lady), [wraith lords](creatures.md#creature-elder-wraith),
   the [sluagh](creatures.md#creature-sluagh),
   [washers at the ford](creatures.md#creature-washer-at-the-ford),
   [night mares](creatures.md#creature-night-mare), and [ghost lords](creatures.md#creature-ghost-lord);

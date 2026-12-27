@@ -30,7 +30,7 @@ impl host::App for Hosted {
     }
 
     fn streams(&mut self) -> Vec<(u16, Box<dyn ascmearc::frontend::StreamMaker>)> {
-        self.0.streams()
+        self.0.streams(1)
     }
 }
 

@@ -334,6 +334,11 @@ pub(super) struct OnHitSpec {
 }
 
 impl OnHitSpec {
+    /// Whether it causes the same status, disease, or drain as `other`.
+    pub(super) fn causes_what(&self, other: &Self) -> bool {
+        (self.status, self.disease, &self.drain) == (other.status, other.disease, &other.drain)
+    }
+
     /// Resolves its status by id (to the status, its `max`, and whether it is a hold; `None`:
     /// unknown, or one only a disease causes) or its disease, and checks the chance and the
     /// severity (a hold has none; only a hold has a `difficulty`).

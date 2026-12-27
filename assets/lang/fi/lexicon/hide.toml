@@ -83,7 +83,6 @@
 "creature.dire_warg" = "paksu/1 nahka/9*D"
 "creature.draugr_lord" = "kuollut/47 liha/9"
 "creature.dread_lord" = "kuollut/47 liha/9"
-"creature.dread_wraith" = "aineeton/34*C hahmo/1"
 "creature.dread_wyrm" = { word = "luu/18", many = true }
 "creature.drowned_king" = "kuollut/47 liha/9"
 "creature.dryad" = "keijujen sulous/40"
@@ -91,7 +90,6 @@
 "creature.dust_devil" = "kohiseva/10 tuuli/26"
 "creature.earth_elemental" = "kivi|ruumis/41"
 "creature.elder_troll" = "iki|vanha/9 nahka/9*D"
-"creature.elder_vampire" = "kuollut/47 liha/9"
 "creature.eldest_vampire" = "kuollut/47 liha/9"
 "creature.ember_beetle" = "kuori/26"
 "creature.erinyes" = "nahka/9*D"
@@ -107,10 +105,9 @@
 "creature.galvanic_homunculus" = "vahainen/38 nahka/9*D"
 "creature.gargoyle" = "kivi|nahka/9*D"
 "creature.gatewarden" = "nahka/9*D"
+"creature.ghast" = "kuollut/47 liha/9"
 "creature.ghost_dragon" = "aineeton/34*C hahmo/1"
 "creature.ghost_lord" = "aineeton/34*C hahmo/1"
-"creature.ghoul_king" = "kuollut/47 liha/9"
-"creature.ghoul_lord" = "kuollut/47 liha/9"
 "creature.giant_centipede" = { word = "levy/1", many = true }
 "creature.gibbering_shade" = "aineeton/34*C hahmo/1"
 "creature.gilded_likeness" = "kullattu/1*C kivi/7"
@@ -120,7 +117,6 @@
 "creature.gorgon" = { word = "suomu/1", many = true }
 "creature.grave_knight" = "kuollut/47 liha/9"
 "creature.great_boar" = "paksu/1 nahka/9*D"
-"creature.greater_shadow" = "aineeton/34*C hahmo/1"
 "creature.grundwyrgen" = "iki|vanha/9 nahka/9*D"
 "creature.headless_knight" = "kuollut/47 liha/9"
 "creature.hellmouth" = "loitsittu/1*C reuna/9"
@@ -196,8 +192,6 @@
 "creature.mimic_59" = "puinen/38 kuori/26"
 "creature.mimic_60" = "puinen/38 kuori/26"
 "creature.mud_golem" = "muta/10*F"
-"creature.mummy_king" = { word = "kääre/48", many = true }
-"creature.mummy_lord" = { word = "kääre/48", many = true }
 "creature.mummy_priest" = { word = "kääre/48", many = true }
 "creature.nalfeshnee" = "nahka/9*D"
 "creature.night_hag" = "nahka/9*D"
@@ -251,6 +245,5 @@
 "creature.wormhost" = "kuollut/47 liha/9"
 "creature.wormlord" = "kuollut/47 liha/9"
 "creature.wraith" = "aineeton/34*C hahmo/1"
-"creature.wraith_lord" = "aineeton/34*C hahmo/1"
 "creature.yeth_hound" = "tumma/10 nahka/9*D"
 "race.lizardfolk" = { word = "suomu/1", many = true }

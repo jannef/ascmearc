@@ -75,9 +75,14 @@ fn pieces() -> Pieces {
 
 /// A maker with so many threads, each calling `start` first.
 fn maker(threads: usize, start: fn()) -> MusicMaker {
+    maker_for(1, threads, start)
+}
+
+/// One of a host that has Auto begin at tier `auto`.
+fn maker_for(auto: usize, threads: usize, start: fn()) -> MusicMaker {
     let stage = Stage::default();
     stage.set(&GAME.1);
-    let mut maker = MusicMaker::new(stage);
+    let mut maker = MusicMaker::new(stage, auto);
     maker.threads(threads, start);
     maker.open(24_000);
     maker
@@ -102,6 +107,22 @@ fn tenths(stream: &mut dyn Stream, count: usize) -> Vec<f32> {
         stream.render(block);
     }
     out
+}
+
+#[test]
+fn auto_begins_where_the_host_has_it() {
+    let piece = piece();
+    let played = |auto, quality| {
+        let mut maker = maker_for(auto, 1, || {});
+        let mut stream = begun(&mut maker, &music::request(&piece, quality));
+        while !stream.ready(2400, false) {}
+        tenths(&mut *stream, 10)
+    };
+    for tier in [0, 1] {
+        let auto = played(tier.into(), Quality::Auto);
+        assert_eq!(auto, played(2, Quality::Tier(tier)));
+        assert_ne!(auto, played(2, Quality::Tier(1 - tier)));
+    }
 }
 
 #[test]

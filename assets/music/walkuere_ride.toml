@@ -279,6 +279,12 @@ pan = 0.65
 gain = 1.0
 gm = 43
 
+[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
+word = "ours"
+at = "1"
+voices = ["Vl1", "Vl2"]
+vibrato = 0.6
+
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
@@ -409,10 +415,12 @@ patch = "trumpet"
 [[play.voice]]
 id = "Vl1"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Vl2"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Br"

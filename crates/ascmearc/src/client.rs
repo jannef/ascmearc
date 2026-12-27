@@ -512,8 +512,10 @@ impl Client {
 
     /// The stream makers (the music's), for the host to build and start streams with on its
     /// set-up thread (docs/design/music.md §11.1); none with `--no-audio`.
-    pub fn streams(&mut self) -> Vec<(u16, Box<dyn crate::frontend::StreamMaker>)> {
-        self.sound.streams()
+    /// `auto` is the Music quality's tier that the host's machine is thought good for: Auto begins with as many
+    /// players of a voice as that has.
+    pub fn streams(&mut self, auto: usize) -> Vec<(u16, Box<dyn crate::frontend::StreamMaker>)> {
+        self.sound.streams(auto)
     }
 
     /// Whether a frame will ask for a capture (`--capture` or `--clip`, not yet all asked

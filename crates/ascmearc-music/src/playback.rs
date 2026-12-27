@@ -57,6 +57,10 @@ pub struct Playback {
     /// file does not say it.
     #[cfg_attr(feature = "serde", serde(skip))]
     pub scene: Option<Scene>,
+    /// Whether a patch with no singer may play the line of one who sings: where there are no networks
+    /// ([`Playback::by_patches`]). A file does not say it.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub wordless: bool,
 }
 
 /// `[[voice]]`: how one voice of the score is played.
@@ -126,12 +130,14 @@ impl Playback {
     }
 
     /// This playback for a program that has no networks, or a machine that they are too much for: every voice
-    /// that names a patch too is on that, and one that names none is silent there. `None` where no voice names a network.
+    /// that names a patch too is on that, without its words if the patch has no singer, and one that names none is
+    /// silent there. `None` where no voice names a network.
     #[must_use]
     pub fn by_patches(&self) -> Option<Playback> {
         let named = |voice: &Spanned<PlayVoice>| voice.get_ref().network.is_some();
         self.voice.iter().any(named).then(|| {
             let mut playback = self.clone();
+            playback.wordless = true;
             for voice in &mut playback.voice {
                 let voice = voice.get_mut();
                 voice.network = voice.network.take().filter(|_| voice.patch.is_none());
@@ -201,7 +207,7 @@ pub enum Refusal {
         /// The entry.
         voice: usize,
     },
-    /// A voice whose words are sung is on a patch with no singer.
+    /// A voice whose words are sung is on a patch with no singer, and not in place of a network.
     NoSinger {
         /// The score's channel.
         channel: u16,
