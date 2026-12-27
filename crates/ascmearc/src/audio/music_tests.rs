@@ -19,10 +19,10 @@ fn delay(content: &GameContent) -> usize {
 
 const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
 
-/// The Vorspiel's number: its index among the content's pieces.
+/// The number of the title's programme, which the Vorspiel begins: its index among the content's pieces.
 fn vorspiel(content: &GameContent) -> u32 {
     let (index, piece) = content.2.cue(Place::Title).expect("a title cue");
-    assert_eq!(piece.id, "rheingold_vorspiel");
+    assert!(piece.id.starts_with("rheingold_vorspiel+"));
     index as u32
 }
 
@@ -354,8 +354,9 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     assert!(stream.rears(), "the Vorspiel has a hall");
     let mut out = vec![0.0f32; 4 * 4800];
     assert!(stream.render(&mut out));
+    let first = ascmearc_music::unbind(packed).expect("scenes")[0];
     let (reference, rears) =
-        ascmearc_music::render_rears(packed, (48000, Quality::Auto), &[4800], 4800)
+        ascmearc_music::render_rears(first, (48000, Quality::Auto), &[4800], 4800)
             .expect("renders");
     assert!(rears);
     assert_eq!(out, reference);

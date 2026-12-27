@@ -175,10 +175,8 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
     let content = CONTENT.clone();
     let (index, cued) = GAME.2.cue(Place::Title).expect("a cue");
-    assert_eq!(
-        (*piece, cued.id.as_str()),
-        (index as u32, "rheingold_vorspiel")
-    );
+    assert_eq!(*piece, index as u32);
+    assert!(cued.id.starts_with("rheingold_vorspiel+"));
     // A run begins: the piece fades out, and nothing more is said while it lasts.
     let world = ascmearc_simulation::World::new(content.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
