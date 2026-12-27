@@ -8,7 +8,8 @@
 //!   a trap, so there is room for [`RINGS`] rings, and one more is refused: the worker hears of it,
 //!   and that stream is silence and a line in the log.
 //! - **What was heard is told every [`TOLD`] batches** ([`Tunes::news`]), for each message is an object
-//!   made on the audio thread: that is what the worker renders by. That a ring ran dry is told once.
+//!   made on the audio thread: that is what the worker renders by. That a ring ran dry is told once,
+//!   and again only after it has had half of its lead back.
 //! - **A stream's place in the world is laid on here** ([`Played`]), as the last thing, where the
 //!   desktop's stream has it too: whoever walks past a performer hears it at once.
 
@@ -91,8 +92,10 @@ struct Road {
     reader: Option<Played>,
     /// Frames the worker knows were heard.
     told: u64,
-    /// What it played while it was dry, and whether the worker knows of it.
+    /// What it played while it was dry; the blocks of it that are over; and whether it is dry, as the
+    /// worker knows.
     dry: Arc<Dry>,
+    past: u64,
     thin: bool,
 }
 
@@ -154,6 +157,7 @@ impl Tunes {
             reader: Some(Played { ring, placer }),
             told: 0,
             dry,
+            past: 0,
             thin: false,
         });
         true
@@ -180,25 +184,29 @@ impl Tunes {
             .retain(|road| road.tune != tune || road.reader.is_none());
     }
 
-    /// A reader the mixer handed back in `process()`. `Err` with it when there is no place, which the
-    /// count of rings rules out.
-    pub fn left(&mut self, reader: Played) -> Result<(), Played> {
-        if self.left.len() == self.left.capacity() {
-            return Err(reader);
-        }
-        self.left.push(reader);
-        Ok(())
+    /// Whether there is a place for a reader more that the mixer hands back: the count of rings sees to it.
+    pub fn takes(&self) -> bool {
+        self.left.len() < self.left.capacity()
     }
 
-    /// Tells of each [`TOLD`] batches heard since the last call, and of each ring that ran dry for the
-    /// first time, by its stream, for as long as `tell` takes it.
+    /// A reader the mixer handed back in `process()`, laid aside where [`Tunes::takes`] it.
+    pub fn left(&mut self, reader: Played) {
+        self.left.push(reader);
+    }
+
+    /// Tells of each [`TOLD`] batches heard since the last call, and of each ring that ran dry, by
+    /// its stream, for as long as `tell` takes it.
     pub fn news(&mut self, mut tell: impl FnMut(Heard, u32) -> bool) {
-        let some = (TOLD as usize * depth(self.rate).1) as u64;
+        let (lead, batch) = depth(self.rate);
+        let some = (TOLD as usize * batch) as u64;
         for road in &mut self.roads {
             while road.writer.heard() >= road.told + some && tell(Heard::Played, road.tune) {
                 road.told += some;
             }
-            if !road.thin && road.dry.so_far().0 > 0 {
+            let blocks = road.dry.so_far().0;
+            if road.thin && 2 * road.writer.queued() >= lead {
+                (road.thin, road.past) = (false, blocks);
+            } else if !road.thin && blocks > road.past {
                 road.thin = tell(Heard::Dry, road.tune);
             }
         }

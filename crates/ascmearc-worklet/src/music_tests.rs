@@ -507,6 +507,37 @@ fn a_worker_that_falls_behind_is_silence_and_the_music_goes_on_from_there() {
 }
 
 #[test]
+fn a_stream_that_ran_dry_and_has_its_lead_again_plays_on_until_the_next_begins() {
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
+    // Two stalls of a second and a half, each made good: each is told, the log has one line.
+    for lines in [1, 0] {
+        (0..48000 * 3 / 2 / QUANTUM).for_each(|_| _ = worklet.process(QUANTUM));
+        let dry = |pair: &[u32; 2]| pair[0] == Heard::Dry as u32;
+        assert_eq!(
+            worklet
+                .news()
+                .as_chunks()
+                .0
+                .iter()
+                .filter(|p| dry(p))
+                .count(),
+            1
+        );
+        news(&mut worker, &mut worklet);
+        assert_eq!(deliver(&mut worker, &mut worklet).len(), lines);
+        quanta(&mut worker, &mut worklet, 100);
+    }
+    // While the next is made ready it is still rendered.
+    (0..200).for_each(|_| _ = worklet.process(QUANTUM));
+    streams(&mut worker, &[play(0, 7, 0.0)]);
+    news(&mut worker, &mut worklet);
+    let told = told(&mut worker);
+    assert!(told.contains(&"batches of 1".into()), "{told:?}");
+    assert!(told.contains(&"piece 7 began in slot 0".into()), "{told:?}");
+}
+
+#[test]
 fn the_worklet_allocates_nothing_in_process_while_streams_come_and_go() {
     let (mut worker, mut worklet) = web("fixture", 48000, 2);
     let (mut in_process, mut freed_in_process) = (0, 0);

@@ -254,6 +254,10 @@ impl Worklet {
 
     /// Makes the next `frames` (at most a quantum) into [`Worklet::out`], then takes back what
     /// the mixer let go of. How many words of news there are.
+    #[expect(
+        clippy::result_large_err,
+        reason = "what the mixer lets go of goes back to it by value: nothing is allocated here"
+    )]
     pub fn process(&mut self, frames: usize) -> usize {
         self.supply();
         let frames = frames.min(QUANTUM);
@@ -267,25 +271,14 @@ impl Worklet {
         }
         let (region, news, tunes) = (&mut self.region, &mut self.news, &mut self.tunes);
         self.mixer.garbage(|item| {
-            if news.len() + 2 > news.capacity() {
+            if news.len() + 2 > news.capacity() || !tunes.takes() {
                 return Err(item);
             }
             let (heard, number, samples) = match item {
                 Garbage::Buffer { number, samples } => (Heard::Freed, number, samples),
                 Garbage::Refused { number, samples } => (Heard::Refused, number, samples),
-                Garbage::Stream {
-                    slot,
-                    serial,
-                    left,
-                    stream,
-                } => {
-                    let back = |stream| Garbage::Stream {
-                        slot,
-                        serial,
-                        left,
-                        stream,
-                    };
-                    tunes.left(stream).map_err(back)?;
+                Garbage::Stream { serial, stream, .. } => {
+                    tunes.left(stream);
                     news.extend([Heard::Left as u32, serial]);
                     return Ok(());
                 }

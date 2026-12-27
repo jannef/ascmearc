@@ -85,8 +85,10 @@ struct Road {
     width: usize,
     /// Frames sent and not heard yet.
     queued: usize,
-    /// It ran dry.
+    /// It ran dry, and does not have its lead again yet.
     dry: bool,
+    /// The log has a line of that.
+    told: bool,
     /// The batches made and not handed out yet.
     made: Vec<Out>,
 }
@@ -317,6 +319,7 @@ impl Streams {
             width: if rears { 4 } else { 2 },
             queued: 0,
             dry: false,
+            told: false,
             made: Vec::new(),
         };
         let fill = Fill::new(stream, road, depth(self.rate), now + READY_WAIT);
@@ -398,9 +401,11 @@ impl Streams {
     pub fn dry(&mut self, tune: u32) {
         if let Some(fill) = self.fills.iter_mut().find(|fill| fill.sink.tune == tune) {
             fill.sink.dry = true;
-            let piece = fill.sink.piece;
-            self.lines
-                .push_back(format!("piece {piece} ran dry: the worker falls behind"));
+            if !std::mem::replace(&mut fill.sink.told, true) {
+                let piece = fill.sink.piece;
+                self.lines
+                    .push_back(format!("piece {piece} ran dry: the worker falls behind"));
+            }
         }
     }
 
@@ -408,6 +413,9 @@ impl Streams {
     pub fn play(&mut self, now: Duration) -> bool {
         // One that ran dry is given up for the next in its slot, which would never get its turn: whoever
         // is least ahead goes first.
+        for fill in &mut self.fills {
+            fill.sink.dry &= !fill.primed();
+        }
         for slot in self.slots.iter().filter(|slot| slot.coming.is_some()) {
             (self.fills).retain(|fill| !fill.sink.dry || Some(fill.sink.tune) != slot.playing);
         }
