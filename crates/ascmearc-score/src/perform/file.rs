@@ -317,7 +317,8 @@ pub struct ExpressionEntry {
     pub gain: Option<Spanned<Fixed>>,
     /// Their gate over the same notes.
     pub gate: Option<Spanned<Exact>>,
-    /// How much of its own vibrato a network's artist has on the same notes, 0 to 1.
+    /// How much of its own vibrato a network's artist has, 0 to 1, until each voice's next expression
+    /// that names one: a dynamic says nothing of it.
     pub vibrato: Option<Spanned<Fixed>>,
 }
 
