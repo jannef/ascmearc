@@ -479,14 +479,17 @@ patch = "bassoon"
 [[play.voice]]
 id = "HrA"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrB"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrC"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Tr"

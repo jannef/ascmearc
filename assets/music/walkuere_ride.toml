@@ -27,7 +27,7 @@
 #   75  Bck           one stroke, as written
 
 [score.piece]
-gain = -10.0           # the whole orchestra at f and ff: brought to about -22 LUFS, as the other pieces are
+gain = -11.0           # the whole orchestra at f and ff: brought to about -22 LUFS, as the other pieces are
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -347,18 +347,22 @@ patch = "bass_clarinet"
 [[play.voice]]
 id = "HrA"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrB"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrC"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrD"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Fag"

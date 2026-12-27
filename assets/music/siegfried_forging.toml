@@ -348,18 +348,22 @@ patch = "cor_anglais"
 [[play.voice]]
 id = "HrA"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrB"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrC"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrD"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "FagA"

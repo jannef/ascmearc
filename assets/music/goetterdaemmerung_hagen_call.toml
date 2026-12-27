@@ -645,26 +645,32 @@ patch = "bassoon"
 [[play.voice]]
 id = "Hr1"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr2"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr3"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr4"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "H56"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "H78"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "StH"
@@ -733,10 +739,12 @@ patch = "trombone"
 [[play.voice]]
 id = "TT"
 patch = "wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "BT"
 patch = "bass_wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "CBT"
