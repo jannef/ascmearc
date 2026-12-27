@@ -646,12 +646,21 @@ fn a_voice_names_a_patch() {
         message.starts_with("9:9: voice A: no patch is named `ophicleide`"),
         "{message}"
     );
-    // The game plays none yet, not an artist's either.
+    // One that a network plays has a patch too.
     let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "network = \"woglinde\"");
     assert!(
-        message.starts_with("9:11: voice A: the game plays no networks yet, and `woglinde` is one"),
+        message.starts_with("9:11: voice A: beside the network `woglinde` it wants a `patch`"),
         "{message}"
     );
+    // Then it is packed twice, and without the networks as if it named none.
+    let one = |performance: &str| {
+        let pieces = loaded(&files(SCORE, performance)).expect("loads");
+        pieces.get("t").expect("the piece").clone()
+    };
+    let both = PERFORMANCE.replacen("patch", "network = \"woglinde\"\npatch", 1);
+    let (plain, both) = (one(PERFORMANCE), one(&both));
+    assert!(plain.sung.is_none() && both.packed == plain.packed);
+    assert!(both.sung.is_some_and(|sung| sung != both.packed));
     let voice = "[[play.voice]]";
     let play = format!("[play]\nlanguage = \"x\"\n\n{voice}");
     let (_, message) = refused_with("music/t.toml", voice, &play);

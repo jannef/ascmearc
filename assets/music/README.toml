@@ -84,8 +84,9 @@
 #   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
 #     id                   the score's voice id
 #     patch                a sound of category "music" (data/sounds/), with a root
-#     network              in place of `patch`: who sings or plays it, an artist of
-#                          data/sounds/artists.toml (the game plays none yet)
+#     network              who sings or plays it, an artist of data/sounds/artists.toml. Its `patch` then
+#                          plays only where there are no networks or the machine is too slow for them; a voice
+#                          with `words` needs none, and is silent there
 #     voices               the most of its notes sounding at once, tails included (1 to 128); not of a
 #                          network's voice
 #

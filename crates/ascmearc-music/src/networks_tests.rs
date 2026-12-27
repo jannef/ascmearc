@@ -833,7 +833,7 @@ fn a_loop_begins_among_the_breaths_too() {
     assert_eq!((first.at, timed.loop_start()), (0, 32000));
 }
 
-/// One player a voice, and one with a name.
+/// A network has a name, and goes before a patch, which plays where there are no networks.
 #[test]
 fn a_voice_has_one_player() {
     let score = score(&format!("{HEAD}C|"), ONE);
@@ -844,13 +844,23 @@ fn a_voice_has_one_player() {
     entry.network.clone_from(&network.get_ref().network);
     both.voice[0] = ascmearc_score::perform::file::Spanned::new(0..0, entry);
     let long = "x".repeat(NAME + 1);
-    for play in [
-        both,
-        Playback::default().network("1", ""),
-        Playback::default().network("1", &long),
-    ] {
+    for name in ["", &long] {
+        let play = Playback::default().network("1", name);
         assert_eq!(refused(&play), Some(Refusal::NoPlayer { voice: 0 }));
     }
+    let bytes = |play: &Playback| {
+        pack(&score, play, &patches(), &PlaybackLimits::DEFAULT).expect("it is packed")
+    };
+    let (sine, x) = (
+        Playback::default().voice("1", "sine"),
+        Playback::default().network("1", "x"),
+    );
+    assert_eq!(bytes(&both), bytes(&x));
+    let by_patches = |play: &Playback| play.by_patches().map(|play| bytes(&play));
+    assert_eq!(by_patches(&both), Some(bytes(&sine)));
+    // One that names none is silent there.
+    assert_eq!(by_patches(&x), Some(bytes(&x)));
+    assert_eq!(by_patches(&sine), None);
 }
 
 /// What only the networks' voices are told of a hiss is in the piece as the table has it.
