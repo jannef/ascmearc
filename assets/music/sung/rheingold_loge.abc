@@ -1,6 +1,6 @@
 %abc-2.1
 % What is sung in rheingold_loge.abc (Das Rheingold, WWV 86A, scene 2), its bars and its clock: Fricka, Froh, Loge,
-% Wotan, Donner, and the giants Fasolt and Fafner, from Wotan's "Endlich, Loge!" to Loge's "nun loes'te Loge sein Wort."
+% Wotan, Donner, and the giants Fasolt and Fafner, from Wotan's "Endlich Loge!" to Loge's "nun loes'te Loge sein Wort."
 %
 % SOURCE: the full score that rheingold_loge.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
 %   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("Rathe", "Werth",
@@ -227,7 +227,7 @@ w: ˈfɛst ˈfɔrʃt ʔɪç ɡə- ˈnao̯ | ˈfa- zɔlt ʔʊnt | ˈfaf- nər ˈf
 !wedge!F2 !wedge!E2 zA,/A,/ | [M:2/4][K:A]_D2 z2 | z4 | z4 | % bar 56
 w: Stein wankt im Ge- | stemm. |  |  |
 w: ˈʃtae̯n ˈvaŋkt ʔɪm ɡə- | ˈʃtɛm |  |  |
-z4 | z2 zC | CG, G,G,/G,/ | B,3/D/ A,z/A,/ | % bar 60
+z4 | z2 zC | CG, G,G,/G,/ | B,3/C/ A,z/A,/ | % bar 60
 w:  | Nicht | müs- sig war ich, wie | man- cher hier, der |
 w:  | nɪçt | ˈmʏ- sɪç var ʔɪç vi | ˈman- çər ˈhir der |
 !accent!Dz/D/ (3:2:3CG,A, | F,2 z2 | z4 | z4 | % bar 64
@@ -310,7 +310,7 @@ B,F,/B,/ D3C | [M:9/8]B,2 zz3 z3 | z3z3 z3/B,3/ | B,9/4B,3/4B,3- B,9/4A,3/4 | % 
 w: rieth er des Wei- bes | Gunst. | Des | Rhei- nes kla- _ re |
 w: ˈrit ʔer dɛs ˈvae̯- bəs | ˈɡʊnst | dɛs | ˈrae̯- nəs ˈkla- _ rə |
 (G,21/4A,3/4) G,3/z3/ | =C9/4G,3/4G,3 G,9/4B,3/4 | F,3z3 z3/F,3/ | B,3/F,/ F,D3 F,3/F,/ =F, | % bar 204
-w: Kin- _ der | klag- ten mir ih- re | Noth: der | Ni- be- lung, Nacht Al- be- rich, |
+w: Kin- _ der | klag- ten mir ih- re | Noth: der | Ni- be- lung, Nacht\- Al- be- rich, |
 w: ˈkʰɪn- _ dər | ˈklak- tən mir ʔi- rə | ˈnot der | ˈni- bə- ˌlʊŋ ˈnaxt ˈʔal- bə- rɪç |
 E,3/E,/ E,^E,3 F,G, A, | B,G, A,C2z z2 E | [M:3/4]G2 ^A,3C | (3:2:3B,^A,B, (3:2:3FB,C D2 | % bar 208
 w: buhl- te ver- ge- bens um der | ba- den- den Gunst; das | Rhein- gold da | raub- te sich rä- chend der Dieb: |
@@ -345,7 +345,7 @@ w: ˈvɔrt |  |
 [V:Wotan] % Wotan
 z4 | z4 | z4 | z4 | % bar 4
 B,3/B,/ B,E, | z4 | z4 | z4 | % bar 8
-w: End- lich, Lo- ge! |  |  |  |
+w: End- lich Lo- ge! |  |  |  |
 w: ˈʔɛnt- lɪç ˈlo- ɡə |  |  |  |
 ^A,A,/C/ F,z | F,F,/F,/ ^A,A,/F,/ | ^A,3/F,/ CG,/G,/ | ^A,C z2 | % bar 12
 w: Eil- test du so, | den du ge- schlos- sen, den | schlim- men Han- del zu | schlich- ten? |

@@ -1075,7 +1075,7 @@ fn loge_comes_up_like_a_flame_and_tells_of_the_gold() {
     assert_eq!(line("Vc1", 80..83)[1..], treaties.map(|pitch| pitch + 12));
     // The Rhine's gold: its call in the bass trumpet, then in the trumpet.
     assert_eq!(line("BTr", 224..227), [55, 55, 60, 55, 55, 60, 64, 67]);
-    assert_eq!(line("Tr1", 228..231), [57, 57, 60, 55, 55, 60, 64, 67]);
+    assert_eq!(line("Tr1", 228..231), [69, 69, 72, 67, 67, 72, 76, 79]);
 }
 
 #[test]
