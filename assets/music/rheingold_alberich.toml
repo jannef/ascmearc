@@ -10,7 +10,7 @@
 gain = -5.1            # brought to the album's -22 LUFS
 
 # HOW LOUD THEY SING is ours but for the marks of 7 to 13, 76, 103, 136, 201 and 217: the print gives their notes
-# no others. In quotation marks are its stage directions. Where the three sing at once each has half of
+# no others. In quotation marks are its stage directions. Where they sing at once each has half of
 # her vibrato.
 
 [[score.expression]]    # he calls up to them from the depth
@@ -18,6 +18,12 @@ word = "ours"
 at = "1"
 voices = ["Alberich"]
 gain = 4.0
+
+[[score.expression]]    # two at once
+word = "ours"
+at = "12"
+voices = ["Woglinde", "Wellgunde"]
+vibrato = 0.5
 
 [[score.expression]]    # after the outcry, whose f is the print's: mf again
 word = "ours"
