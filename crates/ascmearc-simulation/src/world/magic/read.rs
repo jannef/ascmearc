@@ -1,16 +1,18 @@
-//! Reading scrolls: [`Action::Read`](crate::Action::Read).
+//! Reading scrolls, whoever reads ([`Plan::Read`]): the player by
+//! [`Action::Read`](crate::Action::Read), a creature by its own choice of what it carries
+//! (`world/creatures/scroll.rs`).
 //!
-//! The player reads one of a stack they carry whose object says what reading does (`read`,
-//! [`Reading`]); it takes the `read` action's time and uses the scroll up. A reading that cannot
-//! be done is refused, takes no time, and keeps the scroll: nothing to read, a spell with no
-//! cell to aim at (or the player's own, or one out of range, or on the overworld), identify with
-//! no stack to read it on or one there is nothing to learn about.
+//! A reader reads one of a stack they carry whose object says what reading does (`read`,
+//! [`Reading`]); it takes the `read` action's time and uses the scroll up. A reading of the
+//! player's that cannot be done is refused, takes no time, and keeps the scroll: nothing to read,
+//! a spell with no cell to aim at (or the player's own, or one out of range, or on the
+//! overworld), identify with no stack to read it on or one there is nothing to learn about.
 //!
 //! **Scrolls of spells** cast a spell of `data/spells/` through the one cast path
-//! ([`World::read_cast`]) at the scroll's own rungs plus the reader's Scroll adept, free of mana:
+//! ([`World::read_scroll`]) at the scroll's own rungs plus the reader's Scroll adept, free of mana:
 //! a fireball flies and bursts, a lightning bolt runs through everyone on its line, as the spell's
 //! shape says; its blows are the reader's, and a scroll that kills its reader is what killed them
-//! ([`Cause::Scroll`](crate::world::Cause::Scroll)). The scrolls of light and identify too: the
+//! ([`Cause::Scroll`]). The scrolls of light and identify too: the
 //! scroll of identify casts Identify on one unidentified stack the player carries
 //! ([`World::identify`]): "This is a Sharp long sword of the Bear!", or the type of a scroll still
 //! under its label.
@@ -27,8 +29,14 @@
 //!
 //! **The scroll of restoration** casts no spell ([`Reading::Cleanse`], `restore.rs`): read on
 //! oneself, it mends every point of stat damage and gives back every point drains took.
+//!
+//! **A creature's reading** is all of this, by its own talents and check, and it trains nothing.
+//! The player who sees the reader is told that it reads, and learns the scroll's type, as they
+//! are told the name of a spell they see cast; or that it fails to make the writing out. Out of
+//! sight they hear and see what the spell itself makes heard and seen.
 
-use crate::action::{AttackKind, Event, ReadTarget};
+use super::cast::{Cast, cast_aim};
+use crate::action::{AttackKind, Event, ReadTarget, position_text};
 use crate::content::StatUse;
 use crate::content::{ActionKind, Reading, percent_of};
 use crate::geom::Pos;
@@ -40,7 +48,8 @@ use crate::skills::Use;
 use crate::world::combat::fight::{
     End, Guard, Words, attack_message, creature, death_message, driven_message,
 };
-use crate::world::{Spent, World};
+use crate::world::turn::plan::Plan;
+use crate::world::{ActorId, Cause, Spent, World};
 
 impl World {
     /// The kind of action reading inventory stack `item` is, as a status's `blocks` names it:
@@ -85,41 +94,131 @@ impl World {
             let what = self.lore().phrase(&stack.single());
             return self.refuse(Msg::new(msg::magic::CANNOT_READ).role("what", what));
         };
-        match (reading, target) {
-            (Reading::Cleanse(_), Some(_)) => self.refuse(msg::magic::READ_ON_YOURSELF),
-            (&Reading::Cleanse(cleansing), None) => {
-                let price = self.read_price();
-                if self.read_cleanse(item, cleansing, events) {
-                    Spent::Turn(price)
-                } else {
-                    Spent::Nothing
-                }
-            }
-            (Reading::Cast(scroll), Some(ReadTarget::Cell(_)) | None) if scroll.on_item => {
-                self.refuse(msg::magic::READ_IT_ON_WHAT)
-            }
-            (Reading::Cast(_), Some(ReadTarget::Item(_))) if !reading.on_item() => {
-                self.refuse(msg::magic::READ_IT_AT_WHAT)
-            }
-            (Reading::Cast(scroll), target) => {
-                // Priced as the reading begins, with the scroll still in the pack.
-                let price = self.read_price();
-                let cast = (scroll.spell, scroll.rungs);
-                if self.read_cast(item, cast, target, events) {
-                    Spent::Turn(price)
-                } else {
-                    Spent::Nothing
-                }
+        match self.may_read(item, reading, target) {
+            Err(why) => self.refuse(why),
+            Ok(at) => {
+                let plan = Plan::Read { item, at };
+                Spent::Turn(self.carry_out(self.state.player, plan, events))
             }
         }
     }
 
-    /// Says that the player used `item`, a scroll read, a wand or a rod zapped (`used`, a line of
-    /// it), by what they knew it as ("You read the scroll labelled ZUNBAR."). Its use identifies
-    /// its type, and if they did not know it, they are told ("It is a scroll of fireball.").
-    pub(super) fn learn_by_use(&mut self, item: &Stack, used: MessageId) {
+    /// Where the player's reading of inventory stack `item`, a scroll of `reading`, at `target`
+    /// goes, or what they are told of why it cannot (module docs).
+    fn may_read(
+        &self,
+        item: usize,
+        reading: &Reading,
+        target: Option<ReadTarget>,
+    ) -> Result<ReadTarget, Msg> {
+        let (content, me) = (&self.content, self.state.player());
+        let scroll = match (reading, target) {
+            (Reading::Cleanse(_), Some(_)) => return Err(msg::magic::READ_ON_YOURSELF.into()),
+            (&Reading::Cleanse(cleansing), None) => {
+                return match self.needs_cleansing(me.id, cleansing) {
+                    true => Ok(ReadTarget::Cell(me.pos)),
+                    false => Err(msg::magic::NOTHING_TO_RESTORE.into()),
+                };
+            }
+            (Reading::Cast(scroll), Some(ReadTarget::Cell(_)) | None) if scroll.on_item => {
+                return Err(msg::magic::READ_IT_ON_WHAT.into());
+            }
+            (Reading::Cast(scroll), Some(ReadTarget::Item(_))) if !scroll.on_item => {
+                return Err(msg::magic::READ_IT_AT_WHAT.into());
+            }
+            (Reading::Cast(scroll), _) => scroll,
+        };
+        let usage = format!("read:{}", position_text(item));
+        let at = cast_aim(content.spell(scroll.spell), target, &usage, me.pos)?;
+        self.may_go_off(&Cast::of_scroll(me, content, scroll), at)?;
+        Ok(at)
+    }
+
+    /// Actor `by` reads one of stack `item` of its pack at `at` (`Plan::Read`, module docs).
+    /// Returns the price, set as the reading begins, with the scroll still in the pack.
+    pub(in crate::world) fn read_scroll(
+        &mut self,
+        by: ActorId,
+        item: usize,
+        at: ReadTarget,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let content = self.content.clone();
+        let price = self.read_price(by);
+        let me = &self.state.actors[&by];
+        let Some(scroll) = me.inventory.get(item).map(Stack::single) else {
+            return price;
+        };
+        let Some(reading) = &content.object(scroll.object).read else {
+            return price;
+        };
+        let cast = (reading.scroll()).map(|s| Cast::of_scroll(me, &content, s));
+        let cell = self.aimed_cell(by, at);
+        let on = (self.state.actor_at(&self.state.current_level, cell)).map(|a| a.id);
+        self.aside_if_far([Some(by), on], |w| {
+            if !w.make_out_scroll(by, reading) {
+                w.say_cannot_make_out(by, &scroll);
+                return;
+            }
+            let own = by == w.state.player;
+            let stacks = w.state.actors[&by].inventory.len();
+            let kept = w.use_up(by, item);
+            let last = w.state.actors[&by].inventory.len() < stacks;
+            let read = if own {
+                msg::magic::READ_THE
+            } else {
+                msg::magic::READS
+            };
+            w.learn_by_use(by, &scroll, read);
+            // The last of its stack is gone, and the stacks after it moved a place up. One read
+            // on its own stack identifies nothing more: the read named it.
+            let at = match at {
+                ReadTarget::Item(on) if on == item => None,
+                ReadTarget::Item(on) if on > item && last => Some(ReadTarget::Item(on - 1)),
+                at => Some(at),
+            };
+            match (reading, &cast, at) {
+                (&Reading::Cleanse(cleansing), ..) => {
+                    w.restore(by, cleansing, events);
+                }
+                (_, Some(cast), Some(at)) => w.goes_off(cast, at, events),
+                _ => {}
+            }
+            if own {
+                if kept && w.state.death.is_none() {
+                    w.say(msg::magic::WRITING_DOES_NOT_FADE);
+                }
+                w.died_undealt(Cause::Scroll(scroll.object));
+            }
+        });
+        price
+    }
+
+    /// The player who sees creature `by` fail to make out `scroll` is told so; their own failure
+    /// they were told ([`World::make_out_scroll`]).
+    fn say_cannot_make_out(&mut self, by: ActorId, scroll: &Stack) {
+        let who = self.seen_phrase(&self.state.actors[&by]);
+        if let Some(who) = who.filter(|_| by != self.state.player) {
+            let title = self.lore().title_phrase(scroll);
+            let line = Msg::new(msg::magic::CANNOT_MAKE_OUT).role("who", who);
+            self.say(line.role("what", title));
+        }
+    }
+
+    /// Says that actor `by` used `item`, a scroll read, a wand or a rod zapped (`used`, a line of
+    /// it), by what the player knew it as ("You read the scroll labelled ZUNBAR."). Its use, their
+    /// own or one they see, identifies its type, and if they did not know it, they are told ("It
+    /// is a scroll of fireball.").
+    pub(super) fn learn_by_use(&mut self, by: ActorId, item: &Stack, used: MessageId) {
         let title = self.lore().title_phrase(item);
-        self.say(Msg::new(used).role("what", title));
+        let mut line = Msg::new(used).role("what", title);
+        if by != self.state.player {
+            let Some(who) = self.seen_phrase(&self.state.actors[&by]) else {
+                return;
+            };
+            line = line.role("who", who);
+        }
+        self.say(line);
         if self.learn_scroll(item.object) {
             let what = Phrase::id(format!("object:{}", self.content.object(item.object).id));
             self.say(Msg::new(msg::magic::IT_IS).role("what", what.count(1)));
@@ -246,18 +345,13 @@ impl World {
         self.say_news();
     }
 
-    /// What reading a scroll costs the player: the `read` action's price, scaled by their
+    /// What reading a scroll costs actor `by`: the `read` action's price, scaled by its
     /// talents (Scroll savant: half; the wizard's Scroll adept: half), never below a quarter
     /// (the `[read]` floor of `data/rules/tuning.toml`: both together), at least 1.
-    fn read_price(&self) -> i64 {
-        let price = self.price_of(self.state.player, ActionKind::Read);
-        match self
-            .state
-            .player()
-            .talent_mods(&self.content)
-            .magic
-            .read_percent
-        {
+    fn read_price(&self, by: ActorId) -> i64 {
+        let price = self.price_of(by, ActionKind::Read);
+        let mods = self.state.actors[&by].talent_mods(&self.content);
+        match mods.magic.read_percent {
             0 => price,
             more => {
                 let floor = self.content.tuning().read.least_percent;
@@ -267,28 +361,22 @@ impl World {
         }
     }
 
-    /// Takes one of inventory stack `item` from the pack (the last empties it, and what was worn
-    /// follows its letters); returns it, and whether it was kept instead: with Scroll savant a read
+    /// Takes one of stack `item` from actor `by`'s pack (the last empties it, and what was worn
+    /// follows its letters); returns whether it was kept instead: with Scroll savant a read
     /// keeps its scroll by the talent's chance, one draw of the gameplay stream a read (none
-    /// without it). The read marks Intelligence and the skills that mark on `read` (Decipher
-    /// script).
-    pub(super) fn use_up(&mut self, item: usize) -> Option<(Stack, bool)> {
-        let one = self.state.player().inventory.get(item)?.single();
-        self.train_stat(StatUse::Read);
-        self.train(Use::Read);
-        let keep = self
-            .state
-            .player()
-            .talent_mods(&self.content)
-            .magic
-            .scroll_kept;
-        if keep > 0 && draw!(self, "read/kept/player").chance(u32::from(keep)) {
-            return Some((one, true));
+    /// without it). The player's read marks Intelligence and the skills that mark on `read`
+    /// (Decipher script).
+    fn use_up(&mut self, by: ActorId, item: usize) -> bool {
+        if by == self.state.player {
+            self.train_stat(StatUse::Read);
+            self.train(Use::Read);
         }
-        let content = self.content.clone();
-        let player = self.player_mut();
-        player.inventory.get(item)?;
-        player.edit(&content).inventory.spend(item, 1, &content);
-        Some((one, false))
+        let keep = (self.state.actors[&by].talent_mods(&self.content).magic).scroll_kept;
+        let key = self.state.actors.key(by);
+        if keep > 0 && draw!(self, "read/kept/{key}").chance(u32::from(keep)) {
+            return true;
+        }
+        self.spend_one(by, Some(item));
+        false
     }
 }

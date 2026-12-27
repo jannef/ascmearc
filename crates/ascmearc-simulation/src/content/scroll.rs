@@ -111,6 +111,12 @@ impl Reading {
         }
     }
 
+    /// The difficulty of the spell it casts, what making it out is checked against
+    /// (`world/magic/decipher.rs`); none for a cleansing.
+    pub fn difficulty(&self, content: &Content) -> Option<u8> {
+        self.spell().map(|spell| content.spell(spell).difficulty)
+    }
+
     /// The spell of `data/spells/` it casts (its grimoire teaches it); none for a
     /// cleansing.
     pub fn spell(&self) -> Option<SpellId> {

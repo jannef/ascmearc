@@ -66,6 +66,12 @@ pub(in crate::world) enum Plan {
         ability: Ability,
         aim: Aimed,
     },
+    /// Read the scroll at this position in its pack, at a cell or on a stack it carries
+    /// (`magic/read.rs`).
+    Read {
+        item: usize,
+        at: ReadTarget,
+    },
     /// Drink a potion it carries, or one at its feet (`health/potion.rs`).
     Drink(Meal),
     Step(Dir),
@@ -94,6 +100,7 @@ impl World {
                         | Plan::Gaze(_)
                         | Plan::Breathe { .. }
                         | Plan::Use { .. }
+                        | Plan::Read { .. }
                         | Plan::Drink(_)
                 )
         );
@@ -109,6 +116,7 @@ impl World {
             Plan::Swing(_) => self.swings_at_air(id),
             Plan::Cast { spell, at } => self.cast_at(id, (spell, at), events),
             Plan::Use { ability, aim } => self.use_ability(id, ability, aim, events),
+            Plan::Read { item, at } => self.read_scroll(id, item, at, events),
             Plan::Drink(meal) => self.drink_potion(id, meal, events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),

@@ -25,33 +25,6 @@ use crate::world::{ActorId, World};
 pub const RESTORATION: &str = "restoration";
 
 impl World {
-    /// The player reads the cleansing scroll of inventory stack `item` (module docs); whether
-    /// it was read (`false`: refused, no time, the scroll kept).
-    pub(super) fn read_cleanse(
-        &mut self,
-        item: usize,
-        cleansing: Cleansing,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        if !self.needs_cleansing(self.state.player, cleansing) {
-            self.say(msg::magic::NOTHING_TO_RESTORE);
-            return false;
-        }
-        // A read with no spell behind it: `no_spell` (`decipher.rs`). Failed, its time and no more.
-        if !self.make_out_scroll(None, None) {
-            return true;
-        }
-        let Some((scroll, kept)) = self.use_up(item) else {
-            return false;
-        };
-        self.learn_by_use(&scroll, msg::magic::READ_THE);
-        self.restore(self.state.player, cleansing, events);
-        if kept {
-            self.say(msg::magic::WRITING_DOES_NOT_FADE);
-        }
-        true
-    }
-
     /// Whether `cleansing` would do anything for actor `id`: stat damage to mend, drained points
     /// to give back, or a status `restoration` cures.
     pub(in crate::world) fn needs_cleansing(&self, id: ActorId, cleansing: Cleansing) -> bool {
