@@ -30,10 +30,8 @@
 use ascmearc_synth::place::Placer;
 use ascmearc_synth::{Crew, Hall, InTurn, Player};
 
-use alloc::sync::Arc;
-
 use crate::Error;
-use crate::chorus::{Artists, Chorus};
+use crate::chorus::{Cast, Chorus};
 use crate::cursor::{Cursor, Mark};
 use crate::timed::TimedScore;
 
@@ -101,14 +99,13 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         })
     }
 
-    /// The stream with its networks' voices, which are `artists` by their names, each breath the best
-    /// of so many draws ([`ascmearc_neural::Asked::draws`]). Refused where the piece names one that is
-    /// not among them, or gives one of them more than one player.
+    /// The stream with its networks' voices, sung and played by the `cast`. Refused where the piece names
+    /// one that is not in it.
     ///
     /// From then on a block may take long, the first above all, unless [`MusicStream::ready`] was asked:
     /// a breath that sounds there is performed and made in it.
-    pub fn sung_by(mut self, artists: Arc<Artists>, draws: usize) -> Result<Self, Error> {
-        self.chorus = Chorus::new(&self.timed, artists, draws, None)?;
+    pub fn sung_by(mut self, cast: Cast) -> Result<Self, Error> {
+        self.chorus = Chorus::new(&self.timed, cast, None)?;
         self.place_chorus();
         Ok(self)
     }
@@ -116,13 +113,8 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// [`MusicStream::sung_by`], the breaths made by the threads of `workshop`: the same bits. A block
     /// takes long only where it must wait for them.
     #[cfg(feature = "std")]
-    pub fn sung_with(
-        mut self,
-        artists: Arc<Artists>,
-        draws: usize,
-        workshop: &crate::Workshop,
-    ) -> Result<Self, Error> {
-        self.chorus = Chorus::new(&self.timed, artists, draws, workshop.hands())?;
+    pub fn sung_with(mut self, cast: Cast, workshop: &crate::Workshop) -> Result<Self, Error> {
+        self.chorus = Chorus::new(&self.timed, cast, workshop.hands())?;
         self.place_chorus();
         Ok(self)
     }

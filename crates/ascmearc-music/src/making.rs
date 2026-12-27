@@ -8,7 +8,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::time::Duration;
 
-use crate::chorus::Artists;
+use crate::chorus::{Artists, artist_of};
 use crate::sing::{Line, Performance, Rehearsal, Studio, Take};
 
 /// How far a breath is.
@@ -25,6 +25,8 @@ enum Stage {
 pub(crate) struct Making {
     artists: Arc<Artists>,
     name: String,
+    /// Which of those who sing or play the voice.
+    player: u16,
     line: Line,
     studio: Studio,
     stage: Stage,
@@ -40,16 +42,16 @@ pub(crate) struct Making {
 }
 
 impl Making {
-    /// Begins `line`, sung by the artist of that name: performed as it was, or anew, the best of so many
-    /// draws. `None` for one that cannot be sung.
+    /// Begins `line`, sung by that player of the artists of that name: performed as it was, or anew, the
+    /// best of so many draws. `None` for one that cannot be sung.
     pub(crate) fn new(
         artists: &Arc<Artists>,
-        name: &str,
+        (name, player): (&str, u16),
         line: Line,
         performed: Option<&Performance>,
         draws: usize,
     ) -> Option<Self> {
-        let artist = artists.get(name)?;
+        let artist = artist_of(artists, name, player)?;
         let mut first = None;
         let stage = match performed {
             Some(performance) => {
@@ -62,6 +64,7 @@ impl Making {
         Some(Self {
             artists: Arc::clone(artists),
             name: name.into(),
+            player,
             studio: Studio::new(artist),
             line,
             stage,
@@ -94,7 +97,10 @@ impl Making {
     fn work(&mut self) {
         #[cfg(test)]
         assert!(!self.fails || self.done(), "asked to fail");
-        let artist = &self.artists[&self.name];
+        let Some(artist) = artist_of(&self.artists, &self.name, self.player) else {
+            self.stage = Stage::Done;
+            return;
+        };
         match &mut self.stage {
             Stage::Rehearsed(rehearsal) => {
                 if rehearsal.go_on(artist) {
