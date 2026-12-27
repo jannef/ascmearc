@@ -947,7 +947,7 @@ So its sound is ready and its performer isn't. The sound network waits with the 
 
 The last row counts: the third had been the choice's own. The change of brightness from note to note is like a real horn's in the chorales (middle 3.4 dB for 3.8, upper tenth 9.9 for 10.1). How much brighter a louder note gets is the bassoon's own (0.3 dB for each dB), not the lender's.
 
-What it is not: *the phrases are a horn's*, never held against a real bassoon, for there is no bassoon music among the lessons, only single notes. The sound still lacks noise under its partials above 350 Hz, as told above. The bassoon gets no lessons from others' music now.
+What it is not: *the phrases are a horn's*, never held against a real bassoon, for there is no bassoon music among the lessons, only single notes. The sound still has too much noise between its partials above 350 Hz, as told above. The bassoon gets no lessons from others' music now.
 
 ## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
 
