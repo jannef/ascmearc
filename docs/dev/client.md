@@ -368,8 +368,10 @@ wasm. No sample is made, mixed, or read on the page's thread.
   with SIMD, unlike the game: it needs Chrome 91, Firefox 89, or Safari 16.4, and an older browser
   plays silently, with a line in the log.
 - **The worker renders the music, the worklet only plays it**: a second ahead, in batches of 20 ms, a
-  message each, and it hears back what was played. Gains, fades, stops, and levels act in the
-  worklet's mixer; only what is in the notes, and mono, comes the second later. **It needs no threads
+  message each, and it hears back what was played. Gains, fades, stops, levels, and a performer's
+  pan and muffle act in the worklet; only what is in the notes, and mono, comes the second later.
+  **A worker slower than the music still makes effects and builds pieces**, a share after each batch;
+  a stream that runs dry is a line in the log. **It needs no threads
   and no shared memory**, so any host can serve the page.
 - **The worklet allocates nothing after it is made** but the music's handlers between quanta,
   and nothing in `process()`. Its memory is grown to its maximum at once, so an allocation it

@@ -7,19 +7,20 @@
 //!
 //! - **Whose turn it is** among the streams is the desktop's rule (`ascmearc_audio::turns`).
 //! - **A `Play` is sent once its stream's lead is made**, and the page then hears how late that was
-//!   ([`Out::Started`]). What follows it in its slot waits behind it, but a control, which is the
+//!   ([`Out::Started`]). What follows it in its slot waits behind it, but mono, which is the
 //!   stream's own. A `Stop`, or another `Play`, takes what waits for its slot with it: it is never
 //!   heard. A `Play` of a piece that is not loaded, or could not be built, is a line for the log.
 //! - **Building is in steps** of under a millisecond: the piece a slot waits for first, then every
-//!   other loaded one, and all before the effects' buffers.
+//!   other loaded one. When that is, among the music and the effects, the worker says.
 //! - **There is no reopening on a page** (an `AudioContext` keeps its rate for its life), so there is
 //!   no shadow and no resume.
 
-use crate::tunes::depth;
+use crate::tunes::{TOLD, depth};
 use ascmearc_audio::turns::{Fill, READY_WAIT, Sink, turn};
 use ascmearc_audio::{STREAMS, wire};
 use ascmearc_engine::{Mark, Stream, StreamCommand};
 use ascmearc_music::{MusicStream, Progress, Quality, TimedBuilder, TimedScore};
+use ascmearc_sfx::music::MONO;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
@@ -80,9 +81,12 @@ impl Stream for Tune {
 #[derive(Debug)]
 struct Road {
     tune: u32,
+    piece: u32,
     width: usize,
     /// Frames sent and not heard yet.
     queued: usize,
+    /// It ran dry.
+    dry: bool,
     /// The batches made and not handed out yet.
     made: Vec<Out>,
 }
@@ -99,6 +103,19 @@ impl Sink for Road {
             samples: samples.to_vec(),
             more,
         });
+    }
+}
+
+/// What `command` sets mono to, if that is what it does: a control of what is rendered, unlike a
+/// performer's place, which the worklet lays on.
+fn mono(command: &StreamCommand) -> Option<f32> {
+    match *command {
+        StreamCommand::Set {
+            control: MONO,
+            value,
+            ..
+        } => Some(value),
+        _ => None,
     }
 }
 
@@ -223,15 +240,15 @@ impl Streams {
         }
     }
 
-    /// A command that waits for nothing: a control is the stream's, the rest the mixer's.
+    /// A command that waits for nothing: mono is the stream's, the rest the worklet's.
     fn pass(&mut self, slot: usize, command: &StreamCommand) {
-        let StreamCommand::Set { control, value, .. } = *command else {
+        let Some(value) = mono(command) else {
             return self.send(command);
         };
         let playing = self.slots[slot].playing;
         let mut fills = self.fills.iter_mut();
         if let Some(fill) = fills.find(|fill| Some(fill.sink.tune) == playing) {
-            fill.stream.set(control, value);
+            fill.stream.set(MONO, value);
         }
     }
 
@@ -287,18 +304,19 @@ impl Streams {
         };
         let mut stream = Tune(stream);
         for command in self.slots[slot].waiting.iter().skip(1) {
-            let &StreamCommand::Set { control, value, .. } = command else {
-                break;
-            };
-            stream.set(control, value);
+            if let Some(value) = mono(command) {
+                stream.set(MONO, value);
+            }
         }
         self.tune = self.tune.wrapping_add(1);
         let (tune, rears) = (self.tune, stream.rears());
         self.out.push_back(Out::Tune { tune, rears });
         let road = Road {
             tune,
+            piece,
             width: if rears { 4 } else { 2 },
             queued: 0,
+            dry: false,
             made: Vec::new(),
         };
         let fill = Fill::new(stream, road, depth(self.rate), now + READY_WAIT);
@@ -355,9 +373,9 @@ impl Streams {
         self.lines.pop_front()
     }
 
-    /// The worklet heard a batch more of the stream.
+    /// The worklet heard [`TOLD`] batches more of the stream.
     pub fn heard(&mut self, tune: u32) {
-        let batch = depth(self.rate).1;
+        let batch = TOLD as usize * depth(self.rate).1;
         let mut fills = self.fills.iter_mut();
         if let Some(fill) = fills.find(|fill| fill.sink.tune == tune) {
             fill.sink.queued = fill.sink.queued.saturating_sub(batch);
@@ -376,10 +394,25 @@ impl Streams {
         self.left(tune);
     }
 
-    /// One step of work at `now`: a stream's, or else of building a piece. `false`: there is none.
-    pub fn step(&mut self, now: Duration) -> bool {
+    /// The stream ran dry.
+    pub fn dry(&mut self, tune: u32) {
+        if let Some(fill) = self.fills.iter_mut().find(|fill| fill.sink.tune == tune) {
+            fill.sink.dry = true;
+            let piece = fill.sink.piece;
+            self.lines
+                .push_back(format!("piece {piece} ran dry: the worker falls behind"));
+        }
+    }
+
+    /// One step of the streams' work at `now`. `false`: there is none.
+    pub fn play(&mut self, now: Duration) -> bool {
+        // One that ran dry is given up for the next in its slot, which would never get its turn: whoever
+        // is least ahead goes first.
+        for slot in self.slots.iter().filter(|slot| slot.coming.is_some()) {
+            (self.fills).retain(|fill| !fill.sink.dry || Some(fill.sink.tune) != slot.playing);
+        }
         let hurried = self.hurried;
-        let worked = turn(&mut self.fills, now, &mut self.hurried) || self.build();
+        let worked = turn(&mut self.fills, now, &mut self.hurried);
         if self.hurried > hurried {
             self.lines
                 .push_back("music began before all of its voices were ready".into());
@@ -393,8 +426,21 @@ impl Streams {
         worked
     }
 
-    /// One step of building, if there is a piece to build.
-    fn build(&mut self) -> bool {
+    /// Whether a slot waits for a piece that is not built.
+    pub fn waits(&self) -> bool {
+        self.waited().is_some()
+    }
+
+    /// One step of building at `now`, if there is a piece to build.
+    pub fn build(&mut self, now: Duration) -> bool {
+        let worked = self.building();
+        if worked {
+            self.pump(now);
+        }
+        worked
+    }
+
+    fn building(&mut self) -> bool {
         let Some((piece, build)) = &mut self.building else {
             let Some(piece) = self.to_build() else {
                 return false;
@@ -421,15 +467,21 @@ impl Streams {
 
     /// The piece to build next: the first a slot waits for, else any loaded one not built.
     fn to_build(&self) -> Option<u32> {
-        let packed = |piece: &u32| matches!(self.pieces.get(piece), Some(Piece::Packed(..)));
-        let waited = self
-            .slots
-            .iter()
-            .find_map(|slot| match slot.waiting.front() {
-                Some(StreamCommand::Play { piece, .. }) => Some(*piece).filter(packed),
-                _ => None,
-            });
-        waited.or_else(|| self.pieces.keys().copied().find(packed))
+        let mut pieces = self.pieces.keys().copied();
+        (self.waited()).or_else(|| pieces.find(|&piece| self.packed(piece)))
+    }
+
+    fn packed(&self, piece: u32) -> bool {
+        matches!(self.pieces.get(&piece), Some(Piece::Packed(..)))
+    }
+
+    /// The first piece not built that a slot waits for.
+    fn waited(&self) -> Option<u32> {
+        let mut slots = self.slots.iter();
+        slots.find_map(|slot| match slot.waiting.front() {
+            Some(&StreamCommand::Play { piece, .. }) => Some(piece).filter(|&p| self.packed(p)),
+            _ => None,
+        })
     }
 
     fn failed(&mut self, piece: u32, error: &str) {

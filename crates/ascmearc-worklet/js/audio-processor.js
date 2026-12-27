@@ -8,11 +8,12 @@
 // worker's instance computed (`layout`), everything made by `worklet_init`, and then the memory
 // grown to its maximum, so that nothing on this thread can ever grow it again. `process()`
 // makes no object: its views are made once, here, and it returns a constant. Only a quantum
-// with news for the worker (a buffer let go of, a miss: rare) posts a message.
+// with news for the worker posts a message: a buffer let go of or a miss, which are rare, and what was
+// heard of each stream, five times a second.
 //
 // The music comes from the worker, rendered ahead, in its order: a stream's beginning, its batches,
 // and the stream commands as words. A stream's ring is made in the message handler, never in
-// `process()`; what was heard of it goes back as news, a batch at a time.
+// `process()`; what was heard of it goes back as news.
 
 // The module's first size in 64 KiB pages (`BASE_PAGES` in crates/ascmearc-worklet/src/lib.rs;
 // `cargo xtask web` checks that they agree).

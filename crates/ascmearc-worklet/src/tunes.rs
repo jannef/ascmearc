@@ -7,9 +7,16 @@
 //! - **The room is counted, not tried.** The worklet's memory is fixed and an allocation that fails is
 //!   a trap, so there is room for [`RINGS`] rings, and one more is refused: the worker hears of it,
 //!   and that stream is silence and a line in the log.
-//! - **What was heard is told a batch at a time** ([`Tunes::heard`]): that is what the worker renders by.
+//! - **What was heard is told every [`TOLD`] batches** ([`Tunes::news`]), for each message is an object
+//!   made on the audio thread: that is what the worker renders by. That a ring ran dry is told once.
+//! - **A stream's place in the world is laid on here** ([`Played`]), as the last thing, where the
+//!   desktop's stream has it too: whoever walks past a performer hears it at once.
 
+use crate::worklet::Heard;
 use ascmearc_audio::ring::{Dry, Reader, Writer, ring};
+use ascmearc_engine::{Mark, Stream};
+use ascmearc_sfx::music::{MUFFLE, PAN};
+use ascmearc_synth::place::Placer;
 use std::sync::Arc;
 
 /// Seconds of each stream rendered ahead of what is heard. The worker works in bursts (an effect, a
@@ -19,6 +26,9 @@ pub const LEAD: f64 = 1.0;
 
 /// Batches a second: a message for each, and the longest the worker's messages wait for one to be made.
 const BATCHES: u32 = 50;
+
+/// The batches that are told of at once: a fifth of a second.
+pub const TOLD: u32 = BATCHES / 5;
 
 /// The most rings at once: a slot's two places and a third that gets ready, in four slots.
 pub const RINGS: usize = 12;
@@ -40,15 +50,50 @@ pub fn room(rate: u32) -> usize {
     RINGS * (4 * (lead + batch) * size_of::<f32>() + (64 << 10))
 }
 
+/// A stream as the worklet's mixer plays it: its ring, then its place in the world.
+#[derive(Debug)]
+pub struct Played {
+    ring: Reader,
+    placer: Placer,
+}
+
+impl Stream for Played {
+    fn rears(&self) -> bool {
+        self.ring.rears()
+    }
+
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        let more = self.ring.render(out);
+        let width = if self.rears() { 4 } else { 2 };
+        self.placer.process_frames(out, width);
+        more
+    }
+
+    fn set(&mut self, control: u16, value: f32) {
+        match control {
+            PAN => self.placer.pan(f64::from(value)),
+            MUFFLE => self.placer.muffle(f64::from(value)),
+            _ => {}
+        }
+    }
+
+    fn mark(&self) -> Mark {
+        self.ring.mark()
+    }
+}
+
 /// A stream's ring.
 #[derive(Debug)]
 struct Road {
     tune: u32,
     writer: Writer,
     /// Its reader, until a `Play` takes it.
-    reader: Option<Reader>,
+    reader: Option<Played>,
     /// Frames the worker knows were heard.
     told: u64,
+    /// What it played while it was dry, and whether the worker knows of it.
+    dry: Arc<Dry>,
+    thin: bool,
 }
 
 /// The worklet's rings.
@@ -57,8 +102,9 @@ pub struct Tunes {
     rate: u32,
     roads: Vec<Road>,
     /// Readers the mixer handed back, to be dropped in a handler.
-    left: Vec<Reader>,
-    dry: Arc<Dry>,
+    left: Vec<Played>,
+    /// The dry blocks and frames of the rings that are gone.
+    dry: (u64, u64),
     /// Where the script puts a batch.
     inbox: Box<[f32]>,
 }
@@ -69,7 +115,7 @@ impl Tunes {
             rate,
             roads: Vec::with_capacity(RINGS),
             left: Vec::with_capacity(RINGS),
-            dry: Arc::default(),
+            dry: (0, 0),
             inbox: vec![0.0; batch_samples(rate)].into_boxed_slice(),
         }
     }
@@ -86,7 +132,10 @@ impl Tunes {
 
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
     pub fn dry(&self) -> (u64, u64) {
-        self.dry.so_far()
+        (self.roads.iter()).fold(self.dry, |(blocks, frames), road| {
+            let (b, f) = road.dry.so_far();
+            (blocks + b, frames + f)
+        })
     }
 
     /// The stream `tune` begins, with rears or without. `false`: there is no room for it.
@@ -96,12 +145,16 @@ impl Tunes {
             return false;
         }
         let ((lead, batch), width) = (depth(self.rate), if rears { 4 } else { 2 });
-        let (writer, reader) = ring(lead, batch, width, Arc::clone(&self.dry));
+        let dry = Arc::new(Dry::default());
+        let (writer, ring) = ring(lead, batch, width, Arc::clone(&dry));
+        let placer = Placer::new(self.rate);
         self.roads.push(Road {
             tune,
             writer,
-            reader: Some(reader),
+            reader: Some(Played { ring, placer }),
             told: 0,
+            dry,
+            thin: false,
         });
         true
     }
@@ -116,7 +169,7 @@ impl Tunes {
     }
 
     /// The reader of `tune`, for a `Play`.
-    pub fn take(&mut self, tune: u32) -> Option<Reader> {
+    pub fn take(&mut self, tune: u32) -> Option<Played> {
         let mut roads = self.roads.iter_mut();
         roads.find(|road| road.tune == tune)?.reader.take()
     }
@@ -129,7 +182,7 @@ impl Tunes {
 
     /// A reader the mixer handed back in `process()`. `Err` with it when there is no place, which the
     /// count of rings rules out.
-    pub fn left(&mut self, reader: Reader) -> Result<(), Reader> {
+    pub fn left(&mut self, reader: Played) -> Result<(), Played> {
         if self.left.len() == self.left.capacity() {
             return Err(reader);
         }
@@ -137,12 +190,16 @@ impl Tunes {
         Ok(())
     }
 
-    /// Tells of each batch heard since the last call, by its stream, for as long as `tell` takes it.
-    pub fn heard(&mut self, mut tell: impl FnMut(u32) -> bool) {
-        let batch = depth(self.rate).1 as u64;
+    /// Tells of each [`TOLD`] batches heard since the last call, and of each ring that ran dry for the
+    /// first time, by its stream, for as long as `tell` takes it.
+    pub fn news(&mut self, mut tell: impl FnMut(Heard, u32) -> bool) {
+        let some = (TOLD as usize * depth(self.rate).1) as u64;
         for road in &mut self.roads {
-            while road.writer.heard() >= road.told + batch && tell(road.tune) {
-                road.told += batch;
+            while road.writer.heard() >= road.told + some && tell(Heard::Played, road.tune) {
+                road.told += some;
+            }
+            if !road.thin && road.dry.so_far().0 > 0 {
+                road.thin = tell(Heard::Dry, road.tune);
             }
         }
     }
@@ -150,6 +207,14 @@ impl Tunes {
     /// The readers handed back and the rings they read, dropped.
     fn sweep(&mut self) {
         self.left.clear();
-        self.roads.retain(|road| !road.writer.abandoned());
+        let dry = &mut self.dry;
+        self.roads.retain(|road| {
+            let gone = road.writer.abandoned();
+            if gone {
+                let (blocks, frames) = road.dry.so_far();
+                *dry = (dry.0 + blocks, dry.1 + frames);
+            }
+            !gone
+        });
     }
 }

@@ -54,7 +54,7 @@ fn rumble() -> Sound {
     sound
 }
 
-fn set() -> Vec<u8> {
+pub(crate) fn set() -> Vec<u8> {
     set::pack(&[beep(), rumble()], &loudness(), &[])
 }
 

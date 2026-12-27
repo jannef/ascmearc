@@ -177,8 +177,14 @@ impl Stream for Desk {
     }
 }
 
-/// The desktop's mixer with a stream of `packed` started in slot 0: `quanta` quanta.
-fn desktop(packed: &[u8], mono: bool, (rate, channels): (u32, usize), quanta: usize) -> Vec<f32> {
+/// The desktop's mixer with a stream of `packed` started in slot 0: `quanta` quanta, each of `sets` (a
+/// control and its value) done before the quantum it names.
+fn desktop(
+    packed: &[u8],
+    sets: &[(usize, u16, f32)],
+    (rate, channels): (u32, usize),
+    quanta: usize,
+) -> Vec<f32> {
     let mut mixer: Mixer<Arc<[f32]>, Box<dyn Stream>> =
         Mixer::new(rate, channels).expect("a mixer");
     mixer.command(Command::Levels {
@@ -189,10 +195,7 @@ fn desktop(packed: &[u8], mono: bool, (rate, channels): (u32, usize), quanta: us
     let timed = TimedScore::build(packed, rate, Quality::Auto)
         .expect("it builds")
         .shared();
-    let mut stream: Box<dyn Stream> = Box::new(Desk(MusicStream::new(timed).expect("a stream")));
-    if mono {
-        stream.set(0, 1.0);
-    }
+    let stream: Box<dyn Stream> = Box::new(Desk(MusicStream::new(timed).expect("a stream")));
     let start = Supply::Start {
         slot: 0,
         serial: 1,
@@ -203,7 +206,15 @@ fn desktop(packed: &[u8], mono: bool, (rate, channels): (u32, usize), quanta: us
     };
     assert!(mixer.supply(start).is_ok());
     let mut out = vec![0.0; quanta * QUANTUM * channels];
-    for block in out.chunks_mut(QUANTUM * channels) {
+    for (k, block) in out.chunks_mut(QUANTUM * channels).enumerate() {
+        for &(_, control, value) in sets.iter().filter(|(at, ..)| *at == k) {
+            let set = Supply::Set {
+                slot: 0,
+                control,
+                value,
+            };
+            assert!(mixer.supply(set).is_ok());
+        }
         mixer.process(block);
     }
     out
@@ -277,7 +288,8 @@ fn the_web_plays_a_piece_as_the_desktop_mixes_it_to_the_bit() {
         ("rheingold_vorspiel", true, 96000, 2, 1),
     ] {
         let count = (seconds * rate as usize).div_ceil(QUANTUM);
-        let desktop = desktop(&packed(id), mono, (rate, channels), count);
+        let sets: &[_] = if mono { &[(0, 0, 1.0)] } else { &[] };
+        let desktop = desktop(&packed(id), sets, (rate, channels), count);
         let (mut worker, mut worklet) = web(id, rate, channels);
         let play = play(0, 7, 0.0);
         let commands = if mono { vec![play, MONO] } else { vec![play] };
@@ -391,10 +403,82 @@ fn a_stop_is_heard_at_once_whatever_is_rendered_ahead() {
 }
 
 #[test]
+fn a_performers_place_is_heard_at_once_and_is_the_desktops() {
+    use ascmearc_sfx::music::{MUFFLE, PAN};
+    let sets = [(0, PAN, 0.5), (40, PAN, -1.0), (60, MUFFLE, 900.0)];
+    let desktop = desktop(&packed("fixture"), &sets, (48000, 2), 100);
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    let set = |control, value| StreamCommand::Set {
+        slot: 0,
+        control,
+        value,
+    };
+    let mut web = Vec::new();
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0), set(PAN, 0.5)]);
+    web.extend(quanta(&mut worker, &mut worklet, 40));
+    ask(&mut worker, &mut worklet, &[set(PAN, -1.0)]);
+    web.extend(quanta(&mut worker, &mut worklet, 20));
+    ask(&mut worker, &mut worklet, &[set(MUFFLE, 900.0)]);
+    web.extend(quanta(&mut worker, &mut worklet, 40));
+    assert!(web == desktop);
+    // It did something: the right ear falls silent.
+    let right = |from: usize| web[2 * from * QUANTUM..].iter().skip(1).step_by(2);
+    assert!(right(0).any(|&x| x != 0.0) && right(80).all(|&x| x == 0.0));
+}
+
+#[test]
+fn a_worker_slower_than_the_music_still_makes_effects_and_builds_pieces() {
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
+    // Now the effects' set, the last of which a play misses, and another piece for the slot.
+    let set = crate::tests::set();
+    worker.inbox(set.len()).copy_from_slice(&set);
+    let last = worker.load().expect("the set loads") - 1;
+    worker.heard(Heard::Missed, last);
+    load(&mut worker, 8, &packed("tavern_set"));
+    streams(&mut worker, &[play(0, 8, 0.0)]);
+    // A batch of 20 ms takes 40, any other step 1.
+    let (mut now, mut heard) = (Duration::ZERO, 0);
+    let (mut made, mut coming, mut began) = (None, None, None);
+    while began.is_none() && now < Duration::from_secs(20) {
+        while heard * QUANTUM < now.as_millis() as usize * 48 {
+            worklet.process(QUANTUM);
+            heard += 1;
+        }
+        news(&mut worker, &mut worklet);
+        let mut took = 1;
+        match worker.step(now) {
+            Action::Music => {
+                match worker.music().next() {
+                    Some(Out::Batch { .. }) => took = 40,
+                    Some(Out::Tune { .. }) => coming = Some(now),
+                    Some(Out::Started { piece: 8, .. }) => began = Some(now),
+                    _ => {}
+                }
+                music(&mut worker, &mut worklet);
+            }
+            Action::Send => {
+                if worker.ready().is_some_and(|ready| ready.missed) {
+                    made = made.or(Some(now));
+                }
+                worker.sent();
+            }
+            _ => {}
+        }
+        now += Duration::from_millis(took);
+    }
+
+    assert!(made.expect("the effect") < Duration::from_secs(1));
+    assert!(coming.expect("the piece is built") < Duration::from_secs(5));
+    assert!(began.expect("it begins") < Duration::from_secs(10));
+    assert!(worklet.tunes().dry().0 > 0, "the worker was slow");
+}
+
+#[test]
 fn a_worker_that_falls_behind_is_silence_and_the_music_goes_on_from_there() {
     let (mut worker, mut worklet) = web("fixture", 48000, 2);
     ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
-    let reference = desktop(&packed("fixture"), false, (48000, 2), 800);
+    let reference = desktop(&packed("fixture"), &[], (48000, 2), 800);
     // The worker does nothing for a second and a half.
     let mut heard = Vec::new();
     for _ in 0..48000 * 3 / 2 / QUANTUM {
@@ -411,9 +495,12 @@ fn a_worker_that_falls_behind_is_silence_and_the_music_goes_on_from_there() {
     let late = worklet.mixer().latency() as usize;
     let first = 2 * whole * QUANTUM;
     assert_eq!(heard[..first], reference[..first]);
-    // The worker comes back: the music goes on where it was.
+    // The worker comes back: the music goes on where it was, and the log has a line, once.
     news(&mut worker, &mut worklet);
-    assert_eq!(deliver(&mut worker, &mut worklet), Vec::<String>::new());
+    assert_eq!(
+        deliver(&mut worker, &mut worklet),
+        ["piece 7 ran dry: the worker falls behind"]
+    );
     let on = quanta(&mut worker, &mut worklet, 100);
     let same = on.len() - 2 * late;
     assert_eq!(on[2 * late..], reference[first + 2 * late..][..same]);
@@ -467,7 +554,7 @@ fn a_piece_forgotten_while_it_sounds_sounds_on() {
         &[StreamCommand::Forget { piece: 7 }],
     );
     let sound = quanta(&mut worker, &mut worklet, 800);
-    let reference = desktop(&packed("fixture"), false, (48000, 2), 800);
+    let reference = desktop(&packed("fixture"), &[], (48000, 2), 800);
     assert_eq!(hash(&sound), hash(&reference));
     streams(&mut worker, &[play(1, 7, 0.0)]);
     let lines = deliver(&mut worker, &mut worklet);

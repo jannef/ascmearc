@@ -95,12 +95,18 @@ export class Sound {
     this.worker = worker;
     this.channels = channels;
     this.failed = null;
+    this.halted = false;
     this.syncs = new Map();
     // The streams that began since the host last asked: a slot, a piece, and seconds late, of each.
     this.started = [];
     this.relay = false;
     node.port.onmessage = (event) => this.fromWorklet(event.data);
     node.onprocessorerror = () => this.fail('the mixer stopped');
+    // The effects made so far play on.
+    worker.onerror = (event) => {
+      if (!this.halted) console.info(`audio: the worker stopped, and with it the music: ${event.message}`);
+      this.halted = true;
+    };
     worker.onmessage = (event) => {
       const m = event.data;
       // The worker's messages for the worklet, where the page relays them.

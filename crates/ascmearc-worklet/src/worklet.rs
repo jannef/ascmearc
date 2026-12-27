@@ -14,12 +14,11 @@
 //! and its batches ([`Tunes`]) and the stream commands as words, a `Play` naming its stream (not a
 //! piece) once a second of it is here. They become the mixer's supplies, in order: the mixer takes
 //! them before a quantum, and one it gives back (a start whose slot's two places are taken) waits and
-//! is offered first, before anything behind it, as the desktop's callback does. So gains, fades, and
-//! stops are heard at once.
+//! is offered first, before anything behind it, as the desktop's callback does. So gains, fades,
+//! stops, and a performer's place are heard at once.
 
 use crate::region::Region;
-use crate::tunes::{RINGS, Tunes, room};
-use ascmearc_audio::ring::Reader;
+use crate::tunes::{Played, RINGS, Tunes, room};
 use ascmearc_audio::{Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes, wire};
 use ascmearc_engine::StreamCommand;
 use std::collections::VecDeque;
@@ -50,10 +49,12 @@ pub enum Heard {
     Missed = 4,
     /// The music: there was no room for the stream (the number). A line for the log; it is silent.
     Silent = 5,
-    /// A batch more of the stream was heard.
-    Batch = 6,
+    /// [`TOLD`](crate::tunes::TOLD) batches more of the stream were heard.
+    Played = 6,
     /// The stream left the mixer.
     Left = 7,
+    /// The stream ran dry: a line for the log.
+    Dry = 8,
 }
 
 impl Heard {
@@ -64,8 +65,9 @@ impl Heard {
             Heard::NoRoom,
             Heard::Missed,
             Heard::Silent,
-            Heard::Batch,
+            Heard::Played,
             Heard::Left,
+            Heard::Dry,
         ]
         .into_iter()
         .find(|&heard| heard as u32 == word)
@@ -74,7 +76,7 @@ impl Heard {
 
 /// The most news one quantum can make: everything the mixer can hand back, and every miss; and
 /// what a batch of the music's commands can make.
-const NEWS: usize = 2 * (TABLE + REFUSALS + MISSES + SUPPLIES + 2 * RINGS);
+const NEWS: usize = 2 * (TABLE + REFUSALS + MISSES + SUPPLIES + 3 * RINGS);
 
 /// The stream supplies that wait for the mixer at once: a batch's worth, many times over.
 const SUPPLIES: usize = 256;
@@ -91,12 +93,12 @@ struct Pending {
 /// The worklet's state.
 #[derive(Debug)]
 pub struct Worklet {
-    mixer: Mixer<&'static [f32], Reader>,
+    mixer: Mixer<&'static [f32], Played>,
     region: Region,
     tunes: Tunes,
     /// The music's supplies for the mixer, in order, and one it gave back, offered first.
-    supplies: VecDeque<Supply<&'static [f32], Reader>>,
-    waiting: Option<Supply<&'static [f32], Reader>>,
+    supplies: VecDeque<Supply<&'static [f32], Played>>,
+    waiting: Option<Supply<&'static [f32], Played>>,
     channels: usize,
     /// Where the script puts a batch of commands.
     commands: Box<[u32]>,
@@ -139,7 +141,7 @@ impl Worklet {
         Some(worklet)
     }
 
-    pub fn mixer(&self) -> &Mixer<&'static [f32], Reader> {
+    pub fn mixer(&self) -> &Mixer<&'static [f32], Played> {
         &self.mixer
     }
 
@@ -300,7 +302,7 @@ impl Worklet {
             room
         };
         self.mixer.misses(|number| tell(Heard::Missed, number));
-        tunes.heard(|tune| tell(Heard::Batch, tune));
+        tunes.news(tell);
         self.news.len()
     }
 
@@ -355,7 +357,7 @@ impl Worklet {
 
     fn stream(&mut self, command: StreamCommand) {
         let supply = match command {
-            StreamCommand::Load { .. } | StreamCommand::Set { .. } => return,
+            StreamCommand::Load { .. } => return,
             StreamCommand::Forget { piece } => {
                 self.tunes.forget(piece);
                 return;
@@ -382,6 +384,15 @@ impl Worklet {
             }
             StreamCommand::Gain { slot, gain, over } => Supply::Gain { slot, gain, over },
             StreamCommand::Stop { slot, fade } => Supply::Stop { slot, fade },
+            StreamCommand::Set {
+                slot,
+                control,
+                value,
+            } => Supply::Set {
+                slot,
+                control,
+                value,
+            },
         };
         if self.supplies.len() == self.supplies.capacity() {
             // Far more than a frame sends: dropped, and a stream with it, here in the handler.
