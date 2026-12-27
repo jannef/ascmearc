@@ -2,6 +2,8 @@
 
 Part of #4393 and #4403. Development only: nothing here is in the game, no recording and no weights are in the repository.
 
+**The standard for every sound network taught from now on: `--noise 3`** (`../singer/gaps.py`), whatever the instrument. Without it the common distance asks for too much noise under low notes, and the network puts noise where partials belong ("The cause", near the end). And every sound network is judged by a sweep over all its keys (`sweep.py`, `hiss.py`) with two halves: the noise under the partials, and the whole band's strength beside the real player's.
+
 ## What our scores ask (26.12, 18:48, `asked.py`, 15 pieces)
 
 | | notes | minutes | under 0.3 s, % of notes | over 1 s | keys, 1 to 99 % of the time | joined, % | two or more on one key, % of the time | four or more keys at once |
@@ -1034,3 +1036,17 @@ One fault, one cause: the horn, the trombone, the trumpet, the cellos and the ba
 
 Quick notes of the strings within 50 cents: Ride 71.3 to 74.1 % (85 asked), Storm violins 93.9 to 94.9, cellos 75.0 to 78.9, basses 75.3 to 78.3. No figure of the way they play leaves its bar but the violins' lean in the Ride (accepted, above); no seam anywhere. The cellos' two are within the wider bar. The horn on its own lines is still being counted; the same performer passes on the bassoon's.
 It is now the lab's one way for players (`group.true`, `stretch.py`); `stretch.json` is made for the game's player to be held against.
+
+*The horn's sound once more, with the cure* (17:16, the coordinator's yes, written before its first step): one seed, seed 3, `--noise 3 --slowed 20`, 10,000 steps, single notes with corrected labels, behind the flute, bassoon and oboe in the queue. A fault of sound with a known cause, no chase after stray notes. Today's horn goes into the game now and doesn't wait. The new one replaces it only if
+1. it passes `last.py`'s judging as the other sound networks do;
+2. the sweep: no key from 34 to 78 misses, and at 38 to 44 the noise lies at least 10 dB farther under the partials than today's (5 to 14 dB): that is "clearly better at the bottom";
+3. the whole band, 1.2 to 6 kHz, on strokes at 46 and under, first 80 ms and 150 to 300 ms: at most 1 dB farther from the player than today's (0.6 and 1.5 dB off).
+
+The trombone the same way only if it misses its bar at the low notes.
+
+*The basses with the cure* (17:16; the coordinator's condition is that noise, whole band, attack of short strokes and colour are each no worse than now; these figures are mine, set before the whole-band ones are read. Known already: the sweep at the two recorded players' middle, 18 dB or more on keys 28 to 52, and the run's own verdict). `strings-noise-1` as a run failed, by the violas and cellos; taking its basses alone is a new decision. They replace today's only if
+1. *noise*: no key from 28 to 67 misses, at the game's own eleven places too, not only at the recorded players';
+2. *whole band and attack*, the test above (key 44 and under): all strokes and the short ones, first 80 ms and 150 to 300 ms, each at most 0.5 dB farther from the player than today's;
+3. *colour*: kept takes' colour in time as judged in `../instruments/README.md` (holds), and brightness at the game's places within 0.5 dB of today's distance from what is asked.
+
+Known against it and told whatever comes: the middle rise of learned bass notes is 60 ms, today's 85, the real one 75.
