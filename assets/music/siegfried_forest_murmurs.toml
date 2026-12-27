@@ -495,7 +495,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m", "Vca", "Vcb", "Vcc", "Vcd", "Vcm", "CB1", "CB2"]
+voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m", "Vca", "Vcb", "Vcc", "Vcd", "Vcm", "CB1", "CB2", "Bra", "Brb", "Brc"]
 vibrato = 0.6
 
 [[score.expression]]    # one double bass alone, who has the whole of theirs
@@ -593,14 +593,17 @@ network = "violins"
 [[play.voice]]
 id = "Bra"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Brb"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Brc"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Vca"

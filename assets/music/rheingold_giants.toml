@@ -463,7 +463,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b"]
+voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b", "Br1", "Br2", "Br4a", "Br4b", "Br4c", "Br4d", "Vc1", "Vc2", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "CB1", "CB2"]
 vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
@@ -623,26 +623,32 @@ patch = "pizzicato_violins"
 [[play.voice]]
 id = "Br1"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br2"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br4a"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br4b"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br4c"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Br4d"
 patch = "violas"
+network = "violas"
 
 [[play.voice]]
 id = "Brp"
@@ -651,26 +657,32 @@ patch = "pizzicato_violas"
 [[play.voice]]
 id = "Vc1"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vc2"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vc4a"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vc4b"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vc4c"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vc4d"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vcp"
@@ -679,10 +691,12 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CB1"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "CB2"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "CBp"

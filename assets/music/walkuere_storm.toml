@@ -360,7 +360,7 @@ gm = 40
 id = "Br"
 players = 3
 pan = 0.2
-gain = 2.0
+gain = -4.5
 gm = 41
 
 [[score.voice]]
@@ -422,7 +422,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1", "Vl2", "Vc", "CB1", "CB2"]
+voices = ["Vl1", "Vl2", "Vc", "CB1", "CB2", "Br"]
 vibrato = 0.6
 
 [play]
@@ -588,6 +588,8 @@ louder = 5.5            # its short repeated notes (README.toml)
 [[play.voice]]
 id = "Br"
 patch = "violas"
+network = "violas"
+louder = 6.5            # its short repeated notes (README.toml)
 
 [[play.voice]]
 id = "Vc"
