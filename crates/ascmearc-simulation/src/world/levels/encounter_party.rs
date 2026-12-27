@@ -16,20 +16,28 @@
 //!
 //! - **Recruits**, one for each `recruit_days` since it was met, until each of its types is as many
 //!   as its dice allow.
-//! - **Its level**: its strongest is raised to the player's level, `known` more if they have met,
-//!   the others by as many ([`crate::world::Actor::grow_to`]); never lowered. What a recruit
+//! - **Its level**: the strongest of its entry's types is raised to the player's level, `known` more
+//!   if they have met, the others by as many ([`crate::world::Actor::grow_to`]), whoever of them is
+//!   dead; never lowered. What a recruit
 //!   carries is of that level.
-//! - **Its wounds** are healed after a day.
-//! - **Wiped out**, nobody comes for `rest_days` ([`World::party_dies`]); then a new band does.
+//! - **Its wounds** are healed.
+//! - **Its shout**, if it has lines for one (`[[table.entry.shout]]`): once each time it comes, as
+//!   they and the player see each other ([`World::party_shouts`]).
+//! - **Met, or wiped out** ([`World::party_dies`]), nobody comes for `rest_days`; then it does, or a
+//!   new band.
 
 use super::encounter::{Outcome, Party, Pending};
-use crate::content::{CreatureId, CreatureSpawn, EncounterEntry, SURFACE, local_area_id};
+use crate::content::{
+    Component, CreatureId, CreatureSpawn, EncounterEntry, SURFACE, data_line, local_area_id,
+};
 use crate::gear;
 use crate::geom::{Dir, Pos};
-use crate::rng::Rng;
-use crate::time::{DAY, Duration};
+use crate::lang::{Arg, Msg};
+use crate::msg;
+use crate::rng::{Rng, draw};
+use crate::time::{DAY, Duration, GameTime};
 use crate::world::levels::travel::make_creature;
-use crate::world::{Actor, ActorId, Actors, World};
+use crate::world::{Actor, ActorId, ActorKey, Actors, World};
 
 /// The types of the first `n` who join a band of `entry` with members of types `alive`: those its
 /// dice allow and it lacks, in its rows' order.
@@ -50,6 +58,11 @@ impl Party {
         (self.members.iter())
             .filter_map(|id| actors.get(id))
             .filter(|a| a.master().is_none())
+    }
+
+    /// Whether it was last met fewer than `days` days before `now`.
+    fn rests(&self, now: GameTime, days: u64) -> bool {
+        (self.met).is_some_and(|met| now < met + Duration::seconds(days * DAY))
     }
 }
 
@@ -73,7 +86,8 @@ impl World {
         let Some(band) = self.state.parties.iter().find(|p| p.entry == entry.id) else {
             return Some((known, self.roll_members(entry)?));
         };
-        if known.is_empty() && band.unmade.is_empty() {
+        let days = self.content.meetings()?.band;
+        if band.rests(self.state.time, days.rest_days) {
             return None;
         }
         let away = band
@@ -84,8 +98,7 @@ impl World {
             .map(|id| self.state.actors[id].true_type())
             .chain(new.iter().copied())
             .collect();
-        let days = self.content.meetings()?.band.recruit_days;
-        new.extend(recruits(entry, &alive, away / days));
+        new.extend(recruits(entry, &alive, away / days.recruit_days));
         Some((known, new))
     }
 
@@ -124,6 +137,7 @@ impl World {
                 unmade: Vec::new(),
                 met: None,
                 leaves: None,
+                shout: None,
             });
             self.state.parties.len() - 1
         });
@@ -141,7 +155,7 @@ impl World {
         let rest = |p: &Party| {
             let grows = (view.encounter_entry(&p.entry)).is_some_and(|(_, e)| e.grows);
             let days = content.meetings().map_or(0, |m| m.band.rest_days);
-            grows && (p.met).is_some_and(|met| now < met + Duration::seconds(days * DAY))
+            grows && p.rests(now, days)
         };
         (state.parties)
             .retain(|p| p.left(actors).next().is_some() || !p.unmade.is_empty() || rest(p));
@@ -152,6 +166,48 @@ impl World {
         let now = self.state.time;
         if let Some(party) = (self.state.parties.iter_mut()).find(|p| p.members.contains(&id)) {
             party.met = Some(now);
+        }
+    }
+
+    /// One of each party come to the player shouts, once, as they see each other: of those the
+    /// player sees who have noticed them and can speak (a voice, and a body that thinks).
+    pub(in crate::world) fn party_shouts(&mut self) {
+        let content = self.content.clone();
+        let campaign = self.state.campaign.clone();
+        for i in 0..self.state.parties.len() {
+            let party = &self.state.parties[i];
+            let Some(known) = party.shout else {
+                continue;
+            };
+            let Some((_, entry)) = content.view(&campaign).encounter_entry(&party.entry) else {
+                continue;
+            };
+            let able: Vec<(ActorId, usize)> = (party.left(&self.state.actors))
+                .filter(|a| self.perception.shows(a.id))
+                .filter(|a| a.noticed.contains_key(&ActorKey::PLAYER))
+                .filter(|a| a.slotted(&content))
+                .filter(|a| a.effects.denying(&content, &[Component::Verbal]).is_none())
+                .filter_map(|a| {
+                    let row = (entry.shouts.iter()).position(|s| s.by() == a.true_type())?;
+                    Some((a.id, row))
+                })
+                .collect();
+            if able.is_empty() {
+                continue;
+            }
+            let mut rng = draw!(self, "shout");
+            let (id, row) = able[rng.index(able.len())];
+            let (when, lines) = entry.shouts[row].lines(known);
+            let n = rng.index(lines.len());
+            let line = data_line::encounter_shout(&campaign, &entry.id, row, when, n);
+            let who = self.called_phrase(&self.state.actors[&id]);
+            self.state.parties[i].shout = None;
+            self.say(
+                Msg::new(msg::talk::MUTTERS)
+                    .role("who", who)
+                    .role("verb", msg::talk::VERB_SHOUTS)
+                    .role("line", Arg::said(line)),
+            );
         }
     }
 
@@ -216,10 +272,14 @@ impl World {
         let lead = self.lead_of(entry, new, cell);
         let party = self.party_at(entry, known);
         let met = party.and_then(|i| self.state.parties[i].met);
-        let now = self.state.time;
-        let healed = entry.grows && met.is_some_and(|met| now.since(met).as_seconds() >= DAY);
-        // How far above its own level each is raised; a one-off party is as its types are.
-        let strongest = types.iter().map(|&c| own(c)).max().unwrap_or(0);
+        let shout = (!entry.shouts.is_empty()).then_some(met.is_some());
+        let healed = entry.grows && met.is_some();
+        // How far above its own level each is raised, by the strongest of the entry's types, there
+        // or dead; a one-off party is as its types are.
+        let strongest = (entry.group.iter().map(|g| own(g.0)))
+            .chain(types.iter().map(|&c| own(c)))
+            .max()
+            .unwrap_or(0);
         let more = if met.is_some() { rules.band.known } else { 0 };
         let level = (self.player_level().saturating_add(more)).max(strongest);
         let raised = if entry.grows { level - strongest } else { 0 };
@@ -248,6 +308,7 @@ impl World {
         if let Some(party) = party.map(|i| &mut self.state.parties[i]) {
             party.area = area;
             party.leaves = None;
+            party.shout = shout;
             party.members.extend(joined);
             // Those not made before come first; the days that brought the rest are spent.
             let waited = joined.len().min(party.unmade.len());
@@ -262,6 +323,7 @@ impl World {
                 unmade: Vec::new(),
                 met: None,
                 leaves: None,
+                shout,
             });
         }
         members

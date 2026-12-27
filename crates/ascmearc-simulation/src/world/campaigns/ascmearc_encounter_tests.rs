@@ -104,6 +104,7 @@ fn a_forced_encounter_comes_out_as_forced_and_is_answered() {
         ("meet:road_deer encounter:hunt", true),
         ("meet:road_deer encounter:pass", false),
         ("meet:downs_strays:met encounter:fight", true),
+        ("meet:rivals:met encounter:fight", true),
     ] {
         let mut w = start();
         act(&mut w, &format!("{TO_ROAD} {actions}"));
