@@ -19,7 +19,7 @@ import teach  # noqa: E402  # isort: skip
 import group  # noqa: E402
 from phrases import SINGERS  # noqa: E402
 
-HIGHEST = {"clarinet": 94.0, "flute": 97.0, "oboe": 92.0, "bassoon": 74.0, "horn": 77.0}  # learned to 93, 95, 92, 74 and 77; the few notes past it in our pieces were played and lie on their keys
+HIGHEST = {"clarinet": 94.0, "flute": 97.0, "oboe": 92.0, "bassoon": 74.0, "horn": 77.0, "trumpet": 85.0, "trombone": 72.0, "tuba": 62.0}  # learned to 93, 95, 92, 74, 77, 85, 72 and 62; the few notes past it in our pieces were played and lie on their keys
 UNCALMED = {"bassoon"}  # those whose held notes need no calming of the tone
 row = lambda v, n=4: str([round(float(x), n) for x in v])
 

@@ -1104,3 +1104,25 @@ The two that are too weak without a fault in the recordings, or beyond it, were 
 *Do the slipped labels sound?* (20:11) **No.** The networks in the game, every place of theirs, held notes, soft and loud (`odd.py`): clarinets 76 to 96, flutes 66 to 98, violins 57 to 95, violas 48 to 80, cellos 40 to 76. On no key is the octave asked for in doubt: the strongest odd partial lies at most 9 dB under the strongest even one (in a slipped note 30 and more), and nothing under the pitch comes within 29 dB. So no new teaching; the labels are put right when each is taught again anyway. The basses are being tested by whoever brings them in.
 
 *The trumpet's lowest partials*, 52 to 62: the first within 4 dB of the players', but 8 dB weak on the loud half of 52; the second within 3. Nothing to hold it back for.
+
+*The trombone's new sound* (21:04; seed 3, the cure, corrected labels, the baritone's music beside the trombone's own): **fails, so today's stands,** as written before. By `last.py`: all 3.12 dB off the recordings (today's 2.56), colour of held notes 1.83 (0.95), loud single notes 2.73 (2.02), and 4 to 5 dB too little noise at 0.2 to 1.2 kHz. Its own bars:
+- *noise, key by key:* 1 of 41 keys misses, 74 (14 dB, 15 asked), where today's misses at 34, 67 and 71 to 74: the cure does what it is for;
+- *lowest partials:* the first is no longer weak at 34 to 39 (2 dB under to 7 over the players', but 6 under on the loud half of 38), today's 5 to 14 under. **It misses the bar all the same:** at 40 softer (-14), 42 softer (-13), 43 louder (-8), and the second partial by 7 to 12 dB on the loud half of 38 to 41, 43 and 44;
+- *the whole band* was not read to its end: decided without it.
+
+What made the rest worse is not known. Two things changed at once, the cure and the baritone's music, and one seed can't part them. No further teaching (one seed was agreed).
+
+*Who plays trumpet, tuba and trombone* (21:04), judged once, five new performers on our own lines; nearest first, no further round. Every one misses the trombone's quick repeats (six notes in all our lines) and its marks.
+
+| | clean-1 | clean-2 | **clean-3** | leaps-1 | brass-1 (the horn's, in the game) |
+|---|---|---|---|---|---|
+| trumpet, all bars but marks | pass | pass | **pass** | pass | pass |
+| trumpet, marks at the worst (1.5 dB allowed) | 1.5, misses | 1.6 | **1.3, passes** | 2.4 | 1.5, passes |
+| tuba, marks | 1.7 | 1.7 | **1.3, passes** | 2.3 | 2.4 |
+| trombone, gap of quick repeats (15 dB asked) | 14.3 | 12.2 | **11.3** | 11.7 | 9.4 |
+| trombone, marks | 2.5 | 2.4 | **2.6** | 2.5 | 1.9 |
+| longer notes off or silent: trumpet of 9,604; tuba of 2,945; trombone of 11,343 | 0; 1; 0 | 1; 0; 0 | **1; 0; 4** | 0; 1; 0 | 0; 0; 3 |
+| the same without the silence's rule | 2; 1; 9 | 4; 1; 4 | **1; 0; -** | 0; -; - | 1; 0; 8 |
+
+(-: not at hand here.) The tuba's lines have no quick repeats, so that bar can't be judged there. **clean-3 plays all three**: the only one that passes on two. The trombone's marks are off on the two pieces kept aside; on the 48 lines its row was fitted on they are within 0.2 dB. The coordinator accepts both misses.
+On the horn's own lines clean-3 has one note a whole half-tone off, where none is allowed and the horn's own performer has none; so the horn and the bassoon keep theirs, unless the count (still running) says otherwise by a wide margin. All three are handed over with today's sounds.
