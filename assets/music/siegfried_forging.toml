@@ -378,34 +378,42 @@ network = "bassoons"
 [[play.voice]]
 id = "Tr"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "TrB"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "BTr"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "Pos"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "PosM"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "PosB"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "CBP"
 patch = "contrabass_trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "CBT"
 patch = "tuba"
+network = "tubas"
 
 [[play.voice]]
 id = "Pk"
@@ -433,6 +441,7 @@ network = "violas"
 [[play.voice]]
 id = "Sgf"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "Vc"

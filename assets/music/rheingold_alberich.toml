@@ -618,10 +618,12 @@ network = "horns"
 [[play.voice]]
 id = "BTr"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "CBT"
 patch = "tuba"
+network = "tubas"
 
 [[play.voice]]
 id = "Pk"

@@ -94,6 +94,22 @@ pub const NETWORKS: &[(&str, &[u8])] = &[
         include_bytes!("../../../assets/music/networks/brass_performer.net"),
     ),
     (
+        "trumpet_voice.net",
+        include_bytes!("../../../assets/music/networks/trumpet_voice.net"),
+    ),
+    (
+        "trombone_voice.net",
+        include_bytes!("../../../assets/music/networks/trombone_voice.net"),
+    ),
+    (
+        "tuba_voice.net",
+        include_bytes!("../../../assets/music/networks/tuba_voice.net"),
+    ),
+    (
+        "trumpet_performer.net",
+        include_bytes!("../../../assets/music/networks/trumpet_performer.net"),
+    ),
+    (
         "winds_performer.net",
         include_bytes!("../../../assets/music/networks/winds_performer.net"),
     ),

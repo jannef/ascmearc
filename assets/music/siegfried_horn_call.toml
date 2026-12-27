@@ -133,10 +133,12 @@ louder = 2.0           # alone and mostly loud, the network's horn is 3 dB over 
 [[play.voice]]
 id = "BT"
 patch = "tuba"
+network = "tubas"
 
 [[play.voice]]
 id = "CBT"
 patch = "tuba"
+network = "tubas"
 
 [[play.voice]]
 id = "Vc"

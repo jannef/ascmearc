@@ -663,10 +663,12 @@ network = "horns"
 [[play.voice]]
 id = "Tr"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Po"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "TT"
