@@ -114,6 +114,12 @@ players = 8
 pan = 0.65
 gm = 43
 
+[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
+word = "ours"
+at = "1"
+voices = ["Vc", "CB"]
+vibrato = 0.6
+
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
@@ -132,7 +138,9 @@ patch = "tuba"
 [[play.voice]]
 id = "Vc"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "CB"
 patch = "basses"
+network = "basses"
