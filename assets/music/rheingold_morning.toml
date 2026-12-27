@@ -1,6 +1,5 @@
 # The performance of the morning on the heights (docs/design/music.md §6, §12.2): which patch plays each voice of the
-# score, where it sits, and how loud it is. The orchestra alone: the two who sing are not in it yet (README.md "Sung
-# lines"), so nothing here makes room for them.
+# score, where it sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of the change before it (rheingold_change.toml).
 #
@@ -17,11 +16,15 @@
 #   142  "etwas zurueckhaltend.", over the bar to 66; 143 "lebhaft." 96; 146 "Ziemlich lebhaft." 84 halves
 #
 # THE LOUDNESS: the print goes from the brass choir and the storm of Freia's coming to four cellos at !pp! under a
-# singer who is not heard yet. One lane brings them nearer to each other, into the album's range: Valhalla (1, 36) and
-# Freia (147) lower, the strings under the singers higher, most of all under Fricka's "Um des Gatten Treue" (97-107).
+# singer. One lane brings them nearer to each other, into the album's range: the hushes higher, and what is full lower
+# where somebody sings over it, to some 3 dB and a half under the voice. How loud the two sing is ours but for their
+# !p! of 21, 96, 101, 105 and 115: the print gives no others.
 
 [score.piece]
-gain = -4.7            # the gold's and the change's
+gain = -3.9            # brought to the album's -22 LUFS
+
+[score.gate]
+breath = "1/32"        # half as long as elsewhere: Wotan breathes after a sixteenth in 54
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -50,30 +53,141 @@ to = "143"
 bpm = 66
 step = "1/8"
 
+[[score.expression]]    # she shakes him
+word = "ours"
+at = "31"
+voices = ["Fricka"]
+gain = 3.0
+
+[[score.expression]]    # the quarrel
+word = "ours"
+at = "58"
+voices = ["Fricka"]
+gain = 3.0
+
+[[score.expression]]    # "Freia, mein holdes Geschwister", over the full strings
+word = "ours"
+at = "86"
+voices = ["Fricka"]
+gain = 6.0
+
+[[score.expression]]    # "Doch du"
+word = "ours"
+at = "108"
+voices = ["Fricka"]
+gain = 3.0
+
+[[score.expression]]    # "Herrschaft und Macht"
+word = "ours"
+at = "110"
+voices = ["Fricka"]
+gain = 4.5
+
+[[score.expression]]    # "Wandel und Wechsel"
+word = "ours"
+at = "124"
+voices = ["Wotan"]
+gain = 2.0
+
+[[score.expression]]    # "Bewegter": she flares up
+word = "ours"
+at = "129"
+voices = ["Fricka"]
+gain = 5.0
+
+[[score.expression]]    # his eye for her
+word = "ours"
+at = "135"
+voices = ["Wotan"]
+gain = 4.0
+
+[[score.expression]]    # Freia is near
+word = "ours"
+at = "150"
+voices = ["Fricka"]
+gain = 4.0
+
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "Cl1", "Cl2", "Cl3", "Fag1", "Fag2", "Fag3", "Hr1", "Hr2", "Hr3", "Hr4", "Tr1",
+  "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT", "Pk", "PkR", "Hrp",
+  "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "V2p", "Br1", "Br2", "Br3", "Br4", "Brp", "Vc1", "Vc2", "Vc4a", "Vc4b",
+  "Vc4c", "Vc4d", "Vc8a", "Vc8b", "Vcp", "CB1", "CB2", "CBp",
+]
 param = "gain"
 points = [
   { at = "1", value = 1.0 },
   { at = "20", value = 1.0 },
-  { at = "23", value = 6.5 },
+  { at = "23", value = 5.5 },
+  { at = "29:3", value = 6.0 },
   { at = "30", value = 6.0 },
-  { at = "31", value = 4.5 },
-  { at = "33", value = 6.5 },
+  { at = "31", value = 0.5 },
+  { at = "32:2", value = 5.5 },
+  { at = "33", value = 5.5 },
   { at = "36", value = 3.5 },
+  { at = "37", value = 0.5 },
+  { at = "40", value = 1.0 },
+  { at = "41", value = -3.0 },
+  { at = "45", value = -3.0 },
+  { at = "46", value = -4.5 },
+  { at = "48", value = -1.0 },
+  { at = "51", value = 1.0 },
+  { at = "53", value = -1.0 },
+  { at = "55", value = -1.0 },
   { at = "56", value = 3.5 },
   { at = "58", value = 2.5 },
-  { at = "59", value = 6.5 },
-  { at = "83", value = 6.5 },
-  { at = "86", value = 4.5 },
-  { at = "92", value = 5.0 },
+  { at = "59", value = 6.0 },
+  { at = "61", value = 1.5 },
+  { at = "62", value = 4.0 },
+  { at = "63:3", value = 3.5 },
+  { at = "64", value = -1.0 },
+  { at = "65", value = -2.5 },
+  { at = "67:3", value = -2.5 },
+  { at = "68:3", value = 1.0 },
+  { at = "69:4", value = 4.5 },
+  { at = "73", value = 5.0 },
+  { at = "74", value = 1.0 },
+  { at = "75", value = 4.5 },
+  { at = "76:3", value = 4.5 },
+  { at = "77", value = -2.0 },
+  { at = "78", value = 3.0 },
+  { at = "79", value = 6.0 },
+  { at = "83", value = 6.0 },
+  { at = "84", value = 3.0 },
+  { at = "85:3", value = 3.0 },
+  { at = "86", value = -5.5 },
+  { at = "87", value = -2.5 },
+  { at = "88", value = 0.5 },
+  { at = "90", value = 0.5 },
+  { at = "92", value = 3.0 },
+  { at = "94", value = 6.0 },
+  { at = "95", value = 6.0 },
   { at = "96", value = 9.0 },
-  { at = "107", value = 9.0 },
-  { at = "110", value = 5.0 },
-  { at = "120", value = 5.5 },
-  { at = "132", value = 4.5 },
-  { at = "144", value = 6.0 },
-  { at = "147", value = 4.0 },
+  { at = "97", value = 3.0 },
+  { at = "105", value = 2.5 },
+  { at = "106:3", value = 6.5 },
+  { at = "108:3", value = 6.0 },
+  { at = "110", value = 1.5 },
+  { at = "112", value = 0.5 },
+  { at = "113:3", value = -2.0 },
+  { at = "114", value = -2.0 },
+  { at = "115", value = 4.5 },
+  { at = "116:3", value = -1.5 },
+  { at = "121", value = -2.0 },
+  { at = "124", value = 2.5 },
+  { at = "126", value = -1.0 },
+  { at = "128", value = -1.0 },
+  { at = "129", value = -2.0 },
+  { at = "132", value = -2.0 },
+  { at = "133", value = 0.5 },
+  { at = "134:3", value = 3.0 },
+  { at = "137", value = 4.5 },
+  { at = "139", value = -0.5 },
+  { at = "140", value = 0.0 },
+  { at = "145", value = 0.0 },
+  { at = "147", value = 3.5 },
+  { at = "150", value = 3.5 },
+  { at = "151", value = 0.0 },
 ]
 
 [score.loop]
@@ -420,6 +534,20 @@ id = "CBp"
 pan = 0.65
 gm = 45
 
+[[score.voice]]
+id = "Fricka"
+words = true
+pan = 0.1
+gain = 1.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 1.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -428,6 +556,7 @@ vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -682,3 +811,15 @@ network = "basses"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Fricka"
+network = "fricka"
+patch = "cor_anglais"
+louder = 2.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
