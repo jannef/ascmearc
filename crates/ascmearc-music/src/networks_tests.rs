@@ -865,6 +865,39 @@ fn a_voice_has_one_player() {
     assert_eq!(by_patches(&sine), None);
 }
 
+/// An instrument plays a singer's line where there are no networks, and nowhere else.
+#[test]
+fn an_instrument_stands_in_for_a_singer() {
+    let sung = score(&format!("{HEAD}CD|\nw: a ma\n"), WORDS);
+    assert!(!sung.words.is_empty());
+    let mut both = Playback::default().voice("1", "sine").language("one");
+    let mut entry = both.voice[0].get_ref().clone();
+    entry.network = Some(Spanned::new(0..0, "x".into()));
+    both.voice[0] = Spanned::new(0..0, entry);
+    let packed = |play: &Playback| {
+        pack_sung(
+            &sung,
+            play,
+            &patches(),
+            &PlaybackLimits::DEFAULT,
+            &alphabet(),
+        )
+    };
+    let alone = Playback::default().voice("1", "sine").language("one");
+    assert_eq!(
+        packed(&alone),
+        Err(Refusal::NoSinger { channel: 0 }),
+        "by itself it is a mistake"
+    );
+    let stands_in = packed(&both.by_patches().expect("it names a network")).expect("packed");
+    let stands_in = PackedPiece::read(&stands_in).expect("read");
+    assert_eq!(
+        (stands_in.played, stands_in.notes.len()),
+        (1, 1),
+        "a breath is a note"
+    );
+}
+
 /// What a patch falls short of is made up on the patch alone, and is no other than the score's own gain.
 #[test]
 fn only_a_patch_plays_louder() {
