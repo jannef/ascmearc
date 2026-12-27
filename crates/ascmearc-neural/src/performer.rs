@@ -3,7 +3,8 @@
 //!
 //! The network draws each step's move from a mixture of normal curves, knowing the notes and what
 //! it sang so far. No two draws are the same, and some lie off, so a phrase is drawn a few times and
-//! the truest is kept.
+//! the truest is kept. In a long line each draw has a wrong note somewhere, so who plays picks anew every few
+//! notes, and all draws go on from the one that was picked.
 //!
 //! The constants in here are the lessons': the weights were learned against them. What a person may
 //! turn is [`Asked`].
@@ -58,6 +59,10 @@ const GOES: f32 = 10.0;
 const WORTH: f32 = 4.0;
 /// dB under what is told: softer throughout, a note hardly sounds.
 const SOFTEST: f32 = -14.0;
+/// Notes a player's draws go on for until the truest is picked.
+const EVERY: usize = 8;
+/// Seconds from which on a note's fault counts before all sums: 0.12, less what a time in seconds is rounded by.
+const LONG: f32 = 0.1199;
 
 type Lanes = [f32; LANES];
 
@@ -301,12 +306,19 @@ pub struct Phrase {
     brighter: f32,
     stray: f32,
     draws: usize,
-    seed: u64,
-    /// Draws that are done.
+    /// The notes and steps after which one is picked, the last after all. One who sings has only that.
+    picks: Vec<[usize; 2]>,
+    /// How many are picked.
+    picked: usize,
+    /// How far the last one that was picked had come.
+    begun: Way,
+    /// Of every [`LANES`] draws, as they go on.
+    chances: Vec<[Chance; LANES]>,
+    /// Draws that are done since then.
     drawn: usize,
     hand: Hand,
-    /// The truest of them, its steps, and how far it lies off.
-    best: Option<(Vec<Moment>, f32)>,
+    /// The truest of them, how many longer notes are wrong in it, and how far it lies off.
+    best: Option<(Way, (usize, f32))>,
 }
 
 impl Moment {
@@ -403,21 +415,37 @@ impl Performer {
         }
         let leap = self.shape.reach.leap as f32;
         let score = Score::new(notes, length.div_ceil(STEP), manner, place, leap);
+        let draws = asked.draws.clamp(1, DRAWS);
         let seed = seed.wrapping_mul(DRAWS as u64);
+        let chance = |k: usize| {
+            Chance(
+                seed.wrapping_add(k as u64)
+                    .wrapping_mul(0x9e6c_63d0_876a_68ed),
+            )
+        };
+        let chances: Vec<_> = (0..draws.div_ceil(LANES))
+            .map(|k| from_fn(|d| chance(k * LANES + d)))
+            .collect();
+        let marked = loudness != Loudness::Untold;
+        let every = if marked { EVERY } else { usize::MAX };
+        let begun = Way::new(self.shape, &score);
         Some(Phrase {
             shape: self.shape,
             notes: notes.to_vec(),
             vibrato: vibrato.to_vec(),
-            hand: Hand::new(self.shape, &score, seed),
+            hand: Hand::new(self.shape, &begun, chances[0].clone()),
+            picks: picks(notes, score.keys.len(), every),
+            picked: 0,
+            begun,
+            chances,
             score,
-            marked: loudness != Loudness::Untold,
+            marked,
             dynamics: dynamics.map(<[f32]>::to_vec),
             loud: asked.loud,
             course: asked.course.to_vec(),
             brighter: asked.brighter,
             stray: asked.stray,
-            draws: asked.draws.clamp(1, DRAWS),
-            seed,
+            draws,
             drawn: 0,
             best: None,
         })
@@ -440,10 +468,11 @@ impl Phrase {
             if self.is_drawn() {
                 return false;
             }
-            if self.hand.next < self.score.keys.len() {
+            let [_, until] = self.picks[self.picked];
+            if self.hand.next < until {
                 self.hand.step(performer, &self.score);
             }
-            if self.hand.next == self.score.keys.len() {
+            if self.hand.next == until {
                 self.judge();
             }
         }
@@ -451,10 +480,11 @@ impl Phrase {
     }
 
     /// The truest draw so far, as loud as asked: a moment for each hundredth of a second. `None`
-    /// before the first are done.
+    /// before the first are done to the end.
     #[must_use]
     pub fn sung(&self) -> Option<Vec<Moment>> {
-        let (mut best, _) = self.best.clone()?;
+        let (best, _) = self.best.as_ref().filter(|_| self.is_last())?;
+        let mut best = best.draw.clone();
         if let Some(dynamics) = &self.dynamics {
             lay(&self.notes, dynamics, &mut best, self.brighter);
         }
@@ -474,28 +504,69 @@ impl Phrase {
         })
     }
 
-    /// Whether all draws are done, or no later one could win.
-    fn is_drawn(&self) -> bool {
-        self.drawn >= self.draws || self.best.as_ref().is_some_and(|(_, off)| *off == 0.0)
+    /// Whether nothing is left to be picked but the phrase's end.
+    fn is_last(&self) -> bool {
+        self.picked + 1 == self.picks.len()
     }
 
-    /// Keeps the truest of the draws that are done now, and begins the next.
+    /// Whether all draws are done as far as the next is picked, or no later one could win.
+    fn can_pick(&self) -> bool {
+        self.drawn >= self.draws || self.best.as_ref().is_some_and(|(_, off)| *off == (0, 0.0))
+    }
+
+    fn is_drawn(&self) -> bool {
+        self.is_last() && self.can_pick()
+    }
+
+    /// Keeps the truest of the draws that are done now, and begins the next: from where these began, or once
+    /// it is picked, from the truest.
     fn judge(&mut self) {
-        self.drawn += LANES;
-        let seed = self.seed.wrapping_add(self.drawn as u64);
-        let next = Hand::new(self.shape, &self.score, seed);
-        for draw in core::mem::replace(&mut self.hand, next).draws {
-            let mut off = astray(&self.notes, &draw, self.stray);
-            if self.dynamics.is_some() {
-                off += unheard(&self.notes, &draw);
-            } else if self.marked {
-                off += unlike(&self.notes, &draw);
-            }
+        let from = self
+            .picked
+            .checked_sub(1)
+            .map_or(0, |last| self.picks[last][0]);
+        let notes = &self.notes[from..self.picks[self.picked][0]];
+        for (d, draw) in self.hand.draws.iter().enumerate() {
+            let off = self.off(notes, draw);
             if self.best.as_ref().is_none_or(|(_, least)| off < *least) {
-                self.best = Some((draw, off));
+                self.best = Some((self.hand.way(d), off));
             }
         }
+        let these = self.drawn / LANES;
+        self.chances[these].clone_from(&self.hand.chance);
+        self.drawn += LANES;
+        if self.is_drawn() {
+            return;
+        }
+        if self.can_pick() {
+            (self.picked, self.drawn) = (self.picked + 1, 0);
+            if let Some((best, _)) = self.best.take() {
+                self.begun = best;
+            }
+        }
+        let chance = self.chances[self.drawn / LANES].clone();
+        self.hand = Hand::new(self.shape, &self.begun, chance);
     }
+
+    /// How true a draw is in some of the notes, the less the truer: for a player first how many longer ones are
+    /// wrong, and among equals the sum of what lies off.
+    fn off(&self, notes: &[Note], draw: &[Moment]) -> (usize, f32) {
+        let mut off = astray(notes, draw, self.stray);
+        if self.dynamics.is_some() {
+            off += unheard(notes, draw);
+        } else if self.marked {
+            off += unlike(notes, draw);
+        }
+        (if self.marked { wrong(notes, draw) } else { 0 }, off)
+    }
+}
+
+/// Where one of the draws of so many `steps` is picked: after `every` so many notes, at the first step whose middle
+/// does not lie before the next one, and at the end.
+fn picks(notes: &[Note], steps: usize, every: usize) -> Vec<[usize; 2]> {
+    let cut = |at: usize| Some([at, (0..steps).find(|s| time(*s) >= notes[at].on)?]);
+    let inner = (every..notes.len()).step_by(every).map_while(cut);
+    inner.chain([[notes.len(), steps]]).collect()
 }
 
 /// The note that began last at `t`, or the first.
@@ -562,6 +633,25 @@ fn told(notes: &[Note], now: usize, t: f32, leap: f32) -> [f32; TOLD] {
     told
 }
 
+/// How far one draw has come, and all that its next step hangs on but chance.
+#[derive(Clone, Debug)]
+struct Way {
+    past: [[f32; 3]; 3],
+    state: Vec<Vec<f32>>,
+    draw: Vec<Moment>,
+}
+
+impl Way {
+    /// Before the first step.
+    fn new(shape: Shape, score: &Score) -> Self {
+        Self {
+            past: [[score.keys.first().copied().unwrap_or(0.0), FLOOR, 0.0]; 3],
+            state: vec![vec![0.0; shape.nodes]; shape.layers],
+            draw: Vec::with_capacity(score.keys.len()),
+        }
+    }
+}
+
 /// [`LANES`] draws on their way through a phrase.
 #[derive(Debug)]
 struct Hand {
@@ -582,29 +672,33 @@ struct Hand {
 }
 
 impl Hand {
-    /// Before the first step, their chance from `seed` on.
-    fn new(shape: Shape, score: &Score, seed: u64) -> Self {
-        let start = |d| Chance((seed.wrapping_add(d as u64)).wrapping_mul(0x9e6c_63d0_876a_68ed));
-        let first = [score.keys.first().copied().unwrap_or(0.0), FLOOR, 0.0];
+    /// All from where one has come, each with a chance of its own.
+    fn new(shape: Shape, from: &Way, chance: [Chance; LANES]) -> Self {
         let none = |count: usize| vec![[0.0; LANES]; count];
-        let Shape {
-            nodes,
-            layers,
-            parts,
-            ..
-        } = shape;
+        let all = |layer: &Vec<f32>| layer.iter().map(|x| [*x; LANES]).collect();
+        let Shape { nodes, parts, .. } = shape;
         Self {
-            chance: from_fn(start),
-            next: 0,
-            past: [first.map(|x| [x; LANES]); 3],
-            draws: [(); LANES].map(|()| Vec::with_capacity(score.keys.len())),
+            chance,
+            next: from.draw.len(),
+            past: from.past.map(|step| step.map(|x| [x; LANES])),
+            draws: from_fn(|_| from.draw.clone()),
             known: Vec::with_capacity(shape.score() + shape.place),
-            state: vec![none(nodes); layers],
+            state: from.state.iter().map(all).collect(),
             begin: vec![0.0; nodes],
             x: none(1 + nodes),
             gates: [none(3 * nodes), none(3 * nodes)],
             end: vec![0.0; PART * parts],
             out: none(PART * parts),
+        }
+    }
+
+    /// How far draw `d` has come.
+    fn way(&self, d: usize) -> Way {
+        let of = |layer: &Vec<Lanes>| layer.iter().map(|x| x[d]).collect();
+        Way {
+            past: self.past.map(|step| step.map(|x| x[d])),
+            state: self.state.iter().map(of).collect(),
+            draw: self.draws[d].clone(),
         }
     }
 
@@ -726,15 +820,23 @@ fn unlike(notes: &[Note], draw: &[Moment]) -> f32 {
 }
 
 /// What the notes count for that hardly sound, an octave each, in a draw that departs from real dynamics: a pitch
-/// nobody hears would else be as true as any. How loud one is shows past its first fifth, where the note before
-/// may still sound.
+/// nobody hears would else be as true as any.
 fn unheard(notes: &[Note], draw: &[Moment]) -> f32 {
-    let silent = |note: &&Note| {
-        let from = note.on + 0.2 * (note.off - note.on);
-        let steps = among(draw, time, from, note.off);
-        !steps.is_empty() && steps.iter().all(|x| x.level < SOFTEST)
-    };
-    12.0 * notes.iter().filter(silent).count() as f32
+    12.0 * notes.iter().filter(|note| is_silent(note, draw)).count() as f32
+}
+
+/// Whether a note hardly sounds. How loud one is shows past its first fifth, where the note before may still sound.
+fn is_silent(note: &Note, draw: &[Moment]) -> bool {
+    let steps = among(draw, time, note.on + 0.2 * (note.off - note.on), note.off);
+    !steps.is_empty() && steps.iter().all(|x| x.level < SOFTEST)
+}
+
+/// How many of the longer notes lie over a semitone off or hardly sound.
+fn wrong(notes: &[Note], draw: &[Moment]) -> usize {
+    let far =
+        |note: &Note| off(note, draw, time).is_some_and(|off| off.is_nan() || off.abs() > 1.0);
+    let wrong = |note: &&Note| note.off - note.on >= LONG && (far(note) || is_silent(note, draw));
+    notes.iter().filter(wrong).count()
 }
 
 /// How loud a note is, `level` its steps: the upper quarter of its tenths of a second, a brief one's
@@ -1025,11 +1127,19 @@ mod tests {
         let performer = performer();
         let score = Score::new(notes, STEPS, ASKED.manner, ASKED.place, 12.0);
         let hands = (0..DRAWS).step_by(LANES).flat_map(|k| {
-            let mut hand = Hand::new(SHAPE, &score, seed * DRAWS as u64 + k as u64);
+            let mut phrase = performer.begin(notes, 2 * STEPS, &ASKED, seed).unwrap();
+            let mut hand = Hand::new(SHAPE, &phrase.begun, phrase.chances.swap_remove(k / LANES));
             (0..STEPS).for_each(|_| hand.step(&performer, &score));
             hand.draws
         });
         hands.collect()
+    }
+
+    /// The one of them that a player would pick by `off`.
+    fn truest(all: &[Vec<Moment>], off: impl Fn(&Vec<Moment>) -> f32) -> &Vec<Moment> {
+        let least = all.iter().map(|draw| wrong(&NOTES, draw)).min();
+        let few = (all.iter()).filter(|draw| Some(wrong(&NOTES, draw)) == least);
+        few.min_by(|a, b| off(a).total_cmp(&off(b))).unwrap()
     }
 
     fn distances(notes: &[Note], seed: u64) -> Vec<f32> {
@@ -1068,6 +1178,151 @@ mod tests {
         }
     }
 
+    /// The lab's own case: nineteen notes and four made-up draws, so many semitones off in each note, 0.1 where
+    /// nothing else is said, and hardly heard in some. In two stretches of three the sum alone would pick another.
+    #[test]
+    fn a_wrong_note_counts_before_all_that_lies_off() {
+        let long = [
+            24, 25, 13, 12, 11, 30, 41, 11, 19, 24, 11, 36, 25, 12, 24, 23, 24, 11, 50,
+        ];
+        let mut end = 10;
+        let notes = long.map(|long| {
+            end += long;
+            let [on, off] = [end - long, end].map(|t| t as f32 / 100.0);
+            Note { on, off, key: 60.0 }
+        });
+        assert_eq!(picks(&notes, 226, EVERY), [[8, 89], [16, 176], [19, 226]]);
+        assert_eq!(picks(&notes, 226, usize::MAX), [[19, 226]]);
+        assert_eq!(picks(&notes[..8], 97, EVERY), [[8, 97]]);
+        type Draw<'a> = (&'a [(usize, f32)], &'a [usize]);
+        let draws: [Draw<'_>; 4] = [
+            (&[(2, 1.3), (9, 1.2), (16, 0.3), (17, 0.3), (18, 0.3)], &[]),
+            (
+                &[
+                    (0, 0.45),
+                    (1, 0.45),
+                    (2, 0.45),
+                    (3, 0.45),
+                    (4, 0.45),
+                    (5, 0.45),
+                    (10, 3.0),
+                    (18, 1.2),
+                ],
+                &[13],
+            ),
+            (
+                &[
+                    (5, 1.6),
+                    (8, 0.7),
+                    (9, 0.7),
+                    (10, 0.7),
+                    (11, 0.7),
+                    (12, 0.7),
+                    (13, 0.7),
+                    (14, 0.7),
+                    (15, 0.7),
+                    (17, 1.5),
+                ],
+                &[7],
+            ),
+            (&[(1, -2.0), (12, -1.1), (13, -1.1), (14, -1.1)], &[6, 18]),
+        ];
+        let made = draws.map(|(off, silent)| -> Vec<Moment> {
+            let moment = |s| {
+                let n = note_at(&notes, time(s));
+                let off = off
+                    .iter()
+                    .find(|(at, _)| *at == n)
+                    .map_or(0.1, |(_, off)| *off);
+                Moment {
+                    key: 60.0 + off,
+                    level: if silent.contains(&n) { -22.0 } else { 0.0 },
+                    bright: 0.0,
+                }
+            };
+            (0..226).map(moment).collect()
+        });
+        let sure = [
+            (0..8, 89, [(1, 1.1), (0, 1.5), (1, 13.4), (2, 13.8)]),
+            (8..16, 176, [(1, 1.0), (1, 14.8), (0, 4.0), (3, 2.7)]),
+            (16..19, 226, [(0, 0.3), (1, 1.0), (0, 1.3), (1, 12.0)]),
+        ];
+        let performer = performer();
+        let asked = Asked {
+            loudness: Loudness::Departs(&[0.0; 3]),
+            stray: 0.2,
+            ..ASKED
+        };
+        let phrase = performer.begin(&NOTES, 150, &asked, 1).unwrap();
+        for (some, until, sure) in sure {
+            for (draw, (wrong, sum)) in made.iter().zip(sure) {
+                let off = phrase.off(&notes[some.clone()], &draw[..until]);
+                assert_eq!(off.0, wrong, "{some:?}");
+                assert!((off.1 - sum).abs() < 1e-3, "{some:?}: {off:?} for {sum}");
+            }
+        }
+    }
+
+    /// Of a player's four draws the truest is picked after eight notes, and all go on from it, each by its own chance.
+    #[test]
+    fn all_draws_of_a_player_go_on_from_the_one_that_was_picked() {
+        let note = |k: usize| Note {
+            on: 0.125 + 0.25 * k as f32,
+            off: 0.375 + 0.25 * k as f32,
+            key: 60.0 + [0.0, 7.0, 4.0][k % 3],
+        };
+        let notes: Vec<Note> = (0..11).map(note).collect();
+        let performer = performer();
+        let asked = Asked {
+            manner: &[1.0, 0.0].repeat(11),
+            loudness: Loudness::Departs(&[0.0; 11]),
+            draws: LANES,
+            ..ASKED
+        };
+        let begin = |asked: &Asked<'_>| performer.begin(&notes, 300, asked, 6).unwrap();
+        let mut phrase = begin(&asked);
+        let [_, cut] = phrase.picks[0];
+        phrase.draw(&performer, cut - 1);
+        // The last step to the cut, by hand.
+        let (chances, now) = (phrase.hand.chance.clone(), phrase.hand.next);
+        assert_eq!((now, phrase.picked), (cut - 1, 0));
+        phrase.hand.step(&performer, &phrase.score);
+        let off: Vec<_> = (phrase.hand.draws.iter())
+            .map(|draw| phrase.off(&notes[..8], draw))
+            .collect();
+        let best = (1..LANES).fold(0, |best, d| if off[d] < off[best] { d } else { best });
+        assert!(best > 0, "the first is the truest: no test");
+        let truest = phrase.hand.way(best);
+        let chances = [chances, phrase.hand.chance.clone()];
+        assert!(chances[0][0].0 != chances[1][0].0);
+        phrase.judge();
+        assert!(phrase.sung().is_none(), "not to its end yet");
+        for d in 0..LANES {
+            let way = phrase.hand.way(d);
+            assert!(
+                way.past == truest.past && way.state == truest.state && way.draw == truest.draw
+            );
+            assert_eq!(phrase.hand.chance[d].0, chances[1][d].0);
+        }
+        phrase.draw(&performer, 1);
+        assert!(phrase.hand.draws[0][cut] != phrase.hand.draws[1][cut]);
+
+        // However it is cut up, and with more draws than go side by side.
+        let sing = |asked: &Asked<'_>, steps: usize| {
+            let mut phrase = begin(asked);
+            while phrase.draw(&performer, steps) {}
+            assert!(phrase.hand.next == 150 && phrase.picked == 1);
+            phrase.sung().unwrap()
+        };
+        while phrase.draw(&performer, 5) {}
+        assert!(phrase.sung().unwrap() == sing(&asked, usize::MAX));
+        let more = Asked {
+            draws: DRAWS,
+            ..asked
+        };
+        assert!(sing(&more, 7) == sing(&more, usize::MAX) && sing(&more, 7) != sing(&asked, 7));
+    }
+
     /// The lessons' own numbers for a brief note, one of half a second, and a long one.
     #[test]
     fn a_note_is_as_loud_as_its_upper_quarter() {
@@ -1090,8 +1345,7 @@ mod tests {
     fn a_marked_phrase_stays_as_it_is_drawn() {
         let all = draws(&NOTES, 6);
         let off = |draw: &Vec<Moment>| astray(&NOTES, draw, ASKED.stray) + unlike(&NOTES, draw);
-        let truest = all.iter().min_by(|a, b| off(a).total_cmp(&off(b)));
-        let truest = truest.expect("there are some");
+        let truest = truest(&all, off);
         let pitch = distances(&NOTES, 6);
         let least = pitch.iter().copied().fold(f32::INFINITY, f32::min);
         assert!(astray(&NOTES, truest, ASKED.stray) > least, "no test");
@@ -1381,8 +1635,7 @@ mod tests {
         };
         let all = draws(&NOTES, 6);
         let off = |draw: &Vec<Moment>| astray(&NOTES, draw, ASKED.stray) + unheard(&NOTES, draw);
-        let sure = all.iter().min_by(|a, b| off(a).total_cmp(&off(b)));
-        let mut sure = sure.expect("there are some").clone();
+        let mut sure = truest(&all, off).clone();
         for (s, moment) in sure.iter_mut().enumerate() {
             // Mostly a note's own; the second begins at step 25, the third at 44.
             let db = match s {
