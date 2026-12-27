@@ -28,7 +28,7 @@
 gain = -12.2           # brought to about -22 LUFS
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [score.loop]
 from = "1"

@@ -17,7 +17,7 @@ use std::fmt;
 
 /// A combat stance. The player chooses one of [`CombatStance::CHOSEN`] (`+` and `-`) or a
 /// martial stance they know; one raging with their own Rage is [`CombatStance::Frenzy`], which
-/// nothing else gives; creatures stay [`CombatStance::Neutral`].
+/// nothing else gives; creatures stay [`CombatStance::Neutral`] but for their own rage and the rest of its fight.
 #[derive(
     Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
 )]

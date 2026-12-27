@@ -79,7 +79,7 @@ them and their archers will find you.
   [stone](creatures.md#creature-stone-troll), [two-headed](creatures.md#creature-two-headed-troll),
   and [fire trolls](creatures.md#creature-fire-troll), the
   [troll shaman](creatures.md#creature-troll-shaman), the
-  [troll chieftain](creatures.md#creature-troll-chieftain), and the
+  [hill troll war chief](creatures.md#creature-hill-troll-war-chief), and the
   [elder troll](creatures.md#creature-elder-troll).
 
 Every creature's [hit points](hit-points.md#hit-points) come back at a pace set by its
@@ -250,12 +250,19 @@ outlived the rest.
 
 A berserker [charges](talents-fighting.md#talent-charge), as a [warrior](class-warrior.md) does: from
 a distance, along a straight open way, for its own [stamina](stances.md#stamina). A tight corner or
-a friend of its own on the line keeps it from charging. In each of its turns when it could charge or
-use a [weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
+a friend of its own on the line keeps it from charging.
 
-It can also be driven to [rage](rage.md). One blow that takes a third of its
-[hit points](hit-points.md#hit-points) may do it, unless its will holds. From level 25 it may roar a
-[war cry](abilities.md#ability-war-cry) while it rages.
+From level 12 it also flies into a [rage](rage.md), when it chooses to with a foe beside it, or
+against its will: one blow that takes a third of its [hit points](hit-points.md#hit-points) may do
+it, unless its will holds. From level 25 it may roar a [war cry](abilities.md#ability-war-cry) while
+it rages.
+
+A legionnaire of level 12 or more, such as a hobgoblin one, has
+[Vigour](abilities.md#ability-vigour). Below half its hit points, it may get some of them back at
+once: one for each of its levels. Then it is winded for a quarter of an hour and cannot do it again.
+
+In each of its turns when a creature could do any of these, or use a
+[weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
 
 {{#include generated/callings.md}}
 
@@ -266,7 +273,8 @@ The [templates' table](races.md#half-elves-and-templates) says how many levels e
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
 far the cultists, the drow, the duergar, the footpads, the frost giants, the goblins, the hill giants,
-the hobgoblins, the humans, the kobolds, the ogres, and the orcs have callings.
+the hill trolls, the hobgoblins, the humans, the kobolds, the ogres, the orcs, and the trolls have
+callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.

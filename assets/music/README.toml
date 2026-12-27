@@ -98,7 +98,8 @@
 #                    or "on"; `most`, the largest share of a note graces may take (above 0, below 1)
 #   [ornament]       `trill` ({ step, from = "main" or "upper" }), `mordent`, `pralltriller`,
 #                    `turn`, `invertedturn`, `roll` ({ step }), `arpeggio` ({ spread }), `slide`
-#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1
+#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1,
+#                    a trill's step to 64: a drum's roll is a trill whose one step is the whole note
 #
 # The loader compiles each piece from its [score], joins its [play] to the score, finds its
 # patches, counts its voices against limits.toml's `voices` and each voice's own (tails and the

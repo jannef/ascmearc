@@ -1,5 +1,5 @@
-# The berserker: a giant of their people who fights unarmoured, in a frenzy. A big wound sets the rage
-# loose by itself; a creature never chooses to rage.
+# The berserker: a giant of their people who fights unarmoured, in a frenzy. It rages when it
+# chooses to, with a foe beside it, or when a big wound sets the rage loose.
 [[class]]
 id = "berserker"
 name = "Berserker"

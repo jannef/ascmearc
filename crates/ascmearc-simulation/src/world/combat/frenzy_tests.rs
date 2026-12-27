@@ -154,3 +154,26 @@ fn rage_is_all_a_replay_needs() {
     assert_eq!(times_said(&w, line), 1, "it raged");
     assert_eq!(stance(&w), Aggressive);
 }
+
+#[test]
+fn a_creature_is_neutral_again_once_its_fight_is_over() {
+    use crate::test_support::{Noticed, spawn_at};
+    let mut w = scene("###########\n#.........#\n#####.#####\n#@........#\n###########").world();
+    let orc = spawn_at(
+        &mut w,
+        "orc+berserker",
+        Pos::new(9, 1),
+        50,
+        Noticed::ByPlayer,
+    );
+    let pool = w.content().resource_id("rage").expect("rage");
+    w.grant_resource_with_status(orc, pool, Some(orc), &mut Vec::new());
+    run(&mut w, "wait");
+    let stance = |w: &World| w.state.actors[&orc].stance;
+    assert_eq!(stance(&w), Frenzy, "the rage holds it");
+    let left = (w.state.actors[&orc].held(w.content(), pool)).expect("held");
+    w.spend_resource(orc, pool, left, &mut Vec::new());
+    assert_eq!(stance(&w), Aggressive);
+    run(&mut w, "wait");
+    assert_eq!(stance(&w), Neutral);
+}

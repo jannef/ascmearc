@@ -10,4 +10,5 @@ styles = { sword_and_board = 20 }
 practises = ["attack", "sword_and_board", "heavy_armour"]
 abilities = [
     { level = 12, talent = "shield_wall" },
+    { level = 12, talent = "vigour" },
 ]

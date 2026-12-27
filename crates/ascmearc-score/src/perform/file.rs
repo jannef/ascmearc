@@ -83,7 +83,7 @@
 //! | | `arpeggio` | `{ spread }`: how far apart a chord's notes enter, low to high |
 //! | | `slide` | `{ from, over }`: semitones from the note where a pitch ramp into it starts (−24 to 24), and whole notes it lasts |
 //!
-//! Every length of `[ornament]` is 1/256 to 1 whole note. The tempo a whole note gets, after
+//! Every length of `[ornament]` is 1/256 to 1 whole note, a trill's step to 64. The tempo a whole note gets, after
 //! the ramps and the fermatas, must last between 2^-14 and 2^15 seconds.
 
 use alloc::string::String;

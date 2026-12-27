@@ -22,6 +22,8 @@ cold_stare = { text = "Tunnet kylmän katseen niskassasi.", of = "1c5214" }
 comes_dev = { text = "{who:Nom} tulee (dev).", of = "71c1cf" }
 eyes_find_yours = { text = "{who:Gen} silmät kohtaavat omasi.", of = "8b7ed5" }
 fades_from_sight = { text = "{who:Nom} häipyy näkyvistä.", of = "3dfc78" }
+flies_into_rage = { text = "{who:Nom} joutuu raivon valtaan!", of = "14241d" }
+gets_second_wind = { text = "{who:Nom} saa uutta puhtia.", of = "218500" }
 is_status = { text = "{who:Nom} on {status:nom}.", of = "24d54c" }
 keep_eyes_from = { text = "Pidät katseesi poissa {who:gen} silmistä.", of = "fddbe5" }
 looks_better = { text = "{who:Nom} näyttää voivan paremmin.", of = "650cce" }
