@@ -19,7 +19,7 @@
 %     firm start of the folds, and every such word has it. ˈ stands before the syllable a word is stressed on, ˌ before
 %     a compound's second; small words that lean on the next have none
 %   - a consonant between two sung vowels begins the second syllable
-%   - the arcs, the accents and the hairpins are the print's; it gives the singers no dynamic, and none is written
+%   - the arcs, the accents, the hairpins and the letters are the print's, and where it has none, none is written
 %   - who sings in three quarters against the orchestra's 9/8 has duplets, and figures that fill a dotted quarter
 %   - no breath mark is printed, and there is none of ours: every phrase ends in a rest
 %
@@ -48,7 +48,7 @@
 %
 % THE CLOCK is rheingold_offer.abc's.
 %
-% READINGS THE PRINT LEAVES IN DOUBT: 47 Fricka: the small note's sharp is smudged: A sharp. 84 Loge's pause stands an
+% READINGS THE PRINT LEAVES IN DOUBT: 47 Fricka: the small note's sharp is drawn in by hand: A sharp. 84 Loge's pause stands an
 %   eighth before the orchestra's. 93 Loge: a speck after B flat, not a dot. 211 Fasolt: a sixteenth rest before "fuer".
 %
 % PROOFREADING: read twice from the scan by one reader, notes and words; every note has its syllable, by machine, and
@@ -114,7 +114,7 @@ z6 | z6 | z6 | z6 | % bar 124
 [M:9/8][Q:3/8=66]z9 | z9 | z9 | z2 zz2z zd d | % bar 132
 w:  |  |  | Von dem |
 w:  |  |  | fɔn dɛm |
-d3/D/ DD3 DG B | BE zz2G B2 G | C2 zB3- B2 B | B6 z2 B | % bar 136
+d3/D/ DD3 DG B | BE zz2G B2 G | C2 z!p!B3- B2 B | B6 z2 B | % bar 136
 w: Was- ser- ge- zücht mag ich nichts | wis- sen; schon man- chen | Mann (mir _ zum | Leid!) ver- |
 w: ˈva- sər- ɡə- ˌtsʏçt ˈmak ʔɪç ˈnɪçts | ˈvɪ- sən ʃon ˈman- çən | ˈman mir _ tsʊm | ˈlae̯t fɛr- |
 ^G3/B/ cd3- dc B | A3z2z z2 z | z9 | z9 | % bar 140
@@ -237,7 +237,7 @@ z9 | z9 | z9 | [M:3/4]z6 | % bar 44
 z6 | z6 | z6 | z2 zB, A,3/A,/ | % bar 48
 w:  |  |  | Des Gat- ten |
 w:  |  |  | dɛs ˈɡa- tən |
-G,3G, CC/^B,/ | Dz D3C/C/ | CD, D2 (3:2:3CDC | B,2 zG, G,3/G,/ | % bar 52
+G,3G, CC/^B,/ | Dz !diminuendo(!D3!diminuendo)!!p!C/C/ | CD, D2 (3:2:3CDC | B,2 zG, G,3/G,/ | % bar 52
 w: Treu’ er- trotz- te die | Frau, trü- ge sie | hold den hel- _ _ len | Schmuck, den schim- mernd |
 w: ˈtrɔø̯ ʔɛr- ˈtrɔts- tə di | ˈfrao̯ ˈtry- ɡə zi | ˈhɔlt dɛn ˈhɛ- _ _ lən | ˈʃmʊk dɛn ˈʃɪ- mərnt |
 (3:2:3!accent!G,E,F, G,2 G,z | (3:2:3!accent!G,E,F, G,2- (3:2:3G,E,C | ^B,2 z2 z2 | z6 | % bar 56
@@ -253,7 +253,7 @@ w:  |  | ʔae̯n | ˈru- nən- ˌtsao̯- bər |
 F,9/4F,3/4A,3 F,3 | E3z3 z3 | z3=C9/D3/ | [M:4/4]D2 G,2 z2 G,2 | % bar 80
 w: zwingt das Gold zum | Reif; | kei- ner | kennt ihn; doch |
 w: ˈtsvɪŋt das ˈɡɔlt tsʊm | ˈrae̯f | ˈkʰae̯- nər | ˈkʰɛnt ʔin dɔx |
-G,3G, =C2 G,2 | _A,4 z2 G,2 | _E3D !crescendo(!=C2 _A,2 | [M:3/4]_B,4 zE | % bar 84
+G,3G, =C2 G,2 | _A,4 z2 G,2 | _E3D =C2 _A,2 | [M:3/4]_B,4 zE | % bar 84
 w: ei- ner übt ihn | leicht, der | sel’- ger Lieb’ ent- | sagt. Das |
 w: ˈʔae̯- nər ˈʔypt ʔin | ˈlae̯çt der | ˈzel- ɡər ˈlip ʔɛnt- | ˈzakt das |
 E3/G,/ _B,2 zB, | _B,3/A,/ A,^G, z2 | (3:2:3D3/D,/D, =F,2- (3:2:3F,E,D, | B,2 z2 z2 | % bar 88
@@ -262,7 +262,7 @@ w: ˈʃparst du ˈvol tsu | ˈʃpɛt ʔao̯x ˈkʰamst du | ˈʔal- bə- rɪç �
 D2 B,3^G, | (3:2:3=F,3/^G,/A, B,3=C | D2 z2 zD | =F4 E2 | % bar 92
 w: Zag- los ge- | wann er des Zau- ber’s | Macht: ge- | ra- then |
 w: ˈtsak- los ɡə- | ˈvan ʔer dɛs ˈtsao̯- bərs | ˈmaxt ɡə- | ˈra- tən |
-D4 =C_B, | A,4!crescendo)! z2 | z6 | z6 | % bar 96
+D4 =C_B, | A,4 z2 | z6 | z6 | % bar 96
 w: ist ihm der | Ring! |  |  |
 w: ʔɪst ʔim der | ˈrɪŋ |  |  |
 z6 | z6 | z6 | z6 | % bar 100
@@ -270,7 +270,7 @@ z6 | z6 | z6 | z6 | % bar 104
 z6 | z2 D2 _B,G,/B,/ | D_B,/D/ =F3/D/ B,2 | z2 z2 z_B, | % bar 108
 w:  | Spott- leicht, oh- ne | Kunst, wie im Kin- der- spiel! | Durch |
 w:  | ˈʃpɔt- ˌlae̯çt ˈʔo- nə | ˈkʰʊnst vi ʔɪm ˈkʰɪn- dər- ˌʃpil | dʊrç |
-E2 z2 z2 | z2 z=C/C/ _D2 | =C2 zC _D_E/D/ | =C4 z_D | % bar 112
+E2 z2 z2 | z2 z=C/C/ _D2 | =C2 zC _D_E/D/ | !crescendo(!=C4!crescendo)! z!p!_D | % bar 112
 w: Raub! | Was ein Dieb | stahl, das stiehl’st du dem | Dieb: ward |
 w: ˈrao̯p | vas ʔae̯n ˈdip | ˈʃtal das ˈʃtilst du dɛm | ˈdip vart |
 _B,7/=F/ _E2 | {_E}_D7/=C/ D2 | _E2 z2 z2 | z2 z2 z_B,/B,/ | % bar 116
