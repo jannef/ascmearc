@@ -4,7 +4,7 @@
 # and none is either of them.
 #
 # [all]: what holds for everybody.
-#   draws      each breath is the truest of so many (1 to 16)
+#   draws      each breath is the truest of so many (1 to 16); who plays goes on from the truest every eight notes
 #   players    of a voice with several players (`players`, music/README.toml), the most that the networks
 #              make, for each tier of the Music quality setting: Low, Medium, High, Max (1 to 64)
 #   copies     the rest are these players' sound once more: at most so many of one (0 to 8)

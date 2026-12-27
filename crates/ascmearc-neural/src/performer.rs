@@ -276,7 +276,8 @@ pub struct Asked<'a> {
     pub brighter: f32,
     /// Semitones a note's middle may lie off at no cost; 0.5 is as real singers do.
     pub stray: f32,
-    /// How often it is drawn at most, of 16; four are drawn at once. More are truer and cost more.
+    /// How often it is drawn at most, of 16; four are drawn at once. More are truer and cost more. Who sings is
+    /// picked from them at the end, who plays (all but [`Loudness::Untold`]) after every eight notes.
     pub draws: usize,
 }
 
