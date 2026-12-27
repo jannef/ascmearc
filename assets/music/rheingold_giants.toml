@@ -651,32 +651,26 @@ patch = "pizzicato_violas"
 [[play.voice]]
 id = "Vc1"
 patch = "cellos"
-network = "cellos"
 
 [[play.voice]]
 id = "Vc2"
 patch = "cellos"
-network = "cellos"
 
 [[play.voice]]
 id = "Vc4a"
 patch = "cellos"
-network = "cellos"
 
 [[play.voice]]
 id = "Vc4b"
 patch = "cellos"
-network = "cellos"
 
 [[play.voice]]
 id = "Vc4c"
 patch = "cellos"
-network = "cellos"
 
 [[play.voice]]
 id = "Vc4d"
 patch = "cellos"
-network = "cellos"
 
 [[play.voice]]
 id = "Vcp"
@@ -685,12 +679,10 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CB1"
 patch = "basses"
-network = "basses"
 
 [[play.voice]]
 id = "CB2"
 patch = "basses"
-network = "basses"
 
 [[play.voice]]
 id = "CBp"
