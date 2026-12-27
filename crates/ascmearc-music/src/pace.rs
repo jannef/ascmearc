@@ -1,8 +1,8 @@
 //! Whether a machine keeps up with a piece's networks ([`Pace`]), and with how many players it does.
 //!
 //! It is told how much sound is made ahead, and counts in the music's own samples: it knows no clock. Where
-//! too little is ahead, long before a voice would stop, half of the players go, and again while that is not
-//! enough, until none is left and the stream says so ([`crate::MusicStream::overtaxed`]). After a good while
+//! too little is ahead, long before a voice would stop, half of the players go, or three quarters where it
+//! went fast, and again while that is not enough, until none is left and the stream says so ([`crate::MusicStream::overtaxed`]). After a good while
 //! without trouble they come back, but only once: a machine that then falls behind again stays as it is. How
 //! little is ahead at a stream's beginning, and right after a step, says nothing.
 
@@ -12,6 +12,9 @@ const ENOUGH: i64 = 2;
 /// Seconds of music within which it must have got over it, and those within which a step must have helped.
 const BEGINNING: i64 = 10;
 const HELPS: i64 = 3;
+/// Seconds of music within which what is ahead falls from enough to too little where a machine does less
+/// than half of the work.
+const FAST: i64 = 2;
 /// Seconds of music without trouble before players come back.
 const WHILE: i64 = 180;
 
@@ -24,7 +27,8 @@ pub(crate) struct Pace {
     halved: u32,
     /// Samples until too little ahead is trouble, for a beginning or a step.
     grace: i64,
-    /// Samples since the last trouble.
+    /// Samples since enough was ahead, and since the last trouble.
+    falls: i64,
     well: i64,
     /// Players came back once.
     back: bool,
@@ -37,6 +41,7 @@ impl Pace {
             most,
             halved: 0,
             grace: BEGINNING * i64::from(rate),
+            falls: i64::MAX / 2,
             well: 0,
             back: false,
         }
@@ -58,15 +63,17 @@ impl Pace {
         self.grace -= frames;
         self.well += frames;
         let ahead = ahead.unwrap_or(i64::MAX);
+        self.falls += frames;
         if ahead >= ENOUGH * self.rate {
-            self.grace = 0;
+            (self.grace, self.falls) = (0, 0);
         }
         let trouble = ahead < LITTLE * self.rate;
         if trouble {
             self.well = 0;
         }
         let halved = if trouble && self.players() > 0 {
-            self.halved + u32::from(self.grace <= 0)
+            let steps = 1 + u32::from(self.falls <= FAST * self.rate);
+            self.halved + if self.grace <= 0 { steps } else { 0 }
         } else if self.well >= WHILE * self.rate && !self.back && self.players() > 0 {
             self.halved.saturating_sub(1)
         } else {
@@ -113,27 +120,33 @@ mod tests {
         assert_eq!(slow, steps);
     }
 
-    /// Later it goes down at once, and not again before that had time to help.
+    /// Later it goes down at once, by two steps where the store falls fast, and not again before that had time
+    /// to help.
     #[test]
     fn it_goes_down_before_anything_is_missed() {
-        let mut pace = pace();
+        let mut slow = pace();
         assert_eq!(
-            players(&mut pace, [30, 12, 9, 5, 5, 15, 25]),
-            [6, 6, 3, 3, 3, 3, 3]
+            players(&mut slow, [30, 18, 15, 12, 9, 5, 5, 15]),
+            [6, 6, 6, 6, 3, 3, 3, 3]
         );
-        assert_eq!(players(&mut pace, [9]), [1]);
-        assert!(!pace.went(1, None));
+        assert_eq!(players(&mut slow, [9]), [1]);
+        assert!(!slow.went(1, None));
+        let mut slower = pace();
+        assert_eq!(
+            players(&mut slower, [30, 14, 5, 5, 5, 5]),
+            [6, 6, 1, 1, 1, 0]
+        );
     }
 
     /// They come back after a good while, once.
     #[test]
     fn they_come_back_once() {
         let mut pace = pace();
-        assert_eq!(players(&mut pace, [30, 5]), [6, 3]);
+        assert_eq!(players(&mut pace, [30, 15, 15, 5]), [6, 6, 6, 3]);
         let calm = players(&mut pace, [30; 200]);
         let back = calm.iter().position(|n| *n == 6);
         assert!(back.is_some_and(|at| (175..=181).contains(&at)), "{back:?}");
-        assert_eq!(players(&mut pace, [30, 5]), [6, 3]);
+        assert_eq!(players(&mut pace, [30, 15, 15, 5]), [6, 6, 6, 3]);
         assert_eq!(players(&mut pace, [30; 1000]), [3; 1000]);
     }
 
