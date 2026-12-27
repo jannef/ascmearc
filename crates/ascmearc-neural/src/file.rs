@@ -290,7 +290,7 @@ fn hash(bytes: &[u8]) -> u64 {
 mod tests {
     use super::*;
     use crate::network::{Hearing, Room};
-    use crate::performer::{Asked, Note};
+    use crate::performer::{Asked, Loudness, Note};
     use crate::test_support::made_up;
     use crate::voice::Wish;
     use alloc::vec;
@@ -395,7 +395,7 @@ mod tests {
         };
         let asked = Asked {
             manner: &[1.0, 0.0],
-            marked: false,
+            loudness: Loudness::Untold,
             vibrato: &[],
             course: &[],
             place: &[0.5],

@@ -15,7 +15,7 @@ use crate::playback::{Playback, Refusal};
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
-use crate::told::{self, Told, Usual};
+use crate::told::{self, Dynamics, Told, Usual};
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
@@ -945,4 +945,86 @@ fn a_mouth_relaxes_to_a_vowel() {
     };
     assert_eq!(read(vec![vowel.clone(), consonant.clone()]), Ok(()));
     assert!(read(vec![consonant, vowel]).is_err());
+}
+
+/// What a mark is to a player, and what a performer is told for it: straight between the marks, the ends held.
+const DYNAMICS: Dynamics = Dynamics([
+    [-13.0, -9.5, -15.0],
+    [-10.5, -7.0, -10.0],
+    [-4.8, 0.0, -1.0],
+    [-1.0, 10.5, 15.0],
+    [2.0, 13.0, 17.0],
+]);
+
+/// The gains are the lessons' own numbers for these marks.
+#[test]
+fn marks_are_told_as_real_dynamics_and_the_sound_is_brought_back() {
+    let usual = Usual {
+        loud: -4.0,
+        swing: 0.0,
+    };
+    let told = |mark: f32| Told {
+        note: ascmearc_neural::Note {
+            on: 0.0,
+            off: 1.0,
+            key: 60.0,
+        },
+        loud: mark + 4.0,
+        vibrato: 1.0,
+    };
+    let marks = [-14.0, -10.0, -4.8, -2.0, 4.0];
+    let (each, manner) = DYNAMICS.told(&marks.map(told), usual);
+    for (k, (each, wanted)) in
+        (each.iter().zip([-15.0, -9.210526, -1.0, 10.789474, 17.0])).enumerate()
+    {
+        assert!((each - wanted).abs() < 1e-4, "{each} for {wanted}");
+        let next = manner.get(k + 1).unwrap_or(&manner[k])[0];
+        assert_eq!(manner[k], [each / 10.0, next]);
+    }
+    let gains = marks.map(|mark| f64::from(mark) - DYNAMICS.real(f64::from(mark)));
+    for (gain, wanted) in gains.iter().zip([-4.5, -3.614035, -4.8, -9.736842, -9.0]) {
+        assert!((gain - wanted).abs() < 1e-4, "{gains:?}");
+    }
+}
+
+/// Under a hairpin the performance goes as a real player's would, and the sound is brought back from there, so
+/// that both together are what is written; without one, each note's gain holds in its middle.
+#[test]
+fn real_dynamics_and_their_way_back_are_what_is_written() {
+    let timed = timed(
+        "!p!C !f!E/4 !p!!<(!G2!<)! !f!A/|\nw: a a a a",
+        WORDS,
+        &Playback::default().network("1", "x"),
+    );
+    let breath = timed.breath(0).expect("one");
+    let networks = timed.networks().expect("they read");
+    let usual = Usual {
+        loud: -4.0,
+        swing: 0.0,
+    };
+    let told = timed.told(&networks, &breath, usual);
+    let gains: Vec<f64> = timed.written(&breath).map(|n| n.gain).collect();
+    let [course, back] = timed.real(&breath, &told, (&DYNAMICS, usual));
+    let written = timed.course(&breath, &told, usual);
+    let middle = f64::from(told::loud(&told)) + usual.loud;
+    // Two points for a long note, one for a short; the third note has the hairpin.
+    assert_eq!((course.len(), back.len()), (7, 5));
+    for ((course, written), own) in course.iter().zip(&written).zip([0, 0, 1, 2, 2, 3, 3]) {
+        assert_eq!(course[0], written[0]);
+        let now = f64::from(written[1]) + middle;
+        let goes = DYNAMICS.real(now) - DYNAMICS.real(gains[own]);
+        assert!((f64::from(course[1]) - goes).abs() < 1e-3, "{course:?}");
+        if own == 2 {
+            assert!(goes > 0.0, "the hairpin");
+            let back = back
+                .iter()
+                .find(|back| back[0] == course[0])
+                .expect("a point");
+            let all = DYNAMICS.real(gains[own]) + f64::from(course[1] + back[1]);
+            assert!((all - (now - usual.loud)).abs() < 1e-3, "{all} for {now}");
+        }
+    }
+    let first = told[0].note;
+    let gain = gains[0] - DYNAMICS.real(gains[0]) - usual.loud;
+    assert_eq!(back[0], [(first.on + first.off) / 2.0, gain as f32]);
 }

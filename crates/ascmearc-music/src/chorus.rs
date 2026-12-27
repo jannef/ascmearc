@@ -42,7 +42,7 @@ use crate::resample::Resampler;
 use crate::section::{Copy, Heard, Player, Section, TAIL, seed, uneven};
 use crate::sing::{AFTER, Artist, Line};
 use crate::timed::TimedScore;
-use crate::told::{MARKS, Usual, loud, marks};
+use crate::told::{Usual, loud, marks};
 
 /// The artists of a program, by the names that its pieces have for them ([`Networks::names`]). Under one
 /// name there may be several, for a voice of more than one player: the players take them in turn.
@@ -654,15 +654,10 @@ impl Chorus {
             return None;
         }
         let who = (&**name, which);
-        let key = kept::key(&line, who, self.cast.draws);
+        let draws = artist.draws.unwrap_or(self.cast.draws);
+        let key = kept::key(&line, who, draws);
         let performed = self.cast.kept.find(key);
-        let making = Making::new(
-            &self.cast.artists,
-            who,
-            line,
-            performed.as_deref(),
-            self.cast.draws,
-        )?;
+        let making = Making::new(&self.cast.artists, who, line, performed.as_deref(), draws)?;
         self.begun += 1;
         let gain = artist.gain + player.share + (zero.loud - artist.zero.loud);
         Some(Coming {
@@ -791,18 +786,39 @@ fn line<B: AsRef<[u8]>>(
         uneven(&mut told, artist.uneven, seed);
     }
     let width = artist.performer.shape().manner;
-    let manner = |marks: [f32; MARKS]| artist.manner.iter().copied().chain(marks).take(width);
+    let manner = |marks: &[f32]| -> Vec<f32> {
+        let all = artist.manner.iter().chain(marks);
+        all.take(width).copied().collect()
+    };
+    let (dynamics, manner, loud, [course, back]) = match &artist.dynamics {
+        Some(dynamics) => {
+            let (each, marks) = dynamics.told(&told, zero);
+            let manner = marks.iter().flat_map(|marks| manner(marks)).collect();
+            (
+                each,
+                manner,
+                0.0,
+                timed.real(breath, &told, (dynamics, zero)),
+            )
+        }
+        None => {
+            let marks = marks(&told, zero.swing);
+            let manner = marks.iter().flat_map(|marks| manner(marks)).collect();
+            let course = timed.course(breath, &told, zero);
+            (Vec::new(), manner, loud(&told), [course, Vec::new()])
+        }
+    };
     let end = breath.length as f64 / f64::from(timed.rate());
     // Up to so long after its end.
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
     Line {
-        manner: (marks(&told, zero.swing).into_iter())
-            .flat_map(manner)
-            .collect(),
+        manner,
         vibrato: told.iter().map(|told| told.vibrato).collect(),
         notes: told.iter().map(|told| told.note).collect(),
-        loud: loud(&told),
-        course: timed.course(breath, &told, zero),
+        loud,
+        course,
+        dynamics,
+        back,
         vowels: timed.vowels(networks, breath, frames),
         consonants: timed.consonants(networks, breath),
         end: end as f32,

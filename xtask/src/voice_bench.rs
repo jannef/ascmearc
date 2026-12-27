@@ -10,8 +10,8 @@ use std::time::Instant;
 use ascmearc_music::sing::{Artist, Line, Mouth, Performance, Studio, Take};
 use ascmearc_music::told::Usual;
 use ascmearc_neural::{
-    Asked, Colour, Consonant, Desk, Dip, HOP, Held, Moment, Network, Note, Peak, Performer, Pose,
-    Poser, RATE, Reach, Shape, Singer, Voice, Wish,
+    Asked, Colour, Consonant, Desk, Dip, HOP, Held, Loudness, Moment, Network, Note, Peak,
+    Performer, Pose, Poser, RATE, Reach, Shape, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -144,6 +144,8 @@ fn breaths() -> Result<(), String> {
         manner: vec![0.0; 16],
         vibrato: Vec::new(),
         course: Vec::new(),
+        dynamics: Vec::new(),
+        back: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: (0..if words { 40 } else { 0 })
@@ -224,6 +226,8 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
         zero: Usual::default(),
         higher: 0.0,
         full: None,
+        dynamics: None,
+        draws: None,
         highest: 127.0,
         uneven: [0.0; 2],
         gain: 0.0,
@@ -244,7 +248,7 @@ fn phrase() -> Result<(), String> {
     let start = Instant::now();
     let asked = Asked {
         manner: &[0.0; 11 * 16],
-        marked: false,
+        loudness: Loudness::Untold,
         vibrato: &[],
         course: &[],
         place: &[0.0; 8],
