@@ -93,7 +93,7 @@ impl Default for MusicLimits {
     fn default() -> Self {
         MusicLimits {
             voices: 120,
-            channels: 48,
+            channels: 64,
             patch_layers: 2,
             notes: 200_000,
             bars: 4000,

@@ -31,6 +31,14 @@ enter = "1"
 tied = ["Cl1", "Cl2", "BCl", "CBT"]
 
 [[seam]]
+from = "rheingold_alberich"
+leave = "end"
+into = "rheingold_gold"
+enter = "1"
+# The print's ties. The drum strikes its roll's end anew.
+tied = ["Ob1", "EH", "Cl1", "BTr"]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"

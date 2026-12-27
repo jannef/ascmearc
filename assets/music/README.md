@@ -78,13 +78,14 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are eleven beside the fixture, each with its source, its singers, and what plays them today in its
+There are twelve beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_alberich` | Alberich, Woglinde, Wellgunde, Flosshilde |
+| `rheingold_gold` | Woglinde, Wellgunde, Flosshilde, Alberich |
 | `rheingold_rainbow_bridge` | Donner, Froh |
 | `rheingold_rhinemaidens` | Woglinde, Wellgunde, Flosshilde, Alberich's upbeat |
 | `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
@@ -218,6 +219,28 @@ a section's second half is `Vl2b`, `Br2`, `Vc2` where it is divided.
 
 **Performance.** `rheingold_alberich.toml`: the Rhinemaidens' seats, levels (the plucked strings a little
 lower), and tempo; it loops whole. The seam from theirs is in `seams.toml`.
+
+## `rheingold_gold.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the gold wakes in the first sun, the Rhinemaidens
+praise it and give its secret away, and Alberich forswears love and tears it from the rock; straight on from
+`rheingold_alberich.abc`, to the bar where the flood falls into the deep. 200 bars, 52 voices, ten minutes. The
+orchestra alone; the four who sing are in `sung/rheingold_gold.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 46 to 77: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 60-91).
+
+**Ours:** the tempo values, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. Not yet read by a second. The places the print leaves in doubt are in the
+file's header.
+
+**Conventions,** besides Alberich's: the violins' eight parts at the beginning, by desks, are `Vl1a`-`Vl1d` and
+`Vl2a`-`Vl2d`; from bar 27 a section's halves are `Vl1a` and `Vl1b`, `Vl2a` and `Vl2b`. A drum's roll is `PkR`.
+
+**Performance.** `rheingold_gold.toml`: the seats and levels of the scene before; it loops whole. The seam from
+Alberich's scene is in `seams.toml`: oboe 1, English horn, clarinet 1 and the bass trumpet hold their notes over it.
 
 ## `wagner_death.abc`
 
