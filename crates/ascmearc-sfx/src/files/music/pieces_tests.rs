@@ -1056,6 +1056,11 @@ fn the_giants_stamp_in_and_the_spear_parts_them() {
     ];
     assert_eq!(line("Pos1", 242..247), spear);
     assert_eq!(line("CBP", 242..247), spear.map(|pitch| pitch - 12));
+    // Freia cries for help, Fafner wants the golden apples, and Wotan holds his spear out: "Halt, du Wilder!"
+    assert_eq!(sung(&s, "Freia", bar(4), bar(5)), [76, 76, 76, 69]);
+    let apples = [54, 52, 50, 45, 42, 45, 50];
+    assert_eq!(sung(&s, "Fafner", bar(190), bar(192))[..7], apples);
+    assert_eq!(sung(&s, "Wotan", bar(243), bar(245)), [64, 60, 60, 55]);
 }
 
 #[test]

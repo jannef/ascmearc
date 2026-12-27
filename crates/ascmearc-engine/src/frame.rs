@@ -255,6 +255,23 @@ pub struct Frost {
     pub sigma: f32,
     /// Linear RGB laid over the blur; its alpha how much (0: the blur alone).
     pub tint: [f32; 4],
+    /// What bends the blurred picture; the default bends nothing.
+    pub haze: Haze,
+}
+
+/// How a [`Frost`] bends the picture under it, as hot air does: slow noise that boils in place,
+/// a function of the frame's time.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Haze {
+    /// The farthest a point is moved along either axis, in cell heights of the map; 0: nothing
+    /// is bent, whatever the rest.
+    pub bend: f32,
+    /// How large a piece of the noise is, in cell heights.
+    pub wave: f32,
+    /// How many pieces of it pass a second.
+    pub pace: f32,
+    /// How much farther red is moved, and how much less far blue, as a share: the colours part.
+    pub split: f32,
 }
 
 /// A colour laid over a rectangle of the screen, the same everywhere or shaped.

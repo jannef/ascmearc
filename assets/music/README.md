@@ -72,9 +72,10 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
 phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
 last is what is sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`,
-`rheingold_morning.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks
-an instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, a bassoon
-Alberich's, a trombone Wotan's, a cor anglais Fricka's, a horn Froh's, and a bass trumpet Donner's.
+`rheingold_morning.abc`, `rheingold_giants.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have
+their singers in them. Where there are no networks an instrument plays each singer's line, each breath one slurred note:
+a clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's, a horn Froh's, a trombone Wotan's, a
+bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
@@ -82,14 +83,13 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are twelve beside the fixture, each with its source, its singers, and what plays them today in its
+There are eleven beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
-| `rheingold_giants` | Freia, Fricka, Froh, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_loge` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_offer` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner, Freia |
 | `rheingold_tarnhelm` | Mime, Alberich |
@@ -292,8 +292,7 @@ in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: Freia runs in, the giants Fasolt and Fafner stamp
 after her with their staves and ask for their wages, and Wotan's spear parts them and the gods; straight on from
-`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices, ten minutes. The orchestra alone;
-the seven who sing are in `sung/rheingold_giants.abc`.
+`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices and the seven who sing, ten minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 96 to 112: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 110-126).

@@ -6,7 +6,8 @@
 //! tints, and the frosts before it; no UI): the screen taken to half its size, each texel the
 //! mean of four (bloom's `blur` with no reach), blurred across and then down with bloom's
 //! `blur` at the frost's sigma ([`blur_size`], at the tight halo's scale), and laid over the
-//! screen inside the clip with the tint (`frost.wgsl`). There is no blur of its own:
+//! screen inside the clip with the tint (`frost.wgsl`), read where the frost's haze bends it to.
+//! There is no blur of its own:
 //! the whole half-size screen is blurred, cheap for a menu, and the clip cuts only the last
 //! draw. A clip partly or wholly off the screen is no error.
 //! The blur's taps reach past the clip, so the scene beyond the edge bleeds into it, as through
@@ -82,7 +83,11 @@ impl Frosts {
                 let pass = Pass::new(gpu, pipelines, sampler, label, views);
                 Step::new(gpu, pipelines, pass, target)
             };
-            let params = Uniform::new(&gpu.device, "frost", &bytes::frost(&frosts[0], [0.0; 2]));
+            let params = Uniform::new(
+                &gpu.device,
+                "frost",
+                &bytes::frost(&frosts[0], [0.0; 2], 1.0),
+            );
             let group = super::group(
                 &gpu.device,
                 &pipelines.frost_layout,
@@ -115,7 +120,7 @@ impl Frosts {
                 let params = bytes::bloom([u, v], step, size, none);
                 blur.pass.params.write(gpu, &params);
             }
-            (passes.params).write(gpu, &bytes::frost(frost, pixel));
+            (passes.params).write(gpu, &bytes::frost(frost, pixel, cell_height));
 
             {
                 let mut halos = Step::begin(encoder, frame);
