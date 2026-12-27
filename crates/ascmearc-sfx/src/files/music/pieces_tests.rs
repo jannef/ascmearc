@@ -40,6 +40,8 @@ const MIME: &str = include_str!("../../../../../assets/music/rheingold_mime.abc"
 const MIME_FILE: &str = include_str!("../../../../../assets/music/rheingold_mime.toml");
 const HOARD: &str = include_str!("../../../../../assets/music/rheingold_hoard.abc");
 const HOARD_FILE: &str = include_str!("../../../../../assets/music/rheingold_hoard.toml");
+const BOAST: &str = include_str!("../../../../../assets/music/rheingold_boast.abc");
+const BOAST_FILE: &str = include_str!("../../../../../assets/music/rheingold_boast.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1248,6 +1250,32 @@ fn alberich_scatters_the_nibelungs_with_the_ring() {
     assert_eq!(line("CBT", 73..76), [31, 28, 29]);
     // The tam-tam's roll is one note, from there on.
     assert_eq!(line("TT", 73..100).len(), 1);
+}
+
+#[test]
+fn alberich_foretells_the_gods_their_renunciation() {
+    let s = game_piece(BOAST, BOAST_FILE);
+    // 34 bars of 4/4, 134 of 3/4, 9 of 4/4, and 22 of 3/4.
+    let bar = |n: i64| {
+        let of_four = (n - 1).min(34) + (n - 169).clamp(0, 9);
+        Time::new(6 * (n - 1) + 2 * of_four, 8).expect("a time")
+    };
+    assert_eq!(s.length, bar(200));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // Who forswore love: the tubas' quiet song over the held G, and again, a third higher, for all that lives.
+    assert_eq!(line("TTb1", 129..134), [63, 62, 60, 55, 56]);
+    assert_eq!(line("CBT", 129..134), [31, 29]);
+    assert_eq!(line("TTb1", 137..142), [63, 62, 60, 58, 56, 55]);
+    // The host that rises from the night: the basses' creeping steps.
+    assert_eq!(line("CB1", 183..187), [34, 36, 37, 33, 34, 36, 37, 39, 35, 36]);
 }
 
 #[test]
