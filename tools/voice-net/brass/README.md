@@ -1100,3 +1100,7 @@ The rest of the labels (20:07): singers 0.1 s of 5,656; oboe 5 of 4,432; flute 8
 
 The two that are too weak without a fault in the recordings, or beyond it, were taught without `--noise 3`, the two with it are not weak: a guess that the cure helps here too, which the trombone's new sound will show.
 **Its bar for this,** written while it is being taught (some 1,500 steps of 10,000) and before anything of it was heard or measured: at keys 34 to 46, soft and louder half, the first partial at most 6 dB weaker than the players', the second within 6 dB; no first partial over 6 dB under both its neighbours'. If it is only better than today's here and misses the bar, that is told, not called a pass.
+
+*Do the slipped labels sound?* (20:11) **No.** The networks in the game, every place of theirs, held notes, soft and loud (`odd.py`): clarinets 76 to 96, flutes 66 to 98, violins 57 to 95, violas 48 to 80, cellos 40 to 76. On no key is the octave asked for in doubt: the strongest odd partial lies at most 9 dB under the strongest even one (in a slipped note 30 and more), and nothing under the pitch comes within 29 dB. So no new teaching; the labels are put right when each is taught again anyway. The basses are being tested by whoever brings them in.
+
+*The trumpet's lowest partials*, 52 to 62: the first within 4 dB of the players', but 8 dB weak on the loud half of 52; the second within 3. Nothing to hold it back for.
