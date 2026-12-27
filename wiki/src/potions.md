@@ -92,6 +92,29 @@ draught; the game only tells you what happens, in words.
 
 {{#include generated/potion-gambles.md}}
 
+## When a creature drinks
+
+A creature that carries a potion may drink it, and the potion does to it what it does to you. Few
+carry any: a [thief](creature-tricks.md#thieves) with one of yours, now and then a
+[pedlar](creatures.md#creature-pedlar). Drinking takes its whole turn, and a potion it drank does not
+fall where it dies.
+
+It always knows what it carries, and it drinks for three reasons only:
+
+- **Below half its [hit points](hit-points.md#hit-points)**, a potion that heals. A cure counts too,
+  if it suffers from what that cures.
+- **So hurt, with nothing to heal it**, a potion to get away by: blinking, or the unseen.
+- **As a fight begins**, while its enemy is not beside it yet, a potion that makes it stronger or
+  quicker, if it is not so already.
+
+It never chooses one that harms, a gamble, or an elixir. Beasts and the
+[undead](creature-traits.md) never drink. A few potions do nothing for a creature: sustenance,
+polymorph, and the gambles.
+
+If you see it drink and see what comes of it, you learn the potion: "The goblin drinks a fizzy red
+potion. The goblin looks better. It was a potion of healing." One that shows nothing on it, such as
+a potion of mana, teaches you nothing, and a drink out of your sight makes no sound.
+
 ## Unknown potions
 
 A potion you have never drunk shows a **word and a colour** instead of its name: "a fizzy red

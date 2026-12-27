@@ -214,7 +214,11 @@
 #              degrees of `status`; fear, a status that flees, takes the drinker by the fear rule,
 #              a Willpower check against `difficulty`, required with fear only), `boost` (`severity` degrees of `status`, one that raises a
 #              stat), `vision` (`status`, one that lends a `vision`), `haste` (`severity`
-#              degrees of Hasted), `resistance` (`status`, one with a `resist`). Every potion has `colour` (the name an unknown one is called
+#              degrees of Hasted), `resistance` (`status`, one with a `resist`), `status` (`severity`
+#              degrees of `status`, any that ends, and `tags`, what it is good for, as an ability's:
+#              a creature that carries it drinks a `heal` when badly hurt, a `flee` so hurt with
+#              nothing to heal it, a `strengthen` as a fight begins; the other kinds' tags are
+#              their kind's). Every potion has `colour` (the name an unknown one is called
 #              by, "a fizzy red potion"; its hue is its family's, the object's `fg` its shade,
 #              one `fg` per colour name) and `marks = { toughness = 15 }` (sure training marks).
 #              A potion may have `level` and `frequency`: it is loot, never magic.

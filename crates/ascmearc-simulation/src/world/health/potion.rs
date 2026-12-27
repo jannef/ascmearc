@@ -1,5 +1,6 @@
-//! Drinking potions: the Consume command's action, [`Action::Eat`], hands a
-//! stack with a `drink` table here instead of starting a meal ([`World::eat`]).
+//! Drinking potions, whoever drinks ([`Plan::Drink`]): the player by the Consume command's action,
+//! [`Action::Eat`], for a stack with a `drink` table ([`World::eat`]); a creature by its own choice
+//! of what it carries (`world/creatures/draught.rs`).
 //!
 //! - **A drink** takes the `drink` action's time (one turn) and one of the stack, from the pack
 //!   or the floor (in a shop, a potion drunk is bought, as food eaten is). With Thrifty drinker
@@ -28,21 +29,27 @@
 //! - **Marks**: each stat its `marks` name gets that many sure training marks (the `drank` use,
 //!   [`World::train_stat_times`]; an elixir's are the `elixir` use's).
 //!
-//! Creatures do not drink.
+//! - **A creature's drink** does the same to its body. The player who sees it is told that it
+//!   drinks, and what then shows: wounds that close, a status by the word it shows by, a drinker
+//!   gone. What shows tells the potion's type too ("It was a potion of healing."); what does not
+//!   (mana, an elixir, a drink that did nothing) teaches nothing, nor does one drunk unseen. A
+//!   drink makes no sound.
+//! - **What does nothing to a creature yet** says so at its place in `World::draught_works`:
+//!   nourishment, another race, a gamble; and it earns no marks.
 //!
 //! [`Action::Eat`]: crate::action::Action::Eat
 //! [`Draught`]: crate::content::Draught
+//! [`Plan::Drink`]: crate::world::turn::plan::Plan::Drink
 
 use super::object_phrase;
 use crate::action::{Event, Meal};
 use crate::content::{
-    ActionKind, Cleansing, Content, Draught, Effect, LevelKind, StatUse, StatusId,
+    ActionKind, Cleansing, Content, Draught, Effect, LevelKind, StatUse, StatusId, Trait,
 };
-use crate::lang::{Arg, Msg};
+use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
-use crate::object::Stack;
 use crate::rng::draw;
-use crate::world::{Actor, Spent, World};
+use crate::world::{Actor, ActorId, World};
 
 impl Actor {
     /// The chance in percent a potion this actor drinks is not used up: Thrifty drinker's
@@ -59,151 +66,259 @@ impl Actor {
 }
 
 /// What a potion of restoration cleanses: stat damage and drains both.
-const RESTORE: Cleansing = Cleansing {
+pub(in crate::world) const RESTORE: Cleansing = Cleansing {
     mends: true,
     restores: true,
 };
 
 impl World {
-    /// The player drinks one of `stack`, lying where `meal` says (module docs). Returns what it
-    /// cost: always a turn.
-    pub(super) fn drink_potion(
+    /// Actor `by` drinks a potion lying where `meal` says (module docs). Returns the price: a
+    /// drink's.
+    pub(in crate::world) fn drink_potion(
         &mut self,
+        by: ActorId,
         meal: Meal,
-        stack: &Stack,
         events: &mut Vec<Event>,
-    ) -> Spent {
+    ) -> i64 {
         let content = self.content.clone();
-        let Some(drink) = content.object(stack.object).drink.clone() else {
-            return Spent::Nothing;
+        let price = self.price_of(by, ActionKind::Drink);
+        let me = &self.state.actors[&by];
+        let stack = match meal {
+            Meal::Pack(i) => me.inventory.get(i),
+            Meal::Floor(i) => self.state.current().objects_at(me.pos).get(i),
         };
-        let price = self.price_of(self.state.player, ActionKind::Drink);
-        let title = self.lore().title_phrase(stack);
-        let kept = self.take_draught(meal);
-        self.say(Msg::new(msg::health::DRINK).role("what", title));
-        if (self.state.player().talent_mods(&content).magic).potions_inert {
-            self.say(msg::health::POTION_INERT);
-            return Spent::Turn(price);
+        let Some((stack, drink)) =
+            stack.and_then(|s| Some((s.clone(), content.object(s.object).drink.as_ref()?)))
+        else {
+            return price;
+        };
+        let own = by == self.state.player;
+        // Named before it drinks: it may be gone after.
+        let seen = self.seen_phrase(me).filter(|_| !own);
+        let inert = me.talent_mods(&content).magic.potions_inert;
+        let title = self.lore().title_phrase(&stack);
+        let kept = self.take_draught(by, meal);
+        if own {
+            self.say(Msg::new(msg::health::DRINK).role("what", title));
+        } else if let Some(who) = &seen {
+            let line = Msg::new(msg::health::DRINKS).role("who", who.clone());
+            self.say(line.role("what", title));
         }
-        if self.learn_scroll(stack.object) {
-            let what = object_phrase(&content, stack.object).count(1);
-            self.say(Msg::new(msg::health::IT_IS).role("what", what));
+        if inert {
+            if own {
+                self.say(msg::health::POTION_INERT);
+            }
+            return price;
         }
-        match &drink.does {
+        let what = object_phrase(&content, stack.object).count(1);
+        if own && self.learn_scroll(stack.object) {
+            self.say(Msg::new(msg::health::IT_IS).role("what", what.clone()));
+        }
+        let shown = self.draught_works(by, seen, &drink.does, events);
+        if shown && self.learn_scroll(stack.object) {
+            self.say(Msg::new(msg::health::IT_WAS).role("what", what));
+        }
+        // Marks are the player's training (`stat_training.rs`).
+        if own {
+            let used = match drink.does {
+                Draught::Elixir { .. } => StatUse::Elixir,
+                _ => StatUse::Drank,
+            };
+            for &(stat, marks) in &drink.marks {
+                self.train_stat_times(used, Some(stat), marks);
+            }
+            if kept {
+                self.say(msg::health::DRAUGHT_KEPT);
+            }
+        }
+        price
+    }
+
+    /// What drinking a potion that `does` this does to actor `by` (module docs). Whether the
+    /// player, who sees the creature as `seen`, saw it work; their own they always feel.
+    fn draught_works(
+        &mut self,
+        by: ActorId,
+        seen: Option<Phrase>,
+        does: &Draught,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let own = by == self.state.player;
+        let key = self.state.actors.key(by);
+        match does {
             Draught::Heal { dice, cures } => {
-                let points = dice.roll(&mut draw!(self, "potion/heal/player")).max(0);
-                let player = self.state.player;
+                let points = dice.roll(&mut draw!(self, "potion/heal/{key}")).max(0);
                 // A heal by magic (`magic_heal.rs`): bleeding stops too.
-                let healed = self.heal_by_magic(player, points, events) > 0;
-                if !self.healing_wounds(player) {
+                let healed = self.heal_by_magic(by, points, events) > 0;
+                if own && !self.healing_wounds(by) {
                     self.say(if healed {
                         msg::health::WOUNDS_CLOSE_YOU
                     } else {
                         msg::health::FEEL_HEALTHY
                     });
                 }
-                for cure in cures {
-                    self.cure(player, cure, events);
+                let better = seen.filter(|_| healed);
+                let shown = better.is_some();
+                if let Some(who) = better {
+                    self.say(Msg::new(msg::creatures::LOOKS_BETTER).role("who", who));
                 }
+                self.draught_cures(by, cures, events) || shown
             }
             Draught::Cure { cures, diseases } => {
                 let from = events.len();
-                let player = self.state.player;
-                for cure in cures {
-                    self.cure(player, cure, events);
-                }
+                let shown = self.draught_cures(by, cures, events);
                 if *diseases {
-                    let all: Vec<_> = (self.state.player().rare().diseases.iter())
+                    let all: Vec<_> = (self.state.actors[&by].rare().diseases.iter())
                         .map(|i| i.disease)
                         .collect();
                     for disease in all {
-                        self.end_disease(player, disease, events);
+                        self.end_disease(by, disease, events);
                     }
                 }
-                if events.len() == from {
+                if own && events.len() == from {
                     self.say(msg::health::FEEL_CLEANSED);
                 }
+                shown
             }
             Draught::Mana { dice } => {
-                let points = dice.roll(&mut draw!(self, "potion/mana/player")).max(0);
-                let max = self.state.player().max_mana();
-                let me = self.player_mut();
+                let points = dice.roll(&mut draw!(self, "potion/mana/{key}")).max(0);
+                let Some(me) = self.state.actors.get_mut(&by) else {
+                    return false;
+                };
                 let before = me.mana;
-                me.mana = me.mana.saturating_add(points).min(max).max(me.mana);
+                me.mana = (me.mana.saturating_add(points))
+                    .min(me.max_mana())
+                    .max(me.mana);
                 let gained = me.mana > before;
-                self.say(if gained {
-                    msg::health::MIND_CLEARS
-                } else {
-                    msg::health::MIND_FEELS_CLEAR
-                });
+                if own {
+                    self.say(if gained {
+                        msg::health::MIND_CLEARS
+                    } else {
+                        msg::health::MIND_FEELS_CLEAR
+                    });
+                }
+                false
             }
             &Draught::Elixir {
                 stat,
                 points,
                 potential,
-            } => self.drink_elixir(stat, points, potential),
+            } => {
+                self.drink_elixir(by, (stat, points, potential));
+                false
+            }
             Draught::Harm {
                 dice,
                 status,
                 difficulty,
             } => {
-                let degrees = dice.roll(&mut draw!(self, "potion/harm/player"));
-                self.say(msg::health::TASTES_FOUL);
-                if let Ok(degrees @ 1..) = u16::try_from(degrees) {
-                    let player = self.state.player;
-                    // Fear (nightmares) by the fear rule (`fear.rs`).
-                    let fear = self.fear_of("drink", (*status, degrees), *difficulty, false);
-                    self.lay_status(None, player, (*status, degrees), fear, events);
+                let degrees = dice.roll(&mut draw!(self, "potion/harm/{key}"));
+                if own {
+                    self.say(msg::health::TASTES_FOUL);
                 }
+                let Ok(degrees @ 1..) = u16::try_from(degrees) else {
+                    return false;
+                };
+                // Fear (nightmares) by the fear rule (`fear.rs`).
+                let fear = self.fear_of("drink", (*status, degrees), *difficulty, false);
+                let had = self.degrees_of(by, *status).is_some();
+                self.lay_status(None, by, (*status, degrees), fear, events);
+                !had && self.shows_status(by, seen, *status)
             }
             Draught::Boost { .. }
             | Draught::Vision { .. }
             | Draught::Haste { .. }
             | Draught::Resistance { .. }
-            | Draught::Status { .. } => {
-                if let Some((status, severity)) = drink.does.lends() {
-                    self.lend(status, severity, events);
-                }
-            }
+            | Draught::Status { .. } => does
+                .lends()
+                .is_some_and(|lent| self.lend(by, seen, lent, events)),
             &Draught::Nourish { satiation } => {
-                let fuller = self.satiate(satiation);
-                self.say(if fuller {
-                    msg::health::FILLS_YOU
-                } else {
-                    msg::health::NO_FULLER
-                });
+                // No creature hungers yet (`hunger.rs`): it does nothing for one.
+                let fuller = self.satiate(by, satiation);
+                if own {
+                    self.say(if fuller {
+                        msg::health::FILLS_YOU
+                    } else {
+                        msg::health::NO_FULLER
+                    });
+                }
+                false
             }
             Draught::Restore => {
-                if !self.restore(RESTORE, events) {
+                if !self.restore(by, RESTORE, events) && own {
                     self.say(msg::health::FEEL_WHOLE);
                 }
+                false
             }
-            Draught::Blink => self.blink_draught(events),
-            Draught::Polymorph => self.polymorph("potion"),
-            Draught::Gamble { outcomes } => self.gamble(outcomes, events),
+            Draught::Blink => self.blink_draught(by, seen, events),
+            // A creature's body is its type's, not a race's to change (`polymorph.rs`), and the
+            // outcomes of a table befall the player alone (`outcome.rs`).
+            Draught::Polymorph | Draught::Gamble { .. } if !own => false,
+            Draught::Polymorph => {
+                self.polymorph("potion");
+                false
+            }
+            Draught::Gamble { outcomes } => {
+                self.gamble(outcomes, events);
+                false
+            }
         }
-        let used = match drink.does {
-            Draught::Elixir { .. } => StatUse::Elixir,
-            _ => StatUse::Drank,
+    }
+
+    /// A draught cures actor `by` by each of `cures`. Whether the player saw it rid of
+    /// something.
+    fn draught_cures(&mut self, by: ActorId, cures: &[String], events: &mut Vec<Event>) -> bool {
+        let mut shown = false;
+        for means in cures {
+            let ended = self.cured_by(by, means);
+            self.cure(by, means, events);
+            shown |= self.say_rid_of(by, &ended);
+        }
+        shown
+    }
+
+    /// The degrees of `status` actor `id` has, if it has it.
+    fn degrees_of(&self, id: ActorId, status: StatusId) -> Option<u16> {
+        let actor = self.state.actors.get(&id)?;
+        actor.effects.get(status).map(|e| e.severity)
+    }
+
+    /// The player who sees creature `by` as `seen` is told that `status`, just begun, shows on it:
+    /// by its word, or, Invisible, by its being gone. Whether they were.
+    fn shows_status(&mut self, by: ActorId, seen: Option<Phrase>, status: StatusId) -> bool {
+        let Some(who) = seen.filter(|_| self.degrees_of(by, status).is_some()) else {
+            return false;
         };
-        for &(stat, marks) in &drink.marks {
-            self.train_stat_times(used, Some(stat), marks);
-        }
-        if kept {
-            self.say(msg::health::DRAUGHT_KEPT);
-        }
-        Spent::Turn(price)
+        let line = if let Some(word) = self.content.seen_phrase(status) {
+            Msg::new(msg::health::IS_STATUS).role("status", word)
+        } else if self.has_trait(by, Trait::Invisible)
+            && !self.has_trait(self.state.player, Trait::SeesInvisible)
+        {
+            Msg::new(msg::magic::VANISHES)
+        } else {
+            return false;
+        };
+        self.say(line.role("who", who));
+        true
     }
 
     /// A potion's status for a while (a boost, a vision, a haste, a resistance, a status):
-    /// `severity` degrees of `status` on the player. Its start line is the action's event when
-    /// it begins; when it only grows stronger the line is said here, and when nothing changes,
-    /// that.
-    fn lend(&mut self, status: StatusId, severity: u16, events: &mut Vec<Event>) {
-        let player = self.state.player;
-        let before = self.state.player().effects.get(status).map(|e| e.severity);
-        self.afflict(player, status, severity, None, events);
-        let after = self.state.player().effects.get(status).map(|e| e.severity);
+    /// `severity` degrees of `status` on actor `by`. The player's start line is the action's
+    /// event when it begins; when it only grows stronger the line is said here, and when nothing
+    /// changes, that. Whether it showed on a creature the player sees as `seen`.
+    fn lend(
+        &mut self,
+        by: ActorId,
+        seen: Option<Phrase>,
+        (status, severity): (StatusId, u16),
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let before = self.degrees_of(by, status);
+        self.afflict(by, status, severity, None, events);
+        let after = self.degrees_of(by, status);
+        if by != self.state.player {
+            return before.is_none() && self.shows_status(by, seen, status);
+        }
         match (before, after) {
             (Some(was), Some(now)) if now > was => {
                 let def = self.content.status(status);
@@ -215,24 +330,43 @@ impl World {
             (Some(_), _) => self.say(msg::health::NOTHING_MORE_COMES),
             _ => {}
         }
+        false
     }
 
-    /// A potion of blinking: the player is teleported at once to a cell of the level
-    /// ([`World::teleport_away`]). Not on the overworld, a map of the land.
-    fn blink_draught(&mut self, events: &mut Vec<Event>) {
+    /// A potion of blinking: actor `by` is teleported at once to a cell of the level
+    /// ([`World::teleport_away`]). Not on the overworld, a map of the land. Whether the player
+    /// saw a creature, `seen` where it stood, go.
+    fn blink_draught(
+        &mut self,
+        by: ActorId,
+        seen: Option<Phrase>,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let own = by == self.state.player;
         if self.state.current().kind() == LevelKind::Overworld {
-            self.say(msg::health::LAND_LURCHES);
-            return;
+            if own {
+                self.say(msg::health::LAND_LURCHES);
+            }
+            return false;
         }
-        let (player, here) = (self.state.player, self.player_pos());
-        if !self.teleport_away(player, events) {
-            return;
+        let here = self.state.actors[&by].pos;
+        if !self.teleport_away(by, events) {
+            return false;
         }
-        self.say(if self.player_pos() == here {
-            msg::health::LURCH_STAY
-        } else {
-            msg::health::BLINK_ELSEWHERE
-        });
+        let stays = (self.state.actors.get(&by)).is_some_and(|a| a.pos == here);
+        if own {
+            self.say(if stays {
+                msg::health::LURCH_STAY
+            } else {
+                msg::health::BLINK_ELSEWHERE
+            });
+            return false;
+        }
+        let Some(who) = seen.filter(|_| !stays) else {
+            return false;
+        };
+        self.say(Msg::new(msg::magic::VANISHES).role("who", who));
+        true
     }
 
     /// A gamble: one outcome of the table `outcomes` drawn (the kind, then one of its outcomes
@@ -249,33 +383,28 @@ impl World {
         }
     }
 
-    /// Takes one potion from where `meal` says: from the pack (the last empties its stack, and
-    /// what was worn follows its letters) or the pile underfoot. Returns whether it was
-    /// kept instead ([`Actor::potion_kept`]; a draw, `potion/kept/player`, only above 0).
-    fn take_draught(&mut self, meal: Meal) -> bool {
-        let keep = self.state.player().potion_kept(&self.content);
-        let kept = keep > 0 && draw!(self, "potion/kept/player").chance(u32::from(keep));
+    /// Takes one potion from where `meal` says: from actor `by`'s pack (the last empties its
+    /// stack, and what was worn follows its letters) or the pile at its feet. Returns whether it
+    /// was kept instead ([`Actor::potion_kept`]; a draw, `potion/kept/{key}`, only above 0).
+    fn take_draught(&mut self, by: ActorId, meal: Meal) -> bool {
+        let me = &self.state.actors[&by];
+        let (keep, here) = (me.potion_kept(&self.content), me.pos);
+        let key = self.state.actors.key(by);
+        if keep > 0 && draw!(self, "potion/kept/{key}").chance(u32::from(keep)) {
+            return true;
+        }
         match meal {
-            Meal::Pack(i) => {
-                let content = self.content.clone();
-                let player = self.player_mut();
-                if !kept {
-                    player.edit(&content).inventory.spend(i, 1, &content);
-                }
-            }
+            Meal::Pack(i) => self.spend_one(by, Some(i)),
             Meal::Floor(i) => {
-                let here = self.player_pos();
                 let level = self.state.current_mut();
                 let mut pile = level.objects_at(here).to_vec();
-                if !kept {
-                    pile[i].count -= 1;
-                    if pile[i].count == 0 {
-                        pile.remove(i);
-                    }
-                    level.set_pile(here, pile);
+                pile[i].count -= 1;
+                if pile[i].count == 0 {
+                    pile.remove(i);
                 }
+                level.set_pile(here, pile);
             }
         }
-        kept
+        false
     }
 }

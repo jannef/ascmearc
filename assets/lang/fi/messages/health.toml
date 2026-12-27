@@ -20,6 +20,7 @@ die = { text = "Kuolet...", of = "d1e389" }
 drained = { text = "Tunnet {stat:gen} valuvan sinusta!", of = "3a2bef" }
 draught_kept = { text = "Pullossa on vielä toiseen kulaukseen.", of = "d59604" }
 drink = { text = "Juot {what:acc}.", of = "6f886e" }
+drinks = { text = "{who:Nom} juo {what:acc}.", of = "1789cc" }
 drown = { text = "Hukut...", of = "6b08da" }
 ease_somewhat = { text = "Lievität {disease:par} hieman.", of = "e8e19e" }
 eat = { text = "Syöt {what:acc}.", of = "9cbb8f" }

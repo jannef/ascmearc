@@ -16,6 +16,7 @@ frequency = 6
 
 [object.drink]
 kind = "status"
+tags = ["flee"]
 status = "invisible"
 severity = 1
 colour = "opal"

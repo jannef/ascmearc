@@ -10,6 +10,7 @@ pub(in crate::world) mod court;
 mod creature_burst;
 mod creature_cast;
 mod den;
+mod draught;
 mod first_sight;
 mod gaze;
 mod incorporeal;

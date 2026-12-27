@@ -72,16 +72,23 @@ impl World {
             return;
         }
         self.cure(id, MAGICAL_HEALING, events);
+        self.say_rid_of(id, &ended);
+    }
+
+    /// Creature `id` is rid of `ended`: the player who sees it is told by the word each shows by.
+    /// Whether they were.
+    pub(super) fn say_rid_of(&mut self, id: ActorId, ended: &[StatusId]) -> bool {
         let Some(actor) = self.state.actors.get(&id) else {
-            return;
+            return false;
         };
         let seen = self.seen_phrase(actor);
         let Some(who) = seen.filter(|_| id != self.state.player) else {
-            return;
+            return false;
         };
         let words: Vec<_> = (ended.iter())
             .filter_map(|&s| self.content.seen_phrase(s))
             .collect();
+        let told = !words.is_empty();
         for word in words {
             self.say(
                 Msg::new(msg::health::NO_LONGER)
@@ -89,17 +96,23 @@ impl World {
                     .role("status", word),
             );
         }
+        told
     }
 
     /// The statuses of actor `id` that magical healing would end: a heal that finds it whole
     /// still has these to cure.
     pub(in crate::world) fn cured_by_magic(&self, id: ActorId) -> Vec<StatusId> {
+        self.cured_by(id, MAGICAL_HEALING)
+    }
+
+    /// The statuses of actor `id` that `means` would end.
+    pub(in crate::world) fn cured_by(&self, id: ActorId, means: &str) -> Vec<StatusId> {
         let Some(actor) = self.state.actors.get(&id) else {
             return Vec::new();
         };
         (actor.effects.iter())
             .map(|e| e.status)
-            .filter(|&s| (self.content.status(s).cured_by.iter()).any(|c| c == MAGICAL_HEALING))
+            .filter(|&s| (self.content.status(s).cured_by.iter()).any(|c| c == means))
             .collect()
     }
 }
