@@ -90,6 +90,10 @@ header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no si
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
+<<<<<<< HEAD
+=======
+| `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
+>>>>>>> offer-4512
 | `rheingold_tarnhelm` | Mime, Alberich |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |

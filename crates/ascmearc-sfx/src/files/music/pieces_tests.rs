@@ -1136,6 +1136,11 @@ fn the_giants_offer_to_take_the_gold_and_carry_freia_off() {
     let tread = [58, 53, 58, 53, 58];
     assert_eq!(line("Fag1", 162..165), tread);
     assert_eq!(line("Fag3", 162..165), tread.map(|pitch| pitch - 12));
+    // Fafner names the price; Freia cries out as they take her.
+    let price = [60, 57, 53, 52, 50, 57, 52];
+    assert_eq!(sung(&s, "Fafner", bar(166), bar(168)), price);
+    let cries = [77, 74, 78, 75, 81];
+    assert_eq!(sung(&s, "Freia", bar(195), bar(198)), cries);
 }
 
 #[test]
