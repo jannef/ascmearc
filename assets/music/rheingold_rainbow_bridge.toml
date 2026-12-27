@@ -494,14 +494,14 @@ gm = 43
 id = "Donner"
 words = true
 pan = -0.1
-gain = 12.0
+gain = 6.0
 gm = 52
 
 [[score.voice]]
 id = "Froh"
 words = true
 pan = 0.2
-gain = 12.0
+gain = 8.0
 gm = 52
 
 [play]

@@ -643,6 +643,9 @@ are in the file's header.
   own beside the strokes.
 - The Rhinemaidens and the harp behind the stage are in 9/8 against 3/4, written as triplets.
 
+**Its levels** and the rainbow bridge's are written some 5 dB higher than those of the opera's first scene,
+which the piece's own gain takes back: a singer needs as much more here.
+
 **Performance.** `rheingold_valhalla.toml`: the tubas over the shimmer, the sword over the tremolo, the
 close broadened; it closes on held chords, so it loops whole after 4 s of silence.
 It is heard at the top of Steorratorr, once, then 300 s of silence.

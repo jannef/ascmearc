@@ -36,7 +36,11 @@
 #   breath     dB laid on the noise of its breath
 #   apart      the most seconds that a breath begins before or after its time, up to 0.15: those who come in
 #              together are never quite together
-#   gain       dB that bring it to its place among the patches
+#   gain       dB that bring it to its place among the patches. Every singer sings one tune at mf, in the
+#              middle of its range and again a fourth higher, and the two come to -20 LUFS in the mean, as the
+#              Rhinemaidens do, whose places were found by ear: C D E-, D C B-, C E D B, C-- (quarters, a -
+#              is one more) at 66 a minute on "la li lu, le lo la, li la lo le, la", three times, with no gain
+#              in the piece. To be done again after other lessons
 
 [all]
 draws = 4
@@ -131,7 +135,7 @@ throat = 0.8345
 usual = [[23.89, -7.1], [24.57, -0.99], [22.18, 2.99], [24.26, -9.05], [22.35, -8.68]]
 breath = 0.0
 apart = 0.0
-gain = 0.0
+gain = 7.5
 
 [[artist]]
 id = "alberich"        # a stand-in: how dark he shall be is still to be chosen
@@ -150,7 +154,7 @@ throat = 0.8388
 usual = [[25.07, -6.81], [24.76, -0.39], [21.97, 4.12], [24.85, -8.39], [22.35, -8.83]]
 breath = 0.0
 apart = 0.0
-gain = 0.0
+gain = 7.0
 
 [[artist]]
 id = "donner"         # a stand-in
@@ -169,7 +173,7 @@ throat = 0.8432
 usual = [[26.35, -11.58], [27.11, -6.35], [18.03, -2.72], [26.49, -14.88], [19.95, -18.84]]
 breath = 0.0
 apart = 0.0
-gain = 0.0
+gain = 6.0
 
 [[artist]]
 id = "froh"           # a stand-in
@@ -188,7 +192,7 @@ throat = 0.8351
 usual = [[29.76, -8.99], [27.02, -2.01], [23.29, 0.71], [26.48, -12.27], [23.92, -14.19]]
 breath = 0.0
 apart = 0.0
-gain = 0.0
+gain = 4.0
 
 [[artist]]
 id = "loge"           # a stand-in
@@ -207,7 +211,7 @@ throat = 0.8815
 usual = [[27.99, -6.21], [27.48, 2.71], [24.73, 5.96], [25.77, -5.86], [21.79, -7.2]]
 breath = 0.0
 apart = 0.0
-gain = 0.0
+gain = 5.0
 
 [[artist]]
 id = "fricka"         # a stand-in
@@ -226,4 +230,4 @@ throat = 0.8584
 usual = [[22.55, -12.04], [23.37, -2.64], [25, -5.35], [23.56, -12.31], [27.72, -16.03]]
 breath = 0.0
 apart = 0.0
-gain = 0.0
+gain = 7.0

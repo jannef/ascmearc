@@ -426,7 +426,7 @@ gm = 52
 id = "Alberich"
 words = true
 pan = 0.12
-gain = 0.0
+gain = -7.0
 gm = 52
 
 # Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
