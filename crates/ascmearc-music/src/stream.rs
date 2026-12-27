@@ -123,7 +123,8 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// rate, and says whether none is left: [`MusicStream::render`] would do all of it in its first
     /// block. In a `hurry` it does not wait for the breaths that are not there yet. From then on no block
     /// does, until the stream is put elsewhere: what is late comes in when it is there, from where the
-    /// music is.
+    /// music is. A voice without words that is in the middle of a passage begins there too, so its samples
+    /// are not those of a stream that has played all of it.
     pub fn ready(&mut self, frames: usize, hurry: bool) -> bool {
         let frames = frames.div_ceil(self.timed.rate_divisor() as usize);
         (self.chorus.as_mut()).is_none_or(|chorus| chorus.ready(&self.timed, frames, hurry))

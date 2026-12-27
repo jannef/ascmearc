@@ -170,12 +170,12 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         let mut times: Vec<[f64; 2]> = (written.iter())
             .map(|note| [note.leaves as f64 / rate, note.to as f64 / rate])
             .collect();
-        for k in 1..times.len() {
-            times[k - 1][1] = times[k][0];
-        }
         let (Some(beat), true) = (written.first(), self.sounds(breath).next().is_some()) else {
             return times;
         };
+        for k in 1..times.len() {
+            times[k - 1][1] = times[k][0];
+        }
         let beat = (beat.from as f64 / rate) as f32;
         let all = self.consonants(networks, breath);
         let held = || all.iter().map(|(held, _)| held);

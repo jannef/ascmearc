@@ -26,6 +26,8 @@ const TAIL: f32 = 16.0;
 /// Seconds the voice has before the first of all that sounds, and after the last.
 const BEFORE: f32 = 0.1;
 pub(crate) const AFTER: f64 = 0.6;
+/// Seconds that a voice begins sooner than it is heard, where it begins in the middle of a line.
+const WARM: f32 = 0.5;
 /// dB a second by which a singer comes before the first moment that sounds and goes after the last.
 const STEEP: f32 = 300.0;
 /// Seconds that an instrument is let in before its first note and out after its last, and those in
@@ -327,6 +329,29 @@ impl Take {
     #[must_use]
     pub fn first(&self) -> f32 {
         self.first
+    }
+
+    /// Begins anew shortly before `time`, in seconds from the breath's beginning, where it is more than a
+    /// second behind that, and says whether it did: [`Take::first`] is another then, and what was made
+    /// before is not followed by what comes. One with words stays: its mouth is moved as a whole.
+    pub fn skip(&mut self, artist: &Artist, time: f32) -> bool {
+        let gone = ((time - WARM - self.first) * SECOND / HOP as f32).max(0.0) as usize;
+        let behind = gone > self.heard + (SECOND / HOP as f32) as usize;
+        if !behind || gone >= self.wishes.len() || artist.mouth.is_some() {
+            return false;
+        }
+        let Some(limiter) = Limiter::new(artist.usual[0][0], MOST[0], MOST[1]) else {
+            return false;
+        };
+        self.wishes.drain(..gone);
+        self.first += (gone * HOP) as f32 / SECOND;
+        self.voice = Some(Voice::new(&artist.voice, self.wishes.len(), self.seed));
+        self.late = [Voice::late(&artist.voice), Limiter::LATE];
+        self.left = self.wishes.len() * HOP;
+        self.limiter = limiter;
+        self.raw.clear();
+        self.heard = 0;
+        true
     }
 
     /// Goes on by one piece of work, lays the samples that are done behind those in `sound`, at

@@ -32,6 +32,7 @@ use ascmearc_synth::{Hall, Phone, Reverb, Sound, bank, cost, slot, tail_us, vali
 use crate::Error;
 use crate::bytes::Out;
 use crate::networks::{self, NAME, Networks};
+use crate::passages;
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
 use crate::voices;
@@ -341,7 +342,7 @@ impl RampParam {
             RampParam::Leaves => Some([(0, 0); 2]),
             RampParam::Weak => Some([(0, 0), (0, ONE)]),
             RampParam::Vibrato => Some([(0, ONE), (0, 0)]),
-            RampParam::Written => Some([BEND, GAIN]),
+            RampParam::Written => Some([(-PITCH.1, PITCH.1), GAIN]),
             RampParam::Marks => Some([(0, i64::from(Marks::ALL.bits()) * ONE), (0, 2 * ONE)]),
             RampParam::Gain | RampParam::Mix => Some([GAIN; 2]),
             RampParam::Pitch | RampParam::Pan => None,
@@ -552,10 +553,13 @@ pub fn pack_sung(
             .ok_or_else(|| Error::invalid(format!("{t} is off the tempo map's grid")))
     };
     let piece_gain = i64::from(score.gain.raw());
-    let mut notes = Vec::with_capacity(score.notes.len());
-    // Each note's place, by its id.
+    let breaths = passages::breaths(score, &sung, ends)?;
+    let alone = played.iter().map(|note| (*note, note.end(), 0));
+    let joined = breaths.iter().map(|b| (b.notes[0].0, b.end, b.line));
+    let mut notes = Vec::with_capacity(played.len() + breaths.len());
+    // The place of each that begins one, by its id.
     let mut place = vec![0; score.notes.len()];
-    for (k, note) in played.iter().chain(&sung).enumerate() {
+    for (k, (note, end, line)) in alone.chain(joined).enumerate() {
         place[note.id as usize] = k as u32;
         let channel = &score.channels[usize::from(note.channel)];
         let mut gain = i64::from(channel.gain.raw()) + piece_gain;
@@ -569,12 +573,17 @@ pub fn pack_sung(
                 gain += i64::from(note.mix.raw());
                 // By its voice and its beat: a note more elsewhere is no other performance.
                 let beat = (score.words_of(note.id).first()).map_or(note.onset, |word| word.at);
-                slot::seed(&format!("{} {beat}", channel.id), u32::from(network))
+                let line = if line == 0 {
+                    String::new()
+                } else {
+                    format!(" {line}")
+                };
+                slot::seed(&format!("{} {beat}{line}", channel.id), u32::from(network))
             }
         };
         notes.push(Note {
             onset: ticks(note.onset)?,
-            end: ticks(note.end())?,
+            end: ticks(end)?,
             channel: note.channel,
             pitch: note.pitch.raw(),
             gain: i32::try_from(gain)
@@ -605,9 +614,18 @@ pub fn pack_sung(
             end: ramp.end.raw(),
         });
     }
-    for note in &sung {
-        let end = ends[note.id as usize];
-        ramps.extend(networks::written(score, note, end, ticks)?);
+    for breath in &breaths {
+        let first = breath.notes[0].0;
+        for &(note, end) in &breath.notes {
+            let mut lines = networks::written(score, note, end, ticks)?;
+            for line in &mut lines {
+                line.owner = first.id;
+                if line.param == RampParam::Written {
+                    line.start += note.pitch.raw() - first.pitch.raw();
+                }
+            }
+            ramps.extend(lines);
+        }
     }
     ramps.extend(sounds);
     (ramps.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);
