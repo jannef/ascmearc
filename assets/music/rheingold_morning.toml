@@ -420,6 +420,12 @@ id = "CBp"
 pan = 0.65
 gm = 45
 
+[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
+word = "ours"
+at = "1"
+voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b"]
+vibrato = 0.6
+
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
@@ -551,18 +557,22 @@ patch = "harp"
 [[play.voice]]
 id = "Vl1a"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Vl1b"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Vl2a"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Vl2b"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Vp"
