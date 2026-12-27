@@ -17,7 +17,7 @@
 # A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -6.6            # ours: with the singers it is as loud as the pieces before it
+gain = -5.4            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
