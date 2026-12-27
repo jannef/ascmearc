@@ -17,9 +17,9 @@ pub struct Glint {
 }
 
 impl Painter<'_> {
-    /// The water's own colour at the pixel `at` under its surface, and what it mirrors there;
-    /// `None` above the surface.
-    pub fn mirrored(&self, at: Vec2, h: u32) -> Option<Tint> {
+    /// The water's own colour at the pixel `at` under its surface, and what it mirrors there
+    /// of the picture `seen` over it; `None` above the surface.
+    pub fn mirrored(&self, at: Vec2, h: u32, seen: impl Fn(Vec2) -> Tint) -> Option<Tint> {
         let (scene, easel) = (self.scene(), self.easel());
         let water = &scene.water;
         let depth = water.level - easel.up(at.y);
@@ -32,7 +32,7 @@ impl Painter<'_> {
         let shift =
             (draw(h, 20) - 0.5) * 2.0 * water.ripple * (0.3 + depth / water.level.max(1e-3));
         let above = easel.place([0.0, water.level + depth / water.stretch]);
-        let seen = self.seen(Vec2::new(at.x + shift * easel.span, above.y));
+        let seen = seen(Vec2::new(at.x + shift * easel.span, above.y));
         Some(Tint {
             base: own + seen.base * water.mirror,
             warm: seen.warm * water.mirror,
