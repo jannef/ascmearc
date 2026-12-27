@@ -11,7 +11,7 @@ use ascmearc_music::sing::{Artist, Line, Mouth, Performance, Studio, Take};
 use ascmearc_music::told::Usual;
 use ascmearc_neural::{
     Asked, Colour, Consonant, Desk, Dip, HOP, Held, Moment, Network, Note, Peak, Performer, Pose,
-    Poser, RATE, Shape, Singer, Voice, Wish,
+    Poser, RATE, Reach, Shape, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -24,6 +24,11 @@ const SHAPE: Shape = Shape {
     nodes: 256,
     layers: 3,
     parts: 8,
+    reach: Reach {
+        leap: 12,
+        own: 8,
+        straight: false,
+    },
 };
 
 /// A mouth of no meaning.

@@ -74,7 +74,7 @@ pub use file::Fault;
 pub use filter::Sieve;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
-pub use performer::{Asked, Moment, Note, Performer, Phrase, Shape};
+pub use performer::{Asked, Moment, Note, Performer, Phrase, Reach, Shape};
 pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
 pub use transform::{BINS, Halves, SIZE, Transform};

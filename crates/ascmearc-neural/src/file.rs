@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use crate::network::{Network, Sizes};
-use crate::performer::{Performer, Shape};
+use crate::performer::{Performer, Reach, Shape};
 use crate::poser::Poser;
 
 /// What every file begins with.
@@ -29,6 +29,9 @@ enum Kind {
     Network = 1,
     Performer = 2,
     Poser = 3,
+    /// A performer whose [`Reach`] is not the first ones': it follows the other sizes, the widest leap, its own
+    /// distance, and 1 where its last layer hears that.
+    Reaching = 4,
 }
 
 /// Why a file is no network.
@@ -118,8 +121,19 @@ impl Shape {
     /// checked here: that the weights are as many as they should be, and finite.
     #[must_use]
     pub fn file(&self, weights: &[f32]) -> Vec<u8> {
+        let Reach {
+            leap,
+            own,
+            straight,
+        } = self.reach;
+        let straight = usize::from(straight);
         let sizes = [self.manner, self.place, self.nodes, self.layers, self.parts];
-        write(Kind::Performer, &sizes, weights)
+        if self.reach == Reach::default() {
+            write(Kind::Performer, &sizes, weights)
+        } else {
+            let sizes = [&sizes[..], &[leap, own, straight]].concat();
+            write(Kind::Reaching, &sizes, weights)
+        }
     }
 }
 
@@ -130,13 +144,33 @@ impl Performer {
     ///
     /// When the file is not whole, or no performer's.
     pub fn read(file: &[u8]) -> Result<Self, Fault> {
-        let ([manner, place, nodes, layers, parts], weights) = read(Kind::Performer, file)?;
+        let (sizes, reach, weights) = match read(Kind::Performer, file) {
+            Err(Fault::Kind) => {
+                let ([a, b, c, d, e, leap, own, straight], weights) = read(Kind::Reaching, file)?;
+                if leap == 0 || own == 0 || straight > 1 {
+                    return Err(Fault::Sizes);
+                }
+                let straight = straight == 1;
+                let reach = Reach {
+                    leap,
+                    own,
+                    straight,
+                };
+                ([a, b, c, d, e], reach, weights)
+            }
+            first => {
+                let (sizes, weights) = first?;
+                (sizes, Reach::default(), weights)
+            }
+        };
+        let [manner, place, nodes, layers, parts] = sizes;
         let shape = Shape {
             manner,
             place,
             nodes,
             layers,
             parts,
+            reach,
         };
         counted(shape.weights(), &weights)?;
         Self::new(shape, &weights).ok_or(Fault::Sizes)
@@ -273,6 +307,19 @@ mod tests {
         nodes: 5,
         layers: 4,
         parts: 3,
+        reach: Reach {
+            leap: 12,
+            own: 8,
+            straight: false,
+        },
+    };
+    const WIDE: Shape = Shape {
+        reach: Reach {
+            leap: 24,
+            own: 20,
+            straight: true,
+        },
+        ..SHAPE
     };
 
     const WISH: Wish = Wish {
@@ -365,6 +412,11 @@ mod tests {
         let read = Performer::read(&SHAPE.file(&made)).unwrap();
         assert_eq!(sing(read), sing(Performer::new(SHAPE, &made).unwrap()));
 
+        let made = weights(WIDE.weights());
+        let read = Performer::read(&WIDE.file(&made)).unwrap();
+        assert_eq!(read.shape(), WIDE);
+        assert_eq!(sing(read), sing(Performer::new(WIDE, &made).unwrap()));
+
         let made = weights(Poser::weights(1, 4));
         let pose = |poser: Poser| {
             let mut posing = poser.begin(&[WISH; 3], &[0.5]).unwrap();
@@ -398,6 +450,11 @@ mod tests {
         let performer = SHAPE.file(&made_up(SHAPE.weights(), 1));
         assert_eq!(Network::read(&performer).unwrap_err(), Fault::Kind);
         assert_eq!(Performer::read(&sizes_file()).unwrap_err(), Fault::Kind);
+        for [leap, own, straight] in [[0, 8, 0], [12, 0, 1], [12, 8, 2]] {
+            let sizes = [2, 1, 5, 4, 3, leap, own, straight];
+            let file = write(Kind::Reaching, &sizes, &weights(WIDE.weights()));
+            assert_eq!(Performer::read(&file).unwrap_err(), Fault::Sizes);
+        }
 
         let mut other = sizes_file();
         other[8] = 2;
@@ -462,11 +519,13 @@ mod tests {
     fn a_files_bytes_stay_what_they_are() {
         let performer = SHAPE.file(&made_up(SHAPE.weights(), 1));
         let poser = Poser::file(1, 4, &made_up(Poser::weights(1, 4), 1));
-        let hashes = [&sizes_file(), &performer, &poser].map(|file| hash(file));
+        let wide = WIDE.file(&made_up(WIDE.weights(), 1));
+        let hashes = [&sizes_file(), &performer, &poser, &wide].map(|file| hash(file));
         let known = [
             0xbc8e_20e2_6304_c1ea,
             0x232d_0f60_9fe9_fddb,
             0x8dad_f10c_0270_ac29,
+            0xf9cb_fc46_9649_5b0a,
         ];
         assert_eq!(hashes, known, "{hashes:#x?}");
     }

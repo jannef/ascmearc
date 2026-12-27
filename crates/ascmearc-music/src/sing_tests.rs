@@ -23,6 +23,7 @@ pub(crate) fn artist(words: bool) -> Artist {
         nodes: 8,
         layers: 1,
         parts: 2,
+        reach: ascmearc_neural::Reach::default(),
     };
     let mouth = || Mouth {
         poser: Poser::new(2, 8, &made_up(Poser::weights(2, 8)))

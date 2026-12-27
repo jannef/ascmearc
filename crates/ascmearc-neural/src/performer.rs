@@ -94,6 +94,29 @@ pub struct Shape {
     pub layers: usize,
     /// Normal curves in the mixture.
     pub parts: usize,
+    /// How it was taught the distances between notes.
+    pub reach: Reach,
+}
+
+/// What a performer was taught of the distances between notes; the default is what the first ones were.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reach {
+    /// Semitones a leap is told up to.
+    pub leap: usize,
+    /// Semitones up to which it hears how far it is from its note.
+    pub own: usize,
+    /// Whether its last layer hears that distance too, straight and not only through the others.
+    pub straight: bool,
+}
+
+impl Default for Reach {
+    fn default() -> Self {
+        Self {
+            leap: 12,
+            own: 8,
+            straight: false,
+        }
+    }
 }
 
 impl Shape {
@@ -111,7 +134,9 @@ impl Shape {
         matrix(known, nodes)
             .saturating_add(gates.saturating_mul(self.layers))
             .saturating_add(matrix(
-                score.saturating_add(nodes),
+                score
+                    .saturating_add(nodes)
+                    .saturating_add(self.reach.straight.into()),
                 self.parts.saturating_mul(PART),
             ))
     }
@@ -293,8 +318,8 @@ impl Performer {
     /// to keep, then those for what is new.
     ///
     /// Of the inputs come first what the notes tell, then the manner; after them where the inputs
-    /// enter the place and what it hears of itself, and where the answer leaves the last layer's
-    /// nodes.
+    /// enter the place and what it hears of itself, and where the answer leaves its distance from the
+    /// note, if it hears it there ([`Reach::straight`]), and the last layer's nodes.
     #[must_use]
     pub fn new(shape: Shape, weights: &[f32]) -> Option<Self> {
         if [shape.nodes, shape.parts].contains(&0) || weights.len() != shape.weights() {
@@ -307,7 +332,8 @@ impl Performer {
             own: Linear::take(from, nodes, 3 * nodes),
         };
         let layers = (0..shape.layers).map(gates).collect();
-        let leave = Linear::take(from, shape.score() + nodes, PART * shape.parts);
+        let last = shape.score() + usize::from(shape.reach.straight) + nodes;
+        let leave = Linear::take(from, last, PART * shape.parts);
         Some(Self {
             shape,
             enter,
@@ -352,7 +378,8 @@ impl Performer {
         {
             return None;
         }
-        let score = Score::new(notes, length.div_ceil(STEP), manner, place);
+        let leap = self.shape.reach.leap as f32;
+        let score = Score::new(notes, length.div_ceil(STEP), manner, place, leap);
         let seed = seed.wrapping_mul(DRAWS as u64);
         Some(Phrase {
             shape: self.shape,
@@ -455,14 +482,14 @@ fn time(step: usize) -> f32 {
 }
 
 impl Score {
-    /// `manner` has as many numbers for each note.
-    fn new(notes: &[Note], steps: usize, manner: &[f32], place: &[f32]) -> Self {
+    /// `manner` has as many numbers for each note; `leap` is the widest that is told.
+    fn new(notes: &[Note], steps: usize, manner: &[f32], place: &[f32], leap: f32) -> Self {
         let each = manner.len() / notes.len();
         let mut rows = Vec::with_capacity(steps * (TOLD + each));
         let mut keys = Vec::with_capacity(steps);
         for t in (0..steps).map(time) {
             let now = notes.iter().rposition(|note| note.on <= t).unwrap_or(0);
-            rows.extend(told(notes, now, t));
+            rows.extend(told(notes, now, t, leap));
             rows.extend(&manner[now * each..][..each]);
             keys.push(notes[now].key);
         }
@@ -475,8 +502,8 @@ impl Score {
 }
 
 /// What the notes tell at `t`, in the note `now`: its key and times, its neighbours, and how far
-/// the phrase has come. The lessons' own numbers.
-fn told(notes: &[Note], now: usize, t: f32) -> [f32; TOLD] {
+/// the phrase has come. The lessons' own numbers, a leap held within `leap`.
+fn told(notes: &[Note], now: usize, t: f32, leap: f32) -> [f32; TOLD] {
     let note = notes[now];
     let (first, last) = (notes[0], notes[notes.len() - 1]);
     // A time twice: finely where it is short, and as it is.
@@ -491,7 +518,7 @@ fn told(notes: &[Note], now: usize, t: f32) -> [f32; TOLD] {
         let way = if step == 0.0 { 0.0 } else { step.signum() };
         let [short, long] = time(near.map_or(0.0, |near| near.off - near.on));
         let there = f32::from(u8::from(near.is_some()));
-        [there, step.clamp(-12.0, 12.0) / 6.0, way, short, long]
+        [there, step.clamp(-leap, leap) / 6.0, way, short, long]
     };
     let silent = f32::from(u8::from(t < first.on || t > last.off));
     let mut told = [0.0; TOLD];
@@ -520,6 +547,7 @@ struct Hand {
     known: Vec<f32>,
     state: Vec<Vec<Lanes>>,
     begin: Vec<f32>,
+    /// Its distance from the note, then what a layer hands on.
     x: Vec<Lanes>,
     gates: [Vec<Lanes>; 2],
     end: Vec<f32>,
@@ -546,7 +574,7 @@ impl Hand {
             known: Vec::with_capacity(shape.score() + shape.place),
             state: vec![none(nodes); layers],
             begin: vec![0.0; nodes],
-            x: none(nodes),
+            x: none(1 + nodes),
             gates: [none(3 * nodes), none(3 * nodes)],
             end: vec![0.0; PART * parts],
             out: none(PART * parts),
@@ -580,10 +608,12 @@ impl Hand {
         let (row, past) = (net.shape.score(), &self.past);
         let key = score.keys[self.next];
         let told = &score.rows[self.next * row..][..row];
+        let Reach { own, straight, .. } = net.shape.reach;
+        let own = own as f32;
         let mut heard = [[0.0; LANES]; HEARD];
         for d in 0..LANES {
             let of = |k: usize, c: usize| past[k][c][d];
-            let off = (of(0, 0) - key).clamp(-14.0, 14.0);
+            let off = (of(0, 0) - key).clamp(-own, own);
             let move_ = |c: usize| (of(0, c) - of(1, c)) / MOVES[c];
             let turn = |c: usize| (of(0, c) - 2.0 * of(1, c) + of(2, c)) / MOVES[c];
             let all = [
@@ -601,18 +631,22 @@ impl Hand {
                 .iter_mut()
                 .zip(all)
                 .for_each(|(h, x)| h[d] = x.clamp(-8.0, 8.0));
+            heard[0][d] = off;
         }
         self.known.clear();
         self.known.extend(told.iter().chain(&score.place));
         net.enter.shared(&self.known, &mut self.begin);
-        net.enter.run(&self.begin, &heard, &mut self.x);
-        self.x.iter_mut().flatten().for_each(|x| *x = tanh(*x));
+        self.x[0] = heard[0];
+        let x = &mut self.x[1..];
+        net.enter.run(&self.begin, &heard, x);
+        x.iter_mut().flatten().for_each(|x| *x = tanh(*x));
         for (gates, state) in net.layers.iter().zip(&mut self.state) {
-            gates.step(&self.x, state, &mut self.gates);
-            self.x.copy_from_slice(state);
+            gates.step(x, state, &mut self.gates);
+            x.copy_from_slice(state);
         }
         net.leave.shared(told, &mut self.end);
-        net.leave.run(&self.end, &self.x, &mut self.out);
+        let x = &self.x[usize::from(!straight)..];
+        net.leave.run(&self.end, x, &mut self.out);
     }
 
     /// A move of draw `d`, from one curve of the mixture.
@@ -812,6 +846,11 @@ mod tests {
         nodes: 11,
         layers: 2,
         parts: 4,
+        reach: Reach {
+            leap: 12,
+            own: 8,
+            straight: false,
+        },
     };
     /// A phrase of 1.5 s: two notes that touch, and one after a gap, whose times binary numbers
     /// hold exactly.
@@ -881,7 +920,7 @@ mod tests {
             &[0.0],
         ]
         .concat();
-        let told = told(&NOTES, 1, t);
+        let told = told(&NOTES, 1, t, 12.0);
         assert_eq!(sure.len(), TOLD);
         for (k, (told, sure)) in told.iter().zip(&sure).enumerate() {
             assert!((told - sure).abs() < 1e-6, "{k}: {told} for {sure}");
@@ -907,7 +946,7 @@ mod tests {
             0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.246287, 2.0, 0.0, 0.0, 1.0,
         ];
         for (now, t, sure) in [(0, 2.745, late), (2, 4.105, after)] {
-            for (k, (told, sure)) in told(&notes, now, t).iter().zip(&sure).enumerate() {
+            for (k, (told, sure)) in told(&notes, now, t, 12.0).iter().zip(&sure).enumerate() {
                 assert!((told - sure).abs() < 1e-6, "{t}, {k}: {told} for {sure}");
             }
         }
@@ -916,7 +955,7 @@ mod tests {
     #[test]
     fn a_steps_manner_is_its_notes() {
         let manner = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
-        let score = Score::new(&NOTES, STEPS, &manner, ASKED.place);
+        let score = Score::new(&NOTES, STEPS, &manner, ASKED.place, 12.0);
         // Before the first note, in each, in the gap after the second, and after the last.
         let sure = [(2, 1), (10, 1), (30, 3), (40, 3), (45, 5), (72, 5)];
         for (step, first) in sure {
@@ -929,7 +968,7 @@ mod tests {
     /// All of a phrase's draws, each by itself.
     fn draws(notes: &[Note], seed: u64) -> Vec<Vec<Moment>> {
         let performer = performer();
-        let score = Score::new(notes, STEPS, ASKED.manner, ASKED.place);
+        let score = Score::new(notes, STEPS, ASKED.manner, ASKED.place, 12.0);
         let hands = (0..DRAWS).step_by(LANES).flat_map(|k| {
             let mut hand = Hand::new(SHAPE, &score, seed * DRAWS as u64 + k as u64);
             (0..STEPS).for_each(|_| hand.step(&performer, &score));
@@ -1208,5 +1247,62 @@ mod tests {
         assert!(all(1) == all_at_once && all(7) == all_at_once);
         let hash = hash(&all_at_once);
         assert_eq!(hash, 0x0651_cc1b_474f_46b2, "{hash:#x}");
+    }
+
+    /// SHAPE's performer with wider bounds, and its last layer told its distance with weights of `straight` times
+    /// some of no meaning.
+    fn reaching(straight: f32) -> Performer {
+        let reach = Reach {
+            leap: 24,
+            own: 24,
+            straight: true,
+        };
+        let shape = Shape { reach, ..SHAPE };
+        let mut wide = Performer {
+            shape,
+            ..performer()
+        };
+        let (told, columns) = (SHAPE.score(), wide.leave.inputs);
+        let rows = wide.leave.weights.chunks_exact(columns);
+        let own = made_up(PART * SHAPE.parts, 5);
+        let rows = rows.zip(own).map(|(row, own)| {
+            let (told, nodes) = row.split_at(told);
+            [told, &[own * straight], nodes].concat()
+        });
+        wide.leave.weights = rows.flatten().collect();
+        wide.leave.inputs += 1;
+        wide
+    }
+
+    #[test]
+    fn a_wide_reach_counts_where_the_notes_leap_and_the_straight_way_where_it_has_weights() {
+        let far = |key| {
+            let mut notes = NOTES;
+            notes[1].key = key;
+            notes
+        };
+        let sing = |performer: &Performer, notes: &[Note]| {
+            let mut phrase = performer.begin(notes, 2 * STEPS, &ASKED, 1).unwrap();
+            while phrase.draw(performer, 9) {}
+            phrase.sung().unwrap()
+        };
+        let (plain, wide) = (performer(), reaching(0.0));
+        assert!(
+            sing(&plain, &far(79.0)) != sing(&wide, &far(79.0)),
+            "19 semitones"
+        );
+        assert!(
+            sing(&reaching(0.1), &NOTES) != sing(&wide, &NOTES),
+            "straight"
+        );
+        assert_eq!(told(&far(79.0), 0, 0.3, 24.0)[13], 19.0 / 6.0);
+        assert_eq!(told(&far(90.0), 0, 0.3, 24.0)[13], 4.0);
+        let sung = sing(&reaching(0.1), &far(79.0));
+        let numbers: Vec<f32> = sung
+            .iter()
+            .flat_map(|x| [x.key, x.level, x.bright])
+            .collect();
+        let hash = hash(&numbers);
+        assert_eq!(hash, 0xc716_75f0_7118_9e8d, "{hash:#x}");
     }
 }
