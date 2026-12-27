@@ -21,7 +21,7 @@ use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
 use ascmearc_music::{PackedPiece, Playback, PlaybackLimits, Refusal, pack_sung};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
-use ascmearc_score::perform::file::Defaults;
+use ascmearc_score::perform::file::{Defaults, VoiceList};
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
@@ -545,16 +545,19 @@ impl Piece<'_> {
                 let entry = play.voice[*voice].get_ref();
                 let id = entry.id.get_ref();
                 let patch = entry.patch.as_ref().map_or("", |p| p.get_ref());
-                let cues = file.score.get_ref().expression.iter();
-                let named = |tone: &str| {
-                    cues.clone().find_map(|e| {
-                        let own = e.get_ref().tone.as_ref()?;
-                        (own.get_ref() == tone).then(|| own.span().start)
-                    })
-                };
+                // The voice's own first cue for it.
+                let cue = file.score.get_ref().expression.iter().find_map(|cue| {
+                    let cue = cue.get_ref();
+                    let own = cue.tone.as_ref().filter(|own| own.get_ref() == tone)?;
+                    let of = match cue.voices.get_ref() {
+                        VoiceList::Some(voices) => voices.contains(id),
+                        _ => true,
+                    };
+                    of.then(|| own.span().start)
+                });
                 let why =
                     format!("voice {id}: `{patch}` has no tone `{tone}` in data/sounds/tones.toml");
-                at_offset(perf_path, perf_text, named(tone).unwrap_or(0), why)
+                at_offset(perf_path, perf_text, cue.unwrap_or(0), why)
             }
             Refusal::Language => {
                 let (at, why) = match &play.language {

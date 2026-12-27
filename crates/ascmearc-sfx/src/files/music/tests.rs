@@ -705,11 +705,15 @@ fn a_voice_names_a_patch() {
 /// the tone.
 #[test]
 fn a_cue_names_a_tone_that_its_voice_has() {
-    let cue =
-        "[[score.expression]]\nword = \"D\"\nat = \"1\"\nvoices = [\"A\"]\ntone = \"muted\"\n\n";
+    let cue = |voice: &str| {
+        format!(
+            "[[score.expression]]\nword = \"D\"\nat = \"1\"\nvoices = [\"{voice}\"]\ntone = \"muted\"\n\n"
+        )
+    };
     let muted = |patch: &str| {
         let play = PERFORMANCE.replacen("patch = \"sine\"", &format!("patch = \"{patch}\""), 1);
-        let mut files = files(SCORE, &format!("{cue}{play}"));
+        let play = play.replacen("patch = \"sine\"", "patch = \"violins\"", 1);
+        let mut files = files(SCORE, &format!("{}{}{play}", cue("B"), cue("A")));
         let tones = include_str!("../../../../../assets/data/sounds/tones.toml");
         insert(&mut files, "data/sounds/tones.toml", tones);
         files
@@ -719,7 +723,8 @@ fn a_cue_names_a_tone_that_its_voice_has() {
     }
     let (file, message) = refusal(&muted("flute"));
     assert_eq!(file, "music/t.toml");
-    let why = "5:8: voice A: `flute` has no tone `muted` in data/sounds/tones.toml";
+    // Its own cue, not the first with that tone.
+    let why = "11:8: voice A: `flute` has no tone `muted` in data/sounds/tones.toml";
     assert_eq!(message, why);
 }
 
