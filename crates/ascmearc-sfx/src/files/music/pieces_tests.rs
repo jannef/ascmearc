@@ -30,6 +30,8 @@ const GIANTS: &str = include_str!("../../../../../assets/music/rheingold_giants.
 const GIANTS_FILE: &str = include_str!("../../../../../assets/music/rheingold_giants.toml");
 const LOGE: &str = include_str!("../../../../../assets/music/rheingold_loge.abc");
 const LOGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_loge.toml");
+const OFFER: &str = include_str!("../../../../../assets/music/rheingold_offer.abc");
+const OFFER_FILE: &str = include_str!("../../../../../assets/music/rheingold_offer.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1081,6 +1083,36 @@ fn loge_comes_up_like_a_flame_and_tells_of_the_gold() {
     // The Rhine's gold: its call in the bass trumpet, then in the trumpet.
     assert_eq!(line("BTr", 224..227), [55, 55, 60, 55, 55, 60, 64, 67]);
     assert_eq!(line("Tr1", 228..231), [69, 69, 72, 67, 67, 72, 76, 79]);
+}
+
+#[test]
+fn the_giants_offer_to_take_the_gold_and_carry_freia_off() {
+    let s = game_piece(OFFER, OFFER_FILE);
+    // The meters, in eighths: 3/4, with 9/8 at 22, 75, 129, and 159; C at 80 and from 162.
+    let eighths = |n: i64| match n {
+        22..=43 | 75..=79 | 129..=141 | 159..=161 => 9,
+        80..=83 | 162.. => 8,
+        _ => 6,
+    };
+    let bar = |n: i64| Time::new((1..n).map(eighths).sum(), 8).expect("a time");
+    assert_eq!(s.length, bar(244));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The Rhine's gold: its call in the trumpet in D, as Loge pleads for the Rhine's daughters, then low in the bass
+    // trumpet, as the giants see its worth.
+    assert_eq!(line("Tr1", 126..129), [69, 69, 74, 69, 69, 74, 78, 81]);
+    assert_eq!(line("BTr", 155..158), [50, 50, 55, 50, 50, 55, 58, 62]);
+    // The giants step up to Wotan: their tread in the bassoons, an octave apart.
+    let tread = [58, 53, 58, 53, 58];
+    assert_eq!(line("Fag1", 162..165), tread);
+    assert_eq!(line("Fag3", 162..165), tread.map(|pitch| pitch - 12));
 }
 
 #[test]

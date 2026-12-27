@@ -34,7 +34,7 @@
 # any of them: each is one step, the main note, held (design §6.2). The patch `timpani_roll` is a stroke with the roll held up under it.
 
 [score.piece]
-gain = -6.0           # the close is fortissimo and the whole orchestra: brought to the Vorspiel's level
+gain = -6.5           # the close is fortissimo and the whole orchestra: brought to the Vorspiel's level
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
