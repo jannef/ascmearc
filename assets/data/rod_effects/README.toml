@@ -27,3 +27,6 @@
 #                           N, the others shrug it off; fear (a status that flees) takes
 #                           them by the fear rule, a Willpower check against `difficulty`
 #                           (required with fear, refused on anything else)
+#   tags          what it is for, as a spell's (data/spells/README.toml): a creature that carries the
+#                 rod uses it by them (world/creatures/carried.rs)
+#   player_only   why no creature uses it, if none does

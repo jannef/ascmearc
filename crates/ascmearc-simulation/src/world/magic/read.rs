@@ -1,6 +1,6 @@
 //! Reading scrolls, whoever reads ([`Plan::Read`]): the player by
 //! [`Action::Read`](crate::Action::Read), a creature by its own choice of what it carries
-//! (`world/creatures/scroll.rs`).
+//! (`world/creatures/carried.rs`).
 //!
 //! A reader reads one of a stack they carry whose object says what reading does (`read`,
 //! [`Reading`]); it takes the `read` action's time and uses the scroll up. A reading of the
@@ -164,12 +164,7 @@ impl World {
             let stacks = w.state.actors[&by].inventory.len();
             let kept = w.use_up(by, item);
             let last = w.state.actors[&by].inventory.len() < stacks;
-            let read = if own {
-                msg::magic::READ_THE
-            } else {
-                msg::magic::READS
-            };
-            w.learn_by_use(by, &scroll, read);
+            w.learn_by_use(by, &scroll, (msg::magic::READ_THE, msg::magic::READS));
             // The last of its stack is gone, and the stacks after it moved a place up. One read
             // on its own stack identifies nothing more: the read named it.
             let at = match at {
@@ -205,20 +200,25 @@ impl World {
         }
     }
 
-    /// Says that actor `by` used `item`, a scroll read, a wand or a rod zapped (`used`, a line of
-    /// it), by what the player knew it as ("You read the scroll labelled ZUNBAR."). Its use, their
-    /// own or one they see, identifies its type, and if they did not know it, they are told ("It
-    /// is a scroll of fireball.").
-    pub(super) fn learn_by_use(&mut self, by: ActorId, item: &Stack, used: MessageId) {
+    /// Says that actor `by` used `item`, a scroll read, a wand or a rod zapped, by what the
+    /// player knew it as ("You read the scroll labelled ZUNBAR."): in the first line if they did,
+    /// else in the second, if they see it. That identifies its type, and if they did not know it,
+    /// they are told ("It is a scroll of fireball.").
+    pub(super) fn learn_by_use(
+        &mut self,
+        by: ActorId,
+        item: &Stack,
+        (own, others): (MessageId, MessageId),
+    ) {
         let title = self.lore().title_phrase(item);
-        let mut line = Msg::new(used).role("what", title);
-        if by != self.state.player {
-            let Some(who) = self.seen_phrase(&self.state.actors[&by]) else {
-                return;
-            };
-            line = line.role("who", who);
-        }
-        self.say(line);
+        let line = if by == self.state.player {
+            Msg::new(own)
+        } else if let Some(who) = self.seen_phrase(&self.state.actors[&by]) {
+            Msg::new(others).role("who", who)
+        } else {
+            return;
+        };
+        self.say(line.role("what", title));
         if self.learn_scroll(item.object) {
             let what = Phrase::id(format!("object:{}", self.content.object(item.object).id));
             self.say(Msg::new(msg::magic::IT_IS).role("what", what.count(1)));

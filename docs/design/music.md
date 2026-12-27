@@ -284,7 +284,7 @@ names a part that is already its own voice).
 | In a built-in score | |
 |---|---|
 | **Allowed** | everything that is **played** (§4.2); the fields the standard requires (`X:`, `T:`, `K:`) and the meter and lengths (`M:`, `L:`); the provenance fields (§3.3); a voice's id and its `name=`; the text label of a `Q:` (the edition's tempo word); `%` comments, which are not the score |
-| **Refused** by `cargo xtask music --check` | annotations (`"^…"` and the other placements); chord symbols; lyrics (`w:`, `W:`); free text and typeset text (§2.2.3 of the standard, `%%text`, `%%begintext`); the formatting
+| **Refused** by `cargo xtask music --check` | annotations (`"^…"` and the other placements); chord symbols; lyrics (`w:` that no voice sings, `W:`); free text and typeset text (§2.2.3 of the standard, `%%text`, `%%begintext`); the formatting
 and application directives (§11.4 and §11.5 of the standard, `%%score`, `%%staves`); the other information fields (`A:` `B:` `D:` `F:` `G:` `H:` `N:` `O:` `R:` `W:`); the decorations only for the hand (fingering, bowing, `!open!`, `!thumb!`, `!snap!`, `!+!`) and unknown ones. Each refusal names the line and says where its content belongs |
 
 A **mod's** score is read as the standard says: those constructs are ignored, as §4.2 answers

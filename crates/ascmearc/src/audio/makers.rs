@@ -87,12 +87,9 @@ impl Packing {
         reel.step(0).map_err(|e| e.to_string())
     }
 
-    /// The threads that its streams need. What a later scene costs is not known yet.
+    /// The threads that its streams need.
     fn budgets(&self) -> u32 {
-        (self.reel.as_ref()).map_or(1, |reel| match reel.scenes() {
-            1 => reel.budgets(),
-            _ => u32::MAX,
-        })
+        self.reel.as_ref().map_or(1, Reel::budgets)
     }
 }
 

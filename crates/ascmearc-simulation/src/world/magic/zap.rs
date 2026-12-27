@@ -1,6 +1,9 @@
-//! Using a wand (the magic design §9): a wand in the missile
-//! weapon slot is used as a missile weapon is (`t`, `fire:X,Y`), and casts the spell it holds
-//! through the one cast path ([`World::wand_cast`]):
+//! Using a wand or a rod ([`World::zaps`]), whoever uses it ([`Plan::Zap`]): the player the one in
+//! their missile weapon slot, as a missile weapon is used (`t`, `fire:X,Y`); a creature, by its own
+//! choice, one it carries (`world/creatures/carried.rs`), which it need not ready first. The player
+//! who sees it is told that it zaps, and learns the thing's type. What a rod does is `rod.rs`.
+//!
+//! A wand (the magic design §9) casts the spell it holds through the one cast path:
 //!
 //! - **Rung**: the wand's own on its spell's damage ladder, drawn evenly in its kind's
 //!   `[object.wand] rungs` as the stack was made (`Stack::wand_rung`; 0 for a wand of an older
@@ -22,11 +25,15 @@
 //!
 //! Determinism: nothing here draws; the cast draws what the spell's rolls need.
 
-use crate::action::Event;
+use super::cast::Cast;
+use crate::action::{Event, ReadTarget};
 use crate::content::{ActionKind, Content};
 use crate::geom::Pos;
+use crate::lang::Msg;
 use crate::msg;
-use crate::world::{Actor, Spent, World};
+use crate::object::Stack;
+use crate::world::turn::plan::Plan;
+use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {
     /// Where in its inventory the wand it has ready is: the first stack in a `ready` slot (the
@@ -44,15 +51,12 @@ impl Actor {
 }
 
 impl World {
-    /// The player uses the wand in inventory stack `item` at cell `at` (module docs).
+    /// The player uses the wand or the rod in inventory stack `item` at cell `at`, once what only
+    /// they are refused in words is settled: it is carried out as anyone's is ([`World::zaps`]).
     pub(in crate::world) fn zap(&mut self, item: usize, at: Pos, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
-        let me = self.state.player();
-        let Some(stack) = me.inventory.get(item) else {
+        let Some(stack) = self.state.player().inventory.get(item) else {
             return self.refuse(msg::magic::CARRY_NO_SUCH_THING);
-        };
-        let Some(wand) = content.object(stack.object).wand else {
-            return Spent::Nothing;
         };
         if let Some(dead) = self.dead_in_hand(item) {
             return self.refuse(dead);
@@ -64,28 +68,79 @@ impl World {
                 .change(item, &content, |s| s.identify_charges(&content));
             return Spent::Nothing;
         }
-        let casts = i64::from(content.spell(wand.spell).casts);
-        let price = self.price_of(self.state.player, ActionKind::Cast) * casts;
-        let rung = stack.wand_rung(&content).unwrap_or(0);
-        if self.wand_cast(item, (wand.spell, rung), at, events) {
-            Spent::Turn(price)
-        } else {
-            Spent::Nothing
+        match self.may_zap(stack, at) {
+            Err(why) => self.refuse(why),
+            Ok(()) => {
+                let plan = Plan::Zap { item, at };
+                Spent::Turn(self.carry_out(self.state.player, plan, events))
+            }
         }
     }
 
-    /// Uses up a charge of the wand in inventory stack `item` as its spell goes off, and says
-    /// so: "You zap the oak wand." A wand type used for the first time is identified: "It is a
-    /// wand of fireball."
-    pub(super) fn use_charge(&mut self, item: usize) {
-        if item >= self.state.player().inventory.len() {
-            return;
+    /// Whether the player may use the wand or the rod `stack` at cell `at`, or what they are told
+    /// of why not.
+    fn may_zap(&self, stack: &Stack, at: Pos) -> Result<(), Msg> {
+        let (content, me) = (&self.content, self.state.player());
+        let def = content.object(stack.object);
+        if let Some(wand) = def.wand {
+            let rung = stack.wand_rung(content).unwrap_or(0);
+            let cast = Cast::of_wand(me, content, wand, rung);
+            return self.may_go_off(&cast, ReadTarget::Cell(at));
         }
+        match &def.rod {
+            Some(rod) => self.may_use_rod(rod, at),
+            None => Err(msg::combat::NOTHING_READY.into()),
+        }
+    }
+
+    /// Actor `by` uses the wand or the rod in stack `item` of its pack at cell `at`
+    /// (`Plan::Zap`): a charge of a wand, whose spell goes off, or the mana of a rod, whose effect
+    /// does (`rod.rs`). Returns the price: the `cast` action's, as many times as a wand's spell
+    /// `casts`.
+    pub(in crate::world) fn zaps(
+        &mut self,
+        by: ActorId,
+        item: usize,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) -> i64 {
         let content = self.content.clone();
-        let wand = (self.player_mut().edit(&content).inventory).change(item, &content, |stack| {
+        let price = self.price_of(by, ActionKind::Cast);
+        let me = &self.state.actors[&by];
+        let Some(stack) = me.inventory.get(item).cloned() else {
+            return price;
+        };
+        let def = content.object(stack.object);
+        let on = (self.state.actor_at(&self.state.current_level, at)).map(|a| a.id);
+        let zapped = (msg::magic::ZAP, msg::magic::ZAPS);
+        if let Some(wand) = def.wand {
+            let rung = stack.wand_rung(&content).unwrap_or(0);
+            let cast = Cast::of_wand(me, &content, wand, rung);
+            self.aside_if_far([Some(by), on], |w| {
+                let used = w.use_charge(by, item).unwrap_or(stack);
+                w.learn_by_use(by, &used, zapped);
+                w.goes_off(&cast, ReadTarget::Cell(at), events);
+            });
+            return price * i64::from(content.spell(wand.spell).casts);
+        }
+        if let Some(rod) = &def.rod {
+            let mana = me.rod_base(&content, rod);
+            self.aside_if_far([Some(by), on], |w| {
+                if w.spend_mana(by, mana) {
+                    w.learn_by_use(by, &stack, zapped);
+                    w.rod_works(by, content.rod_effect(rod.effect.id()), at, events);
+                }
+            });
+        }
+        price
+    }
+
+    /// Uses up a charge of the wand in stack `item` of actor `by`'s pack; returns what is left.
+    fn use_charge(&mut self, by: ActorId, item: usize) -> Option<Stack> {
+        let mut edit = self.state.actors.get_mut(&by)?.edit(&self.content);
+        Some((edit.inventory).change(item, &self.content, |stack| {
             stack.use_charge();
             stack.clone()
-        });
-        self.learn_by_use(self.state.player, &wand, msg::magic::ZAP);
+        }))
     }
 }

@@ -96,6 +96,13 @@ impl Reading {
         }
     }
 
+    /// What the head of `packed` says: its limits, its peak, and its costs. The rest is empty, and unread.
+    pub(crate) fn head(packed: &[u8]) -> Result<PackedPiece, Error> {
+        let mut reading = Reading::new();
+        reading.advance(packed)?;
+        Ok(reading.piece)
+    }
+
     /// One bounded step over `bytes`: the piece once it is read and checked.
     pub(crate) fn step(&mut self, bytes: &[u8]) -> Result<Option<PackedPiece>, Error> {
         let result = self.advance(bytes);

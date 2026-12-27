@@ -121,14 +121,14 @@ impl Content {
     }
 
     /// Names the ranks and the templated creature types in `language`: each its entry's word in the
-    /// pattern the language has for the rank (`lexicon/rank.toml`: `lesser = "vähäinen/38 {}"`),
-    /// its base's in the template's (`lexicon/template.toml`: `zombie = "{}|zombi/5"`), the
+    /// pattern the language has for the rank (`lexicon/rank.toml`: `lesser = "vähäinen/38 {}"`; one
+    /// named by its row has a word of its own), its base's in the template's (`lexicon/template.toml`: `zombie = "{}|zombi/5"`), the
     /// layers in order. One it lacks a word for is named as English names it.
     fn name_made(&self, language: &mut Language) {
         let word = |id: String| language.lexicon().word(&id);
         let words: Vec<_> = (self.creature_defs().iter())
             .filter_map(|def| {
-                let ranked = def.ranked.as_ref()?;
+                let ranked = def.ranked.as_ref().filter(|r| !r.named)?;
                 let name = word(format!("creature:{}", ranked.of))?.base;
                 let pattern = word(format!("rank:{}", self.ranks()[ranked.rank].id))?.base;
                 let name = pattern.replace("{}", &name);

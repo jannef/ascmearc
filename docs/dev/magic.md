@@ -9,7 +9,7 @@ and surprise are `combat.md`.
 - `World::cast_spell` and `world/magic/cast.rs`: **the one cast path**. A spell cast from mana,
   read from a scroll, zapped from a wand, echoed, or cast by a creature is settled by
   `Cast::settle` and struck through the same shape functions.
-- `World::pay_cast`: the one place a cast pays (mana, a wand charge), once it is sure
+- `World::pay_cast`: the one place an own cast pays its mana, once it is sure
   to go off. Mana is never spent on a cast that is then refused.
 - `Actor::spell_cost`: the one spell cost hook. The cast spends it, the menu greys on it.
 - `World::spend_mana`: the one way mana is spent (spells, rods, songs paid in mana,

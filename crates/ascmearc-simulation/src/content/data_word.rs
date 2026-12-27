@@ -472,8 +472,7 @@ pub(super) fn lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         add(damage_verb(&def.id, false), &def.verb);
         add(damage_verb(&def.id, true), &def.you);
     }
-    // A rank says its entry's.
-    for def in (content.creature_defs().iter()).filter(|d| d.ranked.is_none()) {
+    for def in content.worded_creatures() {
         let verbs = [
             ("breath", def.breath.as_ref().map(|b| &b.verb)),
             ("burst", def.burst.as_ref().map(|b| &b.verb)),

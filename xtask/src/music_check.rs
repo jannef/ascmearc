@@ -2,10 +2,11 @@
 //! built-in pieces as the game loads them (`ascmearc_sfx`'s loader over the embedded assets),
 //! held to what a built-in piece promises. It fails on:
 //!
-//! - a construct a built-in score may not hold (§3.4): annotations and chord symbols, lyrics,
-//!   free text, the formatting and application directives (all but how accidentals carry),
+//! - a construct a built-in score may not hold (§3.4): annotations and chord symbols, words that
+//!   nobody sings, free text, the formatting and application directives (all but how accidentals carry),
 //!   the information fields that are not played (`A B D F G H
 //!   N O R W`), symbol lines, and the decorations only for the hand or unknown to the standard;
+//! - a voice that sings and names no `patch`: its tune would be missing where there are no networks;
 //! - any warning of a score (§4.1: a mod's warning is logged; ours fails here);
 //! - `limits.toml`'s `voices` under the rule of §9.4: the largest peak, plus a quarter,
 //!   rounded up to a multiple of 4;
@@ -43,6 +44,7 @@ use ascmearc_score::abc::ast::{
     Mark, Section,
 };
 use ascmearc_score::abc::{is_standard_decoration, parse};
+use ascmearc_sfx::files::music::PerformanceFile;
 use ascmearc_simulation::content::{Content, ContentFiles};
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
@@ -103,7 +105,17 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         }
         let path = root.join(format!("{}.abc", piece.id));
         let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        for refusal in refusals(&abc) {
+        let performance = path.with_extension("toml");
+        let (sung, silent) = (fs::read_to_string(&performance).map_err(|e| e.to_string()))
+            .and_then(|text| singers(&text))
+            .map_err(|e| format!("{}: {e}", performance.display()))?;
+        for id in silent {
+            failures.push(format!(
+                "music/{}.toml: voice {id} sings, and has no `patch` to play its tune where there are no networks",
+                piece.id
+            ));
+        }
+        for refusal in refusals(&abc, sung) {
             failures.push(format!("music/{}.abc:{refusal}", piece.id));
         }
         let read = PackedPiece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e))?;
@@ -389,9 +401,21 @@ fn line(out: &[f32], rate: u32, frames: u64) -> String {
     format!("{rate} {frames} {:016x} {loudness} {peak}", hash(out))
 }
 
+/// Whether any voice of the performance `text` sings its words, and the ids of those that do and have no
+/// `patch`: nothing would play their tunes where there are no networks.
+fn singers(text: &str) -> Result<(bool, Vec<String>), String> {
+    let file: PerformanceFile = toml::from_str(text).map_err(|e| e.to_string())?;
+    let sing = (file.score.get_ref().voice.iter()).filter(|v| v.get_ref().words);
+    let ids: Vec<&String> = sing.map(|v| v.get_ref().id.get_ref()).collect();
+    let play = file.play.get_ref();
+    let lost = |id: &str| (play.find(id)).is_some_and(|k| play.voice[k].get_ref().patch.is_none());
+    let silent = ids.iter().filter(|id| lost(id)).map(|id| (*id).clone());
+    Ok((!ids.is_empty(), silent.collect()))
+}
+
 /// What `abc` holds that a built-in score may not (§3.4), each `line: what, and where it
-/// belongs`.
-fn refusals(abc: &str) -> Vec<String> {
+/// belongs`; its words may stand if one of its voices `sings`.
+fn refusals(abc: &str, sings: bool) -> Vec<String> {
     let parsed = match parse(abc) {
         Ok(p) => p,
         Err(e) => return vec![format!("1: does not parse: {e:?}")],
@@ -416,6 +440,8 @@ fn refusals(abc: &str) -> Vec<String> {
                 header(&tune.header, &mut out);
                 for body in &tune.body {
                     match body {
+                        // The words of those who sing.
+                        BodyLine::Field(f) if sings && f.letter == 'w' => {}
                         BodyLine::Field(f) => field(f, &line, &mut out),
                         BodyLine::Directive(d) => {
                             directive(&d.value, line(d.span.start), &mut out);
@@ -458,7 +484,9 @@ fn field(f: &Field, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>) {
     }
     match &f.value {
         FieldValue::Instruction(d) => directive(d, at, out),
-        FieldValue::Lyrics(_) => out.push(format!("{at}: lyrics: nobody sings in our pieces")),
+        FieldValue::Lyrics(_) => out.push(format!(
+            "{at}: lyrics: no voice sings them (`words = true`, music/README.toml)"
+        )),
         FieldValue::Symbols(_) => out.push(format!(
             "{at}: a symbol line: write each decoration on its note"
         )),
@@ -527,13 +555,14 @@ fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>)
 
 #[cfg(test)]
 mod tests {
-    use super::{ContentFiles, refusals, up_to_date};
+    use super::{ContentFiles, refusals, singers, up_to_date};
 
     #[test]
     fn what_a_built_in_score_may_not_hold_is_refused_at_its_line() {
         let abc = "%abc-2.1\nX:1\nT:t\nN:a note\nL:1/4\nK:C\n\"^dolce\"C \"Am\"D !upbow!E !wobble!F|\nw:la la\n";
-        let found = refusals(abc);
+        let found = refusals(abc, false);
         assert_eq!(found.len(), 6, "{found:#?}");
+        assert_eq!(refusals(abc, true), found[..5], "the words are sung");
         assert!(found[0].starts_with("4: an N: field"));
         assert!(found[1].starts_with("7: an annotation \"dolce\""));
         assert!(found[2].starts_with("7: a chord symbol \"Am\""));
@@ -549,8 +578,29 @@ mod tests {
         assert!(!pieces.is_empty());
         for piece in pieces {
             let abc = std::fs::read_to_string(&piece).unwrap();
-            assert_eq!(refusals(&abc), Vec::<String>::new(), "{}", piece.display());
+            let performance = std::fs::read_to_string(piece.with_extension("toml")).unwrap();
+            let (sung, silent) = singers(&performance).unwrap();
+            assert_eq!(silent, Vec::<String>::new(), "{}", piece.display());
+            let found = refusals(&abc, sung);
+            assert_eq!(found, Vec::<String>::new(), "{}", piece.display());
         }
+    }
+
+    #[test]
+    fn a_singer_wants_an_instrument_for_where_no_network_sings() {
+        let voice = |id: &str, by: &str| {
+            format!(
+                "[[score.voice]]\nid = \"{id}\"\nwords = {}\n[[play.voice]]\nid = \"{id}\"\n{by}\n",
+                id != "C"
+            )
+        };
+        let (network, patch) = ("network = \"x\"", "patch = \"clarinet\"");
+        let one = voice("C", network);
+        assert_eq!(singers(&one), Ok((false, vec![])), "it does not sing");
+        let both = voice("B", &format!("{network}\n{patch}"));
+        assert_eq!(singers(&format!("{one}{both}")), Ok((true, vec![])));
+        let all = format!("{one}{both}{}", voice("A", network));
+        assert_eq!(singers(&all), Ok((true, vec!["A".into()])));
     }
 
     #[test]
