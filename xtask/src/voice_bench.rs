@@ -218,6 +218,9 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
         manner: Vec::new(),
         zero: Usual::default(),
         higher: 0.0,
+        full: None,
+        highest: 127.0,
+        uneven: [0.0; 2],
         gain: 0.0,
         apart: 0.0,
     })
@@ -237,7 +240,6 @@ fn phrase() -> Result<(), String> {
     let asked = Asked {
         manner: &[0.0; 11 * 16],
         marked: false,
-        alike: false,
         vibrato: &[],
         course: &[],
         place: &[0.0; 8],

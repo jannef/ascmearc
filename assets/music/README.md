@@ -243,6 +243,27 @@ file's header.
 **Performance.** `rheingold_gold.toml`: the seats and levels of the scene before; it loops whole. The seam from
 Alberich's scene is in `seams.toml`: oboe 1, English horn, clarinet 1 and the bass trumpet hold their notes over it.
 
+## `rheingold_change.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 1 to scene 2: the flood goes down black
+into the depth, turns to mist, and clears, and the horns come softly to the theme of Valhalla; straight on from
+`rheingold_gold.abc`, to the last bar before the second scene. 55 bars, 48 voices, two and a half
+minutes. Nobody sings in it.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 78 to 83: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 92-97).
+
+**Ours:** the tempo values, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, and what sounds set against the typed
+pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the gold's: `V1a`, `V1b`, and `V2a` are the first desks alone, over the halves; `Vc4a`-`Vc4d`
+are the cellos in four parts, `Vc1` the six who play at the end.
+
+**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The strings' mutes
+are not played. The seam from the gold is in `seams.toml`; the one into the second scene waits for that scene.
+
 ## `wagner_death.abc`
 
 The death scene's music: Richard Wagner (1813-1883), the opening of the

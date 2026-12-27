@@ -70,9 +70,10 @@ struct Lessons {
     brighter: f32,
     stray: f32,
     loud: f64,
-    #[serde(default)]
-    alike: bool,
     swing: Option<f32>,
+    full: Option<f64>,
+    #[serde(default)]
+    uneven: [f32; 2],
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -94,11 +95,17 @@ struct Row {
     apart: f64,
     #[serde(default)]
     higher: f32,
+    #[serde(default = "last")]
+    highest: f32,
     gain: f64,
 }
 
 fn one() -> f32 {
     1.0
+}
+
+fn last() -> f32 {
+    127.0
 }
 
 impl Lessons {
@@ -119,6 +126,8 @@ impl Lessons {
         all("stray", &[self.stray], (0.0, 12.0))?;
         within("loud", self.loud, (-100.0, 100.0))?;
         all("swing", &[self.swing.unwrap_or(0.0)], (0.0, 40.0))?;
+        within("full", self.full.unwrap_or_default(), (-20.0, 20.0))?;
+        all("uneven", &self.uneven, (0.0, 0.05))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
 }
@@ -134,6 +143,7 @@ impl Row {
         all("breath", &[self.breath], (-60.0, 60.0))?;
         within("apart", self.apart, (0.0, APART))?;
         all("higher", &[self.higher], (-48.0, 48.0))?;
+        all("highest", &[self.highest], (0.0, 127.0))?;
         within("gain", self.gain, (-60.0, 60.0))
     }
 }
@@ -239,10 +249,12 @@ impl Sounds {
                 manner: lessons.manner.clone(),
                 zero: Usual {
                     loud: lessons.loud,
-                    alike: lessons.alike,
                     swing: lessons.swing,
                 },
                 higher: row.higher,
+                full: lessons.full,
+                highest: row.highest,
+                uneven: lessons.uneven,
                 gain: row.gain,
                 apart: row.apart,
             };

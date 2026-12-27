@@ -242,13 +242,15 @@ further, it goes on the same way.
 
 Veterans, sergeants, captains, war chiefs, thanes, jarls, kings, and a hobgoblin warlord have the same
 calling, the officer's. The rank is the level. An archer, a bowman, a slinger, and a crossbowman are
-all archers, a shaman, a high shaman, and a cultist priest all shamans. A priestess and a high
-priestess are priests. A wizard, a mage, an archmage, a necromancer, and a diabolist are warcasters, and an assassin is a stalker who has killed for longer.
+all archers (but a rival archer is a marksman), a shaman, a high shaman, and a cultist priest all shamans. A priestess and a high
+priestess are priests. A wizard, a mage, an archmage, a necromancer, and a diabolist are warcasters (but a rival mage is a magician), and an assassin is a stalker who has killed for longer.
 An arbalester is the best of the sharpshooters. A kobold alchemist, a goblin firebomber, and a
 cultist chymist are [bombers](creature-powers.md#throws). An orc warlord is a berserker who has
-outlived the rest.
+outlived the rest. Your [rivals](encounters.md#rivals) for the ring have callings of their own: the
+fighter, the magician, the marksman, and the thief's, the cutpurse.
 
-A berserker [charges](talents-fighting.md#talent-charge), as a [warrior](class-warrior.md) does: from
+A berserker [charges](talents-fighting.md#talent-charge), and so does a fighter from level 6, as a
+[warrior](class-warrior.md) does: from
 a distance, along a straight open way, for its own [stamina](stances.md#stamina). A tight corner or
 a friend of its own on the line keeps it from charging.
 

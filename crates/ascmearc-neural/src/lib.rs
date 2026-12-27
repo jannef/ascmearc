@@ -67,6 +67,7 @@ mod voice;
 
 pub use bend::{Consonant, Held};
 pub use breath::Breath;
+pub use chance::Chance;
 pub use colour::Colour;
 pub use file::Fault;
 pub use filter::Sieve;

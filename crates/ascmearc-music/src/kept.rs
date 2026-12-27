@@ -67,9 +67,9 @@ fn size(performance: &Performance) -> usize {
     size_of_val(performance.moments.as_slice())
 }
 
-/// All that the performance of `line` depends on, but for who the artists are: a player of a name, and
+/// All that the performance of `line` depends on, but for which of the artists of a name it is, and
 /// how many draws. In `line` is what a cue changes, and the breath's own chance.
-pub(crate) fn key(line: &Line, (name, player): (&str, u16), draws: usize) -> u64 {
+pub(crate) fn key(line: &Line, (name, which): (&str, usize), draws: usize) -> u64 {
     let Line {
         notes,
         manner,
@@ -88,7 +88,7 @@ pub(crate) fn key(line: &Line, (name, player): (&str, u16), draws: usize) -> u64
         vibrato.len(),
         course.len(),
         draws,
-        player.into(),
+        which,
     ];
     let notes = notes.iter().flat_map(|n| [n.on, n.off, n.key]);
     let numbers = notes

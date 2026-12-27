@@ -400,8 +400,8 @@ fn a_performer_is_told_its_notes() {
 }
 
 /// Each note's loudness is over the breath's middle one and no more than 12 dB off, its neighbours' with
-/// it, and only a note of a second and more swings. One whose lessons laid each note as it was sung is told
-/// what lies over its usual loudness, by the upper quarter, and of hairpins under long notes.
+/// it, and only a note of a second and more swings. One who is told of no swing hears of the upper quarter,
+/// and of hairpins under long notes.
 #[test]
 fn a_performer_is_told_of_the_marks() {
     let told = |(off, loud): (f32, f32)| Told {
@@ -411,14 +411,9 @@ fn a_performer_is_told_of_the_marks() {
             key: 60.0,
         },
         loud,
-        upper: loud + 1.0,
+        upper: loud * 0.5,
         moves: loud < 0.0,
         vibrato: 1.0,
-    };
-    let strings = Usual {
-        alike: true,
-        swing: Some(5.0),
-        ..Usual::default()
     };
     let all = [(0.5, -8.0), (1.0, -4.0), (0.99, 0.0), (2.0, 20.0)].map(told);
     // Between -4 and 0 dB.
@@ -429,30 +424,17 @@ fn a_performer_is_told_of_the_marks() {
         [c, 1.0, 0.0, 0.0, 0.0, b, d, c],
         [d, 1.0, 0.0, 0.625, 1.0, c, d, d],
     ];
-    assert_eq!(told::marks(&all, strings), wanted);
-    assert!(told::marks(&[], strings).is_empty());
-    let (a, b, c, d) = (-0.875, -0.375, 0.125, 1.5);
+    assert_eq!(told::marks(&all, Some(5.0)), wanted);
+    assert!(told::marks(&[], None).is_empty());
+    // Half as far off, about -1 dB.
+    let (a, b, c, d) = (-0.375, -0.125, 0.125, 1.375);
     let wanted = [
         [a, 1.0, 0.0, 0.0, 0.0, a, b, c],
         [b, 1.0, 0.0, 0.0, 1.0, a, c, d],
         [c, 1.0, 0.0, 0.0, 0.0, b, d, c],
         [d, 1.0, 0.0, 0.0, 0.0, c, d, d],
     ];
-    assert_eq!(told::marks(&all, Usual::default()), wanted);
-}
-
-/// A breath's rests are told only where there is a breath of its voice on either side.
-#[test]
-fn a_performer_is_told_of_the_rests() {
-    let timed = timed(
-        "C z E z12|G|\nw: a a a",
-        WORDS,
-        &Playback::default().network("1", "x"),
-    );
-    let of = |k| timed.rests(&timed.breath(k).expect("three"));
-    let [before, after, known] = of(1);
-    assert_eq!([before, after, known], [0.54, 1.0, 1.0]);
-    assert_eq!([of(0), of(2)], [[0.0; 3]; 2]);
+    assert_eq!(told::marks(&all, None), wanted);
 }
 
 /// The course holds each note's loudness but for 0.12 s at its ends, where it goes to the next one's,

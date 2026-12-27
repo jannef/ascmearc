@@ -48,7 +48,7 @@ const BELL: usize = 9;
 const OWN: usize = 3;
 const NARROWS: [f32; 2] = [6.0, 5.0];
 
-/// Where lessons that laid all notes equally loud ([`Asked::alike`]) laid them: dB of its upper
+/// Where the lessons of a performer who was told how loud each note is laid every note: dB of its upper
 /// quarter. Then how far one may lie off, and how far a long one's slow course may go, at no cost; and
 /// the dB beyond that cost as much as a semitone.
 const LAID: f32 = 3.0;
@@ -215,11 +215,9 @@ pub struct Asked<'a> {
     /// began.
     pub manner: &'a [f32],
     /// Whether `manner` says how loud each note is, as it does to one whose lessons did. The phrase is then
-    /// left as loud as it is drawn, `loud` and `course` on top. Else its middle is brought to `loud`.
+    /// left as loud as it is drawn, `loud` and `course` on top, and a draw whose notes are not as loud as
+    /// they were told is less true. Else its middle is brought to `loud`.
     pub marked: bool,
-    /// Whether the lessons laid all notes equally loud, for `course` to say how loud each is: a draw whose
-    /// notes are not is then less true.
-    pub alike: bool,
     /// How much is left on each note of the vibrato that the singer has by nature, with its ripple of
     /// loudness and brightness, 0 to 1; with none, all of it. Those who sing together sing with less.
     pub vibrato: &'a [f32],
@@ -257,7 +255,6 @@ pub struct Phrase {
     vibrato: Vec<f32>,
     score: Score,
     marked: bool,
-    alike: bool,
     loud: f32,
     course: Vec<[f32; 2]>,
     brighter: f32,
@@ -364,7 +361,6 @@ impl Performer {
             hand: Hand::new(self.shape, &score, seed),
             score,
             marked: asked.marked,
-            alike: asked.alike,
             loud: asked.loud,
             course: asked.course.to_vec(),
             brighter: asked.brighter,
@@ -432,7 +428,7 @@ impl Phrase {
         let next = Hand::new(self.shape, &self.score, seed);
         for draw in core::mem::replace(&mut self.hand, next).draws {
             let mut off = astray(&self.notes, &draw, self.stray);
-            if self.alike {
+            if self.marked {
                 off += unlike(&self.notes, &draw);
             }
             if self.best.as_ref().is_none_or(|(_, least)| off < *least) {
@@ -840,7 +836,6 @@ mod tests {
     const ASKED: Asked<'_> = Asked {
         manner: &[1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
         marked: false,
-        alike: false,
         vibrato: &[],
         course: &[],
         place: &[0.5, -0.25, 0.75],
@@ -996,8 +991,7 @@ mod tests {
         }
     }
 
-    /// One that was told how loud each note is stays as loud as it is drawn, and where its lessons laid all
-    /// notes alike, it chooses by that too.
+    /// One that was told how loud each note is chooses by that too, and stays as loud as it is drawn.
     #[test]
     fn a_marked_phrase_stays_as_it_is_drawn() {
         let all = draws(&NOTES, 6);
@@ -1007,22 +1001,18 @@ mod tests {
         let pitch = distances(&NOTES, 6);
         let least = pitch.iter().copied().fold(f32::INFINITY, f32::min);
         assert!(astray(&NOTES, truest, ASKED.stray) > least, "no test");
-        let by_pitch = pitch.iter().position(|off| *off == least);
-        for (alike, draw) in [(true, truest), (false, &all[by_pitch.unwrap()])] {
-            let marked = Asked {
-                marked: true,
-                alike,
-                ..ASKED
-            };
-            let mut draw = draw.clone();
-            for moment in draw.iter_mut() {
-                if moment.level > Performer::SILENT {
-                    moment.level += ASKED.loud;
-                }
-                moment.bright += ASKED.brighter * ASKED.loud;
+        let marked = Asked {
+            marked: true,
+            ..ASKED
+        };
+        let mut truest = truest.clone();
+        for moment in truest.iter_mut() {
+            if moment.level > Performer::SILENT {
+                moment.level += ASKED.loud;
             }
-            assert!(sing(&NOTES, &marked, 6, usize::MAX) == hundredths(&draw));
+            moment.bright += ASKED.brighter * ASKED.loud;
         }
+        assert!(sing(&NOTES, &marked, 6, usize::MAX) == hundredths(&truest));
     }
 
     #[test]

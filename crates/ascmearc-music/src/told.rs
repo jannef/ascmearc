@@ -21,8 +21,6 @@ use crate::words::Sign;
 
 /// How many numbers say how loud a note is meant ([`marks`]).
 pub const MARKS: usize = 8;
-/// And how long the singer has rested, and will ([`TimedScore::rests`]).
-pub const RESTS: usize = 3;
 /// Seconds from which a note is long: only such a one is said to swing.
 const LONG: f32 = 1.0;
 /// dB that are 1 to a performer, and the most off its breath's middle that one is told of.
@@ -48,9 +46,6 @@ pub struct Usual {
     /// The dB of [`Written::gain`] that count as 0: a player's usual loudness, which is the
     /// dynamics' *mf*. Its lessons counted from the usual loudness of whom they had recorded.
     pub loud: f64,
-    /// Whether its lessons laid all notes equally loud: each is then told against the middle one of its
-    /// breath, not against `loud`, and a draw of it should lie as they did.
-    pub alike: bool,
     /// dB between a long note's loudest and softest moment, for a performer who is told of it ([`marks`]):
     /// a soloist swells more than those of a section. Such a one is told how loud a note begins; one without
     /// hears of its upper quarter, and of the hairpin under it.
@@ -89,26 +84,22 @@ pub fn loud(told: &[Told]) -> f32 {
 }
 
 /// What a performer whose lessons did so is told of the loudness of each note, dB as eighths: how far it lies
-/// over [`Usual::loud`], or over the middle one of its breath ([`Usual::alike`]); 1 for a loudness that is
-/// known; its rise; its swing ([`Usual::swing`]), and 1 for a long note whose swing is known or that has a
+/// over the middle one of its breath, for of the breath's own it hears nothing; 1 for a loudness that is known; its rise; its swing ([`Usual::swing`]), and 1 for a long note whose swing is known or that has a
 /// hairpin; and the first of the note before, the next, and the one after that, or its own where there is
 /// none. The rise is always 0: what a hairpin does under a note is laid on the performance
 /// ([`TimedScore::course`]), and would swell twice.
-pub fn marks(told: &[Told], usual: Usual) -> Vec<[f32; MARKS]> {
-    let loud = |t: &Told| usual.swing.map_or(t.upper, |_| t.loud);
-    let zero = match usual.alike {
-        true => middle(told.iter().map(loud).collect()),
-        false => 0.0,
-    };
-    let over = |t: &Told| (loud(t) - zero).clamp(-MOST, MOST) / DB;
+pub fn marks(told: &[Told], swing: Option<f32>) -> Vec<[f32; MARKS]> {
+    let loud = |t: &Told| swing.map_or(t.upper, |_| t.loud);
+    let middle = middle(told.iter().map(loud).collect());
+    let over = |t: &Told| (loud(t) - middle).clamp(-MOST, MOST) / DB;
     let one = |(k, t): (usize, &Told)| {
         let near = |by: isize| {
             let near = k.checked_add_signed(by).and_then(|k| told.get(k));
             over(near.unwrap_or(t))
         };
-        let long = t.note.off - t.note.on >= LONG && (usual.swing.is_some() || t.moves);
+        let long = t.note.off - t.note.on >= LONG && (swing.is_some() || t.moves);
         let long = f32::from(u8::from(long));
-        let swing = long * usual.swing.unwrap_or(0.0) / DB;
+        let swing = long * swing.unwrap_or(0.0) / DB;
         [over(t), 1.0, 0.0, swing, long, near(-1), near(1), near(2)]
     };
     told.iter().enumerate().map(one).collect()
@@ -182,23 +173,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             }
         };
         written.iter().zip(times).map(one).collect()
-    }
-
-    /// How long the voice rests before `breath` and after it, 1 for two seconds and more, and 1 for both
-    /// known: all 0 for its first and its last breath.
-    pub fn rests(&self, breath: &Breath) -> [f32; RESTS] {
-        let end = |b: &Breath| b.at + b.length as i64;
-        let others = || {
-            let all = (0..self.breaths()).filter_map(|k| self.breath(k));
-            all.filter(|b| b.channel == breath.channel)
-        };
-        let before = others().map(|b| end(&b)).filter(|end| *end <= breath.at);
-        let after = others().map(|b| b.at).filter(|at| *at >= end(breath));
-        let (Some(before), Some(after)) = (before.max(), after.min()) else {
-            return [0.0; RESTS];
-        };
-        let rest = |long: i64| (long as f64 / f64::from(self.rate())).min(2.0) as f32 / 2.0;
-        [rest(breath.at - before), rest(after - end(breath)), 1.0]
     }
 
     /// How the written loudness goes about its middle ([`loud`]) over `breath`, whose notes are `told`:

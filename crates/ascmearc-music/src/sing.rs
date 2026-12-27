@@ -17,7 +17,7 @@ use ascmearc_neural::{
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
 
-use crate::told::{MARKS, RESTS, Usual};
+use crate::told::{MARKS, Usual};
 
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
@@ -90,18 +90,26 @@ pub struct Artist {
     /// For words.
     pub mouth: Option<Mouth>,
     /// The performer's first numbers for how a note is meant, the same for every note; those of the
-    /// piece ([`crate::told::marks`], then [`TimedScore::rests`]) come after them, as many as its network
-    /// knows.
-    ///
-    /// [`TimedScore::rests`]: crate::TimedScore::rests
+    /// piece ([`crate::told::marks`]) come after them, as many as its network knows.
     pub manner: Vec<f32>,
-    /// How the performer is told of a piece's loudness.
+    /// What the performer counts a piece's loudness and swing from.
     pub zero: Usual,
     /// Semitones above what sounds that the performer hears and answers: those of a cello's from a violin's,
     /// where a violin's lessons are all that it had.
     pub higher: f32,
     /// dB that bring the artist to its place among the synthesiser's voices.
     pub gain: f64,
+    /// How loud a voice's loudest note is asked, in dB over the artist's middle; what that differs from
+    /// the piece's own loudness is made up in its sound. So every voice is played where the lessons had
+    /// most, whether the piece has it loud or soft: a network that is asked for more than it heard makes
+    /// noise. `None` for one that is asked as loud as the piece has it over [`Artist::zero`].
+    pub full: Option<f64>,
+    /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
+    /// artist of its name.
+    pub highest: f32,
+    /// Seconds by which an instrument's player is before or behind the others, now more and now less, and
+    /// by which each of its notes is for itself: the spread of both.
+    pub uneven: [f32; 2],
     /// The most seconds, up to [`APART`], that a breath begins before or after its time: singers
     /// who come in together are never quite together.
     pub apart: f64,
@@ -139,12 +147,15 @@ impl Artist {
             first: 0.0,
             moments: vec![moment; 20],
         };
-        (self.manner.len()..=self.manner.len() + MARKS + RESTS).contains(&line.manner.len())
+        (self.manner.len()..=self.manner.len() + MARKS).contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
-            && [self.zero.swing.unwrap_or(0.0), self.higher]
+            && self.zero.swing.is_none_or(f32::is_finite)
+            && [self.higher, self.uneven[0], self.uneven[1]]
                 .iter()
                 .all(|x| x.is_finite())
-            && [self.zero.loud, self.gain].iter().all(|x| x.is_finite())
+            && [self.zero.loud, self.gain, self.full.unwrap_or_default()]
+                .iter()
+                .all(|x| x.is_finite())
             && (0.0..=APART).contains(&self.apart)
             && Rehearsal::new(self, &line, 1).is_some()
             && Take::new(self, &line, &performance).is_some()
@@ -215,11 +226,9 @@ impl Rehearsal {
         // An hour in one breath is a mistake.
         let long = 100.0 * (end - first) + TAIL;
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
-        let marked = artist.performer.shape().manner > artist.manner.len();
         let asked = Asked {
             manner: &line.manner,
-            marked,
-            alike: marked && artist.zero.alike,
+            marked: artist.performer.shape().manner > artist.manner.len(),
             vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
