@@ -65,8 +65,9 @@
 #     voices               a list of voice ids
 #     gain                 dB added to those voices' notes (-60 to 12); optional
 #     gate                 their gate, exact (above 0, to 1); optional
-#     vibrato              how much of its own vibrato an artist (data/sounds/artists.toml) has on them, 0 to 1;
-#                          less where several sing together. Optional, 1 when left out; a patch keeps its own.
+#     vibrato              how much of its own vibrato an artist (data/sounds/artists.toml) has, 0 to 1; less
+#                          where several sing together. It holds past marks, until each voice's next expression
+#                          that names a vibrato: 1 ends it. Optional; a patch keeps its own.
 #                          One of the three is given
 #   [score.loop]           optional: without it the piece plays once
 #     from                 a bar line: the loop runs from here to the end of the piece
