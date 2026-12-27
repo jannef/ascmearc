@@ -1166,6 +1166,18 @@ A verdict is ours less the recording, and ours follows the told pitch while a si
 Noise made 8 and 18 dB weaker is read as 7 to 8.3 and 16.9 to 18.2 weaker by all of them. **So the judge's ruler decides, for today's voice and the new one alike, and bar 5 stays as written;** what 0.95 lacks in men is real. The lessons' measure is right where it teaches, on held notes, but is no judge of moving ones. What this test leaves
 out: a room's echo, and partials that move each by itself; both are in recordings and read as noise by either ruler.
 
+*And a room's echo?* (28.12., 01:01, `echo.py`; asked by the coordinator.) It can be a good part of what our men lack. Three of the made-up low voices, dry and with an echo; dB that the judge's ruler reads more at 0.2 to 1.2, 1.2 to 3, and 3 to 6 kHz, the noise 20 dB under the tone:
+
+| echo: dies away by 60 dB in, its strength under the voice | held notes | changes of note | 0.1 s after a breath's end |
+|---|---|---|---|
+| 0.3 s, -20 dB | 0.2, 0.8, 1.6 | 1.3, 1.7, 1.3 | -48 dB |
+| 0.3 s, -12 dB | 1.1, 3.5, 5.7 | 4.7, 5.9, 5.4 | -40 |
+| 0.5 s, -20 dB | 0.4, 1.2, 1.8 | 1.6, 2.2, 1.5 | -37 |
+| 0.5 s, -12 dB | 1.8, 4.7, 6.1 | 5.7, 7.0, 5.5 | -29 |
+
+With noise 30 dB under the tone the same echoes add 1.5 to 14 dB, with 12 dB at most 2.4. The real men's recordings lie 31 dB under the note 0.1 s after a breath's end and no lower at 0.3 s (4 men; the driest -38, the wettest -18): there the room's own noise is reached, so an echo of up to about 0.5 s and -12 dB could be in them, and how strong it is
+cannot be read so. So of the 4.8 dB that men lack on held notes at 1.2 to 3 kHz, 1 to 5 may be the room's, and not a fault of the teaching; at changes of note 1 to 6 of the 8 to 9 at 0.2 to 1.2 kHz. Today's voice is read against the same recordings, and the bar stays.
+
 *Does today's voice do it, with our singers' own numbers?* (10:10) **No, none of the nine.** All nine artists of the first scenes share one set of standing noises (0.4488, -0.4167, 0.2091, -0.2852), and each has one player, whose copies repeat the same sound: there is no spread of them to go wrong. Sung by the game's own code with its networks, tapped before the consonants and before
 the limiter: every sung line that has an artist (scenes of the Rhinemaidens, Alberich, the gold, Valhalla, the rainbow bridge, Wotan's farewell and his magic fire), and for each a set of slow arpeggios and held lowest and highest notes over his or her stage range, five vowels, pp, mf, and ff; 2.2 hours. How far a 5 ms lies over what real takes have for the loudness asked (`tapped.py`):
 
