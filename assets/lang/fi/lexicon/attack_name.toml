@@ -109,7 +109,6 @@
 "draugr.0" = "isku/1"
 "draugr_lord.0" = "isku/1"
 "dread_lord.0" = "isku/1"
-"dread_wraith.0" = "kosketus/39"
 "dread_wyrm.0" = { word = "kynsi/28", many = true }
 "dretch.0" = { word = "kynsi/28", many = true }
 "drow_blademaster.0" = { word = "kaksois|sapeli/6", many = true }
@@ -123,7 +122,6 @@
 "duergar_spider_rider.0" = "hämähäkin puraisu/2"
 "earth_elemental.0" = "nyrkki/5*A"
 "elder_troll.0" = { word = "kynsi/28", many = true }
-"elder_vampire.0" = "puraisu/2"
 "eldest_vampire.0" = "puraisu/2"
 "ember_beetle.0" = "puraisu/2"
 "erinyes.0" = "terä/10"
@@ -148,8 +146,6 @@
 "ghost.0" = "kosketus/39"
 "ghost_dragon.0" = "puraisu/2"
 "ghost_lord.0" = "kosketus/39"
-"ghoul_king.0" = { word = "kynsi/28", many = true }
-"ghoul_lord.0" = { word = "kynsi/28", many = true }
 "giant_centipede.0" = "puraisu/2"
 "giant_frog.0" = "puraisu/2"
 "giant_leech.0" = "imu|suu/18"
@@ -164,7 +160,6 @@
 "grave_knight.0" = "isku/1"
 "grave_worm.0" = "puraisu/2"
 "great_boar.0" = { word = "syöksy|hammas/41*H", many = true }
-"greater_shadow.0" = "kosketus/39"
 "green_hag.0" = { word = "kynsi/28", many = true }
 "grundwyrgen.0" = "kynsi/28"
 "grundwyrgen.1" = "kynsi/28"
@@ -274,8 +269,6 @@
 "mimic_60.0" = "vale|jalka/9*D"
 "mud_golem.0" = "nyrkki/5*A"
 "mummy.0" = "nyrkki/5*A"
-"mummy_king.0" = "nyrkki/5*A"
-"mummy_lord.0" = "nyrkki/5*A"
 "mummy_priest.0" = "kosketus/39"
 "nalfeshnee.0" = "puraisu/2"
 "night_hag.0" = { word = "kynsi/28", many = true }
@@ -353,6 +346,5 @@
 "wormhost.0" = "nyrkki/5*A"
 "wormlord.0" = "kosketus/39"
 "wraith.0" = "kosketus/39"
-"wraith_lord.0" = "kosketus/39"
 "yeth_hound.0" = "puraisu/2"
 "zombie.0" = "nyrkki/5*A"

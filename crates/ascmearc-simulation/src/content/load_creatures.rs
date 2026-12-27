@@ -261,8 +261,9 @@ impl Content {
                 factions: self.creature_factions(&spec).map_err(err)?,
                 vision: spec.vision.map(Ref::id),
             };
-            // An aura's words are lines of data, said by their keys.
-            if let Some(aura) = (resolved.presence.aura.as_ref()).filter(|_| i < own) {
+            // An aura's words are lines of data, said by their keys; a rank's are its entry's.
+            let worded = i < own && spec.ranked.is_none();
+            if let Some(aura) = (resolved.presence.aura.as_ref()).filter(|_| worded) {
                 let line = |text: &str| Template::Line(Line::parse(text));
                 (self.english).add_data_line(touch_key(&spec.id, false), line(&aura.touch));
                 if let Some(unseen) = &aura.unseen {

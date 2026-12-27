@@ -669,7 +669,7 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
     for def in content.disease_defs() {
         add(disease_recovered(&def.id), &def.recovered);
     }
-    for def in content.creature_defs() {
+    for def in content.worded_creatures() {
         if let Some(message) = def.on_eat.as_ref().and_then(|o| o.message.as_ref()) {
             add(on_eat(&def.id), message);
         }

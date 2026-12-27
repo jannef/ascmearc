@@ -996,15 +996,6 @@ you = { text = "isket", of = "a456c7" }
 [dread_lord.on_eat]
 message = { text = "Kylmää lihaa ruostuneessa kuoressa.", of = "f9bd48" }
 
-[dread_wraith]
-first_sight = { text = "Kauhuhaamu. Haudankin kylmyys kaihtaa sitä.", of = "5bb422" }
-touch = { text = "{subject:Ela} huokuu kylmyyttä.", of = "750076" }
-unseen = { text = "Vilunväre hiipii ylitsesi.", of = "2f4ff5" }
-
-[dread_wraith.attack.0]
-verb = { text = "koskettaa", of = "883c7f" }
-you = { text = "kosketat", of = "8989b1" }
-
 [dread_wyrm.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
@@ -1095,6 +1086,9 @@ you = { text = "jyskytät", of = "095c21" }
 [earth_elemental.throw]
 verb = { text = "sinkoaa", of = "29f535" }
 
+[elder_nosferatu]
+first_sight = { text = "Muinainen nosferatu. Se on ravinnut itseään vuosisatoja, eikä ole kylläinen.", of = "9ccd0e" }
+
 [elder_troll.attack.0]
 verb = { text = "raastaa", of = "fcd7fc" }
 you = { text = "raastat", of = "a8548e" }
@@ -1102,15 +1096,8 @@ you = { text = "raastat", of = "a8548e" }
 [elder_troll.on_eat]
 message = { text = "Sinua vanhempaa, ja sitkeämpää.", of = "617f81" }
 
-[elder_vampire]
-first_sight = { text = "Vanha vampyyri. Se on ravinnut itseään vuosisatoja, eikä ole kylläinen.", of = "c7bcfa" }
-
-[elder_vampire.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[elder_vampire.on_eat]
-message = { text = "Kylmää, ja täynnä vuosisatojen vierasta verta.", of = "e70ac7" }
+[elder_wraith]
+first_sight = { text = "Haamuruhtinas. Haudan kylmyys kulkee sen rinnalla.", of = "083146" }
 
 [eldest_vampire]
 first_sight = { text = "Vampyyreista vanhin. Vanhempi kuin kukkulat, ja nälkäisempi.", of = "7f763d" }
@@ -1271,20 +1258,6 @@ first_sight = { text = "Aaveruhtinas. Terät kulkevat sen läpi kuin savun.", of
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
 
-[ghoul_king.attack.0]
-verb = { text = "kynsii", of = "46f960" }
-you = { text = "kynsit", of = "25052a" }
-
-[ghoul_king.on_eat]
-message = { text = "Raatoa, joka on elänyt raadolla, joka on elänyt raadolla.", of = "e562c2" }
-
-[ghoul_lord.attack.0]
-verb = { text = "kynsii", of = "46f960" }
-you = { text = "kynsit", of = "25052a" }
-
-[ghoul_lord.on_eat]
-message = { text = "Raatoa, joka on elänyt raadolla, joka on elänyt raadolla.", of = "e562c2" }
-
 [giant_centipede.attack.0]
 verb = { text = "puree", of = "bd3846" }
 you = { text = "puret", of = "624b7b" }
@@ -1397,9 +1370,8 @@ message = { text = "Villisianlihaa, ja paljon.", of = "24975e" }
 [greater_shadow]
 first_sight = { text = "Suuri varjo. Sen kosketus imee sinusta voimat.", of = "251b32" }
 
-[greater_shadow.attack.0]
-verb = { text = "koskettaa", of = "883c7f" }
-you = { text = "kosketat", of = "8989b1" }
+[greater_wraith]
+first_sight = { text = "Kauhuhaamu. Haudankin kylmyys kaihtaa sitä.", of = "5bb422" }
 
 [green_hag.attack.0]
 verb = { text = "kynsii", of = "46f960" }
@@ -1971,20 +1943,6 @@ you = { text = "moukaroit", of = "ac2fdb" }
 
 [mummy.on_eat]
 message = { text = "Pölyä ja pihkaa.", of = "eaecae" }
-
-[mummy_king.attack.0]
-verb = { text = "moukaroi", of = "0f02ed" }
-you = { text = "moukaroit", of = "ac2fdb" }
-
-[mummy_king.on_eat]
-message = { text = "Pölyä, pihkaa ja kadonneen kuningaskunnan kultaa.", of = "20bd68" }
-
-[mummy_lord.attack.0]
-verb = { text = "moukaroi", of = "0f02ed" }
-you = { text = "moukaroit", of = "ac2fdb" }
-
-[mummy_lord.on_eat]
-message = { text = "Pölyä, pihkaa ja lehtikultaa.", of = "443d40" }
 
 [mummy_priest.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
@@ -2579,15 +2537,6 @@ touch = { text = "{subject:Ela} huokuu kylmyyttä.", of = "750076" }
 unseen = { text = "Vilunväre hiipii ylitsesi.", of = "2f4ff5" }
 
 [wraith.attack.0]
-verb = { text = "koskettaa", of = "883c7f" }
-you = { text = "kosketat", of = "8989b1" }
-
-[wraith_lord]
-first_sight = { text = "Haamuruhtinas. Haudan kylmyys kulkee sen rinnalla.", of = "083146" }
-touch = { text = "{subject:Ela} huokuu kylmyyttä.", of = "750076" }
-unseen = { text = "Vilunväre hiipii ylitsesi.", of = "2f4ff5" }
-
-[wraith_lord.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
 

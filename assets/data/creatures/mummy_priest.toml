@@ -37,3 +37,33 @@ name = "touch"
 verb = "touches"
 to_hit = 3
 on_hit = [{ disease = "mummy_rot", chance = 15 }]
+# A lord of the old tombs, wrapped in gilded linen and laid down with his treasure.
+[[creature.rank]]
+id = "greater"
+name = "mummy lord"
+level = 36
+fg = "#e0b040"
+shine = 0.4
+facets = 4
+weight = 45000
+to_hit = 5
+speed = 1050
+loot = 19
+protection = 3
+spells = ["fear", "blight", "grave_spear"]
+# The first of the tombs' lords, laid down with a kingdom's treasure. In no dungeon's population yet.
+[[creature.rank]]
+id = "elder"
+name = "mummy king"
+level = 56
+fg = "#f0c838"
+shine = 0.4
+facets = 4
+weight = 50000
+to_hit = 7
+speed = 1150
+footsteps = 70
+loot = 100
+protection = 5
+spells = ["fear", "flame", "grave_spear"]
+on_hit = [{ disease = "mummy_rot", chance = 35 }]
