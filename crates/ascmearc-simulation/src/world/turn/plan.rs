@@ -126,7 +126,10 @@ impl World {
             (Ability::Class(ClassActive::Charge), Aimed::Cell(at)) => {
                 self.may_charge(by, at).map(|_| ())
             }
-            (Ability::Class(ClassActive::WarCry), Aimed::Nothing) => Ok(()),
+            (
+                Ability::Class(ClassActive::Rage | ClassActive::WarCry) | Ability::Vigour,
+                Aimed::Nothing,
+            ) => Ok(()),
             (Ability::Intimidate, Aimed::Cell(at)) => self.may_threaten(by, at).map(|_| ()),
             _ => Err(msg::classes::NO_SUCH_ABILITY.into()),
         }
@@ -169,6 +172,7 @@ impl World {
                 }
             }
             (Ability::Class(active), Aimed::Nothing) => return self.class_deed(by, active, events),
+            (Ability::Vigour, _) => return self.vigour(by, events),
             (Ability::Intimidate, Aimed::Cell(at)) => {
                 if let Ok(foe) = self.may_threaten(by, at) {
                     return self.threaten(by, foe, events);

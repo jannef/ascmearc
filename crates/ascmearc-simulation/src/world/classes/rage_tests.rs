@@ -4,7 +4,7 @@
 
 use super::class_active_tests::{hall, in_hall, world_in};
 use crate::stats::Stat;
-use crate::test_support::{Noticed, beside, draws, rig_check, times_said};
+use crate::test_support::{Noticed, beside, draws, rig_check, rig_trial, run, texts, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -76,6 +76,27 @@ fn a_creature_that_can_rage_does_too() {
     w.hurt(id, damage, Harm::Actor(player), &mut Vec::new());
     let raging = content.status_id("raging").expect("raging");
     assert!(w.state.actors[&id].effects.has(raging));
+}
+
+/// It is told after the blow that set it loose.
+#[test]
+fn a_creature_s_unwilled_rage_is_told_after_the_blow() {
+    let mut w = in_hall("warrior");
+    let id = beside(&mut w, "orc+berserker", Dir::E, 24, Noticed::Each);
+    // Not its turn for a while: it does not choose to rage.
+    w.state.actors.get_mut(&id).expect("it").energy = -100_000;
+    let raging = w.content().status_id("raging").expect("raging");
+    rig_trial(
+        &mut w,
+        |w| run(w, "move:E"),
+        |w, _| (w.state.actors.get(&id)).is_some_and(|a| a.effects.has(raging)),
+    );
+    run(&mut w, "move:E");
+    let line = "The orc berserker flies into a rage!";
+    assert_eq!(times_said(&w, line), 1);
+    let said = texts(&w);
+    let at = said.iter().position(|t| t == line).expect("told");
+    assert!(said[at - 1].starts_with("You "), "{said:?}");
 }
 
 #[test]

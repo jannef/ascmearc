@@ -102,7 +102,7 @@ impl World {
         self.look_round();
         // No foe in view: the fight is over for the player.
         if !self.state.player().mind.is_empty() && self.hostiles_in_view().is_empty() {
-            self.player_mut().mind.forget_fight();
+            self.player_mut().forget_fight();
         }
         // An unseen shadow come near (`unseen.rs`).
         if !draught && self.perception.draught() {
@@ -412,8 +412,10 @@ impl World {
                     let who = self.called_phrase(me);
                     let line = match ability {
                         Ability::Class(ClassActive::Charge) => msg::creatures::CHARGES.into(),
+                        Ability::Class(ClassActive::Rage) => msg::creatures::FLIES_INTO_RAGE.into(),
                         Ability::Class(ClassActive::WarCry) => msg::creatures::ROARS_FURY.into(),
                         Ability::Intimidate => msg::creatures::UTTERS_THREAT.into(),
+                        Ability::Vigour => msg::creatures::GETS_SECOND_WIND.into(),
                         Ability::Weapon(_, id) => Msg::new(msg::creatures::USES_TECHNIQUE)
                             .role("ability", content.weapon_ability_phrase(id)),
                         _ => Msg::new(msg::creatures::USES_TECHNIQUE)
