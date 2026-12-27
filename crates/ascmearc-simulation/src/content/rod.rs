@@ -18,7 +18,7 @@
 
 use super::spell_ladder::{Ladder, Unit};
 use super::table::{Ref, Table};
-use super::{Content, ContentError, StatusDef, StatusId, TrapNoise};
+use super::{Content, ContentError, Purpose, StatusDef, StatusId, Tags, TrapNoise};
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::Stats;
 use serde::Deserialize;
@@ -95,6 +95,9 @@ pub struct RodEffect {
     /// The noise it makes where it goes off (a burst's centre, a line's or a bolt's user).
     pub noise: Option<TrapNoise>,
     pub does: RodDoes,
+    /// What it is for, by which a creature that carries the rod chooses it
+    /// (`world/creatures/carried.rs`).
+    pub purpose: Purpose,
 }
 
 super::table::record!(RodEffect = "rod effect");
@@ -147,6 +150,9 @@ struct RodEffectSpec {
     severity: Option<u16>,
     up_to_level: Option<u8>,
     difficulty: Option<i32>,
+    #[serde(default)]
+    tags: Tags,
+    player_only: Option<String>,
 }
 
 /// `[rod_effect.grows]` as written: the reach's ladder.
@@ -247,6 +253,7 @@ fn resolve(spec: RodEffectSpec, content: &Content) -> Result<RodEffect, String> 
             }
         }
     };
+    let purpose = Purpose::new(spec.tags, spec.player_only)?;
     Ok(RodEffect {
         id: spec.id,
         name: spec.name,
@@ -257,6 +264,7 @@ fn resolve(spec: RodEffectSpec, content: &Content) -> Result<RodEffect, String> 
         radius,
         noise: spec.noise,
         does,
+        purpose,
     })
 }
 
@@ -275,7 +283,8 @@ mod tests {
     fn reach_is_the_range_below_the_ladder_then_the_rung_reached() {
         let effects = read(
             "[[rod_effect]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\nshape = \"bolt\"\n\
-             range = 3\ngrows.range = \"willpower 14 5, 18 9\"\nkind = \"teleport\"\n",
+             range = 3\ngrows.range = \"willpower 14 5, 18 9\"\nkind = \"teleport\"\n\
+             tags = [\"flee\"]\n",
         )
         .expect("valid");
         let effect = &effects[0];
@@ -296,7 +305,8 @@ mod tests {
 
     #[test]
     fn malformed_effects_are_refused() {
-        let base = "[[rod_effect]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\n";
+        let base =
+            "[[rod_effect]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\ntags = [\"flee\"]\n";
         let cases = [
             (
                 "shape = \"cone\"\nrange = 3\nkind = \"teleport\"",

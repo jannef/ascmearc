@@ -72,6 +72,11 @@ pub(in crate::world) enum Plan {
         item: usize,
         at: ReadTarget,
     },
+    /// Use the wand or the rod at this position in its pack, at a cell (`magic/zap.rs`).
+    Zap {
+        item: usize,
+        at: Pos,
+    },
     /// Drink a potion it carries, or one at its feet (`health/potion.rs`).
     Drink(Meal),
     Step(Dir),
@@ -101,6 +106,7 @@ impl World {
                         | Plan::Breathe { .. }
                         | Plan::Use { .. }
                         | Plan::Read { .. }
+                        | Plan::Zap { .. }
                         | Plan::Drink(_)
                 )
         );
@@ -117,6 +123,7 @@ impl World {
             Plan::Cast { spell, at } => self.cast_at(id, (spell, at), events),
             Plan::Use { ability, aim } => self.use_ability(id, ability, aim, events),
             Plan::Read { item, at } => self.read_scroll(id, item, at, events),
+            Plan::Zap { item, at } => self.zaps(id, item, at, events),
             Plan::Drink(meal) => self.drink_potion(id, meal, events),
             Plan::Step(dir) => self.step_or_wait(id, dir, events).1,
             Plan::Patrol => self.patrol(id, events),

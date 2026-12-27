@@ -36,12 +36,13 @@ use crate::world::{Actor, ActorId, World};
 impl World {
     /// What creature `id` does to fight `target` on `at`: an attack or a step toward one
     /// ([`World::attack_or_close`]), or an ability in its place (module docs); but first a potion
-    /// it needs (`draught.rs`), or a scroll that suits the moment (`scroll.rs`).
+    /// it needs (`draught.rs`), or a scroll, a wand, or a rod
+    /// that suits the moment (`carried.rs`).
     pub(in crate::world) fn fight(&mut self, id: ActorId, target: ActorId, at: Pos) -> Plan {
         if let Some(item) = self.draught_for(id, at) {
             return Plan::Drink(Meal::Pack(item));
         }
-        if let Some(plan) = self.scroll_for(id, target, at) {
+        if let Some(plan) = self.magic_carried(id, target, at) {
             return plan;
         }
         let plan = self.attack_or_close(id, target, at);

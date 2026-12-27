@@ -65,7 +65,7 @@
 //! the kinds only they cast.
 //!
 //! A scroll read and a wand used cast through the same path at their own rungs, paid by the
-//! scroll or a charge instead of mana ([`World::read_scroll`], [`World::wand_cast`]).
+//! scroll or a charge instead of mana ([`World::read_scroll`], [`World::zaps`]).
 //!
 //! A cast is refused, taking no time and no mana, without the spell, without the mana, without its
 //! material, without the cell it asks, and where it cannot go (out of range, no one there to hex or touch, a
@@ -86,7 +86,7 @@ use crate::action::{AttackKind, Event, ReadTarget, SpellCast, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::{
     Component, Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellId,
-    SpellPurpose, SpellScroll, StatusId, Trait, TrapNoise, merge_rider,
+    SpellPurpose, SpellScroll, StatusId, Trait, TrapNoise, Wand, merge_rider,
 };
 use crate::damage::{Damage, Kinds};
 use crate::dice::Roll;
@@ -195,9 +195,8 @@ impl World {
                 });
             }
         }
-        let mana = me.spell_base(content, def);
         let at = cast_aim(def, target, &format!("use:{name}"), me.pos)?;
-        let cast = Cast::settle(me, content, (spell, def), Pay::Mana(mana));
+        let cast = Cast::settle(me, content, (spell, def), Pay::Mana);
         self.may_go_off(&cast, at)?;
         Ok((spell, at))
     }
@@ -215,11 +214,11 @@ impl World {
         let content = self.content.clone();
         let def = content.spell(spell);
         let me = &self.state.actors[&id];
-        let mana = Pay::Mana(me.spell_base(&content, def));
-        let cast = Cast::settle(me, &content, (spell, def), mana);
+        let mana = me.spell_base(&content, def);
+        let cast = Cast::settle(me, &content, (spell, def), Pay::Mana);
         let players = id == self.state.player;
         let price = self.cast_price(id, def);
-        let goes_off = self.pay_cast(&cast);
+        let goes_off = self.pay_cast(&cast, mana);
         // Whom it is cast at, before it goes off: they may fall or move by it.
         let (here, cell) = (self.state.actors[&id].pos, self.aimed_cell(id, at));
         let on = (self.state.actor_at(&self.state.current_level, cell)).map(|a| a.id);
@@ -268,41 +267,13 @@ impl World {
         self.echo_cast(cast, events);
     }
 
-    /// The player uses the wand in inventory stack `item`, which casts `spell` at its own
-    /// `rungs` at cell `at`: the cast path's, paid by a
-    /// charge, not mana, and never refused for what the player knows or holds. Whether it went
-    /// off (`false`: no charge used, no time).
-    pub(super) fn wand_cast(
-        &mut self,
-        item: usize,
-        (spell, rungs): (SpellId, u8),
-        at: Pos,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let content = self.content.clone();
-        let def = content.spell(spell);
-        let pay = Pay::Wand(item, rungs);
-        let cast = Cast::settle(self.state.player(), &content, (spell, def), pay);
-        self.perform(&cast, ReadTarget::Cell(at), events)
-    }
-
-    /// The player casts `cast` at `target`, once nothing refuses it ([`World::may_go_off`]): it
-    /// is paid for, said, and does what its kind does. Whether it was cast; else it is said why
-    /// not, and nothing is spent.
-    pub(super) fn perform(
-        &mut self,
-        cast: &Cast<'_>,
-        target: ReadTarget,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        if let Err(why) = self.may_go_off(cast, target) {
-            self.say(why);
-            return false;
+    /// The player's `echo` goes off once more at `target`, unless something refuses it
+    /// ([`World::may_go_off`]), which is said.
+    pub(super) fn perform(&mut self, echo: &Cast<'_>, target: ReadTarget, events: &mut Vec<Event>) {
+        match self.may_go_off(echo, target) {
+            Err(why) => self.say(why),
+            Ok(()) => self.goes_off(echo, target, events),
         }
-        if self.pay_cast(cast) {
-            self.goes_off(cast, target, events);
-        }
-        true
     }
 
     /// The cell `by`'s cast at `target` goes to: its own for one on a stack.
@@ -371,25 +342,17 @@ impl World {
         }
     }
 
-    /// Pays for `cast` as nothing refuses it any more: the caster's mana, then its Spellcraft
-    /// check (`miscast.rs`), whose miscast is kept on the cast, or the wand's charge. Whether it
-    /// goes off: a cast that fizzles does not, and the caller ends it there, its time spent and
-    /// nothing else.
+    /// Pays for `cast`, its caster's own, as nothing refuses it any more: `mana`, then its
+    /// Spellcraft check (`miscast.rs`), whose miscast is kept on the cast. Whether it goes off: a
+    /// cast that fizzles does not, and the caller ends it there, its time spent and nothing else.
     #[must_use]
-    pub(in crate::world) fn pay_cast(&mut self, cast: &Cast<'_>) -> bool {
-        match cast.pay {
-            Pay::Mana(mana) => {
-                if !self.spend_mana(cast.by, mana) || self.check_cast(cast.by, cast) {
-                    return false;
-                }
-                // Its material, once it is sure to go off (`material.rs`).
-                if let Some(material) = cast.def.material {
-                    self.spend_material(cast.by, material);
-                }
-            }
-            Pay::Wand(item, _) => self.use_charge(item),
-            // The scroll was read (`read.rs`), the flask broke as it landed (`flask.rs`).
-            Pay::Scroll(_) | Pay::Flask | Pay::Power | Pay::Echo => {}
+    fn pay_cast(&mut self, cast: &Cast<'_>, mana: ManaPrice) -> bool {
+        if !self.spend_mana(cast.by, mana) || self.check_cast(cast.by, cast) {
+            return false;
+        }
+        // Its material, once it is sure to go off (`material.rs`).
+        if let Some(material) = cast.def.material {
+            self.spend_material(cast.by, material);
         }
         true
     }
@@ -401,7 +364,7 @@ impl World {
     /// that rolls no attack, out of armour that hinders casting, trains no style. A scroll read
     /// or a wand used trains nothing.
     fn practise_cast(&mut self, cast: &Cast<'_>) {
-        if !matches!(cast.pay, Pay::Mana(_)) || self.state.death.is_some() {
+        if !matches!(cast.pay, Pay::Mana) || self.state.death.is_some() {
             return;
         }
         let player = self.state.player;
@@ -929,12 +892,12 @@ impl World {
 /// Who pays for a cast.
 #[derive(Clone, Copy, Debug)]
 enum Pay {
-    /// The caster's mana: what it gives [`World::spend_mana`].
-    Mana(ManaPrice),
+    /// The caster's mana ([`World::pay_cast`]).
+    Mana,
     /// A scroll, read out before the cast, which casts at these rungs.
     Scroll(u8),
-    /// A charge of the wand in this inventory stack, which casts at these rungs.
-    Wand(usize, u8),
+    /// A charge of a wand, spent before the cast, which casts at these rungs.
+    Wand(u8),
     /// A flask, thrown and shattered (`flask.rs`): gone before the cast.
     Flask,
     /// A power of the data, free (`free_spell.rs`).
@@ -948,9 +911,9 @@ impl Pay {
     /// Who casts a spell paid so, for its rung: its own cast, or a scroll's or wand's rungs.
     fn cast_by(self) -> CastBy {
         match self {
-            Pay::Mana(_) | Pay::Flask | Pay::Power | Pay::Echo => CastBy::Own,
+            Pay::Mana | Pay::Flask | Pay::Power | Pay::Echo => CastBy::Own,
             Pay::Scroll(rungs) => CastBy::Scroll(rungs),
-            Pay::Wand(_, rungs) => CastBy::Wand(rungs),
+            Pay::Wand(rungs) => CastBy::Wand(rungs),
         }
     }
 }
@@ -997,7 +960,7 @@ impl<'c> Cast<'c> {
     /// for one aimed as an item is, by Dexterity: a scroll and a wand.
     pub(in crate::world) fn own_skills(&self) -> Option<AttackSkills> {
         match self.pay {
-            Pay::Mana(_) | Pay::Echo => Some(self.skills),
+            Pay::Mana | Pay::Echo => Some(self.skills),
             Pay::Power => Some(AttackSkills::default()),
             Pay::Scroll(..) | Pay::Wand(..) | Pay::Flask => None,
         }
@@ -1013,7 +976,7 @@ impl<'c> Cast<'c> {
     pub(in crate::world) fn noise(&self) -> Option<TrapNoise> {
         (self.def.look.noise).filter(|n| match self.pay {
             Pay::Flask => false,
-            Pay::Mana(_) => n.sound != SoundKind::Chanting,
+            Pay::Mana => n.sound != SoundKind::Chanting,
             Pay::Scroll(..) | Pay::Wand(..) | Pay::Power | Pay::Echo => true,
         })
     }
@@ -1036,6 +999,12 @@ impl<'c> Cast<'c> {
     pub(super) fn of_scroll(reader: &Actor, content: &'c Content, scroll: &SpellScroll) -> Self {
         let spell = (scroll.spell, content.spell(scroll.spell));
         Self::settle(reader, content, spell, Pay::Scroll(scroll.rungs))
+    }
+
+    /// `user`'s cast of the spell of `wand` at `rung`, its own, which a charge pays for.
+    pub(super) fn of_wand(user: &Actor, content: &'c Content, wand: Wand, rung: u8) -> Self {
+        let spell = (wand.spell, content.spell(wand.spell));
+        Self::settle(user, content, spell, Pay::Wand(rung))
     }
 
     /// `caster`'s own spell once more, by its miscast (`miscast.rs`) or its bargain (`echo.rs`).

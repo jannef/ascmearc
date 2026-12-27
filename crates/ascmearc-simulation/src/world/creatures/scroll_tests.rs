@@ -1,4 +1,4 @@
-//! A creature reads the scrolls it carries (`scroll.rs`), by the player's own code
+//! A creature reads the scrolls it carries (`carried.rs`), by the player's own code
 //! (`magic/read.rs`), choosing as it chooses a spell of its own; the player who sees it learns the
 //! scroll.
 
@@ -48,7 +48,7 @@ const WELL: (i32, u8, u8) = (100, 40, 255);
 
 /// Which of its pack `id` would read now, and at which cell.
 fn chosen(w: &World, id: ActorId) -> Option<(usize, Pos)> {
-    match w.scroll_for(id, w.state.player, w.player_pos())? {
+    match w.magic_carried(id, w.state.player, w.player_pos())? {
         Plan::Read {
             item,
             at: ReadTarget::Cell(at),

@@ -14,3 +14,4 @@ status = "frightened"
 severity = 3
 up_to_level = 20
 difficulty = 17
+tags = ["hinder", "area", "magic"]

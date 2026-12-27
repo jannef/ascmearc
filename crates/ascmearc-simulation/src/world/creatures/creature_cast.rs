@@ -33,8 +33,8 @@
 //! creature.
 //!
 //! **Area spells are paced**: having chosen one that harms (a burst, a cone, a line, or Chain
-//! lightning's arcs; `creature_spells.rs::harms_an_area`), a scroll's too, it chooses no other for
-//! `[creature_area_spell]` seconds of `data/rules/tuning.toml`, or until the fight is over for it
+//! lightning's arcs; `creature_spells.rs::harms_an_area`), a scroll's or a wand's too, it chooses
+//! no other for `[creature_area_spell]` seconds of `data/rules/tuning.toml`, or until the fight is over for it
 //! ([`crate::world::turn::actor::Mind::no_area_until`]). It is a choice, no rule of casting.
 //!
 //! An `attack` spell's roll adds its level's quarter, as its natural attacks do
@@ -49,7 +49,8 @@
 
 use crate::ability::{Ability, Fit};
 use crate::content::{
-    LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Tag, Trait, harms_an_area,
+    LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, StatusId, Tag, Tags, Trait,
+    harms_an_area,
 };
 use crate::fov::radius2;
 use crate::geom::Pos;
@@ -61,15 +62,49 @@ use crate::world::magic::spell::{burst_cells, cone_cells};
 use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, World};
 
-/// What a spell is cast for, the most pressing first.
+/// What a spell or a rod is used for, the most pressing first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Moment {
     /// Someone is badly hurt.
     Hurt,
+    /// It is badly hurt, and would get away.
+    Away,
     /// Before the first blow.
     Before,
     /// Against the foe.
     Blow,
+}
+
+impl Moment {
+    /// What one with these `tags` is for; `None` for what no fight asks for.
+    pub(super) fn of(tags: Tags) -> Option<Self> {
+        let any = |of: &[Tag]| of.iter().any(|&tag| tags.has(tag));
+        if tags.has(Tag::Heal) {
+            Some(Self::Hurt)
+        } else if any(&[Tag::Strengthen, Tag::Guard]) {
+            Some(Self::Before)
+        } else if any(&[Tag::Melee, Tag::Ranged, Tag::Hinder]) {
+            Some(Self::Blow)
+        } else {
+            tags.has(Tag::Flee).then_some(Self::Away)
+        }
+    }
+
+    /// Whether it asks that `me` be below half its hit points, and it is not.
+    pub(super) fn too_well(self, me: &Actor) -> bool {
+        matches!(self, Self::Hurt | Self::Away) && me.hp * 2 >= me.max_hp()
+    }
+}
+
+/// How a spell or a rod's effect goes from its user to the one it is aimed at.
+pub(super) struct Way {
+    pub shape: Shape,
+    /// It flies past whoever stands between (Magic missile).
+    pub seeking: bool,
+    /// It goes off about its user.
+    pub about: bool,
+    pub range: i32,
+    pub radius: i32,
 }
 
 impl World {
@@ -100,12 +135,12 @@ impl World {
 
     /// Whether a creature's spell goes off where creature `id` stands: none on the overworld or in
     /// a unique's silence.
-    pub(super) fn spells_go(&self, id: ActorId) -> bool {
+    fn spells_go(&self, id: ActorId) -> bool {
         self.state.current().kind() != LevelKind::Overworld && !self.hushed(id)
     }
 
-    /// Whether `me` considers `spell` now, its own or a scroll's: one creatures cast, and no
-    /// harmful area spell too soon after another (module docs).
+    /// Whether `me` considers `spell` now, its own, a scroll's, or a wand's: one creatures
+    /// cast, and no harmful area spell too soon after another (module docs).
     pub(super) fn considers(&self, me: &Actor, spell: SpellId) -> bool {
         let paced = (me.mind.no_area_until).is_some_and(|until| self.state.time < until);
         !(paced && harms_an_area(self.content.spell(spell)))
@@ -142,20 +177,11 @@ impl World {
         let me = &self.state.actors[&id];
         let def = self.content.spell(spell);
         let (tags, _) = Ability::Spell(spell).purpose(&self.content);
-        let moment = if tags.has(Tag::Heal) {
-            Moment::Hurt
-        } else if tags.has(Tag::Strengthen) || tags.has(Tag::Guard) {
-            Moment::Before
-        } else if [Tag::Melee, Tag::Ranged, Tag::Hinder].map(|t| tags.has(t)) != [false; 3] {
-            Moment::Blow
-        } else {
-            return None;
-        };
+        let moment = Moment::of(tags)?;
         let on = match def.kind {
             SpellPurpose::Buff => {
                 let (status, _) = def.effect.laid()?;
-                let hurt = moment != Moment::Hurt || me.hp * 2 < me.max_hp();
-                (hurt && !me.effects.has(status)).then_some(id)
+                (!moment.too_well(me) && !me.effects.has(status)).then_some(id)
             }
             SpellPurpose::Heal => self.wounded_friend(id),
             SpellPurpose::Hex | SpellPurpose::Damage => (self.worth_aiming(def, target)
@@ -171,8 +197,14 @@ impl World {
     pub(super) fn paces_area_spells(&mut self, id: ActorId, plan: Plan) {
         let spell = match plan {
             Plan::Cast { spell, .. } => Some(spell),
-            Plan::Read { item, .. } => (self.state.actors[&id].inventory.get(item))
-                .and_then(|stack| self.content.object(stack.object).read.as_ref()?.spell()),
+            Plan::Read { item, .. } | Plan::Zap { item, .. } => {
+                (self.state.actors[&id].inventory.get(item))
+                    .map(|stack| self.content.object(stack.object))
+                    .and_then(|def| match &def.read {
+                        Some(reading) => reading.spell(),
+                        None => def.wand.map(|wand| wand.spell),
+                    })
+            }
             _ => None,
         };
         if spell.is_some_and(|spell| harms_an_area(self.content.spell(spell)))
@@ -214,16 +246,15 @@ impl World {
         if def.effect.web {
             return self.catchable(target);
         }
-        let (Some((status, _)), Some(them)) = (def.effect.laid(), self.state.actors.get(&target))
-        else {
-            return false;
-        };
-        !them.effects.has(status)
-            && !self
-                .content
-                .creature(them.creature)
-                .immune
-                .contains(&status)
+        (def.effect.laid()).is_some_and(|(status, _)| self.would_take(target, status))
+    }
+
+    /// Whether `target` has not `status` yet, and its type is not immune to it.
+    pub(super) fn would_take(&self, target: ActorId, status: StatusId) -> bool {
+        (self.state.actors.get(&target)).is_some_and(|them| {
+            let immune = &self.content.creature(them.creature).immune;
+            !them.effects.has(status) && !immune.contains(&status)
+        })
     }
 
     /// Whom creature `id` would heal by touch: itself below half its hit points, else the
@@ -252,22 +283,33 @@ impl World {
     /// Whether `def`, cast by creature `id` from where it stands, reaches `target` on `at`
     /// (module docs).
     fn reaches(&self, id: ActorId, def: &SpellData, (target, at): (ActorId, Pos)) -> bool {
-        let me = &self.state.actors[&id];
-        let here = me.pos;
-        let reach = me.spell_reach(&self.content, def);
-        let range = reach.range.unwrap_or(1);
-        let radius = reach.radius.unwrap_or(1);
+        let reach = self.state.actors[&id].spell_reach(&self.content, def);
+        let way = Way {
+            shape: def.shape,
+            seeking: def.seeking,
+            about: def.about_caster(),
+            range: reach.range.unwrap_or(1),
+            radius: reach.radius.unwrap_or(1),
+        };
+        self.goes_to(id, &way, (target, at))
+    }
+
+    /// Whether what goes `way` from where creature `id` stands reaches `target` on `at`, and an
+    /// area of it no friend.
+    pub(super) fn goes_to(&self, id: ActorId, way: &Way, (target, at): (ActorId, Pos)) -> bool {
+        let here = self.state.actors[&id].pos;
+        let (range, radius) = (way.range, way.radius);
         let level = self.state.current();
         let in_range = at.dist2(here) <= radius2(range);
         let clear = || self.clear_shot(here, at, id, target);
-        match def.shape {
+        match way.shape {
             Shape::Touch => here.chebyshev(at) <= 1,
             // A seeking one flies past whoever stands between: only a wall stops it.
-            Shape::Ray | Shape::Bolt if def.seeking => {
+            Shape::Ray | Shape::Bolt if way.seeking => {
                 self.bolt_line(here, at, range).contains(&at)
             }
             Shape::Ray | Shape::Bolt => in_range && clear(),
-            Shape::Burst if def.about_caster() => {
+            Shape::Burst if way.about => {
                 let cells = burst_cells(here, radius, |p| {
                     p != here && level.is_opaque(&self.content, p)
                 });

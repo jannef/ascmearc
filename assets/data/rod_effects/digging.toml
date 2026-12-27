@@ -10,3 +10,5 @@ grows.range = "willpower 14 4, 18 5, 22 6, 26 7"
 noise = { sound = "digging", loudness = 60 }
 kind = "dig"
 power = 1000
+tags = ["explore", "magic"]
+player_only = "a creature never digs"

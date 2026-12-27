@@ -94,4 +94,23 @@ off more than half of the rod's cost.
 
 {{#include generated/rods.md}}
 
+## When a creature zaps
+
+A creature that carries a wand or a rod may zap it at you. None is made with one: in practice it is a
+[nymph](creatures.md#creature-nymph) with one it [stole](creature-tricks.md#thieves) from you. It has no need to
+ready it, and otherwise zaps by your rules: a wand for a charge, a rod for its own [mana](mana.md),
+and an empty wand is left alone. The thing falls where the creature dies, with the charges that are
+left.
+
+It knows what it carries, and picks its moment as for its own [spells](creature-tricks.md#spells):
+
+- a wand's spell, or a rod of sleep or terror, when you are in reach, you are not under it already,
+  and no friend of its stands in the area;
+- a rod of teleport other, to send you away, when it is below half its
+  [hit points](hit-points.md#hit-points).
+
+A creature never digs with a rod. Beasts zap nothing.
+
+If you see it zap, you learn the kind: "The nymph zaps a pewter rod. It is a rod of terror."
+
 See also: [Magic items](magic-items.md), [Ranged combat](ranged.md), and [Scrolls](scrolls.md).

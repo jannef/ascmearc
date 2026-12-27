@@ -142,6 +142,7 @@ writing_does_not_fade = { text = "Kirjoitus ei haalistu kääröstä.", of = "8c
 writing_swims = { text = "Kirjaimet uivat silmissäsi.", of = "ab1211" }
 you_write = { text = "Kirjoitat {what:counted_acc}.", of = "effb80" }
 zap = { text = "Käytät {what:par}.", of = "137bd9" }
+zaps = { text = "{who:Nom} käyttää {what:par}.", of = "8c46d3" }
 zone_dev = { text = "{kind:bare}-alue ympäröi ruutua {x:bare},{y:bare} (dev).", of = "976a48" }
 
 # A summon spell's allies: `who` the creatures, all of one type, with their count. A numeral

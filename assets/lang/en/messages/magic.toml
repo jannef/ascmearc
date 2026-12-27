@@ -206,6 +206,8 @@ writing_swims = "The writing swims before your eyes."
 you_write = "You write {what:a}."
 # `what`: the wand or the rod as the player knows it, its title ("oak wand").
 zap = "You zap {what:the}."
+# `who`: a creature the player sees; `what`: the wand or the rod as they know it.
+zaps = "{who:The} zap{who:s} {what:a}."
 # A dev action's: `kind` the zone's id, `x` and `y` its centre.
 zone_dev = "A {kind:bare} zone lies around {x:bare},{y:bare} (dev)."
 

@@ -116,13 +116,9 @@ impl World {
             return Spent::Nothing;
         }
         let me = self.state.player();
-        // A wand in the missile weapon slot casts its spell.
-        if let Some(item) = me.wand_item(&content) {
+        // A wand or a rod in the missile weapon slot is used instead (`magic/zap.rs`).
+        if let Some(item) = me.wand_item(&content).or_else(|| me.rod_item(&content)) {
             return self.zap(item, at, events);
-        }
-        // A rod there does its effect for the user's mana.
-        if let Some(item) = me.rod_item(&content) {
-            return self.use_rod(item, at, events);
         }
         let Some((launcher, _)) = me.launcher(&content) else {
             return self.refuse(msg::combat::NOTHING_READY);
