@@ -15,6 +15,7 @@
 # [lessons.NAME]: networks that were taught together, music/networks/NAME_voice.net, NAME_performer.net, and
 # for words NAME_mouth.net. These numbers belong to those files, not to an artist:
 #   rest       the four noises that the voice's network draws, held still: chosen after the lessons
+#   speed      how fast the noises that move may, in hertz, as in the lessons (none: 0, as fast as they can)
 #   breath     low notes, of which the lessons had few: [key, dB on the breath] from there down, and from there up
 #   calm       the same, [key, how much of the moving chance]
 #   manner     what the performer's network is told of every note, 1 for what holds. Six say what is sung: ah,

@@ -69,6 +69,8 @@ struct Lessons {
     manner: Vec<f32>,
     brighter: f32,
     stray: f32,
+    #[serde(default)]
+    speed: f32,
     loud: f64,
     #[serde(default)]
     swing: f32,
@@ -125,6 +127,7 @@ impl Lessons {
         all("manner", &self.manner, (-10.0, 10.0))?;
         all("brighter", &[self.brighter], (-10.0, 10.0))?;
         all("stray", &[self.stray], (0.0, 12.0))?;
+        all("speed", &[self.speed], (0.0, 100.0))?;
         within("loud", self.loud, (-100.0, 100.0))?;
         all("swing", &[self.swing], (0.0, 40.0))?;
         within("full", self.full.unwrap_or_default(), (-20.0, 20.0))?;
@@ -238,7 +241,7 @@ impl Sounds {
             };
             let artist = Artist {
                 voice: network(&mut voices, (from, "voice"), files, Network::read)?,
-                singer: Singer::new(row.size, lessons.rest, &row.voice),
+                singer: Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed),
                 performer: network(&mut performers, (from, "performer"), files, Performer::read)?,
                 place: row.performer.clone(),
                 brighter: lessons.brighter,
