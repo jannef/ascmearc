@@ -78,7 +78,7 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are twelve beside the fixture, each with its source, its singers, and what plays them today in its
+There are thirteen beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
@@ -86,6 +86,7 @@ header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no si
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_alberich` | Alberich, Woglinde, Wellgunde, Flosshilde |
 | `rheingold_gold` | Woglinde, Wellgunde, Flosshilde, Alberich |
+| `rheingold_morning` | Fricka, Wotan |
 | `rheingold_rainbow_bridge` | Donner, Froh |
 | `rheingold_rhinemaidens` | Woglinde, Wellgunde, Flosshilde, Alberich's upbeat |
 | `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
@@ -262,7 +263,28 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 are the cellos in four parts, `Vc1` the six who play at the end.
 
 **Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The strings' mutes
-are not played. The seam from the gold is in `seams.toml`; the one into the second scene waits for that scene.
+are not played. The seam from the gold is in `seams.toml`.
+
+## `rheingold_morning.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the beginning of scene 2: the castle stands in the morning
+light, Fricka wakes Wotan, and they quarrel over what it costs; straight on from `rheingold_change.abc`, to the last
+bar before Freia rushes in. 153 bars, 54 voices, eight minutes and a half. The orchestra alone; the two who sing are in
+`sung/rheingold_morning.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 84 to 96: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 98-110).
+
+**Ours:** the tempo values, the livelier tempo from bar 58, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the change's: `V2p` are the second violins plucked; `Br3` and `Br4` the second half of the
+violas, divided once more; `Vc8a` and `Vc8b` the first and second four cellos.
+
+**Performance.** `rheingold_morning.toml`: the change's seats and levels; it loops whole. The seam from the change is
+in `seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
 

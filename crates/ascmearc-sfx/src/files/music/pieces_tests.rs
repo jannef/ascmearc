@@ -24,6 +24,8 @@ const GOLD: &str = include_str!("../../../../../assets/music/rheingold_gold.abc"
 const GOLD_FILE: &str = include_str!("../../../../../assets/music/rheingold_gold.toml");
 const CHANGE: &str = include_str!("../../../../../assets/music/rheingold_change.abc");
 const CHANGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_change.toml");
+const MORNING: &str = include_str!("../../../../../assets/music/rheingold_morning.abc");
+const MORNING_FILE: &str = include_str!("../../../../../assets/music/rheingold_morning.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -963,6 +965,35 @@ fn the_flood_turns_to_mist_and_the_horns_reach_valhalla() {
     // The bassoons have the ring's falling thirds; the horns, in E flat, Valhalla's.
     assert_eq!(line("Fag1", 40..42), [64, 60, 57, 54, 57, 59, 60]);
     assert_eq!(line("Hr1", 48..50), [65, 61, 58, 55, 58, 60, 61]);
+}
+
+#[test]
+fn the_castle_stands_in_the_morning_and_the_spear_holds_its_treaties() {
+    let s = game_piece(MORNING, MORNING_FILE);
+    // The meters: 3/4, but 4/4 in 21, 31, 32, 58-119, and from 130.
+    let fours = |n: &i64| matches!(n, 21 | 31 | 32 | 58..=119 | 130..);
+    let bar =
+        |n: i64| Time::new(3 * (n - 1) + (1..n).filter(fours).count() as i64, 4).expect("a time");
+    assert_eq!(s.length, bar(154));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // Valhalla in the first tuba, and again as Wotan wakes.
+    let valhalla = [68, 65, 61, 58, 61, 61, 63, 65];
+    assert_eq!(line("TTb1", 1..3), valhalla);
+    assert_eq!(line("TTb1", 36..38), valhalla);
+    // The treaties go down the scale in the cellos, and an octave lower in the basses.
+    let treaties = [58, 57, 55, 53, 52, 50, 48, 46, 45, 43, 41, 40];
+    assert_eq!(line("Vc1", 135..139), treaties);
+    assert_eq!(line("CB1", 135..139), treaties.map(|pitch| pitch - 12));
+    // The drum is tuned to B for Freia's flight.
+    assert_eq!(line("PkR", 146..151), [47; 6]);
 }
 
 #[test]
