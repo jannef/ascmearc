@@ -43,6 +43,13 @@ def shares(k, names, dice, weight=None):
             return dict(zip(names, s.round(3)))
 
 
+def unheard(notes, x):
+    """What the notes that never sound count when the truest draw is picked: an octave each. Silence has a pitch in the curves, and by that alone it would be as true as any."""
+    t = np.arange(len(x)) * 2 + 0.5
+    middle = [slice(*np.searchsorted(t, [on + 0.35 * (end - on), on + 0.8 * (end - on)])) for on, end, _ in notes]
+    return 12.0 * sum(float(np.median(x[m.start : max(m.stop, m.start + 1), 1])) <= -29 for m in middle)
+
+
 def play(ask):
     import teach  # first: `calm` puts another folder in front, which has a file of this name  # isort: skip
     import calm
@@ -84,7 +91,7 @@ def play(ask):
             told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), ask.kind, "normal")
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, ask.tell or (DYNAMIC if ask.plain else TELL.get(ask.kind, DYNAMIC))), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
-            got = min(perform(net, [p] * ask.draws, 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who), key=lambda y: breath.stray(own, y))
+            got = min(perform(net, [p] * ask.draws, 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
             got = frames(teach.whole(told, got))
             a = int(round(first))
             x[a : a + len(got)] = got
