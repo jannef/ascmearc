@@ -1,6 +1,7 @@
 //! The curves a network and its sound need, without a branch or a call, so that a loop over them
 //! runs in lanes.
 
+use alloc::vec::Vec;
 use core::f32::consts::{FRAC_1_SQRT_2, LOG2_E, TAU};
 
 /// 1.5 · 2²³: added to a small number, it leaves the nearest whole number in the lowest bits.
@@ -65,6 +66,17 @@ pub fn sin_cos(turns: f32) -> (f32, f32) {
 pub fn smooth(x: f32) -> f32 {
     let x = crate::voice::held(x, 0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
+}
+
+/// The one in the middle, or the mean of the two that are; 0 of none.
+#[must_use]
+pub fn middle(mut x: Vec<f32>) -> f32 {
+    x.sort_by(f32::total_cmp);
+    match x.len() {
+        0 => 0.0,
+        n if n % 2 == 1 => x[n / 2],
+        n => 0.5 * (x[n / 2 - 1] + x[n / 2]),
+    }
 }
 
 #[cfg(test)]

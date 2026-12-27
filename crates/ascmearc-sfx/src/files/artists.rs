@@ -70,6 +70,8 @@ struct Lessons {
     brighter: f32,
     stray: f32,
     loud: f64,
+    #[serde(default)]
+    swing: f32,
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -89,6 +91,8 @@ struct Row {
     usual: [[f32; 2]; 5],
     breath: f32,
     apart: f64,
+    #[serde(default)]
+    higher: f32,
     gain: f64,
 }
 
@@ -110,9 +114,10 @@ impl Lessons {
             }
         }
         all("manner", &self.manner, (-10.0, 10.0))?;
-        all("brighter", &[self.brighter], (0.0, 10.0))?;
+        all("brighter", &[self.brighter], (-10.0, 10.0))?;
         all("stray", &[self.stray], (0.0, 12.0))?;
         within("loud", self.loud, (-100.0, 100.0))?;
+        all("swing", &[self.swing], (0.0, 40.0))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
 }
@@ -127,6 +132,7 @@ impl Row {
         all("usual", self.usual.as_flattened(), (-100.0, 100.0))?;
         all("breath", &[self.breath], (-60.0, 60.0))?;
         within("apart", self.apart, (0.0, APART))?;
+        all("higher", &[self.higher], (-48.0, 48.0))?;
         within("gain", self.gain, (-60.0, 60.0))
     }
 }
@@ -232,9 +238,9 @@ impl Sounds {
                 manner: lessons.manner.clone(),
                 zero: Usual {
                     loud: lessons.loud,
-                    // No network that ships has room to be told of it.
-                    swing: 0.0,
+                    swing: lessons.swing,
                 },
+                higher: row.higher,
                 gain: row.gain,
                 apart: row.apart,
             };

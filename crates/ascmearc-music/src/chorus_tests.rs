@@ -256,6 +256,29 @@ fn a_long_note_is_ready_and_holds_little() {
     assert!(sound < (AHEAD as usize + 1) * RATE as usize, "{sound}");
 }
 
+/// What a piece says of each note's loudness comes after what holds for all, as far as the performer has
+/// room for it.
+#[test]
+fn a_performer_with_room_is_told_the_marks() {
+    let timed = timed("!p!C2 !f!E2|\nw: a a", "");
+    let networks = timed.networks().expect("they read");
+    let breath = timed.breath(0).expect("one");
+    let mut artist = artist(true);
+    let of = |artist: &Artist| line(&timed, &networks, &breath, artist).manner;
+    assert_eq!(of(&artist), [0.0; 4]);
+    artist.manner = vec![0.5];
+    let [first, second] = of(&artist)
+        .try_into()
+        .map(|[a, p, b, f]: [f32; 4]| [[a, p], [b, f]])
+        .unwrap();
+    assert_eq!((first[0], second[0]), (0.5, 0.5));
+    // As far under the middle as over it.
+    assert!(
+        first[1] < -0.1 && first[1] == -second[1],
+        "{first:?} {second:?}"
+    );
+}
+
 /// Another stream of the cast performs nothing that was performed, wherever it begins and with fewer who
 /// play: only one more has a performance to come. What it plays is the same.
 #[test]

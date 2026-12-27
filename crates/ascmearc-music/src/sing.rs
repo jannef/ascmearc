@@ -17,7 +17,7 @@ use ascmearc_neural::{
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
 
-use crate::told::{MANNER, Usual};
+use crate::told::{MARKS, Usual};
 
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
@@ -90,10 +90,13 @@ pub struct Artist {
     /// For words.
     pub mouth: Option<Mouth>,
     /// The performer's first numbers for how a note is meant, the same for every note; those of the
-    /// piece ([`crate::told::Told::manner`]) come after them, as many as its network knows.
+    /// piece ([`crate::told::marks`]) come after them, as many as its network knows.
     pub manner: Vec<f32>,
     /// What the performer counts a piece's loudness and swing from.
     pub zero: Usual,
+    /// Semitones above what sounds that the performer hears and answers: those of a cello's from a violin's,
+    /// where a violin's lessons are all that it had.
+    pub higher: f32,
     /// dB that bring the artist to its place among the synthesiser's voices.
     pub gain: f64,
     /// The most seconds, up to [`APART`], that a breath begins before or after its time: singers
@@ -133,11 +136,10 @@ impl Artist {
             first: 0.0,
             moments: vec![moment; 20],
         };
-        (self.manner.len()..=self.manner.len() + MANNER).contains(&line.manner.len())
+        (self.manner.len()..=self.manner.len() + MARKS).contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
-            && [self.zero.loud, self.zero.swing, self.gain]
-                .iter()
-                .all(|x| x.is_finite())
+            && [self.zero.swing, self.higher].iter().all(|x| x.is_finite())
+            && [self.zero.loud, self.gain].iter().all(|x| x.is_finite())
             && (0.0..=APART).contains(&self.apart)
             && Rehearsal::new(self, &line, 1).is_some()
             && Take::new(self, &line, &performance).is_some()
@@ -186,6 +188,7 @@ pub struct Performance {
 #[derive(Debug)]
 pub struct Rehearsal {
     phrase: Phrase,
+    higher: f32,
     first: f32,
 }
 
@@ -199,7 +202,7 @@ impl Rehearsal {
         let from = |note: &Note| Note {
             on: note.on - first,
             off: note.off - first,
-            ..*note
+            key: note.key + artist.higher,
         };
         let notes: Vec<Note> = line.notes.iter().map(from).collect();
         let course = line.course.iter().map(|&[at, db]| [at - first, db]);
@@ -209,6 +212,7 @@ impl Rehearsal {
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
         let asked = Asked {
             manner: &line.manner,
+            marked: artist.performer.shape().manner > artist.manner.len(),
             vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
@@ -218,7 +222,11 @@ impl Rehearsal {
             draws,
         };
         let phrase = (artist.performer).begin(&notes, long as usize, &asked, line.seed)?;
-        Some(Self { phrase, first })
+        Some(Self {
+            phrase,
+            higher: artist.higher,
+            first,
+        })
     }
 
     /// Goes on by one piece of work, and says whether there is more to do.
@@ -229,7 +237,8 @@ impl Rehearsal {
     /// The performance; `None` before the first draws are done.
     #[must_use]
     pub fn performance(&self) -> Option<Performance> {
-        let (first, moments) = (self.first, self.phrase.sung()?);
+        let (first, mut moments) = (self.first, self.phrase.sung()?);
+        moments.iter_mut().for_each(|x| x.key -= self.higher);
         Some(Performance { first, moments })
     }
 }
