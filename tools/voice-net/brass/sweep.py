@@ -1,5 +1,13 @@
-"""Held notes, key by key and brightness by brightness: how far the noise between the partials lies under them, 1.2 to 3 kHz.   sweep.py CHECKPOINT-rest.pt LESSONS.pt KIND [KEYS...]"""
+"""Does a sound network hiss somewhere? Held notes of one of the game's artists, key by key, at two loudnesses and five brightnesses: how many dB the noise between the partials lies under them.
+
+    sweep.py CHECKPOINT-rest.pt ARTISTS.toml ID FROM TO [STEP] [--vowels 01234] [--band 1200 6000]
+
+An average over notes hides a fault that sits on three keys (README, "Held back after all"). `hiss.py` holds the answer against the real player and against what our pieces ask.
+"""
+
+import argparse
 import sys
+import tomllib
 from pathlib import Path
 
 import numpy as np
@@ -9,19 +17,52 @@ sys.path[:0] = [str(HERE), *(str(HERE.parent / d) for d in ("clarinet", "instrum
 import calm  # noqa: E402  # isort: skip
 import torch  # noqa: E402
 import voice as instrument  # noqa: E402
-from group import PLACES  # noqa: E402
 
-ck, lessons, kind, *keys = sys.argv[1:]; keys = [int(k) for k in keys] or range(58, 75)
-voice, names, _ = calm.load(ck); names = list(torch.load(ck, map_location="cpu")["singers"]); T = [t for t in torch.load(lessons + ".0", map_location="cpu") if t["part"] == "train"]
-med = lambda n: float(torch.cat([t[n][(t["unlike"] < .5) & (t["level"] > t["level"].max() - 25)] for t in T]).median()); L, B = med("level"), med("bright")
-n = int(2.2 * instrument.RATE) // instrument.HOP; share = torch.zeros(1, len(names)); share[0, [names.index(p) for p in PLACES[kind][:2]]] = .5
-vowel = torch.zeros(1, n, instrument.hybrid.VOWELS); vowel[..., 0] = 1; sung = torch.ones(1, n, dtype=torch.bool); sung[:, :60] = False; sung[:, -60:] = False
-print("noise under the partials, dB; brighter than its middle by      " + " ".join(f"{b:+5d}" for b in (-9, -6, -3, 0, 3, 6, 9)))
-for lev in (-6, 2):
-    for k in keys:
-        row = []
-        for b in (-9, -6, -3, 0, 3, 6, 9):
-            f = torch.full((1, n), 440 * 2 ** ((k - 69) / 12)); l = torch.where(sung, torch.tensor(L + lev), torch.tensor(-34.)); y = instrument.play(voice, [f, l, torch.full((1, n), B + b), sung, vowel, share], 1).numpy().ravel()
-            r = instrument.RATE; w = y[int(.8 * r):int(1.6 * r)]; F = np.fft.rfftfreq(1 << 17, 1 / r); P = np.abs(np.fft.rfft(w * np.hanning(len(w)), 1 << 17)) ** 2; band = (F > 1200) & (F < 3000); f0 = float(f[0, 0]); d = abs(F - np.maximum(np.round(F / f0), 1) * f0)
-            row.append(10 * np.log10(P[band & (d < 20)].mean() / P[band & (d > .25 * f0)].mean()))
-        print(f"loud {lev:+d} key {k}  " + " " * 47 + " ".join(f"{v:5.0f}" for v in row))
+LOUD, BRIGHT, QUIET = (-6, 2), (-6, 0, 3, 6, 9), 60
+
+
+def under(y, f0, low, high):
+    """dB from the noise between the partials up to the partials, in a held stretch of sound."""
+    f = np.fft.rfftfreq(1 << 17, 1 / instrument.RATE)
+    power = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 17)) ** 2
+    far, band = np.abs(f - np.maximum(np.round(f / f0), 1) * f0), (f > low) & (f < high)
+    return 10 * np.log10(power[band & (far < 20)].mean() / power[band & (far > 0.25 * f0)].mean())
+
+
+def main():
+    ask = argparse.ArgumentParser()
+    ask.add_argument("checkpoint")
+    ask.add_argument("artists")
+    ask.add_argument("id")
+    ask.add_argument("keys", type=int, nargs="+")
+    ask.add_argument("--vowels", default="0")
+    ask.add_argument("--band", type=float, nargs=2, default=(1200, 6000))
+    ask = ask.parse_args()
+    who = next(a for a in tomllib.loads(Path(ask.artists).read_text())["artist"] if a["id"] == ask.id)
+    voice, _, _ = calm.load(ask.checkpoint)
+    seats = next(p for name, p in voice.net.named_parameters() if name.endswith("trunk.who.weight"))
+    with torch.no_grad():
+        seats[0] = torch.tensor(who["voice"], dtype=seats.dtype)
+    voice.net.size = who.get("size", 1.0)
+    rate, n = instrument.RATE, int(1.4 * instrument.RATE) // instrument.HOP
+    share = torch.zeros(1, seats.shape[0])
+    share[0, 0] = 1
+    sung = torch.ones(1, n, dtype=torch.bool)
+    sung[:, :QUIET] = sung[:, -QUIET:] = False
+    print(f"# {ask.id}: the noise's distance under the partials, dB; brighter than usual by", " ".join(f"{b:+d}" for b in BRIGHT))
+    for v in map(int, ask.vowels):
+        vowel = torch.zeros(1, n, instrument.hybrid.VOWELS)
+        vowel[..., v] = 1
+        level, bright = who["usual"][v]
+        for loud in LOUD:
+            for key in range(ask.keys[0], ask.keys[1] + 1, *ask.keys[2:]):
+                f0, row = 440 * 2 ** ((key - 69) / 12), []
+                for b in BRIGHT:
+                    told = torch.where(sung, torch.tensor(level + loud), torch.tensor(-34.0))
+                    y = instrument.play(voice, [torch.full((1, n), f0), told, torch.full((1, n), bright + b), sung, vowel, share], 1).numpy().ravel()
+                    row.append(under(y[int(0.5 * rate) : int(1.1 * rate)], f0, *ask.band))
+                print(f"vowel {v} loud {loud:+d} key {key} ", " ".join(f"{x:4.0f}" for x in row), flush=True)
+
+
+if __name__ == "__main__":
+    main()

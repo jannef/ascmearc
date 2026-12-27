@@ -968,4 +968,19 @@ Two low notes had been read as 70.9 and 71.6 and stood in its lessons so: their 
 
 The kept songs decide nothing here: their breaths have eight notes or few more, and come out nearly as before.
 
-*A wrong note counts first* (16:39; decided with the coordinator, **set before it is tried**). The measure of the pick sums how far each note lies off beyond 0.2 half-tones, so one note wrong by 1.2 counts less than three notes off by 0.6. In a hundred plays of the horn call, by the old seeds 1 and 3, 25 and 21 of 17,057 longer notes are still wrong with the pick every eight notes, and most of these in one draw of four. First it is counted, stretch by stretch: how often all four draws hold a wrong longer note, and how often a clean one was passed over. If it is mostly the second, one change is tried: **the draw with fewer wrong longer notes wins** (0.12 s and longer, over a half-tone off or silent), and only among equals the sum decides. It holds for all who play, is judged by the four points above, and nothing else is tried.
+*A wrong note counts first* (16:36; decided with the coordinator, **set before it is tried**). The measure of the pick sums how far each note lies off beyond 0.2 half-tones, so one note wrong by 1.2 counts less than three notes off by 0.6. In a hundred plays of the horn call, by the old seeds 1 and 3, 25 and 21 of 17,057 longer notes are still wrong with the pick every eight notes, and most of these in one draw of four. First it is counted, stretch by stretch: how often all four draws hold a wrong longer note, and how often a clean one was passed over. If it is mostly the second, one change is tried: **the draw with fewer wrong longer notes wins** (0.12 s and longer, over a half-tone off or silent), and only among equals the sum decides. It holds for all who play, is judged by the four points above, and nothing else is tried.
+
+*The horn call, counted so* (16:43; a hundred plays each by the old seeds 1 and 3, picked every eight notes):
+
+| | seed 1 | seed 3 |
+|---|---|---|
+| stretches picked with a wrong longer note | 25 | 21 |
+| of these all four draws wrong | 3 | 2 |
+| of these a clean draw passed over | 22 | 19 |
+| wrong of 17,057 longer notes once a wrong note counts first | 3 | 2 |
+
+So the measure was the cause, and the change is taken (`group.wrong`, `--first`). The notes left are 0.16 s long at most. All who play are now drawn with both changes beside the old way; the counts begun with the first change alone were stopped.
+
+*The strings with the first change alone*, five sets: quick notes within 50 cents, Ride 70.3 to 73.0 % (85 asked; most of what misses comes from the lessons' slides, for the violins' next teaching), Storm violins 93.9 to 94.9, cellos 75.0 to 78.9, basses 75.3 to 78.4, Farewell all a little more. No seam. Two bars missed: the cellos' longer notes, 3 wrong of 3,467 where the old way had none, which stays a bar for both changes together; and in the Ride the violins lean 5.0 cents before a step instead of 4.1. **That one is missed and accepted by the coordinator** (16:47): nobody hears a cent there.
+
+*The sweep of the winds* (16:41; `sweep.py`, `hiss.py`): flute, oboe and clarinet have no key that hisses; the noise lies at least 22, 20 and 16 dB under the partials (1.2 to 6 kHz; five brightnesses). At its softest and dullest the clarinet comes to 14 on keys 56 and 57, where the real player's worst tenth is 12 and 13.
