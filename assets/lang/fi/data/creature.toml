@@ -1086,12 +1086,18 @@ you = { text = "jyskytät", of = "095c21" }
 [earth_elemental.throw]
 verb = { text = "sinkoaa", of = "29f535" }
 
+[elder_nosferatu]
+first_sight = { text = "Muinainen nosferatu. Se on ravinnut itseään vuosisatoja, eikä ole kylläinen.", of = "9ccd0e" }
+
 [elder_troll.attack.0]
 verb = { text = "raastaa", of = "fcd7fc" }
 you = { text = "raastat", of = "a8548e" }
 
 [elder_troll.on_eat]
 message = { text = "Sinua vanhempaa, ja sitkeämpää.", of = "617f81" }
+
+[elder_wraith]
+first_sight = { text = "Haamuruhtinas. Haudan kylmyys kulkee sen rinnalla.", of = "083146" }
 
 [eldest_vampire]
 first_sight = { text = "Vampyyreista vanhin. Vanhempi kuin kukkulat, ja nälkäisempi.", of = "7f763d" }
@@ -1360,6 +1366,12 @@ you = { text = "puhkot", of = "944765" }
 
 [great_boar.on_eat]
 message = { text = "Villisianlihaa, ja paljon.", of = "24975e" }
+
+[greater_shadow]
+first_sight = { text = "Suuri varjo. Sen kosketus imee sinusta voimat.", of = "251b32" }
+
+[greater_wraith]
+first_sight = { text = "Kauhuhaamu. Haudankin kylmyys kaihtaa sitä.", of = "5bb422" }
 
 [green_hag.attack.0]
 verb = { text = "kynsii", of = "46f960" }

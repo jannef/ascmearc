@@ -184,6 +184,7 @@
 #   shine, facets, loot      its own (default: the entry's, and the rank's `loot`)
 #   name                     its own, in place of the rank's pattern ("mummy king"); each language's
 #                            is its lexicon/creature.toml, as an entry's
+#   first_sight              its own line, needed where the entry has one: the line names the creature
 #   spells, protection, gaze, aura_severity
 #                            its own spells, natural Protection, `gaze`, and its aura's severity, in
 #                            place of the entry's grown

@@ -50,6 +50,7 @@ riders = [
 # population yet.
 [[creature.rank]]
 id = "elder"
+first_sight = "An elder nosferatu. It has fed for centuries and is not sated."
 level = 58
 fg = "#d03070"
 weight = 70000

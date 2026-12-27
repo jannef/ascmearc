@@ -72,6 +72,8 @@ pub(super) struct RankSpec {
     id: Ref<RankDef>,
     /// Its name, in place of the rank's pattern.
     name: Option<String>,
+    /// Its own, for one whose entry has such a line: the line names the creature.
+    first_sight: Option<String>,
     level: u8,
     fg: Rgb,
     weight: u32,
@@ -153,7 +155,7 @@ impl Content {
         &self.ranks.defs
     }
 
-    /// The creature types that have words of their own: a rank says its entry's
+    /// The creature types whose body has words of its own: a rank's is told with its entry's
     /// ([`CreatureDef::words`]).
     pub(super) fn worded_creatures(&self) -> impl Iterator<Item = &CreatureDef> {
         (self.creature_defs().iter()).filter(|def| def.ranked.is_none())
@@ -191,7 +193,12 @@ impl Content {
             (f64::from(number) + more).round().max(0.0) as i32
         };
         let dice = |dice: Dice| grown_dice(dice, from, to);
+        if entry.first_sight.is_some() && rank.first_sight.is_none() {
+            let m = "`first_sight` is needed, as its entry's names the entry";
+            return Err(format!("`{}`: {m}", def.id));
+        }
         let mut spec = entry.clone();
+        spec.first_sight = rank.first_sight;
         spec.ranked = Some(Ranked {
             of: entry.id.clone(),
             rank: rank.id.id(),

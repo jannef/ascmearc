@@ -85,6 +85,7 @@ glyph = "M"
 fg = "#808080"
 level = 20
 weight = 1000
+first_sight = "A caster."
 combat = "caster"
 range = 6
 spells = ["fear"]
@@ -108,6 +109,7 @@ difficulty = 13
 touch = "Cold comes off {subject:the}."
 [[creature.rank]]
 id = "greater"
+first_sight = "A greater caster."
 level = 40
 fg = "#ffffff"
 weight = 1000
@@ -115,6 +117,7 @@ to_hit = 4
 [[creature.rank]]
 id = "elder"
 name = "cold king"
+first_sight = "A cold king."
 level = 60
 fg = "#ffffff"
 weight = 1000
@@ -169,6 +172,12 @@ fn a_rank_that_cannot_be_made_is_refused() {
             FILE,
             with("\"2d8\"", "\"7d7\""),
             "no step of the damage ladder is 7d7",
+        ),
+        // The entry's line would name it wrong.
+        (
+            FILE,
+            with("base_hp = 25", "base_hp = 25\nfirst_sight = \"A slab.\""),
+            "`first_sight` is needed",
         ),
     ]);
 }
