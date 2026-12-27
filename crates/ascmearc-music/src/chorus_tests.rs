@@ -3,6 +3,10 @@
 
 use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
+use ascmearc_score::join::Seam;
+use ascmearc_score::score::Score;
+use ascmearc_score::time::Time;
+
 use super::*;
 use crate::MusicStream;
 use crate::networks_tests::{HEAD, WORDS, alphabet};
@@ -21,12 +25,16 @@ fn timed(abc: &str, perf: &str) -> TimedScore<Vec<u8>> {
 
 fn timed_at(abc: &str, perf: &str, quality: Quality) -> TimedScore<Vec<u8>> {
     let score = score(&format!("{HEAD}{abc}"), &format!("{WORDS}{perf}"));
+    timed_score(&score, quality)
+}
+
+fn timed_score(score: &Score, quality: Quality) -> TimedScore<Vec<u8>> {
     let voices = 1..=score.channels.len();
     let playback = voices.fold(Playback::default().language("one"), |p, k| {
         p.network(&k.to_string(), "someone")
     });
     let limits = PlaybackLimits::DEFAULT;
-    let packed = pack_sung(&score, &playback, &patches(), &limits, &alphabet());
+    let packed = pack_sung(score, &playback, &patches(), &limits, &alphabet());
     let timed = TimedScore::build(&packed.expect("it packs"), HZ, quality);
     TimedScore::new(timed.expect("it is timed").bytes().to_vec()).expect("it reads")
 }
@@ -123,6 +131,34 @@ fn its_loudness_and_its_pan_are_the_pieces() {
     let mut mono = sung(TWO, "pan = -1.0\n");
     mono.set_mono(true);
     assert!(heard(&mut mono, 5.0, 480) == whole);
+}
+
+/// A breath held over a seam into a softer piece grows softer under its note until it is as soft as that
+/// piece, and what comes after it is so from its beginning.
+#[test]
+fn a_breath_goes_over_a_seam_with_the_mix() {
+    let piece = |abc: &str, perf: &str| score(&format!("{HEAD}{abc}"), &format!("{perf}{WORDS}"));
+    let first = piece("C2 D2|\nw: a a", "");
+    let of = |perf: &str| {
+        let seam = Seam {
+            leave: Time::WHOLE,
+            enter: Time::ZERO,
+            same: vec![(0, 0)],
+            tied: vec![0],
+        };
+        let joined = first.join(&piece("D4|z E2 z|\nw: a a", perf), &seam);
+        let timed = timed_score(&joined.expect("they join"), Quality::Auto);
+        let stream = MusicStream::new(timed).expect("it streams");
+        let mut stream = stream.sung_by(cast(someone(), 2)).expect("it is sung");
+        heard(&mut stream, 12.0, 480)
+    };
+    let (same, softer) = (of(""), of("[piece]\ngain = -20\n"));
+    let share = |from, to| loud(&softer, from, to) / loud(&same, from, to);
+    // The seam is at 4 s, and the voice's gate ends the held note 3.68 s after it.
+    let shares = [(0.5, 3.5), (5.95, 6.05), (9.5, 10.5)].map(|(from, to)| share(from, to));
+    let wanted = [0.0, -20.0 * 2.0 / 3.68, -20.0].map(|db: f32| libm::powf(10.0, db / 20.0));
+    let near = (shares.iter().zip(&wanted)).all(|(x, to)| (x / to - 1.0).abs() < 0.01);
+    assert!(near, "{shares:?}, not {wanted:?}");
 }
 
 #[test]

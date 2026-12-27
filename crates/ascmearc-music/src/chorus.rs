@@ -36,7 +36,7 @@ use ascmearc_synth::{Tables, pan_gains};
 use crate::Error;
 use crate::kept::{self, Kept};
 use crate::making::{Hands, Making};
-use crate::networks::{Breath, Networks};
+use crate::networks::{Breath, Networks, Swell};
 use crate::pace::Pace;
 use crate::resample::Resampler;
 use crate::section::{Copy, Heard, Player, Section, TAIL, seed, uneven};
@@ -139,6 +139,8 @@ struct Coming {
     /// Its performance's.
     key: u64,
     breath: Breath,
+    /// What the mix moves under it: looked for once, among all its lines.
+    mixes: Vec<Swell>,
     player: Player,
     /// Its artist's and its player's, in dB, and where that goes now that others have left.
     gain: f64,
@@ -669,6 +671,7 @@ impl Chorus {
             serial: self.begun,
             key,
             breath: breath.clone(),
+            mixes: timed.mixes(breath).collect(),
             gain,
             goal: gain,
             leaves: false,
@@ -944,7 +947,7 @@ impl Coming {
         // The two sides' strengths at a sample of the stream, and how late a copy is.
         let sides = |at: i64| {
             let curve = |range: &Range<u32>| value(range, at - self.origin, |k| timed.curve(k));
-            let mix = timed.mixes(&self.breath);
+            let mix = self.mixes.iter();
             let begun = mix.take_while(|swell| swell.from <= at - self.at).last();
             let moved = begun.map_or(0.0, |swell| swell.value((at - self.at) as f64));
             let db = self.gain + self.breath.mix + moved + curve(&self.breath.gain);
