@@ -266,8 +266,13 @@ In each of its turns when a creature could do any of these, or use a
 
 {{#include generated/callings.md}}
 
-[Shopkeepers](shops.md#fighting-a-shopkeeper) have a calling too. Theirs only says how they grow
-stronger as you do.
+[Shopkeepers](shops.md#fighting-a-shopkeeper), footpads, and most beasts one can
+[keep](companions.md#how-a-companion-grows) have a calling too. Theirs only says how they grow
+stronger as you do: one that never rises gets nothing from it.
+
+These talents come only from a calling. You can never pick them:
+
+{{#include generated/calling-talents.md}}
 
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle

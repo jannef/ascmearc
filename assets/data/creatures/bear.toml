@@ -4,6 +4,7 @@
 # is called, so it strays nowhere and no population names it.
 [[creature]]
 id = "bear"
+class = "beast"
 level = 12
 xp = 70
 name = "bear"

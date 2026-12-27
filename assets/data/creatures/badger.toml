@@ -3,6 +3,7 @@
 # duergar's. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "badger"
+class = "beast"
 level = 2
 xp = 20
 name = "badger"

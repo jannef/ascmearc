@@ -86,9 +86,17 @@ becomes yours and every time you gain a level ("Snel grows stronger."), and it n
 Each level above its kind's gives it hit points and practice, as it gives
 [any creature that rises](experience.md#how-creatures-rise): its bite or claws grow surer, quicker,
 and harder. Its tougher hide is its body's Protection at its level, as the
-[hide rule](creature-bodies.md#hides-and-bodies) gives every creature. Its stats, senses, size, and
-resistances stay its kind's. Summons do not grow: their power is their spell's. The exact table, as
-the game computes it:
+[hide rule](creature-bodies.md#hides-and-bodies) gives every creature. Its senses, size, and
+resistances stay its kind's.
+
+Every kind also learns [talents](talents.md) as it rises, by a
+[calling](creature-bodies.md#callings) of its own: it grows stronger and tougher from your level 8,
+and its bite goes deeper from 14. So a hound or a cat is still worth its food when you are old in
+the trade.
+
+Summons do not grow: their power is their spell's. This is the exact table, as the
+game computes it. It leaves out the dice of the talents: 1d6 more damage from level 14, and another
+1d6 from 32.
 
 {{#include generated/companion-growth.md}}
 

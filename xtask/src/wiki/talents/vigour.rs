@@ -11,6 +11,7 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
     let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
+        VigourEffect::MaxHpPerLevels { per_levels: 1, .. } => "+1 maximum hit point a level".into(),
         VigourEffect::MaxHpPerLevels {
             per_levels,
             at_least,

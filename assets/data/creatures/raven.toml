@@ -4,6 +4,7 @@
 # someone's.
 [[creature]]
 id = "raven"
+class = "beast"
 level = 1
 xp = 15
 name = "raven"

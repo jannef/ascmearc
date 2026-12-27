@@ -1,6 +1,7 @@
 # Bats fly: no footsteps, and the keenest ears.
 [[creature]]
 id = "bat"
+class = "beast"
 level = 1
 xp = 3
 rarity = "common"

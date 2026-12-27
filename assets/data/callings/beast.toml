@@ -1,0 +1,19 @@
+# The kept beast: one whose master takes it far past what its kind lives to. It is what every
+# tameable kind and every familiar beast rises by (`class`, ../creatures/README.toml); one in the
+# wild never rises, but for a band's warg.
+[[class]]
+id = "beast"
+name = "Kept beast"
+description = "Follows a master, and grows with them."
+practises = ["attack"]
+abilities = [
+    { level = 8, talent = "full_grown" },
+    { level = 14, talent = "mauler" },
+    { level = 20, talent = "battle_hardened" },
+    { level = 26, talent = "dodge" },
+    { level = 32, talent = "bone_breaker" },
+    { level = 38, talent = "ferocity" },
+    { level = 44, talent = "keen_edge" },
+    { level = 50, talent = "hardy" },
+    { level = 56, talent = "brawn" },
+]
