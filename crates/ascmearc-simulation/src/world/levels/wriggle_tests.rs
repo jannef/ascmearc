@@ -34,7 +34,7 @@ fn the_other_refusals_stand_for_the_trained() {
     let (mut w, keeper) = world(Some(200));
     assert_eq!(w.refusal(keeper), Some(Refusal::Budge));
     assert!(matches!(
-        w.wriggle(keeper, Refusal::Water, POST, true),
+        w.wriggle(keeper, Refusal::Water, POST),
         super::wriggle::Wriggled::No
     ));
 }
@@ -73,6 +73,6 @@ fn a_try_is_dexterity_and_escape_artist_against_the_tuning_and_the_creatures_ner
 fn a_try_marks_escape_artist() {
     // Not as an action: a turn's end would spend the marks on a skill roll.
     let (mut w, keeper) = world(Some(100));
-    w.wriggle(keeper, Refusal::Budge, POST, true);
+    w.wriggle(keeper, Refusal::Budge, POST);
     assert!(skill_marks(&w, "escape_artist") > Some(0));
 }

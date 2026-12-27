@@ -159,8 +159,9 @@ grows in whole steps: Fireball's extra die comes at 50, while a 10 % mana cut at
 roll (a bonus, a die more, bigger dice, dice rolled again), to the reach, to how long a blessing or
 hex lasts, take a share off the mana or the casting time, or, for a spell that must hit, sharpen
 the aim or widen the [critical](combat.md#criticals) range. A spell with no table casts the same
-at every value. Only your own casts gain: a [scroll](scrolls.md#spell-scrolls) you read or a
-[wand](wands-and-rods.md#wands) you use casts at value 10, and so do creatures.
+at every value. Only casts from mana gain: a [scroll](scrolls.md#spell-scrolls) you read or a
+[wand](wands-and-rods.md#wands) you use casts at value 10. Creatures gain as you do: each starts with
+its spells at value 10, and practises them as it rises in level.
 
 {{#include generated/spell-ranks.md}}
 

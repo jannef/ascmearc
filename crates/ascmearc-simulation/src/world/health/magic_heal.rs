@@ -75,10 +75,10 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
-        if id == self.state.player || !self.perception.sees_actors_at(actor.pos) {
+        let seen = self.seen_phrase(actor);
+        let Some(who) = seen.filter(|_| id != self.state.player) else {
             return;
-        }
-        let who = self.called_phrase(actor);
+        };
         let words: Vec<_> = (ended.iter())
             .filter_map(|&s| self.content.seen_phrase(s))
             .collect();

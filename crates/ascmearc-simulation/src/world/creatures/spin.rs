@@ -107,7 +107,7 @@ impl World {
             return price;
         }
         self.afflict(id, spins.status, spins.degrees, None, events);
-        if self.perception.sees_actors_at(here) {
+        if self.sees_doer(id, here) {
             let who = fight::creature(self.content.creature(creature));
             self.say(Msg::new(msg::creatures::SPINS_WEB).role("who", who));
         }

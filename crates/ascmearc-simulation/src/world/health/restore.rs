@@ -61,11 +61,10 @@ impl World {
         };
         actor.hp = actor.max_hp();
         self.cure_by_magic(id, events);
-        let seen = self.perception.sees_actors_at(pos);
+        let seen = self.seen_phrase_at(&self.state.actors[&id], pos);
         if id == player {
             self.say(msg::uniques::RESTORED_YOU);
-        } else if seen {
-            let who = self.called_phrase(&self.state.actors[&id]);
+        } else if let Some(who) = seen {
             self.say(Msg::new(msg::uniques::RESTORED).role("who", who));
         } else if player_wears {
             self.say(msg::uniques::RESTORED_UNSEEN);

@@ -110,7 +110,7 @@ fn default_sight() -> i32 {
 pub struct CreatureId(pub u16);
 
 /// How a creature fights: up close, shooting with the missile
-/// weapon it has ready, casting the spells of its list (`world/creatures/creature_cast.rs`), or
+/// weapon it has ready, casting the spells it knows (`world/creatures/creature_cast.rs`), or
 /// breathing its element when its breath is ready and fighting up close while it is not.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -194,13 +194,9 @@ pub(super) struct CreatureSpec {
     pub combat: Combat,
     /// How far a `ranged` or `caster` creature reaches, in cells.
     pub range: Option<i32>,
-    /// A `caster`'s spells, ids in `data/spells/`, in
-    /// the order it prefers them.
+    /// The spells a `caster` starts with, ids in `data/spells/`.
     #[serde(default)]
     pub spells: Vec<Ref<SpellData>>,
-    /// A caster's cooldown on its harmful area spells, in seconds (`creature_spells.rs`;
-    /// default [`super::creature_spells::DEFAULT_AREA_COOLDOWN`]).
-    pub area_cooldown: Option<u32>,
     /// Its fading from sight on a cooldown (docs/dev/creatures.md "The unseen").
     pub fades: Option<super::unseen::FadeSpec>,
     /// Whether it lets the player swap places with it.
@@ -691,7 +687,6 @@ pub(super) struct Resolved {
     pub immune: Vec<StatusId>,
     pub immune_kinds: Vec<DamageTypeId>,
     pub spells: Vec<super::SpellId>,
-    pub area_cooldown: Option<(u32, StatusId, u16)>,
 }
 
 /// A creature's `immune` ids, split: the statuses it never suffers and the damage types that never
@@ -742,7 +737,6 @@ impl CreatureSpec {
             combat: self.combat,
             range: self.range.unwrap_or(1),
             spells: r.spells,
-            area_cooldown: r.area_cooldown,
             traits: r.traits,
             wall_defence: self.wall_defence,
             fades: r.fades,
@@ -902,14 +896,9 @@ pub struct CreatureDef {
     pub combat: Combat,
     /// How far its attacks reach, in cells: 1 for melee.
     pub range: i32,
-    /// Gameplay: a `caster`'s spells, in the order it prefers them
-    /// (`world/creatures/creature_cast.rs`); empty for every other type. Rules only (the wiki
-    /// states them).
+    /// Gameplay: the spells a `caster` is made knowing (`world/creatures/creature_cast.rs`), in
+    /// no order that matters; empty for every other type. Rules only (the wiki states them).
     pub spells: Vec<super::SpellId>,
-    /// Gameplay: a caster's cooldown on its harmful area spells: its seconds, the status, and the
-    /// degrees of it a cast gives (`content/creature_spells.rs`); `None` without spells. Rules
-    /// only.
-    pub area_cooldown: Option<(u32, StatusId, u16)>,
     /// Gameplay: its fading from sight on a cooldown (docs/dev/creatures.md "The unseen").
     /// Rules only (the wiki states it).
     pub fades: Option<super::Fading>,

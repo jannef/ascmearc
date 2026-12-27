@@ -36,8 +36,8 @@ pub(super) enum Wriggled {
 
 impl World {
     /// Whether the player, stepping onto `to` where creature `id` stands refusing for `why`,
-    /// wriggles past it (module docs). `seen`: whether the player sees it.
-    pub(super) fn wriggle(&mut self, id: ActorId, why: Refusal, to: Pos, seen: bool) -> Wriggled {
+    /// wriggles past it (module docs).
+    pub(super) fn wriggle(&mut self, id: ActorId, why: Refusal, to: Pos) -> Wriggled {
         let content = self.content.clone();
         let me = self.state.player();
         if why != Refusal::Budge
@@ -54,10 +54,7 @@ impl World {
             return Wriggled::No;
         };
         let nerve = them.check_modifier(&content, Stat::Willpower);
-        let who = match seen {
-            true => self.called_phrase(them),
-            false => crate::world::turn::phrase::something(),
-        };
+        let who = self.called_phrase(them);
         let past = check(
             &mut draw!(self, "wriggle/{}", them.key),
             modifier,

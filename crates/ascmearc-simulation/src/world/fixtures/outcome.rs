@@ -523,7 +523,7 @@ impl World {
                 t if t <= 0 => Msg::new(msg::fixtures::ALTAR_FIRE_HARMLESS),
                 _ => Msg::new(msg::fixtures::ALTAR_FIRE_HITS_YOU).role("verb", verb.clone()),
             });
-        } else if self.perception.sees_actors_at(to) {
+        } else if self.sees_doer(target, to) {
             // By its type ("a kobold", "Black Wystan").
             let creature = self.state.actors[&target].creature;
             let who = crate::world::combat::fight::creature(self.content.creature(creature));

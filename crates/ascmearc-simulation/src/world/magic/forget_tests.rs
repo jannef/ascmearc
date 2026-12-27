@@ -5,7 +5,7 @@ use super::learn_tests::{kitted, set_decipher};
 use super::miscast_tests::{self, does};
 use crate::content::MishapEffect;
 use crate::skills::Trained;
-use crate::test_support::{draws, gives, kobold_at, last, run, spell_id};
+use crate::test_support::{draws, first_of, gives, kobold_at, last, run, scene, spell_id};
 use crate::world::*;
 
 /// `effect` befalls the player after a cast of `spell`.
@@ -144,22 +144,25 @@ fn the_player_is_told_what_was_lost_by_name() {
     }
 }
 
-/// A creature's spells are its type's: it loses none it casts, and nothing is drawn.
+/// A creature forgets as the player does: it knows the spell less well, then not at all.
 #[test]
-fn a_creature_that_casts_forgets_nothing() {
-    let mut w = kitted("wizard");
-    let shaman = w.content.creature_id("kobold+shaman").expect("a shaman");
-    assert!((w.content.creature(shaman).spells).contains(&spell_id("spark")));
-    let k = kobold_at(&mut w, (2, 0), 1000);
-    w.edit_actor(k).expect("there").creature = shaman;
-    let (before, drawn) = (w.state.actors[&k].clone(), draws(&w));
-    for effect in [
-        MishapEffect::ValueLoss { points: 20 },
-        MishapEffect::Forget { spells: Some(2) },
-        MishapEffect::Forget { spells: None },
-    ] {
-        miscast_tests::befalls(&mut w, k, "spark", &does(effect, false));
-    }
-    assert_eq!(w.state.actors[&k], before);
-    assert_eq!(draws(&w), drawn);
+fn a_creature_that_casts_forgets_as_the_player_does() {
+    let mut w = scene("#####\n#@.k#\n#####")
+        .legend('k', "creature = \"kobold+shaman\"")
+        .world();
+    let k = first_of(&w, "kobold+shaman");
+    let (spark, mend) = (spell_id("spark"), spell_id("mend"));
+    let me = w.state.actors.get_mut(&k).expect("there");
+    me.set_spell(spark, Trained::at(33));
+    miscast_tests::befalls(
+        &mut w,
+        k,
+        "spark",
+        &does(MishapEffect::ValueLoss { points: 20 }, false),
+    );
+    let knows = |w: &World, s| w.state.actors[&k].spell_value(&w.content, s);
+    assert_eq!(knows(&w, spark), Some(Trained::at(13)));
+    miscast_tests::befalls(&mut w, k, "spark", &does(FORGETTING, false));
+    assert_eq!(knows(&w, spark), None);
+    assert_eq!(knows(&w, mend), Some(Trained::at(10)));
 }

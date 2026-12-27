@@ -225,9 +225,7 @@ impl World {
             self.you_struggled(status, by, free, events);
         } else if free {
             self.end_statuses(id, &[status], events);
-            let me = &self.state.actors[&id];
-            if self.perception.sees_actors_at(me.pos) {
-                let who = self.called_phrase(me);
+            if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
                 self.say(Msg::new(msg::health::BREAKS_FREE).role("who", who));
             }
         }
@@ -253,9 +251,8 @@ impl World {
             }
             return;
         }
-        let holder = (by.and_then(|by| self.state.actors.get(&by)))
-            .filter(|h| self.perception.sees_actors_at(h.pos))
-            .map(|h| self.called_phrase(h));
+        let holder =
+            (by.and_then(|by| self.state.actors.get(&by))).and_then(|h| self.seen_phrase(h));
         if free {
             self.player_mut().edit(&content).effects.remove(status);
         }

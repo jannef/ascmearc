@@ -311,7 +311,7 @@ impl World {
             self.said(id, &words.offer)
                 .with("work", work_phrase(&content, recipe)),
         );
-        let giver = self.called_phrase(&self.state.actors[&id]);
+        let giver = self.talker_phrase(&self.state.actors[&id]);
         self.state.patron.taken += 1;
         self.state.patron.open = Some(Commission {
             recipe: recipe.id.clone(),

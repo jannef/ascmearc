@@ -69,11 +69,10 @@ impl World {
         );
         if made {
             let them = &self.state.actors[&target];
-            let (pos, called) = (them.pos, self.called_phrase(them));
+            let seen = self.seen_phrase(them);
             self.afflict(target, rules.status.id(), 1, Some(attacker), events);
-            let seen = target != self.state.player && self.perception.sees_actors_at(pos);
-            if seen {
-                self.say(Msg::new(msg::skills::FALLS_FOR_IT).role("who", called));
+            if let Some(who) = seen.filter(|_| target != self.state.player) {
+                self.say(Msg::new(msg::skills::FALLS_FOR_IT).role("who", who));
             }
         }
         if attacker == self.state.player && self.trains(Use::Feint) {

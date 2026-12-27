@@ -147,14 +147,18 @@ impl Actor {
                     self.weapon_skills.raise(id, value);
                 }
                 SkillRef::Skill(id) => self.edit(content).skills.add(id, by),
-                SkillRef::Spell(_) => {}
+                SkillRef::Spell(id) => {
+                    let value = value + u8::try_from(by).unwrap_or(0);
+                    self.set_spell(id, Trained::at(value));
+                }
             }
         }
     }
 
     /// The skill its next roll goes to, and its value: the first below `most` of its calling's
     /// order (`practises`, `data/callings/`), without one its attack's ([`Actor::practised_attack`]);
-    /// then the best below `most` of its weapon skills, then of the others; the first of equals.
+    /// then the best below `most` of its spells, then of its weapon skills, then of the others; the
+    /// first of equals.
     fn next_skill(&self, content: &Content, most: u8) -> Option<(SkillRef, u8)> {
         let calling = content.calling_of(content.creature(self.true_type()));
         let order = calling.map_or(&[Practised::Attack][..], |c| &c.practises);
@@ -165,12 +169,16 @@ impl Actor {
         let value = |skill| match skill {
             SkillRef::Weapon(id) => self.weapon_skills.get(id).value,
             SkillRef::Skill(id) => self.skills.get(id).map_or(0, |t| t.value),
-            SkillRef::Spell(_) => 0,
+            SkillRef::Spell(id) => self.spell_value(content, id).map_or(0, |t| t.value),
         };
+        let spells = (self.spells_known(content))
+            .map(SkillRef::Spell)
+            .map(|s| (s, value(s)));
         let weapons = (self.weapon_skills.trained()).map(|(id, t)| (SkillRef::Weapon(id), t.value));
         let skills = (self.skills.iter()).map(|(id, t)| (SkillRef::Skill(id), t.value));
         let best = |a: (SkillRef, u8), b: (SkillRef, u8)| if b.1 > a.1 { b } else { a };
         (first.map(|s| (s, value(s))).find(|s| s.1 < most))
+            .or_else(|| spells.filter(|s| s.1 < most).reduce(best))
             .or_else(|| weapons.filter(|s| s.1 < most).reduce(best))
             .or_else(|| skills.filter(|s| s.1 < most).reduce(best))
     }

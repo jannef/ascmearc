@@ -130,6 +130,11 @@ least_percent = 50
 [creature_ability]
 percent = 25
 
+# A creature that cast a harmful area spell (a burst, a cone, a line, Chain lightning's arcs)
+# chooses no other for so many `seconds` of the same fight. 0 to 600.
+[creature_area_spell]
+seconds = 18
+
 # Listening at a door (the Listen ability): the hearing check (surprise.toml [heard]) for a sound
 # that comes by the door gets `keener` more, besides Listen. 0 to 20.
 [listen]

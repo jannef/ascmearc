@@ -135,7 +135,7 @@ impl World {
             let key = crate::content::data_line::status_end(def);
             self.say(crate::lang::data_line(crate::lang::Arg::said(key)));
         }
-        if id != self.state.player && self.perception.sees_actors_at(pos) {
+        if id != self.state.player && self.sees_doer(id, pos) {
             let who = fight::creature(self.content.creature(creature));
             let text = Msg::new(msg::creatures::WAKES_UP).role("who", who);
             // Woken by the player's attack that found it asleep: after that attack's line.

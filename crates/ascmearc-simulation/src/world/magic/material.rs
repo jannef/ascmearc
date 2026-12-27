@@ -111,8 +111,8 @@ impl World {
         );
         me.edit(&content).inventory.remove(&emptied, &content);
         let me = &self.state.actors[&by];
-        let who = (by != self.state.player).then(|| self.called_phrase(me));
-        if who.is_some() && !self.perception.sees_actors_at(me.pos) {
+        let who = self.seen_phrase(me).filter(|_| by != self.state.player);
+        if who.is_none() && by != self.state.player {
             return;
         }
         for stack in taken {

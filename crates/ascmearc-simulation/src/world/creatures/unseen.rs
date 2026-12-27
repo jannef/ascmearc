@@ -226,7 +226,8 @@ impl World {
         {
             return;
         }
-        let who = self.called_phrase(me);
+        // It is seen from now on, which the snapshot, taken before, does not know.
+        let who = self.end_of(id, true).phrase();
         self.say(Msg::new(msg::creatures::SEE_AGAIN).role("who", who));
     }
 

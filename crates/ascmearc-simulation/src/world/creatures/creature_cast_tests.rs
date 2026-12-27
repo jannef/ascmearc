@@ -1,11 +1,15 @@
 //! Creatures' spells (`creature_cast.rs`): a caster
-//! casts the spells of its list through the player's spell code while it has the mana and they
+//! casts the spells it knows through the player's spell code while it has the mana and they
 //! go, else fights; low-level casters are rare and know only the weakest spells.
 
-use crate::action::{AttackKind, Event};
+use crate::action::{AttackKind, Event, ReadTarget};
+use crate::content::{SpellId, Trait};
+use crate::skills::Trained;
 use crate::test_support::{
     first_of, object, replays_and_saves, run, scene, status, times_said_part, wear,
 };
+use crate::time::{Duration, GameTime};
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 /// The built-in content with `map`: the player at `@`, a caster of type `caster` at `k`, a
@@ -153,7 +157,7 @@ fn a_hex_falls_once_then_the_harm_follows() {
 }
 
 #[test]
-fn a_buff_first_then_the_heaviest_spell_that_goes() {
+fn a_buff_first_then_harm() {
     // With the gem its lightning uses up.
     let mut w = fresh(HALL, "lich", "kobold");
     let lich = first_of(&w, "lich");
@@ -162,7 +166,8 @@ fn a_buff_first_then_the_heaviest_spell_that_goes() {
     assert!(said(&w, "The lich casts haste."));
     assert!(w.state.actors[&lich].effects.has(hasted));
     run(&mut w, "wait");
-    assert!(said(&w, "The lich casts chain lightning at you!"));
+    assert_eq!(times_said_part(&w, "The lich casts haste."), 1);
+    assert!(said(&w, "at you!"), "{:?}", w.messages());
 }
 
 #[test]
@@ -205,12 +210,12 @@ fn an_area_spell_spares_the_casters_friends() {
     w.state.actors.get_mut(&wizard).expect("there").pos = Pos::new(3, 1);
     let burning = w.content.spell_id("burning_hands").expect("a spell");
     let at = w.player_pos();
-    let cast = w.creature_spell(wizard, w.state.player, at);
-    assert!(cast.is_some_and(|(s, _)| s != burning), "{cast:?}");
-    // Alone, it burns.
+    let spark = w.content.spell_id("spark").expect("a spell");
+    assert_eq!(choices(&mut w, wizard, at), [spark]);
+    // Alone, it burns too.
     w.state.actors.remove(&goblin);
-    let cast = w.creature_spell(wizard, w.state.player, at);
-    assert_eq!(cast.map(|(s, _)| s), Some(burning));
+    let both = choices(&mut w, wizard, at);
+    assert!(both.contains(&burning) && both.contains(&spark), "{both:?}");
 }
 
 /// The hall with an ogre mage (rime, a cone; frost, a burst; ray of frost, a ray) of mana enough
@@ -222,57 +227,147 @@ fn mage() -> (World, ActorId) {
     (w, caster)
 }
 
-/// The spell the mage would cast at the player now.
-fn its_choice(w: &mut World, caster: ActorId) -> Option<crate::content::SpellId> {
+/// The spells `caster` chooses among against the player on `at`: each it draws in a hundred, in id
+/// order.
+fn choices(w: &mut World, caster: ActorId, at: Pos) -> Vec<SpellId> {
+    let player = w.state.player;
+    let drawn: std::collections::BTreeSet<_> = (0..100)
+        .filter_map(|_| w.creature_spell(caster, player, at))
+        .map(|(spell, _)| spell)
+        .collect();
+    drawn.into_iter().collect()
+}
+
+/// `ids` as spells, in id order.
+fn spells(w: &World, ids: &[&str]) -> Vec<SpellId> {
+    let mut spells: Vec<_> = ids.iter().map(|id| spell(w, id)).collect();
+    spells.sort();
+    spells
+}
+
+#[test]
+fn it_draws_among_all_that_suit() {
+    let (mut w, caster) = mage();
     let at = w.player_pos();
-    w.creature_spell(caster, w.state.player, at).map(|(s, _)| s)
+    let all = spells(&w, &["rime", "frost", "ray_of_frost"]);
+    assert_eq!(choices(&mut w, caster, at), all);
 }
 
 #[test]
-fn its_area_spell_cooldown_off_the_mage_chooses_rime() {
+fn after_an_area_spell_it_chooses_no_other_for_eighteen_seconds() {
     let (mut w, caster) = mage();
-    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "rime")));
+    let (at, rime) = (w.player_pos(), spell(&w, "rime"));
+    let cast = |spell| Plan::Cast {
+        spell,
+        at: ReadTarget::Cell(at),
+    };
+    let ray = spell(&w, "ray_of_frost");
+    w.paces_area_spells(caster, cast(ray));
+    assert_eq!(choices(&mut w, caster, at).len(), 3, "a ray paces nothing");
+    w.paces_area_spells(caster, cast(rime));
+    assert_eq!(choices(&mut w, caster, at), [ray]);
+    let then = w.state.time;
+    w.state.time = then + Duration::seconds(17);
+    assert_eq!(choices(&mut w, caster, at), [ray]);
+    w.state.time = then + Duration::seconds(18);
+    assert_eq!(choices(&mut w, caster, at).len(), 3);
 }
 
 #[test]
-fn an_area_spell_cast_takes_its_cooldown() {
+fn the_pace_of_its_area_spells_is_forgotten_with_the_fight() {
     let (mut w, caster) = mage();
-    run(&mut w, "wait");
-    assert!(said(&w, "casts rime at you!"), "{:?}", w.messages());
-    assert!(
-        w.state.actors[&caster]
-            .effects
-            .has(status(&w, "area_spell"))
-    );
+    let (at, spell) = (w.player_pos(), spell(&w, "rime"));
+    let to = ReadTarget::Cell(at);
+    w.paces_area_spells(caster, Plan::Cast { spell, at: to });
+    w.state
+        .actors
+        .get_mut(&caster)
+        .expect("there")
+        .forget_fight();
+    assert_eq!(choices(&mut w, caster, at).len(), 3);
 }
 
+/// In play its own turns pace them: no two of its area spells within eighteen seconds.
 #[test]
-fn cooling_it_casts_the_first_on_its_list_that_harms_no_area() {
+fn a_mages_turns_keep_its_area_spells_apart() {
     let (mut w, caster) = mage();
-    let cooling = status(&w, "area_spell");
-    w.afflict(caster, cooling, 1, None, &mut Vec::new());
-    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "ray_of_frost")));
-}
-
-#[test]
-fn every_caster_has_an_area_cooldown_and_only_a_caster() {
-    let content = crate::test_support::builtin();
-    for def in content.creature_defs() {
-        assert_eq!(
-            def.area_cooldown.is_some(),
-            !def.spells.is_empty(),
-            "{}",
-            def.id
-        );
+    w.player_mut().hp = 30_000;
+    let mut until = Vec::new();
+    for _ in 0..40 {
+        run(&mut w, "wait");
+        until.extend(w.state.actors[&caster].mind.no_area_until);
     }
-    let err = scene("")
-        .file(
-            "data/creatures/odd.toml",
-            "[[creature]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"o\"\nfg = \"#808080\"\n\
-         weight = 30000\narea_cooldown = 30\n",
-        )
-        .refusal();
-    assert!(err.contains("`area_cooldown` needs `spells`"), "{err}");
+    until.dedup();
+    assert!(until.len() >= 3, "{until:?}");
+    let apart = |two: &[GameTime]| two[1].since(two[0]) >= Duration::seconds(18);
+    assert!(until.windows(2).all(apart), "{until:?}");
+}
+
+#[test]
+fn a_badly_hurt_priest_heals_a_hale_one_blesses_then_harms() {
+    let mut w = world(HALL, "duergar+priest", "kobold");
+    let priest = first_of(&w, "duergar+priest");
+    w.state.actors.get_mut(&priest).expect("there").mana = 1000;
+    let at = w.player_pos();
+    let hale = w.state.actors[&priest].hp;
+    w.state.actors.get_mut(&priest).expect("there").hp = 1;
+    let cure = spells(&w, &["cure_wounds"]);
+    assert_eq!(choices(&mut w, priest, at), cure);
+    w.state.actors.get_mut(&priest).expect("there").hp = hale;
+    let blessing = spells(&w, &["blessing"]);
+    assert_eq!(choices(&mut w, priest, at), blessing);
+    let blessed = status(&w, "blessed");
+    w.afflict(priest, blessed, 1, None, &mut Vec::new());
+    let flay = spells(&w, &["flay"]);
+    assert_eq!(choices(&mut w, priest, at), flay);
+}
+
+/// A spell for no moment of a fight (Light) it never draws.
+#[test]
+fn a_light_spell_suits_no_moment_of_a_fight() {
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
+    let (at, light) = (w.player_pos(), spell(&w, "light"));
+    let me = w.state.actors.get_mut(&shaman).expect("there");
+    me.set_spell(light, Trained::at(10));
+    me.mana = 1000;
+    let spark = spells(&w, &["spark"]);
+    assert_eq!(choices(&mut w, shaman, at), spark);
+}
+
+/// What it knows is its own, not its type's: a kobold that learned Spark casts it, and a shaman
+/// that forgot it does not.
+#[test]
+fn a_creature_casts_what_it_knows() {
+    let mut w = world(HALL, "kobold", "kobold");
+    let kobold = first_of(&w, "kobold");
+    let (at, spark) = (w.player_pos(), spell(&w, "spark"));
+    let me = w.state.actors.get_mut(&kobold).expect("there");
+    me.mana = 1000;
+    assert_eq!(choices(&mut w, kobold, at), []);
+    let me = w.state.actors.get_mut(&kobold).expect("there");
+    me.set_spell(spark, Trained::at(10));
+    assert_eq!(choices(&mut w, kobold, at), [spark]);
+
+    let mut w = world(HALL, "kobold+shaman", "kobold");
+    let shaman = first_of(&w, "kobold+shaman");
+    let me = w.state.actors.get_mut(&shaman).expect("there");
+    me.spells.remove(&spark);
+    assert_eq!(choices(&mut w, shaman, at), []);
+}
+
+/// A lich's body is no beast's, though it is not `sapient`: it casts. As a sheep it cannot.
+#[test]
+fn a_lich_casts_in_its_own_body_and_not_as_a_sheep() {
+    let mut w = world(HALL, "lich", "kobold");
+    let lich = first_of(&w, "lich");
+    let at = w.player_pos();
+    assert!(!w.state.actors[&lich].is(Trait::Sapient));
+    assert!(!choices(&mut w, lich, at).is_empty());
+    let sheeped = status(&w, "sheeped");
+    w.afflict(lich, sheeped, 5, None, &mut Vec::new());
+    assert!(w.state.actors[&lich].rare().underneath.is_some());
+    assert_eq!(choices(&mut w, lich, at), []);
 }
 
 #[test]
@@ -289,30 +384,25 @@ fn silenced_it_casts_nothing() {
     assert!(!attacks_by(&outs, shaman).contains(&AttackKind::Spell));
 }
 
-/// A silenced nymph (Mesmerise a sign, Magic missile spoken) still mesmerises, and casts no
-/// Magic missile; webbed, it casts neither (the spell components design §11).
+/// A silenced nymph (Mesmerise a sign, Spark spoken) still mesmerises, and casts no
+/// Spark; webbed, it casts neither (the spell components design §11).
 #[test]
 fn a_silenced_caster_casts_only_its_silent_spells() {
     let mut w = world(HALL, "nymph", "kobold");
     let nymph = first_of(&w, "nymph");
     let (player, at) = (w.state.player, w.player_pos());
-    let (mesmerise, missile) = (spell(&w, "mesmerise"), spell(&w, "magic_missile"));
-    assert_eq!(
-        w.creature_spell(nymph, player, at),
-        Some((mesmerise, player))
-    );
+    let (mesmerise, spark) = (spell(&w, "mesmerise"), spell(&w, "spark"));
+    let both = spells(&w, &["mesmerise", "spark"]);
+    assert_eq!(choices(&mut w, nymph, at), both);
     let mut events = Vec::new();
     w.afflict(nymph, status(&w, "silenced"), 50, None, &mut events);
-    assert_eq!(
-        w.creature_spell(nymph, player, at),
-        Some((mesmerise, player))
-    );
-    // Already transfixed, the player is no hex's target: spoken, the missile stays unsaid.
+    assert_eq!(choices(&mut w, nymph, at), [mesmerise]);
+    // Already transfixed, the player is no hex's target: spoken, the spark stays unsaid.
     w.afflict(player, status(&w, "transfixed"), 2, None, &mut events);
     assert_eq!(w.creature_spell(nymph, player, at), None);
     let silenced = status(&w, "silenced");
     w.edit_actor(nymph).expect("nymph").effects.remove(silenced);
-    assert_eq!(w.creature_spell(nymph, player, at), Some((missile, player)));
+    assert_eq!(w.creature_spell(nymph, player, at), Some((spark, player)));
     // Webbed, its arms are bound: neither goes, and it closes on no spell's reach.
     w.afflict(nymph, status(&w, "webbed"), 6, None, &mut events);
     let transfixed = status(&w, "transfixed");
@@ -335,7 +425,7 @@ fn hands_full_a_caster_casts_no_gestured_spell() {
     assert_eq!(w.creature_spell(shaman, player, at), None);
 }
 
-fn spell(w: &World, id: &str) -> crate::content::SpellId {
+fn spell(w: &World, id: &str) -> SpellId {
     w.content.spell_id(id).expect("a spell")
 }
 

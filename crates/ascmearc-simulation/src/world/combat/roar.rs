@@ -67,8 +67,7 @@ impl World {
         self.told_after(|w| {
             if wielder == w.state.player {
                 w.say(msg::uniques::ROAR_YOURS);
-            } else if w.sees_doer(wielder, pos) {
-                let who = w.called_phrase(&w.state.actors[&wielder]);
+            } else if let Some(who) = w.seen_phrase(&w.state.actors[&wielder]) {
                 let line = Msg::new(msg::uniques::ROAR).role("who", who);
                 events.push(Event::Told { line, at: pos });
             }
@@ -121,13 +120,12 @@ impl World {
             them.mind.heard_roar = true;
         }
         let pos = them.pos;
-        if fright == Fright::NoHeed
-            || id == self.state.player
-            || !self.perception.sees_actors_at(pos)
-        {
+        if fright == Fright::NoHeed || id == self.state.player {
             return;
         }
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let Some(who) = self.seen_phrase(&self.state.actors[&id]) else {
+            return;
+        };
         let line = match fright {
             Fright::Quails => msg::uniques::ROAR_QUAILS,
             _ => msg::uniques::ROAR_STANDS,

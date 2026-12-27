@@ -261,7 +261,7 @@ impl World {
         let Some(them) = self.state.actor_at(level, at) else {
             return Err(msg::combat::NOBODY_THERE.into());
         };
-        let seen = self.perception.sees_actors_at(at);
+        let seen = self.sees_doer(them.id, at);
         if self.may_strike(by, them.id) {
             return Ok((them.id, seen));
         }

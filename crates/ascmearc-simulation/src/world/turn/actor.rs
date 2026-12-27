@@ -26,6 +26,7 @@ use crate::object::{Stack, Weight};
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
+use crate::time::GameTime;
 use crate::weapon_skills::WeaponSkills;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -72,6 +73,9 @@ pub struct Mind {
     /// Its threat or war cry met a ward it cannot see: it makes no more of them until the fight is
     /// over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
     pub warded_off: bool,
+    /// Until when it chooses no other harmful area spell (`world/creatures/creature_cast.rs`), or
+    /// until the fight is over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
+    pub no_area_until: Option<GameTime>,
 }
 
 impl Mind {
@@ -201,6 +205,7 @@ impl Actor {
     pub fn forget_fight(&mut self) {
         self.mind.heard_roar = false;
         self.mind.warded_off = false;
+        self.mind.no_area_until = None;
         if self.kind == ActorKind::Creature && self.stance == CombatStance::Aggressive {
             self.stance = CombatStance::Neutral;
         }

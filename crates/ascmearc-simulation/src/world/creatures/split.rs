@@ -119,7 +119,7 @@ impl World {
         if let Some(me) = self.state.actors.get_mut(&id) {
             me.hp = kept;
         }
-        if !self.perception.sees_actors_at(pos) && !self.perception.sees_actors_at(at) {
+        if !self.sees_doer(id, pos) && !self.sees_doer(id, at) {
             return;
         }
         let yours =
@@ -174,7 +174,7 @@ impl World {
                 seen.push(creature);
             }
         }
-        if !self.perception.sees_actors_at(pos) {
+        if !self.sees_doer(id, pos) {
             return None;
         }
         let what = super::summon::counted_arg(&content, seen.into_iter())?;

@@ -10,8 +10,7 @@
 //!   left in menu order ([`Actor::known_spells`](crate::world::Actor::known_spells)); `all` forgets
 //!   every spell known. A forgotten spell is learned again only from its grimoire, as the first
 //!   time, experience and all (no guard: the owner).
-//! - **A creature's** do nothing: its spells are its type's list, never in
-//!   [`Actor::spells`](crate::world::Actor::spells).
+//! - **A creature's** do the same: it casts what it still knows.
 //! - **The words**: the entry's own line says how it felt; the player is then told what was
 //!   lost by name ("You know Fireball less well than you did.", "You have forgotten Fireball and
 //!   Haste."), nothing more when nothing was.

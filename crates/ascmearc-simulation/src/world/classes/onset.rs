@@ -72,7 +72,7 @@ impl World {
                     actor: target,
                     from,
                 });
-            } else if self.perception.sees_actors_at(from) {
+            } else if self.sees_doer(target, from) {
                 let creature = self.state.actors[&target].creature;
                 let who = crate::world::combat::fight::creature(self.content.creature(creature));
                 self.say(Msg::new(msg::combat::DRIVEN_BACK).role("who", who));
