@@ -1187,3 +1187,18 @@ With the full-range player's own curves the new sound's first partial is 9 to 32
 
 *The next teaching, written before its first step:* the same lessons, seed, and steps, with two things more. `--tone 0.3`: the first eight partials' own strengths under held notes below 350 Hz, read as the noise is (`gaps.partials`, sixteen cycles along the pitch); there 20 dB too little costs 0.57, doubles the measure, and is thirty times the common distance's price. `--low 6 50`: excerpts under key 50 six times as often. It passes if, first, at the game's places, the first and second partial at 34 to 46 are within some 6 dB (no more than 3 of 26 readings over, and no key's first out between two good neighbours), no key misses the noise's bar, and the colour at 34 to 46 and 47 to 78 is at most 0.5 dB farther than the fallback's; then `last.py` as ever. If it still misses, the fallback stays for this round.
 
+*The trombone's second try* (`trombone-plain-3`: the cure without the baritone, all else as in the first; 23:20, own bars 23:39). **It passes** `last.py`: all 2.54 (today 2.56), soft, middle, and loud notes 1.84, 2.14, 1.78 (1.95, 2.82, 2.02), no noise worse; the calming is needed. The first try had only the baritone's music more and failed by its colour (3.12), so that music did the harm and not the cure (one seed each).
+
+Read at the game's places it had more room than the sound in use, for no place hisses badly. Eleven places were tried, then four taken near the two players whose first partial is strongest (60 to 80 hundredths of one, the rest of three others), the usual brightness 3 to 6 dB lower than theirs:
+
+| | the sound in use, places in between | **the new, its own places** |
+|---|---|---|
+| keys that miss the noise's bar, of 41, on each player | 1 to 3 | **0**, the nearest 17 dB |
+| first partial over 6 dB off, 34 to 46, of 26 | 11 to 16 | 9 to 13 |
+| second partial | 7 to 12 | 0 to 1 |
+| colour from the players' mean, 47 to 74; 34 to 46 | 6.2; 3.3 | 5.7; 2.9 |
+| two of them unlike each other, dB | 0.7 to 1.6 | 0.6 to 1.9 |
+| loudness against what is told (`asked_at.py`), 34 to 41 | 3 to 9 dB too soft | within 1 dB |
+
+It misses the partials' bar by its letter (6 dB on every key; up to some 14 dB off at the lowest), and is nearer than the one in use on every line, so it replaces it with that told.
+
