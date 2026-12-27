@@ -213,6 +213,9 @@ pub struct Asked<'a> {
     pub place: &'a [f32],
     /// dB over the singer's middle loudness.
     pub loud: f32,
+    /// How far the loudness lies from `loud` in the course of the phrase: seconds, in order, and dB, straight
+    /// from one to the next and level before the first and after the last. With none it lies nowhere off.
+    pub course: &'a [[f32; 2]],
     /// dB brighter for each dB louder: 0.85 was measured in men, 1.06 in women.
     pub brighter: f32,
     /// Semitones a note's middle may lie off at no cost; 0.5 is as real singers do.
@@ -240,6 +243,7 @@ pub struct Phrase {
     vibrato: Vec<f32>,
     score: Score,
     loud: f32,
+    course: Vec<[f32; 2]>,
     brighter: f32,
     stray: f32,
     draws: usize,
@@ -324,7 +328,8 @@ impl Performer {
         } = *asked;
         let mut all = (notes.iter().flat_map(|note| [note.on, note.off, note.key]))
             .chain([asked.loud, asked.brighter, asked.stray])
-            .chain(manner.iter().chain(place).copied());
+            .chain(manner.iter().chain(place).copied())
+            .chain(asked.course.iter().flatten().copied());
         let manners = notes.len().checked_mul(self.shape.manner);
         if notes.is_empty()
             || (Some(manner.len()), place.len()) != (manners, self.shape.place)
@@ -343,6 +348,7 @@ impl Performer {
             hand: Hand::new(self.shape, &score, seed),
             score,
             loud: asked.loud,
+            course: asked.course.to_vec(),
             brighter: asked.brighter,
             stray: asked.stray,
             draws: asked.draws.clamp(1, DRAWS),
@@ -388,6 +394,7 @@ impl Phrase {
         for (note, share) in self.notes.iter().zip(&self.vibrato) {
             narrow(note, &mut best, *share);
         }
+        follow(&self.course, &mut best, self.brighter);
         Some(hundredths(&best))
     }
 
@@ -670,6 +677,28 @@ fn at_loudness(notes: &[Note], draw: &mut [Moment], loud: f32, brighter: f32) {
     }
 }
 
+/// Lays a course of the loudness on a phrase, and as much brightness as it takes.
+fn follow(course: &[[f32; 2]], draw: &mut [Moment], brighter: f32) {
+    let (Some(first), Some(last)) = (course.first(), course.last()) else {
+        return;
+    };
+    for (s, moment) in draw.iter_mut().enumerate() {
+        let at = time(s);
+        let within = course
+            .windows(2)
+            .find(|two| (two[0][0]..two[1][0]).contains(&at));
+        let db = match within {
+            Some(&[[from, a], [to, b]]) => a + (b - a) * (at - from) / (to - from),
+            _ if at < first[0] => first[1],
+            _ => last[1],
+        };
+        if moment.level > Performer::SILENT {
+            moment.level += db;
+        }
+        moment.bright += brighter * db;
+    }
+}
+
 /// Leaves `share` of the ripple about a note's slow course. One too short to have any stays.
 fn narrow(note: &Note, sung: &mut [Moment], share: f32) {
     let steps = |t: f32| t * 100.0 / STEP as f32;
@@ -743,6 +772,7 @@ mod tests {
     const ASKED: Asked<'_> = Asked {
         manner: &[1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
         vibrato: &[],
+        course: &[],
         place: &[0.5, -0.25, 0.75],
         loud: -2.0,
         brighter: 1.06,
@@ -901,6 +931,52 @@ mod tests {
         assert!(silent.iter().all(|x| x.level <= -QUIET));
     }
 
+    /// The lab's own numbers for five notes at -3, 0, 4, 1.5, and -2.5 dB, the second too short to hold
+    /// its loudness. Silence stays silence, and none at all moves no bit.
+    #[test]
+    fn a_course_is_laid_on_what_sounds() {
+        let course = [
+            [0.22, -3.0],
+            [0.58, -3.0],
+            [0.875, 0.0],
+            [1.17, 4.0],
+            [2.18, 4.0],
+            [2.5, 1.5],
+            [2.82, -2.5],
+            [4.18, -2.5],
+        ];
+        // The lab has a step's middle 5 ms later.
+        let course = course.map(|[at, db]| [at - 0.005, db]);
+        let step = |s| Moment {
+            key: 60.0,
+            level: if s == 31 { FLOOR } else { -4.0 },
+            bright: -8.0,
+        };
+        let plain: Vec<Moment> = (0..223).map(step).collect();
+        let mut sung = plain.clone();
+        follow(&course, &mut sung, 0.85);
+        let lab = [
+            (0, -3.0),
+            (29, -2.89831),
+            (30, -2.69492),
+            (100, 4.0),
+            (222, -2.5),
+        ];
+        for (s, db) in lab {
+            assert!(
+                (sung[s].level + 4.0 - db).abs() < 1e-4,
+                "{s}: {:?}",
+                sung[s]
+            );
+            assert!((sung[s].bright + 8.0 - 0.85 * db).abs() < 1e-4, "{s}");
+        }
+        assert_eq!(sung[31].level, FLOOR);
+        assert!(sung[31].bright < -8.0 && sung.iter().all(|x| x.key == 60.0));
+        let mut none = plain.clone();
+        follow(&[], &mut none, 0.85);
+        assert_eq!(none, plain);
+    }
+
     /// A swing about a course that glides from one note to the next: half of it is left where half is
     /// asked for, and no bit moves of the other note, of either's ends, or where all of it is.
     #[test]
@@ -970,6 +1046,8 @@ mod tests {
         for vibrato in [&[0.5; 2][..], &[1.0, 0.0, 1.5], &[1.0, f32::NAN, 1.0]] {
             assert!(begin(&NOTES, Asked { vibrato, ..ASKED }).is_none());
         }
+        let course = &[[0.1, 0.0], [0.2, f32::NAN]];
+        assert!(begin(&NOTES, Asked { course, ..ASKED }).is_none());
         let loud = f32::INFINITY;
         assert!(begin(&NOTES, Asked { loud, ..ASKED }).is_none());
         let key = f32::NAN;

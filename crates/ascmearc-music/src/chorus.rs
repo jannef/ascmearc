@@ -590,6 +590,7 @@ fn line<B: AsRef<[u8]>>(
         vibrato: told.iter().map(|told| told.vibrato).collect(),
         notes: told.iter().map(|told| told.note).collect(),
         loud: loud(&told),
+        course: timed.course(breath, &told, artist.zero),
         vowels: timed.vowels(networks, breath, frames),
         consonants: timed.consonants(networks, breath),
         end: end as f32,
