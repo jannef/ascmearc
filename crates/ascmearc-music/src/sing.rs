@@ -99,6 +99,17 @@ pub struct Artist {
     pub higher: f32,
     /// dB that bring the artist to its place among the synthesiser's voices.
     pub gain: f64,
+    /// How loud a voice's loudest note is asked, in dB over the artist's middle; what that differs from
+    /// the piece's own loudness is made up in its sound. So every voice is played where the lessons had
+    /// most, whether the piece has it loud or soft: a network that is asked for more than it heard makes
+    /// noise. `None` for one that is asked as loud as the piece has it over [`Artist::zero`].
+    pub full: Option<f64>,
+    /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
+    /// artist of its name.
+    pub highest: f32,
+    /// Seconds by which an instrument's player is before or behind the others, now more and now less, and
+    /// by which each of its notes is for itself: the spread of both.
+    pub uneven: [f32; 2],
     /// The most seconds, up to [`APART`], that a breath begins before or after its time: singers
     /// who come in together are never quite together.
     pub apart: f64,
@@ -138,8 +149,12 @@ impl Artist {
         };
         (self.manner.len()..=self.manner.len() + MARKS).contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
-            && [self.zero.swing, self.higher].iter().all(|x| x.is_finite())
-            && [self.zero.loud, self.gain].iter().all(|x| x.is_finite())
+            && [self.zero.swing, self.higher, self.uneven[0], self.uneven[1]]
+                .iter()
+                .all(|x| x.is_finite())
+            && [self.zero.loud, self.gain, self.full.unwrap_or_default()]
+                .iter()
+                .all(|x| x.is_finite())
             && (0.0..=APART).contains(&self.apart)
             && Rehearsal::new(self, &line, 1).is_some()
             && Take::new(self, &line, &performance).is_some()

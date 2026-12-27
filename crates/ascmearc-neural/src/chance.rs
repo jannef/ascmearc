@@ -1,8 +1,8 @@
 //! Chance, in whole numbers.
 
-/// SplitMix64.
+/// SplitMix64, from any number.
 #[derive(Clone, Debug)]
-pub(crate) struct Chance(pub(crate) u64);
+pub struct Chance(pub u64);
 
 impl Chance {
     fn bits(&mut self) -> u64 {
@@ -13,14 +13,16 @@ impl Chance {
     }
 
     /// Anywhere from 0 to under 1, all alike.
-    pub(crate) fn even(&mut self) -> f32 {
+    #[must_use]
+    pub fn even(&mut self) -> f32 {
         (self.bits() >> 40) as f32 / (1 << 24) as f32
     }
 
     /// Four even draws of 16 bits, summed and brought to a spread of 1: near enough to the normal
     /// curve for a breath.
     #[inline]
-    pub(crate) fn normal(&mut self) -> f32 {
+    #[must_use]
+    pub fn normal(&mut self) -> f32 {
         let z = self.bits();
         let sum = (z & 0xffff) + (z >> 16 & 0xffff) + (z >> 32 & 0xffff) + (z >> 48);
         (sum as i32 - 131_070) as f32 * (1.732_050_8 / 65_536.0)

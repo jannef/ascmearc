@@ -264,7 +264,7 @@ fn a_performer_with_room_is_told_the_marks() {
     let networks = timed.networks().expect("they read");
     let breath = timed.breath(0).expect("one");
     let mut artist = artist(true);
-    let of = |artist: &Artist| line(&timed, &networks, &breath, artist).manner;
+    let of = |artist: &Artist| line(&timed, &networks, &breath, (artist, artist.zero), 1).manner;
     assert_eq!(of(&artist), [0.0; 4]);
     artist.manner = vec![0.5];
     let [first, second] = of(&artist)
@@ -277,6 +277,61 @@ fn a_performer_with_room_is_told_the_marks() {
         first[1] < -0.1 && first[1] == -second[1],
         "{first:?} {second:?}"
     );
+}
+
+/// One who had no lessons as high as a breath goes leaves it to those who had, in turn.
+#[test]
+fn a_high_breath_is_for_those_who_can() {
+    let all = [96.0, 89.0, 89.0].map(|highest| Artist {
+        highest,
+        ..artist(false)
+    });
+    let of = |top: f64| [0, 1, 2, 3, 4].map(|number| turn(&all, number, top));
+    assert_eq!(of(89.0), [0, 1, 2, 0, 1]);
+    assert_eq!(of(90.0), [0; 5]);
+    // Nobody can: each does.
+    assert_eq!(of(97.0), [0, 1, 2, 0, 1]);
+    let all = [96.0, 89.0, 89.0, 96.0, 96.0].map(|highest| Artist {
+        highest,
+        ..artist(false)
+    });
+    let of = |top: f64| [0, 1, 2].map(|number| turn(&all, number, top));
+    assert_eq!((of(89.0), of(90.0)), ([0, 1, 2], [0, 3, 4]));
+}
+
+/// A voice is asked as loud as its loudest note lets it, and heard as loud as it is written.
+#[test]
+fn a_voice_is_asked_in_full() {
+    let timed = timed("!p!C2 !f!z E2 z z4|!mf!G4|\nw: a a a", "");
+    let begun = |full| {
+        let artist = Artist {
+            full,
+            ..artist(true)
+        };
+        let cast = cast(Artists::from([("someone".into(), vec![artist])]), 1);
+        let chorus = Chorus::new(&timed, cast, None).expect("it is played");
+        let mut chorus = chorus.expect("there is a breath");
+        chorus.meet(&timed, 10 * i64::from(HZ));
+        chorus
+    };
+    let (plain, full) = (begun(None), begun(Some(4.0)));
+    let mut top = f64::NEG_INFINITY;
+    for breath in (0..timed.breaths()).filter_map(|k| timed.breath(k)) {
+        top = timed.written(&breath).fold(top, |top, n| top.max(n.gain));
+    }
+    assert_eq!(full.tops.values().copied().collect::<Vec<_>>(), [top]);
+    assert_eq!(plain.coming.len(), 3);
+    for (plain, full) in plain.coming.iter().zip(&full.coming) {
+        let loud = |c: &Coming| f64::from(c.making.as_ref().expect("here").line().loud);
+        assert!((plain.gain + loud(plain) - full.gain - loud(full)).abs() < 1e-5);
+        assert!(loud(full) <= 4.0 + 1e-5);
+    }
+    let loudest = |chorus: &Chorus| {
+        let all = chorus.coming.iter();
+        let all = all.map(|c| c.making.as_ref().expect("here").line().loud);
+        all.fold(f32::NEG_INFINITY, f32::max)
+    };
+    assert!((loudest(&full) - 4.0).abs() < 1e-5, "{}", loudest(&full));
 }
 
 /// Another stream of the cast performs nothing that was performed, wherever it begins and with fewer who
@@ -335,11 +390,13 @@ fn a_workshop_changes_nothing() {
 pub(crate) fn someone_making() -> Box<Making> {
     let timed = timed(TWO, "");
     let networks = timed.networks().expect("it has them");
+    let (artist, breath) = (artist(true), timed.breath(0).expect("a breath"));
     let line = line(
         &timed,
         &networks,
-        &timed.breath(0).expect("a breath"),
-        &artist(true),
+        &breath,
+        (&artist, artist.zero),
+        breath.seed,
     );
     let artists = Arc::new(someone());
     Box::new(Making::new(&artists, ("someone", 0), line, None, 2).expect("it can be sung"))

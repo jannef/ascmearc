@@ -37,10 +37,10 @@ use crate::kept::{self, Kept};
 use crate::making::{Hands, Making};
 use crate::networks::{Breath, Networks};
 use crate::resample::Resampler;
-use crate::section::{Copy, Heard, Player, Section, TAIL, seed};
+use crate::section::{Copy, Heard, Player, Section, TAIL, seed, uneven};
 use crate::sing::{AFTER, Artist, Line};
 use crate::timed::TimedScore;
-use crate::told::{MARKS, loud, marks};
+use crate::told::{MARKS, Usual, loud, marks};
 
 /// The artists of a program, by the names that its pieces have for them ([`Networks::names`]). Under one
 /// name there may be several, for a voice of more than one player: the players take them in turn.
@@ -78,10 +78,18 @@ impl Cast {
     }
 }
 
-/// Player `number` of those of that name.
-pub(crate) fn artist_of<'a>(artists: &'a Artists, name: &str, number: u16) -> Option<&'a Artist> {
-    let all = artists.get(name)?;
-    all.get(usize::from(number) % all.len().max(1))
+/// Which of `all` is player `number` in a breath whose highest key is `top`: its own turn, but for one who
+/// had no lessons up there. That one takes its turn among those who had.
+fn turn(all: &[Artist], number: u16, top: f64) -> usize {
+    let own = usize::from(number) % all.len().max(1);
+    let reaches = |artist: &Artist| f64::from(artist.highest) >= top;
+    match all.get(own).is_some_and(reaches) {
+        true => own,
+        false => {
+            let who = (0..all.len()).filter(|k| reaches(&all[*k]));
+            who.cycle().nth(number.into()).unwrap_or(own)
+        }
+    }
 }
 
 /// Seconds before a breath sounds that its work may begin, and half its own length more, for the
@@ -145,6 +153,8 @@ pub(crate) struct Chorus {
     order: [Vec<u32>; 2],
     /// See [`room`].
     room: Vec<i64>,
+    /// The dB of each voice's loudest note, by its channel.
+    tops: BTreeMap<u16, f64>,
     /// The pass that is met now, whether it is a later one, and the next place in its order; and in that
     /// of the pass after it, whose first may begin its work before this one's last.
     origin: u64,
@@ -190,6 +200,7 @@ impl Chorus {
         let origins = timed.origins();
         Ok(Some(Self {
             room: room(timed),
+            tops: tops(timed),
             order: [order(0), order(timed.breaths_body())],
             networks,
             cast,
@@ -480,9 +491,17 @@ impl Chorus {
         player: Player,
     ) -> Option<Coming> {
         let name = self.networks.names.get(usize::from(breath.network))?;
-        let artist = artist_of(&self.cast.artists, name, player.number)?;
-        let mut line = line(timed, &self.networks, breath, artist);
-        line.seed = seed(line.seed, player.number);
+        let all = self.cast.artists.get(name)?;
+        let keys = timed.written(breath).map(|note| note.key);
+        let which = turn(all, player.number, keys.fold(0.0, f64::max));
+        let artist = all.get(which)?;
+        let top = self.tops.get(&breath.channel);
+        let zero = Usual {
+            loud: (artist.full.zip(top)).map_or(artist.zero.loud, |(full, top)| top - full),
+            ..artist.zero
+        };
+        let seed = seed(breath.seed, player.number);
+        let line = line(timed, &self.networks, breath, (artist, zero), seed);
         let moved = moved(
             line.seed,
             artist.apart * f64::from(self.rate),
@@ -492,7 +511,7 @@ impl Chorus {
         if at + breath.length as i64 <= self.position as i64 {
             return None;
         }
-        let who = (&**name, player.number);
+        let who = (&**name, which);
         let key = kept::key(&line, who, self.cast.draws);
         let performed = self.cast.kept.find(key);
         let making = Making::new(
@@ -507,7 +526,7 @@ impl Chorus {
             serial: self.begun,
             key,
             breath: breath.clone(),
-            gain: artist.gain + player.share,
+            gain: artist.gain + player.share + (zero.loud - artist.zero.loud),
             tail: player.tail(self.rate),
             player,
             heard: Heard::default(),
@@ -589,6 +608,18 @@ fn room<B: AsRef<[u8]>>(timed: &TimedScore<B>) -> Vec<i64> {
     most.into_iter().map(|most| most.max(0) / 4).collect()
 }
 
+/// The dB of each voice's loudest note.
+fn tops<B: AsRef<[u8]>>(timed: &TimedScore<B>) -> BTreeMap<u16, f64> {
+    let mut tops = BTreeMap::new();
+    for breath in (0..timed.breaths()).filter_map(|k| timed.breath(k)) {
+        let top = tops.entry(breath.channel).or_insert(f64::NEG_INFINITY);
+        *top = timed
+            .written(&breath)
+            .fold(*top, |top, note| top.max(note.gain));
+    }
+    tops
+}
+
 /// How many samples a breath sounds after its time, or before it, all of it as one: by its own chance up
 /// to `apart`, and no more than it has room.
 fn moved(seed: u64, apart: f64, room: i64) -> i64 {
@@ -602,31 +633,35 @@ fn lead(breath: &Breath) -> i64 {
     breath.length as i64 / 2
 }
 
-/// What `artist` sings in a breath.
+/// What `artist` sings in a breath, counting its loudness from `zero`.
 fn line<B: AsRef<[u8]>>(
     timed: &TimedScore<B>,
     networks: &Networks,
     breath: &Breath,
-    artist: &Artist,
+    (artist, zero): (&Artist, Usual),
+    seed: u64,
 ) -> Line {
-    let told = timed.told(networks, breath, artist.zero);
+    let mut told = timed.told(networks, breath, zero);
+    if artist.mouth.is_none() {
+        uneven(&mut told, artist.uneven, seed);
+    }
     let width = artist.performer.shape().manner;
     let manner = |marks: [f32; MARKS]| artist.manner.iter().copied().chain(marks).take(width);
     let end = breath.length as f64 / f64::from(timed.rate());
     // Up to so long after its end.
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
     Line {
-        manner: (marks(&told, artist.zero.swing).into_iter())
+        manner: (marks(&told, zero.swing).into_iter())
             .flat_map(manner)
             .collect(),
         vibrato: told.iter().map(|told| told.vibrato).collect(),
         notes: told.iter().map(|told| told.note).collect(),
         loud: loud(&told),
-        course: timed.course(breath, &told, artist.zero),
+        course: timed.course(breath, &told, zero),
         vowels: timed.vowels(networks, breath, frames),
         consonants: timed.consonants(networks, breath),
         end: end as f32,
-        seed: breath.seed,
+        seed,
     }
 }
 

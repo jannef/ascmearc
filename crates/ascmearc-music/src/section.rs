@@ -5,8 +5,12 @@
 use alloc::vec::Vec;
 use core::ops::Range;
 
+use ascmearc_neural::curves::exp;
+use ascmearc_neural::{Chance, Note};
 use ascmearc_synth::section::share_db;
 use libm::{floor, sin};
+
+use crate::told::Told;
 
 /// Seconds after which no copy sounds any more, once its player has ended: more than any is late.
 pub const TAIL: f64 = 0.08;
@@ -99,6 +103,34 @@ pub(crate) fn seed(breath: u64, number: u16) -> u64 {
     let z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     let z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     z ^ (z >> 31)
+}
+
+/// Moves each of a player's notes a little before or behind its time: by a lead over the others that comes
+/// and goes within a second, `spread` seconds of it, and by `own` seconds that are that note's alone. Were all
+/// of it each note's own, a fast passage would fall apart. None moves by more than a quarter of its length,
+/// but for `own`.
+pub(crate) fn uneven(told: &mut [Told], [spread, own]: [f32; 2], seed: u64) {
+    if (spread, own) == (0.0, 0.0) {
+        return;
+    }
+    // Not the chance of its performance.
+    let mut chance = Chance(!seed);
+    let (mut lead, mut last) = (chance.normal(), f32::NEG_INFINITY);
+    let mut ended = f32::NEG_INFINITY;
+    for k in 0..told.len() {
+        let Note { on, off, .. } = told[k].note;
+        let keep = exp(last - on);
+        lead = keep * lead + libm::sqrtf(1.0 - keep * keep) * chance.normal();
+        let room = (off - on) / 4.0;
+        let at = (spread * lead.clamp(-2.0, 2.0)).clamp(-room, room)
+            + own * chance.normal().clamp(-2.0, 2.0);
+        told[k].note.on = on + at;
+        // The one before is held until this one comes.
+        if k > 0 && (ended - on).abs() < 0.02 {
+            told[k - 1].note.off = on + at;
+        }
+        (last, ended) = (on, off);
+    }
 }
 
 impl Player {
@@ -201,6 +233,43 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Over many players the notes lie as far off as is asked, those near each other nearly alike; one that
+    /// ends where the next begins still does, a rest stays one, and none is moved by more than it has room.
+    #[test]
+    fn a_player_leads_and_lags() {
+        let note = |on: f32, off: f32| Told {
+            note: Note { on, off, key: 60.0 },
+            loud: 0.0,
+            vibrato: 1.0,
+        };
+        // Two halves of a second, a rest, a tenth, and one 5 s later.
+        let written = [(0.0, 0.5), (0.5, 1.0), (1.2, 1.3), (6.3, 8.0)].map(|(a, b)| note(a, b));
+        let mut by = [[0.0_f32; 4]; 2000];
+        for (seed, by) in by.iter_mut().enumerate() {
+            let mut told = written.clone();
+            uneven(&mut told, [0.03, 0.005], seed as u64);
+            assert_eq!(told[0].note.off, told[1].note.on);
+            assert_eq!((told[1].note.off, told[3].note.off), (1.0, 8.0));
+            for (by, (told, written)) in by.iter_mut().zip(told.iter().zip(&written)) {
+                *by = told.note.on - written.note.on;
+            }
+            assert!(by[2].abs() <= 0.025 + 0.0101 && by.iter().all(|by| by.abs() < 0.0701));
+        }
+        let of = |f: fn(&[f32; 4]) -> f32| by.iter().map(f).sum::<f32>() / 2000.0;
+        let spread = libm::sqrtf(of(|by| by[0] * by[0]));
+        assert!((0.027..0.032).contains(&spread), "{spread}");
+        // e^-0.5 of the lead is left, and nothing after 5 s.
+        let (near, far) = (of(|by| by[0] * by[1]), of(|by| by[0] * by[3]));
+        let [near, far] = [near, far].map(|both| both / (spread * spread));
+        assert!(
+            (0.5..0.7).contains(&near) && far.abs() < 0.1,
+            "{near} {far}"
+        );
+        let mut told = written.clone();
+        uneven(&mut told, [0.0; 2], 7);
+        assert_eq!(told, written);
     }
 
     /// Players share no chance: over many breaths two of them are as often near each other as any two
