@@ -49,6 +49,8 @@ pub(crate) const PAN: Range = Range {
     above_min: false,
     unit: "",
 };
+/// What is left of a vibrato.
+pub(crate) const VIBRATO: Range = Range { min: 0, ..PAN };
 /// A slide's start (semitones from its note).
 const SLIDE: Range = Range {
     min: -24 << 16,

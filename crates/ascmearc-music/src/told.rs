@@ -59,6 +59,8 @@ pub struct Told {
     /// rise from the first third to the last, its swing, and 1 for a long note, whose rise and
     /// swing are known.
     pub manner: [f32; MANNER],
+    /// How much of the performer's own vibrato is left, 0 to 1 ([`Written::vibrato`]).
+    pub vibrato: f32,
 }
 
 /// A breath's middle loudness, in dB over [`Usual::loud`]: half of the time of its notes is written
@@ -153,6 +155,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                     key: note.key as f32,
                 },
                 manner: manner(note, off - on),
+                vibrato: note.vibrato as f32,
             })
             .collect()
     }

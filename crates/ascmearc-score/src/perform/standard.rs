@@ -151,7 +151,7 @@ impl Point {
 }
 
 impl ExpressionEntry {
-    /// `word` at position `at` on `voices`, with no gain and no gate yet.
+    /// `word` at position `at` on `voices`, which says nothing yet.
     pub fn new(word: &str, at: &str, voices: VoiceList) -> ExpressionEntry {
         ExpressionEntry {
             word: here(word.to_owned()),
@@ -159,6 +159,7 @@ impl ExpressionEntry {
             voices: here(voices),
             gain: None,
             gate: None,
+            vibrato: None,
         }
     }
 }

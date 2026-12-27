@@ -137,6 +137,7 @@ fn breaths() -> Result<(), String> {
             key: 69.0,
         }],
         manner: vec![0.0; 16],
+        vibrato: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: (0..if words { 40 } else { 0 })
@@ -233,6 +234,7 @@ fn phrase() -> Result<(), String> {
     let start = Instant::now();
     let asked = Asked {
         manner: &[0.0; 11 * 16],
+        vibrato: &[],
         place: &[0.0; 8],
         loud: 0.0,
         brighter: 1.0,

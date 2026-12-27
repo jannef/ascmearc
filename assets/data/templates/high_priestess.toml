@@ -1,0 +1,43 @@
+# The priestess's highest rank, second only to the matron of her house. A warrior of her level who
+# crossed to her under Leech and two demons at a time would hardly ever arrive: she flays from afar,
+# which heals her nothing, and calls one demon at a time.
+[[template]]
+id = "high_priestess"
+layer = "calling"
+name = "High priestess"
+description = "Your goddess's greater demons come when you call."
+needs = []
+
+[template.creature]
+name = "{} high priestess"
+class = "priest"
+levels = 30
+fg = "#e04a6a"
+rarity = "very_rare"
+traits = ["caster", "priest", "summoner"]
+combat = "caster"
+range = 7
+spells = ["cure_wounds", "silence", "web", "flay"]
+mana = 20
+loot = 19
+[[template.creature.gear]]
+chance = 90
+one_of = ["chain_mail"]
+magic = 13
+[[template.creature.gear]]
+chance = 80
+one_of = ["gold_amulet"]
+magic = 15
+[[template.creature.gear]]
+chance = 80
+one_of = ["gold_coin*10"]
+# The greater demons (every demon of level 24 to 44), every 30 seconds while the mana lasts, two of
+# them at most.
+[template.creature.summon]
+tag = "demon"
+levels = [24, 44]
+count = "1"
+cooldown = 30
+mana = 16
+most = 2
+verb = "calls forth"

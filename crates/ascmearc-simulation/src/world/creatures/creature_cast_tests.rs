@@ -197,11 +197,11 @@ fn an_area_spell_spares_the_casters_friends() {
 #........#
 ##########
 ";
-    let mut w = world(map, "goblin_wizard", "goblin");
+    let mut w = world(map, "goblin+wizard", "goblin");
     // The goblin stands in the way of a bolt's clear line; it moves first, so hold it.
     let goblin = first_of(&w, "goblin");
     w.state.actors.get_mut(&goblin).expect("there").energy = i64::MIN / 4;
-    let wizard = first_of(&w, "goblin_wizard");
+    let wizard = first_of(&w, "goblin+wizard");
     w.state.actors.get_mut(&wizard).expect("there").pos = Pos::new(3, 1);
     let burning = w.content.spell_id("burning_hands").expect("a spell");
     let at = w.player_pos();

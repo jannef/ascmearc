@@ -208,14 +208,17 @@ pub(crate) fn written(
             key,
             level(from, true)?,
         )?);
-        let marks = marks.iter().find(|m| m.at == from);
-        let marks = marks.map_or(0, |m| m.marks.bits());
+        let marked = marks.iter().find(|m| m.at == from);
+        let marks = marked.map_or(0, |m| m.marks.bits());
         let begun = words.iter().find(|w| from <= w.at && w.at < to);
         let stress = begun.map_or(Stress::None, |w| Stress::of(&w.text));
         if marks != 0 || stress != Stress::None {
             let raw = |n: u8| Fixed::int(n.into()).map_or(0, Fixed::raw);
             let (marks, stress) = (raw(marks), raw(stress as u8));
             out.push(line(RampParam::Marks, (from, to), marks, stress)?);
+        }
+        if let Some(m) = marked.filter(|m| m.vibrato != Fixed::ONE) {
+            out.push(line(RampParam::Vibrato, (from, to), m.vibrato.raw(), 0)?);
         }
         Ok::<(), Error>(())
     };
@@ -306,6 +309,8 @@ pub struct Written {
     pub gain: f64,
     /// How it is played. Its accent and its sfz are in its loudness too.
     pub marks: Marks,
+    /// How much of the vibrato is left that its artist has by nature, 0 to 1.
+    pub vibrato: f64,
     /// The stress of the syllable that begins on it; none on a note that one goes on over. After a
     /// rest a grace is on the beat, and so is what it is sung on.
     pub stress: Stress,
@@ -443,11 +448,14 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         };
         let mut marks = of(RampParam::Marks).peekable();
         let mut leaves = of(RampParam::Leaves).peekable();
+        let mut vibrato = of(RampParam::Vibrato).peekable();
         of(RampParam::Written).map(move |line| {
             while marks.next_if(|m| m.from < line.from).is_some() {}
             let marks = marks.next_if(|m| m.from == line.from);
             while leaves.next_if(|l| l.to < line.from).is_some() {}
             let leaves = leaves.next_if(|l| l.to == line.from);
+            while vibrato.next_if(|v| v.from < line.from).is_some() {}
+            let vibrato = vibrato.next_if(|v| v.from == line.from);
             Written {
                 leaves: leaves.map_or(line.from, |l| l.from),
                 from: line.from,
@@ -456,6 +464,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 gain: line.end,
                 marks: (marks.as_ref()).map_or(Marks::default(), |m| Marks::of_bits(m.start as u8)),
                 stress: marks.map_or(Stress::None, |m| Stress::of_number(m.end)),
+                vibrato: vibrato.map_or(1.0, |v| v.start),
             }
         })
     }

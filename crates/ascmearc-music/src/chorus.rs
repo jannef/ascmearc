@@ -587,6 +587,7 @@ fn line<B: AsRef<[u8]>>(
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
     Line {
         manner: told.iter().flat_map(manner).collect(),
+        vibrato: told.iter().map(|told| told.vibrato).collect(),
         notes: told.iter().map(|told| told.note).collect(),
         loud: loud(&told),
         vowels: timed.vowels(networks, breath, frames),

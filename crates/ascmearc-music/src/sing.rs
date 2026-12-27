@@ -114,6 +114,7 @@ impl Artist {
         let line = Line {
             notes: vec![note],
             manner: vec![0.0; self.performer.shape().manner],
+            vibrato: Vec::new(),
             loud: 0.0,
             vowels: Vec::new(),
             consonants: Vec::new(),
@@ -147,6 +148,8 @@ pub struct Line {
     pub notes: Vec<Note>,
     /// How each is meant, one after the other ([`Asked::manner`]).
     pub manner: Vec<f32>,
+    /// What is left of the performer's vibrato on each ([`Asked::vibrato`]); with none, all of it.
+    pub vibrato: Vec<f32>,
     /// The breath's written loudness, in dB over the one that is the artist's middle
     /// ([`crate::told::loud`]). The performance
     /// is brought to it, so 0 for want of a better one would make every breath as loud.
@@ -197,6 +200,7 @@ impl Rehearsal {
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
         let asked = Asked {
             manner: &line.manner,
+            vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
             brighter: artist.brighter,

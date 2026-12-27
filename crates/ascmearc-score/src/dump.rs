@@ -291,6 +291,9 @@ pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
         if let Some(g) = e.gate {
             let _ = write!(line, "  gate {g}");
         }
+        if let Some(v) = e.vibrato {
+            let _ = write!(line, "  vibrato {v}");
+        }
         let _ = writeln!(out, "{line}  notes {}", e.notes);
     }
     for q in &r.replaced {
