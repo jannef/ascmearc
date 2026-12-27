@@ -1,6 +1,5 @@
 # Alberich and the Rhinemaidens' performance (docs/design/music.md §6, §12.2): which patch plays each voice of the
-# score, where it sits, and how loud it is. The orchestra alone: the four who sing are not in it yet
-# (README.md "Sung lines"), so nothing here makes room for them.
+# score, where it sits, and how loud it is.
 #
 # The orchestra keeps the Rhinemaidens' seats, levels, and tempo (rheingold_rhinemaidens.toml): the scene goes
 # straight on from theirs (seams.toml). The harp sits among the strings on the left, the one violin at the
@@ -8,11 +7,161 @@
 # both violins' double notes at once.
 
 [score.piece]
-gain = -2.0            # brought to the album's -22 LUFS
+gain = -5.1            # brought to the album's -22 LUFS
+
+# HOW LOUD THEY SING is ours but for the marks of 7 to 13, 76, 103, 136, 201 and 217: the print gives their notes
+# no others. In quotation marks are its stage directions. Where they sing at once each has half of
+# her vibrato.
+
+[[score.expression]]    # he calls up to them from the depth
+word = "ours"
+at = "1"
+voices = ["Alberich"]
+gain = 4.0
+
+[[score.expression]]    # two at once
+word = "ours"
+at = "12"
+voices = ["Woglinde", "Wellgunde"]
+vibrato = 0.5
+
+[[score.expression]]    # after the outcry, whose f is the print's: mf again
+word = "ours"
+at = "17"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -1.8
+vibrato = 1.0
+
+[[score.expression]]    # all three at once
+word = "ours"
+at = "19"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -1.8
+vibrato = 0.5
+
+[[score.expression]]    # each alone again
+word = "ours"
+at = "21"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -1.8
+vibrato = 1.0
+
+[[score.expression]]    # "hastig": he climbs, slips, and sneezes
+word = "ours"
+at = "50"
+voices = ["Alberich"]
+gain = 6.0
+
+[[score.expression]]    # the sneeze, against the whole orchestra
+word = "ours"
+at = "57"
+voices = ["Alberich"]
+gain = 7.5
+
+[[score.expression]]    # "Mein Friedel sei": he has come near her
+word = "ours"
+at = "60"
+voices = ["Alberich"]
+gain = 0.0
+
+[[score.expression]]    # "O weh!", and up and down the rocks
+word = "ours"
+at = "67"
+voices = ["Alberich"]
+gain = 4.0
+
+[[score.expression]]    # laughing, the lower of two
+word = "ours"
+at = "76:2"
+voices = ["Flosshilde"]
+gain = 3.0
+
+[[score.expression]]    # after the laugh, as after the outcry
+word = "ours"
+at = "78"
+voices = ["Wellgunde", "Flosshilde"]
+gain = -1.8
+
+[[score.expression]]    # he sings higher from here, and is heard
+word = "ours"
+at = "113"
+voices = ["Alberich"]
+gain = 0.0
+
+[[score.expression]]    # "lachend"
+word = "ours"
+at = "136"
+voices = ["Woglinde", "Flosshilde"]
+gain = 2.0
+
+[[score.expression]]    # mf again
+word = "ours"
+at = "138"
+voices = ["Woglinde", "Flosshilde"]
+gain = -1.8
+
+[[score.expression]]    # "feurig": f, from the p of 201
+word = "ours"
+at = "203"
+voices = ["Flosshilde"]
+gain = 5.0
+
+[[score.expression]]    # mf again
+word = "ours"
+at = "220"
+voices = ["Flosshilde"]
+gain = 3.2
+
+[[score.expression]]    # "lachend", over the winds
+word = "ours"
+at = "223"
+voices = ["Woglinde", "Wellgunde"]
+gain = 2.0
+
+[[score.expression]]    # mf again
+word = "ours"
+at = "225"
+voices = ["Woglinde", "Wellgunde"]
+gain = -1.8
+
+[[score.expression]]    # the three together, to the end
+word = "ours"
+at = "237"
+voices = ["Woglinde", "Wellgunde"]
+gain = -1.8
+vibrato = 0.5
+
+[[score.expression]]    # hers is the lowest part
+word = "ours"
+at = "237"
+voices = ["Flosshilde"]
+gain = 6.0
+vibrato = 0.5
 
 [score.loop]
 from = "1"
 rest = 2
+
+[[score.lane]]          # the orchestra steps back under the sneeze at 57 and the laughs at 76 and 223
+voices = [
+  "Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3",
+  "Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Vl1", "Vl2", "Vl2b", "Br", "Vc", "CB1", "CB2",
+]
+param = "gain"
+points = [
+  { at = "57:1", value = 0.0 },
+  { at = "57:2", value = -3.0 },
+  { at = "58:1+1/2", value = -3.0 },
+  { at = "58:2", value = 0.0 },
+  { at = "76:1", value = 0.0 },
+  { at = "76:2", value = -3.0 },
+  { at = "77:2", value = -3.0 },
+  { at = "77:3", value = 0.0 },
+  { at = "223:1", value = 0.0 },
+  { at = "223:2", value = -3.0 },
+  { at = "224:2", value = -3.0 },
+  { at = "224:3", value = 0.0 },
+]
 
 [[score.lane]]          # the plucked chord at 216, the piece's one peak over the album's
 voices = ["Vp", "Vcp", "CBp"]
@@ -329,14 +478,44 @@ id = "CBp"
 pan = 0.65
 gm = 45
 
+[[score.voice]]
+id = "Woglinde"
+words = true
+pan = -0.35
+gain = 1.0
+gm = 52
+
+[[score.voice]]
+id = "Wellgunde"
+words = true
+pan = 0.0
+gain = 0.0
+gm = 52
+
+[[score.voice]]
+id = "Flosshilde"
+words = true
+pan = 0.35
+gain = -1.0
+gm = 52
+
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = -7.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
 voices = ["Vl1", "Vl2", "Vl2b", "Vc", "Vc2", "CB1", "CB2"]
 vibrato = 0.6
 
-# Which patch plays each voice of the score (data/sounds/music.toml).
+# Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
+# (data/sounds/artists.toml). Where there are no networks an instrument plays the singer's line, as loud as they sing.
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -498,3 +677,27 @@ network = "basses"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Woglinde"
+network = "woglinde"
+patch = "clarinet"
+louder = 3.5
+
+[[play.voice]]
+id = "Wellgunde"
+network = "wellgunde"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Flosshilde"
+network = "flosshilde"
+patch = "clarinet"
+louder = 3.5
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"
+patch = "bassoon"
+louder = 3.0

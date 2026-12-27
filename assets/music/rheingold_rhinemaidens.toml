@@ -1,15 +1,23 @@
 # The Rhinemaidens' performance (docs/design/music.md §6, §12.2): which patch plays each voice of the
-# score, where it sits, and how loud it is. The orchestra alone: the maidens are not in it yet
-# (README.md "Sung lines"), so nothing here makes room for them.
+# score, where it sits, and how loud it is.
 #
 # The orchestra keeps the Vorspiel's seats, levels, and tempo (rheingold_vorspiel.toml says why): this
 # scene goes straight on from it. The plucked cellos and basses sit with their bowed sections.
+#
+# THE MAIDENS sit in the middle, Woglinde left and Flosshilde right, and the lower a voice the louder, for the
+# orchestra covers it sooner.
 #
 # THE TURN is ours: where Alberich would call, the G minor of 46-48 goes on sinking through the second
 # half of bar 48 instead; then two seconds of silence, and the violins' rocking of bar 1 again.
 
 [score.piece]
-gain = -2.5            # brought to the album's -22 LUFS
+gain = -4.8            # brought to the album's -22 LUFS
+
+[[score.expression]]    # his call, as loud as it goes on (rheingold_alberich.toml)
+word = "ours"
+at = "48"
+voices = ["Alberich"]
+gain = 4.0
 
 [score.loop]
 from = "1"
@@ -23,6 +31,11 @@ points = [
   { at = "48:3", value = 0.0 },
   { at = "end", value = -24.0 },
 ]
+
+[[score.lane]]          # nor does he begin to call, but where his scene follows: from the turn on a lane is for the loop alone
+voices = ["Alberich"]
+param = "gain"
+points = [{ at = "48", value = -60.0 }]
 
 [[score.voice]]
 id = "Fl1"
@@ -181,14 +194,44 @@ pan = 0.65
 gain = 1.0
 gm = 45
 
+[[score.voice]]
+id = "Woglinde"
+words = true
+pan = -0.35
+gain = 0.0
+gm = 52
+
+[[score.voice]]
+id = "Wellgunde"
+words = true
+pan = 0.0
+gain = 1.0
+gm = 52
+
+[[score.voice]]
+id = "Flosshilde"
+words = true
+pan = 0.35
+gain = 1.5
+gm = 52
+
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = -7.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
 voices = ["Vl1", "Vl2", "Vc"]
 vibrato = 0.6
 
-# Which patch plays each voice of the score (data/sounds/music.toml).
+# Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
+# (data/sounds/artists.toml). Where there are no networks an instrument plays the singer's line, as loud as they sing.
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -297,3 +340,27 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Woglinde"
+network = "woglinde"
+patch = "clarinet"
+louder = 3.5
+
+[[play.voice]]
+id = "Wellgunde"
+network = "wellgunde"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Flosshilde"
+network = "flosshilde"
+patch = "clarinet"
+louder = 3.5
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"
+patch = "bassoon"
+louder = 3.0
