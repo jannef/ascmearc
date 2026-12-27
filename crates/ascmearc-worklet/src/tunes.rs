@@ -1,313 +1,228 @@
-//! The worklet's music (docs/design/music.md §11.4): the timed scores the worker built and sent,
-//! and the streams of them, [`Tune`]s, that the mixer's stream slots play.
+//! The worklet's music: a ring for each stream, which the worker renders ahead ([`crate::streams`])
+//! and sends a batch at a time, and the readers of them that the mixer's stream slots play
+//! (`ascmearc_audio::ring`, the desktop's own). Nothing is rendered here.
 //!
-//! - **A piece arrives as a buffer does**: begun with its length and what a stream of it takes
-//!   ([`Tunes::begin`]), its bytes in pieces of 64 KiB, then checked whole and kept
-//!   ([`Tunes::end`]: `TimedScore::new`, which reads every record once). Its bytes are an
-//!   `Arc<[u8]>`, so a stream holds them for as long as it lives, and a piece forgotten (or
-//!   built again) while it sounds is freed only when its last stream is.
-//! - **A stream is made in the message handler, never in `process()`** ([`Tunes::tune`], for a
-//!   `Play`): one that played the same piece before and came back is started again in place
-//!   (`MusicStream::reset`, which allocates nothing); otherwise a new one is made, which
-//!   allocates its player. The mixer hands a stream back in `process()`: it is put among the
-//!   idle ones ([`Tunes::left`], a push within the room made for it), never dropped there.
-//!   Idle streams are dropped in a handler, when their room is wanted.
-//! - **The room is counted, not tried.** The worklet's memory is fixed and an allocation that
-//!   fails is a trap, so every piece's bytes and every stream's measured need (the worker's
-//!   measure of the same code, sent with the piece) are counted against the room the worklet
-//!   made when it started ([`room`]). A piece or a stream past it is refused, and the worker
-//!   hears of it: silence and a line in the log, never a trap.
+//! - **A ring is made in the message handler, never in `process()`** ([`Tunes::begin`]), and dropped
+//!   in one: a reader the mixer hands back in `process()` is only laid aside ([`Tunes::left`]).
+//! - **The room is counted, not tried.** The worklet's memory is fixed and an allocation that fails is
+//!   a trap, so there is room for [`RINGS`] rings, and one more is refused: the worker hears of it,
+//!   and that stream is silence and a line in the log.
+//! - **What was heard is told every [`TOLD`] batches** ([`Tunes::news`]), for each message is an object
+//!   made on the audio thread: that is what the worker renders by. That a ring ran dry is told once,
+//!   and again only after it has had half of its lead back.
+//! - **A stream's place in the world is laid on here** ([`Played`]), as the last thing, where the
+//!   desktop's stream has it too: whoever walks past a performer hears it at once.
 
-use ascmearc_audio::STREAMS;
+use crate::worklet::Heard;
+use ascmearc_audio::ring::{Dry, Reader, Writer, ring};
 use ascmearc_engine::{Mark, Stream};
-use ascmearc_music::{MusicStream, TimedScore};
-use std::collections::BTreeMap;
+use ascmearc_sfx::music::{MUFFLE, PAN};
+use ascmearc_synth::place::Placer;
 use std::sync::Arc;
 
-/// Bytes of one piece of a timed score as it arrives: 64 KiB.
-pub const BYTES: usize = 64 * 1024;
+/// Seconds of each stream rendered ahead of what is heard. The worker works in bursts (an effect, a
+/// long breath of a singer), and a page has no thread that may starve without silence; what this
+/// delays is only what is in the notes, for levels, fades, and stops are the mixer's.
+pub const LEAD: f64 = 1.0;
 
-/// The most streams the worklet holds at once, sounding, waiting for a place, and idle.
-pub const TUNES: usize = 3 * STREAMS;
+/// Batches a second: a message for each, and the longest the worker's messages wait for one to be made.
+const BATCHES: u32 = 50;
 
-/// What the room keeps for streams: three of a piece (a slot's two places and a third waiting
-/// for one). A stream's pool is its piece's exact peak, every section player counted
-/// (docs/dev/music.md "Section players"): measured natively, the shipped pieces at the Music
-/// quality's Auto take at most 6.0 MB at any rate (the *Vorspiel*), and at Max 6.4 MB (the
-/// funeral march) up to 96 kHz, less in wasm; a test holds them under a third of it. A tier
-/// whose stream would not fit a third (Max at a higher rate: the funeral march's 13.4 MB at
-/// 768 kHz) is built a tier lower by the worker (`builds.rs`), so
-/// no quality asked for is ever silent for want of room.
-pub const STREAM_ROOM: usize = 24 << 20;
+/// The batches that are told of at once: a fifth of a second.
+pub const TOLD: u32 = BATCHES / 5;
 
-/// What is counted over a stream's measured need, for the allocator's own books.
-pub(crate) const SLACK: usize = 64 << 10;
+/// The most rings at once: a slot's two places and a third that gets ready, in four slots.
+pub const RINGS: usize = 12;
 
-/// The room for the timed scores and their streams, for the limits' `music_kib`.
-pub fn room(music_kib: u32) -> usize {
-    music_kib as usize * 1024 + STREAM_ROOM
+/// Frames a ring keeps ahead at `rate`, and the frames of a batch.
+pub fn depth(rate: u32) -> (usize, usize) {
+    let batch = rate.div_ceil(BATCHES) as usize;
+    ((LEAD * f64::from(rate)) as usize, batch)
 }
 
-/// A piece sounding: what the mixer's stream slots hold on the web.
+/// The samples of the largest batch at `rate`, of a stream with rears.
+pub fn batch_samples(rate: u32) -> usize {
+    4 * depth(rate).1
+}
+
+/// The bytes of every ring at `rate`, each with rears, and the allocator's own books.
+pub fn room(rate: u32) -> usize {
+    let (lead, batch) = depth(rate);
+    RINGS * (4 * (lead + batch) * size_of::<f32>() + (64 << 10))
+}
+
+/// A stream as the worklet's mixer plays it: its ring, then its place in the world.
 #[derive(Debug)]
-pub struct Tune {
-    /// Boxed, so that a stream moves through the mixer as a pointer.
-    stream: Box<MusicStream<Arc<[u8]>>>,
-    /// Bytes counted for it.
-    need: usize,
+pub struct Played {
+    ring: Reader,
+    placer: Placer,
 }
 
-impl Stream for Tune {
+impl Stream for Played {
     fn rears(&self) -> bool {
-        self.stream.rears()
+        self.ring.rears()
     }
 
     fn render(&mut self, out: &mut [f32]) -> bool {
-        self.stream.render(out)
+        let more = self.ring.render(out);
+        let width = if self.rears() { 4 } else { 2 };
+        self.placer.process_frames(out, width);
+        more
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        ascmearc_sfx::music::set(&mut self.stream, control, value);
+        match control {
+            PAN => self.placer.pan(f64::from(value)),
+            MUFFLE => self.placer.muffle(f64::from(value)),
+            _ => {}
+        }
     }
 
     fn mark(&self) -> Mark {
-        Mark(ascmearc_sfx::music::words(self.stream.mark()))
+        self.ring.mark()
     }
 }
 
-/// A piece the worklet holds.
+/// A stream's ring.
 #[derive(Debug)]
-struct Piece {
-    timed: TimedScore<Arc<[u8]>>,
-    /// The timed score's bytes, which its streams share.
-    bytes: Arc<[u8]>,
-    /// What a stream of it takes, measured by the worker, with the slack.
-    need: usize,
+struct Road {
+    tune: u32,
+    writer: Writer,
+    /// Its reader, until a `Play` takes it.
+    reader: Option<Played>,
+    /// Frames the worker knows were heard.
+    told: u64,
+    /// What it played while it was dry; the blocks of it that are over; and whether it is dry, as the
+    /// worker knows.
+    dry: Arc<Dry>,
+    past: u64,
+    thin: bool,
 }
 
-/// A piece arriving.
-#[derive(Debug)]
-struct Arriving {
-    piece: u32,
-    bytes: Arc<[u8]>,
-    written: usize,
-    need: usize,
-}
-
-/// The worklet's pieces and streams.
+/// The worklet's rings.
 #[derive(Debug)]
 pub struct Tunes {
-    room: usize,
-    pieces: BTreeMap<u32, Piece>,
-    /// Bytes of pieces let go of that a stream still holds.
-    gone: Vec<Arc<[u8]>>,
-    arriving: Option<Arriving>,
-    /// Streams the mixer handed back: room for [`TUNES`], made with it.
-    idle: Vec<Tune>,
-    /// Streams made and not dropped: in the mixer, on their way to it, or idle.
-    made: usize,
-    /// Bytes counted for them.
-    tunes_bytes: usize,
-    /// Where the script puts a piece of a timed score.
-    inbox: Box<[u8]>,
+    rate: u32,
+    roads: Vec<Road>,
+    /// Readers the mixer handed back, to be dropped in a handler.
+    left: Vec<Played>,
+    /// The dry blocks and frames of the rings that are gone.
+    dry: (u64, u64),
+    /// Where the script puts a batch.
+    inbox: Box<[f32]>,
 }
 
 impl Tunes {
-    /// Room for `room` bytes of pieces and streams.
-    pub fn new(room: usize) -> Tunes {
+    pub fn new(rate: u32) -> Tunes {
         Tunes {
-            room,
-            pieces: BTreeMap::new(),
-            gone: Vec::new(),
-            arriving: None,
-            idle: Vec::with_capacity(TUNES),
-            made: 0,
-            tunes_bytes: 0,
-            inbox: vec![0; BYTES].into_boxed_slice(),
+            rate,
+            roads: Vec::with_capacity(RINGS),
+            left: Vec::with_capacity(RINGS),
+            dry: (0, 0),
+            inbox: vec![0.0; batch_samples(rate)].into_boxed_slice(),
         }
     }
 
-    /// Where the script writes a piece of a timed score.
-    pub fn inbox(&mut self) -> &mut [u8] {
+    /// Where the script writes a batch.
+    pub fn inbox(&mut self) -> &mut [f32] {
         &mut self.inbox
     }
 
-    /// Bytes counted against the room.
-    pub fn used(&self) -> usize {
-        let pieces: usize = self.pieces.values().map(|p| p.timed.bytes().len()).sum();
-        let gone: usize = self.gone.iter().map(|bytes| bytes.len()).sum();
-        let arriving = self.arriving.as_ref().map_or(0, |a| a.bytes.len());
-        pieces + gone + arriving + self.tunes_bytes
+    /// Rings held.
+    pub fn rings(&self) -> usize {
+        self.roads.len()
     }
 
-    /// Streams held: sounding, waiting, or idle.
-    pub fn streams(&self) -> usize {
-        self.made
+    /// The blocks of silence played for rings that ran dry, and their frames, so far.
+    pub fn dry(&self) -> (u64, u64) {
+        (self.roads.iter()).fold(self.dry, |(blocks, frames), road| {
+            let (b, f) = road.dry.so_far();
+            (blocks + b, frames + f)
+        })
     }
 
-    /// The pieces held.
-    pub fn pieces(&self) -> usize {
-        self.pieces.len()
-    }
-
-    /// `piece`'s timed score begins to arrive: `len` bytes, and a stream of it takes `need`.
-    /// A piece still arriving is given up. `false`: there is no room for it.
-    pub fn begin(&mut self, piece: u32, len: usize, need: usize) -> bool {
-        self.arriving = None;
-        if len == 0 || !self.make_room(len) {
+    /// The stream `tune` begins, with rears or without. `false`: there is no room for it.
+    pub fn begin(&mut self, tune: u32, rears: bool) -> bool {
+        self.sweep();
+        if self.roads.len() >= RINGS {
             return false;
         }
-        self.arriving = Some(Arriving {
-            piece,
-            bytes: std::iter::repeat_n(0, len).collect(),
-            written: 0,
-            need: need.saturating_add(SLACK),
+        let ((lead, batch), width) = (depth(self.rate), if rears { 4 } else { 2 });
+        let dry = Arc::new(Dry::default());
+        let (writer, ring) = ring(lead, batch, width, Arc::clone(&dry));
+        let placer = Placer::new(self.rate);
+        self.roads.push(Road {
+            tune,
+            writer,
+            reader: Some(Played { ring, placer }),
+            told: 0,
+            dry,
+            past: 0,
+            thin: false,
         });
         true
     }
 
-    /// The first `count` bytes of the inbox, the next of the piece arriving. `false`: none is
-    /// arriving, or they run past its end.
-    pub fn write(&mut self, count: usize) -> bool {
-        let Some(arriving) = &mut self.arriving else {
-            return false;
-        };
-        let data = &self.inbox[..count.min(BYTES)];
-        let end = arriving.written + data.len();
-        match Arc::get_mut(&mut arriving.bytes) {
-            Some(bytes) if end <= bytes.len() => {
-                bytes[arriving.written..end].copy_from_slice(data);
-                arriving.written = end;
-                true
-            }
-            _ => false,
-        }
-    }
-
-    /// The piece arriving is whole: checked, and kept in place of one under its number. Its
-    /// number, or `Err` with it when it was not whole or not a timed score.
-    pub fn end(&mut self) -> Result<u32, Option<u32>> {
-        let arriving = self.arriving.take().ok_or(None)?;
-        if arriving.written != arriving.bytes.len() {
-            return Err(Some(arriving.piece));
-        }
-        let timed =
-            TimedScore::new(Arc::clone(&arriving.bytes)).map_err(|_| Some(arriving.piece))?;
-        let piece = Piece {
-            timed,
-            bytes: arriving.bytes,
-            need: arriving.need,
-        };
-        if let Some(old) = self.pieces.insert(arriving.piece, piece) {
-            self.let_go(old);
-        }
-        Ok(arriving.piece)
-    }
-
-    /// The piece is not played again: its bytes are freed once no stream holds them.
-    pub fn forget(&mut self, piece: u32) {
-        if let Some(old) = self.pieces.remove(&piece) {
-            self.let_go(old);
-        }
-    }
-
-    /// A stream of `piece` for a `Play`, from its start or from `at` (a performance joined in
-    /// the middle; words no mark has are the start): an idle one of it started again in place,
-    /// or a new one. `None`: no such piece, no room, or as many streams as are held.
-    pub fn tune(&mut self, piece: u32, at: Option<Mark>) -> Option<Tune> {
-        let at = at.and_then(|mark| ascmearc_sfx::music::mark(mark.0));
-        let (bytes, need) = {
-            let held = self.pieces.get(&piece)?;
-            (held.bytes.as_ptr(), held.need)
-        };
-        let of = |tune: &Tune| tune.stream.timed().bytes().as_ptr() == bytes;
-        if let Some(index) = self.idle.iter().position(of) {
-            let mut tune = self.idle.remove(index);
-            match at {
-                Some(mark) if tune.stream.reset_at(mark).is_ok() => {}
-                _ => tune.stream.reset(),
-            }
-            tune.stream.set_mono(false);
-            return Some(tune);
-        }
-        if !self.make_room(need) {
-            return None;
-        }
-        if self.made >= TUNES && !self.drop_idle() {
-            return None;
-        }
-        let timed = self.pieces.get(&piece)?.timed.clone();
-        let stream = match at.and_then(|mark| MusicStream::at(timed.clone(), mark).ok()) {
-            Some(stream) => Box::new(stream),
-            None => Box::new(MusicStream::new(timed).ok()?),
-        };
-        self.made += 1;
-        self.tunes_bytes += need;
-        Some(Tune { stream, need })
-    }
-
-    /// A stream the mixer handed back (in `process()`): kept idle, not dropped. `Err` with it
-    /// when there is no room to keep it, which the count of streams made rules out.
-    pub fn left(&mut self, tune: Tune) -> Result<(), Tune> {
-        if self.idle.len() == self.idle.capacity() {
-            return Err(tune);
-        }
-        self.idle.push(tune);
-        Ok(())
-    }
-
-    /// A stream that never reached the mixer, dropped (in a handler).
-    pub fn drop_tune(&mut self, tune: Tune) {
-        self.made -= 1;
-        self.tunes_bytes -= tune.need;
-        drop(tune);
-    }
-
-    /// Room for `bytes` more: idle streams dropped, oldest first, and freed pieces let go of,
-    /// until it is there. `false`: it cannot be.
-    fn make_room(&mut self, bytes: usize) -> bool {
+    /// The first `count` samples of the inbox, `tune`'s next batch, and whether there is more to come.
+    pub fn write(&mut self, tune: u32, count: usize, more: bool) -> bool {
         self.sweep();
-        while self.used() + bytes > self.room {
-            if !self.drop_idle() {
-                return false;
+        let samples = &self.inbox[..count.min(self.inbox.len())];
+        (self.roads.iter_mut())
+            .find(|road| road.tune == tune)
+            .is_some_and(|road| road.writer.write(samples, more))
+    }
+
+    /// The reader of `tune`, for a `Play`.
+    pub fn take(&mut self, tune: u32) -> Option<Played> {
+        let mut roads = self.roads.iter_mut();
+        roads.find(|road| road.tune == tune)?.reader.take()
+    }
+
+    /// `tune` is not played after all.
+    pub fn forget(&mut self, tune: u32) {
+        self.roads
+            .retain(|road| road.tune != tune || road.reader.is_none());
+    }
+
+    /// Whether there is a place for a reader more that the mixer hands back: the count of rings sees to it.
+    pub fn takes(&self) -> bool {
+        self.left.len() < self.left.capacity()
+    }
+
+    /// A reader the mixer handed back in `process()`, laid aside where [`Tunes::takes`] it.
+    pub fn left(&mut self, reader: Played) {
+        self.left.push(reader);
+    }
+
+    /// Tells of each [`TOLD`] batches heard since the last call, and of each ring that ran dry, by
+    /// its stream, for as long as `tell` takes it.
+    pub fn news(&mut self, mut tell: impl FnMut(Heard, u32) -> bool) {
+        let (lead, batch) = depth(self.rate);
+        let some = (TOLD as usize * batch) as u64;
+        for road in &mut self.roads {
+            while road.writer.heard() >= road.told + some && tell(Heard::Played, road.tune) {
+                road.told += some;
             }
-            self.sweep();
-        }
-        true
-    }
-
-    /// The oldest idle stream, dropped. `false`: there is none.
-    fn drop_idle(&mut self) -> bool {
-        if self.idle.is_empty() {
-            return false;
-        }
-        let tune = self.idle.remove(0);
-        self.drop_tune(tune);
-        true
-    }
-
-    /// A piece let go of: its idle streams dropped, and its bytes kept while a stream holds them.
-    fn let_go(&mut self, old: Piece) {
-        let bytes = old.bytes.as_ptr();
-        let mut index = 0;
-        while index < self.idle.len() {
-            if self.idle[index].stream.timed().bytes().as_ptr() == bytes {
-                let tune = self.idle.remove(index);
-                self.drop_tune(tune);
-            } else {
-                index += 1;
+            let blocks = road.dry.so_far().0;
+            if road.thin && 2 * road.writer.queued() >= lead {
+                (road.thin, road.past) = (false, blocks);
+            } else if !road.thin && blocks > road.past {
+                road.thin = tell(Heard::Dry, road.tune);
             }
         }
-        // A stream that sounds keeps the bytes alive: they are kept, and counted, until it goes.
-        drop(old.timed);
-        if Arc::strong_count(&old.bytes) > 1 {
-            self.gone.push(old.bytes);
-        }
-        self.sweep();
     }
 
-    /// Pieces let go of that no stream holds any more, freed.
+    /// The readers handed back and the rings they read, dropped.
     fn sweep(&mut self) {
-        self.gone.retain(|bytes| Arc::strong_count(bytes) > 1);
+        self.left.clear();
+        let dry = &mut self.dry;
+        self.roads.retain(|road| {
+            let gone = road.writer.abandoned();
+            if gone {
+                let (blocks, frames) = road.dry.so_far();
+                *dry = (dry.0 + blocks, dry.1 + frames);
+            }
+            !gone
+        });
     }
 }

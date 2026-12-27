@@ -14,7 +14,6 @@ use ascmearc_audio::{Command, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
 use ascmearc_music::{Quality, TimedScore};
 use ascmearc_sfx::files::Sounds;
-use ascmearc_sfx::files::music::MusicLimits;
 use ascmearc_synth::loudness::integrated;
 
 use crate::target_dir;
@@ -32,7 +31,7 @@ pub(crate) fn surround(
 ) -> Result<(), String> {
     let music = crate::sfx::shipped_music()?;
     let sounds = crate::sfx::shipped()?;
-    let params = params(music.limits(), &sounds);
+    let params = params(&sounds);
     let out_dir = target_dir()?.join("music");
     fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
     let frames = seconds.unwrap_or(SECONDS) as usize * rate as usize;
@@ -115,7 +114,7 @@ pub(crate) fn surround(
 }
 
 /// The mixer's numbers from the content's mix file, as the client gives them.
-pub(crate) fn params(limits: &MusicLimits, sounds: &Sounds) -> MixParams {
+pub(crate) fn params(sounds: &Sounds) -> MixParams {
     let mix = sounds.mix();
     MixParams {
         voices: mix.voices.count,
@@ -130,7 +129,6 @@ pub(crate) fn params(limits: &MusicLimits, sounds: &Sounds) -> MixParams {
         wake: mix.setup.wake as f32,
         cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
-        music_kib: limits.music_kib,
         ahead: RenderAhead::OFF,
     }
 }

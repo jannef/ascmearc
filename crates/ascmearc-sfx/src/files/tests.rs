@@ -391,8 +391,8 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
         ),
         (
             "lead = 0.3",
-            "lead = 0.6",
-            "`music.ahead.lead` is 0.6: it goes from 0 to 0.5",
+            "lead = 0",
+            "`music.ahead.lead` is 0: it goes from 0.05 to 0.5",
         ),
         (
             "spare_cores = 2",

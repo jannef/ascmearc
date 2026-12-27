@@ -83,7 +83,6 @@ fn mix_params(mix: &SoundMix, limits: &SoundLimits) -> MixParams {
         cache_mb: limits.cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
         // No music is played here: the web's worklet alone reads it.
-        music_kib: 0,
         ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }

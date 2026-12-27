@@ -17,7 +17,6 @@ fn mix() -> MixParams {
         wake: 0.25,
         cache_mb: 32.0,
         resume_fade: 0.375,
-        music_kib: 70_000,
         ahead: ascmearc_engine::RenderAhead {
             lead: 0.075,
             spare_cores: 2,

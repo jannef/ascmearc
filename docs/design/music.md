@@ -1743,8 +1743,8 @@ only reads, and a stream's voices are rendered there on a band of threads (the c
 at most eight), each a fixed group of the player's voices whose samples the player adds in the
 voices' order, so the bits are one thread's. Gains, fades, stops, and mute stay the mixer's on
 the audio thread; a control (mono) is heard a lead later; a ring that runs dry is a silent
-block, counted. The web keeps the shape above (its worklet walks the cursor, one thread), and
-holds the Music quality to the tier its memory fits. `docs/dev/client.md` "Rendered ahead" and
+block, counted. The web's worker renders ahead in
+the same way (#4404). `docs/dev/client.md` "Rendered ahead" and
 `docs/dev/music.md` "Rendered ahead" are current.
 
 ### 11.3 What the mixer needs (for audio PR 4, and M3c)
@@ -1854,24 +1854,8 @@ What music adds:
 | `stream_mark(slot) → position` | the worklet, in its message handler: between two blocks, never during `process()` | where the cursor is, for the smoke test |
 | `allocations() → count` (audio's) | the worklet | how many times the allocator has been called: the smoke test reads it before and after (§15.6) |
 
-**As built (M6), where it differs** (`docs/dev/client.md` "The web's output" is current):
-
-- **A stream is made in the worklet's message handler, never in `process()`**, not started in
-  a fixed place. Putting another piece into a place would replace its player's patches, which
-  allocates (`docs/dev/music.md`, "`reset`"). So a `Play` of a piece makes a new stream in the
-  handler, between two quanta; a stream the mixer hands back in `process()` is kept idle there
-  (moved, not freed) and dropped in a later handler, or started again in place by `reset` (no
-  allocation) when the same piece is played again. `process()` allocates nothing (tested
-  natively, and over a render in the smoke test by `allocations()`); the handlers may.
-- **The music's memory is one room in the allocator, counted**, not two laid-out regions: the
-  worklet makes `music_kib` and three streams' worth (`STREAM_ROOM`) in its allocator at
-  start and gives it back, and counts every piece's bytes and every stream's need (measured by
-  the worker on the same code) against it. A piece or a stream past it is refused, and the
-  worker logs it: silence, never a trap. `music_kib` reaches the page in `MixParams`.
-- The exports are `worker_piece`, `worker_words`, `worker_streams`, and `worker_music_sent` in
-  the worker (the build in steps is the worker's own `worker_step`), and `worklet_tune`,
-  `worklet_tune_bytes`, `worklet_tuned`, and `worklet_streams` in the worklet. There is no
-  `stream_mark`: a page has no reopening, so no mark is asked for.
+**As built** the worker renders the music ahead and the worklet only plays it, with other exports than
+these and no `stream_mark`: `docs/dev/client.md` "The web's output" is current.
 
 **The first gesture** is audio's (audio §6.6, PR 9), and music adds nothing to it:
 
