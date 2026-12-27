@@ -185,6 +185,8 @@
 %   - 305 Fag1: a second, blotted head stands above the G sharp: G sharp
 %   - entries without a letter after long rests, their levels ours, by those around them: 27 and 93 Vc, 217 Hr2, 263 Cl2
 %     Cl3, 291 Fag1 Fag2, 304 Vl2, 305 Vl1 Ob3 Cl3 !p!; 165 Vc !pp!; 317 the second violins' second half !ff!
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     111 Alberich !mf!
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page, the harmony of every bar
 %   laid over its voices by machine to find what does not belong.
@@ -4552,7 +4554,7 @@ w:  | nɔx ˈnɪçt ɡə- | ˈnuk | di ˈʃlaŋ- kən |
 B,2A, !accent!A,B,C | ^D,2z E,F,^G, | A,3/^G,/A, C3/B,/A, | CB,z z2B, | % bar 108
 w: Ar- me schlin- ge um | mich, dass ich den | Na- cken dir ne- ckend be- | ta- ste, mit |
 w: ˈʔar- mə ˈʃlɪ- ŋə ʔʊm | mɪç das ɪç den | ˈna- kən dir ˈnɛ- kənt bə- | ˈtʰa- stə mɪt |
-E,F,^G, A,3/G,/A, | C3/B,/A, C3/B,/A, | (!crescendo(!C3!crescendo)! ^D,2)z | z6 | % bar 112
+E,F,^G, A,3/G,/A, | C3/B,/A, C3/B,/A, | (!mf!!crescendo(!C3!crescendo)! ^D,2)z | z6 | % bar 112
 w: schmei- cheln- der Brunst an die | schwel- len- de Brust mich dir | schmie- ge! |  |
 w: ˈʃmae̯- çəln- dər ˈbrʊnst an di | ˈʃvɛ- lən- də ˈbrʊst mɪç dir | ˈʃmi- ɡə |  |
 z6 | z6 | z6 | z6 | % bar 116

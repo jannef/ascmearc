@@ -319,6 +319,7 @@ fn placeless(mut c: Compiled) -> Compiled {
     for q in &mut c.report.replaced {
         q.span = Span::default();
     }
+    c.report.warnings.clear();
     c
 }
 
