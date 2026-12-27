@@ -41,6 +41,9 @@ them start that many cells off (6 without it), for a caster. `--creatures DIR`
 adds creature files the game no longer has (the old entries), and `--content-dir DIR` reads another
 `assets/`, for the numbers before a change that is not to one entry.
 
+`duel --levels 10,20,40,60 shopkeeper hound` is the table for what rises with the player: each
+raised for a player of every level given, against a warrior of that level.
+
 ## The probes
 
 The code is `xtask/src/balance/`, one module per kind (stealth, fights, the invisible chase,

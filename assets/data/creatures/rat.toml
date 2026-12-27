@@ -1,5 +1,6 @@
 [[creature]]
 id = "rat"
+class = "beast"
 level = 1
 xp = 5
 rarity = "common"

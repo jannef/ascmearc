@@ -287,7 +287,7 @@ fn a_missed_arrow_from_afar_stops_a_rest_on_its_turn() {
 #[test]
 fn a_spell_from_afar_stops_a_rest_on_its_turn() {
     let spell = |kind, _| kind == AttackKind::Spell;
-    let (mut w, _, turn) = first_attack_from_afar(PEN, "ogre_mage", spell);
+    let (mut w, _, turn) = first_attack_from_afar(PEN, "ogre+mage", spell);
     w.apply(&Action::Rest);
     assert_eq!(w.turn(), turn, "{}", last(&w));
     assert!(
@@ -300,7 +300,7 @@ fn a_spell_from_afar_stops_a_rest_on_its_turn() {
 #[test]
 fn the_rest_stopped_by_an_attack_from_afar_leaves_the_attacker_where_waiting_would() {
     let any = |_, _| true;
-    let (w, attacker, turn) = first_attack_from_afar(PEN, "ogre_mage", any);
+    let (w, attacker, turn) = first_attack_from_afar(PEN, "ogre+mage", any);
     let mut waited = w.clone();
     while waited.turn() < turn {
         waited.apply(&Action::Wait);
@@ -340,19 +340,28 @@ fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, 
     (ended, w.turn() - turn, said)
 }
 
-/// What creature `id` does and suffers by a weapon active on `at`.
-fn techniques(id: ActorId, at: Pos) -> [Event; 3] {
+/// What creature `id` does and suffers by an ability on `at`.
+fn techniques(id: ActorId, at: Pos) -> [Event; 5] {
     [
-        Event::Technique {
+        Event::Used {
             by: id,
             at,
-            ability: crate::content::WeaponAbilityId(0),
+            ability: crate::ability::Ability::Vigour,
         },
         Event::Driven {
             actor: id,
             from: at,
         },
         Event::Slammed { actor: id, at },
+        Event::Stumbled {
+            actor: id,
+            at,
+            over: crate::action::Stumble::Web,
+        },
+        Event::Told {
+            line: crate::msg::classes::QUAILS_AND_FLEES.into(),
+            at,
+        },
     ]
 }
 
@@ -478,7 +487,7 @@ fn a_technique_far_off_is_told_and_does_not_stop_a_rest() {
         let mut events = techniques(of(&w, "kobold"), at).to_vec();
         let (reports, _) = w.perceive_events(&mut events);
         let stopping: Vec<bool> = reports.into_iter().map(|(_, stops)| stops).collect();
-        assert_eq!(stopping, [stops; 3]);
+        assert_eq!(stopping, [stops; 5]);
     }
 }
 

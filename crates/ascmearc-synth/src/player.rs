@@ -29,6 +29,11 @@
 //!   patch as one instrument (`section::soloist`) at its own seat, tuning, vibrato, level,
 //!   brightness, and entry, each `1 / √players` in power. A note of one player is the patch as
 //!   written, its unison copies and all, to the bit.
+//! - **Lines**: a plucked voice takes a delay line from the player's own as it is let in and gives
+//!   it back as it is let go, so there are as many as plucked voices sound at once
+//!   ([`Setup::plucked`]), not one for every place. Each is as long as any patch needs. A plucked
+//!   note that finds none is not played, like one that finds no place; a compiled piece's count is
+//!   exact, so none of its notes ever is.
 //! - **Groups** (`crew.rs`): the places are kept in a fixed number of groups, place `p` in group `p
 //!   % groups`, and a [`Crew`] renders each span's groups (one after another, or each on a thread
 //!   of its own). One group is rendered straight into the sums; more write each place's samples
@@ -122,7 +127,7 @@ pub enum Param {
 
 impl Ramp {
     /// The line's value at `x`.
-    fn value(&self, x: i64) -> f64 {
+    pub fn value(&self, x: i64) -> f64 {
         if x <= self.from {
             self.start
         } else if x >= self.to {
@@ -219,6 +224,10 @@ pub struct Setup {
     pub patches: Vec<Patch>,
     /// Note voices sounding at once: 1 to [`VOICES`].
     pub voices: usize,
+    /// Voices of plucked patches ([`Sound::plucked`]) sounding at once, those giving way counted:
+    /// a delay line is made for each. More than the pool has places (`usize::MAX`) is one for
+    /// every place.
+    pub plucked: usize,
     /// Seconds a voice that gives way takes to go.
     pub steal_fade: f64,
     /// How a section's players differ.
@@ -432,8 +441,8 @@ impl Control {
     }
 }
 
-/// A pan's two gains: constant power, and at 0 both exactly `√½`.
-fn pan_gains(pan: f64) -> (f64, f64) {
+/// The two gains, left and right, of a pan from −1 to 1: constant power, and at 0 both exactly `√½`.
+pub fn pan_gains(pan: f64) -> (f64, f64) {
     if pan == 0.0 {
         return (FRAC_1_SQRT_2, FRAC_1_SQRT_2);
     }
@@ -450,6 +459,8 @@ fn pan_gains(pan: f64) -> (f64, f64) {
 #[derive(Clone, Debug)]
 struct Place {
     voice: Note,
+    /// Its plucks' delay lines, one after another: the player's, lent while it sounds.
+    line: Option<Box<[f32]>>,
     control: Control,
     /// The player's sample of its first sample.
     begin: u64,
@@ -465,17 +476,14 @@ const HOME: &str = "a crew gives every group back";
 
 /// A fixed share of a player's places, rendered by one thread (`crew.rs`): with `g` groups,
 /// place `p` is group `p % g`'s `p / g`th, so the places a pool fills first are spread over
-/// every group. It holds its places' voices and their delay lines, and, in a player of more
+/// every group. It holds its places' voices, their delay lines with them, and, in a player of more
 /// than one group, each place's samples of the span it rendered last, for the player to sum.
 #[derive(Clone, Debug)]
 pub struct Group {
     places: Vec<Option<Place>>,
-    /// The plucks' delay lines: `stride` samples for each place, made with the pool.
-    lines: Vec<f32>,
     /// The singers' throats: `singers` for each place, none when no patch sings.
     throats: Vec<Throat>,
-    /// The most line and the most throats one note of any patch needs.
-    stride: usize,
+    /// The most throats one note of any patch needs.
     singers: usize,
     /// Each place's left and right of a span (`2k` and `2k + 1`); none in a player of one
     /// group, which sums as it renders.
@@ -483,12 +491,10 @@ pub struct Group {
 }
 
 impl Group {
-    fn new(places: usize, (stride, singers): (usize, usize), apart: bool) -> Group {
+    fn new(places: usize, singers: usize, apart: bool) -> Group {
         Group {
             places: vec![None; places],
-            lines: vec![0.0; places * stride],
             throats: vec![Throat::SILENT; places * singers],
-            stride,
             singers,
             sums: if apart {
                 vec![[0.0; CHUNK]; 2 * places]
@@ -501,7 +507,7 @@ impl Group {
     /// Renders `job`'s span of every voice it holds into the voice's own sums (zero where it
     /// is silent). A group of a player of one group holds no sums, and renders nothing here.
     pub fn render<T: Tables>(&mut self, tables: &T, job: &Job) {
-        let (stride, singers) = (self.stride, self.singers);
+        let singers = self.singers;
         let places = self.places.iter_mut().zip(self.sums.as_chunks_mut::<2>().0);
         for (k, (place, [left, right])) in places.enumerate() {
             let Some(place) = place else {
@@ -509,11 +515,8 @@ impl Group {
             };
             left[job.span.clone()].fill(0.0);
             right[job.span.clone()].fill(0.0);
-            let store = Store {
-                lines: &mut self.lines[k * stride..(k + 1) * stride],
-                throats: &mut self.throats[k * singers..(k + 1) * singers],
-            };
-            play(place, store, tables, job, (left, right));
+            let throats = &mut self.throats[k * singers..(k + 1) * singers];
+            play(place, throats, tables, job, (left, right));
         }
     }
 
@@ -523,11 +526,17 @@ impl Group {
     }
 }
 
+/// Frees `place`, its delay line back among `lines`, which have room for it: it was theirs.
+fn vacate(place: &mut Option<Place>, lines: &mut Vec<Box<[f32]>>) {
+    lines.extend(place.as_mut().and_then(|place| place.line.take()));
+    *place = None;
+}
+
 /// Renders `place`'s frames of `job`'s span into `sums`, from its first sample.
 #[inline(always)]
 fn play<T: Tables>(
     place: &mut Place,
-    mut store: Store,
+    throats: &mut [Throat],
     tables: &T,
     job: &Job,
     (left, right): (&mut [f64; CHUNK], &mut [f64; CHUNK]),
@@ -535,6 +544,7 @@ fn play<T: Tables>(
     let from = (place.begin.saturating_sub(job.first) as usize).max(job.span.start);
     let Place {
         voice,
+        line,
         control,
         leaving,
         begun,
@@ -547,6 +557,10 @@ fn play<T: Tables>(
         steal: job.steal,
         mono: job.mono,
         leaving: *leaving,
+    };
+    let mut store = Store {
+        lines: line.as_deref_mut().unwrap_or_default(),
+        throats,
     };
     match voice {
         Note::Mono(voice) => run.play(voice, control, begun, &mut store, left, right),
@@ -568,6 +582,8 @@ pub struct Player {
     roots: Vec<f64>,
     /// The places, in their groups: at least one.
     groups: Vec<Option<Box<Group>>>,
+    /// The delay lines no voice holds, for the next plucked ones.
+    lines: Vec<Box<[f32]>>,
     /// How many places: twice the voices.
     places: usize,
     /// The places holding a voice, in the order their notes started.
@@ -615,10 +631,16 @@ impl Player {
             }
         }
         let places = 2 * setup.voices;
-        let stride = (setup.patches.iter())
+        let line = (setup.patches.iter())
             .map(|patch| note::lines(&patch.sound, f64::from(rate)))
             .max()
             .unwrap_or(0);
+        // A pool with no plucked patch makes none.
+        let lines = if line == 0 {
+            0
+        } else {
+            setup.plucked.min(places)
+        };
         let singers = (setup.patches.iter())
             .map(|patch| note::throats(&patch.sound))
             .max()
@@ -628,7 +650,7 @@ impl Player {
             .map(|k| {
                 Some(Box::new(Group::new(
                     (places - k).div_ceil(count),
-                    (stride, singers),
+                    singers,
                     count > 1,
                 )))
             })
@@ -644,6 +666,9 @@ impl Player {
                 .map(|patch| f64::from(patch.sound.root.unwrap_or(69)))
                 .collect(),
             groups,
+            lines: (0..lines)
+                .map(|_| vec![0.0; line].into_boxed_slice())
+                .collect(),
             places,
             order: Vec::with_capacity(places),
             pending: Vec::with_capacity(PENDING * setup.voices),
@@ -708,6 +733,7 @@ impl Player {
     /// let setup = Setup {
     ///     patches: vec![Patch { sound, level: 0.0 }],
     ///     voices: 8,
+    ///     plucked: 0, // no patch of these plucks a string
     ///     steal_fade: 0.01,
     ///     players: Players::DEFAULT,
     /// };
@@ -780,9 +806,14 @@ impl Player {
         let Some(free) = (0..self.places).find(|&index| self.place(index).is_none()) else {
             return;
         };
+        let plucked = self.patches[usize::from(note.patch)].sound.plucked();
+        if plucked && self.lines.is_empty() {
+            return;
+        }
         if self.sounding() >= self.voices {
             self.give_way(begin);
         }
+        let line = if plucked { self.lines.pop() } else { None };
         let count = self.groups.len();
         let group = self.groups[free % count].as_deref_mut().expect(HOME);
         let singers = group.singers;
@@ -865,6 +896,7 @@ impl Player {
         };
         *self.place_mut(free) = Some(Place {
             voice,
+            line,
             control,
             begin,
             leaving: None,
@@ -986,7 +1018,7 @@ impl Player {
     /// Frees the places whose voices have ended by the player's sample `now`: every sample of
     /// their life, or of their fall, made.
     fn let_go(&mut self, now: u64) {
-        let (groups, steal) = (&mut self.groups, self.steal);
+        let (groups, lines, steal) = (&mut self.groups, &mut self.lines, self.steal);
         let count = groups.len();
         self.order.retain(|&index| {
             let group = groups[index % count].as_mut().expect(HOME);
@@ -997,7 +1029,7 @@ impl Player {
                         || place.leaving.is_some_and(|from| now >= from + steal))
             });
             if ended {
-                *place = None;
+                vacate(place, lines);
             }
             !ended
         });
@@ -1013,16 +1045,13 @@ impl Player {
         right: &mut [f64; CHUNK],
     ) {
         let group = self.groups[0].as_deref_mut().expect(HOME);
-        let (stride, singers) = (group.stride, group.singers);
+        let singers = group.singers;
         for &index in &self.order {
             let Some(place) = &mut group.places[index] else {
                 continue;
             };
-            let store = Store {
-                lines: &mut group.lines[index * stride..(index + 1) * stride],
-                throats: &mut group.throats[index * singers..(index + 1) * singers],
-            };
-            play(place, store, tables, job, (left, right));
+            let throats = &mut group.throats[index * singers..(index + 1) * singers];
+            play(place, throats, tables, job, (left, right));
         }
     }
 
@@ -1066,7 +1095,9 @@ impl Player {
     /// are the piece's. No allocation; the work is bounded by the pool.
     pub fn reset_at(&mut self, position: u64) {
         for group in self.groups.iter_mut().flatten() {
-            group.places.fill(None);
+            for place in &mut group.places {
+                vacate(place, &mut self.lines);
+            }
         }
         self.order.clear();
         self.pending.clear();

@@ -100,7 +100,6 @@ no_skill_rolls = { text = "Sinulla ei ole taitoheittoja käytettävänä.", of =
 no_such_gift = { text = "Sinulla ei ole sellaista lahjaa.", of = "538d5f" }
 no_talent = { text = "Kykyä `{id:bare}` ei ole.", of = "8257a6" }
 no_talent_to_choose = { text = "Sinulla ei ole nyt kykyä valittavana.", of = "67b18d" }
-no_vigour = { text = "Sinulla ei ole tarmoa, josta ammentaa.", of = "e2d88e" }
 no_way_to_fade = { text = "Sinulla ei ole keinoa kadota näkyvistä.", of = "e14c7e" }
 # `skill`: the skill.
 not_trained_in = { text = "Et ole harjoitellut {skill:par}.", of = "5324cf" }

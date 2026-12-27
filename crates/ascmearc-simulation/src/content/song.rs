@@ -12,10 +12,10 @@ use super::table::{Ref, Table};
 use super::{ResourceCost, ResourceDef, SongOn, StatusDef, StatusId};
 use crate::stats::Stat;
 use crate::talent::SongEffect;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Index of a song in [`Content::songs`](super::Content::songs), in file order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct SongId(pub u8);
 
 super::table::record!(SongDef: SongId = "song");

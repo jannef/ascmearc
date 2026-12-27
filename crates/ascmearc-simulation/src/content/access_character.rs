@@ -43,16 +43,17 @@ impl Content {
     }
 
     /// The callings of `data/callings/`: in a class's shape, what a creature is by trade (an
-    /// archer, an officer). A template of the calling layer gives one to a creature
-    /// type ([`super::Changes::class`]); no player is offered one.
+    /// archer, an officer). A template of the calling layer ([`super::Changes::class`]) or
+    /// its own entry gives one to a creature type; no player is offered one.
     pub fn callings(&self) -> &[ClassDef] {
         &self.callings
     }
 
-    /// The calling creature type `def` rises by, if it has one and its wits still.
+    /// The calling creature type `def` rises by, if it has one; the mindless dead forgot theirs.
     pub fn calling_of(&self, def: &CreatureDef) -> Option<&ClassDef> {
-        let id = def.layered.as_ref()?.calling.as_ref()?;
-        (self.callings.named(id)).filter(|_| !def.traits.has(super::Trait::Mindless))
+        (self.callings.named(def.class.as_ref()?)).filter(|_| {
+            !(def.traits.has(super::Trait::Mindless) && def.traits.has(super::Trait::Undead))
+        })
     }
 
     /// The level creature type `def` has before its calling's: where one starts, to rise to the

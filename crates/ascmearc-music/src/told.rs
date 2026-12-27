@@ -111,10 +111,7 @@ fn looks() -> [f64; LOOKS] {
 fn level(note: &Written, swells: &[Swell], at: f64) -> f64 {
     let own = note.from..note.to;
     let begun = |s: &&Swell| own.contains(&s.from) && s.from as f64 <= at;
-    swells.iter().rfind(begun).map_or(note.gain, |s| {
-        let share = (at - s.from as f64) / (s.to - s.from).max(1) as f64;
-        s.start + (s.end - s.start) * share.min(1.0)
-    })
+    (swells.iter().rfind(begun)).map_or(note.gain, |s| s.value(at))
 }
 
 impl<B: AsRef<[u8]>> TimedScore<B> {

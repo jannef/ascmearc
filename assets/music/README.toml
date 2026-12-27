@@ -80,7 +80,8 @@
 #   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
 #     id                   the score's voice id
 #     patch                a sound of category "music" (data/sounds/), with a root
-#     network              in place of `patch`: the network that sings or plays it (the game has none yet)
+#     network              in place of `patch`: who sings or plays it, an artist of
+#                          data/sounds/artists.toml (the game plays none yet)
 #     voices               the most of its notes sounding at once, tails included (1 to 128); not of a
 #                          network's voice
 #
@@ -97,7 +98,8 @@
 #                    or "on"; `most`, the largest share of a note graces may take (above 0, below 1)
 #   [ornament]       `trill` ({ step, from = "main" or "upper" }), `mordent`, `pralltriller`,
 #                    `turn`, `invertedturn`, `roll` ({ step }), `arpeggio` ({ spread }), `slide`
-#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1
+#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1,
+#                    a trill's step to 64: a drum's roll is a trill whose one step is the whole note
 #
 # The loader compiles each piece from its [score], joins its [play] to the score, finds its
 # patches, counts its voices against limits.toml's `voices` and each voice's own (tails and the

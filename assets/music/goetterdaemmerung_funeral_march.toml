@@ -27,7 +27,7 @@
 gain = -10.3          # the whole orchestra at ff: the great bars at -16 LUFS
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # "Zurueckhaltend", to "Feierlich"
 from = "15"

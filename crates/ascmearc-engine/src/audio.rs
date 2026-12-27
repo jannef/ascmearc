@@ -219,6 +219,17 @@ pub trait Stream: Send {
     fn rears(&self) -> bool {
         false
     }
+    /// Asked before its first frames of a stream that is rendered ahead, until it says yes: one short
+    /// piece of the work that its next `frames` need, and whether they can now be had without a long
+    /// wait. In a `hurry` it begins without what is not done yet, and says yes.
+    fn ready(&mut self, _frames: usize, _hurry: bool) -> bool {
+        true
+    }
+    /// Asked of a stream that is rendered ahead while none wants frames: one short piece of work that
+    /// is late, and whether there was any.
+    fn late_work(&mut self) -> bool {
+        false
+    }
     /// The next frames, interleaved ([`Stream::rears`] says how many samples a frame), at the
     /// device's rate: `out` is wholly written.
     /// It allocates nothing, frees nothing, locks nothing, and does no I/O when it is on the
@@ -238,6 +249,14 @@ pub trait Stream: Send {
 impl<T: Stream + ?Sized> Stream for Box<T> {
     fn rears(&self) -> bool {
         (**self).rears()
+    }
+
+    fn ready(&mut self, frames: usize, hurry: bool) -> bool {
+        (**self).ready(frames, hurry)
+    }
+
+    fn late_work(&mut self) -> bool {
+        (**self).late_work()
     }
 
     fn render(&mut self, out: &mut [f32]) -> bool {

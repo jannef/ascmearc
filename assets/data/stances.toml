@@ -1,6 +1,6 @@
 # Combat stances: how the player holds themselves in a fight, as in ADOM.
 # The numbers are first guesses, kept here to tune after playtesting. None is shown in the game:
-# only the stance's name is. Creatures stay neutral. A stance left out is plain.
+# only the stance's name is. Creatures stay neutral but for a rage and the rest of its fight. A stance left out is plain.
 # The frenzy is never chosen: one's own rage (the Rage ability) puts them in it and holds them there, and
 # when the rage ends they are aggressive (docs/dev/creatures.md "Factions and stance").
 # A row of any other id is a martial stance: taken by its id once a talent's `stance` effect

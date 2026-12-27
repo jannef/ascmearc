@@ -26,6 +26,8 @@ use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::time::Duration;
 use crate::world::combat::fight;
+use crate::world::combat::weapon_active::Aimed;
+use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, Spent, World};
 
 impl World {
@@ -47,7 +49,14 @@ impl World {
         }
         match active {
             ClassActive::Sic => self.sic(at, events),
-            ClassActive::Charge => self.charge(at, events),
+            ClassActive::Charge => {
+                let (player, ability) = (self.state.player, Ability::Class(active));
+                let aim = Aimed::Cell(at);
+                if let Err(why) = self.may_aim(player, ability, aim) {
+                    return self.refuse(why);
+                }
+                Spent::Turn(self.carry_out(player, Plan::Use { ability, aim }, events))
+            }
             _ => Spent::Nothing,
         }
     }
@@ -64,13 +73,22 @@ impl World {
         if let Err(why) = self.may_use_toward(active, dir) {
             return self.refuse(why);
         }
+        let ability = Ability::Class(active);
+        if ability.purpose(&self.content).1.is_none() {
+            let aim = Aimed::Nothing;
+            return Spent::Turn(self.carry_out(
+                self.state.player,
+                Plan::Use { ability, aim },
+                events,
+            ));
+        }
         // Its cost in an alternative resource, if it has one: what
         // `unavailable` checked is there to spend.
         let cost = crate::ability::class_cost(self.state.player(), &self.content, active);
-        let blood = cost.map_or(0, |cost| self.pay_class_cost(cost, events));
+        let blood = cost.map_or(0, |cost| {
+            self.pay_class_cost(self.state.player, cost, events)
+        });
         let done = match (active, dir) {
-            (ClassActive::Rage, _) => self.rage(events),
-            (ClassActive::WarCry, _) => self.war_cry(events),
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
             (ClassActive::HolyWrath, _) => self.holy_wrath(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
@@ -84,11 +102,33 @@ impl World {
                 ClassActive::Smite | ClassActive::StunningStrike | ClassActive::QuiveringPalm,
                 None,
             ) => Spent::Nothing,
-            // Asked where above.
-            (ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
+            // Asked where above, or done above.
+            (
+                ClassActive::Sic | ClassActive::Charge | ClassActive::WarCry | ClassActive::Rage,
+                _,
+            ) => Spent::Nothing,
         };
-        self.pay_in_blood(blood, events);
+        self.pay_in_blood(self.state.player, blood, events);
         done
+    }
+
+    /// Actor `by` does class active `active` where it stands and pays what it costs. Returns the
+    /// price.
+    pub(in crate::world) fn class_deed(
+        &mut self,
+        by: ActorId,
+        active: ClassActive,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let cost = crate::ability::class_cost(&self.state.actors[&by], &self.content, active);
+        let blood = cost.map_or(0, |cost| self.pay_class_cost(by, cost, events));
+        let price = match active {
+            ClassActive::Rage => self.rage(by, events),
+            ClassActive::WarCry => self.war_cry(by, events),
+            _ => unreachable!("`{}` is still used by `use_class`", active.id()),
+        };
+        self.pay_in_blood(by, blood, events);
+        price
     }
 
     /// Whether the player may use class active `active`, aimed `dir`, now; else why not, before
@@ -230,13 +270,5 @@ impl World {
         }
         let who = fight::creature(self.content.creature(them.creature));
         Err(Msg::new(msg::combat::NO_QUARREL).role("target", who))
-    }
-
-    /// The player gets `back` hit points, never past their maximum (nor fewer than they have):
-    /// a mundane heal (Vigour); a heal by magic is [`World::heal_by_magic`].
-    pub(in crate::world) fn heal_player(&mut self, back: i32) {
-        let max = self.state.player().max_hp();
-        let me = self.player_mut();
-        me.hp = (me.hp + back).min(max).max(me.hp);
     }
 }

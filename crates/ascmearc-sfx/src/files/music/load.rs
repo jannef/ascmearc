@@ -402,11 +402,11 @@ impl Piece<'_> {
             .map_err(|e| self.placed(e.first()))?;
         file.join(&compiled.score, &sources)
             .map_err(|e| self.placed(&e))?;
-        // The game has no network yet.
+        // The game gives its streams no artists yet, and such a voice would be silent.
         let mut voices = file.play.get_ref().voice.iter().map(|v| v.get_ref());
         if let Some((id, name)) = voices.find_map(|v| Some((&v.id, v.network.as_ref()?))) {
             let why = format!(
-                "voice {}: no network is named `{}`",
+                "voice {}: the game plays no networks yet, and `{}` is one",
                 id.get_ref(),
                 name.get_ref()
             );

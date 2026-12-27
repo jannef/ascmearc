@@ -14,6 +14,16 @@ faction = "giant"
 traits = ["giant", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 vision = "low_light"
+callings = [
+    # The tribe's seer, who reads the stones and speaks for the jarl: frail for a giant.
+    {
+        id = "shaman",
+        levels = 16,
+        scores = { toughness = 11, intelligence = 16, willpower = 14 },
+        spells = ["cure_wounds", "rime", "lightning_bolt"],
+        gear = [{ chance = 60, one_of = ["bone_amulet"], magic = 8 }],
+    },
+]
 footsteps = 200
 ears = 1
 weight = 500000

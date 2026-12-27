@@ -2,7 +2,8 @@
 //! fits.
 
 use crate::content::{
-    BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Layer, PowerDef, Trait,
+    BodyKind, Combat, Component, Content, CreatureDef, CreatureId, Hide, Layer, MonsterPool,
+    PowerDef, SpellId, Trait,
 };
 use crate::lang::Phrase;
 use crate::object::Stack;
@@ -116,6 +117,7 @@ fn a_vampire_holds_eyes_still_and_is_seldom_met() {
     assert_eq!(mind(living), mind(dead));
     assert!(living.gaze.is_none() && dead.gaze.is_some());
     assert!(!living.dread && dead.dread);
+    assert_eq!((living.glyph, dead.glyph), ('g', 'V'));
     assert_eq!(dead.speed, living.speed * 120 / 100);
     let rarity = |def: &CreatureDef| {
         content
@@ -138,7 +140,7 @@ fn a_vampire_seen_is_named_by_its_templates_line() {
     run(&mut w, "wait");
     let said = said(&w).join("\n");
     assert!(
-        said.contains("A vampire. Its master cannot be far."),
+        said.contains("A vampire. Mind its bite, and mind its eyes."),
         "{said}"
     );
 }
@@ -161,6 +163,7 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "jousimiehen",
             "linkomiehen",
             "kapteenin",
+            "jaarlin",
             "legioonalaisen",
             "kersantin",
             "sotaloitsijan",
@@ -364,6 +367,18 @@ fn a_zombie_leaves_its_bases_corpse_rotten() {
     assert!(left("wolf+skeleton").is_none());
 }
 
+/// A people that never strays is kept out of a vault's pool alive, not dead.
+#[test]
+fn a_pool_of_the_undead_draws_a_vampire_whose_people_never_stray() {
+    let content = builtin();
+    let pool =
+        |tag: &str| MonsterPool::Tags(vec![tag.to_string()]).types(&content, Some("ascmearc"));
+    for vampire in ["human+thane+vampire", "human+king+vampire"] {
+        assert!(pool("undead").contains(&id(&content, vampire)), "{vampire}");
+    }
+    assert!(!pool("outlaw").contains(&id(&content, "human+thane")));
+}
+
 /// One that lives in a branch is hunted there as any type is, one nothing names never.
 #[test]
 fn a_guild_sends_after_a_templated_creature_that_lives_there() {
@@ -381,4 +396,22 @@ fn a_guild_sends_after_a_templated_creature_that_lives_there() {
     let captain = id(&content, "hobgoblin+captain");
     let has = |tag: &str| content.drawn_by(tag, None).any(|c| c == captain);
     assert!(has("hobgoblin") && !has("undead"));
+}
+
+/// A caster's people may arm it so that no hand is free to sign with (an ogre's maul): it would
+/// carry its spells and never cast one.
+#[test]
+fn no_casters_weapon_keeps_it_from_casting() {
+    let content = builtin();
+    let signed = |&spell: &SpellId| (content.spell(spell).components).contains(&Component::Somatic);
+    for def in (content.every_creature()).filter(|def| def.spells.iter().any(signed)) {
+        if let Some(weapon) = def.gear.racial_weapon.map(|w| content.object(w)) {
+            assert!(
+                weapon.spell_hand || !weapon.two_handed,
+                "{}: {}",
+                def.id,
+                weapon.id
+            );
+        }
+    }
 }

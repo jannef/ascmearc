@@ -36,8 +36,13 @@
 //!   stream a maker gives is wrapped in a reader of a ring that a render thread keeps that far
 //!   ahead, and the makers are told how many threads their streams may use
 //!   ([`StreamMaker::threads`]). A ring that ran dry is a line in the log, at most one a second.
+//! - **A start waits until its ring is primed, the set-up thread does not**: the outbox is held as it
+//!   is, so that the fade sent with a start still begins with it, and buffers are made meanwhile. Only
+//!   a `Stop` told after it goes past it, and takes what is held of its slot with it: of a slot that
+//!   was to fade it takes that fade's time. How late a start went over is told to the client
+//!   ([`Streaming::sent`]).
 
-use super::ahead::{Ahead, LEAD_MAX};
+use super::ahead::{Ahead, LEAD_MAX, Primed};
 use super::callback::{Samples, Streamed};
 use super::mix::{Garbage, REFUSALS, Supply};
 use super::priority;
@@ -81,6 +86,9 @@ struct Current {
     controls: Vec<(u16, f32)>,
     /// Where its stream had got to, when it came back from a closed device.
     mark: Option<Mark>,
+    /// When it was to begin; and whether it may, if it is rendered ahead.
+    since: Instant,
+    primed: Option<Primed>,
 }
 
 /// A command that waits for its slot.
@@ -92,6 +100,7 @@ enum Waiting {
         gain: f32,
         fade: f32,
         at: Option<Mark>,
+        since: Instant,
     },
     Gain {
         gain: f32,
@@ -134,6 +143,10 @@ pub struct Streaming {
     building: Option<u32>,
     /// Supplies made and not yet on the ring, in order.
     outbox: VecDeque<Supply<Samples, Streamed>>,
+    /// The stops that go before it.
+    stops: VecDeque<Supply<Samples, Streamed>>,
+    /// When the device was opened: nothing is late for the time before.
+    opened: Instant,
     /// Streams on the open device's rings or in its mixer.
     out: usize,
     /// Lines for the log.
@@ -149,6 +162,8 @@ pub struct Streaming {
     ahead: Option<Ahead>,
     /// What had run dry at the last line about it, and when that line was.
     dry: ((u64, u64), Option<Instant>),
+    /// How many streams had begun before they were ready, at the last line about it.
+    hurried: u64,
 }
 
 impl Streaming {
@@ -162,6 +177,8 @@ impl Streaming {
             ready: false,
             building: None,
             outbox: VecDeque::new(),
+            stops: VecDeque::new(),
+            opened: Instant::now(),
             out: 0,
             log: Vec::new(),
             resume_fade: 0.0,
@@ -169,6 +186,7 @@ impl Streaming {
             threads: 1,
             ahead: None,
             dry: ((0, 0), None),
+            hurried: 0,
         }
     }
 
@@ -206,6 +224,13 @@ impl Streaming {
                 self.dry = (now, Some(Instant::now()));
             }
         }
+        let hurried = self.ahead.as_ref().map_or(0, Ahead::hurried);
+        if hurried > self.hurried {
+            self.log.push(format!(
+                "music began before all of its voices were ready: {hurried} time(s) so far"
+            ));
+        }
+        self.hurried = hurried;
         self.log.drain(..)
     }
 
@@ -269,6 +294,7 @@ impl Streaming {
                         gain,
                         fade,
                         at,
+                        since: Instant::now(),
                     });
                 }
             }
@@ -290,14 +316,33 @@ impl Streaming {
                 if !time(fade) {
                     return;
                 }
-                let ready = self.ready;
+                let (ready, held) = (self.ready, self.held());
                 let Some(shadow) = self.slot(slot) else {
                     return;
                 };
                 shadow.waiting.clear();
                 shadow.resume = false;
                 shadow.current = None;
-                if ready {
+                if !ready {
+                    return;
+                }
+                if held {
+                    // The client counts a held fade from when it told it, but it has not begun.
+                    let gains = self.outbox.iter().rev().find_map(|supply| match *supply {
+                        Supply::Gain {
+                            slot: s,
+                            gain,
+                            over,
+                        } if s == slot => Some((gain, over)),
+                        _ => None,
+                    });
+                    let fade = match gains {
+                        Some((0.0, over)) => fade.max(over),
+                        _ => fade,
+                    };
+                    self.outbox.retain(|supply| supply.slot() != Some(slot));
+                    self.stops.push_back(Supply::Stop { slot, fade });
+                } else {
                     self.outbox.push_back(Supply::Stop { slot, fade });
                 }
             }
@@ -398,6 +443,7 @@ impl Streaming {
                 gain,
                 fade,
                 at,
+                since,
             } = waiting
             {
                 if !self.ready {
@@ -414,7 +460,7 @@ impl Streaming {
                                 _ => None,
                             })
                             .collect();
-                        self.play(slot, (piece, at), (bus, gain, fade), &sets);
+                        self.play(slot, (piece, at, since), (bus, gain, fade), &sets);
                     }
                     Some(Built::Failed) | None => {
                         self.log
@@ -432,13 +478,21 @@ impl Streaming {
     fn play(
         &mut self,
         slot: u8,
-        (piece, at): (u32, Option<Mark>),
+        (piece, at, since): (u32, Option<Mark>, Instant),
         (bus, gain, fade): (u8, f32, f32),
         sets: &[(u16, f32)],
     ) {
-        let Some(stream) = self.stream(piece, at, sets) else {
+        let Some((stream, primed)) = self.stream(piece, at, sets) else {
             return;
         };
+        // A start of the slot that still waits is not wanted any more, nor what follows it.
+        let of_slot = |supply: &Supply<_, _>| supply.slot() == Some(slot);
+        let old = (self.outbox.iter()).position(|supply| of_slot(supply) && self.waits(supply));
+        if let Some(old) = old {
+            let mut kept = self.outbox.split_off(old);
+            kept.retain(|supply| !of_slot(supply));
+            self.outbox.append(&mut kept);
+        }
         self.serial = self.serial.wrapping_add(1);
         let serial = self.serial;
         self.outbox.push_back(Supply::Start {
@@ -457,6 +511,8 @@ impl Streaming {
             controls: Vec::new(),
             // A stream that never reaches the mixer is started again where it was to begin.
             mark: at,
+            since: since.max(self.opened),
+            primed,
         });
     }
 
@@ -467,7 +523,8 @@ impl Streaming {
         let Some(current) = shadow.current.take() else {
             return;
         };
-        let Some(stream) = self.stream(current.piece, current.mark, &current.controls) else {
+        let started = self.stream(current.piece, current.mark, &current.controls);
+        let Some((stream, primed)) = started else {
             return;
         };
         self.serial = self.serial.wrapping_add(1);
@@ -489,7 +546,8 @@ impl Streaming {
         }
         self.slots[usize::from(slot)].current = Some(Current {
             serial,
-            mark: None,
+            since: self.opened,
+            primed,
             ..current
         });
     }
@@ -501,7 +559,7 @@ impl Streaming {
         piece: u32,
         resume: Option<Mark>,
         sets: &[(u16, f32)],
-    ) -> Option<Streamed> {
+    ) -> Option<(Streamed, Option<Primed>)> {
         let maker = self.pieces.get(&piece)?.maker;
         if self.render.lead > 0.0 && self.rate.is_some() && self.ahead.is_none() {
             self.ahead = Ahead::start();
@@ -515,25 +573,25 @@ impl Streaming {
             return None;
         };
         let (Some(rate), lead) = (self.rate, self.render.lead) else {
-            return Some(stream);
+            return Some((stream, None));
         };
         let Some(ahead) = self.ahead.as_mut().filter(|_| lead > 0.0) else {
-            return Some(stream);
+            return Some((stream, None));
         };
         // Rendered ahead, a control reaches the stream a lead after it is set: the controls
         // that come with its start are its own from its first frame.
         for &(control, value) in sets {
             stream.set(control, value);
         }
-        match ahead.try_wrap(stream, rate, lead) {
-            Ok(reader) => Some(reader),
+        match ahead.begin(stream, rate, lead) {
+            Ok((reader, primed)) => Some((Box::new(reader), Some(primed))),
             Err(banded) => {
                 // Its render thread is gone: the stream, made for a band of threads, is made
                 // again for the audio thread, which never waits for one.
                 drop(banded);
                 self.ahead = None;
                 self.on_audio_thread("the thread rendering music ahead is gone");
-                self.makers[maker].1.play(piece, resume)
+                Some((self.makers[maker].1.play(piece, resume)?, None))
             }
         }
     }
@@ -566,6 +624,7 @@ impl Streaming {
             maker.open(rate);
         }
         self.out = 0;
+        self.opened = Instant::now();
         self.ready = settled;
         self.pump();
     }
@@ -583,6 +642,7 @@ impl Streaming {
     /// plays is to be resumed on the next.
     pub fn closed(&mut self) {
         self.outbox.clear();
+        self.stops.clear();
         self.ready = false;
         self.out = 0;
         for shadow in &mut self.slots {
@@ -630,8 +690,38 @@ impl Streaming {
         self.building().is_some()
     }
 
+    /// Whether a start waits until its stream is primed: from the first that does on, nothing but
+    /// a stop is handed over.
+    pub fn held(&self) -> bool {
+        self.outbox.iter().any(|supply| self.waits(supply))
+    }
+
+    /// Whether the supply is a start whose stream is not primed.
+    fn waits(&self, supply: &Supply<Samples, Streamed>) -> bool {
+        let Supply::Start { slot, serial, .. } = supply else {
+            return false;
+        };
+        self.current(*slot, *serial)
+            .and_then(|current| current.primed.as_ref())
+            .is_some_and(|primed| !primed.there())
+    }
+
+    /// What the shadow of `slot` holds, if it is the start `serial`.
+    fn current(&self, slot: u8, serial: u32) -> Option<&Current> {
+        let current = self.slots.get(usize::from(slot))?.current.as_ref();
+        current.filter(|current| current.serial == serial)
+    }
+
     /// Whether a supply is ready for the ring (a start past the cap is not).
     pub fn hands(&self) -> bool {
+        if !self.stops.is_empty() {
+            return true;
+        }
+        // What stands before a start goes with it; one behind it holds neither.
+        let mut starts = (self.outbox.iter()).filter(|s| matches!(s, Supply::Start { .. }));
+        if starts.next().is_some_and(|start| self.waits(start)) {
+            return false;
+        }
         match self.outbox.front() {
             Some(Supply::Start { .. }) => self.out < OUT,
             Some(_) => true,
@@ -702,19 +792,24 @@ impl Streaming {
         if !self.hands() {
             return None;
         }
-        self.outbox.pop_front()
+        self.stops.pop_front().or_else(|| self.outbox.pop_front())
     }
 
     /// A supply [`Streaming::take`] gave that the ring could not take: first again.
     pub fn back(&mut self, supply: Supply<Samples, Streamed>) {
-        self.outbox.push_front(supply);
+        match supply {
+            Supply::Stop { .. } => self.stops.push_front(supply),
+            supply => self.outbox.push_front(supply),
+        }
     }
 
-    /// The supply went onto the ring.
-    pub fn sent(&mut self, start: bool) {
-        if start {
-            self.out += 1;
-        }
+    /// A supply went onto the ring, the start of this slot and serial if it was one: its piece, and how
+    /// many seconds late it is.
+    pub fn sent(&mut self, start: Option<(u8, u32)>) -> Option<(u32, f32)> {
+        let (slot, serial) = start?;
+        self.out += 1;
+        let current = self.current(slot, serial)?;
+        Some((current.piece, current.since.elapsed().as_secs_f32()))
     }
 }
 

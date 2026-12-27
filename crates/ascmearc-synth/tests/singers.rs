@@ -24,6 +24,7 @@ fn player(sound: &Sound, rate: u32) -> Player {
             level: 0.0,
         }],
         voices: 4,
+        plucked: usize::MAX,
         steal_fade: 0.01,
         players: Players::DEFAULT,
     };

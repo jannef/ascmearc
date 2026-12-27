@@ -61,7 +61,7 @@ fn fast_healer_heals_resting_half_again_as_fast() {
 fn vigour_gives_hit_points_back_then_winds() {
     let mut w = world();
     run(&mut w, "use:vigour");
-    assert_eq!(last(&w), "You have no vigour to call on.");
+    assert_eq!(last(&w), "You have no such ability.");
     assert!(!(w.perception().abilities().iter()).any(|a| a.ability == Ability::Vigour));
 
     take(&mut w, "vigour");

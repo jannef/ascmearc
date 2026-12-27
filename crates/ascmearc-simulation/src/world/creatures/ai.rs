@@ -212,6 +212,10 @@ impl World {
         };
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.mind = mind;
+            // Back to its routine.
+            if mind.is_calm() {
+                actor.forget_fight();
+            }
         }
         plan
     }
@@ -411,8 +415,6 @@ impl World {
                 Route::There | Route::Unreachable => mind.post = None,
             }
         }
-        // Back to its routine, the fight is over: a roar may frighten it again (`roar.rs`).
-        mind.heard_roar = false;
         Plan::Patrol
     }
 

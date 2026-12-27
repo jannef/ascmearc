@@ -92,7 +92,7 @@ fn a_song_carries_farther_than_a_word() {
     let hear = |act| {
         kobolds
             .iter()
-            .filter(|id| w.heard_by(act).contains(id))
+            .filter(|id| w.heard_by(w.state.player, act).contains(id))
             .count()
     };
     let (word, song) = (hear(Act::Mutter), hear(Act::Sing));

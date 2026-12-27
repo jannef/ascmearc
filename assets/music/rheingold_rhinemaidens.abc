@@ -1,12 +1,12 @@
 %abc-2.1
 % Das Rheingold (WWV 86A), scene 1, the Rhinemaidens' opening song: the orchestra in sounding pitch, one
-% voice per printed part, and the three singers last. This is the score, not a performance.
+% voice per printed part, and the four singers last. This is the score, not a performance.
 %
 % SOURCE: the study score of the S: field, which is the Vorspiel's (rheingold_vorspiel.abc gives the full
 %   reference): plate 27001a, score pages 32-41 (PDF pages 40-49 of the Sibley scan,
 %   https://hdl.handle.net/1802/16222 , volume 1). Bar 1 is the first bar of scene 1, straight after the
-%   Vorspiel's bar 136, and bar 48 the last before Alberich's "Hehe! ihr Nicker!", whose upbeat (its last
-%   sixteenth) is left out.
+%   Vorspiel's bar 136, and bar 48 the last before Alberich's "Hehe! ihr Nicker!", whose upbeat is
+%   its last sixteenth. rheingold_alberich.abc goes on from there.
 %   Read again from the first edition: Mainz, B. Schott's Soehne, [1873], plate 20800, pages 16-20;
 %   Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
 %   https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6 , scans 30-34.
@@ -37,6 +37,7 @@
 %     one breath to the end of "weia!"
 %   - the second line of words, which is sung, is the stage German of about 1880: the r of the tongue, a clear
 %     l, "ei" as ae
+%   - Alberich has his upbeat alone, "He-": rheingold_alberich.abc begins on "-he!"
 %
 % MACHINE-READABLE ONLY: the stage directions are not transcribed. No printed word is left for the
 % performance layer.
@@ -99,6 +100,7 @@ V:CBp name="Contrabasses, plucked"
 V:Woglinde name="Woglinde"
 V:Wellgunde name="Wellgunde"
 V:Flosshilde name="Flosshilde"
+V:Alberich name="Alberich"
 %
 [V:Fl1] % Flute 1
 z6 | z6 | z6 | z6 | % bar 1
@@ -531,3 +533,19 @@ z6 | z6 | z6 | z6 | % bar 33
 z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 |] % bar 45
+%
+[V:Alberich] % Alberich
+z6 | z6 | z6 | z6 | % bar 1
+z6 | z6 | z6 | z6 | % bar 5
+z6 | z6 | z6 | z6 | % bar 9
+z6 | z6 | z6 | z6 | % bar 13
+z6 | z6 | z6 | z6 | % bar 17
+z6 | z6 | z6 | z6 | % bar 21
+z6 | z6 | z6 | z6 | % bar 25
+z6 | z6 | z6 | z6 | % bar 29
+z6 | z6 | z6 | z6 | % bar 33
+z6 | z6 | z6 | z6 | % bar 37
+z6 | z6 | z6 | z6 | % bar 41
+z6 | z6 | z6 | z3 z2z/D,/ |] % bar 45
+w:  |  |  | He- |
+w:  |  |  | ˈhe |

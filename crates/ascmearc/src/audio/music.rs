@@ -159,6 +159,11 @@ impl Music {
         self.levels.over()
     }
 
+    /// The host began `piece` in `slot` so many seconds late.
+    pub fn started(&mut self, slot: u8, piece: u32, late: f64) {
+        self.levels.started(slot, piece, late);
+    }
+
     /// This frame's commands.
     pub fn frame(&mut self, now: &Now) -> Vec<StreamCommand> {
         let mut out = Vec::new();

@@ -71,6 +71,7 @@ fn mind(w: &World, id: ActorId) -> Mind {
 fn act(w: &mut World, id: ActorId) -> (i64, Vec<Event>) {
     let mut events = Vec::new();
     let price = w.creature_turn(id, &mut events);
+    w.perceive(&mut events.clone());
     (price, events)
 }
 

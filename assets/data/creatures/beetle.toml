@@ -1,6 +1,7 @@
 # Harmless, clicking along the walls of the patrol gallery.
 [[creature]]
 id = "beetle"
+class = "beast"
 level = 2
 xp = 8
 rarity = "common"

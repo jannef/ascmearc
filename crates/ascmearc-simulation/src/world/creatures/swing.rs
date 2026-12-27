@@ -22,7 +22,7 @@
 //! - **Paths ignore the unseen** (`ai.rs::route`): an actor unseen by the creature is no obstacle
 //!   to its paths, so it never routes around one (that would tell it the cell); it bumps into it.
 
-use crate::action::AttackKind;
+use crate::action::{AttackKind, Event, Stumble};
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -30,7 +30,6 @@ use crate::msg;
 use crate::noise::Act;
 use crate::world::combat::notice;
 use crate::world::creatures::unseen::invisible_to;
-use crate::world::turn::phrase::something;
 use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, ActorKind, World, WorldState};
 
@@ -44,6 +43,16 @@ pub(crate) fn unseen_by(state: &WorldState, content: &Content, me: &Actor, other
 }
 
 impl World {
+    /// Whether actor `by` makes out `them`, one its eyes have found: the player by their
+    /// perception, a creature unless it is [`unseen_by`] it. Of a creature it asks no line of
+    /// sight: who chooses the deed has it (`technique.rs`, from `ai.rs::look_for_hostile`).
+    pub(in crate::world) fn makes_out(&self, by: ActorId, them: &Actor) -> bool {
+        if by == self.state.player {
+            return self.perception.sees_actors_at(them.pos);
+        }
+        !unseen_by(&self.state, &self.content, &self.state.actors[&by], them)
+    }
+
     /// Creature `id`, gone to look at cell `spot` (`ai.rs::go_look`), `heard` there or last seen
     /// there: its blow at the cell, if it is beside it (the module docs).
     pub(in crate::world) fn swing_at(&self, id: ActorId, spot: Pos, heard: bool) -> Option<Plan> {
@@ -78,17 +87,21 @@ impl World {
 
     /// Creature `id` steps onto `to`, where one unseen by it may stand (the module docs): if so,
     /// it bumps into it; returns the step's price, spent. `None` when no one unseen stands there.
-    pub(in crate::world) fn bump_into(&mut self, id: ActorId, to: Pos) -> Option<i64> {
+    pub(in crate::world) fn bump_into(
+        &mut self,
+        id: ActorId,
+        to: Pos,
+        events: &mut Vec<Event>,
+    ) -> Option<i64> {
         let (state, content) = (&self.state, &self.content);
         let me = state.actors.get(&id)?;
         let them = state.actor_at(&state.current_level, to)?;
         if !unseen_by(state, content, me, them) {
             return None;
         }
-        let (them, their_key, my_key) = (them.id, them.key, me.key);
+        let (them, their_key, my_key, at) = (them.id, them.key, me.key, me.pos);
         let price = self.step_price_at(id, to, false);
         let shown = self.perception.shows(id);
-        let who = self.called_phrase(me);
         let turn = self.state.turn;
         let rules = notice::rules(&self.content).is_some();
         let back = {
@@ -107,12 +120,15 @@ impl World {
         if back && let Some(other) = self.state.actors.get_mut(&them) {
             other.noticed.insert(my_key, turn);
         }
-        if them == self.state.player {
-            let who = if shown { who } else { something() };
-            self.say(Msg::new(msg::creatures::BUMPS_INTO_YOU).role("who", who));
-        } else if shown {
-            self.say(Msg::new(msg::creatures::BUMPS_INTO_SOMETHING).role("who", who));
+        // Noticed by its bump alone, it is "something" (`World::sees_doer`).
+        if them == self.state.player && !shown {
+            self.struck_unnoticed.push(id);
         }
+        events.push(Event::Stumbled {
+            actor: id,
+            at,
+            over: Stumble::Into(them),
+        });
         Some(price)
     }
 }

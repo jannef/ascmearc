@@ -225,7 +225,7 @@ written players; a share of 0 is the unison form. **Auto** plays the highest tie
 budget at the device's rate; an explicit tier is held to the budget, except **Max**, which plays
 every player at the device's rate whatever it costs. **On the web the music is never silent for
 want of room** (owner, 2026-12-02): a stream must fit a third of the worklet's room, and the
-worker builds a tier lower until it does, down to Low, which always fits.
+worker builds a tier lower until it does, down to Low. For networks see `artists.toml`, `[all]`.
 
 ### Rendered ahead
 

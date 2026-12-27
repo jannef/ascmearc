@@ -16,8 +16,12 @@
 //! - **A control** ([`Stream::set`]: music's mono) goes into a small ring to the render thread,
 //!   and is taken there before the next batch: it is heard the lead later.
 //! - **The ring is filled `lead` deep**, a batch at a time, the stream least ahead
-//!   first. A stream is primed before it is handed over: [`Ahead::wrap`] waits (at most
-//!   [`PRIME_WAIT`]) until its ring holds the lead.
+//!   first. A stream is primed before it is handed over: whoever has it from [`Ahead::begin`]
+//!   keeps it until its ring holds the lead ([`Primed`]), and does other work meanwhile.
+//! - **A stream gets ready before its first batch** ([`Stream::ready`]), a piece of work at a time and
+//!   only while no other wants a batch, so one that begins never makes another run dry. After
+//!   [`READY_WAIT`] it begins with what it has, which is counted for the log ([`Ahead::hurried`]).
+//!   What is late then, or later, is made up for in the same way ([`Stream::late_work`]).
 //! - **A ring that runs dry** (the render thread starved of a core) is a block of silence for
 //!   that stream, nothing taken from the ring, so the music goes on from where it was; each
 //!   such block and its frames are counted ([`Ahead::dry`]) for the log.
@@ -40,17 +44,20 @@ use super::priority;
 use ascmearc_engine::{Mark, Stream};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The longest lead: what a ring may hold.
 pub const LEAD_MAX: f32 = 0.5;
 
 /// The longest a stream waits for its ring to be primed before it is handed over anyway.
 pub const PRIME_WAIT: Duration = Duration::from_secs(1);
+
+/// The longest a stream may take to get ready, before it begins with what it has.
+pub const READY_WAIT: Duration = Duration::from_secs(2);
 
 /// Batches a second: a batch is 5 ms of frames (at least [`BATCH_LEAST`]).
 const BATCHES: u32 = 200;
@@ -80,6 +87,8 @@ struct Shared {
 struct Dry {
     blocks: AtomicU64,
     frames: AtomicU64,
+    /// Streams that began before they were ready.
+    hurried: AtomicU64,
 }
 
 /// A stream on the render thread.
@@ -100,8 +109,10 @@ struct Entry {
     /// Frames rendered.
     rendered: u64,
     ended: bool,
-    /// Told once the ring holds the lead.
-    primed: Option<SyncSender<()>>,
+    /// Until it is ready: when it begins all the same.
+    waits: Option<Instant>,
+    /// Set once the ring holds the lead.
+    primed: Arc<AtomicBool>,
 }
 
 impl Entry {
@@ -110,9 +121,9 @@ impl Entry {
         (self.ring.buffer().capacity() - self.ring.slots()) / self.width
     }
 
-    /// Whether a batch would keep it within its lead.
+    /// Whether it wants a batch: it is ready, and a batch would keep it within its lead.
     fn wants(&self) -> bool {
-        !self.ended && self.queued() + self.batch <= self.lead
+        !self.ended && self.waits.is_none() && self.queued() + self.batch <= self.lead
     }
 
     /// Renders a batch into the ring: its controls first, its mark kept.
@@ -144,12 +155,10 @@ impl Entry {
         }
     }
 
-    /// Tells the waiting set-up thread once the ring is primed.
-    fn tell(&mut self) {
-        if !self.wants()
-            && let Some(primed) = self.primed.take()
-        {
-            let _ = primed.send(());
+    /// Says that the ring is primed, once it is.
+    fn tell(&self) {
+        if self.waits.is_none() && !self.wants() {
+            self.primed.store(true, Ordering::Release);
         }
     }
 }
@@ -159,11 +168,33 @@ enum ToAhead {
     Add(Box<Entry>),
 }
 
+/// Whether a stream may be handed over.
+#[derive(Debug)]
+pub struct Primed {
+    done: Arc<AtomicBool>,
+    until: Instant,
+}
+
+impl Primed {
+    /// Its ring holds its lead, or it has had its time ([`READY_WAIT`] and [`PRIME_WAIT`]).
+    pub fn there(&self) -> bool {
+        self.done.load(Ordering::Acquire) || self.until <= Instant::now()
+    }
+
+    fn wait(&self) {
+        while !self.there() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
+
 /// The render thread's handle, on the set-up thread: see the module's documentation.
 pub struct Ahead {
     to: Option<Sender<ToAhead>>,
     thread: Option<JoinHandle<()>>,
     dry: Arc<Dry>,
+    /// [`READY_WAIT`], but for the tests.
+    ready_wait: Duration,
 }
 
 impl std::fmt::Debug for Ahead {
@@ -184,43 +215,45 @@ impl Ahead {
     /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
     pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
+        let dry = Arc::<Dry>::default();
+        let counted = Arc::clone(&dry);
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
             .spawn(move || {
                 start();
-                run(&inbox);
+                run(&inbox, &counted);
             })
             .ok()?;
         Some(Ahead {
             to: Some(to),
             thread: Some(thread),
-            dry: Arc::default(),
+            dry,
+            ready_wait: READY_WAIT,
         })
     }
 
-    /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest
-    /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its
-    /// ring is primed (or [`PRIME_WAIT`] has passed). A render thread gone gives `stream` back.
+    /// [`Ahead::begin`], waiting here until it is primed. A render thread gone gives `stream` back.
     pub fn wrap(&mut self, stream: Streamed, rate: u32, lead: f32) -> Streamed {
-        self.try_wrap(stream, rate, lead)
-            .unwrap_or_else(|stream| stream)
+        match self.begin(stream, rate, lead) {
+            Ok((reader, primed)) => {
+                primed.wait();
+                Box::new(reader)
+            }
+            Err(stream) => stream,
+        }
     }
 
-    /// [`Ahead::wrap`], `Err` giving the stream back when the render thread is gone: the
-    /// set-up thread then makes one for the audio thread instead (a stream made for a band of
-    /// threads waits for them, which the audio thread never does).
-    pub fn try_wrap(
+    /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest piece
+    /// and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, and whether its ring is
+    /// primed. `Err` gives the stream back when the render thread is gone: the set-up thread then makes
+    /// one for the audio thread instead (a stream made for a band of threads waits for them, which the
+    /// audio thread never does).
+    pub fn begin(
         &mut self,
         stream: Streamed,
         rate: u32,
         lead: f32,
-    ) -> Result<Streamed, Streamed> {
-        self.reader(stream, rate, lead)
-            .map(|reader| Box::new(reader) as Streamed)
-    }
-
-    /// [`Ahead::wrap`], the reader as it is; `Err` gives the stream back.
-    fn reader(&mut self, stream: Streamed, rate: u32, lead: f32) -> Result<Reader, Streamed> {
+    ) -> Result<(Reader, Primed), Streamed> {
         let Some(to) = &self.to else {
             return Err(stream);
         };
@@ -238,7 +271,7 @@ impl Ahead {
             keep,
             end: AtomicU64::new(OPEN),
         });
-        let (primed, waited) = mpsc::sync_channel(1);
+        let primed = Arc::new(AtomicBool::new(false));
         let entry = Entry {
             stream,
             ring,
@@ -251,20 +284,30 @@ impl Ahead {
             scratch: vec![0.0; width * batch],
             rendered: 0,
             ended: false,
-            primed: Some(primed),
+            waits: Some(Instant::now() + self.ready_wait),
+            primed: Arc::clone(&primed),
         };
         if let Err(mpsc::SendError(ToAhead::Add(entry))) = to.send(ToAhead::Add(Box::new(entry))) {
             return Err(entry.stream);
         }
-        let _ = waited.recv_timeout(PRIME_WAIT);
-        Ok(Reader {
+        let primed = Primed {
+            done: primed,
+            until: Instant::now() + self.ready_wait + PRIME_WAIT,
+        };
+        let reader = Reader {
             ring: read,
             controls,
             shared,
             dry: Arc::clone(&self.dry),
             width,
             heard: 0,
-        })
+        };
+        Ok((reader, primed))
+    }
+
+    /// How many streams began before they were ready, so far.
+    pub fn hurried(&self) -> u64 {
+        self.dry.hurried.load(Ordering::Relaxed)
     }
 
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
@@ -286,7 +329,7 @@ impl Drop for Ahead {
 }
 
 /// The render thread: until the set-up thread's end of the channel is gone.
-fn run(inbox: &Receiver<ToAhead>) {
+fn run(inbox: &Receiver<ToAhead>, counted: &Dry) {
     let mut entries: Vec<Box<Entry>> = Vec::new();
     let mut nap = Duration::ZERO;
     loop {
@@ -303,13 +346,27 @@ fn run(inbox: &Receiver<ToAhead>) {
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
         };
-        while let Some(ToAhead::Add(entry)) = message.take() {
+        while let Some(ToAhead::Add(mut entry)) = message.take() {
+            // At once, so that one with no work to do waits for no other.
+            if entry.stream.ready(entry.lead, false) {
+                entry.waits = None;
+            }
             entries.push(entry);
             message = inbox.try_recv().ok();
         }
         // A stream whose reader is gone is dropped here.
         entries.retain(|entry| !entry.ring.is_abandoned());
-        // The stream least ahead of its lead, a batch.
+        for entry in &mut entries {
+            if entry.waits.is_some_and(|until| until <= Instant::now()) {
+                entry.waits = None;
+                if !entry.stream.ready(entry.lead, false) {
+                    entry.stream.ready(entry.lead, true);
+                    counted.hurried.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+        }
+        // The stream least ahead of its lead, a batch; and when none wants one, some work on the
+        // first that is not ready, or else on what is late in one that plays.
         let next = (entries.iter_mut())
             .filter(|entry| entry.wants())
             .min_by_key(|entry| entry.queued());
@@ -322,6 +379,18 @@ fn run(inbox: &Receiver<ToAhead>) {
             None => {
                 for entry in &mut entries {
                     entry.tell();
+                }
+                if let Some(entry) = entries.iter_mut().find(|entry| entry.waits.is_some()) {
+                    if entry.stream.ready(entry.lead, false) {
+                        entry.waits = None;
+                    }
+                    nap = Duration::ZERO;
+                    continue;
+                }
+                let mut playing = entries.iter_mut().filter(|entry| !entry.ended);
+                if playing.any(|entry| entry.stream.late_work()) {
+                    nap = Duration::ZERO;
+                    continue;
                 }
                 // Till the first to want a batch again: at least a millisecond, at most 5.
                 let soonest = (entries.iter())

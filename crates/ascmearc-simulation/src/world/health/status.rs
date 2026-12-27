@@ -94,6 +94,16 @@ impl World {
         self.share_buff(id, status, severity, by, events);
     }
 
+    /// Whether a unique item's Ward keeps `status` from actor `id`: never taken, and the player is
+    /// told ([`Event::Warded`]).
+    pub(super) fn warded(&self, id: ActorId, status: StatusId, events: &mut Vec<Event>) -> bool {
+        let ward = (self.state.actors.get(&id)).and_then(|a| a.ward(&self.content, status));
+        if ward.is_some() && id == self.state.player {
+            events.push(Event::Warded { status });
+        }
+        ward.is_some()
+    }
+
     /// [`World::afflict`] on `id` alone, never shared.
     pub(in crate::world) fn afflict_one(
         &mut self,
@@ -124,12 +134,7 @@ impl World {
         if self.content.status(status).hold.is_some() && self.slips(id, by) {
             return;
         }
-        // A unique item's Ward: never taken, and the player is told.
-        let ward = (self.state.actors.get(&id)).and_then(|a| a.ward(&self.content, status));
-        if let Some(key) = ward {
-            if id == self.state.player {
-                self.say(crate::lang::data_line(Arg::said(key)));
-            }
+        if self.warded(id, status, events) {
             return;
         }
         let def = self.content.status(status);

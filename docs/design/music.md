@@ -682,7 +682,7 @@ numbers, tuned by ear in M4b.
 | | `acciaccatura` | 1/64 | |
 | | `takes` | `"before"` | the time comes off the note before; `"on"`: off its own note. The rules below say when "before" cannot be |
 | | `most` | 1/2 | the largest share of a note that graces may take from it |
-| `[ornament]` | `trill` | `{ step = "1/32", from = "main" }` | alternates with the next scale degree above, for the note's length |
+| `[ornament]` | `trill` | `{ step = "1/32", from = "main" }` | alternates with the next scale degree above, for the note's length. A step longer than the note (up to 64 whole notes) is a drum's roll: the main note, held |
 | | `mordent`, `pralltriller` | `{ step = "1/32" }` | main, neighbour, main |
 | | `turn`, `invertedturn` | `{ step = "1/16" }` | four notes around the main |
 | | `roll` | `{ step = "1/16" }` | the Irish roll: main, upper, main, lower, main |

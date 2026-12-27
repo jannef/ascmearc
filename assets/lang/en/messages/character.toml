@@ -106,7 +106,6 @@ no_skill_rolls = "You have no skill rolls to spend."
 no_such_gift = "You have no such gift."
 no_talent = "There is no talent `{id:bare}`."
 no_talent_to_choose = "You have no talent to choose now."
-no_vigour = "You have no vigour to call on."
 no_way_to_fade = "You have no way to fade from sight."
 # `skill`: the skill, lower case.
 not_trained_in = "You are not trained in {skill:bare}."

@@ -108,13 +108,8 @@ mod tests {
         for id in ["brass_peacock", "iron_gate"] {
             assert!(row(&table, content, id).is_none(), "{id}");
         }
-        // An armed troll chieftain wears his Protection, and so do the keepers in the shared kit.
-        for id in [
-            "troll_chieftain",
-            "shopkeeper",
-            "duergar_trader",
-            "deep_gnome_trader",
-        ] {
+        // The keepers wear their Protection, in the shared kit.
+        for id in ["shopkeeper", "duergar_trader", "deep_gnome_trader"] {
             assert!(row(&table, content, id).is_none(), "{id}");
         }
     }

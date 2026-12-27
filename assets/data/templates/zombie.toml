@@ -22,6 +22,7 @@ raised_from = "flesh"
 fg = "#8a9a6a"
 speed_most = 800
 faction = "undead"
+stray = true
 traits = ["undead", "mindless"]
 sheds = [
     "breathing", "sapient", "beast", "vermin", "tameable", "opens-doors", "archer",

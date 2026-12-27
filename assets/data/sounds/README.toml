@@ -10,6 +10,7 @@
 #   map.toml        the event map: which happening plays which sound (its own comments say how)
 #   vowels.toml     the formants of sung vowels, which the patches' singers name
 #   ipa.toml        the signs of the phonetic alphabet that sung words are written in
+#   artists.toml    who sings and plays the pieces' notes by networks (its own comments say how)
 #   music.toml      the patches, sounds of category "music": the instruments of music/'s pieces
 #   organ.toml      the portative organ's patch, the tavern's set's (a patch may stand in any file)
 #

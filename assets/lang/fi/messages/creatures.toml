@@ -13,6 +13,7 @@ casts_at = { text = "{who:Nom} loitsii {spell:acc} {target:par} kohti.", of = "8
 casts_at_you = { text = "{who:Nom} loitsii {spell:acc} sinua kohti!", of = "d9171b" }
 # A heal cast on another.
 casts_on = { text = "{who:Nom} loitsii {spell:acc} {target:all}.", of = "133deb" }
+charges = { text = "{who:Nom} ryntää hyökkäykseen!", of = "e3c8d2" }
 chest_breathing = { text = "Huomaat {chest:gen} hengittävän: {who:counted_nom}!", of = "3bc0da" }
 chest_lurches = { text = "{chest:Nom} nytkähtää: se onkin {who:counted_nom}!", of = "f896d9" }
 chest_shudders = { text = "{chest:Nom} värisee: se onkin {who:counted_nom}!", of = "806ea0" }
@@ -21,6 +22,8 @@ cold_stare = { text = "Tunnet kylmän katseen niskassasi.", of = "1c5214" }
 comes_dev = { text = "{who:Nom} tulee (dev).", of = "71c1cf" }
 eyes_find_yours = { text = "{who:Gen} silmät kohtaavat omasi.", of = "8b7ed5" }
 fades_from_sight = { text = "{who:Nom} häipyy näkyvistä.", of = "3dfc78" }
+flies_into_rage = { text = "{who:Nom} joutuu raivon valtaan!", of = "14241d" }
+gets_second_wind = { text = "{who:Nom} saa uutta puhtia.", of = "218500" }
 is_status = { text = "{who:Nom} on {status:nom}.", of = "24d54c" }
 keep_eyes_from = { text = "Pidät katseesi poissa {who:gen} silmistä.", of = "fddbe5" }
 looks_better = { text = "{who:Nom} näyttää voivan paremmin.", of = "650cce" }
@@ -32,6 +35,7 @@ no_room_dev = { text = "Siellä ei ole vapaata ruutua (dev).", of = "81363c" }
 no_summoning_here_dev = { text = "Maailmankartalle ei voi kutsua mitään (dev).", of = "f08d16" }
 off_the_level_dev = { text = "Ruutu on kerroksen ulkopuolella (dev).", of = "47eccf" }
 raise_eyes = { text = "Nostat katseesi taas.", of = "c3dbdc" }
+roars_fury = { text = "{who:Nom} karjuu raivoissaan!", of = "860f6f" }
 see_again = { text = "Näet {who:acc} taas.", of = "f273e5" }
 spins_web = { text = "{who:Nom} kutoo seitin.", of = "6d4992" }
 splits = { text = "{who:Nom} jakautuu kahtia.", of = "aa56d4" }
@@ -47,6 +51,7 @@ swings_at_air = { text = "{who:Nom} huitaisee tyhjää ilmaa.", of = "691085" }
 tear_eyes_from = { text = "Repäiset katseesi irti {who:gen} silmistä.", of = "3f42c3" }
 verb_summons = { text = "kutsuu esiin", of = "56fded" }
 uses_technique = { text = "{who:Nom} käyttää {ability:par}.", of = "997df6" }
+utters_threat = { text = "{who:Nom} uhkailee.", of = "0b02c2" }
 wakes_up = { text = "{who:Nom} herää.", of = "fe57c7" }
 
 pursuer_nears = { text = "Takaasi lähestyy hitaita, tasaisia askeleita. Pysähdyt ja katsot taaksesi.", of = "b1d545" }

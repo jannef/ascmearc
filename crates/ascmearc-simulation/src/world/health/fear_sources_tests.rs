@@ -68,7 +68,7 @@ fn rebuked_thinking_dead(made: bool) -> Fright {
     let mut w = world("berserker");
     let player = w.state.player;
     let at = w.player_pos().step(Dir::E);
-    let spawn = foe_at(&mut w, "vampire", at, 10);
+    let spawn = foe_at(&mut w, "human+thane+vampire", at, 10);
     assert!(!w.has_trait(spawn, Trait::Mindless));
     let f = spell_fear(&w, "rebuke");
     let modifier = w.state.actors[&spawn].check_modifier(w.content(), Stat::Willpower);

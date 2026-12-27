@@ -16,7 +16,8 @@
 //! | play | a timed score → frames, a block at a time | [`MusicStream::render`] | every block |
 //!
 //! What neural networks sing or play of a piece ([`networks`]) is not the synthesiser's: [`sing`]
-//! takes a breath of it from its notes to its sound, with the networks of `ascmearc-neural`.
+//! takes a breath of it from its notes to its sound, with the networks of `ascmearc-neural`, and
+//! [`MusicStream::sung_by`] all of a piece's.
 //!
 //! [`render()`] times a packed piece and plays it whole, on one thread. The bytes are plain
 //! data: a program may pack a piece in one place and time it in another, and a timed score's
@@ -25,7 +26,8 @@
 //!
 //! The crate has no I/O, no clock, and no `unsafe`. It starts threads in one place only, the
 //! [`Band`], for a program that renders a large piece ahead of its audio thread; a
-//! [`MusicStream`] alone renders on the caller's thread and allocates nothing as it plays.
+//! [`MusicStream`] alone renders on the caller's thread and, without networks' voices
+//! ([`MusicStream::sung_by`]), allocates nothing as it plays.
 //!
 //! # Quick start
 //!
@@ -109,6 +111,8 @@
 //!   the stream's balance and muffle ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]).
 //! - [`band`]: a crew of threads for a stream rendered ahead of the audio thread, each a fixed
 //!   group of the player's voices. With the `std` feature only.
+//! - [`workshop`]: threads that make the breaths of the networks' voices ahead of their time. With the
+//!   `std` feature only.
 //! - [`render()`]: the whole chain to a buffer on one thread.
 //! - [`words`]: sung words, the table of the phonetic alphabet's signs, its reader, and when each
 //!   sound is.
@@ -142,19 +146,25 @@ use core::fmt;
 #[cfg(feature = "std")]
 pub mod band;
 mod bytes;
+mod chorus;
 mod clock;
 mod cursor;
+mod making;
 pub mod networks;
 pub mod packed;
 pub mod playback;
 mod reading;
 mod render;
+mod resample;
+pub mod section;
 pub mod sing;
 mod stream;
 pub mod timed;
 pub mod told;
 pub mod voices;
 pub mod words;
+#[cfg(feature = "std")]
+pub mod workshop;
 
 /// The README's quick start, compiled and run as a doctest.
 #[cfg(doctest)]
@@ -188,13 +198,17 @@ mod words_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
+pub use chorus::{Artists, Cast};
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
 pub use playback::{PlayVoice, Playback, Refusal, fit};
-pub use render::{render, render_rears};
+pub use render::{render, render_rears, render_stream};
+pub use section::Section;
 pub use stream::MusicStream;
 pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};
 pub use words::{Alphabet, Language, WeakStop};
+#[cfg(feature = "std")]
+pub use workshop::Workshop;
 
 /// Why a piece could not be packed, timed, or played. Its `Display` says what, for a log.
 #[derive(Clone, Debug, PartialEq, Eq)]
