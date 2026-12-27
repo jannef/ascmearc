@@ -88,6 +88,7 @@ points = [
 [[score.voice]]
 id = "Hr"
 pan = 0.0
+gain = -2.0
 gm = 60
 
 [[score.voice]]
@@ -127,6 +128,7 @@ hall = true           # the hall in the rear speakers (data/sounds/mix.toml [mus
 id = "Hr"
 patch = "horn"
 network = "horns"
+louder = 2.0           # alone and mostly loud, the network's horn is 3 dB over it, and elsewhere as loud
 
 [[play.voice]]
 id = "BT"
