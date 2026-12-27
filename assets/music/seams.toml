@@ -60,6 +60,13 @@ enter = "1"
 # Nothing is tied: the strings' crescendo runs into the first bar, where winds and strings strike anew as Freia runs in.
 
 [[seam]]
+from = "rheingold_giants"
+leave = "end"
+into = "rheingold_loge"
+enter = "1"
+# Nothing is tied: the slurs of the winds and the low strings end on the first bar, where Loge's flame starts to flicker.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
