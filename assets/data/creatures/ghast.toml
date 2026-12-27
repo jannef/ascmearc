@@ -20,6 +20,7 @@ ears = -2
 weight = 50000
 stats = { strength = 14, dexterity = 17, toughness = 14, intelligence = 13, willpower = 18, presence = 13 }
 base_hp = 9
+natural = { defence = 0, name = "dead flesh" }
 immune = ["poison"]
 on_eat = { message = "Carrion upon carrion.", vomit = 80, harm = "1d4" }
 blood = "#3a2a3a"
@@ -33,4 +34,31 @@ threat = 19
 on_hit = [
     { status = "held", chance = 10, difficulty = 15 },
     { disease = "filth_fever", chance = 10 },
+]
+# The eldest of a ghoul pack, that the others eat after: cunning, and quicker still.
+[[creature.rank]]
+id = "greater"
+name = "ghoul lord"
+level = 32
+fg = "#a05a5a"
+weight = 60000
+to_hit = 12
+speed = 1350
+protection = 2
+sheds = ["mindless"]
+# The first of a ghoul warren and the last to be fed: what its claws catch they keep, and they carry
+# the rot of the graves. In no dungeon's population yet.
+[[creature.rank]]
+id = "elder"
+name = "ghoul king"
+level = 44
+fg = "#d08a40"
+weight = 65000
+to_hit = 16
+speed = 1400
+protection = 4
+sheds = ["mindless"]
+on_hit = [
+    { status = "held", chance = 20, difficulty = 20 },
+    { disease = "grave_rot", chance = 20 },
 ]

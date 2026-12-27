@@ -118,8 +118,10 @@ duergar_miner_corpse = { word = "harmaakääpiölouhijan ruumis/41", forms = { m
 duergar_spider_rider_corpse = { word = "harmaakääpiöhämähäkkiratsastajan ruumis/41", forms = { material = "lihainen" } }
 duergar_trader_corpse = { word = "harmaakääpiökauppiaan ruumis/41", forms = { material = "lihainen" } }
 dwarven_miser_corpse = { word = "kääpiösaiturin ruumis/41", forms = { material = "lihainen" } }
-elder_troll_corpse = { word = "vanhan peikon ruumis/41", forms = { material = "lihainen" } }
-elder_vampire_corpse = { word = "vanhan vampyyrin raato/1*F", forms = { material = "lihainen" } }
+elder_ghast_corpse = { word = "kalmonsyöjäkuninkaan raato/1*F", forms = { material = "lihainen" } }
+elder_mummy_priest_corpse = { word = "muumiokuninkaan raato/1*F", forms = { material = "lihainen" } }
+elder_nosferatu_corpse = { word = "muinaisen nosferatun raato/1*F", forms = { material = "lihainen" } }
+elder_troll_corpse = { word = "muinaisen peikon ruumis/41", forms = { material = "lihainen" } }
 eldest_vampire_corpse = { word = "ikivanhan vampyyrin raato/1*F", forms = { material = "lihainen" } }
 elixir_of_grace = { word = "ketteryys|eliksiiri/5", forms = { material = "lasinen" } }
 elixir_of_might = { word = "voima|eliksiiri/5", forms = { material = "lasinen" } }
@@ -165,8 +167,6 @@ gardener_corpse = { word = "puutarhurin ruumis/41", forms = { material = "lihain
 gauntlets = { word = "panssari|hansikas/41*A", plural_only = true, forms = { material = "rautainen" } }
 gem = "jalo|kivi/7"
 ghast_corpse = { word = "löyhkäsyöjän raato/1*F", forms = { material = "lihainen" } }
-ghoul_king_corpse = { word = "kalmonsyöjäkuninkaan raato/1*F", forms = { material = "lihainen" } }
-ghoul_lord_corpse = { word = "kalmonsyöjäruhtinaan raato/1*F", forms = { material = "lihainen" } }
 giant_centipede_corpse = { word = "jättijuoksiaisen raato/1*F", forms = { material = "lihainen" } }
 giant_frog_corpse = { word = "jättisammakon raato/1*F", forms = { material = "lihainen" } }
 giant_leech_corpse = { word = "jätti-iilimadon raato/1*F", forms = { material = "lihainen" } }
@@ -186,6 +186,8 @@ great_axe = { word = "suuri/26 kirves/41", forms = { material = "rautainen" } }
 great_boar_corpse = { word = "jättikarjun raato/1*F", forms = { material = "lihainen" } }
 great_helm = { word = "ruukku|kypärä/10", forms = { material = "teräksinen" } }
 great_sword = { word = "kaksikätinen/38 miekka/9*A", forms = { material = "teräksinen" } }
+greater_ghast_corpse = { word = "kalmonsyöjäruhtinaan raato/1*F", forms = { material = "lihainen" } }
+greater_mummy_priest_corpse = { word = "muumioruhtinaan raato/1*F", forms = { material = "lihainen" } }
 greater_potion_of_grace = { word = "väkevä/10 ketteryys|juoma/10", forms = { material = "lasinen" } }
 greater_potion_of_might = { word = "väkevä/10 voima|juoma/10", forms = { material = "lasinen" } }
 greater_potion_of_presence = { word = "väkevä/10 karisma|juoma/10", forms = { material = "lasinen" } }
@@ -325,8 +327,6 @@ minster_reliquary = { word = "tuomiokirkon reliikki|lipas/41*B", forms = { mater
 moonwort = { word = "noidanlukon varsi/28", forms = { material = "kasviperäinen" } }
 morning_star = { word = "aamu|tähti/7*F", forms = { material = "rautainen" } }
 mummy_corpse = { word = "muumion raato/1*F", forms = { material = "lihainen" } }
-mummy_king_corpse = { word = "muumiokuninkaan raato/1*F", forms = { material = "lihainen" } }
-mummy_lord_corpse = { word = "muumioruhtinaan raato/1*F", forms = { material = "lihainen" } }
 mummy_priest_corpse = { word = "muumiopapin raato/1*F", forms = { material = "lihainen" } }
 murky_draught = { word = "samea/15 juoma/10", forms = { material = "lasinen" } }
 mushroom = { word = "sieni/26", forms = { material = "kasviperäinen" } }

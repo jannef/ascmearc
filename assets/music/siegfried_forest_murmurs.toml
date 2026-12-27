@@ -25,6 +25,7 @@
 #   20  Bra Vca       "dolce": nothing; 22 "zart": nothing
 #   29  all           half = dotted quarter: the score's Q:
 #   49  V1a V2m       muted: nothing
+#   54  CB1           "Einer allein" (one alone): the whole of a player's vibrato, where networks play
 #   56  all           nothing printed: the beat goes on, quarter = 54
 #   60  VS            "zart": the tune's gain
 #   68  strings       mutes off for the murmur: nothing
@@ -494,8 +495,14 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m"]
+voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m", "Vca", "Vcb", "Vcc", "Vcd", "Vcm", "CB1", "CB2"]
 vibrato = 0.6
+
+[[score.expression]]    # one double bass alone, who has the whole of theirs
+word = "Einer allein"
+at = "54"
+voices = ["CB1"]
+vibrato = 1.0
 
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
@@ -595,30 +602,37 @@ patch = "violas"
 [[play.voice]]
 id = "Vca"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vcb"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vcc"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vcd"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vcm"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "CB1"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "CB2"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "V2p"

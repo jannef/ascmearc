@@ -36,3 +36,17 @@ fn a_dread_type_seen_is_named_once_a_run_and_the_save_remembers() {
     let sighted = &loaded.state.progress.sighted;
     assert!(sighted.iter().eq(["nymph", "pixie"]), "{sighted:?}");
 }
+
+#[test]
+fn a_rank_is_named_by_its_own_line() {
+    let mut w = scene(HALL)
+        .legend('p', "creature = \"elder_wraith\", faction = \"peaceful\"")
+        .legend('n', "creature = \"wraith\", faction = \"peaceful\"")
+        .world();
+    run(&mut w, "wait");
+    let lines = [
+        "A wraith lord. The grave's cold walks at its side.",
+        "A wraith. The cold of the grave comes with it.",
+    ];
+    assert_eq!(lines.map(|line| times_said(&w, line)), [1, 0]);
+}

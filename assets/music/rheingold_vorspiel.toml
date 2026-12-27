@@ -316,7 +316,7 @@ gm = 43
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1", "Vl2"]
+voices = ["Vl1", "Vl2", "Vc", "CB1", "CB2"]
 vibrato = 0.6
 
 # Which patch plays each voice of the score (a sound of category "music", data/sounds/), by
@@ -465,11 +465,14 @@ patch = "violas"
 [[play.voice]]
 id = "Vc"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "CB1"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "CB2"
 patch = "basses"
+network = "basses"

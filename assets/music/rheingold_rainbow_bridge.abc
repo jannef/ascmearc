@@ -159,6 +159,8 @@ V:Vcc name="Cellos, third part"
 V:Vcd name="Cellos, fourth part"
 V:Vch name="Cellos, first desks and all"
 V:CB name="Double basses"
+V:Vct name="Cellos, the thunder of 36 to 38"
+V:CBt name="Double basses, the thunder of 36 to 38"
 V:Donner name="Donner"
 V:Froh name="Froh"
 %
@@ -963,8 +965,8 @@ z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
 z16 | z16 | z16 | z16 | % bar 28
 z16 | z16 | (3:2:3!p!!crescendo(!=E,,E,,F,,(3:2:3F,,G,,G,, (3:2:3_A,,A,,=A,,(3:2:3A,,B,,B,, (3:2:3C,C,_D,(3:2:3D,_E,E, (3:2:3=E,E,F,(3:2:3F,^F,F, | (3:2:3G,G,_A,(3:2:3A,=A,A, (3:2:3B,B,C(3:2:3C_DD (3:2:3EE=E(3:2:3EFF (3:2:3GG_A(3:2:3A=AA | % bar 32
-B2!crescendo)!z2 z4 z8 | z16 | z2((5:4:5!ff!B,,/D,/F,/B,/D/ !wedge!F2)z2 z8 | (3:2:3!ff!!wedge!F,,!wedge!_G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!=E,,!wedge!F,, | % bar 36
-(3:2:3!wedge!_G,,!wedge!=G,,!wedge!_A,,(3:2:3!wedge!=A,,!wedge!B,,!wedge!=B,, (3:2:3!wedge!C,!wedge!B,,!wedge!_B,,(3:2:3!wedge!A,,!wedge!_A,,!wedge!G,, (3:2:3!wedge!A,,!wedge!=A,,!wedge!B,,(3:2:3!wedge!=B,,!wedge!C,!wedge!_D, (3:2:3!wedge!=D,!wedge!_D,!wedge!C,(3:2:3!wedge!B,,!wedge!_B,,!wedge!A,, | (3:2:3!wedge!B,,!wedge!=B,,!wedge!C,(3:2:3!wedge!_D,!wedge!=D,!wedge!E, (3:2:3!wedge!=E,!wedge!_E,!wedge!D,(3:2:3!wedge!_D,!wedge!C,!wedge!B,, (3:2:3!wedge!_B,,!wedge!=B,,!wedge!C,(3:2:3!wedge!D,!wedge!=D,!wedge!E, (3:2:3!diminuendo(!!wedge!=E,!wedge!_E,!wedge!D,(3:2:3!wedge!_D,!wedge!C,!wedge!B,, | (3:2:3B,,=B,,C,(3:2:3_D,C,B,, (3:2:3_B,,=B,,C,(3:2:3D,C,B,, (3:2:3_B,,A,,_A,,(3:2:3G,,_G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, | (3:2:3_G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,,!diminuendo)! | % bar 40
+B2!crescendo)!z2 z4 z8 | z16 | z2((5:4:5!ff!B,,/D,/F,/B,/D/ !wedge!F2)z2 z8 | !ff! z16 | % bar 36
+z16 | z12 !diminuendo(!z4 | (3:2:3B,,=B,,C,(3:2:3_D,C,B,, (3:2:3_B,,=B,,C,(3:2:3D,C,B,, (3:2:3_B,,A,,_A,,(3:2:3G,,_G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, | (3:2:3_G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,,!diminuendo)! | % bar 40
 (3:2:3!p!_G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,, | % bar 41
 [M:3/4][K:Db](!p!G,,4 B,,6D,2 | G,3B, D4 B,4 | G,4 D,4 B,,2_C,2 | % bar 44
 D,4 B,,4 G,,2A,,2) | (B,,4 D,6G,2 | B,3D G4 D4 | B,4 G,4 D,2F,2 | % bar 48
@@ -981,8 +983,8 @@ z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
 z16 | z16 | z16 | z16 | % bar 28
 z16 | z16 | z16 | z16 | % bar 32
-z16 | z16 | z16 | (3:2:3!ff!!wedge!F,,,!wedge!_G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!=E,,,!wedge!F,,, | % bar 36
-(3:2:3!wedge!_G,,,!wedge!=G,,,!wedge!_A,,,(3:2:3!wedge!=A,,,!wedge!B,,,!wedge!=B,,, (3:2:3!wedge!C,,!wedge!B,,,!wedge!_B,,,(3:2:3!wedge!A,,,!wedge!_A,,,!wedge!G,,, (3:2:3!wedge!A,,,!wedge!=A,,,!wedge!B,,,(3:2:3!wedge!=B,,,!wedge!C,,!wedge!_D,, (3:2:3!wedge!=D,,!wedge!_D,,!wedge!C,,(3:2:3!wedge!B,,,!wedge!_B,,,!wedge!A,,, | (3:2:3!wedge!B,,,!wedge!=B,,,!wedge!C,,(3:2:3!wedge!_D,,!wedge!=D,,!wedge!E,, (3:2:3!wedge!=E,,!wedge!_E,,!wedge!D,,(3:2:3!wedge!_D,,!wedge!C,,!wedge!B,,, (3:2:3!wedge!_B,,,!wedge!=B,,,!wedge!C,,(3:2:3!wedge!D,,!wedge!=D,,!wedge!E,, (3:2:3!diminuendo(!!wedge!=E,,!wedge!_E,,!wedge!D,,(3:2:3!wedge!_D,,!wedge!C,,!wedge!B,,, | (3:2:3B,,,=B,,,C,,(3:2:3_D,,C,,B,,, (3:2:3_B,,,=B,,,C,,(3:2:3D,,C,,B,,, (3:2:3_B,,,A,,,_A,,,(3:2:3G,,,_G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, | (3:2:3_G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,,!diminuendo)! | % bar 40
+z16 | z16 | z16 | !ff! z16 | % bar 36
+z16 | z12 !diminuendo(!z4 | (3:2:3B,,,=B,,,C,,(3:2:3_D,,C,,B,,, (3:2:3_B,,,=B,,,C,,(3:2:3D,,C,,B,,, (3:2:3_B,,,A,,,_A,,,(3:2:3G,,,_G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, | (3:2:3_G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,,!diminuendo)! | % bar 40
 (3:2:3!p!_G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, | % bar 41
 [M:3/4][K:Db]!p!G,,,2z2 z4 z4 | z12 | z12 | % bar 44
 z12 | z12 | z12 | z12 | % bar 48
@@ -990,7 +992,42 @@ z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
 z12 | z4 !p!G,,,8- | !diminuendo(!G,,,12!diminuendo)! |] % bar 63
-%
+[V:Vct] % Cellos, the thunder of 36 to 38
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | (3:2:3!ff!!wedge!F,,!wedge!_G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!=E,,!wedge!F,, | % bar 36
+(3:2:3!wedge!_G,,!wedge!=G,,!wedge!_A,,(3:2:3!wedge!=A,,!wedge!B,,!wedge!=B,, (3:2:3!wedge!C,!wedge!B,,!wedge!_B,,(3:2:3!wedge!A,,!wedge!_A,,!wedge!G,, (3:2:3!wedge!A,,!wedge!=A,,!wedge!B,,(3:2:3!wedge!=B,,!wedge!C,!wedge!_D, (3:2:3!wedge!=D,!wedge!_D,!wedge!C,(3:2:3!wedge!B,,!wedge!_B,,!wedge!A,, | (3:2:3!wedge!B,,!wedge!=B,,!wedge!C,(3:2:3!wedge!_D,!wedge!=D,!wedge!E, (3:2:3!wedge!=E,!wedge!_E,!wedge!D,(3:2:3!wedge!_D,!wedge!C,!wedge!B,, (3:2:3!wedge!_B,,!wedge!=B,,!wedge!C,(3:2:3!wedge!D,!wedge!=D,!wedge!E, (3:2:3!diminuendo(!!wedge!=E,!wedge!_E,!wedge!D,(3:2:3!wedge!_D,!wedge!C,!wedge!B,, | z16 | z16!diminuendo)! | % bar 40
+!p! z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:CBt] % Double basses, the thunder of 36 to 38
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | (3:2:3!ff!!wedge!F,,,!wedge!_G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!=E,,,!wedge!F,,, | % bar 36
+(3:2:3!wedge!_G,,,!wedge!=G,,,!wedge!_A,,,(3:2:3!wedge!=A,,,!wedge!B,,,!wedge!=B,,, (3:2:3!wedge!C,,!wedge!B,,,!wedge!_B,,,(3:2:3!wedge!A,,,!wedge!_A,,,!wedge!G,,, (3:2:3!wedge!A,,,!wedge!=A,,,!wedge!B,,,(3:2:3!wedge!=B,,,!wedge!C,,!wedge!_D,, (3:2:3!wedge!=D,,!wedge!_D,,!wedge!C,,(3:2:3!wedge!B,,,!wedge!_B,,,!wedge!A,,, | (3:2:3!wedge!B,,,!wedge!=B,,,!wedge!C,,(3:2:3!wedge!_D,,!wedge!=D,,!wedge!E,, (3:2:3!wedge!=E,,!wedge!_E,,!wedge!D,,(3:2:3!wedge!_D,,!wedge!C,,!wedge!B,,, (3:2:3!wedge!_B,,,!wedge!=B,,,!wedge!C,,(3:2:3!wedge!D,,!wedge!=D,,!wedge!E,, (3:2:3!diminuendo(!!wedge!=E,,!wedge!_E,,!wedge!D,,(3:2:3!wedge!_D,,!wedge!C,,!wedge!B,,, | z16 | z16!diminuendo)! | % bar 40
+!p! z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
 [V:Donner] % Donner
 z16 | z16 | z16 | z8 z4 z3F, | % bar 4
 w: | | | He- |

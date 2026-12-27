@@ -42,3 +42,28 @@ name = "touch"
 verb = "touches"
 to_hit = 2
 on_hit = [{ drain = "toughness", points = 1, chance = 10, check = "toughness", difficulty = 14 }]
+# The darkest of the wraiths: its chill slows the blood twice as much.
+[[creature.rank]]
+id = "greater"
+name = "dread wraith"
+first_sight = "A dread wraith. Even the grave's cold shrinks from it."
+level = 28
+fg = "#40405a"
+weight = 100
+to_hit = 7
+wall_defence = 4
+aura_severity = 2
+# The wraith that drank until it ruled: its touch drinks two points at a time.
+[[creature.rank]]
+id = "elder"
+name = "wraith lord"
+first_sight = "A wraith lord. The grave's cold walks at its side."
+level = 41
+fg = "#9a7ab0"
+weight = 100
+to_hit = 10
+wall_defence = 6
+aura_severity = 3
+on_hit = [
+    { drain = "toughness", points = 2, chance = 10, check = "toughness", difficulty = 20 },
+]

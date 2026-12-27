@@ -32,7 +32,7 @@ points = [
   { at = "end", value = -24.0 },
 ]
 
-[[score.lane]]          # nor does he begin to call where he does not follow
+[[score.lane]]          # nor does he begin to call, but where his scene follows: from the turn on a lane is for the loop alone
 voices = ["Alberich"]
 param = "gain"
 points = [{ at = "48", value = -60.0 }]
@@ -225,7 +225,7 @@ gm = 52
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1", "Vl2"]
+voices = ["Vl1", "Vl2", "Vc"]
 vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
@@ -331,6 +331,7 @@ patch = "violas"
 [[play.voice]]
 id = "Vc"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "Vcp"
