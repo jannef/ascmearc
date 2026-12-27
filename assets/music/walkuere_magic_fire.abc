@@ -89,6 +89,8 @@
 %   - 81 Tr: one dot on the half note: two, as the bass trumpet
 %   - 84 EH: E printed: F, as 83 ends
 %   - 86 winds and brass: no tie from 85 is printed: struck again, with the strings and the harps
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     9-12 HrA HrB
 %
 % PROOFREADING: every page was read twice against the scan, staff by staff, with unisons, octaves and
 % the harps' other spellings as a cross-check; then two aids listed every half beat where a voice stands
@@ -768,8 +770,8 @@ z16 | z16 | % bar 2
 z16 | z16 | % bar 4
 z16 | z16 | % bar 6
 z16 | z8 (!p!!sfz!!diminuendo(!_B,,8 | % bar 8
-A,,2)!diminuendo)!z2 z4 (!sfz!!diminuendo(!^A,,8 | B,,2)!diminuendo)!z2 z4 (!sfz!!diminuendo(!=C,8 | % bar 10
-B,,2)!diminuendo)!z2 z4 (!sfz!!diminuendo(!^B,,8 | C,2)!diminuendo)!z2 z4 z8 | % bar 12
+A,,2)!diminuendo)!z2 z4 (!p!!sfz!!diminuendo(!^A,,8 | B,,2)!diminuendo)!z2 z4 (!p!!sfz!!diminuendo(!=C,8 | % bar 10
+B,,2)!diminuendo)!z2 z4 (!p!!sfz!!diminuendo(!^B,,8 | C,2)!diminuendo)!z2 z4 z8 | % bar 12
 z16 | z16 | % bar 14
 !p![^E,^G]7(!accent![F,A] [E,G]7)(!accent![C^A] | [^E,^G]8 .[^G,G]4 .[G,G]4 | % bar 16
 [^E,^G]4) z4 z8 | z16 | % bar 18
@@ -812,8 +814,8 @@ z16 | z16 | % bar 2
 z16 | z16 | % bar 4
 z16 | z16 | % bar 6
 z16 | z8 (!p!!sfz!!diminuendo(![G,,_E,]8 | % bar 8
-[F,,D,]2)!diminuendo)!z2 z4 (!sfz!!diminuendo(![^^F,,^D,]8 | [^G,,E,]2)!diminuendo)!z2 z4 (!sfz!!diminuendo(![A,,=F,]8 | % bar 10
-[^G,,E,]2)!diminuendo)!z2 z4 (!sfz!!diminuendo(![^^G,,^E,]8 | [^A,,F,]2)!diminuendo)!z2 z4 !crescendo(![F,,F,]8!crescendo)! | % bar 12
+[F,,D,]2)!diminuendo)!z2 z4 (!p!!sfz!!diminuendo(![^^F,,^D,]8 | [^G,,E,]2)!diminuendo)!z2 z4 (!p!!sfz!!diminuendo(![A,,=F,]8 | % bar 10
+[^G,,E,]2)!diminuendo)!z2 z4 (!p!!sfz!!diminuendo(![^^G,,^E,]8 | [^A,,F,]2)!diminuendo)!z2 z4 !p!!crescendo(![F,,F,]8!crescendo)! | % bar 12
 z16 | z16 | % bar 14
 !p![C,C]7(!accent![^B,,D] [C,C]7)(!accent![^A,,^E] | [C,C]8 .[^G,,^B,]4 .[G,,B,]4 | % bar 16
 [C,C]4) z4 z8 | z16 | % bar 18

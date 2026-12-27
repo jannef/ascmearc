@@ -6,7 +6,8 @@
 //! function of the position: before any mark, `[dynamics].start`; from a mark, its level; under
 //! a hairpin, a straight line from the level where it starts to the first dynamic mark after its
 //! start and up to its end (and from there that mark's level), or, with no such mark, to
-//! `[dynamics].hairpin` dB louder or softer at its end, which then holds. A note takes the level
+//! `[dynamics].hairpin` dB louder or softer at its end, which then holds. So does one with a mark
+//! on the note after it that lies the other way: a crescendo, then a sudden `p`. A note takes the level
 //! at its onset ("per-note gains for notes that start under it"). Only a note
 //! **held across** a hairpin, one that starts where the hairpin starts or before it and still
 //! sounds after, gets a ramp of the difference ("a note ramp for a note held across it": a
@@ -126,6 +127,8 @@ pub(crate) struct Built {
     pub words: Vec<(Word, Span)>,
     pub marks: Vec<Marked>,
     /// The stretches under fermatas, with the written mark's place.
+    /// Where the levels go astray ([`astray`]): warnings, not refusals.
+    pub astray: Vec<Fault>,
     pub fermatas: Vec<(Time, Time, Span)>,
 }
 
@@ -196,6 +199,10 @@ impl Level {
     }
 }
 
+/// How far hairpins with no mark to reach may take a voice from its last mark before [`astray`]
+/// warns: three of the default step. A long fade or swell to a mark passes at any length.
+const FAR: Fixed = Fixed::from_raw(12 * crate::fixed::ONE);
+
 /// A hairpin of a voice: `[from, to)`, louder or softer.
 #[derive(Clone, Copy, Debug)]
 struct Hairpin {
@@ -203,6 +210,18 @@ struct Hairpin {
     to: Time,
     up: bool,
     span: Span,
+}
+
+impl Hairpin {
+    /// The mark it leads to from the level `start`, with its place: the first after its start and
+    /// up to its end. A mark on the note after it that does not lie its way (a crescendo, then a
+    /// sudden `p`) is not one: the hairpin goes its step, and the mark comes after.
+    fn target(&self, marks: &[(Time, u32, usize, Fixed)], start: Fixed) -> Option<(Time, Fixed)> {
+        let mark = marks.iter().find(|m| m.0 > self.from && m.0 <= self.to)?;
+        let (at, to) = (mark.0, mark.3);
+        let on_its_way = if self.up { to > start } else { to < start };
+        (at < self.to || on_its_way).then_some((at, to))
+    }
 }
 
 pub(super) fn overflow(span: Span) -> Fault {
@@ -229,6 +248,7 @@ pub(crate) fn build(
         words: Vec::new(),
         marks: Vec::new(),
         fermatas: Vec::new(),
+        astray: Vec::new(),
     };
     for (c, voice) in timeline.voices.iter().enumerate() {
         let items = &voice.items;
@@ -245,6 +265,7 @@ pub(crate) fn build(
         marks.sort_by_key(|m| (m.0, m.1, m.2));
         let hairpins = hairpins(items)?;
         let level = level(s, &marks, &hairpins)?;
+        astray(s, &voice.id, &marks, &hairpins, &level, &mut built.astray);
         let windows = expression_windows(c, exprs, &marks, timeline.length);
         let vibratos = starts(c, exprs, |e| e.vibrato.is_some());
         let gate = voice_gates[c].unwrap_or(s.gate);
@@ -623,11 +644,7 @@ fn level(
     }
     for h in hairpins {
         let l0 = level.at(h.from);
-        let target = marks
-            .iter()
-            .find(|m| m.0 > h.from && m.0 <= h.to)
-            .map(|m| (m.0, m.3));
-        let (to, l1) = match target {
+        let (to, l1) = match h.target(marks, l0) {
             Some(t) => t,
             None => {
                 let l1 = if h.up {
@@ -647,6 +664,58 @@ fn level(
         });
     }
     Ok(level)
+}
+
+/// Warns of the hairpins of a voice whose level goes where nobody means it to: one with a mark under it on
+/// the other side of where it began, one that leaves the voice [`FAR`] or more from its last mark,
+/// and one that starts past the mark it leads to. A hairpin with no mark to reach moves the level
+/// a step, which holds, so a figure the print repeats sinks further each time unless its mark is
+/// said again.
+fn astray(
+    s: &Settings,
+    voice: &str,
+    marks: &[(Time, u32, usize, Fixed)],
+    hairpins: &[Hairpin],
+    level: &Level,
+    out: &mut Vec<Fault>,
+) {
+    for h in hairpins {
+        let kind = if h.up { "crescendo" } else { "diminuendo" };
+        let from = level.at(h.from);
+        let message = match h.target(marks, from) {
+            Some((_, to)) if to != from && (to > from) != h.up => format!(
+                "this {kind} of voice {voice} goes from {} dB to its mark's {} dB",
+                from.decimal(1),
+                to.decimal(1)
+            ),
+            Some(_) => continue,
+            None => {
+                let last = marks.iter().rfind(|m| m.0 <= h.from);
+                let last = last.map_or(s.start, |m| m.3);
+                // Where a mark follows at once, the level just before it is the hairpin's own.
+                let step = if h.up {
+                    s.hairpin.raw()
+                } else {
+                    -s.hairpin.raw()
+                };
+                let away = i64::from(from.raw()) + i64::from(step) - i64::from(last.raw());
+                // The mark on the next note is on its way from the last mark, and passed already.
+                let passed = marks
+                    .iter()
+                    .any(|m| m.0 == h.to && m.3 != last && (m.3 > last) == h.up && from != last);
+                if away.abs() < i64::from(FAR.raw()) && !passed {
+                    continue;
+                }
+                format!(
+                    "this {kind} of voice {voice} starts at {} dB, and its last mark is {} dB: \
+                     hairpins in a row add up, so say the mark again where one begins anew",
+                    from.decimal(1),
+                    last.decimal(1)
+                )
+            }
+        };
+        out.push(Fault::score(h.span, "4.14", "decoration", message));
+    }
 }
 
 /// Where the expressions on channel `c` that are `wanted` begin, in time order.

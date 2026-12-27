@@ -100,6 +100,8 @@
 %     Ob3 !p!, as those they join
 %   - the same by those around them: 25 and 33 Br Vc plucked, 57 the cellos' lower desks, 174 Vl1 !p!; 121 Vl1
 %     Vl2 !f!, before "dim."
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     218, 219 EH and bassoons
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar, and the accidentals of parts that share a staff,
@@ -715,8 +717,8 @@ z9 | z9 | % bar 206
 [M:9/8](!p!!diminuendo(!!sfz!F3D3- D2!diminuendo)! !p!B, | !p!^G,3!crescendo(!B,2C D3!crescendo)!) | % bar 210
 (!diminuendo(!F3D3- D2 B,!diminuendo)! | !p!^G,3!crescendo(!B,2C D2 F!crescendo)! | % bar 212
 [M:3/4](3:2:2F2)z z2 z2 | z6 | z6 | z6 | % bar 216
-[M:9/8](!p!!diminuendo(!A6!diminuendo)! ^G2) z | (!diminuendo(!A6!diminuendo)! ^G2) z | % bar 218
-(!diminuendo(!^G3/E/ FG3!diminuendo)! E3 | !crescendo(!^D6-!crescendo)! D3 | % bar 220
+[M:9/8](!p!!diminuendo(!A6!diminuendo)! ^G2) z | (!p!!diminuendo(!A6!diminuendo)! ^G2) z | % bar 218
+(!p!!diminuendo(!^G3/E/ FG3!diminuendo)! E3 | !crescendo(!^D6-!crescendo)! D3 | % bar 220
 !p!D2) zz3 z3 | z9 | z9 | z9 | % bar 224
 [K:C]z9 | % bar 225
 [M:3/4]z6 | z6 | z6 | % bar 228
@@ -1123,7 +1125,7 @@ E)z zz3 z3 | z9 | % bar 206
 [M:9/8](!p!!diminuendo(!!sfz!D3B,3- B,2!diminuendo)! ^G, | !p!^E,3)(^G,2!crescendo(!A, B,3!crescendo)! | % bar 210
 !diminuendo(!D3)(B,3- B,2 ^G,!diminuendo)! | !p!^E,3!crescendo(!^G,2A, B,2 D!crescendo)! | % bar 212
 [M:3/4](3:2:2^D2)z z2 z2 | z6 | z6 | z6 | % bar 216
-[M:9/8](!p!!diminuendo(!F6!diminuendo)! E2) z | (!diminuendo(!F6!diminuendo)! E2) z | (!diminuendo(!^G6!diminuendo)! E3 | % bar 219
+[M:9/8](!p!!diminuendo(!F6!diminuendo)! E2) z | (!p!!diminuendo(!F6!diminuendo)! E2) z | (!p!!diminuendo(!^G6!diminuendo)! E3 | % bar 219
 !crescendo(!^D6-!crescendo)! D3 | % bar 220
 !p!D2) zz3 z3 | z9 | z9 | z9 | % bar 224
 [K:C]z9 | % bar 225
@@ -1203,8 +1205,8 @@ C)z zz3 z3 | z9 | % bar 206
 [M:3/4]z6 | z6 | % bar 208
 [M:9/8]z9 | z9 | z9 | z9 | % bar 212
 [M:3/4]z6 | z6 | z6 | z6 | % bar 216
-[M:9/8](!p!!diminuendo(!^D6!diminuendo)! E2) z | (!diminuendo(!^D6!diminuendo)! E2) z | % bar 218
-(!diminuendo(!E3/C/ ^DE3!diminuendo)! C3 | !crescendo(!^G,6!crescendo)! A,3 | % bar 220
+[M:9/8](!p!!diminuendo(!^D6!diminuendo)! E2) z | (!p!!diminuendo(!^D6!diminuendo)! E2) z | % bar 218
+(!p!!diminuendo(!E3/C/ ^DE3!diminuendo)! C3 | !crescendo(!^G,6!crescendo)! A,3 | % bar 220
 !p!B,2) zz3 z3 | z9 | z9 | z9 | % bar 224
 [K:C]z9 | % bar 225
 [M:3/4]z6 | z6 | z6 | % bar 228
@@ -1284,8 +1286,8 @@ z9 | z9 | % bar 206
 [M:3/4]z6 | z6 | % bar 208
 [M:9/8]z9 | z9 | z9 | z9 | % bar 212
 [M:3/4]z6 | z6 | z6 | z6 | % bar 216
-[M:9/8](!p!!diminuendo(!^B,6!diminuendo)! C2) z | (!diminuendo(!^B,6!diminuendo)! C2) z | % bar 218
-!diminuendo(!^G,6-!diminuendo)! G,3 | !crescendo(!^G,6!crescendo)! A,3 | % bar 220
+[M:9/8](!p!!diminuendo(!^B,6!diminuendo)! C2) z | (!p!!diminuendo(!^B,6!diminuendo)! C2) z | % bar 218
+!p!!diminuendo(!^G,6-!diminuendo)! G,3 | !crescendo(!^G,6!crescendo)! A,3 | % bar 220
 !p!^G,2 zz3 z3 | z9 | z9 | z9 | % bar 224
 [K:C]z9 | % bar 225
 [M:3/4]z6 | z6 | z6 | % bar 228
