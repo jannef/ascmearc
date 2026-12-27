@@ -542,10 +542,12 @@ network = "horns"
 [[play.voice]]
 id = "Tr1"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "BTr"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "Pk"

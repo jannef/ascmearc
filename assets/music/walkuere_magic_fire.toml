@@ -496,26 +496,32 @@ network = "horns"
 [[play.voice]]
 id = "Tr"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "BTr"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "PosA"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "PosB"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "CPos"
 patch = "contrabass_trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "Tub"
 patch = "tuba"
+network = "tubas"
 
 [[play.voice]]
 id = "Pk"
@@ -552,6 +558,7 @@ patch = "harp"
 [[play.voice]]
 id = "WT"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "V1a"

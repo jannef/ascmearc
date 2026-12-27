@@ -382,26 +382,32 @@ network = "bassoons"
 [[play.voice]]
 id = "Tr"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Tr2"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Tr3"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "BTr"
 patch = "bass_trumpet"
+network = "trombones"
 
 [[play.voice]]
 id = "PosA"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "PosB"
 patch = "trombone"
+network = "trombones"
 
 [[play.voice]]
 id = "Pk"
@@ -414,18 +420,22 @@ patch = "cymbals"
 [[play.voice]]
 id = "Helm"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Gerh"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Walt"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Schw"
 patch = "trumpet"
+network = "trumpets"
 
 [[play.voice]]
 id = "Vl1"
