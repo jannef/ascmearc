@@ -13,7 +13,7 @@
 //!   points, [`Effect::Cast`], and the spell's school skill's, [`Actor::school_bonus`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
 //!   [`SpellData::difficulty`], + a point for each `armour_percent` of
 //!   [`Actor::armour_spell_cost`] − `rank_ease` for each 10 points of the caster's value in the
-//!   spell above 10, level from 100, [`Actor::spell_value`]; a creature's spells are value 10). No
+//!   spell above 10, level from 100, [`Actor::spell_value`]). No
 //!   sure ends: a caster whose
 //!   bonus reaches the difficulty on a natural 2 never miscasts that spell.
 //! - **The table**: a failure rolls the table's die (`die`, a dice expression: 2d12), adds

@@ -17,16 +17,24 @@
 //! What the value gives is the spell's own `[spell.ranks]` table read as a curve over value
 //! ([`crate::content::Ranks::at_value`]): [`Actor::value_mods`], one more source of
 //! [`SpellMods`] joined in [`Actor::spell_mods`] for an own cast only. A scroll read or a wand
-//! used casts at value 10 ([`crate::world::CastBy`]), and so does a creature: its spells are its
-//! type's list, never [`Actor::spells`].
+//! used casts at value 10 ([`crate::world::CastBy`]). A creature is made knowing its type's or its
+//! calling's `spells` at value 10 ([`learned`]); they grow with its levels (`rise.rs`).
 
 use crate::content::{Content, SpellData, SpellId, SpellMods};
 use crate::skills::{MAX_VALUE, Trained};
 use crate::world::Actor;
+use std::collections::BTreeMap;
 
 /// The value a spell is learned at, and a class's spell never trained is known at; the floor a
 /// miscast's `value_loss` stops at.
 pub(in crate::world) const LEARNED: u8 = 10;
+
+/// `spells` known from the start: each as if just learned.
+pub(in crate::world) fn learned(
+    spells: impl Iterator<Item = SpellId>,
+) -> BTreeMap<SpellId, Trained> {
+    spells.map(|s| (s, Trained::at(LEARNED))).collect()
+}
 
 impl Actor {
     /// How well it knows `spell`: its value (10 to [`MAX_VALUE`]) and marks; `None` for a

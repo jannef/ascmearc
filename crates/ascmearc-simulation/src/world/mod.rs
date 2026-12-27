@@ -1012,14 +1012,7 @@ impl World {
             mana_regen: 0,
             weapon_skills,
             // The scenario's spells, known from the start (a test world's fixture).
-            spells: (def.spells.iter())
-                .map(|s| {
-                    (
-                        s.id(),
-                        crate::skills::Trained::at(magic::spell_value::LEARNED),
-                    )
-                })
-                .collect(),
+            spells: magic::spell_value::learned(def.spells.iter().map(|s| s.id())),
             stance: CombatStance::Neutral,
             frozen_at: None,
             rare: crate::world::Rare {

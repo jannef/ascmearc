@@ -20,7 +20,7 @@
 # [beast]
 #   blocks        the actions (ids in actions.toml) a beast's body cannot take: a body whose type
 #                 is not `sapient` (a status's `form`, `world/health/form.rs`). Never `stairs`:
-#                 every body takes the stairs
+#                 every body takes the stairs; and the body of a `combat = "caster"` type casts
 #
 # [temporary]
 #   blocks        the actions no temporary form can take, whatever its body: everything its

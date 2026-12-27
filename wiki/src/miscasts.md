@@ -29,8 +29,8 @@ table below). Missing the check is a miscast.
 The difficulty is the spell's own [difficulty](magic.md#spell-difficulty), and then:
 
 - **−1 for each 10 points** of your [value](learning-spells.md#how-well-you-know-a-spell) in the spell above 10, counting whole tens, up
-  to 100. A spell at value 100 or more is as safe to cast as one nine points easier. A creature's
-  spells count as value 10.
+  to 100. A spell at value 100 or more is as safe to cast as one nine points easier. The same goes
+  for a creature and its spells.
 - **+1 for every 10 %** of your armour's [hindrance](spellcasting.md#armour-and-gestures), for a
   spell with a gesture only, counted as the [cost](magic.md#what-a-spell-costs) counts it. A spell
   of words alone is as safe in plate as in a robe.

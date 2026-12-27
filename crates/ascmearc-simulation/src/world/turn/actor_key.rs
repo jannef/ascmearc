@@ -297,11 +297,11 @@ mod tests {
     /// packed, 376; with the sum of what it wears kept behind one pointer, `None` while that is
     /// nothing, 384; with its speed, effective stats, and maximum hit points and mana
     /// stored, and what it carries weighed, 424; with its effective traits, 448; with its level and
-    /// its people, 456.
+    /// its people, 456; with until when a creature chooses no other area spell, 464.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
         assert!(std::mem::size_of::<ActorKey>() <= 24);
         let size = std::mem::size_of::<crate::world::Actor>();
-        assert!(size <= 456, "{size}");
+        assert!(size <= 464, "{size}");
     }
 }

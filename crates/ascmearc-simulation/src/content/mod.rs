@@ -345,7 +345,7 @@ pub use creature::{
     possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
-pub use creature_spells::{DEFAULT_AREA_COOLDOWN, castable, harms_an_area};
+pub use creature_spells::{castable, harms_an_area};
 pub use crystal::{CrystalColour, Crystals, EnchantingRules, RareMaterials};
 pub use damage_type::{CharColors, DamageTypeDef, DamageTypeId};
 pub use danger::{Count, DangerRule, PlayerScale, Spawning};

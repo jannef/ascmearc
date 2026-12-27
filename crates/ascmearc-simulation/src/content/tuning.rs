@@ -54,6 +54,8 @@ pub struct Tuning {
     /// How often a creature uses an ability in place of an attack
     /// (`world/creatures/technique.rs`).
     pub creature_ability: Chance,
+    /// How soon a creature chooses an area spell again (`world/creatures/creature_cast.rs`).
+    pub creature_area_spell: Pace,
     /// A listen at a door (`world/skills/listen.rs`).
     pub listen: ListenRules,
     /// The chance a potion drunk is kept (`world/health/potion.rs`).
@@ -240,6 +242,13 @@ pub struct Chance {
     pub percent: u32,
 }
 
+/// How long until something is chosen again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pace {
+    pub seconds: u32,
+}
+
 /// A listen at a door.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -348,6 +357,8 @@ impl super::table::Rules for Tuning {
         within("weapon_active.least_percent", floor, 1, 100)?;
         let chance = t.creature_ability.percent;
         within("creature_ability.percent", chance as i32, 0, 100)?;
+        let pace = t.creature_area_spell.seconds;
+        within("creature_area_spell.seconds", pace as i32, 0, 600)?;
         within("listen.keener", i32::from(t.listen.keener), 0, 20)?;
         within("potion_kept.most", i32::from(t.potion_kept.most), 0, 100)?;
         Ok(t)
