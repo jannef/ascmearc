@@ -15,16 +15,25 @@
 # [lessons.NAME]: networks that were taught together, music/networks/NAME_voice.net, NAME_performer.net, and
 # for words NAME_mouth.net. These numbers belong to those files, not to an artist:
 #   rest       the four noises that the voice's network draws, held still: chosen after the lessons
+#   speed      how fast the noises that move may, in hertz, as in the lessons (none: 0, as fast as they can)
 #   breath     low notes, of which the lessons had few: [key, dB on the breath] from there down, and from there up
 #   calm       the same, [key, how much of the moving chance]
 #   manner     what the performer's network is told of every note, 1 for what holds. Six say what is sung: ah,
 #              eh, ee, oh, ooh, or a song. Ten say how: straight, with vibrato, belted, slow and loud, slow and
-#              soft, fast and loud, fast and soft, loud, very soft, or swelling and dying away. It has no room
-#              for what a piece says of a note
+#              soft, fast and loud, fast and soft, loud, very soft, or swelling and dying away. The
+#              singers' has no room for how loud a piece has a note; a network with room is told of it after these
 #   brighter   dB brighter for each dB louder: 0.85 was measured in men and 1.06 in women. All have the men's,
 #              as they had when they were chosen by ear
 #   stray      semitones a note's middle may lie off before another draw is the better one
 #   loud       the piece's dB at which an artist sings at its middle loudness: mf's (music/defaults.toml)
+#   swing      dB that a long note swells and sags by, for a performer's network that has room to be told of a
+#              piece's loudness: 5 for those of a section, 10 for a soloist (none: 0)
+#   full       dB over its middle loudness at which a voice's loudest note is asked of its players, whatever its
+#              place in the piece, and made up in the sound (none: they are asked as loud as the piece has it).
+#              4 for strings, a guess
+#   uneven     seconds by which a player is before or behind the others for a second or so, and by which each
+#              note is for itself (none: 0). For strings 0.03, measured in singers who change notes together,
+#              and 0.005, a guess
 #   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
 #              back vowel
 #
@@ -36,6 +45,10 @@
 #   breath     dB laid on the noise of its breath
 #   apart      the most seconds that a breath begins before or after its time, up to 0.15: those who come in
 #              together are never quite together
+#   higher     semitones that its performer's network hears and answers above what sounds: a cello's strings are
+#              19 below a violin's, whose lessons were all that it had (none: 0)
+#   highest    the highest key of its lessons: a phrase that goes higher is left to those of its id whose lessons
+#              did, in turn; they may stand after all the players a voice has, for that alone (none: 127)
 #   gain       dB that bring it to its place among the patches. Every singer sings one tune at mf, in the
 #              middle of its range and again a fourth higher, and the two come to -20 LUFS in the mean, as the
 #              Rhinemaidens do, whose places were found by ear: C D E-, D C B-, C E D B, C-- (quarters, a -

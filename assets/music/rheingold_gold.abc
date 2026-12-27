@@ -14,8 +14,8 @@
 %   75 184-189, 76 190-193, 77 194-200.
 %
 % BOUNDS: from "Gleichmaessig ruhig im Zeitmaass", the bar after rheingold_alberich.abc (its 329), to the bar where
-%   the flood falls with the maidens into the deep. The music goes on without a break into the change of scene, which
-%   is not written down yet.
+%   the flood falls with the maidens into the deep. The music goes on without a break into the change of scene,
+%   rheingold_change.abc (seams.toml).
 %   Oboe 1, English horn, clarinet 1 and bass trumpet begin with the last eighth of a note held over from Alberich's
 %   scene (seams.toml).
 %
@@ -116,6 +116,8 @@
 %   192  Bck           "(Wirbel durch beide Becken.)" (a roll with both cymbals)
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
+%   - 1 Ob1 EH Cl1 BTr Pk: no letter under the eighths the notes before run on into: the letters they came with, !pp! and
+%     the bass trumpet's !p!
 %   - 27, 28, 43, 44, 70-73, 76-78 violins: a sharp holds to the end of its bar, as printed, where a natural might be
 %     meant
 %   - 37 Vl1a: the first note is a dotted half
@@ -487,7 +489,7 @@ z9 | !ff!!wedge!=a3/z3/ z3 z3 | z9 | z9 | % bar 188
 c'3/z3/ z3 z3 | z9 | z9 | z9 | % bar 196
 z9 | z9 | !ff!=b6- b3- | =b3 z3 z3 |] % bar 200
 [V:Ob1] % Oboe 1
-dzz z2z z2z | z9 | z9 | z9 | % bar 4
+!pp!dzz z2z z2z | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
 z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16
@@ -719,7 +721,7 @@ G3/z3/ z3 z3 | (!ff!E9/C3/4)!wedge!C3/4 !diminuendo(!!wedge!E3/!wedge!^F3/!dimin
 c6- c3- | (c6 G3/)z3/ | z9 | z9 | % bar 196
 z9 | z9 | !ff!=B6- B3- | =B3 z3 z3 |] % bar 200
 [V:EH] % English horn
-Gzz z2z z2z | z9 | z9 | z9 | % bar 4
+!pp!Gzz z2z z2z | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
 z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16
@@ -784,7 +786,7 @@ z9 | (!ff!C9/=A,3/4)!wedge!A,3/4 !diminuendo(!!wedge!C3/!wedge!E3/!diminuendo)! 
 z9 | z9 | z9 | z9 | % bar 196
 z9 | z9 | z9 | z9 |] % bar 200
 [V:Cl1] % Clarinet 1 in B-flat
-Bzz z2z z2z | z9 | z9 | z9 | % bar 4
+!pp!Bzz z2z z2z | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
 z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16
@@ -1529,7 +1531,7 @@ z9 | z9 | z9 | z9 | % bar 188
 z9 | z9 | z9 | z9 | % bar 196
 z9 | z9 | z9 | z9 |] % bar 200
 [V:BTr] % Bass trumpet
-G,zz z2z z2z | z9 | z9 | z9 | % bar 4
+!p!G,zz z2z z2z | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
 z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16
@@ -2109,7 +2111,7 @@ z9 | z9 | z9 | z9 | % bar 188
 z9 | z9 | z9 | z9 | % bar 196
 z9 | z9 | z9 | z9 |] % bar 200
 [V:Pk] % Timpani
-G,,zz z2z z2z | z9 | z9 | z9 | % bar 4
+!pp!G,,zz z2z z2z | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
 z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16

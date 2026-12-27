@@ -1,10 +1,12 @@
 //! The networks' voices in a stream: where their breaths sound, that the samples are the same
 //! however they are asked for, round a loop and from a mark, and what is refused.
 
+use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
 use super::*;
 use crate::MusicStream;
 use crate::networks_tests::{HEAD, WORDS, alphabet};
-use crate::packed::{PlaybackLimits, pack_sung};
+use crate::packed::{PlaybackLimits, pack, pack_sung};
 use crate::playback::Playback;
 use crate::sing::tests::artist;
 use crate::test_support::{patches, score};
@@ -33,16 +35,12 @@ fn stream(abc: &str, perf: &str) -> MusicStream<Vec<u8>> {
     MusicStream::new(timed(abc, perf)).expect("it streams")
 }
 
-fn someone() -> Arc<Artists> {
-    Arc::new(Artists::from([("someone".into(), vec![artist(true)])]))
+fn someone() -> Artists {
+    Artists::from([("someone".into(), vec![artist(true)])])
 }
 
-fn cast(artists: Arc<Artists>, draws: usize) -> Cast {
-    Cast {
-        artists,
-        draws,
-        section: SECTION,
-    }
+fn cast(artists: Artists, draws: usize) -> Cast {
+    Cast::new(artists, draws, SECTION)
 }
 
 pub(crate) const SECTION: Section = Section {
@@ -155,7 +153,11 @@ fn from_a_mark_it_sings_on() {
 
 #[test]
 fn what_nobody_can_sing_is_refused() {
-    assert!(stream(TWO, "").sung_by(cast(Arc::default(), 2)).is_err());
+    assert!(
+        stream(TWO, "")
+            .sung_by(cast(Artists::default(), 2))
+            .is_err()
+    );
     let mut short = artist(true);
     short.manner = Vec::new();
     let shape = ascmearc_neural::Shape {
@@ -165,7 +167,7 @@ fn what_nobody_can_sing_is_refused() {
     short.performer =
         Arc::new(ascmearc_neural::Performer::new(shape, &vec![0.1; shape.weights()]).unwrap());
     let artists = Artists::from([("someone".into(), vec![short])]);
-    assert!(stream(TWO, "").sung_by(cast(Arc::new(artists), 2)).is_err());
+    assert!(stream(TWO, "").sung_by(cast(artists, 2)).is_err());
     // Without its artists it is silent.
     assert!(
         heard(&mut stream(TWO, ""), 5.0, 480)
@@ -204,7 +206,6 @@ fn what_is_kept_is_not_performed_again() {
             assert!(coming.first.is_some());
             later += 1;
         }
-        assert!(chorus.kept.all.len() <= 2);
     });
     assert!(later > 0);
 }
@@ -257,24 +258,108 @@ fn a_long_note_is_ready_and_holds_little() {
     assert!(sound < (AHEAD as usize + 1) * RATE as usize, "{sound}");
 }
 
+/// What a piece says of each note's loudness comes after what holds for all, as far as the performer has
+/// room for it.
 #[test]
-fn what_has_no_room_is_not_kept() {
-    let mut kept = Kept::default();
-    let moment = ascmearc_neural::Moment {
-        key: 60.0,
-        level: 0.0,
-        bright: 0.0,
+fn a_performer_with_room_is_told_the_marks() {
+    let timed = timed("!p!C2 !f!E2|\nw: a a", "");
+    let networks = timed.networks().expect("they read");
+    let breath = timed.breath(0).expect("one");
+    let mut artist = artist(true);
+    let of = |artist: &Artist| line(&timed, &networks, &breath, (artist, artist.zero), 1).manner;
+    assert_eq!(of(&artist), [0.0; 4]);
+    artist.manner = vec![0.5];
+    let [first, second] = of(&artist)
+        .try_into()
+        .map(|[a, p, b, f]: [f32; 4]| [[a, p], [b, f]])
+        .unwrap();
+    assert_eq!((first[0], second[0]), (0.5, 0.5));
+    // As far under the middle as over it.
+    assert!(
+        first[1] < -0.1 && first[1] == -second[1],
+        "{first:?} {second:?}"
+    );
+}
+
+/// One who had no lessons as high as a breath goes leaves it to those who had, in turn.
+#[test]
+fn a_high_breath_is_for_those_who_can() {
+    let all = [96.0, 89.0, 89.0].map(|highest| Artist {
+        highest,
+        ..artist(false)
+    });
+    let of = |top: f64| [0, 1, 2, 3, 4].map(|number| turn(&all, number, top));
+    assert_eq!(of(89.0), [0, 1, 2, 0, 1]);
+    assert_eq!(of(90.0), [0; 5]);
+    // Nobody can: each does.
+    assert_eq!(of(97.0), [0, 1, 2, 0, 1]);
+    let all = [96.0, 89.0, 89.0, 96.0, 96.0].map(|highest| Artist {
+        highest,
+        ..artist(false)
+    });
+    let of = |top: f64| [0, 1, 2].map(|number| turn(&all, number, top));
+    assert_eq!((of(89.0), of(90.0)), ([0, 1, 2], [0, 3, 4]));
+}
+
+/// A voice is asked as loud as its loudest note lets it, and heard as loud as it is written.
+#[test]
+fn a_voice_is_asked_in_full() {
+    let timed = timed("!p!C2 !f!z E2 z z4|!mf!G4|\nw: a a a", "");
+    let begun = |full| {
+        let artist = Artist {
+            full,
+            ..artist(true)
+        };
+        let cast = cast(Artists::from([("someone".into(), vec![artist])]), 1);
+        let chorus = Chorus::new(&timed, cast, None).expect("it is played");
+        let mut chorus = chorus.expect("there is a breath");
+        chorus.meet(&timed, 10 * i64::from(HZ));
+        chorus
     };
-    let many = KEPT / size_of_val(&moment) / 2;
-    // One comes twice, as in a loop shorter than the time ahead.
-    for breath in [0, 0, 1, 2] {
-        let moments = vec![moment; many];
-        let first = 0.0;
-        kept.keep((breath, 0), Performance { first, moments });
+    let (plain, full) = (begun(None), begun(Some(4.0)));
+    let mut top = f64::NEG_INFINITY;
+    for breath in (0..timed.breaths()).filter_map(|k| timed.breath(k)) {
+        top = timed.written(&breath).fold(top, |top, n| top.max(n.gain));
     }
-    let left: Vec<_> = kept.all.keys().copied().collect();
-    assert_eq!(left, [(0, 0), (1, 0)]);
-    assert!(kept.bytes <= KEPT);
+    assert_eq!(full.tops.values().copied().collect::<Vec<_>>(), [top]);
+    assert_eq!(plain.coming.len(), 3);
+    for (plain, full) in plain.coming.iter().zip(&full.coming) {
+        let loud = |c: &Coming| f64::from(c.making.as_ref().expect("here").line().loud);
+        assert!((plain.gain + loud(plain) - full.gain - loud(full)).abs() < 1e-5);
+        assert!(loud(full) <= 4.0 + 1e-5);
+    }
+    let loudest = |chorus: &Chorus| {
+        let all = chorus.coming.iter();
+        let all = all.map(|c| c.making.as_ref().expect("here").line().loud);
+        all.fold(f32::NEG_INFINITY, f32::max)
+    };
+    assert!((loudest(&full) - 4.0).abs() < 1e-5, "{}", loudest(&full));
+}
+
+/// Another stream of the cast performs nothing that was performed, wherever it begins and with fewer who
+/// play: only one more has a performance to come. What it plays is the same.
+#[test]
+fn the_next_stream_performs_only_what_is_new() {
+    let timed = timed(TWO, "players = 8\n");
+    let mut cast = cast(someone(), 2);
+    let mut from_the_middle = |players: u16| {
+        cast.section.players = players;
+        let chorus = Chorus::new(&timed, cast.clone(), None).expect("it is sung");
+        let mut chorus = chorus.expect("there are breaths");
+        chorus.put((3 * u64::from(HZ) / 2, 0, 0), false);
+        chorus.meet(&timed, 3 * i64::from(HZ) / 2 + 1);
+        let performed = chorus.coming.iter().filter(|c| c.first.is_some()).count();
+        let out = played(&timed, &mut chorus, 40, |_, _| {});
+        (performed, chorus.begun, out)
+    };
+    let (none, all, first) = from_the_middle(2);
+    assert_eq!((none, all), (0, 4));
+    let (performed, all, again) = from_the_middle(2);
+    assert_eq!((performed, all), (4, 4));
+    assert!(again == first);
+    assert_eq!(from_the_middle(1).0, 2);
+    assert_eq!(from_the_middle(3).0, 4);
+    assert_eq!(from_the_middle(3).0, 6);
 }
 
 /// Whoever makes the breaths, and however many they are, it is the same samples; also where a stream
@@ -302,18 +387,158 @@ fn a_workshop_changes_nothing() {
     }
 }
 
+/// Where players go, those who sound fade out and the others are as loud as all were; of what is to come
+/// whoever stays keeps what was done, and nothing is performed again. Who comes back plays the next breath.
+#[test]
+fn players_go_and_the_music_goes_on() {
+    let abc = format!("C4|z E3|{}\nw: a a{}", "z G3|".repeat(9), " a".repeat(9));
+    let timed = timed(&abc, "players = 8\n");
+    let mut cast = cast(someone(), 1);
+    cast.section.players = 6;
+    let chorus = Chorus::new(&timed, cast, None).expect("it is played");
+    let mut chorus = chorus.expect("there is a breath");
+    let mut out = vec![0.0; 2 * 2 * HZ as usize];
+    chorus.add(&timed, &mut out, false);
+    let begun = chorus.begun;
+    assert!(chorus.coming.len() > 6 && chorus.coming.iter().all(|c| c.gain == c.goal));
+    chorus.seat(3);
+    let first: Vec<_> = chorus
+        .coming
+        .iter()
+        .filter(|c| c.origin + c.breath.at == 0)
+        .collect();
+    assert_eq!(first.iter().filter(|c| c.leaves).count(), 3);
+    // The power of those who stay comes to that of all.
+    let power: f64 = (first.iter().filter(|c| !c.leaves))
+        .map(|c| (1.0 + c.player.copies.len() as f64) * libm::exp10(c.goal / 10.0))
+        .sum();
+    let gain = artist(true).gain;
+    assert!((10.0 * libm::log10(power) - gain).abs() < 1e-6, "{power}");
+    let later: Vec<_> = chorus
+        .coming
+        .iter()
+        .filter(|c| c.origin + c.breath.at > 0)
+        .collect();
+    assert!(!later.is_empty() && later.iter().all(|c| c.player.number < 3));
+    assert!(
+        later
+            .iter()
+            .all(|c| c.gain == c.goal && c.gain < gain - 5.0)
+    );
+    // None of them was begun anew.
+    assert!(later.iter().all(|c| c.serial <= begun) && chorus.begun == begun);
+    chorus.add(&timed, &mut out, false);
+    assert!(
+        chorus
+            .coming
+            .iter()
+            .all(|c| c.player.number < 3 && !c.leaves)
+    );
+    assert!(loud(&out, 0.0, 0.5) > 1e-3);
+    chorus.seat(6);
+    for _ in 0..4 {
+        chorus.add(&timed, &mut out, false);
+    }
+    assert!(chorus.coming.iter().any(|c| c.player.number == 5));
+}
+
+/// A machine too slow for six players goes on with fewer and nothing is missed; one that does next to
+/// nothing says so, and a quick one keeps all.
+#[test]
+fn a_slow_machine_goes_on_with_fewer() {
+    let timed = timed(
+        &format!("{}\nw:{}", "C3 z|".repeat(60), " a".repeat(60)),
+        "players = 6\n",
+    );
+    let mut six = cast(someone(), 1);
+    (six.section.players, six.yields) = (6, true);
+    let play_as = |cast: Cast, a_second: usize| {
+        let pieces = Arc::new(AtomicUsize::new(100_000));
+        let hands = Weary {
+            orders: Vec::new(),
+            pieces: Arc::clone(&pieces),
+        };
+        let chorus = Chorus::new(&timed, cast, Some(Box::new(hands))).expect("it is played");
+        let mut chorus = chorus.expect("there is a breath");
+        while !chorus.ready(&timed, 800, false) {}
+        let mut out = vec![0.0; 2 * HZ as usize / 10];
+        let mut missed = 0;
+        for _ in 0..600 {
+            pieces.store(a_second / 10, Relaxed);
+            chorus.add(&timed, &mut out, false);
+            missed += chorus
+                .coming
+                .iter()
+                .filter(|c| c.rises < 0.0 && !c.leaves)
+                .count();
+        }
+        (chorus.cast.section.players, chorus.overtaxed(), missed)
+    };
+    let play = |a_second| {
+        let mut cast = cast(someone(), 1);
+        (cast.section.players, cast.yields) = (6, true);
+        play_as(cast, a_second)
+    };
+    assert_eq!(play(100_000), (6, false, 0));
+    // Six want some 270 pieces a second.
+    assert_eq!(play(160), (3, false, 0));
+    assert_eq!(play(100), (1, false, 0));
+    let (players, overtaxed, _) = play(10);
+    assert_eq!((players, overtaxed), (1, true));
+    // The next piece begins with as many as this one ended with.
+    assert_eq!(play_as(six.clone(), 160), (3, false, 0));
+    assert_eq!(play_as(six, 100_000), (3, false, 0));
+}
+
 /// A breath as it is given to others.
 #[cfg(feature = "std")]
 pub(crate) fn someone_making() -> Box<Making> {
     let timed = timed(TWO, "");
     let networks = timed.networks().expect("it has them");
+    let (artist, breath) = (artist(true), timed.breath(0).expect("a breath"));
     let line = line(
         &timed,
         &networks,
-        &timed.breath(0).expect("a breath"),
-        &artist(true),
+        &breath,
+        (&artist, artist.zero),
+        breath.seed,
     );
-    Box::new(Making::new(&someone(), ("someone", 0), line, None, 2).expect("it can be sung"))
+    let artists = Arc::new(someone());
+    Box::new(Making::new(&artists, ("someone", 0), line, None, 2).expect("it can be sung"))
+}
+
+/// Hands that do only so many pieces of work, the most urgent first: a slow machine's.
+#[derive(Debug)]
+struct Weary {
+    /// Each with its time.
+    orders: Vec<(i64, u64, Box<Making>)>,
+    /// Pieces that they still do.
+    pieces: Arc<AtomicUsize>,
+}
+
+impl Hands for Weary {
+    fn give(&mut self, serial: u64, spare: i64, making: Box<Making>) {
+        self.orders.push((spare, serial, making));
+    }
+
+    fn recall(&mut self, serial: u64) -> Option<Box<Making>> {
+        let k = self.orders.iter().position(|order| order.1 == serial)?;
+        Some(self.orders.remove(k).2)
+    }
+
+    fn back(&mut self, _: Duration) -> Option<(u64, Box<Making>)> {
+        let pieces = self.pieces.load(Relaxed);
+        if self.orders.is_empty() || pieces == 0 {
+            return None;
+        }
+        let all = self.orders.iter().enumerate();
+        let (k, _) = all.min_by_key(|(_, order)| order.0)?;
+        let (_, serial, mut making) = self.orders.remove(k);
+        let now = pieces.min(20);
+        (0..now).for_each(|_| making.go_on());
+        self.pieces.store(pieces - now, Relaxed);
+        Some((serial, making))
+    }
 }
 
 /// Hands that take breaths in any order, and give them back when they like.
@@ -526,7 +751,7 @@ fn no_two_come_in_quite_together() {
     // And it is heard.
     let mut own = artist(true);
     own.apart = 0.1;
-    let artists = Arc::new(Artists::from([("someone".into(), vec![own])]));
+    let artists = Artists::from([("someone".into(), vec![own])]);
     let mut moved = stream(TWO, "")
         .sung_by(cast(artists, 2))
         .expect("it is sung");
@@ -770,7 +995,8 @@ fn few_are_late_in_a_hurry() {
     assert_eq!((there.count(), both.coming.len()), (1, 2));
 }
 
-/// Long breaths that begin soon after the stream leave no work for the moment they sound.
+/// Long breaths that begin soon after the stream leave no work for the moment they sound, and whoever
+/// helps, their first sound is there before it begins.
 #[test]
 fn a_long_breath_soon_after_is_ready_too() {
     let line = format!("z2 C6-|{}C8|\nw: a\n", "C8-|".repeat(3));
@@ -782,6 +1008,52 @@ fn a_long_breath_soon_after_is_ready_too() {
         assert_eq!(chorus.catch_up(to), 0, "at {to}");
         chorus.add(&timed, &mut [0.0; 800], false);
     }
+    let workshop = crate::Workshop::new(1, || {});
+    let (timed, mut chorus) = together(2, &line, 0);
+    chorus.hands = workshop.hands();
+    assert!((0..9999).any(|_| chorus.ready(&timed, 2400, false)));
+    assert_eq!(chorus.coming.len(), 2);
+    assert!(chorus.coming.iter().all(|coming| !coming.sound.is_empty()));
+}
+
+/// A long passage of a loop's next pass has the time before it that it needs, though short ones come
+/// before it, and is met once.
+#[test]
+fn a_long_passage_after_the_turn_is_begun_early() {
+    let abc = format!("{}C2 z4 C2|", "C8|".repeat(4));
+    let perf = "[loop]\nfrom = \"1\"\nrest = \"0\"\n[[voice]]\nid = \"1\"\ngate = \"1\"\n";
+    let score = score(&format!("{HEAD}{abc}"), perf);
+    let play = Playback::default().network("1", "someone");
+    let packed = pack(&score, &play, &patches(), &PlaybackLimits::DEFAULT).expect("it packs");
+    let built = TimedScore::build(&packed, HZ, Quality::Auto).expect("it is timed");
+    let timed = TimedScore::new(built.bytes().to_vec()).expect("bytes");
+    let breath = timed
+        .breath(timed.breaths_body())
+        .expect("the body's first");
+    let (pass, rate) = (timed.loop_length() as i64, i64::from(HZ));
+    assert!(breath.length as i64 > pass / 2);
+    let begins = pass + breath.at - lead(&breath) - AHEAD * rate;
+    let chorus = Chorus::new(&timed, cast(someone(), 2), None).expect("it is sung");
+    let mut chorus = chorus.expect("there are breaths");
+    let origins = timed.origins();
+    let first = origins.origin as i64;
+    let met = |chorus: &Chorus| {
+        chorus
+            .coming
+            .iter()
+            .filter(|c| c.origin == first + pass)
+            .count()
+    };
+    chorus.meet(&timed, first + begins);
+    assert_eq!(met(&chorus), 0);
+    chorus.meet(&timed, first + begins + 1);
+    assert_eq!(met(&chorus), 1);
+    chorus.meet(&timed, first + pass);
+    let mut all: Vec<_> = chorus.coming.iter().map(|c| (c.origin, c.at)).collect();
+    all.sort_unstable();
+    let many = all.len();
+    all.dedup();
+    assert_eq!((all.len(), met(&chorus)), (many, 1));
 }
 
 /// The Music quality's share is the patches': the networks' sections are as large as they are written,
@@ -862,7 +1134,54 @@ fn a_section_is_players_and_their_copies() {
     let chorus = Chorus::new(&timed, cast(someone(), 2), None).expect("it is sung");
     let mut chorus = chorus.expect("there are breaths");
     chorus.add(&timed, &mut [0.0; 2 * 20_000], false);
-    let performed: Vec<_> = (0..3).map(|k| &chorus.kept.all[&(0, k)]).collect();
-    assert!(performed[0] != performed[1] && performed[1] != performed[2]);
-    assert_eq!(chorus.kept.all.len(), 6);
+    let mut kept = chorus.cast.kept.clone();
+    let mut performed: Vec<_> = (chorus.coming.iter().map(|c| c.key)).collect();
+    performed.dedup();
+    assert_eq!(performed.len(), 6);
+    let performed: Vec<_> = performed.into_iter().map(|key| kept.find(key)).collect();
+    assert!(performed[0].is_some() && performed[0] != performed[1] && performed[1] != performed[2]);
+}
+
+/// A stream that begins far inside a passage as it is heard makes little of what is over, and sounds; so
+/// does a passage that fell behind.
+#[test]
+fn it_comes_in_where_a_long_passage_is() {
+    let score = score(
+        &format!("{HEAD}{}", "C8|".repeat(5)),
+        "[[voice]]\nid = \"1\"\ngate = \"1\"\n",
+    );
+    let playback = Playback::default().network("1", "someone");
+    let packed = pack(&score, &playback, &patches(), &PlaybackLimits::DEFAULT).expect("it packs");
+    let timed = TimedScore::build(&packed, HZ, Quality::Auto).expect("it is timed");
+    let timed = TimedScore::new(timed.bytes().to_vec()).expect("it reads");
+    let begun = |from: u64| {
+        let chorus = Chorus::new(
+            &timed,
+            cast(Artists::from([("someone".into(), vec![artist(false)])]), 4),
+            None,
+        );
+        let mut chorus = chorus.expect("it is played").expect("there is a breath");
+        chorus.put((from * u64::from(HZ), 0, 0), false);
+        chorus
+    };
+    let pieces = |chorus: &mut Chorus| {
+        (0..)
+            .take_while(|_| !chorus.ready(&timed, 400, false))
+            .count()
+    };
+    let mut chorus = begun(30);
+    let (first, late) = (pieces(&mut begun(0)), pieces(&mut chorus));
+    assert!(
+        late < first + 40,
+        "{late} pieces, and {first} from the beginning"
+    );
+    let mut out = vec![0.0; 2 * 4000];
+    chorus.add(&timed, &mut out, false);
+    assert!(loud(&out, 0.1, 0.5) > 1e-3);
+    let mut behind = begun(0);
+    behind.ready(&timed, 400, true);
+    behind.position = 30 * u64::from(HZ);
+    assert!(pieces(&mut behind) <= late);
+    let out = played(&timed, &mut behind, 20, |_, _| {});
+    assert!(out[0] == 0.0 && loud(&out, 0.5, 1.0) > 1e-3);
 }

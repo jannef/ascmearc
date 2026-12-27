@@ -102,6 +102,14 @@ fn what_an_entry_names_must_be_there() {
             (with("when = { quest_active = \"nope\" }"), "no quest"),
             (with("when = { revealed = \"nope\" }"), "no hidden location"),
             (
+                with("shout = [{ by = \"orc\", first = [\"A!\"], known = [\"B!\"] }]"),
+                "none of the group",
+            ),
+            (
+                with("shout = [{ by = \"kobold\", first = [\"A!\"], known = [] }]"),
+                "for `known`",
+            ),
+            (
                 edited("id = \"wilds\"", "id = \"wilds\"\nreplaces = [\"gone\"]"),
                 "no other table",
             ),

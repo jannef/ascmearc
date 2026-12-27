@@ -178,7 +178,7 @@ pub(super) fn checks(content: &Content) -> String {
             format!("{} days", m.band.recruit_days),
         ),
         (
-            "Nobody takes the place of a band wiped out for".into(),
+            "A band you met, or wiped out, does not come again for".into(),
             format!("{} days", m.band.rest_days),
         ),
     ];

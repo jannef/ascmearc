@@ -5,6 +5,10 @@
 # music goes straight on from there (seams.toml). The brass new here sits as in the opera's other scenes, the Wagner
 # tubas beside the horns.
 #
+# THE DIVIDED STRINGS: a voice sounds as loud with four players as with sixteen (docs/dev/music.md "Section players"),
+# so a part of a divided section is set under the whole by its share: a quarter 6 dB (V1a to V2d), a half 3 dB (Vl1a to
+# Vl2b, Br1, Br2, Vc1, Vc2). Parts that play the same line are the whole again.
+#
 # THE TEMPO: 60 dotted quarters a minute, Alberich's first tempo, for "gleichmaessig ruhig" and each "Voriges
 # Zeitmaass"; 52 for "Zurueckhaltend", 46 for the "Etwas langsam" of the curse's secret (105) and for "Langsam" (189),
 # 50 for the one bar at 158, and 96 for "Sehr schnell" (190).
@@ -188,6 +192,18 @@ points = [
   { at = "194", value = -3.0 },
   { at = "199:3", value = -3.0 },
   { at = "200", value = 0.0 },
+]
+
+[[score.lane]]          # ours: the first light, a few desks alone, 3 dB up out of silence (the album's
+voices = [              # floor), and who plays with them until all play
+  "Ob1", "EH", "Cl1", "Hr1", "Hr2", "Hr3", "Tr1", "BTr", "Pk", "Tri", "Bck",
+  "V1a", "V1b", "V1c", "V1d", "V2a", "V2b", "V2c", "V2d",
+]
+param = "gain"
+points = [
+  { at = "1", value = 3.0 },
+  { at = "11", value = 3.0 },
+  { at = "27", value = 0.0 },
 ]
 
 [score.loop]
@@ -408,78 +424,84 @@ gm = 46
 id = "V1a"
 players = 4
 pan = -0.65
-gain = 1.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
 id = "V1b"
 players = 4
 pan = -0.6
-gain = 1.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
 id = "V1c"
 players = 4
 pan = -0.7
-gain = 1.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
 id = "V1d"
 players = 4
 pan = -0.55
-gain = 1.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
 id = "V2a"
 players = 4
 pan = -0.35
+gain = -6.0
 gm = 40
 
 [[score.voice]]
 id = "V2b"
 players = 4
 pan = -0.3
+gain = -6.0
 gm = 40
 
 [[score.voice]]
 id = "V2c"
 players = 4
 pan = -0.4
+gain = -6.0
 gm = 40
 
 [[score.voice]]
 id = "V2d"
 players = 4
 pan = -0.25
+gain = -6.0
 gm = 40
 
 [[score.voice]]
 id = "Vl1a"
 players = 8
 pan = -0.65
-gain = 1.0
+gain = -2.0
 gm = 40
 
 [[score.voice]]
 id = "Vl1b"
 players = 8
 pan = -0.6
-gain = 1.0
+gain = -2.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2a"
 players = 8
 pan = -0.35
+gain = -3.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2b"
 players = 8
 pan = -0.3
+gain = -3.0
 gm = 40
 
 [[score.voice]]
@@ -498,12 +520,14 @@ gm = 41
 id = "Br1"
 players = 6
 pan = 0.17
+gain = -3.0
 gm = 41
 
 [[score.voice]]
 id = "Br2"
 players = 6
 pan = 0.25
+gain = -3.0
 gm = 41
 
 [[score.voice]]
@@ -521,12 +545,14 @@ gm = 42
 id = "Vc1"
 players = 6
 pan = 0.38
+gain = -3.0
 gm = 42
 
 [[score.voice]]
 id = "Vc2"
 players = 6
 pan = 0.46
+gain = -3.0
 gm = 42
 
 [[score.voice]]

@@ -378,6 +378,10 @@ fn every_shipped_seam_joins_its_pieces() {
         })
         .collect();
     insert(&mut files, "music/cues.toml", &cues);
+    // Every seam's two pieces once more, beside the pieces: far more than a game's cues hold.
+    let limits = &files[&(false, "music/limits.toml".to_string())];
+    let limits = limits.replace("music_kib = 16384", "music_kib = 131072");
+    insert(&mut files, "music/limits.toml", &limits);
     let music = Pieces::load(under(&files, "music/"), &shipped(), &[]).expect("they join");
     assert_eq!(music.performers().len(), seams.len());
 }
@@ -642,12 +646,21 @@ fn a_voice_names_a_patch() {
         message.starts_with("9:9: voice A: no patch is named `ophicleide`"),
         "{message}"
     );
-    // The game plays none yet, not an artist's either.
+    // One that a network plays has a patch too.
     let (_, message) = refused_with("music/t.toml", "patch = \"sine\"", "network = \"woglinde\"");
     assert!(
-        message.starts_with("9:11: voice A: the game plays no networks yet, and `woglinde` is one"),
+        message.starts_with("9:11: voice A: beside the network `woglinde` it wants a `patch`"),
         "{message}"
     );
+    // Then it is packed twice, and without the networks as if it named none.
+    let one = |performance: &str| {
+        let pieces = loaded(&files(SCORE, performance)).expect("loads");
+        pieces.get("t").expect("the piece").clone()
+    };
+    let both = PERFORMANCE.replacen("patch", "network = \"woglinde\"\npatch", 1);
+    let (plain, both) = (one(PERFORMANCE), one(&both));
+    assert!(plain.sung.is_none() && both.packed == plain.packed);
+    assert!(both.sung.is_some_and(|sung| sung != both.packed));
     let voice = "[[play.voice]]";
     let play = format!("[play]\nlanguage = \"x\"\n\n{voice}");
     let (_, message) = refused_with("music/t.toml", voice, &play);

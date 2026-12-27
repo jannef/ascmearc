@@ -53,8 +53,12 @@ pub(crate) fn artist(words: bool) -> Artist {
         breath: -1.0,
         low: [[[46.0, -9.0], [54.0, 0.0]], [[45.0, 0.5], [52.0, 1.0]]],
         mouth: words.then(mouth),
-        manner: Vec::new(),
+        manner: vec![0.0; 2],
         zero: Usual::default(),
+        higher: 0.0,
+        full: None,
+        highest: 127.0,
+        uneven: [0.0; 2],
         gain: 0.0,
         apart: 0.0,
     }
@@ -115,6 +119,21 @@ fn heard(artist: &Artist, line: &Line, performance: &Performance) -> Vec<f32> {
     let (mut studio, mut sound) = (Studio::new(artist), Vec::new());
     while take.go_on(artist, &mut studio, &mut sound) {}
     sound
+}
+
+/// A performer that hears a low instrument as a high one performs the same, and answers in its own keys.
+#[test]
+fn a_low_instrument_is_performed_as_a_high_one() {
+    let (mut low, mut notes) = (artist(true), line());
+    let high = rehearsed(&low, &notes, 4);
+    low.higher = 12.0;
+    notes.notes.iter_mut().for_each(|note| note.key -= 12.0);
+    let low = rehearsed(&low, &notes, 4);
+    assert_eq!(low.moments.len(), high.moments.len());
+    for (low, high) in low.moments.iter().zip(&high.moments) {
+        assert_eq!(low.key, high.key - 12.0);
+        assert_eq!((low.level, low.bright), (high.level, high.bright));
+    }
 }
 
 /// The first notes' beginning is where the performer's lessons had it, and the last has its tail.
@@ -331,4 +350,56 @@ fn the_same_bits_everywhere() {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
     assert_eq!(hash, 0x8948_9f9f_6751_9ecc, "{hash:#x}");
+}
+
+/// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is
+/// in its place, as loud. One that is not, or that sings words, stays as it is.
+#[test]
+fn a_take_begins_where_the_music_is() {
+    let moments = vec![
+        Moment {
+            key: 60.0,
+            level: 0.0,
+            bright: 0.0
+        };
+        620
+    ];
+    let performance = Performance {
+        first: -0.1,
+        moments,
+    };
+    let notes = vec![Note {
+        on: 0.0,
+        off: 6.0,
+        key: 60.0,
+    }];
+    let line = Line {
+        notes,
+        end: 6.0,
+        consonants: Vec::new(),
+        ..line()
+    };
+    let begun = |words| {
+        let artist = artist(words);
+        let mut take = Take::new(&artist, &line, &performance).unwrap();
+        take.go_on(&artist, &mut Studio::new(&artist), &mut Vec::new());
+        (artist, take)
+    };
+    let (artist, mut take) = begun(false);
+    let (first, mut out) = (take.first(), Vec::new());
+    assert!(!take.skip(&artist, 1.0) && take.skip(&artist, 4.0));
+    assert!((3.49..=3.5).contains(&take.first()), "{}", take.first());
+    let mut studio = Studio::new(&artist);
+    while take.go_on(&artist, &mut studio, &mut out) {}
+    let whole = heard(&artist, &line, &performance);
+    let gone = ((take.first() - first) * SECOND).round() as usize;
+    assert_eq!(out.len(), whole.len() - gone);
+    let loud = |out: &[f32], from: f32| {
+        let at = |seconds: f32| (seconds * SECOND) as usize;
+        let part = &out[at(4.0 - from)..at(5.0 - from)];
+        10.0 * libm::log10f(part.iter().map(|x| x * x).sum::<f32>())
+    };
+    assert!((loud(&out, take.first()) - loud(&whole, first)).abs() < 1.0);
+    let (artist, mut take) = begun(true);
+    assert!(!take.skip(&artist, 4.0));
 }

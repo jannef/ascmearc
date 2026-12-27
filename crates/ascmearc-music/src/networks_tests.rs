@@ -13,7 +13,7 @@ use crate::playback::{Playback, Refusal};
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
-use crate::told::{self, Usual};
+use crate::told::{self, Told, Usual};
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
@@ -364,40 +364,57 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
     );
 }
 
-/// A performer is told each note's times and its loudness over the usual, where it begins: not what a
-/// hairpin does under it.
+/// A performer is told each note's times and its loudness, where it begins: not what a hairpin does
+/// under it.
 #[test]
 fn a_performer_is_told_its_notes() {
     let of = |abc: &str, loud: f64| {
         let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
         let breath = timed.breath(0).expect("one");
         let networks = timed.networks().expect("they read");
-        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
-        (
-            timed.told(&networks, &breath, Usual { loud, swing: 2.0 }),
-            gains,
-        )
+        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain as f32).collect();
+        let usual = Usual { loud, swing: 0.0 };
+        (timed.told(&networks, &breath, usual), gains)
     };
     let (told, gains) = of("z C/ !f!E|\nw: ma a", -4.0);
     let times: Vec<_> = told.iter().map(|t| (t.note.on, t.note.key)).collect();
     // From the m in front of the first beat, and from where the second vowel is glided to.
     assert_eq!(times, [(0.0, 60.0), (0.52, 64.0)]);
     assert_eq!(told[0].note.off, told[1].note.on);
-    let first = ((gains[0] + 4.0) / 8.0) as f32;
-    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.0, 0.0]);
-    let (told, gains) = of("C2 z2|\nw: a", 0.0);
-    assert_eq!(
-        told[0].manner,
-        [(gains[0] / 8.0) as f32, 1.0, 0.0, 0.25, 1.0]
-    );
+    assert_eq!(told[0].loud, gains[0] + 4.0);
     let (told, gains) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", 0.0);
-    let first = (gains[0] / 8.0) as f32;
-    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.25, 1.0]);
+    assert_eq!(told[0].loud, gains[0]);
     // A hairpin that begins with the next note is not this one's.
     let (told, gains) = of("!p!C/4 !f!!>(!E4!>)! z|\nw: a a", 0.0);
-    assert_eq!(told[0].manner[0], (gains[0] / 8.0) as f32);
+    assert_eq!(told[0].loud, gains[0]);
     // Half of the breath's time is written as loud as that or louder.
-    assert_eq!(told::loud(&told), 8.0 * told[1].manner[0]);
+    assert_eq!(told::loud(&told), told[1].loud);
+}
+
+/// Each note's loudness is over the breath's middle one and no more than 12 dB off, its neighbours' with
+/// it, and only a note of a second and more swings.
+#[test]
+fn a_performer_is_told_of_the_marks() {
+    let told = |(off, loud): (f32, f32)| Told {
+        note: ascmearc_neural::Note {
+            on: 0.0,
+            off,
+            key: 60.0,
+        },
+        loud,
+        vibrato: 1.0,
+    };
+    let all = [(0.5, -8.0), (1.0, -4.0), (0.99, 0.0), (2.0, 20.0)].map(told);
+    // Between -4 and 0 dB.
+    let (a, b, c, d) = (-0.75, -0.25, 0.25, 1.5);
+    let wanted = [
+        [a, 1.0, 0.0, 0.0, 0.0, a, b, c],
+        [b, 1.0, 0.0, 0.625, 1.0, a, c, d],
+        [c, 1.0, 0.0, 0.0, 0.0, b, d, c],
+        [d, 1.0, 0.0, 0.625, 1.0, c, d, d],
+    ];
+    assert_eq!(told::marks(&all, 5.0), wanted);
+    assert!(told::marks(&[], 5.0).is_empty());
 }
 
 /// The course holds each note's loudness but for 0.12 s at its ends, where it goes to the next one's,
@@ -553,7 +570,7 @@ fn a_quick_syllables_t_is_weak() {
 /// An instrument's breath, or a hum, has notes and nothing else.
 #[test]
 fn a_breath_without_words_is_its_notes() {
-    let timed = timed("z !f!C2 E z|", ONE, &Playback::default().network("1", "x"));
+    let timed = timed("z !f!C2 z|", ONE, &Playback::default().network("1", "x"));
     let networks = timed.networks().expect("they read");
     let breath = timed.breath(0).expect("one");
     let told = timed.told(&networks, &breath, Usual::default());
@@ -625,27 +642,141 @@ fn a_score_of_odd_ids_is_refused() {
     }
 }
 
-/// A voice with no words: each note is a breath, and ends where it does as written.
+/// Where a note begins and ends, in seconds from its breath's beginning, and its key.
+type Placed = (f64, f64, f64);
+
+/// The breaths of a voice with no words: where each begins, in seconds, and its notes.
+fn passages(abc: &str, perf: &str) -> Vec<(f64, Vec<Placed>)> {
+    let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+    let seconds = |samples: i64| samples as f64 / f64::from(RATE);
+    let one = |k| {
+        let breath = timed.breath(k).expect("one");
+        assert_eq!(timed.sounds(&breath).count(), 0);
+        let notes = timed.written(&breath);
+        let notes: Vec<_> = notes
+            .map(|n| (seconds(n.from), seconds(n.to), n.key))
+            .collect();
+        assert_eq!(
+            notes.last().map(|n| n.1),
+            Some(seconds(breath.length as i64))
+        );
+        (seconds(breath.at), notes)
+    };
+    (0..timed.breaths()).map(one).collect()
+}
+
+/// `passages`, each as its place and its keys, of those together the highest first.
+fn keys(abc: &str) -> Vec<(f64, Vec<f64>)> {
+    let keys = |notes: Vec<Placed>| notes.iter().map(|n| n.2).collect();
+    let all = passages(abc, &format!("{ONE}gate = \"1\"\n")).into_iter();
+    let mut all: Vec<(f64, Vec<f64>)> = all.map(|(at, notes)| (at, keys(notes))).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0).then(b.1[0].total_cmp(&a.1[0])));
+    all
+}
+
+/// A voice with no words goes on over its short rests in one breath, its notes as they are written,
+/// each with its own end; a rest of more than half a second begins another.
 #[test]
-fn a_voice_with_no_words_is_note_by_note() {
-    let timed = timed(".C D [EG] z|", ONE, &Playback::default().network("1", "x"));
-    let notes: Vec<_> = (0..timed.breaths())
-        .map(|k| {
-            let breath = timed.breath(k).expect("one");
-            assert_eq!(timed.sounds(&breath).count(), 0);
-            let written: Vec<_> = timed.written(&breath).collect();
-            assert_eq!(written.len(), 1);
-            assert_eq!((written[0].from, written[0].to as u64), (0, breath.length));
-            (breath.at, written[0].key, breath.length < 5000)
-        })
-        .collect();
-    let expected = [
-        (0, 60.0, true),
-        (8000, 62.0, false),
-        (16000, 64.0, false),
-        (16000, 67.0, false),
+fn a_voice_with_no_words_plays_by_passages() {
+    let gated = passages("C D z/4 E z3/4 F|", &format!("{ONE}gate = \"3/4\"\n"));
+    let first = vec![(0.0, 0.75, 60.0), (1.0, 1.75, 62.0), (2.25, 3.0, 64.0)];
+    assert_eq!(gated, [(0.0, first), (4.0, vec![(0.0, 0.75, 65.0)])]);
+    // It rests half a second, and a little more.
+    assert_eq!(keys("C z/2 D|"), [(0.0, vec![60.0, 62.0])]);
+    assert_eq!(keys("C z5/8 D|").len(), 2);
+    // From 2/3 s to 7/6 s it is half a second too.
+    assert_eq!(keys("C2/3 z/2 D|").len(), 1);
+    // The first still sounds a 64th of a second, and a 32nd.
+    let over = |long: &str, rest: &str| {
+        passages(
+            &format!("C{long} z{rest} & z D z2|"),
+            &format!("{ONE}gate = \"1\"\n"),
+        )
+    };
+    let both = vec![(0.0, 1.0, 60.0), (1.0, 2.0, 62.0)];
+    assert_eq!(over("65/64", "191/64"), [(0.0, both)]);
+    assert_eq!(over("33/32", "95/32").len(), 2);
+}
+
+/// Where the mix moves another passage begins, for a breath has one place in it.
+#[test]
+fn a_seam_parts_a_passage() {
+    let piece = |abc: &str, trim: i32| {
+        score(
+            &format!("{HEAD}{abc}"),
+            &format!("[piece]\ngain = {trim}\n{ONE}"),
+        )
+    };
+    let parts = |trim: i32, tied: &[u16]| {
+        let seam = Seam {
+            leave: Time::WHOLE,
+            enter: Time::ZERO,
+            same: vec![(0, 0)],
+            tied: tied.to_vec(),
+        };
+        let second = piece("D2 E2|", trim);
+        let score = piece("C2 D2|", -9).join(&second, &seam);
+        let score = score.expect("they join");
+        let notes: Vec<_> = score.notes.iter().collect();
+        let all = crate::passages::breaths(&score, &notes, &[]).expect("they are in the piece");
+        all.iter().map(|p| p.notes.len()).collect::<Vec<_>>()
+    };
+    assert_eq!(parts(-9, &[]), [4]);
+    assert_eq!(parts(-14, &[]), [2, 2]);
+    // The tied note goes from one to the other.
+    assert_eq!(parts(-14, &[0]), [2, 1]);
+}
+
+/// A chord is parted from the top, and the lines go on with the least movement: who is free takes what
+/// is near, and one who holds a note keeps it.
+#[test]
+fn a_chord_is_parted_among_lines() {
+    let both = [(0.0, vec![72.0, 71.0]), (0.0, vec![60.0, 62.0])];
+    assert_eq!(keys("[Cc] [DB] z2|"), both);
+    // One note after two: the nearer line's; of two as near, the upper one's.
+    assert_eq!(
+        keys("[Cc] D z2|"),
+        [(0.0, vec![72.0]), (0.0, vec![60.0, 62.0])]
+    );
+    assert_eq!(
+        keys("[Cc] ^F z2|"),
+        [(0.0, vec![72.0, 66.0]), (0.0, vec![60.0])]
+    );
+    // The upper one still sounds.
+    assert_eq!(
+        keys("[Cc2] B z2|"),
+        [(0.0, vec![72.0]), (0.0, vec![60.0, 71.0])]
+    );
+    // Two notes, and of three lines the first is far.
+    let three = [
+        (0.0, vec![72.0]),
+        (0.0, vec![67.0, 65.0]),
+        (0.0, vec![60.0, 59.0]),
     ];
-    assert_eq!(notes, expected);
+    assert_eq!(keys("[CGc] [B,F] z2|"), three);
+}
+
+/// One of more than a minute is parted near its middle at the longest rest there, or behind its longest
+/// note, or else at its middle.
+#[test]
+fn a_long_passage_is_parted() {
+    let places = |abc: &str| {
+        keys(abc)
+            .iter()
+            .map(|p| (p.0, p.1.len()))
+            .collect::<Vec<_>>()
+    };
+    let bars = |count: usize| "CDEF|".repeat(count);
+    assert_eq!(places(&bars(15)), [(0.0, 60)]);
+    assert_eq!(places(&bars(16)), [(0.0, 32), (32.0, 32)]);
+    assert_eq!(
+        places(&format!("{}C3/4z/4DEF|{}", bars(8), bars(8))),
+        [(0.0, 33), (33.0, 35)]
+    );
+    assert_eq!(
+        places(&format!("{}C2 DE|{}", bars(8), bars(8))),
+        [(0.0, 33), (34.0, 34)]
+    );
 }
 
 /// What the synth plays beside a network is what it plays without it, to the bit, and is counted
@@ -679,7 +810,7 @@ fn the_synth_plays_its_own_voices_alone() {
     let read = |bytes: &[u8]| PackedPiece::read(bytes).expect("it reads");
     let (a, b) = (read(&mixed), read(&alone));
     assert_eq!((a.peak, a.costs), (b.peak, b.costs));
-    assert_eq!((a.played, a.notes.len()), (8, 11));
+    assert_eq!((a.played, a.notes.len()), (8, 10));
     assert_eq!(a.networks.names, ["x"]);
     // The seed of a synth's note is still that of its id in the score.
     let ids = score(&both).notes;
@@ -697,12 +828,12 @@ fn the_synth_plays_its_own_voices_alone() {
 fn a_loop_begins_among_the_breaths_too() {
     let perf = format!("[loop]\nfrom = \"2\"\nrest = \"0\"\n{ONE}");
     let timed = timed("CDEF|GABc|", &perf, &Playback::default().network("1", "x"));
-    assert_eq!((timed.breaths(), timed.breaths_body()), (8, 4));
-    let first = timed.breath(4).expect("the body's first");
+    assert_eq!((timed.breaths(), timed.breaths_body()), (2, 1));
+    let first = timed.breath(1).expect("the body's first");
     assert_eq!((first.at, timed.loop_start()), (0, 32000));
 }
 
-/// One player a voice, and one with a name.
+/// A network has a name, and goes before a patch, which plays where there are no networks.
 #[test]
 fn a_voice_has_one_player() {
     let score = score(&format!("{HEAD}C|"), ONE);
@@ -713,13 +844,23 @@ fn a_voice_has_one_player() {
     entry.network.clone_from(&network.get_ref().network);
     both.voice[0] = ascmearc_score::perform::file::Spanned::new(0..0, entry);
     let long = "x".repeat(NAME + 1);
-    for play in [
-        both,
-        Playback::default().network("1", ""),
-        Playback::default().network("1", &long),
-    ] {
+    for name in ["", &long] {
+        let play = Playback::default().network("1", name);
         assert_eq!(refused(&play), Some(Refusal::NoPlayer { voice: 0 }));
     }
+    let bytes = |play: &Playback| {
+        pack(&score, play, &patches(), &PlaybackLimits::DEFAULT).expect("it is packed")
+    };
+    let (sine, x) = (
+        Playback::default().voice("1", "sine"),
+        Playback::default().network("1", "x"),
+    );
+    assert_eq!(bytes(&both), bytes(&x));
+    let by_patches = |play: &Playback| play.by_patches().map(|play| bytes(&play));
+    assert_eq!(by_patches(&both), Some(bytes(&sine)));
+    // One that names none is silent there.
+    assert_eq!(by_patches(&x), Some(bytes(&x)));
+    assert_eq!(by_patches(&sine), None);
 }
 
 /// What only the networks' voices are told of a hiss is in the piece as the table has it.

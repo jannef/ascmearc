@@ -17,7 +17,7 @@ use ascmearc_neural::{
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
 
-use crate::told::{MANNER, Usual};
+use crate::told::{MARKS, Usual};
 
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
@@ -26,6 +26,8 @@ const TAIL: f32 = 16.0;
 /// Seconds the voice has before the first of all that sounds, and after the last.
 const BEFORE: f32 = 0.1;
 pub(crate) const AFTER: f64 = 0.6;
+/// Seconds that a voice begins sooner than it is heard, where it begins in the middle of a line.
+const WARM: f32 = 0.5;
 /// dB a second by which a singer comes before the first moment that sounds and goes after the last.
 const STEEP: f32 = 300.0;
 /// Seconds that an instrument is let in before its first note and out after its last, and those in
@@ -88,12 +90,26 @@ pub struct Artist {
     /// For words.
     pub mouth: Option<Mouth>,
     /// The performer's first numbers for how a note is meant, the same for every note; those of the
-    /// piece ([`crate::told::Told::manner`]) come after them, as many as its network knows.
+    /// piece ([`crate::told::marks`]) come after them, as many as its network knows.
     pub manner: Vec<f32>,
     /// What the performer counts a piece's loudness and swing from.
     pub zero: Usual,
+    /// Semitones above what sounds that the performer hears and answers: those of a cello's from a violin's,
+    /// where a violin's lessons are all that it had.
+    pub higher: f32,
     /// dB that bring the artist to its place among the synthesiser's voices.
     pub gain: f64,
+    /// How loud a voice's loudest note is asked, in dB over the artist's middle; what that differs from
+    /// the piece's own loudness is made up in its sound. So every voice is played where the lessons had
+    /// most, whether the piece has it loud or soft: a network that is asked for more than it heard makes
+    /// noise. `None` for one that is asked as loud as the piece has it over [`Artist::zero`].
+    pub full: Option<f64>,
+    /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
+    /// artist of its name.
+    pub highest: f32,
+    /// Seconds by which an instrument's player is before or behind the others, now more and now less, and
+    /// by which each of its notes is for itself: the spread of both.
+    pub uneven: [f32; 2],
     /// The most seconds, up to [`APART`], that a breath begins before or after its time: singers
     /// who come in together are never quite together.
     pub apart: f64,
@@ -131,9 +147,12 @@ impl Artist {
             first: 0.0,
             moments: vec![moment; 20],
         };
-        (self.manner.len()..=self.manner.len() + MANNER).contains(&line.manner.len())
+        (self.manner.len()..=self.manner.len() + MARKS).contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
-            && [self.zero.loud, self.zero.swing, self.gain]
+            && [self.zero.swing, self.higher, self.uneven[0], self.uneven[1]]
+                .iter()
+                .all(|x| x.is_finite())
+            && [self.zero.loud, self.gain, self.full.unwrap_or_default()]
                 .iter()
                 .all(|x| x.is_finite())
             && (0.0..=APART).contains(&self.apart)
@@ -184,6 +203,7 @@ pub struct Performance {
 #[derive(Debug)]
 pub struct Rehearsal {
     phrase: Phrase,
+    higher: f32,
     first: f32,
 }
 
@@ -197,7 +217,7 @@ impl Rehearsal {
         let from = |note: &Note| Note {
             on: note.on - first,
             off: note.off - first,
-            ..*note
+            key: note.key + artist.higher,
         };
         let notes: Vec<Note> = line.notes.iter().map(from).collect();
         let course = line.course.iter().map(|&[at, db]| [at - first, db]);
@@ -207,6 +227,7 @@ impl Rehearsal {
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
         let asked = Asked {
             manner: &line.manner,
+            marked: artist.performer.shape().manner > artist.manner.len(),
             vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
@@ -216,7 +237,11 @@ impl Rehearsal {
             draws,
         };
         let phrase = (artist.performer).begin(&notes, long as usize, &asked, line.seed)?;
-        Some(Self { phrase, first })
+        Some(Self {
+            phrase,
+            higher: artist.higher,
+            first,
+        })
     }
 
     /// Goes on by one piece of work, and says whether there is more to do.
@@ -227,7 +252,8 @@ impl Rehearsal {
     /// The performance; `None` before the first draws are done.
     #[must_use]
     pub fn performance(&self) -> Option<Performance> {
-        let (first, moments) = (self.first, self.phrase.sung()?);
+        let (first, mut moments) = (self.first, self.phrase.sung()?);
+        moments.iter_mut().for_each(|x| x.key -= self.higher);
         Some(Performance { first, moments })
     }
 }
@@ -327,6 +353,29 @@ impl Take {
     #[must_use]
     pub fn first(&self) -> f32 {
         self.first
+    }
+
+    /// Begins anew shortly before `time`, in seconds from the breath's beginning, where it is more than a
+    /// second behind that, and says whether it did: [`Take::first`] is another then, and what was made
+    /// before is not followed by what comes. One with words stays: its mouth is moved as a whole.
+    pub fn skip(&mut self, artist: &Artist, time: f32) -> bool {
+        let gone = ((time - WARM - self.first) * SECOND / HOP as f32).max(0.0) as usize;
+        let behind = gone > self.heard + (SECOND / HOP as f32) as usize;
+        if !behind || gone >= self.wishes.len() || artist.mouth.is_some() {
+            return false;
+        }
+        let Some(limiter) = Limiter::new(artist.usual[0][0], MOST[0], MOST[1]) else {
+            return false;
+        };
+        self.wishes.drain(..gone);
+        self.first += (gone * HOP) as f32 / SECOND;
+        self.voice = Some(Voice::new(&artist.voice, self.wishes.len(), self.seed));
+        self.late = [Voice::late(&artist.voice), Limiter::LATE];
+        self.left = self.wishes.len() * HOP;
+        self.limiter = limiter;
+        self.raw.clear();
+        self.heard = 0;
+        true
     }
 
     /// Goes on by one piece of work, lays the samples that are done behind those in `sound`, at

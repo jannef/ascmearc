@@ -69,7 +69,14 @@ struct Lessons {
     manner: Vec<f32>,
     brighter: f32,
     stray: f32,
+    #[serde(default)]
+    speed: f32,
     loud: f64,
+    #[serde(default)]
+    swing: f32,
+    full: Option<f64>,
+    #[serde(default)]
+    uneven: [f32; 2],
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -89,11 +96,19 @@ struct Row {
     usual: [[f32; 2]; 5],
     breath: f32,
     apart: f64,
+    #[serde(default)]
+    higher: f32,
+    #[serde(default = "last")]
+    highest: f32,
     gain: f64,
 }
 
 fn one() -> f32 {
     1.0
+}
+
+fn last() -> f32 {
+    127.0
 }
 
 impl Lessons {
@@ -110,9 +125,13 @@ impl Lessons {
             }
         }
         all("manner", &self.manner, (-10.0, 10.0))?;
-        all("brighter", &[self.brighter], (0.0, 10.0))?;
+        all("brighter", &[self.brighter], (-10.0, 10.0))?;
         all("stray", &[self.stray], (0.0, 12.0))?;
+        all("speed", &[self.speed], (0.0, 100.0))?;
         within("loud", self.loud, (-100.0, 100.0))?;
+        all("swing", &[self.swing], (0.0, 40.0))?;
+        within("full", self.full.unwrap_or_default(), (-20.0, 20.0))?;
+        all("uneven", &self.uneven, (0.0, 0.05))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
 }
@@ -127,6 +146,8 @@ impl Row {
         all("usual", self.usual.as_flattened(), (-100.0, 100.0))?;
         all("breath", &[self.breath], (-60.0, 60.0))?;
         within("apart", self.apart, (0.0, APART))?;
+        all("higher", &[self.higher], (-48.0, 48.0))?;
+        all("highest", &[self.highest], (0.0, 127.0))?;
         within("gain", self.gain, (-60.0, 60.0))
     }
 }
@@ -190,18 +211,15 @@ impl Sounds {
     /// thread.
     pub fn cast(&self, files: &[(&str, &[u8])], tier: usize) -> Result<Cast, Refused> {
         let all = (self.artists.all).ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
-        Ok(Cast {
-            artists: Arc::new(self.artists(files)?),
-            draws: usize::from(all.draws),
-            section: Section {
-                players: all.players[tier.min(TIERS - 1)],
-                copies: all.copies,
-                wide: all.wide,
-                late: all.late,
-                wander: all.wander,
-                turns: all.turns,
-            },
-        })
+        let section = Section {
+            players: all.players[tier.min(TIERS - 1)],
+            copies: all.copies,
+            wide: all.wide,
+            late: all.late,
+            wander: all.wander,
+            turns: all.turns,
+        };
+        Ok(Cast::new(self.artists(files)?, all.draws.into(), section))
     }
 
     fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {
@@ -223,7 +241,7 @@ impl Sounds {
             };
             let artist = Artist {
                 voice: network(&mut voices, (from, "voice"), files, Network::read)?,
-                singer: Singer::new(row.size, lessons.rest, &row.voice),
+                singer: Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed),
                 performer: network(&mut performers, (from, "performer"), files, Performer::read)?,
                 place: row.performer.clone(),
                 brighter: lessons.brighter,
@@ -235,9 +253,12 @@ impl Sounds {
                 manner: lessons.manner.clone(),
                 zero: Usual {
                     loud: lessons.loud,
-                    // No network that ships has room to be told of it.
-                    swing: 0.0,
+                    swing: lessons.swing,
                 },
+                higher: row.higher,
+                full: lessons.full,
+                highest: row.highest,
+                uneven: lessons.uneven,
                 gain: row.gain,
                 apart: row.apart,
             };

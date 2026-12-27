@@ -22,6 +22,8 @@ const ALBERICH: &str = include_str!("../../../../../assets/music/rheingold_alber
 const ALBERICH_FILE: &str = include_str!("../../../../../assets/music/rheingold_alberich.toml");
 const GOLD: &str = include_str!("../../../../../assets/music/rheingold_gold.abc");
 const GOLD_FILE: &str = include_str!("../../../../../assets/music/rheingold_gold.toml");
+const CHANGE: &str = include_str!("../../../../../assets/music/rheingold_change.abc");
+const CHANGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_change.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -937,6 +939,30 @@ fn the_gold_wakes_shines_and_is_stolen() {
     // The flood falls: the cellos' last run ends on the A flat it began above.
     assert_eq!(line("Vc", 200..201).first(), Some(&60));
     assert_eq!(line("Vc", 200..201).last(), Some(&44));
+}
+
+#[test]
+fn the_flood_turns_to_mist_and_the_horns_reach_valhalla() {
+    let s = game_piece(CHANGE, CHANGE_FILE);
+    // The meters: 9/8, 12/8 from 31.
+    let bar = |n: i64| Time::new(9 * (n - 1) + 3 * (n - 31).max(0), 8).expect("a time");
+    assert_eq!(s.length, bar(56));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The cellos shake in four parts under the laughter, then run up from the drum's G.
+    assert_eq!(line("Vc4a", 1..3), [45, 42].repeat(18));
+    assert_eq!(line("Vc", 3..4)[..5], [43, 48, 51, 50, 48]);
+    assert!(line("PkR", 3..10).iter().all(|&pitch| pitch == 43));
+    // The bassoons have the ring's falling thirds; the horns, in E flat, Valhalla's.
+    assert_eq!(line("Fag1", 40..42), [64, 60, 57, 54, 57, 59, 60]);
+    assert_eq!(line("Hr1", 48..50), [65, 61, 58, 55, 58, 60, 61]);
 }
 
 #[test]
