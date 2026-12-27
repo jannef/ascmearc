@@ -69,27 +69,26 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 
 ## Sung lines
 
-A piece's singers have a file of their own, `sung/ID.abc`, that the game does not load: a voice a
-singer, with the bars, meters, and `Q:` fields of `ID.abc`. Two `w:` lines stand under each line of
-music: the words as printed, then the same syllables in the phonetic alphabet, in the stage German of
-the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). `sung/fixture.abc` shows the form.
+Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
+phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
+last is what is sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`,
+`rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks
+an instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, a bassoon
+Alberich's, a trombone Wotan's, a cor anglais Fricka's, a horn Froh's, and a bass trumpet Donner's.
+Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
+load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
 and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewell` has both).
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are thirteen beside the fixture, each with its source, its singers, and what plays them today in its
+There are eight beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_alberich` | Alberich, Woglinde, Wellgunde, Flosshilde |
-| `rheingold_gold` | Woglinde, Wellgunde, Flosshilde, Alberich |
 | `rheingold_morning` | Fricka, Wotan |
-| `rheingold_rainbow_bridge` | Donner, Froh |
-| `rheingold_rhinemaidens` | Woglinde, Wellgunde, Flosshilde, Alberich's upbeat |
-| `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -178,7 +177,7 @@ set against the parts that play the same notes.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the Rhinemaidens at play in the green
 depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices,
-a minute and a half. The orchestra alone; the three maidens are in `sung/rheingold_rhinemaidens.abc`.
+the three maidens, and Alberich's upbeat, a minute and a half.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 32 to 41:
 Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
@@ -203,8 +202,8 @@ others, and some slurs were put right. The places the prints leave in doubt are 
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: Alberich comes to the Rhinemaidens, is led on and
 mocked by each in turn, hunts them over the rocks, and shakes his fist; straight on from
-`rheingold_rhinemaidens.abc`, to the last bar before the light comes down through the water. 329 bars, 38 voices,
-eleven minutes and a half. The orchestra alone; the four who sing are in `sung/rheingold_alberich.abc`.
+`rheingold_rhinemaidens.abc`, to the last bar before the light comes down through the water. 329 bars, 38 voices
+and the four who sing, eleven minutes and a half.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 20 to 46: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 34-60).
@@ -226,7 +225,7 @@ lower), and tempo; it loops whole. The seam from theirs is in `seams.toml`.
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the gold wakes in the first sun, the Rhinemaidens
 praise it and give its secret away, and Alberich forswears love and tears it from the rock; straight on from
 `rheingold_alberich.abc`, to the bar where the flood falls into the deep. 200 bars, 59 voices, ten minutes. The
-orchestra alone; the four who sing are in `sung/rheingold_gold.abc`.
+last four voices sing.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 46 to 77: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 60-91).
@@ -566,7 +565,7 @@ follows the forging songs in Fyrdelf.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: Donner gathers the mists ("Heda! Heda!
 Hedo!"), strikes the rock with his hammer, and as the storm clears a rainbow bridge spans the valley to
-Valhalla. 61 bars and a turn of ours, 47 voices, not quite three and a half minutes.
+Valhalla. 61 bars and a turn of ours, 48 voices, not quite three and a half minutes.
 
 **Source.** The study score (Schott, about 1900), plate **27001 b**, pages 291 to 323: Sibley Music
 Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the first edition (Schott,
@@ -576,9 +575,7 @@ Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the firs
 **Bounds.** From the end of Donner's "hell'!" to the bar before Froh's "Pfad!", where the entry of the
 gods into Valhalla begins.
 
-**Ours:** the tempo values; Donner's line, which the bass trumpet's patch plays against the horns that
-answer him, with its dynamic; and bars 62 and 63, the turn. Froh's song over the bridge and Donner's
-"Bruder, hieher!" are left out: the tune under them is the orchestra's.
+**Ours:** the tempo values, and bars 62 and 63, the turn. Its last two voices sing.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
 the other print: one length was wrong, and sixteen ties were missing; then **every printed bar read
@@ -686,7 +683,7 @@ rest, for its last bars swell into the first; no cue yet.
 ## `rheingold_valhalla.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: the entry of the gods into Valhalla, the
-close of the opera. 165 bars, 46 voices, not quite eight minutes: the castle's theme in the tubas under
+close of the opera. 165 bars, 52 voices, not quite eight minutes: the castle's theme in the tubas under
 violins and six harps, the sword's trumpet, the Rhinemaidens' lament, and the bridge's theme in all the brass.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 b**, pages 324 to 379, and
@@ -698,9 +695,7 @@ Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
 **Bounds:** from the bar of Froh's last word, where 3/4 and the theme in the tubas begin, to the end of the
 opera. Donner's call and the building of the bridge end with the bar before.
 
-**Ours:** the tempo values; the Rhinemaidens' three parts, which carry the melody from 95 to 143, are
-played by the clarinet's patch, their first level ours; Froh, Wotan, Fricka and Loge are left out. Nothing
-is cut or added.
+**Ours:** the tempo values. Nothing is cut or added. Its last seven voices sing.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from the
 other print and, but for the six harps, without looking at the first; then **19,390 of its 24,318 notes read
@@ -715,6 +710,9 @@ are in the file's header.
 - Trills and tremolo are written out in thirty-seconds; the timpani's rolls are `!trill!`, a voice of their
   own beside the strokes.
 - The Rhinemaidens and the harp behind the stage are in 9/8 against 3/4, written as triplets.
+
+**Its levels** and the rainbow bridge's are written some 5 dB higher than those of the opera's first scene,
+which the piece's own gain takes back: a singer needs as much more here.
 
 **Performance.** `rheingold_valhalla.toml`: the tubas over the shimmer, the sword over the tremolo, the
 close broadened; it closes on held chords, so it loops whole after 4 s of silence.

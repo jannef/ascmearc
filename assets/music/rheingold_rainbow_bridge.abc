@@ -23,13 +23,8 @@
 %   - THE TURN, bars 62 and 63: the bridge's theme comes to rest on G flat, harps and violins go on for
 %     a bar and die away, and the held chord fades. Its B flat stays, and its G flat and D flat step to
 %     the F and D of the tubas' chord in bar 1, where the piece begins again
-%   - DONNER is a bass trumpet: he carries the tune (4 to 22), alone against four horns that answer him
-%     with the same call. It has a baritone's range and is silent in the print here, and beside the
-%     horns it is told apart as a voice is. His f is ours (the print marks only the ff of 20)
 %   - the tempo values: the print has no metronome mark
-%   - left out: Donner's "Bruder, hieher! Weise der Bruecke den Weg!" (39-40) and Froh's song over the
-%     bridge (53-61). The first is speech over the roll; under Froh the theme is the horns', violas' and
-%     cellos'. Donner's last note, D on the first beat of bar 1, belongs to what goes before
+%   - left out: Donner's last note, D on the first beat of bar 1, which belongs to what goes before
 %   - THE HAMMER is printed as a note, C at ff on the first beat of 35: the voice Ham, an anvil. THE
 %     THUNDER is a stage direction with no notes (36, "ein heftiger Donnerschlag folgt"): it is
 %     nothing here but the print's own music under it, the two timpani's roll and the low strings
@@ -60,6 +55,15 @@
 %   - the timpani's rolls are !trill!, for the performance file to make a roll of, tied over the bar
 %     lines (the print has no ties there); the piccolo's trill in
 %     34 is written out with its two after-notes
+%
+% THE SINGERS (README.md "Sung lines" has the form of their words), the last voices, at sounding pitch:
+%   Donner  baritone: 4-22, "den Hammer schwingend" (swinging the hammer); 39-40 unseen, from the cloud
+%   Froh    tenor: 53-61, "zu den Goettern" (to the gods). His last word, "Pfad!", is bar 1 of
+%           rheingold_valhalla.abc
+%   - ff (20) is the print's, and the only dynamic either has
+%   - 39: "hieher" in the first edition, "hierher" in the study score: the first. The study score has a
+%     single flag on the note of "hier-", the first edition two, as the bar needs
+%   - 39: the second and third D have no flat of their own: flat, by the first
 %
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %    36  PkR           "2 Pauken (mit tief F.)": two players, one from 39
@@ -123,7 +127,6 @@ V:Hr12 name="Horns 1-2"
 V:Hr34 name="Horns 3-4"
 V:Tr name="Trumpets"
 V:Po name="Trombones"
-V:BTr name="Donner (bass trumpet)"
 V:TT name="Tenor tubas"
 V:BT name="Bass tubas"
 V:Pk name="Timpani, struck"
@@ -156,6 +159,8 @@ V:Vcc name="Cellos, third part"
 V:Vcd name="Cellos, fourth part"
 V:Vch name="Cellos, first desks and all"
 V:CB name="Double basses"
+V:Donner name="Donner"
+V:Froh name="Froh"
 %
 [V:Pic] % Piccolo
 z16 | z16 | z16 | z16 | % bar 4
@@ -401,24 +406,6 @@ z16 | z16 | z16 | z16 | % bar 24
 z16 | z16 | z16 | z16 | % bar 28
 z3!f!!wedge!_D, B,8- B,2z!wedge!G, | !wedge!_D3!wedge!=E, G,12- | G,16- | G,16- | % bar 32
 G,16- | G,16 | z4 !ff!!wedge![F,B,D]2z2 z8 | z16 | % bar 36
-z16 | z16 | z16 | z16 | % bar 40
-z16 | % bar 41
-[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
-z12 | z12 | z12 | z12 | % bar 48
-z12 | z12 | z12 | z12 | % bar 52
-z12 | z12 | z12 | z12 | % bar 56
-z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 |] % bar 63
-[V:BTr] % Donner (bass trumpet)
-z16 | z16 | z16 | !f!z8 z4 z3F, | % bar 4
-B,12 z3F, | D3F, B,8 z2F,2 | (3:2:3A,3A,A,2 D8 z2F,2 | (3:2:3A,3A,A,2 D8 z4 | % bar 8
-(3:2:3A,3F,A,2 C8 (3:2:3A,2F,2A,2 | C12 z4 | z16 | z8 z4 (3:2:3z2G,2G,2 | % bar 12
-B,3G, D12 | (3:2:3B,3G,B,2 D8- D2z2 | z16 | z16 | % bar 16
-(3:2:3B,3B,B,2 E8 z4 | (3:2:3B,3B,B,2 E8 z4 | (3:2:3F3F,F,2 B,8 (3:2:3C2F,2C2 | D8 z4 z3!ff!F, | % bar 20
-B,12 z3F, | D3F, B,12 | z16 | z16 | % bar 24
-z16 | z16 | z16 | z16 | % bar 28
-z16 | z16 | z16 | z16 | % bar 32
-z16 | z16 | z16 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
 z16 | % bar 41
 [M:3/4][K:Db]z12 | z12 | z12 | % bar 44
@@ -1003,3 +990,60 @@ z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
 z12 | z4 !p!G,,,8- | !diminuendo(!G,,,12!diminuendo)! |] % bar 63
+%
+[V:Donner] % Donner
+z16 | z16 | z16 | z8 z4 z3F, | % bar 4
+w: | | | He- |
+w: | | | he- |
+B,12 z3F, | D3F, B,8 z2F,2 | (3:2:3A,3A,A,2 D8 z2F,2 | (3:2:3A,3A,A,2 D8 z4 | % bar 8
+w: da! He- | da! He- do! Zu | mir du Ge- düft! Ihr | Dün- ste zu mir! |
+w: da he- | da he- do tsu | mir du ɡə- dʏft ʔir | dʏns- tə tsu mir |
+(3:2:3A,3F,A,2 C8 (3A,2F,2A,2 | C12 z4 | z16 | z8 z4 (3z2G,2G,2 | % bar 12
+w: Don- ner, der Herr, ruft euch zu | Heer! | | Auf des |
+w: dɔ- nər der hɛr ruft ɔø̯ç tsu | her | | ʔao̯f dɛs |
+B,3G, D12 | (3:2:3B,3G,B,2 D8- D2z2 | z16 | z16 | % bar 16
+w: Ham- mers Schwung | schwe- bet her- bei! _ | | |
+w: ha- mərs ʃvʊŋ | ʃve- bət hɛr- bae̯ _ | | |
+(3:2:3B,3B,B,2 E8 z4 | (3:2:3B,3B,B,2 E8 z4 | (3:2:3F3F,F,2 B,8 (3C2F,2C2 | D8 z4 z3!ff!F, | % bar 20
+w: Dun- stig Ge- dämpf! | Schwe- bend Ge- düft! | Don- ner, der Herr, ruft euch zu | Heer! He- |
+w: dʊns- tɪç ɡə- dɛmpf | ʃve- bənt ɡə- dʏft | dɔ- nər der hɛr ruft ɔø̯ç tsu | her he- |
+B,12 z3F, | D3F, B,12 | z16 | z16 | % bar 24
+w: da! He- | da! He- do! | | |
+w: da he- | da he- do | | |
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | _D2B,B, D2z2 B,2B,B, (3D2=A,2B,2 | C4 z12 | % bar 40
+w: | | Bru- der, hie- her! Wei- se der Brü- cke den | Weg! |
+w: | | bru- dər hi- her vae̯- zə der brʏ- kə den | vek |
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Froh] % Froh
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z8 D,4 | G,4 B,6D2 | G4 G,4 z4 | z4 D6E2 | % bar 56
+w: Zur | Burg führt die | Brü- cke, | leicht, doch |
+w: tsʊr | bʊrk fyrt di | brʏ- kə | lae̯çt dɔx |
+D8 G,2A,2 | B,8 z2D2 | G8 D4 | B,8 G,2A,2 | % bar 60
+w: fest eu- rem | Fuss: be- | schrei- tet | kühn ih- ren |
+w: fɛst ɔø̯- rəm | fus bə- | ʃrae̯- tət | kʰyn i- rən |
+B,4 G,6B,2 | z12 | z12 |] % bar 63
+w: schreck- lo- sen | | |
+w: ʃrɛk- lo- zən | | |

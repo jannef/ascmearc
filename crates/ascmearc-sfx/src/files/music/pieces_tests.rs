@@ -11,7 +11,7 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::report::Compiled;
-use ascmearc_score::score::Score;
+use ascmearc_score::score::{NoteParam, Score};
 use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
@@ -525,6 +525,19 @@ fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
     }
 }
 
+/// The pitches that a singer sings from `from` and before `to`: a breath is one note, with a flat ramp for
+/// each that is written.
+fn sung(s: &Score, id: &str, from: Time, to: Time) -> Vec<i64> {
+    let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+    let steps = (s.note_ramps.iter()).filter(|r| r.param == NoteParam::Pitch && from <= r.from);
+    let pitches = steps.filter(|r| r.from < to).filter_map(|r| {
+        let mut notes = s.notes.iter();
+        let note = notes.find(|n| n.id == r.note && usize::from(n.channel) == channel)?;
+        Some(note.pitch.ratio().num() + r.start.ratio().num())
+    });
+    pitches.collect()
+}
+
 #[test]
 fn donner_calls_the_brass_answers_the_hammer_falls_once_and_the_bridge_climbs() {
     let s = game_piece(BRIDGE, BRIDGE_FILE);
@@ -542,12 +555,12 @@ fn donner_calls_the_brass_answers_the_hammer_falls_once_and_the_bridge_climbs() 
     // "Heda! Heda! Hedo!": the voice, then the horns a step higher and a step higher again, the
     // voice once more, and the tubas.
     let call = [53, 58, 53, 62, 53, 58];
-    assert_eq!(line("BTr", 4, 6)[..6], call);
+    assert_eq!(sung(&s, "Donner", bar(4), bar(7))[..6], call);
     for horns in ["Hr12", "Hr34"] {
         assert_eq!(line(horns, 10, 12), [55, 60, 55, 64, 55, 60], "{horns}");
         assert_eq!(line(horns, 14, 16), [57, 62, 57, 66, 57, 62], "{horns}");
     }
-    assert_eq!(line("BTr", 20, 22)[1..], call);
+    assert_eq!(sung(&s, "Donner", bar(20), bar(23))[1..], call);
     assert_eq!(line("TT", 26, 28), [61, 66, 61, 70, 61, 66]);
     assert_eq!(line("BT", 26, 28), up(&line("TT", 26, 28), -12));
     assert_eq!(line("Tr", 29, 30), [61, 70, 67, 73, 64, 67]);
@@ -602,10 +615,15 @@ fn valhalla_has_its_theme_the_sword_the_lament_and_the_close_in_unison() {
     // The sword, in C.
     assert_eq!(line("Tr2", 47, 48), [72, 60, 64, 67, 72, 76]);
     assert_eq!(line("Tr2", 52, 53), [72, 60, 64, 67, 72, 76]);
-    // The Rhinemaidens' lament, three parts, lowest first.
-    let call = [67, 71, 77, 68, 72, 75];
-    assert_eq!(line("R", 95, 95), call);
-    assert_eq!(line("R", 96, 96), call);
+    // The Rhinemaidens' lament, three parts.
+    for (maid, call) in [
+        ("Woglinde", [77, 75]),
+        ("Wellgunde", [71, 72]),
+        ("Flosshilde", [67, 68]),
+    ] {
+        assert_eq!(sung(&s, maid, bar(95), bar(96)), call, "{maid}");
+        assert_eq!(sung(&s, maid, bar(96), bar(97)), call, "{maid}");
+    }
 
     // Loge's fire: the low strings climb by half steps, every flat and natural of it.
     assert_eq!(line("VcA", 82, 82), (39..=54).collect::<Vec<i64>>());

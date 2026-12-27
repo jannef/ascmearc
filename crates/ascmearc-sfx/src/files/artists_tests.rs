@@ -52,7 +52,7 @@ fn the_shipped_artists_fit_their_networks() {
     let cast = sounds.cast(&files, 1).expect("they fit");
     assert_eq!(
         (cast.artists().len(), cast.artists()["woglinde"].len()),
-        (4, 2)
+        (9, 2)
     );
     assert_eq!(cast.artists()["violins"].len(), 11);
     assert_eq!((cast.draws, cast.section.players), (4, 3));
