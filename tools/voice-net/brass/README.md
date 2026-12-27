@@ -1051,7 +1051,7 @@ The trombone the same way only if it misses its bar at the low notes.
 
 Known against it and told whatever comes: the middle rise of learned bass notes is 60 ms, today's 85, the real one 75.
 
-*The basses' answer* (17:26): **one figure misses**, so by the letter they do not pass; the coordinator decides.
+*The basses' answer* (17:26): **one figure misses, and they are taken all the same: an exception the coordinator accepts (17:27), not a pass.** One seed; the bars above were pushed before these figures were read, and stay as they are for the next ones.
 
 | | today | with the cure |
 |---|---|---|
