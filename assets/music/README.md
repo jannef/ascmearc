@@ -82,13 +82,14 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are nine beside the fixture, each with its source, its singers, and what plays them today in its
+There are ten beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_giants` | Freia, Fricka, Froh, Wotan, Donner, Fasolt, Fafner |
+| `rheingold_loge` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_morning` | Fricka, Wotan |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
@@ -305,6 +306,27 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 
 **Performance.** `rheingold_giants.toml`: the morning's seats and levels; it loops whole. The seam from the morning is
 in `seams.toml`: nothing is held over it.
+
+## `rheingold_loge.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: Loge comes up from the valley like a flame, talks
+himself out of the blame, and tells that nothing in the world is worth as much as woman, but to one who cursed love for
+the Rhine's gold; straight on from `rheingold_giants.abc`, to the bar before Wotan answers him. 242 bars, 52 voices,
+eight minutes. The orchestra alone; the seven who sing are in `sung/rheingold_loge.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 112 to 127: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 126-141).
+
+**Ours:** the tempo values, the changes of tempo where the print has no word, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the giants': `Vp`, `Vpb`, `V2p`, and `V2pb` are the violins who pluck while the first or the
+last four desks bow; `Br5a` and `Br5b`, `Vc3a` and `Vc3b` the violas and the cellos divided by desks, four and two.
+
+**Performance.** `rheingold_loge.toml`: the giants' seats and levels; it loops whole. The seam from the giants is in
+`seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
 
