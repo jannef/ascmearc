@@ -1106,7 +1106,9 @@ mod tests {
             }
             moment.bright += ASKED.brighter * ASKED.loud;
         }
-        assert!(sing(&NOTES, &marked, 6, usize::MAX) == leaping(&truest));
+        let sung = leaping(&truest);
+        assert!(sung != straight(&truest), "no leap: no test");
+        assert!(sing(&NOTES, &marked, 6, usize::MAX) == sung);
     }
 
     /// A note counts that is under -14 dB from its first fifth on, to its end.

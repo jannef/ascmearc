@@ -26,6 +26,8 @@ const CHANGE: &str = include_str!("../../../../../assets/music/rheingold_change.
 const CHANGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_change.toml");
 const MORNING: &str = include_str!("../../../../../assets/music/rheingold_morning.abc");
 const MORNING_FILE: &str = include_str!("../../../../../assets/music/rheingold_morning.toml");
+const GIANTS: &str = include_str!("../../../../../assets/music/rheingold_giants.abc");
+const GIANTS_FILE: &str = include_str!("../../../../../assets/music/rheingold_giants.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -994,6 +996,35 @@ fn the_castle_stands_in_the_morning_and_the_spear_holds_its_treaties() {
     assert_eq!(line("CB1", 135..139), treaties.map(|pitch| pitch - 12));
     // The drum is tuned to B for Freia's flight.
     assert_eq!(line("PkR", 146..151), [47; 6]);
+}
+
+#[test]
+fn the_giants_stamp_in_and_the_spear_parts_them() {
+    let s = game_piece(GIANTS, GIANTS_FILE);
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(263));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The giants' steps, C and G, in the brass and an octave lower in the contrabass trombone; the drum stamps with them.
+    let steps = [43, 48, 43, 48, 43, 48, 43];
+    assert_eq!(line("Pos3", 63..65), steps);
+    assert_eq!(line("CBP", 63..65), steps.map(|pitch| pitch - 12));
+    assert_eq!(line("Pk", 64..65), [48, 48, 48, 43, 48, 48, 48, 43]);
+    // The golden apples in the first horn, over the drum.
+    assert_eq!(line("Hr1", 190..191), [66, 64, 62, 57]);
+    // Wotan's spear: the treaties go down the scale in the trombones, the contrabass trombone an octave under the first.
+    let spear = [
+        67, 65, 64, 62, 60, 59, 57, 55, 53, 52, 50, 48, 47, 45, 43, 41, 40,
+    ];
+    assert_eq!(line("Pos1", 242..247), spear);
+    assert_eq!(line("CBP", 242..247), spear.map(|pitch| pitch - 12));
 }
 
 #[test]
