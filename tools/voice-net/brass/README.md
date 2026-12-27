@@ -936,6 +936,19 @@ So its sound is ready and its performer isn't. The sound network waits with the 
 
 *Borrowed performers* (set at 15:41, before the count): the bassoon's lines by the clarinet's performer moved up 19 half-tones, else by the horn's moved up 2; the same count and marks as the bassoon's own. If one passes, the bassoon takes it and gets no lessons from the others' music.
 
+*The bassoon's answer* (16:25): **the horn's performer passes, moved up two half-tones** (`group.py --borrow`, seed 1 of the first round), with the pick over the whole breath. It was the second candidate; the clarinet's, moved up 19, missed (1.6 in a thousand, two marks 1.9 and 2.3 dB too loud).
+
+| five sets, 285 lines | wrong of the longer notes | with three voices or fewer beside it | marks, the four ranges |
+|---|---|---|---|
+| its own performer | 155 of 27,419, 5.7 in a thousand | none | 0.2 to 0.5 dB off |
+| the clarinet's | 43, 1.6 | none | up to 2.3 |
+| the horn's, with the horn's table of loudness | 6, 0.2 | none | 1.3 to 1.9, all too soft |
+| **the horn's, a table of its own, other draws** | **13 of 27,398, 0.5** | none | 0.9 and 0.1 |
+
+The last row counts: the third had been the choice's own. The change of brightness from note to note is like a real horn's in the chorales (middle 3.4 dB for 3.8, upper tenth 9.9 for 10.1). How much brighter a louder note gets is the bassoon's own (0.3 dB for each dB), not the lender's.
+
+What it is not: *the phrases are a horn's*, never held against a real bassoon, for there is no bassoon music among the lessons, only single notes. The sound still lacks noise under its partials above 350 Hz, as told above. The bassoon gets no lessons from others' music now.
+
 ## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
 
 *Why.* The bassoon's lines by the clarinet's performer, moved up 19 half-tones, miss their bar too: 43 wrong of 27,419 longer notes, 1.6 in a thousand (0.7 asked; its own 5.7). In both the wrong notes gather in long lines without a rest: of the first ten notes of a breath 0.5 in a thousand are wrong (its own 2.4), of all later ones 3.7 (12.5). The truest of four draws is picked once for a whole breath, and in a line of sixty notes every one of the four has a wrong note somewhere.
