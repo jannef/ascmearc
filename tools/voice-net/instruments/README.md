@@ -980,3 +980,14 @@ In soft notes it leaves a hole where the violist has partials. So the noise stay
 
 **The violas go into the game** as they are (2026-12-27): `strings-1`'s own weights, the places of `VIOLAS`, no lessons more. Their short and repeated notes, which no real violist of ours plays, were held to the violins' and the cellos' networks on the same 16 passages, a fifth higher and lower:
 between the two or within 1 dB and 8 ms, but for repeats of 45 to 90 ms (dip 3.6 dB for 4.6 and 4.7, 16 ms sooner than the violins).
+
+**The basses go into the game with a voice of their own** (2026-12-27, #4524): `strings-noise-1-15000-rest-bass`, speed 48, today's places 0.2 to 0.8, no calm, gain 4.0. Against the real players at 1.2 to 6 kHz, 95 long strokes / 10 short, dB off, without the calm as in the game:
+
+| | `strings-1` | `strings-noise-1` |
+|---|---|---|
+| first 80 ms | 3.3 / 1.6 | 0.3 / 0.6 |
+| 150 to 300 ms | 0.6 / 3.1 | **1.4** / 0.7 |
+
+1.1 was allowed: accepted by the coordinator as the one known miss. With the calm it would be 2.4. No key hisses (nearest 14 dB, the bar's sweep over 14 keys at six places); with `strings-1` 2 to 4 keys do at each place.
+
+*Slipped labels* (found by the horn's `slips.py`): the lessons hold some basses' notes at 44 and 47 an octave too low, all 94 of one player's stretches at 47 and 96 of 197 at 44. The strongest of partials 1, 3, 5 less the strongest of 2, 4, 6, dB: in the lessons' slips under -25; the network at five places, keys 41 to 61: never under -8; in the pieces' own notes at 44 to 48: medians 1 to 6, none under -10. So it did not learn the slip, but keys 38 to 48 stand thinner in the fundamental than `strings-1` (medians 7 to 17) and than one of the two players. **Put the labels right before the strings are taught again**, and look at these keys then.
