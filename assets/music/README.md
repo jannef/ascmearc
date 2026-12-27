@@ -72,11 +72,11 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the phonetic
 alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
 sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
-`rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_rainbow_bridge.abc` and
-`rheingold_valhalla.abc` have their singers in them. Where there are no networks an instrument plays each singer's
-line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's, a
-horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone
-Fafner's.
+`rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
+`rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks an
+instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe
+Freia's, a cor anglais Fricka's, a horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and
+Fasolt's, and a contrabass trombone Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
@@ -84,13 +84,12 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are eight beside the fixture, each with its source, its singers, and what plays them today in its
+There are seven beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -350,8 +349,7 @@ is in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: a pale mist falls, and without Freia's golden apples
 the gods grow old; Wotan goes down after Loge to fetch the gold; straight on from `rheingold_offer.abc`, to the bar
-before `rheingold_nibelheim.abc`. 130 bars, 56 voices, six minutes. The orchestra alone; the five who sing are in
-`sung/rheingold_apples.abc`.
+before `rheingold_nibelheim.abc`. 130 bars, 56 voices and the five who sing, six minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 142 to 151: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 156-165).
@@ -618,16 +616,15 @@ trombones; looped whole with 2 s of rest; no cue yet.
 ## `rheingold_nibelheim.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 2 to scene 3: Wotan
-follows Loge down through the sulphur cleft to Nibelheim, where eighteen anvils beat. 95 bars and a turn
-of ours, 46 voices, two and a half minutes.
+follows Loge down through the sulphur cleft to Nibelheim, where eighteen anvils beat, and the gods left above call
+their farewells. 95 bars and a turn of ours, 46 voices and the four who sing, two and a half minutes.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 350 to 372:
 Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
 [1873]), plate **20800**, pages 151 to 160: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
 <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 165-174).
 
-**Ours:** the tempo values; bar 96, a held E of the low strings that leads back into bar 1; and the
-farewells sung over the first five bars are left out.
+**Ours:** the tempo values; bar 96, a held E of the low strings that leads back into bar 1.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
 the other print, and **read blind by another**: three naturals were missing, and some twenty dynamics,
