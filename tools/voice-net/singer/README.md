@@ -1111,6 +1111,21 @@ The next strongest, 12.6 and 10.1 dB over, have the first two up and the last tw
 **The end of this round for `free`** (main, 27.12., about 09:35): no more trainings, `free-e4-rest-20000` stays in use. The cost against bursts makes them rare and does not take away their cause, several standing noises leaning one way at once, and seed 1, taught without it, also missed colour, noise, and beginnings. Why this
 recipe bursts more often than today's is unknown. A next recipe is a new round, with that found first.
 
+*Why nothing brings a runaway back* (21:44, `slope.py`, on the processor; 16 excerpts of a taught horn's lessons, the distance being the same for all). Of the voice's two draws one was made louder and the other left:
+
+| dB too loud | the lessons' distance | its pull back, per dB x 1000 | to the recording alone | pull |
+|---|---|---|---|---|
+| 0 | 0.431 | +4.9 | 0.354 | +15 |
+| 3 | 0.400 | -9.5 | 0.685 | +172 |
+| 6 | 0.384 | -4.6 | 1.32 | +259 |
+| 10 | 0.374 | -2.3 | 2.64 | +409 |
+| 20 | 0.367 | -0.4 | 10.1 | +1225 |
+| 40 | 0.365 | 0.0 | 102 | +11600 |
+
+**One draw that runs off costs nothing, and from 3 to 20 dB over it is even pushed on.** What it loses by its distance to the recording it wins back by its distance to the other draw: the two grow alike and cancel. This holds for every energy distance made of plain differences: it is blind to what lies outside both draws and recording. (If both draws run off together it does pull.) So the ceiling, a
+bound on the noises, and a cost on outputs each treat what the distance lets happen. Why the last recipe bursts more often than `free-e4`'s is still not measured; a guess is that with the moving chance slowed the standing noises have to make more of the difference between two draws.
+*A cure to try* (nothing is taught with it yet): count the distance between the two draws a little less than whole, 0.9 or 0.95. Then a runaway is pulled back by a tenth or a twentieth of the last column, from 3 dB on. Its price is a little less breath, for the plain distance is least with 4 to 8 dB too little; to be measured before anything is taught.
+
 *Does today's voice do it, with our singers' own numbers?* (10:10) **No, none of the nine.** All nine artists of the first scenes share one set of standing noises (0.4488, -0.4167, 0.2091, -0.2852), and each has one player, whose copies repeat the same sound: there is no spread of them to go wrong. Sung by the game's own code with its networks, tapped before the consonants and before
 the limiter: every sung line that has an artist (scenes of the Rhinemaidens, Alberich, the gold, Valhalla, the rainbow bridge, Wotan's farewell and his magic fire), and for each a set of slow arpeggios and held lowest and highest notes over his or her stage range, five vowels, pp, mf, and ff; 2.2 hours. How far a 5 ms lies over what real takes have for the loudness asked (`tapped.py`):
 
