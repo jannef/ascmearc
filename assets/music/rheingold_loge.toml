@@ -1,6 +1,5 @@
 # The performance of Loge's tale (docs/design/music.md §6, §12.2): which patch plays each voice of the score, where it
-# sits, and how loud it is. The orchestra alone: the seven who sing are not in it yet (README.md "Sung lines"), so
-# nothing here makes room for them.
+# sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of the giants before it (rheingold_giants.toml).
 #
@@ -49,7 +48,12 @@ bpm = 54
 step = "1/8"
 
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Pic", "Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pk", "PkR", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "Vpb", "V2p", "V2pb", "Br1", "Br2",
+  "Br5a", "Br5b", "Brp", "Brpb", "Vc1", "Vc2", "Vc3a", "Vc3b", "Vc3c", "Vc3d", "Vc4a", "Vc4b", "Vc4c", "Vc4d",
+  "Vcp", "Vcpb", "CB1", "CB2", "CBp", "CBpb",
+]
 param = "gain"
 points = [
   { at = "1", value = 7.5 },
@@ -442,6 +446,55 @@ pan = 0.68
 gain = -2.0
 gm = 45
 
+[[score.voice]]
+id = "Fricka"
+words = true
+pan = 0.1
+gain = 4.0
+gm = 52
+
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 5.0
+gm = 52
+
+[[score.voice]]
+id = "Loge"
+words = true
+pan = 0.05
+gain = 3.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 2.2
+gm = 52
+
+[[score.voice]]
+id = "Donner"
+words = true
+pan = 0.3
+gain = 4.0
+gm = 52
+
+[[score.voice]]
+id = "Fasolt"
+words = true
+pan = -0.25
+gain = 3.0
+gm = 52
+
+[[score.voice]]
+id = "Fafner"
+words = true
+pan = -0.35
+gain = 4.3
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -450,6 +503,7 @@ vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -696,3 +750,45 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CBpb"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Fricka"
+network = "fricka"
+patch = "cor_anglais"
+louder = 3.5
+
+[[play.voice]]
+id = "Froh"
+network = "froh"
+patch = "horn"
+louder = 4.0
+
+[[play.voice]]
+id = "Loge"
+network = "loge"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
+
+[[play.voice]]
+id = "Donner"
+network = "donner"
+patch = "bass_trumpet"
+louder = 2.5
+
+[[play.voice]]
+id = "Fasolt"
+network = "fasolt"
+patch = "bassoon"
+louder = 4.0
+
+[[play.voice]]
+id = "Fafner"
+network = "fafner"
+patch = "contrabass_trombone"
+louder = 1.0
