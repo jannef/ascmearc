@@ -1083,7 +1083,7 @@ So of the three on corrected labels one goes in, the bassoon's.
 And some labels were read too low by a twelfth or an octave: only every third or second partial sounds in those notes. `octave.py` looked for the octave alone.
 
 The horn's teaching, begun 19:33, was stopped after 13 minutes for this. Its lessons now:
-- without those two players' notes under key 48 (`nolow.py`; 128 s, the rest of their notes stay), so the lowest notes rest on one player, some two to seven seconds a key;
+- without those two players' notes under key 48 (`nolow.py`; 128 s, the rest of their notes stay), so the lowest notes rest on one player, some four to eight seconds a key;
 - 35 s of labels put right (`relabel.py`). Four loud notes of under a second, slipped in a quarter of their length or less, were left as they were.
 
 It is taught behind the trombone, by the bars above and one more, **the partials' balance**, written before its first step: keys 34 to 46 one by one, soft and louder half, the first and the second partial within 6 dB of the full-range player's; and no key's first partial over 6 dB under both its neighbours'. `last.py`'s judging holds it against recordings that are partly low-cut themselves; where that decides, it is told.
