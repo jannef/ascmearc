@@ -336,8 +336,32 @@ voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
 gain = -2.0
 
 [[score.expression]]
+word = "alle Hörner mit Dämpfern"
+at = "60"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -2.0
+
+[[score.expression]]
+word = "alle Hörner mit Dämpfern"
+at = "68"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -2.0
+
+[[score.expression]]
+word = "alle Hörner mit Dämpfern"
+at = "72"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -2.0
+
+[[score.expression]]
 word = "gedämpft"
 at = "68"
+voices = ["Hr5", "Hr6"]
+gain = -2.0
+
+[[score.expression]]
+word = "gedämpft"
+at = "72"
 voices = ["Hr5", "Hr6"]
 gain = -2.0
 
@@ -350,6 +374,18 @@ gain = 0.0
 [[score.expression]]
 word = "gestopft"
 at = "115"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
+gain = -4.0
+
+[[score.expression]]
+word = "gestopft"
+at = "121"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
+gain = -4.0
+
+[[score.expression]]
+word = "gestopft"
+at = "124:4"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
 gain = -4.0
 
