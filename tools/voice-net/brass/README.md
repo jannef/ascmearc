@@ -1050,3 +1050,17 @@ The trombone the same way only if it misses its bar at the low notes.
 3. *colour*: kept takes' colour in time as judged in `../instruments/README.md` (holds), and brightness at the game's places within 0.5 dB of today's distance from what is asked.
 
 Known against it and told whatever comes: the middle rise of learned bass notes is 60 ms, today's 85, the real one 75.
+
+*The basses' answer* (17:26): **one figure misses**, so by the letter they do not pass; the coordinator decides.
+
+| | today | with the cure |
+|---|---|---|
+| keys that miss, of 14 from 28 to 67, at the game's six places | 2 to 4 | 0 |
+| first 80 ms, off the player: all / short strokes | 3.4 / 2.0 dB | 1.2 / 0.5 |
+| 150 to 300 ms: short strokes | 3.3 | 0.6 |
+| **150 to 300 ms: all strokes** | 0.8 | **2.4** (1.3 allowed) |
+| brightness off what is asked, middle of the places, keys under 40, 40 to 47, from 48 | 2.7, 3.8, 2.8 | 2.0, 1.3, 1.5 |
+
+*The singers' sweep*: Fricka misses nowhere. Donner and Loge, with the breath the game gives low notes, miss at 38 by 2 to 5 dB, Donner at 44 by 1. Wotan, Alberich and Froh, swept without that breath, miss at 38 to 44 only, by 1 to 9 dB; the game's breath takes up to 9 dB off there. No real singer to compare on those keys. Left as they are.
+
+*The flute's sound on corrected labels*: **fails**, 5 jumps where 4.7 are allowed (the one in use passed); everything else is as good or better. The one in use stays.
