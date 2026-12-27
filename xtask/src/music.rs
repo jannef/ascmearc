@@ -20,7 +20,8 @@
 //! lead and two passes, unless given). Its line ends with `once through N frames`: the piece's
 //! length to its loop's turn, or to its end. It writes the WAV only: it never plays a sound.
 //!
-//! `--against` proofreads one piece against a second reading of its print (`music_compare`).
+//! `--against` proofreads one piece against a second reading of its print (`music_compare`), or,
+//! given a folder of typed pages, as it is played against them (`music_pages`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,7 @@ use ascmearc_music::{Playback, PlaybackLimits, Quality, TimedScore};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
+use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
@@ -42,7 +44,7 @@ use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... | PIECE.abc --against READING | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// Seconds a `--zoom` sheet shows.
@@ -121,7 +123,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let [piece] = &pieces[..] else {
             return Err(format!("{USAGE}: --against takes one piece"));
         };
-        let (differ, summary) = crate::music_compare::compare(&read(piece)?, &read(&reading)?)?;
+        let (differ, summary) = if reading.is_dir() {
+            crate::music_pages::compare(&performed(piece)?, &pages(&reading)?)?
+        } else {
+            crate::music_compare::compare(&read(piece)?, &read(&reading)?)?
+        };
         for line in &differ {
             println!("{line}");
         }
@@ -486,6 +492,42 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
 
 fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// `piece` as it is performed, for `--against`.
+fn performed(piece: &Path) -> Result<Compiled, String> {
+    let abc = read(piece)?;
+    let path = piece.with_extension("toml");
+    let perf = if path.exists() {
+        read(&path)?
+    } else {
+        plain(&abc)?
+    };
+    let file: PerformanceFile =
+        toml::from_str(&perf).map_err(|e| format!("{}: {e}", path.display()))?;
+    let defaults = read(&workspace_root().join("assets/music/defaults.toml"))?;
+    let sources = Sources::new(&abc, &perf, &defaults);
+    let defaults: Defaults =
+        toml::from_str(&defaults).map_err(|e| format!("defaults.toml: {e}"))?;
+    compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT)
+        .map_err(|e| format!("{}: {e}", piece.display()))
+}
+
+/// The typed pages of the folder `dir`, its `p*.txt`: their names and texts, in order.
+fn pages(dir: &Path) -> Result<Vec<(String, String)>, String> {
+    let mut pages = Vec::new();
+    for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        if name.starts_with('p') && name.ends_with(".txt") {
+            pages.push((name.to_string(), read(&path)?));
+        }
+    }
+    if pages.is_empty() {
+        return Err(format!("{}: no page p*.txt", dir.display()));
+    }
+    pages.sort();
+    Ok(pages)
 }
 
 /// A performance for a score that has none: each voice of its first tune on `sine`.
