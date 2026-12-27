@@ -20,13 +20,18 @@
 #   manner     what the performer's network is told of every note, 1 for what holds. Six say what is sung: ah,
 #              eh, ee, oh, ooh, or a song. Ten say how: straight, with vibrato, belted, slow and loud, slow and
 #              soft, fast and loud, fast and soft, loud, very soft, or swelling and dying away. The
-#              singers' has no room for how loud a piece has a note; a network with room is told of it after these
+#              singers' has no room for how loud a piece has a note; a network with room is told of it after these, and one with
+#              more room of the rests before and after the breath
 #   brighter   dB brighter for each dB louder: 0.85 was measured in men and 1.06 in women. All have the men's,
 #              as they had when they were chosen by ear
 #   stray      semitones a note's middle may lie off before another draw is the better one
 #   loud       the piece's dB at which an artist sings at its middle loudness: mf's (music/defaults.toml)
-#   swing      dB that a long note swells and sags by, for a performer's network that has room to be told of a
-#              piece's loudness: 5 for those of a section, 10 for a soloist (none: 0)
+#   alike      for a performer's network with room to be told of a piece's loudness: whether its lessons laid
+#              all notes equally loud. It is told how far each is off its breath's middle, not off `loud`, and a
+#              draw that lies as they did is the better one (none: false)
+#   swing      for such a network too, dB that a long note swells and sags by: 5 for those of a section, 10 for
+#              a soloist. It hears how loud a note begins; without this, how loud its upper quarter is and
+#              whether a hairpin is under it
 #   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
 #              back vowel
 #

@@ -159,7 +159,7 @@ fn what_nobody_can_sing_is_refused() {
     let mut short = artist(true);
     short.manner = Vec::new();
     let shape = ascmearc_neural::Shape {
-        manner: 9,
+        manner: 12,
         ..short.performer.shape()
     };
     short.performer =
@@ -267,6 +267,7 @@ fn a_performer_with_room_is_told_the_marks() {
     let of = |artist: &Artist| line(&timed, &networks, &breath, artist).manner;
     assert_eq!(of(&artist), [0.0; 4]);
     artist.manner = vec![0.5];
+    artist.zero.alike = true;
     let [first, second] = of(&artist)
         .try_into()
         .map(|[a, p, b, f]: [f32; 4]| [[a, p], [b, f]])

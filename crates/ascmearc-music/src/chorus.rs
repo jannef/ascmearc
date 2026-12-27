@@ -611,12 +611,16 @@ fn line<B: AsRef<[u8]>>(
 ) -> Line {
     let told = timed.told(networks, breath, artist.zero);
     let width = artist.performer.shape().manner;
-    let manner = |marks: [f32; MARKS]| artist.manner.iter().copied().chain(marks).take(width);
+    let rests = timed.rests(breath);
+    let manner = |marks: [f32; MARKS]| {
+        let all = artist.manner.iter().copied().chain(marks).chain(rests);
+        all.take(width)
+    };
     let end = breath.length as f64 / f64::from(timed.rate());
     // Up to so long after its end.
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
     Line {
-        manner: (marks(&told, artist.zero.swing).into_iter())
+        manner: (marks(&told, artist.zero).into_iter())
             .flat_map(manner)
             .collect(),
         vibrato: told.iter().map(|told| told.vibrato).collect(),

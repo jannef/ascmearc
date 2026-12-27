@@ -237,6 +237,7 @@ fn phrase() -> Result<(), String> {
     let asked = Asked {
         manner: &[0.0; 11 * 16],
         marked: false,
+        alike: false,
         vibrato: &[],
         course: &[],
         place: &[0.0; 8],

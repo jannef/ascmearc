@@ -21,11 +21,17 @@ use crate::words::Sign;
 
 /// How many numbers say how loud a note is meant ([`marks`]).
 pub const MARKS: usize = 8;
+/// And how long the singer has rested, and will ([`TimedScore::rests`]).
+pub const RESTS: usize = 3;
 /// Seconds from which a note is long: only such a one is said to swing.
 const LONG: f32 = 1.0;
 /// dB that are 1 to a performer, and the most off its breath's middle that one is told of.
 const DB: f32 = 8.0;
 const MOST: f32 = 12.0;
+/// Seconds up to which a note is as loud as its loudest moment, not its upper quarter, and the dB from which
+/// a hairpin under one counts.
+const BRIEF: f64 = 0.3;
+const MOVES: f64 = 0.5;
 /// Seconds into a note, and before its end, where its written loudness holds: between two notes it goes
 /// straight from the one's to the other's.
 const GLIDE: f64 = 0.12;
@@ -42,9 +48,13 @@ pub struct Usual {
     /// The dB of [`Written::gain`] that count as 0: a player's usual loudness, which is the
     /// dynamics' *mf*. Its lessons counted from the usual loudness of whom they had recorded.
     pub loud: f64,
+    /// Whether its lessons laid all notes equally loud: each is then told against the middle one of its
+    /// breath, not against `loud`, and a draw of it should lie as they did.
+    pub alike: bool,
     /// dB between a long note's loudest and softest moment, for a performer who is told of it ([`marks`]):
-    /// a soloist swells more than those of a section.
-    pub swing: f32,
+    /// a soloist swells more than those of a section. Such a one is told how loud a note begins; one without
+    /// hears of its upper quarter, and of the hairpin under it.
+    pub swing: Option<f32>,
 }
 
 /// A written note, as a performer is told of it.
@@ -56,6 +66,10 @@ pub struct Told {
     pub note: Note,
     /// How loud it begins, in dB over [`Usual::loud`].
     pub loud: f32,
+    /// How loud its upper quarter is written with its hairpins, or a brief one's loudest moment.
+    pub upper: f32,
+    /// Whether a hairpin moves it.
+    pub moves: bool,
     /// How much of the performer's own vibrato is left, 0 to 1 ([`Written::vibrato`]).
     pub vibrato: f32,
 }
@@ -74,22 +88,27 @@ pub fn loud(told: &[Told]) -> f32 {
     middle.map_or(0.0, |t| t.loud)
 }
 
-/// What a performer whose lessons did so is told of the loudness of each note, dB as eighths: how far it
-/// begins over the middle one of its breath, for of the breath's own it hears nothing; 1 for a loudness that
-/// is known; its rise; its swing ([`Usual::swing`]), and 1 for a long note, whose swing is known; and the
-/// first of the note before, the next, and the one after that, or its own where there is none. The rise is
-/// always 0: what a hairpin does under a note is laid on the performance ([`TimedScore::course`]), and would
-/// swell twice.
-pub fn marks(told: &[Told], swing: f32) -> Vec<[f32; MARKS]> {
-    let middle = middle(told.iter().map(|t| t.loud).collect());
-    let over = |t: &Told| (t.loud - middle).clamp(-MOST, MOST) / DB;
+/// What a performer whose lessons did so is told of the loudness of each note, dB as eighths: how far it lies
+/// over [`Usual::loud`], or over the middle one of its breath ([`Usual::alike`]); 1 for a loudness that is
+/// known; its rise; its swing ([`Usual::swing`]), and 1 for a long note whose swing is known or that has a
+/// hairpin; and the first of the note before, the next, and the one after that, or its own where there is
+/// none. The rise is always 0: what a hairpin does under a note is laid on the performance
+/// ([`TimedScore::course`]), and would swell twice.
+pub fn marks(told: &[Told], usual: Usual) -> Vec<[f32; MARKS]> {
+    let loud = |t: &Told| usual.swing.map_or(t.upper, |_| t.loud);
+    let zero = match usual.alike {
+        true => middle(told.iter().map(loud).collect()),
+        false => 0.0,
+    };
+    let over = |t: &Told| (loud(t) - zero).clamp(-MOST, MOST) / DB;
     let one = |(k, t): (usize, &Told)| {
         let near = |by: isize| {
             let near = k.checked_add_signed(by).and_then(|k| told.get(k));
             over(near.unwrap_or(t))
         };
-        let long = f32::from(u8::from(t.note.off - t.note.on >= LONG));
-        let swing = long * swing / DB;
+        let long = t.note.off - t.note.on >= LONG && (usual.swing.is_some() || t.moves);
+        let long = f32::from(u8::from(long));
+        let swing = long * usual.swing.unwrap_or(0.0) / DB;
         [over(t), 1.0, 0.0, swing, long, near(-1), near(1), near(2)]
     };
     told.iter().enumerate().map(one).collect()
@@ -129,23 +148,57 @@ fn level(note: &Written, swells: &[Swell], at: f64) -> f64 {
     (swells.iter().rfind(begun)).map_or(note.gain, |s| s.value(at))
 }
 
+/// The dB of `note`'s upper quarter, or a brief one's loudest, and how far they move under it.
+fn upper(note: &Written, swells: &[Swell], rate: f64) -> [f64; 2] {
+    const PARTS: usize = 40;
+    let long = (note.to - note.from) as f64;
+    let at = |k| note.from as f64 + long * k as f64 / PARTS as f64;
+    let mut levels: Vec<f64> = (0..=PARTS).map(|k| level(note, swells, at(k))).collect();
+    levels.sort_unstable_by(f64::total_cmp);
+    let brief = long <= BRIEF * rate;
+    let upper = levels[if brief { PARTS } else { 3 * PARTS / 4 }];
+    [upper, levels[PARTS] - levels[0]]
+}
+
 impl<B: AsRef<[u8]>> TimedScore<B> {
     /// `breath`'s notes and how each is meant, in order. It allocates. `networks` are the piece's
     /// own.
     pub fn told(&self, networks: &Networks, breath: &Breath, usual: Usual) -> Vec<Told> {
         let written: Vec<Written> = self.written(breath).collect();
         let times = self.times(networks, breath, &written);
-        (written.iter().zip(times))
-            .map(|(note, [on, off])| Told {
+        let swells: Vec<Swell> = self.swells(breath).collect();
+        let one = |(note, [on, off]): (&Written, [f64; 2])| {
+            let [upper, moves] = upper(note, &swells, self.rate().into());
+            Told {
                 note: Note {
                     on: on as f32,
                     off: off as f32,
                     key: note.key as f32,
                 },
                 loud: (note.gain - usual.loud) as f32,
+                upper: (upper - usual.loud) as f32,
+                moves: moves >= MOVES,
                 vibrato: note.vibrato as f32,
-            })
-            .collect()
+            }
+        };
+        written.iter().zip(times).map(one).collect()
+    }
+
+    /// How long the voice rests before `breath` and after it, 1 for two seconds and more, and 1 for both
+    /// known: all 0 for its first and its last breath.
+    pub fn rests(&self, breath: &Breath) -> [f32; RESTS] {
+        let end = |b: &Breath| b.at + b.length as i64;
+        let others = || {
+            let all = (0..self.breaths()).filter_map(|k| self.breath(k));
+            all.filter(|b| b.channel == breath.channel)
+        };
+        let before = others().map(|b| end(&b)).filter(|end| *end <= breath.at);
+        let after = others().map(|b| b.at).filter(|at| *at >= end(breath));
+        let (Some(before), Some(after)) = (before.max(), after.min()) else {
+            return [0.0; RESTS];
+        };
+        let rest = |long: i64| (long as f64 / f64::from(self.rate())).min(2.0) as f32 / 2.0;
+        [rest(breath.at - before), rest(after - end(breath)), 1.0]
     }
 
     /// How the written loudness goes about its middle ([`loud`]) over `breath`, whose notes are `told`:

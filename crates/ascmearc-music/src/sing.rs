@@ -17,7 +17,7 @@ use ascmearc_neural::{
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
 
-use crate::told::{MARKS, Usual};
+use crate::told::{MARKS, RESTS, Usual};
 
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
@@ -90,9 +90,12 @@ pub struct Artist {
     /// For words.
     pub mouth: Option<Mouth>,
     /// The performer's first numbers for how a note is meant, the same for every note; those of the
-    /// piece ([`crate::told::marks`]) come after them, as many as its network knows.
+    /// piece ([`crate::told::marks`], then [`TimedScore::rests`]) come after them, as many as its network
+    /// knows.
+    ///
+    /// [`TimedScore::rests`]: crate::TimedScore::rests
     pub manner: Vec<f32>,
-    /// What the performer counts a piece's loudness and swing from.
+    /// How the performer is told of a piece's loudness.
     pub zero: Usual,
     /// Semitones above what sounds that the performer hears and answers: those of a cello's from a violin's,
     /// where a violin's lessons are all that it had.
@@ -136,9 +139,11 @@ impl Artist {
             first: 0.0,
             moments: vec![moment; 20],
         };
-        (self.manner.len()..=self.manner.len() + MARKS).contains(&line.manner.len())
+        (self.manner.len()..=self.manner.len() + MARKS + RESTS).contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
-            && [self.zero.swing, self.higher].iter().all(|x| x.is_finite())
+            && [self.zero.swing.unwrap_or(0.0), self.higher]
+                .iter()
+                .all(|x| x.is_finite())
             && [self.zero.loud, self.gain].iter().all(|x| x.is_finite())
             && (0.0..=APART).contains(&self.apart)
             && Rehearsal::new(self, &line, 1).is_some()
@@ -210,9 +215,11 @@ impl Rehearsal {
         // An hour in one breath is a mistake.
         let long = 100.0 * (end - first) + TAIL;
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
+        let marked = artist.performer.shape().manner > artist.manner.len();
         let asked = Asked {
             manner: &line.manner,
-            marked: artist.performer.shape().manner > artist.manner.len(),
+            marked,
+            alike: marked && artist.zero.alike,
             vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,

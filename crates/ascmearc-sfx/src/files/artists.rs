@@ -71,7 +71,8 @@ struct Lessons {
     stray: f32,
     loud: f64,
     #[serde(default)]
-    swing: f32,
+    alike: bool,
+    swing: Option<f32>,
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -117,7 +118,7 @@ impl Lessons {
         all("brighter", &[self.brighter], (-10.0, 10.0))?;
         all("stray", &[self.stray], (0.0, 12.0))?;
         within("loud", self.loud, (-100.0, 100.0))?;
-        all("swing", &[self.swing], (0.0, 40.0))?;
+        all("swing", &[self.swing.unwrap_or(0.0)], (0.0, 40.0))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
 }
@@ -238,6 +239,7 @@ impl Sounds {
                 manner: lessons.manner.clone(),
                 zero: Usual {
                     loud: lessons.loud,
+                    alike: lessons.alike,
                     swing: lessons.swing,
                 },
                 higher: row.higher,
