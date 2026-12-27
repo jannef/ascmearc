@@ -407,7 +407,7 @@ fn one_that_gets_ready_lets_the_others_play() {
         new
     });
     assert!(read(&mut new, 4800, &[256]) == Count::frames(0, 4800));
-    assert_eq!(ahead.short().hurried, 0);
+    assert_eq!(ahead.hurried(), 0);
 }
 
 #[test]
@@ -417,7 +417,7 @@ fn one_that_is_never_ready_begins_all_the_same() {
     let slow = Slow(Count::new(), Arc::default(), Duration::ZERO);
     let mut reader = (ahead.reader(Box::new(slow), RATE, 0.05)).expect("a reader");
     assert!(read(&mut reader, 4800, &[256]) == Count::frames(0, 4800));
-    assert_eq!(ahead.short().hurried, 1);
+    assert_eq!(ahead.hurried(), 1);
 }
 
 /// One that is ready at once does not wait for another that always wants a batch.

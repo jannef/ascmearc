@@ -20,6 +20,10 @@ pub(super) struct Playing<C> {
     relief: Option<(Timed, C)>,
     /// What fell behind, the frames that it has sounded on for, and its block.
     leaves: Option<(MusicStream<Arc<[u8]>, C>, usize, Vec<f32>)>,
+    /// Frames made; breaths lost that the log was not told of; and when it was told last.
+    made: u64,
+    lost: u64,
+    told: Option<u64>,
     /// What each control was last set to.
     controls: [Option<f32>; 3],
 }
@@ -41,6 +45,9 @@ impl<C: Crew<Timed> + Send> Playing<C> {
             stream,
             relief,
             leaves: None,
+            made: 0,
+            lost: 0,
+            told: None,
             controls: [None; 3],
         })
     }
@@ -76,8 +83,29 @@ impl<C: Crew<Timed> + Send> Stream for Playing<C> {
         self.stream.late_work()
     }
 
-    fn lost(&mut self) -> u64 {
-        self.stream.lost()
+    fn news(&mut self) -> Option<String> {
+        if let Some((players, ahead)) = self.stream.step() {
+            let by = match players {
+                0 => "nobody, and on its patches where it can".into(),
+                1 => "one player a voice".into(),
+                players => format!("{players} players a voice"),
+            };
+            return Some(format!(
+                "the music goes on with {by}: {ahead:.2} s of it were made ahead"
+            ));
+        }
+        self.lost += self.stream.lost();
+        // A second's in one line.
+        let timed = self.stream.timed();
+        let second = u64::from(timed.rate() * timed.rate_divisor());
+        if self.lost == 0 || self.told.is_some_and(|told| self.made < told + second) {
+            return None;
+        }
+        self.told = Some(self.made);
+        let lost = std::mem::take(&mut self.lost);
+        Some(format!(
+            "{lost} breath(s) of the music fell silent for want of time"
+        ))
     }
 
     fn render(&mut self, out: &mut [f32]) -> bool {
@@ -86,6 +114,7 @@ impl<C: Crew<Timed> + Send> Stream for Playing<C> {
         let timed = self.stream.timed();
         let over = OVER * f64::from(timed.rate() * timed.rate_divisor());
         let wide = if self.stream.rears() { 4 } else { 2 };
+        self.made += (out.len() / wide) as u64;
         if let Some((old, gone, block)) = &mut self.leaves {
             block.resize(out.len(), 0.0);
             old.render(block);

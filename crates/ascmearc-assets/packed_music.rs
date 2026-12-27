@@ -40,12 +40,19 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
     for p in &pieces {
         let path = dir.join(format!("{}.packed", p.piece.id));
         std::fs::write(&path, &*p.piece.packed).expect("write a packed piece");
-        let sung = p.piece.sung.as_ref().map_or("None".into(), |sung| {
-            let path = dir.join(format!("{}.sung", p.piece.id));
-            std::fs::write(&path, &**sung).expect("write a packed piece");
-            let path = path.display().to_string();
-            format!("Some(std::sync::Arc::from(&include_bytes!({path:?})[..]))")
-        });
+        // The web plays no networks (`ascmearc`'s `audio/music.rs`).
+        let web = std::env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|arch| arch == "wasm32");
+        let sung = p
+            .piece
+            .sung
+            .as_ref()
+            .filter(|_| !web)
+            .map_or("None".into(), |sung| {
+                let path = dir.join(format!("{}.sung", p.piece.id));
+                std::fs::write(&path, &**sung).expect("write a packed piece");
+                let path = path.display().to_string();
+                format!("Some(std::sync::Arc::from(&include_bytes!({path:?})[..]))")
+            });
         writeln!(
             out,
             "        ascmearc_sfx::files::music::Prepacked {{\n            key: {:#x},\n            \

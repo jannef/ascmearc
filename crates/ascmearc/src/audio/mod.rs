@@ -476,6 +476,8 @@ mod music_tests;
 #[cfg(test)]
 mod placed_tests;
 #[cfg(test)]
+mod playing_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod turn_tests;

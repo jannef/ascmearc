@@ -100,7 +100,7 @@ impl Playback {
     }
 
     /// This playback for a program that has no networks, or a machine that they are too much for: every voice
-    /// that names a patch too is on that. `None` where no voice names a network.
+    /// that names a patch too is on that, and one that names none is silent there. `None` where no voice names a network.
     #[must_use]
     pub fn by_patches(&self) -> Option<Playback> {
         let named = |voice: &Spanned<PlayVoice>| voice.get_ref().network.is_some();

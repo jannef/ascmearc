@@ -10,7 +10,9 @@
 //! **What networks sing and play** ([`Cast`]) needs threads of its own ([`Workshop`]), at most
 //! `[music.ahead] most_workers` of the host's; the band then has the others. A piece comes packed for the
 //! networks, and with Auto a second time on its patches alone, for a machine that cannot keep up
-//! (`playing.rs`).
+//! (`playing.rs`). A piece's first voices may need a second or two before it begins. Within a piece, and so
+//! at every seam of a programme, which is one piece, nothing waits: each breath is begun 4 s and half its
+//! length before it sounds.
 
 use super::playing::{Playing, Timed};
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
@@ -164,7 +166,12 @@ impl MusicMaker {
     fn engage(&mut self) -> Result<(), String> {
         let sounds = (self.stage.with(|held| held.clone())).ok_or("there are no artists")?;
         if !(self.cast.as_ref()).is_some_and(|(of, _)| Arc::ptr_eq(of, &sounds)) {
-            let cast = sounds.cast(ascmearc_assets::NETWORKS, 0);
+            // The web asks for none, and so its build holds none of their files.
+            let files = match cfg!(target_arch = "wasm32") {
+                true => &[],
+                false => ascmearc_assets::NETWORKS,
+            };
+            let cast = sounds.cast(files, 0);
             self.cast = Some((Arc::clone(&sounds), cast.map_err(|e| e.to_string())?));
         }
         if self.workshop.is_none() {

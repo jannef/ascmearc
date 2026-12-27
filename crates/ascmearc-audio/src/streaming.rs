@@ -47,7 +47,6 @@ use super::callback::{Samples, Streamed};
 use super::mix::{Garbage, REFUSALS, Supply};
 use super::priority;
 use super::slots::{Left, STREAMS};
-use super::turns::Short;
 use ascmearc_engine::{BUSES, Mark, MixParams, RenderAhead, Step, StreamCommand, StreamMaker};
 use std::collections::{BTreeMap, VecDeque};
 use std::time::{Duration, Instant};
@@ -163,8 +162,8 @@ pub struct Streaming {
     ahead: Option<Ahead>,
     /// What had run dry at the last line about it, and when that line was.
     dry: ((u64, u64), Option<Instant>),
-    /// What time had been too short for at the last lines about it, and when the one about voices was.
-    short: (Short, Option<Instant>),
+    /// How many streams had begun before they were ready, at the last line about it.
+    hurried: u64,
 }
 
 impl Streaming {
@@ -187,7 +186,7 @@ impl Streaming {
             threads: 1,
             ahead: None,
             dry: ((0, 0), None),
-            short: (Short::default(), None),
+            hurried: 0,
         }
     }
 
@@ -225,20 +224,15 @@ impl Streaming {
                 self.dry = (now, Some(Instant::now()));
             }
         }
-        let short = (self.ahead.as_ref()).map_or(Short::default(), Ahead::short);
-        let Short { hurried, lost } = short;
-        let (before, last) = &mut self.short;
-        if hurried > before.hurried {
+        let hurried = self.ahead.as_ref().map_or(0, Ahead::hurried);
+        if hurried > self.hurried {
             self.log.push(format!(
                 "music began before all of its voices were ready: {hurried} time(s) so far"
             ));
         }
-        before.hurried = hurried;
-        if lost > before.lost && last.is_none_or(|at| at.elapsed() >= Duration::from_secs(1)) {
-            self.log.push(format!(
-                "voices of the music fell silent for want of time: {lost} so far"
-            ));
-            (before.lost, *last) = (lost, Some(Instant::now()));
+        self.hurried = hurried;
+        if let Some(ahead) = &self.ahead {
+            self.log.extend(ahead.news());
         }
         self.log.drain(..)
     }

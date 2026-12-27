@@ -412,9 +412,15 @@ impl Piece<'_> {
             .map_err(|e| self.placed(e.first()))?;
         file.join(&compiled.score, &sources)
             .map_err(|e| self.placed(&e))?;
-        // Without a patch such a voice would be silent where there are no networks.
+        // Without a patch it is silent where there are no networks: so may a singer be, whom no patch replaces.
+        let score = &compiled.score;
+        let sings = |id: &str| {
+            let of = |note: u32| usize::from(score.notes[note as usize].channel);
+            (score.words.iter()).any(|word| score.channels[of(word.note)].id == id)
+        };
         let mut voices = file.play.get_ref().voice.iter().map(|v| v.get_ref());
-        let alone = voices.find(|v| v.network.is_some() && v.patch.is_none());
+        let alone =
+            voices.find(|v| v.network.is_some() && v.patch.is_none() && !sings(v.id.get_ref()));
         if let Some((id, name)) = alone.and_then(|v| Some((&v.id, v.network.as_ref()?))) {
             let why = format!(
                 "voice {}: beside the network `{}` it wants a `patch`, for where none plays",

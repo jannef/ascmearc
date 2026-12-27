@@ -426,6 +426,7 @@ impl Streams {
             self.lines
                 .push_back("music began before all of its voices were ready".into());
         }
+        self.lines.extend(self.short.news.drain(..));
         for fill in &mut self.fills {
             self.out.extend(fill.sink.made.drain(..));
         }

@@ -141,6 +141,13 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         self.chorus.as_mut().map_or(0, Chorus::lost)
     }
 
+    /// The last change of how many play a voice, if there was one since it was last asked: how many now, 0
+    /// where even one is too many ([`MusicStream::overtaxed`]), and the seconds that were made ahead of the
+    /// breath that had the least.
+    pub fn step(&mut self) -> Option<(u16, f64)> {
+        self.chorus.as_mut().and_then(Chorus::step)
+    }
+
     /// Whether a cast that [yields](Cast::yields) is down to one player a voice and the machine still does not
     /// keep up: time for the piece without networks.
     pub fn overtaxed(&self) -> bool {

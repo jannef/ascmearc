@@ -184,6 +184,8 @@ pub(crate) struct Chorus {
     live: bool,
     /// Breaths that fell silent since [`Chorus::lost`] was asked.
     lost: u64,
+    /// See [`Chorus::step`].
+    step: Option<(u16, f64)>,
     /// Whether the machine keeps up, where players may go.
     pace: Option<Pace>,
     /// Work that is due where it has no hands but its own, in pieces times the rate.
@@ -244,6 +246,7 @@ impl Chorus {
             hands,
             live: false,
             lost: 0,
+            step: None,
             owed: 0,
         }))
     }
@@ -266,6 +269,11 @@ impl Chorus {
     /// See [`crate::MusicStream::lost`].
     pub(crate) fn lost(&mut self) -> u64 {
         core::mem::take(&mut self.lost)
+    }
+
+    /// See [`crate::MusicStream::step`].
+    pub(crate) fn step(&mut self) -> Option<(u16, f64)> {
+        self.step.take()
     }
 
     /// See [`crate::MusicStream::ready`].
@@ -393,6 +401,8 @@ impl Chorus {
         if pace.went(frames, ahead) {
             let players = pace.players();
             self.cast.last.store(players, Relaxed);
+            let ahead = ahead.map_or(f64::INFINITY, |ahead| ahead as f64);
+            self.step = Some((players, ahead / f64::from(self.rate)));
             self.seat(players.max(1));
         }
     }

@@ -79,18 +79,18 @@ impl<S: Stream, K: Sink> Fill<S, K> {
     }
 }
 
-/// What time was too short for, so far.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// What time was too short for.
+#[derive(Debug, Default)]
 pub struct Short {
-    /// Streams that began before they were ready.
+    /// Streams that began before they were ready, so far.
     pub hurried: u64,
-    /// Voices that fell silent ([`Stream::lost`]).
-    pub lost: u64,
+    /// The streams' lines for the log ([`Stream::news`]), until they are taken.
+    pub news: Vec<String>,
 }
 
 /// One piece of work at `now`: a batch for the stream least ahead of its lead; when none wants one,
 /// some work on the first that is not ready, or else on what is late in one that plays. `false`: there
-/// was nothing to do. `short` counts what time was too short for.
+/// was nothing to do. `short` says what time was too short for.
 pub fn turn<S: Stream, K: Sink>(
     fills: &mut [Fill<S, K>],
     now: Duration,
@@ -110,7 +110,7 @@ pub fn turn<S: Stream, K: Sink>(
         .min_by_key(|fill| fill.sink.queued());
     if let Some(fill) = next {
         fill.render();
-        short.lost += fill.stream.lost();
+        short.news.extend(fill.stream.news());
         return true;
     }
     if let Some(fill) = fills.iter_mut().find(|fill| fill.waits.is_some()) {

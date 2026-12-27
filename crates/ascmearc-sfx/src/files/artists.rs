@@ -1,6 +1,6 @@
 //! `data/sounds/artists.toml`: who sings and plays by networks ([`Artist`]), each a place among those
 //! that the networks of its `lessons` learned from and a few numbers of its own. A piece's voice names
-//! one of them as its `network`; the game plays none yet (`music/load.rs`).
+//! one of them as its `network`.
 //!
 //! The networks themselves are no text: whoever holds their files gives them ([`Sounds::cast`]).
 

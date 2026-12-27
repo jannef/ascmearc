@@ -113,8 +113,10 @@ pub struct Ahead {
     to: Option<Sender<Entry>>,
     thread: Option<JoinHandle<()>>,
     dry: Arc<Dry>,
-    /// What time was too short for: [`Short`]'s two.
-    short: Arc<[AtomicU64; 2]>,
+    /// Streams that began before they were ready.
+    hurried: Arc<AtomicU64>,
+    /// The streams' lines for the log.
+    news: Receiver<String>,
     /// What the render thread's times count from.
     since: Instant,
     /// [`READY_WAIT`], but for the tests.
@@ -139,20 +141,22 @@ impl Ahead {
     /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
     pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
-        let (short, since) = (Arc::<[AtomicU64; 2]>::default(), Instant::now());
-        let counted = Arc::clone(&short);
+        let (hurried, since) = (Arc::<AtomicU64>::default(), Instant::now());
+        let counted = Arc::clone(&hurried);
+        let (told, news) = mpsc::channel();
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
             .spawn(move || {
                 start();
-                run(&inbox, since, &counted);
+                run(&inbox, since, (&counted, &told));
             })
             .ok()?;
         Some(Ahead {
             to: Some(to),
             thread: Some(thread),
             dry: Arc::default(),
-            short,
+            hurried,
+            news,
             since,
             ready_wait: READY_WAIT,
         })
@@ -211,10 +215,14 @@ impl Ahead {
         Ok((reader, primed))
     }
 
-    /// What time was too short for, so far.
-    pub fn short(&self) -> Short {
-        let [hurried, lost] = [0, 1].map(|k| self.short[k].load(Ordering::Relaxed));
-        Short { hurried, lost }
+    /// How many streams began before they were ready, so far.
+    pub fn hurried(&self) -> u64 {
+        self.hurried.load(Ordering::Relaxed)
+    }
+
+    /// The streams' lines for the log since the last call ([`Stream::news`]).
+    pub fn news(&self) -> impl Iterator<Item = String> + '_ {
+        self.news.try_iter()
     }
 
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
@@ -233,7 +241,7 @@ impl Drop for Ahead {
 }
 
 /// The render thread: until the set-up thread's end of the channel is gone.
-fn run(inbox: &Receiver<Entry>, since: Instant, counted: &[AtomicU64; 2]) {
+fn run(inbox: &Receiver<Entry>, since: Instant, (counted, told): (&AtomicU64, &Sender<String>)) {
     let mut fills: Vec<Fill<Streamed, Road>> = Vec::new();
     let mut nap = Duration::ZERO;
     let mut short = Short::default();
@@ -259,8 +267,11 @@ fn run(inbox: &Receiver<Entry>, since: Instant, counted: &[AtomicU64; 2]) {
         // A stream whose reader is gone is dropped here.
         fills.retain(|fill| !fill.sink.ring.abandoned());
         let worked = turn(&mut fills, since.elapsed(), &mut short);
-        counted[0].store(short.hurried, Ordering::Relaxed);
-        counted[1].store(short.lost, Ordering::Relaxed);
+        counted.store(short.hurried, Ordering::Relaxed);
+        for line in short.news.drain(..) {
+            // The handle may be gone already.
+            let _ = told.send(line);
+        }
         for fill in fills.iter().filter(|fill| fill.primed()) {
             fill.sink.primed.store(true, Ordering::Release);
         }
