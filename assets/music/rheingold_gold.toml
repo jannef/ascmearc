@@ -10,7 +10,7 @@
 # 50 for the one bar at 158, and 96 for "Sehr schnell" (190).
 
 [score.piece]
-gain = -4.7            # brought to the album's -22 LUFS
+gain = -6.9            # to the album's loudness, and no more than 2 dB under the scene before
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -23,6 +23,171 @@ points = [
   { at = "27", value = -4.0 },
   { at = "78", value = -4.0 },
   { at = "79", value = 0.0 },
+]
+
+# HOW LOUD THEY SING is ours but for the marks of 23, 27, 43, 97, 153, 158, 161 and 167: the print gives no others.
+# A cue's gain counts from the mark before it. Where they sing at once each has half of her vibrato.
+
+[[score.expression]]    # two or three at once
+word = "ours"
+at = "23"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # from the print's ff to f
+word = "ours"
+at = "29"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -2.0
+
+[[score.expression]]    # they turn to him: mf
+word = "ours"
+at = "59"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -3.8
+
+[[score.expression]]    # alone, to him
+word = "ours"
+at = "65"
+voices = ["Woglinde"]
+gain = -3.8
+vibrato = 1.0
+
+[[score.expression]]    # together again
+word = "ours"
+at = "70"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -3.0
+vibrato = 0.5
+
+[[score.expression]]    # their song, over the full orchestra
+word = "ours"
+at = "76"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = 2.0
+
+[[score.expression]]    # alone, mf
+word = "ours"
+at = "82"
+voices = ["Woglinde"]
+gain = -3.8
+vibrato = 1.0
+
+[[score.expression]]    # alone, mf
+word = "ours"
+at = "86"
+voices = ["Wellgunde"]
+gain = -3.8
+vibrato = 1.0
+
+[[score.expression]]    # alone, mf
+word = "ours"
+at = "91"
+voices = ["Flosshilde"]
+gain = -3.8
+vibrato = 1.0
+
+[[score.expression]]    # the secret, softly
+word = "ours"
+at = "104"
+voices = ["Woglinde"]
+gain = -6.0
+
+[[score.expression]]    # the lustful gnome
+word = "ours"
+at = "117"
+voices = ["Woglinde"]
+gain = -5.0
+
+[[score.expression]]    # mf after the p of 97
+word = "ours"
+at = "121"
+voices = ["Flosshilde"]
+gain = 3.2
+
+[[score.expression]]    # the upper two of the three, mf
+word = "ours"
+at = "130"
+voices = ["Woglinde", "Wellgunde"]
+gain = -3.8
+vibrato = 0.5
+
+[[score.expression]]    # the lowest of the three
+word = "ours"
+at = "130"
+voices = ["Flosshilde"]
+gain = 3.0
+vibrato = 0.5
+
+[[score.expression]]    # "lache mit uns"
+word = "ours"
+at = "139"
+voices = ["Woglinde", "Wellgunde"]
+gain = -1.0
+
+[[score.expression]]    # the lowest of the three
+word = "ours"
+at = "139"
+voices = ["Flosshilde"]
+gain = 5.0
+
+[[score.expression]]    # the laugh, over all the winds
+word = "ours"
+at = "174"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = 2.0
+
+[[score.expression]]    # he puts out the light
+word = "ours"
+at = "181"
+voices = ["Alberich"]
+gain = 2.0
+
+[[score.expression]]    # each cries for herself
+word = "ours"
+at = "194"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = 2.0
+vibrato = 1.0
+
+[[score.lane]]          # the orchestra steps back under the three, and under the curse
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2",
+  "Fag3", "Hr1", "Hr2", "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2",
+  "BTb1", "BTb2", "CBT", "Pk", "PkR", "Tri", "Bck", "V1a", "V1b", "V1c", "V1d", "V2a", "V2b", "V2c",
+  "V2d", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "Br", "Br1", "Br2", "Brp", "Vc", "Vc1", "Vc2", "Vcp",
+  "CB1", "CB2", "CBp",
+]
+param = "gain"
+points = [
+  { at = "22:3", value = 0.0 },
+  { at = "23", value = -3.0 },
+  { at = "28:3", value = -3.0 },
+  { at = "29", value = 0.0 },
+  { at = "42:3", value = 0.0 },
+  { at = "43", value = -3.0 },
+  { at = "48:3", value = -3.0 },
+  { at = "49", value = 0.0 },
+  { at = "75:3", value = 0.0 },
+  { at = "76", value = -3.0 },
+  { at = "78:3", value = -3.0 },
+  { at = "79", value = 0.0 },
+  { at = "138:3", value = 0.0 },
+  { at = "139", value = -3.0 },
+  { at = "143:3", value = -3.0 },
+  { at = "144", value = 0.0 },
+  { at = "173:2", value = 0.0 },
+  { at = "174", value = -3.0 },
+  { at = "176:2", value = -3.0 },
+  { at = "177", value = 0.0 },
+  { at = "180:3", value = 0.0 },
+  { at = "181", value = -3.0 },
+  { at = "190:1", value = -3.0 },
+  { at = "190:2", value = 0.0 },
+  { at = "193:3", value = 0.0 },
+  { at = "194", value = -3.0 },
+  { at = "199:3", value = -3.0 },
+  { at = "200", value = 0.0 },
 ]
 
 [score.loop]
@@ -407,14 +572,14 @@ gm = 52
 id = "Flosshilde"
 words = true
 pan = 0.35
-gain = -1.0
+gain = 2.0
 gm = 52
 
 [[score.voice]]
 id = "Alberich"
 words = true
 pan = 0.12
-gain = -7.0
+gain = 2.0
 gm = 52
 
 # Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
