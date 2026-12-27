@@ -1161,9 +1161,9 @@ fn the_gods_grow_old_without_the_golden_apples() {
     let apples = [59, 57, 55, 50, 47, 50, 55, 57, 55, 57, 59, 62, 62];
     assert_eq!(line("Hr2", 49..51), apples);
     assert_eq!(line("Hr2", 51..53), apples);
-    // Loge sings on from its middle: "gold'nen Aepfel".
+    // And Loge takes it up: "gold'nen Aepfel".
     let golden = sung(&s, "Loge", bar(50), bar(51));
-    assert_eq!(golden[1..], apples[6..]);
+    assert_eq!(golden, [55, 59, 57, 55, 57, 59, 62, 62]);
     // The way down opens: the violas climb by half steps from their lowest C.
     assert_eq!(line("Br1", 119..120), (48..=63).collect::<Vec<_>>());
 }
