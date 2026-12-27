@@ -4,6 +4,8 @@
 # The orchestra keeps the seats and levels of the gold (rheingold_gold.toml), and the tempo it ended on: the music
 # goes straight on from there (seams.toml).
 #
+# THE DIVIDED STRINGS are set under the whole section by their share, as in the gold: a quarter 6 dB, a half 3.
+#
 # THE TEMPO: 96 dotted quarters a minute, the gold's "Sehr schnell"; "ritard." over the last beat of 30, to 66 for
 # "etwas langsamer" (31), which stays to the end.
 #
@@ -211,46 +213,49 @@ gm = 46
 id = "V1a"
 players = 4
 pan = -0.65
-gain = 1.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
 id = "V1b"
 players = 4
 pan = -0.6
-gain = 1.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
 id = "V2a"
 players = 4
 pan = -0.35
+gain = -6.0
 gm = 40
 
 [[score.voice]]
 id = "Vl1a"
 players = 8
 pan = -0.65
-gain = 1.0
+gain = -2.0
 gm = 40
 
 [[score.voice]]
 id = "Vl1b"
 players = 8
 pan = -0.6
-gain = 1.0
+gain = -2.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2a"
 players = 8
 pan = -0.35
+gain = -3.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2b"
 players = 8
 pan = -0.3
+gain = -3.0
 gm = 40
 
 [[score.voice]]
@@ -263,12 +268,14 @@ gm = 41
 id = "Br1"
 players = 6
 pan = 0.17
+gain = -3.0
 gm = 41
 
 [[score.voice]]
 id = "Br2"
 players = 6
 pan = 0.25
+gain = -3.0
 gm = 41
 
 [[score.voice]]
@@ -281,30 +288,35 @@ gm = 42
 id = "Vc4a"
 players = 3
 pan = 0.36
+gain = -6.0
 gm = 42
 
 [[score.voice]]
 id = "Vc4b"
 players = 3
 pan = 0.4
+gain = -6.0
 gm = 42
 
 [[score.voice]]
 id = "Vc4c"
 players = 3
 pan = 0.44
+gain = -6.0
 gm = 42
 
 [[score.voice]]
 id = "Vc4d"
 players = 3
 pan = 0.48
+gain = -6.0
 gm = 42
 
 [[score.voice]]
 id = "Vc1"
 players = 6
 pan = 0.38
+gain = -3.0
 gm = 42
 
 [[score.voice]]
