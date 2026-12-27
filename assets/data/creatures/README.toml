@@ -174,7 +174,7 @@
 # Ranks: [[creature.rank]] (optional, any number): a rank of data/creature_ranks.toml the creature
 # comes in beside the entry itself, a type of its own of the entry's family, named
 # `<rank>_<entry>` (`elder_fire_elemental`). It is the entry with its numbers grown to the rank's
-# level (that file says how) and:
+# level (that file says how), without its callings, and:
 #   id, level, fg, weight    its rank, and its own of these
 #   to_hit                   of its natural attacks
 #   speed, footsteps, light, glow, wall_defence
@@ -185,9 +185,9 @@
 #   name                     its own, in place of the rank's pattern ("mummy king"); each language's
 #                            is its lexicon/creature.toml, as an entry's
 #   first_sight              its own line, needed where the entry has one: the line names the creature
-#   spells, protection, gaze, aura_severity
-#                            its own spells, natural Protection, `gaze`, and its aura's severity, in
-#                            place of the entry's grown
+#   stats, spells, protection, gaze, aura_severity
+#                            its own of the scores, spells, natural Protection, `gaze`, and its
+#                            aura's severity, in place of the entry's grown
 #   on_hit                   added to its natural attacks'; one of the same status, disease, or
 #                            drain as the entry's is instead of it
 #

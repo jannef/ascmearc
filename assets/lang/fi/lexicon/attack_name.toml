@@ -121,7 +121,6 @@
 "duergar_miner.0" = "nyrkki/5*A"
 "duergar_spider_rider.0" = "hämähäkin puraisu/2"
 "earth_elemental.0" = "nyrkki/5*A"
-"elder_troll.0" = { word = "kynsi/28", many = true }
 "eldest_vampire.0" = "puraisu/2"
 "ember_beetle.0" = "puraisu/2"
 "erinyes.0" = "terä/10"
