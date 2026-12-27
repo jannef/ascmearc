@@ -83,12 +83,13 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are nine beside the fixture, each with its source, its singers, and what plays them today in its
+There are ten beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
+| `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
 | `rheingold_loge` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_offer` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner, Freia |
 | `siegfried_forest_murmurs` | Siegfried |
@@ -345,6 +346,27 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 
 **Performance.** `rheingold_offer.toml`: the seats and levels of Loge's tale; it loops whole. The seam from Loge's tale
 is in `seams.toml`: nothing is held over it.
+
+## `rheingold_apples.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: a pale mist falls, and without Freia's golden apples
+the gods grow old; Wotan goes down after Loge to fetch the gold; straight on from `rheingold_offer.abc`, to the bar
+before `rheingold_nibelheim.abc`. 130 bars, 56 voices, six minutes. The orchestra alone; the five who sing are in
+`sung/rheingold_apples.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 142 to 151: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 156-165).
+
+**Ours:** the tempo values, the changes of tempo where the print has no word, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the offer's: `Br3a` to `Br3c` are the violas by pairs of desks, and `Vcp` to `Vcpd` the cellos
+who pluck in four parts. The mutes are words of the performance file, and are not heard.
+
+**Performance.** `rheingold_apples.toml`: the seats and levels of the offer; it loops whole. The seams from the offer
+and into the descent to Nibelheim are in `seams.toml`: nothing is held over them.
 
 ## `wagner_death.abc`
 

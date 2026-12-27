@@ -74,6 +74,21 @@ enter = "1"
 # Nothing is tied: the strings run up into the first bar, where Wotan answers Loge.
 
 [[seam]]
+from = "rheingold_offer"
+leave = "end"
+into = "rheingold_apples"
+enter = "1"
+# Nothing is tied: the orchestra has fallen silent, and the mist begins in the strings.
+
+[[seam]]
+from = "rheingold_apples"
+leave = "end"
+into = "rheingold_nibelheim"
+enter = "1"
+# Nothing is tied: the slurs of the winds and the trombones end on the first bar, where the way down begins.
+voices = [["Fag1", "Fg1"], ["Fag2", "Fg2"], ["Fag3", "Fg3"]]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"

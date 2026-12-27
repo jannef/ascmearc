@@ -16,13 +16,14 @@
 # THE LOUDNESS: the print goes from the storm of Freia's coming and the giants' !ff! to single strings at !p! under a
 # singer who is not heard yet, and in 180 to nothing at all. One lane brings them nearer to each other, into the album's
 # range: the storm, the giants (63, 88), and the spear (242) lower, the strings under the singers higher.
+# A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 #
 # THE GIANTS (63-69) are what this piece is known by: the brass and the drum stamp C and G, and the strings and the tuba
 # hammer between. As written, the strings' ten voices cover both, so two lanes lift the drum by 4.5 dB and the brass by 1.5
 # for as long as the stamping lasts.
 
 [score.piece]
-gain = -4.7            # the gold's, the change's, and the morning's
+gain = -5.7            # ours: with the seven it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -121,80 +122,82 @@ voices = [
 ]
 param = "gain"
 points = [
-  { at = "1", value = -6.0 },
-  { at = "9", value = -6.0 },
+  { at = "1", value = -8.0 },
+  { at = "9", value = -7.0 },
   { at = "10", value = -1.5 },
-  { at = "26", value = -4.5 },
-  { at = "27", value = 0.0 },
-  { at = "32", value = 0.0 },
-  { at = "33", value = -2.0 },
-  { at = "43", value = -5.5 },
-  { at = "44", value = -1.5 },
+  { at = "26", value = -5.0 },
+  { at = "27", value = -0.5 },
+  { at = "29", value = 0.0 },
+  { at = "43", value = -6.5 },
   { at = "46", value = 0.0 },
   { at = "49", value = 0.0 },
   { at = "52", value = -4.5 },
   { at = "58", value = -3.0 },
   { at = "59", value = 0.0 },
   { at = "75", value = 0.0 },
-  { at = "85", value = -1.5 },
-  { at = "87", value = -5.0 },
-  { at = "88", value = -1.0 },
-  { at = "90", value = -0.5 },
-  { at = "91", value = -5.0 },
-  { at = "92", value = -5.0 },
-  { at = "93", value = 0.0 },
+  { at = "85", value = -2.0 },
+  { at = "87", value = -5.5 },
+  { at = "88", value = -1.5 },
+  { at = "90", value = -1.5 },
+  { at = "91", value = -6.0 },
+  { at = "92", value = -6.0 },
+  { at = "93", value = -0.5 },
   { at = "98", value = 0.0 },
-  { at = "99", value = -3.0 },
-  { at = "101", value = -3.0 },
-  { at = "104", value = 0.0 },
+  { at = "99", value = -3.5 },
+  { at = "101", value = -3.5 },
   { at = "108", value = 0.0 },
-  { at = "109", value = -6.0 },
+  { at = "109", value = -8.0 },
   { at = "110", value = 0.0 },
   { at = "111", value = 0.0 },
-  { at = "112", value = -6.0 },
-  { at = "114", value = -6.0 },
-  { at = "117", value = -1.0 },
+  { at = "112", value = -7.0 },
+  { at = "114", value = -7.0 },
+  { at = "117", value = -1.5 },
   { at = "121", value = 0.0 },
   { at = "135", value = 0.0 },
-  { at = "137", value = -3.0 },
+  { at = "136", value = -3.5 },
+  { at = "137", value = -3.5 },
   { at = "138", value = 0.0 },
   { at = "147", value = 0.0 },
-  { at = "148", value = -3.5 },
-  { at = "149", value = -3.5 },
+  { at = "148", value = -4.0 },
+  { at = "149", value = -4.0 },
   { at = "156", value = 0.0 },
-  { at = "157", value = -6.0 },
-  { at = "158", value = -6.0 },
+  { at = "157", value = -8.0 },
+  { at = "158", value = -8.0 },
   { at = "159", value = 0.0 },
   { at = "162", value = 0.0 },
-  { at = "163", value = -3.5 },
-  { at = "167", value = -3.5 },
+  { at = "163", value = -4.0 },
+  { at = "167", value = -4.0 },
   { at = "168", value = 0.0 },
-  { at = "187", value = 0.0 },
-  { at = "191", value = -5.0 },
-  { at = "192", value = -2.0 },
-  { at = "195", value = -4.5 },
-  { at = "196", value = -1.0 },
+  { at = "187", value = -0.5 },
+  { at = "188", value = -3.5 },
+  { at = "191", value = -5.5 },
+  { at = "192", value = -2.5 },
+  { at = "195", value = -5.0 },
   { at = "198", value = 0.0 },
   { at = "203", value = 0.0 },
-  { at = "207", value = -3.5 },
-  { at = "208", value = 0.0 },
+  { at = "204", value = -3.0 },
+  { at = "207", value = -4.5 },
+  { at = "208", value = -0.5 },
   { at = "211", value = 0.0 },
-  { at = "212", value = -6.0 },
-  { at = "213", value = -6.0 },
+  { at = "212", value = -8.0 },
+  { at = "213", value = -8.0 },
+  { at = "214", value = -4.5 },
   { at = "218", value = -3.0 },
   { at = "223", value = -5.5 },
-  { at = "226", value = -1.5 },
-  { at = "230", value = -4.0 },
-  { at = "232", value = 0.0 },
-  { at = "233", value = -4.0 },
-  { at = "235", value = -4.0 },
+  { at = "228", value = -1.5 },
+  { at = "229", value = -4.5 },
+  { at = "230", value = -4.5 },
+  { at = "232", value = -0.5 },
+  { at = "233", value = -4.5 },
+  { at = "235", value = -4.5 },
   { at = "243", value = 0.0 },
   { at = "254", value = 0.0 },
   { at = "255", value = -5.0 },
   { at = "256", value = -0.5 },
-  { at = "259", value = -0.5 },
-  { at = "260", value = -5.0 },
-  { at = "261", value = -5.0 },
+  { at = "257", value = 0.0 },
+  { at = "259", value = -1.5 },
+  { at = "260", value = -6.0 },
+  { at = "261", value = -6.0 },
   { at = "262", value = 0.0 },
 ]
 
@@ -561,7 +564,7 @@ gm = 52
 id = "Fricka"
 words = true
 pan = 0.1
-gain = 5.0
+gain = 4.0
 gm = 52
 
 [[score.voice]]
@@ -575,7 +578,7 @@ gm = 52
 id = "Wotan"
 words = true
 pan = -0.1
-gain = 3.0
+gain = 2.2
 gm = 52
 
 [[score.voice]]
@@ -589,21 +592,21 @@ gm = 52
 id = "Fasolt"
 words = true
 pan = -0.25
-gain = 3.5
+gain = 3.0
 gm = 52
 
 [[score.voice]]
 id = "Fafner"
 words = true
 pan = -0.35
-gain = 5.0
+gain = 4.3
 gm = 52
 
 [[score.expression]]    # "(grob)": rough, after the soft lines of 190
 word = "ours"
 at = "204"
 voices = ["Fafner"]
-gain = 5.0
+gain = 3.0
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"

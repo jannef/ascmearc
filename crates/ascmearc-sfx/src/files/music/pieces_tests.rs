@@ -32,6 +32,8 @@ const LOGE: &str = include_str!("../../../../../assets/music/rheingold_loge.abc"
 const LOGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_loge.toml");
 const OFFER: &str = include_str!("../../../../../assets/music/rheingold_offer.abc");
 const OFFER_FILE: &str = include_str!("../../../../../assets/music/rheingold_offer.toml");
+const APPLES: &str = include_str!("../../../../../assets/music/rheingold_apples.abc");
+const APPLES_FILE: &str = include_str!("../../../../../assets/music/rheingold_apples.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1118,6 +1120,28 @@ fn the_giants_offer_to_take_the_gold_and_carry_freia_off() {
     let tread = [58, 53, 58, 53, 58];
     assert_eq!(line("Fag1", 162..165), tread);
     assert_eq!(line("Fag3", 162..165), tread.map(|pitch| pitch - 12));
+}
+
+#[test]
+fn the_gods_grow_old_without_the_golden_apples() {
+    let s = game_piece(APPLES, APPLES_FILE);
+    let bar = |n: i64| Time::new((n - 1) * 8, 8).expect("a time");
+    assert_eq!(s.length, bar(131));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The apples' tune in the second horn, as Loge sees what the gods lack.
+    let apples = [59, 57, 55, 50, 47, 50, 55, 57, 55, 57, 59, 62, 62];
+    assert_eq!(line("Hr2", 49..51), apples);
+    assert_eq!(line("Hr2", 51..53), apples);
+    // The way down opens: the violas climb by half steps from their lowest C.
+    assert_eq!(line("Br1", 119..120), (48..=63).collect::<Vec<_>>());
 }
 
 #[test]
