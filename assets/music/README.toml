@@ -89,6 +89,9 @@
 #     network              who sings or plays it, an artist of data/sounds/artists.toml. Its `patch` then
 #                          plays only where there are no networks or the machine is too slow for them; a voice
 #                          with `words` needs none, and is silent there
+#     louder               optional: dB that the patch plays louder than the score says, and a network does
+#                          not. Only for a patch that falls short of what is written: the violins' rises too
+#                          slowly for short repeated notes. Not for the mix, which is the score's `gain`
 #     voices               the most of its notes sounding at once, tails included (1 to 128); not of a
 #                          network's voice
 #
