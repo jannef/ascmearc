@@ -16,8 +16,8 @@
 %   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
 %     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
 %     in a closed e ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the
-%     firm start of the folds; a small word bound to the one before it goes without. ˈ stands before the syllable a
-%     word is stressed on, ˌ before a compound's second; small words that lean on the next have none
+%     firm start of the folds, and every such word has it. ˈ stands before the syllable a word is stressed on, ˌ before
+%     a compound's second; small words that lean on the next have none
 %   - a consonant between two sung vowels begins the second syllable
 %   - the arcs, the accents, the hairpins and the dynamics are the print's; where it has none, none is written. The long
 %     arcs of 97-108 and 116-119 go over whole phrases, many syllables each; that of 81 over the two of "muth-ig"
@@ -83,8 +83,8 @@ _B2 Az AE/E/ EF/G/ | AG zG _B3/B/ BA/G/ | ^c2 z2 z2 zA | d3d dD zd | % bar 64
 w: Frei- a! Acht- lo- ser, lass’ dich er- | inn- ern des aus- be- dun- ge- nen | Lohn’s! Die | Burg ist fer- tig, ver- |
 w: ˈfrae̯- a ˈʔaxt- lo- zər ˈlas dɪç ʔɛr- | ˈʔɪ- nərn dɛs ˈʔao̯s- bə- ˌdʊŋ- ə- nən | ˈlons di | ˈbʊrk ʔɪst ˈfɛr- tɪç fɛr- |
 d3d/d/ e2 zB | B3/A/ Az A2 B3/A/ | ^d2 z2 z4 | z8 | % bar 68
-w: fal- len das Pfand: ver- | gäs- sest du, was du ver- | gab’st? |  |
-w: ˈfa- lən das ˈpfant fɛr- | ˈɡɛ- səst du vas du fɛr- | ˈɡapst |  |
+w: fal- len das Pfand: ver- | gas- sest du, was du ver- | gab’st? |  |
+w: ˈfa- lən das ˈpfant fɛr- | ˈɡa- səst du vas du fɛr- | ˈɡapst |  |
 z8 | z8 | z8 | z8 | % bar 72
 z8 | z8 | z8 | z4 z2 ze | % bar 76
 w:  |  |  | O |
