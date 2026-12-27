@@ -1064,3 +1064,6 @@ Known against it and told whatever comes: the middle rise of learned bass notes 
 *The singers' sweep*: Fricka misses nowhere. Donner and Loge, with the breath the game gives low notes, miss at 38 by 2 to 5 dB, Donner at 44 by 1. Wotan, Alberich and Froh, swept without that breath, miss at 38 to 44 only, by 1 to 9 dB; the game's breath takes up to 9 dB off there. No real singer to compare on those keys. Left as they are.
 
 *The flute's sound on corrected labels*: **fails**, 5 jumps where 4.7 are allowed (the one in use passed); everything else is as good or better. The one in use stays.
+
+*The trombone's, trumpet's and tuba's sound, key by key* (17:36): the tuba (taught with the cure) and the trumpet miss nowhere (nearest 11 and 12 dB). **The trombone misses** at 34 (3 dB, 5 allowed; at 35 to 38 it holds by 1 to 4 dB), and at 67 and 71 to 74 (3 to 12 dB, where the players have 24 to 35).
+So by the rule above it is taught once more, behind the horn: one seed, seed 3, `--noise 3 --slowed 20`, 10,000 steps, single notes with corrected labels (its high keys may be the bassoon's fault again). Bars, before its first step: `last.py`'s judging; no key from 34 to 74 misses; the whole band on strokes at 50 and under at most 1 dB farther from the player than today's. If it misses, today's stands and its misses are told.
