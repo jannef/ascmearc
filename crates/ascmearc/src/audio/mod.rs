@@ -5,7 +5,7 @@
 //!
 //! - `files.rs`: the sound files loaded, and their event map's names given their numbers.
 //! - `set.rs`: the sound set packed once, and a buffer's number.
-//! - `makers.rs`: the makers given to the host.
+//! - `makers.rs`: the makers given to the host; `playing.rs`: a piece as it sounds.
 //! - `ui.rs`: the interface's sounds: what it did this frame, as plays by the event map.
 //! - `turn.rs`: a shown turn's perceived happenings, each at the moment the presentation shows
 //!   it.
@@ -36,6 +36,7 @@ mod files;
 mod levels;
 mod makers;
 mod music;
+mod playing;
 mod set;
 mod turn;
 mod ui;
@@ -54,7 +55,7 @@ use ascmearc_sfx::files::music::Place;
 use ascmearc_sfx::{Category, Mix};
 use ascmearc_simulation::content::LevelKind;
 pub use files::load;
-pub use makers::{MUSIC, MusicMaker, SetMaker};
+pub use makers::{MUSIC, MusicMaker, SetMaker, Stage};
 pub use set::Packed;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -109,6 +110,8 @@ pub struct Sound {
     levels: BTreeMap<String, f64>,
     /// What the music has been told.
     music: music::Music,
+    /// Whose artists sing and play it.
+    stage: Stage,
 }
 
 impl Sound {
@@ -136,6 +139,7 @@ impl Sound {
             bosses: bosses::Bosses::default(),
             levels: BTreeMap::new(),
             music: music::Music::default(),
+            stage: Stage::default(),
         }
     }
 
@@ -218,7 +222,7 @@ impl Sound {
         }
         vec![(
             MUSIC,
-            Box::new(MusicMaker::default()) as Box<dyn StreamMaker>,
+            Box::new(MusicMaker::new(self.stage.clone())) as Box<dyn StreamMaker>,
         )]
     }
 
@@ -265,6 +269,7 @@ impl Sound {
         let dt = f64::from(dt.max(0.0));
         self.clock += dt;
         if !self.off {
+            self.stage.set(&content.1);
             audio.streams = self.music.frame(&music::Now {
                 settings,
                 content,
@@ -470,6 +475,8 @@ mod levels_tests;
 mod music_tests;
 #[cfg(test)]
 mod placed_tests;
+#[cfg(test)]
+mod playing_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

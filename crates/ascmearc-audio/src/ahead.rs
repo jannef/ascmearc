@@ -32,7 +32,7 @@ use super::priority;
 pub use super::ring::Reader;
 use super::ring::{Dry, Writer, ring};
 pub use super::turns::READY_WAIT;
-use super::turns::{Fill, Sink, turn};
+use super::turns::{Fill, Short, Sink, turn};
 use ascmearc_engine::Stream;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -115,6 +115,8 @@ pub struct Ahead {
     dry: Arc<Dry>,
     /// Streams that began before they were ready.
     hurried: Arc<AtomicU64>,
+    /// The streams' lines for the log.
+    news: Receiver<String>,
     /// What the render thread's times count from.
     since: Instant,
     /// [`READY_WAIT`], but for the tests.
@@ -141,11 +143,12 @@ impl Ahead {
         let (to, inbox) = mpsc::channel();
         let (hurried, since) = (Arc::<AtomicU64>::default(), Instant::now());
         let counted = Arc::clone(&hurried);
+        let (told, news) = mpsc::channel();
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
             .spawn(move || {
                 start();
-                run(&inbox, since, &counted);
+                run(&inbox, since, (&counted, &told));
             })
             .ok()?;
         Some(Ahead {
@@ -153,6 +156,7 @@ impl Ahead {
             thread: Some(thread),
             dry: Arc::default(),
             hurried,
+            news,
             since,
             ready_wait: READY_WAIT,
         })
@@ -216,6 +220,11 @@ impl Ahead {
         self.hurried.load(Ordering::Relaxed)
     }
 
+    /// The streams' lines for the log since the last call ([`Stream::news`]).
+    pub fn news(&self) -> impl Iterator<Item = String> + '_ {
+        self.news.try_iter()
+    }
+
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
     pub fn dry(&self) -> (u64, u64) {
         self.dry.so_far()
@@ -232,10 +241,10 @@ impl Drop for Ahead {
 }
 
 /// The render thread: until the set-up thread's end of the channel is gone.
-fn run(inbox: &Receiver<Entry>, since: Instant, counted: &AtomicU64) {
+fn run(inbox: &Receiver<Entry>, since: Instant, (counted, told): (&AtomicU64, &Sender<String>)) {
     let mut fills: Vec<Fill<Streamed, Road>> = Vec::new();
     let mut nap = Duration::ZERO;
-    let mut hurried = 0;
+    let mut short = Short::default();
     loop {
         let first = if nap.is_zero() {
             inbox.try_recv().map_err(|e| match e {
@@ -257,8 +266,12 @@ fn run(inbox: &Receiver<Entry>, since: Instant, counted: &AtomicU64) {
         }
         // A stream whose reader is gone is dropped here.
         fills.retain(|fill| !fill.sink.ring.abandoned());
-        let worked = turn(&mut fills, since.elapsed(), &mut hurried);
-        counted.store(hurried, Ordering::Relaxed);
+        let worked = turn(&mut fills, since.elapsed(), &mut short);
+        counted.store(short.hurried, Ordering::Relaxed);
+        for line in short.news.drain(..) {
+            // The handle may be gone already.
+            let _ = told.send(line);
+        }
         for fill in fills.iter().filter(|fill| fill.primed()) {
             fill.sink.primed.store(true, Ordering::Release);
         }

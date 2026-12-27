@@ -257,6 +257,8 @@ pub struct AheadMix {
     pub spare_cores: u32,
     /// And on at most this many.
     pub most_threads: u32,
+    /// Of them, at most so many that only make what networks sing and play.
+    pub most_workers: u32,
 }
 
 /// `[music.players]`: how a section's players differ (`ascmearc_synth::section::Players`, whose
@@ -368,6 +370,7 @@ mod range {
     pub(super) const LEAD: (f64, f64) = (0.05, 0.5);
     pub(super) const SPARE_CORES: (f64, f64) = (0.0, 64.0);
     pub(super) const MOST_THREADS: (f64, f64) = (1.0, 64.0);
+    pub(super) const MOST_WORKERS: (f64, f64) = (0.0, 64.0);
     pub(super) const PLACED_FADE: (f64, f64) = (0.001, 10.0);
     pub(super) const PLACED_GLIDE: (f64, f64) = (0.001, 2.0);
     pub(super) const LEVELS_FADE: (f64, f64) = (0.1, 60.0);
@@ -479,6 +482,11 @@ impl MixFile {
             "music.ahead.most_threads",
             f64::from(ahead.most_threads),
             range::MOST_THREADS,
+        )?;
+        within(
+            "music.ahead.most_workers",
+            f64::from(ahead.most_workers),
+            range::MOST_WORKERS,
         )?;
         within("music.placed.fade", music.placed.fade, range::PLACED_FADE)?;
         within(
@@ -610,6 +618,7 @@ impl Default for SoundMix {
                     lead: 0.3,
                     spare_cores: 2,
                     most_threads: 8,
+                    most_workers: 4,
                 },
                 hall: Some(HallMix {
                     size: 2.5,
