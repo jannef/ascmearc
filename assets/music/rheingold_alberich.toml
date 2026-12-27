@@ -10,7 +10,8 @@
 gain = -2.5            # brought to the album's -22 LUFS
 
 # HOW LOUD THEY SING is ours but for the marks of 7 to 13, 76, 103, 136, 201 and 217: the print gives their notes
-# no others. In quotation marks are its stage directions.
+# no others. In quotation marks are its stage directions. Where the three sing at once each has half of
+# her vibrato.
 
 [[score.expression]]    # he calls up to them from the depth
 word = "ours"
@@ -21,6 +22,19 @@ gain = 4.0
 [[score.expression]]    # after the outcry, whose f is the print's: mf again
 word = "ours"
 at = "17"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -1.8
+
+[[score.expression]]    # all three at once
+word = "ours"
+at = "19"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+gain = -1.8
+vibrato = 0.5
+
+[[score.expression]]    # each alone again
+word = "ours"
+at = "21"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
 gain = -1.8
 
@@ -90,11 +104,19 @@ at = "225"
 voices = ["Woglinde", "Wellgunde"]
 gain = -1.8
 
-[[score.expression]]    # the three together: hers is the lowest part
+[[score.expression]]    # the three together, to the end
+word = "ours"
+at = "237"
+voices = ["Woglinde", "Wellgunde"]
+gain = -1.8
+vibrato = 0.5
+
+[[score.expression]]    # hers is the lowest part
 word = "ours"
 at = "237"
 voices = ["Flosshilde"]
 gain = 6.0
+vibrato = 0.5
 
 [score.loop]
 from = "1"
@@ -344,7 +366,7 @@ gm = 45
 id = "Woglinde"
 words = true
 pan = -0.35
-gain = 0.0
+gain = 1.0
 gm = 52
 
 [[score.voice]]
@@ -358,7 +380,7 @@ gm = 52
 id = "Flosshilde"
 words = true
 pan = 0.35
-gain = 0.0
+gain = -1.0
 gm = 52
 
 [[score.voice]]
