@@ -77,6 +77,24 @@ from = "1"
 rest = 2
 
 # THE HUSHES, the whole orchestra together: the last kiss (43), the god's turning away (52), the sleep (60 to the end)
+[[score.lane]]    # a half has its share of the section: -3 dB
+voices = ["Vl1", "Vl2", "Br", "Vc"]
+param = "gain"
+points = [
+  { at = "62", value = 0.0 },
+  { at = "66", value = -3.0 },
+  { at = "88:4", value = -3.0 },
+  { at = "89", value = 0.0 },
+]
+
+[[score.lane]]    # 89 to 91, one line for all, keeps the level it was lifted to for a game
+voices = ["Brb", "Vcb"]
+param = "gain"
+points = [
+  { at = "88:4", value = 0.0 },
+  { at = "89", value = 3.0 },
+]
+
 [[score.lane]]
 voices = "all"
 param = "gain"
@@ -178,7 +196,7 @@ points = [
 ]
 
 [[score.lane]]
-voices = ["Vc", "Vcb"]
+voices = ["Vc"]
 param = "gain"
 points = [
   { at = "38", value = 0.0 },
@@ -457,7 +475,7 @@ gm = 40
 [[score.voice]]
 id = "Vl1b"
 pan = -0.58
-gain = 4.0
+gain = 2.0
 players = 2
 gm = 40
 
@@ -471,7 +489,7 @@ gm = 40
 [[score.voice]]
 id = "Vl2b"
 pan = -0.32
-gain = 3.0
+gain = 1.0
 players = 2
 gm = 40
 
@@ -485,7 +503,7 @@ gm = 41
 [[score.voice]]
 id = "Brb"
 pan = 0.22
-gain = 5.0
+gain = 2.0
 players = 2
 gm = 41
 
@@ -499,7 +517,7 @@ gm = 42
 [[score.voice]]
 id = "Vcb"
 pan = 0.44
-gain = 5.0
+gain = 2.0
 players = 2
 gm = 42
 

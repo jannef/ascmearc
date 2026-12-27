@@ -8,7 +8,7 @@
 # both violins' double notes at once.
 
 [score.piece]
-gain = -2.5            # brought to the album's -22 LUFS
+gain = -2.0            # brought to the album's -22 LUFS
 
 [score.loop]
 from = "1"
@@ -199,6 +199,79 @@ id = "Vl2b"
 players = 8
 pan = -0.3
 gm = 40
+gain = -3.0
+
+[[score.lane]]    # seven play, not sixteen
+voices = ["Vl1"]
+param = "gain"
+points = [
+  { at = "159:3", value = 0.0 },
+  { at = "160", value = -3.0 },
+  { at = "165:3", value = -3.0 },
+  { at = "166", value = 0.0 },
+]
+
+[[score.lane]]    # a half has its share of the section: -3 dB
+voices = ["Vl2"]
+param = "gain"
+points = [
+  { at = "159:3", value = 0.0 },
+  { at = "160", value = -3.0 },
+  { at = "164:3", value = -3.0 },
+  { at = "165", value = 0.0 },
+  { at = "189:3", value = 0.0 },
+  { at = "190", value = -3.0 },
+  { at = "204:3", value = -3.0 },
+  { at = "205", value = 0.0 },
+  { at = "269:3", value = 0.0 },
+  { at = "270", value = -3.0 },
+  { at = "277:3", value = -3.0 },
+  { at = "278", value = 0.0 },
+  { at = "312:3", value = 0.0 },
+  { at = "313", value = -3.0 },
+  { at = "317:3", value = -3.0 },
+  { at = "318", value = 0.0 },
+]
+
+[[score.lane]]    # a half has its share of the section: -3 dB
+voices = ["Br"]
+param = "gain"
+points = [
+  { at = "97:3", value = 0.0 },
+  { at = "98", value = -3.0 },
+  { at = "112:3", value = -3.0 },
+  { at = "113", value = 0.0 },
+  { at = "138:3", value = 0.0 },
+  { at = "139", value = -3.0 },
+  { at = "141:3", value = -3.0 },
+  { at = "142", value = 0.0 },
+  { at = "159:3", value = 0.0 },
+  { at = "160", value = -3.0 },
+  { at = "171:3", value = -3.0 },
+  { at = "172", value = 0.0 },
+  { at = "263:3", value = 0.0 },
+  { at = "264", value = -3.0 },
+  { at = "276:3", value = -3.0 },
+  { at = "277", value = 0.0 },
+  { at = "309:3", value = 0.0 },
+  { at = "310", value = -3.0 },
+  { at = "317:3", value = -3.0 },
+  { at = "318", value = 0.0 },
+]
+
+[[score.lane]]    # a half has its share of the section: -3 dB
+voices = ["Vc"]
+param = "gain"
+points = [
+  { at = "164:3", value = 0.0 },
+  { at = "165", value = -3.0 },
+  { at = "171:3", value = -3.0 },
+  { at = "172", value = 0.0 },
+  { at = "263:3", value = 0.0 },
+  { at = "264", value = -3.0 },
+  { at = "270:3", value = -3.0 },
+  { at = "271", value = 0.0 },
+]
 
 [[score.voice]]
 id = "Br"
@@ -211,6 +284,7 @@ id = "Br2"
 players = 6
 pan = 0.25
 gm = 41
+gain = -3.0
 
 [[score.voice]]
 id = "Brp"
@@ -228,6 +302,7 @@ id = "Vc2"
 players = 6
 pan = 0.46
 gm = 42
+gain = -3.0
 
 [[score.voice]]
 id = "Vcp"

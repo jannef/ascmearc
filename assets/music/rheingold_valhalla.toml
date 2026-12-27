@@ -55,6 +55,16 @@ from = "1"
 rest = 4
 
 # THE HUSHES, the whole orchestra together
+[[score.lane]]    # six and six, as loud as the twelve
+voices = ["VcA", "VcB"]
+param = "gain"
+points = [
+  { at = "73", value = 0.0 },
+  { at = "74", value = -2.0 },
+  { at = "90:3", value = -2.0 },
+  { at = "91", value = 0.0 },
+]
+
 [[score.lane]]
 voices = "all"
 param = "gain"

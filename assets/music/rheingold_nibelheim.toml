@@ -41,6 +41,16 @@ from = "1"
 rest = 0
 
 # The hush where violas and cellos only tremble (5 to 8).
+[[score.lane]]    # a third of the cellos has its share: -4.8 dB
+voices = ["VcA"]
+param = "gain"
+points = [
+  { at = "16:3", value = 0.0 },
+  { at = "17", value = -4.8 },
+  { at = "30:3", value = -4.8 },
+  { at = "31", value = 0.0 },
+]
+
 [[score.lane]]
 voices = "all"
 param = "gain"
@@ -391,14 +401,14 @@ gm = 42
 id = "VcB"
 players = 3
 pan = 0.46
-gain = 7.0
+gain = 4.2
 gm = 42
 
 [[score.voice]]
 id = "VcC"
 players = 3
 pan = 0.5
-gain = 7.0
+gain = 4.2
 gm = 42
 
 [[score.voice]]
