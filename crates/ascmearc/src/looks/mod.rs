@@ -33,7 +33,8 @@ pub use sway::{Reel, Waver};
 pub use sway::{SwayMotion, ViewSway};
 pub use title::{
     Brush as TitleBrush, Canvas as TitleCanvas, CloudLayer, Flash as TitleFlash,
-    Frost as TitleFrost, Lava as TitleLava, Ridge as TitleRidge, TitleLight, TitleScene,
+    Frost as TitleFrost, Haze as TitleHaze, Lava as TitleLava, Ridge as TitleRidge, TitleLight,
+    TitleScene,
 };
 
 use ascmearc_simulation::content::{Content, ContentError, ContentFiles};

@@ -184,7 +184,7 @@ pub(super) fn bloom() -> String {
 
 /// The frost: `fullscreen` and `fragment`.
 pub(super) fn frost() -> String {
-    join(&[FRAME, FULLSCREEN, FROST])
+    join(&[FRAME, FULLSCREEN, NOISE, FROST])
 }
 
 /// The particles: `vertex` and `fragment`.
@@ -525,8 +525,10 @@ pub(crate) mod tests {
                         clip: Default::default(),
                         sigma: 0.0,
                         tint: [0.0; 4],
+                        haze: Default::default(),
                     },
                     [0.0; 2],
+                    1.0,
                 ),
             ),
             (

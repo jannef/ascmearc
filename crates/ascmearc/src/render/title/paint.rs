@@ -111,14 +111,34 @@ impl Painter<'_> {
         }
     }
 
+    /// The land before the air at the pixel `at` as the wash has it, its dark `dim` times the
+    /// dabs' colour, and how much of the open sky is left there. Each ridge sinks from the
+    /// colour of what stands behind it, at its crest, into its own: a cell of the wash is
+    /// coarser than a crest, which is the dabs' to draw, and a row of cells that lies along
+    /// one has no step where the crest crosses it.
+    fn far(&self, at: Vec2, dim: f32) -> (Tint, f32) {
+        let easel = self.easel();
+        let up = easel.up(at.y);
+        let (mut tint, mut sky) = (self.air(at), 1.0);
+        for r in (0..self.scene().ridges.len()).filter(|&r| up < self.land.crest(r, at.x)) {
+            let ground = self.land.ground(r, at.x, up);
+            let deep = smooth(ground.depth * easel.span / (easel.cell.y * 1.5));
+            tint = Tint {
+                base: tint.base.lerp(ground.tint.base * dim, deep),
+                warm: tint.warm.lerp(ground.tint.warm * dim, deep),
+            };
+            sky *= 1.0 - deep;
+        }
+        (tint, sky)
+    }
+
     /// The wash under the dabs at the pixel `at`.
     pub fn under(&self, at: Vec2) -> Under {
-        let up = self.easel().up(at.y);
         let dim = |tint: Tint, by: f32| Tint {
             base: tint.base * by,
             warm: tint.warm * by,
         };
-        if let Some(tint) = self.mirrored(at, 0) {
+        if let Some(tint) = self.mirrored(at, 0, |at| self.far(at, 1.0).0) {
             // Mostly the water's own dark: the picture in it is the dabs' to draw.
             let water = lin(self.scene().water.far);
             let own = Tint {
@@ -130,26 +150,10 @@ impl Painter<'_> {
                 sky: 0.0,
             };
         }
-        match self.land.front(at.x, up) {
-            // From the air's colour at the crest down into the land's dark: the crest itself
-            // is the dabs' to draw, finer than the wash's cells.
-            Some(r) => {
-                let ground = self.land.ground(r, at.x, up);
-                let deep = smooth(ground.depth * self.easel().span / (self.easel().cell.y * 1.5));
-                let (air, land) = (self.air(at), dim(ground.tint, UNDER));
-                let by = self.calm(at);
-                Under {
-                    tint: Tint {
-                        base: air.base.lerp(land.base, deep) * by,
-                        warm: air.warm.lerp(land.warm, deep) * by,
-                    },
-                    sky: 1.0 - deep,
-                }
-            }
-            None => Under {
-                tint: dim(self.air(at), self.calm(at)),
-                sky: 1.0,
-            },
+        let (tint, sky) = self.far(at, UNDER);
+        Under {
+            tint: dim(tint, self.calm(at)),
+            sky,
         }
     }
 
@@ -192,7 +196,7 @@ impl Painter<'_> {
                     veiled: false,
                 };
                 let up = easel.up(at.y);
-                if let Some(tint) = self.mirrored(at, h) {
+                if let Some(tint) = self.mirrored(at, h, |at| self.seen(at)) {
                     water.extend(self.water(dab, tint, glints, h));
                 } else if let Some(r) = self.land.front(at.x, up) {
                     land.extend(self.ground(dab, r, h));

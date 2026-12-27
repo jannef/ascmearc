@@ -141,3 +141,30 @@ fn the_clouds_hide_behind_the_land_pixel_by_pixel() {
     let huge = painting(&scene, (3840.0, 2160.0)).sky();
     assert_eq!((huge.size.x, huge.cell), (1920, Vec2::splat(2.0)));
 }
+
+/// Whatever the window's height, so wherever the wash's rows fall on the shore and on what the
+/// water mirrors of it, the wash has no step from one cell to the next along a row.
+#[test]
+fn the_wash_has_no_step_along_the_shore() {
+    let scene = scene();
+    let cell = Vec2::new(10.0, 20.0);
+    let step = |height: f32| {
+        let easel = Easel::new(&scene.canvas, Vec2::new(1280.0, height), cell);
+        let land = Land::new(&scene, easel);
+        let painter = Painter { land: &land };
+        let rgb = |x: i32, y: i32| {
+            let at = Vec2::new(x as f32 + 0.5, y as f32 + 0.5) * cell;
+            let tint = painter.under(at).tint;
+            tint.base + tint.warm
+        };
+        // From the bottom to a cell over the shore.
+        let rows = (easel.window.y * 0.85 / cell.y) as i32..(easel.window.y / cell.y) as i32;
+        rows.flat_map(|y| (1..128).map(move |x| (x, y)))
+            .map(|(x, y)| (rgb(x, y) - rgb(x - 1, y)).abs().max_element())
+            .fold(0.0, f32::max)
+    };
+    for height in 720..740 {
+        let step = step(height as f32);
+        assert!(step < 0.03, "a step of {step} at a height of {height}");
+    }
+}
