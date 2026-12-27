@@ -32,6 +32,8 @@ TELL = {"horn": [-15.1, -10.6, -1.0, 15.5, 17.0]}
 # Whose places each kind's voices lie between. The tuba's third has 15 dB more hiss in the recording than the others, and is left out.
 PLACES = {"horn": ["h11", "hI", "hV"], "trumpet": ["p1", "pV", "pI", "pR", "pJ"], "trombone": ["t3", "tO", "tV", "tI"], "tuba": ["u3", "uV"],
           "clarinet": ["c1", "cP5", "cP10", "i1"], "flute": ["l1", "lI", "lA"], "oboe": ["o1", "aV", "aI"], "english_horn": ["e1"], "bassoon": ["sI", "sV"]}  # the winds: FAMILY=winds
+# Whose performer plays an instrument that has none of its own, and how many half-tones higher it is asked: `FAMILY` is then the lender's.
+BORROWS = {"bassoon": ("horn", 2)}
 WEIGHT = {"flute": [4, 4, 1]}  # two of the flutes have a vibrato, and a section stands mostly between them
 
 
@@ -79,7 +81,8 @@ def play(ask):
     if how.get("reach", 0) != teach.REACH or how.get("straight", False) != teach.STRAIGHT:
         raise SystemExit(f"{ask.performer} was taught with {how}: play it so")
     sound = PLACES[ask.kind]
-    net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, ask.kind, "normal")[0][0]), "cpu")
+    by, up = BORROWS[ask.kind] if ask.borrow else (ask.kind, 0)
+    net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, by, "normal")[0][0]), "cpu")
     if not ask.curves:
         voice, names, _ = calm.load(ask.checkpoint)
         learned = [t for t in torch.load(f"{ask.lessons}.0") if t["part"] == "train"]
@@ -93,13 +96,14 @@ def play(ask):
         x = np.stack([np.zeros(count), np.full(count, -34.0), np.zeros(count)], 1)
         off = np.ones(count, bool)
         place = shares(k, sound, dice, WEIGHT.get(ask.kind))
-        who = sum(v * net.who(torch.tensor([SINGERS.index(n)])).detach() for n, v in place.items()) / sum(place.values())
+        plays = shares(k, PLACES[by], np.random.default_rng([ask.seed, k, 1]), WEIGHT.get(by)) if ask.borrow else place
+        who = sum(v * net.who(torch.tensor([SINGERS.index(n)])).detach() for n, v in plays.items()) / sum(plays.values())
         line = np.array([n[:3] for n in moments]) * [100, 100, 1]
         marks, at, low = np.array([n[3] for n in score]), 0, []
         for j, notes in enumerate(breaths(line)):
             first = notes[0, 0] - 10
-            own = notes - [first, first, 0]
-            told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), ask.kind, "normal")
+            own = notes - [first, first, -up]
+            told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), by, "normal")
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, ask.tell or (DYNAMIC if ask.plain else TELL.get(ask.kind, DYNAMIC))), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
             chance = 10000 * ask.seed + 1000 * k + j
@@ -108,7 +112,11 @@ def play(ask):
             else:
                 got = min(perform(net, [p] * ask.draws, chance, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
             low.extend(loudest(own, got))
-            got = frames(teach.whole(told, got))
+            got = teach.whole(told, got)
+            loud, bright = teach.usual_there(told)
+            got[:, 2] += teach.BRIGHTER.get(ask.kind, 0.0) * loud - bright  # how much brighter a louder note is belongs to who sounds, not to who plays
+            got[:, 0] -= up
+            got = frames(got)
             a = int(round(first))
             x[a : a + len(got)] = got
             off[a : a + len(got)] = got[:, 1] < -29
@@ -204,6 +212,7 @@ if __name__ == "__main__":
         ask.add_argument("notes", nargs="+")
         ask.add_argument("--seed", type=int, default=1)
         ask.add_argument("--draws", type=int, default=4, help="the truest of so many is played, as in the game")
+        ask.add_argument("--borrow", action="store_true", help="by another instrument's performer (`BORROWS`)")
         ask.add_argument("--stretch", type=int, default=0, help="picked anew every so many notes (`stretch.py`); 0: once a breath")
         ask.add_argument("--free", type=float, default=FREE)
         ask.add_argument("--plain", action="store_true", help="told the marks as they are, without `TELL`")
