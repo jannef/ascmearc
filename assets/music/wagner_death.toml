@@ -307,6 +307,7 @@ patch = "bass_clarinet"
 [[play.voice]]
 id = "Fag"
 patch = "bassoon"
+network = "bassoons"
 
 [[play.voice]]
 id = "HrA"

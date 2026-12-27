@@ -703,14 +703,17 @@ patch = "horn"
 [[play.voice]]
 id = "FagA"
 patch = "bassoon"
+network = "bassoons"
 
 [[play.voice]]
 id = "FagB"
 patch = "bassoon"
+network = "bassoons"
 
 [[play.voice]]
 id = "FagC"
 patch = "bassoon"
+network = "bassoons"
 
 [[play.voice]]
 id = "TT"
