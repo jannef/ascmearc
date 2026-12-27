@@ -848,3 +848,18 @@ The first form let the pitch turn back where two leaping steps follow each other
 *Once more with the leaps put back* (14:55, one set): of 7,343, 4,713 and 5,791 longer notes 3, 2 and 1 off, none silent; of the shorter ones 13, 36 and 33 off or silent, one of them with fewer than four voices beside it (the forging, 116.3 s, oboe, 65 ms). Three sets were planned; the count was in the way of the hand-over, so one was run.
 
 *What the game gets* (`ship.py`): the performer's file is made by `../live/game_file.py`, the players' places, tables and constants by `../winds/ship.py`.
+
+### The next teaching of winds and brass: one list (27.12, 15:00; not begun, and not before the brass's judging, the bassoon and the horn's dip are done)
+
+One teaching for all of it. What each fault would need in the lessons; the needs are proposals, none is tried.
+
+| What it is to mend | How it stands | What the lessons would need |
+|---|---|---|
+| Notes that never sound | 20 of some 6,600 learned notes are in the score and not in the recording | Leave them out, by the measure of `group.loudest`, cutting the breath there. Then `group.unheard` goes |
+| The clarinet's held notes sway and tremble | vibrato 1.18, drift 0.65, tremble 1.14 on the kept song; a perfect performer 0.25, 0.08, 0.78 | First find out whether it takes them from the other winds, whose lessons it shares, or from its chance: the same held notes at the flute's and at the clarinet's place, and with less chance. Then more held clarinet notes, or fewer of the others' |
+| The flute's swing is half as deep | 0.46 dB, the player's 0.96, in the performer's curves already | More weight on the held notes of the players with a vibrato; the ones without pull it down. Its place in the blend is to be looked at first, which needs no teaching |
+| The gap between repeated notes | the clarinet's 14 to 15 dB, 15 to 21 asked | Repeated notes from the players' own recordings, more of them under 0.3 s |
+| Short notes after leaps | over 0.3 half-tones off in 1 to 3 % as counted over all, up to 8 % of the hardest | Real ones: 23 in all the lessons. The made lessons teach the pitch, but nobody's way there |
+| Notes of 0.15 s and shorter | a guess, in all of it | The same: there are hardly any to learn from |
+
+Its bars are set and pushed before its first step, from real players, as this round's were.
