@@ -76,7 +76,6 @@ gain = -4.0
 from = "1"
 rest = 2
 
-# THE HUSHES, the whole orchestra together: the last kiss (43), the god's turning away (52), the sleep (60 to the end)
 [[score.lane]]    # a half has its share of the section: -3 dB
 voices = ["Vl1", "Vl2", "Br", "Vc"]
 param = "gain"
@@ -95,6 +94,7 @@ points = [
   { at = "89", value = 3.0 },
 ]
 
+# THE HUSHES, the whole orchestra together: the last kiss (43), the god's turning away (52), the sleep (60 to the end)
 [[score.lane]]
 voices = "all"
 param = "gain"

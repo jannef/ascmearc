@@ -40,7 +40,6 @@ step = "1/4"
 from = "1"
 rest = 0
 
-# The hush where violas and cellos only tremble (5 to 8).
 [[score.lane]]    # a third of the cellos has its share: -4.8 dB
 voices = ["VcA"]
 param = "gain"
@@ -51,6 +50,7 @@ points = [
   { at = "31", value = 0.0 },
 ]
 
+# The hush where violas and cellos only tremble (5 to 8).
 [[score.lane]]
 voices = "all"
 param = "gain"

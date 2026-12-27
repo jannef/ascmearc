@@ -41,7 +41,6 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 from = "1"
 rest = 0
 
-# THE HUSHES, for the album (#4335): every voice comes up together where one or two parts play alone.
 [[score.lane]]    # two desks each, against the murmur of four
 voices = ["V1a", "V1b"]
 param = "gain"
@@ -65,6 +64,7 @@ points = [
   { at = "end", value = -4.0 },
 ]
 
+# THE HUSHES, for the album (#4335): every voice comes up together where one or two parts play alone.
 [[score.lane]]
 voices = "all"
 param = "gain"

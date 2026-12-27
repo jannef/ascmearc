@@ -54,7 +54,6 @@ step = "1/4"
 from = "1"
 rest = 4
 
-# THE HUSHES, the whole orchestra together
 [[score.lane]]    # six and six, as loud as the twelve
 voices = ["VcA", "VcB"]
 param = "gain"
@@ -65,6 +64,7 @@ points = [
   { at = "91", value = 0.0 },
 ]
 
+# THE HUSHES, the whole orchestra together
 [[score.lane]]
 voices = "all"
 param = "gain"
