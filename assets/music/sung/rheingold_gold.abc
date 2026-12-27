@@ -1,0 +1,480 @@
+%abc-2.1
+% What the three Rhinemaidens and Alberich sing in rheingold_gold.abc (Das Rheingold, WWV 86A, scene 1), its bars and
+% its clock: "Lugt, Schwestern! Die Weckerin lacht in den Grund", to the last "Weh!" after the theft.
+%
+% SOURCE: the full score that rheingold_gold.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
+%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("Schau't",
+%   "weihlich"). Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: nobody. No voice of rheingold_gold.abc has a sung line.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - at sounding pitch: three women's voices in the treble clef, Alberich, a bass-baritone, in the bass clef
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the
+%     firm start of the folds; a small word bound to the one before it goes without. ˈ stands before the syllable a
+%     word is stressed on, ˌ before a compound's second; small words that lean on the next have none
+%   - a consonant between two sung vowels begins the second syllable
+%   - the arcs, the accents and the dynamics are the print's; where it has none, none is written
+%   - no breath mark is printed. OURS are the !breath! marks, where a phrase ends and no rest is printed: the three
+%     together before "umfliessen" (39), "tanzend" (40) and "lache" (139); Wellgunde before "wer aus dem Rheingold" (88)
+%     and "will lieben" (114)
+%
+% HOW THEY SING, by the stage directions:
+%     1  the light has grown brighter from above, and kindles on the middle rock into a blinding golden shine ("ein
+%        zauberisch goldenes Licht bricht von hier durch das Wasser", a magic golden light breaks from here through
+%        the water)
+%    20  the three: "Die drei Rheintoechter zusammen das Riff anmuthig umschwimmend" (the three together, swimming
+%        gracefully round the rock)
+%    49  "Mit immer ausgelassenerer Lust umschwimmen die Maedchen das Riff. Die ganze Fluth flimmert in hellem
+%        Goldglanze" (the girls swim round the rock with ever wilder joy, the whole flood glitters with gold)
+%    51  Alberich: "Dessen Augen maechtig von dem Glanze angezogen, starr auf dem Golde haften" (his eyes, drawn
+%        mightily by the shine, are fixed on the gold)
+%   144  the three: "Sie schwimmen lachend im Glanze auf und ab" (they swim up and down in the shine, laughing)
+%   150  Alberich: "die Augen starr auf das Gold gerichtet, hat dem Geplauder der Schwestern wohl gelauscht" (his eyes
+%        fixed on the gold, has listened well to the sisters' chatter)
+%   160  Alberich: "furchtbar laut" (terribly loud)
+%   165  Alberich: "Wuethend springt er nach dem mittleren Riff hinueber und klettert nach dessen Spitze hinauf" (leaps
+%        over to the middle rock in fury and climbs to its top)
+%   167  the three: "Die Maedchen fahren kreischend aus einander und tauchen nach verschiedenen Seiten hinauf" (they
+%        fly apart shrieking and come up on different sides)
+%   174  Woglinde: "lachend" (laughing)
+%   175  Alberich: "gelangt mit einem letzten Satze zur Spitze" (reaches the top with a last leap)
+%   180  Alberich: "Er streckt die Hand nach dem Gold aus" (stretches his hand out for the gold)
+%   190  Alberich: "Er reisst mit furchtbarer Gewalt das Gold aus dem Riffe, und stuerzt dann hastig in die Tiefe" (tears
+%        the gold from the rock with terrible force, then plunges into the deep); thick night falls, and the girls
+%        dive after the robber
+%   200  "Die Fluth faellt mit ihnen nach der Tiefe hinab" (the flood falls with them into the deep)
+%
+% PROOFREADING: read twice from the scan by one reader, notes and words; every note has its syllable, by machine, and
+%   what sounds was set against the typed pages the same way.
+X:1
+T:Das Rheingold, scene 1 - The gold and its theft: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plate 20800 (BSB 2 Mus.pr. 2859-1), pages 46-77
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:9/8
+L:1/8
+Q:3/8=60
+I:propagate-accidentals octave
+K:C
+V:Woglinde name="Woglinde"
+V:Wellgunde name="Wellgunde"
+V:Flosshilde name="Flosshilde"
+V:Alberich name="Alberich"
+%
+[V:Woglinde] % Woglinde
+z9 | z9 | z9 | z2z d2z B2G | % bar 4
+w:  |  |  | Lugt, Schwes- tern! |
+w:  |  |  | ˈlukt ˈʃvɛs- tərn |
+z2D G3/G/G BGB | d3 z2z z2z | z9 | z9 | % bar 8
+w: die We- cke- rin lacht in den | Grund. |  |  |
+w: di ˈvɛ- kə- rɪn ˈlaxt ʔɪn den | ˈɡrʊnt |  |  |
+z9 | z9 | z9 | z9 | % bar 12
+z9 | z9 | z9 | z2z zGB e2d | % bar 16
+w:  |  |  | Durch die Flu- then |
+w:  |  |  | dʊrç di ˈflu- tən |
+B2z G2B d3/B/d | g9 | z9 | z9 | % bar 20
+w: hin fliesst sein strah- len- der | Stern! |  |  |
+w: ˈhɪn ˈflist zae̯n ˈʃtra- lən- dər | ˈʃtɛrn |  |  |
+z9 | z9 | !f!g3/e/f g3 e2z | g3/e/f g3 e2z | % bar 24
+w:  |  | Hei- a ja- hei- a! | hei- a ja- hei- a! |
+w:  |  | ˈhae̯- a ja ˈhae̯- a | ˈhae̯- a ja ˈhae̯- a |
+g3/e/c Gcd e3/c/e | g3- g2z z2z | !ff!a6 g2z | a6 g2z | % bar 28
+w: wal- la- la la la la lei- a ja- | hei! _ | Rhein- gold! | Rhein- gold! |
+w: ˈva- la la la la la ˈlae̯- a ja | ˈhae̯ _ | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
+g3/f/e d3- dzc | G3/c/d e2g d2z | g3/f/e d3- dzc | G3/c/d ege d2z | % bar 32
+w: Leuch- ten- de Lust, _ wie | lach'st du so hell und hehr! | Glü- hen- der Glanz _ ent- | gleis- set dir weih- lich im Wag! |
+w: ˈlɔø̯ç- tən- də ˈlʊst _ vi | ˈlaxst du zo ˈhɛl ʊnt ˈher | ˈɡly- ən- dər ˈɡlants _ ʔɛnt- | ˈɡlae̯- sət dir ˈvae̯- lɪç ʔɪm ˈvak |
+G3/c/d e3- e2z | G3/c/e g3 e2z | e2c B3- B2z | e2c B3- B2z | % bar 36
+w: hei- a ja- hei! _ | hei- a ja- hei- a! | Wa- che Freund! _ | wa- che froh! _ |
+w: ˈhae̯- a ja ˈhae̯ _ | ˈhae̯- a ja ˈhae̯- a | ˈva- xə ˈfrɔø̯nt _ | ˈva- xə ˈfro _ |
+(c3/d/e e3- e2d | e3/d/c d2)z G3/A/B | c2z G3/c/d e2!breath!c | G3/c/d e2d !breath!c3/d/e | % bar 40
+w: Won- ni- ge Spie- _ le | spen- den wir dir: flim- mert der | Fluss, flam- met die Fluth, um- | flies- sen wir tau- chend, tan- zend und |
+w: ˈvɔ- nɪ- ɡə ˈʃpi- _ lə | ˈʃpɛn- dən vir ˈdir ˈflɪ- mərt der | ˈflʊs ˈfla- mət di ˈflut ʔʊm- | ˈfli- sən vir ˈtʰao̯- xənt ˈtʰan- tsənt ʔʊnt |
+g3/e/f g3/e/f g3/e/f | g3- g2z z2z | !ff!a6 g2z | a6 g2z | % bar 44
+w: sin- gend im se- li- gen Ba- de dein | Bett! _ | Rhein- gold! | Rhein- gold! |
+w: ˈzɪŋ- ənt ʔɪm ˈze- lɪ- ɡən ˈba- də dae̯n | ˈbɛt _ | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
+g3/e/f g3 e2z | g3/e/f g3 e2z | G3/c/d e3/c/e g3/e/g | c'6 z2z | % bar 48
+w: hei- a ja hei- a! | hei- a ja hei- a! | Wal- la la la la la lei- a ja- | hei! |
+w: ˈhae̯- a ja ˈhae̯- a | ˈhae̯- a ja ˈhae̯- a | ˈva- la la la la la ˈlae̯- a ja- | ˈhae̯ |
+z9 | z9 | z9 | z9 | % bar 52
+z9 | z9 | z9 | z9 | % bar 56
+z9 | z9 | cA3/_B/ c3- cAf | e3- ezz G2G | % bar 60
+w:  |  | Wo bist du Rau- _ her denn | heim, _ dass vom |
+w:  |  | ˈvo bɪst du ˈrao̯- _ ər dɛn | ˈhae̯m _ das fɔm |
+d3 c3 dcG | A3 z3 z3 | z9 | z9 | % bar 64
+w: Rhein- gold nicht du ge- | hört? |  |  |
+w: ˈrae̯n- ɡɔlt nɪçt du ɡə- | ˈhørt |  |  |
+z2z z2z zEE | G2c c3- c2G | edc d3- dzG | c3- c2G e3/d/c | % bar 68
+w: Von der | Was- ser- tie- _ fe | won- ni- gem Stern, _ der | hehr _ die Wo- gen durch- |
+w: fɔn der | ˈva- sər- ˈtʰi- _ fə | ˈvɔ- nɪ- ɡəm ˈʃtɛrn _ der | ˈher _ di ˈvo- ɡən dʊrç- |
+g3- g2z z2z | (d2e e3 d2)d | (d3/B/e e3 d2)z | d2g g3- gBc | % bar 72
+w: hellt? _ | Sieh, wie se- lig im | Glan- ze wir glei- ten! | Willst du Ban- _ ger in |
+w: ˈhɛlt _ | ˈzi vi ˈze- lɪç ʔɪm | ˈɡlan- tsə vir ˈɡlae̯- tən | vɪlst du ˈbaŋ- _ ər ʔɪn |
+d2g g3 Bzd | e3- e2G c3/d/e | g6 z2z | z2B/d/ g6- | % bar 76
+w: ihm dich ba- den, so | schwimm _ und schwel- ge mit | uns! | Wa- la- la |
+w: ˈʔim dɪç ˈba- dən zo | ˈʃvɪm _ ʔʊnt ˈʃvɛl- ɡə mɪt | ˈʔʊns | va- la- ˈla |
+g2B/d/ gBd gzB/d/ | g3- gzB/d/ gBd | g6 z2z | z9 | % bar 80
+w: _ la la lei- a la lei! wal- la | la _ la- la lei- a ja- | hei! |  |
+w: _ la la ˈlae̯- a la ˈlae̯ va- la | ˈla _ la- la ˈlae̯- a ja- | ˈhae̯ |  |
+z9 | z2z z2z z2B | B2^c B3- B2z | ^c3- c^GA B2z | % bar 84
+w:  | Des | Gol- des Schmuck _ | schmäh’- _ te er nicht, |
+w:  | dɛs | ˈɡɔl- dəs ˈʃmʊk _ | ˈʃmɛ- _ tə ʔer ˈnɪçt |
+e3- e^d^c BE3/c/ | ^c6 B2z | z9 | z9 | % bar 88
+w: wüss- _ te er all sei- ne | Wun- der. |  |  |
+w: ˈvʏs- _ tə ʔer ˈʔal zae̯- nə | ˈvʊn- dər |  |  |
+z9 | z9 | z9 | z9 | % bar 92
+z9 | z9 | z9 | z9 | % bar 96
+z9 | z9 | z9 | z9 | % bar 100
+z9 | z9 | z9 | [M:4/4][Q:1/4=52 "Zurueckhaltend"]z4 G2 GG | % bar 104
+w:  |  |  | Nur wer der |
+w:  |  |  | nur ver der |
+[Q:1/4=46 "Etwas langsam"]_e3d c2 zG | _A4 G2 GG | _e3d c2 z_A | _B2 zG c3c | % bar 108
+w: Min- ne Macht ent- | sagt, nur wer der | Lie- be Lust ver- | jagt, nur der er- |
+w: ˈmɪ- nə ˈmaxt ʔɛnt- | ˈzakt nur ver der | ˈli- bə ˈlʊst fɛr- | ˈjakt nur der ʔɛr- |
+c2 c3/c/ _e2 cz/c/ | e3(c/A/) ^F2- (3:2:3FGA | [M:9/8][Q:3/8=60 "Voriges Zeitmaass"]B3 z2z z2z | z9 | % bar 112
+w: zielt sich den Zau- ber, zum | Reif zu _ zwin- _ gen das | Gold. |  |
+w: ˈtsilt zɪç den ˈtsao̯- bər tsʊm | ˈrae̯f tsu _ ˈtsvɪŋ- _ ən das | ˈɡɔlt |  |
+z9 | z9 | z9 | z9 | % bar 116
+z2z z2d e3/d/d | g3 z2B B3/c/d | _e3 z2z !crescendo(!=e3!crescendo)! | !accent!e2A c3 ABc | % bar 120
+w: Am we- nig- sten | er, der lü- ster- ne | Alp; vor | Lie- bes- gier möcht’ er ver- |
+w: ʔam ˈve- nɪç- stən | ˈʔer der ˈlʏs- tər- nə | ˈʔalp for | ˈli- bəs- ɡir mœçt ʔer fɛr- |
+d3 z2z z2z | z9 | z9 | z9 | % bar 124
+w: geh’n. |  |  |  |
+w: ˈɡen |  |  |  |
+z9 | z9 | z9 | z9 | % bar 128
+z9 | [K:E]z2A/c/ e3- ezA/c/ | eAc e3- ezz | g6 f2e | % bar 132
+w:  | Wal- la- la! _ Wal- la- | lei- a la- la! _ | Lieb- lich- ster |
+w:  | ˈva- la- la _ va- la- | ˈlae̯- a la- la _ | ˈlip- lɪç- stər |
+e6 B2z | z2z e3- e3/d/c | f3- f2z zBB | c2c e3- edc | % bar 136
+w: Al- be! | lach’st _ du nicht | auch? _ In des | Gol- des Schei- _ ne wie |
+w: ˈal- bə | ˈlaxst _ du nɪçt | ˈʔao̯x _ ʔɪn dɛs | ˈɡɔl- dəs ˈʃae̯- _ nə vi |
+B3/g/f e3- ezB | c3 e3- edc | !breath!B3/e/f g3- g2z | a3/c/=d e3 c2z | % bar 140
+w: leuch- test du schön! _ O | komm, Lieb- _ li- cher, | la- che mit uns! _ | Hei- a ja- hei- a! |
+w: ˈlɔø̯ç- təst du ˈʃøn _ ʔo | kʰɔm ˈlip- _ lɪ- çər | ˈla- xə mɪt ˈʔʊns _ | ˈhae̯- a ja- ˈhae̯- a |
+a3/=c/=d e3 c2z | [K:C]g3/g/g gef geg | c'6- c'2z | z9 | % bar 144
+w: hei- a ja- hei- a! | Wal- la la- la- la- la- lei- a- ja | hei! _ |  |
+w: ˈhae̯- a ja- ˈhae̯- a | ˈva- la la- la- la- la- ˈlae̯- a- ja | ˈhae̯ _ |  |
+z9 | z9 | z9 | z9 | % bar 148
+z9 | z9 | z9 | z9 | % bar 152
+z9 | z9 | z9 | z9 | % bar 156
+z9 | [M:4/4][Q:1/4=50 "Etwas langsam"]z8 | [M:6/8][K:Eb][Q:3/8=60 "Voriges Zeitmaass"]z6 | z6 | % bar 160
+z6 | z6 | z6 | z6 | % bar 164
+z6 | z6 | (!f!=a2c) (a2c) | =a3/c/d e2z | % bar 168
+w:  |  | Hei- a! hei- a! | hei- a- ja- hei! |
+w:  |  | ˈhae̯- a ˈhae̯- a | ˈhae̯- a- ja- ˈhae̯ |
+g2e dzd | g3/f/e dzd/d/ | f2d f3 | fd3/=e/ fzf | % bar 172
+w: Ret- tet euch! es | ra- set der Alp; in den | Was- sern sprüht’s | wo- hin er springt: die |
+w: ˈrɛ- tət ʔɔø̯ç ʔɛs | ˈra- zət dɛr ˈʔalp ʔɪn dɛn | ˈva- sərn ˈʃpryts | vo- ˈhɪn ʔɛr ˈʃprɪŋt di |
+g2e Be3/g/ | a2z z2z | _g3/g/g geg | c'3- c'zz | % bar 176
+w: Min- ne macht ihn ver- | rückt! | ha ha ha ha ha ha | ha! _ |
+w: ˈmɪ- nə ˈmaxt ʔin fɛr- | ˈrʏkt | ha ha ha ha ha ha | ha _ |
+[M:9/8]z9 | z9 | z9 | z9 | % bar 180
+z9 | z9 | z9 | z9 | % bar 184
+z9 | z9 | z9 | z9 | % bar 188
+[M:4/4][Q:1/4=46 "Langsam"]z8 | [M:9/8][Q:3/8=96 "Sehr schnell"]z9 | z9 | z9 | % bar 192
+z9 | z9 | z9 | z2z f3- f2d | % bar 196
+w:  |  |  | Hül- _ fe! |
+w:  |  |  | ˈhʏl- _ fə |
+a6 f2z | a6 z2z | =b6 z2z | z9 |] % bar 200
+w: Hül- fe! | Weh! | Weh! |  |
+w: ˈhʏl- fə | ˈve | ˈve |  |
+[V:Wellgunde] % Wellgunde
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | zGB d2B G3 | % bar 8
+w:  |  |  | Durch den grü- nen Schwall |
+w:  |  |  | dʊrç den ˈɡry- nən ˈʃval |
+z2D G3/G/G BGB | {e}d3 z2z z2z | z9 | z9 | % bar 12
+w: den won- ni- gen Schlä- fer sie | grüsst. |  |  |
+w: den ˈvɔ- nɪ- ɡən ˈʃlɛ- fər zi | ˈɡryst |  |  |
+z9 | z2z z2z (ed)D | B3 GzD (GA)B | d3 z2z z2z | % bar 16
+w:  | Schau't, _ er | läch- elt in lich- _ tem | Schein. |
+w:  | ˈʃao̯t _ ʔer | ˈlɛ- çəlt ʔɪn ˈlɪç- _ təm | ˈʃae̯n |
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | !f!e3/c/d e3 c2z | e3/c/d e3 c2z | % bar 24
+w:  |  | Hei- a ja- hei- a! | hei- a ja- hei- a! |
+w:  |  | ˈhae̯- a ja ˈhae̯- a | ˈhae̯- a ja ˈhae̯- a |
+e3/c/G EGG c3/G/c | e3- e2z z2z | !ff!f6 e2z | f6 e2z | % bar 28
+w: wal- la- la la la la lei- a ja- | hei! _ | Rhein- gold! | Rhein- gold! |
+w: ˈva- la la la la la ˈlae̯- a ja | ˈhae̯ _ | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
+e3/d/c G3- GzG | E3/G/G c2e B2z | e3/d/c G3- GzG | E3/G/G cec B2z | % bar 32
+w: Leuch- ten- de Lust, _ wie | lach'st du so hell und hehr! | Glü- hen- der Glanz _ ent- | gleis- set dir weih- lich im Wag! |
+w: ˈlɔø̯ç- tən- də ˈlʊst _ vi | ˈlaxst du zo ˈhɛl ʊnt ˈher | ˈɡly- ən- dər ˈɡlants _ ʔɛnt- | ˈɡlae̯- sət dir ˈvae̯- lɪç ʔɪm ˈvak |
+E3/G/G c3- c2z | E3/G/c e3 c2z | c2A ^G3- G2z | c2A ^G3- G2z | % bar 36
+w: hei- a ja- hei! _ | hei- a ja- hei- a! | Wa- che Freund! _ | wa- che froh! _ |
+w: ˈhae̯- a ja ˈhae̯ _ | ˈhae̯- a ja ˈhae̯- a | ˈva- xə ˈfrɔø̯nt _ | ˈva- xə ˈfro _ |
+(G3/G/c c3- c2c | c3/A/^F B2)z G3/A/G | G2z E3/G/G c2!breath!G | E3/G/G c2G !breath!G3/G/c | % bar 40
+w: Won- ni- ge Spie- _ le | spen- den wir dir: flim- mert der | Fluss, flam- met die Fluth, um- | flies- sen wir tau- chend, tan- zend und |
+w: ˈvɔ- nɪ- ɡə ˈʃpi- _ lə | ˈʃpɛn- dən vir ˈdir ˈflɪ- mərt der | ˈflʊs ˈfla- mət di ˈflut ʔʊm- | ˈfli- sən vir ˈtʰao̯- xənt ˈtʰan- tsənt ʔʊnt |
+e3/c/d e3/c/d e3/c/d | e3- e2z z2z | !ff!f6 e2z | f6 e2z | % bar 44
+w: sin- gend im se- li- gen Ba- de dein | Bett! _ | Rhein- gold! | Rhein- gold! |
+w: ˈzɪŋ- ənt ʔɪm ˈze- lɪ- ɡən ˈba- də dae̯n | ˈbɛt _ | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
+e3/c/d e3 c2z | e3/c/d e3 c2z | E3/G/G c3/G/c e3/c/e | g6 z2z | % bar 48
+w: hei- a ja hei- a! | hei- a ja hei- a! | Wal- la la la la la lei- a ja- | hei! |
+w: ˈhae̯- a ja ˈhae̯- a | ˈhae̯- a ja ˈhae̯- a | ˈva- la la la la la ˈlae̯- a ja- | ˈhae̯ |
+z9 | z9 | z9 | z9 | % bar 52
+z9 | z9 | z9 | z9 | % bar 56
+z9 | z9 | AF3/G/ A3- AFA | _B3- Bzz E2E | % bar 60
+w:  |  | Wo bist du Rau- _ her denn | heim, _ dass vom |
+w:  |  | ˈvo bɪst du ˈrao̯- _ ər dɛn | ˈhae̯m _ das fɔm |
+_B3 G3 BGG | E3 z2e ^c2E | A3- AEE A2A | c3 B2z z2B | % bar 64
+w: Rhein- gold nicht du ge- | hört? Nicht weiss der | Alp _ von des Gol- des | Au- ge, das |
+w: ˈrae̯n- ɡɔlt nɪçt du ɡə- | ˈhørt nɪçt ˈvae̯s der | ˈʔalp _ fɔn dɛs ˈɡɔl- dəs | ˈʔao̯- ɡə das |
+c2A e2c B2z | z9 | z9 | z9 | % bar 68
+w: wech- selnd wacht und schläft? |  |  |  |
+w: ˈvɛk- səlnt ˈvaxt ʔʊnt ˈʃlɛft |  |  |  |
+z9 | (B2B c3 A2)A | (B3/G/B c3 A2)z | B2d d3- dGA | % bar 72
+w:  | Sieh, wie se- lig im | Glan- ze wir glei- ten! | Willst du Ban- _ ger in |
+w:  | ˈzi vi ˈze- lɪç ʔɪm | ˈɡlan- tsə vir ˈɡlae̯- tən | vɪlst du ˈbaŋ- _ ər ʔɪn |
+B2d d3 GzB | c3- c2E G3/G/c | e6 z2z | z2G/B/ d6- | % bar 76
+w: ihm dich ba- den, so | schwimm _ und schwel- ge mit | uns! | Wa- la- la |
+w: ˈʔim dɪç ˈba- dən zo | ˈʃvɪm _ ʔʊnt ˈʃvɛl- ɡə mɪt | ˈʔʊns | va- la- ˈla |
+d2G/B/ dGB dzG/B/ | d3- dzG/B/ dGB | d6 z2z | z9 | % bar 80
+w: _ la la lei- a la lei! wal- la | la _ la- la lei- a ja- | hei! |  |
+w: _ la la ˈlae̯- a la ˈlae̯ va- la | ˈla _ la- la ˈlae̯- a ja- | ˈhae̯ |  |
+z9 | z9 | z9 | z9 | % bar 84
+z9 | z2z z2z z2B | e3 ^c3- cA^G | ^F^GA B2E !breath!cBA | % bar 88
+w:  | Der | Welt Er- _ be ge- | wän- ne zu ei- gen, wer aus dem |
+w:  | der | ˈvɛlt ˈʔɛr- _ bə ɡə- | ˈvɛ- nə tsu ˈʔae̯- ɡən ver ˈʔao̯s dem |
+e3 c3 ^FAc | !wedge!ezG A3- A^GA | cB3/c/ d3 z2z | z9 | % bar 92
+w: Rhein- gold schü- fe den | Ring, der maass- _ lo- se | Macht ihm ver- lieh’. |  |
+w: ˈrae̯n- ɡɔlt ˈʃy- fə den | ˈrɪŋ der ˈmas- _ lo- zə | ˈmaxt ʔim fɛr- ˈli |  |
+z9 | z9 | z9 | z9 | % bar 96
+z9 | z2z z2z z2^d | e2^G B3 Ez^F | ^G3/A/B ^c3 z2z | % bar 100
+w:  | Du | klüg’- ste Schwe- ster, ver- | klag’st du uns wohl? |
+w:  | du | ˈklyk- stə ˈʃvɛs- tər fɛr- | ˈklakst du ʔʊns ˈvol |
+e3 ^c2A ^F2z | e3 ^c2A ^F2A | e2c A3- ABc | [M:4/4]d2 z2 z4 | % bar 104
+w: Weisst du denn nicht, | wem nur al- lein das | Gold zu schmie- _ den ver- | gönnt? |
+w: ˈvae̯st du dɛn ˈnɪçt | vem nur ʔa- ˈlae̯n das | ˈɡɔlt tsu ˈʃmi- _ dən fɛr- | ˈɡœnt |
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | [M:9/8]z9 | z2B ^f2e ^dAB | % bar 112
+w:  |  |  | Wohl si- cher sind wir und |
+w:  |  |  | vol ˈzɪ- çər zɪnt vir ʔʊnt |
+^c2A ^F2z ^GAB | d6 !breath!c3 | B6 A2z | c3- cAG ^FAc | % bar 116
+w: sor- gen- frei, denn was nur | lebt, will | lie- ben, | mei- _ den will kei- ner die |
+w: ˈzɔr- ɡən- frae̯ dɛn vas nur | ˈlept vɪl | ˈli- bən | ˈmae̯- _ dən vɪl ˈkʰae̯- nər di |
+e3 ^Fzz z2z | z9 | z9 | z9 | % bar 120
+w: Min- ne. |  |  |  |
+w: ˈmɪ- nə |  |  |  |
+z9 | z9 | z9 | z9 | % bar 124
+z2z z2z z2G | e2B Gz^F/G/ A2B | c3 z2A ^f2^d | e3 B2z g2e | % bar 128
+w: Ein | Schwe- fel- brand in der Wo- gen | Schwall; vor Zorn der | Lie- be zischt er |
+w: ʔae̯n | ˈʃve- fəl- brant ʔɪn der ˈvo- ɡən | ʃval for ˈtsɔrn der | ˈli- bə ˈtsɪʃt ʔer |
+!crescendo(!^d6-!crescendo)! d2z | [K:E]z2E/A/ c3- czE/A/ | cEA c3- czz | e6 B2B | % bar 132
+w: laut! _ | Wal- la- la! _ Wal- la- | lei- a la- la! _ | Lieb- lich- ster |
+w: ˈlao̯t _ | ˈva- la- la _ va- la- | ˈlae̯- a la- la _ | ˈlip- lɪç- stər |
+B6 G2z | z2z c3- c3/A/A | A3- A2z zAA | A2A c3- cBA | % bar 136
+w: Al- be! | lach’st _ du nicht | auch? _ In des | Gol- des Schei- _ ne wie |
+w: ˈal- bə | ˈlaxst _ du nɪçt | ˈʔao̯x _ ʔɪn dɛs | ˈɡɔl- dəs ˈʃae̯- _ nə vi |
+G3/e/B B3- BzG | A3 c3- cBA | !breath!G3/B/B e3- e2z | e3/A/B c3 A2z | % bar 140
+w: leuch- test du schön! _ O | komm, Lieb- _ li- cher, | la- che mit uns! _ | Hei- a ja- hei- a! |
+w: ˈlɔø̯ç- təst du ˈʃøn _ ʔo | kʰɔm ˈlip- _ lɪ- çər | ˈla- xə mɪt ˈʔʊns _ | ˈhae̯- a ja- ˈhae̯- a |
+e3/A/B =c3 A2z | [K:C]e3/e/e ecd ece | g6- g2z | z9 | % bar 144
+w: hei- a ja- hei- a! | Wal- la la- la- la- la- lei- a- ja | hei! _ |  |
+w: ˈhae̯- a ja- ˈhae̯- a | ˈva- la la- la- la- la- ˈlae̯- a- ja | ˈhae̯ _ |  |
+z9 | z9 | z9 | z9 | % bar 148
+z9 | z9 | z9 | z9 | % bar 152
+z9 | z9 | z9 | z9 | % bar 156
+z9 | [M:4/4]z8 | [M:6/8][K:Eb]z6 | z6 | % bar 160
+z6 | z6 | z6 | z6 | % bar 164
+z6 | z6 | !f!e2=A e2A | e3/=A/c c2z | % bar 168
+w:  |  | Hei- a! hei- a! | hei- a- ja- hei! |
+w:  |  | ˈhae̯- a ˈhae̯- a | ˈhae̯- a- ja- ˈhae̯ |
+e2c =BzB | e3/d/c =BzB/B/ | d2=A d3 | dd3/d/ dze | % bar 172
+w: Ret- tet euch! es | ra- set der Alp; in den | Was- sern sprüht’s | wo- hin er springt: die |
+w: ˈrɛ- tət ʔɔø̯ç ʔɛs | ˈra- zət dɛr ˈʔalp ʔɪn dɛn | ˈva- sərn ˈʃpryts | vo- ˈhɪn ʔɛr ˈʃprɪŋt di |
+e2B GB3/e/ | e2z z2z | e3/e/e e_ge | _g3- gzz | % bar 176
+w: Min- ne macht ihn ver- | rückt! | ha ha ha ha ha ha | ha! _ |
+w: ˈmɪ- nə ˈmaxt ʔin fɛr- | ˈrʏkt | ha ha ha ha ha ha | ha _ |
+[M:9/8]z9 | z9 | z9 | z9 | % bar 180
+z9 | z9 | z9 | z9 | % bar 184
+z9 | z9 | z9 | z9 | % bar 188
+[M:4/4]z8 | [M:9/8]z9 | z9 | z9 | % bar 192
+z9 | z9 | z2z z2z f3/f/f | d2z z2z z2z | % bar 196
+w:  |  | Ret- tet das | Gold! |
+w:  |  | ˈrɛ- tət das | ˈɡɔlt |
+f6 d2z | f6 z2z | a6 z2z | z9 |] % bar 200
+w: Hül- fe! | Weh! | Weh! |  |
+w: ˈhʏl- fə | ˈve | ˈve |  |
+[V:Flosshilde] % Flosshilde
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | z9 | % bar 8
+z9 | z9 | z9 | z2z zB2 AGB, | % bar 12
+w:  |  |  | Jetzt küsst sie sein |
+w:  |  |  | ˈjɛtst ˈkʰʏst zi zae̯n |
+E3 Dzz B,DG | A3 Gzz z2z | z9 | z9 | % bar 16
+w: Au- ge, dass er es | öff'- ne. |  |  |
+w: ˈʔao̯- ɡə das ʔer ʔɛs | ˈʔœf- nə |  |  |
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | !f!c3/G/G c3 G2z | c3/G/G c3 G2z | % bar 24
+w:  |  | Hei- a ja- hei- a! | hei- a ja- hei- a! |
+w:  |  | ˈhae̯- a ja ˈhae̯- a | ˈhae̯- a ja ˈhae̯- a |
+c3/G/E CEF G3/E/G | c3- c2z z2z | !ff!B6 c2z | B6 c2z | % bar 28
+w: wal- la- la la la la lei- a ja- | hei! _ | Rhein- gold! | Rhein- gold! |
+w: ˈva- la la la la la ˈlae̯- a ja | ˈhae̯ _ | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
+G3/G/G G3- GzE | C3/E/G G2G G2z | G3/G/G G3- GzE | C3/E/G GcG G2z | % bar 32
+w: Leuch- ten- de Lust, _ wie | lach'st du so hell und hehr! | Glü- hen- der Glanz _ ent- | gleis- set dir weih- lich im Wag! |
+w: ˈlɔø̯ç- tən- də ˈlʊst _ vi | ˈlaxst du zo ˈhɛl ʊnt ˈher | ˈɡly- ən- dər ˈɡlants _ ʔɛnt- | ˈɡlae̯- sət dir ˈvae̯- lɪç ʔɪm ˈvak |
+C3/E/F G3- G2z | C3/E/G c3 G2z | E2E E3- E2z | E2E E3- E2z | % bar 36
+w: hei- a ja- hei! _ | hei- a ja- hei- a! | Wa- che Freund! _ | wa- che froh! _ |
+w: ˈhae̯- a ja ˈhae̯ _ | ˈhae̯- a ja ˈhae̯- a | ˈva- xə ˈfrɔø̯nt _ | ˈva- xə ˈfro _ |
+(E3/G/G ^F3- F2F | ^F3/F/A G2)z =F3/F/F | E2z C3/E/F G2!breath!E | C3/E/F G2F !breath!E3/F/G | % bar 40
+w: Won- ni- ge Spie- _ le | spen- den wir dir: flim- mert der | Fluss, flam- met die Fluth, um- | flies- sen wir tau- chend, tan- zend und |
+w: ˈvɔ- nɪ- ɡə ˈʃpi- _ lə | ˈʃpɛn- dən vir ˈdir ˈflɪ- mərt der | ˈflʊs ˈfla- mət di ˈflut ʔʊm- | ˈfli- sən vir ˈtʰao̯- xənt ˈtʰan- tsənt ʔʊnt |
+c3/G/G c3/G/G c3/G/G | c3- c2z z2z | !ff!B6 c2z | B6 c2z | % bar 44
+w: sin- gend im se- li- gen Ba- de dein | Bett! _ | Rhein- gold! | Rhein- gold! |
+w: ˈzɪŋ- ənt ʔɪm ˈze- lɪ- ɡən ˈba- də dae̯n | ˈbɛt _ | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
+c3/G/G c3 G2z | c3/G/G c3 G2z | C3/E/F G3/E/G c3/G/c | e6 z2z | % bar 48
+w: hei- a ja hei- a! | hei- a ja hei- a! | Wa- la la la la la lei- a ja- | hei! |
+w: ˈhae̯- a ja ˈhae̯- a | ˈhae̯- a ja ˈhae̯- a | ˈva- la la la la la ˈlae̯- a ja- | ˈhae̯ |
+z9 | z9 | z9 | z9 | % bar 52
+z9 | z9 | z9 | z9 | % bar 56
+z9 | z9 | FF3/F/ F3- FAF | G3- Gzz C2C | % bar 60
+w:  |  | Wo bist du Rau- _ her denn | heim, _ dass vom |
+w:  |  | ˈvo bɪst du ˈrao̯- _ ər dɛn | ˈhae̯m _ das fɔm |
+E3 E3 EEE | ^C3 z3 z3 | z9 | z9 | % bar 64
+w: Rhein- gold nicht du ge- | hört? |  |  |
+w: ˈrae̯n- ɡɔlt nɪçt du ɡə- | ˈhørt |  |  |
+z9 | z9 | z9 | z9 | % bar 68
+z9 | (G2G ^F3 F2)F | (G3/D/G ^F3 F2)z | G2B B3- BGG | % bar 72
+w:  | Sieh, wie se- lig im | Glan- ze wir glei- ten! | Willst du Ban- _ ger in |
+w:  | ˈzi vi ˈze- lɪç ʔɪm | ˈɡlan- tsə vir ˈɡlae̯- tən | vɪlst du ˈbaŋ- _ ər ʔɪn |
+G2B B3 GzG | G3- G2C E3/G/G | c6 z2z | z2D/G/ B6- | % bar 76
+w: ihm dich ba- den, so | schwimm _ und schwel- ge mit | uns! | Wa- la- la |
+w: ˈʔim dɪç ˈba- dən zo | ˈʃvɪm _ ʔʊnt ˈʃvɛl- ɡə mɪt | ˈʔʊns | va- la- ˈla |
+B2D/G/ BDG BzD/G/ | B3- BzD/G/ BDG | B6 z2z | z9 | % bar 80
+w: _ la la lei- a la lei! wal- la | la _ la- la lei- a ja- | hei! |  |
+w: _ la la ˈlae̯- a la ˈlae̯ va- la | ˈla _ la- la ˈlae̯- a ja- | ˈhae̯ |  |
+z9 | z9 | z9 | z9 | % bar 84
+z9 | z9 | z9 | z9 | % bar 88
+z9 | z9 | z2z z2z z2F | F2F FFz/E/ E2F | % bar 92
+w:  |  | Der | Va- ter sagt’ es, und uns be- |
+w:  |  | der | ˈfa- tər ˈzakt ʔɛs ʔʊnt ˈʔʊns bə- |
+F3 E2z F2F | ^F3 FzF G2G | _A3 z2z A2A | A3 AzA ^A3/A/A | % bar 96
+w: fahl er klug zu | hü- ten den kla- ren | Hort, dass kein | Fal- scher der Fluth ihn ent- |
+w: ˈfal ʔer ˈkluk tsu | ˈhy- tən den ˈkla- rən | ˈhɔrt das kae̯n | ˈfal- ʃər der ˈflut ʔin ʔɛnt- |
+B6 B,z!p!B | czA A3/A/^F ^d2z | z9 | z9 | % bar 100
+w: füh- re: drum | schweigt, ihr schwat- zen- des Heer! |  |  |
+w: ˈfy- rə drʊm | ˈʃvae̯kt ʔir ˈʃvat- sən- dəs ˈher |  |  |
+z9 | z9 | z9 | [M:4/4]z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | [M:9/8]z9 | z9 | % bar 112
+z9 | z9 | z9 | z9 | % bar 116
+z9 | z9 | z9 | z9 | % bar 120
+z2z z2z B3 | B2e ezA ^GAB | c3 zAA (Bc)d | !crescendo(!_e3-!crescendo)! e2z =e3/d/A | % bar 124
+w: Nicht | fürcht’ ich den, wie ich ihn er- | fand: sei- ner Min- _ ne | Brunst _ brann- te fast |
+w: nɪçt | ˈfʏrçt ʔɪç ˈden vi ʔɪç ʔin ʔɛr- | ˈfant ˈzae̯- nər ˈmɪ- _ nə | ˈbrʊnst _ ˈbran- tə fast |
+B2z z2z z2z | z9 | z9 | z9 | % bar 128
+w: mich. |  |  |  |
+w: ˈmɪç |  |  |  |
+z9 | [K:E]z2C/E/ A3- AzC/E/ | ACE A3- Azz | B6 A2G | % bar 132
+w:  | Wal- la- la! _ Wal- la- | lei- a la- la! _ | Lieb- lich- ster |
+w:  | ˈva- la- la _ va- la- | ˈlae̯- a la- la _ | ˈlip- lɪç- stər |
+G6 E2z | z2z A3- A3/F/E | D3- D2z zDD | E2E A3- AEE | % bar 136
+w: Al- be! | lach’st _ du nicht | auch? _ In des | Gol- des Schei- _ ne wie |
+w: ˈal- bə | ˈlaxst _ du nɪçt | ˈʔao̯x _ ʔɪn dɛs | ˈɡɔl- dəs ˈʃae̯- _ nə vi |
+E3/B/A G3- GzE | E3 A3- AEE | !breath!E3/G/A B3- B2z | c3/A/A A3 E2z | % bar 140
+w: leuch- test du schön! _ O | komm, Lieb- _ li- cher, | la- che mit uns! _ | Hei- a ja- hei- a! |
+w: ˈlɔø̯ç- təst du ˈʃøn _ ʔo | kʰɔm ˈlip- _ lɪ- çər | ˈla- xə mɪt ˈʔʊns _ | ˈhae̯- a ja- ˈhae̯- a |
+=c3/A/B c3 A2z | [K:C]c3/c/c ccc cGc | e6- e2z | z9 | % bar 144
+w: hei- a ja- hei- a! | Wal- la la- la- la- la- lei- a- ja | hei! _ |  |
+w: ˈhae̯- a ja- ˈhae̯- a | ˈva- la la- la- la- la- ˈlae̯- a- ja | ˈhae̯ _ |  |
+z9 | z9 | z9 | z9 | % bar 148
+z9 | z9 | z9 | z9 | % bar 152
+z9 | z9 | z9 | z9 | % bar 156
+z9 | [M:4/4]z8 | [M:6/8][K:Eb]z6 | z6 | % bar 160
+z6 | z6 | z6 | z6 | % bar 164
+z6 | z6 | !f!c2E c2E | c3/E/^F =A2z | % bar 168
+w:  |  | Hei- a! hei- a! | hei- a- ja- hei! |
+w:  |  | ˈhae̯- a ˈhae̯- a | ˈhae̯- a- ja- ˈhae̯ |
+z2z d3/=B/G | z2c dFz | z2F A3 | AF3/G/ Az=A | % bar 172
+w: Ret- tet euch! | Er ra- set! | Es sprüht | wo- hin er springt: die |
+w: ˈrɛ- tət ʔɔø̯ç | ʔɛr ˈra- zət | ʔɛs ˈʃpryt | vo- ˈhɪn ʔɛr ˈʃprɪŋt di |
+B2G EG3/B/ | _c2z z2z | c3/c/c ccc | e3- ezz | % bar 176
+w: Min- ne macht ihn ver- | rückt! | ha ha ha ha ha ha | ha! _ |
+w: ˈmɪ- nə ˈmaxt ʔin fɛr- | ˈrʏkt | ha ha ha ha ha ha | ha _ |
+[M:9/8]z9 | z9 | z9 | z9 | % bar 180
+z9 | z9 | z9 | z9 | % bar 184
+z9 | z9 | z9 | z9 | % bar 188
+[M:4/4]z8 | [M:9/8]z9 | z9 | z9 | % bar 192
+z9 | z2z z2z e3/e/e | d2=B z2z z2z | z9 | % bar 196
+w:  | Hal- tet den | Räu- ber! |  |
+w:  | ˈhal- tət dɛn | ˈrɔø̯- bər |  |
+z9 | =B6 z2z | d6 z2z | z9 |] % bar 200
+w:  | Weh! | Weh! |  |
+w:  | ˈve | ˈve |  |
+[V:Alberich] % Alberich
+z9 | z9 | z9 | z9 | % bar 4
+z9 | z9 | z9 | z9 | % bar 8
+z9 | z9 | z9 | z9 | % bar 12
+z9 | z9 | z9 | z9 | % bar 16
+z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | z9 | z9 | % bar 24
+z9 | z9 | z9 | z9 | % bar 28
+z9 | z9 | z9 | z9 | % bar 32
+z9 | z9 | z9 | z9 | % bar 36
+z9 | z9 | z9 | z9 | % bar 40
+z9 | z9 | z9 | z9 | % bar 44
+z9 | z9 | z9 | z9 | % bar 48
+z9 | z9 | z9 | z9 | % bar 52
+z9 | z9 | z2z z2z z2E, | A,zC B,A,z z2E, | % bar 56
+w:  |  | Was | ist's, ihr Glat- ten, das |
+w:  |  | vas | ˈʔɪsts ʔir ˈɡla- tən das |
+C,zE, A,2z z2^G, | B,2z z2z z2z | z9 | z9 | % bar 60
+w: dort so glänzt und | gleisst? |  |  |
+w: ˈdɔrt zo ˈɡlɛntst ʔʊnt | ˈɡlae̯st |  |  |
+z9 | z9 | z9 | z9 | % bar 64
+z9 | z9 | z9 | z9 | % bar 68
+z9 | z9 | z9 | z9 | % bar 72
+z9 | z9 | z9 | z9 | % bar 76
+z9 | z9 | z9 | zA,B, C2A, G,^F,E, | % bar 80
+w:  |  |  | Eu- rem Tau- cher- spie- le nur |
+w:  |  |  | ˈʔɔø̯- rəm ˈtʰao̯- xər- ʃpi- lə nur |
+D,3/^F,/G, A,2z zC2 | B,3/^D,/E, ^F,2B,, z2z | z9 | z9 | % bar 84
+w: taug- te das Gold? Mir | gält’ es dann we- nig! |  |  |
+w: ˈtʰao̯k- tə das ˈɡɔlt mir | ˈɡɛlt ʔɛs dan ˈve- nɪç |  |  |
+z9 | z9 | z9 | z9 | % bar 88
+z9 | z9 | z9 | z9 | % bar 92
+z9 | z9 | z9 | z9 | % bar 96
+z9 | z9 | z9 | z9 | % bar 100
+z9 | z9 | z9 | [M:4/4]z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | [M:9/8]z9 | z9 | % bar 112
+z9 | z9 | z9 | z9 | % bar 116
+z9 | z9 | z9 | z9 | % bar 120
+z9 | z9 | z9 | z9 | % bar 124
+z9 | z9 | z9 | z9 | % bar 128
+z9 | [K:E]z9 | z9 | z9 | % bar 132
+z9 | z9 | z9 | z9 | % bar 136
+z9 | z9 | z9 | z9 | % bar 140
+z9 | [K:C]z9 | z9 | z9 | % bar 144
+z9 | z9 | z9 | z9 | % bar 148
+z9 | z9 | z9 | z9 | % bar 152
+z2z z2z z2!p!G, | E2z C3- CA,^F, | ^D,D,^F, A,A,B, C2z | z2^F, F,F,A, C2^D, | % bar 156
+w: Der | Welt Er- _ be ge- | wänn’ ich zu ei- gen durch dich? | Er- zwäng’ ich nicht Lie- be, |
+w: der | ˈvɛlt ˈʔɛr- _ bə ɡə- | ˈvɛn ʔɪç tsu ˈʔae̯- ɡən dʊrç ˈdɪç | ʔɛr- ˈtsvɛŋ ʔɪç nɪçt ˈli- bə |
+z2^F, A,!crescendo(!A,B, CCD!crescendo)! | [M:4/4]!f!_Ez z2 z4 | [M:6/8][K:Eb]z6 | z6 | % bar 160
+w: doch lis- tig er- zwäng’ ich mir | Lust? |  |  |
+w: dɔx ˈlɪs- tɪç ʔɛr- ˈtsvɛŋ ʔɪç mir | ˈlʊst |  |  |
+!f!D3- D3/D/D | F,3- F,zA, | _C2F, A,2C/A,/ | E3 z2z | % bar 164
+w: Spot- _ tet nur | zu! _ Der | Nib- lung naht eu- rem | Spiel! |
+w: ˈʃpɔ- _ tət nur | ˈtsu _ dɛr | ˈni- blʊŋ ˈnat ˈʔɔø̯- rəm | ˈʃpil |
+z6 | z6 | z6 | z6 | % bar 168
+z6 | z6 | z6 | z6 | % bar 172
+z6 | z6 | z6 | z6 | % bar 176
+[M:9/8]EC3/B,/ =A,2z z2^F, | ^F,3/F,/G, B,3 =A,zz | =A,3/A,/B, C2z z2z | z9 | % bar 180
+w: Bangt euch noch nicht? So | buhlt nun im Fins- tern, | feuch- tes Ge- zücht! |  |
+w: ˈbaŋt ʔɔø̯ç ˈnɔx ˈnɪçt zo | ˈbult nun ʔɪm ˈfɪns- tərn | ˈfɔø̯ç- təs ɡə- ˈtsʏçt |  |
+z2G, C3- C2z | C3/=B,/C E2z z2z | z2C C3- C3/=B,/C | C2C E3 z2z | % bar 184
+w: Das Licht _ | lösch’ ich euch aus, | ent- rei- _ sse dem | Riff das Gold, |
+w: das ˈlɪçt _ | ˈlœʃ ʔɪç ʔɔø̯ç ˈʔao̯s | ʔɛnt- ˈrae̯- _ sə dɛm | ˈrɪf das ˈɡɔlt |
+C3- CCC C3/=B,/C | =Ezz z2z z2C | C6 C2C | D6 z2z | % bar 188
+w: schmie- _ de den rä- chen- den | Ring; denn | hör’ es die | Fluth: |
+w: ˈʃmi- _ də dɛn ˈrɛ- çən- dən | ˈrɪŋ dɛn | ˈhør ʔɛs di | ˈflut |
+[M:4/4]E3D C2 =B,z/C/ | [M:9/8]C6 D,zz | z9 | z9 | % bar 192
+w: so ver- fluch’ ich die | Lie- be! |  |  |
+w: zo fɛr- ˈflux ʔɪç di | ˈli- bə |  |  |
+z9 | z9 | z9 | z9 | % bar 196
+z9 | z9 | z9 | z9 |] % bar 200
