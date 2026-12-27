@@ -17,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 def draw(run, shared, seed, folder, *ids):
     sys.path.insert(0, str(HERE))
     import teach
-    from judge import frames, open_net, perform
+    from between import frames
+    from judge import open_net, perform
 
     folder, shared = Path(folder), Path(shared)
     folder.mkdir(parents=True, exist_ok=True)

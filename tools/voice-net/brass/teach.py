@@ -6,6 +6,9 @@
 (at one mark a horn's low notes are 20 dB under its high ones: told plain dB it would hear every low note as soft). A lesson's is measured: its notes' loudness, evened over a second and a half to either
 side as a mark over notes is, so that how one note stands beside the next stays the performer's to choose. The curves of loudness and brightness are then the real dynamic's: over the player's mezzo-forte, not the take's middle.
 Single notes give the range, for music for a small group is played at one loudness. One collection of them (I) was levelled file by file by who made it: there the mark in the file's name is told, `MARK` dB.
+
+**To do at the next teaching, for every instrument: leave out the notes that were never played.** Some notes of a score do not sound in its recording (27.12: 20 of some 6,600 have no step within 14 dB of their asked loudness, most none at all).
+Taught with the rest, they teach a performer to fall silent now and then; till they are gone the pick among the draws has to look for it (`group.unheard`), and that rule goes with them.
 """
 
 import csv

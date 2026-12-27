@@ -824,3 +824,21 @@ The way between two joined notes (10 to 90 % of it) takes a real clarinet 15 ms,
 
 *The flute's vibrato in the finished sound* (kept song, 8 draws, 440 held notes over 0.6 s): loudness swings 0.46 / 0.45 / 0.53 dB (seeds 1 to 3) at 5.2 a second, the player's own 0.96 at 5.1. Asked were 0.6 to 1.0: **misses**, half as deep as it should be, at the right speed.
 
+
+**The steps, and another way of drawing between them** (27.12, 14:27 to 14:40, on the coordinator's order; nothing taught). On learned takes, two a player, not on the kept songs. A step is the mean of two values 10 ms apart, and until now the curve went straight from mean to mean. Where the pitch leaps, that mean itself says between which two values it leapt, and there the leap goes back (`between.py`, `LEAPS=1`); all else stays drawn as before. Distances from the recording in the finished sound, 0 is best:
+
+| | 10 ms steps | straight | leaps put back | the grid begun at each note |
+|---|---|---|---|---|
+| horn: slide, movement | 0.14, 0.34 | 0.20, 0.32 | 0.13, 0.32 | 0.19, 0.32 |
+| violin: slide, movement | 0.13, 0.18 | 0.28, 0.19 | 0.11, 0.16 | 0.23, 0.18 |
+| clarinet, in a first form of the rule | 0.29, 0.24 | 1.67, 0.38 | 0.28, 0.25 | 1.24, 0.33 |
+| the clarinet's performer, seed 2, six draws, the first form | | 1.78, 0.55 | 0.68, 0.45 | |
+| the horn's performer, seed 1, six draws | | 0.28, 0.52 | 0.23, 0.54 | |
+
+The first form let the pitch turn back where two leaping steps follow each other (58, 61, 59.5, 68.5), which is the usual case; now the two share the way between them. The check file for the game showed it. A leap is 0.7 half-tones and more over two steps, one way. The horn's dip before a step grows with its performer, 0.74 to 0.92. Keeping each step's own mean everywhere mends the slide as well, but the performers then tremble more (clarinet 0.36 to 0.61). `pick.json` (`pick_example.py`) holds the drawing and the pick below in made-up numbers for the game.
+
+*The flute's shallow swing is the performer's*: 0.46 dB in its curves already, the player's 0.96; the steps cost 0.06 of it, the sound network nothing. It waits for the next teaching.
+
+**Notes that never sound** (14:17). The truest of four draws was picked by pitch alone, and a silent note has a pitch in the curves too. A note whose loudest step, past its first fifth, stays more than 14 dB under its asked loudness now counts as an octave off (`group.py`, `SOFTEST`). The bound is the lessons': of some 6,600 learned notes 20 lie under it, most wholly silent, so probably in the score and never played (8 of the clarinet's 957, 9 of the flute's 903). From them the performers learned their silences. The next lessons leave them out (`teach.py`); then the rule goes. A first bound, silence in the note's middle, was a guess and let two such notes through.
+
+*In our own pieces* (seed 2, that pick, ten sets, the old drawing): of 73,588 clarinet, 46,962 flute and 57,896 oboe notes of 0.12 s and longer 45, 22 and 18 lie over a whole half-tone off, and 2, 1 and 0 are silent; every one has at least four other voices beside it. Of the shorter ones 47, 127 and 114 are silent; six of those have three voices or fewer beside them, all of 23 to 63 ms: Alberich's scene at 448.7 and 449.7 s (first clarinet), the forging at 116.9 s (flute).

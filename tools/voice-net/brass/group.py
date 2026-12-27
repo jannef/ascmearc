@@ -23,6 +23,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "clarinet"), str(HERE.parent / "instruments"), str(HERE.parent / "curves")]
 FREE = 0.2  # half-tones a note may lie off at no cost when the truest draw is picked: winds and brass (`../curves/breath.py` has 0.5, for singers and strings)
+SOFTEST = -14.0  # dB under its asked loudness: a note that never comes above it does not sound. Of some 6,600 learned notes 20 lie there, most of them in the score and never played
 LEAD = 1.0  # seconds before the piece begins
 MARKS, DYNAMIC = [-13.0, -10.5, -4.8, -1.0, 2.0], [-9.5, -7.0, 0.0, 10.5, 13.0]  # dB of our scores' marks (pp, mf, ff in the middle), and what they are to a real player (`teach.MARK`)
 # What the performer must be told to play those: it answers a mark smoothly but with two thirds of its range, and too loud when soft (README, "Soft notes"). A cue's number, measured for the horn; the others are told plainly.
@@ -43,11 +44,16 @@ def shares(k, names, dice, weight=None):
             return dict(zip(names, s.round(3)))
 
 
-def unheard(notes, x):
-    """What the notes that never sound count when the truest draw is picked: an octave each. Silence has a pitch in the curves, and by that alone it would be as true as any."""
+def loudest(notes, x):
+    """How far under its asked loudness each note's loudest step lies, dB, past its first fifth, where the note before it may still sound."""
     t = np.arange(len(x)) * 2 + 0.5
-    middle = [slice(*np.searchsorted(t, [on + 0.35 * (end - on), on + 0.8 * (end - on)])) for on, end, _ in notes]
-    return 12.0 * sum(float(np.median(x[m.start : max(m.stop, m.start + 1), 1])) <= -29 for m in middle)
+    of = [np.searchsorted(t, [on + 0.2 * (end - on), end]) for on, end, _ in notes]
+    return np.array([x[a : max(b, a + 1), 1].max() for a, b in of])
+
+
+def unheard(notes, x):
+    """What the notes that hardly sound count when the truest draw is picked: an octave each. A pitch nobody hears would else be as true as any."""
+    return 12.0 * int((loudest(notes, x) < SOFTEST).sum())
 
 
 def play(ask):
@@ -56,7 +62,8 @@ def play(ask):
     import torch
     import voice as instrument
     import breath
-    from judge import frames, open_net, perform
+    from between import frames
+    from judge import open_net, perform
     from phrases import SINGERS, STEP, Phrase, breaths, knows
     from section import placed
 
@@ -84,7 +91,7 @@ def play(ask):
         place = shares(k, sound, dice, WEIGHT.get(ask.kind))
         who = sum(v * net.who(torch.tensor([SINGERS.index(n)])).detach() for n, v in place.items()) / sum(place.values())
         line = np.array([n[:3] for n in moments]) * [100, 100, 1]
-        marks, at = np.array([n[3] for n in score]), 0
+        marks, at, low = np.array([n[3] for n in score]), 0, []
         for j, notes in enumerate(breaths(line)):
             first = notes[0, 0] - 10
             own = notes - [first, first, 0]
@@ -92,6 +99,7 @@ def play(ask):
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, ask.tell or (DYNAMIC if ask.plain else TELL.get(ask.kind, DYNAMIC))), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
             got = min(perform(net, [p] * ask.draws, 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
+            low.extend(loudest(own, got))
             got = frames(teach.whole(told, got))
             a = int(round(first))
             x[a : a + len(got)] = got
@@ -101,7 +109,7 @@ def play(ask):
         x[:, 0] = np.interp(np.arange(count), held, x[held, 0])
         x[:, 2] = np.interp(np.arange(count), held, x[held, 2])
         if ask.curves:
-            np.savez(ask.folder / f"{Path(file).stem}.curves.npz", x=x[int(100 * LEAD) :], notes=line - [100 * LEAD, 100 * LEAD, 0], marks=marks)
+            np.savez(ask.folder / f"{Path(file).stem}.curves.npz", x=x[int(100 * LEAD) :], notes=line - [100 * LEAD, 100 * LEAD, 0], marks=marks, loudest=np.array(low))
             continue
         middle = sum(v * middles[n] for n, v in place.items()) / sum(place.values())
         t = np.arange(int(count / 100 * instrument.RATE) // instrument.HOP) * instrument.HOP / instrument.RATE * 100
