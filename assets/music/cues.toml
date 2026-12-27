@@ -21,11 +21,18 @@
 #     performer   the creature type's id
 #     piece       the piece's id
 
-# Das Rheingold as far as it is written down, then again from the prelude. A new scene that has its seam goes at
-# the end.
+# Das Rheingold as far as it is written down, a scene to a line, then again from the prelude. A new scene goes in
+# at the end, once seams.toml leads into it.
 [[cue]]
 place = "title"
-piece = "rheingold_vorspiel+rheingold_rhinemaidens+rheingold_alberich+rheingold_gold+rheingold_change+rheingold_morning+rheingold_giants"
+piece = """rheingold_vorspiel\
+  +rheingold_rhinemaidens\
+  +rheingold_alberich\
+  +rheingold_gold\
+  +rheingold_change\
+  +rheingold_morning\
+  +rheingold_giants\
+"""
 
 [[cue]]
 place = "death"

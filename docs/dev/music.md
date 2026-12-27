@@ -299,7 +299,7 @@ patches it plays; the client loads both at start, beside the content
 `<id>.toml`; one without the other, a folder, or a score named as one of the folder's own files
 fails the load. `limits.toml` and `defaults.toml` are required once there is a piece; `cues.toml`
 says which piece plays where: a `place` or a `performer`, each once. Pieces a cue names with `+` are
-joined at load into one score, over the seams of `seams.toml`: no player knows of a seam.
+a programme: one stream of scenes over the seams of `seams.toml` (`ascmearc_music::scenes`).
 `assets/music/README.toml` is the authors' reference to every key.
 
 **The checks, in order**, each refusal naming its file and, where it has one, its line: every
