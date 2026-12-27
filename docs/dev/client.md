@@ -364,7 +364,9 @@ set-up thread and an `AudioWorklet` the audio thread, running **the same mixer**
 wasm. No sample is made, mixed, or read on the page's thread.
 
 - **The module** is `crates/ascmearc-worklet`, `audio.wasm`, not run through wasm-bindgen. **It
-  imports only its memory**, which `cargo xtask web` checks in the built file.
+  imports only its memory**, which `cargo xtask web` checks in the built file. Built for speed and
+  with SIMD, unlike the game: it needs Chrome 91, Firefox 89, or Safari 16.4, and an older browser
+  plays silently, with a line in the log.
 - **The worklet allocates nothing after it is made** but the music's handlers between quanta,
   and nothing in `process()`. Its memory is grown to its maximum at once, so an allocation it
   cannot serve is a trap, not a pause; **the room is counted, not tried**, so a piece past it

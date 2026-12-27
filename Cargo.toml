@@ -114,7 +114,8 @@ midi-msg = "0.9"
 # Saves and the state hash (#3326): a compact binary serde format, every list with its count.
 # `use-std` for reading and writing through `std::io`; no `heapless` (its default).
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
-proptest = "1.12"
+# Without `fork` and `timeout`, which nothing uses: their processes do not build for WebAssembly.
+proptest = { version = "1.12", default-features = false, features = ["std", "bit-set"] }
 rand_chacha = { version = "0.10", features = ["serde"] }
 rand_core = "0.10"
 # The font file's character map, read without expanding an outline (the game's

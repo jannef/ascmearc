@@ -20,21 +20,33 @@ use std::sync::Arc;
 pub const MODULE: &str = "audio.wasm";
 pub const SCRIPTS: [&str; 3] = ["audio.js", "audio-worker.js", "audio-processor.js"];
 
+/// How the module is built, unlike the game's own: for speed, and with WebAssembly's SIMD (never the
+/// relaxed kind, whose samples may differ from one machine to the next).
+const SETTINGS: [&str; 4] = [
+    "--config",
+    "profile.web.opt-level=3",
+    "--config",
+    "target.wasm32-unknown-unknown.rustflags=['-Ctarget-feature=+simd128']",
+];
+
 /// Builds the module. Before the site's folder is made: the `web` profile's build scripts land
 /// in `<target>/web/build`, the folder the site is written to, which is emptied first.
 pub fn compile() -> Result<(), String> {
     let root = workspace_root();
     crate::run(
-        Command::new(env!("CARGO")).current_dir(&root).args([
-            "build",
-            "--profile",
-            "web",
-            "--locked",
-            "--package",
-            "ascmearc-worklet",
-            "--target",
-            "wasm32-unknown-unknown",
-        ]),
+        Command::new(env!("CARGO"))
+            .current_dir(&root)
+            .args([
+                "build",
+                "--profile",
+                "web",
+                "--locked",
+                "--package",
+                "ascmearc-worklet",
+                "--target",
+                "wasm32-unknown-unknown",
+            ])
+            .args(SETTINGS),
         "the audio module's build",
     )?;
     Ok(())
@@ -48,7 +60,7 @@ pub fn install(out: &Path) -> Result<String, String> {
     let wasm = out.join(MODULE);
     std::fs::copy(&built, &wasm).map_err(|e| format!("cannot copy {}: {e}", built.display()))?;
     let raw = file_size(&wasm);
-    optimize_wasm(&wasm)?;
+    optimize_wasm(&wasm, &["-O3", "--enable-simd"])?;
     let pages = base_pages()?;
     let bytes = std::fs::read(&wasm).map_err(|e| format!("cannot read {}: {e}", wasm.display()))?;
     wasm_check::only_memory(&bytes, pages)?;
