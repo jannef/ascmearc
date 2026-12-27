@@ -15,9 +15,9 @@ for s in {t['singer'] for t in learned}: T = [t for t in learned if t['singer'] 
 share = torch.zeros(1, seats.shape[0]); share[0, 0] = 1; sung = torch.ones(1, n, dtype=torch.bool); sung[:, :60] = sung[:, -60:] = False; vowel = torch.zeros(1, n, instrument.hybrid.VOWELS); vowel[..., 0] = 1
 def held(key, loud, level, bright): f0 = 440 * 2 ** ((key - 69) / 12); return f0, instrument.play(voice, [torch.full((1, n), f0), torch.where(sung, torch.tensor(level + loud), torch.tensor(-34.0)), torch.full((1, n), bright), sung, vowel, share], 1).numpy().ravel()[int(.5 * R):int(1.1 * R)]
 for word in sys.argv[7:]:
-    w = {a: float(b) for a, b in (x.split('=') for x in word.split(','))}; z = sum(w.values()); w = {a: b / z for a, b in w.items()}
+    told_, _, shift = word.partition('@'); w = {a: float(b) for a, b in (x.split('=') for x in told_.split(','))}; z = sum(w.values()); w = {a: b / z for a, b in w.items()}
     with torch.no_grad(): seats[0] = sum(b * own[list(names).index(a)] for a, b in w.items())
-    level, bright = (float(x) for x in sum(b * mid[a] for a, b in w.items())); low = []
+    level, bright = (float(x) for x in sum(b * mid[a] for a, b in w.items())); bright += float(shift or 0); low = []
     for key in range(int(lo), int(hi) + 1):
         for half, loud in (('softer', -6), ('louder', 2)):
             f0, y = held(key, loud, level, bright); p = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 17)) ** 2; F = np.fft.rfftfreq(1 << 17, 1 / R); q = 10 * np.log10(np.array([p[abs(F - h * f0) < .25 * f0].max() for h in range(1, 13)]) + 1e-9); q -= q.max(); low.append((q[0] - P[key, half][0], q[1] - P[key, half][1]))
