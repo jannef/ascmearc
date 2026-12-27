@@ -152,6 +152,7 @@ mod cursor;
 mod kept;
 mod making;
 pub mod networks;
+mod pace;
 pub mod packed;
 mod passages;
 pub mod playback;

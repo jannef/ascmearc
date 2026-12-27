@@ -136,6 +136,12 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         self.chorus.as_mut().is_some_and(Chorus::late_work)
     }
 
+    /// Whether a cast that [yields](Cast::yields) is down to one player a voice and the machine still does not
+    /// keep up: time for the piece without networks.
+    pub fn overtaxed(&self) -> bool {
+        self.chorus.as_ref().is_some_and(Chorus::overtaxed)
+    }
+
     /// Puts the networks' voices where the cursor is.
     fn place_chorus(&mut self) {
         if let Some(chorus) = &mut self.chorus {
