@@ -28,6 +28,8 @@ const MORNING: &str = include_str!("../../../../../assets/music/rheingold_mornin
 const MORNING_FILE: &str = include_str!("../../../../../assets/music/rheingold_morning.toml");
 const GIANTS: &str = include_str!("../../../../../assets/music/rheingold_giants.abc");
 const GIANTS_FILE: &str = include_str!("../../../../../assets/music/rheingold_giants.toml");
+const LOGE: &str = include_str!("../../../../../assets/music/rheingold_loge.abc");
+const LOGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_loge.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1048,6 +1050,37 @@ fn the_giants_stamp_in_and_the_spear_parts_them() {
     ];
     assert_eq!(line("Pos1", 242..247), spear);
     assert_eq!(line("CBP", 242..247), spear.map(|pitch| pitch - 12));
+}
+
+#[test]
+fn loge_comes_up_like_a_flame_and_tells_of_the_gold() {
+    let s = game_piece(LOGE, LOGE_FILE);
+    // The meters, in eighths: 2/4, 3/4 from 38, 2/4 from 54, C from 80, 2/4 from 91, C from 131, 3/4 from 155 with 9/8
+    // among it from 198.
+    let eighths = |n: i64| match n {
+        38..=53 | 155..=197 | 207..=208 | 213..=216 | 226..=230 | 236.. => 6,
+        198..=235 => 9,
+        80..=90 | 131..=154 => 8,
+        _ => 4,
+    };
+    let bar = |n: i64| Time::new((1..n).map(eighths).sum(), 8).expect("a time");
+    assert_eq!(s.length, bar(243));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The treaties go down the scale in the cellos, and an octave lower in the basses, as Wotan calls on them.
+    let treaties = [46, 45, 43, 41, 40, 38, 36, 35, 33, 32];
+    assert_eq!(line("CB1", 80..83)[1..], treaties);
+    assert_eq!(line("Vc1", 80..83)[1..], treaties.map(|pitch| pitch + 12));
+    // The Rhine's gold: its call in the bass trumpet, then in the trumpet.
+    assert_eq!(line("BTr", 224..227), [55, 55, 60, 55, 55, 60, 64, 67]);
+    assert_eq!(line("Tr1", 228..231), [69, 69, 72, 67, 67, 72, 76, 79]);
 }
 
 #[test]
