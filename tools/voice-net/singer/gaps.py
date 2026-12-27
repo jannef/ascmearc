@@ -83,17 +83,29 @@ def between(x, at, pitch):
     return 0.5 * torch.log(sums[:, :-1] / many[:, :-1].clamp(min=1) + 1e-6), many[:, :-1] >= 4
 
 
-def apart(ours, real, other, f0, here, own=1.0):
-    """The energy distance between the noises of two draws of ours and the real one: least where all three are alike. All [B, samples]; `own` as in `hybrid.distance`."""
+def partials(x, at, pitch, many=8):
+    """[windows, many] of one sound, the natural logarithm of its first partials' amplitudes; all of them count. The common distance hardly hears them under a low note: in
+    its longest window the first partial of 80 Hz is 7 of 2049 places, and 20 dB too little of it cost 1.3 in 100 (../brass/README.md)."""
+    y, points = finer(x), at.shape[1] // CYCLES
+    low = at.long().clamp(0, len(y) - 2)
+    y = y[low] + (y[low + 1] - y[low]) * (at - low).float()
+    power = torch.fft.rfft(y * torch.hann_window(CYCLES * points, device=x.device)).abs().square() * (256 / points) ** 2
+    near = CYCLES * torch.arange(1, many + 1, device=x.device)[:, None] + torch.arange(-3, 4, device=x.device)
+    out = 0.5 * torch.log(power[:, near].sum(-1) + 1e-6)
+    return out, torch.ones_like(out, dtype=torch.bool)
+
+
+def apart(ours, real, other, f0, here, own=1.0, read=between):
+    """The energy distance between the noises (or what else `read` reads) of two draws of ours and the real one: least where all three are alike. All [B, samples]; `own` as in `hybrid.distance`."""
     total, count = 0, 0
     for a, b, c, f, h in zip(ours, real, other, f0, here):
         with torch.no_grad():
             at, pitch = places(f, h)
         if at is None:
             continue
-        a, c = (checkpoint(between, x, at, pitch, use_reentrant=False)[0] for x in (a, c))  # its many numbers are made again on the way back, not kept
+        a, c = (checkpoint(read, x, at, pitch, use_reentrant=False)[0] for x in (a, c))  # its many numbers are made again on the way back, not kept
         with torch.no_grad():
-            b, some = between(b, at, pitch)
+            b, some = read(b, at, pitch)
         total = total + (((a - b).abs() + (c - b).abs() - own * (a - c).abs()) * some).sum()
         count = count + int(some.sum())
     return total / max(count, 1)

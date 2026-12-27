@@ -1,5 +1,5 @@
 """Who teaches which key: the lessons counted.
-    first_by.py x LESSONS.pt ID FROM TO     seconds by key and recorded player, and each one's first partial, dB under its strongest, softer and louder
+    first_by.py x LESSONS.pt ID FROM TO     seconds by key and recorded player, and each one's first partial, dB under its strongest, softer and louder"""
 import sys, tomllib
 from pathlib import Path
 import numpy as np

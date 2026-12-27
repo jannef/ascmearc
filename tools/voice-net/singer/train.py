@@ -75,21 +75,24 @@ class Takes:
         self.frame = torch.tensor([0] + [len(t["f0"]) for t in takes]).cumsum(0)
         self.long = torch.tensor([len(t["sound"]) // HOP for t in takes])
 
-    def pick(self, count, generator=None, frames=LONG, high=1.0):
-        """Which takes, and from which frame. With `high` an excerpt all of high notes comes so many times as often."""
+    def pick(self, count, generator=None, frames=LONG, high=1.0, low=None):
+        """Which takes, and from which frame. With `high` an excerpt all of high notes comes so many times as often; with `low`, (times, key), one all of notes under the key."""
         odds = (self.long - frames).clamp(min=0).float()
-        many = count if high == 1 else 16 * count
+        many = count if high == 1 and not low else 16 * count
         which = torch.multinomial(odds, many, True, generator=generator)
         start = (torch.rand(many, generator=generator) * odds[which]).long()
         if many == count:
             return which, start
         at = ((self.frame[which] + start)[:, None] + torch.arange(0, frames, 8)).cuda()
         share = ((self.f0[at] > 440 * 2 ** ((HIGH - 69) / 12)) & (self.unlike[at] < 0.25)).float().mean(1).cpu()
-        kept = torch.multinomial(1 + (high - 1) * share, count, False, generator=generator)
+        odds = 1 + (high - 1) * share
+        if low:
+            odds = odds + (low[0] - 1) * ((self.f0[at] < 440 * 2 ** ((low[1] - 0.5 - 69) / 12)) & (self.unlike[at] < 0.25)).float().mean(1).cpu()
+        kept = torch.multinomial(odds, count, False, generator=generator)
         return which[kept], start[kept]
 
-    def draw(self, count, generator=None, frames=LONG, high=1.0):
-        return self.cut(*self.pick(count, generator, frames, high), frames)
+    def draw(self, count, generator=None, frames=LONG, high=1.0, low=None):
+        return self.cut(*self.pick(count, generator, frames, high, low), frames)
 
     def raised(self, count, frames=LONG):
         """A woman's curves moved up, to anywhere from E5 to D6 at their middle: there are hardly any recordings there, so no sound is given, only what is asked."""
@@ -158,6 +161,8 @@ def main():
     parser.add_argument("--high", type=float, default=1.0, help="excerpts of notes from G5 up come so many times as often")
     parser.add_argument("--noise", type=float, default=0, help="the weight of the noise's own measure: over held notes under 350 Hz the noise is judged by itself, between the partials, and not by the common distance (`gaps.py`)")
     parser.add_argument("--slowed", type=float, nargs="?", default=0.0, const=LESSONS["chance"]["speed"], help="the moving chance no faster than people's partials move, Hz: without a number `[chance]` of lessons.toml")
+    parser.add_argument("--low", type=float, nargs=2, metavar=("TIMES", "KEY"), help="excerpts of notes under this key come so many times as often")
+    parser.add_argument("--tone", type=float, default=0, help="the weight of the first partials' own measure under low held notes (`gaps.partials`)")
     parser.add_argument("--raised", type=int, default=0, help="so many excerpts more with a woman's curves moved up, judged by loudness and brightness alone")
     a = parser.parse_args()
     if a.told:
@@ -224,7 +229,7 @@ def main():
     for step in range(first, a.steps + 1):
         for group in adam.param_groups:
             group["lr"] = a.rate * min(1, step / warm) * slow
-        real, given = learn.draw(a.batch, frames=a.frames, high=a.high)
+        real, given = learn.draw(a.batch, frames=a.frames, high=a.high, low=a.low)
         if a.within:
             voice.net.past = []
         if a.noise:
@@ -241,6 +246,10 @@ def main():
             only = gaps.apart(breath, real, breath2, given[0], here, a.own)
             loss = loss + a.noise * here.float().mean() * only
             total[1] += float(only)
+        if a.tone:
+            under = here if a.noise else gaps.held(given[0], given[3])
+            if under.any():
+                loss = loss + a.tone * under.float().mean() * gaps.apart(ours, real, other, given[0], under, a.own, gaps.partials)
         if a.raised:
             asked = learn.raised(a.raised, a.frames)
             loss = loss + off(voice(*asked), *asked[:3])
