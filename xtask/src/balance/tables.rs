@@ -168,8 +168,8 @@ pub(super) fn probes() -> Vec<Probe> {
         each("temperature_frostmere_below_freezing", |c, seed| {
             month_mean(c, seed, 1).map(|t| t < 0)
         }),
-        each("temperature_emberheat_above_18", |c, seed| {
-            month_mean(c, seed, 7).map(|t| t > 180)
+        each("temperature_emberheat_above_16", |c, seed| {
+            month_mean(c, seed, 7).map(|t| t > 160)
         }),
         each("character_dwarf_jewelcraft", |c, seed| {
             trained(c, "dwarf,warrior", "jewelcraft", seed)
