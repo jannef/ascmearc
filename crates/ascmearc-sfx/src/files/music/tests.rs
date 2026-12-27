@@ -378,6 +378,10 @@ fn every_shipped_seam_joins_its_pieces() {
         })
         .collect();
     insert(&mut files, "music/cues.toml", &cues);
+    // Every seam's two pieces once more, beside the pieces: far more than a game's cues hold.
+    let limits = &files[&(false, "music/limits.toml".to_string())];
+    let limits = limits.replace("music_kib = 16384", "music_kib = 131072");
+    insert(&mut files, "music/limits.toml", &limits);
     let music = Pieces::load(under(&files, "music/"), &shipped(), &[]).expect("they join");
     assert_eq!(music.performers().len(), seams.len());
 }

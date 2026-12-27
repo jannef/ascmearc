@@ -39,6 +39,13 @@ enter = "1"
 tied = ["Ob1", "EH", "Cl1", "BTr"]
 
 [[seam]]
+from = "rheingold_gold"
+leave = "end"
+into = "rheingold_change"
+enter = "1"
+# Nothing is tied: all stop on the flood's last run, and the low winds and the cellos strike anew.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
