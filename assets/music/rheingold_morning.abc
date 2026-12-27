@@ -108,6 +108,8 @@
 %   - 135 Vl2: a dot after the quarter is a speck: a rest follows
 %   - 146 Hr4: no letter: !p!, as the woodwind; the drum has its own !pp!
 %   - 150 Fag1: the sharp before the third pair of its last four belongs to the A
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     12 Pos3 !mp!
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar looked over the same way.
@@ -1393,7 +1395,7 @@ z8 |] % bar 153
 z6 | z6 | z6 | z6 | % bar 4
 z6 | z4 !p!.D,z/ (3:2:3D,/4D,/4D,/4 | D,3z .D,z/ (3:2:3D,/4D,/4D,/4 | D,3z .B,z/ (3:2:3B,/4B,/4B,/4 | % bar 8
 F,3z !crescendo(!.F,z/ (3:2:3F,/4F,/4F,/4 | F,3z .F,z/ (3:2:3F,/4F,/4F,/4!crescendo)! | % bar 10
-(!mf!F,6- | !diminuendo(!F,3/=A,/!diminuendo)!) (A,=G, !diminuendo(!F,2-!diminuendo)!) | % bar 12
+(!mf!F,6- | !diminuendo(!F,3/=A,/!diminuendo)!) (A,=G, !mp!!diminuendo(!F,2-!diminuendo)!) | % bar 12
 !p!F,3z z2 | z4 !p!.E,z/ (3:2:3E,/4E,/4E,/4 | E,3z .E,z/ (3:2:3E,/4E,/4E,/4 | E,3z !pp!.E,z/ (3:2:3E,/4E,/4E,/4 | % bar 16
 E,6- | % bar 17
 E,4 z3/ (3:2:3!pp!E,/4E,/4E,/4 | % bar 18

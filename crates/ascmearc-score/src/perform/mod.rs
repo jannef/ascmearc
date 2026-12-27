@@ -261,8 +261,9 @@ pub fn compile_piece(
     let timeline = crate::expand::expand(sources.score, &parsed.file, wanted, limits)?;
     let number = wanted.unwrap_or_else(|| tunes.first().copied().unwrap_or(1));
     let mut compiled = perform(&timeline, number, perf, defaults, sources, limits)?;
-    compiled.report.warnings = parsed.warnings;
+    let astray = core::mem::replace(&mut compiled.report.warnings, parsed.warnings);
     compiled.report.warnings.extend(timeline.warnings);
+    compiled.report.warnings.extend(astray);
     Ok(compiled)
 }
 
@@ -276,8 +277,15 @@ pub fn perform(
     sources: &Sources<'_>,
     limits: &Limits,
 ) -> Result<Compiled, Diagnostics> {
-    perform_faults(timeline, tune, perf, defaults, limits)
-        .map_err(|f| Diagnostics::one(f.place(sources)))
+    let (mut compiled, astray) = perform_faults(timeline, tune, perf, defaults, limits)
+        .map_err(|f| Diagnostics::one(f.place(sources)))?;
+    compiled.report.warnings = (astray.into_iter())
+        .map(|f| Diagnostic {
+            severity: Severity::Warning,
+            ..f.place(sources)
+        })
+        .collect();
+    Ok(compiled)
 }
 
 fn perform_faults(
@@ -286,7 +294,7 @@ fn perform_faults(
     perf: &Performance,
     defaults: &Defaults,
     limits: &Limits,
-) -> Result<Compiled, Fault> {
+) -> Result<(Compiled, Vec<Fault>), Fault> {
     let settings = Settings::merge(perf, defaults)?;
     let channels = channels(timeline, perf)?;
     let gain = match perf.piece.as_ref().and_then(|p| p.get_ref().gain.as_ref()) {
@@ -321,6 +329,7 @@ fn perform_faults(
     let mut expressions = notes::expressions(timeline, perf)?;
     let mut built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
     words::sing(timeline, perf, &mut built)?;
+    let astray = core::mem::take(&mut built.astray);
     let lanes = lanes::build(timeline, perf, &channels)?;
     let looped = tempo::looped(timeline, perf, &built)?;
     let tempo = tempo::map(
@@ -367,7 +376,7 @@ fn perform_faults(
         ignored: timeline.ignored.clone(),
         warnings: Vec::new(),
     };
-    Ok(Compiled { score, report })
+    Ok((Compiled { score, report }, astray))
 }
 
 /// One channel a voice of the score, from its `[[voice]]`; each voice must have exactly one.

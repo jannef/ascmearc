@@ -116,6 +116,8 @@
 %   - 154 harp 5: an ink blot on the first chord: as its neighbours
 %   - 147 Tr2: the last eighth is F in both prints, where trombone 2 has D: kept
 %   - 147 Po2 and 150 Tr2: an accent in one print only: written
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     12 Po3 CT !mp!, 14 TT2 BT
 %
 % PROOFREADING: written down staff by staff from the study score, then read a second time, every
 %   staff but the six harps', from the first edition without looking at the first, and the two compared by
@@ -932,7 +934,7 @@ D6z2 A,2(3:2:3A,A,A, & A,6z2 F,2(3:2:3F,F,F, | D6z2 A,2(3:2:3A,A,A, & A,6z2 F,2(
 [V:Po3] % Trombone 3
 z12 | z12 | z12 | z12 | % bar 4
 z12 | z4 z4 !p!.D,2z(3:2:3D,/D,/D,/ | D,6z2 .D,2z(3:2:3D,/D,/D,/ | D,6z2 .B,2z(3:2:3B,/B,/B,/ | % bar 8
-F,6z2 !crescendo(!.F,2z(3:2:3F,/F,/F,/ | F,6!crescendo)!z2 !mf!.F,2z(3:2:3F,/F,/F,/ | !mf!F,12- | (!diminuendo(!F,3=A,) (A,2=G,2!diminuendo)! !diminuendo(!F,4-!diminuendo)!) | % bar 12
+F,6z2 !crescendo(!.F,2z(3:2:3F,/F,/F,/ | F,6!crescendo)!z2 !mf!.F,2z(3:2:3F,/F,/F,/ | !mf!F,12- | (!diminuendo(!F,3=A,) (A,2=G,2!diminuendo)! !mp!!diminuendo(!F,4-!diminuendo)!) | % bar 12
 !p!F,6z2 z4 | z4 z4 (!p!!diminuendo(!D,4 | G,4!diminuendo)!) z4 z4 | z12 | % bar 16
 (!pp!E,,3B,, B,,2E,,2 !tenuto!E,,4) | (E,,3B,, B,,2E,,2 E,,4) | (D,,3G,, G,,2D,2 D,4) | (D,,3G,, G,,2D,2 D,4-) | % bar 20
 D,2z2 z4 z4 | z12 | (!pp!!diminuendo(!E,8!diminuendo)! A,,4 | !diminuendo(!D,3E,) (E,2_C,2 _F,2!diminuendo)!)z2 | % bar 24
@@ -1062,7 +1064,7 @@ z12 | z12 | z12 | z12 | % bar 144
 (!p!F4 D6A,2 | B,3A,) (A,2C2 A,4) | (!pp!F4 D6A,2 | B,3A,) (A,2C2 A,4) | % bar 4
 (!p!A,3C) (C2A,2 !tenuto!A,4) | (A,3C) (C2A,2 !accent!A,4) | (!p!B,3D) (D2G2 !accent!D4) | (B,3D) (D2G2 !accent!D4) | % bar 8
 (!crescendo(!B,3=A,) (A,2B,2 !accent!B,4) | (B,3=A,) (A,2B,2 (!accent!B,4!crescendo)!) | !mf!C6)z2 z4 | z12 | % bar 12
-(!p!F4 C6A,2 | B,3C) (!diminuendo(!C2_C2!diminuendo)! !diminuendo(!A,2C2 | B,12!diminuendo)!) | (!pp!A,12 | % bar 16
+(!p!F4 C6A,2 | B,3C) (!diminuendo(!C2_C2!diminuendo)! !p!!diminuendo(!A,2C2 | B,12!diminuendo)!) | (!pp!A,12 | % bar 16
 G,2)z2 z4 z4 | z12 | z12 | z12 | % bar 20
 (!pp!B,4 G,8 | E,3G,) (G,2A,2 (!crescendo(!G,4!crescendo)!) | =G,2)z2 z4 z4 | z4 z4 (!p!A,4- | % bar 24
 A,2E,2 =G,3A, (A,4-) | A,2E,2 =G,3A, A,4) | (!pp!=G,2A,2) (G,2A,2) (G,3A,) | A,2z2 z4 z4 | % bar 28
@@ -1105,7 +1107,7 @@ z12 | z12 | z12 | z12 | % bar 144
 (!p!D4 A,6F,2 & A,8 z4 | G,3F,) (F,2A,2 D4) & (D,4 F,2E,2 D,4) | (!pp!D4 A,6F,2 & A,8 z4 | G,3F,) (F,2A,2 D4) & (!pp!D,4 F,2E,2 D,4) | % bar 4
 (!p!F,3A,) (A,2D2 !tenuto!D4) & (F,3E,) (E,2D,2 !tenuto!D,4) | (F,3A,) (A,2D2 !accent!D4) & (F,3E,) (E,2D,2 !accent!D,4) | (!p!B,3A,) (A,2G,2 !accent!B,4) & (G,3D,) (D,2G,2 !accent!G,4) | (B,3A,) (A,2G,2 !accent!B,4) & (G,3D,) (D,2G,2 !accent!G,4) | % bar 8
 (!crescendo(!=D3C) (C2B,2 !accent!F,4) & (F,6=D,2 F,4) | (=D3C) (C2B,2 (!accent!F,4!crescendo)!) & (F,6=D,2 F,4-) | !mf!=A,6)z2 z4 & F,6z2 z4 | z12 | % bar 12
-!p!C8 z4 & F,8- F,2(F,2 | (F,3A,) (!diminuendo(!A,4!diminuendo)! !diminuendo(!_C2A,2 & B,,3A,,) (A,,2D,2 D,4 | (G,12!diminuendo)!) & (G,,12) | !pp!B,,12- & F,,12 | % bar 16
+!p!C8 z4 & F,8- F,2(F,2 | (F,3A,) (!diminuendo(!A,4!diminuendo)! !p!!diminuendo(!_C2A,2 & B,,3A,,) (A,,2D,2 D,4 | (G,12!diminuendo)!) & (G,,12) | !pp!B,,12- & F,,12 | % bar 16
 B,,2)z2 z4 z4 & E,,2)z2 z4 z4 | z12 | z12 | z12 | % bar 20
 (!pp!G,4 D,8 & z4 z4 (!pp!G,,4 | _C,3D,) (D,2F,2 !crescendo(!D,4-!crescendo)! & _C,3G,,) (G,,2D,2 G,,4 | D,2)z2 z4 z4 & E,,2)z2 z4 z4 | z12 & z4 z4 (!p!_F,4 | % bar 24
 (!p!A,2C,2 E,3A,) (A,4- & E,4) z4 (A,,4 | A,2C,2 E,3A, A,4) & E,4) z4 (A,,4 | (!pp!E,2A,2) (E,2A,2) E,4- & (E,2)A,,2) (E,2A,,2) (E,3A,,) | E,8 .E,2z((3:2:3E,/E,/E,/) & (A,,4 =G,,4 F,,4 | % bar 28
@@ -1147,7 +1149,7 @@ z12 | z12 | z12 | z12 | % bar 144
 [V:CT] % Contrabass tuba
 !p!D,,8- D,,2(D,,2 | G,,3D,,) (D,,2A,,,2 D,,4) | !pp!D,,8- D,,2(D,,2 | G,,3D,,) (D,,2A,,,2 D,,4) | % bar 4
 z12 | z12 | (!p!D,,6G,,2 G,,4) | (D,,6G,,2 G,,4) | % bar 8
-(!crescendo(!F,,6B,,,2 B,,,4) | (F,,6B,,,2 (B,,,4!crescendo)!) | (!mf!F,,,12) | !diminuendo(!B,,,3F,,,) (F,,,2C,,2!diminuendo)! (!diminuendo(!F,,4!diminuendo)!) | % bar 12
+(!crescendo(!F,,6B,,,2 B,,,4) | (F,,6B,,,2 (B,,,4!crescendo)!) | (!mf!F,,,12) | !diminuendo(!B,,,3F,,,) (F,,,2C,,2!diminuendo)! (!mp!!diminuendo(!F,,4!diminuendo)!) | % bar 12
 (!p!F,,,12) | B,,,3A,,, A,,,2D,,2) (!diminuendo(!D,,4 | G,,,4!diminuendo)!) z4 z4 | z12 | % bar 16
 z12 | z12 | z12 | z12 | % bar 20
 z12 | z12 | z12 | z12 | % bar 24

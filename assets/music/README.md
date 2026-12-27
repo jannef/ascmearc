@@ -84,13 +84,14 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are eight beside the fixture, each with its source, its singers, and what plays them today in its
+There are nine beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_tarnhelm` | Mime, Alberich |
+| `rheingold_mime` | Mime, Loge, Wotan |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -386,6 +387,27 @@ horns' mutes and stopped notes are words of the performance file, which plays th
 
 **Performance.** `rheingold_tarnhelm.toml`: the seats and levels of the apples; it loops whole. The seam from the descent
 to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is ours, for its own turn.
+
+## `rheingold_mime.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge and Wotan find Mime moaning on the ground, and
+he tells them how the ring drives the Nibelungs, and how he forged the Tarnhelm and lost it; straight on from
+`rheingold_tarnhelm.abc`, to the double bar where Alberich comes near again. 186 bars, 44 voices, four minutes. The
+orchestra alone; the three who sing are in `sung/rheingold_mime.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 171 to 180: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 185-194).
+
+**Ours:** the tempo values, the changes of tempo where the print has no word, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the Tarnhelm's: where the print sets 2/4 beside 6/8 (from 50), its quarters are dotted. `Vl2b`,
+`Vc3`, and `Vcq` are a section's lower part where it divides. The cymbals' roll is written out in thirty-seconds.
+
+**Performance.** `rheingold_mime.toml`: the seats and levels of the Tarnhelm; it loops whole. The seam from the Tarnhelm
+is in `seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
 
