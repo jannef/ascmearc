@@ -432,3 +432,31 @@ fn one_with_nothing_to_do_begins_at_once() {
     assert!(old.ring.slots() < 24_000, "the old one's ring is full");
     assert!(read(&mut new, 480, &[256]) == Count::frames(0, 480));
 }
+
+/// Late work is done when no stream wants a batch, and only then: another's ring stays full through it.
+#[test]
+fn late_work_lets_the_others_play() {
+    struct Late(Count, Arc<AtomicU64>);
+    impl Stream for Late {
+        fn late_work(&mut self) -> bool {
+            assert!(self.0.at > 0, "asked before it plays");
+            sleep(Duration::from_millis(2));
+            self.1.fetch_add(1, Ordering::SeqCst) < 100
+        }
+        fn render(&mut self, out: &mut [f32]) -> bool {
+            self.0.render(out)
+        }
+        fn set(&mut self, _: u16, _: f32) {}
+        fn mark(&self) -> Mark {
+            self.0.mark()
+        }
+    }
+    let mut ahead = Ahead::start().expect("a thread");
+    let done = Arc::new(AtomicU64::new(0));
+    let late = Box::new(Late(Count::new(), Arc::clone(&done)));
+    let _late = (ahead.reader(late, RATE, 0.05)).expect("a reader");
+    let mut other = (ahead.reader(Box::new(Count::new()), RATE, 0.05)).expect("a reader");
+    assert!(done.load(Ordering::SeqCst) < 100, "it is not waited for");
+    assert!(read(&mut other, 48_000, &[256]) == Count::frames(0, 48_000));
+    eventually("all of it is done", || done.load(Ordering::SeqCst) > 100);
+}

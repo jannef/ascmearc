@@ -25,7 +25,7 @@ const LEAD: f32 = 10.0;
 const TAIL: f32 = 16.0;
 /// Seconds the voice has before the first of all that sounds, and after the last.
 const BEFORE: f32 = 0.1;
-const AFTER: f32 = 0.6;
+pub(crate) const AFTER: f64 = 0.6;
 /// dB a second by which a singer comes before the first moment that sounds and goes after the last.
 const STEEP: f32 = 300.0;
 /// Seconds that an instrument is let in before its first note and out after its last, and those in
@@ -442,7 +442,7 @@ fn wishes(
         let whole = numbers.iter().chain(&vowels).all(|x| x.is_finite());
         whole.then_some(wish)
     };
-    let frames = (line.end + AFTER - first) * SECOND / HOP as f32;
+    let frames = (line.end + AFTER as f32 - first) * SECOND / HOP as f32;
     let frames = Some(frames).filter(|frames| (1.0..720_000.0).contains(frames))?;
     (0..frames as usize).map(one).collect()
 }

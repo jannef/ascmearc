@@ -176,6 +176,10 @@ impl<C: Crew<TimedScore<Arc<[u8]>>> + Send> Stream for Playing<C> {
         self.0.ready(frames, hurry)
     }
 
+    fn late_work(&mut self) -> bool {
+        self.0.late_work()
+    }
+
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.0.render(out)
     }
