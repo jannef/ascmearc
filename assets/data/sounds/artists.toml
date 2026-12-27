@@ -386,7 +386,7 @@ throat = 0.9674
 usual = [[25.1, -4.81], [24.85, 2.56], [19.42, 3.08], [23.84, -8.51], [20.29, -10.84]]
 breath = 0.0
 apart = 0.0
-gain = 5.0
+gain = 8.0
 
 [[artist]]
 id = "fricka"         # a stand-in
