@@ -342,11 +342,11 @@ contract is their types and checks. Who checks what:
 `cargo xtask music --check` (`xtask/src/music_check.rs`; CI's second Linux job) loads the built-in pieces as
 the game does and fails on what a built-in score may not hold (design §3.4: annotations, chord symbols, words
 no voice sings, free text, unplayed fields, unknown decorations), a voice that sings and has no `patch` for
-where there are no networks, a warning, missing provenance, `voices` under the rule, a device rate with no
-rate in the budget, a piece off "The album"'s targets, or a golden hash that moved. The hashes
-(`tests/music/hashes.txt`) cover each piece at every tier and three rates, with loudness and peak beside each,
-so a changed hash comes with a readable reason; macOS and Linux must agree. `--bless` writes them,
-deliberately: a PR that moves one says why and posts the WAV.
+where there are no networks, a voice that never sounds, a warning, missing provenance, `voices` under the
+rule, a device rate with no rate in the budget, a piece off "The album"'s targets, or a golden hash that
+moved. The hashes (`tests/music/hashes.txt`) cover each piece at every tier and three rates, with loudness and
+peak beside each, so a changed hash comes with a readable reason; macOS and Linux must agree. `--bless` writes
+them, deliberately: a PR that moves one says why and posts the WAV.
 
 ## The title's music, and the death screen's
 

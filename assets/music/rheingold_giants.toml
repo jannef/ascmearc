@@ -1,0 +1,683 @@
+# The performance of Freia and the giants (docs/design/music.md §6, §12.2): which patch plays each voice of the score,
+# where it sits, and how loud it is. The orchestra alone: the seven who sing are not in it yet (README.md "Sung lines"),
+# so nothing here makes room for them.
+#
+# The orchestra keeps the seats and levels of the morning before it (rheingold_morning.toml).
+#
+# THE DIVIDED STRINGS are set under the whole section by their share, as there: a quarter 6 dB, a half 3.
+#
+# THE TEMPO: the print has few words, and these are our numbers for them, in quarters a minute where not halves:
+#     1  84 halves, the morning's last; 63 "Sehr wuchtig und zurueckhaltend im Zeitmaass." 66
+#    89  80, ours: Wotan's cool question has no word; 101 his "(schnell)" 96
+#   104  "Etwas bewegter" 100; 107 "etwas zurueckhaltend", over two bars to 66; 109 80 and 120 84, ours
+#   154  76, ours, for "Die liebliche Goettin"; 182 "Lebhaft." 116; 190 96, ours, for the golden apples; 204 116 again
+#   215  "Beschleunigend", over two bars to 138; 217 "Schneller." 144
+#   242  108, ours: Wotan's spear falls between them, and the treaties go down the scale
+#
+# THE LOUDNESS: the print goes from the storm of Freia's coming and the giants' !ff! to single strings at !p! under a
+# singer who is not heard yet, and in 180 to nothing at all. One lane brings them nearer to each other, into the album's
+# range: the storm, the giants (63, 88), and the spear (242) lower, the strings under the singers higher.
+#
+# THE GIANTS (63-69) are what this piece is known by: the brass and the drum stamp C and G, and the strings and the tuba
+# hammer between. As written, the strings' ten voices cover both, so two lanes lift the drum by 4.5 dB and the brass by 1.5
+# for as long as the stamping lasts.
+
+[score.piece]
+gain = -4.7            # the gold's, the change's, and the morning's
+
+[score.ornament]
+trill = { step = 64, from = "main" }     # a roll is one held note
+
+[[score.tempo.ramp]]    # "etwas zurueckhaltend"
+from = "107"
+to = "109"
+bpm = 66
+step = "1/8"
+
+[[score.tempo.ramp]]    # "Beschleunigend"
+from = "215"
+to = "217"
+bpm = 138
+step = "1/8"
+
+[[score.lane]]          # ours
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 2.3 },
+  { at = "9", value = 2.3 },
+  { at = "13", value = 5.3 },
+  { at = "33", value = 5.3 },
+  { at = "36", value = 4.8 },
+  { at = "44", value = 4.3 },
+  { at = "46", value = 2.3 },
+  { at = "53", value = 2.3 },
+  { at = "56", value = 4.3 },
+  { at = "60", value = 4.3 },
+  { at = "62", value = 0.8 },
+  { at = "63", value = -0.7 },
+  { at = "69", value = -0.7 },
+  { at = "70", value = 4.8 },
+  { at = "87", value = 3.3 },
+  { at = "88", value = 0.8 },
+  { at = "89", value = 0.8 },
+  { at = "90", value = 4.3 },
+  { at = "102", value = 5.8 },
+  { at = "103", value = 7.5 },
+  { at = "104", value = 2.8 },
+  { at = "108", value = 1.8 },
+  { at = "109", value = 0.8 },
+  { at = "113", value = 1.3 },
+  { at = "114", value = 3.3 },
+  { at = "120", value = 4.3 },
+  { at = "136", value = 4.8 },
+  { at = "137", value = 2.3 },
+  { at = "139", value = 2.3 },
+  { at = "140", value = 5.3 },
+  { at = "143", value = 5.3 },
+  { at = "144", value = 3.8 },
+  { at = "147", value = 5.3 },
+  { at = "149", value = 3.3 },
+  { at = "151", value = 5.3 },
+  { at = "156", value = 5.3 },
+  { at = "157", value = 1.8 },
+  { at = "158", value = 1.8 },
+  { at = "159", value = 5.8 },
+  { at = "164", value = 4.3 },
+  { at = "174", value = 3.8 },
+  { at = "179", value = 6.0 },
+  { at = "181", value = 6.0 },
+  { at = "183", value = 1.8 },
+  { at = "184", value = 1.8 },
+  { at = "185", value = 5.8 },
+  { at = "203", value = 6.5 },
+  { at = "204", value = 3.3 },
+  { at = "209", value = 2.3 },
+  { at = "216", value = 0.8 },
+  { at = "224", value = 0.3 },
+  { at = "226", value = 3.8 },
+  { at = "235", value = 4.3 },
+  { at = "237", value = 5.3 },
+  { at = "240", value = 3.3 },
+  { at = "241", value = 0.8 },
+  { at = "242", value = 0.3 },
+  { at = "244", value = 1.3 },
+  { at = "250", value = 3.8 },
+  { at = "254", value = 3.3 },
+  { at = "255", value = 2.3 },
+  { at = "262", value = 2.8 },
+]
+
+[[score.lane]]          # ours: the drum stamps with the giants
+voices = ["Pk"]
+param = "gain"
+points = [
+  { at = "62", value = 0.0 },
+  { at = "63", value = 4.5 },
+  { at = "70", value = 4.5 },
+  { at = "71", value = 0.0 },
+]
+
+[[score.lane]]          # ours: their steps stand over the strings' hammering
+voices = ["BTr", "Pos1", "Pos2", "Pos3", "CBP"]
+param = "gain"
+points = [
+  { at = "62", value = 0.0 },
+  { at = "63", value = 1.5 },
+  { at = "70", value = 1.5 },
+  { at = "71", value = 0.0 },
+]
+
+[score.loop]
+from = "1"
+rest = 2
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.08
+gain = -3.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.12
+gain = -6.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.22
+gain = -5.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.06
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.12
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.24
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Fag1"
+pan = 0.08
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag2"
+pan = 0.14
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag3"
+pan = 0.2
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.62
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.57
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.52
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.47
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.3
+gain = -5.0
+gm = 56
+
+[[score.voice]]
+id = "Tr2"
+pan = 0.33
+gain = -5.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = -3.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "CBP"
+pan = 0.56
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "TTb1"
+pan = -0.3
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "TTb2"
+pan = -0.26
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "BTb1"
+pan = -0.22
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "BTb2"
+pan = -0.18
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "CBT"
+pan = 0.66
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = -3.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = 0.04
+gain = 1.0
+gm = 47
+
+[[score.voice]]
+id = "Vl1a"
+players = 8
+pan = -0.65
+gain = -2.0
+gm = 40
+
+[[score.voice]]
+id = "Vl1b"
+players = 8
+pan = -0.6
+gain = -2.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2a"
+players = 8
+pan = -0.35
+gain = -3.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2b"
+players = 8
+pan = -0.3
+gain = -3.0
+gm = 40
+
+[[score.voice]]
+id = "Vp"
+pan = -0.5
+gain = -1.5
+gm = 45
+
+[[score.voice]]
+id = "V2p"
+pan = -0.35
+gain = -2.0
+gm = 45
+
+[[score.voice]]
+id = "Br1"
+players = 6
+pan = 0.17
+gain = -3.0
+gm = 41
+
+[[score.voice]]
+id = "Br2"
+players = 6
+pan = 0.25
+gain = -3.0
+gm = 41
+
+[[score.voice]]
+id = "Br4a"
+players = 3
+pan = 0.15
+gain = -6.0
+gm = 41
+
+[[score.voice]]
+id = "Br4b"
+players = 3
+pan = 0.19
+gain = -6.0
+gm = 41
+
+[[score.voice]]
+id = "Br4c"
+players = 3
+pan = 0.23
+gain = -6.0
+gm = 41
+
+[[score.voice]]
+id = "Br4d"
+players = 3
+pan = 0.27
+gain = -6.0
+gm = 41
+
+[[score.voice]]
+id = "Brp"
+pan = 0.2
+gm = 45
+
+[[score.voice]]
+id = "Vc1"
+players = 6
+pan = 0.38
+gain = -3.0
+gm = 42
+
+[[score.voice]]
+id = "Vc2"
+players = 6
+pan = 0.46
+gain = -3.0
+gm = 42
+
+[[score.voice]]
+id = "Vc4a"
+players = 3
+pan = 0.36
+gain = -6.0
+gm = 42
+
+[[score.voice]]
+id = "Vc4b"
+players = 3
+pan = 0.4
+gain = -6.0
+gm = 42
+
+[[score.voice]]
+id = "Vc4c"
+players = 3
+pan = 0.44
+gain = -6.0
+gm = 42
+
+[[score.voice]]
+id = "Vc4d"
+players = 3
+pan = 0.48
+gain = -6.0
+gm = 42
+
+[[score.voice]]
+id = "Vcp"
+pan = 0.42
+gain = -1.0
+gm = 45
+
+[[score.voice]]
+id = "CB1"
+players = 4
+pan = 0.6
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 4
+pan = 0.7
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CBp"
+pan = 0.65
+gm = 45
+
+[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
+word = "ours"
+at = "1"
+voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b"]
+vibrato = 0.6
+
+# Which patch plays each voice of the score (data/sounds/music.toml).
+[play]
+hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fag1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr2"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "CBP"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "TTb1"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "TTb2"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BTb1"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "BTb2"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Vl1a"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vl1b"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vl2a"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vl2b"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vp"
+patch = "pizzicato_violins"
+
+[[play.voice]]
+id = "V2p"
+patch = "pizzicato_violins"
+
+[[play.voice]]
+id = "Br1"
+patch = "violas"
+
+[[play.voice]]
+id = "Br2"
+patch = "violas"
+
+[[play.voice]]
+id = "Br4a"
+patch = "violas"
+
+[[play.voice]]
+id = "Br4b"
+patch = "violas"
+
+[[play.voice]]
+id = "Br4c"
+patch = "violas"
+
+[[play.voice]]
+id = "Br4d"
+patch = "violas"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato_violas"
+
+[[play.voice]]
+id = "Vc1"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc2"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc4a"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc4b"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc4c"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc4d"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato_low"
+
+[[play.voice]]
+id = "CB1"
+patch = "basses"
+
+[[play.voice]]
+id = "CB2"
+patch = "basses"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato_low"

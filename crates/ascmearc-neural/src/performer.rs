@@ -12,6 +12,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::array::from_fn;
 
+use crate::between::{leaping, straight};
 use crate::chance::Chance;
 use crate::curves::{exp, middle, sin_cos, smooth, tanh};
 use crate::network::{gated, matrix};
@@ -23,7 +24,7 @@ const LANES: usize = 4;
 /// Rows of a matrix that go together, so that no sum waits for its own last addition.
 const ROWS: usize = 8;
 /// Hundredths of a second in a step.
-const STEP: usize = 2;
+pub(crate) const STEP: usize = 2;
 /// What it hears of its own last steps.
 const HEARD: usize = 9;
 /// Numbers for each curve of the mixture: its weight, middle (3), spread (3), and how the three
@@ -413,7 +414,11 @@ impl Phrase {
             narrow(note, &mut best, *share);
         }
         follow(&self.course, &mut best, self.brighter);
-        Some(hundredths(&best))
+        // Whoever is told how loud each note is plays; a voice glides, and its vibrato is wide.
+        Some(match self.marked {
+            true => leaping(&best),
+            false => straight(&best),
+        })
     }
 
     /// Whether all draws are done, or no later one could win.
@@ -436,17 +441,6 @@ impl Phrase {
             }
         }
     }
-}
-
-/// A moment for each hundredth of a second, drawn straight between the steps' middles.
-fn hundredths(steps: &[Moment]) -> Vec<Moment> {
-    let one = |k: usize| {
-        let at = (k as f32 - 0.5 * (STEP as f32 - 1.0)) / STEP as f32;
-        let at = at.clamp(0.0, steps.len() as f32 - 1.0);
-        let next = steps[(at as usize + 1).min(steps.len() - 1)];
-        steps[at as usize].towards(&next, at - at as usize as f32)
-    };
-    (0..steps.len() * STEP).map(one).collect()
 }
 
 /// The time of a step's middle, in seconds.
@@ -968,7 +962,7 @@ mod tests {
             let mut sure = all[truest(count.next_multiple_of(LANES).min(DRAWS))].clone();
             at_loudness(&NOTES, &mut sure, ASKED.loud, ASKED.brighter);
             assert!(
-                sing(&NOTES, &asked, 6, usize::MAX) == hundredths(&sure),
+                sing(&NOTES, &asked, 6, usize::MAX) == straight(&sure),
                 "of {count}"
             );
         }
@@ -1012,7 +1006,9 @@ mod tests {
             }
             moment.bright += ASKED.brighter * ASKED.loud;
         }
-        assert!(sing(&NOTES, &marked, 6, usize::MAX) == hundredths(&truest));
+        let sung = leaping(&truest);
+        assert!(sung != straight(&truest), "no leap: no test");
+        assert!(sing(&NOTES, &marked, 6, usize::MAX) == sung);
     }
 
     #[test]
@@ -1170,23 +1166,6 @@ mod tests {
         let mut phrase = broken.begin(&NOTES, 150, &ASKED, 1).unwrap();
         assert!(!phrase.draw(&broken, usize::MAX));
         assert_eq!(phrase.sung().unwrap().len(), 150);
-    }
-
-    #[test]
-    fn between_the_steps_it_goes_straight() {
-        let steps = [1.0, 2.0, 4.0].map(|x| Moment {
-            key: x,
-            level: 10.0 * x,
-            bright: -x,
-        });
-        // The steps' middles lie half a hundredth after every second hundredth.
-        let sure = [1.0, 1.25, 1.75, 2.5, 3.5, 4.0];
-        let all = hundredths(&steps);
-        assert_eq!(all.iter().map(|x| x.key).collect::<Vec<_>>(), sure);
-        assert!(
-            all.iter()
-                .all(|x| x.level == 10.0 * x.key && x.bright == -x.key)
-        );
     }
 
     #[test]
