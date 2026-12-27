@@ -1138,3 +1138,10 @@ On the horn's own lines clean-3 has one note a whole half-tone off, where none i
 | second partial | 1 weaker to 11 stronger, over 6 on half the notes | up to 12 stronger at 34 to 38 | 4 weaker to 10 stronger, over 6 on 3 of 26 | up to 14 weaker at 34 to 39 |
 
 So the patch hisses nowhere, for it has hardly any breath, and it misses the partials' bar nearly everywhere, in the other direction: its low notes stand on their lowest partial as no player's do. The bar held the network to what the patch never came near. The horn's players here are the one recorded over the full range.
+
+*The same at the game's own places* (21:09, `held_low.py`): **worse than the table above says.** That table has each recorded player's own place and curves; the game's players stand between them, and hold still notes at the usual brightness.
+- *horn:* the first partial 12 to 42 dB too weak at 34 to 39 on all four places, and still 2 to 17 at 40 to 46; the second up to 17 too weak on loud notes;
+- *trombone:* the first 7 to 29 dB too weak at 34 to 39 and 2 to 18 at 40 to 44, near from 45 on; the second up to 17.
+So on the first partial the networks are about as far from the players as the patches, the other way round, and not nearer.
+
+*For the horn's new sound, therefore, before it is judged* (it is at some 4,000 of 10,000 steps): the partials' bar is read twice, with the full-range player's own curves and at four places of the game's kind (`ship.py`). It passes the bar if both hold; if only the first does, that is told as a miss, and places nearer the full-range player are tried before anything is taught again: places are data, chosen by sound. In the trombone's second try the same.
