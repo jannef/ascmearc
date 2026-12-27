@@ -1,55 +1,76 @@
-//! Creatures' spells: a `combat = "caster"`
-//! creature casts the spells of its type's `spells` list (`content/creature_spells.rs`) as the
-//! player casts theirs ([`World::cast_at`]), at its own stats. This is its AI's choice of one; an
-//! ally caster casts the same way at its master's enemies.
+//! Creatures' spells: a creature casts what it knows ([`Actor::spells`]) as the player casts theirs
+//! ([`World::cast_at`]), at its own stats and its own value in each. Its type or its calling only
+//! says which it starts with (`content/creature_spells.rs`). This is its AI's choice of one; an ally
+//! casts the same way at its master's enemies.
 //!
-//! **Paid in mana**: each cast spends the spell's cost ([`crate::world::Actor::spell_cost`], through
+//! **Paid in mana**: each cast spends the spell's cost ([`Actor::spell_cost`], through
 //! [`World::spend_mana`]); a creature's pool is its type's `mana` and its mental stats', and
 //! comes back at the usual slow pace. Out of mana it fights as a melee creature (or shoots, with
 //! a missile weapon and ammunition), so it never stands idle.
 //!
-//! **When** ([`World::creature_spell`], asked in `ai.rs::fight` after a summoning, a throw,
-//! and a breath): the first spell of its list, in its order, that it may cast now (it has the
-//! mana and the spell's material, its casting is not blocked (Raging, a unique's hush, a hole in
-//! the world's), no status of its denies a component the spell needs (Silenced a spoken one,
-//! Webbed a gesture; the spell components design §11), its hands leave one free for a gesture
-//! (`magic/free_hand.rs`), it is not on the overworld) and that goes from where it stands:
-//! - a **buff** it does not have yet, on itself;
-//! - a **heal** by touch on itself or a friend beside it below half its hit points (itself first);
-//! - a **hex** at the hostile it fights, which does not have its status yet and whose type is
-//!   not immune to it, in reach;
-//! - a **damage** spell at that hostile, in reach.
+//! **Which** ([`World::creature_spell`], asked in `ai.rs::attack_or_close` after a summoning, a
+//! throw, and a breath): of the spells it may cast now ([`Ability::fit`]; none on the overworld or
+//! in a unique's silence) that go from where it stands, those of the first of these its tags
+//! ([`Ability::purpose`]) name, each as likely as another:
+//! 1. `heal`: a touch on itself or a friend beside it below half its hit points (itself first), or
+//!    a mending buff on itself so hurt;
+//! 2. `strengthen` or `guard`: a buff it does not have yet, on itself;
+//! 3. `melee`, `ranged`, or `hinder`: harm at the hostile it fights, or a hex it is not under yet
+//!    and whose type is not immune to it, in reach.
+//!
+//! It casts whenever one goes, not by the chance of a weapon's or a class's abilities
+//! (`technique.rs`): those vary a fighter's blows, but spells are how a caster fights, and it is
+//! frail beside its enemy. Its mana is what holds it back.
 //!
 //! "In reach" is the spell's shape's: a ray or a bolt within its range with a clear line
 //! ([`World::clear_shot`]), a `seeking` one (Magic missile) with no wall between, whoever stands
 //! there; a touch beside it; a burst within its range with a clear line, the
 //! caster outside its cells; a burst about the caster with the hostile in its cells; a cone or
 //! a line whose cells hold the hostile, with a clear line to it. An area spell is never cast
-//! where its cells hold a friend of the caster's (anyone not hostile to it), and a harmful area
-//! spell (a burst, a cone, a line, or Chain lightning's arcs; `creature_spells.rs::harms_an_area`)
-//! not while its area cooldown status is on. Deciding draws
-//! nothing. Otherwise the AI closes to the farthest reach of the aimed spells it could cast at
-//! the hostile ([`World::spell_reach_at`], at most its type's `range`), and with none, fights
-//! as a melee creature.
+//! where its cells hold a friend of the caster's (anyone not hostile to it). Otherwise the AI closes
+//! to the farthest reach of the aimed spells it could cast at the hostile
+//! ([`World::spell_reach_at`], at most its type's `range`), and with none, fights as a melee
+//! creature.
 //!
-//! **What** ([`World::cast_at`]): any caster's cast, but that a harmful area spell sets its type's
-//! `area_cooldown`. An `attack` spell's roll adds its level's quarter, as its natural attacks do
+//! **Area spells are paced**: having chosen one that harms (a burst, a cone, a line, or Chain
+//! lightning's arcs; `creature_spells.rs::harms_an_area`), it chooses no other for
+//! `[creature_area_spell]` seconds of `data/rules/tuning.toml`, or until the fight is over for it
+//! ([`crate::world::turn::actor::Mind::no_area_until`]). It is a choice, no rule of casting.
+//!
+//! An `attack` spell's roll adds its level's quarter, as its natural attacks do
 //! ([`World::creature_aim`]). A cast trains nothing.
 //!
 //! **Words**: the player who sees the caster is told what it casts ("The kobold shaman casts
 //! spark at you!", "The lich casts haste."); its blows are said as the player's spells' are
 //! ("The spark shocks you."), a hex on a creature the player sees as theirs ("The goblin is
 //! weakened."), a heal as "The kobold looks better.". Unseen, a spell of words is heard.
+//!
+//! Determinism: one keyed draw (`spell/{key}`) where something suits, none otherwise.
 
+use crate::ability::{Ability, Fit};
 use crate::content::{
-    ActionKind, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait, harms_an_area,
+    LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Tag, Trait, harms_an_area,
 };
 use crate::fov::radius2;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
+use crate::rng::draw;
+use crate::time::Duration;
 use crate::world::magic::spell::{burst_cells, cone_cells};
-use crate::world::{ActorId, World};
+use crate::world::turn::plan::Plan;
+use crate::world::{Actor, ActorId, World};
+
+/// What a spell is cast for, the most pressing first.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Moment {
+    /// Someone is badly hurt.
+    Hurt,
+    /// Before the first blow.
+    Before,
+    /// Against the foe.
+    Blow,
+}
 
 impl World {
     /// What a creature adds to its `attack` spells' roll: its level's quarter, as its natural
@@ -61,78 +82,105 @@ impl World {
         (self.state.actors.get(&id)).map_or(0, |a| i32::from(a.own_level) / 4)
     }
 
-    /// Whether creature `id` may cast at all now: its casting is not blocked, it is no hole in
-    /// the world (`hole.rs`), it stands in no unique's silence (`hush.rs`), and it is not on the
-    /// overworld.
-    fn casts_now(&self, id: ActorId) -> bool {
+    /// The spells creature `id` knows and may cast now, as far as it may tell without a target
+    /// (module docs).
+    fn castable_now(&self, id: ActorId) -> Vec<SpellId> {
         let me = &self.state.actors[&id];
-        self.state.current().kind() != LevelKind::Overworld
-            && (me.effects.blocking(&self.content, ActionKind::Cast)).is_none()
-            && !me.hole_refuses(&self.content, ActionKind::Cast)
-            && !self.hushed(id)
-    }
-
-    /// Whether creature `id` may cast `def` now: no status of its denies a component it needs
-    /// (Silenced a spoken one), it has a free hand for a gesture (`free_hand.rs`), it has the
-    /// mana and the material, and, a harmful area spell, its area cooldown is off.
-    fn affords(&self, id: ActorId, def: &SpellData) -> bool {
-        let me = &self.state.actors[&id];
-        let cooling = || {
-            let cooldown = self.content.creature(me.creature).area_cooldown;
-            harms_an_area(def) && cooldown.is_some_and(|(_, s, _)| me.effects.has(s))
-        };
-        (me.effects.denying(&self.content, &def.components)).is_none()
-            && !me.hands_full_for(&self.content, def)
-            && me.mana >= me.spell_cost(&self.content, def)
-            && (def.material).is_none_or(|m| m.picks(&self.content, &me.inventory).is_some())
-            && !cooling()
+        let mut known = me.spells_known(&self.content).peekable();
+        if known.peek().is_none()
+            || self.state.current().kind() == LevelKind::Overworld
+            || self.hushed(id)
+        {
+            return Vec::new();
+        }
+        let paced = (me.mind.no_area_until).is_some_and(|until| self.state.time < until);
+        known
+            .filter(|&spell| {
+                let ability = Ability::Spell(spell);
+                !(paced && harms_an_area(self.content.spell(spell)))
+                    && ability.purpose(&self.content).1.is_none()
+                    && ability.fit(me, &self.content) == Fit::Ready
+            })
+            .collect()
     }
 
     /// The spell creature `id` casts now, fighting `target` on `at`, and on whom (module docs).
     pub(in crate::world) fn creature_spell(
-        &self,
+        &mut self,
         id: ActorId,
         target: ActorId,
         at: Pos,
     ) -> Option<(SpellId, ActorId)> {
+        let suits: Vec<_> = (self.castable_now(id).into_iter())
+            .filter_map(|spell| Some((spell, self.suits_now(id, spell, (target, at))?)))
+            .collect();
+        let first = suits.iter().map(|&(_, (moment, _))| moment).min()?;
+        let suits: Vec<_> = (suits.into_iter())
+            .filter(|&(_, (moment, _))| moment == first)
+            .map(|(spell, (_, on))| (spell, on))
+            .collect();
+        let mut rng = draw!(self, "spell/{}", self.state.actors.key(id));
+        Some(suits[rng.below(suits.len() as u32) as usize])
+    }
+
+    /// The moment `spell` is for, cast by creature `id` now, and on whom; `None` if this is no
+    /// such moment (module docs).
+    fn suits_now(
+        &self,
+        id: ActorId,
+        spell: SpellId,
+        (target, at): (ActorId, Pos),
+    ) -> Option<(Moment, ActorId)> {
         let me = &self.state.actors[&id];
-        let spells = &self.content.creature(me.creature).spells;
-        if spells.is_empty() || !self.casts_now(id) {
+        let def = self.content.spell(spell);
+        let (tags, _) = Ability::Spell(spell).purpose(&self.content);
+        let moment = if tags.has(Tag::Heal) {
+            Moment::Hurt
+        } else if tags.has(Tag::Strengthen) || tags.has(Tag::Guard) {
+            Moment::Before
+        } else if [Tag::Melee, Tag::Ranged, Tag::Hinder].map(|t| tags.has(t)) != [false; 3] {
+            Moment::Blow
+        } else {
             return None;
-        }
-        spells.iter().find_map(|&spell| {
-            let def = self.content.spell(spell);
-            if !self.affords(id, def) {
-                return None;
+        };
+        let on = match def.kind {
+            SpellPurpose::Buff => {
+                let (status, _) = def.effect.laid()?;
+                let hurt = moment != Moment::Hurt || me.hp * 2 < me.max_hp();
+                (hurt && !me.effects.has(status)).then_some(id)
             }
-            let on = match def.kind {
-                SpellPurpose::Buff => {
-                    let (status, _) = def.effect.laid()?;
-                    (!me.effects.has(status)).then_some(id)
-                }
-                SpellPurpose::Heal => self.wounded_friend(id),
-                SpellPurpose::Hex | SpellPurpose::Damage => (self.worth_aiming(def, target)
-                    && self.reaches(id, def, (target, at)))
-                .then_some(target),
-                _ => None,
-            }?;
-            Some((spell, on))
-        })
+            SpellPurpose::Heal => self.wounded_friend(id),
+            SpellPurpose::Hex | SpellPurpose::Damage => (self.worth_aiming(def, target)
+                && self.reaches(id, def, (target, at)))
+            .then_some(target),
+            _ => None,
+        }?;
+        Some((moment, on))
+    }
+
+    /// Creature `id` chose `plan`: after a harmful area spell it chooses no other for a while
+    /// (module docs).
+    pub(super) fn paces_area_spells(&mut self, id: ActorId, plan: Plan) {
+        let Plan::Cast { spell, .. } = plan else {
+            return;
+        };
+        if harms_an_area(self.content.spell(spell))
+            && let Some(me) = self.state.actors.get_mut(&id)
+        {
+            let pace = u64::from(self.content.tuning().creature_area_spell.seconds);
+            me.mind.no_area_until = Some(self.state.time + Duration::seconds(pace));
+        }
     }
 
     /// The farthest creature `id` would cast at `target` from: the longest reach of the aimed
-    /// spells of its list it may cast at it now (module docs), at most its type's `range`;
-    /// `None` without one.
+    /// spells it may cast at it now (module docs), at most its type's `range`; `None` without one.
     pub(super) fn spell_reach_at(&self, id: ActorId, target: ActorId) -> Option<i32> {
         let me = &self.state.actors[&id];
-        let def = self.content.creature(me.creature);
-        if def.spells.is_empty() || !self.casts_now(id) {
-            return None;
-        }
-        (def.spells.iter())
-            .map(|&s| self.content.spell(s))
+        let range = self.content.creature(me.creature).range;
+        (self.castable_now(id).into_iter())
+            .map(|s| self.content.spell(s))
             .filter(|s| matches!(s.kind, SpellPurpose::Hex | SpellPurpose::Damage))
-            .filter(|s| self.affords(id, s) && self.worth_aiming(s, target))
+            .filter(|s| self.worth_aiming(s, target))
             .map(|s| {
                 let reach = me.spell_reach(&self.content, s);
                 match s.shape {
@@ -142,7 +190,7 @@ impl World {
                 }
             })
             .max()
-            .map(|reach| reach.clamp(1, def.range.max(1)))
+            .map(|reach| reach.clamp(1, range.max(1)))
     }
 
     /// Whether aiming `def` at `target` would do anything: a damage spell always; a hex only
@@ -177,8 +225,8 @@ impl World {
             return None;
         }
         // Nor does it reach a hole in the world (`hole.rs`).
-        let heals = |a: &crate::world::Actor| !a.is(Trait::Undead) && !a.is_hole();
-        let hurt = |a: &crate::world::Actor| a.hp * 2 < a.max_hp() && heals(a);
+        let heals = |a: &Actor| !a.is(Trait::Undead) && !a.is_hole();
+        let hurt = |a: &Actor| a.hp * 2 < a.max_hp() && heals(a);
         if hurt(me) {
             return Some(id);
         }

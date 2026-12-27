@@ -14,9 +14,8 @@ use ascmearc_simulation::burden::{self, Burden};
 use ascmearc_simulation::combat::Category;
 use ascmearc_simulation::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, CombatStance, Content,
-    CorrodesWhat, CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, PowerDoes, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId,
-    harms_an_area, price, spoken,
+    CorrodesWhat, CreatureDef, CreatureId, FactionId, Leaving, NORMAL_COST, NaturalAttack, OnHit,
+    PowerDoes, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId, harms_an_area, price, spoken,
 };
 use ascmearc_simulation::geom::Pos;
 use ascmearc_simulation::object::format_weight;
@@ -1326,12 +1325,11 @@ pub(super) fn creature_unseen(content: &Content) -> String {
     out
 }
 
-/// What each caster casts, in the order it prefers
-/// them, with what each costs it (and "area" by those its area cooldown holds back, with the
-/// cooldown when it is not the usual), and its pool of mana; how rare it is beside it.
+/// The spells each caster starts with, what each costs it at first (and "area" by those it chooses
+/// only now and then), and its pool of mana; how rare it is beside it.
 pub(super) fn creature_spells(content: &Content) -> String {
     let mut out = String::from(
-        "| Creature | Level | Rarity | Mana | Spells (mana each), first preferred |\n|---|---:|---|---:|---|\n",
+        "| Creature | Level | Rarity | Mana | Spells it starts with (mana each) |\n|---|---:|---|---:|---|\n",
     );
     for (id, c) in listed(content) {
         if c.spells.is_empty() {
@@ -1344,13 +1342,7 @@ pub(super) fn creature_spells(content: &Content) -> String {
             .map(|&s| {
                 let spell = content.spell(s);
                 let cost = actor.spell_cost(content, spell);
-                let area = match (harms_an_area(spell), c.area_cooldown) {
-                    (false, _) => String::new(),
-                    (true, Some((s, _, _))) if s != DEFAULT_AREA_COOLDOWN => {
-                        format!(", area, once in {s} s")
-                    }
-                    (true, _) => ", area".into(),
-                };
+                let area = if harms_an_area(spell) { ", area" } else { "" };
                 format!(
                     "{} ({cost}{area})",
                     link(Term::Spell, &spell.id, &spell.name)

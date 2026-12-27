@@ -384,7 +384,7 @@ impl CreatureSpec {
             training: _, animated: _, mimic: _, family: _, rank: _, ranked: _, race: _, music: _,
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
-            leavings, area_cooldown, racial_weapon, throw, summon, steals, blinks, fades,
+            leavings, racial_weapon, throw, summon, steals, blinks, fades,
             spins, gaze, aura, cry, performs, nose, first_sight, depart, dies, budge, torch, light,
         } = self;
         if matches!(combat, Combat::Ranged | Combat::Caster) {
@@ -400,7 +400,7 @@ impl CreatureSpec {
         weapon_skills.0.clear();
         gear.clear();
         leavings.clear();
-        (*area_cooldown, *racial_weapon) = (None, None);
+        *racial_weapon = None;
         (*throw, *summon, *steals) = (None, None, None);
         (*blinks, *fades, *spins) = (None, None, None);
         (*gaze, *aura, *cry) = (None, None, None);

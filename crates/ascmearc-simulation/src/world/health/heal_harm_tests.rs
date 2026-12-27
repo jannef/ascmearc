@@ -46,6 +46,10 @@ fn put(w: &mut World, creature: &str, (dx, dy): (i32, i32), hp: i32) -> ActorId 
     let id = kobold_at(w, (dx, dy), hp);
     let kind = w.content().creature_id(creature).expect("a creature");
     w.edit_actor(id).expect("there").creature = kind;
+    // Made one, it would know its type's spells.
+    let knows = w.content.creature(kind).spells.clone().into_iter();
+    w.state.actors.get_mut(&id).expect("there").spells =
+        crate::world::magic::spell_value::learned(knows);
     *w.perception = w.computed_perception();
     id
 }
@@ -190,6 +194,7 @@ fn an_undead_caster_heals_no_one_not_even_itself() {
     let player = w.state.player;
     let here = w.player_pos();
     let mend = w.content().spell_id("mend").expect("mend");
+    assert!(w.state.actors[&shaman].knows_spell(&w.content, mend));
     let chose = w.creature_spell(shaman, player, here).map(|(s, _)| s);
     assert_ne!(chose, Some(mend));
 }

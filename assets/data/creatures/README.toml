@@ -50,18 +50,13 @@
 #                (breathes its [creature.breath] whenever it is ready, else fights as melee)
 #   range        how far a ranged or caster creature reaches, in cells (default 1; it
 #                needs a clear line of fire); a caster casts no farther than its spells reach
-#   spells       a caster's spells, and only a caster's: ids in data/spells/, in the order it
-#                prefers them; harm, hexes that lay a
-#                plain status, heals by touch, and buffs (no zones, corpses, open sky, pushes,
+#   spells       the spells a caster starts with, and only a caster: ids in data/spells/, in any
+#                order; harm, hexes that lay a plain status, heals by touch, and buffs (no zones, corpses, open sky, pushes,
 #                charms, summons, cleansings, or utilities). Each cast spends the spell's cost
 #                from its `mana`. Up to level 10 only spells of `difficulty` 11 or less, and
 #                rarity "very_rare"
 #                One that uses up a gem (`material`) needs a [[creature.gear]] line that gives it for
-#                certain: out of them, the creature casts the rest of its list
-#   area_cooldown  a caster's cooldown on its harmful area spells (a burst, cone, or line that
-#                harms, or Chain lightning's arcs), in seconds, 6 to 600 (default 18: the
-#                `area_spell` status of status/, a degree per 6 s); only on a type with spells.
-#                After one it casts the rest of its list until the cooldown is off
+#                certain: out of them, the creature casts its other spells
 #   mana         mana beyond its mental stats' modifiers (default 0): a caster's and a
 #                summoner's pool, spent by each spell or summoning and back at the usual pace
 #   fades        [creature.fades] with `cooldown` (seconds, 6 to

@@ -24,6 +24,7 @@ use crate::object::Stack;
 use crate::world::creatures::spawn::Spawner;
 use crate::world::fixtures::graves::bury;
 use crate::world::fixtures::graveyard::name_statues;
+use crate::world::magic::spell_value;
 use crate::world::people::talk::Refusal;
 use crate::world::turn::plan::Plan;
 use crate::world::{
@@ -830,7 +831,8 @@ pub(in crate::world) fn make_creature(
         mana: 0,
         mana_regen: 0,
         weapon_skills,
-        spells: Default::default(),
+        // What its type or its calling starts it with; from here on they are its own.
+        spells: spell_value::learned(def.spells.iter().copied()),
         stance: CombatStance::Neutral,
         frozen_at: None,
         // The rare fields a level gives (`world/turn/actor_rare.rs`), set below: none for

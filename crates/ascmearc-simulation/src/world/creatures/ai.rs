@@ -14,7 +14,7 @@
 //!    eye first whenever its gaze is ready and the target within its range. A ranged creature shoots when the target is
 //!    within its range with a clear line of fire (no opaque cell and nobody in between), else
 //!    steps toward the nearest cell that gives it one (failing that, toward the target). A
-//!    caster casts the first spell of its list that goes from where it stands
+//!    caster casts a spell it knows that suits the moment from where it stands
 //!    (`creature_cast.rs`), else closes to where one would the same way; one that can cast
 //!    nothing at the target (out of mana, Silenced) shoots if it can, else fights in melee. A
 //!    dragon breathes its element at the target whenever its breath is ready
@@ -164,6 +164,7 @@ impl World {
         let plan = self.rooted_plan(id, plan);
         // Idle, a spider may spin a web (`spin.rs`).
         let plan = self.spin_plan(id, plan);
+        self.paces_area_spells(id, plan);
         let price = self.carry_out(id, plan, events);
         // Waiting, it is still: harder to notice until it acts again (`notice.rs`).
         self.set_waited(id, plan == Plan::Wait);
@@ -316,9 +317,7 @@ impl World {
     /// with nothing to shoot (no missile weapon ready, or no ammunition for it left), or that a
     /// status keeps from shooting (Engulfed, Raging), fights in melee; it shoots no farther than
     /// its missile weapon does. [`World::fight`] is this, or a weapon active in its place.
-    pub(super) fn attack_or_close(&self, id: ActorId, target: ActorId, at: Pos) -> Plan {
-        let me = &self.state.actors[&id];
-        let def = self.content.creature(me.creature);
+    pub(super) fn attack_or_close(&mut self, id: ActorId, target: ActorId, at: Pos) -> Plan {
         // A summoner (`summon.rs`) summons whenever it may.
         if self.summons_at(id, at) {
             return Plan::Summon;
@@ -340,11 +339,13 @@ impl World {
         if self.snatches_at(id, target) {
             return Plan::Strike(target);
         }
-        // A caster (`creature_cast.rs`) casts whatever of its list goes from where it stands.
+        // A caster (`creature_cast.rs`) casts what suits the moment, whenever something does.
         if let Some((spell, on)) = self.creature_spell(id, target, at) {
             let at = ReadTarget::Cell(self.state.actors[&on].pos);
             return Plan::Cast { spell, at };
         }
+        let me = &self.state.actors[&id];
+        let def = self.content.creature(me.creature);
         let close_in = || match self.route_to_shore(id, at, 1) {
             Route::Step(dir) => Plan::Step(dir),
             // A blinker (`blink.rs`) blinks past what blocks its way.
@@ -377,7 +378,7 @@ impl World {
         let reach2 = radius2(range);
         let can_hit = |q: Pos| q.dist2(at) <= reach2 && self.clear_shot(q, at, id, target);
         match self.route(id, at, range, can_hit) {
-            // In reach, yet no spell of its list goes from here (a friend in the way of its
+            // In reach, yet no spell it knows goes from here (a friend in the way of its
             // area): it fights rather than stand idle.
             Route::There if kind == AttackKind::Spell => melee(),
             Route::There => Plan::Shoot(at),

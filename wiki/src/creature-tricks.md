@@ -200,21 +200,25 @@ one casts only the spells it needs no words for (see [Components](spellcasting.m
 
 A few of the strongest spells also use up a gem, as yours do (see
 [Materials](spellcasting.md#materials)). A caster of one carries some
-([Creatures' gear](creature-gear.md)). When they are gone it goes on with the rest of its list.
+([Creatures' gear](creature-gear.md)). When they are gone it casts its other spells.
 
-A caster casts the first spell on its list that it can pay for and that would do something from
-where it stands:
+The table lists what each caster starts with. After that its spells are its own: they grow as it
+gains levels, once it has mastered the skills of its [calling](creature-bodies.md#callings), and a bad
+[miscast](miscasts.md) can make it forget one, as it can you.
 
-- a buff it does not have yet;
-- a heal by touch on itself, or on a friend beside it, below half its hit points;
-- a hex within reach that you are not under (and are not immune to);
-- harm within reach, with nothing solid and nobody between you for a ray, a bolt, a cone, or a
-  line.
+A caster casts whenever a spell it can pay for would do something from where it stands. It looks
+to the most pressing need first, and picks at random among the spells that meet it:
+
+1. healing, when it or a friend beside it is below half its hit points;
+2. a buff it does not have yet;
+3. harm within reach, with nothing solid and nobody between you for a ray, a bolt, a cone, or a
+   line; or a hex within reach that you are not under (and are not immune to).
 
 It never casts an area spell that would catch a friend of its own. After an area spell that
-harms (marked "area" in the table: a burst, a cone, or a line, and chain lightning), it casts no
-other such spell for 18 seconds, three turns at a normal pace. Meanwhile it casts the rest of its
-list, or fights. Failing all that, it comes closer, to where its longest spell would reach.
+harms (marked "area" in the table: a burst, a cone, or a line, and chain lightning), it holds back
+from another for 18 seconds, three turns at a normal pace, unless the fight ends first. Meanwhile
+it casts its other spells, or fights. Failing all that, it comes closer, to where its longest spell
+would reach.
 [Spell reflection](fighting-styles.md#style-ability-spell-reflection) turns its rays and bolts
 back at it, as it turns anyone's. Casters up to level 10 know only the weakest spells and are very
 rare. Unseen, a caster is [heard chanting](spellcasting.md#words-are-heard), unless its spell needs

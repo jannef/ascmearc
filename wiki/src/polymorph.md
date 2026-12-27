@@ -84,9 +84,8 @@ Every body can take the stairs.
 
 ## Turned into a sheep
 
-[Sheep](magic.md#spell-sheep) is a hostile spell that turns its target into a sheep. The
-[green hag](creatures.md#creature-green-hag) casts it at you, and you can learn it from its
-grimoire.
+[Sheep](magic.md#spell-sheep) is a hostile spell that turns its target into a sheep. You can learn
+it from its grimoire.
 
 While you are [Sheep-shaped](status-list.md#status-sheeped), you are a sheep: a beast's body
 whose only attack is a weak butt. Everything you carry melds, as in any shape, and you cannot
