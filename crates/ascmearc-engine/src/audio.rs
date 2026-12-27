@@ -226,6 +226,11 @@ pub trait Stream: Send {
     fn late_work(&mut self) -> bool {
         false
     }
+    /// Asked after each block of a stream that is rendered ahead: a line for the log, on what this machine
+    /// is too slow for.
+    fn news(&mut self) -> Option<String> {
+        None
+    }
     /// The next frames, interleaved ([`Stream::rears`] says how many samples a frame), at the
     /// device's rate: `out` is wholly written.
     /// It allocates nothing, frees nothing, locks nothing, and does no I/O when it is on the
@@ -253,6 +258,10 @@ impl<T: Stream + ?Sized> Stream for Box<T> {
 
     fn late_work(&mut self) -> bool {
         (**self).late_work()
+    }
+
+    fn news(&mut self) -> Option<String> {
+        (**self).news()
     }
 
     fn render(&mut self, out: &mut [f32]) -> bool {

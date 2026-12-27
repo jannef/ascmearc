@@ -208,7 +208,9 @@ pub use playback::{PlayVoice, Playback, Refusal, fit};
 pub use render::{render, render_rears, render_stream};
 pub use section::Section;
 pub use stream::MusicStream;
-pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};
+pub use timed::{
+    Progress, Quality, Request, TimedBuilder, TimedScore, request, requested, timed_size,
+};
 pub use words::{Alphabet, Language, WeakStop};
 #[cfg(feature = "std")]
 pub use workshop::Workshop;

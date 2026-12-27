@@ -16,7 +16,7 @@
 //!   no shadow and no resume.
 
 use crate::tunes::{TOLD, depth};
-use ascmearc_audio::turns::{Fill, READY_WAIT, Sink, turn};
+use ascmearc_audio::turns::{Fill, READY_WAIT, Short, Sink, turn};
 use ascmearc_audio::{STREAMS, wire};
 use ascmearc_engine::{Mark, Stream, StreamCommand};
 use ascmearc_music::{MusicStream, Progress, Quality, TimedBuilder, TimedScore};
@@ -153,7 +153,7 @@ pub struct Streams {
     fills: Vec<Fill<Tune, Road>>,
     /// The last stream's number.
     tune: u32,
-    hurried: u64,
+    short: Short,
     out: VecDeque<Out>,
     /// Lines for the log.
     lines: VecDeque<String>,
@@ -169,7 +169,7 @@ impl Streams {
             building: None,
             fills: Vec::new(),
             tune: 0,
-            hurried: 0,
+            short: Short::default(),
             out: VecDeque::new(),
             lines: VecDeque::new(),
         }
@@ -184,9 +184,10 @@ impl Streams {
             return;
         }
         match ascmearc_music::requested(bytes) {
-            Ok((quality, packed)) => {
+            Ok(request) => {
                 self.forget(piece);
-                (self.pieces).insert(piece, Piece::Packed(Arc::from(packed), quality));
+                let packed = Piece::Packed(Arc::from(request.packed), request.quality);
+                self.pieces.insert(piece, packed);
             }
             Err(error) => self.lines.push_back(format!("piece {piece}: {error}")),
         }
@@ -419,12 +420,13 @@ impl Streams {
         for slot in self.slots.iter().filter(|slot| slot.coming.is_some()) {
             (self.fills).retain(|fill| !fill.sink.dry || Some(fill.sink.tune) != slot.playing);
         }
-        let hurried = self.hurried;
-        let worked = turn(&mut self.fills, now, &mut self.hurried);
-        if self.hurried > hurried {
+        let hurried = self.short.hurried;
+        let worked = turn(&mut self.fills, now, &mut self.short);
+        if self.short.hurried > hurried {
             self.lines
                 .push_back("music began before all of its voices were ready".into());
         }
+        self.lines.extend(self.short.news.drain(..));
         for fill in &mut self.fills {
             self.out.extend(fill.sink.made.drain(..));
         }

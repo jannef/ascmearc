@@ -48,7 +48,7 @@ use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
 use crate::game::GameContent;
 use crate::settings::AudioSettings;
 use ascmearc_music::{Part, Quality};
-use ascmearc_sfx::files::music::{Pieces, Place};
+use ascmearc_sfx::files::music::{MusicPiece, Pieces, Place};
 use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
 use ascmearc_simulation::noise::Volume;
 use std::sync::Arc;
@@ -153,6 +153,17 @@ pub fn place(run: bool, death: bool) -> Option<Place> {
     }
 }
 
+/// What the maker is asked for: the piece with its networks, if it has any, and on its patches alone only
+/// where nothing else will do, or where the machine may turn out too slow. The web has no networks.
+pub fn request(piece: &MusicPiece, quality: Quality) -> Vec<u8> {
+    let sung = (piece.sung.as_deref()).filter(|_| cfg!(not(target_arch = "wasm32")));
+    let packed = match sung {
+        Some(_) if quality != Quality::Auto => &[][..],
+        _ => &piece.packed,
+    };
+    ascmearc_music::request(quality, packed, sung)
+}
+
 impl Music {
     /// Whether nothing more comes of the level's or the boss's list told last ([`Levels::over`]).
     pub fn over(&self) -> bool {
@@ -216,11 +227,11 @@ impl Music {
             for piece in needed {
                 if !loaded.contains(&piece) {
                     loaded.push(piece);
-                    let packed = &music.all()[piece as usize].packed;
+                    let bytes = request(&music.all()[piece as usize], quality);
                     out.push(StreamCommand::Load {
                         piece,
                         kind: MUSIC,
-                        bytes: Arc::from(ascmearc_music::request(quality, packed)),
+                        bytes: Arc::from(bytes),
                     });
                 }
             }

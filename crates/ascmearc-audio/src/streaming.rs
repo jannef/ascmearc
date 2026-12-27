@@ -231,6 +231,9 @@ impl Streaming {
             ));
         }
         self.hurried = hurried;
+        if let Some(ahead) = &self.ahead {
+            self.log.extend(ahead.news());
+        }
         self.log.drain(..)
     }
 
