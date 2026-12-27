@@ -1172,7 +1172,7 @@ Still 8 to 19 dB too weak on several keys from 34 to 39: that is the network's. 
 | first partial, dB off the full-range player | the network in use | the same, other places | the new sound | the new, other places |
 |---|---|---|---|---|
 | readings over 6 dB off, 34 to 46, at the game's places, of 26 | 26 | 14 to 15 | 26 | 26 |
-| keys that miss the noise's bar, of 45 | 8 | 7 | (being read) | **0**, the nearest 20 dB |
+| keys that miss the noise's bar, of 45 | 8 | 7 | **0**, the nearest 20 dB | **0**, the nearest 20 dB |
 | second partial over 6 off, of 26 | 4 to 9 | 3 to 6 | 17 to 18 | 15 |
 
 With the full-range player's own curves the new sound's first partial is 9 to 32 dB too weak on every key from 34 to 46, where the one in use is right from 40 on. The colour at 47 to 78 is as today's (6.1 from the players' mean).
