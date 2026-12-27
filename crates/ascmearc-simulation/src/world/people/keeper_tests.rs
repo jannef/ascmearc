@@ -5,8 +5,9 @@ use crate::burden::Burden;
 use crate::chunk::CHUNK;
 use crate::content::{Content, CreatureId, Trait};
 use crate::geom::{Dir, Pos};
+use crate::object::Stack;
 use crate::test_support::{builtin, learn, refuses, run, shop};
-use crate::world::test_actors::{creature_at, level_to};
+use crate::world::test_actors::{creature_at, level_to, level_to_spent};
 use crate::world::test_casters::wizard_in;
 use crate::world::test_walk::{anchor, cell, walk};
 use crate::world::*;
@@ -18,6 +19,27 @@ fn might(w: &World, id: ActorId) -> (i32, i32, i32, i32) {
     let blow = actor.melee(w.content());
     let defence = actor.defence(w.content(), Burden::Unburdened);
     (actor.max_hp(), defence.total(), blow.to_hit, blow.bonus)
+}
+
+/// What it holds of what its pace brings: its level, talents, and arms, and the [`might`] of them.
+fn pace(w: &World, id: ActorId) -> impl PartialEq + std::fmt::Debug + use<> {
+    let actor = &w.state.actors[&id];
+    let arms = worn(w, id, true);
+    (
+        actor.own_level,
+        actor.rare().talents.clone(),
+        arms,
+        might(w, id),
+    )
+}
+
+/// What it wears, or what it carries besides.
+fn worn(w: &World, id: ActorId, worn: bool) -> Vec<Stack> {
+    let me = &w.state.actors[&id];
+    (me.inventory.iter().enumerate())
+        .filter(|&(i, _)| me.equipment().holds(i) == worn)
+        .map(|(_, s)| s.clone())
+        .collect()
 }
 
 fn keeper(w: &World) -> ActorId {
@@ -38,11 +60,26 @@ fn a_keeper_met_long_ago_stands_as_one_met_now() {
     assert_eq!(w.state.actors[&old].hp, grown.0, "unhurt, it still is");
     // One made only now is as strong, and as strong after a level lost, which weakens no one.
     let new = creature_at(&mut w, "shopkeeper", Pos::new(5, 2), Vec::new());
-    assert_eq!(might(&w, new).0, grown.0);
+    let now = pace(&w, old);
+    assert!(pace(&w, new) == now, "{:?} is not {now:?}", pace(&w, new));
     assert!(w.lose_level());
     let later = creature_at(&mut w, "shopkeeper", Pos::new(4, 1), Vec::new());
-    assert_eq!(might(&w, later).0, grown.0);
-    assert_eq!(might(&w, old), grown);
+    assert!(pace(&w, later) == now && pace(&w, old) == now);
+}
+
+#[test]
+fn a_keeper_grows_past_the_players_level_25() {
+    let mut w = shop().world();
+    let id = keeper(&w);
+    let [at_25, at_40] = [25, 40].map(|level| {
+        level_to_spent(&mut w, level);
+        might(&w, id)
+    });
+    assert!(
+        at_40.0 > at_25.0 && at_40.1 > at_25.1,
+        "{at_25:?} {at_40:?}"
+    );
+    assert!(at_40.3 > at_25.3, "{at_25:?} {at_40:?}");
 }
 
 #[test]
@@ -63,6 +100,25 @@ fn a_keeper_counts_at_the_level_it_has_risen_to() {
     let (player, now, before) = (w.state.player, w.state.time, w.player_xp());
     w.dies(id, Some(player), None, now, &mut Vec::new());
     assert_eq!(w.player_xp() - before, kill + first);
+}
+
+#[test]
+fn a_keeper_arms_itself_as_its_trade_can_pay_for() {
+    let mut w = shop().world();
+    let id = keeper(&w);
+    let content = w.content().clone();
+    let shops = content.shops();
+    let (first, last) = (shops.keeper.kit(1), shops.keeper.kit(u8::MAX));
+    assert_ne!(first, last, "the premise");
+    assert_eq!(worn(&w, id, true), first);
+    let loose = |w: &World| -> Vec<Stack> {
+        let mut pack = worn(w, id, false);
+        pack.retain(|s| s.object != shops.currency && !s.is_for_sale());
+        pack
+    };
+    level_to(&mut w, content.experience().max_level());
+    assert_eq!(worn(&w, id, true), last);
+    assert_eq!(loose(&w), [], "the old arms are gone");
 }
 
 /// Every creature type that keeps a shop anywhere: the shared one, each branch's, each level's.

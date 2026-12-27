@@ -48,7 +48,7 @@
 #   raised_from      what is left of the corpse that rises with it, whatever raises it: `flesh`, or
 #                    `bones` once it has rotted (one template for each; default none: nothing
 #                    raises one)
-#   fg, shine, facets, faction, alignment, sight, blood
+#   glyph, fg, shine, facets, faction, alignment, sight, blood
 #                    replace the base's
 #   speed_percent    its speed, in percent of the base's (default 100)
 #   speed_most       its speed is at most this
@@ -62,6 +62,9 @@
 #                    `armed` is made of no body that has a natural attack of its own
 #   on_hit           added to its first natural attack's
 #   gaze             its gaze, in place of the base's
+#   stray            whether a pool drawn by a trait may bring it (default: as the base,
+#                    ../creatures/README.toml "Strays"). One that gives a `faction` says true: a
+#                    people kept out alive is not kept out dead
 #   rarity, dread    how seldom it is drawn, as a creature's (default: the base's)
 #   first_sight      said the first time one is seen, in place of the base's (required of a dread one)
 # A `calling` is taken by the creatures that list it (`callings`, ../creatures/README.toml), not by

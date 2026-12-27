@@ -15,17 +15,9 @@
 //!   audio thread.
 //! - **A control** ([`Stream::set`]: music's mono) goes into a small ring to the render thread,
 //!   and is taken there before the next batch: it is heard the lead later.
-//! - **The ring is filled `lead` deep**, a batch at a time, the stream least ahead
-//!   first. A stream is primed before it is handed over: [`Ahead::wrap`] waits (at most
-//!   [`PRIME_WAIT`]) until its ring holds the lead.
-//! - **A ring that runs dry** (the render thread starved of a core) is a block of silence for
-//!   that stream, nothing taken from the ring, so the music goes on from where it was; each
-//!   such block and its frames are counted ([`Ahead::dry`]) for the log.
-//! - **Its end**: once the stream says it has no more, the frames up to it are read and the
-//!   reader says so too, as the stream would have.
-//! - **Its mark** is where the audio has got to, not the render: the mark of the batch the
-//!   last frame heard was in (each batch's is kept while it is in the ring), so a resume after
-//!   a device change begins at most a batch earlier than it was heard.
+//! - **Whose turn it is** on the render thread is `turns.rs`, and the ring `ring.rs`: both the web's too.
+//! - **A stream is primed before it is handed over**: whoever has it from [`Ahead::begin`] keeps it
+//!   until its ring holds the lead ([`Primed`]), and does other work meanwhile.
 //! - **Its priority**: the thread, and the music's helpers (`StreamMaker::threads`'s `start`),
 //!   are raised to macOS's user-interactive class at their start (`priority.rs`), so that a
 //!   busy machine or a window in the background does not starve them.
@@ -37,14 +29,16 @@
 use super::callback::Streamed;
 use super::mix::BLOCK;
 use super::priority;
-use ascmearc_engine::{Mark, Stream};
-use rtrb::{Consumer, Producer, RingBuffer};
-use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError};
-use std::sync::{Arc, Mutex, PoisonError};
+pub use super::ring::Reader;
+use super::ring::{Dry, Writer, ring};
+pub use super::turns::READY_WAIT;
+use super::turns::{Fill, Sink, turn};
+use ascmearc_engine::Stream;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The longest lead: what a ring may hold.
 pub const LEAD_MAX: f32 = 0.5;
@@ -58,112 +52,73 @@ const BATCHES: u32 = 200;
 /// The fewest frames in a batch.
 const BATCH_LEAST: usize = 64;
 
-/// Controls waiting for the render thread: more in one lead are dropped.
-const CONTROLS: usize = 64;
-
-/// The end of a stream that has not ended.
-const OPEN: u64 = u64::MAX;
-
-/// What a reader and the render thread share: the marks of the batches in the ring, and the
-/// stream's end.
-#[derive(Debug)]
-struct Shared {
-    /// `(frame, mark)` of each batch rendered, oldest first, at most `keep`.
-    marks: Mutex<VecDeque<(u64, Mark)>>,
-    keep: usize,
-    /// The frames the stream had once it said it has no more; [`OPEN`] until then.
-    end: AtomicU64,
-}
-
-/// What ran dry, counted over every stream of an [`Ahead`].
-#[derive(Debug, Default)]
-struct Dry {
-    blocks: AtomicU64,
-    frames: AtomicU64,
-}
-
-/// A stream on the render thread.
-struct Entry {
-    stream: Streamed,
-    ring: Producer<f32>,
-    controls: Consumer<(u16, f32)>,
-    shared: Arc<Shared>,
+/// The render thread's end of a stream.
+struct Road {
+    ring: Writer,
     /// The device's rate.
     rate: u32,
-    /// Frames to keep in the ring, and the frames of a batch.
+    /// Set once the ring holds the lead.
+    primed: Arc<AtomicBool>,
+}
+
+impl Sink for Road {
+    fn queued(&self) -> usize {
+        self.ring.queued()
+    }
+
+    fn before(&mut self, stream: &mut impl Stream) {
+        while let Some((control, value)) = self.ring.control() {
+            stream.set(control, value);
+        }
+        self.ring.mark(stream.mark());
+    }
+
+    fn write(&mut self, samples: &[f32], more: bool) {
+        self.ring.write(samples, more);
+    }
+}
+
+/// A stream on its way to the render thread, and on it.
+struct Entry {
+    stream: Streamed,
+    road: Road,
     lead: usize,
     batch: usize,
-    /// Samples a frame: 2, or 4 for a stream with rears.
-    width: usize,
-    /// A batch, interleaved.
-    scratch: Vec<f32>,
-    /// Frames rendered.
-    rendered: u64,
-    ended: bool,
-    /// Told once the ring holds the lead.
-    primed: Option<SyncSender<()>>,
+    /// When it begins, ready or not.
+    until: Duration,
 }
 
-impl Entry {
-    /// Frames in the ring.
-    fn queued(&self) -> usize {
-        (self.ring.buffer().capacity() - self.ring.slots()) / self.width
-    }
-
-    /// Whether a batch would keep it within its lead.
-    fn wants(&self) -> bool {
-        !self.ended && self.queued() + self.batch <= self.lead
-    }
-
-    /// Renders a batch into the ring: its controls first, its mark kept.
-    fn render(&mut self) {
-        while let Ok((control, value)) = self.controls.pop() {
-            self.stream.set(control, value);
-        }
-        {
-            let mut marks = (self.shared.marks.lock()).unwrap_or_else(PoisonError::into_inner);
-            if marks
-                .back()
-                .is_none_or(|&(frame, _)| frame != self.rendered)
-            {
-                if marks.len() >= self.shared.keep {
-                    marks.pop_front();
-                }
-                marks.push_back((self.rendered, self.stream.mark()));
-            }
-        }
-        self.scratch.fill(0.0);
-        let more = self.stream.render(&mut self.scratch);
-        if let Ok(chunk) = self.ring.write_chunk_uninit(self.scratch.len()) {
-            chunk.fill_from_iter(self.scratch.iter().copied());
-        }
-        self.rendered += self.batch as u64;
-        if !more {
-            self.ended = true;
-            self.shared.end.store(self.rendered, Ordering::Release);
-        }
-    }
-
-    /// Tells the waiting set-up thread once the ring is primed.
-    fn tell(&mut self) {
-        if !self.wants()
-            && let Some(primed) = self.primed.take()
-        {
-            let _ = primed.send(());
-        }
-    }
+/// Whether a stream may be handed over.
+#[derive(Debug)]
+pub struct Primed {
+    done: Arc<AtomicBool>,
+    until: Instant,
 }
 
-/// What the set-up thread sends the render thread.
-enum ToAhead {
-    Add(Box<Entry>),
+impl Primed {
+    /// Its ring holds its lead, or it has had its time ([`READY_WAIT`] and [`PRIME_WAIT`]).
+    pub fn there(&self) -> bool {
+        self.done.load(Ordering::Acquire) || self.until <= Instant::now()
+    }
+
+    fn wait(&self) {
+        while !self.there() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
 }
 
 /// The render thread's handle, on the set-up thread: see the module's documentation.
 pub struct Ahead {
-    to: Option<Sender<ToAhead>>,
+    to: Option<Sender<Entry>>,
     thread: Option<JoinHandle<()>>,
     dry: Arc<Dry>,
+    /// Streams that began before they were ready.
+    hurried: Arc<AtomicU64>,
+    /// What the render thread's times count from.
+    since: Instant,
+    /// [`READY_WAIT`], but for the tests.
+    ready_wait: Duration,
 }
 
 impl std::fmt::Debug for Ahead {
@@ -184,43 +139,47 @@ impl Ahead {
     /// [`Ahead::start`], the thread calling `start` first instead (the measurements' classes).
     pub fn start_with(start: fn()) -> Option<Ahead> {
         let (to, inbox) = mpsc::channel();
+        let (hurried, since) = (Arc::<AtomicU64>::default(), Instant::now());
+        let counted = Arc::clone(&hurried);
         let thread = std::thread::Builder::new()
             .name("audio-ahead".into())
             .spawn(move || {
                 start();
-                run(&inbox);
+                run(&inbox, since, &counted);
             })
             .ok()?;
         Some(Ahead {
             to: Some(to),
             thread: Some(thread),
             dry: Arc::default(),
+            hurried,
+            since,
+            ready_wait: READY_WAIT,
         })
     }
 
-    /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest
-    /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its
-    /// ring is primed (or [`PRIME_WAIT`] has passed). A render thread gone gives `stream` back.
+    /// [`Ahead::begin`], waiting here until it is primed. A render thread gone gives `stream` back.
     pub fn wrap(&mut self, stream: Streamed, rate: u32, lead: f32) -> Streamed {
-        self.try_wrap(stream, rate, lead)
-            .unwrap_or_else(|stream| stream)
+        match self.begin(stream, rate, lead) {
+            Ok((reader, primed)) => {
+                primed.wait();
+                Box::new(reader)
+            }
+            Err(stream) => stream,
+        }
     }
 
-    /// [`Ahead::wrap`], `Err` giving the stream back when the render thread is gone: the
-    /// set-up thread then makes one for the audio thread instead (a stream made for a band of
-    /// threads waits for them, which the audio thread never does).
-    pub fn try_wrap(
+    /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest piece
+    /// and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, and whether its ring is
+    /// primed. `Err` gives the stream back when the render thread is gone: the set-up thread then makes
+    /// one for the audio thread instead (a stream made for a band of threads waits for them, which the
+    /// audio thread never does).
+    pub fn begin(
         &mut self,
         stream: Streamed,
         rate: u32,
         lead: f32,
-    ) -> Result<Streamed, Streamed> {
-        self.reader(stream, rate, lead)
-            .map(|reader| Box::new(reader) as Streamed)
-    }
-
-    /// [`Ahead::wrap`], the reader as it is; `Err` gives the stream back.
-    fn reader(&mut self, stream: Streamed, rate: u32, lead: f32) -> Result<Reader, Streamed> {
+    ) -> Result<(Reader, Primed), Streamed> {
         let Some(to) = &self.to else {
             return Err(stream);
         };
@@ -228,51 +187,38 @@ impl Ahead {
         let lead = f64::from(lead.clamp(0.0, LEAD_MAX)) * f64::from(rate);
         let lead = (lead.ceil() as usize).max(BLOCK + batch);
         let width = if stream.rears() { 4 } else { 2 };
-        let (ring, read) = RingBuffer::new(width * (lead + batch));
-        let (controls, taken) = RingBuffer::new(CONTROLS);
-        let keep = lead.div_ceil(batch) + 2;
-        let mut marks = VecDeque::with_capacity(keep);
-        marks.push_back((0, stream.mark()));
-        let shared = Arc::new(Shared {
-            marks: Mutex::new(marks),
-            keep,
-            end: AtomicU64::new(OPEN),
-        });
-        let (primed, waited) = mpsc::sync_channel(1);
+        let (mut ring, reader) = ring(lead, batch, width, Arc::clone(&self.dry));
+        ring.mark(stream.mark());
+        let done = Arc::new(AtomicBool::new(false));
         let entry = Entry {
             stream,
-            ring,
-            rate,
-            controls: taken,
-            shared: Arc::clone(&shared),
+            road: Road {
+                ring,
+                rate,
+                primed: Arc::clone(&done),
+            },
             lead,
             batch,
-            width,
-            scratch: vec![0.0; width * batch],
-            rendered: 0,
-            ended: false,
-            primed: Some(primed),
+            until: self.since.elapsed() + self.ready_wait,
         };
-        if let Err(mpsc::SendError(ToAhead::Add(entry))) = to.send(ToAhead::Add(Box::new(entry))) {
+        if let Err(mpsc::SendError(entry)) = to.send(entry) {
             return Err(entry.stream);
         }
-        let _ = waited.recv_timeout(PRIME_WAIT);
-        Ok(Reader {
-            ring: read,
-            controls,
-            shared,
-            dry: Arc::clone(&self.dry),
-            width,
-            heard: 0,
-        })
+        let primed = Primed {
+            done,
+            until: Instant::now() + self.ready_wait + PRIME_WAIT,
+        };
+        Ok((reader, primed))
+    }
+
+    /// How many streams began before they were ready, so far.
+    pub fn hurried(&self) -> u64 {
+        self.hurried.load(Ordering::Relaxed)
     }
 
     /// The blocks of silence played for rings that ran dry, and their frames, so far.
     pub fn dry(&self) -> (u64, u64) {
-        (
-            self.dry.blocks.load(Ordering::Relaxed),
-            self.dry.frames.load(Ordering::Relaxed),
-        )
+        self.dry.so_far()
     }
 }
 
@@ -286,9 +232,10 @@ impl Drop for Ahead {
 }
 
 /// The render thread: until the set-up thread's end of the channel is gone.
-fn run(inbox: &Receiver<ToAhead>) {
-    let mut entries: Vec<Box<Entry>> = Vec::new();
+fn run(inbox: &Receiver<Entry>, since: Instant, counted: &AtomicU64) {
+    let mut fills: Vec<Fill<Streamed, Road>> = Vec::new();
     let mut nap = Duration::ZERO;
+    let mut hurried = 0;
     loop {
         let first = if nap.is_zero() {
             inbox.try_recv().map_err(|e| match e {
@@ -303,109 +250,30 @@ fn run(inbox: &Receiver<ToAhead>) {
             Err(RecvTimeoutError::Timeout) => None,
             Err(RecvTimeoutError::Disconnected) => return,
         };
-        while let Some(ToAhead::Add(entry)) = message.take() {
-            entries.push(entry);
+        while let Some(entry) = message.take() {
+            let depth = (entry.lead, entry.batch);
+            fills.push(Fill::new(entry.stream, entry.road, depth, entry.until));
             message = inbox.try_recv().ok();
         }
         // A stream whose reader is gone is dropped here.
-        entries.retain(|entry| !entry.ring.is_abandoned());
-        // The stream least ahead of its lead, a batch.
-        let next = (entries.iter_mut())
-            .filter(|entry| entry.wants())
-            .min_by_key(|entry| entry.queued());
-        nap = match next {
-            Some(entry) => {
-                entry.render();
-                entry.tell();
-                Duration::ZERO
-            }
-            None => {
-                for entry in &mut entries {
-                    entry.tell();
-                }
-                // Till the first to want a batch again: at least a millisecond, at most 5.
-                let soonest = (entries.iter())
-                    .filter(|entry| !entry.ended)
-                    .map(|entry| {
-                        // The reader may have taken frames since: then at once.
-                        let frames = (entry.queued() + entry.batch).saturating_sub(entry.lead);
-                        frames as f64 / f64::from(entry.rate)
-                    })
-                    .fold(f64::INFINITY, f64::min);
-                Duration::from_secs_f64(soonest.min(1.0))
-                    .clamp(Duration::from_millis(1), Duration::from_millis(5))
-            }
-        };
-    }
-}
-
-/// A stream as the mixer holds it on the desktop when it is rendered ahead: it reads the
-/// render thread's ring. On the audio thread it waits for nothing, locks nothing, and
-/// allocates and frees nothing.
-pub struct Reader {
-    ring: Consumer<f32>,
-    controls: Producer<(u16, f32)>,
-    shared: Arc<Shared>,
-    dry: Arc<Dry>,
-    /// Samples a frame: the stream's, 2 or 4.
-    width: usize,
-    /// Frames read.
-    heard: u64,
-}
-
-impl std::fmt::Debug for Reader {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Reader")
-            .field("heard", &self.heard)
-            .finish_non_exhaustive()
-    }
-}
-
-impl Stream for Reader {
-    fn rears(&self) -> bool {
-        self.width == 4
-    }
-
-    fn render(&mut self, out: &mut [f32]) -> bool {
-        let frames = out.len() / self.width;
-        let mut end = self.shared.end.load(Ordering::Acquire);
-        let mut have = self.ring.slots() / self.width;
-        if have < frames && end == OPEN {
-            // It may have ended just now: then the frames up to its end are all there.
-            end = self.shared.end.load(Ordering::Acquire);
-            have = self.ring.slots() / self.width;
+        fills.retain(|fill| !fill.sink.ring.abandoned());
+        let worked = turn(&mut fills, since.elapsed(), &mut hurried);
+        counted.store(hurried, Ordering::Relaxed);
+        for fill in fills.iter().filter(|fill| fill.primed()) {
+            fill.sink.primed.store(true, Ordering::Release);
         }
-        let take = if have >= frames {
-            frames
-        } else if end != OPEN {
-            have
+        nap = if worked {
+            Duration::ZERO
         } else {
-            out.fill(0.0);
-            self.dry.blocks.fetch_add(1, Ordering::Relaxed);
-            self.dry.frames.fetch_add(frames as u64, Ordering::Relaxed);
-            return true;
+            // Till the first to want a batch again (at once, if frames were read since): at least a
+            // millisecond, at most 5.
+            let spare = |fill: &Fill<_, Road>| {
+                (fill.spare()).map(|frames| frames as f64 / f64::from(fill.sink.rate))
+            };
+            let soonest = fills.iter().filter_map(spare).fold(1.0, f64::min);
+            Duration::from_secs_f64(soonest)
+                .clamp(Duration::from_millis(1), Duration::from_millis(5))
         };
-        if let Ok(chunk) = self.ring.read_chunk(self.width * take) {
-            let (first, second) = chunk.as_slices();
-            out[..first.len()].copy_from_slice(first);
-            out[first.len()..first.len() + second.len()].copy_from_slice(second);
-            chunk.commit_all();
-        }
-        out[self.width * take..].fill(0.0);
-        self.heard += take as u64;
-        end == OPEN || self.heard < end
-    }
-
-    fn set(&mut self, control: u16, value: f32) {
-        let _ = self.controls.push((control, value));
-    }
-
-    fn mark(&self) -> Mark {
-        let marks = (self.shared.marks.lock()).unwrap_or_else(PoisonError::into_inner);
-        let heard = marks.iter().rev().find(|(frame, _)| *frame <= self.heard);
-        heard
-            .or(marks.front())
-            .map_or(Mark([0, 0]), |&(_, mark)| mark)
     }
 }
 

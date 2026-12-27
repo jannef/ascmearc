@@ -9,17 +9,20 @@
 
 use crate::content::Trait;
 use crate::world::turn::plan::Plan;
-use crate::world::{ActorId, World};
+use crate::world::{Actor, ActorId, World};
 
 impl World {
     /// What creature `id` does instead of `plan` (`ai.rs::fight`'s, against a hostile it sees):
     /// a step toward it becomes a wait while it lurks unharmed; anything else stands.
     pub(in crate::world) fn lurker_waits(&self, id: ActorId, plan: Plan) -> Plan {
-        let me = &self.state.actors[&id];
-        let lurks = me.is(Trait::Lurker);
         match plan {
-            Plan::Step(_) if lurks && me.hp >= me.max_hp() => Plan::Wait,
+            Plan::Step(_) if lies_in_wait(&self.state.actors[&id]) => Plan::Wait,
             plan => plan,
         }
     }
+}
+
+/// Whether `me` is a lurker unharmed: it goes to no one, by a step or a charge.
+pub(in crate::world) fn lies_in_wait(me: &Actor) -> bool {
+    me.is(Trait::Lurker) && me.hp >= me.max_hp()
 }

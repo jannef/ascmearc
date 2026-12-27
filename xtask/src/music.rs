@@ -20,7 +20,8 @@
 //! lead and two passes, unless given). Its line ends with `once through N frames`: the piece's
 //! length to its loop's turn, or to its end. It writes the WAV only: it never plays a sound.
 //!
-//! `--against` proofreads one piece against a second reading of its print (`music_compare`).
+//! `--against` proofreads one piece against a second reading of its print (`music_compare`), or,
+//! given a folder of typed pages, as it is played against them (`music_pages`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,7 @@ use ascmearc_music::{Playback, PlaybackLimits, Quality, TimedScore};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
+use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
@@ -42,7 +44,7 @@ use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... | PIECE.abc --against READING | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// Seconds a `--zoom` sheet shows.
@@ -121,7 +123,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let [piece] = &pieces[..] else {
             return Err(format!("{USAGE}: --against takes one piece"));
         };
-        let (differ, summary) = crate::music_compare::compare(&read(piece)?, &read(&reading)?)?;
+        let (differ, summary) = if reading.is_dir() {
+            crate::music_pages::compare(&performed(piece)?, &pages(&reading)?)?
+        } else {
+            crate::music_compare::compare(&read(piece)?, &read(&reading)?)?
+        };
         for line in &differ {
             println!("{line}");
         }
@@ -314,7 +320,7 @@ fn render_wav(
     } = take;
     let packed = pack_for_game(score, play, sounds, limits).map_err(|e| e.to_string())?;
     let timed = TimedScore::build(&packed, rate, quality).map_err(|e| e.to_string())?;
-    let params = crate::music_surround::params(limits, sounds);
+    let params = crate::music_surround::params(sounds);
     let hold = u64::from(timed.rate_divisor());
     // One time through: to the loop's turn, or till the last note, and the hall it is heard in,
     // is over. The mixer's limiter gives all of it its look-ahead late.
@@ -333,10 +339,15 @@ fn render_wav(
         None => once,
     };
     let out = if dry {
-        ascmearc_music::render(&packed, (rate, quality), &[512], frames)
-            .map_err(|e| e.to_string())?
+        let stream = crate::sfx::stream(timed.clone(), sounds)?;
+        ascmearc_music::render_stream(stream, &[512], frames).map_err(|e| e.to_string())?
     } else {
-        crate::music_surround::mixed(&timed.clone().shared(), &params, 2, frames as usize)?
+        crate::music_surround::mixed(
+            &timed.clone().shared(),
+            (sounds, &params),
+            2,
+            frames as usize,
+        )?
     };
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
@@ -483,6 +494,42 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// `piece` as it is performed, for `--against`.
+fn performed(piece: &Path) -> Result<Compiled, String> {
+    let abc = read(piece)?;
+    let path = piece.with_extension("toml");
+    let perf = if path.exists() {
+        read(&path)?
+    } else {
+        plain(&abc)?
+    };
+    let file: PerformanceFile =
+        toml::from_str(&perf).map_err(|e| format!("{}: {e}", path.display()))?;
+    let defaults = read(&workspace_root().join("assets/music/defaults.toml"))?;
+    let sources = Sources::new(&abc, &perf, &defaults);
+    let defaults: Defaults =
+        toml::from_str(&defaults).map_err(|e| format!("defaults.toml: {e}"))?;
+    compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT)
+        .map_err(|e| format!("{}: {e}", piece.display()))
+}
+
+/// The typed pages of the folder `dir`, its `p*.txt`: their names and texts, in order.
+fn pages(dir: &Path) -> Result<Vec<(String, String)>, String> {
+    let mut pages = Vec::new();
+    for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        if name.starts_with('p') && name.ends_with(".txt") {
+            pages.push((name.to_string(), read(&path)?));
+        }
+    }
+    if pages.is_empty() {
+        return Err(format!("{}: no page p*.txt", dir.display()));
+    }
+    pages.sort();
+    Ok(pages)
+}
+
 /// A performance for a score that has none: each voice of its first tune on `sine`.
 fn plain(abc: &str) -> Result<String, String> {
     let parsed = ascmearc_score::abc::parse(abc).map_err(|e| e.first().to_string())?;
@@ -557,7 +604,7 @@ mod tests {
         let timed = TimedScore::build(packed, 48_000, low).expect("it is timed");
         assert!(timed.hall().is_some(), "a piece with a hall");
         let frames = 3 * 48_000;
-        let stereo = mixed(&timed.shared(), &params(music.limits(), &sounds), 2, frames);
+        let stereo = mixed(&timed.shared(), (&sounds, &params(&sounds)), 2, frames);
         let front = ascmearc_music::render(packed, (48_000, low), &[512], frames as u64);
         let same = |file: Vec<u8>, out: &[f32]| file == encoded(out);
         assert!(

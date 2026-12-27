@@ -5,6 +5,7 @@
 # no population names it.
 [[creature]]
 id = "cat"
+class = "beast"
 level = 1
 xp = 15
 name = "cat"

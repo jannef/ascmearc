@@ -1,0 +1,42 @@
+# The priest's calling (../callings/priest.toml) of a goddess of demons, whose word rules a drow house:
+# prayers from afar, and demons to stand between her and the foe.
+[[template]]
+id = "priestess"
+layer = "calling"
+name = "Priestess"
+description = "Your goddess's demons come when you call."
+needs = []
+
+[template.creature]
+name = "{} priestess"
+class = "priest"
+levels = 10
+fg = "#c04a9a"
+rarity = "rare"
+traits = ["caster", "priest", "summoner"]
+combat = "caster"
+range = 6
+spells = ["cure_wounds", "silence", "leech"]
+mana = 20
+loot = 10
+[[template.creature.gear]]
+chance = 70
+one_of = ["chain_mail"]
+magic = 4
+[[template.creature.gear]]
+chance = 60
+one_of = ["gold_amulet"]
+magic = 8
+[[template.creature.gear]]
+chance = 60
+one_of = ["copper_coin*100", "gold_coin*3"]
+# The lesser demons (every demon of level 8 to 24), one or two at a time, every 45 seconds while the
+# mana lasts, four of them at most.
+[template.creature.summon]
+tag = "demon"
+levels = [8, 24]
+count = "1d2"
+cooldown = 45
+mana = 10
+most = 4
+verb = "calls forth"

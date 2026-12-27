@@ -85,8 +85,8 @@ and surprise are `combat.md`.
   back never raises the trigger again, so there is no ping-pong. A death by it is put down to
   the spell.
 - Draws come only when they arise. A buff, hex, cleanse, or rider draws nothing.
-- Creatures cast at value 10, practise nothing, and read no caster style. What their spells
-  may not do (zones, corpses, summons, cleansings, utilities, ...) is refused at load.
+- Creatures are made knowing their spells at value 10, better them only by rising, and read no
+  caster style. What their spells may not do (zones, corpses, summons, cleansings, utilities, ...) is refused at load.
 
 ### Spell difficulty
 

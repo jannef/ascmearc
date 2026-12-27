@@ -353,13 +353,16 @@ impl World {
         let stops = |event: &Event| match event {
             Event::Attacked { from, to, .. } => self.stirs(event) || close(*from) || close(*to),
             Event::Died { at, .. }
-            | Event::Technique { at, .. }
+            | Event::Used { at, .. }
             | Event::Driven { from: at, .. }
-            | Event::Slammed { at, .. } => close(*at),
+            | Event::Slammed { at, .. }
+            | Event::Stumbled { at, .. }
+            | Event::Told { at, .. } => close(*at),
             Event::Missile { .. } | Event::Spell { .. } => self.stirs(event),
             Event::TrapStruck { .. }
             | Event::WallBroken { .. }
             | Event::FellThroughIce { .. }
+            | Event::Warded { .. }
             | Event::Drained { .. } => true,
             _ => false,
         };

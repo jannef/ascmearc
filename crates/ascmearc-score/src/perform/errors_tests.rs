@@ -334,6 +334,16 @@ fn an_expression_says_something_to_voices_that_exist() {
         6,
         "no voice \"Tr1\"",
     );
+    for vibrato in ["-0.1", "1.5"] {
+        in_performance(
+            &format!(
+                "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\n\
+                 vibrato = {vibrato}\n"
+            ),
+            7,
+            "outside 0.00 to 1.00",
+        );
+    }
     in_performance(
         &format!(
             "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\ngain = -2.0\n\
@@ -478,6 +488,11 @@ fn the_grace_and_ornament_tables_are_checked_where_they_are_written() {
         &format!("{VOICE}[ornament]\nturn = {{ step = \"2\" }}\n"),
         4,
         "[ornament].turn.step is 2",
+    );
+    in_performance(
+        &format!("{VOICE}[ornament]\ntrill = {{ step = \"65\" }}\n"),
+        4,
+        "[ornament].trill.step is 65, outside 1/256 to 64",
     );
     in_performance(
         &format!("{VOICE}[ornament]\nslide = {{ from = -25.0 }}\n"),

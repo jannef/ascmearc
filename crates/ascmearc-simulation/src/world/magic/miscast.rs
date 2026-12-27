@@ -13,7 +13,7 @@
 //!   points, [`Effect::Cast`], and the spell's school skill's, [`Actor::school_bonus`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
 //!   [`SpellData::difficulty`], + a point for each `armour_percent` of
 //!   [`Actor::armour_spell_cost`] − `rank_ease` for each 10 points of the caster's value in the
-//!   spell above 10, level from 100, [`Actor::spell_value`]; a creature's spells are value 10). No
+//!   spell above 10, level from 100, [`Actor::spell_value`]). No
 //!   sure ends: a caster whose
 //!   bonus reaches the difficulty on a natural 2 never miscasts that spell.
 //! - **The table**: a failure rolls the table's die (`die`, a dice expression: 2d12), adds
@@ -195,8 +195,7 @@ impl World {
                 // A line of data, by its key (`docs/dev/localization.md` "Lines of data").
                 None => self.say(data_line::said(data_line::miscast_message(&entry.id))),
             }
-        } else if self.perception.sees_actors_at(here) {
-            let who = self.called_phrase(me);
+        } else if let Some(who) = self.seen_phrase(me) {
             match refused {
                 Some(why) => self.say(Msg::new(pit_refused_words(why).1).role("who", who)),
                 // A line of data, by its key (`docs/dev/localization.md` "Lines of data").

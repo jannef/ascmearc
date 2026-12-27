@@ -87,7 +87,7 @@ use crate::action::{AttackKind, Event, ReadTarget, SpellCast, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::{
     Component, Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose,
-    StatusId, Trait, TrapNoise, harms_an_area, merge_rider,
+    StatusId, Trait, TrapNoise, merge_rider,
 };
 use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};
@@ -217,16 +217,11 @@ impl World {
         let content = self.content.clone();
         let def = content.spell(spell);
         let me = &self.state.actors[&id];
-        let cooldown = content.creature(me.creature).area_cooldown;
         let mana = Pay::Mana(me.spell_base(&content, def));
         let cast = Cast::settle(me, &content, (spell, def), mana);
         let players = id == self.state.player;
         let price = self.cast_price(id, def);
         let goes_off = self.pay_cast(&cast);
-        // What paces the AI's choice of an area spell (`creature_cast.rs`).
-        if let Some((_, status, degrees)) = cooldown.filter(|_| !players && harms_an_area(def)) {
-            self.afflict(id, status, degrees, None, events);
-        }
         // Whom it is cast at, before it goes off: they may fall or move by it.
         let (here, cell) = (self.state.actors[&id].pos, self.aimed_cell(id, at));
         let on = (self.state.actor_at(&self.state.current_level, cell)).map(|a| a.id);
@@ -571,13 +566,12 @@ impl World {
             }
         } else {
             let them = &self.state.actors[&target];
-            let line = match cast.by == self.state.player {
-                true => Some(msg::magic::LOOKS_BETTER),
-                false => (self.perception.sees_actors_at(them.pos))
-                    .then_some(msg::creatures::LOOKS_BETTER),
+            // The player's own touch is told whatever they see of whom it heals.
+            let told = match cast.by == self.state.player {
+                true => Some((msg::magic::LOOKS_BETTER, self.called_phrase(them))),
+                false => (self.seen_phrase(them)).map(|who| (msg::creatures::LOOKS_BETTER, who)),
             };
-            if let Some(line) = line {
-                let who = self.called_phrase(them);
+            if let Some((line, who)) = told {
                 self.say(Msg::new(line).role("who", who));
             }
         }

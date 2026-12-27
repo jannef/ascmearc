@@ -23,8 +23,8 @@ fn weapon(content: &Content, me: &Actor, id: &str) -> u16 {
 
 #[test]
 fn a_creature_gains_its_peoples_hit_points_and_mana_for_the_levels_that_come() {
-    // A drow, of a race; a wolf, of its own type.
-    for kind in ["drow_priestess", "wolf"] {
+    // A drow, of a race; a sheep, of its own type.
+    for kind in ["drow_blademaster", "sheep"] {
         let (mut w, id) = beside(kind);
         let content = w.content().clone();
         let me = w.state.actors.get_mut(&id).expect("it");
@@ -50,7 +50,7 @@ fn a_creature_gains_its_peoples_hit_points_and_mana_for_the_levels_that_come() {
 
 #[test]
 fn no_level_past_the_last_that_gives_hit_points_gives_any() {
-    let (mut w, id) = beside("wolf");
+    let (mut w, id) = beside("sheep");
     let content = w.content().clone();
     let last = content.experience().hp_level();
     let me = w.state.actors.get_mut(&id).expect("it");
@@ -174,6 +174,52 @@ fn a_creature_of_a_calling_rises_from_its_peoples_level_by_its_order_and_talents
     assert_eq!(blades(&me), most);
     assert!(weapon(&content, &me, "sword_and_board") > shield);
     assert!(holds(&me, "cleaving_strike"));
+}
+
+/// The rolls of a caster go to its spells once its calling's skills are mastered, and its spells do
+/// more for it.
+#[test]
+fn a_risen_shaman_practises_its_calling_and_then_its_spells() {
+    let (w, id) = beside("kobold+shaman");
+    let content = w.content().clone();
+    let mut me = w.state.actors[&id].clone();
+    let spark = content.spell_id("spark").expect("a spell");
+    let value = |me: &Actor| me.spell_value(&content, spark).expect("known").value;
+    let mastered = |me: &Actor| {
+        let most = content.skill_rolls().creature.most;
+        (["concentration", "spellcraft"].iter())
+            .map(|s| content.skill_id(s).expect("a skill"))
+            .all(|s| me.skills.get(s).is_some_and(|t| t.value == most))
+    };
+    assert_eq!(value(&me), 10);
+    while !mastered(&me) {
+        assert_eq!(value(&me), 10, "level {}", me.own_level);
+        me.grow_to(&content, me.own_level + 1);
+    }
+    me.grow_to(&content, 200);
+    assert_eq!(value(&me), content.skill_rolls().creature.most);
+    let cast = content.spell(spark);
+    assert_ne!(me.value_mods(&content, cast), Default::default());
+}
+
+/// A spell a talent gives as a level comes (a calling's `abilities`) is known, and practised, like
+/// one it started with.
+#[test]
+fn a_spell_a_talent_gives_is_practised_as_its_own() {
+    let (w, id) = beside("kobold");
+    let content = w.content().clone();
+    let mut me = w.state.actors[&id].clone();
+    let burning = content.spell_id("burning_hands").expect("a spell");
+    assert_eq!(me.spell_value(&content, burning), None);
+    me.take_talent(&content, "burning_hands", None);
+    assert_eq!(me.spells_known(&content).collect::<Vec<_>>(), [burning]);
+    me.grow_to(&content, 200);
+    let most = content.skill_rolls().creature.most;
+    assert_eq!(
+        me.spell_value(&content, burning).map(|t| t.value),
+        Some(most)
+    );
+    assert_eq!(me.spells_known(&content).collect::<Vec<_>>(), [burning]);
 }
 
 /// Undeath is laid over the calling: a wight keeps all of it, bones only the levels' hit points.

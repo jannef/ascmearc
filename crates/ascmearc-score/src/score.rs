@@ -173,12 +173,24 @@ pub struct Marked {
     pub at: Time,
     /// Its marks.
     pub marks: Marks,
+    /// How much of its own vibrato whoever sings or plays it has, 0 to 1.
+    pub vibrato: Fixed,
 }
 
 impl Marked {
-    /// `marks` of the written note of `note` that begins at `at`.
+    /// `marks` of the written note of `note` that begins at `at`, with all of its vibrato.
     pub fn new(note: NoteId, at: Time, marks: Marks) -> Marked {
-        Marked { note, at, marks }
+        Marked {
+            note,
+            at,
+            marks,
+            vibrato: Fixed::ONE,
+        }
+    }
+
+    /// Whether it says more than a note without marks does.
+    pub(crate) fn says(&self) -> bool {
+        self.marks != Marks::default() || self.vibrato != Fixed::ONE
     }
 }
 

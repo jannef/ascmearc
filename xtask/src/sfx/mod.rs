@@ -41,6 +41,7 @@ use crate::write_file as write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use ascmearc_music::{MusicStream, TimedScore, Workshop};
 use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
@@ -251,6 +252,24 @@ fn game_form(table: &toml::Table) -> bool {
 /// The game's own sounds, as they ship.
 pub(crate) fn shipped() -> Result<Sounds, String> {
     Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
+}
+
+/// The stream of a piece, sung and played by the artists of `sounds` where it names networks: the game's
+/// own streams have none yet.
+pub(crate) fn stream<B: AsRef<[u8]>>(
+    timed: TimedScore<B>,
+    sounds: &Sounds,
+) -> Result<MusicStream<B>, String> {
+    let (sung, tier) = (timed.breaths() > 0, timed.tier());
+    let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
+    if !sung {
+        return Ok(stream);
+    }
+    let cast = sounds.cast(ascmearc_assets::NETWORKS, tier);
+    let cast = cast.map_err(|e| e.to_string())?;
+    let threads = std::thread::available_parallelism().map_or(0, |n| n.get().min(4));
+    let workshop = Workshop::new(threads, || {});
+    stream.sung_with(cast, &workshop).map_err(|e| e.to_string())
 }
 
 /// The game's own pieces, as they ship, compiled here.

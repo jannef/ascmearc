@@ -102,13 +102,12 @@ impl World {
             nerve,
             difficulty,
         );
-        let (pos, truce) = (them.pos, if made { Truce::Refused } else { Truce::Holds });
+        let truce = if made { Truce::Refused } else { Truce::Holds };
         if let Some(them) = self.state.actors.get_mut(&id) {
             them.rare_mut().truce = Some(truce);
         }
         if truce == Truce::Holds {
-            if self.perception.sees_actors_at(pos) {
-                let who = self.phrase_of(id);
+            if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
                 self.say(Msg::new(msg::uniques::HOLDS_BACK).role("who", who));
             }
             self.player_did(Deed::MadePeace);

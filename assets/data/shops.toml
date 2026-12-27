@@ -47,10 +47,12 @@
 #             dearest `keeper` percent in the keeper's pack, the next `cases` percent in glass
 #             cases (one stack each; on the floor where none is free), the others on the floor.
 #             A generated shop has a case for each `room` cells of its floor, in its corners
-#   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries besides its shop's
-#             purse (`carry`, as in level legends), and what of that it wields and wears
-#             (`wield`, `wear`); `pace`, the level every creature with the trait `shopkeeper`
-#             rises to, in percent of the highest the player has reached, never below its type's
+#   [keeper]  every shopkeeper: `creature` (creatures.toml); `pace`, the level every creature with
+#             the trait `shopkeeper` rises to, in percent of the highest the player has reached,
+#             never below its type's (by its calling, callings/shopkeeper.toml); and `kit`, what
+#             each wields and wears `from` which of the player's highest levels: the trade pays
+#             for better arms as time goes by (`items`, as a level's objects are placed). The
+#             first is from 1, and each is worn whole in place of the one before
 #
 # Each [[shop]]:
 #   id        the kind's id (level files name it: `[[shop]] kind = "general_store"`)
@@ -109,10 +111,23 @@ room = 12
 
 [keeper]
 creature = "shopkeeper"
-carry = ["spear", "small_shield", "chain_mail", "iron_helm"]
-wield = ["spear", "small_shield"]
-wear = ["chain_mail", "iron_helm"]
 pace = 200
+
+[[keeper.kit]]
+from = 1
+items = ["spear", "small_shield", "chain_mail", "iron_helm"]
+
+[[keeper.kit]]
+from = 12
+items = ["spear:steel", "large_shield:steel", "plate_armour", "great_helm", "gauntlets:steel"]
+
+[[keeper.kit]]
+from = 25
+items = ["spear:mithril", "large_shield:mithril", "full_plate:mithril", "great_helm:mithril", "gauntlets:mithril"]
+
+[[keeper.kit]]
+from = 40
+items = ["spear:adamantium", "large_shield:adamantium", "full_plate:adamantium", "great_helm:adamantium", "gauntlets:adamantium"]
 
 [[shop]]
 id = "general_store"

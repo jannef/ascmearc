@@ -258,14 +258,16 @@ fn chain_lightning(w: &mut World) -> ActorId {
 fn a_creature_out_of_gems_chooses_another_spell() {
     let mut w = hall().without_miscasts().world();
     let (mage, player, at) = (first_of(&w, "zz_mage"), w.state.player, w.player_pos());
-    let choice = |w: &World| w.creature_spell(mage, player, at).map(|(s, _)| s);
+    let chooses = |w: &mut World, id: &str| {
+        let spell = Some((spell_id(id), player));
+        (0..100).any(|_| w.creature_spell(mage, player, at) == spell)
+    };
     assert_eq!(gems_of(&w, mage), 1);
-    assert_eq!(choice(&w), Some(spell_id("chain_lightning")));
+    assert!(chooses(&mut w, "chain_lightning"));
     chain_lightning(&mut w);
     assert_eq!(gems_of(&w, mage), 0);
-    // Nothing but the gem keeps it from the next.
-    w.edit_actor(mage).expect("there").effects = Default::default();
-    assert_eq!(choice(&w), Some(spell_id("spark")));
+    assert!(!chooses(&mut w, "chain_lightning"));
+    assert!(chooses(&mut w, "spark"));
 }
 
 #[test]

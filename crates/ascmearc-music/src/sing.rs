@@ -7,6 +7,7 @@
 //!
 //! All times are seconds from the breath's beginning, which is its first sound's.
 
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::array::from_fn;
 
@@ -16,13 +17,15 @@ use ascmearc_neural::{
     Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
 
+use crate::told::{MANNER, Usual};
+
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
 const LEAD: f32 = 10.0;
 const TAIL: f32 = 16.0;
 /// Seconds the voice has before the first of all that sounds, and after the last.
 const BEFORE: f32 = 0.1;
-const AFTER: f32 = 0.6;
+pub(crate) const AFTER: f64 = 0.6;
 /// dB a second by which a singer comes before the first moment that sounds and goes after the last.
 const STEEP: f32 = 300.0;
 /// Seconds that an instrument is let in before its first note and out after its last, and those in
@@ -44,8 +47,8 @@ const SECOND: f32 = RATE as f32;
 /// What sings the words of a breath: the mouth's network, and what is done with its poses.
 #[derive(Debug)]
 pub struct Mouth {
-    /// The mouth's network.
-    pub poser: Poser,
+    /// The mouth's network, which artists may share.
+    pub poser: Arc<Poser>,
     /// Where the artist stands among the singers of its lessons.
     pub place: Vec<f32>,
     /// How many times as short as the consonants' table has it the artist's throat is.
@@ -62,12 +65,12 @@ pub struct Mouth {
 /// silent.
 #[derive(Debug)]
 pub struct Artist {
-    /// The voice's network, and the singer's place in it.
-    pub voice: Network,
+    /// The voice's network, which artists may share, and the singer's place in it.
+    pub voice: Arc<Network>,
     /// See `voice`.
     pub singer: Singer,
     /// The performer's network.
-    pub performer: Performer,
+    pub performer: Arc<Performer>,
     /// Where the artist stands among those of its lessons.
     pub place: Vec<f32>,
     /// dB brighter for each dB louder ([`Asked::brighter`]).
@@ -84,6 +87,59 @@ pub struct Artist {
     pub low: [[[f32; 2]; 2]; 2],
     /// For words.
     pub mouth: Option<Mouth>,
+    /// The performer's first numbers for how a note is meant, the same for every note; those of the
+    /// piece ([`crate::told::Told::manner`]) come after them, as many as its network knows.
+    pub manner: Vec<f32>,
+    /// What the performer counts a piece's loudness and swing from.
+    pub zero: Usual,
+    /// dB that bring the artist to its place among the synthesiser's voices.
+    pub gain: f64,
+    /// The most seconds, up to [`APART`], that a breath begins before or after its time: singers
+    /// who come in together are never quite together.
+    pub apart: f64,
+}
+
+/// The most that [`Artist::apart`] may be.
+pub const APART: f64 = 0.15;
+
+impl Artist {
+    /// Whether its numbers are finite and fit its networks: what does not fit sings nothing.
+    #[must_use]
+    pub fn fits(&self) -> bool {
+        let note = Note {
+            on: 0.0,
+            off: 0.2,
+            key: 60.0,
+        };
+        let line = Line {
+            notes: vec![note],
+            manner: vec![0.0; self.performer.shape().manner],
+            vibrato: Vec::new(),
+            course: Vec::new(),
+            loud: 0.0,
+            vowels: Vec::new(),
+            consonants: Vec::new(),
+            end: 0.2,
+            seed: 0,
+        };
+        let moment = Moment {
+            key: 60.0,
+            level: 0.0,
+            bright: 0.0,
+        };
+        let performance = Performance {
+            first: 0.0,
+            moments: vec![moment; 20],
+        };
+        (self.manner.len()..=self.manner.len() + MANNER).contains(&line.manner.len())
+            && self.manner.iter().all(|x| x.is_finite())
+            && [self.zero.loud, self.zero.swing, self.gain]
+                .iter()
+                .all(|x| x.is_finite())
+            && (0.0..=APART).contains(&self.apart)
+            && Rehearsal::new(self, &line, 1).is_some()
+            && Take::new(self, &line, &performance).is_some()
+    }
 }
 
 /// What an artist sings in one breath.
@@ -93,9 +149,16 @@ pub struct Line {
     pub notes: Vec<Note>,
     /// How each is meant, one after the other ([`Asked::manner`]).
     pub manner: Vec<f32>,
-    /// The breath's written loudness, in dB over the one that is the artist's middle. The performance
+    /// What is left of the performer's vibrato on each ([`Asked::vibrato`]); with none, all of it.
+    pub vibrato: Vec<f32>,
+    /// The breath's written loudness, in dB over the one that is the artist's middle
+    /// ([`crate::told::loud`]). The performance
     /// is brought to it, so 0 for want of a better one would make every breath as loud.
     pub loud: f32,
+    /// How the loudness goes about that over the breath ([`TimedScore::course`]).
+    ///
+    /// [`TimedScore::course`]: crate::TimedScore::course
+    pub course: Vec<[f32; 2]>,
     /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
     /// to 0.6 s after its end; the last goes on. With none all of it is an ah, as an instrument's is.
     pub vowels: Vec<[f32; VOWELS]>,
@@ -137,13 +200,17 @@ impl Rehearsal {
             ..*note
         };
         let notes: Vec<Note> = line.notes.iter().map(from).collect();
+        let course = line.course.iter().map(|&[at, db]| [at - first, db]);
+        let course: Vec<[f32; 2]> = course.collect();
         // An hour in one breath is a mistake.
         let long = 100.0 * (end - first) + TAIL;
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
         let asked = Asked {
             manner: &line.manner,
+            vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
+            course: &course,
             brighter: artist.brighter,
             stray: artist.stray,
             draws,
@@ -165,8 +232,8 @@ impl Rehearsal {
     }
 }
 
-/// One thread's room to work in, for any number of takes by artists whose voices have networks of
-/// one size.
+/// Room to work in, for one take after another by artists whose voices have networks of one size. In a
+/// stream each breath on its way has its own, so that any thread can go on with it.
 #[derive(Debug)]
 pub struct Studio {
     desk: Desk,
@@ -387,7 +454,7 @@ fn wishes(
         let whole = numbers.iter().chain(&vowels).all(|x| x.is_finite());
         whole.then_some(wish)
     };
-    let frames = (line.end + AFTER - first) * SECOND / HOP as f32;
+    let frames = (line.end + AFTER as f32 - first) * SECOND / HOP as f32;
     let frames = Some(frames).filter(|frames| (1.0..720_000.0).contains(frames))?;
     (0..frames as usize).map(one).collect()
 }
@@ -430,4 +497,4 @@ fn between([[low, under], [high, over]]: [[f32; 2]; 2], key: f32) -> f32 {
 
 #[cfg(test)]
 #[path = "sing_tests.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -13,6 +13,8 @@
 # population: a home.
 name = "The Top of Drȳtorr"
 kind = "outdoor"
+# The day breaks over the wood, seen from the balcony: heard once, then a long silence.
+music = { pieces = ["goetterdaemmerung_dawn"], repeats = 1, silence = 300 }
 # The tower's doors, sconces, stairs, and furniture stand on its stone floor.
 ground = "tower_floor"
 map = '''

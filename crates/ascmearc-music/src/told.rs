@@ -20,17 +20,13 @@ use crate::words::Sign;
 
 /// How many numbers say how a note is meant ([`Told::manner`]).
 pub const MANNER: usize = 5;
-/// Where a note is looked at, evenly from its beginning to its end.
-const LOOKS: usize = 21;
-/// Seconds from which a note is long: only such a one is said to rise or to swing.
+/// Seconds from which a note is long: only such a one is said to swing.
 const LONG: f64 = 1.0;
-/// Seconds at either end of a long note that say nothing of its rise.
-const ENDS: f64 = 0.3;
-/// Seconds up to which a note is as loud as its loudest moment; a longer one is as its upper
-/// quarter.
-const SHORT: f64 = 0.3;
 /// dB that are 1 to a performer.
 const DB: f64 = 8.0;
+/// Seconds into a note, and before its end, where its written loudness holds: between two notes it goes
+/// straight from the one's to the other's.
+const GLIDE: f64 = 0.12;
 /// Seconds before a breath's end where the mouth begins to relax, and how long that takes.
 const RELAX: [f64; 2] = [0.03, 0.2];
 
@@ -55,10 +51,13 @@ pub struct Told {
     /// begins where the voice leaves for it, the first with the first of its consonants that has a
     /// voice, and the last ends as the voice does.
     pub note: Note,
-    /// The network's own inputs, dB as eighths: its loudness, 1 for a loudness that is known, its
-    /// rise from the first third to the last, its swing, and 1 for a long note, whose rise and
-    /// swing are known.
+    /// The network's own inputs, dB as eighths: its loudness where it begins, 1 for a loudness that is
+    /// known, its rise, its swing, and 1 for a long note, whose swing is known. The rise is always 0:
+    /// what a hairpin does under a note is laid on the performance ([`TimedScore::course`]), and would
+    /// swell twice.
     pub manner: [f32; MANNER],
+    /// How much of the performer's own vibrato is left, 0 to 1 ([`Written::vibrato`]).
+    pub vibrato: f32,
 }
 
 /// A breath's middle loudness, in dB over [`Usual::loud`]: half of the time of its notes is written
@@ -101,51 +100,25 @@ fn made(sign: &Sign, beside: f64) -> Consonant {
     }
 }
 
-/// Places from 0 to 1.
-fn looks() -> [f64; LOOKS] {
-    from_fn(|k| k as f64 / (LOOKS - 1) as f64)
-}
-
 /// The dB of `note` at the sample `at`: its own up to its first swell, then where each has come.
 /// One that begins where it ends is the next note's.
 fn level(note: &Written, swells: &[Swell], at: f64) -> f64 {
     let own = note.from..note.to;
     let begun = |s: &&Swell| own.contains(&s.from) && s.from as f64 <= at;
-    swells.iter().rfind(begun).map_or(note.gain, |s| {
-        let share = (at - s.from as f64) / (s.to - s.from).max(1) as f64;
-        s.start + (s.end - s.start) * share.min(1.0)
-    })
+    (swells.iter().rfind(begun)).map_or(note.gain, |s| s.value(at))
 }
 
 impl<B: AsRef<[u8]>> TimedScore<B> {
     /// `breath`'s notes and how each is meant, in order. It allocates. `networks` are the piece's
     /// own.
     pub fn told(&self, networks: &Networks, breath: &Breath, usual: Usual) -> Vec<Told> {
-        let rate = f64::from(self.rate());
-        let swells: Vec<Swell> = self.swells(breath).collect();
         let written: Vec<Written> = self.written(breath).collect();
         let manner = |note: &Written, seconds: f64| {
-            let (from, to) = (note.from as f64, note.to as f64);
-            let mut levels = looks().map(|x| level(note, &swells, from + (to - from) * x));
-            levels.sort_unstable_by(f64::total_cmp);
-            let loud = levels[if seconds > SHORT {
-                LOOKS * 3 / 4
-            } else {
-                LOOKS - 1
-            }];
             let long = seconds >= LONG;
-            let mut rise = 0.0;
-            if long {
-                let (from, to) = (from + ENDS * rate, to - ENDS * rate);
-                let inner = looks().map(|x| level(note, &swells, from + (to - from) * x));
-                let third = LOOKS / 3;
-                let mean = |some: &[f64]| some.iter().sum::<f64>() / third as f64;
-                rise = mean(&inner[LOOKS - third..]) - mean(&inner[..third]);
-            }
             let swing = if long { usual.swing } else { 0.0 };
             let known = f64::from(u8::from(long));
-            let loud = loud - usual.loud;
-            [loud / DB, 1.0, rise / DB, swing / DB, known].map(|x| x as f32)
+            let loud = note.gain - usual.loud;
+            [loud / DB, 1.0, 0.0, swing / DB, known].map(|x| x as f32)
         };
         let times = self.times(networks, breath, &written);
         (written.iter().zip(times))
@@ -156,8 +129,39 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                     key: note.key as f32,
                 },
                 manner: manner(note, off - on),
+                vibrato: note.vibrato as f32,
             })
             .collect()
+    }
+
+    /// How the written loudness goes about its middle ([`loud`]) over `breath`, whose notes are `told`:
+    /// seconds from its beginning, and dB, straight from one to the next. Each note's holds, or goes as
+    /// its hairpins do, but for [`GLIDE`] at either end; a short one counts in its middle alone, as loud
+    /// as it begins. A performance follows it, whatever its performer was told.
+    pub fn course(&self, breath: &Breath, told: &[Told], usual: Usual) -> Vec<[f32; 2]> {
+        let rate = f64::from(self.rate());
+        let swells: Vec<Swell> = self.swells(breath).collect();
+        let middle = f64::from(loud(told)) + usual.loud;
+        let mut course = Vec::new();
+        for (note, told) in self.written(breath).zip(told) {
+            let (on, off) = (f64::from(told.note.on), f64::from(told.note.off));
+            let mut point = |at: f64, db: f64| course.push([at as f32, (db - middle) as f32]);
+            if off - on <= 4.0 * GLIDE {
+                point((on + off) / 2.0, note.gain);
+                continue;
+            }
+            let (from, to) = (on + GLIDE, off - GLIDE);
+            let turns = swells.iter().flat_map(|s| [s.from, s.to]);
+            let turns = turns.map(|at| at as f64 / rate);
+            let mut at: Vec<f64> = turns.filter(|at| (from..to).contains(at)).collect();
+            at.extend([from, to]);
+            at.sort_unstable_by(f64::total_cmp);
+            at.dedup();
+            for at in at {
+                point(at, level(&note, &swells, at * rate));
+            }
+        }
+        course
     }
 
     /// When the voice meets each of `written`, `breath`'s notes, and when it leaves it, in seconds.

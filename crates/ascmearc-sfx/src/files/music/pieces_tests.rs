@@ -18,6 +18,8 @@ const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml")
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
 const MAIDENS: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.abc");
 const MAIDENS_FILE: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.toml");
+const ALBERICH: &str = include_str!("../../../../../assets/music/rheingold_alberich.abc");
+const ALBERICH_FILE: &str = include_str!("../../../../../assets/music/rheingold_alberich.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -650,6 +652,8 @@ fn dawn_grows_from_one_tune_and_one_call_whatever_the_instrument_is_written_in()
     };
     let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
 
+    // The drum's roll under the sunrise, eight bars, is one held B flat.
+    assert_eq!(line("PkR", 46, 53), [46]);
     // The tune with the turn: clarinet, bass clarinet, violins, cellos.
     let tune = [0, -1, 0, 2, 0, 9, 4];
     for (id, bar, from) in [
@@ -854,6 +858,47 @@ fn the_rhinemaidens_waves_pass_between_the_violins_over_the_vorspiels_e_flat() {
     // Alberich's G minor: the basses' plucked octaves and the violas' limp.
     assert_eq!(line("CBp", 47), [43, 31, 43, 31]);
     assert_eq!(line("Br", 46), [49, 50, 51]);
+}
+
+#[test]
+fn alberich_is_mocked_climbs_falls_and_shakes_his_fist() {
+    let s = game_piece(ALBERICH, ALBERICH_FILE);
+    // The meters: 6/8, 2/4 from 47, 6/8 from 65, 9/8 at 214, 6/8 from 215, 9/8 from 317.
+    let bar = |n: i64| -> Time {
+        let spans = [(47, 6), (65, 4), (214, 6), (215, 9), (317, 6), (330, 9)];
+        let (mut at, mut first) = (0, 1);
+        for (end, each) in spans {
+            at += (n.min(end) - first).max(0) * each;
+            first = end;
+        }
+        Time::new(at, 8).expect("a time")
+    };
+    let line = |id: &str, n: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel && bar(n) <= note.onset && note.onset < bar(n + 1)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // The maidens' mocking tune, in A-flat, and in E-flat over the small flute and the English horn.
+    let tune = [5, 3, 0, -2];
+    assert_eq!(line("Fl1", 237), up(&tune, 84));
+    for (id, from) in [("Fl1", 79), ("Pic", 91), ("EH", 67)] {
+        assert_eq!(line(id, 307), up(&tune, from), "{id}");
+    }
+    // His limping climb, from the cellos and violas to the second violins, higher at each start.
+    let climb = [0, 3, 6, 9, 8, 11];
+    for (id, n, from) in [("Vc", 311, 42), ("Br", 311, 51), ("Vl2", 313, 55)] {
+        assert_eq!(line(id, n), up(&climb, from), "{id}");
+    }
+    // The fist: the flute's highest A over F sharp in the depth.
+    assert_eq!(line("Fl1", 318), [93; 5]);
+    assert_eq!([line("Fag3", 318), line("CB2", 318)], [[42], [30]]);
+    // Speechless: the bass trumpet's G over the drum's, before the gold is seen.
+    assert_eq!([line("BTr", 322), line("BTr", 328)], [[55, 55], [55, 55]]);
+    assert!(line("Pk", 329).iter().all(|&p| p == 43));
 }
 
 #[test]

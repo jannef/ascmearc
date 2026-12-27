@@ -34,7 +34,7 @@
 gain = -9.6
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # 10 "poco accel.": to the crest of the wave
 from = "10"
@@ -484,7 +484,7 @@ gm = 46
 id = "Wot"
 words = true
 pan = 0.0
-gain = 10.5
+gain = 3.0
 gm = 52
 
 [[score.voice]]

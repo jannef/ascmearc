@@ -1,0 +1,8 @@
+[[talent]]
+id = "mauler"
+name = "Mauler"
+tree = "class"
+granted = true
+description = "Your bite and claws tear deep: 1d6 more damage."
+effects = [{ kind = "blows", damage = "1d6", damage_type = "piercing" }]
+systems = ["combat"]

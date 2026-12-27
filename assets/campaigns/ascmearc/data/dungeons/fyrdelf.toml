@@ -33,7 +33,7 @@ temperature = 10
 # volcano's heart lets up (the dretch and the quasit), the hell hound, a fiend at home in the fires,
 # and the war bands that raid the duergar's mine: the orcs' and the hobgoblins', who come down with
 # the goblins' ogres and trolls. The fire drake is not among them: it lives only on its hoard (the
-# vault at depth 12), so a run meets it there and nowhere else. Its ogres (the ogre and the mauler)
+# vault at depth 12), so a run meets it there and nowhere else. Its ogres (the ogre and its veteran)
 # are the giant tribe's least; the giants live deeper than this. The hill trolls come down from the
 # hills above to the troll's warm deep. The duergar smiths' work wakes: blades that dance alone (the
 # family `animated_blade`) and suits of armour with nobody inside (`animated_armour`, level 12 and
@@ -55,7 +55,7 @@ population = [
     "earth_elemental", "knocker", "hell_hound", "hill_troll", "fire_salamander",
     "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar+skeleton",
     "duergar+stone_slinger", "duergar+crossbowman", "duergar+veteran",
-    "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
+    "ogre+veteran", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin", "hobgoblin+archer", "hobgoblin+legionnaire", "hobgoblin+warcaster",
     "hobgoblin+sergeant",
     "warg", "orc+raider", "orc+shaman", "orc+berserker", "orc+veteran", "orc+bowman",
@@ -69,7 +69,7 @@ population = [
     # the revenant, the mummy priest) wait for deeper places.
     "stone_mote", "ember_mote", "dust_devil", "lesser_earth_elemental", "spark_mote",
     "lesser_air_elemental", "water_elemental", "lesser_lightning_elemental",
-    "lemure", "imp", "goblin_wizard", "goblin+firebomber", "meenlock",
+    "lemure", "imp", "goblin+wizard", "goblin+firebomber", "meenlock",
     "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # The bones of those who fought over the delf: its guards, and the war bands that came to raid.
     "duergar+crossbowman+skeleton", "hobgoblin+sergeant+skeleton",

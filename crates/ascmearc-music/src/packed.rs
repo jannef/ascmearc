@@ -41,7 +41,7 @@ use alloc::string::ToString;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 12;
+pub(crate) const KIND: u16 = 13;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
@@ -238,13 +238,16 @@ pub enum RampParam {
     /// How it is played: the bits of its [`Marks`], and its syllable's
     /// [`Stress`](crate::networks::Stress), 0 to 2.
     Marks,
+    /// Of a written note from and to the same places: how much of its vibrato is left. None, all of it.
+    Vibrato,
 }
 
 impl RampParam {
     /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
     /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
     /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note, 7 its marks,
-    /// 8 the mix, 9 where the voice leaves for it, 10 how weak a stop is. Which a record may hold
+    /// 8 the mix, 9 where the voice leaves for it, 10 how weak a stop is, 11 what is
+    /// left of a vibrato. Which a record may hold
     /// (a note ramp no pan, a lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
         match self {
@@ -259,10 +262,11 @@ impl RampParam {
             RampParam::Mix => 8,
             RampParam::Leaves => 9,
             RampParam::Weak => 10,
+            RampParam::Vibrato => 11,
         }
     }
 
-    /// [`RampParam::byte`] read back; `None` past 10.
+    /// [`RampParam::byte`] read back; `None` past 11.
     pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
         match byte {
             0 => Some(RampParam::Gain),
@@ -276,6 +280,7 @@ impl RampParam {
             8 => Some(RampParam::Mix),
             9 => Some(RampParam::Leaves),
             10 => Some(RampParam::Weak),
+            11 => Some(RampParam::Vibrato),
             _ => None,
         }
     }
@@ -294,6 +299,7 @@ impl RampParam {
             | RampParam::Marks
             | RampParam::Leaves
             | RampParam::Weak
+            | RampParam::Vibrato
             | RampParam::Mix => {
                 return None;
             }
@@ -320,6 +326,7 @@ impl RampParam {
             | RampParam::Marks
             | RampParam::Leaves
             | RampParam::Weak
+            | RampParam::Vibrato
             | RampParam::Mix => None,
             RampParam::Vowel => Some([phone; 2]),
             RampParam::Consonant => Some([phone, (0, 2 * ONE)]),
@@ -333,6 +340,7 @@ impl RampParam {
             RampParam::Last => RampParam::Consonant.of_note(signs),
             RampParam::Leaves => Some([(0, 0); 2]),
             RampParam::Weak => Some([(0, 0), (0, ONE)]),
+            RampParam::Vibrato => Some([(0, ONE), (0, 0)]),
             RampParam::Written => Some([BEND, GAIN]),
             RampParam::Marks => Some([(0, i64::from(Marks::ALL.bits()) * ONE), (0, 2 * ONE)]),
             RampParam::Gain | RampParam::Mix => Some([GAIN; 2]),
@@ -342,10 +350,10 @@ impl RampParam {
 
     /// Whether it is of the words or a written note: a place in time, which no turn of the tempo cuts.
     pub(crate) fn sung(self) -> bool {
-        use RampParam::{Consonant, Last, Leaves, Marks, Vowel, Weak, Written};
+        use RampParam::{Consonant, Last, Leaves, Marks, Vibrato, Vowel, Weak, Written};
         matches!(
             self,
-            Vowel | Consonant | Last | Written | Marks | Leaves | Weak
+            Vowel | Consonant | Last | Written | Marks | Vibrato | Leaves | Weak
         )
     }
 }
@@ -555,11 +563,13 @@ pub fn pack_sung(
             By::Patch(patch) => {
                 gain += i64::from(note.gain.raw());
                 let sound = used[usize::from(patch)];
-                sound.seed.as_deref().unwrap_or(&sound.id)
+                slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id)
             }
             By::Network(network) => {
                 gain += i64::from(note.mix.raw());
-                &networks.names[usize::from(network)]
+                // By its voice and its beat: a note more elsewhere is no other performance.
+                let beat = (score.words_of(note.id).first()).map_or(note.onset, |word| word.at);
+                slot::seed(&format!("{} {beat}", channel.id), u32::from(network))
             }
         };
         notes.push(Note {
@@ -569,7 +579,7 @@ pub fn pack_sung(
             pitch: note.pitch.raw(),
             gain: i32::try_from(gain)
                 .map_err(|_| Error::invalid(format!("note {}: its gain does not fit", note.id)))?,
-            seed: slot::seed(seed, note.id),
+            seed,
         });
     }
     let mut ramps = Vec::with_capacity(score.note_ramps.len());

@@ -1020,16 +1020,6 @@ you = { text = "sivallat", of = "73e821" }
 [drow_blademaster.on_eat]
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
 
-[drow_high_priestess.attack.0]
-verb = { text = "piiskaa", of = "4dca04" }
-you = { text = "piiskaat", of = "e20452" }
-
-[drow_high_priestess.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_high_priestess.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
-
 [drow_matron.attack.0]
 verb = { text = "piiskaa", of = "4dca04" }
 you = { text = "piiskaat", of = "e20452" }
@@ -1038,16 +1028,6 @@ you = { text = "piiskaat", of = "e20452" }
 message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
 
 [drow_matron.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
-
-[drow_priestess.attack.0]
-verb = { text = "piiskaa", of = "4dca04" }
-you = { text = "piiskaat", of = "e20452" }
-
-[drow_priestess.on_eat]
-message = { text = "Laihaa ja karvasta, ja jälkimaussa vanhoja myrkkyjä.", of = "7f475b" }
-
-[drow_priestess.summon]
 verb = { text = "kutsuu esiin", of = "163877" }
 
 [drow.attack.0]
@@ -1319,29 +1299,12 @@ you = { text = "puret", of = "624b7b" }
 [giant_frog.on_eat]
 message = { text = "Kuin kanaa, sanotaan.", of = "6d78ad" }
 
-[giant_jarl.attack.0]
-verb = { text = "halkoo", of = "1c029f" }
-you = { text = "halot", of = "3c6a21" }
-
-[giant_jarl.on_eat]
-message = { text = "Karkeaa, riistanmakuista lihaa, ja sitä on vuorellinen.", of = "59f170" }
-
-[giant_jarl.throw]
-verb = { text = "sinkoaa", of = "29f535" }
-
 [giant_leech.attack.0]
 verb = { text = "imee", of = "fbff66" }
 you = { text = "imet", of = "8db8ca" }
 
 [giant_leech.on_eat]
 message = { text = "Se on enimmäkseen jonkun toisen verta.", of = "2652cf" }
-
-[giant_shaman.attack.0]
-verb = { text = "lyö", of = "6fdbe3" }
-you = { text = "lyöt", of = "b4af6a" }
-
-[giant_shaman.on_eat]
-message = { text = "Se maistuu savulta ja karvailta yrteiltä.", of = "12137c" }
 
 [gibbering_shade]
 first_sight = { text = "Mölisevä varjo. Sen pälpätys hukuttaa jokaisen voiman sanan.", of = "2a5331" }
@@ -1386,12 +1349,6 @@ verb = { text = "vinkuu luokseen", of = "b11d88" }
 
 [goblin.on_eat]
 message = { text = "Tämä hiidenliha on eltaantunutta!", of = "03e1b6" }
-
-[goblin_wizard.on_eat]
-message = { text = "Tämä hiidenliha on eltaantunutta ja kihelmöi kielellä.", of = "35620f" }
-
-[goblin_wizard.summon]
-verb = { text = "kutsuu esiin", of = "163877" }
 
 [gorgon]
 first_sight = { text = "Gorgo. Pidätä henkeäsi ja väisty sen tieltä.", of = "791415" }
@@ -2144,20 +2101,6 @@ you = { text = "jyskytät", of = "095c21" }
 [ogre.on_eat]
 message = { text = "Sitkeää, ja se haisee isohiselle.", of = "ecf0c9" }
 
-[ogre_mage.attack.0]
-verb = { text = "jyskyttää", of = "bc74c2" }
-you = { text = "jyskytät", of = "095c21" }
-
-[ogre_mage.on_eat]
-message = { text = "Se maistuu isohiselle, ja jollekin karvaalle.", of = "9b450c" }
-
-[ogre_mauler.attack.0]
-verb = { text = "jyskyttää", of = "bc74c2" }
-you = { text = "jyskytät", of = "095c21" }
-
-[ogre_mauler.on_eat]
-message = { text = "Sitkeää, ja se haisee isohiselle.", of = "ecf0c9" }
-
 [orc.on_eat]
 message = { text = "Tämä örkinliha on eltaantunutta!", of = "68eeeb" }
 
@@ -2460,7 +2403,7 @@ you = { text = "kynsit", of = "25052a" }
 first_sight = { text = "Salamurhaaja. Nyt näet sen; et ehkä näe enää toiste.", of = "bba0fa" }
 
 [template.vampire]
-first_sight = { text = "Vampyyri. Sen herra ei voi olla kaukana.", of = "91e4a2" }
+first_sight = { text = "Vampyyri. Varo sen puremaa, ja varo sen silmiä.", of = "67d8fd" }
 
 [template.vampire.attack.0]
 verb = { text = "puree", of = "bd3846" }
@@ -2498,20 +2441,6 @@ you = { text = "raastat", of = "a8548e" }
 [troll.on_eat]
 message = { text = "Se nytkähtelee, kun pureskelet.", of = "29629b" }
 
-[troll_chieftain.attack.0]
-verb = { text = "raastaa", of = "fcd7fc" }
-you = { text = "raastat", of = "a8548e" }
-
-[troll_chieftain.on_eat]
-message = { text = "Vanhaa, sitkeää ja täynnä arpia.", of = "22c706" }
-
-[troll_shaman.attack.0]
-verb = { text = "raastaa", of = "fcd7fc" }
-you = { text = "raastat", of = "a8548e" }
-
-[troll_shaman.on_eat]
-message = { text = "Se maistuu savulta ja karvailta yrteiltä.", of = "12137c" }
-
 [two_headed_troll.attack.0]
 verb = { text = "puree", of = "bd3846" }
 you = { text = "puret", of = "624b7b" }
@@ -2525,26 +2454,6 @@ first_sight = { text = "Ultrolotti. Älä katso sitä silmiin.", of = "53c472" }
 [ultroloth.attack.0]
 verb = { text = "lyö", of = "6fdbe3" }
 you = { text = "lyöt", of = "b4af6a" }
-
-[vampire]
-first_sight = { text = "Vampyyri. Varo sen puremaa, ja varo sen silmiä.", of = "67d8fd" }
-
-[vampire.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire.on_eat]
-message = { text = "Kylmää, ja täynnä vierasta verta.", of = "0848f9" }
-
-[vampire_lord]
-first_sight = { text = "Vampyyriruhtinas. Se haluaa vain verta, ja se haluaa sinun vertasi.", of = "d295a3" }
-
-[vampire_lord.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[vampire_lord.on_eat]
-message = { text = "Kylmää, ja sakeaa kuin vanha viini.", of = "10f061" }
 
 [vrock]
 touch = { text = "{subject:Ela} vyöryy kauhua.", of = "73a8c9" }
@@ -2695,3 +2604,12 @@ you = { text = "moukaroit", of = "ac2fdb" }
 
 [zombie.on_eat]
 message = { text = "Se oli mätä jo kauan ennen kuolemaansa.", of = "1a4171" }
+
+[template.wizard.summon]
+verb = { text = "kutsuu esiin", of = "163877" }
+
+[template.priestess.summon]
+verb = { text = "kutsuu esiin", of = "163877" }
+
+[template.high_priestess.summon]
+verb = { text = "kutsuu esiin", of = "163877" }

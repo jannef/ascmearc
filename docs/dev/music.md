@@ -223,16 +223,15 @@ and entering each note a little late. Each is `1 / √n` in power, so every tier
 level. The mix's `[music].quality` gives each tier (Low, Medium, High, Max) a share of the
 written players; a share of 0 is the unison form. **Auto** plays the highest tier that fits the
 budget at the device's rate; an explicit tier is held to the budget, except **Max**, which plays
-every player at the device's rate whatever it costs. **On the web the music is never silent for
-want of room** (owner, 2026-12-02): a stream must fit a third of the worklet's room, and the
-worker builds a tier lower until it does, down to Low, which always fits.
+every player at the device's rate whatever it costs. For networks see
+`artists.toml`, `[all]`.
 
 ### Rendered ahead
 
 On the desktop the music is not rendered on the audio thread (owner's design, 2026-12-02,
 #2451): a render thread keeps a ring `[music.ahead].lead` ahead of what is heard
 (`docs/dev/client.md` "Rendered ahead"), and a stream's voices are rendered there by a `Band`
-of threads. The web renders on its worklet, one thread, with the same code.
+of threads. The web's worker does the same on one thread.
 
 - **The bits do not depend on the threads**: a player's places are kept in fixed groups, and
   the samples are summed in the order the voices started, so a piece is the same bits for any
@@ -275,7 +274,7 @@ effects never write the rears.**
 | The steps | every step of a build is bounded, so a piece at the notes' limit builds in steps under a millisecond; a damaged piece is refused with the same reason whole or in steps |
 | A note rounding past the next origin | started before the turn |
 | A resume | the notes whose life spans the place start at their age; the tails of the pass before are not restarted |
-| `reset` | the same piece again; another piece is a new stream, made in the worklet's message handler, never in `process()` |
+| `reset` | the same piece again; another piece is a new stream |
 | Damaged timed bytes | every count, index, and value checked; a record past its table reads as zero |
 
 **The voice count** belongs to the player's crate, not the score's (#2430): a note counts over
@@ -365,7 +364,7 @@ list, the clock, and what was left (its module docs are the rules).
 - **The simulation does nothing with the names**: the client's load checks them, no run holds them.
 - **Real time only**: rest and travel shorten no silence and no fade.
 - **A boss's list** (`audio/bosses.rs`) plays over it, a performer silences it; it then rises.
-- **At most two level pieces sound**, a third waits; on the web's one audio thread, one.
+- **At most two level pieces sound**, a third waits; on the web's one worker, one.
 
 ## A piece placed in the world
 

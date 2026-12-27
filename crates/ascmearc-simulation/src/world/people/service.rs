@@ -179,7 +179,7 @@ impl World {
         // Free for the town's goodwill (`goodwill.rs`): nothing changes hands.
         if price > 0 {
             self.hand_over(player, id, price);
-            let who = self.called_phrase(&self.state.actors[&id]);
+            let who = self.talker_phrase(&self.state.actors[&id]);
             self.say(
                 Msg::new(msg::people::PAY_GOLD)
                     .role("who", who)
@@ -225,7 +225,7 @@ impl World {
         };
         self.edit_player().skills.add(skill, i32::from(train.value));
         let name = self.content.skill_phrase(skill);
-        let who = self.called_phrase(&self.state.actors[&teacher]);
+        let who = self.talker_phrase(&self.state.actors[&teacher]);
         self.say(
             Msg::new(msg::people::TRAINS_YOU)
                 .role("who", who)

@@ -3,6 +3,7 @@
 # any race. The best nose there is. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "black_hound"
+class = "beast"
 level = 5
 xp = 35
 name = "black hound"

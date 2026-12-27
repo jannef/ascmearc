@@ -256,6 +256,13 @@ fn a_trill_from_the_upper_note_restates_one_field() {
 }
 
 #[test]
+fn a_trill_whose_step_outlasts_its_tied_notes_is_one_held_note() {
+    let perf = format!("{WHOLE}[ornament]\ntrill = {{ step = 64 }}\n");
+    let s = piece(&abc("4/4", "1/1", "C", "TC-|TC-|TC-|TC|"), &perf);
+    assert_eq!(events(&s), vec![e((0, 1), (4, 1), 60)]);
+}
+
+#[test]
 fn a_trill_that_does_not_fill_its_note_gives_the_rest_to_its_last() {
     // 3/16: six steps fit, the sixth would be the upper note, so five, the last of two steps.
     let s = piece(&abc("3/16", "1/16", "C", "TC3|"), WHOLE);

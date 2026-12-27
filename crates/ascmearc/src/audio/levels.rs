@@ -29,7 +29,7 @@ use ascmearc_simulation::content::Music;
 /// The decks' slots, after a place's (0) and the performer's (1).
 pub const SLOTS: [u8; 2] = [2, 3];
 
-/// How many pieces may sound at once. The web renders them on its one audio thread, where two
+/// How many pieces may sound at once. The web renders them on one thread, where two
 /// (58 % of a core of a fast machine, measured) leave a machine half as fast with none to spare.
 pub const AT_ONCE: usize = if cfg!(target_arch = "wasm32") { 1 } else { 2 };
 
@@ -185,6 +185,29 @@ impl List {
 }
 
 impl Levels {
+    /// `piece` began in `slot` so many seconds after it was told to, and so did the fades that were told
+    /// with it: a slot is stopped no sooner than it is silent. If its list was left by then, less of
+    /// it was heard.
+    pub fn started(&mut self, slot: u8, piece: u32, late: f64) {
+        for (deck, own) in self.decks.iter_mut().zip(SLOTS) {
+            let Some(deck) = deck else { continue };
+            if own == slot && deck.piece == piece {
+                deck.began += late;
+                let mut left = self.left.iter_mut().rev();
+                let left = left.find_map(|(list, at, _)| match at {
+                    At::Waiting { index, from, .. } if list.pieces[*index].number == piece => {
+                        Some(from)
+                    }
+                    _ => None,
+                });
+                if let Some(from) = left.filter(|_| deck.out.is_some()) {
+                    *from = (*from - late).max(0.0);
+                }
+            }
+            deck.out = deck.out.map(|out| out + late);
+        }
+    }
+
     /// Nothing more of it: every slot stopped over `fade`, its list left where it is.
     pub fn stop(&mut self, clock: f64, fade: f64) -> Vec<StreamCommand> {
         self.leave(clock);

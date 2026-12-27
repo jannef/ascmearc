@@ -8,6 +8,7 @@
 use std::time::Instant;
 
 use ascmearc_music::sing::{Artist, Line, Mouth, Performance, Studio, Take};
+use ascmearc_music::told::Usual;
 use ascmearc_neural::{
     Asked, Colour, Consonant, Desk, Dip, HOP, Held, Moment, Network, Note, Peak, Performer, Pose,
     Poser, RATE, Shape, Singer, Voice, Wish,
@@ -136,6 +137,8 @@ fn breaths() -> Result<(), String> {
             key: 69.0,
         }],
         manner: vec![0.0; 16],
+        vibrato: Vec::new(),
+        course: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: (0..if words { 40 } else { 0 })
@@ -188,16 +191,20 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
     let sizes = singer.sizes(nodes, 7);
     let mouth = || {
         Some(Mouth {
-            poser: Poser::new(16, 128, &vec![0.001; Poser::weights(16, 128)])?,
+            poser: Poser::new(16, 128, &vec![0.001; Poser::weights(16, 128)])?.into(),
             place: vec![0.0; 16],
             size: 1.0,
             clearer: [0.5, 1.0],
         })
     };
     Ok(Artist {
-        voice: Network::new(sizes, &vec![0.001; sizes.weights()]).ok_or("no voice")?,
+        voice: Network::new(sizes, &vec![0.001; sizes.weights()])
+            .ok_or("no voice")?
+            .into(),
         singer,
-        performer: Performer::new(SHAPE, &vec![0.001; SHAPE.weights()]).ok_or("no performer")?,
+        performer: Performer::new(SHAPE, &vec![0.001; SHAPE.weights()])
+            .ok_or("no performer")?
+            .into(),
         place: vec![0.0; SHAPE.place],
         brighter: 1.0,
         stray: 0.5,
@@ -208,6 +215,10 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
             true => Some(mouth().ok_or("no mouth")?),
             false => None,
         },
+        manner: Vec::new(),
+        zero: Usual::default(),
+        gain: 0.0,
+        apart: 0.0,
     })
 }
 
@@ -224,6 +235,8 @@ fn phrase() -> Result<(), String> {
     let start = Instant::now();
     let asked = Asked {
         manner: &[0.0; 11 * 16],
+        vibrato: &[],
+        course: &[],
         place: &[0.0; 8],
         loud: 0.0,
         brighter: 1.0,

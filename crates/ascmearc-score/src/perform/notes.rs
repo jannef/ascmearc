@@ -43,6 +43,7 @@ pub(crate) struct Expr {
     pub times: Vec<Time>,
     pub gain: Option<Fixed>,
     pub gate: Option<Share>,
+    pub vibrato: Option<Fixed>,
     /// How many notes it reached.
     pub reached: u32,
 }
@@ -65,11 +66,14 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
             .as_ref()
             .map(|g| settings::check_gate(g, Origin::Performance, "[[expression]].gate"))
             .transpose()?;
-        if gain.is_none() && gate.is_none() {
+        let vibrato = (x.vibrato.as_ref())
+            .map(|v| settings::VIBRATO.check(v, Origin::Performance, "[[expression]].vibrato"))
+            .transpose()?;
+        if gain.is_none() && gate.is_none() && vibrato.is_none() {
             return Err(Fault::perf(
                 e.span(),
                 format!(
-                    "the expression \"{}\" says nothing: give it a gain, a gate, or both",
+                    "the expression \"{}\" says nothing: give it a gain, a gate, or a vibrato",
                     x.word.get_ref()
                 ),
             ));
@@ -101,6 +105,7 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
             times: at,
             gain,
             gate,
+            vibrato,
             reached: 0,
         });
     }
@@ -241,6 +246,7 @@ pub(crate) fn build(
         let hairpins = hairpins(items)?;
         let level = level(s, &marks, &hairpins)?;
         let windows = expression_windows(c, exprs, &marks, timeline.length);
+        let vibratos = starts(c, exprs, |e| e.vibrato.is_some());
         let gate = voice_gates[c].unwrap_or(s.gate);
         // Each layer in turn: the items are sorted by layer, then by time.
         let mut start = 0;
@@ -257,6 +263,7 @@ pub(crate) fn build(
                     .iter()
                     .find(|w| w.0 <= item.at && item.at < w.1)
                     .map(|w| w.2);
+                let vibrato = vibratos.iter().rfind(|v| v.0 <= item.at).map(|v| v.1);
                 let shift = graces.shift[k];
                 let mut sounds: Vec<Sound> = Vec::new();
                 for (j, n) in item.notes.iter().enumerate() {
@@ -335,7 +342,10 @@ pub(crate) fn build(
                     if marks.has(Marks::SFZ) {
                         bump = bump.checked_add(s.sfz).ok_or_else(|| overflow(n.span))?;
                     }
-                    if let Some(e) = window {
+                    for e in window
+                        .into_iter()
+                        .chain(vibrato.filter(|&v| Some(v) != window))
+                    {
                         exprs[e].reached += 1;
                     }
                     sounds.push(Sound {
@@ -356,6 +366,8 @@ pub(crate) fn build(
                     }
                 }
                 let extra = window.and_then(|e| exprs[e].gain).unwrap_or(Fixed::ZERO);
+                let vibrato = vibrato.and_then(|e| exprs[e].vibrato);
+                let vibrato = vibrato.unwrap_or(Fixed::ONE);
                 let slide = ornaments::has(item, "slide");
                 for x in &sounds {
                     let n = x.note;
@@ -394,7 +406,7 @@ pub(crate) fn build(
                         if i < end {
                             marks = Marks::of_bits(marks.bits() & begins.bits()).and(Marks::SLUR);
                         }
-                        built.mark(&note, marks);
+                        built.mark(&note, marks, vibrato);
                         if i == 0 && slide && s.ornament.slide_from != Fixed::ZERO {
                             built.ramps.push(NoteRamp {
                                 note: note.id,
@@ -424,7 +436,7 @@ pub(crate) fn build(
                             extra,
                             Fixed::ZERO,
                         )?;
-                        built.mark(&note, Marks::SLUR);
+                        built.mark(&note, Marks::SLUR, vibrato);
                     }
                 }
             }
@@ -446,10 +458,13 @@ struct Sound<'a> {
 }
 
 impl Built {
-    fn mark(&mut self, note: &Note, marks: Marks) {
-        if marks != Marks::default() {
-            let (note, at) = (note.id, note.onset);
-            self.marks.push(Marked { note, at, marks });
+    fn mark(&mut self, note: &Note, marks: Marks, vibrato: Fixed) {
+        let marked = Marked {
+            vibrato,
+            ..Marked::new(note.id, note.onset, marks)
+        };
+        if marked.says() {
+            self.marks.push(marked);
         }
     }
 }
@@ -634,7 +649,19 @@ fn level(
     Ok(level)
 }
 
-/// Where each expression on channel `c` holds: from its start to the voice's next dynamic mark
+/// Where the expressions on channel `c` that are `wanted` begin, in time order.
+fn starts(c: usize, exprs: &[Expr], wanted: impl Fn(&Expr) -> bool) -> Vec<(Time, usize)> {
+    let mut starts: Vec<(Time, usize)> = exprs
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.voices.contains(&c) && wanted(e))
+        .flat_map(|(k, e)| e.times.iter().map(move |&t| (t, k)))
+        .collect();
+    starts.sort();
+    starts
+}
+
+/// Where the gain and the gate of each expression on channel `c` hold: from its start to the voice's next dynamic mark
 /// or the next expression on the voice, whichever is first. `(from, to, expression)`.
 fn expression_windows(
     c: usize,
@@ -642,13 +669,7 @@ fn expression_windows(
     marks: &[(Time, u32, usize, Fixed)],
     length: Time,
 ) -> Vec<(Time, Time, usize)> {
-    let mut starts: Vec<(Time, usize)> = exprs
-        .iter()
-        .enumerate()
-        .filter(|(_, e)| e.voices.contains(&c))
-        .flat_map(|(k, e)| e.times.iter().map(move |&t| (t, k)))
-        .collect();
-    starts.sort();
+    let starts = starts(c, exprs, |_| true);
     starts
         .iter()
         .enumerate()

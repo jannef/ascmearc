@@ -2,8 +2,9 @@
 //! the turn's events they saw (and the messages for them), the news they heard, and the weather
 //! they see change. `world/mod.rs` has only the call from the turn pipeline.
 
-use crate::action::{AttackKind, Breach, DiseaseNews, Event, MissileEnd};
-use crate::content::{CreatureId, TrapEffect, data_line};
+use crate::ability::Ability;
+use crate::action::{AttackKind, Breach, DiseaseNews, Event, MissileEnd, Stumble};
+use crate::content::{ClassActive, CreatureId, TrapEffect, data_line};
 use crate::geom::Pos;
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -12,6 +13,7 @@ use crate::perception::{Perception, VIEW_RADIUS};
 use crate::sight::LineOfSight;
 use crate::skills::Use;
 use crate::weather::{self, Weather};
+use crate::world::turn::phrase::something;
 use crate::world::turn::scratch::Long;
 use crate::world::{
     ActorId, ActorKind, World, combat::fight, combat::hurl, enter_room, magic::spell,
@@ -97,7 +99,14 @@ impl World {
         let dazzled = self.perception.dazzled();
         let averted = self.perception.averted();
         let draught = self.perception.draught();
+        // One unseen that has fallen since is in no snapshot any more: it stays unseen.
+        let fallen = (self.action.fallen.iter()).map(|a| a.id);
+        (self.struck_unnoticed).extend(fallen.filter(|&id| self.perception.conceals(id)));
         self.look_round();
+        // No foe in view: the fight is over for the player.
+        if !self.state.player().mind.is_empty() && self.hostiles_in_view().is_empty() {
+            self.player_mut().forget_fight();
+        }
         // An unseen shadow come near (`unseen.rs`).
         if !draught && self.perception.draught() {
             self.say(msg::creatures::COLD_DRAUGHT);
@@ -140,15 +149,6 @@ impl World {
             let you = fight::End::You(self.you());
             self.say(fight::death_message(&you, msg::combat::VERB_DIES));
         }
-    }
-
-    /// Whether the player sees that it is actor `id` who does something at `at`: not one unseen
-    /// (`unseen.rs`), nor one they noticed only by its blow on them (`notice.rs`).
-    pub(in crate::world) fn sees_doer(&self, id: ActorId, at: Pos) -> bool {
-        id == self.state.player
-            || (self.perception.sees_actors_at(at)
-                && !self.perception.conceals(id)
-                && !self.struck_unnoticed.contains(&id))
     }
 
     /// Says `text` if it stops a rest, else notes it.
@@ -366,7 +366,7 @@ impl World {
                 ..
             } => {
                 let sees_attacker = self.sees_doer(attacker, from);
-                let sees_target = target == player || perception.sees_actors_at(to);
+                let sees_target = self.sees_doer(target, to);
                 let creature = (self.actor_or_fallen(attacker)).map(|a| a.creature);
                 if target == player {
                     strikers.extend(creature.filter(|_| sees_attacker));
@@ -400,18 +400,27 @@ impl World {
                 }
                 sees_attacker && sees_target
             }
-            Event::Technique { by, at, ability } => {
-                let me = self.actor_or_fallen(by).filter(|_| self.sees_doer(by, at));
-                reports.extend(me.map(|me| {
-                    let line = Msg::new(msg::creatures::USES_TECHNIQUE)
-                        .role("who", self.called_phrase(me))
-                        .role("ability", content.weapon_ability_phrase(ability));
-                    (line, close(at))
+            Event::Used { by, at, ability } => {
+                let who = (self.actor_or_fallen(by)).and_then(|a| self.seen_phrase_at(a, at));
+                let seen = who.is_some();
+                reports.extend(who.map(|who| {
+                    let line = match ability {
+                        Ability::Class(ClassActive::Charge) => msg::creatures::CHARGES.into(),
+                        Ability::Class(ClassActive::Rage) => msg::creatures::FLIES_INTO_RAGE.into(),
+                        Ability::Class(ClassActive::WarCry) => msg::creatures::ROARS_FURY.into(),
+                        Ability::Intimidate => msg::creatures::UTTERS_THREAT.into(),
+                        Ability::Vigour => msg::creatures::GETS_SECOND_WIND.into(),
+                        Ability::Weapon(_, id) => Msg::new(msg::creatures::USES_TECHNIQUE)
+                            .role("ability", content.weapon_ability_phrase(id)),
+                        _ => Msg::new(msg::creatures::USES_TECHNIQUE)
+                            .role("ability", content.ability_phrase(ability)),
+                    };
+                    (line.role("who", who), close(at))
                 }));
-                me.is_some()
+                seen
             }
             Event::Driven { actor, from: at } | Event::Slammed { actor, at } => {
-                let seen = actor == player || perception.sees_actors_at(at);
+                let seen = self.sees_doer(actor, at);
                 if seen {
                     let who = end(actor, true);
                     let line = match e {
@@ -422,12 +431,40 @@ impl World {
                 }
                 seen
             }
+            Event::Told { ref line, at } => {
+                reports.push((line.clone(), close(at)));
+                true
+            }
+            Event::Warded { status } => {
+                let ward = self.state.player().ward(&content, status);
+                reports.extend(ward.map(|key| (data_line::said(key), true)));
+                true
+            }
+            Event::Stumbled { actor, at, over } => {
+                let who = (self.actor_or_fallen(actor)).and_then(|a| self.seen_phrase_at(a, at));
+                let bumped = over == Stumble::Into(player);
+                let seen = who.is_some() || bumped;
+                if seen {
+                    let line = match over {
+                        Stumble::Into(_) if bumped => Msg::new(msg::creatures::BUMPS_INTO_YOU),
+                        Stumble::Into(_) => Msg::new(msg::creatures::BUMPS_INTO_SOMETHING),
+                        Stumble::Web => match content.seen_phrase(content.webs().status) {
+                            Some(seen) => Msg::new(msg::levels::WEB_CAUGHT).role("seen", seen),
+                            None => Msg::new(msg::levels::WEB_CAUGHT_PLAIN),
+                        },
+                        Stumble::Slick => Msg::new(msg::magic::SLIPS),
+                    };
+                    let line = line.role("who", who.unwrap_or_else(something));
+                    reports.push((line, bumped || close(at)));
+                }
+                seen
+            }
             Event::FellThroughIce { actor, at } => {
                 // The player's own fall was said as it happened.
                 if actor == player {
                     return true;
                 }
-                let seen = perception.sees_actors_at(at);
+                let seen = self.sees_doer(actor, at);
                 if let Some(me) = self.actor_or_fallen(actor).filter(|_| seen) {
                     let who = fight::creature(content.creature(me.creature));
                     reports.push((
@@ -501,8 +538,10 @@ impl World {
                 let seen = perception.sees_actors_at(at);
                 if let (true, Some(dead)) = (seen, self.actor_or_fallen(actor)) {
                     let def = content.creature(dead.creature);
+                    // One unseen till it fell: the death shows, not whose it is.
+                    let known = self.sees_doer(actor, at);
                     let said = match of.map(|status| content.status(status)) {
-                        None => death_message(&end(actor, true), def.dies_arg()),
+                        None => death_message(&end(actor, known), def.dies_arg()),
                         Some(status) => {
                             let dies = match status.dies {
                                 Some(_) => crate::lang::Arg::said(
@@ -511,7 +550,14 @@ impl World {
                                 None => crate::lang::Arg::from(crate::msg::combat::VERB_DIES),
                             };
                             Msg::new(msg::turn::DIES_OF_STATUS)
-                                .role("who", fight::creature(def))
+                                .role(
+                                    "who",
+                                    if known {
+                                        fight::creature(def)
+                                    } else {
+                                        something()
+                                    },
+                                )
                                 .role("dies", dies)
                         }
                     };
@@ -530,7 +576,7 @@ impl World {
                     reports.extend(message.map(|key| (data_line::said(key), true)));
                     let creature = (self.actor_or_fallen(victim))
                         .map(|a| fight::creature(content.creature(a.creature)));
-                    let creature = creature.filter(|_| perception.sees_actors_at(at));
+                    let creature = creature.filter(|_| self.sees_doer(victim, at));
                     let said = match (&def.effect, victim == player, creature) {
                         (TrapEffect::Pit { .. }, true, _) => {
                             Some(Msg::new(msg::turn::FALL_INTO_PIT).role("who", self.you()))
@@ -550,7 +596,7 @@ impl World {
                 to,
                 strike,
             } => {
-                let seen = target == player || perception.sees_actors_at(to);
+                let seen = self.sees_doer(target, to);
                 let def = content.trap(trap);
                 // A fall is said with the trap ("You fall into a pit.").
                 if seen && !matches!(def.effect, TrapEffect::Pit { .. }) {

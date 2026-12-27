@@ -17,14 +17,22 @@
 //! buffer from the end of the order and is rendered and sent again once that one is freed,
 //! until it is placed or nothing is left to forget.
 //!
-//! **The music comes first** ([`Builds`]): its timed scores and stream commands to send, then a
-//! step of its building, and only then the effects' buffers, as on the desktop's set-up thread.
+//! **The music comes first** ([`Streams`]), but not alone, for a worker slower than the music would
+//! never be done with it: after each step of it comes one step of the rest, or as many as [`SHARE`]
+//! has time for while somebody waits. The rest is a missed effect, then a piece to build, then the
+//! set in its order.
 
-use crate::builds::Builds;
+use crate::streams::Streams;
 use crate::worklet::Heard;
 use ascmearc_audio::{TABLE, cache_bytes};
 use ascmearc_sfx::set;
 use std::collections::VecDeque;
+use std::time::Duration;
+
+/// The most time between two steps of the music for what somebody waits for, a missed effect or a piece
+/// to build: a batch sounds for twice as long, so music rendered in half the time that it sounds
+/// still keeps up.
+const SHARE: Duration = Duration::from_millis(10);
 
 /// What one call of [`Worker::step`] did, for the script.
 #[derive(Debug, PartialEq)]
@@ -39,7 +47,7 @@ pub enum Action {
     Forget(u32),
     /// The buffer could not be made, and why: a line for the log.
     Failed(u32, String),
-    /// The music's next message for the worklet: [`Builds::next`] holds it until
+    /// The music's next message: [`Streams::next`] holds it until
     /// [`Worker::music_sent`].
     Music,
     /// A line for the log, of the music's.
@@ -105,8 +113,11 @@ pub struct Worker {
     after: Option<(u32, u32)>,
     /// Where the script puts a set's bytes, or a piece's.
     inbox: Vec<u8>,
-    /// The music's pieces and commands.
-    music: Builds,
+    /// The music's pieces, streams, and commands.
+    music: Streams,
+    /// The music has had its step, and until when the rest goes first.
+    stepped: bool,
+    share: Duration,
     /// Where the script puts a batch of stream commands.
     words: Vec<u32>,
 }
@@ -129,13 +140,15 @@ impl Worker {
             forgets: VecDeque::new(),
             after: None,
             inbox: Vec::new(),
-            music: Builds::new(rate),
+            music: Streams::new(rate),
+            stepped: false,
+            share: Duration::ZERO,
             words: Vec::new(),
         }
     }
 
-    /// The music's pieces and commands.
-    pub fn music(&self) -> &Builds {
+    /// The music's pieces, streams, and commands.
+    pub fn music(&self) -> &Streams {
         &self.music
     }
 
@@ -157,10 +170,10 @@ impl Worker {
         &mut self.words
     }
 
-    /// The stream commands in the words' inbox, done in order. How many.
-    pub fn streams(&mut self) -> usize {
+    /// The stream commands in the words' inbox, done in order, at `now`. How many.
+    pub fn streams(&mut self, now: Duration) -> usize {
         let words = std::mem::take(&mut self.words);
-        self.music.commands(&words)
+        self.music.commands(&words, now)
     }
 
     /// Room for a set of `len` bytes, for the script to write into.
@@ -187,9 +200,12 @@ impl Worker {
 
     /// What the worklet said ([`Heard`]) of a number.
     pub fn heard(&mut self, heard: Heard, number: u32) {
-        if heard == Heard::Silent {
-            self.music.silent(number);
-            return;
+        match heard {
+            Heard::Silent => return self.music.silent(number),
+            Heard::Played => return self.music.heard(number),
+            Heard::Left => return self.music.left(number),
+            Heard::Dry => return self.music.dry(number),
+            _ => {}
         }
         let Some(slot) = self.slots.get_mut(number as usize) else {
             return;
@@ -204,7 +220,7 @@ impl Worker {
                     self.no_room(number);
                 }
             }
-            Heard::Silent => {}
+            Heard::Silent | Heard::Played | Heard::Left | Heard::Dry => {}
             Heard::Missed => {
                 let rendering = self.work.is_some_and(|work| work.number == number)
                     || self
@@ -223,8 +239,9 @@ impl Worker {
         }
     }
 
-    /// The next thing to do: a forget to send, a buffer made to send, or a step of rendering.
-    pub fn step(&mut self) -> Action {
+    /// The next thing to do at `now`, on a clock that only goes forward: a forget to send, a buffer made
+    /// to send, or a step of rendering.
+    pub fn step(&mut self, now: Duration) -> Action {
         if let Some(number) = self.forgets.pop_front() {
             return Action::Forget(number);
         }
@@ -234,9 +251,44 @@ impl Worker {
         if self.music.next().is_some() {
             return Action::Music;
         }
-        if self.music.step() {
+        let first = std::mem::take(&mut self.stepped);
+        if first {
+            self.share = now + SHARE;
+        }
+        if first || (now < self.share && (self.misses() || self.music.waits())) {
+            let action = self.rest(now);
+            if action != Action::Idle {
+                return action;
+            }
+        }
+        if self.music.play(now) {
+            self.stepped = true;
             return Action::Worked;
         }
+        self.rest(now)
+    }
+
+    /// Whether a play waits for a buffer to be made.
+    fn misses(&self) -> bool {
+        !self.missed.is_empty() || self.work.is_some_and(|work| work.missed)
+    }
+
+    /// A step of what is not the music's rendering.
+    fn rest(&mut self, now: Duration) -> Action {
+        if self.misses() {
+            let action = self.effect();
+            if action != Action::Idle {
+                return action;
+            }
+        }
+        if self.music.build(now) {
+            return Action::Worked;
+        }
+        self.effect()
+    }
+
+    /// A step of the effects' buffers.
+    fn effect(&mut self) -> Action {
         if let Some(ready) = &self.ready {
             let slot = &self.slots[ready.number as usize];
             let size = ready.samples.len() * size_of::<f32>();

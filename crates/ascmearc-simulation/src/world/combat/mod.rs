@@ -25,7 +25,7 @@ pub(in crate::world) mod hurl;
 pub(in crate::world) mod item_damage;
 mod knock_away;
 pub(in crate::world) mod knockback;
-mod lurk;
+pub(in crate::world) mod lurk;
 mod martial_stance;
 pub(in crate::world) mod melee;
 mod natural;

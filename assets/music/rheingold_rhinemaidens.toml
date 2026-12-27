@@ -11,11 +11,18 @@
 # half of bar 48 instead; then two seconds of silence, and the violins' rocking of bar 1 again.
 
 [score.piece]
-gain = -2.5            # brought to the album's -22 LUFS
+gain = -4.8            # brought to the album's -22 LUFS
+
+[[score.expression]]    # his call, as loud as it goes on (rheingold_alberich.toml)
+word = "ours"
+at = "48"
+voices = ["Alberich"]
+gain = 4.0
 
 [score.loop]
 from = "1"
 rest = 2
+turn = "48"            # the sinking is ours: left out where Alberich follows
 
 [[score.lane]]          # the sinking: the voices that sound in bar 48
 voices = ["Cl1", "Cl2", "Cl3", "BCl", "Fag3", "CBT", "Br", "Vc", "CBp"]
@@ -24,6 +31,11 @@ points = [
   { at = "48:3", value = 0.0 },
   { at = "end", value = -24.0 },
 ]
+
+[[score.lane]]          # nor does he begin to call where he does not follow
+voices = ["Alberich"]
+param = "gain"
+points = [{ at = "48", value = -60.0 }]
 
 [[score.voice]]
 id = "Fl1"
@@ -203,6 +215,13 @@ pan = 0.35
 gain = 1.5
 gm = 52
 
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = -7.0
+gm = 52
+
 # Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
 # (data/sounds/artists.toml).
 [play]
@@ -324,3 +343,7 @@ network = "wellgunde"
 [[play.voice]]
 id = "Flosshilde"
 network = "flosshilde"
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"

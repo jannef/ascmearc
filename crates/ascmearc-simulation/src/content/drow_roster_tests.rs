@@ -52,7 +52,7 @@ fn a_drow_priestess_calls_forth_demons_of_her_own() {
         let called = actors.filter(|a| a.rare().summoner.is_some());
         (called.map(|a| (a.creature, a.faction(w.content())))).collect::<Vec<_>>()
     };
-    let w = first_turn(FAR, "drow_priestess", |w| !called(w).is_empty());
+    let w = first_turn(FAR, "drow+priestess", |w| !called(w).is_empty());
     is_told(&w, "calls forth");
     let drow = w.content().factions().id("drow");
     for (creature, faction) in called(&w) {

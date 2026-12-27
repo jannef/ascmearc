@@ -2,11 +2,14 @@
 //! blocks; a ring run dry is a block of silence, counted, and the stream goes on where it was
 //! (held by the stream's gate, never by the clock); its end is the stream's; a control reaches
 //! it a lead later; its mark is the batch the audio has got to; a stream whose reader is gone
-//! is dropped on the render thread, which ends with its handle.
+//! is dropped on the render thread, which ends with its handle; one that is not ready lets the others
+//! play on, and begins without what it lacks after a while.
 
 use super::{Ahead, Reader};
+use crate::callback::Streamed;
 use crate::priority::{self, Qos};
 use ascmearc_engine::{Mark, Stream};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::sleep;
@@ -92,6 +95,15 @@ impl Stream for Count {
     }
 }
 
+impl Ahead {
+    /// [`Ahead::begin`], once it is primed.
+    fn reader(&mut self, stream: Streamed, rate: u32, lead: f32) -> Result<Reader, Streamed> {
+        let (reader, primed) = self.begin(stream, rate, lead)?;
+        primed.wait();
+        Ok(reader)
+    }
+}
+
 /// Waits (at most two seconds) for `done`.
 fn eventually(what: &str, mut done: impl FnMut() -> bool) {
     let start = Instant::now();
@@ -107,7 +119,7 @@ fn read(reader: &mut Reader, frames: usize, blocks: &[usize]) -> Vec<f32> {
     let (mut done, mut sizes) = (0, blocks.iter().cycle());
     while done < frames {
         let size = (*sizes.next().expect("a size")).min(frames - done);
-        eventually("the ring holds a block", || reader.ring.slots() >= 2 * size);
+        eventually("the ring holds a block", || reader.queued() >= size);
         assert!(reader.render(&mut out[2 * done..2 * (done + size)]));
         done += size;
     }
@@ -124,7 +136,7 @@ fn a_reader_plays_its_stream_to_the_bit() {
         // Primed: the lead (at least the mixer's piece and a batch) is there, to within a
         // batch, before it is handed over.
         let lead_frames = ((lead * RATE as f32).ceil() as usize).max(256 + BATCH as usize);
-        let queued = reader.ring.slots() / 2;
+        let queued = reader.queued();
         assert!(
             queued + BATCH as usize > lead_frames,
             "lead {lead}: {queued}"
@@ -144,7 +156,7 @@ fn run_dry() -> (Ahead, Reader, Arc<AtomicU64>, Vec<f32>, Vec<f32>) {
     let gate = Arc::clone(&held.gate);
     gate.store(960, Ordering::SeqCst);
     let mut reader = ahead.reader(Box::new(held), RATE, 0.02).expect("a reader");
-    eventually("the render at the gate", || reader.ring.slots() >= 2 * 960);
+    eventually("the render at the gate", || reader.queued() >= 960);
     let heard = read(&mut reader, 960, &[240]);
     let mut dry = vec![1.0; 2 * 240];
     assert!(reader.render(&mut dry));
@@ -317,7 +329,7 @@ fn a_stream_with_rears_is_carried_four_samples_a_frame_to_the_bit() {
     let (mut done, mut sizes) = (0, [1_usize, 97, 256, 1000].iter().cycle());
     while done < frames {
         let size = (*sizes.next().expect("a size")).min(frames - done);
-        eventually("the ring holds a block", || reader.ring.slots() >= 4 * size);
+        eventually("the ring holds a block", || reader.queued() >= size);
         assert!(reader.render(&mut out[4 * done..4 * (done + size)]));
         done += size;
     }
@@ -354,4 +366,97 @@ fn the_render_thread_is_raised_before_it_renders() {
     let class = *seen.lock().expect("class");
     let raised = cfg!(target_os = "macos").then_some(Qos::Interactive);
     assert_eq!(class, Some(raised));
+}
+
+/// A stream that is ready once its gate opens, or in a hurry, and then counts, so long for each batch.
+struct Slow(Count, Arc<AtomicBool>, Duration);
+
+impl Stream for Slow {
+    fn ready(&mut self, frames: usize, hurry: bool) -> bool {
+        assert!(frames > 0 && self.0.at == 0, "asked before its first frame");
+        hurry || self.1.load(Ordering::SeqCst)
+    }
+
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        sleep(self.2);
+        self.0.render(out)
+    }
+
+    fn set(&mut self, _control: u16, _value: f32) {}
+
+    fn mark(&self) -> Mark {
+        self.0.mark()
+    }
+}
+
+#[test]
+fn one_that_gets_ready_lets_the_others_play() {
+    let mut ahead = Ahead::start().expect("a thread");
+    ahead.ready_wait = Duration::from_secs(60);
+    let mut old = (ahead.reader(Box::new(Count::new()), RATE, 0.05)).expect("a reader");
+    let open = Arc::new(AtomicBool::new(false));
+    let slow = Box::new(Slow(Count::new(), Arc::clone(&open), Duration::ZERO));
+    let mut new = std::thread::scope(|scope| {
+        let new = scope.spawn(|| ahead.reader(slow, RATE, 0.05));
+        // Many times its lead, while the other is waited for.
+        let played = catch_unwind(AssertUnwindSafe(|| read(&mut old, 48_000, &[256])));
+        let early = new.is_finished();
+        open.store(true, Ordering::SeqCst);
+        let new = new.join().expect("no panic").expect("a reader");
+        assert!(played.is_ok_and(|played| played == Count::frames(0, 48_000)) && !early);
+        new
+    });
+    assert!(read(&mut new, 4800, &[256]) == Count::frames(0, 4800));
+    assert_eq!(ahead.hurried(), 0);
+}
+
+#[test]
+fn one_that_is_never_ready_begins_all_the_same() {
+    let mut ahead = Ahead::start().expect("a thread");
+    ahead.ready_wait = Duration::from_millis(20);
+    let slow = Slow(Count::new(), Arc::default(), Duration::ZERO);
+    let mut reader = (ahead.reader(Box::new(slow), RATE, 0.05)).expect("a reader");
+    assert!(read(&mut reader, 4800, &[256]) == Count::frames(0, 4800));
+    assert_eq!(ahead.hurried(), 1);
+}
+
+/// One that is ready at once does not wait for another that always wants a batch.
+#[test]
+fn one_with_nothing_to_do_begins_at_once() {
+    let mut ahead = Ahead::start().expect("a thread");
+    let open = Arc::new(AtomicBool::new(true));
+    let slow = Box::new(Slow(Count::new(), open, Duration::from_millis(2)));
+    let mut old = (ahead.reader(slow, RATE, 0.5)).expect("a reader");
+    let _ = read(&mut old, 24_000, &[256]);
+    let mut new = (ahead.reader(Box::new(Count::new()), RATE, 0.02)).expect("a reader");
+    assert!(old.queued() < 12_000, "the old one's ring is full");
+    assert!(read(&mut new, 480, &[256]) == Count::frames(0, 480));
+}
+
+/// Late work is done when no stream wants a batch, and only then: another's ring stays full through it.
+#[test]
+fn late_work_lets_the_others_play() {
+    struct Late(Count, Arc<AtomicU64>);
+    impl Stream for Late {
+        fn late_work(&mut self) -> bool {
+            assert!(self.0.at > 0, "asked before it plays");
+            sleep(Duration::from_millis(2));
+            self.1.fetch_add(1, Ordering::SeqCst) < 100
+        }
+        fn render(&mut self, out: &mut [f32]) -> bool {
+            self.0.render(out)
+        }
+        fn set(&mut self, _: u16, _: f32) {}
+        fn mark(&self) -> Mark {
+            self.0.mark()
+        }
+    }
+    let mut ahead = Ahead::start().expect("a thread");
+    let done = Arc::new(AtomicU64::new(0));
+    let late = Box::new(Late(Count::new(), Arc::clone(&done)));
+    let _late = (ahead.reader(late, RATE, 0.05)).expect("a reader");
+    let mut other = (ahead.reader(Box::new(Count::new()), RATE, 0.05)).expect("a reader");
+    assert!(done.load(Ordering::SeqCst) < 100, "it is not waited for");
+    assert!(read(&mut other, 48_000, &[256]) == Count::frames(0, 48_000));
+    eventually("all of it is done", || done.load(Ordering::SeqCst) > 100);
 }

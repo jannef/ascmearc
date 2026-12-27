@@ -86,8 +86,9 @@ impl CombatPower for Barbs {
         if on.owner == on.other {
             return;
         }
-        if on.owner == world.state.player && world.perception.sees_actors_at(attacker.pos) {
-            let who = world.called_phrase(attacker);
+        if on.owner == world.state.player
+            && let Some(who) = world.seen_phrase(attacker)
+        {
             world.say(Msg::new(msg::character::CUT_BY_BARBS).role("who", who));
         }
         world.hurt(on.other, self.0, Harm::Barbs(on.owner), events);

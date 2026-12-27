@@ -229,6 +229,7 @@ impl Arg {
 
 /// A message as a program says it: an id and its arguments.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Msg {
     /// The id of the template that says it.
     pub id: MessageId,

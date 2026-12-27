@@ -15,8 +15,9 @@
 //!   ([`Underneath::shift`]); the stored ones, and what a level adds, stay its own.
 //! - **Hit points** keep their share of the maximum as the body changes, both ways.
 //! - **A beast's body** (a type not `sapient`) cannot take the `[beast] blocks` actions
-//!   ([`World::why_not_in_body`]), and its talents' effects that need equipment slots lie dormant
-//!   (`TalentDef::needs_slots`: Three-armed's third hand); every body takes the stairs.
+//!   ([`World::why_not_in_body`]), but that the body of a type that casts may cast, and its
+//!   talents' effects that need equipment slots lie dormant (`TalentDef::needs_slots`:
+//!   Three-armed's third hand); every body takes the stairs.
 //! - **Melded**: everything carried, worn, wielded, and the pack,
 //!   goes into [`Underneath`] as a form begins and gives nothing while it lasts; no form takes
 //!   the `[temporary] blocks` actions (picking up, dropping, drinking). As the actor takes back
@@ -25,7 +26,7 @@
 //!   a gift given in the form, or a change of species to a beast's type). Death in a form is death; a creature's melded gear falls with it.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content, CreatureId, RaceDef, StatusId, Trait};
+use crate::content::{ActionKind, Combat, Content, CreatureId, RaceDef, StatusId, Trait};
 use crate::dice::Dice;
 use crate::equipment::Equipment;
 use crate::lang::{Msg, Phrase};
@@ -112,8 +113,12 @@ pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
 /// form the `[temporary] blocks` (`World::why_not_in_body`; the abilities menu greys what it
 /// refuses, [`crate::ability::Unavailable::InBody`]).
 pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -> bool {
-    let beast =
-        !content.kind_has(actor.creature, Trait::Sapient) && content.beast_blocks().contains(&kind);
+    // The body of a type that casts (a lich, a will-o'-the-wisp) is no beast's to a spell.
+    let casts =
+        kind == ActionKind::Cast && content.creature(actor.creature).combat == Combat::Caster;
+    let beast = !content.kind_has(actor.creature, Trait::Sapient)
+        && content.beast_blocks().contains(&kind)
+        && !casts;
     beast || (actor.rare().underneath.is_some() && content.temporary_blocks().contains(&kind))
 }
 

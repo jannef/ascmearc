@@ -2,6 +2,7 @@
 # run with (faction "orcs", but no orc: no tag): quick, keen-nosed, and its bite tears.
 [[creature]]
 id = "warg"
+class = "beast"
 level = 7
 xp = 45
 rarity = "uncommon"

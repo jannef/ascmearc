@@ -41,11 +41,17 @@ impl Actor {
 }
 
 impl World {
-    /// The onset's knockback (module docs): `target`, struck by the player's charge, is driven
-    /// back `cells` cells along the line from the player, and Staggered where it is stopped.
-    pub(super) fn onset_drives(&mut self, target: ActorId, cells: u8, events: &mut Vec<Event>) {
-        let here = self.player_pos();
-        let Some(at) = self.state.actors.get(&target).map(|a| a.pos) else {
+    /// The onset's knockback (module docs): `target`, struck by the charge of actor `by`, is
+    /// driven back `cells` cells along the line from it, and Staggered where it is stopped.
+    pub(super) fn onset_drives(
+        &mut self,
+        by: ActorId,
+        target: ActorId,
+        cells: u8,
+        events: &mut Vec<Event>,
+    ) {
+        let place = |id| self.state.actors.get(&id).map(|a| a.pos);
+        let (Some(here), Some(at)) = (place(by), place(target)) else {
             return;
         };
         let Some(dir) = Dir::from_delta(at.x - here.x, at.y - here.y) else {
@@ -57,11 +63,16 @@ impl World {
             }
             let Some(from) = self.drive_back(target, dir, events) else {
                 if let Some(staggered) = self.content.ids().staggered {
-                    self.afflict(target, staggered, 1, Some(self.state.player), events);
+                    self.afflict(target, staggered, 1, Some(by), events);
                 }
                 return;
             };
-            if self.perception.sees_actors_at(from) {
+            if by != self.state.player {
+                events.push(Event::Driven {
+                    actor: target,
+                    from,
+                });
+            } else if self.sees_doer(target, from) {
                 let creature = self.state.actors[&target].creature;
                 let who = crate::world::combat::fight::creature(self.content.creature(creature));
                 self.say(Msg::new(msg::combat::DRIVEN_BACK).role("who", who));

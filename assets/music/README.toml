@@ -59,12 +59,16 @@
 #     voices               a list of voice ids, or "all"
 #     param                "gain" (dB, -60 to 12) or "pan" (-1 to 1, with the voice's pan)
 #     points               [{ at = position, value }, ...], rising in time
-#   [[score.expression]]   a printed word ABC has no decoration for: a dynamic and a gate beside it
+#   [[score.expression]]   a printed word ABC has no decoration for: a dynamic, a gate and a vibrato beside it
 #     word                 as printed: for the reader and the dump, never shown to the player
 #     at                   a position; it holds until each voice's next dynamic mark or expression
 #     voices               a list of voice ids
 #     gain                 dB added to those voices' notes (-60 to 12); optional
-#     gate                 their gate, exact (above 0, to 1); optional, but one of the two is given
+#     gate                 their gate, exact (above 0, to 1); optional
+#     vibrato              how much of its own vibrato an artist (data/sounds/artists.toml) has, 0 to 1; less
+#                          where several sing together. It holds past marks, until each voice's next expression
+#                          that names a vibrato: 1 ends it. Optional; a patch keeps its own.
+#                          One of the three is given
 #   [score.loop]           optional: without it the piece plays once
 #     from                 a bar line: the loop runs from here to the end of the piece
 #     rest                 seconds of silence before the turn, exact (0 to 60)
@@ -80,7 +84,8 @@
 #   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
 #     id                   the score's voice id
 #     patch                a sound of category "music" (data/sounds/), with a root
-#     network              in place of `patch`: the network that sings or plays it (the game has none yet)
+#     network              in place of `patch`: who sings or plays it, an artist of
+#                          data/sounds/artists.toml (the game plays none yet)
 #     voices               the most of its notes sounding at once, tails included (1 to 128); not of a
 #                          network's voice
 #
@@ -97,7 +102,8 @@
 #                    or "on"; `most`, the largest share of a note graces may take (above 0, below 1)
 #   [ornament]       `trill` ({ step, from = "main" or "upper" }), `mordent`, `pralltriller`,
 #                    `turn`, `invertedturn`, `roll` ({ step }), `arpeggio` ({ spread }), `slide`
-#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1
+#                    ({ from, over }: semitones -24 to 24, whole notes); every length 1/256 to 1,
+#                    a trill's step to 64: a drum's roll is a trill whose one step is the whole note
 #
 # The loader compiles each piece from its [score], joins its [play] to the score, finds its
 # patches, counts its voices against limits.toml's `voices` and each voice's own (tails and the

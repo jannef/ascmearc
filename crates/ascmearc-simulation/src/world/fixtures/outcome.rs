@@ -186,8 +186,10 @@ impl World {
             done = true;
         }
         for &(status, degrees) in &effect.status {
-            // The outcome's line tells it, not the status's own.
-            self.afflict(me, status, degrees, None, &mut Vec::new());
+            // The outcome's line tells it, not the status's own; a ward's is told.
+            let mut told = Vec::new();
+            self.afflict(me, status, degrees, None, &mut told);
+            events.extend((told.into_iter()).filter(|e| matches!(e, Event::Warded { .. })));
             done = true;
         }
         if effect.hunger != 0 {
@@ -521,7 +523,7 @@ impl World {
                 t if t <= 0 => Msg::new(msg::fixtures::ALTAR_FIRE_HARMLESS),
                 _ => Msg::new(msg::fixtures::ALTAR_FIRE_HITS_YOU).role("verb", verb.clone()),
             });
-        } else if self.perception.sees_actors_at(to) {
+        } else if self.sees_doer(target, to) {
             // By its type ("a kobold", "Black Wystan").
             let creature = self.state.actors[&target].creature;
             let who = crate::world::combat::fight::creature(self.content.creature(creature));

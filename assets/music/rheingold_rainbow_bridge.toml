@@ -5,10 +5,10 @@
 # It loops whole: bars 62 and 63 are a turn of ours.
 
 [score.piece]
-gain = -9.0
+gain = -10.2            # brought to the album's -22 LUFS
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # ours: the storm draws on
 from = "20:4"
@@ -39,6 +39,51 @@ from = "62"
 to = "63"
 bpm = 58
 step = "1/4"
+
+# HOW LOUD THEY SING is the voices' gain below, and the ff of 20: the print gives no other.
+
+[[score.lane]]          # the orchestra steps back under who sings
+voices = [
+  "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "Cl1", "Cl23", "BCl", "Fg1", "Fg23", "Hr12", "Hr34", "Tr", "Po",
+  "TT", "BT", "Pk", "PkR", "Ham", "H1", "H2", "H3", "H4", "H5", "H6", "V1a", "V1b", "V1c", "V1d", "V1h",
+  "V2a", "V2b", "V2c", "V2d", "V2h", "Vaa", "Vab", "Vac", "Vad", "Vah", "Vca", "Vcb", "Vcc", "Vcd",
+  "Vch", "CB",
+]
+param = "gain"
+points = [
+  { at = "3:4", value = 0.0 },
+  { at = "4", value = -3.0 },
+  { at = "11:1", value = -3.0 },
+  { at = "11:2", value = 0.0 },
+  { at = "12:2", value = 0.0 },
+  { at = "12:3", value = -3.0 },
+  { at = "15", value = -3.0 },
+  { at = "15:2", value = 0.0 },
+  { at = "16:3", value = 0.0 },
+  { at = "17", value = -3.0 },
+  { at = "22:4", value = -3.0 },
+  { at = "23", value = 0.0 },
+  { at = "38:4", value = 0.0 },
+  { at = "39:1+1/2", value = -3.0 },
+  { at = "40:4", value = -3.0 },
+  { at = "41:1", value = 0.0 },
+  { at = "52:3", value = 0.0 },
+  { at = "53", value = -3.0 },
+  { at = "61:2", value = -3.0 },
+  { at = "61:3", value = 0.0 },
+]
+
+[[score.lane]]          # Froh's highest note, held back: in the middle of a breath a cue does not reach it
+voices = [
+  "Froh",
+]
+param = "gain"
+points = [
+  { at = "58:3", value = 0.0 },
+  { at = "59", value = -3.0 },
+  { at = "59:3", value = -3.0 },
+  { at = "60", value = 0.0 },
+]
 
 [score.loop]
 from = "1"
@@ -249,12 +294,6 @@ gain = 4.0
 gm = 57
 
 [[score.voice]]
-id = "BTr"
-pan = 0.1
-gain = 8.0
-gm = 56
-
-[[score.voice]]
 id = "TT"
 pan = -0.28
 gain = 5.0
@@ -451,7 +490,22 @@ gain = 6.0
 players = 3
 gm = 43
 
+[[score.voice]]
+id = "Donner"
+words = true
+pan = -0.1
+gain = 6.0
+gm = 52
+
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 8.0
+gm = 52
+
 [play]
+language = "german"
 hall = true
 
 [[play.voice]]
@@ -509,10 +563,6 @@ patch = "trumpet"
 [[play.voice]]
 id = "Po"
 patch = "trombone"
-
-[[play.voice]]
-id = "BTr"
-patch = "bass_trumpet"
 
 [[play.voice]]
 id = "TT"
@@ -641,3 +691,11 @@ patch = "cellos"
 [[play.voice]]
 id = "CB"
 patch = "basses"
+
+[[play.voice]]
+id = "Donner"
+network = "donner"
+
+[[play.voice]]
+id = "Froh"
+network = "froh"

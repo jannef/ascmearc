@@ -456,7 +456,7 @@ impl World {
                     .role("fire", fire)
                     .role("verb", verb.clone()),
             });
-        } else if self.perception.sees_actors_at(pos) {
+        } else if self.sees_doer(id, pos) {
             let who = fight::creature(content.creature(self.state.actors[&id].creature));
             self.say(
                 Msg::new(msg::levels::FIRE_BURNS)

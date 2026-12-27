@@ -49,6 +49,8 @@ pub(crate) const PAN: Range = Range {
     above_min: false,
     unit: "",
 };
+/// What is left of a vibrato.
+pub(crate) const VIBRATO: Range = Range { min: 0, ..PAN };
 /// A slide's start (semitones from its note).
 const SLIDE: Range = Range {
     min: -24 << 16,
@@ -60,6 +62,11 @@ const SLIDE: Range = Range {
 /// floor bounds how many notes an ornament makes of one (bounded).
 fn ornament_step() -> (Time, Time) {
     (Time::new(1, 256).expect("a fraction"), Time::WHOLE)
+}
+/// A trill's step: up to longer than any tied note, so that a drum's roll, written as a trill,
+/// can be its one main note, held.
+fn trill_step() -> (Time, Time) {
+    (ornament_step().0, Time::whole(64))
 }
 /// A gate: a share above 0, at most 1, exact (it reaches time).
 pub(crate) fn check_gate(v: &Spanned<Exact>, from: Origin, what: &str) -> Result<Share, Fault> {
@@ -388,7 +395,7 @@ fn ornaments(perf: &Performance, defaults: &Defaults) -> Result<Ornaments, Fault
     };
     let (ps, ds) = sub(p, d, |t| t.trill.as_ref());
     let (v, from) = pick(ps, ds, |t| t.step.as_ref(), "ornament", "trill.step")?;
-    let trill = length(v, from, "trill.step")?;
+    let trill = check_exact(v, trill_step(), from, "[ornament].trill.step")?;
     let (v, from) = pick(ps, ds, |t| t.from.as_ref(), "ornament", "trill.from")?;
     let trill_upper = word(v, from, "[ornament].trill.from", ["main", "upper"])?;
     let (ps, ds) = sub(p, d, |t| t.arpeggio.as_ref());

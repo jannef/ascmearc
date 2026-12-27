@@ -25,7 +25,7 @@ use super::table::Ref;
 use super::throw::ThrowSpec;
 use super::{
     ClassDef, Combat, Content, ContentError, CreatureDef, CreatureId, CreatureRarity, DamageTypeId,
-    FactionDef, ObjectDef, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
+    FactionDef, ObjectDef, Role, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
 };
 use crate::alignment::Alignment;
 use crate::color::Rgb;
@@ -76,9 +76,6 @@ pub struct Layered {
     pub base: CreatureId,
     /// Its templates, in the layers' order.
     pub templates: Vec<TalentId>,
-    /// The calling it rises by ([`Content::calling_of`]): its calling template's, or its people's
-    /// own in place of that.
-    pub(super) calling: Option<String>,
     /// Whose words its body is told with: the base's id.
     words: String,
     /// Whose words its natural attack is told with: the base's id, or `template.<id>` for one the
@@ -122,6 +119,7 @@ pub struct Changes {
     pub(super) gear: Vec<GearLineSpec>,
     /// A corpse with this left of it rises with the template ([`Content::raised`]).
     pub raised_from: Option<Remains>,
+    pub glyph: Option<char>,
     pub fg: Option<Rgb>,
     pub shine: Option<f32>,
     pub facets: Option<u8>,
@@ -148,6 +146,8 @@ pub struct Changes {
     pub(super) on_hit: Vec<OnHitSpec>,
     pub(super) gaze: Option<GazeSpec>,
     pub rarity: Option<Ref<CreatureRarity>>,
+    /// Whether it may be drawn where the base may not ([`CreatureDef::stray`]).
+    pub stray: Option<bool>,
     #[serde(default)]
     pub dread: bool,
     pub first_sight: Option<String>,
@@ -240,6 +240,7 @@ impl Changes {
     fn lay(&self, spec: &mut CreatureSpec, content: &Content) -> Result<(), String> {
         spec.name = self.name.replace("{}", &spec.name);
         spec.plural = None;
+        spec.glyph = self.glyph.unwrap_or(spec.glyph);
         spec.fg = self.fg.unwrap_or(spec.fg);
         spec.shine = self.shine.unwrap_or(spec.shine);
         spec.facets = self.facets.unwrap_or(spec.facets);
@@ -261,6 +262,7 @@ impl Changes {
         }
         spec.gaze = self.gaze.clone().or(spec.gaze.take());
         spec.rarity = self.rarity.or(spec.rarity);
+        spec.stray = self.stray.unwrap_or(spec.stray);
         spec.dread |= self.dread;
         spec.first_sight = self.first_sight.clone().or(spec.first_sight.take());
         spec.traits.retain(|t| !self.sheds.contains(t));
@@ -271,7 +273,7 @@ impl Changes {
             }
         }
         if let Some(class) = self.class.as_ref().and_then(|c| content.callings.named(c)) {
-            self.call(class, spec, content)?;
+            self.call(class, spec, content);
         }
         spec.stats.extend(&self.scores);
         // What the body is now decides what it can still do.
@@ -303,16 +305,12 @@ impl Changes {
     /// Gives `spec` calling `class` as a new character is given their class: its dice at their
     /// average, added to what the people have. The levels it stands higher come to each creature
     /// of the type as it is made ([`Content::born_level`]).
-    fn call(
-        &self,
-        class: &ClassDef,
-        spec: &mut CreatureSpec,
-        content: &Content,
-    ) -> Result<(), String> {
+    fn call(&self, class: &ClassDef, spec: &mut CreatureSpec, content: &Content) {
         let guideline = content.experience().guideline();
         let level = spec.level.saturating_add(self.levels);
         spec.xp += guideline.xp(level).saturating_sub(guideline.xp(spec.level));
         spec.level = level;
+        spec.class = Some(class.id.clone());
         let average = |dice: Dice| (dice.min() + dice.max()) / 2;
         let known =
             |value: u16, dice| (i32::from(value) + average(dice)).clamp(0, MAX_VALUE.into()) as u16;
@@ -325,13 +323,11 @@ impl Changes {
             *value = known(*value, dice);
         }
         spec.racial_weapon = self.racial_weapon.or(spec.racial_weapon);
-        let own = spec
-            .racial_weapon
-            .and_then(|w| content.object(w.id()).skill);
-        let attack = match (class.attack_skill, own) {
-            (Some(_), None) => return Err("its calling's `attack` needs a `racial_weapon`".into()),
-            (dice, own) => own.zip(dice),
+        let own = match spec.racial_weapon {
+            Some(weapon) => content.object(weapon.id()).skill,
+            None => content.weapon_skills().of_role(Role::Unarmed),
         };
+        let attack = own.zip(class.attack_skill);
         let weapons = &mut spec.weapon_skills.0;
         for &(id, dice) in (class.weapon_skills.iter().chain(&class.styles)).chain(&attack) {
             match weapons.iter_mut().find(|(known, _)| *known == id) {
@@ -349,7 +345,6 @@ impl Changes {
         spec.gear.clone_from(&self.gear);
         // Its people's torch goes with their arms.
         spec.light.take_if(|_| spec.torch.take().is_some());
-        Ok(())
     }
 }
 
@@ -383,13 +378,13 @@ impl CreatureSpec {
             size: _, weight: _, speed: _, footsteps: _, sight: _, vision: _, ears: _, natural: _,
             wall_defence: _, unburdened: _, faction: _, factions: _, traits: _,
             alignment: _, stats: _, potential: _, base_hp: _, regen: _, level: _, xp: _,
-            xp_percent: _, callings: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
+            xp_percent: _, callings: _, class: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
             corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
             training: _, animated: _, mimic: _, family: _, rank: _, ranked: _, race: _, music: _,
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
-            leavings, area_cooldown, racial_weapon, throw, summon, steals, blinks, fades,
+            leavings, racial_weapon, throw, summon, steals, blinks, fades,
             spins, gaze, aura, cry, performs, nose, first_sight, depart, dies, budge, torch, light,
         } = self;
         if matches!(combat, Combat::Ranged | Combat::Caster) {
@@ -405,7 +400,7 @@ impl CreatureSpec {
         weapon_skills.0.clear();
         gear.clear();
         leavings.clear();
-        (*area_cooldown, *racial_weapon) = (None, None);
+        *racial_weapon = None;
         (*throw, *summon, *steals) = (None, None, None);
         (*blinks, *fades, *spins) = (None, None, None);
         (*gaze, *aura, *cry) = (None, None, None);
@@ -474,7 +469,6 @@ impl Content {
                     let mut layered = layered.cloned().unwrap_or_else(|| Layered {
                         base: CreatureId(i as u16),
                         templates: Vec::new(),
-                        calling: None,
                         words: words.clone(),
                         attack_words: words.clone(),
                         sight_words: words.clone(),
@@ -500,7 +494,6 @@ impl Content {
                     spec.id = format!("{}{JOIN}{}", spec.id, template.id);
                     let own = called.map(|c| c.over(changes));
                     let changes = own.as_ref().unwrap_or(changes);
-                    layered.calling = changes.class.clone().or(layered.calling);
                     (changes.check(template.layer, self))
                         .and_then(|()| changes.lay(&mut spec, self))
                         .map_err(|m| format!("creature `{}`: {m}", spec.id))?;

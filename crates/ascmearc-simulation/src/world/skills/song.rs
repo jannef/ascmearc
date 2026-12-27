@@ -101,7 +101,7 @@ impl World {
             SongOn::Hearers => {
                 let phrase = content.song_phrase(&content.songs().get(id).id);
                 self.say(Msg::new(msg::classes::SING_A).role("song", phrase));
-                self.heard_by(Act::Sing)
+                self.heard_by(player, Act::Sing)
             }
         };
         self.make_noise(player, Act::Sing);
@@ -164,14 +164,13 @@ impl World {
             return;
         };
         let will = them.check_modifier(&content, stat);
-        let seen = self.perception.sees_actors_at(them.pos);
-        let who = self.called_phrase(them);
+        let who = self.seen_phrase(them);
         let falls = !check::check(&mut draw!(self, "song/lull/{}", them.key), will, difficulty);
         if falls {
             let player = self.state.player;
             self.afflict(id, status, degrees, Some(player), events);
         }
-        if seen {
+        if let Some(who) = who {
             let line = if falls {
                 msg::classes::EYES_GROW_HEAVY
             } else {

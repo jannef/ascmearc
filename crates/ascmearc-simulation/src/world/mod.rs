@@ -246,6 +246,7 @@ pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
 pub use people::goods::Place;
 pub use people::guild::GuildRank;
+pub use people::keeper::keep_pace;
 pub use people::quarrel::{Parting, PartingChoice, PartingView, Side};
 pub use people::quest::{QuestRecord, QuestView, Quests, Stage, asks as quest_asks};
 pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of};
@@ -666,7 +667,8 @@ pub struct World {
     /// What has happened since this world was made or loaded, counted (not saved).
     counts: Counts,
     /// The attackers the player noticed by being struck since they last perceived (not saved;
-    /// `notice.rs`): their blows are told as by something unseen ("Something hits you.").
+    /// `notice.rs`), and the unseen that fell: their blows are told as by something unseen
+    /// ("Something hits you.").
     /// Cleared as the player perceives.
     struck_unnoticed: Vec<ActorId>,
     /// The hostiles the player's look failed to notice this turn, and the turn (not saved;
@@ -1010,14 +1012,7 @@ impl World {
             mana_regen: 0,
             weapon_skills,
             // The scenario's spells, known from the start (a test world's fixture).
-            spells: (def.spells.iter())
-                .map(|s| {
-                    (
-                        s.id(),
-                        crate::skills::Trained::at(magic::spell_value::LEARNED),
-                    )
-                })
-                .collect(),
+            spells: magic::spell_value::learned(def.spells.iter().map(|s| s.id())),
             stance: CombatStance::Neutral,
             frozen_at: None,
             rare: crate::world::Rare {
@@ -1803,6 +1798,14 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// [`World::say`] for the player's own words about what actor `by` does: nothing when that is a
+    /// creature, whose doings the turn's events tell.
+    fn say_as(&mut self, by: ActorId, msg: impl Into<Msg>) {
+        if by == self.state.player {
+            self.say(msg);
+        }
+    }
+
     /// Does `act` and returns what is said meanwhile, then the news it left, all unsaid: the
     /// caller gives it its place. The lines held and the news around it stay as they were.
     fn aside(&mut self, act: impl FnOnce(&mut Self)) -> Vec<Msg> {
@@ -1955,7 +1958,7 @@ impl World {
                 return self.refuse(why.unwrap_or(crate::msg::classes::RIG_WHAT_WHERE.into()));
             }
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
-            Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
+            Action::UseTalent(TalentActive::Vigour) => return self.catch_vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
             Action::Resume => return self.resume_shape(events),

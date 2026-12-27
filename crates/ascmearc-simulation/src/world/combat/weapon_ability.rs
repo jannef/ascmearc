@@ -293,7 +293,7 @@ impl World {
         let Some(them) = self.state.actors.get(&whom) else {
             return;
         };
-        if !self.perception.sees_actors_at(them.pos) {
+        if !self.sees_doer(whom, them.pos) {
             return;
         }
         let content = self.content.clone();
@@ -351,8 +351,8 @@ impl World {
         }
         let kind = kind.or(fired.blow.and_then(|b| b.kind));
         let player = self.state.player;
-        let seen_them = self.perception.sees_actors_at(them.pos);
-        let seen_me = self.perception.sees_actors_at(me.pos);
+        let seen_them = self.sees_doer(target, them.pos);
+        let seen_me = self.sees_doer(by, me.pos);
         let names = (
             creature(content.creature(me.creature)),
             creature(content.creature(them.creature)),

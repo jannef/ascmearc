@@ -163,6 +163,7 @@ fn player(patches: &[Sound], rate: u32) -> Player {
             })
             .collect(),
         voices: 4,
+        plucked: usize::MAX,
         steal_fade: 0.008,
         players: crate::section::Players::DEFAULT,
     };

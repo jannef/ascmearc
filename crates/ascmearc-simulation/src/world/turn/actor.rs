@@ -26,6 +26,7 @@ use crate::object::{Stack, Weight};
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
+use crate::time::GameTime;
 use crate::weapon_skills::WeaponSkills;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -51,7 +52,7 @@ pub enum ActorKind {
 }
 
 /// What a creature remembers between its actions; all `None` while
-/// it goes about its routine. The player has none.
+/// it goes about its routine. The player has none but [`Mind::heard_roar`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mind {
     /// Where it last saw a hostile it has since lost sight of: it goes there.
@@ -66,9 +67,15 @@ pub struct Mind {
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
-    /// until it goes back to its routine, the fight over for it. Not part of its routine:
-    /// [`Mind::is_calm`] ignores it.
+    /// until the fight is over for it ([`Actor::forget_fight`]), the player too. Not part of its
+    /// routine: [`Mind::is_calm`] ignores it.
     pub heard_roar: bool,
+    /// Its threat or war cry met a ward it cannot see: it makes no more of them until the fight is
+    /// over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
+    pub warded_off: bool,
+    /// Until when it chooses no other harmful area spell (`world/creatures/creature_cast.rs`), or
+    /// until the fight is over for it. Not part of its routine: [`Mind::is_calm`] ignores it.
+    pub no_area_until: Option<GameTime>,
 }
 
 impl Mind {
@@ -156,7 +163,8 @@ pub struct Actor {
     /// type, the player's from their race and class. Only the player trains. The player is shown
     /// their own ranks; what a rank gives stays hidden.
     pub weapon_skills: WeaponSkills,
-    /// Its combat stance: the player chooses theirs; creatures stay neutral.
+    /// Its combat stance: the player chooses theirs; creatures stay neutral
+    /// but for a rage and the rest of its fight (`world/combat/frenzy.rs`).
     pub stance: CombatStance,
     /// The spells it has learned for good (`world/magic/learn.rs`), each with how well it
     /// knows it, a skill's value and marks (`world/magic/spell_value.rs`): learned from
@@ -190,6 +198,19 @@ pub(crate) fn undrained(drained: &PerStat<u8>) -> bool {
 }
 
 impl Actor {
+    /// The fight is over for it, a creature back at its routine (an ally with nobody to fight) or
+    /// the player with no foe in view: a roar may frighten it again (`roar.rs`), and a creature
+    /// may threaten again and leaves the aggressive stance its rage left it in (`frenzy.rs`). The
+    /// player steps back from theirs by themselves.
+    pub fn forget_fight(&mut self) {
+        self.mind.heard_roar = false;
+        self.mind.warded_off = false;
+        self.mind.no_area_until = None;
+        if self.kind == ActorKind::Creature && self.stance == CombatStance::Aggressive {
+            self.stance = CombatStance::Neutral;
+        }
+    }
+
     /// Its own creature type, under any form
     /// ([`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath)).
     pub fn true_type(&self) -> CreatureId {

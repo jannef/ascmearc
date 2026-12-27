@@ -25,7 +25,6 @@ use crate::content::{Pilfer, Power};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
-use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
 
 /// A Pilfer power.
@@ -96,7 +95,8 @@ impl World {
         };
         let what = self.lore().phrase(&stack);
         let line = match p.skill {
-            Some(_) => Msg::new(msg::uniques::PILFERED).role("who", self.who_of(target)),
+            Some(_) => Msg::new(msg::uniques::PILFERED)
+                .role("who", self.called_phrase(&self.state.actors[&target])),
             None => Msg::new(msg::uniques::SNAFFLED),
         };
         self.say(line.role("what", what));
@@ -113,7 +113,7 @@ impl World {
         if them.inventory[item].is_cursed(&content) {
             return;
         }
-        let who = self.who_of(target);
+        let who = self.called_phrase(&self.state.actors[&target]);
         let Some(them) = self.state.actors.get_mut(&target) else {
             return;
         };
@@ -123,13 +123,5 @@ impl World {
         self.fall(at, &[stack]);
         let line = Msg::new(msg::uniques::PLUCKED).role("who", who);
         self.say(line.role("what", what));
-    }
-
-    /// Creature `id` as a line names it: by its name if the player sees it, else "something".
-    fn who_of(&self, id: ActorId) -> Phrase {
-        match self.state.actors.get(&id) {
-            Some(a) if self.perception.sees_actors_at(a.pos) => self.called_phrase(a),
-            _ => something(),
-        }
     }
 }

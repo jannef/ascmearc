@@ -26,6 +26,10 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   branches (`golden.md`).
 - `web`: `target/web/` without the test world, and `audio.wasm` beside it; prints the sizes; fails
   if the audio module imports anything but its memory (`client.md`).
+- The music's bits as WebAssembly with SIMD, as `audio.wasm` is built (CI's `wasm32 check`): `rustup
+  target add wasm32-wasip1`, then `CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS=-Ctarget-feature=+simd128
+  CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/xtask/wasi.mjs" cargo test --release -p ascmearc-music
+  --lib --target wasm32-wasip1 -- the_same_bits`; `-p ascmearc-neural` without the filter.
 - Release configuration: `cargo build -p ascmearc-app -p ascmearc-cli`, checked by `cargo test -p
   ascmearc-assets --test release_content` (`campaign.md`).
 - `web-smoke [--lang CODE] <chrome>`: headless Chromium through character creation by the page's
@@ -58,7 +62,7 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
 - `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry]] [--sheet]` (the WAV is what the game plays in
   stereo, its hall folded in; `--dry`: the front alone; its line ends with `once through N frames`), `--check [--bless]` (the golden
   hashes), `PIECE.abc --against READING` (proofread it against a second reading of the print:
-  `xtask/src/music_compare.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
+  `xtask/src/music_compare.rs`; a folder of typed pages: as it is played, `xtask/src/music_pages.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
 - `sung [ID...] [--check]`: the singers' scores of `assets/music/sung/`, on the pieces' clock, into
   `target/sung/ID/VOICE.txt` (`xtask/src/music_sung.rs`).

@@ -132,9 +132,9 @@ decides). The formulas and each tribe's speeds are in `README.toml`.
 
 ### Casters
 
-`combat = "caster"` with `spells` in preference order; `World::creature_spell` picks, then the
-one cast path. A spell no creature can cast is refused at load. Its `mana` is its pool, shared
-with its summons; its harmful area spells share one cooldown. Up to level 10 a caster gets only
+`combat = "caster"` with the `spells` it starts with, its own from then on
+(`Actor::spells`); `World::creature_spell` picks by their tags, then the one cast path. A spell no creature can cast is refused at load. Its `mana` is its pool, shared
+with its summons; the AI paces its harmful area spells (`[creature_area_spell]`). Up to level 10 a caster gets only
 spells of `difficulty` 11 or less, and `rarity = "very_rare"` (no test holds it; the unique
 Ordgar has harder spells). Its gear obeys the spell components: a free hand (a staff, or one
 weapon and nothing else), and armour worn with that armour's skill in `weapon_skills`, or every
@@ -269,7 +269,7 @@ a service, an offer, a helper's words) is listed in `topics` and answered in `as
   An encounter party's voice, spoken by every member of the lead's type, is the one exception.
 - Making way swaps places unless `World::refusal` says why not, for the player's allies too
   (`World::makes_way_for` adds who keeps their place for them); Escape artist turns a `budge`
-  refusal into a check, never against a shop's keeper. Names come from `World::called`.
+  refusal into a check, never against a shop's keeper. Names come from `World::called_phrase`.
 - **Services** (`world/people/service.rs`): cure, mend, identify, decurse, and training (the
   reusable kind for every teacher); favour moves the price unless `temple`, Pious only for cure
   and mend, the town's goodwill last. **Goodwill** is derived from quest records, never saved.

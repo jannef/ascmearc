@@ -1,0 +1,11 @@
+[[talent]]
+id = "full_grown"
+name = "Full-grown"
+tree = "class"
+granted = true
+description = "You have come into your strength: Strength +4, and a hit point more a level."
+effects = [
+    { kind = "stat", stat = "strength", value = 4 },
+    { kind = "max_hp_per_levels", per_levels = 1, at_least = 1 },
+]
+systems = ["combat", "hit_points"]

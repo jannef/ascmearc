@@ -13,7 +13,7 @@
 //!   Failed, it suffers the power's status (Frightened, which flees) for its rolled `turns` in
 //!   degrees, at most the status's `max`, caused by the wielder, and has heard the roar
 //!   ([`crate::world::Mind::heard_roar`]): it is not checked again until the fight is over for
-//!   it (it goes back to its routine).
+//!   it: a creature goes back to its routine, the player sees no foe any more.
 //!
 //! Determinism: the fear rule's stream, `fear/roar/<foe>`, for each foe checked (its check,
 //! then its degrees), made only for a kill with the weapon, so nothing else's draws move.
@@ -62,13 +62,14 @@ impl World {
         let rules = content.intimidate();
         let difficulty = crate::world::classes::war_cry::threat(me, &content, rules.difficulty);
         let (pos, level) = (me.pos, me.level);
-        // Said after the blow's own lines, as a kill's news is.
+        // The player's is said after the blow's own lines, as a kill's news is; a creature's is
+        // told in its place among the turn's events.
         self.told_after(|w| {
             if wielder == w.state.player {
                 w.say(msg::uniques::ROAR_YOURS);
-            } else if w.perception.sees_actors_at(pos) {
-                let who = w.called_phrase(&w.state.actors[&wielder]);
-                w.say(Msg::new(msg::uniques::ROAR).role("who", who));
+            } else if let Some(who) = w.seen_phrase(&w.state.actors[&wielder]) {
+                let line = Msg::new(msg::uniques::ROAR).role("who", who);
+                events.push(Event::Told { line, at: pos });
             }
             let loudness = u32::from(power.noise).min(u32::from(MAX_LOUDNESS));
             if loudness > 0 {
@@ -119,17 +120,20 @@ impl World {
             them.mind.heard_roar = true;
         }
         let pos = them.pos;
-        if fright == Fright::NoHeed
-            || id == self.state.player
-            || !self.perception.sees_actors_at(pos)
-        {
+        if fright == Fright::NoHeed || id == self.state.player {
             return;
         }
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let Some(who) = self.seen_phrase(&self.state.actors[&id]) else {
+            return;
+        };
         let line = match fright {
             Fright::Quails => msg::uniques::ROAR_QUAILS,
             _ => msg::uniques::ROAR_STANDS,
         };
-        self.say(Msg::new(line).role("who", who));
+        let line = Msg::new(line).role("who", who);
+        match wielder == self.state.player {
+            true => self.say(line),
+            false => events.push(Event::Told { line, at: pos }),
+        }
     }
 }

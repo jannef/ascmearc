@@ -24,6 +24,7 @@ effects = [
 name = "{} wight"
 fg = "#90c0b0"
 faction = "undead"
+stray = true
 traits = ["undead", "no-corpse"]
 sheds = ["breathing", "cultist", "outlaw", "tower_wizard"]
 alignment = "evil"

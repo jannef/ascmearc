@@ -48,7 +48,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["drow_high_priestess"]
+creature = ["drow+high_priestess"]
 kind = "drow_high_priestess_sparkle"
 on = "attack"
 
@@ -99,7 +99,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["drow_priestess"]
+creature = ["drow+priestess"]
 kind = "drow_priestess_sparkle"
 on = "attack"
 
@@ -150,7 +150,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["goblin_wizard"]
+creature = ["goblin+wizard"]
 kind = "goblin_wizard_sparkle"
 on = "attack"
 
@@ -218,7 +218,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["ogre_mage"]
+creature = ["ogre+mage"]
 kind = "ogre_mage_sparkle"
 on = "attack"
 

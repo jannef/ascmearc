@@ -17,12 +17,12 @@ use crate::told::{self, Usual};
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
-const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
-const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
+pub(crate) const HEAD: &str = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n";
+pub(crate) const WORDS: &str = "[[voice]]\nid = \"1\"\nwords = true\ngate = \"23/25\"\n";
 const ONE: &str = "[[voice]]\nid = \"1\"\n";
 
 /// "a", and "m" (0.08 s).
-fn alphabet() -> Alphabet {
+pub(crate) fn alphabet() -> Alphabet {
     let mix = Mix {
         ah: 1.0,
         ..Mix::default()
@@ -244,6 +244,33 @@ fn a_note_has_its_marks() {
     }
 }
 
+/// An expression leaves its notes a share of their vibrato, graces and an ornament's steps too, up to
+/// the voice's next expression that names a vibrato: neither a printed dynamic nor a gain ends it.
+#[test]
+fn a_note_has_the_share_of_vibrato_that_a_cue_leaves_it() {
+    let cue = |at, says| {
+        format!("[[expression]]\nword = \"ours\"\nat = \"{at}\"\nvoices = \"all\"\n{says}\n")
+    };
+    let of = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &Playback::default().network("1", "x"));
+        let breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
+        breaths
+            .flat_map(|b| timed.written(&b).map(|n| n.vibrato).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    };
+    let abc = "CD EF|{G}C D !f!E F|(C D) E F|\nw: a a a a a a a a a a a a";
+    for perf in [WORDS, ONE] {
+        let half = format!("{perf}{}", cue("1:3", "vibrato = 0.5"));
+        let all = [&[1.0; 2][..], &[0.5; 11]].concat();
+        assert_eq!(of(abc, &half), all, "{perf}");
+        let louder = format!("{half}{}", cue("2", "gain = 2.0"));
+        assert_eq!(of(abc, &louder), all, "{perf}");
+        let then = format!("{louder}{}", cue("3", "vibrato = 1.0"));
+        let until = [&[1.0; 2][..], &[0.5; 7], &[1.0; 4]].concat();
+        assert_eq!(of(abc, &then), until, "{perf}");
+    }
+}
+
 /// A syllable's stress is the note's it begins on, after a grace too.
 #[test]
 fn a_note_has_its_syllables_stress() {
@@ -337,8 +364,8 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
     );
 }
 
-/// A performer is told each note's times, its loudness over the usual, and what a hairpin makes of
-/// a long one.
+/// A performer is told each note's times and its loudness over the usual, where it begins: not what a
+/// hairpin does under it.
 #[test]
 fn a_performer_is_told_its_notes() {
     let of = |abc: &str, loud: f64| {
@@ -364,18 +391,58 @@ fn a_performer_is_told_its_notes() {
         [(gains[0] / 8.0) as f32, 1.0, 0.0, 0.25, 1.0]
     );
     let (told, gains) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", 0.0);
-    let [loud, _, rise, ..] = told[0].manner;
-    assert!(
-        8.0 * loud > gains[0] as f32 + 3.0 && 8.0 * rise > 2.0,
-        "{told:?}"
-    );
+    let first = (gains[0] / 8.0) as f32;
+    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.25, 1.0]);
     // A hairpin that begins with the next note is not this one's.
     let (told, gains) = of("!p!C/4 !f!!>(!E4!>)! z|\nw: a a", 0.0);
     assert_eq!(told[0].manner[0], (gains[0] / 8.0) as f32);
     // Half of the breath's time is written as loud as that or louder.
     assert_eq!(told::loud(&told), 8.0 * told[1].manner[0]);
-    let (told, _) = of("!f!!>(!C4!>)!|!p!z4|\nw: a", 0.0);
-    assert!(8.0 * told[0].manner[2] < -2.0, "{told:?}");
+}
+
+/// The course holds each note's loudness but for 0.12 s at its ends, where it goes to the next one's,
+/// over a rest too; a short note counts in its middle, and a held one goes as its hairpin does.
+#[test]
+fn the_course_of_a_breath_is_what_is_written() {
+    let timed = timed(
+        "!p!C !f!E/4 !p!!<(!G2!<)! !f!A/|\nw: a a a a",
+        WORDS,
+        &Playback::default().network("1", "x"),
+    );
+    let breath = timed.breath(0).expect("one");
+    let networks = timed.networks().expect("they read");
+    let usual = Usual {
+        loud: -4.0,
+        swing: 2.0,
+    };
+    let mut told = timed.told(&networks, &breath, usual);
+    let gains: Vec<f64> = timed.written(&breath).map(|n| n.gain).collect();
+    let (p, f) = (gains[0], gains[1]);
+    assert_eq!(gains, [p, f, p, f]);
+    // A rest inside the breath: the first note ends before the next begins.
+    told[0].note.off -= 0.2;
+    let course = timed.course(&breath, &told, usual);
+    let middle = f64::from(told::loud(&told)) - 4.0;
+    let [first, short, held, last] = [0, 1, 2, 3].map(|k| told[k].note);
+    // The hairpin is where it is written, from 1.25 s for 2.
+    let swell = |at: f32| (at, p + (f - p) * (f64::from(at) - 1.25) / 2.0);
+    let wanted = [
+        (first.on + 0.12, p),
+        (first.off - 0.12, p),
+        ((short.on + short.off) / 2.0, f),
+        swell(held.on + 0.12),
+        swell(held.off - 0.12),
+        (last.on + 0.12, f),
+        (last.off - 0.12, f),
+    ];
+    assert_eq!(course.len(), wanted.len(), "{course:?}");
+    for ([at, db], (t, gain)) in course.iter().zip(wanted) {
+        assert!((at - t).abs() < 1e-4, "{course:?}");
+        assert!(
+            (f64::from(*db) - (gain - middle)).abs() < 1e-3,
+            "{course:?}"
+        );
+    }
 }
 
 /// With words a note begins where the voice leaves for it, the first with its first consonant that

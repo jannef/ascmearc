@@ -56,17 +56,9 @@ impl World {
     }
 
     /// Whether `watcher` sees actor `id` where it stands now and is aware of it (not asleep,
-    /// disguised, or slipped past): a creature by its own eyes (`surprise.rs`'s `sees_now`), the
-    /// player by what they last perceived.
+    /// disguised, or slipped past).
     fn watches(&mut self, watcher: ActorId, id: ActorId) -> bool {
-        let sees = match watcher == self.state.player {
-            true => {
-                let at = self.state.actors[&id].pos;
-                self.perception.sees_actors_at(at) && !self.perception.conceals(id)
-            }
-            false => self.sees_now(watcher, id),
-        };
-        sees && !self.unaware(watcher, id)
+        self.sees_now(watcher, id) && !self.unaware(watcher, id)
     }
 
     /// Whether `attacker`'s attack of `kind` is the blow of an approach (module docs): its melee

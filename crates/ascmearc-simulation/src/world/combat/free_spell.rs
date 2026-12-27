@@ -48,8 +48,9 @@ impl World {
                 } else {
                     Msg::new(msg::combat::SPELL_FROM_YOU).role("spell", name)
                 });
-            } else if w.perception.sees_actors_at(here) {
-                let who = w.called_phrase(&w.state.actors[&fired.owner]);
+            } else if let Some(who) =
+                (w.actor_or_fallen(fired.owner)).and_then(|a| w.seen_phrase_at(a, here))
+            {
                 w.say(if flames {
                     Msg::new(msg::uniques::FLAMES_FROM_SHIELD).role("who", who)
                 } else {

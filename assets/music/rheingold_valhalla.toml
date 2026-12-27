@@ -8,8 +8,6 @@
 # THE SEATS are the orchestra's of the other Wagner pieces: horns and harps left, trumpets and trombones
 # right, violins from the left, low strings right. The stage harp and the Rhinemaidens are in the middle.
 #
-# THE RHINEMAIDENS (R) are the clarinet's patch: round, and silent in the orchestra while they sing.
-#
 # THE LEVELS were measured part by part, each group rendered alone, bar by bar. The whole orchestra is
 # lifted over its hushes; what carries the tune is lifted where it lies under the rest: the tubas at
 # the start (2 to 6 dB over violins and harps together), the sword's trumpet, the horns' theme under the
@@ -31,7 +29,7 @@
 #   61  horns          "nicht gebunden, aber gut gehalten": no slur in the score, the default gate; the
 #                      woodwinds' voices 5/6
 #   74  strings        8 violas, 6 and 6 cellos, 4 and 4 basses: nothing
-#   95  R H7           from below, behind the stage: nothing, a lane would hide them
+#   95  the three, H7  from below, behind the stage: nothing, a lane would hide them
 #  111  strings        "piu p": the score's pp
 #  129  Hr34 Cp Kp     "immer pp": the score's pp
 #  145  Tr2 Po2, 148   "sehr energisch": the sword's lane again
@@ -39,16 +37,134 @@
 #  165  all            the fermata: twice the bar
 
 [score.piece]
-gain = -11.0
+gain = -12.7            # brought to the album's -22 LUFS
 
 [score.ornament]
-trill = { step = 1, from = "main" }
+trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.tempo.ramp]]    # ours: the last bars broaden into the three chords
 from = "161"
 to = "163"
 bpm = 56
 step = "1/4"
+
+# HOW LOUD THEY SING is ours but for the Rhinemaidens' marks from 126: the print gives no others. Where the
+# three sing at once each has half of her vibrato, said again at each mark, which ends it.
+
+[[score.expression]]    # Wotan before the castle, full-voiced
+word = "ours"
+at = "15"
+voices = ["Wotan"]
+gain = 2.0
+
+[[score.expression]]    # on the "Neid", where he climbs
+word = "ours"
+at = "40"
+voices = ["Wotan"]
+gain = 0.0
+
+[[score.expression]]    # "sehr entschlossen"
+word = "ours"
+at = "49"
+voices = ["Wotan"]
+gain = 3.0
+
+[[score.expression]]    # the flames, against all the winds
+word = "ours"
+at = "82"
+voices = ["Loge"]
+gain = 3.0
+
+[[score.expression]]    # to himself
+word = "ours"
+at = "89"
+voices = ["Loge"]
+gain = -5.0
+
+[[score.expression]]    # the three at once
+word = "ours"
+at = "95"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # the valley's call answered
+word = "ours"
+at = "104"
+voices = ["Loge"]
+gain = 0.0
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "126"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "127"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "128"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "134"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "138"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "139"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.expression]]    # and on, past the mark
+word = "ours"
+at = "140"
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
+vibrato = 0.5
+
+[[score.lane]]          # the orchestra steps back under who sings
+voices = [
+  "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "EH", "Cl1", "Cl23", "BCl", "Fg", "HrA", "HrB", "Tr1", "Tr2",
+  "Tr3", "BTr", "Po12", "Po3", "CP", "TT1", "TT2", "BT", "CT", "Pk", "PkR", "H1", "H2", "H3", "H4",
+  "H5", "H6", "H7", "V1a", "V1b", "V2a", "V2b", "BrA", "BrB", "VcA", "VcB", "CB", "Vp", "Bp", "Cp",
+  "Kp",
+]
+param = "gain"
+points = [
+  { at = "22:3", value = 0.0 },
+  { at = "23", value = -3.0 },
+  { at = "27:3", value = -3.0 },
+  { at = "28", value = 0.0 },
+  { at = "48:4", value = 0.0 },
+  { at = "49", value = -3.0 },
+  { at = "52:1", value = -3.0 },
+  { at = "52:2", value = 0.0 },
+  { at = "65:1", value = 0.0 },
+  { at = "65:3", value = -3.0 },
+  { at = "74:1", value = -3.0 },
+  { at = "74:2", value = 0.0 },
+  { at = "82:1", value = 0.0 },
+  { at = "82:3", value = -3.0 },
+  { at = "88:3", value = -3.0 },
+  { at = "89", value = 0.0 },
+  { at = "137:3", value = 0.0 },
+  { at = "138", value = -3.0 },
+  { at = "140:3", value = -3.0 },
+  { at = "141", value = 0.0 },
+]
 
 [score.loop]
 from = "1"
@@ -224,12 +340,12 @@ points = [
 
 # THE RHINEMAIDENS' last chord is held under the horns' theme
 [[score.lane]]
-voices = ["R"]
+voices = ["Woglinde", "Wellgunde", "Flosshilde"]
 param = "gain"
 points = [
   { at = "140:3", value = 0.0 },
-  { at = "141", value = -8.0 },
-  { at = "143", value = -10.0 },
+  { at = "141", value = -4.0 },
+  { at = "143", value = -6.0 },
 ]
 
 [[score.lane]]
@@ -488,12 +604,6 @@ gain = 1.0
 gm = 46
 
 [[score.voice]]
-id = "R"
-pan = 0.0
-gain = 3.0
-gm = 71
-
-[[score.voice]]
 id = "V1a"
 pan = -0.65
 gain = 0.0
@@ -575,7 +685,57 @@ pan = 0.65
 gain = 2.0
 gm = 45
 
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 8.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 4.5
+gm = 52
+
+[[score.voice]]
+id = "Fricka"
+words = true
+pan = 0.1
+gain = 5.0
+gm = 52
+
+[[score.voice]]
+id = "Loge"
+words = true
+pan = 0.25
+gain = 3.0
+gm = 52
+
+[[score.voice]]
+id = "Woglinde"
+words = true
+pan = -0.35
+gain = 3.0
+gm = 52
+
+[[score.voice]]
+id = "Wellgunde"
+words = true
+pan = 0.0
+gain = 0.0
+gm = 52
+
+[[score.voice]]
+id = "Flosshilde"
+words = true
+pan = 0.35
+gain = 2.0
+gm = 52
+
 [play]
+language = "german"
 hall = true
 
 [[play.voice]]
@@ -707,10 +867,6 @@ id = "H7"
 patch = "harp"
 
 [[play.voice]]
-id = "R"
-patch = "clarinet"
-
-[[play.voice]]
 id = "V1a"
 patch = "violins"
 
@@ -761,3 +917,31 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "Kp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Froh"
+network = "froh"
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+
+[[play.voice]]
+id = "Fricka"
+network = "fricka"
+
+[[play.voice]]
+id = "Loge"
+network = "loge"
+
+[[play.voice]]
+id = "Woglinde"
+network = "woglinde"
+
+[[play.voice]]
+id = "Wellgunde"
+network = "wellgunde"
+
+[[play.voice]]
+id = "Flosshilde"
+network = "flosshilde"

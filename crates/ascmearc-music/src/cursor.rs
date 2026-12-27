@@ -198,6 +198,11 @@ impl Cursor {
         self.origin
     }
 
+    /// Samples rendered, the current pass's origin and carry, and whether it is a later one.
+    pub fn place(&self) -> ((u64, u64, u128), bool) {
+        ((self.position, self.origin, self.carry), self.pass > 0)
+    }
+
     /// The current pass: 0 for the first part.
     #[cfg(test)]
     pub fn pass(&self) -> u64 {

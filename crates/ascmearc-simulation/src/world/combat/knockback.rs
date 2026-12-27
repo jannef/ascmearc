@@ -104,7 +104,7 @@ impl World {
                     actor: target,
                     from,
                 });
-            } else if self.perception.sees_actors_at(from) {
+            } else if self.sees_doer(target, from) {
                 self.say(driven_message(&self.end_of(target, true)));
             }
         }
@@ -154,7 +154,7 @@ impl World {
         let amount = self.resisted(target, Damage { amount, kind });
         // A creature's is told by the events (`perceive_events`).
         let tells = by == self.state.player;
-        let seen = !tells || self.perception.sees_actors_at(at);
+        let seen = !tells || self.sees_doer(target, at);
         let end = self.end_of(target, seen);
         if !tells {
             events.push(Event::Slammed { actor: target, at });

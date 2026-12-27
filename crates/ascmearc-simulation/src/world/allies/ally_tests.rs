@@ -252,6 +252,22 @@ fn a_following_ally_past_its_leash_breaks_off_and_heels() {
     }
 }
 
+/// Drawn off by its leash an ally still paces its area spells; with nobody left it forgets.
+#[test]
+fn an_ally_on_its_leash_is_still_in_the_fight() {
+    let (mut w, wolf, kobold, _) = wolf_between();
+    let until = w.time() + crate::time::Duration::seconds(600);
+    let ally = w.state.actors.get_mut(&wolf).expect("there");
+    ally.pos = Pos::new(10, 1);
+    ally.mind.no_area_until = Some(until);
+    w.state.actors.get_mut(&kobold).expect("there").pos = Pos::new(11, 1);
+    run(&mut w, "wait");
+    assert_eq!(w.state.actors[&wolf].mind.no_area_until, Some(until));
+    w.state.actors.remove(&kobold);
+    run(&mut w, "wait*3");
+    assert_eq!(w.state.actors[&wolf].mind.no_area_until, None);
+}
+
 #[test]
 fn an_allys_kill_pays_its_share_and_tallies_in_full() {
     let quarter = ALLIES.replace("ally_percent = 50 ", "ally_percent = 25 ");

@@ -267,7 +267,7 @@ impl World {
         self.afflict(target, palm.status, palm.severity, Some(player), events);
         let took = (self.state.actors.get(&target))
             .filter(|a| a.effects.has(palm.status))
-            .filter(|a| self.perception.sees_actors_at(a.pos))
+            .filter(|a| self.sees_doer(a.id, a.pos))
             .map(|a| fight::creature(self.content.creature(a.creature)));
         if let (Some(line), Some(who)) = (took_line, took) {
             self.say(Msg::new(line).role("who", who));

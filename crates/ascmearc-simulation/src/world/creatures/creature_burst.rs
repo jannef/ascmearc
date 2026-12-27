@@ -66,7 +66,7 @@ impl World {
         // A Restore power near may undo its death (`restore.rs`).
         if self.state.actors.contains_key(&id) && !self.try_restore(id, events) {
             // Its burst said it.
-            if self.perception.sees_actors_at(here) {
+            if self.sees_doer(id, here) {
                 self.action.told.push(id);
             }
             self.dies(id, None, None, self.state.time, events);
@@ -98,7 +98,7 @@ impl World {
         let Some(burst) = def.burst.as_ref() else {
             return;
         };
-        if self.perception.sees_actors_at(here) {
+        if self.sees_doer(id, here) {
             let line = Msg::new(msg::creatures::BURSTS).role("who", fight::creature(def));
             let verb = crate::content::data_word::creature_verb(def.words(), "burst");
             self.say(line.role("verb", crate::lang::Arg::said(verb)));

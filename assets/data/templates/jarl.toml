@@ -1,0 +1,20 @@
+# The officer's calling (../callings/officer.toml), the lord of a giants' hall: any hall's, so not
+# unique, with the hall's gold on its belt.
+[[template]]
+id = "jarl"
+layer = "calling"
+name = "Jarl"
+description = "You are the lord of a giants' hall."
+needs = []
+
+[template.creature]
+name = "{} jarl"
+class = "officer"
+levels = 22
+fg = "#e0c050"
+weight_percent = 200
+rarity = "very_rare"
+loot = 15
+[[template.creature.gear]]
+chance = 80
+one_of = ["gold_coin*20", "gold_coin*50"]

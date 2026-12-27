@@ -110,8 +110,8 @@ formatted, instead of showing the id to the player. Keep it so.
 A role that names a thing or a creature holds a `Phrase`, built **by value at the `say` site
 from what the player perceives**: never an id resolved later, so a line reads the same after the
 creature dies, the item is gone, or it is identified. `World::you()` is the player,
-`World::phrase_of` any actor as the player knows them, `Lore::phrase` a stack as the player knows
-it. Never pass English text for a name.
+`World::phrase_of` any actor, "something" if unperceived (`world/turn/phrase.rs`), `Lore::phrase`
+a stack as the player knows it. Never pass English text for a name.
 
 - **The lexicon ids** a phrase's head and words use are listed in the module docs of
   `content/lexicon.rs` (the content's words), `content/data_word.rs` (the data's words beside a

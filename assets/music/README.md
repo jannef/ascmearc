@@ -37,6 +37,30 @@ the thin pages and the stage directions. Read the notes from crops enlarged two 
 PIECE.abc --against READING` compare it (`xtask/src/music_compare.rs` has its form). The reading
 stays out of the repository.
 
+**As it is played:** given a folder instead, `--against` takes its `p*.txt`, in the order of their names,
+as the pages of the scan the piece was typed from, and sets what sounds against them: after ties,
+ornaments, and rolls, each typed note must be struck where it stands, and nothing else may sound but a
+written ornament's notes (`xtask/src/music_pages.rs`). It finds the accidental that reaches too far and
+the roll that turns into a trill, so run it before a piece's PR. For the singers, name
+`sung/ID.abc`. Type the pages as printed, and generate the `.abc` from them if you like:
+
+```text
+voice Cl1 -2                  # semitones from written to sounding; the pages' other voices are at 0
+voice Vl1p 0 Vp               # a voice the score calls Vp (two may share one)
+bars 3                        # a system: how many bars
+meter 1 6/8                   # from its first bar on, until the next
+@Cl1 sig -1                   # a voice and its printed signature: one flat
+[p] ( A4:q. [w]G4:e F4 Bn4:s C5 ) | D5:h.- | D5:q r:e /16 C5:q. / |
+```
+
+A length (`w h q e s t x`: whole to sixty-fourth, with dots; `bar`; `5/16`) stands until the next one, and an
+accidental (`#`, `b`, `n`) to the end of its bar in its octave. `C4` is the middle C, `C4+E4` a chord,
+`r` a rest, `R3` three bars' rest, `%` the bar before again, `-` a tie (`~C4+E4`: the C alone is held from the chord before),
+`{3 ... }` a tuplet (`{7:4 ... }`: 7 in the time of 4), `/16` a tremolo until `/`, `~C4~E4:h.` one between two
+notes, `gr{ ... }` small notes, `[tr Bb]` a trill with its upper note as written, `[tr]` a roll on the one note, `T=F`
+a horn's crook (`T=-7` in semitones), `sig N` a change of signature. Every other `[mark]`, slurs, and
+lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a system leaves out rests.
+
 **Traps:**
 - A fermata on a tied note's first part holds the whole tied note, and a second one inside it is
   refused. To hold only the end, mark only the last part.
@@ -47,22 +71,21 @@ stays out of the repository.
 
 Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
 phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
-last is what is sung. `rheingold_rhinemaidens.abc` has its singers in it. Those of a piece that is played
-without them have a file of their own, `sung/ID.abc`, that the game does not load: a voice a singer, with the
-bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
+last is what is sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_rainbow_bridge.abc` and
+`rheingold_valhalla.abc` have their singers in them.
+Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
+load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
 and loudness as `[[score.expression]]` in the piece's `.toml`, or in `sung/ID.toml` (`walkuere_farewell` has both).
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are eight beside the fixture, each with its source, its singers, and what plays them today in its
+There are six beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_rainbow_bridge` | Donner, Froh |
-| `rheingold_valhalla` | Wotan, Fricka, Loge, Froh's last word, the Rhinemaidens |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -149,8 +172,8 @@ set against the parts that play the same notes.
 ## `rheingold_rhinemaidens.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the Rhinemaidens at play in the green
-depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices
-and the three maidens, a minute and a half.
+depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices,
+the three maidens, and Alberich's upbeat, a minute and a half.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 32 to 41:
 Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
@@ -170,6 +193,28 @@ others, and some slurs were put right. The places the prints leave in doubt are 
 - The small notes that end a violin trill are written out, as thirty-seconds taken from the trill.
 
 **Performance.** `rheingold_rhinemaidens.toml`: the *Vorspiel*'s orchestra in its seats; it loops whole.
+
+## `rheingold_alberich.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: Alberich comes to the Rhinemaidens, is led on and
+mocked by each in turn, hunts them over the rocks, and shakes his fist; straight on from
+`rheingold_rhinemaidens.abc`, to the last bar before the light comes down through the water. 329 bars, 38 voices
+and the four who sing, eleven minutes and a half.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 20 to 46: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 34-60).
+
+**Ours:** the tempo values, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, then **read by a
+second**: two notes, a chromatic run's sign in two bars, and hairpins that came a bar late were put right. The places
+the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the Rhinemaidens': plucked violins, violas, and cellos are voices too (`Vp`, `Brp`, `Vcp`);
+a section's second half is `Vl2b`, `Br2`, `Vc2` where it is divided.
+
+**Performance.** `rheingold_alberich.toml`: the Rhinemaidens' seats, levels (the plucked strings a little
+lower), and tempo; it loops whole. The seam from theirs is in `seams.toml`.
 
 ## `wagner_death.abc`
 
@@ -451,7 +496,7 @@ follows the forging songs in Fyrdelf.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: Donner gathers the mists ("Heda! Heda!
 Hedo!"), strikes the rock with his hammer, and as the storm clears a rainbow bridge spans the valley to
-Valhalla. 61 bars and a turn of ours, 47 voices, not quite three and a half minutes.
+Valhalla. 61 bars and a turn of ours, 48 voices, not quite three and a half minutes.
 
 **Source.** The study score (Schott, about 1900), plate **27001 b**, pages 291 to 323: Sibley Music
 Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the first edition (Schott,
@@ -461,9 +506,7 @@ Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the firs
 **Bounds.** From the end of Donner's "hell'!" to the bar before Froh's "Pfad!", where the entry of the
 gods into Valhalla begins.
 
-**Ours:** the tempo values; Donner's line, which the bass trumpet's patch plays against the horns that
-answer him, with its dynamic; and bars 62 and 63, the turn. Froh's song over the bridge and Donner's
-"Bruder, hieher!" are left out: the tune under them is the orchestra's.
+**Ours:** the tempo values, and bars 62 and 63, the turn. Its last two voices sing.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
 the other print: one length was wrong, and sixteen ties were missing; then **every printed bar read
@@ -571,7 +614,7 @@ rest, for its last bars swell into the first; no cue yet.
 ## `rheingold_valhalla.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: the entry of the gods into Valhalla, the
-close of the opera. 165 bars, 46 voices, not quite eight minutes: the castle's theme in the tubas under
+close of the opera. 165 bars, 52 voices, not quite eight minutes: the castle's theme in the tubas under
 violins and six harps, the sword's trumpet, the Rhinemaidens' lament, and the bridge's theme in all the brass.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 b**, pages 324 to 379, and
@@ -583,9 +626,7 @@ Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
 **Bounds:** from the bar of Froh's last word, where 3/4 and the theme in the tubas begin, to the end of the
 opera. Donner's call and the building of the bridge end with the bar before.
 
-**Ours:** the tempo values; the Rhinemaidens' three parts, which carry the melody from 95 to 143, are
-played by the clarinet's patch, their first level ours; Froh, Wotan, Fricka and Loge are left out. Nothing
-is cut or added.
+**Ours:** the tempo values. Nothing is cut or added. Its last seven voices sing.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from the
 other print and, but for the six harps, without looking at the first; then **19,390 of its 24,318 notes read
@@ -600,6 +641,9 @@ are in the file's header.
 - Trills and tremolo are written out in thirty-seconds; the timpani's rolls are `!trill!`, a voice of their
   own beside the strokes.
 - The Rhinemaidens and the harp behind the stage are in 9/8 against 3/4, written as triplets.
+
+**Its levels** and the rainbow bridge's are written some 5 dB higher than those of the opera's first scene,
+which the piece's own gain takes back: a singer needs as much more here.
 
 **Performance.** `rheingold_valhalla.toml`: the tubas over the shimmer, the sword over the tremolo, the
 close broadened; it closes on held chords, so it loops whole after 4 s of silence.
@@ -632,6 +676,7 @@ doubt are in the file's header.
 
 **Performance.** `goetterdaemmerung_dawn.toml`: very calm, livelier from 41, broad at the sunrise. After its last
 chord and 2 s of silence it begins again.
+It is heard at the top of Drȳtorr, once, then 300 s of silence.
 
 ## `goetterdaemmerung_rhine_journey.abc`
 
@@ -661,6 +706,7 @@ the file's header.
 **Performance.** `goetterdaemmerung_rhine_journey.toml`: fast from the horn call on, by the print's own equations
 of the beat; the horn call, the plucked strings and the dark close are lifted. After its last chord and 3 s of
 silence it begins again.
+It is heard on the shore, the causeway, and the water of Grægsæ, once, then 600 s of silence.
 
 ## `goetterdaemmerung_hagen_call.abc`
 

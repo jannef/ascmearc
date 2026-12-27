@@ -29,13 +29,13 @@ does. The game never shows what a stance adds. You feel it in the fight.
   miscasts are milder too: 5 off the total.
 - **Coward**: you hit much less often and less hard, and your attacks take longer. But you dodge
   best, and stepping away from a hostile creature next to you is quicker and quieter.
-- **Frenzy**: the [berserker's](class-berserker.md) alone, and only while they rage. Flying into a rage puts you in it
-  at once, whatever your stance was. `+` and `-` cannot take you out of it ("Your rage holds you
-  in the frenzy."). No other class, talent, item, or creature ever has it. You hit more often and
-  harder than an aggressive fighter, at a greater cost to your guard, and stepping away from a foe
-  beside you takes longer. Your miscasts are worse still: 10 more
-  on the total. When the rage ends, however it ends, you drop into the aggressive
-  stance, not the one you had before. The [Wild guard](talents-body.md#talent-wild-guard) talent halves its cost to
+- **Frenzy**: only for one who [rages](rage.md), and only while they rage. Flying into a rage puts
+  you in it at once, whatever your stance was. `+` and `-` cannot take you out of it ("Your rage
+  holds you in the frenzy."). You hit more often and harder than an aggressive fighter, at a greater
+  cost to your guard, and stepping away from a foe beside you takes longer. Your miscasts are worse
+  still: 10 more on the total. When the rage ends, however it ends, you drop into the aggressive
+  stance, not the one you had before. A creature that rages is in the frenzy too, and fights
+  aggressively after it until the fight is over. The [Wild guard](talents-body.md#talent-wild-guard) talent halves its cost to
   your Dodge.
 
 A stance changes how long every attack takes: a blow, a [shield bash](weapon-skills.md#weapon-skill-shield-bash), a [kick](doors.md#kicking-a-door-open), a [shot](ranged.md#shooting-and-throwing), or a
