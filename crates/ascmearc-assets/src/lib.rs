@@ -65,6 +65,10 @@ pub const NETWORKS: &[(&str, &[u8])] = &[
         "violins_performer.net",
         include_bytes!("../../../assets/music/networks/violins_performer.net"),
     ),
+    (
+        "low_strings_voice.net",
+        include_bytes!("../../../assets/music/networks/low_strings_voice.net"),
+    ),
 ];
 
 /// The content compiled into the binary from `assets/`, its texts borrowed from the binary.

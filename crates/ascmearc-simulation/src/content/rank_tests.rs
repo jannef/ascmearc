@@ -18,6 +18,7 @@ weight = 1000
 speed = 800
 footsteps = 40
 traits = ["elemental", "incorporeal"]
+callings = ["archer"]
 stats = { strength = 15, intelligence = 2 }
 base_hp = 25
 natural = { protection = 2, name = "stone" }
@@ -69,6 +70,9 @@ fn a_rank_is_its_entry_grown_to_the_ranks_level() {
         rank.stats[&Intelligence].at(30)
     );
     assert_eq!((def.rarity, def.loot), (rank.rarity.id(), rank.loot));
+    // Its entry's calling is not a rank's.
+    assert!(content.creature_id("zz_slab+archer").is_some());
+    assert_eq!(content.creature_id("greater_zz_slab+archer"), None);
     // One family, its words its entry's.
     assert_eq!(content.family_key(greater), "zz_slab");
     assert_eq!(content.family(greater), slab);
@@ -124,6 +128,7 @@ weight = 1000
 to_hit = 4
 loot = 90
 protection = 5
+stats = { intelligence = 9 }
 aura_severity = 3
 spells = ["flame"]
 on_hit = [{ drain = "toughness", points = 2, chance = 20, check = "toughness", difficulty = 30 }]
@@ -153,6 +158,9 @@ fn a_ranks_craft_grows_and_what_it_says_is_its_own_instead() {
     // Its own drain, not the entry's beside it; the hold it says nothing of is the entry's.
     assert_eq!(riders(elder).matches("Drain(").count(), 1);
     assert_eq!(riders(elder).matches("chance: ").count(), 2);
+    let mind =
+        |def: &crate::content::CreatureDef| def.stats.score(crate::stats::Stat::Intelligence);
+    assert!(mind(elder) == 9 && mind(greater) > 9);
     assert_eq!((elder.loot, elder.name.as_str()), (90, "cold king"));
     assert_eq!(elder.plural, "cold kings");
     assert_eq!(elder.natural.as_ref().expect("a hide").protection, 5);

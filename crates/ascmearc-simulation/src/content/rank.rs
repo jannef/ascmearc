@@ -88,6 +88,9 @@ pub(super) struct RankSpec {
     facets: Option<u8>,
     loot: Option<u8>,
     protection: Option<i32>,
+    /// Its own of the scores, over the rank's and the entry's grown.
+    #[serde(default)]
+    stats: BTreeMap<Stat, u8>,
     spells: Option<Vec<Ref<SpellData>>>,
     aura_severity: Option<u16>,
     gaze: Option<GazeSpec>,
@@ -207,6 +210,8 @@ impl Content {
         spec.id = id(&def.id, &entry.id);
         spec.name = (rank.name).unwrap_or_else(|| def.name.replace("{}", &entry.name));
         spec.plural = None;
+        // What it is, not what it learnt: its entry's people take the callings.
+        spec.callings.clear();
         (spec.level, spec.xp) = (to, self.experience().guideline().xp(to));
         (spec.rarity, spec.loot) = (Some(def.rarity), rank.loot.unwrap_or(def.loot));
         (spec.fg, spec.weight) = (rank.fg, rank.weight);
@@ -224,6 +229,7 @@ impl Content {
         }
         let of_rank = def.stats.iter().map(|(&stat, by)| (stat, by.at(to) as u8));
         spec.stats.extend(of_rank);
+        spec.stats.extend(rank.stats);
         let share = f64::from(to) / f64::from(from);
         spec.base_hp = (f64::from(entry.base_hp) * share).round() as u16;
         for attack in spec.attack.iter_mut().flat_map(|a| &mut a.0) {
