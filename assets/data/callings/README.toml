@@ -13,8 +13,8 @@
 #                 (Unarmed for a people whose weapon is a natural attack)
 #   affinity      how easily it learns, with its people's
 #   abilities     the talents it gives, each at its level. Of those one chooses to use, a
-#                 creature uses Charge and War cry, as the weapon actives its skills teach it; no other yet
-#                 (Rage may be given: a big wound sets it loose), nor a stance
+#                 creature uses Charge, Rage, Vigour, and War cry, as the weapon actives its skills
+#                 teach it; no other yet, nor a stance
 #   practises     the skills its levels' rolls go to, in order, each to mastery
 #                 (../skills.toml `[rolls.creature]` `most`) before the next: skill, weapon skill,
 #                 and style ids, and `"attack"`, the skill of its kind's own weapon

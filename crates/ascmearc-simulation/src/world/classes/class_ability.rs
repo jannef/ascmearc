@@ -89,7 +89,6 @@ impl World {
             self.pay_class_cost(self.state.player, cost, events)
         });
         let done = match (active, dir) {
-            (ClassActive::Rage, _) => self.rage(events),
             (ClassActive::LayOnHands, _) => self.lay_on_hands(events),
             (ClassActive::HolyWrath, _) => self.holy_wrath(events),
             (ClassActive::Roundhouse, _) => self.roundhouse(events),
@@ -104,7 +103,10 @@ impl World {
                 None,
             ) => Spent::Nothing,
             // Asked where above, or done above.
-            (ClassActive::Sic | ClassActive::Charge | ClassActive::WarCry, _) => Spent::Nothing,
+            (
+                ClassActive::Sic | ClassActive::Charge | ClassActive::WarCry | ClassActive::Rage,
+                _,
+            ) => Spent::Nothing,
         };
         self.pay_in_blood(self.state.player, blood, events);
         done
@@ -121,6 +123,7 @@ impl World {
         let cost = crate::ability::class_cost(&self.state.actors[&by], &self.content, active);
         let blood = cost.map_or(0, |cost| self.pay_class_cost(by, cost, events));
         let price = match active {
+            ClassActive::Rage => self.rage(by, events),
             ClassActive::WarCry => self.war_cry(by, events),
             _ => unreachable!("`{}` is still used by `use_class`", active.id()),
         };
@@ -267,13 +270,5 @@ impl World {
         }
         let who = fight::creature(self.content.creature(them.creature));
         Err(Msg::new(msg::combat::NO_QUARREL).role("target", who))
-    }
-
-    /// The player gets `back` hit points, never past their maximum (nor fewer than they have):
-    /// a mundane heal (Vigour); a heal by magic is [`World::heal_by_magic`].
-    pub(in crate::world) fn heal_player(&mut self, back: i32) {
-        let max = self.state.player().max_hp();
-        let me = self.player_mut();
-        me.hp = (me.hp + back).min(max).max(me.hp);
     }
 }

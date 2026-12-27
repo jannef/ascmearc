@@ -1,0 +1,17 @@
+# The robber: a footpad whose band has met the player for years. Their type is one already (`class`,
+# ../creatures/README.toml); this is what the levels a band rises with the player bring.
+[[class]]
+id = "robber"
+name = "Robber"
+description = "Robs whoever walks the road, and has lived long by it."
+practises = ["attack"]
+abilities = [
+    { level = 24, talent = "full_grown" },
+    { level = 27, talent = "opportunist" },
+    { level = 30, talent = "battle_hardened" },
+    { level = 33, talent = "ferocity" },
+    { level = 36, talent = "staggering_blow" },
+    { level = 39, talent = "relentless" },
+    { level = 45, talent = "keen_edge" },
+    { level = 50, talent = "brawn" },
+]

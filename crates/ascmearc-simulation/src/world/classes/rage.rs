@@ -19,14 +19,14 @@
 //! fury unbidden (Kinbane's `rage_unbidden`, the stages design §4.2) makes a
 //! 1/`big_share` of its own a big hit when that share is smaller, and adds its `difficulty`.
 
-use crate::ability::class_cooldown;
+use crate::ability::{Ability, class_cooldown};
 use crate::action::Event;
 use crate::check;
 use crate::content::{ActionKind, ClassActive, Content, RageRules, ResourceId};
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::world::{Actor, ActorId, Spent, World};
+use crate::world::{Actor, ActorId, World};
 
 impl Actor {
     /// Its stages of the rage of pool `resource` (module docs): what its talents give when that
@@ -53,15 +53,18 @@ impl Actor {
 }
 
 impl World {
-    /// Rage: the player is granted the rage's resource (Rage) and suffers its status (Raging),
-    /// for the time of a wait.
-    pub(super) fn rage(&mut self, events: &mut Vec<Event>) -> Spent {
-        let player = self.state.player;
-        let Some(resource) = self.state.player().talent_mods(&self.content).martial.rage else {
-            return Spent::Nothing;
-        };
-        self.grant_resource_with_status(player, resource, Some(player), events);
-        Spent::Turn(self.price_of(player, ActionKind::Wait))
+    /// Rage: actor `by` is granted the rage's resource (Rage) and suffers its status (Raging).
+    /// Returns the price, a wait's.
+    pub(super) fn rage(&mut self, by: ActorId, events: &mut Vec<Event>) -> i64 {
+        let price = self.price_of(by, ActionKind::Wait);
+        let rage = self.state.actors[&by]
+            .talent_mods(&self.content)
+            .martial
+            .rage;
+        if let Some(resource) = rage {
+            self.grant_resource_with_status(by, resource, Some(by), events);
+        }
+        price
     }
 
     /// Actor `id`, alive after losing `damage` hit points to a harm by `by`, may fly into a rage
@@ -100,6 +103,16 @@ impl World {
         // Said after the blow's own line, as a kill's news is.
         self.told_after(|w| {
             if !made {
+                // A creature's is told as one it chose; the player is told of theirs by its status.
+                if id != w.state.player {
+                    let (at, ability) =
+                        (w.state.actors[&id].pos, Ability::Class(ClassActive::Rage));
+                    events.push(Event::Used {
+                        by: id,
+                        at,
+                        ability,
+                    });
+                }
                 w.grant_resource_with_status(id, resource, Some(id), events);
             } else if id == w.state.player {
                 w.say(msg::classes::RAGE_MASTERED);

@@ -49,10 +49,11 @@ impl Content {
         &self.callings
     }
 
-    /// The calling creature type `def` rises by, if it has one and its wits still.
+    /// The calling creature type `def` rises by, if it has one; the mindless dead forgot theirs.
     pub fn calling_of(&self, def: &CreatureDef) -> Option<&ClassDef> {
-        (self.callings.named(def.class.as_ref()?))
-            .filter(|_| !def.traits.has(super::Trait::Mindless))
+        (self.callings.named(def.class.as_ref()?)).filter(|_| {
+            !(def.traits.has(super::Trait::Mindless) && def.traits.has(super::Trait::Undead))
+        })
     }
 
     /// The level creature type `def` has before its calling's: where one starts, to rise to the

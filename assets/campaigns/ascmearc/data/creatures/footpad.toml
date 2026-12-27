@@ -18,6 +18,7 @@ faction = "outlaws"
 traits = ["outlaw", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "human"
+class = "robber"
 callings = [
     # Stops a cart from the hedge before the others step out.
     { id = "archer", racial_weapon = "short_bow", gear = [

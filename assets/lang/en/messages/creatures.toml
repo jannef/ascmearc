@@ -47,6 +47,8 @@ comes_dev = "A {who:bare} comes (dev)."
 # `who`: the gazer. The possessive is written out: "The incubus's eyes".
 eyes_find_yours = "{who:Poss} eyes find yours."
 fades_from_sight = "{who:The} fades from sight."
+flies_into_rage = "{who:The} flies into a rage!"
+gets_second_wind = "{who:The} gets a second wind."
 # `status`: how the hex's status looks ("weakened").
 is_status = "{who:The} is {status:bare}."
 # `who`: the gazer whose eyes the player averted from.

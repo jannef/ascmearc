@@ -3,6 +3,7 @@
 # kind (familiars.toml), called, never tamed. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "hare"
+class = "beast"
 level = 1
 xp = 15
 name = "hare"

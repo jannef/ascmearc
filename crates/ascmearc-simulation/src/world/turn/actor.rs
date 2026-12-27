@@ -66,7 +66,7 @@ pub struct Mind {
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
-    /// until the fight is over for it ([`Mind::forget_fight`]), the player too. Not part of its
+    /// until the fight is over for it ([`Actor::forget_fight`]), the player too. Not part of its
     /// routine: [`Mind::is_calm`] ignores it.
     pub heard_roar: bool,
     /// Its threat or war cry met a ward it cannot see: it makes no more of them until the fight is
@@ -78,13 +78,6 @@ impl Mind {
     /// Whether it is going about its routine (what the player knows of it aside).
     pub fn is_calm(&self) -> bool {
         self.last_seen.is_none() && self.noise.is_none() && self.post.is_none()
-    }
-
-    /// The fight is over for it, a creature back at its routine or the player with no foe in
-    /// view: a roar may frighten it again (`roar.rs`), and it may threaten again.
-    pub fn forget_fight(&mut self) {
-        self.heard_roar = false;
-        self.warded_off = false;
     }
 
     /// Whether it holds nothing at all.
@@ -166,7 +159,8 @@ pub struct Actor {
     /// type, the player's from their race and class. Only the player trains. The player is shown
     /// their own ranks; what a rank gives stays hidden.
     pub weapon_skills: WeaponSkills,
-    /// Its combat stance: the player chooses theirs; creatures stay neutral.
+    /// Its combat stance: the player chooses theirs; creatures stay neutral
+    /// but for a rage and the rest of its fight (`world/combat/frenzy.rs`).
     pub stance: CombatStance,
     /// The spells it has learned for good (`world/magic/learn.rs`), each with how well it
     /// knows it, a skill's value and marks (`world/magic/spell_value.rs`): learned from
@@ -200,6 +194,18 @@ pub(crate) fn undrained(drained: &PerStat<u8>) -> bool {
 }
 
 impl Actor {
+    /// The fight is over for it, a creature back at its routine (an ally with nobody to fight) or
+    /// the player with no foe in view: a roar may frighten it again (`roar.rs`), and a creature
+    /// may threaten again and leaves the aggressive stance its rage left it in (`frenzy.rs`). The
+    /// player steps back from theirs by themselves.
+    pub fn forget_fight(&mut self) {
+        self.mind.heard_roar = false;
+        self.mind.warded_off = false;
+        if self.kind == ActorKind::Creature && self.stance == CombatStance::Aggressive {
+            self.stance = CombatStance::Neutral;
+        }
+    }
+
     /// Its own creature type, under any form
     /// ([`RareInputs::underneath`](crate::world::turn::actor_derived::RareInputs::underneath)).
     pub fn true_type(&self) -> CreatureId {

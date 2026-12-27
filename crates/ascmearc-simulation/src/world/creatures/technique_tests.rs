@@ -518,7 +518,7 @@ fn a_raging_creature_roars_its_war_cry() {
     let pool = content.resource_id("rage").expect("rage");
     let rage = |w: &World| w.state.actors[&goblin].held(&content, pool);
     // Not before it rages.
-    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+    assert_eq!(chosen(&mut w, goblin), ["rage"]);
     w.grant_resource_with_status(goblin, pool, Some(goblin), &mut Vec::new());
     assert_eq!(chosen(&mut w, goblin), ["war_cry"]);
     let before = rage(&w).expect("held");
@@ -574,8 +574,8 @@ fn a_cry_warded_off_is_told_before_the_ward_and_not_made_again() {
     );
     assert!(!cowed(&w));
     assert_eq!(chosen(&mut w, goblin), [""; 0]);
-    let mind = &mut w.state_mut().actors.get_mut(&goblin).expect("it").mind;
-    mind.forget_fight();
+    let it = w.state_mut().actors.get_mut(&goblin).expect("it");
+    it.forget_fight();
     assert_eq!(chosen(&mut w, goblin), ["war_cry"]);
 }
 
@@ -634,6 +634,82 @@ fn no_threat_is_chosen_at_the_mindless_nor_by_a_lurker() {
     assert_eq!(chosen(&mut w, id), [""; 0]);
     w.state_mut().actors.get_mut(&id).expect("it").hp -= 1;
     assert_eq!(chosen(&mut w, id), ["intimidate"]);
+}
+
+#[test]
+fn a_creature_flies_into_a_rage_with_its_foe_beside_it() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    me.take_talent(&content, "rage", None);
+    assert_eq!(chosen(&mut w, goblin), ["rage"]);
+    let far = {
+        let mut w = w.clone();
+        let at = w.player_pos();
+        w.move_actor(goblin, Pos::new(at.x + 3, at.y));
+        chosen(&mut w, goblin)
+    };
+    assert_eq!(far, [""; 0]);
+    let (ability, aim) = (Ability::Class(ClassActive::Rage), Aimed::Nothing);
+    let mut events = Vec::new();
+    w.carry_out(goblin, Plan::Use { ability, aim }, &mut events);
+    let raging = crate::test_support::status(&w, "raging");
+    assert!(w.state.actors[&goblin].effects.has(raging));
+    assert_eq!(told(&w, &events), ["The goblin flies into a rage!"]);
+    // Not again while it rages.
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+}
+
+/// In its own turn; then, the rage run out, it is exhausted and does not rage again.
+#[test]
+fn a_creature_s_rage_ends_in_exhaustion() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    me.take_talent(&content, "rage", None);
+    uses_one(&mut w, goblin);
+    assert_eq!(times_said_part(&w, "The goblin flies into a rage!"), 1);
+    let suffers = |w: &World, id: &str| {
+        let status = crate::test_support::status(w, id);
+        w.state.actors[&goblin].effects.has(status)
+    };
+    assert!(suffers(&w, "raging"));
+    let pool = content.resource_id("rage").expect("rage");
+    let left = w.state.actors[&goblin].held(&content, pool).expect("held");
+    w.spend_resource(goblin, pool, left, &mut Vec::new());
+    assert!(!suffers(&w, "raging") && suffers(&w, "exhausted"));
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+}
+
+#[test]
+fn a_creature_gets_its_second_wind_in_its_own_turn() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    me.take_talent(&content, "vigour", None);
+    me.hp = 100;
+    uses_one(&mut w, goblin);
+    assert_eq!(times_said_part(&w, "The goblin gets a second wind."), 1);
+    assert_eq!(w.state.actors[&goblin].hp, 108);
+}
+
+#[test]
+fn a_wounded_creature_gets_its_second_wind_once() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    me.take_talent(&content, "vigour", None);
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+    w.state_mut().actors.get_mut(&goblin).expect("it").hp = 100;
+    assert_eq!(chosen(&mut w, goblin), ["vigour"]);
+    let (ability, aim) = (Ability::Vigour, Aimed::Nothing);
+    let mut events = Vec::new();
+    w.carry_out(goblin, Plan::Use { ability, aim }, &mut events);
+    // One a level, at least 8.
+    assert_eq!(w.state.actors[&goblin].hp, 108);
+    assert_eq!(told(&w, &events), ["The goblin gets a second wind."]);
+    // Winded.
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
 }
 
 #[test]

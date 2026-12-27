@@ -642,6 +642,8 @@ fn dawn_grows_from_one_tune_and_one_call_whatever_the_instrument_is_written_in()
     };
     let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
 
+    // The drum's roll under the sunrise, eight bars, is one held B flat.
+    assert_eq!(line("PkR", 46, 53), [46]);
     // The tune with the turn: clarinet, bass clarinet, violins, cellos.
     let tune = [0, -1, 0, 2, 0, 9, 4];
     for (id, bar, from) in [

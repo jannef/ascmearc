@@ -1,6 +1,7 @@
 # Grazing in the meadows and woods of the overworld's local areas.
 [[creature]]
 id = "deer"
+class = "beast"
 level = 1
 xp = 2
 rarity = "common"

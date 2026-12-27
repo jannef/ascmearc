@@ -43,7 +43,7 @@ pub const FONT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/font-subset.tt
 pub const FONT: &[u8] = FULL_FONT;
 
 /// The files of the networks that sing and play the music, by their names, for
-/// `ascmearc_sfx::files::Sounds::artists` (`data/sounds/artists.toml`).
+/// `ascmearc_sfx::files::Sounds::cast` (`data/sounds/artists.toml`).
 pub const NETWORKS: &[(&str, &[u8])] = &[
     (
         "singers_voice.net",

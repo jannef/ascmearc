@@ -2,6 +2,16 @@
 # (assets/music/README.toml). They are nobody real: each stands between several of those that the networks
 # learned from, none nearer than half way.
 #
+# [all]: what holds for everybody.
+#   draws      each breath is the truest of so many (1 to 16)
+#   players    of a voice with several players (`players`, music/README.toml), the most that the networks
+#              make, for each tier of the Music quality setting: Low, Medium, High, Max (1 to 64)
+#   copies     the rest are these players' sound once more: at most so many of one (0 to 8)
+#   wide       how far the outermost sit from their voice's pan (0 to 1)
+#   late       seconds that the first copy is late, and the last, the others evenly between
+#   wander     seconds by which each comes sooner and later, to and fro (0 to 0.01)
+#   turns      how often a second it does, the first copy and the last (0 to 5)
+#
 # [lessons.NAME]: networks that were taught together, music/networks/NAME_voice.net, NAME_performer.net, and
 # for words NAME_mouth.net. These numbers belong to those files, not to an artist:
 #   rest       the four noises that the voice's network draws, held still: chosen after the lessons
@@ -18,7 +28,7 @@
 #   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
 #              back vowel
 #
-# [[artist]]:
+# [[artist]]; several players of a voice stand one after another under the same id, and take turns:
 #   voice, performer, mouth   where it stands in each network
 #   size       how many times as large as in the lessons its mouth is
 #   throat     how many times as short as the consonants' table has it (ipa.toml) its throat is
@@ -27,6 +37,15 @@
 #   apart      the most seconds that a breath begins before or after its time, up to 0.15: those who come in
 #              together are never quite together
 #   gain       dB that bring it to its place among the patches
+
+[all]
+draws = 4
+players = [2, 3, 6, 6]
+copies = 2
+wide = 0.12
+late = [0.018, 0.038]
+wander = 0.0023
+turns = [0.3, 0.5]
 
 [lessons.singers]
 rest = [0.4488, -0.4167, 0.2091, -0.2852]

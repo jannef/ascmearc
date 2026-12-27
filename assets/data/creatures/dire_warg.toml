@@ -2,6 +2,7 @@
 # kept by their chieftains: as tall as a pony, quick, thick-hided, and its bite tears deep.
 [[creature]]
 id = "dire_warg"
+class = "beast"
 level = 22
 xp = 120
 rarity = "uncommon"

@@ -4,6 +4,7 @@
 # is someone's.
 [[creature]]
 id = "large_spider"
+class = "beast"
 level = 2
 xp = 20
 name = "large spider"

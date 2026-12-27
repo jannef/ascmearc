@@ -4,6 +4,7 @@
 # so it strays nowhere and no population names it.
 [[creature]]
 id = "wolf"
+class = "beast"
 level = 4
 xp = 30
 name = "wolf"

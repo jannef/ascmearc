@@ -4,13 +4,14 @@
 //! frenzy stance that is not raging so is put in the aggressive stance. The world settles the
 //! stance wherever a status begins (`World::afflict`) or ends (`World::ended`, and the rising
 //! that burns every status away). `World::set_stance` refuses the frenzy stance, and any change
-//! while it holds.
+//! while it holds. The player stays aggressive until they choose otherwise; a creature goes back to
+//! neutral once the fight is over for it ([`Actor::forget_fight`]).
 
 use crate::content::{CombatStance, Content};
 use crate::world::{Actor, ActorId, World};
 
-/// Whether `actor` rages with its own Rage: the status its Rage ability brings is on it. A
-/// creature, or anyone without the ability, never is, whatever statuses they suffer.
+/// Whether `actor` rages with its own Rage: the status its Rage ability brings is on it.
+/// Nobody without the ability ever is, whatever statuses they suffer.
 pub(in crate::world) fn raging(actor: &Actor, content: &Content) -> bool {
     (actor.talent_mods(content).martial.rage_status(content)).is_some_and(|s| actor.effects.has(s))
 }

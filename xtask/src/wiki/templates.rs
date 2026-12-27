@@ -2,7 +2,7 @@
 //! with the bodies each fits and what it does, on the races page beside the lineages that give
 //! them (the half-elf).
 
-use super::talents::{effects_text, talent_link};
+use super::talents::{effects_text, of_callings, talent_link};
 use super::util::{Term, anchored, signed, stat_name};
 use ascmearc_simulation::content::{
     Changes, Content, Layer, Practised, SkillRef, TalentId, TraitId, spoken,
@@ -11,8 +11,11 @@ use ascmearc_simulation::stats::Stat;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
-pub(super) const TABLES: &[(&str, super::Table)] =
-    &[("templates.md", templates), ("callings.md", callings)];
+pub(super) const TABLES: &[(&str, super::Table)] = &[
+    ("templates.md", templates),
+    ("callings.md", callings),
+    ("calling-talents.md", calling_talents),
+];
 
 /// Every template in file order: the bodies it fits (the traits it needs and refuses), its pull
 /// on alignment, what it does, and what it makes of a creature.
@@ -107,6 +110,16 @@ fn makes(content: &Content, talent: TalentId, changes: &Changes) -> String {
         out.push(format!("a {} where it has no attack of its own", bare.name));
     }
     out.join(", ")
+}
+
+/// The talents only a calling gives, and what each does.
+fn calling_talents(content: &Content) -> String {
+    let mut out = String::from("| Talent | Effect |\n|---|---|\n");
+    for def in of_callings(content) {
+        let name = anchored(Term::Talent, &def.id, &def.name);
+        let _ = writeln!(out, "| {name} | {} |", effects_text(content, def));
+    }
+    out
 }
 
 /// Every calling (`data/callings/`): what it adds to what its people have, what it learns easily

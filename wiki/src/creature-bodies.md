@@ -250,17 +250,29 @@ outlived the rest.
 
 A berserker [charges](talents-fighting.md#talent-charge), as a [warrior](class-warrior.md) does: from
 a distance, along a straight open way, for its own [stamina](stances.md#stamina). A tight corner or
-a friend of its own on the line keeps it from charging. In each of its turns when it could charge or
-use a [weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
+a friend of its own on the line keeps it from charging.
 
-It can also be driven to [rage](rage.md). One blow that takes a third of its
-[hit points](hit-points.md#hit-points) may do it, unless its will holds. From level 25 it may roar a
-[war cry](abilities.md#ability-war-cry) while it rages.
+From level 12 it also flies into a [rage](rage.md), when it chooses to with a foe beside it, or
+against its will: one blow that takes a third of its [hit points](hit-points.md#hit-points) may do
+it, unless its will holds. From level 25 it may roar a [war cry](abilities.md#ability-war-cry) while
+it rages.
+
+A legionnaire of level 12 or more, such as a hobgoblin one, has
+[Vigour](abilities.md#ability-vigour). Below half its hit points, it may get some of them back at
+once: one for each of its levels. Then it is winded for a quarter of an hour and cannot do it again.
+
+In each of its turns when a creature could do any of these, or use a
+[weapon ability](weapon-skills.md#what-a-value-teaches), there is a 25% chance that it does.
 
 {{#include generated/callings.md}}
 
-[Shopkeepers](shops.md#fighting-a-shopkeeper) have a calling too. Theirs only says how they grow
-stronger as you do.
+[Shopkeepers](shops.md#fighting-a-shopkeeper), footpads, and most beasts one can
+[keep](companions.md#how-a-companion-grows) have a calling too. Theirs only says how they grow
+stronger as you do: one that never rises gets nothing from it.
+
+These talents come only from a calling. You can never pick them:
+
+{{#include generated/calling-talents.md}}
 
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle

@@ -1129,7 +1129,11 @@ impl Work {
         };
         let share = piece.limits.quality[tier];
         let players = (piece.channels.iter())
-            .map(|c| players_at(c.players, share))
+            .map(|c| match c.by {
+                By::Patch(_) => players_at(c.players, share),
+                // How many of these are made is the cast's to say (`crate::Section`).
+                By::Network(_) => c.players,
+            })
             .collect();
         let tails = (0..piece.channels.len())
             .map(|c| match piece.channels[c].by {

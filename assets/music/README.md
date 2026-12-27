@@ -37,6 +37,30 @@ the thin pages and the stage directions. Read the notes from crops enlarged two 
 PIECE.abc --against READING` compare it (`xtask/src/music_compare.rs` has its form). The reading
 stays out of the repository.
 
+**As it is played:** given a folder instead, `--against` takes its `p*.txt`, in the order of their names,
+as the pages of the scan the piece was typed from, and sets what sounds against them: after ties,
+ornaments, and rolls, each typed note must be struck where it stands, and nothing else may sound but a
+written ornament's notes (`xtask/src/music_pages.rs`). It finds the accidental that reaches too far and
+the roll that turns into a trill, so run it before a piece's PR. For the singers, name
+`sung/ID.abc`. Type the pages as printed, and generate the `.abc` from them if you like:
+
+```text
+voice Cl1 -2                  # semitones from written to sounding; the pages' other voices are at 0
+voice Vl1p 0 Vp               # a voice the score calls Vp (two may share one)
+bars 3                        # a system: how many bars
+meter 1 6/8                   # from its first bar on, until the next
+@Cl1 sig -1                   # a voice and its printed signature: one flat
+[p] ( A4:q. [w]G4:e F4 Bn4:s C5 ) | D5:h.- | D5:q r:e /16 C5:q. / |
+```
+
+A length (`w h q e s t x`: whole to sixty-fourth, with dots; `bar`; `5/16`) stands until the next one, and an
+accidental (`#`, `b`, `n`) to the end of its bar in its octave. `C4` is the middle C, `C4+E4` a chord,
+`r` a rest, `R3` three bars' rest, `%` the bar before again, `-` a tie (`~C4+E4`: the C alone is held from the chord before),
+`{3 ... }` a tuplet (`{7:4 ... }`: 7 in the time of 4), `/16` a tremolo until `/`, `~C4~E4:h.` one between two
+notes, `gr{ ... }` small notes, `[tr Bb]` a trill with its upper note as written, `[tr]` a roll on the one note, `T=F`
+a horn's crook (`T=-7` in semitones), `sig N` a change of signature. Every other `[mark]`, slurs, and
+lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a system leaves out rests.
+
 **Traps:**
 - A fermata on a tied note's first part holds the whole tied note, and a second one inside it is
   refused. To hold only the end, mark only the last part.

@@ -93,12 +93,25 @@ fn talent_page(content: &Content, def: &TalentDef) -> String {
             Some(class) => super::character::class_page(&class.id),
             // A god's gift, in the gifts' table on the piety page.
             None if is_gift(content, &def.id) => "piety.md".into(),
+            None if of_callings(content).any(|d| d.id == def.id) => "creature-bodies.md".into(),
             None => "classes.md".into(),
         }
     } else {
         let tree = &book.tree(def.tree).id;
         tree_page(tree).map_or_else(|| "talents.md".into(), String::from)
     }
+}
+
+/// The class abilities only a creature's calling gives, no class or god.
+pub(super) fn of_callings(content: &Content) -> impl Iterator<Item = &TalentDef> {
+    let book = content.talents();
+    (book.iter().map(|(_, def)| def)).filter(move |def| {
+        let given = |c: &ClassDef| c.abilities.iter().any(|(_, a)| *a == def.id);
+        book.tree(def.tree).class
+            && content.callings().iter().any(given)
+            && home_class(content, &def.id).is_none()
+            && !is_gift(content, &def.id)
+    })
 }
 
 /// The class whose level table a class ability's row is anchored in: the first (in New run's

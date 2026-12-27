@@ -3,6 +3,7 @@
 # quietest feet of any beast. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "panther"
+class = "beast"
 level = 6
 xp = 40
 name = "panther"

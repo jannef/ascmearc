@@ -1964,7 +1964,7 @@ impl World {
                 return self.refuse(why.unwrap_or(crate::msg::classes::RIG_WHAT_WHERE.into()));
             }
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
-            Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
+            Action::UseTalent(TalentActive::Vigour) => return self.catch_vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
             Action::Resume => return self.resume_shape(events),
