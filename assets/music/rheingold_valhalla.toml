@@ -49,7 +49,7 @@ bpm = 56
 step = "1/4"
 
 # HOW LOUD THEY SING is ours but for the Rhinemaidens' marks from 126: the print gives no others. Where the
-# three sing at once each has half of her vibrato, said again at each mark, which ends it.
+# three sing at once each has half of her vibrato.
 
 [[score.expression]]    # Wotan before the castle, full-voiced
 word = "ours"
@@ -93,48 +93,6 @@ at = "104"
 voices = ["Loge"]
 gain = 0.0
 
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "126"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "127"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "128"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "134"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "138"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "139"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
-[[score.expression]]    # and on, past the mark
-word = "ours"
-at = "140"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-vibrato = 0.5
-
 [[score.lane]]          # the orchestra steps back under who sings
 voices = [
   "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "EH", "Cl1", "Cl23", "BCl", "Fg", "HrA", "HrB", "Tr1", "Tr2",
@@ -160,6 +118,10 @@ points = [
   { at = "82:3", value = -3.0 },
   { at = "88:3", value = -3.0 },
   { at = "89", value = 0.0 },
+  { at = "110:3", value = 0.0 },
+  { at = "111", value = -3.0 },
+  { at = "121:3", value = -3.0 },
+  { at = "122", value = 0.0 },
   { at = "137:3", value = 0.0 },
   { at = "138", value = -3.0 },
   { at = "140:3", value = -3.0 },

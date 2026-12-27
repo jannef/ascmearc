@@ -42,6 +42,18 @@ step = "1/4"
 
 # HOW LOUD THEY SING is the voices' gain below, and the ff of 20: the print gives no other.
 
+[[score.expression]]    # Froh's highest note, held back
+word = "ours"
+at = "59"
+voices = ["Froh"]
+gain = -3.0
+
+[[score.expression]]    # as before
+word = "ours"
+at = "60"
+voices = ["Froh"]
+gain = 0.0
+
 [[score.lane]]          # the orchestra steps back under who sings
 voices = [
   "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "Cl1", "Cl23", "BCl", "Fg1", "Fg23", "Hr12", "Hr34", "Tr", "Po",
@@ -71,18 +83,6 @@ points = [
   { at = "53", value = -3.0 },
   { at = "61:2", value = -3.0 },
   { at = "61:3", value = 0.0 },
-]
-
-[[score.lane]]          # Froh's highest note, held back: in the middle of a breath a cue does not reach it
-voices = [
-  "Froh",
-]
-param = "gain"
-points = [
-  { at = "58:3", value = 0.0 },
-  { at = "59", value = -3.0 },
-  { at = "59:3", value = -3.0 },
-  { at = "60", value = 0.0 },
 ]
 
 [score.loop]

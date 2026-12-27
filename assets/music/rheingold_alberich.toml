@@ -30,6 +30,7 @@ word = "ours"
 at = "17"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
 gain = -1.8
+vibrato = 1.0
 
 [[score.expression]]    # all three at once
 word = "ours"
@@ -43,6 +44,7 @@ word = "ours"
 at = "21"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
 gain = -1.8
+vibrato = 1.0
 
 [[score.expression]]    # "hastig": he climbs, slips, and sneezes
 word = "ours"
