@@ -84,12 +84,21 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are seven beside the fixture, each with its source, its singers, and what plays them today in its
+There are eight beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
+<<<<<<< HEAD
+=======
+| `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
+<<<<<<< HEAD
+=======
+| `rheingold_offer` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner, Freia |
+| `rheingold_tarnhelm` | Mime, Alberich |
+>>>>>>> loge-4512
+>>>>>>> offer-4512
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -364,6 +373,27 @@ who pluck in four parts. The mutes are words of the performance file, and are no
 
 **Performance.** `rheingold_apples.toml`: the seats and levels of the offer; it loops whole. The seams from the offer
 and into the descent to Nibelheim are in `seams.toml`: nothing is held over them.
+
+## `rheingold_tarnhelm.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 3's beginning: in Nibelheim Alberich takes the helmet Mime
+has forged, vanishes under its spell, beats Mime unseen, and goes off to drive the Nibelungs at their work; straight on
+from `rheingold_nibelheim.abc`, to the bar before Loge and Wotan speak. 141 bars, 46 voices, two and a half minutes. The
+orchestra alone; the two who sing are in `sung/rheingold_tarnhelm.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 161 to 171: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 175-185).
+
+**Ours:** the tempo values, the changes of tempo where the print has no word, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the apples': where the print sets 3/4 against 9/8 (from 121), its quarters are dotted. The
+horns' mutes and stopped notes are words of the performance file, which plays them softer.
+
+**Performance.** `rheingold_tarnhelm.toml`: the seats and levels of the apples; it loops whole. The seam from the descent
+to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is ours, for its own turn.
 
 ## `wagner_death.abc`
 
