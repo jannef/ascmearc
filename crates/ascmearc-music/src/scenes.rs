@@ -26,7 +26,7 @@ use crate::Error;
 use crate::bytes::Out;
 use crate::cursor::Mark;
 use crate::stream::MusicStream;
-use crate::timed::{Progress, Quality, TimedBuilder, TimedScore};
+use crate::timed::{Progress, Quality, TimedBuilder, TimedScore, budgets};
 
 /// What a programme's bytes begin with: no packed piece's kind.
 const KIND: u16 = u16::MAX;
@@ -92,15 +92,21 @@ impl Clone for Reel {
 }
 
 impl Reel {
-    /// The programme or the piece `packed`, for a device of `device` Hz; nothing of it is timed yet.
+    /// The programme or the piece `packed`, for a device of `device` Hz; nothing of it is timed yet, and only the
+    /// scenes' heads are read.
     pub fn new(packed: &[u8], device: u32, quality: Quality) -> Result<Self, Error> {
+        let scenes = unbind(packed)?;
+        let mut most = 1;
+        for scene in &scenes {
+            most = most.max(budgets(scene, device, quality)?);
+        }
         Ok(Self {
-            packed: unbind(packed)?.into_iter().map(Arc::from).collect(),
+            packed: scenes.into_iter().map(Arc::from).collect(),
             device,
             quality,
             timed: Vec::new(),
             build: None,
-            budgets: 1,
+            budgets: most,
         })
     }
 
@@ -133,7 +139,6 @@ impl Reel {
         match build.step() {
             Progress::More => return Ok(false),
             Progress::Done(timed) => {
-                self.budgets = self.budgets.max(build.budgets().unwrap_or(1));
                 self.timed.push((scene, timed.shared()));
             }
             Progress::Failed(e) => return Err(e),
@@ -142,8 +147,7 @@ impl Reel {
         Ok(true)
     }
 
-    /// The budgets that the costliest scene timed so far costs ([`TimedBuilder::budgets`]): the threads its
-    /// stream needs.
+    /// The budgets that the costliest scene costs ([`budgets`]): the threads that a stream of them needs.
     pub fn budgets(&self) -> u32 {
         self.budgets
     }
