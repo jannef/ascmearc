@@ -34,6 +34,8 @@ piece = """rheingold_vorspiel\
   +rheingold_giants\
   +rheingold_loge\
   +rheingold_offer\
+  +rheingold_apples\
+  +rheingold_nibelheim\
 """
 
 [[cue]]
