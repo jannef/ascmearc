@@ -1,6 +1,8 @@
 //! The networks' voices in a stream: where their breaths sound, that the samples are the same
 //! however they are asked for, round a loop and from a mark, and what is refused.
 
+use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
 use super::*;
 use crate::MusicStream;
 use crate::networks_tests::{HEAD, WORDS, alphabet};
@@ -385,6 +387,100 @@ fn a_workshop_changes_nothing() {
     }
 }
 
+/// Where players go, those who sound fade out and the others are as loud as all were; of what is to come
+/// whoever stays keeps what was done, and nothing is performed again. Who comes back plays the next breath.
+#[test]
+fn players_go_and_the_music_goes_on() {
+    let abc = format!("C4|z E3|{}\nw: a a{}", "z G3|".repeat(9), " a".repeat(9));
+    let timed = timed(&abc, "players = 8\n");
+    let mut cast = cast(someone(), 1);
+    cast.section.players = 6;
+    let chorus = Chorus::new(&timed, cast, None).expect("it is played");
+    let mut chorus = chorus.expect("there is a breath");
+    let mut out = vec![0.0; 2 * 2 * HZ as usize];
+    chorus.add(&timed, &mut out, false);
+    let begun = chorus.begun;
+    assert!(chorus.coming.len() > 6 && chorus.coming.iter().all(|c| c.gain == c.goal));
+    chorus.seat(3);
+    let first: Vec<_> = chorus
+        .coming
+        .iter()
+        .filter(|c| c.origin + c.breath.at == 0)
+        .collect();
+    assert_eq!(first.iter().filter(|c| c.leaves).count(), 3);
+    // The power of those who stay comes to that of all.
+    let power: f64 = (first.iter().filter(|c| !c.leaves))
+        .map(|c| (1.0 + c.player.copies.len() as f64) * libm::exp10(c.goal / 10.0))
+        .sum();
+    let gain = artist(true).gain;
+    assert!((10.0 * libm::log10(power) - gain).abs() < 1e-6, "{power}");
+    let later: Vec<_> = chorus
+        .coming
+        .iter()
+        .filter(|c| c.origin + c.breath.at > 0)
+        .collect();
+    assert!(!later.is_empty() && later.iter().all(|c| c.player.number < 3));
+    assert!(
+        later
+            .iter()
+            .all(|c| c.gain == c.goal && c.gain < gain - 5.0)
+    );
+    // None of them was begun anew.
+    assert!(later.iter().all(|c| c.serial <= begun) && chorus.begun == begun);
+    chorus.add(&timed, &mut out, false);
+    assert!(
+        chorus
+            .coming
+            .iter()
+            .all(|c| c.player.number < 3 && !c.leaves)
+    );
+    assert!(loud(&out, 0.0, 0.5) > 1e-3);
+    chorus.seat(6);
+    for _ in 0..4 {
+        chorus.add(&timed, &mut out, false);
+    }
+    assert!(chorus.coming.iter().any(|c| c.player.number == 5));
+}
+
+/// A machine too slow for six players goes on with fewer and nothing is missed; one that does next to
+/// nothing says so, and a quick one keeps all.
+#[test]
+fn a_slow_machine_goes_on_with_fewer() {
+    let timed = timed(
+        &format!("{}\nw:{}", "C3 z|".repeat(60), " a".repeat(60)),
+        "players = 6\n",
+    );
+    let play = |a_second: usize| {
+        let mut cast = cast(someone(), 1);
+        (cast.section.players, cast.yields) = (6, true);
+        let pieces = Arc::new(AtomicUsize::new(100_000));
+        let hands = Weary {
+            orders: Vec::new(),
+            pieces: Arc::clone(&pieces),
+        };
+        let chorus = Chorus::new(&timed, cast, Some(Box::new(hands))).expect("it is played");
+        let mut chorus = chorus.expect("there is a breath");
+        while !chorus.ready(&timed, 800, false) {}
+        let mut out = vec![0.0; 2 * HZ as usize / 10];
+        let mut missed = 0;
+        for _ in 0..600 {
+            pieces.store(a_second / 10, Relaxed);
+            chorus.add(&timed, &mut out, false);
+            missed += chorus
+                .coming
+                .iter()
+                .filter(|c| c.rises < 0.0 && !c.leaves)
+                .count();
+        }
+        (chorus.cast.section.players, chorus.overtaxed(), missed)
+    };
+    assert_eq!(play(100_000), (6, false, 0));
+    // Six want some 270 pieces a second.
+    assert_eq!(play(220), (3, false, 0));
+    let (players, overtaxed, _) = play(10);
+    assert_eq!((players, overtaxed), (1, true));
+}
+
 /// A breath as it is given to others.
 #[cfg(feature = "std")]
 pub(crate) fn someone_making() -> Box<Making> {
@@ -400,6 +496,37 @@ pub(crate) fn someone_making() -> Box<Making> {
     );
     let artists = Arc::new(someone());
     Box::new(Making::new(&artists, ("someone", 0), line, None, 2).expect("it can be sung"))
+}
+
+/// Hands that do only so many pieces of work, a slow machine's.
+#[derive(Debug)]
+struct Weary {
+    orders: Vec<(u64, Box<Making>)>,
+    /// Pieces that they still do.
+    pieces: Arc<AtomicUsize>,
+}
+
+impl Hands for Weary {
+    fn give(&mut self, serial: u64, _: i64, making: Box<Making>) {
+        self.orders.push((serial, making));
+    }
+
+    fn recall(&mut self, serial: u64) -> Option<Box<Making>> {
+        let k = self.orders.iter().position(|order| order.0 == serial)?;
+        Some(self.orders.remove(k).1)
+    }
+
+    fn back(&mut self, _: Duration) -> Option<(u64, Box<Making>)> {
+        let pieces = self.pieces.load(Relaxed);
+        if self.orders.is_empty() || pieces == 0 {
+            return None;
+        }
+        let (serial, mut making) = self.orders.remove(0);
+        let now = pieces.min(20);
+        (0..now).for_each(|_| making.go_on());
+        self.pieces.store(pieces - now, Relaxed);
+        Some((serial, making))
+    }
 }
 
 /// Hands that take breaths in any order, and give them back when they like.
