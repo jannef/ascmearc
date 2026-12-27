@@ -12,6 +12,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::array::from_fn;
 
+use crate::between::{leaping, straight};
 use crate::chance::Chance;
 use crate::curves::{exp, middle, sin_cos, smooth, tanh};
 use crate::network::{gated, matrix};
@@ -23,7 +24,7 @@ const LANES: usize = 4;
 /// Rows of a matrix that go together, so that no sum waits for its own last addition.
 const ROWS: usize = 8;
 /// Hundredths of a second in a step.
-const STEP: usize = 2;
+pub(crate) const STEP: usize = 2;
 /// What it hears of its own last steps.
 const HEARD: usize = 9;
 /// Numbers for each curve of the mixture: its weight, middle (3), spread (3), and how the three
@@ -55,6 +56,8 @@ const LAID: f32 = 3.0;
 const FREE: f32 = 1.5;
 const GOES: f32 = 10.0;
 const WORTH: f32 = 4.0;
+/// dB under what is told: softer throughout, a note hardly sounds.
+const SOFTEST: f32 = -14.0;
 
 type Lanes = [f32; LANES];
 
@@ -464,7 +467,11 @@ impl Phrase {
             narrow(note, &mut best, *share);
         }
         follow(&self.course, &mut best, self.brighter);
-        Some(hundredths(&best))
+        // Whoever is told how loud each note is plays; a voice glides, and its vibrato is wide.
+        Some(match self.marked {
+            true => leaping(&best),
+            false => straight(&best),
+        })
     }
 
     /// Whether all draws are done, or no later one could win.
@@ -479,7 +486,9 @@ impl Phrase {
         let next = Hand::new(self.shape, &self.score, seed);
         for draw in core::mem::replace(&mut self.hand, next).draws {
             let mut off = astray(&self.notes, &draw, self.stray);
-            if self.marked && self.dynamics.is_none() {
+            if self.dynamics.is_some() {
+                off += unheard(&self.notes, &draw);
+            } else if self.marked {
                 off += unlike(&self.notes, &draw);
             }
             if self.best.as_ref().is_none_or(|(_, least)| off < *least) {
@@ -487,17 +496,6 @@ impl Phrase {
             }
         }
     }
-}
-
-/// A moment for each hundredth of a second, drawn straight between the steps' middles.
-fn hundredths(steps: &[Moment]) -> Vec<Moment> {
-    let one = |k: usize| {
-        let at = (k as f32 - 0.5 * (STEP as f32 - 1.0)) / STEP as f32;
-        let at = at.clamp(0.0, steps.len() as f32 - 1.0);
-        let next = steps[(at as usize + 1).min(steps.len() - 1)];
-        steps[at as usize].towards(&next, at - at as usize as f32)
-    };
-    (0..steps.len() * STEP).map(one).collect()
 }
 
 /// The note that began last at `t`, or the first.
@@ -725,6 +723,18 @@ fn unlike(notes: &[Note], draw: &[Moment]) -> f32 {
         if far.is_nan() { f32::INFINITY } else { far }
     };
     notes.iter().map(far).sum::<f32>() / WORTH
+}
+
+/// What the notes count for that hardly sound, an octave each, in a draw that departs from real dynamics: a pitch
+/// nobody hears would else be as true as any. How loud one is shows past its first fifth, where the note before
+/// may still sound.
+fn unheard(notes: &[Note], draw: &[Moment]) -> f32 {
+    let silent = |note: &&Note| {
+        let from = note.on + 0.2 * (note.off - note.on);
+        let steps = among(draw, time, from, note.off);
+        !steps.is_empty() && steps.iter().all(|x| x.level < SOFTEST)
+    };
+    12.0 * notes.iter().filter(silent).count() as f32
 }
 
 /// How loud a note is, `level` its steps: the upper quarter of its tenths of a second, a brief one's
@@ -1052,7 +1062,7 @@ mod tests {
             let mut sure = all[truest(count.next_multiple_of(LANES).min(DRAWS))].clone();
             at_loudness(&NOTES, &mut sure, ASKED.loud, ASKED.brighter);
             assert!(
-                sing(&NOTES, &asked, 6, usize::MAX) == hundredths(&sure),
+                sing(&NOTES, &asked, 6, usize::MAX) == straight(&sure),
                 "of {count}"
             );
         }
@@ -1096,7 +1106,30 @@ mod tests {
             }
             moment.bright += ASKED.brighter * ASKED.loud;
         }
-        assert!(sing(&NOTES, &marked, 6, usize::MAX) == hundredths(&truest));
+        assert!(sing(&NOTES, &marked, 6, usize::MAX) == leaping(&truest));
+    }
+
+    /// A note counts that is under -14 dB from its first fifth on, to its end.
+    #[test]
+    fn a_note_that_is_not_heard_is_no_true_one() {
+        let draw = |level: &dyn Fn(f32) -> f32| -> Vec<Moment> {
+            let moment = |s| Moment {
+                key: 60.0,
+                level: level(time(s)),
+                bright: 0.0,
+            };
+            (0..STEPS).map(moment).collect()
+        };
+        let [first, second, _] = NOTES;
+        let begins = first.on + 0.2 * (first.off - first.on);
+        assert_eq!(unheard(&NOTES, &draw(&|_| -13.9)), 0.0);
+        assert_eq!(unheard(&NOTES, &draw(&|_| -14.1)), 36.0);
+        // What the note before leaves in its beginning is not it, and any step after that is.
+        let until = |end: f32| move |t: f32| if t < end { 0.0 } else { -20.0 };
+        assert_eq!(unheard(&NOTES, &draw(&until(begins))), 36.0);
+        assert_eq!(unheard(&NOTES, &draw(&until(begins + 0.021))), 24.0);
+        let only = |t: f32| if t < second.off { -20.0 } else { 0.0 };
+        assert_eq!(unheard(&NOTES, &draw(&only)), 24.0);
     }
 
     #[test]
@@ -1257,23 +1290,6 @@ mod tests {
     }
 
     #[test]
-    fn between_the_steps_it_goes_straight() {
-        let steps = [1.0, 2.0, 4.0].map(|x| Moment {
-            key: x,
-            level: 10.0 * x,
-            bright: -x,
-        });
-        // The steps' middles lie half a hundredth after every second hundredth.
-        let sure = [1.0, 1.25, 1.75, 2.5, 3.5, 4.0];
-        let all = hundredths(&steps);
-        assert_eq!(all.iter().map(|x| x.key).collect::<Vec<_>>(), sure);
-        assert!(
-            all.iter()
-                .all(|x| x.level == 10.0 * x.key && x.bright == -x.key)
-        );
-    }
-
-    #[test]
     fn the_same_bits_everywhere_even_where_it_hangs_on_the_last_one() {
         // A step's middle lies on the edge of the first note's: 0.1 s + 0.35 of 0.3 s.
         let mut notes = NOTES;
@@ -1361,9 +1377,10 @@ mod tests {
             loud: 0.0,
             ..ASKED
         };
-        let off = distances(&NOTES, 6);
-        let least = (0..DRAWS).fold(0, |best, k| if off[k] < off[best] { k } else { best });
-        let mut sure = draws(&NOTES, 6)[least].clone();
+        let all = draws(&NOTES, 6);
+        let off = |draw: &Vec<Moment>| astray(&NOTES, draw, ASKED.stray) + unheard(&NOTES, draw);
+        let sure = all.iter().min_by(|a, b| off(a).total_cmp(&off(b)));
+        let mut sure = sure.expect("there are some").clone();
         for (s, moment) in sure.iter_mut().enumerate() {
             // Mostly a note's own; the second begins at step 25, the third at 44.
             let db = match s {
@@ -1379,7 +1396,7 @@ mod tests {
             moment.bright += ASKED.brighter * db;
         }
         let sung = sing(&NOTES, &asked, 6, 9);
-        for (k, (sung, sure)) in sung.iter().zip(hundredths(&sure)).enumerate() {
+        for (k, (sung, sure)) in sung.iter().zip(leaping(&sure)).enumerate() {
             assert_eq!(sung.key, sure.key);
             let far = (sung.level - sure.level)
                 .abs()
