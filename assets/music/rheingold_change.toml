@@ -26,14 +26,14 @@ to = "31"
 bpm = 66
 step = "1/8"
 
-[[score.lane]]          # ours: the flood's height 3 dB lower, and the last bars 6.5 louder
+[[score.lane]]          # ours: the flood's height 1.5 dB lower, and the last bars 6.5 louder
 voices = "all"
 param = "gain"
 points = [
   { at = "10", value = 0.0 },
-  { at = "14", value = -3.0 },
-  { at = "19", value = -3.0 },
-  { at = "23", value = 1.0 },
+  { at = "14", value = -1.5 },
+  { at = "19", value = -1.5 },
+  { at = "23", value = 2.5 },
   { at = "55", value = 6.5 },
 ]
 
