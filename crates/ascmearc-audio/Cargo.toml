@@ -14,14 +14,15 @@ ascmearc-engine.workspace = true
 # The mixer's two transcendental calls (a pan's sine and cosine) are libm's pure-Rust ones, so
 # that a mix is the same bits on every platform. No synthesiser here (docs/design/audio.md §2.1).
 libm.workspace = true
+# The rings between the host's thread, the set-up thread, and the audio thread, and of a stream
+# rendered ahead (`ring.rs`, the web's too): lock-free, single-producer, nothing allocated after they
+# are made.
+rtrb = "0.4.1"
 
 # The desktop's output (`output.rs`, `setup.rs`, `callback.rs`, `system.rs`, the set-up thread
 # and its cache) and its devices (`device/`); on Linux cpal needs ALSA's headers
 # (`libasound2-dev`).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# The rings between the host's thread, the set-up thread, and the audio thread: lock-free,
-# single-producer, nothing allocated after they are made.
-rtrb = "0.4.1"
 # The desktop's audio devices, with no feature: the system's default host on each platform.
 cpal = "0.18.2"
 tracing.workspace = true

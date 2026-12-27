@@ -17,14 +17,15 @@
 //! buffer from the end of the order and is rendered and sent again once that one is freed,
 //! until it is placed or nothing is left to forget.
 //!
-//! **The music comes first** ([`Builds`]): its timed scores and stream commands to send, then a
-//! step of its building, and only then the effects' buffers, as on the desktop's set-up thread.
+//! **The music comes first** ([`Streams`]): what it has to send, then a step of its rendering or
+//! building, and only then the effects' buffers.
 
-use crate::builds::Builds;
+use crate::streams::Streams;
 use crate::worklet::Heard;
 use ascmearc_audio::{TABLE, cache_bytes};
 use ascmearc_sfx::set;
 use std::collections::VecDeque;
+use std::time::Duration;
 
 /// What one call of [`Worker::step`] did, for the script.
 #[derive(Debug, PartialEq)]
@@ -39,7 +40,7 @@ pub enum Action {
     Forget(u32),
     /// The buffer could not be made, and why: a line for the log.
     Failed(u32, String),
-    /// The music's next message for the worklet: [`Builds::next`] holds it until
+    /// The music's next message: [`Streams::next`] holds it until
     /// [`Worker::music_sent`].
     Music,
     /// A line for the log, of the music's.
@@ -105,8 +106,8 @@ pub struct Worker {
     after: Option<(u32, u32)>,
     /// Where the script puts a set's bytes, or a piece's.
     inbox: Vec<u8>,
-    /// The music's pieces and commands.
-    music: Builds,
+    /// The music's pieces, streams, and commands.
+    music: Streams,
     /// Where the script puts a batch of stream commands.
     words: Vec<u32>,
 }
@@ -129,13 +130,13 @@ impl Worker {
             forgets: VecDeque::new(),
             after: None,
             inbox: Vec::new(),
-            music: Builds::new(rate),
+            music: Streams::new(rate),
             words: Vec::new(),
         }
     }
 
-    /// The music's pieces and commands.
-    pub fn music(&self) -> &Builds {
+    /// The music's pieces, streams, and commands.
+    pub fn music(&self) -> &Streams {
         &self.music
     }
 
@@ -157,10 +158,10 @@ impl Worker {
         &mut self.words
     }
 
-    /// The stream commands in the words' inbox, done in order. How many.
-    pub fn streams(&mut self) -> usize {
+    /// The stream commands in the words' inbox, done in order, at `now`. How many.
+    pub fn streams(&mut self, now: Duration) -> usize {
         let words = std::mem::take(&mut self.words);
-        self.music.commands(&words)
+        self.music.commands(&words, now)
     }
 
     /// Room for a set of `len` bytes, for the script to write into.
@@ -187,9 +188,11 @@ impl Worker {
 
     /// What the worklet said ([`Heard`]) of a number.
     pub fn heard(&mut self, heard: Heard, number: u32) {
-        if heard == Heard::Silent {
-            self.music.silent(number);
-            return;
+        match heard {
+            Heard::Silent => return self.music.silent(number),
+            Heard::Batch => return self.music.heard(number),
+            Heard::Left => return self.music.left(number),
+            _ => {}
         }
         let Some(slot) = self.slots.get_mut(number as usize) else {
             return;
@@ -204,7 +207,7 @@ impl Worker {
                     self.no_room(number);
                 }
             }
-            Heard::Silent => {}
+            Heard::Silent | Heard::Batch | Heard::Left => {}
             Heard::Missed => {
                 let rendering = self.work.is_some_and(|work| work.number == number)
                     || self
@@ -223,8 +226,9 @@ impl Worker {
         }
     }
 
-    /// The next thing to do: a forget to send, a buffer made to send, or a step of rendering.
-    pub fn step(&mut self) -> Action {
+    /// The next thing to do at `now`, on a clock that only goes forward: a forget to send, a buffer made
+    /// to send, or a step of rendering.
+    pub fn step(&mut self, now: Duration) -> Action {
         if let Some(number) = self.forgets.pop_front() {
             return Action::Forget(number);
         }
@@ -234,7 +238,7 @@ impl Worker {
         if self.music.next().is_some() {
             return Action::Music;
         }
-        if self.music.step() {
+        if self.music.step(now) {
             return Action::Worked;
         }
         if let Some(ready) = &self.ready {

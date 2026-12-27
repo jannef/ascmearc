@@ -3,12 +3,8 @@
 //! it. It is the global allocator of the wasm module and of this crate's tests, and of nothing
 //! else that links the crate.
 //!
-//! - [`allocations`] is the module's `allocations()` export: the worklet's script reads it on
-//!   a sync, so the smoke test sees that a render allocated nothing.
-//! - [`measure`] is how the worker learns what a stream of a piece takes (the most bytes held
-//!   while it is made, over what was held before), which it sends with the piece: the worklet's
-//!   memory is fixed, so it counts what it holds against its room rather than learn it from an
-//!   allocation that fails, which would be a trap.
+//! [`allocations`] is the module's `allocations()` export: the worklet's script reads it on a sync, so
+//! the smoke test sees that a render allocated nothing.
 //!
 //! The counts are a thread's own (a test's thread, or the module's one), so tests that run at
 //! once do not see each other's.
@@ -16,13 +12,12 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-/// Calls, frees, bytes held, and the most bytes held since [`measure`] began.
+/// Calls, frees, and bytes held.
 #[derive(Clone, Copy, Debug, Default)]
 struct Counts {
     calls: usize,
     frees: usize,
     held: usize,
-    most: usize,
 }
 
 thread_local! {
@@ -31,7 +26,6 @@ thread_local! {
             calls: 0,
             frees: 0,
             held: 0,
-            most: 0,
         })
     };
 }
@@ -40,7 +34,6 @@ fn count(f: impl FnOnce(&mut Counts)) {
     let _ = COUNTS.try_with(|cell| {
         let mut counts = cell.get();
         f(&mut counts);
-        counts.most = counts.most.max(counts.held);
         cell.set(counts);
     });
 }
@@ -98,18 +91,4 @@ pub fn frees() -> usize {
 /// Bytes the allocator holds for this thread.
 pub fn held() -> usize {
     COUNTS.with(|cell| cell.get().held)
-}
-
-/// What `make` returns, and the most bytes held while it ran over those held before it: what
-/// it needs of the allocator's free memory.
-pub fn measure<T>(make: impl FnOnce() -> T) -> (T, usize) {
-    let before = COUNTS.with(|cell| {
-        let mut counts = cell.get();
-        counts.most = counts.held;
-        cell.set(counts);
-        counts.held
-    });
-    let made = make();
-    let most = COUNTS.with(|cell| cell.get().most);
-    (made, most - before)
 }

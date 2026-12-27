@@ -10,16 +10,16 @@
 //! ([`Heard`]), as the desktop's garbage ring tells the set-up thread. After [`Worklet::new`]
 //! nothing here allocates but a handler of the music's (below), and nothing in `process()`.
 //!
-//! **The music** (docs/design/music.md §11.4): from the worker, in its order, a piece's timed
-//! score (begun, its bytes, ended: [`Tunes`]) and the stream commands as words, which arrive
-//! behind the piece they name. A `Play` is made into a stream here, in the handler, and joins
-//! `Gain`, `Set`, and `Stop` as the mixer's supplies, in order: the mixer takes them before a
-//! quantum, and one it gives back (a start whose slot's two places are taken) waits and is
-//! offered first, before anything behind it, as the desktop's callback does. A stream the mixer
-//! hands back in `process()` is kept idle by [`Tunes`], never dropped there.
+//! **The music** is rendered by the worker, ahead: from it come, in its order, a stream's beginning
+//! and its batches ([`Tunes`]) and the stream commands as words, a `Play` naming its stream (not a
+//! piece) once a second of it is here. They become the mixer's supplies, in order: the mixer takes
+//! them before a quantum, and one it gives back (a start whose slot's two places are taken) waits and
+//! is offered first, before anything behind it, as the desktop's callback does. So gains, fades, and
+//! stops are heard at once.
 
 use crate::region::Region;
-use crate::tunes::{Tune, Tunes};
+use crate::tunes::{RINGS, Tunes, room};
+use ascmearc_audio::ring::Reader;
 use ascmearc_audio::{Garbage, MISSES, Mixer, REFUSALS, Supply, TABLE, cache_bytes, wire};
 use ascmearc_engine::StreamCommand;
 use std::collections::VecDeque;
@@ -48,10 +48,12 @@ pub enum Heard {
     NoRoom = 3,
     /// A play found no buffer under the number.
     Missed = 4,
-    /// The music: a piece (the number) the worklet had no room for, or that was not a timed
-    /// score, or a play of it that made no stream (no such piece, or no room). A line for the
-    /// log; the piece is silent.
+    /// The music: there was no room for the stream (the number). A line for the log; it is silent.
     Silent = 5,
+    /// A batch more of the stream was heard.
+    Batch = 6,
+    /// The stream left the mixer.
+    Left = 7,
 }
 
 impl Heard {
@@ -62,6 +64,8 @@ impl Heard {
             Heard::NoRoom,
             Heard::Missed,
             Heard::Silent,
+            Heard::Batch,
+            Heard::Left,
         ]
         .into_iter()
         .find(|&heard| heard as u32 == word)
@@ -70,7 +74,7 @@ impl Heard {
 
 /// The most news one quantum can make: everything the mixer can hand back, and every miss; and
 /// what a batch of the music's commands can make.
-const NEWS: usize = 2 * (TABLE + REFUSALS + MISSES + SUPPLIES);
+const NEWS: usize = 2 * (TABLE + REFUSALS + MISSES + SUPPLIES + 2 * RINGS);
 
 /// The stream supplies that wait for the mixer at once: a batch's worth, many times over.
 const SUPPLIES: usize = 256;
@@ -87,14 +91,12 @@ struct Pending {
 /// The worklet's state.
 #[derive(Debug)]
 pub struct Worklet {
-    mixer: Mixer<&'static [f32], Tune>,
+    mixer: Mixer<&'static [f32], Reader>,
     region: Region,
     tunes: Tunes,
     /// The music's supplies for the mixer, in order, and one it gave back, offered first.
-    supplies: VecDeque<Supply<&'static [f32], Tune>>,
-    waiting: Option<Supply<&'static [f32], Tune>>,
-    /// The last serial given to a stream.
-    serial: u32,
+    supplies: VecDeque<Supply<&'static [f32], Reader>>,
+    waiting: Option<Supply<&'static [f32], Reader>>,
     channels: usize,
     /// Where the script puts a batch of commands.
     commands: Box<[u32]>,
@@ -111,20 +113,18 @@ pub struct Worklet {
 
 impl Worklet {
     /// The worklet for a context at `rate` with `channels` output channels, its region the
-    /// cache's cap at that rate, and `music` bytes of room for the music's pieces and streams:
-    /// everything it will ever use. `None` for a rate or a channel count the mixer does not
-    /// take.
-    pub fn new(rate: u32, channels: usize, cache_mb: f32, music: usize) -> Option<Worklet> {
+    /// cache's cap at that rate, and room for the music's rings: everything it will ever use. `None`
+    /// for a rate or a channel count the mixer does not take.
+    pub fn new(rate: u32, channels: usize, cache_mb: f32) -> Option<Worklet> {
         let mixer = Mixer::new(rate, channels)?;
         let samples = cache_bytes(cache_mb, rate) / size_of::<f32>();
         let worklet = Worklet {
             mixer,
             // A place for every buffer the table holds, and one arriving.
             region: Region::new(samples, TABLE + REFUSALS + 1),
-            tunes: Tunes::new(music),
+            tunes: Tunes::new(rate),
             supplies: VecDeque::with_capacity(SUPPLIES),
             waiting: None,
-            serial: 0,
             channels,
             commands: vec![0; COMMAND_WORDS].into_boxed_slice(),
             piece: vec![0.0; PIECE].into_boxed_slice(),
@@ -135,11 +135,11 @@ impl Worklet {
         };
         // The music's room, made in the allocator now and given back to it: the memory is fixed
         // once the worklet is made, so what the music's handlers allocate later comes from it.
-        drop(Vec::<u8>::with_capacity(music));
+        drop(Vec::<u8>::with_capacity(room(rate)));
         Some(worklet)
     }
 
-    pub fn mixer(&self) -> &Mixer<&'static [f32], Tune> {
+    pub fn mixer(&self) -> &Mixer<&'static [f32], Reader> {
         &self.mixer
     }
 
@@ -277,25 +277,30 @@ impl Worklet {
                     left,
                     stream,
                 } => {
-                    return tunes.left(stream).map_err(|stream| Garbage::Stream {
+                    let back = |stream| Garbage::Stream {
                         slot,
                         serial,
                         left,
                         stream,
-                    });
+                    };
+                    tunes.left(stream).map_err(back)?;
+                    news.extend([Heard::Left as u32, serial]);
+                    return Ok(());
                 }
             };
             region.release(samples);
             news.extend([heard as u32, number]);
             Ok(())
         });
-        self.mixer.misses(|number| {
+        let mut tell = |heard, number| {
             let room = news.len() + 2 <= news.capacity();
             if room {
-                news.extend([Heard::Missed as u32, number]);
+                news.extend([heard as u32, number]);
             }
             room
-        });
+        };
+        self.mixer.misses(|number| tell(Heard::Missed, number));
+        tunes.heard(|tune| tell(Heard::Batch, tune));
         self.news.len()
     }
 
@@ -313,43 +318,28 @@ impl Worklet {
         self.news.clear();
     }
 
-    /// Where the script writes a piece of a timed score ([`Worklet::tune_bytes`] takes it).
-    pub fn tune_inbox(&mut self) -> &mut [u8] {
+    /// Where the script writes a batch of a stream ([`Worklet::batch`] takes it).
+    pub fn batch_inbox(&mut self) -> &mut [f32] {
         self.tunes.inbox()
     }
 
-    /// `piece`'s timed score begins to arrive: `len` bytes, and a stream of it takes `need`.
-    /// `false`: there is no room (the worker hears [`Heard::Silent`]).
-    pub fn tune_begin(&mut self, piece: u32, len: usize, need: usize) -> bool {
-        let room = self.tunes.begin(piece, len, need);
+    /// The stream `tune` begins, with rears or without. `false`: there is no room (the worker hears
+    /// [`Heard::Silent`]).
+    pub fn tune(&mut self, tune: u32, rears: bool) -> bool {
+        let room = self.tunes.begin(tune, rears);
         if !room {
-            self.tell(Heard::Silent, piece);
+            self.tell(Heard::Silent, tune);
         }
         room
     }
 
-    /// The first `count` bytes of the tune inbox, the next of the piece arriving.
-    pub fn tune_bytes(&mut self, count: usize) -> bool {
-        self.tunes.write(count)
+    /// The first `count` samples of the batch inbox, the stream's next, and whether more will come.
+    pub fn batch(&mut self, tune: u32, count: usize, more: bool) -> bool {
+        self.tunes.write(tune, count, more)
     }
 
-    /// The piece arriving is whole: kept, once it is checked (the worker hears
-    /// [`Heard::Silent`] if it is not).
-    pub fn tune_end(&mut self) -> bool {
-        match self.tunes.end() {
-            Ok(_) => true,
-            Err(piece) => {
-                if let Some(piece) = piece {
-                    self.tell(Heard::Silent, piece);
-                }
-                false
-            }
-        }
-    }
-
-    /// The first `len` words of the command inbox, the music's stream commands, done in
-    /// order: a `Play` made into a stream here, and every one passed on to the mixer behind
-    /// those before it. How many commands.
+    /// The first `len` words of the command inbox, the music's stream commands, passed on to the
+    /// mixer in order; a `Play`'s and a `Forget`'s piece is the stream. How many commands.
     pub fn streams(&mut self, len: usize) -> usize {
         let len = len.min(COMMAND_WORDS);
         let mut at = 0;
@@ -365,7 +355,7 @@ impl Worklet {
 
     fn stream(&mut self, command: StreamCommand) {
         let supply = match command {
-            StreamCommand::Load { .. } => return,
+            StreamCommand::Load { .. } | StreamCommand::Set { .. } => return,
             StreamCommand::Forget { piece } => {
                 self.tunes.forget(piece);
                 return;
@@ -376,16 +366,14 @@ impl Worklet {
                 bus,
                 gain,
                 fade,
-                at,
+                at: _,
             } => {
-                let Some(stream) = self.tunes.tune(piece, at) else {
-                    self.tell(Heard::Silent, piece);
+                let Some(stream) = self.tunes.take(piece) else {
                     return;
                 };
-                self.serial = self.serial.wrapping_add(1);
                 Supply::Start {
                     slot,
-                    serial: self.serial,
+                    serial: piece,
                     stream,
                     bus,
                     gain,
@@ -393,21 +381,12 @@ impl Worklet {
                 }
             }
             StreamCommand::Gain { slot, gain, over } => Supply::Gain { slot, gain, over },
-            StreamCommand::Set {
-                slot,
-                control,
-                value,
-            } => Supply::Set {
-                slot,
-                control,
-                value,
-            },
             StreamCommand::Stop { slot, fade } => Supply::Stop { slot, fade },
         };
         if self.supplies.len() == self.supplies.capacity() {
             // Far more than a frame sends: dropped, and a stream with it, here in the handler.
-            if let Supply::Start { stream, .. } = supply {
-                self.tunes.drop_tune(stream);
+            if let Supply::Start { serial, .. } = supply {
+                self.tell(Heard::Left, serial);
             }
             return;
         }

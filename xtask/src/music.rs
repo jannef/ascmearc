@@ -320,7 +320,7 @@ fn render_wav(
     } = take;
     let packed = pack_for_game(score, play, sounds, limits).map_err(|e| e.to_string())?;
     let timed = TimedScore::build(&packed, rate, quality).map_err(|e| e.to_string())?;
-    let params = crate::music_surround::params(limits, sounds);
+    let params = crate::music_surround::params(sounds);
     let hold = u64::from(timed.rate_divisor());
     // One time through: to the loop's turn, or till the last note, and the hall it is heard in,
     // is over. The mixer's limiter gives all of it its look-ahead late.

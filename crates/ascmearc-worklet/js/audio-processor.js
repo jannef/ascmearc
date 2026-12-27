@@ -10,9 +10,9 @@
 // makes no object: its views are made once, here, and it returns a constant. Only a quantum
 // with news for the worker (a buffer let go of, a miss: rare) posts a message.
 //
-// The music (docs/design/music.md §11.4) comes from the worker in its order: a piece's timed
-// score (begun, its bytes, ended) and the stream commands as words. A `Play` is made into a
-// stream in the message handler, never in `process()`.
+// The music comes from the worker, rendered ahead, in its order: a stream's beginning, its batches,
+// and the stream commands as words. A stream's ring is made in the message handler, never in
+// `process()`; what was heard of it goes back as news, a batch at a time.
 
 // The module's first size in 64 KiB pages (`BASE_PAGES` in crates/ascmearc-worklet/src/lib.rs;
 // `cargo xtask web` checks that they agree).
@@ -31,7 +31,7 @@ class Mixer extends AudioWorkletProcessor {
       const module = o.module ?? new WebAssembly.Module(o.bytes);
       const memory = new WebAssembly.Memory({ initial: BASE_PAGES, maximum: o.pages });
       this.wasm = new WebAssembly.Instance(module, { env: { memory } }).exports;
-      this.ok = this.wasm.worklet_init(sampleRate, o.channels, o.cacheMb, o.musicKib ?? 0) === 1;
+      this.ok = this.wasm.worklet_init(sampleRate, o.channels, o.cacheMb) === 1;
       const pages = memory.buffer.byteLength / 65536;
       if (pages < o.pages) memory.grow(o.pages - pages);
       this.memory = memory.buffer;
@@ -51,7 +51,7 @@ class Mixer extends AudioWorkletProcessor {
     }
     this.commands = new Uint32Array(this.memory, w.worklet_commands_at(), w.worklet_commands_room());
     this.piece = new Float32Array(this.memory, w.worklet_piece_at(), w.worklet_piece_room());
-    this.tune = new Uint8Array(this.memory, w.worklet_tune_at(), w.worklet_tune_room());
+    this.batch = new Float32Array(this.memory, w.worklet_batch_at(), w.worklet_batch_room());
   }
 
   // The page's messages: commands as words, the worker's port, what the page relays from the
@@ -72,18 +72,21 @@ class Mixer extends AudioWorkletProcessor {
         this.fromWorker(m.m);
         break;
       case 'sync':
-        this.synced(m.n);
+        // Round by the worker, behind the news it was sent, or answered here.
+        if (m.round) this.worker.postMessage(m);
+        else this.synced(m.n);
         break;
     }
   }
 
   synced(n) {
     const allocations = this.ok ? this.wasm.allocations() : 0;
-    this.port.postMessage({ t: 'synced', n, frames: this.frames, allocations });
+    const dry = this.ok ? this.wasm.worklet_dry() : 0;
+    this.port.postMessage({ t: 'synced', n, frames: this.frames, allocations, dry });
   }
 
   // The worker's messages, in its order: a buffer begins, its pieces, its adoption; a forget; a
-  // piece's timed score, and the stream commands; a sync behind them.
+  // stream begins, its batches, and the stream commands; a sync behind them.
   fromWorker(m) {
     if (!this.ok) return;
     const w = this.wasm;
@@ -102,14 +105,11 @@ class Mixer extends AudioWorkletProcessor {
         w.worklet_forget(m.n);
         break;
       case 'tune':
-        w.worklet_tune(m.piece, m.len, m.need);
+        w.worklet_tune(m.tune, m.rears);
         break;
-      case 'bytes':
-        this.tune.set(m.data);
-        w.worklet_tune_bytes(m.data.length);
-        break;
-      case 'tuned':
-        w.worklet_tuned();
+      case 'batch':
+        this.batch.set(m.data);
+        w.worklet_batch(m.tune, m.data.length, m.more);
         break;
       case 'streams':
         // A batch is a frame's few commands; one longer than the inbox is cut at it.

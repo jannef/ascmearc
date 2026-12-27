@@ -1,15 +1,14 @@
-//! The web's music is the desktop's (docs/design/music.md §11.4, M6): a shipped piece, packed
-//! as the game packs it, loaded into the worker, built there in steps, its timed score sent in
-//! pieces to the worklet and its `Play` behind it, mixes the desktop mixer's samples to the bit.
-//! The worker keeps each slot's order; the worklet allocates nothing in `process()` while
-//! streams start, are replaced, wait for a place, fade, stop, and come back; a stream played
-//! again is started in place; a piece or a stream with no room is silence and a line, not a
-//! trap; and the shipped pieces' streams fit the room at every rate.
+//! The web's music is the desktop's: a shipped piece, packed as the game packs it, loaded into the
+//! worker, built and rendered ahead there, its batches sent to the worklet and its `Play` behind them,
+//! mixes the desktop mixer's samples to the bit. The worker keeps each slot's order; the worklet
+//! allocates nothing in `process()` while streams start, are replaced, wait for a place, fade, and
+//! stop; a stop is heard at once, whatever is rendered ahead; a worker that falls behind is silence,
+//! and the music goes on from where it was; and a stream with no room is silence and a line, not a trap.
 
-use crate::builds::{MUSIC, Out};
 use crate::counting;
+use crate::streams::{MUSIC, Out};
 use crate::tests::params;
-use crate::tunes::{BYTES, STREAM_ROOM, room};
+use crate::tunes::{RINGS, depth};
 use crate::worker::{Action, Worker};
 use crate::worklet::{Heard, QUANTUM, Worklet};
 use ascmearc_audio::{Command, Mixer, Supply, wire};
@@ -19,6 +18,7 @@ use ascmearc_music::{MusicStream, TimedScore};
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::Pieces;
 use std::sync::{Arc, LazyLock};
+use std::time::Duration;
 
 /// The built-in content's pieces, packed, with their ids.
 fn pieces() -> &'static [(String, Arc<[u8]>)] {
@@ -41,32 +41,37 @@ fn packed(id: &str) -> Arc<[u8]> {
     Arc::clone(packed)
 }
 
-/// The worker's music message, sent to the worklet as the scripts send it: a timed score in
-/// pieces of 64 KiB, or words.
+/// The worker's music message, sent to the worklet as the scripts send it.
 pub(crate) fn music(worker: &mut Worker, worklet: &mut Worklet) {
     match worker.music().next().expect("a message") {
-        Out::Piece { piece, bytes, need } => {
-            if worklet.tune_begin(*piece, bytes.len(), *need) {
-                for chunk in bytes.chunks(BYTES) {
-                    worklet.tune_inbox()[..chunk.len()].copy_from_slice(chunk);
-                    assert!(worklet.tune_bytes(chunk.len()));
-                }
-                worklet.tune_end();
-            }
+        &Out::Tune { tune, rears } => {
+            worklet.tune(tune, rears);
+        }
+        Out::Batch {
+            tune,
+            samples,
+            more,
+        } => {
+            worklet.batch_inbox()[..samples.len()].copy_from_slice(samples);
+            worklet.batch(*tune, samples.len(), *more);
         }
         Out::Words(words) => {
             worklet.command_inbox()[..words.len()].copy_from_slice(words);
             worklet.streams(words.len());
         }
+        Out::Started { .. } => {}
     }
     worker.music_sent();
 }
+
+/// No time at all.
+const NOW: Duration = Duration::ZERO;
 
 /// The worker's work until it is idle, sent; and its lines.
 fn deliver(worker: &mut Worker, worklet: &mut Worklet) -> Vec<String> {
     let mut lines = Vec::new();
     loop {
-        match worker.step() {
+        match worker.step(NOW) {
             Action::Idle => return lines,
             Action::Music => music(worker, worklet),
             Action::Line(line) => lines.push(line),
@@ -97,17 +102,12 @@ fn words(commands: &[StreamCommand]) -> Vec<u32> {
 fn streams(worker: &mut Worker, commands: &[StreamCommand]) {
     let words = words(commands);
     worker.words(words.len()).copy_from_slice(&words);
-    worker.streams();
+    worker.streams(NOW);
 }
 
 /// A piece's packed bytes into the worker, as its script puts them.
 fn load(worker: &mut Worker, piece: u32, packed: &[u8]) {
-    load_at(worker, piece, packed, Quality::Auto);
-}
-
-/// [`load`] at `quality`.
-fn load_at(worker: &mut Worker, piece: u32, packed: &[u8], quality: Quality) {
-    let request = ascmearc_music::request(quality, packed);
+    let request = ascmearc_music::request(Quality::Auto, packed);
     worker.inbox(request.len()).copy_from_slice(&request);
     worker.piece(piece, MUSIC);
 }
@@ -139,7 +139,7 @@ fn levels(worklet: &mut Worklet) {
     worklet.commands(words.len());
 }
 
-/// `quanta` quanta of the worklet, interleaved; the news to the worker after each.
+/// `quanta` quanta of the worklet, interleaved; after each, the news to the worker and its work.
 fn quanta(worker: &mut Worker, worklet: &mut Worklet, quanta: usize) -> Vec<f32> {
     let channels = worklet.mixer().channels();
     let mut out = Vec::with_capacity(quanta * QUANTUM * channels);
@@ -151,6 +151,7 @@ fn quanta(worker: &mut Worker, worklet: &mut Worklet, quanta: usize) -> Vec<f32>
             }
         }
         news(worker, worklet);
+        assert_eq!(deliver(worker, worklet), Vec::<String>::new());
     }
     out
 }
@@ -177,7 +178,7 @@ impl Stream for Desk {
 }
 
 /// The desktop's mixer with a stream of `packed` started in slot 0: `quanta` quanta.
-fn desktop(packed: &[u8], rate: u32, channels: usize, quanta: usize) -> Vec<f32> {
+fn desktop(packed: &[u8], mono: bool, (rate, channels): (u32, usize), quanta: usize) -> Vec<f32> {
     let mut mixer: Mixer<Arc<[f32]>, Box<dyn Stream>> =
         Mixer::new(rate, channels).expect("a mixer");
     mixer.command(Command::Levels {
@@ -188,7 +189,10 @@ fn desktop(packed: &[u8], rate: u32, channels: usize, quanta: usize) -> Vec<f32>
     let timed = TimedScore::build(packed, rate, Quality::Auto)
         .expect("it builds")
         .shared();
-    let stream: Box<dyn Stream> = Box::new(Desk(MusicStream::new(timed).expect("a stream")));
+    let mut stream: Box<dyn Stream> = Box::new(Desk(MusicStream::new(timed).expect("a stream")));
+    if mono {
+        stream.set(0, 1.0);
+    }
     let start = Supply::Start {
         slot: 0,
         serial: 1,
@@ -205,16 +209,57 @@ fn desktop(packed: &[u8], rate: u32, channels: usize, quanta: usize) -> Vec<f32>
     out
 }
 
-/// The web's path: the piece loaded and played through the worker, then `quanta` quanta.
-fn web(packed: &[u8], rate: u32, channels: usize, quanta_: usize) -> Vec<f32> {
+/// A worker with the piece `id` loaded as piece 7, and a worklet with every level at 1.
+fn web(id: &str, rate: u32, channels: usize) -> (Worker, Worklet) {
     let mut worker = Worker::new(rate, 32.0);
-    let mut worklet = Worklet::new(rate, channels, 32.0, room(16384)).expect("a worklet");
+    let mut worklet = Worklet::new(rate, channels, 32.0).expect("a worklet");
     levels(&mut worklet);
-    load(&mut worker, 7, packed);
-    streams(&mut worker, &[play(0, 7, 0.0)]);
-    assert_eq!(deliver(&mut worker, &mut worklet), Vec::<String>::new());
-    assert_eq!(worklet.tunes().pieces(), 1);
-    quanta(&mut worker, &mut worklet, quanta_)
+    load(&mut worker, 7, &packed(id));
+    (worker, worklet)
+}
+
+/// Commands into the worker, and all that it does of them sent.
+fn ask(worker: &mut Worker, worklet: &mut Worklet, commands: &[StreamCommand]) {
+    streams(worker, commands);
+    assert_eq!(deliver(worker, worklet), Vec::<String>::new());
+}
+
+const STOP: StreamCommand = StreamCommand::Stop { slot: 0, fade: 0.0 };
+const MONO: StreamCommand = StreamCommand::Set {
+    slot: 0,
+    control: 0,
+    value: 1.0,
+};
+
+/// The worker's steps until it is idle: each message it has, in a word or two.
+fn told(worker: &mut Worker) -> Vec<String> {
+    let mut told = Vec::new();
+    loop {
+        match worker.step(NOW) {
+            Action::Idle => return told,
+            Action::Worked => {}
+            Action::Line(line) => told.push(line),
+            Action::Music => {
+                match worker.music().next().expect("a message") {
+                    Out::Tune { tune, .. } => told.push(format!("tune {tune}")),
+                    Out::Batch { tune, .. } => {
+                        let batch = format!("batches of {tune}");
+                        if told.last() != Some(&batch) {
+                            told.push(batch);
+                        }
+                    }
+                    Out::Words(words) => {
+                        wire::read_streams(words, |command| told.push(format!("{command:?}")));
+                    }
+                    Out::Started { slot, piece, .. } => {
+                        told.push(format!("piece {piece} began in slot {slot}"));
+                    }
+                }
+                worker.music_sent();
+            }
+            other => panic!("{other:?}"),
+        }
+    }
 }
 
 fn hash(samples: &[f32]) -> u64 {
@@ -225,16 +270,19 @@ fn hash(samples: &[f32]) -> u64 {
 
 #[test]
 fn the_web_plays_a_piece_as_the_desktop_mixes_it_to_the_bit() {
-    // The fixture past its loop's turn (it is ten seconds), and the Vorspiel's first second.
-    for (id, rate, channels, seconds) in [
-        ("fixture", 48000, 2, 12),
-        ("fixture", 44100, 6, 2),
-        ("rheingold_vorspiel", 96000, 2, 1),
+    // The fixture past its loop's turn (it is ten seconds), and the Vorspiel's first second, in mono.
+    for (id, mono, rate, channels, seconds) in [
+        ("fixture", false, 48000, 2, 12),
+        ("fixture", false, 44100, 6, 2),
+        ("rheingold_vorspiel", true, 96000, 2, 1),
     ] {
-        let packed = packed(id);
         let count = (seconds * rate as usize).div_ceil(QUANTUM);
-        let desktop = desktop(&packed, rate, channels, count);
-        let web = web(&packed, rate, channels, count);
+        let desktop = desktop(&packed(id), mono, (rate, channels), count);
+        let (mut worker, mut worklet) = web(id, rate, channels);
+        let play = play(0, 7, 0.0);
+        let commands = if mono { vec![play, MONO] } else { vec![play] };
+        ask(&mut worker, &mut worklet, &commands);
+        let web = quanta(&mut worker, &mut worklet, count);
         assert!(desktop.iter().any(|&x| x != 0.0), "{id}: silent");
         let unequal = desktop
             .iter()
@@ -242,313 +290,205 @@ fn the_web_plays_a_piece_as_the_desktop_mixes_it_to_the_bit() {
             .position(|(a, b)| a.to_bits() != b.to_bits());
         assert_eq!(unequal, None, "{id} at {rate} Hz, {channels} channels");
         assert_eq!(hash(&desktop), hash(&web));
+        assert_eq!(worklet.tunes().dry(), (0, 0));
     }
 }
 
 #[test]
-fn a_play_waits_for_its_piece_and_a_stop_takes_what_waits_with_it() {
-    let packed = packed("fixture");
-    let mut worker = Worker::new(48000, 32.0);
-    load(&mut worker, 3, &packed);
+fn a_play_goes_once_its_lead_is_made_and_what_follows_it_behind_it() {
+    let (mut worker, _) = web("fixture", 48000, 2);
     let gain = StreamCommand::Gain {
         slot: 0,
         gain: 0.5,
         over: 1.0,
     };
-    let mono = StreamCommand::Set {
-        slot: 1,
-        control: 0,
-        value: 1.0,
-    };
-    // Slot 0's play waits for the build, and its gain behind it; slot 1's set goes at once.
-    streams(&mut worker, &[play(0, 3, 0.0), gain.clone(), mono.clone()]);
-    assert_eq!(worker.music().next(), Some(&Out::Words(words(&[mono]))));
-    worker.music_sent();
-    let mut sent = Vec::new();
-    loop {
-        match worker.step() {
-            Action::Idle => break,
-            Action::Music => {
-                sent.push(match worker.music().next().expect("a message") {
-                    Out::Piece { piece, .. } => format!("piece {piece}"),
-                    Out::Words(w) => format!("{} words", w.len()),
-                });
-                worker.music_sent();
-            }
-            Action::Worked => {}
-            other => panic!("{other:?}"),
-        }
-    }
+    // Slot 1 is stopped at once; a control is the stream's own.
+    let stop = StreamCommand::Stop { slot: 1, fade: 0.0 };
+    streams(
+        &mut worker,
+        &[play(0, 7, 0.0), MONO, gain.clone(), stop.clone()],
+    );
     assert_eq!(
-        sent,
+        told(&mut worker),
         [
-            "piece 3",
-            &format!("{} words", words(&[play(0, 3, 0.0), gain]).len())
+            format!("{stop:?}"),
+            "tune 1".into(),
+            "batches of 1".into(),
+            format!("{:?}", play(0, 1, 0.0)),
+            "piece 7 began in slot 0".into(),
+            format!("{gain:?}"),
         ]
     );
-
-    // Loaded again (another content), played, and stopped before it is built: the play is
-    // never heard; only the stop goes, ahead of the piece.
-    load(&mut worker, 3, &packed);
-    let stop = StreamCommand::Stop { slot: 0, fade: 2.0 };
-    streams(&mut worker, &[play(0, 3, 0.0), stop.clone()]);
-    assert_eq!(worker.music().next(), Some(&Out::Words(words(&[stop]))));
-    worker.music_sent();
-    // A play of a piece never loaded is dropped with a line.
     streams(&mut worker, &[play(2, 99, 0.0)]);
-    let mut lines = Vec::new();
-    loop {
-        match worker.step() {
+    assert_eq!(
+        told(&mut worker),
+        ["piece 99 is not there to play: not played"]
+    );
+}
+
+#[test]
+fn a_play_that_never_began_is_not_heard_when_its_slot_is_stopped_or_plays_another() {
+    // Stopped before its piece is built: only the stop goes.
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    streams(&mut worker, &[play(0, 7, 0.0), STOP]);
+    assert_eq!(told(&mut worker), [format!("{STOP:?}")]);
+    // Replaced, or stopped, while its lead is made: the worklet lets go of its ring.
+    for (then, rings) in [(play(0, 7, 0.0), 1), (STOP, 0)] {
+        streams(&mut worker, &[play(0, 7, 0.0)]);
+        for _ in 0..10 {
+            match worker.step(NOW) {
+                Action::Music => music(&mut worker, &mut worklet),
+                other => assert_eq!(other, Action::Worked),
+            }
+        }
+        ask(&mut worker, &mut worklet, &[then]);
+        assert_eq!(worklet.tunes().rings(), rings);
+        worklet.process(QUANTUM);
+        assert_eq!(worklet.mixer().streams(), rings);
+        ask(&mut worker, &mut worklet, &[STOP]);
+        quanta(&mut worker, &mut worklet, 2);
+    }
+}
+
+#[test]
+fn the_page_hears_how_late_a_piece_began() {
+    let (mut worker, _) = web("fixture", 48000, 2);
+    streams(&mut worker, &[play(0, 7, 0.0)]);
+    let mut late = None;
+    // Every step takes 10 ms: its build, and a batch each for the lead.
+    for step in 1.. {
+        match worker.step(Duration::from_millis(10 * step)) {
             Action::Idle => break,
-            Action::Line(line) => lines.push(line),
             Action::Music => {
-                assert!(matches!(
-                    worker.music().next(),
-                    Some(Out::Piece { piece: 3, .. })
-                ));
+                if let Some(&Out::Started { late: l, .. }) = worker.music().next() {
+                    late = Some((l, step));
+                }
                 worker.music_sent();
             }
             _ => {}
         }
     }
-    assert_eq!(lines, ["piece 99 is not there to play: not played"]);
+    let (late, step) = late.expect("it began");
+    // It is told two steps after the last batch: the batch, then the play, go first.
+    assert!(
+        (late - 0.01 * (step - 3) as f32).abs() < 0.011,
+        "{late} {step}"
+    );
+    let (lead, batch) = depth(48000);
+    assert!(late > 0.02 * (lead / batch - 1) as f32, "{late}");
+}
+
+#[test]
+fn a_stop_is_heard_at_once_whatever_is_rendered_ahead() {
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
+    let before = quanta(&mut worker, &mut worklet, 40);
+    assert!(before[before.len() - 256..].iter().any(|&x| x != 0.0));
+    ask(&mut worker, &mut worklet, &[STOP]);
+    // What the limiter looks ahead, and the mixer's shortest fade.
+    let after = quanta(&mut worker, &mut worklet, 20);
+    assert!(after[after.len() / 2..].iter().all(|&x| x == 0.0));
+}
+
+#[test]
+fn a_worker_that_falls_behind_is_silence_and_the_music_goes_on_from_there() {
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
+    let reference = desktop(&packed("fixture"), false, (48000, 2), 800);
+    // The worker does nothing for a second and a half.
+    let mut heard = Vec::new();
+    for _ in 0..48000 * 3 / 2 / QUANTUM {
+        worklet.process(QUANTUM);
+        let out = worklet.out();
+        heard.extend((0..QUANTUM).flat_map(|f| [out[f], out[QUANTUM + f]]));
+    }
+    let (blocks, frames) = worklet.tunes().dry();
+    assert_eq!(frames, blocks * QUANTUM as u64);
+    // The lead was heard (its last part of a quantum waits), then nothing.
+    let (lead, batch) = depth(48000);
+    let whole = (lead / batch * batch) / QUANTUM;
+    assert_eq!(blocks as usize, 48000 * 3 / 2 / QUANTUM - whole);
+    let late = worklet.mixer().latency() as usize;
+    let first = 2 * whole * QUANTUM;
+    assert_eq!(heard[..first], reference[..first]);
+    // The worker comes back: the music goes on where it was.
+    news(&mut worker, &mut worklet);
+    assert_eq!(deliver(&mut worker, &mut worklet), Vec::<String>::new());
+    let on = quanta(&mut worker, &mut worklet, 100);
+    let same = on.len() - 2 * late;
+    assert_eq!(on[2 * late..], reference[first + 2 * late..][..same]);
 }
 
 #[test]
 fn the_worklet_allocates_nothing_in_process_while_streams_come_and_go() {
-    let packed = packed("fixture");
-    let mut worker = Worker::new(48000, 32.0);
-    let mut worklet = Worklet::new(48000, 2, 32.0, room(16384)).expect("a worklet");
-    levels(&mut worklet);
-    load(&mut worker, 1, &packed);
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
     let (mut in_process, mut freed_in_process) = (0, 0);
-    let mut run = |worker: &mut Worker, worklet: &mut Worklet, count: usize| {
-        for _ in 0..count {
+    // Started; replaced over a fade; a third while both places are taken (it waits); its gain
+    // ramped; stopped; started again; stopped at once.
+    for command in [
+        play(0, 7, 0.0),
+        play(0, 7, 1.0),
+        play(0, 7, 0.5),
+        StreamCommand::Gain {
+            slot: 0,
+            gain: 0.25,
+            over: 0.5,
+        },
+        StreamCommand::Stop { slot: 0, fade: 0.2 },
+        play(0, 7, 0.0),
+        STOP,
+    ] {
+        ask(&mut worker, &mut worklet, &[command]);
+        for _ in 0..200 {
             let (before, frees) = (counting::allocations(), counting::frees());
             worklet.process(QUANTUM);
             in_process += counting::allocations() - before;
             freed_in_process += counting::frees() - frees;
-            news(worker, worklet);
+            news(&mut worker, &mut worklet);
+            deliver(&mut worker, &mut worklet);
         }
-    };
-    // Started; replaced over a fade; a third while both places are taken (it waits); its gain
-    // ramped; stopped; started again (from the idle ones); stopped at once.
-    for commands in [
-        vec![play(0, 1, 0.0)],
-        vec![play(0, 1, 1.0)],
-        vec![play(0, 1, 0.5)],
-        vec![StreamCommand::Gain {
-            slot: 0,
-            gain: 0.25,
-            over: 0.5,
-        }],
-        vec![StreamCommand::Stop { slot: 0, fade: 0.2 }],
-        vec![play(0, 1, 0.0)],
-        vec![StreamCommand::Stop { slot: 0, fade: 0.0 }],
-    ] {
-        streams(&mut worker, &commands);
-        deliver(&mut worker, &mut worklet);
-        run(&mut worker, &mut worklet, 200);
     }
     assert_eq!(in_process, 0, "allocations in process()");
     assert_eq!(freed_in_process, 0, "frees in process()");
     assert_eq!(worklet.mixer().streams(), 0);
-    // Three were made; the fourth play took one of them back.
-    assert_eq!(worklet.tunes().streams(), 3);
+    assert_eq!(worklet.tunes().dry(), (0, 0));
+    // The rings of those that left go with the next message.
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
+    assert_eq!(worklet.tunes().rings(), 1);
 }
 
 #[test]
-fn a_piece_played_again_is_started_in_place_and_a_forgotten_one_is_freed_with_its_stream() {
-    let packed = packed("fixture");
-    let mut worker = Worker::new(48000, 32.0);
-    let mut worklet = Worklet::new(48000, 2, 32.0, room(16384)).expect("a worklet");
-    levels(&mut worklet);
-    load(&mut worker, 1, &packed);
-    streams(&mut worker, &[play(0, 1, 0.0)]);
-    deliver(&mut worker, &mut worklet);
-    let first = quanta(&mut worker, &mut worklet, 100);
-    streams(&mut worker, &[StreamCommand::Stop { slot: 0, fade: 0.0 }]);
-    deliver(&mut worker, &mut worklet);
-    quanta(&mut worker, &mut worklet, 10);
-    let used = worklet.tunes().used();
-
-    // Played again: the same stream, from its start, with no allocation.
-    streams(&mut worker, &[play(0, 1, 0.0)]);
-    assert_eq!(worker.step(), Action::Music);
-    let before = counting::allocations();
-    music(&mut worker, &mut worklet);
-    assert_eq!(
-        counting::allocations(),
-        before,
-        "allocations in the worklet's handler"
+fn a_piece_forgotten_while_it_sounds_sounds_on() {
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    ask(&mut worker, &mut worklet, &[play(0, 7, 0.0)]);
+    ask(
+        &mut worker,
+        &mut worklet,
+        &[StreamCommand::Forget { piece: 7 }],
     );
-    assert_eq!(worklet.tunes().streams(), 1);
-    assert_eq!(worklet.tunes().used(), used);
-    let again = quanta(&mut worker, &mut worklet, 100);
-    assert_eq!(hash(&first), hash(&again), "from its start, as it was");
-
-    // Forgotten while it sounds: its bytes stay counted while the stream holds them.
-    streams(&mut worker, &[StreamCommand::Forget { piece: 1 }]);
-    deliver(&mut worker, &mut worklet);
-    assert_eq!(worklet.tunes().pieces(), 0);
-    assert_eq!(worklet.tunes().used(), used);
-    assert!(
-        quanta(&mut worker, &mut worklet, 10)
-            .iter()
-            .any(|&x| x != 0.0)
-    );
-    // A play of it now is never sent, and a line in the worker's log.
-    streams(&mut worker, &[play(1, 1, 0.0)]);
+    let sound = quanta(&mut worker, &mut worklet, 800);
+    let reference = desktop(&packed("fixture"), false, (48000, 2), 800);
+    assert_eq!(hash(&sound), hash(&reference));
+    streams(&mut worker, &[play(1, 7, 0.0)]);
     let lines = deliver(&mut worker, &mut worklet);
-    assert_eq!(lines, ["piece 1 is not there to play: not played"]);
-    streams(&mut worker, &[StreamCommand::Stop { slot: 0, fade: 0.0 }]);
-    deliver(&mut worker, &mut worklet);
-    quanta(&mut worker, &mut worklet, 10);
-    // Loaded again under another number: a stream of the new one is not the idle one of the
-    // old one, which holds the old bytes until it is dropped for room.
-    load(&mut worker, 2, &packed);
-    streams(&mut worker, &[play(0, 2, 0.0)]);
-    assert_eq!(deliver(&mut worker, &mut worklet), Vec::<String>::new());
-    assert_eq!(worklet.tunes().pieces(), 1);
-    assert_eq!(worklet.tunes().streams(), 2);
-    assert_eq!(worklet.tunes().used(), 2 * used);
+    assert_eq!(lines, ["piece 7 is not there to play: not played"]);
 }
 
 #[test]
-fn idle_streams_and_pieces_let_go_of_are_dropped_when_their_room_is_wanted() {
-    let packed = packed("fixture");
-    let mut worker = Worker::new(48000, 32.0);
-    // Room for two pieces and one stream.
-    let len = TimedScore::build(&packed, 48000, Quality::Auto)
-        .expect("it builds")
-        .bytes()
-        .len();
-    let mut probe = Worker::new(48000, 32.0);
-    load(&mut probe, 0, &packed);
-    while probe.music().next().is_none() {
-        probe.step();
+fn a_stream_with_no_room_is_silence_and_a_line_not_a_trap() {
+    let (mut worker, mut worklet) = web("fixture", 48000, 2);
+    for tune in 0..RINGS as u32 {
+        assert!(worklet.tune(1000 + tune, true));
     }
-    let Some(Out::Piece { need, .. }) = probe.music().next() else {
-        panic!("a piece");
-    };
-    let one = need + (64 << 10);
-    let mut worklet = Worklet::new(48000, 2, 32.0, 2 * len + one).expect("a worklet");
-    levels(&mut worklet);
-    load(&mut worker, 1, &packed);
-    streams(&mut worker, &[play(0, 1, 0.0)]);
-    deliver(&mut worker, &mut worklet);
-    quanta(&mut worker, &mut worklet, 4);
-    streams(&mut worker, &[StreamCommand::Stop { slot: 0, fade: 0.0 }]);
-    deliver(&mut worker, &mut worklet);
-    quanta(&mut worker, &mut worklet, 4);
-    assert_eq!(worklet.tunes().used(), len + one);
-    // Another piece, and a stream of it: the idle stream of the first is dropped for it.
-    load(&mut worker, 2, &packed);
-    streams(&mut worker, &[play(0, 2, 0.0)]);
-    assert_eq!(deliver(&mut worker, &mut worklet), Vec::<String>::new());
-    assert_eq!(worklet.tunes().streams(), 1);
-    assert_eq!(worklet.tunes().used(), 2 * len + one);
-    assert!(
-        quanta(&mut worker, &mut worklet, 10)
-            .iter()
-            .any(|&x| x != 0.0)
-    );
-}
-
-#[test]
-fn a_piece_or_a_stream_with_no_room_is_silence_and_a_line_not_a_trap() {
-    let packed = packed("fixture");
-    let timed = TimedScore::build(&packed, 48000, Quality::Auto).expect("it builds");
-    let len = timed.bytes().len();
-    // Room for the piece and not for a stream of it.
-    let mut worker = Worker::new(48000, 32.0);
-    let mut worklet = Worklet::new(48000, 2, 32.0, len + 1000).expect("a worklet");
-    levels(&mut worklet);
-    load(&mut worker, 4, &packed);
-    streams(&mut worker, &[play(0, 4, 0.0)]);
-    deliver(&mut worker, &mut worklet);
-    assert_eq!(worklet.tunes().pieces(), 1);
-    assert_eq!(worklet.tunes().streams(), 0);
-    assert!(
-        quanta(&mut worker, &mut worklet, 10)
-            .iter()
-            .all(|&x| x == 0.0)
-    );
-    let lines = deliver(&mut worker, &mut worklet);
-    assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(lines[0].starts_with("piece 4 is silent"), "{lines:?}");
-    // No room for the piece itself.
-    let mut worklet = Worklet::new(48000, 2, 32.0, len - 1).expect("a worklet");
-    load(&mut worker, 5, &packed);
-    deliver(&mut worker, &mut worklet);
-    assert_eq!(worklet.tunes().pieces(), 0);
-    assert_eq!(worklet.news(), [Heard::Silent as u32, 5]);
-}
-
-#[test]
-fn the_shipped_pieces_streams_fit_the_room_at_every_rate() {
-    for (id, packed) in pieces() {
-        // Auto at every rate; Max, the largest pool (every section's players, #2451), up to
-        // 96 kHz (`STREAM_ROOM`).
-        let auto =
-            [8000, 44100, 48000, 96000, 192_000, 384_000, 768_000].map(|r| (r, Quality::Auto));
-        let max = [8000, 44100, 48000, 96000].map(|r| (r, Quality::MAX));
-        for (rate, quality) in auto.into_iter().chain(max) {
-            let timed = TimedScore::build(packed, rate, quality).expect("it builds");
-            let (stream, need) = counting::measure(|| MusicStream::new(timed).expect("a stream"));
-            drop(stream);
-            // Natively (pointers of 8 bytes) a stream is at least as large as in wasm.
-            assert!(
-                need + (64 << 10) <= STREAM_ROOM / 3,
-                "{id} at {rate} Hz, {quality:?}: {need} bytes"
-            );
-        }
-    }
-}
-
-/// The owner, 2026-12-02: on a page the music is never silent for want of room. Every tier
-/// asked for (Max too) plays the highest tier whose stream fits a third of the room, at the
-/// usual rates, for the shipped pieces; one that had to come down says so in a line.
-#[test]
-fn every_quality_asked_for_plays_on_the_web() {
-    let qualities = [
-        Quality::Auto,
-        Quality::Tier(0),
-        Quality::Tier(1),
-        Quality::Tier(2),
-        Quality::MAX,
-    ];
-    for (id, packed) in pieces() {
-        for rate in [44100, 48000, 96000, 192_000] {
-            for quality in qualities {
-                let mut worker = Worker::new(rate, 32.0);
-                let mut worklet = Worklet::new(rate, 2, 32.0, room(16384)).expect("a worklet");
-                levels(&mut worklet);
-                load_at(&mut worker, 7, packed, quality);
-                streams(&mut worker, &[play(0, 7, 0.0)]);
-                let lines = deliver(&mut worker, &mut worklet);
-                assert!(
-                    lines
-                        .iter()
-                        .all(|line| line.contains("to fit the page's memory")),
-                    "{id} at {rate} Hz, {quality:?}: {lines:?}"
-                );
-                quanta(&mut worker, &mut worklet, 4);
-                let what = format!("{id} at {rate} Hz, {quality:?}");
-                assert_eq!(worklet.tunes().streams(), 1, "{what}: silent");
-            }
-        }
-    }
-    // Max at the highest rate is more than the room holds: it comes down a tier or more, and
-    // plays.
-    let packed = packed("wagner_death");
-    let mut worker = Worker::new(768_000, 32.0);
-    let mut worklet = Worklet::new(768_000, 2, 32.0, room(16384)).expect("a worklet");
-    levels(&mut worklet);
-    load_at(&mut worker, 7, &packed, Quality::MAX);
     streams(&mut worker, &[play(0, 7, 0.0)]);
+    deliver(&mut worker, &mut worklet);
+    assert_eq!(worklet.news(), [Heard::Silent as u32, 1]);
+    news(&mut worker, &mut worklet);
     let lines = deliver(&mut worker, &mut worklet);
-    assert!(!lines.is_empty(), "it came down");
-    quanta(&mut worker, &mut worklet, 4);
-    assert_eq!(worklet.tunes().streams(), 1);
+    assert_eq!(
+        lines,
+        ["a piece is silent: the worklet has no room for its stream"]
+    );
+    worklet.process(QUANTUM);
+    assert_eq!(worklet.mixer().streams(), 0);
 }
