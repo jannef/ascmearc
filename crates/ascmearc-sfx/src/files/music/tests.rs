@@ -562,7 +562,7 @@ fn every_limit_is_held_to_its_range() {
         ),
         (
             "music_kib = 32768",
-            "music_kib = 24576\ntempo = 1",
+            "music_kib = 32768\ntempo = 1",
             "unknown field",
         ),
         ("music_kib = 32768", "", "missing field `music_kib`"),
