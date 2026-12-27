@@ -3,7 +3,7 @@
     octave.py FOLDER OUT      FOLDER: curves, scores, sound, split.csv of a material; OUT: the same with the wrong notes' keys corrected in curves and scores, `octave.csv` with every change
 
 A held note is doubtful where the partials between the multiples of its label are nearly as strong as those on them (it was read too high), or where the odd multiples are missing (read too low).
-Its key is then the highest one of which every strong partial is a multiple. Where there is none, or it lies no whole octaves away (then the curve is broken), the curve is silenced and the note leaves the score: no lesson.
+Its key is then the highest one of which every strong partial is a multiple. Where there is none, or it lies no whole octaves away (then the curve is broken), the note is silenced, in the curves and the sound, and leaves the score: no lesson.
 """
 
 import csv
@@ -53,11 +53,9 @@ def true_key(power):
 
 def main(folder, out):
     folder, out = Path(folder), Path(out)
-    for what in ("curves", "scores"):
+    for what in ("curves", "scores", "sound"):
         (out / what).mkdir(parents=True, exist_ok=True)
     shutil.copy(folder / "split.csv", out / "split.csv")
-    if not (out / "sound").exists():
-        (out / "sound").symlink_to((folder / "sound").resolve())
     changes, held = [], 0
     for row in csv.DictReader(open(folder / "split.csv")):
         name = row["id"]
@@ -84,15 +82,23 @@ def main(folder, out):
                     (a, b, k, *_), (c, d, m, *_) = score["notes"][i], score["notes"][j]
                     if b - a < LONG and max(a, c) - min(b, d) < 0.03 and abs(k - m) <= 1:
                         shift[i] = shift[j]
+        loud = np.array(sound) if None in shift.values() else None
         for j, by in shift.items():
             a, b = (int(round(100 * t)) for t in score["notes"][j][:2])
             key[a:b] = key[a:b] + by if by is not None else np.nan
             if by is None:
                 data["level"] = data["level"].copy()
                 data["level"][a:b] = -99
+                loud[a * RATE // 100 : b * RATE // 100] = 0
             else:
                 score["notes"][j][2] += by
         score["notes"] = [n for j, n in enumerate(score["notes"]) if shift.get(j, 0) is not None]
+        link = out / "sound" / f"{name}.npy"
+        link.unlink(missing_ok=True)
+        if loud is None:
+            link.symlink_to((folder / "sound" / f"{name}.npy").resolve())
+        else:
+            np.save(link, loud)
         data["key"] = key.astype(data["key"].dtype)
         np.savez(out / "curves" / f"{name}.npz", **data)
         (out / "scores" / f"{name}.json").write_text(json.dumps(score))

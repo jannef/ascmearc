@@ -897,7 +897,7 @@ Said wrongly at first: that four bassoon notes were read an octave off. Those fo
 | horn, trumpet, trombones, tuba: single notes | 2,488 | 78 | 58 | 20 |
 | all music takes, winds and brass | 6,539 | 0 | | |
 
-*By instrument*, put right and left out: flute 91 and 6, piccolo 4 and 0, oboe 8 and 4, bassoon 20 and 11, horn 10 and 10, trumpet 16 and 0, trombones 20 and 6, tuba 12 and 4. Left out is a note whose label is broken by something else than whole octaves, or has no key that fits.
+*By instrument*, put right and left out: flute 91 and 6, piccolo 4 and 0, oboe 8 and 4, bassoon 20 and 11, horn 10 and 10, trumpet 16 and 0, trombones 20 and 6, tuba 12 and 4. Left out is a note whose label is broken by something else than whole octaves, or has no key that fits; from 16:02 on it is silent in the lessons' sound too, so that no sound network learns a tone nobody asked for (`octave.py`).
 
 *The proof beside the test itself* is the takes that climb by half-tones: leaps of ten half-tones and more between neighbours fall from 10 to 7 (winds), 3 to 0 (clarinet), 16 to 5 (brass), and the steps of one half-tone grow (245 to 250, 32 to 35, 369 to 378). The leaps that stay were not looked at one by one: some takes have real ones.
 
@@ -936,7 +936,7 @@ So its sound is ready and its performer isn't. The sound network waits with the 
 
 *Borrowed performers* (set at 15:41, before the count): the bassoon's lines by the clarinet's performer moved up 19 half-tones, else by the horn's moved up 2; the same count and marks as the bassoon's own. If one passes, the bassoon takes it and gets no lessons from the others' music.
 
-## Picked in stretches: every eight notes instead of once a breath (27.12, 15:57; `stretch.py`)
+## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
 
 *Why.* The bassoon's lines by the clarinet's performer, moved up 19 half-tones, miss their bar too: 43 wrong of 27,419 longer notes, 1.6 in a thousand (0.7 asked; its own 5.7). In both the wrong notes gather in long lines without a rest: of the first ten notes of a breath 0.5 in a thousand are wrong (its own 2.4), of all later ones 3.7 (12.5). The truest of four draws is picked once for a whole breath, and in a line of sixty notes every one of the four has a wrong note somewhere.
 
