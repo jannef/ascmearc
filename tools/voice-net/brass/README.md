@@ -909,7 +909,7 @@ Said wrongly at first: that four bassoon notes were read an octave off. Those fo
 
 So its sound is ready and its performer isn't. The sound network waits with the performer for the next teaching.
 
-## The second teaching: bars, written before its first step (27.12, 15:47)
+## The second teaching: bars, written before its first step (27.12, 15:45)
 
 *What is taught.* First the performers, winds and brass, three seeds each, by the recipe of the first (`straight`, half of the lessons made lines, begun from the same earlier performer), with three changes: the corrected labels, the breaths with an unplayed note left out (`teach.unplayed`), and made lines cut from these lessons. Then the sound networks of flute, bassoon and oboe, one seed each, the same recipe on the corrected labels; the other five only if those three get better.
 
@@ -935,4 +935,19 @@ So its sound is ready and its performer isn't. The sound network waits with the 
 | Bassoon: noise under the partials, 1.2 to 3 kHz, over 350 Hz, soft: within 3 dB of the player's 32 | all takes with high notes, most of them learned | ± 1 dB, guessed; learned takes flatter it |
 
 *Borrowed performers* (set at 15:41, before the count): the bassoon's lines by the clarinet's performer moved up 19 half-tones, else by the horn's moved up 2; the same count and marks as the bassoon's own. If one passes, the bassoon takes it and gets no lessons from the others' music.
+
+## Picked in stretches: every eight notes instead of once a breath (27.12, 15:57; `stretch.py`)
+
+*Why.* The bassoon's lines by the clarinet's performer, moved up 19 half-tones, miss their bar too: 43 wrong of 27,419 longer notes, 1.6 in a thousand (0.7 asked; its own 5.7). In both the wrong notes gather in long lines without a rest: of the first ten notes of a breath 0.5 in a thousand are wrong (its own 2.4), of all later ones 3.7 (12.5). The truest of four draws is picked once for a whole breath, and in a line of sixty notes every one of the four has a wrong note somewhere.
+
+*What.* The four are picked anew after every eight notes, at the beginning of the ninth, and all four go on from the one that was picked, with its memory. The work is the same. With one stretch for the whole breath the old curves come out bit for bit. Eight was set before any count, and no other number is tried.
+
+*Who it is judged on*: bassoon (own and borrowed performer), clarinet, flute, oboe, horn, the violins, cellos and basses. The singers stay as they are. **Written before any of them has been counted**; it becomes the one way for all of these if every point holds, and the pick over a whole breath goes:
+
+1. *Fewer wrong notes*: longer notes over a half-tone off or silent, five sets, not more for anyone, and fewer for all together. Violins: the quick notes of the Ride within 50 cents, by the written note's middle in the curves, four sets of both parts; not fewer, told beside the 85 % that were asked. (Most of the Ride's misses have another cause, found earlier: the lessons' quick notes slide. So this need not mend it.)
+2. *What they do well stays*: in our own lines, only breaths of more than eight notes: slide, swing, depth of vibrato, tremble, leaning before a step, level at a join, length of short notes. The middle of each no farther from the old way's than two sets of the old way lie apart, or 5 % of it, whichever is more. Marks within 0.5 dB of the old way's; the gap between repeated notes within 0.5 dB.
+3. *No seam*: at the beginning of every ninth note the bend in pitch (less the written step), loudness and brightness from one 20 ms step to the next, against the other notes of the same draws and against the same notes drawn the old way: the middle and the upper tenth within 10 %, or within what chance does by resampling the breaths.
+4. *The first sound*: how much of a breath must be drawn before its first note may sound, old and new, by our pieces' breaths; the game's own time is measured in the game.
+
+The kept songs decide nothing here: their breaths have eight notes or few more, and come out nearly as before.
 

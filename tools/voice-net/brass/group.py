@@ -15,6 +15,7 @@ The sound is then mixed at the loudness our scores ask for. A rest is silent: th
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -53,6 +54,8 @@ def loudest(notes, x):
 
 def unheard(notes, x):
     """What the notes that hardly sound count when the truest draw is picked: an octave each. A pitch nobody hears would else be as true as any."""
+    if os.environ.get("NO_SILENCE"):  # to judge whether a performer needs this
+        return 0.0
     return 12.0 * int((loudest(notes, x) < SOFTEST).sum())
 
 
@@ -63,6 +66,7 @@ def play(ask):
     import voice as instrument
     import breath
     from between import frames
+    import stretch
     from judge import open_net, perform
     from phrases import SINGERS, STEP, Phrase, breaths, knows
     from section import placed
@@ -98,7 +102,11 @@ def play(ask):
             told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), ask.kind, "normal")
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, ask.tell or (DYNAMIC if ask.plain else TELL.get(ask.kind, DYNAMIC))), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
-            got = min(perform(net, [p] * ask.draws, 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
+            chance = 10000 * ask.seed + 1000 * k + j
+            if ask.stretch:
+                got = stretch.sing(net, p, ask.draws, chance, who, ask.stretch, lambda some, y: breath.stray(some, y) + unheard(some, y))
+            else:
+                got = min(perform(net, [p] * ask.draws, chance, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
             low.extend(loudest(own, got))
             got = frames(teach.whole(told, got))
             a = int(round(first))
@@ -196,6 +204,7 @@ if __name__ == "__main__":
         ask.add_argument("notes", nargs="+")
         ask.add_argument("--seed", type=int, default=1)
         ask.add_argument("--draws", type=int, default=4, help="the truest of so many is played, as in the game")
+        ask.add_argument("--stretch", type=int, default=0, help="picked anew every so many notes (`stretch.py`); 0: once a breath")
         ask.add_argument("--free", type=float, default=FREE)
         ask.add_argument("--plain", action="store_true", help="told the marks as they are, without `TELL`")
         ask.add_argument("--tell", type=lambda x: [float(v) for v in x.split(",")], help="five numbers in `TELL`'s place: --tell=-9,-6,0,10,13")
