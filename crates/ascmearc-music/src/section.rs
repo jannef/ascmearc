@@ -248,7 +248,7 @@ mod tests {
         let written = [(0.0, 0.5), (0.5, 1.0), (1.2, 1.3), (6.3, 8.0)].map(|(a, b)| note(a, b));
         let mut by = [[0.0_f32; 4]; 2000];
         for (seed, by) in by.iter_mut().enumerate() {
-            let mut told = written.clone();
+            let mut told = written;
             uneven(&mut told, [0.03, 0.005], seed as u64);
             assert_eq!(told[0].note.off, told[1].note.on);
             assert_eq!((told[1].note.off, told[3].note.off), (1.0, 8.0));
@@ -267,7 +267,7 @@ mod tests {
             (0.5..0.7).contains(&near) && far.abs() < 0.1,
             "{near} {far}"
         );
-        let mut told = written.clone();
+        let mut told = written;
         uneven(&mut told, [0.0; 2], 7);
         assert_eq!(told, written);
     }
