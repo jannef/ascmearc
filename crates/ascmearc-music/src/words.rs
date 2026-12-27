@@ -416,6 +416,8 @@ pub(crate) struct Sung {
 pub(crate) enum Mouth<'a> {
     /// No one: its patch has no singer.
     None,
+    /// An instrument in a singer's place: its line is played without the words.
+    Instrument,
     Singer(&'a Singer),
     Network,
 }
@@ -450,6 +452,10 @@ pub(crate) fn lay(
         let channel = score.notes[word.note as usize].channel;
         let singer = match mouths[usize::from(channel)] {
             Mouth::None => return Err(Refusal::NoSinger { channel }),
+            Mouth::Instrument => {
+                first += count;
+                continue;
+            }
             Mouth::Singer(singer) => Some(singer),
             Mouth::Network => None,
         };

@@ -497,12 +497,17 @@ pub fn pack_sung(
         tails.push(tail_us(sound));
         louder[c] = entry.louder.map_or(0, |db| i64::from(db.raw()));
     }
+    let nobody = if playback.wordless {
+        Mouth::Instrument
+    } else {
+        Mouth::None
+    };
     let mouths: Vec<_> = (channels.iter())
         .map(|c| match c.by {
             By::Network(_) => Mouth::Network,
             By::Patch(patch) => (used[usize::from(patch)].layers.iter())
                 .find_map(|layer| layer.singer.as_deref())
-                .map_or(Mouth::None, Mouth::Singer),
+                .map_or(nobody, Mouth::Singer),
         })
         .collect();
     let language = match &playback.language {
