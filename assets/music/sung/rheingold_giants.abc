@@ -104,7 +104,7 @@ z8 | z8 | z8 | z8 | % bar 88
 [Q:1/4=80]z8 | z8 | z8 | z8 | % bar 92
 z8 | z8 | z8 | z8 | % bar 96
 z8 | z8 | z8 | z8 | % bar 100
-[Q:1/4=96 "schnell"]z8 | z8 | z8 | [K:Ab][Q:1/4=92 "Etwas bewegter"]z8 | % bar 104
+[Q:1/4=96 "schnell"]z8 | z8 | z8 | [K:Ab][Q:1/4=100 "Etwas bewegter"]z8 | % bar 104
 z8 | z8 | [Q:"etwas zurueckhaltend"]z8 | z8 | % bar 108
 [Q:1/4=80]z8 | z8 | z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
@@ -400,7 +400,7 @@ z8 | [K:C]z8 | !f!E6 zC | C2 G,2 z4 | % bar 244
 w:  |  | Halt, du | Wil- der! |
 w:  |  | ˈhalt du | ˈvɪl- dər |
 z2 A,4 A,A, | E4 z4 | z4 z2 E,2 | A,6 A,2 | % bar 248
-w: nichts durch Ge- | walt! | Ver- | trä- ge |
+w: nicht’s durch Ge- | walt! | Ver- | trä- ge |
 w: ˈnɪçts dʊrç ɡə- | ˈvalt | fɛr- | ˈtrɛ- ɡə |
 C4 C3C | G,6 G,2 | _B,4 z4 | z8 | % bar 252
 w: schützt mei- nes | Spee- res | Schaft: |  |
@@ -586,7 +586,7 @@ F,4 !accent!F,2 B,,2 | E,8- | E,2 D,2 z4 | z4 D,2 zD, | % bar 180
 w: uns Ar- men | woh- | _ ne: | und ver- |
 w: ʔʊns ˈʔar- mən | ˈvo- | _ nə | ʔʊnt fɛr- |
 _E,4 G,2 _B,D | C4 z4 | z8 | z8 | % bar 184
-w: kehrt nennst du den | Kauf? |  |  |
+w: kehrt nenn’st du den | Kauf? |  |  |
 w: ˈkʰert ˈnɛnst du dɛn | ˈkʰao̯f |  |  |
 z8 | z8 | z8 | z8 | % bar 188
 z8 | z8 | z8 | z8 | % bar 192
@@ -604,7 +604,7 @@ z8 | z8 | z8 | z8 | % bar 220
 z8 | z8 | z8 | z8 | % bar 224
 z8 | z8 | z8 | z8 | % bar 228
 z8 | z2 zC D2 B,2 | E,2 z2 z4 | A,4 B,2 ^G,E, | % bar 232
-w:  | Was dringst du | her? | Kampf kies- ten wir |
+w:  | Was dring’st du | her? | Kampf kies’- ten wir |
 w:  | vas ˈdrɪŋst du | ˈher | ˈkʰampf ˈkʰis- tən vir |
 A,2 z2 z2 zE, | A,2 C2 E,2 F,^G, | A,4 z4 | z8 | % bar 236
 w: nicht, ver- | lan- gen nur un- sern | Lohn. |  |
@@ -695,7 +695,7 @@ z8 | z8 | z8 | z8 | % bar 220
 z8 | z8 | z8 | z8 | % bar 224
 z8 | z8 | z8 | z8 | % bar 228
 z4 C2 CC | F,4 z4 | z8 | z8 | % bar 232
-w: Was soll das | Drohn? |  |  |
+w: Was soll das | Droh’n? |  |  |
 w: vas zɔl das | ˈdron |  |  |
 z8 | z8 | z8 | z8 | % bar 236
 z8 | z8 | z8 | z8 | % bar 240
