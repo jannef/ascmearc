@@ -7,6 +7,7 @@
 //!   the information fields that are not played (`A B D F G H
 //!   N O R W`), symbol lines, and the decorations only for the hand or unknown to the standard;
 //! - a voice that sings and names no `patch`: its tune would be missing where there are no networks;
+//! - a voice that rests from beginning to end: its notes are in another voice, or it is not needed;
 //! - any warning of a score (§4.1: a mod's warning is logged; ours fails here);
 //! - `limits.toml`'s `voices` under the rule of §9.4: the largest peak, plus a quarter,
 //!   rounded up to a multiple of 4;
@@ -44,6 +45,7 @@ use ascmearc_score::abc::ast::{
     Mark, Section,
 };
 use ascmearc_score::abc::{is_standard_decoration, parse};
+use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_sfx::files::music::PerformanceFile;
 use ascmearc_simulation::content::{Content, ContentFiles};
 use ascmearc_synth::cost::UNIT;
@@ -471,6 +473,22 @@ fn refusals(abc: &str, sings: bool) -> Vec<String> {
             other => unreachable!("the check does not know this kind of section: {other:?}"),
         }
     }
+    for tune in tunes(&parsed.file) {
+        // What does not expand is refused where the piece is loaded.
+        let Ok(played) = expand(abc, &parsed.file, Some(tune), &Limits::DEFAULT) else {
+            continue;
+        };
+        for voice in &played.voices {
+            if voice.items.iter().all(|item| item.notes.is_empty()) {
+                out.push(format!(
+                    "{}: the voice {} never sounds: its notes are in another voice, or it is \
+                     not needed",
+                    line(voice.span.start),
+                    voice.id
+                ));
+            }
+        }
+    }
     out
 }
 
@@ -569,6 +587,18 @@ mod tests {
         assert!(found[3].starts_with("7: !upbow! is for the hand"));
         assert!(found[4].starts_with("7: !wobble! is not a decoration"));
         assert!(found[5].starts_with("8: lyrics") || found[5].starts_with("8: an W"));
+    }
+
+    #[test]
+    fn a_voice_that_never_sounds_is_refused() {
+        let abc = "%abc-2.1\nX:1\nT:t\nL:1/4\nM:4/4\nV:Pk\nV:PkR\nK:C\n[V:Pk] CCCC | C4 |\n[V:PkR] z4 | z4 |\n";
+        let found = refusals(abc, false);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert!(found[0].starts_with("7: the voice PkR never sounds"));
+        assert_eq!(
+            refusals(&abc.replace("| z4", "| C4"), false),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

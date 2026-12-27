@@ -78,13 +78,14 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are thirteen beside the fixture, each with its source, its singers, and what plays them today in its
+There are fourteen beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_alberich` | Alberich, Woglinde, Wellgunde, Flosshilde |
+| `rheingold_giants` | Freia, Fricka, Froh, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_gold` | Woglinde, Wellgunde, Flosshilde, Alberich |
 | `rheingold_morning` | Fricka, Wotan |
 | `rheingold_rainbow_bridge` | Donner, Froh |
@@ -284,6 +285,26 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 violas, divided once more; `Vc8a` and `Vc8b` the first and second four cellos.
 
 **Performance.** `rheingold_morning.toml`: the change's seats and levels; it loops whole. The seam from the change is
+in `seams.toml`: nothing is held over it.
+
+## `rheingold_giants.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: Freia runs in, the giants Fasolt and Fafner stamp
+after her with their staves and ask for their wages, and Wotan's spear parts them and the gods; straight on from
+`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices, ten minutes. The orchestra alone;
+the seven who sing are in `sung/rheingold_giants.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 96 to 112: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 110-126).
+
+**Ours:** the tempo values, the changes of tempo where the print has no word, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the morning's: `Br4a` to `Br4d` are the violas in four parts, as `Vc4a` to `Vc4d` the cellos.
+
+**Performance.** `rheingold_giants.toml`: the morning's seats and levels; it loops whole. The seam from the morning is
 in `seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
