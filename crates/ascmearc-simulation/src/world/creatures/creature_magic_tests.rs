@@ -79,11 +79,10 @@ fn a_creature_wearing_mana_affixes_has_more_mana_sooner() {
     wear(&mut worn, id, ("gold_ring", "left_ring"), ("mystic", 5));
     wear(&mut worn, id, ("jade_amulet", "neck"), ("of_clarity", 50));
 
-    // Without them it is as its type makes it: its mana and mind, the normal pace.
-    let def = content.creature(content.creature_id("goblin+wizard").expect("type"));
+    // Without them it is as it was made: its mana and mind, the normal pace.
     let me = &plain.state.actors[&id];
     let stats = me.effective_stats();
-    let base = crate::mana::max_mana(&stats, def.base_mana);
+    let base = crate::mana::max_mana(&stats, me.mana_base);
     assert_eq!(numbers(&plain, id), (base, 100));
     // With them: five more, half again as fast.
     assert_eq!(numbers(&worn, id), (base + 5, 150));

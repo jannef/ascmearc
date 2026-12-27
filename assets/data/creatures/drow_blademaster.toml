@@ -1,5 +1,7 @@
 # The drow (content::drow_roster_tests checks the numbers). A drow sword-dancer with a scimitar in
 # each hand, striking twice in the time another strikes once, both edges dark with venom.
+# Written, not a calling of the drow's: its two blows a turn and its disarm are powers a template
+# does not carry, and nobody else would use them.
 [[creature]]
 id = "drow_blademaster"
 level = 28
