@@ -1091,4 +1091,12 @@ It is taught behind the trombone, by the bars above and one more, **the partials
 **Before anything is taught, from now on:** `lowcut.py` (whose low end is missing) and `slips.py` (labels an octave or a twelfth too low) over the lessons. Once over all in use:
 - *missing low end:* only that horn, the muted horn, and one bassoon player under 60 Hz (key 34 alone; the network gives 20 dB there, so nothing is lost). Low strings, violins, the other winds and brass, and the singers have none; what falls there falls for every player of the kind;
 - *labels:* trombone and bassoon none; trumpet 48 s of 6,572, tuba 29 s of 2,435, the horn as above. The trumpet's and tuba's networks sound at the octave asked all the same (odd partials beside even ones, every key from 60 to 80 and 28 to 52), so they stay; the labels are put right before they are taught again.
-The strings' and singers' labels were not looked at by this.
+The rest of the labels (20:07): singers 0.1 s of 5,656; oboe 5 of 4,432; flute 8 of 4,638; clarinet 44 of 9,710, all at labels 81 to 84, the reader's ceiling; violins 16 of 2,304; low strings 67 of 4,579 and 64 of 1,180. They are put right before the next teaching of each.
+
+*The lowest partials of the others* (20:07), each network from its players' own curves, soft and louder half:
+- *trombone in use:* the first partial 5 to 14 dB weaker than the players' at 34 to 39, 3 to 11 at 40 to 44, within 3 from 45 on. Its recordings hold their low end, so here the lessons are not the cause;
+- *bassoon, taught with the cure:* 0 to 9 dB stronger than the players' at 35 to 44, nowhere missing;
+- *tuba, taught with the cure:* within 5 dB from 27 to 33 and from 35 to 40, 1 to 9 dB stronger at 34, 39, 41 and 42; the second partial up to 9 dB weak at 28, up to 8 at 31 and 32.
+
+The two that are too weak without a fault in the recordings, or beyond it, were taught without `--noise 3`, the two with it are not weak: a guess that the cure helps here too, which the trombone's new sound will show.
+**Its bar for this,** written while it is being taught (some 1,500 steps of 10,000) and before anything of it was heard or measured: at keys 34 to 46, soft and louder half, the first partial at most 6 dB weaker than the players', the second within 6 dB; no first partial over 6 dB under both its neighbours'. If it is only better than today's here and misses the bar, that is told, not called a pass.

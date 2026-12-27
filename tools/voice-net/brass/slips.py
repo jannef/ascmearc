@@ -11,7 +11,7 @@ def slipped(t):
         if (u[a:a + W] >= .5).any() or np.ptp(key[a:a + W]) > 1 or l[a:a + W].min() < l.max() - 30: continue
         s = real[a * H:a * H + m].astype(float) / 32767; f0 = np.median(f[a:a + W])
         if len(s) < m: continue
-        P = np.abs(np.fft.rfft(s * np.hanning(m), 1 << 16)) ** 2; F = np.fft.rfftfreq(1 << 16, 1 / R); p = 10 * np.log10(np.array([P[abs(F - k * f0) < .2 * f0].max() for k in range(1, 13)]) + 1e-9)
+        P = np.abs(np.fft.rfft(s * np.hanning(m), 1 << 16)) ** 2; F = np.fft.rfftfreq(1 << 16, 1 / R); p = 10 * np.log10(np.array([P[abs(F - k * f0) < .2 * f0].max(initial=0) for k in range(1, 13)]) + 1e-9)
         for n in (2, 3):
             many = np.arange(1, 13) % n == 0
             if p[many].max() - p[~many].max() > 30: out.append((a, n, float(np.median(key[a:a + W])))); break
