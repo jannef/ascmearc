@@ -332,7 +332,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["VlS", "Vl1", "Vl2", "Vl2b"]
+voices = ["Vl1", "Vl2", "Vl2b"]
 vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).

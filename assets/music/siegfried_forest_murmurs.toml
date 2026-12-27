@@ -494,7 +494,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["VS", "V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m"]
+voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m"]
 vibrato = 0.6
 
 [play]

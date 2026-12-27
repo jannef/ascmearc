@@ -156,8 +156,8 @@ fn a_passage_goes_over_the_line() {
     }
 }
 
-/// A string player's bow goes over a line, and another begins on one, by a player who counts from the voice's loudest note
-/// and is never quite in time.
+/// A string player's bow goes over a line, and another begins on one, by a player who counts from the
+/// voice's loudest note and is never quite in time.
 #[test]
 fn a_bow_goes_over_the_line() {
     let perf = "[[voice]]\nid = \"1\"\nplayers = 3\n[loop]\nfrom = \"1\"\nrest = \"1/2\"\n";
