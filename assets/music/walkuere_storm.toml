@@ -346,14 +346,14 @@ gm = 47
 id = "Vl1"
 players = 3
 pan = -0.65
-gain = 11.0
+gain = 2.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2"
 players = 3
 pan = -0.35
-gain = 0.0
+gain = -5.5
 gm = 40
 
 [[score.voice]]
@@ -561,10 +561,12 @@ patch = "timpani_roll"
 [[play.voice]]
 id = "Vl1"
 patch = "violins"
+louder = 9.0            # its short repeated notes (README.toml)
 
 [[play.voice]]
 id = "Vl2"
 patch = "violins"
+louder = 5.5            # its short repeated notes (README.toml)
 
 [[play.voice]]
 id = "Br"

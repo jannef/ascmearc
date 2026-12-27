@@ -2,7 +2,9 @@
 
 use ascmearc_synth::Phone;
 
+use ascmearc_score::fixed::Fixed;
 use ascmearc_score::join::Seam;
+use ascmearc_score::perform::file::Spanned;
 use ascmearc_score::score::{Marks, Score};
 use ascmearc_score::time::Time;
 
@@ -861,6 +863,35 @@ fn a_voice_has_one_player() {
     // One that names none is silent there.
     assert_eq!(by_patches(&x), Some(bytes(&x)));
     assert_eq!(by_patches(&sine), None);
+}
+
+/// What a patch falls short of is made up on the patch alone, and is no other than the score's own gain.
+#[test]
+fn only_a_patch_plays_louder() {
+    let packed = |gain: &str, play: &Playback| {
+        let score = score(&format!("{HEAD}CD|"), &format!("{ONE}{gain}\n"));
+        pack(&score, play, &patches(), &PlaybackLimits::DEFAULT).expect("it is packed")
+    };
+    let louder = |mut play: Playback| {
+        let mut entry = play.voice[0].get_ref().clone();
+        entry.louder = Fixed::int(9);
+        play.voice[0] = Spanned::new(0..0, entry);
+        play
+    };
+    let sine = Playback::default().voice("1", "sine");
+    let x = Playback::default().network("1", "x");
+    assert_eq!(
+        packed("gain = 2", &louder(sine.clone())),
+        packed("gain = 11", &sine)
+    );
+    assert_ne!(
+        packed("gain = 2", &louder(sine.clone())),
+        packed("gain = 2", &sine)
+    );
+    assert_eq!(
+        packed("gain = 2", &louder(x.clone())),
+        packed("gain = 2", &x)
+    );
 }
 
 /// What only the networks' voices are told of a hiss is in the piece as the table has it.

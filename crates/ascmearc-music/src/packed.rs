@@ -445,6 +445,7 @@ pub fn pack_sung(
     let mut networks = Networks::default();
     let mut channels = Vec::with_capacity(score.channels.len());
     let mut tails = Vec::with_capacity(score.channels.len());
+    let mut louder = vec![0; score.channels.len()];
     for (c, channel) in score.channels.iter().enumerate() {
         let Some(k) = playback.find(&channel.id) else {
             return Err(Refusal::Unplayed {
@@ -494,6 +495,7 @@ pub fn pack_sung(
             players: channel.players,
         });
         tails.push(tail_us(sound));
+        louder[c] = entry.louder.map_or(0, |db| i64::from(db.raw()));
     }
     let mouths: Vec<_> = (channels.iter())
         .map(|c| match c.by {
@@ -594,7 +596,7 @@ pub fn pack_sung(
         let mut gain = i64::from(channel.gain.raw()) + piece_gain;
         let seed = match channels[usize::from(note.channel)].by {
             By::Patch(patch) => {
-                gain += i64::from(note.gain.raw());
+                gain += i64::from(note.gain.raw()) + louder[usize::from(note.channel)];
                 let sound = used[usize::from(patch)];
                 slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id)
             }
