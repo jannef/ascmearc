@@ -46,3 +46,18 @@ chance = 35
 riders = [
     { status = "transfixed", chance = 100, severity = 1 },
 ]
+# One that has fed for centuries: it drinks twice as deep, and few can look away. In no dungeon's
+# population yet.
+[[creature.rank]]
+id = "elder"
+level = 58
+fg = "#d03070"
+weight = 70000
+to_hit = 20
+speed = 1500
+loot = 100
+protection = 6
+on_hit = [{ drain = "toughness", points = 2, chance = 15, check = "toughness", difficulty = 23 }]
+gaze = { range = 6, chance = 45, riders = [
+    { status = "transfixed", chance = 100, severity = 3 },
+] }

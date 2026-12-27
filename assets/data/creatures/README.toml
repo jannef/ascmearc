@@ -181,7 +181,14 @@
 #                            its own (default: the entry's)
 #   burst_radius             its burst's radius (default: the entry's)
 #   sheds                    traits of the entry's it lacks
-#   on_hit                   added to its natural attacks'
+#   shine, facets, loot      its own (default: the entry's, and the rank's `loot`)
+#   name                     its own, in place of the rank's pattern ("mummy king"); each language's
+#                            is its lexicon/creature.toml, as an entry's
+#   spells, protection, gaze, aura_severity
+#                            its own spells, natural Protection, `gaze`, and its aura's severity, in
+#                            place of the entry's grown
+#   on_hit                   added to its natural attacks'; one of the same status, disease, or
+#                            drain as the entry's is instead of it
 #
 # Uniques: unique = true (default false) for a type a population draws
 # at most once in a run (a boss); a level legend may still place it by hand.

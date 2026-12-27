@@ -6,13 +6,15 @@
 
 use super::animated::{Numbers, Ramp, grown_dice};
 use super::creature::CreatureSpec;
+use super::gaze::GazeSpec;
 use super::light::LightPreset;
 use super::parsed::{self, Parsed};
 use super::status::OnHitSpec;
 use super::table::{Ref, Table};
-use super::{Content, ContentError, CreatureDef, CreatureRarity, TraitDef};
+use super::{Content, ContentError, CreatureDef, CreatureRarity, SpellData, TraitDef};
 use crate::color::Rgb;
 use crate::dice::Dice;
+use crate::skills::MAX_VALUE;
 use crate::stats::Stat;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -41,14 +43,19 @@ pub struct RankDef {
 
 super::table::record!(RankDef = "creature rank");
 
-/// What a level more adds to an entry's own numbers, beside its stats, hit points, and dice.
+/// What a level more adds to an entry's own numbers, beside its scores, hit points, and dice.
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PerLevel {
     defence: f64,
     protection: f64,
     burst_dice: f64,
-    throw_range: f64,
+    /// How far it throws, and casts or shoots.
+    range: f64,
+    skill: f64,
+    mana: f64,
+    /// Of the checks against its attacks' riders and its aura.
+    difficulty: f64,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +70,8 @@ struct RankFile {
 #[serde(deny_unknown_fields)]
 pub(super) struct RankSpec {
     id: Ref<RankDef>,
+    /// Its name, in place of the rank's pattern.
+    name: Option<String>,
     level: u8,
     fg: Rgb,
     weight: u32,
@@ -73,6 +82,13 @@ pub(super) struct RankSpec {
     glow: Option<f32>,
     burst_radius: Option<i32>,
     wall_defence: Option<i32>,
+    shine: Option<f32>,
+    facets: Option<u8>,
+    loot: Option<u8>,
+    protection: Option<i32>,
+    spells: Option<Vec<Ref<SpellData>>>,
+    aura_severity: Option<u16>,
+    gaze: Option<GazeSpec>,
     #[serde(default, deserialize_with = "Ref::<TraitDef>::names")]
     sheds: Vec<String>,
     #[serde(default)]
@@ -86,6 +102,8 @@ pub struct Ranked {
     pub of: String,
     /// An index into [`Ranks::defs`].
     pub rank: usize,
+    /// Whether its name is its own, not made of its entry's.
+    pub named: bool,
 }
 
 /// Parses `data/creature_ranks.toml`.
@@ -135,6 +153,12 @@ impl Content {
         &self.ranks.defs
     }
 
+    /// The creature types that have words of their own: a rank says its entry's
+    /// ([`CreatureDef::words`]).
+    pub(super) fn worded_creatures(&self) -> impl Iterator<Item = &CreatureDef> {
+        (self.creature_defs().iter()).filter(|def| def.ranked.is_none())
+    }
+
     /// Adds `entry`, of file `path`, to `specs`, and its ranks after it.
     pub(super) fn add_with_ranks<'a>(
         &self,
@@ -171,17 +195,20 @@ impl Content {
         spec.ranked = Some(Ranked {
             of: entry.id.clone(),
             rank: rank.id.id(),
+            named: rank.name.is_some(),
         });
         spec.id = id(&def.id, &entry.id);
-        spec.name = def.name.replace("{}", &entry.name);
+        spec.name = (rank.name).unwrap_or_else(|| def.name.replace("{}", &entry.name));
         spec.plural = None;
         (spec.level, spec.xp) = (to, self.experience().guideline().xp(to));
-        (spec.rarity, spec.loot) = (Some(def.rarity), def.loot);
+        (spec.rarity, spec.loot) = (Some(def.rarity), rank.loot.unwrap_or(def.loot));
         (spec.fg, spec.weight) = (rank.fg, rank.weight);
         spec.speed = rank.speed.unwrap_or(spec.speed);
         spec.footsteps = rank.footsteps.unwrap_or(spec.footsteps);
         spec.light = rank.light.or(spec.light);
         spec.glow = rank.glow.unwrap_or(spec.glow);
+        spec.shine = rank.shine.unwrap_or(spec.shine);
+        spec.facets = rank.facets.unwrap_or(spec.facets);
         spec.wall_defence = rank.wall_defence.unwrap_or(spec.wall_defence);
         spec.traits.retain(|t| !rank.sheds.contains(t));
         let [was, now] = [from, to].map(|level| Numbers::of(level, &BTreeMap::new(), 1.0, 0).stats);
@@ -195,11 +222,29 @@ impl Content {
         for attack in spec.attack.iter_mut().flat_map(|a| &mut a.0) {
             attack.damage = dice(attack.damage)?;
             attack.to_hit = rank.to_hit;
+            // The rank's own of a thing its entry causes too is instead of it.
+            (attack.on_hit).retain(|had| !rank.on_hit.iter().any(|own| own.causes_what(had)));
+            for rider in &mut attack.on_hit {
+                rider.difficulty = rider.difficulty.map(|d| grown(d, per_level.difficulty));
+            }
             attack.on_hit.extend(rank.on_hit.iter().cloned());
         }
+        if let Some(aura) = &mut spec.aura {
+            aura.difficulty = aura.difficulty.map(|d| grown(d, per_level.difficulty));
+            aura.severity = rank.aura_severity.or(aura.severity);
+        }
+        spec.gaze = rank.gaze.or(spec.gaze);
+        for value in spec.skills.values_mut() {
+            *value = grown((*value).into(), per_level.skill).min(MAX_VALUE.into()) as u16;
+        }
+        if spec.mana > 0 {
+            spec.mana = grown(spec.mana.into(), per_level.mana) as u16;
+        }
+        spec.range = spec.range.map(|range| grown(range, per_level.range));
+        spec.spells = rank.spells.unwrap_or(spec.spells);
         if let Some(throw) = &mut spec.throw {
             throw.damage = throw.damage.map(dice).transpose()?;
-            throw.range = grown(throw.range, per_level.throw_range);
+            throw.range = grown(throw.range, per_level.range);
         }
         if let Some(burst) = &mut spec.burst {
             let count = burst.damage.count().cast_signed();
@@ -212,6 +257,7 @@ impl Content {
             if hide.protection > 0 {
                 hide.protection = grown(hide.protection, per_level.protection);
             }
+            hide.protection = rank.protection.unwrap_or(hide.protection);
         }
         Ok(spec)
     }

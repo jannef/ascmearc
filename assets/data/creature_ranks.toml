@@ -5,7 +5,9 @@
 # A rank has the entry's numbers grown from the entry's level to its own: the scores and the dice by
 # the generated types' formulas (data/animated.toml), the hit points by the level, the experience
 # the guideline's (data/experience.toml), and by `[per_level]` what a level adds to its natural
-# armour, the dice of its burst, and how far it throws, rounded to the nearest.
+# armour, the dice of its burst, how far it throws, casts, or shoots (`range`), each skill it has,
+# its mana if it has any, and the difficulty of the checks against its attacks' riders and its aura,
+# rounded to the nearest.
 #
 # [[rank]]
 #   id       the rank's id
@@ -20,7 +22,10 @@
 defence = 0.11
 protection = 0.27
 burst_dice = 0.125
-throw_range = 0.1
+range = 0.1
+skill = 3.0
+mana = 1.75
+difficulty = 0.17
 
 [[rank]]
 id = "lesser"

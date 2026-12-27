@@ -34,3 +34,11 @@ name = "touch"
 verb = "touches"
 to_hit = 2
 on_hit = [{ drain = "strength", points = 1, chance = 10, check = "willpower", difficulty = 13 }]
+# A shadow grown old and deep on the strength it has drunk.
+[[creature.rank]]
+id = "greater"
+level = 31
+fg = "#4a4a60"
+weight = 100
+to_hit = 7
+wall_defence = 5

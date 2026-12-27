@@ -557,3 +557,10 @@ fn the_loader_ties_a_profane_corpse_together() {
         .refusal();
     assert!(e.contains("weighs 0"), "{e}");
 }
+
+#[test]
+fn a_ranks_meat_is_told_with_its_entrys_words() {
+    let mut w = pantry(&content_with(&[]));
+    eat(&mut w, "greater_ghast", 0);
+    assert_eq!(times_said(&w, "Carrion upon carrion."), 1);
+}
