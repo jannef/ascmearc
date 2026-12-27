@@ -164,6 +164,16 @@ points = [
   { at = "42", value = 0.0 },
 ]
 
+[[score.lane]]    # 35, ff: the whole violins stand no lower than their divided desks before it (f)
+voices = ["V1h", "V2h"]
+param = "gain"
+points = [
+  { at = "34:4", value = 0.0 },
+  { at = "35", value = 5.0 },
+  { at = "35:4", value = 5.0 },
+  { at = "36", value = 0.0 },
+]
+
 [[score.voice]]
 id = "Pic"
 pan = 0.0
