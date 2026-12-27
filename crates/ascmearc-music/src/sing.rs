@@ -115,6 +115,7 @@ impl Artist {
             notes: vec![note],
             manner: vec![0.0; self.performer.shape().manner],
             vibrato: Vec::new(),
+            course: Vec::new(),
             loud: 0.0,
             vowels: Vec::new(),
             consonants: Vec::new(),
@@ -154,6 +155,10 @@ pub struct Line {
     /// ([`crate::told::loud`]). The performance
     /// is brought to it, so 0 for want of a better one would make every breath as loud.
     pub loud: f32,
+    /// How the loudness goes about that over the breath ([`TimedScore::course`]).
+    ///
+    /// [`TimedScore::course`]: crate::TimedScore::course
+    pub course: Vec<[f32; 2]>,
     /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
     /// to 0.6 s after its end; the last goes on. With none all of it is an ah, as an instrument's is.
     pub vowels: Vec<[f32; VOWELS]>,
@@ -195,6 +200,8 @@ impl Rehearsal {
             ..*note
         };
         let notes: Vec<Note> = line.notes.iter().map(from).collect();
+        let course = line.course.iter().map(|&[at, db]| [at - first, db]);
+        let course: Vec<[f32; 2]> = course.collect();
         // An hour in one breath is a mistake.
         let long = 100.0 * (end - first) + TAIL;
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
@@ -203,6 +210,7 @@ impl Rehearsal {
             vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
+            course: &course,
             brighter: artist.brighter,
             stray: artist.stray,
             draws,

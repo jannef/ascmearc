@@ -82,6 +82,7 @@ fn line() -> Line {
         notes: vec![note(0.0, 0.5, 60.0), note(0.5, 1.0, 64.0)],
         manner: vec![0.0, 1.0, 1.0, 0.0],
         vibrato: Vec::new(),
+        course: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: vec![(held, 2.0)],
