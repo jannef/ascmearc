@@ -4,6 +4,8 @@ Part of #4393 and #4403. Development only: nothing here is in the game, no recor
 
 **The standard for every sound network taught from now on: `--noise 3`** (`../singer/gaps.py`), whatever the instrument. Without it the common distance asks for too much noise under low notes, and the network puts noise where partials belong ("The cause", near the end). And every sound network is judged by a sweep over all its keys (`sweep.py`, `hiss.py`) with two halves: the noise under the partials, and the whole band's strength beside the real player's.
 
+**And read at the game's own places, every instrument** (the coordinator, 27.12.): a recorded player's own place with that player's own curves is the easiest question; the game's players stand between them and hold still notes. So the noise and the balance of the lowest partials (`held_low.py`, 6 dB) are read there too. Where only the places are at fault, others are tried first (`places_low.py`, `unlike.py`, `reseat.py`): they are data. Before a teaching, the lessons are looked through for a missing low end (`lowcut.py`) and slipped labels (`slips.py`).
+
 ## What our scores ask (26.12, 18:48, `asked.py`, 15 pieces)
 
 | | notes | minutes | under 0.3 s, % of notes | over 1 s | keys, 1 to 99 % of the time | joined, % | two or more on one key, % of the time | four or more keys at once |
@@ -1145,3 +1147,16 @@ So the patch hisses nowhere, for it has hardly any breath, and it misses the par
 So on the first partial the networks are about as far from the players as the patches, the other way round, and not nearer.
 
 *For the horn's new sound, therefore, before it is judged* (it is at some 4,000 of 10,000 steps): the partials' bar is read twice, with the full-range player's own curves and at four places of the game's kind (`ship.py`). It passes the bar if both hold; if only the first does, that is told as a miss, and places nearer the full-range player are tried before anything is taught again: places are data, chosen by sound. In the trombone's second try the same.
+
+*Other places for the trombone in use* (asked by the coordinator, read 21:30; the network stays, only rows of data change). Every recorded player's own place was tried, and thirteen between them. The cleanest player's place has 23 to 32 dB between partials and noise at 67 and 71 to 74, where today's four miss, and its first partial is among the nearest. So all four sit near it, each with 15 to 30 hundredths of another.
+
+| | today's four | the new four |
+|---|---|---|
+| keys that miss the noise's bar, of 41 | 6 on each (34, 67, 71 to 74) | 34 on each, and 35 by a hair on one |
+| first partial over 6 dB off, 34 to 46, of 26 | 18 to 21 | 11 to 14 |
+| second partial | 7 to 12 | 8 to 9 |
+| how unlike two of them are, dB over 16 partials | 0.4 to 1.7 | 0.6 to 1.5 |
+| louder, plain and as the ear weighs | | 0.6 to 0.7, 1.2 to 1.3 dB |
+
+Still 8 to 19 dB too weak on several keys from 34 to 39: that is the network's. The colour over key 46 at the new places was not held against the players. The wrong notes cannot change: the performer is the same.
+
