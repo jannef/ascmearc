@@ -37,16 +37,23 @@ pub(crate) struct Pace {
 impl Pace {
     /// It begins with no more than `last` players, but one at least: so many the machine kept up with.
     pub(crate) fn new(rate: u32, most: u16, last: u16) -> Self {
-        let halved = (0..16).find(|by| most >> by <= last.max(1));
-        Self {
+        let mut pace = Self {
             rate: rate.into(),
             most,
-            halved: halved.unwrap_or(0),
+            halved: 0,
             grace: BEGINNING * i64::from(rate),
             least: None,
             well: 0,
             back: false,
-        }
+        };
+        pace.follow(last);
+        pace
+    }
+
+    /// Goes down to no more than `last` players, but one at least.
+    pub(crate) fn follow(&mut self, last: u16) {
+        let halved = (0..16).find(|by| self.most >> by <= last.max(1));
+        self.halved = halved.unwrap_or(0);
     }
 
     /// How many may play a voice at most; 0 where the machine cannot keep up with one.

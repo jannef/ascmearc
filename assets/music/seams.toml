@@ -1,7 +1,7 @@
 # Where one piece runs on into another without a break. A cue that names pieces with "+" between them
-# (cues.toml) plays them as one: each leads into the next over their seam, and the last one's loop
-# leads back to the first's beginning. A seam says only what stands on the page; which pieces play is
-# the cue's. A mod replaces the file whole. Unknown fields are errors.
+# (cues.toml) plays them as one: each leads into the next over their seam, and the last one
+# back to the first, over a seam if there is one, else after its own rest. A seam says only what stands
+# on the page; which pieces play is the cue's. A mod replaces the file whole. Unknown fields are errors.
 #
 #   [[seam]]            at most one from a piece into another
 #     from              the piece left. What its performance does from its [score.loop] `turn` on, for

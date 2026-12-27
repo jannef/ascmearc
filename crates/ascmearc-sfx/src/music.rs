@@ -3,7 +3,8 @@
 //! both wrap a stream in the seam's `Stream`, and must agree on these; `ascmearc-music` keeps
 //! its own API in its own types (the stream's setters, the mark's fields).
 
-use ascmearc_music::{Mark, MusicStream, Part, TimedScore};
+use ascmearc_music::scenes::Timed;
+use ascmearc_music::{Mark, MusicStream, Part, Scenes, TimedScore};
 use ascmearc_synth::Crew;
 
 /// The control that reads every pan as 0: any value but 0 is on ([`MusicStream::set_mono`]).
@@ -30,6 +31,28 @@ pub fn set<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
     }
 }
 
+/// [`set`] for a programme or a piece in [`Scenes`].
+pub fn set_scenes<C: Crew<Timed>>(stream: &mut Scenes<C>, control: u16, value: f32) {
+    match control {
+        MONO => stream.set_mono(value != 0.0),
+        PAN => stream.set_pan(f64::from(value)),
+        MUFFLE => stream.set_muffle(f64::from(value)),
+        _ => {}
+    }
+}
+
+/// A mark in a scene of a programme, as [`words`] with the scene's number above the part.
+pub fn scene_words((scene, mark): (usize, Mark)) -> [u64; 2] {
+    let [frames, rest] = words(mark);
+    [frames, rest | (scene as u64) << 33]
+}
+
+/// The mark of [`scene_words`]; `None` for words no mark has.
+pub fn scene_mark([frames, rest]: [u64; 2]) -> Option<(usize, Mark)> {
+    let scene = usize::try_from(rest >> 33).ok()?;
+    Some((scene, mark([frames, rest & ((1 << 33) - 1)])?))
+}
+
 /// `mark` as the seam's two words (docs/design/music.md §11.1): the frames, then the rate with
 /// the part above it.
 pub fn words(mark: Mark) -> [u64; 2] {
@@ -53,7 +76,7 @@ pub fn mark(words: [u64; 2]) -> Option<Mark> {
 
 #[cfg(test)]
 mod tests {
-    use super::{mark, words};
+    use super::{mark, scene_mark, scene_words, words};
     use ascmearc_music::{Mark, Part};
 
     #[test]
@@ -65,6 +88,8 @@ mod tests {
                 rate: 768_000,
             };
             assert_eq!(mark(words(m)), Some(m));
+            assert_eq!(scene_mark(words(m)), Some((0, m)));
+            assert_eq!(scene_mark(scene_words((70_000, m))), Some((70_000, m)));
         }
         assert_eq!(mark([0, 2 << 32]), None, "no third part");
     }

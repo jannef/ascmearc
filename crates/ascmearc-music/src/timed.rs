@@ -450,7 +450,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         }
         let o = self.origins();
         // `Q` is `D × B`, at most 2^80: so `carry + 2r`, under `4Q`, fits.
-        if self.looped()
+        if (self.looped() || self.leads_on().is_some())
             && (o.q == 0
                 || o.q > SAMPLES
                 || o.den == 0
@@ -630,7 +630,13 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
 
     /// Whether the piece loops.
     pub fn looped(&self) -> bool {
-        self.bytes()[26] != 0
+        self.bytes()[26] == 1
+    }
+
+    /// A scene's length in whole samples at [`TimedScore::rate`], where the next one begins
+    /// ([`Playback::scene`](crate::Playback::scene)); its last notes may sound on.
+    pub fn leads_on(&self) -> Option<u64> {
+        (self.bytes()[26] == 2).then(|| self.origins().q)
     }
 
     /// The loop's arithmetic; [`Origins::ONCE`]'s without a loop.
@@ -1191,9 +1197,14 @@ impl Work {
         })
     }
 
+    /// Whether the piece has a loop.
+    fn turns(&self) -> bool {
+        self.piece.looped.is_some_and(|l| l.to.is_none())
+    }
+
     /// The peak's count begun, once every level is known.
     fn peak(&self) -> Phase {
-        let (looped, body) = (self.piece.looped.is_some(), self.bodies[0]);
+        let (looped, body) = (self.turns(), self.bodies[0]);
         let peak = Peak::new(self.lives.len(), body, self.origins, looped);
         Phase::Peak(Box::new(peak))
     }
@@ -1370,18 +1381,14 @@ impl Work {
         out.u32(self.piece.limits.voices);
         out.u32(peak);
         out.f64(self.piece.limits.steal_fade);
-        out.u8(u8::from(self.piece.looped.is_some()));
+        out.u8((self.piece.looped).map_or(0, |l| if l.to.is_some() { 2 } else { 1 }));
         let o = self.origins;
         out.u64(o.origin);
         out.u128(o.carry);
         out.u64(o.q);
         out.u128(o.r);
         out.u128(o.den);
-        out.u64(if self.piece.looped.is_some() {
-            0
-        } else {
-            self.end
-        });
+        out.u64(if self.turns() { 0 } else { self.end });
         out.len(self.piece.played);
         out.len(self.bodies[0]);
         out.len(self.ramp_count as usize);

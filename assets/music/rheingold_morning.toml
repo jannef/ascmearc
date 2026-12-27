@@ -4,7 +4,7 @@
 #
 # The orchestra keeps the seats and levels of the change before it (rheingold_change.toml).
 #
-# THE DIVIDED STRINGS are set under the whole section by their share, as in the gold: a quarter 6 dB, a third 5, a
+# THE DIVIDED STRINGS are set under the whole section by their share, as in the gold: a quarter 6 dB, a third 4.8, a
 # half 3.
 #
 # THE TEMPO: the print has words alone, and these are our numbers for them, in quarters a minute:
@@ -385,14 +385,14 @@ gm = 42
 id = "Vc8a"
 players = 4
 pan = 0.38
-gain = -5.0
+gain = -4.8
 gm = 42
 
 [[score.voice]]
 id = "Vc8b"
 players = 4
 pan = 0.44
-gain = -5.0
+gain = -4.8
 gm = 42
 
 [[score.voice]]

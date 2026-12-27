@@ -49,6 +49,13 @@ network = \"wellgunde\"
 
 /// The test piece among the game's own sounds.
 fn piece() -> MusicPiece {
+    pieces().get("t").expect("the piece").clone()
+}
+
+/// With the programme of the piece twice, `t+t`.
+fn pieces() -> Pieces {
+    let seam = "[[seam]]\nfrom = \"t\"\ninto = \"t\"\nleave = \"4\"\nenter = \"1\"\n";
+    let cue = "[[cue]]\nplace = \"title\"\npiece = \"t+t\"\n";
     let files = [
         (
             "music/limits.toml",
@@ -60,9 +67,10 @@ fn piece() -> MusicPiece {
         ),
         ("music/t.abc", SCORE),
         ("music/t.toml", PERFORMANCE),
+        ("music/seams.toml", seam),
+        ("music/cues.toml", cue),
     ];
-    let pieces = Pieces::load(files, &GAME.1, &[]).unwrap_or_else(|why| panic!("{why}"));
-    pieces.get("t").expect("the piece").clone()
+    Pieces::load(files, &GAME.1, &[]).unwrap_or_else(|why| panic!("{why}"))
 }
 
 /// A maker with so many threads, each calling `start` first.
@@ -172,4 +180,35 @@ fn the_patches_go_on_where_the_machine_does_not_keep_up() {
         assert_eq!(whole[..2 * 24_000] == patches(1), on_patches, "{tries}");
     }
     HELD.store(false, Relaxed);
+}
+
+/// A programme goes from scene to scene, on its patches too, and is taken up in the scene it was left in.
+#[test]
+fn a_programme_goes_on_where_it_was() {
+    static HELD: AtomicBool = AtomicBool::new(true);
+    let hold = || {
+        while HELD.load(Relaxed) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+    let pieces = pieces();
+    let programme = pieces.get("t+t").expect("the programme");
+    let patches = ascmearc_music::request(Quality::Auto, &programme.packed, None);
+    let mut alone = maker(1, || {});
+    // Each scene is three bars, 12 s.
+    let whole = tenths(&mut *begun(&mut alone, &patches), 400);
+    let mut slow = maker(3, hold);
+    let mut stream = begun(&mut slow, &music::request(programme, Quality::Auto));
+    stream.ready(2400, true);
+    tenths(&mut *stream, 110);
+    let after = tenths(&mut *stream, 290);
+    HELD.store(false, Relaxed);
+    assert!(after == whole[110 * 4800..]);
+    let mut stream = begun(&mut alone, &patches);
+    tenths(&mut *stream, 150);
+    let mark = stream.mark();
+    let mut stream = alone.play(0, Some(mark)).expect("a stream");
+    let again = tenths(&mut *stream, 250);
+    // A note that is joined in the middle has its noise from there, so of the first only the end is compared.
+    assert!(again[40 * 4800..] == whole[190 * 4800..]);
 }

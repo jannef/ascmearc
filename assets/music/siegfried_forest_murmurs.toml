@@ -41,6 +41,29 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 from = "1"
 rest = 0
 
+[[score.lane]]    # two desks each, against the murmur of four
+voices = ["V1a", "V1b"]
+param = "gain"
+points = [
+  { at = "60", value = 0.0 },
+  { at = "61", value = -3.0 },
+  { at = "63", value = -3.0 },
+  { at = "64", value = -1.0 },
+  { at = "67", value = -1.0 },
+  { at = "68", value = -3.0 },
+  { at = "70:9", value = -3.0 },
+  { at = "71", value = 0.0 },
+]
+
+[[score.lane]]    # one desk from 37, six players before
+voices = ["Vcb"]
+param = "gain"
+points = [
+  { at = "36", value = 0.0 },
+  { at = "37", value = -4.0 },
+  { at = "end", value = -4.0 },
+]
+
 # THE HUSHES, for the album (#4335): every voice comes up together where one or two parts play alone.
 [[score.lane]]
 voices = "all"
@@ -360,7 +383,7 @@ gm = 40
 id = "V2b"
 players = 2
 pan = -0.3
-gain = 0.0
+gain = -5.0
 gm = 40
 
 [[score.voice]]
@@ -416,14 +439,14 @@ gm = 42
 id = "Vcc"
 players = 2
 pan = 0.44
-gain = 0.0
+gain = -3.0
 gm = 42
 
 [[score.voice]]
 id = "Vcd"
 players = 2
 pan = 0.46
-gain = 0.0
+gain = -3.0
 gm = 42
 
 [[score.voice]]

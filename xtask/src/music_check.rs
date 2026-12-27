@@ -97,13 +97,14 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let mut hashes = String::new();
     let mut goldens = Vec::new();
     for piece in music.all() {
-        // A programme's pieces are each here by themselves too: it has no text of its own.
-        if !piece.id.contains('+') {
-            let path = root.join(format!("{}.abc", piece.id));
-            let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            for refusal in refusals(&abc) {
-                failures.push(format!("music/{}.abc:{refusal}", piece.id));
-            }
+        // A programme's scenes are its pieces, each here by itself too.
+        if piece.id.contains('+') {
+            continue;
+        }
+        let path = root.join(format!("{}.abc", piece.id));
+        let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        for refusal in refusals(&abc) {
+            failures.push(format!("music/{}.abc:{refusal}", piece.id));
         }
         let read = PackedPiece::read(&piece.packed).map_err(|e| format!("{}: {}", piece.id, e))?;
         most = most.max(read.peak);

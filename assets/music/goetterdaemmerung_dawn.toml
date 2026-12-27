@@ -45,6 +45,26 @@ to = "end"
 bpm = 50
 step = "1/4"
 
+[[score.lane]]    # a half has its share of the section: -3 dB
+voices = ["Br"]
+param = "gain"
+points = [
+  { at = "37:3", value = 0.0 },
+  { at = "38", value = -3.0 },
+  { at = "42:3", value = -3.0 },
+  { at = "43", value = 0.0 },
+]
+
+[[score.lane]]    # a half has its share of the section: -3 dB
+voices = ["CB"]
+param = "gain"
+points = [
+  { at = "11:3", value = 0.0 },
+  { at = "12", value = -3.0 },
+  { at = "27:3", value = -3.0 },
+  { at = "28", value = 0.0 },
+]
+
 [[score.lane]]    # ours: the dark is lifted, to be heard in a game, and the last chord fades
 voices = "all"
 param = "gain"
@@ -309,7 +329,7 @@ gm = 41
 [[score.voice]]
 id = "Brb"
 pan = 0.26
-gain = 3.0
+gain = 0.0
 players = 1
 gm = 41
 
@@ -330,7 +350,7 @@ gm = 43
 [[score.voice]]
 id = "CBb"
 pan = 0.6
-gain = 4.0
+gain = 1.0
 players = 1
 gm = 43
 

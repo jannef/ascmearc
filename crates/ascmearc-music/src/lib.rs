@@ -159,6 +159,7 @@ pub mod playback;
 mod reading;
 mod render;
 mod resample;
+pub mod scenes;
 pub mod section;
 pub mod sing;
 mod stream;
@@ -189,6 +190,8 @@ mod proptests;
 #[cfg(test)]
 mod quality_tests;
 #[cfg(test)]
+mod scenes_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(all(test, feature = "serde"))]
 mod told_tests;
@@ -204,8 +207,9 @@ pub use band::Band;
 pub use chorus::{Artists, Cast};
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
-pub use playback::{PlayVoice, Playback, Refusal, fit};
+pub use playback::{PlayVoice, Playback, Refusal, Scene, fit};
 pub use render::{render, render_rears, render_stream};
+pub use scenes::{Reel, Scenes, bind, unbind};
 pub use section::Section;
 pub use stream::MusicStream;
 pub use timed::{

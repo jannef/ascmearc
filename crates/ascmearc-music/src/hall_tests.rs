@@ -19,7 +19,7 @@ use crate::test_support::{ONE, THREE, clean, packed_by, patches, play, score};
 use crate::timed::{HEADER, Quality, TimedScore};
 
 /// The shipped hall's shape (`data/sounds/mix.toml` holds the shipped numbers).
-const HALL: Reverb = Reverb {
+pub(crate) const HALL: Reverb = Reverb {
     size: 2.5,
     decay: 2.2,
     damp: 5000.0,

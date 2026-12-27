@@ -4,22 +4,25 @@
 //! on its set-up thread and nowhere else; the game's thread never does. When the host renders
 //! its streams ahead of the audio thread it gives the music more than one thread
 //! ([`StreamMaker::threads`]), and each stream's voices are rendered by a shared [`Band`] of
-//! them, on as many as its piece costs budgets ([`TimedBuilder::budgets`]; docs/dev/music.md
+//! them, on as many as its piece costs budgets ([`Reel::budgets`]; docs/dev/music.md
 //! "Rendered ahead").
 //!
 //! **What networks sing and play** ([`Cast`]) needs threads of its own ([`Workshop`]), at most
 //! `[music.ahead] most_workers` of the host's; the band then has the others. A piece comes packed for the
 //! networks, and with Auto a second time on its patches alone, for a machine that cannot keep up
-//! (`playing.rs`); the pieces after it then begin on theirs. A piece's first voices may need a second or two before it begins. Within a piece, and so
-//! at every seam of a programme, which is one piece, nothing waits: each breath is begun 4 s and half its
-//! length before it sounds.
+//! (`playing.rs`); the pieces after it then begin on theirs. A piece's first voices may need a second or two
+//! before it begins. Within a piece nothing waits: each breath is begun 4 s and half its length before it sounds.
+//!
+//! **A programme** is one piece whose bytes are its scenes ([`Reel`]). Its first is timed when the piece is built, and
+//! each later one while the one before it sounds, by the thread that renders ([`Scenes`]).
 
-use super::playing::{Playing, Timed};
+use super::playing::Playing;
 use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
-use ascmearc_music::{Band, Cast, Progress, Quality, TimedBuilder, Workshop};
+use ascmearc_music::scenes::{Make, Timed};
+use ascmearc_music::{Band, Cast, MusicStream, Quality, Reel, Scenes, Workshop};
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::set;
-use ascmearc_synth::InTurn;
+use ascmearc_synth::{Crew, InTurn};
 use std::collections::BTreeMap;
 use std::iter;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -57,46 +60,39 @@ impl BufferMaker for SetMaker {
     }
 }
 
-/// One packing of a piece, and what is built of it for the open rate.
+/// One packing of a piece, and what of it is timed for the open device.
 #[derive(Debug)]
 struct Packing {
     packed: Arc<[u8]>,
-    build: Option<TimedBuilder<Arc<[u8]>>>,
-    timed: Option<Timed>,
-    /// The budgets it costs once it is built: the threads its streams need.
-    budgets: u32,
+    reel: Option<Reel>,
 }
 
 impl Packing {
     fn new(packed: &[u8]) -> Self {
         Self {
             packed: Arc::from(packed),
-            build: None,
-            timed: None,
-            budgets: 1,
+            reel: None,
         }
     }
 
-    fn step(&mut self, rate: u32, quality: Quality) -> Step<()> {
-        let build = match &mut self.build {
-            Some(build) => build,
-            None => match TimedBuilder::new(Arc::clone(&self.packed), rate, quality) {
-                Ok(build) => self.build.insert(build),
-                Err(e) => return Step::Failed(e.to_string()),
-            },
+    /// One step of timing its first scene; a piece that is no programme is one.
+    fn step(&mut self, rate: u32, quality: Quality) -> Result<bool, String> {
+        let reel = match &mut self.reel {
+            Some(reel) => reel,
+            None => {
+                let reel = Reel::new(&self.packed, rate, quality).map_err(|e| e.to_string())?;
+                self.reel.insert(reel)
+            }
         };
-        match build.step() {
-            Progress::More => Step::More,
-            Progress::Done(timed) => {
-                self.budgets = build.budgets().unwrap_or(1);
-                (self.build, self.timed) = (None, Some(timed.shared()));
-                Step::Done(())
-            }
-            Progress::Failed(e) => {
-                self.build = None;
-                Step::Failed(e.to_string())
-            }
-        }
+        reel.step(0).map_err(|e| e.to_string())
+    }
+
+    /// The threads that its streams need. What a later scene costs is not known yet.
+    fn budgets(&self) -> u32 {
+        (self.reel.as_ref()).map_or(1, |reel| match reel.scenes() {
+            1 => reel.budgets(),
+            _ => u32::MAX,
+        })
     }
 }
 
@@ -136,9 +132,11 @@ impl Stage {
     }
 }
 
-/// The music's pieces: each timed for the device's rate in [`TimedBuilder`]'s steps, and played as a
-/// [`MusicStream`](ascmearc_music::MusicStream) over the timed score's shared bytes. The maker keeps a
-/// reference to each timed score for as long as its piece is loaded, so a stream that leaves never frees one.
+/// The music's pieces: each timed for the device's rate in a [`Reel`]'s steps, and played as a
+/// [`MusicStream`] over the timed score's shared bytes. The maker keeps a
+/// reference to each timed score, of a programme to its first scene's, for as long as its piece is loaded. The
+/// later scenes are the stream's: whoever renders it frees them, the thread that renders ahead or the web's worker,
+/// never the one that plays.
 #[derive(Debug, Default)]
 pub struct MusicMaker {
     rate: Option<u32>,
@@ -245,7 +243,7 @@ impl StreamMaker for MusicMaker {
         if self.rate != Some(rate) {
             self.rate = Some(rate);
             for packing in self.pieces.values_mut().flat_map(Piece::packings) {
-                (packing.build, packing.timed) = (None, None);
+                packing.reel = None;
             }
         }
     }
@@ -255,11 +253,12 @@ impl StreamMaker for MusicMaker {
             return Step::Failed(format!("piece {piece} is not loaded, or no device is open"));
         };
         let (quality, sung) = (held.quality, held.sung);
-        if let Some(packing) = held.packings().find(|packing| packing.timed.is_none()) {
-            return match packing.step(rate, quality) {
-                Step::Done(()) => Step::More,
-                other => other,
-            };
+        for packing in held.packings() {
+            match packing.step(rate, quality) {
+                Ok(true) => {}
+                Ok(false) => return Step::More,
+                Err(why) => return Step::Failed(why),
+            }
         }
         match sung.then(|| self.engage()) {
             Some(Err(why)) => Step::Failed(why),
@@ -272,7 +271,7 @@ impl StreamMaker for MusicMaker {
     fn play(&mut self, piece: u32, resume: Option<Mark>) -> Option<Box<dyn Stream>> {
         let mark = match resume {
             None => None,
-            Some(mark) => Some(ascmearc_sfx::music::mark(mark.0)?),
+            Some(mark) => Some(ascmearc_sfx::music::scene_mark(mark.0)?),
         };
         let held = self.pieces.get(&piece)?;
         let (sung, quality) = (held.sung, held.quality);
@@ -281,16 +280,16 @@ impl StreamMaker for MusicMaker {
         }
         let patched = sung && self.on_patches(quality);
         let held = self.pieces.get(&piece)?;
-        let relief = held.relief.as_ref().and_then(|relief| relief.timed.clone());
-        let (timed, relief) = match patched {
+        let relief = held.relief.as_ref().and_then(|relief| relief.reel.clone());
+        let (reel, relief) = match patched {
             true => (relief?, None),
-            false => (held.plays.timed.clone()?, relief),
+            false => (held.plays.reel.clone()?, relief),
         };
-        let costs = [Some(&held.plays), held.relief.as_ref()];
-        let costs = costs.into_iter().flatten().map(|packing| packing.budgets);
+        let costs = held.relief.as_ref().map_or(1, Packing::budgets);
+        let costs = costs.max(held.plays.budgets());
         let workers = self.workshop.as_ref().map_or(0, Workshop::threads);
         let most = self.threads.saturating_sub(workers);
-        let threads = (costs.max()? as usize).min(most);
+        let threads = (costs as usize).min(most);
         if threads > 1 && self.band.is_none() {
             self.band = Some(Band::with_start(most, self.start.unwrap_or(|| {})));
         }
@@ -298,16 +297,11 @@ impl StreamMaker for MusicMaker {
             true => Some(self.cast(quality)?),
             false => None,
         };
-        if let Some(band) = self.band.as_ref().filter(|_| threads > 1) {
-            let relief = relief.map(|timed| (timed, band.limited(threads)));
-            let mut stream = Playing::new((timed, band.limited(threads)), mark, cast, relief)?;
-            stream.instead = Some((Arc::clone(&self.instead), patched));
-            return Some(Box::new(stream));
+        let instead = (Arc::clone(&self.instead), patched);
+        match self.band.as_ref().filter(|_| threads > 1) {
+            Some(band) => stream((reel, relief), mark, cast, instead, band.limited(threads)),
+            None => stream((reel, relief), mark, cast, instead, InTurn(1)),
         }
-        let relief = relief.map(|timed| (timed, InTurn(1)));
-        let mut stream = Playing::new((timed, InTurn(1)), mark, cast, relief)?;
-        stream.instead = Some((Arc::clone(&self.instead), patched));
-        Some(Box::new(stream))
     }
 
     fn forget(&mut self, piece: u32) {
@@ -324,4 +318,31 @@ impl StreamMaker for MusicMaker {
             (self.band, self.workshop) = (None, None);
         }
     }
+}
+
+/// The stream of `reel` from `mark`, each scene of it rendered by the `crew` and sung by the cast, if networks
+/// sing or play it; and of its `relief`, by the crew alone.
+fn stream<C: Crew<Timed> + Clone + Send + 'static>(
+    (reel, relief): (Reel, Option<Reel>),
+    mark: Option<(usize, ascmearc_music::Mark)>,
+    cast: Option<(Cast, &Workshop)>,
+    instead: (Arc<AtomicU64>, bool),
+    crew: C,
+) -> Option<Box<dyn Stream>> {
+    let cast = cast.map(|(cast, workshop)| (cast, workshop.clone()));
+    let alone = crew.clone();
+    let relief = relief.map(|reel| -> (Reel, Make<C>) {
+        let make = move |timed, mark| MusicStream::with_crew(timed, mark, alone.clone());
+        (reel, Box::new(make))
+    });
+    let make = move |timed, mark| {
+        let stream = MusicStream::with_crew(timed, mark, crew.clone())?;
+        match &cast {
+            Some((cast, workshop)) => stream.sung_with(cast.clone(), workshop),
+            None => Ok(stream),
+        }
+    };
+    let mut stream = Playing::new(Scenes::new(reel, mark, Box::new(make)).ok()?, relief);
+    stream.instead = Some(instead);
+    Some(Box::new(stream))
 }

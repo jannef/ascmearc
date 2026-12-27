@@ -5,7 +5,7 @@
 //! voice's patch among the sounds and counts its voices) with the mix's `[music]` numbers and
 //! `limits.toml`'s `voices`, each refusal placed in its file (`voices.rs` for the count's),
 //! and its timed score's size held to the limits (`PackedPiece::timed_size`); then the cues
-//! (`cues.toml`) are read and each piece they name found, the programmes among them joined
+//! (`cues.toml`) are read and each piece they name found, the programmes among them made
 //! (`seams.rs`), and all the pieces held to `music_kib` together. Every error names its file, and
 //! its line where it has one. A mod replaces a file whole.
 //!
@@ -16,7 +16,7 @@
 
 use super::super::{Refused, Sounds, TextHash};
 use super::file::PerformanceFile;
-use super::seams::{self, Joined, SeamForm};
+use super::seams::{self, Link, SeamForm};
 use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
 use ascmearc_music::{PackedPiece, Playback, PlaybackLimits, Refusal, pack_sung};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
@@ -270,7 +270,7 @@ fn ahead_of(ahead: &[Prepacked], id: &str, key: u64) -> Option<Prepacked> {
         .cloned()
 }
 
-/// The pieces `parts` as one, `id`: from the last to the first, each joined to what it leads into.
+/// The pieces `parts` as the programme `id`: each a scene, packed with what comes over its lines.
 fn programme(
     id: &str,
     parts: &[&Piece],
@@ -279,32 +279,61 @@ fn programme(
     sounds: &Sounds,
     limits: &MusicLimits,
 ) -> Result<MusicPiece, Refused> {
-    let mut made: Option<(Joined, Compiled)> = None;
-    for (k, part) in parts.iter().enumerate().rev() {
-        let onward = made.is_some();
-        let compiled = part.compile(defaults, limits, onward)?;
-        let joined = match &made {
-            None => Joined {
-                score: compiled.1.score.clone(),
-                play: compiled.0.play.get_ref().clone(),
-                left: compiled.1.score.length,
-            },
-            Some((next, entered)) => {
-                let (from, into) = (part.id, parts[k + 1].id);
-                let seam = (seams.iter()).find(|s| (&*s.from, &*s.into) == (from, into));
-                let wrong = |why| Refused::new(SEAMS, format!("`{from}` into `{into}`: {why}"));
-                (seam.ok_or_else(|| wrong("there is no such seam".into())))?
-                    .join(&compiled, entered, next)
-                    .map_err(wrong)?
-            }
-        };
-        made = Some((joined, compiled.1));
-    }
-    let Some((Joined { score, play, .. }, _)) = made else {
-        return Err(no_piece("a programme", id));
+    let wrong = |why| Refused::new(SEAMS, why);
+    let seam = |k: usize| {
+        let (from, into) = (parts[k].id, parts[(k + 1) % parts.len()].id);
+        let seam = (seams.iter()).find(|s| (&*s.from, &*s.into) == (from, into));
+        let missing = || wrong(format!("`{from}` into `{into}`: there is no such seam"));
+        seam.ok_or_else(missing)
     };
-    pack_piece(id, SEAMS, (&score, &play), sounds, limits, |r| {
-        Refused::new(SEAMS, format!("`{id}`: {r}"))
+    let last = parts.len() - 1;
+    let mut chain = Vec::new();
+    for (k, part) in parts.iter().enumerate() {
+        // The last may lead back without a seam, after its own rest.
+        let seam = if k < last {
+            Some(seam(k)?)
+        } else {
+            seam(k).ok()
+        };
+        let (file, compiled) = part.compile(defaults, limits, seam.is_some())?;
+        chain.push(Link {
+            file,
+            compiled,
+            seam,
+        });
+    }
+    let mut made = Vec::new();
+    for (k, part) in parts.iter().enumerate() {
+        let (score, play) = seams::scene(&chain, k).map_err(wrong)?;
+        let refused = |r: &Refusal| wrong(format!("`{id}`: {r}"));
+        made.push(pack_piece(
+            part.id,
+            SEAMS,
+            (&score, &play),
+            sounds,
+            limits,
+            refused,
+        )?);
+    }
+    // Two of them are held at once.
+    let two = |of: fn(&MusicPiece) -> usize| {
+        let next = made.iter().cycle().skip(1);
+        let sums = made.iter().zip(next).map(|(one, next)| of(one) + of(next));
+        sums.max().unwrap_or(0)
+    };
+    let bind = |of: fn(&MusicPiece) -> &Arc<[u8]>| -> Arc<[u8]> {
+        let scenes: Vec<&[u8]> = made.iter().map(|scene| &**of(scene)).collect();
+        Arc::from(ascmearc_music::bind(&scenes))
+    };
+    let sung = (made.iter().any(|scene| scene.sung.is_some()))
+        .then(|| bind(|scene| scene.sung.as_ref().unwrap_or(&scene.packed)));
+    Ok(MusicPiece {
+        id: id.to_string(),
+        packed: bind(|scene| &scene.packed),
+        sung,
+        timed_size: two(|scene| scene.timed_size),
+        peak: two(|scene| scene.peak as usize) as u32,
+        length: (0, made.iter().map(|scene| scene.length.0).sum()),
     })
 }
 

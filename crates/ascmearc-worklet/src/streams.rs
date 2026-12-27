@@ -19,8 +19,9 @@ use crate::tunes::{TOLD, depth};
 use ascmearc_audio::turns::{Fill, READY_WAIT, Short, Sink, turn};
 use ascmearc_audio::{STREAMS, wire};
 use ascmearc_engine::{Mark, Stream, StreamCommand};
-use ascmearc_music::{MusicStream, Progress, Quality, TimedBuilder, TimedScore};
+use ascmearc_music::{MusicStream, Quality, Reel, Scenes};
 use ascmearc_sfx::music::MONO;
+use ascmearc_synth::InTurn;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
@@ -49,7 +50,7 @@ pub enum Out {
 
 /// A piece, sounding.
 #[derive(Debug)]
-struct Tune(MusicStream<Arc<[u8]>>);
+struct Tune(Scenes<InTurn>);
 
 impl Stream for Tune {
     fn rears(&self) -> bool {
@@ -69,11 +70,11 @@ impl Stream for Tune {
     }
 
     fn set(&mut self, control: u16, value: f32) {
-        ascmearc_sfx::music::set(&mut self.0, control, value);
+        ascmearc_sfx::music::set_scenes(&mut self.0, control, value);
     }
 
     fn mark(&self) -> Mark {
-        Mark(ascmearc_sfx::music::words(self.0.mark()))
+        Mark(ascmearc_sfx::music::scene_words(self.0.mark()))
     }
 }
 
@@ -126,7 +127,8 @@ fn mono(command: &StreamCommand) -> Option<f32> {
 enum Piece {
     /// Not built yet: its packed bytes, and the quality asked for.
     Packed(Arc<[u8]>, Quality),
-    Built(TimedScore<Arc<[u8]>>),
+    /// Its first scene is; a piece that is no programme is one.
+    Built(Reel),
     /// It could not be built at this rate.
     Failed,
 }
@@ -149,7 +151,7 @@ pub struct Streams {
     rate: u32,
     pieces: BTreeMap<u32, Piece>,
     slots: [Slot; STREAMS],
-    building: Option<(u32, TimedBuilder<Arc<[u8]>>)>,
+    building: Option<(u32, Reel)>,
     fills: Vec<Fill<Tune, Road>>,
     /// The last stream's number.
     tune: u32,
@@ -292,19 +294,20 @@ impl Streams {
         let &StreamCommand::Play { piece, at, .. } = play else {
             return Ok(None);
         };
-        let timed = match self.pieces.get(&piece) {
+        let reel = match self.pieces.get(&piece) {
             Some(Piece::Packed(..)) => return Ok(None),
-            Some(Piece::Built(timed)) => timed.clone(),
+            Some(Piece::Built(reel)) => reel.clone(),
             Some(Piece::Failed) | None => {
                 return Err(format!("piece {piece} is not there to play: not played"));
             }
         };
         // Words no mark has are the start.
-        let at = at.and_then(|mark| ascmearc_sfx::music::mark(mark.0));
-        let stream = match at.and_then(|mark| MusicStream::at(timed.clone(), mark).ok()) {
-            Some(stream) => stream,
-            None => MusicStream::new(timed).map_err(|e| format!("piece {piece}: {e}"))?,
-        };
+        let at = at.and_then(|mark| ascmearc_sfx::music::scene_mark(mark.0));
+        let make = |timed, mark| MusicStream::with_crew(timed, mark, InTurn(1));
+        let begin = |at| Scenes::new(reel.clone(), at, Box::new(make));
+        let stream = at.and_then(|mark| begin(Some(mark)).ok());
+        let stream = stream.map_or_else(|| begin(None), Ok);
+        let stream = stream.map_err(|e| format!("piece {piece}: {e}"))?;
         let mut stream = Tune(stream);
         for command in self.slots[slot].waiting.iter().skip(1) {
             if let Some(value) = mono(command) {
@@ -451,27 +454,30 @@ impl Streams {
     }
 
     fn building(&mut self) -> bool {
-        let Some((piece, build)) = &mut self.building else {
+        let Some((piece, reel)) = &mut self.building else {
             let Some(piece) = self.to_build() else {
                 return false;
             };
             if let Some(Piece::Packed(packed, quality)) = self.pieces.get(&piece) {
-                match TimedBuilder::new(Arc::clone(packed), self.rate, *quality) {
-                    Ok(build) => self.building = Some((piece, build)),
+                match Reel::new(packed, self.rate, *quality) {
+                    Ok(reel) => self.building = Some((piece, reel)),
                     Err(error) => self.failed(piece, &error.to_string()),
                 }
             }
             return true;
         };
         let piece = *piece;
-        match build.step() {
-            Progress::More => return true,
-            Progress::Done(timed) => {
-                self.pieces.insert(piece, Piece::Built(timed.shared()));
+        match reel.step(0) {
+            Ok(false) => {}
+            Ok(true) => {
+                let built = self.building.take().map(|(_, reel)| Piece::Built(reel));
+                self.pieces.extend(built.map(|built| (piece, built)));
             }
-            Progress::Failed(error) => self.failed(piece, &error.to_string()),
+            Err(error) => {
+                self.failed(piece, &error.to_string());
+                self.building = None;
+            }
         }
-        self.building = None;
         true
     }
 
