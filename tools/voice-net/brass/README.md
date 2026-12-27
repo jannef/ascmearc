@@ -849,7 +849,7 @@ The first form let the pitch turn back where two leaping steps follow each other
 
 *What the game gets* (`ship.py`): the performer's file is made by `../live/game_file.py`, the players' places, tables and constants by `../winds/ship.py`.
 
-### The next teaching of winds and brass: one list (27.12, 15:00; not begun, and not before the brass's judging, the bassoon and the horn's dip are done)
+### The next teaching of winds and brass: one list (27.12, 14:56; not begun, and not before the brass's judging, the bassoon and the horn's dip are done)
 
 One teaching for all of it. What each fault would need in the lessons; the needs are proposals, none is tried.
 
@@ -860,6 +860,8 @@ One teaching for all of it. What each fault would need in the lessons; the needs
 | The flute's swing is half as deep | 0.46 dB, the player's 0.96, in the performer's curves already | More weight on the held notes of the players with a vibrato; the ones without pull it down. Its place in the blend is to be looked at first, which needs no teaching |
 | The gap between repeated notes | the clarinet's 14 to 15 dB, 15 to 21 asked | Repeated notes from the players' own recordings, more of them under 0.3 s |
 | Short notes after leaps | over 0.3 half-tones off in 1 to 3 % as counted over all, up to 8 % of the hardest | Real ones: 23 in all the lessons. The made lessons teach the pitch, but nobody's way there |
+| The bassoon's high notes are too noisy | from 350 Hz up, 1.2 to 3 kHz, soft: the noise 26 dB under the partials, the player's 32, the patch's 40 | A few of its high notes seem read an octave wrong (half the partials then count as noise): being looked at, in the other instruments too |
+| The bassoon's phrasing | learned from single notes, no music | Real phrases of a bassoon, if any may be used |
 | Notes of 0.15 s and shorter | a guess, in all of it | The same: there are hardly any to learn from |
 
 Its bars are set and pushed before its first step, from real players, as this round's were.
@@ -878,4 +880,6 @@ Right was "within some 3 dB under 350 Hz": it is, the -3.4 at the edge of it. Fr
 *Two more things asked of the bassoon* (the coordinator, 15:13, before either was looked at). **Its noise from 1.2 to 3 kHz**: how far the noise between the partials lies under the partials there, in held notes, the softest third of them and all, for the network, the player and the patch. It stands out if in the soft notes it lies more than 3 dB nearer to its partials than the player's *and* nearer than the patch's; then it is not handed over before the coordinator has said so.
 **Its phrases** have no player to be held to, so they are held to the clarinet's (seed 2 of the winds) and the horn's (seed 3 of the brass) on the bassoon's own lines, only breaths with every note between keys 50 and 72, which all three reach: the slide's time, a held note's swing of loudness and of pitch, and how much of its written length a note under 0.25 s sounds. Each of the bassoon's middles should lie between the two others' or no farther outside than they lie from each other, or than 10 ms, 0.3 dB, 5 cents and 10 % of the length, whichever is more. What fails is told and named; it is no bar from real players.
 
-*The brass's judging, cut shorter* (15:14): the ten sets count only the short notes after leaps, so a seed that misses another bar on the pieces kept aside is not drawn ten times more. No verdict changes by it, since a missed bar is missed.
+*The brass's judging, cut shorter* (15:14): the ten sets count only the short notes after leaps, so a seed that misses another bar on the pieces kept aside is not drawn ten times more. No verdict changes by it, since a missed bar is missed. Those seeds' figures rest on one set of draws of the three pieces, not on ten of all lines.
+
+*The bassoon's noise, looked at* (15:16). How far the noise lies under the partials at 1.2 to 3 kHz, soft held notes: under 350 Hz the player 21 dB, the network 26, the patch 35 (one kept take); from 350 Hz up, over all takes with high notes, the player 32, the network 26, the patch 40 (one note). So **from 350 Hz up it misses the bar**, by 6 dB under the player's; below it is cleaner than the player. Our parts lie up there for 6 % of their sounding time, 3 % soft. The coordinator lets it go in with that told, if the count and the phrases are clean.
