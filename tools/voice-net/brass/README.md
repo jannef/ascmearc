@@ -908,3 +908,31 @@ Said wrongly at first: that four bassoon notes were read an octave off. Those fo
 *Its phrases pass* beside the clarinet's and the horn's (535 breaths): slide 20 ms like both; swing of loudness 0.36 dB (0.23 and 0.40), of pitch 1.2 cents (0.7 and 2.2); short notes sound 73 % of their length (81 and 81, 10 allowed).
 
 So its sound is ready and its performer isn't. The sound network waits with the performer for the next teaching.
+
+## The second teaching: bars, written before its first step (27.12, 15:47)
+
+*What is taught.* First the performers, winds and brass, three seeds each, by the recipe of the first (`straight`, half of the lessons made lines, begun from the same earlier performer), with three changes: the corrected labels, the breaths with an unplayed note left out (`teach.unplayed`), and made lines cut from these lessons. Then the sound networks of flute, bassoon and oboe, one seed each, the same recipe on the corrected labels; the other five only if those three get better.
+
+*Quick notes after wide leaps, for the brass.* Its own music holds 16 (a fourth and more, under 0.4 s, joined): too few to count more often, for they would be learned by heart. They are taken out of the lessons, with those among the single notes, and judged by. Instead 1,000 of 4,000 made lines have such places from other instruments' real music, moved to the player's keys (`moved.py`): 132 places, **126 of them a violin's**, for the winds' music has six. The times, the steps, and the way of the pitch are theirs, all else the player's own. This is more than work on labels, so one seed (`leaps-1`) is taught beside the three without it.
+
+*Bars.* Two seeds of three must keep them. An instrument in the game is replaced only by one that is better by these and no worse in the count.
+
+| Bar, by the finished curves unless told | Judged by | What chance does to it |
+|---|---|---|
+| Notes of 0.12 s and longer over a half-tone off or silent: at most 0.7 in a thousand, each instrument for itself | horn 48,800 notes (5 sets), bassoon 27,400 (5), trombone 22,500 (10), trumpet 18,800 (10), tuba 17,800 (30), clarinet, flute, oboe 5 sets each | at the bar itself 34 ± 6 notes for the horn, 13 to 19 ± 4 for the others: a true 1.0 may pass now and then, 1.5 hardly. Wrong notes come in clusters, so it is somewhat wider |
+| None of them with three voices or fewer beside it | the same | one is enough to miss |
+| Horn: no wrong or silent note in a hundred plays of the horn call | 100 plays | a fault in every hundredth play would pass one time in three; none in 100 says only "under 3 in 100" |
+| The same count without the silent-note rule; if it misses only so, the rule stays | the same | the same |
+| Clarinet: movement at most 0.64 | kept song, 2 parts, 8 draws; 23 held notes with a swing | ± 0.06 |
+| Flute: swing of loudness 0.75 to 1.25 of the player's on the same notes | kept song, 52 held notes, 8 draws | the player's own 1.25 dB ± 0.07 |
+| Repeated notes: the gap 15 to 21 dB (clarinet), the others as in the first round | clarinet and flute some 840 repeats in our pieces, bassoon and oboe fewer; trumpet 17, trombone 6 on the pieces kept aside, so there all our pieces are used | under 0.3 dB for clarinet and flute |
+| Leaning before a step: the middle within 5 cents of the player's, one in ten within 12 | horn: 42 steps, the player 3 and 13 cents; trumpet: 86 steps, 9 and 35 | horn ± 1.5 and ± 4, trumpet ± 3 and ± 12: the second figure is weak for the trumpet |
+| Quick notes after leaps, ten sets: the first round's bars | 8 to 40 places an instrument | ± 5 of a hundred: it can tell half from double, no more |
+| The brass's own notes after leaps, kept out: how far off, and the way there, beside the player's | 16 in music for all four kinds with baritone and flugelhorn, under 5 an instrument | told only, no bar: chance decides it |
+| Marks within 1.5 dB in the four ranges (bassoon 2) | 27 to 2,000 notes a range | under 0.5 dB where there are 100 notes |
+| `leaps-1` is followed by two more seeds if it has fewer wrong quick notes after leaps than each of the three without it, and no other figure worse beyond chance | as above | one seed: it may be luck, hence two more |
+| Sound networks (by the player's own curves): against today's network on the kept single notes, corrected labels, and the kept song: no worse in any figure by more than 0.3 dB, better in one; tone and noise told apart | flute 55 held single notes and 1 song part, oboe 27 and 1, bassoon 18 and none | ± 0.3 dB on the song; the bassoon's 18 notes say little |
+| Bassoon: noise under the partials, 1.2 to 3 kHz, over 350 Hz, soft: within 3 dB of the player's 32 | all takes with high notes, most of them learned | ± 1 dB, guessed; learned takes flatter it |
+
+*Borrowed performers* (set at 15:41, before the count): the bassoon's lines by the clarinet's performer moved up 19 half-tones, else by the horn's moved up 2; the same count and marks as the bassoon's own. If one passes, the bassoon takes it and gets no lessons from the others' music.
+

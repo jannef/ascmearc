@@ -7,8 +7,8 @@
 side as a mark over notes is, so that how one note stands beside the next stays the performer's to choose. The curves of loudness and brightness are then the real dynamic's: over the player's mezzo-forte, not the take's middle.
 Single notes give the range, for music for a small group is played at one loudness. One collection of them (I) was levelled file by file by who made it: there the mark in the file's name is told, `MARK` dB.
 
-**To do at the next teaching, for every instrument: leave out the notes that were never played.** Some notes of a score do not sound in its recording (27.12: 20 of some 6,600 have no step within 14 dB of their asked loudness, most none at all).
-Taught with the rest, they teach a performer to fall silent now and then; till they are gone the pick among the draws has to look for it (`group.unheard`), and that rule goes with them.
+**Notes that were never played are no lesson** (`UNPLAYED`): some notes of a score do not sound in its recording (27.12: 20 of some 6,600 have no step within 14 dB of their asked loudness, most none at all). Taught with the rest they teach a
+performer to fall silent now and then, which the pick among the draws then has to look for (`group.unheard`). The breath they stand in is left out. ASIDE=1 leaves out as well the breaths with a real quick note after a wide leap, to judge by.
 """
 
 import csv
@@ -33,6 +33,7 @@ PLAYERS, KINDS = FAMILIES[os.environ.get("FAMILY", "brass")]
 MARK = {"pp": -7.0, "mf": 0.0, "n": 10.5, "ff": 10.5}  # dB of real dynamic (n: ff): one horn is -33, -26 and -15 bright at the three, the other 1.0 brighter for each dB (86 notes)
 TOLD = slice(-8, -6)  # two of the manners' places, which no player of brass has
 EVEN = 150  # frames to either side
+UNPLAYED = -14.0  # dB under its asked loudness: a note never above it was not played
 BRIGHTER = {"horn": 1.05, "trumpet": 0.25, "trombone": 1.0, "tuba": 0.4, "clarinet": 0.3, "bassoon": 0.3, "piccolo": 0.2}  # data of the instrument: dB brighter for each dB louder, single notes (horn: 1.03 and 1.08 of two players; trumpet 0.2 to 0.3; trombone 0.9 to 1.5; tuba 0.1 to 0.6)
 assert len(phrases.VOWELS) == len(KINDS)
 
@@ -84,6 +85,18 @@ def apart(take):
     """What of a player was levelled apart from the rest: a mark's files, a take of music, or nothing."""
     kind = re.match(r"[a-z]I(pp|mf|n|ff)", take)
     return kind[1] if kind else "" if single(take) else take
+
+
+def unplayed(p):
+    """Whether a note of the breath never comes near its asked loudness, past its first fifth, where the note before it may still sound."""
+    t = np.arange(len(p.curves)) * phrases.STEP + (phrases.STEP - 1) / 2
+    of = [np.searchsorted(t, [on + 0.2 * (off - on), off]) for on, off, _ in p.notes]
+    return any(p.curves[a : max(b, a + 1), 1].max() < UNPLAYED for a, b in of if a < len(t))
+
+
+def leaps(notes):
+    """The notes joined to the one before, a fourth and more away, and under 0.4 s long."""
+    return [i for i in range(1, len(notes)) if notes[i, 0] - notes[i - 1, 1] < 6 and abs(notes[i, 2] - notes[i - 1, 2]) >= 5 and notes[i, 1] - notes[i, 0] < 40]
 
 
 def told():
@@ -141,6 +154,8 @@ def told():
             heard = p.curves[:, 1] > phrases.FLOOR + 0.5
             p.curves[:, 1] = np.where(heard, np.maximum(p.curves[:, 1] - loud, phrases.FLOOR + 1), phrases.FLOOR)
             p.curves[:, 2] -= brighter
+            if row["part"] == "train" and (unplayed(p) or os.environ.get("ASIDE") and leaps(p.notes)):
+                continue
             yield p
 
     phrases.of_take = of_take
