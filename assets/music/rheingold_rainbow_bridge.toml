@@ -5,7 +5,7 @@
 # It loops whole: bars 62 and 63 are a turn of ours.
 
 [score.piece]
-gain = -9.0
+gain = -10.2            # brought to the album's -22 LUFS
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -39,6 +39,113 @@ from = "62"
 to = "63"
 bpm = 58
 step = "1/4"
+
+# HOW LOUD THEY SING is the voices' gain below, and the ff of 20: the print gives no other.
+
+# The performer begins a breath's quick notes too softly, 6 to 9 dB under its held one; the next cues lift them.
+
+[[score.expression]]    # "Zu"
+word = "ours"
+at = "6:4+1/2"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the other quick ones
+word = "ours"
+at = "7:1"
+voices = ["Donner"]
+gain = 3.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "7:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # "Ihr"
+word = "ours"
+at = "7:4+1/2"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the other quick ones
+word = "ours"
+at = "8:1"
+voices = ["Donner"]
+gain = 3.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "8:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # "Dunstig Ge-"
+word = "ours"
+at = "17"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "17:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # "Schwebend Ge-"
+word = "ours"
+at = "18"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "18:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # Froh's highest note, held back
+word = "ours"
+at = "59"
+voices = ["Froh"]
+gain = -3.0
+
+[[score.expression]]    # as before
+word = "ours"
+at = "60"
+voices = ["Froh"]
+gain = 0.0
+
+[[score.lane]]          # the orchestra steps back under who sings
+voices = [
+  "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "Cl1", "Cl23", "BCl", "Fg1", "Fg23", "Hr12", "Hr34", "Tr", "Po",
+  "TT", "BT", "Pk", "PkR", "Ham", "H1", "H2", "H3", "H4", "H5", "H6", "V1a", "V1b", "V1c", "V1d", "V1h",
+  "V2a", "V2b", "V2c", "V2d", "V2h", "Vaa", "Vab", "Vac", "Vad", "Vah", "Vca", "Vcb", "Vcc", "Vcd",
+  "Vch", "CB", "Vct", "CBt",
+]
+param = "gain"
+points = [
+  { at = "3:4", value = 0.0 },
+  { at = "4", value = -3.0 },
+  { at = "11:1", value = -3.0 },
+  { at = "11:2", value = 0.0 },
+  { at = "12:2", value = 0.0 },
+  { at = "12:3", value = -3.0 },
+  { at = "15", value = -3.0 },
+  { at = "15:2", value = 0.0 },
+  { at = "16:3", value = 0.0 },
+  { at = "17", value = -3.0 },
+  { at = "22:4", value = -3.0 },
+  { at = "23", value = 0.0 },
+  { at = "38:4", value = 0.0 },
+  { at = "39:1+1/2", value = -3.0 },
+  { at = "40:4", value = -3.0 },
+  { at = "41:1", value = 0.0 },
+  { at = "52:3", value = 0.0 },
+  { at = "53", value = -3.0 },
+  { at = "61:2", value = -3.0 },
+  { at = "61:3", value = 0.0 },
+]
 
 [score.loop]
 from = "1"
@@ -125,8 +232,8 @@ points = [
 ]
 
 # The rise of 31 is all the strings'; the thunder in the low strings, detached: Vct and CBt have its loud
-# bars, 36 to 38, which are Vch's and CB's, apart for their `louder` alone. They stand last, for a section's
-# players are drawn by its voice's place
+# bars, 36 to 38, which are Vch's and CB's, apart for their `louder` alone. They stand last, with only the
+# singers after them, for a section's players are drawn by its voice's place
 [[score.lane]]
 voices = ["Vch", "Vct"]
 param = "gain"
@@ -259,12 +366,6 @@ id = "Po"
 pan = 0.48
 gain = 4.0
 gm = 57
-
-[[score.voice]]
-id = "BTr"
-pan = 0.1
-gain = 8.0
-gm = 56
 
 [[score.voice]]
 id = "TT"
@@ -477,6 +578,20 @@ gain = -14.0
 players = 3
 gm = 43
 
+[[score.voice]]
+id = "Donner"
+words = true
+pan = -0.1
+gain = 6.0
+gm = 52
+
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 8.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -484,6 +599,7 @@ voices = ["V1a", "V1b", "V1c", "V1d", "V1h", "V2a", "V2b", "V2c", "V2d", "V2h", 
 vibrato = 0.6
 
 [play]
+language = "german"
 hall = true
 
 [[play.voice]]
@@ -547,10 +663,6 @@ patch = "trumpet"
 [[play.voice]]
 id = "Po"
 patch = "trombone"
-
-[[play.voice]]
-id = "BTr"
-patch = "bass_trumpet"
 
 [[play.voice]]
 id = "TT"
@@ -707,3 +819,15 @@ id = "CBt"
 patch = "basses"
 network = "basses"
 louder = 20.0           # the thunder's short notes (README.toml)
+
+[[play.voice]]
+id = "Donner"
+network = "donner"
+patch = "bass_trumpet"
+louder = 4.0
+
+[[play.voice]]
+id = "Froh"
+network = "froh"
+patch = "horn"
+louder = 4.0
