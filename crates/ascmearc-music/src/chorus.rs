@@ -27,6 +27,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::iter;
 use core::ops::Range;
+use core::sync::atomic::{AtomicU16, Ordering::Relaxed};
 use core::time::Duration;
 
 use ascmearc_neural::{HOP, RATE};
@@ -59,7 +60,10 @@ pub struct Cast {
     /// How those who share a voice are made.
     pub section: Section,
     /// Whether players go where the machine does not keep up ([`crate::MusicStream::ready`]), and come back.
+    /// The next stream of these artists begins with as many as the last one ended with.
     pub yields: bool,
+    /// So many players a voice the machine kept up with last.
+    last: Arc<AtomicU16>,
     /// What these artists performed.
     kept: Kept,
 }
@@ -72,6 +76,7 @@ impl Cast {
             draws,
             section,
             yields: false,
+            last: Arc::new(AtomicU16::new(u16::MAX)),
             kept: Kept::default(),
         }
     }
@@ -188,7 +193,7 @@ impl Chorus {
     /// without networks. Refused where the piece names one that is not in the cast.
     pub(crate) fn new<B: AsRef<[u8]>>(
         timed: &TimedScore<B>,
-        cast: Cast,
+        mut cast: Cast,
         hands: Option<Box<dyn Hands>>,
     ) -> Result<Option<Self>, Error> {
         if timed.breaths() == 0 {
@@ -213,7 +218,11 @@ impl Chorus {
         let written = (0..timed.breaths()).filter_map(|k| timed.breath(k));
         let written = written.map(|breath| breath.players.max(1)).max();
         let most = cast.section.players.min(written.unwrap_or(1));
-        let pace = cast.yields.then(|| Pace::new(timed.rate(), most));
+        let last = cast.last.load(Relaxed);
+        let pace = cast.yields.then(|| Pace::new(timed.rate(), most, last));
+        if let Some(pace) = &pace {
+            cast.section.players = pace.players();
+        }
         Ok(Some(Self {
             pace,
             room: room(timed),
@@ -373,6 +382,7 @@ impl Chorus {
         };
         if pace.went(frames, ahead) {
             let players = pace.players();
+            self.cast.last.store(players, Relaxed);
             self.seat(players.max(1));
         }
     }

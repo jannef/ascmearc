@@ -450,9 +450,9 @@ fn a_slow_machine_goes_on_with_fewer() {
         &format!("{}\nw:{}", "C3 z|".repeat(60), " a".repeat(60)),
         "players = 6\n",
     );
-    let play = |a_second: usize| {
-        let mut cast = cast(someone(), 1);
-        (cast.section.players, cast.yields) = (6, true);
+    let mut six = cast(someone(), 1);
+    (six.section.players, six.yields) = (6, true);
+    let play_as = |cast: Cast, a_second: usize| {
         let pieces = Arc::new(AtomicUsize::new(100_000));
         let hands = Weary {
             orders: Vec::new(),
@@ -474,14 +474,20 @@ fn a_slow_machine_goes_on_with_fewer() {
         }
         (chorus.cast.section.players, chorus.overtaxed(), missed)
     };
+    let play = |a_second| {
+        let mut cast = cast(someone(), 1);
+        (cast.section.players, cast.yields) = (6, true);
+        play_as(cast, a_second)
+    };
     assert_eq!(play(100_000), (6, false, 0));
-    for n in [280, 240, 200, 180, 160, 140, 120, 100, 80] {
-        std::eprintln!("SCAN {n} {:?}", play(n));
-    }
     // Six want some 270 pieces a second.
     assert_eq!(play(160), (3, false, 0));
+    assert_eq!(play(100), (1, false, 0));
     let (players, overtaxed, _) = play(10);
     assert_eq!((players, overtaxed), (1, true));
+    // The next piece begins with as many as this one ended with.
+    assert_eq!(play_as(six.clone(), 160), (3, false, 0));
+    assert_eq!(play_as(six, 100_000), (3, false, 0));
 }
 
 /// A breath as it is given to others.
