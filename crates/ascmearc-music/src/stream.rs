@@ -122,10 +122,17 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// Does one piece of the work that the networks' voices need before the next `frames` at the device's
     /// rate, and says whether none is left: [`MusicStream::render`] would do all of it in its first
     /// block. In a `hurry` it does not wait for the breaths that are not there yet. From then on no block
-    /// does: what is late comes in when it is there, from where the music is.
+    /// does, until the stream is put elsewhere: what is late comes in when it is there, from where the
+    /// music is.
     pub fn ready(&mut self, frames: usize, hurry: bool) -> bool {
         let frames = frames.div_ceil(self.timed.rate_divisor() as usize);
         (self.chorus.as_mut()).is_none_or(|chorus| chorus.ready(&self.timed, frames, hurry))
+    }
+
+    /// Does one piece of the work on a breath that is late, and says whether there was any: for when there
+    /// is time to spare. A workshop's threads do it by themselves.
+    pub fn late_work(&mut self) -> bool {
+        self.chorus.as_mut().is_some_and(Chorus::late_work)
     }
 
     /// Puts the networks' voices where the cursor is.

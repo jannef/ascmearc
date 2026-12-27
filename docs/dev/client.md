@@ -345,8 +345,9 @@ ring; a lead of 0 renders on the audio thread, as the web always does.
 - **A start is primed**: a stream reaches the mixer with its lead already made.
 - **A stream that begins never silences another**: its long first work is done piece by piece
   (`Stream::ready`) while no other wants a batch; after 2 s it begins without what is missing, with
-  a line in the log, and that comes in when it is there. Only the streams' outbox waits for it (`streaming.rs`), not the set-up thread; a
-  `Stop` goes past it, and `InputEvent::AudioStarted` tells the client how late it was.
+  a line in the log, and that comes in when it is there: late work is done in the same way
+  (`Stream::late_work`). Only the streams' outbox waits for a start (`streaming.rs`), not the set-up
+  thread; a `Stop` goes past it, and `InputEvent::AudioStarted` tells the client how late it was.
 - **Nothing of a stream is discarded half-heard, re-rendered, or freed on the audio thread**: a
   `Play` is a new stream with its own ring, and an abandoned ring's stream is dropped on the
   render thread.

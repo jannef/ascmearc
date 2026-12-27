@@ -678,27 +678,64 @@ fn a_breath_that_runs_dry_comes_in_again() {
     }
 }
 
-/// One that is hopelessly late makes no other late, and is let go when it is over.
+/// Without hands the blocks do no work on one that is late, but whoever has time to spare; and it is let
+/// go when it is over.
 #[test]
 fn what_is_late_waits_for_what_is_not() {
-    let abc = format!(
-        "{}C8|\nw: a\nV:2\n{}z4 C4|\nw: a\n",
-        "C8-|".repeat(3),
-        "z8|".repeat(3)
-    );
-    let timed = timed(&abc, SECOND);
+    for spare in [false, true] {
+        let (timed, mut chorus) = late_beside_one_in_time();
+        // Each of the late ones is over with the first work on it.
+        for late in &mut chorus.coming[..2] {
+            late.making.as_mut().expect("it is here").fails = true;
+        }
+        let out = played(&timed, &mut chorus, 180, |k, chorus| {
+            for coming in &chorus.coming {
+                let late = coming.breath.channel < 2;
+                assert_eq!(coming.share, f64::from(!late));
+                assert!(!late || !coming.done);
+            }
+            if spare && k == 100 {
+                assert!(chorus.late_work() && chorus.coming[1].done);
+            }
+        });
+        assert!(loud(&out, 5.0, 7.0) > 1e-3);
+        assert!(!chorus.sounds() && !chorus.late_work());
+    }
+}
+
+/// Of two that are late the one that is there soonest comes first, though it began first and all of its
+/// sound is over; with hands too, and after those that are not late.
+#[test]
+fn the_late_one_that_is_nearly_there_comes_first() {
+    let (timed, mut chorus) = late_beside_one_in_time();
+    chorus.coming[0].first = Some(chorus.resampler.steps(22.0));
+    assert_eq!(chorus.next_late(), Some(0));
+    let given = Arc::default();
+    chorus.hands = Some(Box::new(Noted {
+        orders: Vec::new(),
+        given: Arc::clone(&given),
+        idle: true,
+    }));
+    chorus.add(&timed, &mut [0.0; 800], false);
+    let mut given = given.lock().expect("no panic").clone();
+    given.sort_by_key(|order| order.1);
+    let voices = given.iter().map(|(serial, _)| {
+        let coming = chorus.coming.iter().find(|c| c.serial == *serial);
+        coming.expect("it is on its way").breath.channel
+    });
+    assert_eq!(voices.collect::<Vec<_>>(), [2, 0, 1]);
+}
+
+/// From 24 s on, after a hurry: two breaths that end at 32 s, one from the beginning and one from 8 s,
+/// and a third to come at 28 s.
+fn late_beside_one_in_time() -> (TimedScore<Vec<u8>>, Chorus) {
+    let abc = "C8-|C8-|C8-|C8|\nw: a\nV:2\nz8|C8-|C8-|C8|\nw: a\nV:3\nz8|z8|z8|z4 C4|\nw: a\n";
+    let timed = timed(abc, &format!("{SECOND}{}", SECOND.replace('2', "3")));
     let chorus = Chorus::new(&timed, cast(someone(), 16), None).expect("it is sung");
     let mut chorus = chorus.expect("there are breaths");
     chorus.put((24 * u64::from(HZ), 0, 0), false);
     chorus.ready(&timed, 400, true);
-    let out = played(&timed, &mut chorus, 180, |_, chorus| {
-        for coming in &chorus.coming {
-            let sure = f64::from(coming.breath.channel);
-            assert_eq!(coming.share, sure);
-        }
-    });
-    assert!(loud(&out, 5.0, 7.0) > 1e-3);
-    assert!(!chorus.sounds());
+    (timed, chorus)
 }
 
 /// So many voices, each with the same line, from the stream's sample `from`.

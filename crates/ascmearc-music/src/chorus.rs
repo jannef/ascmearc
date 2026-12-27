@@ -7,10 +7,11 @@
 //! samples are the same. So a chorus may have others make its breaths ([`Hands`]): then it only waits
 //! for what is not there in time.
 //!
-//! **One that plays as it is heard waits for nothing**: from the first [`Chorus::ready`] on, a breath whose
-//! sound does not come in time fades out before it ends ([`DOWN`]), and comes in from where the music is
-//! ([`UP`]) once it is there. Such a one is worked on only when the others want nothing, so that it makes
-//! none of them late.
+//! **One that plays as it is heard waits for nothing**: from the first [`Chorus::ready`] on, until it is
+//! put elsewhere, a breath whose sound does not come in time fades out before it ends ([`DOWN`]), and
+//! comes in from where the music is ([`UP`]) once it is there. Such a one is worked on only when the
+//! others want nothing, but for the [`Hands`]' work that lay there before it was late; without hands, only
+//! where whoever plays the stream has time for it ([`Chorus::late_work`]).
 //!
 //! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
 //! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
@@ -34,8 +35,8 @@ use crate::Error;
 use crate::making::{Hands, Making};
 use crate::networks::{Breath, Networks};
 use crate::resample::Resampler;
-use crate::section::{Copy, Heard, Player, Section, seed};
-use crate::sing::{Artist, Line, Performance};
+use crate::section::{Copy, Heard, Player, Section, TAIL, seed};
+use crate::sing::{AFTER, Artist, Line, Performance};
 use crate::timed::TimedScore;
 use crate::told::{Told, loud};
 
@@ -264,6 +265,20 @@ impl Chorus {
         false
     }
 
+    /// See [`crate::MusicStream::late_work`].
+    pub(crate) fn late_work(&mut self) -> bool {
+        let late = self.next_late().filter(|_| self.hands.is_none());
+        late.inspect(|k| self.work(*k)).is_some()
+    }
+
+    /// The late breath that is there soonest.
+    fn next_late(&self) -> Option<usize> {
+        let to = self.position as i64;
+        let all = self.coming.iter().enumerate();
+        let late = all.filter_map(|(k, coming)| Some((coming.spare(to, 0, &self.resampler)?, k)));
+        late.filter(|late| late.0 < 0).max().map(|(_, k)| k)
+    }
+
     /// Adds the next frames to `out`, two samples each; `mono` reads every pan as 0.
     pub(crate) fn add<B: AsRef<[u8]>>(
         &mut self,
@@ -281,7 +296,7 @@ impl Chorus {
         }
         self.work_ahead(frames, to);
         let (up, down) = (1.0 / (UP * rate), 1.0 / (DOWN * rate));
-        let (soon, past) = (to + self.samples(DOWN), self.samples(0.125));
+        let (soon, past) = (to + self.samples(DOWN), self.samples(TAIL + 0.05));
         for coming in &mut self.coming {
             let there = !self.live || coming.covers(soon, &self.resampler);
             if there && coming.step(from, &self.resampler) < 0 {
@@ -294,7 +309,7 @@ impl Chorus {
             coming.forget(to - past, &self.resampler);
         }
         // One that is late may be over before it is done.
-        let (live, rings) = (self.live, self.samples(0.6));
+        let (live, rings) = (self.live, self.samples(AFTER));
         let late = |c: &Coming| live && !c.done && c.at + c.breath.length as i64 + rings <= to;
         if self.coming.iter().any(late) {
             self.recall();
@@ -346,13 +361,16 @@ impl Chorus {
         let ahead = AHEAD * i64::from(self.rate);
         // Those that are late come after the others, the one that is there soonest first.
         let last = LONGEST * i64::from(self.rate);
-        let spare = |coming: &Coming, resampler: &Resampler| {
-            let spare = coming.spare(to, ahead, resampler)?;
-            Some(if spare < 0 { last - spare } else { spare })
-        };
+        let spare = |coming: &Coming, resampler: &Resampler| coming.spare(to, ahead, resampler);
         if self.hands.is_some() {
-            return self.give(spare);
+            return self.give(|coming, resampler| {
+                let spare = spare(coming, resampler)?;
+                Some(if spare < 0 { last - spare } else { spare })
+            });
         }
+        let spare = |coming: &Coming, resampler: &Resampler| {
+            spare(coming, resampler).filter(|spare| *spare >= 0)
+        };
         let rate = u64::from(self.rate);
         self.owed += frames as u64 * PIECES * self.coming.len() as u64;
         while self.owed >= rate {
@@ -565,8 +583,8 @@ fn line<B: AsRef<[u8]>>(
         all.take(width).collect::<Vec<_>>()
     };
     let end = breath.length as f64 / f64::from(timed.rate());
-    // Up to 0.6 s after its end.
-    let frames = ((end + 0.6) * f64::from(RATE)) as usize / HOP;
+    // Up to so long after its end.
+    let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
     Line {
         manner: told.iter().flat_map(manner).collect(),
         notes: told.iter().map(|told| told.note).collect(),
@@ -602,11 +620,11 @@ impl Coming {
         (!self.done && (self.sound.is_empty() || spare < ahead)).then_some(spare)
     }
 
-    /// The stream's sample up to which its sound is done; its beginning before there is any.
+    /// The stream's sample up to which its sound is done; its beginning before that is known.
     fn done(&self, resampler: &Resampler) -> i64 {
-        match self.sound.is_empty() {
-            true => self.at,
-            false => self.ends(resampler),
+        match self.first {
+            None => self.at,
+            Some(_) => self.ends(resampler),
         }
     }
 
