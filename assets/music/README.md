@@ -90,15 +90,7 @@ header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no si
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-<<<<<<< HEAD
-=======
-| `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
-<<<<<<< HEAD
-=======
-| `rheingold_offer` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner, Freia |
 | `rheingold_tarnhelm` | Mime, Alberich |
->>>>>>> loge-4512
->>>>>>> offer-4512
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
