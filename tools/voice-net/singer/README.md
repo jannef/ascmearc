@@ -1142,6 +1142,9 @@ If one holds: which of the three treatments of results (the ceiling, the bound o
 
 0.9 is out: the loudest tenth's colour lies 2.4 % farther off (1 allowed). 0.95 moves 1 to 4 % less than the control within 50 to 200 ms. 0.975 is taken if it too gives 0 or 1 in each of three sets and loses less movement than 0.95; otherwise 0.95.
 
+*The share is 0.975* (28.12., 01:32, by the rule above). It gives 0, 0, and 1 in each of three sets, none of 504 sung draws bursts, and it moves more than 0.95: the bands over 50 ms 0.959 of the recordings' (0.95: 0.930, the control 0.973), over 200 ms 0.938 (0.927, 0.939). Its validation distance is 0.7 % over the control's. Neither the loudest tenth
+nor the words were read for it; 0.95 held both. 0.95 itself, 1,000 steps on from a voice that had failed, is no voice for the game: against today's it misses beginnings (2.6 % farther), noise (0.95 dB), men's low notes, sudden changes, and the breath told.
+
 **The voice taught whole with the cure: its bars, written 28.12. at 00:20, before its first step.** `free 1 --chance 8 --still 4 --movement 1 --reach --ceiling --told --high 6 --raised 2 --noise 3 --slowed --own SHARE --steps 20000`: the last round's recipe and lessons, and the share alone is new, so that seed 1 of that round is its control. On validation takes, against today's voice:
 
 1. *Bursts:* none in 3000 fresh draws; of 4000 lesson excerpts at most 1 with the mouth over 20, 1 with the noise over 6, and 1 with the first partials over 10, in each of three sets.

@@ -1202,3 +1202,21 @@ Read at the game's places it had more room than the sound in use, for no place h
 
 It misses the partials' bar by its letter (6 dB on every key; up to some 14 dB off at the lowest), and is nearer than the one in use on every line, so it replaces it with that told.
 
+**The horn's next teaching** (`--tone 0.3 --low 6 50`; taught 28.12., 01:06, read 01:08 to 01:32): **it missed two of its bars, and was taken all the same.** By the rule above, written before its first step, the horn in use would have stayed. The coordinator decided against that rule, after the results were known, because the horn in use is up to 22 dB worse
+at the very keys the teaching was for. The bars stand as they were written. What it missed:
+
+1. *The low partials:* at the game's places the first partial is over 6 dB off in 10 to 13 of 26 readings and the second in 3 to 6, where 3 were allowed. No key is out alone between good ones; the first grows weaker evenly downwards. All other places that were tried are counted here: with the lessons' own four 2 to 8 and 8 to 10 are off,
+with 14 single places 9 to 14 and 1 to 8, with one more set of four, brighter, 9 to 11 and 2 to 4, and that set's colour above key 46 is farther off (6.6 dB from the nearest player). None holds both.
+2. *The starts of notes* (`last.py`): 0.24, where 0.23 was allowed and the horn in use has 0.18. A note dips a little more as it begins (0.27 for 0.16).
+
+| at the game's places | the horn in use | **the new** |
+|---|---|---|
+| first partial less the players', loud, keys 34, 36, 38, 40, dB | -38, -26, -18, -9 | -16, -12, -10, -8 |
+| the same, soft | -34, -18, -12, -5 | -13, -8, -7, -3 |
+| second partial, loud, the same keys | -6, 0, 0, 0 | **-9, -7, -6, -5** |
+| colour, 34 to 46; 47 to 78, dB from the players' mean | 3.1; 6.2 | 1.7; 6.1 |
+| keys of 45 that miss the noise's bar | 7 | 0 |
+| all; movement (`last.py`) | 2.94; 0.33 | 2.95; 0.22 |
+
+*What it costs,* then: second partials 5 to 10 dB too weak on loud notes at 34 to 40, and the deeper dip. In the two most exposed places, the horns alone at the prelude's start (45 s from the first horn) and the long horn call, both sounds were played on one performance and every note of 0.15 s and more was read: none is wrong or broken in either; of 126
+and 129 notes none falls 3 dB deeper after its first rise than in the horn in use, and one of 255 falls by over 6 dB in each. On one marking it is 1.8 dB louder as the ear weighs (39 lines of 20 pieces, -3.5 to +3.9), so its gain is 1.7 where it was 3.5. There is no fourth teaching in this round.
