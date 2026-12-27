@@ -42,7 +42,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use ascmearc_music::{MusicStream, TimedScore};
+use ascmearc_music::{MusicStream, TimedScore, Workshop};
 use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
@@ -271,8 +271,10 @@ pub(crate) fn stream<B: AsRef<[u8]>>(
     }
     let artists = sounds.artists(ascmearc_assets::NETWORKS);
     let artists = artists.map_err(|e| e.to_string())?;
+    let threads = std::thread::available_parallelism().map_or(0, |n| n.get().min(4));
+    let workshop = Workshop::new(threads, || {});
     stream
-        .sung_by(Arc::new(artists), DRAWS)
+        .sung_with(Arc::new(artists), DRAWS, &workshop)
         .map_err(|e| e.to_string())
 }
 

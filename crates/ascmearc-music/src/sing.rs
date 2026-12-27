@@ -220,8 +220,8 @@ impl Rehearsal {
     }
 }
 
-/// One thread's room to work in, for any number of takes by artists whose voices have networks of
-/// one size.
+/// Room to work in, for one take after another by artists whose voices have networks of one size. In a
+/// stream each breath on its way has its own, so that any thread can go on with it.
 #[derive(Debug)]
 pub struct Studio {
     desk: Desk,

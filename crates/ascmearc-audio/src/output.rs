@@ -131,6 +131,9 @@ impl Output {
                     log(Line::Info("audio device closed".into()));
                     events.push(InputEvent::AudioClosed);
                 }
+                News::Started { slot, piece, late } => {
+                    events.push(InputEvent::AudioStarted { slot, piece, late });
+                }
                 News::Stopped => {
                     self.commands = None;
                     log(Line::Error(

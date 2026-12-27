@@ -120,6 +120,9 @@ you never choose them, they work by themselves as you fight. They have their own
     holds on 12 or more, so it flees 38 % of the time. At Intimidate 100 it flees 90 %.
   - A roar with nobody near is still a roar: the turn, the rage, and the noise are spent.
   - Every cry trains Intimidate.
+  - A creature that has it and [rages](rage.md) may roar at you: an
+    [orc warlord](creatures.md#creature-orc-warlord) does. You make the same check. Frightened, you do not
+    run, but you hit less often.
 - **[Inspire](abilities.md#ability-inspire)** and the **[Lullaby](abilities.md#ability-lullaby)** are songs, the uses of the Music skill: see [Songs](#songs) below.
 - **Allies** ([Come to heel](abilities.md#ability-heel), [Hold here](abilities.md#ability-hold), [Set on](abilities.md#ability-set-on)): once a creature fights on your side (a druid's call, a
   ranger's companion; see [Allies](allies.md)), the Allies group appears. Its three orders tell every ally of

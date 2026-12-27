@@ -1804,6 +1804,14 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// [`World::say`] for the player's own words about what actor `by` does: nothing when that is a
+    /// creature, whose doings the turn's events tell.
+    fn say_as(&mut self, by: ActorId, msg: impl Into<Msg>) {
+        if by == self.state.player {
+            self.say(msg);
+        }
+    }
+
     /// Does `act` and returns what is said meanwhile, then the news it left, all unsaid: the
     /// caller gives it its place. The lines held and the news around it stay as they were.
     fn aside(&mut self, act: impl FnOnce(&mut Self)) -> Vec<Msg> {

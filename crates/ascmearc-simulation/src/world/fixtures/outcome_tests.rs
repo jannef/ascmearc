@@ -265,6 +265,21 @@ fn a_status_given_is_told_by_the_outcomes_line_alone() {
 }
 
 #[test]
+fn a_ward_against_an_outcomes_status_is_told() {
+    let mut w = world("neutral", false);
+    let (player, coat) = (w.player_id(), w.content.unique("turncoat").expect("it"));
+    let coat = coat.stack.clone();
+    wear(&mut w, player, coat);
+    let mut fright = outcome(&w, "hexed");
+    let fear = w.content.status_id("frightened").expect("it");
+    fright.effect.status = vec![(fear, 1)];
+    let mut events = Vec::new();
+    w.befall(&fright, ALTAR, &mut events);
+    w.perceive(&mut events);
+    assert_eq!(times_said(&w, "Fear finds no hold on you."), 1);
+}
+
+#[test]
 fn hunger_moves_by_states_and_never_past_satiated_or_into_starving() {
     use crate::hunger::Hunger::{Bloated, Fainting, Hungry, NotHungry, Satiated, Starving, Weak};
     for (at, states, to) in [

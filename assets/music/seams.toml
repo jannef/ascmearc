@@ -23,6 +23,14 @@ enter = "1"
 tied = ["Hr5", "Hr8"]
 
 [[seam]]
+from = "rheingold_rhinemaidens"
+leave = "end"
+into = "rheingold_alberich"
+enter = "1"
+# The print's ties. Clarinet 3 steps under a slur, and bassoon 3 and the cellos begin anew after a small note.
+tied = ["Cl1", "Cl2", "BCl", "CBT"]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"

@@ -120,7 +120,10 @@ fn an_unseen_hearer_is_checked_like_any_other() {
     let kobold = foe_at(&mut w, "kobold", behind, 1);
     w.perceive(&mut Vec::new());
     assert!(!w.perception.sees_actors_at(behind), "out of sight");
-    assert!(w.heard_by(Act::Sing).contains(&kobold), "in earshot");
+    assert!(
+        w.heard_by(w.state.player, Act::Sing).contains(&kobold),
+        "in earshot"
+    );
     sing(&mut w);
     assert!(severity(&w, kobold, "drowsy").is_some());
     assert_eq!(times_said(&w, "You sing a lullaby."), 1);

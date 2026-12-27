@@ -16,8 +16,8 @@
 //! - **A control** ([`Stream::set`]: music's mono) goes into a small ring to the render thread,
 //!   and is taken there before the next batch: it is heard the lead later.
 //! - **The ring is filled `lead` deep**, a batch at a time, the stream least ahead
-//!   first. A stream is primed before it is handed over: [`Ahead::wrap`] waits (at most
-//!   [`READY_WAIT`] and [`PRIME_WAIT`]) until its ring holds the lead.
+//!   first. A stream is primed before it is handed over: whoever has it from [`Ahead::begin`]
+//!   keeps it until its ring holds the lead ([`Primed`]), and does other work meanwhile.
 //! - **A stream gets ready before its first batch** ([`Stream::ready`]), a piece of work at a time and
 //!   only while no other wants a batch, so one that begins never makes another run dry. After
 //!   [`READY_WAIT`] it begins with what it has, which is counted for the log ([`Ahead::hurried`]).
@@ -43,8 +43,8 @@ use super::priority;
 use ascmearc_engine::{Mark, Stream};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -110,8 +110,8 @@ struct Entry {
     ended: bool,
     /// Until it is ready: when it begins all the same.
     waits: Option<Instant>,
-    /// Told once the ring holds the lead.
-    primed: Option<SyncSender<()>>,
+    /// Set once the ring holds the lead.
+    primed: Arc<AtomicBool>,
 }
 
 impl Entry {
@@ -154,13 +154,10 @@ impl Entry {
         }
     }
 
-    /// Tells the waiting set-up thread once the ring is primed.
-    fn tell(&mut self) {
-        if self.waits.is_none()
-            && !self.wants()
-            && let Some(primed) = self.primed.take()
-        {
-            let _ = primed.send(());
+    /// Says that the ring is primed, once it is.
+    fn tell(&self) {
+        if self.waits.is_none() && !self.wants() {
+            self.primed.store(true, Ordering::Release);
         }
     }
 }
@@ -168,6 +165,26 @@ impl Entry {
 /// What the set-up thread sends the render thread.
 enum ToAhead {
     Add(Box<Entry>),
+}
+
+/// Whether a stream may be handed over.
+#[derive(Debug)]
+pub struct Primed {
+    done: Arc<AtomicBool>,
+    until: Instant,
+}
+
+impl Primed {
+    /// Its ring holds its lead, or it has had its time ([`READY_WAIT`] and [`PRIME_WAIT`]).
+    pub fn there(&self) -> bool {
+        self.done.load(Ordering::Acquire) || self.until <= Instant::now()
+    }
+
+    fn wait(&self) {
+        while !self.there() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
 }
 
 /// The render thread's handle, on the set-up thread: see the module's documentation.
@@ -214,29 +231,28 @@ impl Ahead {
         })
     }
 
-    /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest
-    /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its
-    /// ring is primed (or [`READY_WAIT`] and [`PRIME_WAIT`] have passed). A render thread gone gives `stream` back.
+    /// [`Ahead::begin`], waiting here until it is primed. A render thread gone gives `stream` back.
     pub fn wrap(&mut self, stream: Streamed, rate: u32, lead: f32) -> Streamed {
-        self.try_wrap(stream, rate, lead)
-            .unwrap_or_else(|stream| stream)
+        match self.begin(stream, rate, lead) {
+            Ok((reader, primed)) => {
+                primed.wait();
+                Box::new(reader)
+            }
+            Err(stream) => stream,
+        }
     }
 
-    /// [`Ahead::wrap`], `Err` giving the stream back when the render thread is gone: the
-    /// set-up thread then makes one for the audio thread instead (a stream made for a band of
-    /// threads waits for them, which the audio thread never does).
-    pub fn try_wrap(
+    /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest piece
+    /// and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, and whether its ring is
+    /// primed. `Err` gives the stream back when the render thread is gone: the set-up thread then makes
+    /// one for the audio thread instead (a stream made for a band of threads waits for them, which the
+    /// audio thread never does).
+    pub fn begin(
         &mut self,
         stream: Streamed,
         rate: u32,
         lead: f32,
-    ) -> Result<Streamed, Streamed> {
-        self.reader(stream, rate, lead)
-            .map(|reader| Box::new(reader) as Streamed)
-    }
-
-    /// [`Ahead::wrap`], the reader as it is; `Err` gives the stream back.
-    fn reader(&mut self, stream: Streamed, rate: u32, lead: f32) -> Result<Reader, Streamed> {
+    ) -> Result<(Reader, Primed), Streamed> {
         let Some(to) = &self.to else {
             return Err(stream);
         };
@@ -254,7 +270,7 @@ impl Ahead {
             keep,
             end: AtomicU64::new(OPEN),
         });
-        let (primed, waited) = mpsc::sync_channel(1);
+        let primed = Arc::new(AtomicBool::new(false));
         let entry = Entry {
             stream,
             ring,
@@ -268,20 +284,24 @@ impl Ahead {
             rendered: 0,
             ended: false,
             waits: Some(Instant::now() + self.ready_wait),
-            primed: Some(primed),
+            primed: Arc::clone(&primed),
         };
         if let Err(mpsc::SendError(ToAhead::Add(entry))) = to.send(ToAhead::Add(Box::new(entry))) {
             return Err(entry.stream);
         }
-        let _ = waited.recv_timeout(self.ready_wait + PRIME_WAIT);
-        Ok(Reader {
+        let primed = Primed {
+            done: primed,
+            until: Instant::now() + self.ready_wait + PRIME_WAIT,
+        };
+        let reader = Reader {
             ring: read,
             controls,
             shared,
             dry: Arc::clone(&self.dry),
             width,
             heard: 0,
-        })
+        };
+        Ok((reader, primed))
     }
 
     /// How many streams began before they were ready, so far.

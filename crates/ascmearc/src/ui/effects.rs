@@ -187,6 +187,8 @@ pub(super) fn track(
             | Event::Driven { .. }
             | Event::Slammed { .. }
             | Event::Stumbled { .. }
+            | Event::Told { .. }
+            | Event::Warded { .. }
             | Event::FellThroughIce { .. }
             | Event::FellBelow { .. }
             | Event::TrapSprung { .. }

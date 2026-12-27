@@ -101,7 +101,7 @@ impl World {
             SongOn::Hearers => {
                 let phrase = content.song_phrase(&content.songs().get(id).id);
                 self.say(Msg::new(msg::classes::SING_A).role("song", phrase));
-                self.heard_by(Act::Sing)
+                self.heard_by(player, Act::Sing)
             }
         };
         self.make_noise(player, Act::Sing);
