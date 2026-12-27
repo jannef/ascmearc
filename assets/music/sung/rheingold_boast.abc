@@ -3,7 +3,7 @@
 % Alberich, from his "Was wollt ihr hier?" to his "aus stummer Tiefe zu Tag!".
 %
 % SOURCE: the full score that rheingold_boast.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
-%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("Muth", "heizt'"),
+%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("Muth", "heitzt'"),
 %   and as it divides them.
 %   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
 %
@@ -55,7 +55,7 @@ z8 | (3:2:3EA,B, C z (3:2:3DCD Ez | zE^A, z/A,/B,^D (3:2:3^CB,C | ^Dz/B,/=D3/G,/
 w:  | Kennst du mich gut, kin- di- scher Alp? | Nun sag', wer bin ich, dass du so | bell'st? Im kal- ten Loch, da kau- ernd du |
 w:  | ˈkʰɛnst du mɪç ˈɡut ˈkʰɪn- dɪ- ʃər ˈʔalp | nun ˈzak ver ˈbɪn ʔɪç das du ˈzo | ˈbɛlst ʔɪm ˈkʰal- tən ˈlɔx da ˈkʰao̯- ərnt du |
 ^Cz^D ^F,/^G,/^A,z/A,/ DF,/G,/ | (^A,/^D/^C/)A,/(B,/D/ C)CD3/4C/4 ^F/z/z/F/ | B,^C/B,/(^A,/^D/ C/)z/(B,/D/C/)C/ (C/^E/D/)E/ | ^Fzz2z4 | % bar 20
-w: lag'st, wer gab dir Licht und wär- men- de | Lo- _ he, wenn Lo- _ ge nie dir ge- lacht? Was | hülf' dir dein Schmie- _ den, heizt' _ ich die Schmie- _ de dir | nicht? |
+w: lag'st, wer gab dir Licht und wär- men- de | Lo- _ he, wenn Lo- _ ge nie dir ge- lacht? Was | hülf' dir dein Schmie- _ den, heitzt' _ ich die Schmie- _ de dir | nicht? |
 w: ˈlakst ver ˈɡap dir ˈlɪçt ʔʊnt ˈvɛr- mən- də | ˈlo- _ hə vɛn ˈlo- _ ɡə ˈni dir ɡə- ˈlaxt vas | ˈhʏlf dir dae̯n ˈʃmi- _ dən ˈhae̯tst _ ʔɪç di ˈʃmi- _ də dir | ˈnɪçt |
 z2D E/^C/D/A,/z/A,/ DC | ^Fzz z/F/=F_B, ^G,E/G,/ | A,2z2z4 | z8 | % bar 24
 w: Dir bin ich Vet- ter, und war dir | Freund: nicht fein drum dünkt mich dein | Dank! |  |
@@ -192,7 +192,7 @@ w: vas ˈvɔlt ʔir ˈhir |  |  |  |
 z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z4z2 z^F, | A,/E,/E,C B,/A,/G,2 z/G,/A,/B,/ | % bar 12
 w:  |  | Nach | Ni- bel- heim führt euch der Neid: so küh- ne |
-w:  |  | nax | ˈni- bəl- hae̯m ˈfyrt ʔɔø̯ç der ˈnae̯t zo ˈky- nə |
+w:  |  | nax | ˈni- bəl- hae̯m ˈfyrt ʔɔø̯ç der ˈnae̯t zo ˈkʰy- nə |
 C/^F,/A,3/z/ G,/F,/E,z z2 | z8 | z8 | z8 | % bar 16
 w: Gä- ste, glaubt, kenn' ich gut! |  |  |  |
 w: ˈɡɛ- stə ˈɡlao̯pt ˈkʰɛn ʔɪç ˈɡut |  |  |  |
@@ -203,10 +203,10 @@ w:  |  | den | ˈlɪçt- ˌʔal- bən ˈlaxt _ jɛtst |
 B,E,/E,/^F,3/C/B,z z2 | z!crescendo(!E,2 _E,!crescendo)!(!accent!D,3/_C/) _B,D, | _E,z/E,/F,2_G,2 _A,3/_C/ | _B,2z2z4 | % bar 28
 w: Lo- ge, der list'- ge Schelm? | Bist du Fal- _ scher ihr | Freund, wie mir Freund du einst | war'st: |
 w: ˈlo- ɡə der ˈlɪst- ɡə ˈʃɛlm | ˈbɪst du ˈfal- _ ʃər ʔir | ˈfrɔø̯nt vi ˈmir ˈfrɔø̯nt du ˈʔae̯nst | ˈvarst |
-z/B,/^Dz z/B,/Ez z3/G,/ | C/A,/zB,/B,/ B,E,z z2 | z2!mf!!crescendo(!E,3/E,/F,2 F,2 | !accent!F,/E,/zE, F,/E,/Cz z2 | % bar 32
+z/B,/^Dz z/B,/Ez z3/G,/ | C/A,/zB,/B,/ B,E,z z2 | z2!crescendo(!E,3/E,/F,2 F,2!crescendo)! | !accent!F,/E,/zE, F,/E,/Cz z2 | % bar 32
 w: ha- ha! mich freut's! Von | ih- nen fürcht' ich dann nichts. | Dei- ner Un- treu' | trau' ich, nicht dei- ner Treu'! |
 w: ha- ˈha mɪç ˈfrɔø̯ts fɔn | ˈʔi- nən ˈfʏrçt ʔɪç dan ˈnɪçts | ˈdae̯- nər ˈʔʊn- trɔø̯ | ˈtrao̯ ʔɪç nɪçt ˈdae̯- nər ˈtrɔø̯ |
-z4z2 E,3/E,/ | ^C4B,3/B,/ E2 | [M:3/4][K:A]E2A,2!crescendo)!z2 | z6 | % bar 36
+z4z2 E,3/E,/ | ^C4B,3/B,/ E2 | [M:3/4][K:A]E2A,2z2 | z6 | % bar 36
 w: Doch ge- | trost trotz' ich euch | al- len! |  |
 w: dɔx ɡə- | ˈtrost ˈtrɔts ʔɪç ʔɔø̯ç | ˈʔa- lən |  |
 z6 | z6 | z6 | z6 | % bar 40

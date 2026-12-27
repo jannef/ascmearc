@@ -40,7 +40,7 @@
 %   - PkR is the drum, and BkR the cymbals (198), where they roll: a roll is held; the
 %     strings' tremolos as they are played
 %   - "cresc." and "dim." are !crescendo(! and !diminuendo(!, to the next dynamic; "piu f" and "piu p" are one step from
-%     the voice's last letter
+%     the voice's last letter, and "piu p" after a "dim." is p at most
 %   - wedges above and below the notes are !wedge!, the open ones !accent!
 %   - the horns' stopping is words of the performance file, at their bars
 %   - left out: courtesy accidentals
@@ -72,6 +72,7 @@
 %     chord's root, as the same chord a half tone lower has it at 125
 %   - 163 Vc: no letter where the four groups come together out of their pp and its swell: mp
 %   - 164 Vc1: the first head is blotted: D flat
+%   - 199 Pk: the stroke that ends the roll has no letter after the "dim.": mf
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar, and the accidentals of parts that share a staff,
@@ -510,7 +511,7 @@ z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
 !p!C6 | !crescendo(!A,6 | C6 | A,6!crescendo)! | % bar 92
 !f!!wedge!C2z2z2 | z6 | z6 | z6 | % bar 96
-!f!!wedge!a2!wedge!f2!wedge!d2 | !wedge!B2!wedge!G2!wedge!E2 | !wedge!B,2z2z2 | z6 | % bar 100
+!f!!wedge!a2!wedge!f2!wedge!d2 | !wedge!B2!wedge!G2!wedge!^E2 | !wedge!B,2z2z2 | z6 | % bar 100
 z6 | z6 | z6 | z6 | % bar 104
 z6 | z6 | z6 | z6 | % bar 108
 z6 | z6 | z6 | z6 | % bar 112
@@ -1105,7 +1106,7 @@ z6 | z6 | z6 | z6 | % bar 148
 z6 | % bar 155
 z6 | % bar 156
 [K:Db](!p!D,3/A,,/A,, D,D,2) | (D,3/A,,/A,, D,D,2) | (!pp!D,3/A,,/A,, D,D,2) | (D,3/A,,/A,, D,D,2) | % bar 160
-(!crescendo(!DD,D D,DD,!crescendo)! | !diminuendo(!DD,D D,!diminuendo)!D)z | z6 | z6 | % bar 164
+(DD,D D,DD, | DD,D D,D)z | z6 | z6 | % bar 164
 z6 | (!p!A,,3/E,,/E,, A,,A,,2) | % bar 166
 (!pp!A,,3/E,,/E,, A,,A,,2 | !pp!!fermata!A,,6) | % bar 168
 [M:4/4]z8 | z8 | z8 | z8 | % bar 172
@@ -1629,7 +1630,7 @@ z6 | z6 | z6 | z6 | % bar 184
 z6 | z6 | z6 | z6 | % bar 188
 z6 | z6 | z6 | z6 | % bar 192
 z6 | z6 | z6 | z6 | % bar 196
-z6 | z6 | !f!F,,zz2z2 |] % bar 199
+z6 | z6 | !mf!F,,zz2z2 |] % bar 199
 [V:PkR] % Timpani, rolls
 z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | z8 | z8 | % bar 8
@@ -2281,7 +2282,7 @@ D,/D,/D,/D,/D,/D,/ D,/D,/D,/D,/D,/D,/ | !crescendo(!D,/D,/D,/D,/D,/D,/ D,/D,/D,/
 _G,/G,/G,/G,/G,/G,/ G,/G,/G,/G,/G,/G,/ | % bar 155
 _G,/G,/G,/G,/G,/G,/ G,/G,/G,/G,/G,/G,/!diminuendo)! | % bar 156
 [K:Db](!pp!A,6- | A,6- | A,6- | A,4-A,D,) | % bar 160
-(D/4=E/4D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4 D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4) | (!crescendo(!D/4=E/4D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4 D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4C/4D/4!crescendo)!) | % bar 162
+(D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4 D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4) | (!crescendo(!D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4 D/4E/4D/4E/4D/4E/4D/4E/4D/4E/4C/4D/4!crescendo)!) | % bar 162
 (!diminuendo(!C__BG E_FE!diminuendo)! | D3/E/!crescendo(!_F EDC!crescendo)! | % bar 164
 !diminuendo(!B,4!diminuendo)!E,2) | (!p!E3/=G/G EA2) | % bar 166
 (!pp!E3/=G/G EA2 | !pp!!fermata!E6) | % bar 168
@@ -2595,7 +2596,7 @@ A,,6- | % bar 155
 A,,6!diminuendo)!) | % bar 156
 [K:Db]z6 | z6 | z6 | z6 | % bar 160
 z6 | z6 | (!mp!!diminuendo(!G,4_F,G,!diminuendo)! | !crescendo(!A,6!crescendo)! | % bar 164
-!diminuendo(!=G,/4=A,/4G,/4A,/4G,/4A,/4G,/4A,/4G,/4A,/4G,/4A,/4 G,/4A,/4F,/4G,/4!diminuendo)!_A,B,) | % bar 165
+!diminuendo(!=G,/4A,/4G,/4A,/4G,/4A,/4G,/4A,/4G,/4A,/4G,/4A,/4 G,/4A,/4F,/4G,/4!diminuendo)!A,B,) | % bar 165
 (!p!E,,3 A,,C,E, | % bar 166
 !pp!A,3) (CEC | !pp!!fermata!c6) | % bar 168
 [M:4/4]z4!ff!!wedge!G,,2 z2 | z4!ff!!diminuendo(!=E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4!diminuendo)! | % bar 170
@@ -2797,7 +2798,7 @@ z8 | z8 | z8 | z8 | % bar 12
 z8 | z8 | z8 | !f!B,,z(!f!^E,,2^F,,)z (!f!E,,2 | % bar 16
 ^F,,)z(!f!^D,,2F,,)z (!f!D,,2 | ^F,,)z!p!^G,, z[^C,,^C,]z [F,,C,]z | z8 | z8 | % bar 20
 z8 | z8 | z8 | (!p!F,,4^F,,4 | % bar 24
-E,,4-)E,,z z2 | (!p!!crescendo(!E,,4!crescendo)!!diminuendo(!!accent!F,,4!diminuendo)! | % bar 26
+!crescendo(!E,,4-E,,!crescendo)!)z z2 | (!p!!crescendo(!E,,4!crescendo)!!diminuendo(!!accent!F,,4!diminuendo)! | % bar 26
 !p!_E,,8-) | _E,,zz2z4 | % bar 28
 z8 | z8 | z8 | z8 | % bar 32
 z8 | % bar 33

@@ -356,6 +356,12 @@ voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
 gain = -4.0
 
 [[score.expression]]
+word = "gestopft"
+at = "76"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -4.0
+
+[[score.expression]]
 word = "ours"
 at = "77"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
@@ -364,6 +370,12 @@ gain = 0.0
 [[score.expression]]
 word = "gestopft"
 at = "193"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -4.0
+
+[[score.expression]]
+word = "gestopft"
+at = "195"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
 gain = -4.0
 
