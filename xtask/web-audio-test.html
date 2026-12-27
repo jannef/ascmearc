@@ -55,12 +55,13 @@ async function offline(rate, channels, frames, commands, relay = false) {
   return interleave(await context.startRendering());
 }
 
-// The music in an offline context: the piece loaded and played through the worker, which sends
-// the worklet its timed score and then the play, behind a sync; the levels behind another; then
-// the context renders, and a third sync reads the worklet's allocator count again.
+// The music in an offline context: the piece loaded and played through the worker, which sends the
+// worklet the stream's first second and then the play, behind a sync; the levels behind another; then
+// the context renders, faster than it sounds, so it stands still every half second until the worker has
+// heard of it and caught up; and a last sync reads the worklet's allocator count again.
 async function music(m) {
   const context = new OfflineAudioContext(m.channels, m.frames, m.rate);
-  const sound = await connect(context, { cacheMb: spec.cacheMb, musicKib: m.musicKib });
+  const sound = await connect(context, { cacheMb: spec.cacheMb });
   sound.load(0, m.kind, Uint8Array.from(atob(m.piece), (c) => c.charCodeAt(0)));
   sound.streams(words(m.play));
   const sent = await sound.sync('worker');
@@ -68,8 +69,12 @@ async function music(m) {
   const armed = await sound.sync('node');
   if (sent !== 0 || armed !== 0) throw new Error(`frames rendered before the sync: ${sent}, ${armed}`);
   const before = sound.allocations;
+  for (let t = 0.5; t < m.frames / m.rate; t += 0.5) {
+    context.suspend(t).then(() => sound.sync('round')).then(() => context.resume());
+  }
   const samples = interleave(await context.startRendering());
   await sound.sync('node');
+  if (sound.dry !== 0) throw new Error(`${sound.dry} frames of the music came too late`);
   return { got: hash(samples), want: m.hash, allocations: sound.allocations - before };
 }
 

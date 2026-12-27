@@ -19,8 +19,8 @@
 //!   ([`App::streams`], whose kinds alone are kept: on a page the audio module builds with the
 //!   same code), each `Load` of a kind it gave goes to the page with its bytes, and the other
 //!   stream commands as words (`ascmearc_audio::wire::write_stream`), in the frame's order.
-//!   The page posts both to the worker, which builds each piece and passes every command on to
-//!   the worklet behind the piece it names. They are forwarded once the context runs (the
+//!   The page posts both to the worker, which builds each piece, renders it ahead, and passes the
+//!   commands on to the worklet; `AudioStarted` says when a stream began. They are forwarded once the context runs (the
 //!   client sends none before `AudioOpened`), and dropped before.
 use super::App;
 use super::pump::Pump;
@@ -36,7 +36,7 @@ mod page {
         pub type Page;
         /// Makes the context (suspended) and starts its mixer and worker.
         #[wasm_bindgen(js_name = start)]
-        pub fn start(canvas: &HtmlCanvasElement, cache_mb: f32, music_kib: u32) -> Page;
+        pub fn start(canvas: &HtmlCanvasElement, cache_mb: f32) -> Page;
         /// A frame's commands, as words.
         #[wasm_bindgen(method)]
         pub fn commands(this: &Page, words: &[u32]);
@@ -49,6 +49,9 @@ mod page {
         /// A frame's stream commands but the loads, as words.
         #[wasm_bindgen(method)]
         pub fn streams(this: &Page, words: &[u32]);
+        /// The streams that began since the last call: a slot, a piece, and seconds late, of each.
+        #[wasm_bindgen(method)]
+        pub fn started(this: &Page) -> Vec<f32>;
         /// The context's rate once it runs with its mixer; 0 before.
         #[wasm_bindgen(method)]
         pub fn rate(this: &Page) -> u32;
@@ -94,12 +97,23 @@ impl Sound {
         Sound { on }
     }
 
-    /// The page's news into the next frame's input: `AudioOpened` once the context runs.
+    /// The page's news into the next frame's input: `AudioOpened` once the context runs, and
+    /// `AudioStarted` for each stream that began.
     pub fn news(&mut self, pump: &mut Pump) {
-        if let Some(on) = &mut self.on
-            && let Some(page) = &on.page
-            && !on.opened
-        {
+        let Some(on) = &mut self.on else {
+            return;
+        };
+        let Some(page) = &on.page else {
+            return;
+        };
+        for &[slot, piece, late] in page.started().as_chunks::<3>().0 {
+            pump.event(ascmearc_engine::InputEvent::AudioStarted {
+                slot: slot as u8,
+                piece: piece as u32,
+                late,
+            });
+        }
+        if !on.opened {
             let rate = page.rate();
             if rate > 0 {
                 on.opened = true;
@@ -121,7 +135,7 @@ impl Sound {
         if let Some(on) = &mut self.on {
             let audio = &frame.audio;
             if let (None, Some(mix)) = (&on.page, audio.mix) {
-                on.page = Some(page::start(&on.canvas, mix.cache_mb, mix.music_kib));
+                on.page = Some(page::start(&on.canvas, mix.cache_mb));
             }
             let Some(page) = &on.page else {
                 return;

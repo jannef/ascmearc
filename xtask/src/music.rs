@@ -320,7 +320,7 @@ fn render_wav(
     } = take;
     let packed = pack_for_game(score, play, sounds, limits).map_err(|e| e.to_string())?;
     let timed = TimedScore::build(&packed, rate, quality).map_err(|e| e.to_string())?;
-    let params = crate::music_surround::params(limits, sounds);
+    let params = crate::music_surround::params(sounds);
     let hold = u64::from(timed.rate_divisor());
     // One time through: to the loop's turn, or till the last note, and the hall it is heard in,
     // is over. The mixer's limiter gives all of it its look-ahead late.
@@ -604,12 +604,7 @@ mod tests {
         let timed = TimedScore::build(packed, 48_000, low).expect("it is timed");
         assert!(timed.hall().is_some(), "a piece with a hall");
         let frames = 3 * 48_000;
-        let stereo = mixed(
-            &timed.shared(),
-            (&sounds, &params(music.limits(), &sounds)),
-            2,
-            frames,
-        );
+        let stereo = mixed(&timed.shared(), (&sounds, &params(&sounds)), 2, frames);
         let front = ascmearc_music::render(packed, (48_000, low), &[512], frames as u64);
         let same = |file: Vec<u8>, out: &[f32]| file == encoded(out);
         assert!(

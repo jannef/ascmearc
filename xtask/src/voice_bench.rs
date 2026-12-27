@@ -138,6 +138,7 @@ fn breaths() -> Result<(), String> {
         }],
         manner: vec![0.0; 16],
         vibrato: Vec::new(),
+        course: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: (0..if words { 40 } else { 0 })
@@ -235,6 +236,7 @@ fn phrase() -> Result<(), String> {
     let asked = Asked {
         manner: &[0.0; 11 * 16],
         vibrato: &[],
+        course: &[],
         place: &[0.0; 8],
         loud: 0.0,
         brighter: 1.0,

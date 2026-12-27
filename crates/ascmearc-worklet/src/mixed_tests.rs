@@ -142,7 +142,6 @@ fn params() -> MixParams {
         wake: n("setup", "wake"),
         cache_mb: number(&limits, "limits", "cache_mb") as f32,
         resume_fade: n("music", "resume_fade"),
-        music_kib: 0,
         ahead: ascmearc_engine::RenderAhead::OFF,
     }
 }

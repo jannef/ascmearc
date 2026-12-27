@@ -20,6 +20,8 @@
 //! - [`slots`]: the streams' slots (music, ambience): two places a slot, a gain of each
 //!   stream's own, and how each left (docs/design/music.md §11.3).
 //! - [`duck`], [`limiter`], [`ramp`]: ducking, the limiter, and the line every level moves in.
+//! - [`ring`] and [`turns`]: a stream rendered ahead, its ring and whose turn it is; the desktop's
+//!   render thread and the web's worker.
 //! - [`wire`]: the commands as words, for the web's page to post to its worklet, where the same
 //!   mixer runs in wasm (`crates/ascmearc-worklet`).
 //!
@@ -56,6 +58,7 @@ pub mod pool;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod priority;
 pub mod ramp;
+pub mod ring;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod setup;
 pub mod slots;
@@ -65,6 +68,7 @@ pub mod sound;
 pub mod streaming;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod system;
+pub mod turns;
 pub mod wire;
 
 pub use feed::Feed;

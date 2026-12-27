@@ -29,7 +29,7 @@ const STREAM_STOP: u32 = 19;
 const STREAM_FORGET: u32 = 20;
 
 /// The most words one command takes.
-pub const LONGEST: usize = 17;
+pub const LONGEST: usize = 16;
 
 const SPEAKER_KINDS: [Speakers; 7] = [
     Speakers::Auto,
@@ -62,7 +62,6 @@ pub fn write(command: Command, words: &mut Vec<u32>) {
                 f(mix.wake),
                 f(mix.cache_mb),
                 f(mix.resume_fade),
-                mix.music_kib,
                 f(mix.ahead.lead),
                 mix.ahead.spare_cores,
                 mix.ahead.most_threads,
@@ -117,11 +116,10 @@ pub fn read(words: &[u32]) -> Option<(Command, usize)> {
                 wake: f(10)?,
                 cache_mb: f(11)?,
                 resume_fade: f(12)?,
-                music_kib: u(13)?,
                 ahead: RenderAhead {
-                    lead: f(14)?,
-                    spare_cores: u(15)?,
-                    most_threads: u(16)?,
+                    lead: f(13)?,
+                    spare_cores: u(14)?,
+                    most_threads: u(15)?,
                 },
             })
         }
@@ -157,7 +155,7 @@ pub fn read(words: &[u32]) -> Option<(Command, usize)> {
         _ => return None,
     };
     let length = match command {
-        Command::Mix(_) => 17,
+        Command::Mix(_) => 16,
         Command::Levels { .. } => 2 + BUSES,
         Command::Hush(_) | Command::Speakers(_) => 2,
         Command::Play(_) => 11,
