@@ -342,11 +342,19 @@ fn pack_piece(
     limits: &MusicLimits,
     refused: impl FnOnce(&Refusal) -> Refused,
 ) -> Result<MusicPiece, Refused> {
-    let packed = pack_for_game(score, play, sounds, limits).map_err(|r| refused(&r))?;
+    let patches = play.by_patches();
+    let pack = |play| pack_for_game(score, play, sounds, limits);
+    let both = pack(patches.as_ref().unwrap_or(play)).and_then(|packed| {
+        let sung = patches.is_some().then(|| pack(play)).transpose()?;
+        Ok((packed, sung))
+    });
+    let (packed, sung) = both.map_err(|r| refused(&r))?;
     // Read once, for the peak and the timed score's size (`pack` read it back to check it).
     let read = PackedPiece::read(&packed)
         .map_err(|e| Refused::new(path, format!("cannot be read back: {e}")))?;
     let (peak, size) = (read.peak, read.timed_size());
+    let beside = (sung.as_ref()).map_or(0, |sung| timed_size(sung));
+    let size = size.max(beside);
     if size as u64 > u64::from(limits.piece_kib) * 1024 {
         return Err(Refused::new(
             path,
@@ -360,6 +368,7 @@ fn pack_piece(
     Ok(MusicPiece {
         id: id.to_string(),
         packed: Arc::from(packed),
+        sung: sung.map(Arc::from),
         timed_size: size,
         peak,
         length: (read.length()).map_err(|e| Refused::new(path, format!("its length: {e}")))?,
@@ -402,11 +411,12 @@ impl Piece<'_> {
             .map_err(|e| self.placed(e.first()))?;
         file.join(&compiled.score, &sources)
             .map_err(|e| self.placed(&e))?;
-        // The game gives its streams no artists yet, and such a voice would be silent.
+        // Without a patch such a voice would be silent where there are no networks.
         let mut voices = file.play.get_ref().voice.iter().map(|v| v.get_ref());
-        if let Some((id, name)) = voices.find_map(|v| Some((&v.id, v.network.as_ref()?))) {
+        let alone = voices.find(|v| v.network.is_some() && v.patch.is_none());
+        if let Some((id, name)) = alone.and_then(|v| Some((&v.id, v.network.as_ref()?))) {
             let why = format!(
-                "voice {}: the game plays no networks yet, and `{}` is one",
+                "voice {}: beside the network `{}` it wants a `patch`, for where none plays",
                 id.get_ref(),
                 name.get_ref()
             );

@@ -40,12 +40,18 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
     for p in &pieces {
         let path = dir.join(format!("{}.packed", p.piece.id));
         std::fs::write(&path, &*p.piece.packed).expect("write a packed piece");
+        let sung = p.piece.sung.as_ref().map_or("None".into(), |sung| {
+            let path = dir.join(format!("{}.sung", p.piece.id));
+            std::fs::write(&path, &**sung).expect("write a packed piece");
+            let path = path.display().to_string();
+            format!("Some(std::sync::Arc::from(&include_bytes!({path:?})[..]))")
+        });
         writeln!(
             out,
             "        ascmearc_sfx::files::music::Prepacked {{\n            key: {:#x},\n            \
              piece: ascmearc_sfx::files::music::MusicPiece {{\n                id: {:?}.to_string(),\n                \
              packed: std::sync::Arc::from(&include_bytes!({:?})[..]),\n                \
-             timed_size: {},\n                peak: {},\n                length: {:?},\n            }},\n            \
+             sung: {sung},\n                timed_size: {},\n                peak: {},\n                length: {:?},\n            }},\n            \
              warnings: vec![{}],\n        }},",
             p.key,
             p.piece.id,
