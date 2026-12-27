@@ -97,6 +97,13 @@ enter = "1"
 voices = [["Fg2", "Fag2"], ["Fg3", "Fag3"]]
 
 [[seam]]
+from = "rheingold_tarnhelm"
+leave = "end"
+into = "rheingold_mime"
+enter = "1"
+# Nothing is tied: the hammers sink away, and the violas and cellos run down as Loge looks about.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
