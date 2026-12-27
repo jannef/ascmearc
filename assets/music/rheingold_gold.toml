@@ -694,17 +694,14 @@ patch = "bass_clarinet"
 [[play.voice]]
 id = "Fag1"
 patch = "bassoon"
-network = "bassoons"
 
 [[play.voice]]
 id = "Fag2"
 patch = "bassoon"
-network = "bassoons"
 
 [[play.voice]]
 id = "Fag3"
 patch = "bassoon"
-network = "bassoons"
 
 [[play.voice]]
 id = "Hr1"

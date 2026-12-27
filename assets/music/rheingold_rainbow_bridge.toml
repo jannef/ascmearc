@@ -643,12 +643,10 @@ patch = "bass_clarinet"
 [[play.voice]]
 id = "Fg1"
 patch = "bassoon"
-network = "bassoons"
 
 [[play.voice]]
 id = "Fg23"
 patch = "bassoon"
-network = "bassoons"
 
 [[play.voice]]
 id = "Hr12"
