@@ -10,6 +10,7 @@
 use core::fmt::Write;
 
 use super::ast::*;
+use super::music::ENDS_A_BANG;
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -561,6 +562,8 @@ fn broken(out: &mut String, b: &BrokenRhythm) {
 }
 
 fn elements(out: &mut String, elements: &[Element], mut dialect: Dialect) {
+    // Where the last `!` read loosely as a line-break is (§12.2).
+    let mut lone_bang = None;
     for (i, element) in elements.iter().enumerate() {
         match element {
             Element::Note(n) => note(out, n),
@@ -643,7 +646,13 @@ fn elements(out: &mut String, elements: &[Element], mut dialect: Dialect) {
                 }
                 out.push('}');
             }
-            Element::Decoration(d) => decoration(out, d, dialect),
+            Element::Decoration(d) => {
+                // `!trill!` would close such a `!` with its own. Only `+trill+` can have
+                // stood there.
+                let open = lone_bang.is_some_and(|at| !out[at..].contains(ENDS_A_BANG));
+                let plus = dialect.plus || open;
+                decoration(out, d, Dialect { plus, ..dialect });
+            }
             Element::Text(t) => text_mark(out, t),
             Element::BrokenRhythm(b) => broken(out, b),
             Element::InlineField(f) => field(out, f, &mut dialect),
@@ -656,6 +665,9 @@ fn elements(out: &mut String, elements: &[Element], mut dialect: Dialect) {
             Element::BeamJoin { .. } => out.push('`'),
             Element::Spacer { .. } => out.push('y'),
             Element::LineBreak { symbol, .. } | Element::Reserved { symbol, .. } => {
+                if *symbol == '!' && !dialect.bang_breaks {
+                    lone_bang = Some(out.len());
+                }
                 out.push(*symbol);
             }
         }

@@ -406,6 +406,16 @@ jobs:
       # merge their features into synth, sfx, and music (serde), and not check them as shipped.
       - name: Clippy (the web's audio module)
         run: cargo clippy --package ascmearc-worklet --target wasm32-unknown-unknown --locked -- -D warnings
+      # With WebAssembly's SIMD, which the audio module is built with (xtask/src/web_audio.rs), the
+      # networks and the music, played and sung, have the desktop's bits: the tests hold the hashes.
+      - name: The music's bits as WebAssembly
+        env:
+          CARGO_TARGET_WASM32_WASIP1_RUNNER: node --no-warnings ${{ github.workspace }}/xtask/wasi.mjs
+          CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS: -Ctarget-feature=+simd128
+        run: |
+          rustup target add wasm32-wasip1
+          cargo test --release --locked --package ascmearc-neural --lib --target wasm32-wasip1
+          cargo test --release --locked --package ascmearc-music --lib --target wasm32-wasip1 -- the_same_bits
       # The engine's web-host example builds only for wasm32, so nothing else compiles it (#2547).
       - name: Clippy (the engine's web host)
         run: cargo clippy --package ascmearc-host --example web-host --target wasm32-unknown-unknown --locked -- -D warnings

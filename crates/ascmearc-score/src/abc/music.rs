@@ -25,6 +25,10 @@ type Parsed<T> = Result<T, Reported>;
 /// The longest run of `/` after a note: `A////////////////` is a 65536th of the unit.
 const MAX_SLASHES: u8 = 16;
 
+/// What, before a second `!`, tells that a loose reading's `!` starts no decoration (§12.2): a
+/// space, or a bar line's characters.
+pub(crate) const ENDS_A_BANG: &[char] = &[' ', '\t', '|', '[', ':', ']'];
+
 /// The elements of one line of music code. Errors go to the sink; after one the parser goes
 /// on from the next bar line. `joined` says the line before ended in a
 /// backslash, and `continues` that this one does: the white-space where two such lines meet
@@ -818,7 +822,7 @@ impl Parser<'_, '_, '_> {
         self.cur.chars[self.cur.pos + 1..]
             .iter()
             .map(|ch| ch.c)
-            .find(|&c| matches!(c, '!' | ' ' | '\t' | '|' | '[' | ':' | ']'))
+            .find(|c| *c == '!' || ENDS_A_BANG.contains(c))
             == Some('!')
     }
 

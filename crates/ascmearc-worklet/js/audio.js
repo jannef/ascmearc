@@ -35,7 +35,9 @@ export async function connect(context, { cacheMb, musicKib = 0, relay = false, b
   if (!context.audioWorklet || typeof AudioWorkletNode === 'undefined') {
     throw new Error('this browser has no AudioWorklet');
   }
-  const module = await WebAssembly.compileStreaming(fetch(base + MODULE));
+  const module = await WebAssembly.compileStreaming(fetch(base + MODULE)).catch((error) => {
+    throw new Error(`${MODULE} did not load, which needs WebAssembly SIMD (${error.message})`);
+  });
   await context.audioWorklet.addModule(base + PROCESSOR);
   const destination = context.destination;
   const channels = Math.max(1, destination.maxChannelCount || destination.channelCount);
