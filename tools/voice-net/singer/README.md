@@ -1153,6 +1153,19 @@ If one holds: which of the three treatments of results (the ceiling, the bound o
 
 Only if all hold are `test` and the last lines opened, once: 3 to 7 there too, and *words* by the last round's bar. If it fails, the misses stand beside those of the last round's seed 1 and tell what the bursts had spoilt and what the recipe does.
 
+*Which ruler of the noise is right?* (28.12., 00:58; asked by the coordinator, and read before the whole teaching began. `rulers.py`.) The judge finds the pitch in the sound and reads everything; the lessons' measure goes along the told pitch and reads held notes. On men's low notes the two were up to 4 dB apart about the
+trial's 0.95. So both read made-up voices whose noise is known, 12, 20, and 30 dB under the partials: 11 learned takes of men from E2 to E3 and 4 of women from C5 up, once on one steady key, once along the take's told pitch and loudness, and once with what the told pitch misses of the recording besides (the middle take 3.8 cents, the worst 8.1).
+A verdict is ours less the recording, and ours follows the told pitch while a singer does not, so a ruler's fault is what it reads more in the third than in the second. The worst of the three bands and three strengths, dB, men; women:
+
+| | held notes | where the pitch moves |
+|---|---|---|
+| the judge's (`../scratch.py`, bar 5's mean) | 0.0; 0.3 | 0.1; 0.7 |
+| the judge's held low notes (bar 5's second half) | 0.4; 0.1 | not read |
+| the lessons' (`gaps.py`) | 0.8; 0.2 | 5.6; 0.1 |
+
+Noise made 8 and 18 dB weaker is read as 7 to 8.3 and 16.9 to 18.2 weaker by all of them. **So the judge's ruler decides, for today's voice and the new one alike, and bar 5 stays as written;** what 0.95 lacks in men is real. The lessons' measure is right where it teaches, on held notes, but is no judge of moving ones. What this test leaves
+out: a room's echo, and partials that move each by itself; both are in recordings and read as noise by either ruler.
+
 *Does today's voice do it, with our singers' own numbers?* (10:10) **No, none of the nine.** All nine artists of the first scenes share one set of standing noises (0.4488, -0.4167, 0.2091, -0.2852), and each has one player, whose copies repeat the same sound: there is no spread of them to go wrong. Sung by the game's own code with its networks, tapped before the consonants and before
 the limiter: every sung line that has an artist (scenes of the Rhinemaidens, Alberich, the gold, Valhalla, the rainbow bridge, Wotan's farewell and his magic fire), and for each a set of slow arpeggios and held lowest and highest notes over his or her stage range, five vowels, pp, mf, and ff; 2.2 hours. How far a 5 ms lies over what real takes have for the loudness asked (`tapped.py`):
 
