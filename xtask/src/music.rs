@@ -11,11 +11,12 @@
 //! its start at a quarter to 120 a minute: enough to proofread a transcription in a sequencer.
 //! `defaults.toml` is `assets/music/`'s. Nothing here is read by the game or committed.
 //!
-//! `--wav` writes what the game plays in stereo: the piece packed as the game packs it, through
-//! the engine's mixer, so the hall of a piece that has one is folded into the ears. With `--dry`
-//! it is `ascmearc_music::render`'s front alone, the reference every golden holds. At `--rate`
-//! (48 000 Hz unless given) and `--quality` (`auto` unless given: `low`, `medium`, `high`, `max`,
-//! the Music quality setting's tiers; another than `auto` names the file
+//! `--wav` writes what the game in its window plays in stereo: the piece packed as the game packs it,
+//! what networks sing and play made by them, through the engine's mixer, so the hall of a piece that has
+//! one is folded into the ears. With `--patches` it is what the web plays, and a machine too slow for the
+//! networks: that, dry, is what every golden holds (`--check`). With `--dry` it is
+//! `ascmearc_music::render`'s front alone. At `--rate` (48 000 Hz unless given) and `--quality` (`auto`,
+//! `low`, `medium`, `high`, `max`, the Music quality setting's; High with none given, and with one the file is
 //! `<stem>-<quality>.wav`) for `--seconds` (a piece with no loop to its end, a looped one for its
 //! lead and two passes, unless given). Its line ends with `once through N frames`: the piece's
 //! length to its loop's turn, or to its end. It writes the WAV only: it never plays a sound.
@@ -42,10 +43,13 @@ use ascmearc_synth::{Hall, Sound};
 
 use crate::{target_dir, workspace_root};
 
-const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] \
+const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] [--patches] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
                      [--zoom S]... | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
+
+/// What `--wav` plays at with no `--quality`.
+const HIGH: Quality = Quality::Tier(2);
 
 /// Seconds a `--zoom` sheet shows.
 const ZOOM: u32 = 20;
@@ -54,9 +58,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut midi_out = false;
     let mut dump_out = false;
     let mut wav = None;
-    let mut dry = false;
+    let (mut dry, mut patches) = (false, false);
     let mut rate = 48_000;
-    let mut quality = Quality::Auto;
+    let mut asked = None;
     let mut seconds = None;
     let mut sheets = Sheets::default();
     let (mut check, mut bless) = (false, false);
@@ -79,13 +83,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--dump" => dump_out = true,
             "--wav" => wav = Some((crate::sfx::shipped()?, limits()?)),
             "--dry" => dry = true,
+            "--patches" => patches = true,
             "--rate" => rate = number("--rate")?,
             "--quality" => {
-                quality = (words.next())
-                    .and_then(|q| Quality::from_id(q))
-                    .ok_or_else(|| {
-                        format!("{USAGE}: --quality takes auto, low, medium, high, max")
-                    })?;
+                let quality = words.next().and_then(|q| Quality::from_id(q));
+                asked = Some(quality.ok_or_else(|| {
+                    format!("{USAGE}: --quality takes auto, low, medium, high, max")
+                })?);
             }
             "--seconds" => seconds = Some(number("--seconds")?),
             "--sheet" => sheets.whole = true,
@@ -116,9 +120,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             path => pieces.push(PathBuf::from(path)),
         }
     }
-    if dry && (wav.is_none() || surround || bench || against.is_some()) {
-        return Err(format!("{USAGE}: --dry goes with --wav"));
+    if (dry || patches) && (wav.is_none() || surround || bench || against.is_some()) {
+        return Err(format!("{USAGE}: --dry and --patches go with --wav"));
     }
+    let quality = asked.unwrap_or(Quality::Auto);
     if let Some(reading) = against {
         let [piece] = &pieces[..] else {
             return Err(format!("{USAGE}: --against takes one piece"));
@@ -224,19 +229,18 @@ pub fn run(args: &[String]) -> Result<(), String> {
             );
         }
         if let Some((sounds, limits)) = &wav {
-            let name = match quality {
-                Quality::Auto => format!("{stem}.wav"),
-                other => format!("{stem}-{}.wav", other.id()),
-            };
-            let path = out_dir.join(name);
+            let name = asked.map_or_else(String::new, |quality| format!("-{}", quality.id()));
+            let path = out_dir.join(format!("{stem}{name}.wav"));
             let play = file.play.get_ref();
+            let by_patches = play.by_patches().filter(|_| patches);
+            let play = by_patches.as_ref().unwrap_or(play);
             match render_wav(
                 score,
                 play,
                 (sounds, limits),
                 Take {
                     rate,
-                    quality,
+                    quality: asked.unwrap_or(HIGH),
                     seconds,
                     dry,
                 },
@@ -339,12 +343,12 @@ fn render_wav(
         None => once,
     };
     let out = if dry {
-        let stream = crate::sfx::stream(timed.clone(), sounds)?;
+        let stream = crate::sfx::stream(timed.clone(), sounds, quality)?;
         ascmearc_music::render_stream(stream, &[512], frames).map_err(|e| e.to_string())?
     } else {
         crate::music_surround::mixed(
             &timed.clone().shared(),
-            (sounds, &params),
+            (sounds, &params, quality),
             2,
             frames as usize,
         )?
@@ -558,19 +562,19 @@ mod tests {
     use super::*;
     use crate::music_surround::{mixed, params};
 
-    /// Runs `cargo xtask music PIECE --wav --quality low` and `more`: the file.
-    fn wav(piece: &Path, more: &[&str]) -> Vec<u8> {
-        let mut args = vec![piece.display().to_string()];
-        args.extend(
-            ["--wav", "--quality", "low"]
-                .iter()
-                .chain(more)
-                .map(ToString::to_string),
-        );
+    /// Runs `cargo xtask music PIECE --wav` and `more`: the file whose name goes on with `ending`.
+    fn made(piece: &Path, more: &[&str], ending: &str) -> Vec<u8> {
+        let mut args = vec![piece.display().to_string(), "--wav".to_string()];
+        args.extend(more.iter().map(ToString::to_string));
         run(&args).expect("it renders");
         let stem = piece.file_stem().expect("a name").to_string_lossy();
         let out = target_dir().expect("a folder").join("music");
-        fs::read(out.join(format!("{stem}-low.wav"))).expect("the file")
+        fs::read(out.join(format!("{stem}{ending}.wav"))).expect("the file")
+    }
+
+    /// The same at Low.
+    fn wav(piece: &Path, more: &[&str]) -> Vec<u8> {
+        made(piece, &[&["--quality", "low"], more].concat(), "-low")
     }
 
     /// Two channels interleaved, as the file of them.
@@ -599,25 +603,29 @@ mod tests {
         let piece = workspace_root().join(format!("assets/music/{id}.abc"));
         let (sounds, music) = (crate::sfx::shipped(), crate::sfx::shipped_music());
         let (sounds, music) = (sounds.expect("sounds"), music.expect("pieces"));
-        let packed = &music.get(id).expect("the piece").packed;
+        let of = music.get(id).expect("the piece");
+        let sung = of.sung.as_ref().expect("a piece that networks play");
         let low = Quality::Tier(0);
-        let timed = TimedScore::build(packed, 48_000, low).expect("it is timed");
-        assert!(timed.hall().is_some(), "a piece with a hall");
         let frames = 3 * 48_000;
-        let stereo = mixed(&timed.shared(), (&sounds, &params(&sounds)), 2, frames);
-        let front = ascmearc_music::render(packed, (48_000, low), &[512], frames as u64);
-        let same = |file: Vec<u8>, out: &[f32]| file == encoded(out);
-        assert!(
-            same(wav(&piece, &["--seconds", "3"]), &stereo.expect("mixed")),
-            "the game's"
-        );
-        assert!(
-            same(
-                wav(&piece, &["--seconds", "3", "--dry"]),
-                &front.expect("rendered")
-            ),
-            "the front"
-        );
+        let games = |packed: &[u8], quality| {
+            let timed = TimedScore::build(packed, 48_000, quality).expect("it is timed");
+            assert!(timed.hall().is_some(), "a piece with a hall");
+            let out = mixed(
+                &timed.shared(),
+                (&sounds, &params(&sounds), quality),
+                2,
+                frames,
+            );
+            encoded(&out.expect("mixed"))
+        };
+        let three = ["--seconds", "3"];
+        assert!(made(&piece, &three, "") == games(sung, HIGH), "at High");
+        assert!(wav(&piece, &three) == games(sung, low), "the game's");
+        let patches = wav(&piece, &["--seconds", "3", "--patches"]);
+        assert!(patches == games(&of.packed, low), "on its patches");
+        let front = ascmearc_music::render(&of.packed, (48_000, low), &[512], frames as u64);
+        let dry = wav(&piece, &["--seconds", "3", "--patches", "--dry"]);
+        assert!(dry == encoded(&front.expect("rendered")), "the front");
     }
 
     #[test]
@@ -649,8 +657,10 @@ mod tests {
     }
 
     #[test]
-    fn dry_without_a_wav_is_refused() {
-        let refused = run(&["--dry".to_string()]).expect_err("refused");
-        assert!(refused.contains("--dry goes with --wav"), "{refused}");
+    fn dry_or_patches_without_a_wav_is_refused() {
+        for flag in ["--dry", "--patches"] {
+            let refused = run(&[flag.to_string()]).expect_err("refused");
+            assert!(refused.contains("go with --wav"), "{refused}");
+        }
     }
 }

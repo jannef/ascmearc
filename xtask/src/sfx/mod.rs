@@ -41,7 +41,7 @@ use crate::write_file as write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use ascmearc_music::{MusicStream, TimedScore, Workshop};
+use ascmearc_music::{MusicStream, Quality, TimedScore, Workshop};
 use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
@@ -254,17 +254,23 @@ pub(crate) fn shipped() -> Result<Sounds, String> {
     Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
 }
 
-/// The stream of a piece, sung and played by the artists of `sounds` where it names networks: the game's
-/// own streams have none yet.
+/// The stream of a piece timed at `quality`, sung and played by the artists of `sounds` where it names networks,
+/// as many of them as in the game's window.
 pub(crate) fn stream<B: AsRef<[u8]>>(
     timed: TimedScore<B>,
     sounds: &Sounds,
+    quality: Quality,
 ) -> Result<MusicStream<B>, String> {
-    let (sung, tier) = (timed.breaths() > 0, timed.tier());
+    let sung = timed.breaths() > 0;
     let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
     if !sung {
         return Ok(stream);
     }
+    let tier = match quality {
+        // As the window's host has it (`ascmearc-app`'s `desktop.rs`).
+        Quality::Auto => 1,
+        Quality::Tier(tier) => tier.into(),
+    };
     let cast = sounds.cast(ascmearc_assets::NETWORKS, tier);
     let cast = cast.map_err(|e| e.to_string())?;
     let threads = std::thread::available_parallelism().map_or(0, |n| n.get().min(4));

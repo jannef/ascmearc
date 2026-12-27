@@ -189,11 +189,10 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
             panic!("{first:?}");
         };
         assert_eq!((*piece, *kind), (number, MUSIC));
-        let packed = &content.2.all()[number as usize].packed;
-        assert_eq!(
-            bytes[..],
-            ascmearc_music::request(Quality::Auto, packed, None)[..]
-        );
+        // By its networks where it has any, and on its patches where the machine is too slow for them.
+        let of = &content.2.all()[number as usize];
+        let asked = ascmearc_music::request(Quality::Auto, &of.packed, of.sung.as_deref());
+        assert_eq!(bytes[..], asked[..]);
     }
     assert_eq!(frames(&mut sound, &settings, &content, TITLE, 20).len(), 2);
     // Mono: a control of the slot, while it plays.
@@ -274,7 +273,7 @@ fn a_capture_and_no_audio_play_nothing() {
         );
     }
     let mut none = Sound::new(true);
-    assert!(none.streams().is_empty());
+    assert!(none.streams(1).is_empty());
     none.event(&OPENED);
     for _ in 0..30 {
         let audio = none.frame(&settings, &content, &[], FRAME, false);
@@ -306,11 +305,11 @@ fn another_music_quality_loads_the_pieces_again() {
         let StreamCommand::Load { piece, bytes, .. } = command else {
             panic!("{streams:?}");
         };
-        let packed = &content.2.all()[*piece as usize].packed;
-        assert_eq!(
-            bytes[..],
-            ascmearc_music::request(Quality::MAX, packed, None)[..]
-        );
+        // Its patches only where it has no networks.
+        let of = &content.2.all()[*piece as usize];
+        let patches = of.sung.as_ref().map_or(&of.packed[..], |_| &[]);
+        let asked = ascmearc_music::request(Quality::MAX, patches, of.sung.as_deref());
+        assert_eq!(bytes[..], asked[..]);
     }
     assert!(
         matches!(streams[7], StreamCommand::Play { .. }),
@@ -331,7 +330,7 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
     let piece = vorspiel(&content);
     let packed = &content.2.all()[piece as usize].packed;
     let sound = Sound::new(false);
-    let mut makers = sound.streams();
+    let mut makers = sound.streams(1);
     assert_eq!(makers.len(), 1);
     let (kind, maker) = &mut makers[0];
     assert_eq!(*kind, MUSIC);

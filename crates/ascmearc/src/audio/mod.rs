@@ -215,14 +215,15 @@ impl Sound {
     }
 
     /// The stream makers, each with the kind of piece it builds, asked for once when the host
-    /// starts, after [`Sound::maker`]; none with `--no-audio`.
-    pub fn streams(&self) -> Vec<(u16, Box<dyn StreamMaker>)> {
+    /// starts, after [`Sound::maker`]; none with `--no-audio`. `auto` is the
+    /// Music quality's tier whose players Auto begins with ([`MusicMaker::new`]).
+    pub fn streams(&self, auto: usize) -> Vec<(u16, Box<dyn StreamMaker>)> {
         if self.off {
             return Vec::new();
         }
         vec![(
             MUSIC,
-            Box::new(MusicMaker::new(self.stage.clone())) as Box<dyn StreamMaker>,
+            Box::new(MusicMaker::new(self.stage.clone(), auto)) as Box<dyn StreamMaker>,
         )]
     }
 

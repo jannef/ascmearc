@@ -58,6 +58,6 @@ impl host::App for Page {
     }
 
     fn streams(&mut self) -> Vec<(u16, Box<dyn ascmearc::frontend::StreamMaker>)> {
-        self.0.borrow_mut().streams()
+        self.0.borrow_mut().streams(0)
     }
 }

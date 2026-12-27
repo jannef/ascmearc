@@ -491,6 +491,12 @@ pan = 0.42
 gain = -4.5
 gm = 45
 
+[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
+word = "ours"
+at = "1"
+voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m"]
+vibrato = 0.6
+
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
@@ -537,34 +543,42 @@ patch = "horn"
 [[play.voice]]
 id = "VS"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V1a"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V1b"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V1m"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V2a"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V2b"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V2w"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "V2m"
 patch = "violins"
+network = "violins"
 
 [[play.voice]]
 id = "Bra"

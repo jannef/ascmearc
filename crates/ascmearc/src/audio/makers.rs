@@ -147,6 +147,7 @@ pub struct MusicMaker {
     /// The networks' artists, those of the sounds beside them, once a piece wants them: one cast for all
     /// streams, so that what one performed is there for the next.
     stage: Stage,
+    auto: usize,
     cast: Option<(Arc<Sounds>, Cast)>,
     /// Who makes their breaths, of the host's threads too.
     workshop: Option<Workshop>,
@@ -156,10 +157,12 @@ pub struct MusicMaker {
 }
 
 impl MusicMaker {
-    /// One whose artists are those of the `stage`'s sounds.
-    pub fn new(stage: Stage) -> Self {
+    /// One whose artists are those of the `stage`'s sounds. With Auto a voice that networks play has as many
+    /// players as at tier `auto`.
+    pub fn new(stage: Stage, auto: usize) -> Self {
         Self {
             stage,
+            auto,
             ..Self::default()
         }
     }
@@ -185,14 +188,13 @@ impl MusicMaker {
         Ok(())
     }
 
-    /// The cast as it plays at `quality`. With Auto a voice has as many players as at Medium, and fewer where
-    /// the machine does not keep up.
+    /// The cast as it plays at `quality`. With Auto a voice has fewer players where the machine does not keep up.
     fn cast(&self, quality: Quality) -> Option<(Cast, &Workshop)> {
         let ((sounds, cast), workshop) = (self.cast.as_ref()?, self.workshop.as_ref()?);
         let mut cast = cast.clone();
         cast.yields = quality == Quality::Auto;
         cast.section = sounds.section(match quality {
-            Quality::Auto => 1,
+            Quality::Auto => self.auto,
             Quality::Tier(tier) => tier.into(),
         })?;
         Some((cast, workshop))
