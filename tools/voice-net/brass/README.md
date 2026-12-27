@@ -863,3 +863,14 @@ One teaching for all of it. What each fault would need in the lessons; the needs
 | Notes of 0.15 s and shorter | a guess, in all of it | The same: there are hardly any to learn from |
 
 Its bars are set and pushed before its first step, from real players, as this round's were.
+
+**The bassoon with the cure** (15:10). Passes its bar: soft notes 2.75 dB off, middle 3.33, loud 4.04 (its patch 9.43, 9.4, 8.16); no calming needed. Tone and noise apart, at 0.2 to 1.2, 1.2 to 3, 3 to 6 kHz:
+
+| | under 350 Hz: tone | noise | 350 Hz and over: tone | noise |
+|---|---|---|---|---|
+| without the cure | +0.2, -1.8, -5.2 | +8.5, +6.9, +6.2 | +0.6, -0.5, -3.3 | +8.0, +6.1, +2.8 |
+| with it | -0.3, -0.1, +2.6 | -2.1, -3.4, -0.9 | -1.7, -2.1, +2.2 | +4.2, +7.0, -1.4 |
+
+Right was "within some 3 dB under 350 Hz": it is, the -3.4 at the edge of it. From 350 Hz up it has up to 7 dB too much noise, which nobody had asked about.
+
+*Before its performer is counted* (15:12): the bassoon's performer (seed 2 of the winds) had single notes to learn from and no music, so no recording can judge its phrases. It goes into the game only by the count the other winds had, five sets, the silent notes in the pick, the leaps put back: no note of 0.12 s and longer over a half-tone off or silent with three voices or fewer beside it; of all such notes no more off or silent than the clarinet's 0.7 in a thousand; and its marks within 2 dB of what is asked. Else it stays on its patch.
