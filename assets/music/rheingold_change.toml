@@ -12,7 +12,8 @@
 # THE LOUDNESS: the print goes from !ff! under the whole orchestra to horns and four basses at !pp!, over 20 LU. One
 # lane brings the two nearer to each other, into the album's range, and leaves the beginning at the gold's level.
 #
-# LEFT OUT: the mutes of the strings from 34 (there is no muted patch).
+# THE MUTES: violins, violas, and cellos from 33, and the violas without them from 44; the basses never have any. On
+# these pages nobody else takes one off.
 
 [score.piece]
 gain = -4.7            # the gold's, so nothing steps at the seam
@@ -349,6 +350,18 @@ word = "ours"
 at = "1"
 voices = ["V1a", "V1b", "V2a", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vc", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vc1", "CB1", "CB2", "Br", "Br1", "Br2"]
 vibrato = 0.6
+
+[[score.expression]]
+word = "mit Dämpfer"
+at = "33"
+voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b", "V1a", "V1b", "V2a", "Br", "Vc", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vc1", "Vcp"]
+tone = "muted"
+
+[[score.expression]]
+word = "ohne Dämpfer"
+at = "44"
+voices = ["Br1", "Br2"]
+tone = "open"
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]

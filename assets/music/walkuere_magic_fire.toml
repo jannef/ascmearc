@@ -27,7 +27,7 @@
 #   44  winds         "dolce": the motif's lane
 #   47  HrC BTr       "ausdrucksvoll": the motif's lane
 #   66  violins       "piu p": the score's pp
-#   68  strings       muted: nothing, no string patch has a mute
+#   68  strings       muted: "tone" below
 #   84  all           "piu p": nothing, the ppp of 85 is near. The fermata on 86: none, the 2 s of
 #                     rest before the loop are its length
 
@@ -408,6 +408,12 @@ word = "ours"
 at = "1"
 voices = ["V1a", "V1b", "V2a", "V2b", "VcA", "VcB", "CB", "BrA", "BrB"]
 vibrato = 0.6
+
+[[score.expression]]
+word = "mit Dämpfer"
+at = "68"
+voices = ["V1a", "V1b", "V2a", "V2b", "BrA", "BrB", "VcA", "VcB", "CB"]
+tone = "muted"
 
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])

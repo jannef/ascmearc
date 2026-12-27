@@ -18,7 +18,7 @@
 # they have his line; the slumber motif over the held chords.
 #
 # THE TIMPANI: the strokes and the rolls are a voice each. A roll is the score's !trill!, one held note.
-# There are no mutes: the muted halves of the sleep play as the others do.
+# THE MUTES: the second halves of the divided strings play the sleep muted (66), the first halves without.
 #
 # THE PERFORMANCE NOTES of the score's header, each read here:
 #   10, 12, 23, 42   "poco accel.", "rallent.", "poco rall.": the ramps below
@@ -557,6 +557,12 @@ word = "ours"
 at = "1"
 voices = ["Vl1", "Vl1b", "Vl2", "Vl2b", "Vc", "Vcb", "CB", "Br", "Brb"]
 vibrato = 0.6
+
+[[score.expression]]    # the lower halves
+word = "mit Dämpfer"
+at = "66"
+voices = ["Vl1b", "Vl2b", "Brb", "Vcb"]
+tone = "muted"
 
 [play]
 hall = true
