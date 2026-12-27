@@ -2,6 +2,8 @@
 
 Part of #4393 and #4403. Development only: nothing here is in the game, no recording and no weights are in the repository.
 
+**The standard for every sound network taught from now on: `--noise 3`** (`../singer/gaps.py`), whatever the instrument. Without it the common distance asks for too much noise under low notes, and the network puts noise where partials belong ("The cause", near the end). And every sound network is judged by a sweep over all its keys (`sweep.py`, `hiss.py`) with two halves: the noise under the partials, and the whole band's strength beside the real player's.
+
 ## What our scores ask (26.12, 18:48, `asked.py`, 15 pieces)
 
 | | notes | minutes | under 0.3 s, % of notes | over 1 s | keys, 1 to 99 % of the time | joined, % | two or more on one key, % of the time | four or more keys at once |
@@ -849,7 +851,7 @@ The first form let the pitch turn back where two leaping steps follow each other
 
 *What the game gets* (`ship.py`): the performer's file is made by `../live/game_file.py`, the players' places, tables and constants by `../winds/ship.py`.
 
-### The next teaching of winds and brass: one list (27.12, 15:00; not begun, and not before the brass's judging, the bassoon and the horn's dip are done)
+### The next teaching of winds and brass: one list (27.12, 14:56; not begun, and not before the brass's judging, the bassoon and the horn's dip are done)
 
 One teaching for all of it. What each fault would need in the lessons; the needs are proposals, none is tried.
 
@@ -860,6 +862,10 @@ One teaching for all of it. What each fault would need in the lessons; the needs
 | The flute's swing is half as deep | 0.46 dB, the player's 0.96, in the performer's curves already | More weight on the held notes of the players with a vibrato; the ones without pull it down. Its place in the blend is to be looked at first, which needs no teaching |
 | The gap between repeated notes | the clarinet's 14 to 15 dB, 15 to 21 asked | Repeated notes from the players' own recordings, more of them under 0.3 s |
 | Short notes after leaps | over 0.3 half-tones off in 1 to 3 % as counted over all, up to 8 % of the hardest | Real ones: 23 in all the lessons. The made lessons teach the pitch, but nobody's way there |
+| The bassoon's high notes are too noisy | from 350 Hz up, 1.2 to 3 kHz, soft: the noise 26 dB under the partials, the player's 32, the patch's 40 | The figure stands with the wrongly read notes left out (26.2 against 32.2) |
+| The bassoon's performer loses its key too often | 5.7 of a thousand longer notes over a half-tone off or silent, the clarinet's 0.7 | It learned from single notes alone: phrases of a real bassoon, or if none may be used, the other winds' music moved down to its keys and played at its place |
+| Some single notes are labelled an octave off | 245 of 5,803 held ones, the flute's worst: 97 of 550; the music's takes none | Teach from the corrected copies ("Wrong octaves", below) |
+| The bassoon's phrasing | learned from single notes, no music | Real phrases of a bassoon, if any may be used |
 | Notes of 0.15 s and shorter | a guess, in all of it | The same: there are hardly any to learn from |
 
 Its bars are set and pushed before its first step, from real players, as this round's were.
@@ -878,4 +884,169 @@ Right was "within some 3 dB under 350 Hz": it is, the -3.4 at the edge of it. Fr
 *Two more things asked of the bassoon* (the coordinator, 15:13, before either was looked at). **Its noise from 1.2 to 3 kHz**: how far the noise between the partials lies under the partials there, in held notes, the softest third of them and all, for the network, the player and the patch. It stands out if in the soft notes it lies more than 3 dB nearer to its partials than the player's *and* nearer than the patch's; then it is not handed over before the coordinator has said so.
 **Its phrases** have no player to be held to, so they are held to the clarinet's (seed 2 of the winds) and the horn's (seed 3 of the brass) on the bassoon's own lines, only breaths with every note between keys 50 and 72, which all three reach: the slide's time, a held note's swing of loudness and of pitch, and how much of its written length a note under 0.25 s sounds. Each of the bassoon's middles should lie between the two others' or no farther outside than they lie from each other, or than 10 ms, 0.3 dB, 5 cents and 10 % of the length, whichever is more. What fails is told and named; it is no bar from real players.
 
-*The brass's judging, cut shorter* (15:14): the ten sets count only the short notes after leaps, so a seed that misses another bar on the pieces kept aside is not drawn ten times more. No verdict changes by it, since a missed bar is missed.
+*The brass's judging, cut shorter* (15:14): the ten sets count only the short notes after leaps, so a seed that misses another bar on the pieces kept aside is not drawn ten times more. No verdict changes by it, since a missed bar is missed. Those seeds' figures rest on one set of draws of the three pieces, not on ten of all lines.
+
+*The bassoon's noise, looked at* (15:16). How far the noise lies under the partials at 1.2 to 3 kHz, soft held notes: under 350 Hz the player 21 dB, the network 26, the patch 35 (one kept take); from 350 Hz up, over all takes with high notes, the player 32, the network 26, the patch 40 (one note). So **from 350 Hz up it misses the bar**, by 6 dB under the player's; below it is cleaner than the player. Our parts lie up there for 6 % of their sounding time, 3 % soft. The coordinator lets it go in with that told, if the count and the phrases are clean.
+
+### Wrong octaves (27.12, 15:26)
+
+Said wrongly at first: that four bassoon notes were read an octave off. Those four are low notes read far too high (22 to 35 half-tones), so they are no lesson at all. But the octave slip is there as well, in the single notes of every wind and brass instrument: high ones read an octave too low. `octave.py` finds them in the original recordings, by the partials: a label is doubtful where its odd multiples are missing (read too low), or where there are strong partials between them (too high); the key is then the highest of which every strong partial is a multiple.
+
+| Lessons | Held notes | Wrong | of them put right | left out |
+|---|---|---|---|---|
+| flute, piccolo, oboe, bassoon: single notes | 1,116 | 144 | 123 | 21 |
+| clarinet: single notes and scales | 2,199 | 23 | 18 | 5 |
+| horn, trumpet, trombones, tuba: single notes | 2,488 | 78 | 58 | 20 |
+| all music takes, winds and brass | 6,539 | 0 | | |
+
+*By instrument*, put right and left out: flute 91 and 6, piccolo 4 and 0, oboe 8 and 4, bassoon 20 and 11, horn 10 and 10, trumpet 16 and 0, trombones 20 and 6, tuba 12 and 4. Left out is a note whose label is broken by something else than whole octaves, or has no key that fits; from 16:02 on it is silent in the lessons' sound too, so that no sound network learns a tone nobody asked for (`octave.py`).
+
+*The proof beside the test itself* is the takes that climb by half-tones: leaps of ten half-tones and more between neighbours fall from 10 to 7 (winds), 3 to 0 (clarinet), 16 to 5 (brass), and the steps of one half-tone grow (245 to 250, 32 to 35, 369 to 378). The leaps that stay were not looked at one by one: some takes have real ones.
+
+**Today's networks were taught with the wrong labels.** Their finished sound was looked at with the same test: 0 of 323 held notes of the clarinet, flute and oboe in our own pieces sound an octave from what was asked, and 0 of 100 kept single notes (bassoon with them). In the kept songs 16 of 1,304 are doubtful, none by an octave. So nothing in use is taken back; what the slip cost the high notes' tone isn't known, and the next teaching will show it. The corrected lessons are new copies beside the old ones, which stay as those networks learned them.
+
+**The bassoon's count: it misses, and stays on its patch** (27.12, 15:42). Five sets of draws of all its lines, leaps put back, silence in the pick. Of 27,419 notes of 0.12 s and longer 149 lie over a half-tone off and 6 are silent: **5.7 in a thousand, the bar 0.7**. None has three voices or fewer beside it, so that bar holds. The marks pass (0.2 to 0.5 dB). No note is wrong in more than one set of five: it is chance, not a place it cannot play. Most lie in the Rhine journey (96 of 4,558) and the Rhinegold's prelude (22 of 2,717), at all keys and lengths.
+
+*Its phrases pass* beside the clarinet's and the horn's (535 breaths): slide 20 ms like both; swing of loudness 0.36 dB (0.23 and 0.40), of pitch 1.2 cents (0.7 and 2.2); short notes sound 73 % of their length (81 and 81, 10 allowed).
+
+So its sound is ready and its performer isn't. The sound network waits with the performer for the next teaching.
+
+## The second teaching: bars, written before its first step (27.12, 15:45)
+
+*What is taught.* First the performers, winds and brass, three seeds each, by the recipe of the first (`straight`, half of the lessons made lines, begun from the same earlier performer), with three changes: the corrected labels, the breaths with an unplayed note left out (`teach.unplayed`), and made lines cut from these lessons. Then the sound networks of flute, bassoon and oboe, one seed each, the same recipe on the corrected labels; the other five only if those three get better.
+
+*Quick notes after wide leaps, for the brass.* Its own music holds 16 (a fourth and more, under 0.4 s, joined): too few to count more often, for they would be learned by heart. They are taken out of the lessons, with those among the single notes, and judged by. Instead 1,000 of 4,000 made lines have such places from other instruments' real music, moved to the player's keys (`moved.py`): 132 places, **126 of them a violin's**, for the winds' music has six. The times, the steps, and the way of the pitch are theirs, all else the player's own. This is more than work on labels, so one seed (`leaps-1`) is taught beside the three without it.
+
+*Bars.* Two seeds of three must keep them. An instrument in the game is replaced only by one that is better by these and no worse in the count.
+
+| Bar, by the finished curves unless told | Judged by | What chance does to it |
+|---|---|---|
+| Notes of 0.12 s and longer over a half-tone off or silent: at most 0.7 in a thousand, each instrument for itself | horn 48,800 notes (5 sets), bassoon 27,400 (5), trombone 22,500 (10), trumpet 18,800 (10), tuba 17,800 (30), clarinet, flute, oboe 5 sets each | at the bar itself 34 ± 6 notes for the horn, 13 to 19 ± 4 for the others: a true 1.0 may pass now and then, 1.5 hardly. Wrong notes come in clusters, so it is somewhat wider |
+| None of them with three voices or fewer beside it | the same | one is enough to miss |
+| Horn: no wrong or silent note in a hundred plays of the horn call | 100 plays | a fault in every hundredth play would pass one time in three; none in 100 says only "under 3 in 100" |
+| The same count without the silent-note rule; if it misses only so, the rule stays | the same | the same |
+| Clarinet: movement at most 0.64 | kept song, 2 parts, 8 draws; 23 held notes with a swing | ± 0.06 |
+| Flute: swing of loudness 0.75 to 1.25 of the player's on the same notes | kept song, 52 held notes, 8 draws | the player's own 1.25 dB ± 0.07 |
+| Repeated notes: the gap 15 to 21 dB (clarinet), the others as in the first round | clarinet and flute some 840 repeats in our pieces, bassoon and oboe fewer; trumpet 17, trombone 6 on the pieces kept aside, so there all our pieces are used | under 0.3 dB for clarinet and flute |
+| Leaning before a step: the middle within 5 cents of the player's, one in ten within 12 | horn: 42 steps, the player 3 and 13 cents; trumpet: 86 steps, 9 and 35 | horn ± 1.5 and ± 4, trumpet ± 3 and ± 12: the second figure is weak for the trumpet |
+| Quick notes after leaps, ten sets: the first round's bars | 8 to 40 places an instrument | ± 5 of a hundred: it can tell half from double, no more |
+| The brass's own notes after leaps, kept out: how far off, and the way there, beside the player's | 16 in music for all four kinds with baritone and flugelhorn, under 5 an instrument | told only, no bar: chance decides it |
+| Marks within 1.5 dB in the four ranges (bassoon 2) | 27 to 2,000 notes a range | under 0.5 dB where there are 100 notes |
+| `leaps-1` is followed by two more seeds if it has fewer wrong quick notes after leaps than each of the three without it, and no other figure worse beyond chance | as above | one seed: it may be luck, hence two more |
+| Sound networks (by the player's own curves): against today's network on the kept single notes, corrected labels, and the kept song: no worse in any figure by more than 0.3 dB, better in one; tone and noise told apart | flute 55 held single notes and 1 song part, oboe 27 and 1, bassoon 18 and none | ± 0.3 dB on the song; the bassoon's 18 notes say little |
+| Bassoon: noise under the partials, 1.2 to 3 kHz, over 350 Hz, soft: within 3 dB of the player's 32 | all takes with high notes, most of them learned | ± 1 dB, guessed; learned takes flatter it |
+
+*Borrowed performers* (set at 15:41, before the count): the bassoon's lines by the clarinet's performer moved up 19 half-tones, else by the horn's moved up 2; the same count and marks as the bassoon's own. If one passes, the bassoon takes it and gets no lessons from the others' music.
+
+*The bassoon's answer* (16:25): **the horn's performer passes, moved up two half-tones** (`group.py --borrow`, seed 1 of the first round), with the pick over the whole breath. It was the second candidate; the clarinet's, moved up 19, missed (1.6 in a thousand, two marks 1.9 and 2.3 dB too loud).
+
+| five sets, 285 lines | wrong of the longer notes | with three voices or fewer beside it | marks, the four ranges |
+|---|---|---|---|
+| its own performer | 155 of 27,419, 5.7 in a thousand | none | 0.2 to 0.5 dB off |
+| the clarinet's | 43, 1.6 | none | up to 2.3 |
+| the horn's, with the horn's table of loudness | 6, 0.2 | none | 1.3 to 1.9, all too soft |
+| **the horn's, a table of its own, other draws** | **13 of 27,398, 0.5** | none | 0.9 and 0.1 |
+
+The last row counts: the third had been the choice's own. The change of brightness from note to note is like a real horn's in the chorales (middle 3.4 dB for 3.8, upper tenth 9.9 for 10.1). How much brighter a louder note gets is the bassoon's own (0.3 dB for each dB), not the lender's.
+
+What it is not: *the phrases are a horn's*, never held against a real bassoon, for there is no bassoon music among the lessons, only single notes. The sound still has too much noise between its partials above 350 Hz, as told above. The bassoon gets no lessons from others' music now.
+
+*Held back after all* (16:33): its sound hisses on three keys. In the gold's three nearly bare notes (381.9, 382.9, 385.9 s; eight draws, the whole orchestra with and without the first bassoon, 1.2 to 3 kHz between everybody's partials) the noise rises by 1.1 dB at most in the first two, but at the A4 by 3.3, 7.7 and 12.7 dB in three draws. `sweep.py`, held notes key by key: at 68 to 70, loud and bright, the noise is as strong as the partials (2 dB over them at worst); at 73 and 74 it lies 6 to 13 dB under them; everywhere from 58 to 67 at least 24. The average told above, 26 dB, had hidden it. Those keys are 1 % of the bassoon's time in our pieces.
+Two low notes had been read as 70.9 and 71.6 and stood in its lessons so: their own partials would be noise to the network. That is a guess until the network taught on corrected labels is swept.
+**A bar more for the new one, set before it is taught**: on no key from 34 to 74 (58 to 74 at first; widened at 17:06, still before its teaching, for every network swept is too noisy under its lowest notes), at two loudnesses and five brightnesses, does the noise lie less than 15 dB under the partials at 1.2 to 6 kHz, or, where the real players are noisier themselves, over 6 dB nearer than their worst tenth (`hiss.py`); nothing is laid on its breath to keep it (below). If it misses, the bassoon stays on its patch. A sweep like this belongs to every sound network's judging from now on, against what the real player does there.
+
+## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
+
+*Why.* The bassoon's lines by the clarinet's performer, moved up 19 half-tones, miss their bar too: 43 wrong of 27,419 longer notes, 1.6 in a thousand (0.7 asked; its own 5.7). In both the wrong notes gather in long lines without a rest: of the first ten notes of a breath 0.5 in a thousand are wrong (its own 2.4), of all later ones 3.7 (12.5). The truest of four draws is picked once for a whole breath, and in a line of sixty notes every one of the four has a wrong note somewhere.
+
+*What.* The four are picked anew after every eight notes, at the beginning of the ninth, and all four go on from the one that was picked, with its memory. The work is the same. With one stretch for the whole breath the old curves come out bit for bit. Eight was set before any count, and no other number is tried.
+
+*Who it is judged on*: bassoon (own and borrowed performer), clarinet, flute, oboe, horn, the violins, cellos and basses. The singers stay as they are. **Written before any of them has been counted**; it becomes the one way for all of these if every point holds, and the pick over a whole breath goes:
+
+1. *Fewer wrong notes*: longer notes over a half-tone off or silent, five sets, not more for anyone, and fewer for all together. Violins: the quick notes of the Ride within 50 cents, by the written note's middle in the curves, four sets of both parts; not fewer, told beside the 85 % that were asked. (Most of the Ride's misses have another cause, found earlier: the lessons' quick notes slide. So this need not mend it.)
+2. *What they do well stays*: in our own lines, only breaths of more than eight notes: slide, swing, depth of vibrato, tremble, leaning before a step, level at a join, length of short notes. The middle of each no farther from the old way's than two sets of the old way lie apart, or 5 % of it, whichever is more. Marks within 0.5 dB of the old way's; the gap between repeated notes within 0.5 dB.
+3. *No seam*: at the beginning of every ninth note the bend in pitch (less the written step), loudness and brightness from one 20 ms step to the next, against the other notes of the same draws and against the same notes drawn the old way: the middle and the upper tenth within 10 %, or within what chance does by resampling the breaths.
+4. *The first sound*: how much of a breath must be drawn before its first note may sound, old and new, by our pieces' breaths; the game's own time is measured in the game.
+
+The kept songs decide nothing here: their breaths have eight notes or few more, and come out nearly as before.
+
+*A wrong note counts first* (16:36; decided with the coordinator, **set before it is tried**). The measure of the pick sums how far each note lies off beyond 0.2 half-tones, so one note wrong by 1.2 counts less than three notes off by 0.6. In a hundred plays of the horn call, by the old seeds 1 and 3, 25 and 21 of 17,057 longer notes are still wrong with the pick every eight notes, and most of these in one draw of four. First it is counted, stretch by stretch: how often all four draws hold a wrong longer note, and how often a clean one was passed over. If it is mostly the second, one change is tried: **the draw with fewer wrong longer notes wins** (0.12 s and longer, over a half-tone off or silent), and only among equals the sum decides. It holds for all who play, is judged by the four points above, and nothing else is tried.
+
+*The horn call, counted so* (16:43; a hundred plays each by the old seeds 1 and 3, picked every eight notes):
+
+| | seed 1 | seed 3 |
+|---|---|---|
+| stretches picked with a wrong longer note | 25 | 21 |
+| of these all four draws wrong | 3 | 2 |
+| of these a clean draw passed over | 22 | 19 |
+| wrong of 17,057 longer notes once a wrong note counts first | 3 | 2 |
+
+So the measure was the cause, and the change is taken (`group.wrong`, `--first`). The notes left are 0.16 s long at most. All who play are now drawn with both changes beside the old way; the counts begun with the first change alone were stopped.
+
+*The strings with the first change alone*, five sets: quick notes within 50 cents, Ride 70.3 to 73.0 % (85 asked; most of what misses comes from the lessons' slides, for the violins' next teaching), Storm violins 93.9 to 94.9, cellos 75.0 to 78.9, basses 75.3 to 78.4, Farewell all a little more. No seam. Two bars missed: the cellos' longer notes, 3 wrong of 3,467 where the old way had none, which stays a bar for both changes together; and in the Ride the violins lean 5.0 cents before a step instead of 4.1. **That one is missed and accepted by the coordinator** (16:47): nobody hears a cent there.
+
+*The sweep of the winds* (16:41; `sweep.py`, `hiss.py`): flute, oboe and clarinet have no key that hisses; the noise lies at least 22, 20 and 16 dB under the partials (1.2 to 6 kHz; five brightnesses). At its softest and dullest the clarinet comes to 14 on keys 56 and 57, where the real player's worst tenth is 12 and 13.
+
+*The bars for wrong notes, wider* (the coordinator, after the owner's word: "just get it close, it's fine if they make some mistakes"; 16:53): longer notes off or silent up to about 3 in a thousand, short ones now and then, the horn call too; what may not happen more than about once in a hundred plays is a wrong note of half a second and more with little beside it. The horn goes in with the new pick, of the first round's seeds; the second round's performers replace one only if clearly better. Trombone, trumpet and tuba: the new performers judged once, the nearest taken, its misses told. Noise, marks and seams stay as they are.
+
+*The horn's seeds with the new pick*, the pieces kept aside: all three pass everything (gap at repeats 10.7, 12.8, 12.4 dB; of 3,117 notes of 0.12 s and longer none a half-tone off; marks within 1.4). **Seed 1**, for it plays the bassoon too.
+
+*The sweep of what is in the game, and the horn* (16:55 to 17:06), against the real players on the same keys:
+
+| | |
+|---|---|
+| violins | no key misses, 20 dB at the nearest |
+| cellos | none misses; low notes some 8 dB nearer than the real cello's middle |
+| basses | 29 to 37, 41 and 43 miss: 0 to 12 dB where the players have 14 to 24. With 12 dB less breath at 40 and under, none from 50 up, only 29 to 31 miss |
+| horn | 38 to 44 miss (and 34): 5 to 14 dB, the players 24 to 27. With 10 dB less at 44 and under, none from 52 up, **none misses** |
+| Rhinemaidens | Wellgunde at 55 to 59 and Flosshilde at 55 miss by 1 to 2 dB; hardly a real singer there to compare |
+
+It is breath and not trembling partials: calming the moving chance does nothing, and 10 dB less breath give 10 dB. A rule on top (`breath`, as the singers have it), to be taught away.
+
+*Corrected* (17:12): **no less breath, neither for the basses nor for the horn.** Heard as a whole, from 1.2 to 6 kHz, partials and noise together, the network from the real players' own curves is as strong as they are, and with less breath it is not (`dB` of the note's strength):
+
+| first 80 ms / 150 to 300 ms of a stroke | player | as it is | with less breath |
+|---|---|---|---|
+| basses, 95 strokes at key 44 and under | -35.1 / -28.4 | -31.7 / -27.6 | -40.4 / -32.8 |
+| their 10 short ones | -22.5 / -26.3 | -20.5 / -23.0 | -27.2 / -30.8 |
+| horns, 40 at 46 and under | -31.3 / -25.5 | -31.9 / -27.0 | -34.6 / -30.0 |
+
+The noise stands where partials should be; without it there is a hole. So the sweep's bar has a second half: the noise under the partials *and* the whole band beside the player's; a cue is allowed only if neither gets worse.
+
+*The cause* is the one found for the tuba ("Where the tuba's breath ... come from", above): the common distance cannot part a low note's partials in its short windows and asks for too much noise. The cure (`--noise 3`) takes it away. The same sweep, middle of all loudnesses and brightnesses:
+
+| dB under the partials, key | 34 | 36 | 38 | 40 | 42 | 44 | 46 |
+|---|---|---|---|---|---|---|---|
+| bassoon without the cure / with it | 0 / 32 | 1 / 31 | 2 / 36 | 3 / 33 | 6 / 35 | 10 / 34 | 13 / 36 |
+| basses without (in the game) / with (`strings-noise-1`) | 2 / 24 | 4 / 25 | 8 / 26 | 12 / 26 | 16 / 27 | 18 / 26 | 20 / 25 |
+
+One fault, one cause: the horn, the trombone, the trumpet, the cellos and the basses of today were taught without it.
+
+**The answer: the pick every eight notes, a wrong longer note first, holds for all who play** (17:16), five sets, off or silent of the notes of 0.12 s and longer:
+
+| | once a breath | now | of |
+|---|---|---|---|
+| bassoon, by the horn's performer | 13 | 2 | 27,398 |
+| clarinet | 23 | 4 | 36,809 |
+| flute | 12 | 6 | 23,482 |
+| oboe | 10 | 2 | 28,923 |
+| violins (Ride; Farewell; Storm) | 54; 1; 2 | 12; 0; 0 | 2,490; 3,378; 596 |
+| cellos (Farewell; Storm) | 0; 0 | 1; 1 | 3,035; 432 |
+| basses (Farewell; Storm) | 1; 5 | 1; 1 | 400; 772 |
+
+Quick notes of the strings within 50 cents: Ride 71.3 to 74.1 % (85 asked), Storm violins 93.9 to 94.9, cellos 75.0 to 78.9, basses 75.3 to 78.3. No figure of the way they play leaves its bar but the violins' lean in the Ride (accepted, above); no seam anywhere. The cellos' two are within the wider bar. The horn on its own lines is still being counted; the same performer passes on the bassoon's.
+It is now the lab's one way for players (`group.true`, `stretch.py`); `stretch.json` is made for the game's player to be held against.
+
+*The horn's sound once more, with the cure* (17:16, the coordinator's yes, written before its first step): one seed, seed 3, `--noise 3 --slowed 20`, 10,000 steps, single notes with corrected labels, behind the flute, bassoon and oboe in the queue. A fault of sound with a known cause, no chase after stray notes. Today's horn goes into the game now and doesn't wait. The new one replaces it only if
+1. it passes `last.py`'s judging as the other sound networks do;
+2. the sweep: no key from 34 to 78 misses, and at 38 to 44 the noise lies at least 10 dB farther under the partials than today's (5 to 14 dB): that is "clearly better at the bottom";
+3. the whole band, 1.2 to 6 kHz, on strokes at 46 and under, first 80 ms and 150 to 300 ms: at most 1 dB farther from the player than today's (0.6 and 1.5 dB off).
+
+The trombone the same way only if it misses its bar at the low notes.
+
+*The basses with the cure* (17:16; the coordinator's condition is that noise, whole band, attack of short strokes and colour are each no worse than now; these figures are mine, set before the whole-band ones are read. Known already: the sweep at the two recorded players' middle, 18 dB or more on keys 28 to 52, and the run's own verdict). `strings-noise-1` as a run failed, by the violas and cellos; taking its basses alone is a new decision. They replace today's only if
+1. *noise*: no key from 28 to 67 misses, at the game's own eleven places too, not only at the recorded players';
+2. *whole band and attack*, the test above (key 44 and under): all strokes and the short ones, first 80 ms and 150 to 300 ms, each at most 0.5 dB farther from the player than today's;
+3. *colour*: kept takes' colour in time as judged in `../instruments/README.md` (holds), and brightness at the game's places within 0.5 dB of today's distance from what is asked.
+
+Known against it and told whatever comes: the middle rise of learned bass notes is 60 ms, today's 85, the real one 75.

@@ -132,8 +132,8 @@ def line(dice, low, high):
     return np.array(out)
 
 
-def play(notes, player, kind, have, usual, dice):
-    """The curves of the notes (frames), out of real pieces."""
+def play(notes, player, kind, have, usual, dice, given=None):
+    """The curves of the notes (frames), out of real pieces. `given`: for the notes it names, the way the pitch takes to the next one (`moved.py`)."""
 
     def draw(what):
         for who in ((player, kind), (None, kind), (None, None)):
@@ -172,6 +172,8 @@ def play(notes, player, kind, have, usual, dice):
         if border(i):
             step = notes[i + 1, 2] - notes[i, 2]
             shape, at_ = draw("again" if step == 0 else "next"), s[i + 1, 0]
+            if step and given and i in given:
+                shape = np.column_stack([given[i], shape[:, 1:]])
             after = max((s[i + 1, 1] - at_) / 2, 0.5)
             before = max((at_ - on) / 2, 0.5)
             t = np.arange(max(int(np.ceil(at_ - min(before, SIDE))), 0), min(int(at_ + min(after, SIDE)) + 1, count))

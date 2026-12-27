@@ -15,6 +15,7 @@ The sound is then mixed at the loudness our scores ask for. A rest is silent: th
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -31,6 +32,8 @@ TELL = {"horn": [-15.1, -10.6, -1.0, 15.5, 17.0]}
 # Whose places each kind's voices lie between. The tuba's third has 15 dB more hiss in the recording than the others, and is left out.
 PLACES = {"horn": ["h11", "hI", "hV"], "trumpet": ["p1", "pV", "pI", "pR", "pJ"], "trombone": ["t3", "tO", "tV", "tI"], "tuba": ["u3", "uV"],
           "clarinet": ["c1", "cP5", "cP10", "i1"], "flute": ["l1", "lI", "lA"], "oboe": ["o1", "aV", "aI"], "english_horn": ["e1"], "bassoon": ["sI", "sV"]}  # the winds: FAMILY=winds
+# Whose performer plays an instrument that has none of its own, and how many half-tones higher it is asked: `FAMILY` is then the lender's.
+BORROWS = {"bassoon": ("horn", 2)}
 WEIGHT = {"flute": [4, 4, 1]}  # two of the flutes have a vibrato, and a section stands mostly between them
 
 
@@ -48,12 +51,29 @@ def loudest(notes, x):
     """How far under its asked loudness each note's loudest step lies, dB, past its first fifth, where the note before it may still sound."""
     t = np.arange(len(x)) * 2 + 0.5
     of = [np.searchsorted(t, [on + 0.2 * (end - on), end]) for on, end, _ in notes]
-    return np.array([x[a : max(b, a + 1), 1].max() for a, b in of])
+    return np.array([x[min(a, len(x) - 1) : max(b, a + 1), 1].max() for a, b in of])
 
 
 def unheard(notes, x):
     """What the notes that hardly sound count when the truest draw is picked: an octave each. A pitch nobody hears would else be as true as any."""
+    if os.environ.get("NO_SILENCE"):  # to judge whether a performer needs this
+        return 0.0
     return 12.0 * int((loudest(notes, x) < SOFTEST).sum())
+
+
+def wrong(notes, x):
+    """How many of the longer notes, 0.12 s and more, lie over a half-tone off or hardly sound."""
+    t = np.arange(len(x)) * 2 + 0.5
+    off = [abs(np.median(x[(t >= a + 0.35 * (b - a)) & (t <= a + 0.8 * (b - a) + 2), 0]) - key) > 1 for a, b, key in notes]
+    silent = loudest(notes, x) < (-99 if os.environ.get("NO_SILENCE") else SOFTEST)
+    return int(((np.array(off) | silent) & (notes[:, 1] - notes[:, 0] >= 12)).sum())
+
+
+def true(notes, x):
+    """How true a draw is, the less the truer: first how many longer notes are wrong, among equals the sum. `breath.STRAY` is `FREE` here."""
+    from breath import stray
+
+    return wrong(notes, x), stray(notes, x) + unheard(notes, x)
 
 
 def play(ask):
@@ -63,7 +83,8 @@ def play(ask):
     import voice as instrument
     import breath
     from between import frames
-    from judge import open_net, perform
+    import stretch
+    from judge import open_net
     from phrases import SINGERS, STEP, Phrase, breaths, knows
     from section import placed
 
@@ -75,7 +96,8 @@ def play(ask):
     if how.get("reach", 0) != teach.REACH or how.get("straight", False) != teach.STRAIGHT:
         raise SystemExit(f"{ask.performer} was taught with {how}: play it so")
     sound = PLACES[ask.kind]
-    net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, ask.kind, "normal")[0][0]), "cpu")
+    by, up = BORROWS[ask.kind] if ask.borrow else (ask.kind, 0)
+    net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, by, "normal")[0][0]), "cpu")
     if not ask.curves:
         voice, names, _ = calm.load(ask.checkpoint)
         learned = [t for t in torch.load(f"{ask.lessons}.0") if t["part"] == "train"]
@@ -89,18 +111,24 @@ def play(ask):
         x = np.stack([np.zeros(count), np.full(count, -34.0), np.zeros(count)], 1)
         off = np.ones(count, bool)
         place = shares(k, sound, dice, WEIGHT.get(ask.kind))
-        who = sum(v * net.who(torch.tensor([SINGERS.index(n)])).detach() for n, v in place.items()) / sum(place.values())
+        plays = shares(k, PLACES[by], np.random.default_rng([ask.seed, k, 1]), WEIGHT.get(by)) if ask.borrow else place
+        who = sum(v * net.who(torch.tensor([SINGERS.index(n)])).detach() for n, v in plays.items()) / sum(plays.values())
         line = np.array([n[:3] for n in moments]) * [100, 100, 1]
         marks, at, low = np.array([n[3] for n in score]), 0, []
         for j, notes in enumerate(breaths(line)):
             first = notes[0, 0] - 10
-            own = notes - [first, first, 0]
-            told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), ask.kind, "normal")
+            own = notes - [first, first, -up]
+            told, now = knows(own, int((own[-1, 1] + 16) // STEP * STEP), by, "normal")
             told[:, teach.TOLD] = teach.of_notes(own, np.interp(marks[at : at + len(own)], MARKS, ask.tell or (DYNAMIC if ask.plain else TELL.get(ask.kind, DYNAMIC))), len(told))
             p = Phrase("s", "test", "s", 0, own, told, now, None)
-            got = min(perform(net, [p] * ask.draws, 10000 * ask.seed + 1000 * k + j, 1.0, "cpu", who), key=lambda y: breath.stray(own, y) + unheard(own, y))
+            chance = 10000 * ask.seed + 1000 * k + j
+            got = stretch.sing(net, p, ask.draws, chance, who, true)
             low.extend(loudest(own, got))
-            got = frames(teach.whole(told, got))
+            got = teach.whole(told, got)
+            loud, bright = teach.usual_there(told)
+            got[:, 2] += teach.BRIGHTER.get(ask.kind, 0.0) * loud - bright  # how much brighter a louder note is belongs to who sounds, not to who plays
+            got[:, 0] -= up
+            got = frames(got)
             a = int(round(first))
             x[a : a + len(got)] = got
             off[a : a + len(got)] = got[:, 1] < -29
@@ -196,6 +224,7 @@ if __name__ == "__main__":
         ask.add_argument("notes", nargs="+")
         ask.add_argument("--seed", type=int, default=1)
         ask.add_argument("--draws", type=int, default=4, help="the truest of so many is played, as in the game")
+        ask.add_argument("--borrow", action="store_true", help="by another instrument's performer (`BORROWS`)")
         ask.add_argument("--free", type=float, default=FREE)
         ask.add_argument("--plain", action="store_true", help="told the marks as they are, without `TELL`")
         ask.add_argument("--tell", type=lambda x: [float(v) for v in x.split(",")], help="five numbers in `TELL`'s place: --tell=-9,-6,0,10,13")
