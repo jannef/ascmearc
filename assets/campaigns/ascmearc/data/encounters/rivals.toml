@@ -2,7 +2,7 @@
 # land. The fighter leads them. No one talks them round (no `talk_past`).
 [[table]]
 id = "rivals"
-when = { regions = ["Cēapdenu", "Burnadenu", "Ēastmearc", "Holegnwudu", "Lindwudu", "Rēcbeorgas", "Grægsæ"], landscapes = ["road", "plains", "grassland", "farmland"] }
+when = { regions = ["Cēapdenu", "Burnadenu", "Ēastmearc", "Holegnwudu", "Lindwudu", "Rēcbeorgas", "Grægsæ"], landscapes = ["road", "plains", "grassland", "farmland"], after_days = 5 }
 
 [[table.entry]]
 id = "rivals"
@@ -65,10 +65,10 @@ first = [
     "The ring belongs with someone who can read.",
     "You are standing in my way. Briefly.",
     "I shall try not to burn the ring.",
-    "Oh good, something to practise on.",
+    "Oh, good. Something to practise on.",
 ]
 known = [
-    "I have learned a new spell since. Stand still.",
+    "I have been practising since. Stand still.",
     "Must I kill you myself?",
     "You again? How tiresome.",
     "Last time I was being polite!",

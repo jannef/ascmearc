@@ -15,16 +15,16 @@ name = "rival"
 glyph = "@"
 fg = "#b09a80"
 faction = "outlaws"
-traits = ["rival", "sapient", "breathing", "opens-doors"]
+traits = ["rival", "outlaw", "sapient", "breathing", "opens-doors"]
 race = "human"
 callings = [
     "fighter",
-    { id = "archer", class = "marksman", levels = 2, racial_weapon = "long_bow", gear = [
+    { id = "archer", class = "marksman", levels = 1, racial_weapon = "long_bow", gear = [
         { chance = 100, one_of = ["arrow*25", "arrow*35"] },
         { chance = 80, one_of = ["short_sword"], magic = 3 },
         { chance = 90, one_of = ["studded_leather"], magic = 5 },
     ] },
-    { id = "mage", class = "magician", levels = 2, spells = ["spark"], racial_weapon = "quarterstaff", gear = [
+    { id = "mage", class = "magician", levels = 1, spells = ["spark"], racial_weapon = "quarterstaff", gear = [
         { chance = 90, one_of = ["robe"], magic = 5 },
         { chance = 60, one_of = ["wool_cloak"], magic = 3 },
     ] },
@@ -34,5 +34,5 @@ footsteps = 100
 ears = 0
 weight = 72000
 stats = { strength = 12, dexterity = 13, toughness = 8, intelligence = 12, willpower = 12, presence = 12 }
-base_hp = 12
+base_hp = 8
 racial_weapon = "short_sword"

@@ -184,7 +184,7 @@ pub struct BandRules {
     pub known: u8,
     /// Days a lost member takes to replace.
     pub recruit_days: NonZeroU64,
-    /// Days nobody takes the place of one wiped out.
+    /// Days one that was met, or wiped out, is not met again.
     pub rest_days: u64,
 }
 

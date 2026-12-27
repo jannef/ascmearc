@@ -11,7 +11,7 @@ effects = [{ kind = "footsteps_percent", value = -40 }]
 [template.creature]
 name = "{} thief"
 class = "cutpurse"
-levels = 2
+levels = 1
 fg = "#7a6a9a"
 rarity = "uncommon"
 loot = 12

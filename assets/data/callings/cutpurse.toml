@@ -6,7 +6,7 @@ description = "Comes from behind, with a knife."
 stats = { dexterity = 3, intelligence = 1 }
 affinity = { stealth = 3, daggers = 2, light_armour = 1 }
 skills = { stealth = 30 }
-weapon_skills = { attack = 20 }
+weapon_skills = { attack = 5 }
 practises = ["attack", "stealth"]
 abilities = [
     { level = 6, talent = "ambusher" },

@@ -4,7 +4,7 @@
 use crate::test_support::walk::settle;
 use crate::test_support::{rig, run, said, scene};
 use crate::world::people::slain::slain;
-use crate::world::test_actors::{level_to_spent, stand_and_look};
+use crate::world::test_actors::{afflict, level_to_spent, stand_and_look};
 use crate::world::*;
 
 /// Four kobolds, a band; three hermits, none.
@@ -100,17 +100,38 @@ fn a_band_met_again_has_its_survivors_a_recruit_a_week_and_two_levels_on_the_pla
 }
 
 #[test]
-fn a_band_met_the_same_day_has_its_losses_and_its_wounds() {
+fn a_band_that_was_met_is_not_met_again_for_some_days() {
     let mut w = start("world");
     let survivors = halved(&mut w);
-    w.state.actors.get_mut(&survivors[0]).expect("it").hp = 1;
-    let lost = |w: &World| {
-        let hurt = &w.state.actors[&survivors[0]];
-        hurt.max_hp() - hurt.hp
-    };
-    let before = lost(&w);
-    assert_eq!(meets(&mut w, "band", 0, 1), survivors);
-    assert!(before > 0 && lost(&w) == before);
+    assert_eq!(meets(&mut w, "band", 3, 1), survivors);
+    let at = w.player_pos();
+    assert!((survivors.iter()).all(|id| w.state.actors[id].pos.chebyshev(at) > 20));
+    assert_eq!(meets(&mut w, "band", 1, 1), survivors);
+    let at = w.player_pos();
+    assert!((survivors.iter()).all(|id| w.state.actors[id].pos.chebyshev(at) < 20));
+}
+
+/// An ogre leads the kobolds.
+#[test]
+fn a_band_whose_leader_is_dead_is_no_stronger_for_it() {
+    let table = TABLE.replacen(
+        "count = \"4\" }]",
+        "count = \"3\" }, { creature = \"ogre\", count = \"1\" }]",
+        1,
+    );
+    let mut w = scene("")
+        .without_weather()
+        .without_hunger()
+        .file("campaigns/showcase/data/encounters/test.toml", &table)
+        .world_of("world");
+    level_to_spent(&mut w, 20);
+    let band = meets(&mut w, "band", 0, 0);
+    let ogre = (band.iter()).max_by_key(|&&id| w.level_of(id)).copied();
+    slain(&mut w, ogre.expect("the ogre"));
+    let kobold = members(&w, "band")[0];
+    let before = w.level_of(kobold);
+    let left = meets(&mut w, "band", 4, 1);
+    assert_eq!(level_of(&w, &left), before + 2, "two levels, no more");
 }
 
 #[test]
@@ -118,7 +139,7 @@ fn a_week_brings_one_recruit_once() {
     let mut w = start("world");
     halved(&mut w);
     assert_eq!(meets(&mut w, "band", 7, 1).len(), 3);
-    assert_eq!(meets(&mut w, "band", 0, 1).len(), 3);
+    assert_eq!(meets(&mut w, "band", 4, 1).len(), 3);
 }
 
 #[test]
@@ -247,7 +268,7 @@ fn a_band_got_away_from_on_the_map_is_known_when_met_again() {
         met_and_answered(&mut w, answer, check, natural);
         assert!(w.state.encounter.is_none() && w.action.opening.is_none());
         assert!(members(&w, "band").is_empty(), "{answer}: nobody is made");
-        let band = meets(&mut w, "band", 0, 1);
+        let band = meets(&mut w, "band", 4, 1);
         assert_eq!(
             (band.len(), level_of(&w, &band)),
             (4, 11),
@@ -272,7 +293,7 @@ fn a_band_got_away_from_again_keeps_the_recruits_who_had_joined_it() {
         "encounter/evade/player",
         crate::combat::HIGHEST,
     );
-    assert_eq!(meets(&mut w, "band", 0, 1).len(), 4);
+    assert_eq!(meets(&mut w, "band", 4, 1).len(), 4);
 }
 
 /// Unseen, the band is not got away from: it never knew of the player.
@@ -289,11 +310,11 @@ fn a_band_passed_by_unseen_is_not_known() {
     assert_eq!(w.state.parties[0].met, None, "only lain in wait for");
 }
 
-/// The lines a kobold of the band has shouted.
+/// The lines the band has shouted.
 fn shouts(w: &World) -> Vec<String> {
     (w.messages().iter())
         .map(|m| m.text.clone())
-        .filter(|m| m.starts_with("The kobold shouts"))
+        .filter(|m| m.contains(" shouts: "))
         .collect()
 }
 
@@ -306,8 +327,37 @@ fn one_of_a_band_shouts_once_as_it_sees_the_player_and_otherwise_once_it_knows_t
     run(&mut w, "wait*3");
     assert_eq!(shouts(&w), [first], "once");
     slain(&mut w, band[0]);
-    meets(&mut w, "band", 1, 3);
+    meets(&mut w, "band", 4, 3);
     assert_eq!(shouts(&w), [first, "The kobold shouts: \"You again!\""]);
+}
+
+/// Who has noticed the player and can speak shouts, once the player sees them.
+#[test]
+fn a_band_shouts_only_when_seen_and_only_who_can_speak() {
+    for (status, heard) in [(None, 1), (Some("silenced"), 0), (Some("sheeped"), 0)] {
+        let mut w = start("walk");
+        settle(&mut w);
+        run(&mut w, "meet:band");
+        let band = members(&w, "band");
+        let (turn, pos) = (w.state.turn, w.state.actors[&band[0]].pos);
+        for &id in &band {
+            let them = w.state.actors.get_mut(&id).expect("it");
+            them.noticed.insert(ActorKey::PLAYER, turn);
+            if let Some(status) = status {
+                afflict(&mut w, id, status, 1);
+            }
+        }
+        let at = w.player_pos();
+        stand_and_look(&mut w, at);
+        assert!(band.iter().all(|&id| !w.perception.shows(id)));
+        assert_eq!(shouts(&w).len(), 0, "out of sight");
+        let keys: Vec<_> = (band.iter()).map(|id| w.state.actors[id].key).collect();
+        for key in keys {
+            w.player_mut().noticed.insert(key, turn);
+        }
+        stand_and_look(&mut w, pos.step(Dir::N));
+        assert_eq!(shouts(&w).len(), heard, "{status:?}");
+    }
 }
 
 #[test]
