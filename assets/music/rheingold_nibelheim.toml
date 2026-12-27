@@ -434,7 +434,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1", "Vl2"]
+voices = ["Vl1", "Vl2", "VcA", "VcB", "VcC", "CB1", "CB2"]
 vibrato = 0.6
 
 [play]
@@ -605,22 +605,27 @@ patch = "violas"
 [[play.voice]]
 id = "VcA"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "VcB"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "VcC"
 patch = "cellos"
+network = "cellos"
 
 [[play.voice]]
 id = "CB1"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "CB2"
 patch = "basses"
+network = "basses"
 
 [[play.voice]]
 id = "CBp"

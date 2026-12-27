@@ -566,7 +566,7 @@ follows the forging songs in Fyrdelf.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: Donner gathers the mists ("Heda! Heda!
 Hedo!"), strikes the rock with his hammer, and as the storm clears a rainbow bridge spans the valley to
-Valhalla. 61 bars and a turn of ours, 47 voices, not quite three and a half minutes.
+Valhalla. 61 bars and a turn of ours, 49 voices, not quite three and a half minutes.
 
 **Source.** The study score (Schott, about 1900), plate **27001 b**, pages 291 to 323: Sibley Music
 Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the first edition (Schott,
@@ -588,6 +588,7 @@ in doubt are in the file's header.
 **Conventions,** besides the *Vorspiel*'s:
 
 - The strings are printed by the desk: a moving desk is a voice, the desks that hold a note are one.
+- The low strings' thunder of 36 to 38 has two voices of its own, for the performance file.
 - The hammer is the print's one note for it, on an anvil's patch. The thunder has no notes in the print:
   it is the timpani's roll and the low strings.
 - The timpani's rolls are `!trill!`.

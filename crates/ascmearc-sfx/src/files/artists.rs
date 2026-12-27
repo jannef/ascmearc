@@ -63,6 +63,9 @@ impl All {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Lessons {
+    /// Whose files the voice's and the performer's networks are: these lessons' own, unless named.
+    voice: Option<String>,
+    performer: Option<String>,
     rest: [f32; 4],
     breath: [[f32; 2]; 2],
     calm: [[f32; 2]; 2],
@@ -184,7 +187,7 @@ impl ArtistsFile {
     }
 }
 
-/// The networks of one kind that are read already, by their lessons' name.
+/// The networks of one kind that are read already, by the lessons whose files they are.
 type Read<T> = BTreeMap<String, Arc<T>>;
 
 /// The network `lessons`_`kind`, read once from the file of that name.
@@ -237,6 +240,8 @@ impl Sounds {
             let Some(lessons) = self.artists.lessons.get(from) else {
                 continue;
             };
+            let voice = lessons.voice.as_deref().unwrap_or(from);
+            let performer = lessons.performer.as_deref().unwrap_or(from);
             let mouth = match lessons.clearer {
                 Some(clearer) => Some(Mouth {
                     poser: network(&mut mouths, (from, "mouth"), files, Poser::read)?,
@@ -247,9 +252,14 @@ impl Sounds {
                 None => None,
             };
             let artist = Artist {
-                voice: network(&mut voices, (from, "voice"), files, Network::read)?,
+                voice: network(&mut voices, (voice, "voice"), files, Network::read)?,
                 singer: Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed),
-                performer: network(&mut performers, (from, "performer"), files, Performer::read)?,
+                performer: network(
+                    &mut performers,
+                    (performer, "performer"),
+                    files,
+                    Performer::read,
+                )?,
                 place: row.performer.clone(),
                 brighter: lessons.brighter,
                 stray: lessons.stray,

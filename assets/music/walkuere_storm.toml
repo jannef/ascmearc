@@ -367,21 +367,21 @@ gm = 41
 id = "Vc"
 players = 4
 pan = 0.42
-gain = 12.0
+gain = 8.0
 gm = 42
 
 [[score.voice]]
 id = "CB1"
 players = 2
 pan = 0.62
-gain = 10.0
+gain = 5.5
 gm = 43
 
 [[score.voice]]
 id = "CB2"
 players = 2
 pan = 0.68
-gain = 10.0
+gain = 5.5
 gm = 43
 
 [[score.voice]]
@@ -422,7 +422,7 @@ gm = 45
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1", "Vl2"]
+voices = ["Vl1", "Vl2", "Vc", "CB1", "CB2"]
 vibrato = 0.6
 
 [play]
@@ -583,14 +583,20 @@ patch = "violas"
 [[play.voice]]
 id = "Vc"
 patch = "cellos"
+network = "cellos"
+louder = 4.0            # its short repeated notes (README.toml)
 
 [[play.voice]]
 id = "CB1"
 patch = "basses"
+network = "basses"
+louder = 4.5            # its short repeated notes (README.toml)
 
 [[play.voice]]
 id = "CB2"
 patch = "basses"
+network = "basses"
+louder = 4.5            # its short repeated notes (README.toml)
 
 [[play.voice]]
 id = "Vl1p"
