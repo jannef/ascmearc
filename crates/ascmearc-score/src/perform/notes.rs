@@ -126,9 +126,9 @@ pub(crate) struct Built {
     /// The syllables sung ([`super::words`]), and their lines' places.
     pub words: Vec<(Word, Span)>,
     pub marks: Vec<Marked>,
-    /// The stretches under fermatas, with the written mark's place.
     /// Where the levels go astray ([`astray`]): warnings, not refusals.
     pub astray: Vec<Fault>,
+    /// The stretches under fermatas, with the written mark's place.
     pub fermatas: Vec<(Time, Time, Span)>,
 }
 
