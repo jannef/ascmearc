@@ -334,6 +334,16 @@ fn an_expression_says_something_to_voices_that_exist() {
         6,
         "no voice \"Tr1\"",
     );
+    for vibrato in ["-0.1", "1.5"] {
+        in_performance(
+            &format!(
+                "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\n\
+                 vibrato = {vibrato}\n"
+            ),
+            7,
+            "outside 0.0 to 1.0",
+        );
+    }
     in_performance(
         &format!(
             "{VOICE}[[expression]]\nword = \"dolce\"\nat = \"1\"\nvoices = \"all\"\ngain = -2.0\n\

@@ -88,6 +88,8 @@ pub struct Expression {
     pub gain: Option<Fixed>,
     /// A share of each note's written length, exact.
     pub gate: Option<Share>,
+    /// How much of its vibrato is left to each, 0 to 1.
+    pub vibrato: Option<Fixed>,
     /// How many notes it reached.
     pub notes: u32,
 }

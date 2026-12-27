@@ -317,6 +317,8 @@ pub struct ExpressionEntry {
     pub gain: Option<Spanned<Fixed>>,
     /// Their gate over the same notes.
     pub gate: Option<Spanned<Exact>>,
+    /// How much of its own vibrato a network's artist has on the same notes, 0 to 1.
+    pub vibrato: Option<Spanned<Fixed>>,
 }
 
 /// `[loop]`: after its end, the piece plays again from `from`, after `rest` seconds.
