@@ -389,7 +389,7 @@ fn every_shipped_seam_joins_its_pieces() {
     insert(&mut files, "music/cues.toml", &cues);
     // Every seam's two pieces once more, beside the pieces: far more than a game's cues hold.
     let limits = &files[&(false, "music/limits.toml".to_string())];
-    let limits = limits.replace("music_kib = 24576", "music_kib = 131072");
+    let limits = limits.replace("music_kib = 32768", "music_kib = 131072");
     insert(&mut files, "music/limits.toml", &limits);
     let music = Pieces::load(under(&files, "music/"), &shipped(), &[]).expect("they join");
     assert_eq!(music.performers().len(), seams.len());
@@ -556,16 +556,16 @@ fn every_limit_is_held_to_its_range() {
             "its ceiling is 65536",
         ),
         (
-            "music_kib = 24576",
+            "music_kib = 32768",
             "music_kib = 131073",
             "its ceiling is 131072",
         ),
         (
-            "music_kib = 24576",
-            "music_kib = 24576\ntempo = 1",
+            "music_kib = 32768",
+            "music_kib = 32768\ntempo = 1",
             "unknown field",
         ),
-        ("music_kib = 24576", "", "missing field `music_kib`"),
+        ("music_kib = 32768", "", "missing field `music_kib`"),
     ] {
         let (file, message) = refused_with("music/limits.toml", from, to);
         assert_eq!(file, "music/limits.toml", "{to}");
@@ -795,7 +795,7 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
             ),
         ),
         (
-            "music_kib = 24576",
+            "music_kib = 32768",
             "music_kib = 1",
             "music/limits.toml",
             "the limit `music_kib` is 1".to_string(),

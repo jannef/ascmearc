@@ -166,7 +166,7 @@ width are one because the patches, the seats and the hall are.
 | Two lane points at one position | a step |
 | A note's gate | the shortest of its articulations; else `[gate].slur` under a slur that goes on; else an expression's; else its voice's; else `[gate].default` |
 | A breath | cuts `[gate].breath` from each note ending where the marked item starts, unless the gate cut more; a cut that leaves nothing is refused |
-| A hairpin | from its first item's onset to its last's end; its target the voice's next dynamic up to its end, else `[dynamics].hairpin`. A note that starts under it takes the level at its onset; only a note **held across** it gets a gain ramp. Hairpins of a voice may not overlap |
+| A hairpin | from its first item's onset to its last's end; its target the voice's next dynamic up to its end, else `[dynamics].hairpin`, as for one whose next note has a dynamic that lies the other way (a crescendo, then a sudden `p`). In a row without a dynamic they add up: 12 dB from the last one warns. A note that starts under it takes the level at its onset; only a note **held across** it gets a gain ramp. Hairpins of a voice may not overlap |
 | Words | of two `w:` lines under one line of music the last is sung, the others are printed |
 | A dynamic | the voice's from its onset; `sfz` and an accent on their note only |
 | An expression | holds to the voice's next dynamic or expression |

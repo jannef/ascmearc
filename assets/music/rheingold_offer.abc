@@ -92,6 +92,8 @@
 %   - 182 Br: the second sixteenth read as C, high; 182 CB: taken as plucked still
 %   - 210 Hr2: read as G; the arcs over the page's line break joined
 %   - 237-238 Fag Vc: the runs keep the signature's E flat, though the bars around them have E natural
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     188, 189 cellos and basses
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar, and the accidentals of parts that share a staff,
@@ -3896,8 +3898,8 @@ z8 | % bar 181
 z2 !f!!wedge![_E,C]2 z4 | % bar 184
 z2 !f!!wedge![F,D]2 z4 | !f![_E,C]2 z2 z2 !f![_A,,^F,]z | % bar 186
 !p!G,,/G,,/G,,/G,,/ !crescendo(!=B,,/B,,/C,/C,/ ^C,/C,/D,/D,/ G,/G,/A,/A,/!crescendo)! | % bar 187
-!crescendo(!B,/B,/^C/C/ E,/E,/F,/F,/ G,/G,/A,/A,/ B,/B,/C/C/!crescendo)! | % bar 188
-D/D/F/F/ !crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/ _A,/A,/=B,/B,/!crescendo)! | !f!!wedge!=B,,2 z2 z4 | % bar 190
+!p!!crescendo(!B,/B,/^C/C/ E,/E,/F,/F,/ G,/G,/A,/A,/ B,/B,/C/C/!crescendo)! | % bar 188
+D/D/F/F/ !p!!crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/ _A,/A,/=B,/B,/!crescendo)! | !f!!wedge!=B,,2 z2 z4 | % bar 190
 !f!!wedge!A,,2 z2 z4 | !f!!wedge!^G,,2 z2 z4 | % bar 192
 !mf!G,,z z2 !p!A,,z z2 | !f!D,/D,/D,/D,/ F,/F,/G,/G,/ ^G,/G,/A,/A,/ D/D/E/E/ | F/F/^G/G/ !f!=B,,/B,,/C,/C,/ D,/D,/E,/E,/ F,/F,/^G,/G,/ | % bar 195
 !ff!A,/A,/C/C/ _E,/E,/^F,/F,/ A,/A,/C/C/ _E/E/^F/F/ | % bar 196
@@ -4006,8 +4008,8 @@ z8 | % bar 181
 z2 !f!!wedge![_E,C]2 z4 | % bar 184
 z2 !f!!wedge![F,D]2 z4 | !f![_E,C]2 z2 z2 !f![_A,,^F,]z | % bar 186
 !p!G,,/G,,/G,,/G,,/ !crescendo(!=B,,/B,,/C,/C,/ ^C,/C,/D,/D,/ G,/G,/A,/A,/!crescendo)! | % bar 187
-!crescendo(!B,/B,/^C/C/ E,/E,/F,/F,/ G,/G,/A,/A,/ B,/B,/C/C/!crescendo)! | % bar 188
-D/D/F/F/ !crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/ _A,/A,/=B,/B,/!crescendo)! | !f!!wedge!=B,,2 z2 z4 | % bar 190
+!p!!crescendo(!B,/B,/^C/C/ E,/E,/F,/F,/ G,/G,/A,/A,/ B,/B,/C/C/!crescendo)! | % bar 188
+D/D/F/F/ !p!!crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/ _A,/A,/=B,/B,/!crescendo)! | !f!!wedge!=B,,2 z2 z4 | % bar 190
 !f!!wedge!A,,2 z2 z4 | !f!!wedge!^G,,2 z2 z4 | % bar 192
 !mf!G,,z z2 !p!A,,z z2 | !f!D,,/D,,/D,,/D,,/ F,,/F,,/G,,/G,,/ ^G,,/G,,/A,,/A,,/ D,/D,/E,/E,/ | % bar 194
 F,/F,/^G,/G,/ !f!=B,,/B,,/C,/C,/ D,/D,/E,/E,/ F,/F,/G,/G,/ | !ff!A,/A,/C/C/ _E,/E,/^F,/F,/ A,/A,/C/C/ _E/E/^F/F/ | % bar 196
@@ -4574,8 +4576,8 @@ z2 !p!B,,z G,,z C,z | % bar 181
 z8 | z8 | z2 !f!!wedge!_E,,2 z4 | % bar 184
 z2 !f!!wedge!F,,2 z4 | !f!!wedge!_E,,2 z2 z2 !f!_A,,,z | % bar 186
 !p!G,,,/G,,,/G,,,/G,,,/ !crescendo(!=B,,,/B,,,/C,,/C,,/ ^C,,/C,,/D,,/D,,/ G,,/G,,/A,,/A,,/!crescendo)! | % bar 187
-!crescendo(!B,,/B,,/^C,/C,/ E,,/E,,/F,,/F,,/ G,,/G,,/A,,/A,,/ B,,/B,,/C,/C,/!crescendo)! | % bar 188
-D,/D,/F,/F,/ !crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/!crescendo)! _A,z | !f!!wedge!=B,,,2 z2 z4 | % bar 190
+!p!!crescendo(!B,,/B,,/^C,/C,/ E,,/E,,/F,,/F,,/ G,,/G,,/A,,/A,,/ B,,/B,,/C,/C,/!crescendo)! | % bar 188
+D,/D,/F,/F,/ !p!!crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/!crescendo)! _A,z | !f!!wedge!=B,,,2 z2 z4 | % bar 190
 !f!!wedge!A,,,2 z2 z4 | !f!!wedge!^G,,,2 z2 z4 | % bar 192
 !mf!G,,,z z2 !p!A,,,z z2 | !f!D,,/D,,/D,,/D,,/ F,,/F,,/G,,/G,,/ ^G,,/G,,/A,,/A,,/ D,/D,/E,/E,/ | % bar 194
 F,/F,/^G,/G,/ !f!=B,,,/B,,,/C,,/C,,/ D,,/D,,/E,,/E,,/ F,,/F,,/^G,,/G,,/ | !ff!A,,/A,,/C,/C,/ _E,,/E,,/^F,,/F,,/ A,,/A,,/C,/C,/ _E,/E,/^F,/F,/ | % bar 196
@@ -4670,8 +4672,8 @@ z2 !p!B,,,z G,,,z C,,z | % bar 181
 z8 | z8 | z8 | % bar 184
 z8 | z8 | % bar 186
 !p!G,,,/G,,,/G,,,/G,,,/ !crescendo(!=B,,,/B,,,/C,,/C,,/ ^C,,/C,,/D,,/D,,/ G,,/G,,/A,,/A,,/!crescendo)! | % bar 187
-!crescendo(!B,,/B,,/^C,/C,/ E,,/E,,/F,,/F,,/ G,,/G,,/A,,/A,,/ B,,/B,,/C,/C,/!crescendo)! | % bar 188
-D,/D,/F,/F,/ !crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/!crescendo)! _A,z | !f!!wedge!=B,,,2 z2 z4 | % bar 190
+!p!!crescendo(!B,,/B,,/^C,/C,/ E,,/E,,/F,,/F,,/ G,,/G,,/A,,/A,,/ B,,/B,,/C,/C,/!crescendo)! | % bar 188
+D,/D,/F,/F,/ !p!!crescendo(!^G,,/G,,/=B,,/B,,/ D,/D,/F,/F,/!crescendo)! _A,z | !f!!wedge!=B,,,2 z2 z4 | % bar 190
 !f!!wedge!A,,,2 z2 z4 | !f!!wedge!^G,,,2 z2 z4 | % bar 192
 !mf!G,,,z z2 !p!A,,,z z2 | z8 | z2 !f!=B,,,/B,,,/C,,/C,,/ D,,/D,,/E,,/E,,/ F,,/F,,/^G,,/G,,/ | % bar 195
 !ff!A,,/A,,/C,/C,/ _E,,/E,,/^F,,/F,,/ A,,/A,,/C,/C,/ _E,/E,/^F,/F,/ | % bar 196

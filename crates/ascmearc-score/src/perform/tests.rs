@@ -5,7 +5,7 @@
 
 use super::file::{Defaults, Performance};
 use super::{Sources, compile_piece};
-use crate::diagnostic::Diagnostics;
+use crate::diagnostic::{Diagnostics, Severity};
 use crate::expand::Limits;
 use crate::fixed::Fixed;
 use crate::report::Compiled;
@@ -365,6 +365,46 @@ fn a_hairpin_with_no_mark_at_its_end_moves_by_the_default() {
         (s.note_ramps[0].note, s.note_ramps[0].end),
         (1, Fixed(-180_879))
     );
+}
+
+#[test]
+fn a_mark_after_a_hairpin_that_lies_the_other_way_is_sudden() {
+    // A swell, then p: D and E swell by the default step, and F is p again. So it is before a
+    // mark where it began, and before a louder one after a fall.
+    for (first, hairpin, then) in [("p", "<", "p"), ("mf", "<", "p"), ("p", ">", "f")] {
+        let gains = |then: &str| -> Vec<Fixed> {
+            let s = piece(
+                &format!(
+                    "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n!{first}!C \
+                     !{hairpin}(!D E!{hairpin})! {then}F|\n"
+                ),
+                ONE_VOICE,
+            );
+            s.notes.iter().map(|n| n.gain).collect()
+        };
+        let (free, sudden) = (gains(""), gains(&format!("!{then}!")));
+        assert_eq!(free[..3], sudden[..3], "{first} {hairpin} {then}");
+        assert_ne!(free[3], sudden[3], "{first} {hairpin} {then}");
+    }
+}
+
+#[test]
+fn hairpins_that_lead_a_voice_astray_warn() {
+    let warnings = |music: &str| {
+        let score = format!("%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n{music}|\n");
+        compiled(&score, ONE_VOICE).report.warnings
+    };
+    // Two steps of 6 dB from the last mark, and the mark said again.
+    let fall = "!>(!C D!>)!";
+    let twice = warnings(&format!("!p!{fall} {fall}"));
+    assert_eq!(twice.len(), 1, "{twice:?}");
+    assert_eq!(twice[0].severity(), Severity::Warning);
+    assert!(twice[0].message().contains("hairpins in a row add up"));
+    assert_eq!(warnings(&format!("!p!{fall} !p!{fall}")), []);
+    // A mark under a hairpin that lies the other way.
+    let against = warnings("!f!!<(!C !p!D E!<)! F");
+    assert_eq!(against.len(), 1, "{against:?}");
+    assert!(against[0].message().contains("to its mark's"));
 }
 
 #[test]

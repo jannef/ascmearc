@@ -109,6 +109,8 @@
 %   - 72 Br: the run's last E has no new natural and keeps the bar's
 %   - 75-76 horns: "(C)" is for the second staff alone; the first stays in F
 %   - pencil marks are a former owner's, not the print's
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     69 BCl HrD
 %
 % PROOFREADING: the whole piece, every bar of every voice, was read twice from the scan at one to
 % three times its size: written down once, then read again without looking at the first and typed
@@ -403,7 +405,7 @@ z8 | [K:Cm]z8 | z8 | z8 | % bar 53
 z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | z8 | z8 | % bar 61
 (!p!C,4 !<(!B,,4!<)! | A,,2-) !>(!A,,6!>)! | !p!=A,,8- | (=A,,4 !crescendo(!_A,,4 | % bar 65
-G,,4 _G,,4!crescendo)! | !diminuendo(!F,,6- F,,)!diminuendo)!z | z2 (!p!D,4 !>(!E,2)!>)! | z2 (D,4 !>(!E,2!>)! | % bar 69
+G,,4 _G,,4!crescendo)! | !diminuendo(!F,,6- F,,)!diminuendo)!z | z2 (!p!D,4 !>(!E,2)!>)! | z2 (!p!D,4 !>(!E,2!>)! | % bar 69
 !pp!=E,8- | =E,8 | !pp!E,2- E,)z z4 | z8 |] % bar 73
 %
 [V:HrA] % Horns, first staff
@@ -487,7 +489,7 @@ z8 | [K:Cm]z8 | z8 | z8 | % bar 53
 z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | z8 | z8 | % bar 61
 z8 | z8 | z8 | z8 | % bar 65
-z8 | z8 | z2 (!p!D,4 !>(!E,2)!>)! | z2 (D,4 !>(!E,2)!>)! | % bar 69
+z8 | z8 | z2 (!p!D,4 !>(!E,2)!>)! | z2 (!p!D,4 !>(!E,2)!>)! | % bar 69
 z8 | z8 | !p!G,,4- G,,z !<(!.A,.G,!<)! | ((3:2:3F,!>(!G,A,-!>)! !diminuendo(!A,4 G,F,)!diminuendo)! |] % bar 73
 %
 [V:FagA] % Bassoon 1
