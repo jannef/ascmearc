@@ -1,0 +1,117 @@
+# Flosshilde, sung over one pass of the piece from its first bar. A length is seconds.
+tempo 60
+z:0.3000
+# bar 1
+z:2.0000
+# bar 2
+z:2.0000
+# bar 3
+z:2.0000
+# bar 4
+z:2.0000
+# bar 5
+z:2.0000
+# bar 6
+z:2.0000
+# bar 7
+z:2.0000
+# bar 8
+z:2.0000
+# bar 9
+z:2.0000
+# bar 10
+z:2.0000
+# bar 11
+z:2.0000
+# bar 12
+z:2.0000
+# bar 13
+z:2.0000
+# bar 14
+z:2.0000
+# bar 15
+z:2.0000
+# bar 16 Hei-
+A#4:0.5000=hae̯
+# a-
+G4:0.1667=a
+# la
+D#4:0.3333=la
+# wei-
+D#5:0.6667=vae̯
+# a!
+A#4:0.3333=a
+# bar 17 wil-
+D#5:0.5000=vɪl
+# des
+A#4:0.1667=dəs
+# Ge-
+G4:0.3333=ɡə
+# schwi-
+C5:0.6667=ʃvɪ
+# ster!
+A#4:0.3333=stər
+# bar 18
+z:2.0000
+# bar 19
+z:2.0000
+# bar 20
+z:2.0000
+# bar 21
+z:2.0000
+# bar 22
+z:0.6667
+# Des
+G4:0.3333=dɛs
+# Gol-
+C5:0.6667=ɡɔl
+# des
+D#5:0.3333=dəs
+# bar 23 Schlaf
+D5:1.6667=ʃlaf z:0.3333
+# bar 24 hü-
+G4:1.3333=hy
+# tet
+C5:0.3334=tət
+# ihr
+D#5:0.3333=ir
+# bar 25 schlecht!
+D5:0.6667=ʃlɛçt z:1.3333
+# bar 26 Bes-
+D#5:0.3333=bɛ
+# ser
+C5:0.3334=sər
+# be-
+A#4:0.3333=bə
+# wacht
+A4:0.6667=vaxt
+# des
+A#4:0.3333=dɛs
+# bar 27 schlum-
+C5:0.5000=ʃlʊ
+# mern-
+B4:0.1667=mərn
+# den
+C5:0.3333=dən
+# Bett,
+D#5:0.3333=bɛt z:0.3334
+# sonst
+C5:0.3333=zɔnst
+# bar 28 büsst
+D#5:0.6667=byst
+# ihr
+C5:0.3333=ir
+# bei-
+G5:0.5000=bae̯
+# de
+D#5:0.1667=də
+# das
+C5:0.3333=das
+# bar 29 Spiel!
+A4:1.0000=ʃpil z:1.0000
+# bar 30
+z:2.0000
+# bar 31
+z:2.0000
+# bar 32
+z:2.0000

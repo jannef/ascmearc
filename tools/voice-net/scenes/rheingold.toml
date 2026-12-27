@@ -1,0 +1,22 @@
+# The Rhinemaidens' scene as the owner knows it: OURS_rheingold_7_softer_s_and_h, "the second is better" (2026-12-26). Every later
+# version is made with these numbers but for the one thing that is new, and is heard beside it. Two things are newer than it: `mixed` in
+# singers.toml, 0.5 then, 1.0 since; and the mouth that stays shut after a breath's last n, m, l, or r.
+commit = "e2dbb89b6"  # of the tools it was made with, and the rows of s, z, ʃ, f, ç, x and h that ipa.toml has had since
+seed = 1               # and one more for each breath of a singer
+voice = "free-e4-rest-20000"
+mouth = "plain-weia-8000"
+performer = "large-1"
+manner = "vibrato"
+among = "trio"         # the rule for singing together, together.toml
+colour = 0.5           # the clearer vowels, singers.toml
+
+[mix]
+bars = 32              # of 2 s
+lead = 0.6             # s before the first bar: 0.3 of rest in the scores, and 0.3 that `signs.read` begins with. 0.3 until 2026-12-26, 23:35: the maidens came 0.3 s late
+over = 3.0             # LU the voices lie over the orchestra while they sing
+loudness = -20.0       # LUFS of the whole file
+peak = -1.5            # dB, or it is made softer
+fade = 5.0             # s at the end
+# dB more for one who would fall under the orchestra, and the seats from left to right.
+gain = { woglinde = 0.0, wellgunde = 1.0, flosshilde = 1.5 }
+seat = { woglinde = -0.35, wellgunde = 0.0, flosshilde = 0.35 }

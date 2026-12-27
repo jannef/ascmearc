@@ -118,6 +118,8 @@ pub enum Param {
     Vowel,
     /// The consonant `start` ([`Tables::phone`]) held, its times `end` times as long: a note's only.
     Consonant,
+    /// dB on a singer's second formant and all above it, as `life.tilt` moves them: a note's only.
+    Bright,
 }
 
 impl Ramp {
@@ -301,6 +303,8 @@ struct Values {
     /// dB: the note's own gain and its gain ramps, without its patch's level or its channel's
     /// curve: the dynamic a layer's `bright` follows (`brass.rs`).
     dynamic: f64,
+    /// dB: how much brighter a singer is.
+    bright: f64,
 }
 
 /// A note's controls: its own numbers, its walks, and the grid.
@@ -320,6 +324,7 @@ struct Control {
     musician: Option<Musician>,
     gain_ramp: Walk,
     pitch_ramp: Walk,
+    bright_ramp: Walk,
     gain_curve: Walk,
     pan_curve: Walk,
     /// The words' vowels and consonants, and which records were in force when they were last given
@@ -356,6 +361,7 @@ impl Control {
             left,
             right,
             dynamic: self.dynamic_db + ramp,
+            bright: self.bright_ramp.value(tables, life),
         }
     }
 
@@ -428,6 +434,7 @@ impl Control {
             left: line(self.now.left, self.next.left),
             right: line(self.now.right, self.next.right),
             dynamic: line(self.now.dynamic, self.next.dynamic),
+            bright: line(self.now.bright, self.next.bright),
         }
     }
 }
@@ -842,6 +849,7 @@ impl Player {
             musician,
             gain_ramp: walk(&note.ramps, Some(Param::Gain)),
             pitch_ramp: walk(&note.ramps, Some(Param::Pitch)),
+            bright_ramp: walk(&note.ramps, Some(Param::Bright)),
             gain_curve: walk(&note.gain, None),
             pan_curve: walk(&note.pan, None),
             words: [Param::Vowel, Param::Consonant].map(|p| walk(&note.ramps, Some(p))),
@@ -854,6 +862,7 @@ impl Player {
                 left: 0.0,
                 right: 0.0,
                 dynamic: 0.0,
+                bright: 0.0,
             },
             next: Values {
                 gain: 0.0,
@@ -861,6 +870,7 @@ impl Player {
                 left: 0.0,
                 right: 0.0,
                 dynamic: 0.0,
+                bright: 0.0,
             },
         };
         *self.place_mut(free) = Some(Place {
@@ -1141,6 +1151,9 @@ impl<T: Tables> Run<'_, T> {
             {
                 // A straight fall that reaches zero on its last sample.
                 gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
+            }
+            for throat in store.throats.iter_mut() {
+                throat.brighten(values.bright);
             }
             let out = voice.next_at(values.ratio, values.dynamic, store);
             let (l, r) = lanes::place(out, gain, (values.left, values.right), self.mono);

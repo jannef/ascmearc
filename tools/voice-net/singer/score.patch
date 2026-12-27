@@ -1,0 +1,55 @@
+diff --git a/xtask/src/voice/mod.rs b/xtask/src/voice/mod.rs
+index de9bbe221..3cd685912 100644
+--- a/xtask/src/voice/mod.rs
++++ b/xtask/src/voice/mod.rs
+@@ -132,6 +132,26 @@ pub fn run(args: &[String]) -> Result<(), String> {
+             println!("{:<34}{}", "the real takes", line(&terms, score));
+             Ok(())
+         }
++        // Sound made elsewhere, at the same paths and seconds as the recordings: how near it is.
++        ["resung", config, part, material, ours] => {
++            let lesson = Lesson::load(config, Path::new(material), &[part])?;
++            let (mut all, mut real) = (Vec::new(), Vec::new());
++            for (take, heard) in of(&lesson.heard, part) {
++                let Ok(x) = take.cut(Path::new(ours)) else { continue };
++                let terms = lesson.judge.terms(&ear::hear(&x, &take.song.notes), heard);
++                println!("{:<40}{}", take.name(), line(&terms, total(&[terms]).1));
++                all.push(terms);
++                if let Some(other) = lesson.partner(take) {
++                    real.push(lesson.judge.terms(heard, other));
++                }
++            }
++            println!("{:<40}{}", "", heads());
++            let (terms, score) = total(&all);
++            println!("{:<40}{}", format!("resung, {} excerpts", all.len()), line(&terms, score));
++            let (terms, score) = total(&real);
++            println!("{:<40}{}", format!("another real take, {}", real.len()), line(&terms, score));
++            Ok(())
++        }
+         ["time", config, material, patch] => {
+             let lesson = Lesson::load(config, Path::new(material), &[])?;
+             let voice = every_control(&voice(patch)?)?;
+diff --git a/xtask/src/voice/score.rs b/xtask/src/voice/score.rs
+index b145b73ad..8caa4f91e 100644
+--- a/xtask/src/voice/score.rs
++++ b/xtask/src/voice/score.rs
+@@ -58,6 +58,19 @@ pub(super) fn manifest(text: &str) -> Result<Vec<Take>, String> {
+ }
+ 
+ impl Take {
++    pub(super) fn name(&self) -> String {
++        let file = self.file.rsplit('/').next().unwrap_or_default();
++        format!("{file} {:.2}", self.from)
++    }
++
++    /// Its seconds of the file of the same name under `root`, whatever that file holds.
++    pub(super) fn cut(&self, root: &Path) -> Result<Vec<f64>, String> {
++        let bytes = std::fs::read(root.join(&self.file)).map_err(|e| e.to_string())?;
++        let (rate, x) = read_wav(&bytes)?;
++        let at = |seconds: f64| ((seconds * f64::from(rate)) as usize).min(x.len());
++        Ok(x[at(self.from)..at(self.from + self.song.end)].to_vec())
++    }
++
+     /// Its samples in the folder of the collections.
+     pub(super) fn samples(&self, material: &Path) -> Result<Vec<f64>, String> {
+         let bytes =

@@ -1,0 +1,50 @@
+# Our singers, as places between real ones: `sing.py --who woglinde`. No one has more than half of one person, in her
+# voice or in her way of singing. They hold for `free-e4-rest-20000` alone: with other weights they must be measured again.
+#   who       shares of the real singers' places in the voice's network
+#   performer the same in the performer's (`../curves`): vibrato, steps, and how a note begins are learned, none laid on
+#   usual     whose middle loudness and brightness they sing at, where not all of `who`'s
+#   size      a mouth so much larger than theirs
+#   bright    dB of brightness more than those singers' usual, within what the nine women have (-18.2 to -5.5)
+#   breath    dB laid on the breath by hand, not learned
+# Chosen by the owner's ear, 2026-12-26.
+
+[woglinde]  # light, clear, high
+who = "f3:0.5,f4:0.5"
+performer = "f4:0.5,f8:0.5"
+size = 0.96
+bright = 3.0
+
+[wellgunde]  # fuller, warmer, the middle voice
+who = "f2:0.5,f6:0.5"
+performer = "f2:0.5,f3:0.5"
+bright = -3.0
+breath = -1.5
+
+[flosshilde]  # the lowest and darkest
+who = "f5:0.5,f2:0.25,m2:0.25"
+performer = "f5:0.5,f2:0.5"
+usual = "f5:0.5,f2:0.25"
+size = 1.08
+breath = -3.5
+
+[wotan]  # the bass
+who = "m8:0.5,m10:0.25,m4:0.25"
+performer = "m8:0.334,m10:0.333,m4:0.333"  # in equal parts, as it was heard
+
+[helmwige]  # the high soprano: over A flat 5 sing with `--beyond`
+who = "f4:0.5,f2:0.25,f3:0.25"
+performer = "f4:0.334,f2:0.333,f3:0.333"  # so too
+
+[reach]  # no singer: laid on by hand for every voice on `free`, where the lessons grow few. [key, value] from low to high
+breath = [[46, -9.0], [54, 0.0]]  # dB of breath
+calm = [[45, 0.5], [52, 1.0]]  # how much of the moving chance
+lift = [[79, 0.0], [82, 1.0]]  # how much of the loudness that is missing is made up
+
+# Clearer vowels in words (`coloured` in sung_words.py). The free voice's vowels between the five it learned are dull; the plain mouth's are
+# clearer. Its partials are moved `share` of the way to the plain mouth's, with no change of loudness. The owner's choice of 2026-12-26.
+[colour]
+share = 0.5
+mixed = 1.0        # the share where a front and a back vowel are mixed evenly (ö, ü; ə a little less)
+to = [5500, 6000]  # Hz: all of it up to here, none from there
+slow = 11          # frames of 5 ms it is smoothed over
+most = 20          # dB the two may differ

@@ -1,0 +1,41 @@
+# For the singers' last round alone, once (../singer/README.md, "The last round"). Written before any of it was taught.
+de | Der Bäcker trägt das warme Brot | der bɛ kər trɛkt das var mə brot
+de | Kühle Nebel ziehen übers Feld | ky lə ne bəl tsi ən y bərs fɛlt
+de | Mein Onkel wohnt am großen Fluss | mae̯n ɔŋ kəl vont am ɡro sən flʊs
+de | Die Schwester sucht den roten Schirm | di ʃvɛ stər zuxt den ro tən ʃɪrm
+de | Im Keller stehen leere Fässer | ɪm kɛ lər ʃte ən le rə fɛ sər
+de | Morgen fahren wir nach Süden | mɔr ɡən fa rən vir nax zy dən
+de | Der König schweigt und hört uns zu | der kø nɪç ʃvae̯kt ʊnt hørt ʊns tsu
+de | Junge Vögel lernen fliegen | jʊ ŋə fø ɡəl lɛr nən fli ɡən
+de | Das Fenster klappert in der Nacht | das fɛn stər kla pərt ɪn der naxt
+de | Wer hat mein altes Buch gesehn | ver hat mae̯n al təs bux ɡə zen
+de | Zwei Hunde bellen vor dem Haus | tsvae̯ hʊn də bɛ lən for dem hao̯s
+de | Die Suppe ist noch viel zu heiß | di zʊ pə ɪst nɔx fil tsu hae̯s
+de | Er baut ein Boot aus hellem Holz | er bao̯t ae̯n bot ao̯s hɛ ləm hɔlts
+de | Sie öffnet langsam ihren Brief | zi œf nət laŋ zam i rən brif
+de | Neun Kinder tanzen auf dem Platz | nɔø̯n kɪn dər tan tsən ao̯f dem plats
+de | Der Winter kam in diesem Jahr | der vɪn tər kam ɪn di zəm jar
+de | Süße Äpfel liegen im Korb | zy sə ɛ pfəl li ɡən ɪm kɔrp
+de | Mein Bruder putzt die alten Schuhe | mae̯n bru dər pʊtst di al tən ʃu ə
+de | Hinter dem Hügel brennt ein Licht | hɪn tər dem hy ɡəl brɛnt ae̯n lɪçt
+de | Wir danken euch für diesen Tag | vir daŋ kən ɔø̯ç fyr di zən tak
+de | Das Pferd läuft über weiches Gras | das pfert lɔø̯ft y bər vae̯ çəs ɡras
+de | Niemand kennt den Weg zurück | ni mant kɛnt den vek tsu rʏk
+de | Der Maler mischt ein helles Blau | der ma lər mɪʃt ae̯n hɛ ləs blao̯
+de | Böse Träume sind bald vorbei | bø zə trɔø̯ mə zɪnt balt for bae̯
+en | My brother paints the kitchen wall | mae̯ bɹʌ ðə pʰeɪ̯nts ðə kʰɪ tʃən wɔl
+en | They found a coin beneath the floor | ðeɪ̯ faʊ̯nd ə kʰɔɪ̯n bɪ niθ ðə flɔɹ
+en | The baker sells his bread at noon | ðə beɪ̯ kə sɛlz hɪz bɹɛd æt nun
+en | A yellow bird sat on the fence | ə jɛ loʊ̯ bɜd sæt ɔn ðə fɛns
+en | We counted boats along the shore | wi kʰaʊ̯n tɪd boʊ̯ts ə lɔŋ ðə ʃɔɹ
+en | Her letter came a week too late | hɜ lɛ tə kʰeɪ̯m ə wik tʰu leɪ̯t
+en | The children sleep behind the door | ðə tʃɪl dɹən slip bɪ hae̯nd ðə dɔɹ
+en | He bought a heavy woollen coat | hi bɔt ə hɛ vi wʊ lən kʰoʊ̯t
+en | The window opens to the south | ðə wɪn doʊ̯ oʊ̯ pənz tʰu ðə saʊ̯θ
+en | Please bring the ladder over here | pliz bɹɪŋ ðə læ də oʊ̯ və hɪɹ
+en | The teacher wrote it on the board | ðə tʰi tʃə ɹoʊ̯t ɪt ɔn ðə bɔɹd
+en | Some people never learn to swim | sʌm pʰi pəl nɛ və lɜn tʰu swɪm
+en | The market closes after four | ðə mɑ kɪt kʰloʊ̯ zɪz æf tə fɔɹ
+en | I heard the thunder in the hills | ae̯ hɜd ðə θʌn də ɪn ðə hɪlz
+en | Our neighbour keeps a dozen hens | aʊ̯ neɪ̯ bə kʰips ə dʌ zən hɛnz
+en | The river bends around the town | ðə ɹɪ və bɛndz ə ɹaʊ̯nd ðə tʰaʊ̯n

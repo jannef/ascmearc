@@ -1,0 +1,13 @@
+# How much louder a sung breath is than the singer's own forte, dB, for the signs a score prints. From how 20 singers sing the same
+# phrase and vowel in each manner (2026-12-26), not from what orchestras do. Beside each: the singers' middle, women / men.
+pp = -10.0  # -10.5 / -9.6 (singers from -22 to 0)
+p = -7.0    # slow -5.8 / -8.3, fast -5.2 / -7.0
+mp = -5.0   # no lesson: between its neighbours
+mf = -3.0   # no lesson: between its neighbours
+f = 0.0     # sung with vibrato: -0.6 / +0.6
+ff = 2.5    # belted: +2.5 / +2.9
+
+[hairpin]
+# A swell and its fall on one long breath: this much softer at either end than in the middle (4 women -10 and -13, 7 men -13 and -14).
+# Between two printed signs a hairpin goes from one to the other. The performer cannot yet be asked for one: a breath has one loudness.
+end = -12.0

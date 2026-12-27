@@ -1,0 +1,18 @@
+# The second setting of Woglinde the owner heard and liked less than the first (`woglinde` in
+# crates/ascmearc-synth/tests/singers.toml): what the score's test needs of it, nothing else.
+[[sound]]
+id = "woglinde_b"
+root = "A4"
+
+[[sound.layer]]
+wave = "glottal"
+freq = 440
+duty = 0.62
+vibrato = { depth = 0.16, rate = 5.8, after = 1.0 }
+attack = 0.035
+decay = 0.22
+lowpass = { from = 5500, to = 10000, over = 0.25 }
+bright = 0.07
+scoop = { semitones = -0.25, over = 0.045 }
+breath = { level = -37, centre = 3000, q = 0.5, onset = { level = -24, fall = 0.08 } }
+singer = { part = "alto", vowel = "ah", ring = 9, top = -34, mouth = 0, tuning = 0, late = 0, swell = 0.8, waver = 2, size = 1.16, width = 3.5, partial = 1, vowels = [{ at = 0.95, vowel = "oh", over = 0.12 }, { at = 3.4, vowel = "ooh", over = 0.5 }], life = { level = 2.1, tilt = 3, open = 0.05, pitch = 10, vibrato = 0.35, mouth = 0.015, heart = 0, slide = 1, jitter = 0.018, shimmer = 0.05, puff = 0.9 } }

@@ -1,0 +1,5 @@
+# Our own words.
+tempo 66
+A4:1.5=steɪ̯ z:.75 C5:2=laɪ̯t z:.75
+A4:.75=steɪ̯ B4:.5=ɪn C5:.25=ðə D5:2=laɪ̯t z:.75
+D5:.75=si C5:.5=ðə B4:.75=laɪ̯t A4:.5=ʃi G4:.5=ɪz A4:2=naʊ̯

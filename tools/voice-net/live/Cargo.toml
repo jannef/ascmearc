@@ -1,0 +1,25 @@
+# A trial, not a product: the voice network sung live in our own Rust (README.md). A workspace of its own, outside the game's.
+[workspace]
+
+[package]
+name = "live"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+# For the tables alone; what runs is in src/math.rs.
+libm = { version = "=0.2.16", default-features = false }
+
+[features]
+# Fused multiply-adds in the network. Faster where the processor has them, another sound to the bit, and very slow where it has not.
+fused = []
+
+[profile.release]
+debug = true
+codegen-units = 1
+lto = "fat"
+panic = "abort"

@@ -1,0 +1,5 @@
+# Woglinde's first words: Wagner, "Das Rheingold", scene 1 (1869). An eighth is a third of a second.
+tempo 90
+F5:1=vae̯ Eb5:.5=a C5:1=va Bb4:.5=ɡə
+Ab4:.5=vo Eb4:.5=ɡə Ab4:.5=du Bb4:1=vɛ Ab4:.5=lə
+C5:.5=va Ab4:.5=lə C5:.5=tsʊr Eb5:1=vi C5:.5=ɡə
