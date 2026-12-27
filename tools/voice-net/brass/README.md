@@ -1067,3 +1067,7 @@ Known against it and told whatever comes: the middle rise of learned bass notes 
 
 *The trombone's, trumpet's and tuba's sound, key by key* (17:36): the tuba (taught with the cure) and the trumpet miss nowhere (nearest 11 and 12 dB). **The trombone misses** at 34 (3 dB, 5 allowed; at 35 to 38 it holds by 1 to 4 dB), and at 67 and 71 to 74 (3 to 12 dB, where the players have 24 to 35).
 So by the rule above it is taught once more, behind the horn: one seed, seed 3, `--noise 3 --slowed 20`, 10,000 steps, single notes with corrected labels (its high keys may be the bassoon's fault again). Bars, before its first step: `last.py`'s judging; no key from 34 to 74 misses; the whole band on strokes at 50 and under at most 1 dB farther from the player than today's. If it misses, today's stands and its misses are told.
+
+The whole band beside the players, off by at most 1.0 dB in the first 80 ms for all three; at 150 to 300 ms the tuba +1.1 dB (short notes +1.4), the trumpet -0.8 (+0.7), the trombone -2.1 (-1.6).
+
+*The horn on its own lines* (17:52), five sets: longer notes off or silent 9 the old way, **4 with the new pick**, of 48,797, each in another breath; all short ones 42 and 42 of 6,718. How it plays is the same in every figure, no seam. With that the pick's table above is whole.
