@@ -1010,6 +1010,11 @@ fn the_castle_stands_in_the_morning_and_the_spear_holds_its_treaties() {
     let valhalla = [68, 65, 61, 58, 61, 61, 63, 65];
     assert_eq!(line("TTb1", 1..3), valhalla);
     assert_eq!(line("TTb1", 36..38), valhalla);
+    // "Vollendet das ewige Werk!" goes down the castle's chord and up again; Fricka asks for a woman's worth.
+    let work = [61, 56, 53, 49, 44, 49, 53, 56];
+    assert_eq!(sung(&s, "Wotan", bar(38), bar(41)), work);
+    let worth = [74, 69, 69, 77, 76, 74];
+    assert_eq!(sung(&s, "Fricka", bar(133), bar(135)), worth);
     // The treaties go down the scale in the cellos, and an octave lower in the basses.
     let treaties = [58, 57, 55, 53, 52, 50, 48, 46, 45, 43, 41, 40];
     assert_eq!(line("Vc1", 135..139), treaties);
