@@ -786,7 +786,7 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         caught: Option<Caught>,
     },
-    /// A creature used `ability` where it stood; what it does follows. This and the
+    /// A creature used `ability` where it stood, or a wound set its rage loose; what it does follows. This and the
     /// two below are only of a creature's doing, told in their place among its blows: the player's
     /// own are said as they are made. Kept when the player saw it.
     Used {

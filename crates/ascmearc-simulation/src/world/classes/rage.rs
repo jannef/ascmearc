@@ -19,7 +19,7 @@
 //! fury unbidden (Kinbane's `rage_unbidden`, the stages design §4.2) makes a
 //! 1/`big_share` of its own a big hit when that share is smaller, and adds its `difficulty`.
 
-use crate::ability::class_cooldown;
+use crate::ability::{Ability, class_cooldown};
 use crate::action::Event;
 use crate::check;
 use crate::content::{ActionKind, ClassActive, Content, RageRules, ResourceId};
@@ -103,6 +103,16 @@ impl World {
         // Said after the blow's own line, as a kill's news is.
         self.told_after(|w| {
             if !made {
+                // A creature's is told as one it chose; the player is told of theirs by its status.
+                if id != w.state.player {
+                    let (at, ability) =
+                        (w.state.actors[&id].pos, Ability::Class(ClassActive::Rage));
+                    events.push(Event::Used {
+                        by: id,
+                        at,
+                        ability,
+                    });
+                }
                 w.grant_resource_with_status(id, resource, Some(id), events);
             } else if id == w.state.player {
                 w.say(msg::classes::RAGE_MASTERED);

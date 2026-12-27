@@ -574,8 +574,8 @@ fn a_cry_warded_off_is_told_before_the_ward_and_not_made_again() {
     );
     assert!(!cowed(&w));
     assert_eq!(chosen(&mut w, goblin), [""; 0]);
-    let mind = &mut w.state_mut().actors.get_mut(&goblin).expect("it").mind;
-    mind.forget_fight();
+    let it = w.state_mut().actors.get_mut(&goblin).expect("it");
+    it.forget_fight();
     assert_eq!(chosen(&mut w, goblin), ["war_cry"]);
 }
 
@@ -658,6 +658,39 @@ fn a_creature_flies_into_a_rage_with_its_foe_beside_it() {
     assert_eq!(told(&w, &events), ["The goblin flies into a rage!"]);
     // Not again while it rages.
     assert_eq!(chosen(&mut w, goblin), [""; 0]);
+}
+
+/// In its own turn; then, the rage run out, it is exhausted and does not rage again.
+#[test]
+fn a_creature_s_rage_ends_in_exhaustion() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    me.take_talent(&content, "rage", None);
+    uses_one(&mut w, goblin);
+    assert_eq!(times_said_part(&w, "The goblin flies into a rage!"), 1);
+    let suffers = |w: &World, id: &str| {
+        let status = crate::test_support::status(w, id);
+        w.state.actors[&goblin].effects.has(status)
+    };
+    assert!(suffers(&w, "raging"));
+    let pool = content.resource_id("rage").expect("rage");
+    let left = w.state.actors[&goblin].held(&content, pool).expect("held");
+    w.spend_resource(goblin, pool, left, &mut Vec::new());
+    assert!(!suffers(&w, "raging") && suffers(&w, "exhausted"));
+    assert_eq!(chosen(&mut w, goblin), [""; 0]);
+}
+
+#[test]
+fn a_creature_gets_its_second_wind_in_its_own_turn() {
+    let (mut w, goblin) = armed(&[], &[]);
+    let content = w.content.clone();
+    let me = w.state_mut().actors.get_mut(&goblin).expect("it");
+    me.take_talent(&content, "vigour", None);
+    me.hp = 100;
+    uses_one(&mut w, goblin);
+    assert_eq!(times_said_part(&w, "The goblin gets a second wind."), 1);
+    assert_eq!(w.state.actors[&goblin].hp, 108);
 }
 
 #[test]

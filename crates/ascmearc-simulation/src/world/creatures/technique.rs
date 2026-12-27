@@ -13,7 +13,7 @@
 //! - `melee` and `ranged`, at a cell: a charge, not beside its target yet, over no fire that would
 //!   burn it, by one that neither is rooted nor lies in wait (`lurk.rs`);
 //! - `melee` alone: a blow at its target;
-//! - `heal`: itself below half its hit points;
+//! - `heal`: itself below half its hit points, at whatever distance;
 //! - `strengthen`: with its target beside it;
 //! - `hinder` alone or with `area`: a threat or a war cry, at a target that has ears, a mind to
 //!   fear with, and not its status yet, by one that does not lie in wait and has not met a ward
@@ -106,6 +106,9 @@ impl World {
                 false => Aimed::Nothing,
             });
         }
+        if tags.has(Tag::Heal) && !at_a_cell {
+            return (me.hp * 2 < me.max_hp()).then_some(Aimed::Nothing);
+        }
         if at_a_cell != (kind == AttackKind::Ranged) {
             return None;
         }
@@ -128,8 +131,6 @@ impl World {
         } else if tags.has(Tag::Guard) {
             let held = lays.is_some_and(|s| me.effects.has(s));
             (beside && me.hp * 2 < me.max_hp() && !held).then_some(Aimed::Nothing)
-        } else if tags.has(Tag::Heal) {
-            (me.hp * 2 < me.max_hp()).then_some(Aimed::Nothing)
         } else if tags.has(Tag::Strengthen) {
             beside.then_some(Aimed::Nothing)
         } else {

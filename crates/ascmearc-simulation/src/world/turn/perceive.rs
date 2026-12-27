@@ -102,7 +102,7 @@ impl World {
         self.look_round();
         // No foe in view: the fight is over for the player.
         if !self.state.player().mind.is_empty() && self.hostiles_in_view().is_empty() {
-            self.player_mut().mind.forget_fight();
+            self.player_mut().forget_fight();
         }
         // An unseen shadow come near (`unseen.rs`).
         if !draught && self.perception.draught() {

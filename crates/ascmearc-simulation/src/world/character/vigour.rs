@@ -9,7 +9,6 @@
 use crate::ability::Ability;
 use crate::action::Event;
 use crate::content::ActionKind;
-use crate::lang::Msg;
 use crate::msg;
 use crate::world::combat::weapon_active::Aimed;
 use crate::world::turn::plan::Plan;
@@ -19,14 +18,8 @@ impl World {
     /// The player catches their breath ([`World::vigour`]). Refused, taking no time, without the
     /// talent and while its cooldown lasts.
     pub(in crate::world) fn catch_vigour(&mut self, events: &mut Vec<Event>) -> Spent {
-        let content = self.content.clone();
-        let me = self.state.player();
-        let Some(wind) = me.talent_mods(&content).vigour.vigour else {
-            return self.refuse(msg::character::NO_VIGOUR);
-        };
-        if me.effects.has(wind.cooldown) {
-            let name = content.status_phrase(wind.cooldown);
-            return self.refuse(Msg::new(msg::character::STILL_STATUS).role("status", name));
+        if let Err(why) = self.may_use(Ability::Vigour) {
+            return self.refuse(why);
         }
         let (ability, aim) = (Ability::Vigour, Aimed::Nothing);
         Spent::Turn(self.carry_out(self.state.player, Plan::Use { ability, aim }, events))

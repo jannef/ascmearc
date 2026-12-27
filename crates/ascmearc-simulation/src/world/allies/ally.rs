@@ -411,6 +411,9 @@ impl World {
             }
             return self.fight(id, target, at);
         }
+        if let Some(me) = self.state.actors.get_mut(&id) {
+            me.forget_fight();
+        }
         // 3. Its order.
         match order {
             Order::Follow => {
