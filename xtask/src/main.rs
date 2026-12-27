@@ -408,7 +408,7 @@ fn web() -> Result<(), String> {
     bindgen(&built, &out, MODULE)?;
     let wasm = out.join(format!("{MODULE}_bg.wasm"));
     let raw = file_size(&wasm);
-    optimize_wasm(&wasm)?;
+    optimize_wasm(&wasm, &["-Oz"])?;
     wasm_check::check(&wasm)?;
     no_test_world(&wasm)?;
     // Stamp the workspace version into the page (like `release/Info.plist.in`).
@@ -466,16 +466,16 @@ fn no_test_world(artifact: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Shrinks the wasm further with binaryen's `wasm-opt -Oz`. Optional locally (a hint is printed
+/// Optimises the wasm further with binaryen's `wasm-opt`, as `how` says. Optional locally (a hint is printed
 /// when it is missing); CI installs it so the published build is always optimized.
-pub(crate) fn optimize_wasm(wasm: &Path) -> Result<(), String> {
+pub(crate) fn optimize_wasm(wasm: &Path, how: &[&str]) -> Result<(), String> {
     let before = std::fs::metadata(wasm).map_or(0, |m| m.len());
     let tmp = wasm.with_extension("opt.wasm");
     let status = Command::new("wasm-opt")
         // Enable exactly the features rustc emits; `-all` would let newer binaryen use
         // proposals (compact imports) that browsers do not ship yet.
+        .args(how)
         .args([
-            "-Oz",
             "--enable-bulk-memory",
             "--enable-nontrapping-float-to-int",
             "--enable-sign-ext",

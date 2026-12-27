@@ -26,6 +26,10 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   branches (`golden.md`).
 - `web`: `target/web/` without the test world, and `audio.wasm` beside it; prints the sizes; fails
   if the audio module imports anything but its memory (`client.md`).
+- The music's bits as WebAssembly with SIMD, as `audio.wasm` is built (CI's `wasm32 check`): `rustup
+  target add wasm32-wasip1`, then `CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS=-Ctarget-feature=+simd128
+  CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/xtask/wasi.mjs" cargo test --release -p ascmearc-music
+  --lib --target wasm32-wasip1 -- the_same_bits`; `-p ascmearc-neural` without the filter.
 - Release configuration: `cargo build -p ascmearc-app -p ascmearc-cli`, checked by `cargo test -p
   ascmearc-assets --test release_content` (`campaign.md`).
 - `web-smoke [--lang CODE] <chrome>`: headless Chromium through character creation by the page's

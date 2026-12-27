@@ -41,7 +41,7 @@ pub fn build() -> Result<(), String> {
     bindgen(&built, &out, EXAMPLE)?;
     let wasm = out.join(format!("{EXAMPLE}_bg.wasm"));
     let raw = file_size(&wasm);
-    optimize_wasm(&wasm)?;
+    optimize_wasm(&wasm, &["-Oz"])?;
     wasm_check::check(&wasm)?;
     let page = root.join(format!("crates/ascmearc-host/examples/{EXAMPLE}.html"));
     std::fs::copy(&page, out.join("index.html"))
