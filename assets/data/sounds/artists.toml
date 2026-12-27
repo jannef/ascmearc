@@ -424,7 +424,7 @@ throat = 0.9912
 usual = [[25.02, -8.17], [22.62, -1.31], [24.39, -3.75], [23.68, -12.44], [29.54, -14.51]]
 breath = 0.0
 apart = 0.0
-gain = 5.0
+gain = 5.3
 
 [[artist]]
 id = "fasolt"           # the giant who loves: warm and broad
@@ -443,7 +443,7 @@ throat = 0.8977
 usual = [[30.01, -11.93], [27.94, -6.3], [23.59, -1.71], [28.65, -12.75], [21.43, -14.6]]
 breath = 0.0
 apart = 0.0
-gain = 5.0
+gain = 4.2
 
 [[artist]]
 id = "fafner"           # his brother, darker and harder: a throat an eighth longer
@@ -462,7 +462,7 @@ throat = 0.7302
 usual = [[21.98, -7.76], [24.82, -2.75], [23.43, 1.27], [23.96, -9.14], [22.95, -6.76]]
 breath = 0.0
 apart = 0.0
-gain = 7.0
+gain = 7.7
 
 # The violins' six players. The first alone had lessons on the highest strings, so a phrase up there goes to
 # those with their place: the first, and the five after the sixth, whom nobody else asks for.
