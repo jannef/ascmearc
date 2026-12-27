@@ -107,8 +107,8 @@ pub(crate) fn seed(breath: u64, number: u16) -> u64 {
 
 /// Moves each of a player's notes a little before or behind its time: by a lead over the others that comes
 /// and goes within a second, `spread` seconds of it, and by `own` seconds that are that note's alone. Were all
-/// of it each note's own, a fast passage would fall apart. None moves by more than a quarter of its length,
-/// but for `own`.
+/// of it each note's own, a fast passage would fall apart. No beginning moves by more than a quarter of its
+/// note, nor of the one that ends there, so half of every note is left.
 pub(crate) fn uneven(told: &mut [Told], [spread, own]: [f32; 2], seed: u64) {
     if (spread, own) == (0.0, 0.0) {
         return;
@@ -121,13 +121,19 @@ pub(crate) fn uneven(told: &mut [Told], [spread, own]: [f32; 2], seed: u64) {
         let Note { on, off, .. } = told[k].note;
         let keep = exp(last - on);
         lead = keep * lead + libm::sqrtf(1.0 - keep * keep) * chance.normal();
-        let room = (off - on) / 4.0;
-        let at = (spread * lead.clamp(-2.0, 2.0)).clamp(-room, room)
-            + own * chance.normal().clamp(-2.0, 2.0);
-        told[k].note.on = on + at;
         // The one before is held until this one comes.
-        if k > 0 && (ended - on).abs() < 0.02 {
-            told[k - 1].note.off = on + at;
+        let tied = k > 0 && (ended - on).abs() < 0.02;
+        let shorter = if tied {
+            (off - on).min(ended - last)
+        } else {
+            off - on
+        };
+        let room = shorter / 4.0;
+        let by = spread * lead.clamp(-2.0, 2.0) + own * chance.normal().clamp(-2.0, 2.0);
+        let at = on + by.clamp(-room, room);
+        told[k].note.on = at;
+        if tied {
+            told[k - 1].note.off = at;
         }
         (last, ended) = (on, off);
     }
@@ -244,24 +250,27 @@ mod tests {
             loud: 0.0,
             vibrato: 1.0,
         };
-        // Two halves of a second, a rest, a tenth, and one 5 s later.
-        let written = [(0.0, 0.5), (0.5, 1.0), (1.2, 1.3), (6.3, 8.0)].map(|(a, b)| note(a, b));
-        let mut by = [[0.0_f32; 4]; 2000];
+        // Two halves of a second, a rest, a grace note before a long one, and one 5 s later.
+        let written =
+            [(0.0, 0.5), (0.5, 1.0), (1.2, 1.26), (1.26, 2.0), (6.3, 8.0)].map(|(a, b)| note(a, b));
+        let mut by = [[0.0_f32; 5]; 2000];
         for (seed, by) in by.iter_mut().enumerate() {
             let mut told = written;
             uneven(&mut told, [0.03, 0.005], seed as u64);
             assert_eq!(told[0].note.off, told[1].note.on);
-            assert_eq!((told[1].note.off, told[3].note.off), (1.0, 8.0));
+            assert_eq!(told[2].note.off, told[3].note.on);
+            assert_eq!((told[1].note.off, told[4].note.off), (1.0, 8.0));
             for (by, (told, written)) in by.iter_mut().zip(told.iter().zip(&written)) {
                 *by = told.note.on - written.note.on;
             }
-            assert!(by[2].abs() <= 0.025 + 0.0101 && by.iter().all(|by| by.abs() < 0.0701));
+            assert!(by[2..4].iter().all(|by| by.abs() < 0.01501));
+            assert!(by.iter().all(|by| by.abs() < 0.0701));
         }
-        let of = |f: fn(&[f32; 4]) -> f32| by.iter().map(f).sum::<f32>() / 2000.0;
+        let of = |f: fn(&[f32; 5]) -> f32| by.iter().map(f).sum::<f32>() / 2000.0;
         let spread = libm::sqrtf(of(|by| by[0] * by[0]));
         assert!((0.027..0.032).contains(&spread), "{spread}");
         // e^-0.5 of the lead is left, and nothing after 5 s.
-        let (near, far) = (of(|by| by[0] * by[1]), of(|by| by[0] * by[3]));
+        let (near, far) = (of(|by| by[0] * by[1]), of(|by| by[0] * by[4]));
         let [near, far] = [near, far].map(|both| both / (spread * spread));
         assert!(
             (0.5..0.7).contains(&near) && far.abs() < 0.1,
