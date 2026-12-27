@@ -39,10 +39,9 @@ pub(crate) mod wav;
 
 use crate::write_file as write;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::time::Instant;
 
-use ascmearc_music::{Cast, MusicStream, TimedScore, Workshop};
+use ascmearc_music::{MusicStream, TimedScore, Workshop};
 use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{SoundLimits, SoundMix, Sounds};
 use ascmearc_sfx::{Category, GameSound, Mix, validate, validate_mix};
@@ -255,12 +254,6 @@ pub(crate) fn shipped() -> Result<Sounds, String> {
     Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
 }
 
-/// How often a breath is drawn, the truest of them sung.
-const DRAWS: usize = 4;
-/// The most players of one voice that networks make, for each tier of the Music quality setting: the
-/// others are their copies.
-const PLAYERS: [u16; ascmearc_music::packed::TIERS] = [2, 3, 6, 6];
-
 /// The stream of a piece, sung and played by the artists of `sounds` where it names networks: the game's
 /// own streams have none yet.
 pub(crate) fn stream<B: AsRef<[u8]>>(
@@ -272,14 +265,9 @@ pub(crate) fn stream<B: AsRef<[u8]>>(
     if !sung {
         return Ok(stream);
     }
-    let artists = sounds.artists(ascmearc_assets::NETWORKS);
-    let artists = artists.map_err(|e| e.to_string())?;
+    let cast = sounds.cast(ascmearc_assets::NETWORKS, tier);
+    let cast = cast.map_err(|e| e.to_string())?;
     let threads = std::thread::available_parallelism().map_or(0, |n| n.get().min(4));
-    let cast = Cast {
-        artists: Arc::new(artists),
-        draws: DRAWS,
-        players: PLAYERS[tier],
-    };
     let workshop = Workshop::new(threads, || {});
     stream.sung_with(cast, &workshop).map_err(|e| e.to_string())
 }

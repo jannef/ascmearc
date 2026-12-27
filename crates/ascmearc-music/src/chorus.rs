@@ -10,7 +10,7 @@
 //! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
 //! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
 //! out is other breaths, performed anew. Of the sound only what is to come is held, up to [`AHEAD`]
-//! seconds of it, 0.7 MB; and of each breath on its way what [`crate::sing::Take`] says,
+//! seconds of it, 0.7 MB, for each player that networks make; and of each breath on its way what [`crate::sing::Take`] says,
 //! and a [`crate::sing::Studio`].
 
 use alloc::boxed::Box;
@@ -29,7 +29,7 @@ use crate::Error;
 use crate::making::{Hands, Making};
 use crate::networks::{Breath, Networks};
 use crate::resample::Resampler;
-use crate::section::{Copy, Heard, Player, players};
+use crate::section::{Copy, Heard, Player, Section, seed};
 use crate::sing::{Artist, Line, Performance};
 use crate::timed::TimedScore;
 use crate::told::{Told, loud};
@@ -45,8 +45,8 @@ pub struct Cast {
     pub artists: Arc<Artists>,
     /// Each breath is the best of so many draws ([`ascmearc_neural::Asked::draws`]).
     pub draws: usize,
-    /// The most players of one voice that the networks make; the others are copies of these.
-    pub players: u16,
+    /// How those who share a voice are made.
+    pub section: Section,
 }
 
 /// Player `number` of those of that name.
@@ -55,7 +55,7 @@ pub(crate) fn artist_of<'a>(artists: &'a Artists, name: &str, number: u16) -> Op
     all.get(usize::from(number) % all.len().max(1))
 }
 
-/// The most bytes of performances that are kept: some two hours of one voice.
+/// The most bytes of performances that are kept: some two hours of one player.
 const KEPT: usize = 8 << 20;
 /// Seconds before a breath sounds that its work may begin, and half its own length more, for the
 /// performer has all of it to do before the first sample; and how far ahead its sound is made.
@@ -372,7 +372,7 @@ impl Chorus {
                 if at - lead(&breath) >= until {
                     return;
                 }
-                for player in players(breath.players, self.cast.players) {
+                for player in self.cast.section.seated(breath.players) {
                     let coming = self.begin(timed, index, &breath, player);
                     self.coming.extend(coming);
                 }
@@ -402,8 +402,7 @@ impl Chorus {
         let name = self.networks.names.get(usize::from(breath.network))?;
         let artist = artist_of(&self.cast.artists, name, player.number)?;
         let mut line = line(timed, &self.networks, breath, artist);
-        // The first has the breath's own.
-        line.seed ^= u64::from(player.number).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        line.seed = seed(line.seed, player.number);
         let moved = moved(
             line.seed,
             artist.apart * f64::from(self.rate),

@@ -21,8 +21,8 @@ fn networks() -> Vec<(String, Vec<u8>)> {
 /// Who sings, of these files and these networks.
 fn artists(files: &Files, networks: &[(String, Vec<u8>)]) -> Result<Vec<String>, Refused> {
     let networks = networks.iter().map(|(name, bytes)| (&**name, &**bytes));
-    let artists = load(files)?.artists(&networks.collect::<Vec<_>>())?;
-    Ok(artists.into_keys().collect())
+    let cast = load(files)?.cast(&networks.collect::<Vec<_>>(), 0)?;
+    Ok(cast.artists.keys().cloned().collect())
 }
 
 /// The shipped files with `from` replaced by `to`, once, in the artists'.
@@ -49,8 +49,9 @@ fn the_shipped_artists_fit_their_networks() {
         .iter()
         .map(|(name, bytes)| (&**name, &**bytes))
         .collect();
-    let all = sounds.artists(&files).expect("they fit");
-    assert_eq!((all.len(), all["woglinde"].len()), (3, 2));
+    let cast = sounds.cast(&files, 1).expect("they fit");
+    assert_eq!((cast.artists.len(), cast.artists["woglinde"].len()), (3, 2));
+    assert_eq!((cast.draws, cast.section.players), (4, 3));
     // Every file is needed, and no more than 5 MB are.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();
@@ -73,6 +74,17 @@ fn what_does_not_fit_is_refused() {
             "id = \"wotan\"",
             "id = \"woglinde\"",
             "a second artist \"woglinde\"",
+        ),
+        ("[all]\ndraws = 4", "[all]", ""),
+        (
+            "players = [2",
+            "players = [0",
+            "all: `players` is 0: it goes from 1 to 64",
+        ),
+        (
+            "late = [0.018",
+            "late = [0.001",
+            "all: `late` is 0.001: it goes from 0.0023 to ",
         ),
         (
             "lessons = \"singers\"",
