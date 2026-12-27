@@ -1122,7 +1122,19 @@ What made the rest worse is not known. Two things changed at once, the cure and 
 | trombone, gap of quick repeats (15 dB asked) | 14.3 | 12.2 | **11.3** | 11.7 | 9.4 |
 | trombone, marks | 2.5 | 2.4 | **2.6** | 2.5 | 1.9 |
 | longer notes off or silent: trumpet of 9,604; tuba of 2,945; trombone of 11,343 | 0; 1; 0 | 1; 0; 0 | **1; 0; 4** | 0; 1; 0 | 0; 0; 3 |
-| the same without the silence's rule | 2; 1; 9 | 4; 1; 4 | **1; 0; -** | 0; -; - | 1; 0; 8 |
+| the same without the silence's rule | 2; 1; 9 | 4; 1; 4 | **1; 0; 11** | 0; 1; 5 | 1; 0; 8 |
 
-(-: not at hand here.) The tuba's lines have no quick repeats, so that bar can't be judged there. **clean-3 plays all three**: the only one that passes on two. The trombone's marks are off on the two pieces kept aside; on the 48 lines its row was fitted on they are within 0.2 dB. The coordinator accepts both misses.
-On the horn's own lines clean-3 has one note a whole half-tone off, where none is allowed and the horn's own performer has none; so the horn and the bassoon keep theirs, unless the count (still running) says otherwise by a wide margin. All three are handed over with today's sounds.
+The tuba's lines have no quick repeats, so that bar can't be judged there. **clean-3 plays all three**: the only one that passes on two. The trombone's marks are off on the two pieces kept aside; on the 48 lines its row was fitted on they are within 0.2 dB. The coordinator accepts both misses.
+On the horn's own lines clean-3 has one note a whole half-tone off, where none is allowed and the horn's own performer has none; so the horn and the bassoon keep theirs (21:07: brass-1 played on the same 17 kept lines passes every bar, with no note a whole half-tone off and marks at most 1.4 dB off; the count of clean-3 on all horn lines was therefore ended before it was through). All three are handed over with today's sounds.
+
+*The trombone's second and last try* (21:07, the coordinator's yes, written before its first step): the cure without the baritone's music (`trombone-plain`), the same seed 3, all else the same, so that only that one thing differs. Behind the horn. The same bars: `last.py`'s judging; no key from 34 to 74 misses; the whole band on strokes at 50 and under at most 1 dB farther from the player than today's; the first partial at 34 to 46 at most 6 dB weaker than the players', the second within 6 dB, no first partial over 6 dB under both its neighbours'. If it fails, today's stands and this round is over for the trombone.
+
+*What a miss weighs: today's patches by the same bars* (21:07; `patch_low.py`, held notes, one player, soft and loud):
+
+| | horn's patch | horn's network in the game | trombone's patch | trombone's network handed over |
+|---|---|---|---|---|
+| keys that miss for noise | 0 of 45 | 38 to 44, and 34 | 0 of 41 | 34, 67, 71 to 74 |
+| first partial, 34 to 46, against the players' | **15 to 21 dB too strong, on every key** | 8 to 28 too weak at 34 to 39, near from 40 on | **6 to 22 too strong,** but at 39 softer (+3) | 3 to 14 too weak at 34 to 44 |
+| second partial | 1 weaker to 11 stronger, over 6 on half the notes | up to 12 stronger at 34 to 38 | 4 weaker to 10 stronger, over 6 on 3 of 26 | up to 14 weaker at 34 to 39 |
+
+So the patch hisses nowhere, for it has hardly any breath, and it misses the partials' bar nearly everywhere, in the other direction: its low notes stand on their lowest partial as no player's do. The bar held the network to what the patch never came near. The horn's players here are the one recorded over the full range.
