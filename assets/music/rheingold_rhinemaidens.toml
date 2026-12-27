@@ -14,6 +14,7 @@ gain = -2.5            # brought to the album's -22 LUFS
 [score.loop]
 from = "1"
 rest = 2
+turn = "48"            # the sinking is ours: left out where Alberich follows
 
 [[score.lane]]          # the sinking: the voices that sound in bar 48
 voices = ["Cl1", "Cl2", "Cl3", "BCl", "Fag3", "CBT", "Br", "Vc", "CBp"]

@@ -250,6 +250,7 @@ impl Client {
                 }
                 InputEvent::AudioOpened { .. }
                 | InputEvent::AudioClosed
+                | InputEvent::AudioStarted { .. }
                 | InputEvent::AudioStopped => self.sound.event(event),
                 InputEvent::SurfaceLost => self.resend = true,
                 InputEvent::CloseRequested => closing = true,

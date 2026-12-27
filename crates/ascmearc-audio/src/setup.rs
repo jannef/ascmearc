@@ -47,6 +47,9 @@ use std::time::{Duration, Instant};
 /// The shortest and longest wake, in seconds: the mix file's `[setup].wake` is held within.
 pub const WAKE: (f32, f32) = (0.01, 1.0);
 
+/// How long it sleeps at most while a start waits to be primed.
+const HELD: Duration = Duration::from_millis(5);
+
 pub use super::mix::CACHE_MB_MAX;
 
 /// Commands one mixer's ring holds: the host's thread sends a frame's worth at a time.
@@ -92,6 +95,8 @@ pub enum News {
     },
     /// The device is closed, and there is none (yet).
     Closed,
+    /// A piece begins in a stream slot, so many seconds after it was asked for.
+    Started { slot: u8, piece: u32, late: f32 },
     /// The sound has stopped for the rest of the run: the mixer or the set-up thread panicked,
     /// and the thread has ended.
     Stopped,
@@ -304,7 +309,11 @@ impl<S: System> Setup<S> {
             },
             Some(wake) => {
                 let since = self.checked.map_or(wake, |checked| checked.elapsed());
-                self.inbox.recv_timeout(wake.saturating_sub(since))
+                let mut wait = wake.saturating_sub(since);
+                if self.streaming.held() {
+                    wait = wait.min(HELD);
+                }
+                self.inbox.recv_timeout(wait)
             }
         };
         let mut message = match first {
@@ -632,9 +641,18 @@ impl<S: System> Setup<S> {
         };
         // The streams' supplies first, in each slot's order.
         while let Some(supply) = self.streaming.take() {
-            let start = matches!(supply, Supply::Start { .. });
+            let start = match &supply {
+                Supply::Start { slot, serial, .. } => Some((*slot, *serial)),
+                _ => None,
+            };
             match device.supplies.push(supply) {
-                Ok(()) => self.streaming.sent(start),
+                Ok(()) => {
+                    if let (Some((piece, late)), Some((slot, _))) =
+                        (self.streaming.sent(start), start)
+                    {
+                        let _ = self.news.send(News::Started { slot, piece, late });
+                    }
+                }
                 Err(rtrb::PushError::Full(supply)) => {
                     self.streaming.back(supply);
                     break;

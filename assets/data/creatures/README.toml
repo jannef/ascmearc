@@ -133,13 +133,13 @@
 #            elemental (every elemental, with its element's word: fire, earth, air, water,
 #            ice, or lightning),
 #            fey (every creature of the fey courts, seelie or unseelie),
-#            devil (every creature of the "devil" faction: content::devil_roster_tests checks it),
+#            devil (every creature of the "devil" faction),
 #            yugoloth (every creature of the "yugoloth" faction), fiend (the fiends of the lower
 #            planes: every yugoloth, demon, and devil; and the fiends of no family),
 #            giant (every type of the "giant" faction, the ogres too), ogre (the ogres)
 #            animated (every animated object: generated, never written here)
 #            beast (the wild animals the druid calls, wildlife: the wolf and the bear;
-#            content::beast_roster_tests checks them; and the warg, the dire warg, the deer,
+#            and the warg, the dire warg, the deer,
 #            and the bat, animals the druid does not call)
 #            spider (every spider, and the duergar who ride them: no web catches them)
 #   roles    archer (shoots: the goblin, kobold, and skeleton archers), caster (every
@@ -477,7 +477,7 @@
 # folk who talk (its data/dialogue/, `C` to chat) and mutter to themselves now and then.
 # Peaceful by type: they never fight, and you swap places with them when they are in your way.
 #
-# The undead (the roster; content::undead_roster_tests checks the numbers): faction "undead", traits
+# The undead (the roster): faction "undead", traits
 # ["undead", ...] (with "mindless", "skeleton" or "spirit" where they are one), alignment "evil", vision
 # "darkvision", immune to poison; they do not train and have no on_eat stat gifts (a trait's, caster
 # or troll, switched off with train = { ... = 0 }). xp = 5 × level + 10. Stats, base_hp, dice, and
@@ -494,12 +494,12 @@
 # V vampires, D drakes, L liches; a colour distinct from every other type with
 # the same glyph.
 #
-# The demons (the roster; content::demon_roster_tests checks the numbers): faction "demon", traits
+# The demons (the roster): faction "demon", traits
 # ["demon", "fiend"], alignment "evil", vision "darkvision", immune to poison, resist fire (immune:
 # the balor), and cold and electricity 25 from level 24. The undead's formulas and roles give their
 # xp, stats, base_hp, dice, to-hit, and natural Defence; a hold in on_hit has difficulty 12 + level
 # ÷ 5. No corpse (a demon's body comes apart), dark ichor for blood. Glyphs: u the lesser demons, U
-# the greater. The hags (content::hag_roster_tests checks the numbers): the bog hag's kin, faction
+# the greater. The hags: the bog hag's kin, faction
 # "hags" (the bog hag stays the marsh's), traits ["hag", ...] ("caster" for the casters; the bog hag
 # carries "hag" too), alignment "evil", vision "darkvision", glyph h in a colour distinct from the
 # bog hag's and the duergar's. Their numbers follow the undead roster's formulas above (xp, stats,
@@ -507,7 +507,7 @@
 # standard, annis hag brute); their riders are existing statuses and drains. In no population until
 # a place of theirs takes them.
 #
-# The devils (the devil roster; content::devil_roster_tests checks the numbers): faction "devil",
+# The devils (the devil roster): faction "devil",
 # traits ["devil", "fiend"], alignment "evil", vision "darkvision", on the undead roster's formulas
 # (xp, stats, base_hp, dice, to-hit, natural defence, speed by level and role). Every devil is
 # immune to fire and resists poison 50; cold 50 from the bearded devil up (the ice devil immune);
@@ -515,7 +515,7 @@
 # the rest. A devil's body burns away when it dies: no corpse, a dark ichor for blood (the bone
 # devil none). Glyphs: u the lemure, i the imp, U the greater devils, each in its own colour.
 #
-# The yugoloths (content::yugoloth_roster_tests checks the numbers): mercenary fiends of the lower
+# The yugoloths: mercenary fiends of the lower
 # planes, faction "yugoloth" (hostile to the player only), traits ["yugoloth", "fiend", ...],
 # alignment "evil", vision "darkvision", immune to acid and poison, resist fire, cold, and
 # electricity 50; no corpse (the body falls to ash), a dark ichor for blood. Their numbers follow
@@ -542,15 +542,13 @@
 # "drow", race "drow". Each fights with a natural attack, its venomed weapon, and wields none; the
 # shots of its sharpshooters are throws. Glyph e.
 #
-# The giant tribe (content::giant_roster_tests checks the numbers): faction "giant", traits
-# ["giant", ...] ("ogre" on the ogres, "caster" on the ogre mage and the giant shaman), levels 12 to
-# 50, xp = 5 × level + 10. Stats, base_hp, and dice by the undead roster's formulas for a living
-# brute (St 16 +
-# 0.4L, To 17 + 0.4L, base_hp 4L; casters To 12 + 0.4L, base_hp 2L), within ±35 %. The giants'
-# natural attack is their giant-sized weapon (one dice step up) and they hurl boulders
-# ([creature.throw]: the level's dice, range 5 + L/10, the stone giant two farther; cost 2000, the
-# stone giant's 1500); the ogres carry mauls and throw nothing. Glyphs: O the ogres, H the giants,
-# each colour distinct. Medium with huge weights (no large size yet).
+# The giant tribe: faction "giant", traits ["giant", ...] ("ogre" on the ogres). The ogre's
+# `callings` are the mage and the veteran, the hill giant's the shaman, the frost giant's the jarl;
+# their scores are lower than the people's own, or a giant's hit points would grow past all measure.
+# The giants' natural attack is their giant-sized weapon and they hurl boulders ([creature.throw],
+# range 5 + L/10, the stone giant two farther; cost 2000, the stone giant's 1500); the ogres carry
+# mauls and throw nothing. Glyphs: O the ogres, H the giants, each colour distinct. Medium with huge
+# weights (no large size yet).
 #
 # The elementals: faction "elemental" (the cinder elemental keeps the delf's "fire"), traits
 # ["elemental", ELEMENT], alignment "neutral", immune to poison, no corpse and no blood. The
@@ -570,7 +568,7 @@
 # fey, F the man-sized (satyr) and the korred, n nymphs and dryads, C fey hounds; a colour distinct
 # from every other type with the same glyph.
 #
-# The fiends of no family (content::fiend_roster_tests checks the numbers): the hell hound, the
+# The fiends of no family: the hell hound, the
 # nightmare, the succubus and the incubus (one fiend under two names, sharing their numbers), the
 # night hag, the cambion, and the rakshasa. Faction "fiends" (not animals: a Beast-friend calms no
 # fiend), traits ["fiend", ...] (the night hag "hag" too, the casters "caster"), alignment "evil",
@@ -589,13 +587,13 @@
 # costs nothing: its cooldown and `most` are its limits), id pools of the shared fiends. No corpse,
 # no blood, no grades; immune to fire and poison, resist cold 50. Glyph 0, a colour each.
 #
-# The troll tribe (content::troll_roster_tests checks the numbers): levels 13 to 42, faction "troll"
-# (the marsh troll stays a marsh thing and has the trait), traits
+# The troll tribe: levels 13 to 42, faction "troll" (the marsh troll stays a marsh thing and has the
+# trait), the shaman a calling of the troll's and the war chief of the hill troll's, traits
 # ["troll", ...], alignment "evil", vision "darkvision", xp = 5 × level + 10. Numbers are the undead
 # roster's formulas and roles (brute, standard, quick, caster) on the troll's own base: St 13 + 0.4
 # L, Dx 8 + 0.25 L, To 16 + 0.4 L (4 over the undead's: a troll heals by its Toughness, so it heals
 # fast), within ±35 % of max HP and dice average. Fire hurts every troll (resist fire −50, the stone
 # troll −25) but the fire troll. A hide of Defence 1 and Protection 2 or more (the body rule's when
-# higher; the chieftain, in armour, none); a corpse with on_eat vomit 50 (its gifts, 60 Toughness
+# higher); a corpse with on_eat vomit 50 (its gifts, 60 Toughness
 # marks and a 5 % chance of a Toughness potential point, are the troll tag's, hunger.toml). Glyph T,
 # each in a colour of its own.

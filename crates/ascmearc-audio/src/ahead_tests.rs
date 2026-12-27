@@ -6,6 +6,7 @@
 //! play on, and begins without what it lacks after a while.
 
 use super::{Ahead, Reader};
+use crate::callback::Streamed;
 use crate::priority::{self, Qos};
 use ascmearc_engine::{Mark, Stream};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -91,6 +92,15 @@ impl Stream for Count {
 
     fn mark(&self) -> Mark {
         Mark([self.at, u64::from(RATE)])
+    }
+}
+
+impl Ahead {
+    /// [`Ahead::begin`], once it is primed.
+    fn reader(&mut self, stream: Streamed, rate: u32, lead: f32) -> Result<Reader, Streamed> {
+        let (reader, primed) = self.begin(stream, rate, lead)?;
+        primed.wait();
+        Ok(reader)
     }
 }
 

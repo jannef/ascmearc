@@ -1,13 +1,13 @@
 %abc-2.1
 % Das Rheingold (WWV 86A), scene 1, the Rhinemaidens' opening song: the orchestra in sounding pitch, one
-% voice per printed part. The three singers' staves are in sung/rheingold_rhinemaidens.abc, which the
+% voice per printed part. The singers' staves are in sung/rheingold_rhinemaidens.abc, which the
 % game does not load (README.md "Sung lines"). This is the score, not a performance.
 %
 % SOURCE: the study score of the S: field, which is the Vorspiel's (rheingold_vorspiel.abc gives the full
 %   reference): plate 27001a, score pages 32-41 (PDF pages 40-49 of the Sibley scan,
 %   https://hdl.handle.net/1802/16222 , volume 1). Bar 1 is the first bar of scene 1, straight after the
-%   Vorspiel's bar 136, and bar 48 the last before Alberich's "Hehe! ihr Nicker!", whose upbeat (its last
-%   sixteenth) is left out.
+%   Vorspiel's bar 136, and bar 48 the last before Alberich's "Hehe! ihr Nicker!", whose upbeat is
+%   its last sixteenth. rheingold_alberich.abc goes on from there.
 %   Read again from the first edition: Mainz, B. Schott's Soehne, [1873], plate 20800, pages 16-20;
 %   Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
 %   https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6 , scans 30-34.

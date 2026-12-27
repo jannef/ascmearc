@@ -108,7 +108,21 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// From then on a block may take long, the first above all, unless [`MusicStream::ready`] was asked:
     /// a breath that sounds there is performed and made in it.
     pub fn sung_by(mut self, artists: Arc<Artists>, draws: usize) -> Result<Self, Error> {
-        self.chorus = Chorus::new(&self.timed, artists, draws)?;
+        self.chorus = Chorus::new(&self.timed, artists, draws, None)?;
+        self.place_chorus();
+        Ok(self)
+    }
+
+    /// [`MusicStream::sung_by`], the breaths made by the threads of `workshop`: the same bits. A block
+    /// takes long only where it must wait for them.
+    #[cfg(feature = "std")]
+    pub fn sung_with(
+        mut self,
+        artists: Arc<Artists>,
+        draws: usize,
+        workshop: &crate::Workshop,
+    ) -> Result<Self, Error> {
+        self.chorus = Chorus::new(&self.timed, artists, draws, workshop.hands())?;
         self.place_chorus();
         Ok(self)
     }
