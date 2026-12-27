@@ -349,6 +349,21 @@ fn the_transfixing_stare_slows_a_foe_that_sees_you() {
     assert_eq!(last(&w), "You are still spent-eyed.");
 }
 
+/// A creature with the gift stares by its own choice, as one whose body gazes does.
+#[test]
+fn a_creature_given_the_stare_uses_it_on_you() {
+    let mut w = born("showcase", None);
+    let (me, player) = (w.player_pos(), w.state.player);
+    let kobold = foe_at(&mut w, Pos::new(me.x + 3, me.y));
+    let content = w.content().clone();
+    let starer = w.state.actors.get_mut(&kobold).expect("there");
+    starer.take_talent(&content, "transfixing_stare", None);
+    w.perceive(&mut Vec::new());
+    run(&mut w, "wait*2");
+    assert!(suffers(&w, player, "transfixed"));
+    assert!(suffers(&w, kobold, "spent_eyed"));
+}
+
 /// A look catches no one without eyes, whoever looks.
 #[test]
 fn the_eyeless_never_meet_the_stare() {

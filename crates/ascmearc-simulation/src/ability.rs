@@ -991,17 +991,14 @@ impl Ability {
         use ClassActive as C;
         use Tag::{Area, Craft, Dealings, Explore, Flee, Guard, Heal, Hinder, Magic, Melee};
         use Tag::{Ranged, Strengthen};
-        // The reasons `player_only` is said for more than once; the first waits for its code to be
-        // written for anyone.
-        const YET: &str = "it is still written for the player alone";
+        // The reasons `player_only` is said for more than once.
         const MAKING: &str = "no AI can choose what to make, mend, or take apart";
         const LOOKING: &str = "no AI has a use for doors, locks, and traps yet";
         const LEADS: &str = "only the player leads allies";
         const SIGNLESS: &str = "no creature is born under a sign";
         const FAVOUR: &str = "only the player stands in a god's favour";
         const ASCETIC: &str = "no creature has an ascetic's training";
-        // The deed is anyone's already (`Plan::Gaze`, `Plan::Breathe`).
-        const GIFT: &str = "no AI chooses the stare or the breath of a gift yet";
+        const GIFTLESS: &str = "no creature has a gift of breath";
         let (tags, player_only): (&[Tag], &str) = match self {
             Ability::Weapon(_, id) => {
                 let purpose = &content.weapon_ability(id).purpose;
@@ -1028,28 +1025,32 @@ impl Ability {
                 C::Stillness => (&[Heal, Flee], ASCETIC),
                 C::Charge => return (Tags::of(&[Melee, Ranged]), None),
                 C::Sic => (&[Dealings, Ranged], LEADS),
-                C::Cackle => (&[Hinder, Area, Magic], YET),
+                C::Cackle => (&[Hinder, Area, Magic], "no creature has a witch's training"),
             },
             Ability::Sign(active) => match active {
                 SignActive::HornsGrace => (&[Heal], SIGNLESS),
-                SignActive::TransfixingStare => (&[Hinder], GIFT),
+                // Chosen as a body's own gaze is (`World::gazes_at`).
+                SignActive::TransfixingStare => return (Tags::of(&[Hinder]), None),
                 SignActive::Blaze => (&[Melee, Area, Magic], SIGNLESS),
                 SignActive::HoundsBay => (&[Hinder, Area, Flee], SIGNLESS),
                 SignActive::FireBreath
                 | SignActive::FrostBreath
                 | SignActive::BileSpit
                 | SignActive::RotBreath
-                | SignActive::ThunderBreath => (&[Ranged, Area, Magic], GIFT),
+                | SignActive::ThunderBreath => (&[Ranged, Area, Magic], GIFTLESS),
             },
             Ability::Vigour => return (Tags::of(&[Heal]), None),
-            Ability::BloodMagic => (&[Strengthen], YET),
+            Ability::BloodMagic => (&[Strengthen], "no creature has a scholar's training"),
             Ability::Fade => (
                 &[Guard, Flee],
                 "a creature fades by itself as its turn begins",
             ),
             Ability::Resume => (&[Strengthen], "no creature takes another shape by itself"),
             Ability::Intimidate => return (Tags::of(&[Hinder]), None),
-            Ability::Mark => (&[Strengthen], YET),
+            Ability::Mark => (
+                &[Strengthen],
+                "a mark is shared by the player and their allies alone",
+            ),
             Ability::Heal => (&[Heal], "no AI tends wounds yet"),
             Ability::ThrowVoice => (&[Flee], "no AI has a use for a false noise yet"),
             Ability::Disarm | Ability::Listen | Ability::PickLock | Ability::Wedge => {
