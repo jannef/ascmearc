@@ -687,18 +687,22 @@ patch = "bass_clarinet"
 [[play.voice]]
 id = "HrA"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrC"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrB"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrD"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "FagA"
@@ -715,10 +719,12 @@ patch = "bassoon"
 [[play.voice]]
 id = "TT"
 patch = "wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "BT"
 patch = "bass_wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "CBT"

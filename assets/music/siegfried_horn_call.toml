@@ -126,6 +126,7 @@ hall = true           # the hall in the rear speakers (data/sounds/mix.toml [mus
 [[play.voice]]
 id = "Hr"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "BT"
