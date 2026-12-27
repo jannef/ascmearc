@@ -1,0 +1,207 @@
+%abc-2.1
+% What is sung in rheingold_tarnhelm.abc (Das Rheingold, WWV 86A, scene 3's beginning), its bars and its clock:
+% Alberich and Mime, from Alberich's "Hehe! hehe!" to his "der Niblungen-Herr!" (117); then the orchestra is alone.
+%
+% SOURCE: the full score that rheingold_tarnhelm.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
+%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("Ueberall",
+%   "Unterthan"), and as it divides them.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: nobody. No voice of rheingold_tarnhelm.abc has a sung line.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - at sounding pitch: Mime, a tenor (in the tenor clef in the print); Alberich, a bass-baritone, in the bass clef
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the
+%     firm start of the folds, and every such word has it. ˈ stands before the syllable a word is stressed on, ˌ before
+%     a compound's second; small words that lean on the next have none
+%   - a consonant between two sung vowels begins the second syllable
+%   - the arcs, the accents, the hairpins and the letters are the print's, and where it has none, none is written
+%   - no breath mark is printed, and there is none of ours: every phrase ends in a rest
+%
+% HOW THEY SING, by the stage directions:
+%     1  Alberich: "(zerrt den kreischenden Mime an den Ohren aus einer Seitenschluft herbei.)" (drags Mime, who
+%        screeches, by the ears out of a cleft at the side)
+%    16  "(Mime heulend)" (howling); 23 "(grell.)" (shrill); 31 "(verlegen)" (at a loss)
+%    35  "(Er will ihm wieder an das Ohr fahren: vor Schreck laesst Mime ein metall'nes Gewirke, das er krampfhaft in
+%        den Haenden hielt, sich entfallen. Alberich hebt es hastig auf und prueft es genau.)" (he goes for his ear
+%        again: in his fright Mime drops a thing of woven metal he had clutched; Alberich snatches it up and tries it
+%        closely)
+%    59  "(Er setzt das Gewirk als Tarnhelm auf den Kopf.)" (he sets it on his head, the Tarnhelm)
+%    68  Alberich: "(sehr leise)" (very softly), his spell; 72 "(seine Gestalt verschwindet; statt ihrer gewahrt man
+%        eine Nebelsaeule.)" (his shape is gone; a pillar of mist stands there)
+%    76  Mime: "(blickt sich verwundert um)" (looks about him in wonder); Alberich: "(unsichtbar.)" (unseen)
+%    80  "(Mime windet sich unter empfangenen Geisselhieben, deren Fall man vernimmt, ohne die Geissel selbst zu
+%        sehen.)" (Mime writhes under the lashes of a whip that is heard and not seen)
+%    85  Alberich: "lachend, (unsichtbar.)" (laughing, unseen); 111 "(grell)" (shrill)
+%   118  "(Die Nebelsaeule verschwindet dem Hintergrunde zu: man hoert in immer weiterer Ferne die tobende Ankunft
+%        Alberich's. - Mime ist vor Schmerz zusammen gesunken.)" (the pillar of mist is gone to the back: Alberich's
+%        raging is heard farther and farther off; Mime has sunk down in pain)
+%   137  "(Wotan und Loge lassen sich aus einer Schluft von oben herab.)" (Wotan and Loge come down from above through a
+%        cleft)
+%
+% THE CLOCK is rheingold_tarnhelm.abc's.
+%
+% READINGS THE PRINT LEAVES IN DOUBT: 113 Alberich: the D has no natural: read as natural, as in the bars around it.
+%   Where a 3 stands over two notes or a dotted figure, they are in the time of a quarter.
+%
+% PROOFREADING: read twice from the scan by one reader, notes and words; every note has its syllable, by machine, and
+%   what sounds was set against the typed pages the same way.
+X:1
+T:Das Rheingold - the Tarnhelm: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plate 20800 (BSB 2 Mus.pr. 2859-1), pages 161-171
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:2/4
+L:1/8
+Q:1/4=138
+I:propagate-accidentals octave
+K:Db
+V:Mime name="Mime"
+V:Alberich name="Alberich"
+%
+[V:Mime] % Mime
+[Q:"Hastig"]z4 | z4 | z4 | z4 | % bar 4
+z4 | z4 | z4 | z4 | % bar 8
+z4 | z4 | z4 | z4 | % bar 12
+z4 | z4 | z4 | z/(F/G) z/(F/G) | % bar 16
+w:  |  |  | O- he! O- he! |
+w:  |  |  | ʔo- ˈhe ʔo- ˈhe |
+z/(G/F) z/(G/F) | (3:2:3FDE !diminuendo(!=E2!diminuendo)! | (3:2:2E2C E2 | (3:2:3ECD Ez/E/ | % bar 20
+w: Au! _ Au! _ | Lass' mich nur los! | Fer- tig ist's, | wie du be- fahl'st; mit |
+w: ˈʔao̯ _ ˈʔao̯ _ | ˈlas mɪç nur ˈlos | ˈfɛr- tɪç ʔɪsts | vi du bə- ˈfalst mɪt |
+(3:2:2F2C E2 | (3:2:3EDC D2 | (3:2:3DCB, (3:2:3=G3/B,/C | D3z | % bar 24
+w: Fleiss und Schweiss | ist es ge- fügt: | nimm nur die Nä- gel vom | Ohr! |
+w: ˈflae̯s ʔʊnt ˈʃvae̯s | ʔɪst ʔɛs ɡə- ˈfykt | nɪm nur di ˈnɛ- ɡəl fɔm | ˈʔor |
+z4 | z4 | zD D3/D/ | DC z2 | % bar 28
+w:  |  | Ich Ar- mer | zag- te, |
+w:  |  | ʔɪç ˈʔar- mər | ˈtsak- tə |
+zC CC | CB, z2 | z2 zD | z2 z/D/C | % bar 32
+w: dass noch, was | feh- le. | Hier | und da |
+w: das nɔx vas | ˈfe- lə | ˈhir | ʔʊnt ˈda |
+z4 | z4 | z4 | z4 | % bar 36
+[Q:1/4=120]z4 | z4 | z4 | z4 | % bar 40
+z4 | z4 | z4 | z4 | % bar 44
+z4 | z4 | z4 | z4 | % bar 48
+[Q:1/4=132]z4 | z4 | z4 | z4 | % bar 52
+z4 | z4 | z4 | z4 | % bar 56
+z4 | z4 | z4 | [Q:1/4=104]z4 | % bar 60
+z4 | z4 | z4 | z4 | % bar 64
+z4 | z4 | z4 | z4 | % bar 68
+z4 | z4 | z4 | z4 | % bar 72
+z4 | z4 | z4 | [Q:1/4=132]z2 zC | % bar 76
+w:  |  |  | Wo |
+w:  |  |  | ˈvo |
+FC zC | (3:2:3CCC =A,z | z4 | z4 | % bar 80
+w: bist du? ich | se- he dich nicht |  |  |
+w: bɪst du ʔɪç | ˈze- ə dɪç ˈnɪçt |  |  |
+z4 | z4 | z/^F/=G z/F/G | z/(=G/_G) z/(=G/_G) | % bar 84
+w:  |  | O- he! O- he! | Au! _ Au! _ |
+w:  |  | ʔo- ˈhe ʔo- ˈhe | ˈʔao̯ _ ˈʔao̯ _ |
+{A}G4- | G4 | z4 | z4 | % bar 88
+w: Au! | _ |  |  |
+w: ˈʔao̯ | _ |  |  |
+z4 | z4 | [M:6/8][Q:3/8=132]z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 | z6 | % bar 100
+z6 | z6 | z6 | z6 | % bar 104
+z6 | z6 | z6 | z6 | % bar 108
+z6 | z6 | z6 | z6 | % bar 112
+z6 | z6 | z6 | z6 | % bar 116
+z6 | z6 | z6 | z6 | % bar 120
+[M:9/8]z9 | z9 | z9 | z9 | % bar 124
+z9 | z9 | z9 | z9 | % bar 128
+z9 | z9 | z9 | z9 | % bar 132
+z9 | z9 | z9 | z9 | % bar 136
+[K:Bb]z9 | z9 | z9 | z9 | % bar 140
+z9 |] % bar 141
+[V:Alberich] % Alberich
+z4 | z4 | z4 | z4 | % bar 4
+z4 | z4 | z/=G,/B, z/G,/B, | z/D/B, z/D/B, | % bar 8
+w:  |  | He- he! he- he! | Hie- her! hie- her! |
+w:  |  | ˈhe- he ˈhe- he | ˈhi- hɛr ˈhi- hɛr |
+(3:2:3=EB,C Dz | (3:2:3DCB, =A,z | (3:2:3B,=A,=G, _G,z | (3:2:3=G,=A,B, A,C | % bar 12
+w: Tück- i- scher Zwerg! | Tap- fer ge- zwickt | sollst du mir sein, | schaffst du nicht fer- tig, |
+w: ˈtʰʏ- kɪ- ʃər ˈtsvɛrk | ˈtʰap- fər ɡə- ˈtsvɪkt | zɔlst du mir ˈzae̯n | ˈʃafst du nɪçt ˈfɛr- tɪç |
+(3:2:3B,CD Cz/C/ | D3/B,/ (3:2:3DCB, | F2 z2 | z4 | % bar 16
+w: wie ich's be- stellt, zur | Stund' das fei- ne Ge- | schmeid! |  |
+w: vi ʔɪçs bə- ˈʃtɛlt tsʊr | ˈʃtʊnt das ˈfae̯- nə ɡə- | ˈʃmae̯t |  |
+z4 | z4 | z4 | z4 | % bar 20
+z4 | z4 | z4 | z2 zD | % bar 24
+w:  |  |  | Was |
+w:  |  |  | vas |
+(3:2:3C=G,A, B,z/B,/ | B,=E, =G,z | z4 | z4 | % bar 28
+w: zö- gerst du dann, und | zeig'st es nicht? |  |  |
+w: ˈtsø- ɡərst du ˈdan ʔʊnt | ˈtsae̯kst ʔɛs ˈnɪçt |  |  |
+z4 | z3/B,/ (3:2:3B,CD | D=G, z2 | z4 | % bar 32
+w:  | Was wär' noch nicht | fer- tig? |  |
+w:  | vas ˈvɛr nɔx nɪçt | ˈfɛr- tɪç |  |
+z/C/B, z/=G,/=E, | F3F,/F,/ | C2 z2 | z2 !fermata!z2 | % bar 36
+w: Was hier und da? | Her das Ge- | schmeid! |  |
+w: vas ˈhir ʔʊnt ˈda | ˈher das ɡə- | ˈʃmae̯t |  |
+z4 | z4 | z4 | z4 | % bar 40
+z4 | z4 | z4 | z4 | % bar 44
+!p!_Cz/G,/ E,z | (3:2:3E,E,E, G,E,/!crescendo(!E,/ | (3:2:3G,G,G, __B,z | (3:2:3_CCC F,2!crescendo)! | % bar 48
+w: Schau', du Schelm! | Al- les ge- schmie- det und | fer- tig ge- fügt, | wie ich's be- fahl? |
+w: ˈʃao̯ du ˈʃɛlm | ˈʔa- ləs ɡə- ˈʃmi- dət ʔʊnt | ˈfɛr- tɪç ɡə- ˈfykt | vi ʔɪçs bə- ˈfal |
+zF, (3:2:3F,F,F, | G,2 (3:2:3A,G,A, | B,2 Dz | zF, F,3/F,/ | % bar 52
+w: So woll- te der | Tropf schlau mich be- | trü- gen? | für sich be- |
+w: zo ˈvɔl- tə der | ˈtrɔpf ˈʃlao̯ mɪç bə- | ˈtri- ɡən | fyr ˈzɪç bə- |
+(3:2:3G,F,G, (3:2:3{B,}A,G,A, | B,2 (3:2:3F,F,F, | (3:2:3A,=G,A, (3:2:3B,A,B, | C3z | % bar 56
+w: hal- ten das heh- re Ge- | schmeid', das mei- ne | List ihn zu schmie- den ge- | lehrt? |
+w: ˈhal- tən das ˈhe- rə ɡə- | ˈʃmae̯t das ˈmae̯- nə | ˈlɪst ʔin tsu ˈʃmi- dən ɡə- | ˈlert |
+(3:2:3^F,3/C/C C=B, | =D2 z2 | !fermata!z4 | z4 | % bar 60
+w: Kenn' ich dich dum- men | Dieb? |  |  |
+w: ˈkʰɛn ʔɪç dɪç ˈdʊ- mən | ˈdip |  |  |
+z4 | z4 | z2 z_C | _C2 A,B,/C/ | % bar 64
+w:  |  | Dem | Haupt fügt sich der |
+w:  |  | dem | ˈhao̯pt ˈfykt zɪç der |
+_F,z (3:2:3F,F,F, | _C2- (3:2:3CE,_F, | G,2 z2 | z2 !p!=E,3/E,/ | % bar 68
+w: Helm: ob sich der | Zau- _ ber auch | zeigt? | Nacht und |
+w: ˈhɛlm ʔɔp zɪç der | ˈtsao̯- _ bər ʔao̯x | ˈtsae̯kt | ˈnaxt ʔʊnt |
+=E,=B,, z2 | z2 =E,3/E,/ | =B,2 z2 | z4 | % bar 72
+w: Ne- bel, | Nie- mand | gleich! |  |
+w: ˈne- bəl | ˈni- mant | ˈɡlae̯ç |  |
+z4 | z2 (3:2:3A,B,_C | _CA, z2 | z4 | % bar 76
+w:  | Siehst du mich, | Bru- der? |  |
+w:  | ˈzist du mɪç | ˈbru- dər |  |
+z4 | z2 z3/C/ | (3:2:3E3/C/C =A,z/A,/ | C3/=A,/ Ez | % bar 80
+w:  | So | füh- le mich doch, du | fau- ler Schuft! |
+w:  | zo | ˈfy- lə mɪç ˈdɔx du | ˈfao̯- lər ˈʃʊft |
+zB, DC/B,/ | =E3/=G,/ G,z | z4 | z4 | % bar 84
+w: Nimm das für dein | Diebs- ge- lüst! |  |  |
+w: ˈnɪm das fyr dae̯n | ˈdips- ɡə- ˌlʏst |  |  |
+z4 | (3:2:3zGE (3:2:3C=A,G, | E,z zF, | D3D | % bar 88
+w:  | Ha ha ha ha ha | ha Hab' | Dank, du |
+w:  | ha ha ha ha ha | ha hap | ˈdaŋk du |
+CB, zB, | C3/B,/ C3/B,/ | [M:6/8]=A,2z z2z | z6 | % bar 92
+w: Dum- mer! Dein | Werk be- währt sich | gut! |  |
+w: ˈdʊ- mər dae̯n | ˈvɛrk bə- ˈvɛrt zɪç | ˈɡut |  |
+z2z z2=A, | =D2z z2=A, | =D2z z2z | E3 E2E | % bar 96
+w: Ho- | ho! Ho- | ho! | Nib- lun- gen |
+w: ho- | ˈho ho- | ˈho | ˈnib- lʊŋ- ən |
+=A,6 | B,3 C2C | D2D, D,2z | C3/C/C D3/D/D | % bar 100
+w: all', | neigt euch nun | Al- be- rich! | Ue- ber- all weilt er nun, |
+w: ˈʔal | ˈnae̯kt ʔɔø̯ç nun | ˈʔal- bə- rɪç | ˈʔy- bər- ˌʔal ˈvae̯lt ʔer nun |
+__E__B,_C DA,z | C2C D3 | =DDD EE,z | E,A,B, _C3/A,/G, | % bar 104
+w: euch zu be- wa- chen; | Ruh' und Rast | ist euch zer- ron- nen; | ihm müsst ihr schaf- fen, wo |
+w: ʔɔø̯ç tsu bə- ˈva- xən | ˈru ʔʊnt ˈrast | ʔɪst ʔɔø̯ç tsɛr- ˈrɔ- nən | ˈʔim mʏst ʔir ˈʃa- fən vo |
+A,B,_C DzG,/G,/ | G,_CD E2A, | A,B,_C =DD,z | E2E E3 | % bar 108
+w: nicht ihr ihn schaut, wo ihr | nicht ihn ge- wahrt, seid | sei- ner ge- wär- tig! | Un- ter- than |
+w: ˈnɪçt ʔir ʔin ˈʃao̯t vo ʔir | ˈnɪçt ʔin ɡə- ˈvart zae̯t | ˈzae̯- nər ɡə- ˈvɛr- tɪç | ˈʔʊn- tər- ˌtan |
+=A,3 A,2B, | C3 F,2z | z2F, =D3 | z2F, =D3 | % bar 112
+w: seid ihr ihm | im- mer! | Ho- ho! | Ho- ho! |
+w: zae̯t ʔir ʔim | ˈʔɪ- mər | ho- ˈho | ho- ˈho |
+=D3 B,2C | =D3 z2F, | E6- | E3 _C2C | % bar 116
+w: hört ihn, er | naht: der | Nib- | _ lun- gen- |
+w: ˈhørt ʔin ʔer | ˈnat der | ˈnib- | _ lʊŋ- ən- |
+A,6 | z6 | z6 | z6 | % bar 120
+w: Herr! |  |  |  |
+w: ˌhɛr |  |  |  |
+[M:9/8]z9 | z9 | z9 | z9 | % bar 124
+z9 | z9 | z9 | z9 | % bar 128
+z9 | z9 | z9 | z9 | % bar 132
+z9 | z9 | z9 | z9 | % bar 136
+[K:Bb]z9 | z9 | z9 | z9 | % bar 140
+z9 |] % bar 141
