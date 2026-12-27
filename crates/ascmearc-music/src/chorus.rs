@@ -81,6 +81,16 @@ impl Cast {
         }
     }
 
+    /// Whether the last stream that [yields](Cast::yields) was [overtaxed](crate::MusicStream::overtaxed).
+    pub fn gave_up(&self) -> bool {
+        self.last.load(Relaxed) == 0
+    }
+
+    /// The next stream tries again, with one player a voice.
+    pub fn try_again(&self) {
+        self.last.store(1, Relaxed);
+    }
+
     /// All that may be named.
     pub fn artists(&self) -> &Artists {
         &self.artists

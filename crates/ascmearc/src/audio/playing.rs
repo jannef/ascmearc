@@ -6,6 +6,7 @@ use crate::frontend::{Mark, Stream};
 use ascmearc_music::{Cast, MusicStream, TimedScore, Workshop};
 use ascmearc_synth::Crew;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 /// A piece as it is timed for the device, its bytes shared with the maker.
 pub(super) type Timed = TimedScore<Arc<[u8]>>;
@@ -24,6 +25,8 @@ pub(super) struct Playing<C> {
     made: u64,
     lost: u64,
     told: Option<u64>,
+    /// Where the frames are counted that the patches make in the networks' place, and whether they do.
+    pub(super) instead: Option<(Arc<AtomicU64>, bool)>,
     /// What each control was last set to.
     controls: [Option<f32>; 3],
 }
@@ -48,6 +51,7 @@ impl<C: Crew<Timed> + Send> Playing<C> {
             made: 0,
             lost: 0,
             told: None,
+            instead: None,
             controls: [None; 3],
         })
     }
@@ -66,6 +70,7 @@ impl<C: Crew<Timed> + Send> Playing<C> {
             }
             let old = std::mem::replace(&mut self.stream, stream);
             self.leaves = Some((old, 0, Vec::new()));
+            (self.instead.iter_mut()).for_each(|(_, patched)| *patched = true);
         }
     }
 }
@@ -114,7 +119,11 @@ impl<C: Crew<Timed> + Send> Stream for Playing<C> {
         let timed = self.stream.timed();
         let over = OVER * f64::from(timed.rate() * timed.rate_divisor());
         let wide = if self.stream.rears() { 4 } else { 2 };
-        self.made += (out.len() / wide) as u64;
+        let frames = (out.len() / wide) as u64;
+        self.made += frames;
+        if let Some((instead, true)) = &self.instead {
+            instead.fetch_add(frames, Relaxed);
+        }
         if let Some((old, gone, block)) = &mut self.leaves {
             block.resize(out.len(), 0.0);
             old.render(block);

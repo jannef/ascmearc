@@ -141,7 +141,6 @@ fn the_patches_go_on_where_the_machine_does_not_keep_up() {
         block == tenths(&mut *patches, 1)
     });
     let same: Vec<bool> = same.collect();
-    HELD.store(false, Relaxed);
     // From some place on it is the piece on its patches, to the bit.
     let last = same.iter().rposition(|same| !same).expect("a beginning");
     assert!((10..100).contains(&last), "{last}");
@@ -154,4 +153,23 @@ fn the_patches_go_on_where_the_machine_does_not_keep_up() {
         "{news:?}"
     );
     assert!(steps[1].contains("on its patches"), "{news:?}");
+
+    // The next piece begins on them.
+    let request = music::request(&piece, Quality::Auto);
+    let auto = ascmearc_music::request(Quality::Auto, &piece.packed, None);
+    let patches = |seconds: usize| {
+        let mut patches = begun(&mut maker(1, || {}), &auto);
+        tenths(&mut *patches, 10 * seconds)
+    };
+    let mut next = begun(&mut slow, &request);
+    assert!(next.ready(2400, false));
+    assert!(tenths(&mut *next, 1800) == patches(180));
+    // After a good while the networks get one more try, and then no other.
+    for (tries, on_patches) in [(1, false), (2, true)] {
+        let mut next = begun(&mut slow, &request);
+        next.ready(2400, true);
+        let whole = tenths(&mut *next, 1800);
+        assert_eq!(whole[..2 * 24_000] == patches(1), on_patches, "{tries}");
+    }
+    HELD.store(false, Relaxed);
 }

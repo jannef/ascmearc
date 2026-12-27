@@ -10,7 +10,7 @@
 //! **What networks sing and play** ([`Cast`]) needs threads of its own ([`Workshop`]), at most
 //! `[music.ahead] most_workers` of the host's; the band then has the others. A piece comes packed for the
 //! networks, and with Auto a second time on its patches alone, for a machine that cannot keep up
-//! (`playing.rs`). A piece's first voices may need a second or two before it begins. Within a piece, and so
+//! (`playing.rs`); the pieces after it then begin on theirs. A piece's first voices may need a second or two before it begins. Within a piece, and so
 //! at every seam of a programme, which is one piece, nothing waits: each breath is begun 4 s and half its
 //! length before it sounds.
 
@@ -22,7 +22,11 @@ use ascmearc_sfx::set;
 use ascmearc_synth::InTurn;
 use std::collections::BTreeMap;
 use std::iter;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
+
+/// Seconds of music on its patches, because the networks were too much, before they are tried once more.
+const AGAIN: u64 = 180;
 
 /// The kind of piece the [`MusicMaker`] builds: what a `Load` names it by.
 pub const MUSIC: u16 = 1;
@@ -151,6 +155,9 @@ pub struct MusicMaker {
     cast: Option<(Arc<Sounds>, Cast)>,
     /// Who makes their breaths, of the host's threads too.
     workshop: Option<Workshop>,
+    /// The frames that were made on patches because the networks were too much, and whether they had their second try.
+    instead: Arc<AtomicU64>,
+    tried: bool,
 }
 
 impl MusicMaker {
@@ -194,6 +201,24 @@ impl MusicMaker {
             Quality::Tier(tier) => tier.into(),
         })?;
         Some((cast, workshop))
+    }
+}
+
+impl MusicMaker {
+    /// Whether a piece begins on its patches, for the networks were too much for this machine with the one before.
+    /// They get one more try, after [`AGAIN`] seconds of music without them.
+    fn on_patches(&mut self, quality: Quality) -> bool {
+        let gave_up = self.cast.as_ref().filter(|(_, cast)| cast.gave_up());
+        let Some((_, cast)) = gave_up.filter(|_| quality == Quality::Auto) else {
+            return false;
+        };
+        let rate = u64::from(self.rate.unwrap_or(1));
+        if self.tried || self.instead.load(Relaxed) < AGAIN * rate {
+            return true;
+        }
+        self.tried = true;
+        cast.try_again();
+        false
     }
 }
 
@@ -249,37 +274,40 @@ impl StreamMaker for MusicMaker {
             None => None,
             Some(mark) => Some(ascmearc_sfx::music::mark(mark.0)?),
         };
-        if self.pieces.get(&piece)?.sung {
+        let held = self.pieces.get(&piece)?;
+        let (sung, quality) = (held.sung, held.quality);
+        if sung {
             self.engage().ok()?;
         }
+        let patched = sung && self.on_patches(quality);
         let held = self.pieces.get(&piece)?;
-        let timed = held.plays.timed.clone()?;
         let relief = held.relief.as_ref().and_then(|relief| relief.timed.clone());
+        let (timed, relief) = match patched {
+            true => (relief?, None),
+            false => (held.plays.timed.clone()?, relief),
+        };
         let costs = [Some(&held.plays), held.relief.as_ref()];
         let costs = costs.into_iter().flatten().map(|packing| packing.budgets);
         let workers = self.workshop.as_ref().map_or(0, Workshop::threads);
         let most = self.threads.saturating_sub(workers);
         let threads = (costs.max()? as usize).min(most);
-        let (sung, quality) = (held.sung, held.quality);
         if threads > 1 && self.band.is_none() {
             self.band = Some(Band::with_start(most, self.start.unwrap_or(|| {})));
         }
-        let cast = match sung {
+        let cast = match sung && !patched {
             true => Some(self.cast(quality)?),
             false => None,
         };
         if let Some(band) = self.band.as_ref().filter(|_| threads > 1) {
             let relief = relief.map(|timed| (timed, band.limited(threads)));
-            let stream = Playing::new((timed, band.limited(threads)), mark, cast, relief)?;
+            let mut stream = Playing::new((timed, band.limited(threads)), mark, cast, relief)?;
+            stream.instead = Some((Arc::clone(&self.instead), patched));
             return Some(Box::new(stream));
         }
         let relief = relief.map(|timed| (timed, InTurn(1)));
-        Some(Box::new(Playing::new(
-            (timed, InTurn(1)),
-            mark,
-            cast,
-            relief,
-        )?))
+        let mut stream = Playing::new((timed, InTurn(1)), mark, cast, relief)?;
+        stream.instead = Some((Arc::clone(&self.instead), patched));
+        Some(Box::new(stream))
     }
 
     fn forget(&mut self, piece: u32) {
