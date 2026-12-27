@@ -330,6 +330,7 @@ network = "horns"
 [[play.voice]]
 id = "CBT"
 patch = "tuba"
+network = "tubas"
 
 [[play.voice]]
 id = "Vl1"
