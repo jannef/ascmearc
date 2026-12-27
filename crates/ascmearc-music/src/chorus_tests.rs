@@ -770,7 +770,8 @@ fn few_are_late_in_a_hurry() {
     assert_eq!((there.count(), both.coming.len()), (1, 2));
 }
 
-/// Long breaths that begin soon after the stream leave no work for the moment they sound.
+/// Long breaths that begin soon after the stream leave no work for the moment they sound, and whoever
+/// helps, their first sound is there before it begins.
 #[test]
 fn a_long_breath_soon_after_is_ready_too() {
     let line = format!("z2 C6-|{}C8|\nw: a\n", "C8-|".repeat(3));
@@ -782,6 +783,52 @@ fn a_long_breath_soon_after_is_ready_too() {
         assert_eq!(chorus.catch_up(to), 0, "at {to}");
         chorus.add(&timed, &mut [0.0; 800], false);
     }
+    let workshop = crate::Workshop::new(1, || {});
+    let (timed, mut chorus) = together(2, &line, 0);
+    chorus.hands = workshop.hands();
+    assert!((0..9999).any(|_| chorus.ready(&timed, 2400, false)));
+    assert_eq!(chorus.coming.len(), 2);
+    assert!(chorus.coming.iter().all(|coming| !coming.sound.is_empty()));
+}
+
+/// A long passage of a loop's next pass has the time before it that it needs, though short ones come
+/// before it, and is met once.
+#[test]
+fn a_long_passage_after_the_turn_is_begun_early() {
+    let abc = format!("{}C2 z4 C2|", "C8|".repeat(4));
+    let perf = "[loop]\nfrom = \"1\"\nrest = \"0\"\n[[voice]]\nid = \"1\"\ngate = \"1\"\n";
+    let score = score(&format!("{HEAD}{abc}"), perf);
+    let play = Playback::default().network("1", "someone");
+    let packed = pack(&score, &play, &patches(), &PlaybackLimits::DEFAULT).expect("it packs");
+    let built = TimedScore::build(&packed, HZ, Quality::Auto).expect("it is timed");
+    let timed = TimedScore::new(built.bytes().to_vec()).expect("bytes");
+    let breath = timed
+        .breath(timed.breaths_body())
+        .expect("the body's first");
+    let (pass, rate) = (timed.loop_length() as i64, i64::from(HZ));
+    assert!(breath.length as i64 > pass / 2);
+    let begins = pass + breath.at - lead(&breath) - AHEAD * rate;
+    let chorus = Chorus::new(&timed, cast(someone(), 2), None).expect("it is sung");
+    let mut chorus = chorus.expect("there are breaths");
+    let origins = timed.origins();
+    let first = origins.origin as i64;
+    let met = |chorus: &Chorus| {
+        chorus
+            .coming
+            .iter()
+            .filter(|c| c.origin == first + pass)
+            .count()
+    };
+    chorus.meet(&timed, first + begins);
+    assert_eq!(met(&chorus), 0);
+    chorus.meet(&timed, first + begins + 1);
+    assert_eq!(met(&chorus), 1);
+    chorus.meet(&timed, first + pass);
+    let mut all: Vec<_> = chorus.coming.iter().map(|c| (c.origin, c.at)).collect();
+    all.sort_unstable();
+    let many = all.len();
+    all.dedup();
+    assert_eq!((all.len(), met(&chorus)), (many, 1));
 }
 
 /// The Music quality's share is the patches': the networks' sections are as large as they are written,

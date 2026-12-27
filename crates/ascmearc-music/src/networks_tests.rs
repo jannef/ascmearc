@@ -627,6 +627,47 @@ fn a_voice_with_no_words_plays_by_passages() {
     // It rests half a second, and a little more.
     assert_eq!(keys("C z/2 D|"), [(0.0, vec![60.0, 62.0])]);
     assert_eq!(keys("C z5/8 D|").len(), 2);
+    // From 2/3 s to 7/6 s it is half a second too.
+    assert_eq!(keys("C2/3 z/2 D|").len(), 1);
+    // The first still sounds a 64th of a second, and a 32nd.
+    let over = |long: &str, rest: &str| {
+        passages(
+            &format!("C{long} z{rest} & z D z2|"),
+            &format!("{ONE}gate = \"1\"\n"),
+        )
+    };
+    let both = vec![(0.0, 1.0, 60.0), (1.0, 2.0, 62.0)];
+    assert_eq!(over("65/64", "191/64"), [(0.0, both)]);
+    assert_eq!(over("33/32", "95/32").len(), 2);
+}
+
+/// Where the mix moves another passage begins, for a breath has one place in it.
+#[test]
+fn a_seam_parts_a_passage() {
+    let piece = |abc: &str, trim: i32| {
+        score(
+            &format!("{HEAD}{abc}"),
+            &format!("[piece]\ngain = {trim}\n{ONE}"),
+        )
+    };
+    let parts = |trim: i32, tied: &[u16]| {
+        let seam = Seam {
+            leave: Time::WHOLE,
+            enter: Time::ZERO,
+            same: vec![(0, 0)],
+            tied: tied.to_vec(),
+        };
+        let second = piece("D2 E2|", trim);
+        let score = piece("C2 D2|", -9).join(&second, &seam);
+        let score = score.expect("they join");
+        let notes: Vec<_> = score.notes.iter().collect();
+        let all = crate::passages::breaths(&score, &notes, &[]).expect("they are in the piece");
+        all.iter().map(|p| p.notes.len()).collect::<Vec<_>>()
+    };
+    assert_eq!(parts(-9, &[]), [4]);
+    assert_eq!(parts(-14, &[]), [2, 2]);
+    // The tied note goes from one to the other.
+    assert_eq!(parts(-14, &[0]), [2, 1]);
 }
 
 /// A chord is parted from the top, and the lines go on with the least movement: who is free takes what

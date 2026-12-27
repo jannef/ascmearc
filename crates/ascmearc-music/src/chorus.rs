@@ -143,11 +143,12 @@ pub(crate) struct Chorus {
     order: [Vec<u32>; 2],
     /// See [`room`].
     room: Vec<i64>,
-    /// The pass that is met now, whether it is a later one, and the next place in its order.
+    /// The pass that is met now, whether it is a later one, and the next place in its order; and in that
+    /// of the pass after it, whose first may begin its work before this one's last.
     origin: u64,
     carry: u128,
     later: bool,
-    next: usize,
+    next: [usize; 2],
     coming: Vec<Coming>,
     /// Breaths begun.
     begun: u64,
@@ -197,7 +198,7 @@ impl Chorus {
             later: false,
             origin: origins.origin,
             carry: origins.carry,
-            next: 0,
+            next: [0; 2],
             coming: Vec::new(),
             begun: 0,
             hands,
@@ -211,7 +212,7 @@ impl Chorus {
     /// a later one. What was performed is kept.
     pub(crate) fn put(&mut self, (position, origin, carry): (u64, u64, u128), later: bool) {
         (self.position, self.origin, self.carry) = (position, origin, carry);
-        (self.later, self.next) = (later, 0);
+        (self.later, self.next) = (later, [0; 2]);
         self.recall();
         (self.owed, self.coming, self.live) = (0, Vec::new(), false);
     }
@@ -244,8 +245,8 @@ impl Chorus {
             return true;
         }
         // One breath is finished before the next, the shortest first, so that few are late in a hurry.
-        // After those that sound soon, the first sound of each whose work should have begun before now:
-        // hands do that while the music plays already.
+        // After those that sound soon, the first sound of each whose work should have begun before now: it
+        // has less time than others have, and nobody knows how fast this machine is.
         let rate = i64::from(self.rate);
         let ahead = self.position as i64 + AHEAD * rate;
         let wants = |coming: &Coming, resampler: &Resampler| {
@@ -258,9 +259,7 @@ impl Chorus {
             Some(coming.breath.length as i64 + after)
         };
         self.give(wants);
-        let alone = self.hands.is_none();
         let next = self.coming.iter().enumerate();
-        let next = next.filter(|(_, coming)| alone || !coming.covers(to, &self.resampler));
         let next = next.filter_map(|(k, coming)| Some((wants(coming, &self.resampler)?, k)));
         let Some((_, k)) = next.min() else {
             // What hands have not begun on they get anew, each with its own time.
@@ -437,39 +436,46 @@ impl Chorus {
     /// Takes in the breaths whose work begins before the stream's sample `to`.
     fn meet<B: AsRef<[u8]>>(&mut self, timed: &TimedScore<B>, to: i64) {
         let until = to + AHEAD * i64::from(timed.rate());
+        let looped = timed.looped() && !self.order[1].is_empty();
         loop {
-            while let Some(&index) = self.order[usize::from(self.later)].get(self.next) {
-                let Some(breath) = timed.breath(index) else {
-                    return;
-                };
-                let at = self.origin as i64 + breath.at;
-                if at - lead(&breath) >= until {
-                    return;
-                }
-                for player in self.cast.section.seated(breath.players) {
-                    let coming = self.begin(timed, index, &breath, player);
-                    self.coming.extend(coming);
-                }
-                self.next += 1;
-            }
-            if !timed.looped() || self.order[1].is_empty() {
-                return;
-            }
             let (origin, carry) = timed.origins().turn(self.origin, self.carry);
-            if origin as i64 >= until {
+            let next = |later: bool, k: usize, origin: u64| {
+                let index = *self.order[usize::from(later)].get(k)?;
+                let breath = timed.breath(index)?;
+                Some((origin as i64 + breath.at - lead(&breath), index, breath))
+            };
+            let this = next(self.later, self.next[0], self.origin);
+            let after = looped.then(|| next(true, self.next[1], origin)).flatten();
+            if this.is_none() && looped {
+                (self.origin, self.carry) = (origin, carry);
+                (self.later, self.next) = (true, [self.next[1], 0]);
+                continue;
+            }
+            // In the order of their work, however many samples are asked for at once.
+            let begins =
+                |next: &Option<(i64, u32, Breath)>| next.as_ref().map_or(i64::MAX, |n| n.0);
+            let turned = begins(&after) < begins(&this);
+            let Some((begins, index, breath)) = (if turned { after } else { this }) else {
+                return;
+            };
+            if begins >= until {
                 return;
             }
-            (self.origin, self.carry) = (origin, carry);
-            (self.later, self.next) = (true, 0);
+            let origin = if turned { origin } else { self.origin };
+            for player in self.cast.section.seated(breath.players) {
+                let coming = self.begin(timed, (origin, index), &breath, player);
+                self.coming.extend(coming);
+            }
+            self.next[usize::from(turned)] += 1;
         }
     }
 
-    /// A player's breath; `None` for one that cannot be sung, or is over where the stream begins in the
+    /// A player's breath in the pass that begins at `origin`; `None` for one that cannot be sung, or is over where the stream begins in the
     /// middle.
     fn begin<B: AsRef<[u8]>>(
         &mut self,
         timed: &TimedScore<B>,
-        index: u32,
+        (origin, index): (u64, u32),
         breath: &Breath,
         player: Player,
     ) -> Option<Coming> {
@@ -482,7 +488,7 @@ impl Chorus {
             artist.apart * f64::from(self.rate),
             self.room[index as usize],
         );
-        let at = self.origin as i64 + breath.at + moved;
+        let at = origin as i64 + breath.at + moved;
         if at + breath.length as i64 <= self.position as i64 {
             return None;
         }
@@ -498,7 +504,7 @@ impl Chorus {
             tail: player.tail(self.rate),
             player,
             heard: Heard::default(),
-            origin: self.origin as i64,
+            origin: origin as i64,
             at,
             first: making
                 .first
