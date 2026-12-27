@@ -59,7 +59,6 @@ pub(crate) fn artist(words: bool) -> Artist {
         higher: 0.0,
         full: None,
         dynamics: None,
-        draws: None,
         highest: 127.0,
         uneven: [0.0; 2],
         gain: 0.0,

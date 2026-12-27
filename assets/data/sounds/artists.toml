@@ -36,7 +36,6 @@
 #              dB in the piece, the dB over its middle that a real player gives it, and the dB that this performer
 #              is told to play that; straight from one to the next. The sound is brought back to the piece's own
 #              dB after. In place of `full` and `swing`
-#   draws      the most draws of a phrase (none: [all]'s)
 #   uneven     seconds by which a player is before or behind the others for a second or so, and by which each
 #              note is for itself (none: 0). For strings 0.03, measured in singers who change notes together,
 #              and 0.005, a guess

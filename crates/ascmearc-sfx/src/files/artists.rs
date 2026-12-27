@@ -76,7 +76,6 @@ struct Lessons {
     swing: f32,
     full: Option<f64>,
     dynamics: Option<[[f64; 3]; 5]>,
-    draws: Option<u16>,
     #[serde(default)]
     uneven: [f32; 2],
     /// With it they sing words.
@@ -146,7 +145,6 @@ impl Lessons {
         if self.dynamics.is_some() && self.full.is_some() {
             return Err("`full` and `dynamics` both say how loud it is asked".into());
         }
-        within("draws", f64::from(self.draws.unwrap_or(1)), (1.0, 16.0))?;
         all("uneven", &self.uneven, (0.0, 0.05))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
@@ -281,7 +279,6 @@ impl Sounds {
                 higher: row.higher,
                 full: lessons.full,
                 dynamics: lessons.dynamics.map(Dynamics),
-                draws: lessons.draws.map(usize::from),
                 highest: row.highest,
                 uneven: lessons.uneven,
                 gain: row.gain,

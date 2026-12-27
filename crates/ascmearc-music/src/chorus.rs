@@ -654,10 +654,15 @@ impl Chorus {
             return None;
         }
         let who = (&**name, which);
-        let draws = artist.draws.unwrap_or(self.cast.draws);
-        let key = kept::key(&line, who, draws);
+        let key = kept::key(&line, who, self.cast.draws);
         let performed = self.cast.kept.find(key);
-        let making = Making::new(&self.cast.artists, who, line, performed.as_deref(), draws)?;
+        let making = Making::new(
+            &self.cast.artists,
+            who,
+            line,
+            performed.as_deref(),
+            self.cast.draws,
+        )?;
         self.begun += 1;
         let gain = artist.gain + player.share + (zero.loud - artist.zero.loud);
         Some(Coming {

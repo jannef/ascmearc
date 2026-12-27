@@ -107,8 +107,6 @@ pub struct Artist {
     /// What the piece's marks mean to a performer that was taught real dynamics; `manner` is then followed by
     /// two numbers ([`Dynamics::told`]).
     pub dynamics: Option<Dynamics>,
-    /// The most draws of a breath, where they are not [`Cast::draws`](crate::Cast::draws).
-    pub draws: Option<usize>,
     /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
     /// artist of its name.
     pub highest: f32,
