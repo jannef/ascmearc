@@ -3,8 +3,7 @@
 //! nothing locked stands it is refused, with no time and no mana. No miscasts here
 //! (`Scene::without_miscasts`).
 
-use crate::ability::{Ability, Unavailable};
-use crate::beside::Target;
+use crate::ability::Ability;
 use crate::test_support::{Scene, last_text, learn, run, scene};
 use crate::world::*;
 
@@ -74,16 +73,12 @@ fn knock_reaches_only_the_cell_beside_the_caster() {
 }
 
 #[test]
-fn the_menu_greys_knock_with_no_lock_beside_the_caster() {
+fn the_menu_leaves_out_knock_with_no_lock_beside_the_caster() {
     let mut w = world();
     learn(&mut w, "knock");
     // Three steps east: no door or chest beside the player.
     run(&mut w, "move:E*3");
     w.perceive(&mut Vec::new());
     let knock = Ability::Spell(w.content().spell_id("knock").expect("Knock"));
-    let row = (w.perception().abilities().into_iter()).find(|a| a.ability == knock);
-    assert_eq!(
-        row.map(|a| a.unavailable),
-        Some(Some(Unavailable::NoTarget(Target::Lock)))
-    );
+    assert!(!(w.perception().abilities().iter()).any(|a| a.ability == knock));
 }

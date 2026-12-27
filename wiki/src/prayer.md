@@ -4,7 +4,7 @@ Everyone with a [faith](character.md#your-faith) can pray. You start with none: 
 at a god's altar (see [Taking up a faith](altars-forges-springs.md#taking-up-a-faith)). Until
 then, Pray away from an altar is refused ("You cannot: you have no god yet.") and costs
 nothing. **[Pray](abilities.md#ability-pray)**
-is in the Faith group of the [abilities menu](abilities.md#the-abilities-menu). It costs no
+is in the [abilities menu](abilities.md#the-abilities-menu) once you have a faith, or while an altar is beside you. It costs no
 [mana](mana.md#spending-it) and takes the [time of a spell](turns.md#what-actions-cost). It
 answers what ails you most, as far as your prayers reach. If your god hears you, the prayer is
 always answered: there is no luck in it. But every answer costs some of your god's regard (see

@@ -3,25 +3,25 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (hag).
- You learn Sworn┌─ Abilities ─────────────────────────────────────────── Page 1/2 ─┐
+ You learn Sworn┌─ Abilities ─────────────────────────────────────────── Page 2/2 ─┐
                 │                                                                  │
-                │ Faith                                                            │
-                │   a  Mutter                                                      │
-                │ Spells                                                           │
-                │   b  Mend VS         1d3 healed, 3 mana, aimed                   │
-                │   c  Blessing V      4 mana                                      │
-                │   d  Cure wounds VS  2d6 healed, 3 mana, aimed                   │
-                │   e  Fume VS         10 mana, aimed                              │
-                │   f  Consecrate V    15 mana                                     │
-                │ > g  Defile VS       15 mana                                     │
-                │   h  Renewal VS      10 mana                                     │
-                │   i  Silence S       20 mana, aimed                              │
-                │   j  Benison V       2d6 healed, 22 mana                         │
-                │   k  Rebuke VS       4d6 fire, burns one in four, 34 mana, aimed │
-                │ Skills                                                           │
-                │   l  Decipher        no unknown scroll                           │
-                │   m  Heal            nothing to treat                            │
-                │   n  Forage          not usable here                             │
+                │ Deal with others                                                 │
+                │ > a  Defile VS       15 mana                                     │
+                │   b  Mutter                                                      │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
+                │                                                                  │
                 │                                                                  │
                 │ A minute's dark rite, for the wicked: beside an altar, it leaves │
                 │ the altar old, no god's. Elsewhere, it curses the ground.        │
@@ -29,5 +29,5 @@ expression: shown
                 │                                                                  │
                 │                                                                  │
                 │                                                                  │
-                │ a-n or Enter use   > < page   Esc close                          │
+                │ a-b or Enter use   > < page   Esc close                          │
                 └──────────────────────────────────────────────────────────────────┘

@@ -170,6 +170,7 @@ pub use character::gifts::Streak;
 pub use character::skill_roll::{Affinity, RollCount, SkillRoll, affinity, roll_count, skill_roll};
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
+pub(crate) use classes::ascetic::still;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;

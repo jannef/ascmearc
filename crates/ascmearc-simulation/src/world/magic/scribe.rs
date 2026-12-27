@@ -1,6 +1,6 @@
 //! Writing scrolls (#2801 §2): scribing, anyone's,
-//! [`Action::Scribe`](crate::Action::Scribe) (`scribe:fireball`), from the abilities menu's
-//! Skills group ([`crate::ability::Ability::Scribe`]) through the scribe list.
+//! [`Action::Scribe`](crate::Action::Scribe) (`scribe:fireball`), from the abilities menu
+//!  ([`crate::ability::Ability::Scribe`]) through the scribe list.
 //!
 //! Whoever knows a spell (learned, or a class row) writes a scroll of it on the first blank
 //! scroll they carry ([`Content::blank_scroll`]); no talent or skill is asked. What they write is

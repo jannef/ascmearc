@@ -3,25 +3,24 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
- Brūn, your hound, p┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ Brūn, your hound, pads at your heel.
+                    ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
+                    │ Hinder a foe                                             │
                     │ > a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │   b  Pray               you have no god yet              │
-                    │ Skills                                                   │
-                    │   c  Decipher           no unknown scroll                │
-                    │   d  Tame               you already have a companion     │
-                    │   e  Listen at a door   in a direction                   │
-                    │   f  Pick lock          in a direction                   │
-                    │   g  Forage             not usable here                  │
-                    │   h  Woodcraft…                                          │
-                    │   i  Wedge a door       in a direction                   │
-                    │   j  Mark               at a place you see               │
-                    │   k  Salvage            on something you carry           │
-                    │   l  Make do and mend   nothing to mend                  │
-                    │ Allies                                                   │
-                    │   m  Come to heel                                        │
+                    │ Ready yourself                                           │
+                    │   b  Mark               at a place you see               │
+                    │ Explore                                                  │
+                    │   c  Listen at a door   in a direction                   │
+                    │   d  Pick lock          in a direction                   │
+                    │   e  Wedge a door       in a direction                   │
+                    │ Make and mend                                            │
+                    │   f  Salvage            on something you carry           │
+                    │   g  Woodcraft…                                          │
+                    │ Deal with others                                         │
+                    │   h  Come to heel                                        │
+                    │   i  Hold here                                           │
+                    │   j  Set on             at a place you see               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -29,5 +28,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-m or Enter use   > < page   Esc close                  │
+                    │ a-j or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

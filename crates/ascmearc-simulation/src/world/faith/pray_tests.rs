@@ -289,7 +289,7 @@ fn exalted_answers_two_and_chosen_all_and_every_pool() {
     }
     let names: Vec<String> = dump::layer_rows(&w, Layer::Abilities);
     assert!(
-        names.iter().any(|r| r.starts_with("Miracle (faith)")),
+        names.iter().any(|r| r.starts_with("Miracle (dealings)")),
         "{names:?}"
     );
 }
@@ -383,7 +383,7 @@ fn three_quick_prayers_are_answered_without_a_draw_and_then_the_god_is_tired() {
 /// The player's Pray row in the `abilities` dump.
 pub(super) fn pray_row(w: &World) -> String {
     (dump::layer_rows(w, Layer::Abilities).into_iter())
-        .find(|r| r.contains(" (faith): "))
+        .find(|r| r.contains(" (dealings): "))
         .unwrap_or_default()
 }
 
@@ -419,7 +419,7 @@ fn the_faith_picks_the_face_whatever_the_alignment() {
         devout(&mut w, 500);
         w.player_mut().rare_mut().alignment = Some(Score::new(alignment));
         let row = pray_row(&w);
-        assert!(row.starts_with(&format!("{title} (faith)")), "{row}");
+        assert!(row.starts_with(&format!("{title} (dealings)")), "{row}");
         hurt(&mut w);
         run(&mut w, "pray");
         assert!(
@@ -511,7 +511,7 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
         profess(&mut w, faith);
         hurt(&mut w);
         assert!(
-            pray_row(&w).starts_with(&format!("Pray (faith): {why}")),
+            pray_row(&w).starts_with(&format!("Pray (dealings): {why}")),
             "{}",
             pray_row(&w)
         );
@@ -521,15 +521,11 @@ fn a_faith_that_answers_nothing_greys_pray_and_spends_nothing() {
         assert_eq!((w.state.turn, strain(&w)), (turn, None));
         assert!(w.prayer_state().is_none());
     }
-    // Faithless: greyed too.
+    // Faithless, away from an altar: left out.
     let mut w = showcase_caster(BUILTIN.clone(), "warrior");
     w.player_mut().rare_mut().faith = None;
     hurt(&mut w);
-    assert!(
-        pray_row(&w).starts_with("Pray (faith): you have no god yet"),
-        "{}",
-        pray_row(&w)
-    );
+    assert_eq!(pray_row(&w), "");
     run(&mut w, "pray");
     assert_eq!(last(&w), "You cannot: you have no god yet.");
 }

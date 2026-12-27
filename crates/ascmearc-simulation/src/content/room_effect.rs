@@ -133,8 +133,8 @@ struct OffersSpec {
     drink: Option<String>,
 }
 
-/// An ability a place offers beside its feature (the abilities menu's
-/// *Here* group, [`crate::ability::Ability::Pray`], [`crate::ability::Ability::Drink`]).
+/// An ability a place offers beside its feature (the abilities menu
+/// , [`crate::ability::Ability::Pray`], [`crate::ability::Ability::Drink`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Offer {
     /// Pray at an old altar.

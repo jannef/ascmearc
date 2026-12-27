@@ -1,6 +1,5 @@
 //! Praying at an altar (`docs/dev/character.md` "Faiths, altars, and the rite"; the design):
-//! the Faith group's Pray on
-//! or beside an altar prays at it. What happens is the **relation** between the player's faith
+//! Pray on or beside an altar prays at it. What happens is the **relation** between the player's faith
 //! and the altar's ([`Content::altar_relation`]):
 //!
 //! - **Where**: the altar with a record the player stands on, else the first around them in

@@ -166,11 +166,11 @@ fn the_aim_is_named_a_corpse() {
     }
     let text = dump::ascii(&w, &[Layer::Abilities]);
     assert!(
-        text.contains("Rouse the dead (spell): a corpse you see"),
+        text.contains("Rouse the dead (summon): a corpse you see"),
         "{text}"
     );
     assert!(
-        text.contains("Grave feast (spell): a corpse you see"),
+        text.contains("Grave feast (heal): a corpse you see"),
         "{text}"
     );
     // The spells layer has words for a rise, which rolls nothing.

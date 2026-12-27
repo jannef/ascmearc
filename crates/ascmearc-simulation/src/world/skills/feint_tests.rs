@@ -50,18 +50,7 @@ fn rider_draws(w: &mut World, attacker: ActorId, target: ActorId) -> u64 {
 }
 
 #[test]
-fn the_feint_has_no_ability_and_no_verb() {
-    // Bluff's one row is its use, Throw your voice; the feint has none.
-    let w = liar(Some(100));
-    let content = w.content().clone();
-    let bluff = content.skill_id("bluff").expect("bluff");
-    let rows = w.perception().abilities();
-    assert!(
-        !rows
-            .iter()
-            .any(|a| a.ability == crate::ability::Ability::Skill(bluff)),
-        "no row of its own"
-    );
+fn the_feint_has_no_verb() {
     assert!(parse_actions("feint:E").is_err(), "no verb");
 }
 

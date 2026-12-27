@@ -17,7 +17,7 @@ It ends in one of three ways:
 - **It wears off.** It eases by a degree each minute, and you take your own shape back when the
   last one goes.
 - **You leave it.** *Resume your shape* is in the [abilities menu](abilities.md#the-abilities-menu)
-  under Racial while you are in a shape you took yourself. It takes the time of a turn's wait. A
+  while you are in a shape you took yourself. It takes the time of a turn's wait. A
   shape someone else forced on you has no such way out: you wait it out.
 - **You die.** Death in a shape is death.
 

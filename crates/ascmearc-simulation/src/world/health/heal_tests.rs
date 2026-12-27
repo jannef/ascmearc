@@ -85,10 +85,7 @@ fn the_untrained_in_heal_may_not_treat() {
 fn nothing_is_treated_with_nothing_to_treat() {
     let mut w = room().world();
     trained(&mut w, "heal", Some(0));
-    let nothing = Unavailable::NothingToTreat;
-    let why = english_of(w.content(), &nothing.reason(w.content()));
-    assert_eq!(why, "nothing to treat");
-    assert_eq!(heal_in_menu(&w), Some(Some(nothing)), "greyed out");
+    assert_eq!(heal_in_menu(&w), None, "not in the menu");
     for (action, said) in [
         ("heal", "There is nothing to treat."),
         ("heal:bleeding", "There is nothing like that to treat."),
@@ -99,7 +96,7 @@ fn nothing_is_treated_with_nothing_to_treat() {
     }
 }
 
-/// Heal is listed as its use, not as a skill, and aimed at an ailment.
+/// Heal is aimed at an ailment.
 #[test]
 fn one_trained_in_heal_with_a_wound_may_treat_it() {
     let mut w = room().world();
@@ -107,13 +104,6 @@ fn one_trained_in_heal_with_a_wound_may_treat_it() {
     trained(&mut w, "heal", Some(0));
     afflict(&mut w, me, "bleeding", 5);
     assert_eq!(heal_in_menu(&w), Some(None));
-    let skill = Ability::Skill(heal_skill(&w));
-    assert!(
-        w.perception()
-            .abilities()
-            .iter()
-            .all(|a| a.ability != skill)
-    );
     let (what, ally) = (None, None);
     let action = Ability::Heal.action(w.content(), None);
     assert_eq!(action, Some(Action::Heal { what, ally }));
@@ -505,7 +495,7 @@ fn an_ally_two_cells_off_is_not_tended() {
     assert_eq!(w.state.actors[&wolf].pos, far, "it holds there");
     assert!(ally_beside(&w).is_none());
     assert!(w.perception().own_ailments().is_empty());
-    assert_eq!(heal_in_menu(&w), Some(Some(Unavailable::NothingToTreat)));
+    assert_eq!(heal_in_menu(&w), None);
     refuses(&mut w, "heal:bleeding:E", "You have no ally there.");
 }
 

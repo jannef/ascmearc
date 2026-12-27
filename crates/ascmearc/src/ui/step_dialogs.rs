@@ -239,7 +239,7 @@ fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
 }
 
 /// The dialog a step in `dir` opens first, if it walks into a feature the player sees or remembers
-/// that offers an action (what the abilities menu's Here group reads, so
+/// that offers an action (what the abilities menu reads, so
 /// a spent altar blocks as any wall does), where no one they see stands (moving there would be an
 /// attack, or stop): "Would you like to drink from the spring?", to use its ability, just as
 /// the menu does, or leave it (the safe answer, selected first, and Esc's; it takes no time). An
@@ -408,7 +408,7 @@ mod tests {
         for (scenario, walk, title, text, label, ability) in cases {
             let world = walked_to(scenario, walk);
             let view = world.perception();
-            // It asks by the data, as the Here group lists it.
+            // It asks by the data, as the menu lists it.
             assert!(view.abilities().iter().any(|own| own.ability == ability));
             assert_eq!(
                 offer_dialog(&view, Dir::N),
@@ -422,17 +422,10 @@ mod tests {
             // Any other way is plain floor.
             assert!(offer_dialog(&view, Dir::S).is_none(), "{scenario}");
         }
-        // An anvil's Temper is a recipe of Metalcraft's, no row of the Here group: walking into
+        // An anvil's Temper is a recipe of Metalcraft's, no ability of its own: walking into
         // the anvil asks nothing, and opens Metalcraft's screen for the trained.
         let world = walked_to("forge", "move:E");
         let view = world.perception();
-        let place = ability::Source::Place;
-        assert!(
-            !view
-                .abilities()
-                .iter()
-                .any(|own| own.ability.source() == place)
-        );
         assert_eq!(offer_dialog(&view, Dir::N), None);
         let metal = view.content().skill_id("metalcraft").expect("metalcraft");
         assert_eq!(

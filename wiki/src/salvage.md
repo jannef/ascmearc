@@ -1,7 +1,7 @@
 # Salvage
 
 **[Salvage](abilities.md#ability-salvage)** is in everyone's
-[abilities menu](abilities.md#the-abilities-menu), after the skills' own uses. Choose something
+[abilities menu](abilities.md#the-abilities-menu), under *Make and mend*. Choose something
 you carry. It takes ten minutes. If something comes
 into view, you stop, the item is untouched, and the time is lost.
 

@@ -2,9 +2,8 @@
 //! own gift held after the meal, its stats moved, its resistance totals; the two wyrms' sums
 //! (uncapped totals, 75 effective); one Fire breath, the larger; the abilities' source.
 
-use crate::ability::{Ability, Source};
+use crate::ability::Ability;
 use crate::content::{GiftTier, SignActive};
-use crate::dump::{self, Layer};
 use crate::stats::Stat;
 use crate::test_support::times_said;
 use crate::world::character::craving_tests::eat;
@@ -168,13 +167,12 @@ fn a_wyverns_breath_and_the_hate_wyrms_heart_are_one_breath_the_larger() {
         .expect("a breath");
     assert!(breath.bolt.damage.mean_x2() > small.bolt.damage.mean_x2());
     assert_eq!(breath.bolt.length, 10);
-    // One row, and the sign's: a sign talent gives it too.
+    // One row, though two give it.
     let view = w.perception();
     let rows: Vec<_> = (view.abilities().into_iter())
         .filter(|o| o.ability == Ability::Sign(SignActive::FireBreath))
         .collect();
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].source, Source::Sign);
     // Taken the other way round, the larger all the same.
     let mut w = eater();
     w.bestow_gift(heart);
@@ -187,28 +185,4 @@ fn a_wyverns_breath_and_the_hate_wyrms_heart_are_one_breath_the_larger() {
             .map(|b| b.bolt.length),
         Some(10)
     );
-}
-
-#[test]
-fn a_breath_only_a_gift_gives_is_listed_as_profane() {
-    let mut w = eater();
-    let heart = w
-        .content
-        .talents()
-        .id("hate_wyrms_heart")
-        .expect("the gift");
-    w.bestow_gift(heart);
-    let rows = dump::layer_rows(&w, Layer::Abilities);
-    assert!(
-        rows.iter().any(|r| r == "Fire breath (profane): a cell"),
-        "{rows:?}"
-    );
-    // Its own group, after the birth sign's and before the class's.
-    let sources: Vec<Source> = w
-        .perception()
-        .abilities()
-        .iter()
-        .map(|o| o.source)
-        .collect();
-    assert!(sources.is_sorted(), "{sources:?}");
 }

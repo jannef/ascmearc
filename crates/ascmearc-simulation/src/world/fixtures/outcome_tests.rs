@@ -1,10 +1,10 @@
 //! Old altars and their gamble (`world/fixtures/pray.rs`, `world/fixtures/outcome.rs`): Pray
-//! prays at an old altar beside the player, the Here group never lists it, a broken prayer gives
+//! prays at an old altar beside the player, a broken prayer gives
 //! nothing, no lean and no deed, the hooks, the shares of the draw, exhaustion, the explosion,
 //! and a spent altar kept as terrain alone.
 
 use super::outcome::states_on;
-use crate::ability::{Ability, Source};
+use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
 use crate::test_support::{builtin, scene, severity, terrain_at, times_said, wear};
@@ -77,18 +77,9 @@ fn befall(w: &mut World, id: &str) {
     w.befall(&outcome, ALTAR, &mut Vec::new());
 }
 
-/// What the place offers beside the player: never Pray, which is the Faith group's.
-fn here(w: &World) -> Vec<Ability> {
-    (w.perception().abilities().into_iter())
-        .filter(|own| own.source == Source::Place)
-        .map(|own| own.ability)
-        .collect()
-}
-
 #[test]
-fn pray_prays_at_an_old_altar_beside_and_the_here_group_never_lists_it() {
+fn pray_prays_at_an_old_altar_beside() {
     let mut w = world("neutral", false);
-    assert!(here(&w).is_empty(), "Pray is the Faith group's");
     assert!(Ability::every(&w.content).contains(&Ability::Pray));
     assert_eq!(w.prayer_altar().map(|(p, _)| p), Some(ALTAR));
     w.apply(&Action::Move(Dir::S));

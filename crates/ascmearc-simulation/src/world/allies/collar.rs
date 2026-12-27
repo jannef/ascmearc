@@ -2,7 +2,7 @@
 //! on its
 //! neck, and the player gives it.
 //!
-//! [`Action::Give`] (the Give ability, the abilities menu's Allies group, `give:LETTER`): one of
+//! [`Action::Give`] (the Give ability, in the abilities menu, `give:LETTER`): one of
 //! the stack leaves the player's pack (taken off first if it was on them, which takes its time
 //! too) and goes on in the beast's `neck` slot, an ordinary stack in its ordinary
 //! [`crate::equipment::Equipment`], so its magic works on the beast as on any wearer

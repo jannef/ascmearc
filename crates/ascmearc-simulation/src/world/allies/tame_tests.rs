@@ -9,8 +9,8 @@ use crate::content::Stance;
 use crate::geom::Dir;
 use crate::stats::{Stat, Stats};
 use crate::test_support::{
-    afflict, carried, english_of, last_text as last, object, replays_and_saves, scene, severity,
-    skill_marks, take, texts, times_said_part, trained,
+    afflict, carried, last_text as last, object, replays_and_saves, scene, severity, skill_marks,
+    take, texts, times_said_part, trained,
 };
 use crate::world::*;
 
@@ -51,7 +51,6 @@ fn handle_animal_gives_tame_in_its_place_and_untrained_is_refused() {
     let mut w = world("hound");
     assert_eq!(menu(&w), Some(None), "a commoner is trained: usable");
     let skills: Vec<&str> = (Ability::every(w.content()).into_iter())
-        .filter(|a| a.source() == crate::ability::Source::Skill)
         .map(|a| a.id(w.content()))
         .collect();
     assert!(skills.contains(&"tame") && !skills.contains(&"handle_animal"));
@@ -112,10 +111,7 @@ fn a_tamed_beast_is_a_companion_that_forgot_what_it_was_about() {
 #[test]
 fn a_second_companion_is_refused_without_time() {
     let (mut w, ..) = tamed();
-    let why = Unavailable::HaveCompanion;
-    let said = english_of(w.content(), &why.reason(w.content()));
-    assert_eq!(said, "you already have a companion");
-    assert_eq!(menu(&w), Some(Some(why)));
+    assert_eq!(menu(&w), None);
     let time = w.time();
     assert!(!tame(&mut w).took_turn);
     assert_eq!(w.time(), time);

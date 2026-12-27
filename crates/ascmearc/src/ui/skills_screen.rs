@@ -2,13 +2,14 @@
 //! every skill the player has, in one list of sections ([`super::skill_rows`], the level-up
 //! screen's rolls too): the skills under their headings, a skill or a spell indented under the one
 //! it stands under (a dim line if the player lacks it), then the weapon skills, the armour skills,
-//! then the fighting styles, the caster styles among them. Each row is a value and, dimmer, a short
+//! then the fighting styles, the caster styles among them, each with the weapon abilities it taught
+//! that fire by themselves under it. Each row is a value and, dimmer, a short
 //! meter of how practised it is (the step of its marks, as they count at its value, on the one skill ladder, in quarters:
 //! `━━──`): how big its next level-up roll is. The
 //! fighting styles the player fights or casts in now are marked `•` after the meter, and their
 //! heading carries the legend. Skills not held are not there: they do not exist for the player.
 //! Never a benefit's number, a mark, or a chance: perception has none of them. The selected
-//! regular skill's one-line description shows at the bottom, and under it a line saying what the
+//! row's one-line description shows at the bottom, and under it a line saying what the
 //! meter is and why it falls as a skill rises.
 //!
 //! Read-only: ↑↓ choose a row, across the sections (the list scrolls to keep it in view); Esc,
@@ -21,10 +22,11 @@ use super::paged_list::{INDENT, headings};
 use super::screens::ScreenAction;
 use super::scroll::Scroll;
 use super::skill_rows::{SkillRow, skill_rows};
-use super::text::{UiText, skills_screen as T, ui, ui_with};
+use super::text::{UiText, label, skills_screen as T, ui, ui_msg_in, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
+use ascmearc_simulation::ability::Ability;
 use ascmearc_simulation::lang::Arg;
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::skills::PROGRESS_STEPS;
@@ -48,12 +50,17 @@ enum Line {
         legend: bool,
     },
     Skill(SkillRow),
+    /// Under a weapon skill or a fighting style, a weapon ability it taught that fires by itself.
+    Triggered {
+        name: String,
+        description: String,
+    },
 }
 
 #[derive(Debug)]
 pub struct SkillsScreen {
     lines: Vec<Line>,
-    /// The lines that are skills, in order: what ↑↓ walk.
+    /// The lines that are no headings, in order: what ↑↓ walk.
     skills: Vec<usize>,
     /// The chosen skill, an index into `skills`.
     selected: usize,
@@ -82,7 +89,7 @@ impl SkillsScreen {
     /// The screen of `lines`, opened at the section headed on line `at` (else at the top).
     fn of(lines: Vec<Line>, at: Option<usize>) -> Self {
         let skills: Vec<usize> = (lines.iter().enumerate())
-            .filter(|(_, l)| matches!(l, Line::Skill(_)))
+            .filter(|(_, l)| !matches!(l, Line::Heading { .. }))
             .map(|(i, _)| i)
             .collect();
         let at = at.unwrap_or(0);
@@ -126,7 +133,7 @@ impl SkillsScreen {
         let (room, len) = (panel.h - 9, self.lines.len());
         match chosen {
             Some(chosen) => (self.scroll).follow(chosen, room, len, |i| {
-                matches!(self.lines[i], Line::Skill(_))
+                !matches!(self.lines[i], Line::Heading { .. })
             }),
             None => self.scroll.fit(room.max(1), len as i32),
         }
@@ -137,7 +144,8 @@ impl SkillsScreen {
         let name_w = (self.lines.iter())
             .filter_map(|l| match l {
                 Line::Skill(s) => Some((s.indent() + s.name().chars().count()) as i32 + 1),
-                _ => None,
+                Line::Triggered { name, .. } => Some((INDENT + name.chars().count()) as i32 + 2),
+                Line::Heading { .. } => None,
             })
             .fold(NAME_W, i32::max)
             .min((inner - 14).max(1));
@@ -174,14 +182,28 @@ impl SkillsScreen {
                         console.print(mark_x, y, &IN_USE.to_string(), ACCENT);
                     }
                 }
+                Line::Triggered { name, .. } => {
+                    let selected = chosen == Some(i);
+                    let color = if selected { ACCENT } else { TEXT };
+                    panel.mark(console, (x, y), selected, None);
+                    let step = INDENT as i32;
+                    console.print_in(x + 2 + step, y, name, color, name_w - 1 - step);
+                    let (at, room) = (x + 2 + name_w, inner - 2 - name_w);
+                    console.print_in(at, y, &ui(T::FIRES_BY_ITSELF), TEXT_DIM, room);
+                }
             }
         }
         // Arrows on the frame where lines are hidden above or below.
         let last = top + self.scroll.rows().len() as i32 - 1;
         (self.scroll).arrows(console, panel.x + panel.w - 1, top, last);
         let mut y = panel.y + panel.h - 6;
-        if let Some(Line::Skill(skill)) = chosen.map(|i| &self.lines[i]) {
-            for line in wrap(&skill.description, inner).iter().take(2) {
+        let description = chosen.and_then(|i| match &self.lines[i] {
+            Line::Skill(skill) => Some(&skill.description),
+            Line::Triggered { description, .. } => Some(description),
+            Line::Heading { .. } => None,
+        });
+        if let Some(description) = description {
+            for line in wrap(description, inner).iter().take(2) {
                 if panel.fits(y) && y > panel.y + 1 {
                     console.print(x, y, line, TEXT_DIM);
                 }
@@ -201,7 +223,9 @@ impl SkillsScreen {
 
 /// The lines of what `view` shows of the player's skills ([`skill_rows`]) under their headings.
 fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
+    let content = view.content();
     let rows = skill_rows(view);
+    let triggered = view.own_triggered();
     let mut lines = Vec::new();
     for (i, row) in rows.iter().enumerate() {
         let before = i.checked_sub(1).map(|i| rows[i].path.as_slice());
@@ -215,6 +239,15 @@ fn lines(view: &PerceptionView<'_>) -> Vec<Line> {
             });
         }
         lines.push(Line::Skill(row.clone()));
+        for &(skill, id) in &triggered {
+            if row.weapon_skill == Some(skill) {
+                let ability = Ability::Weapon(skill, id);
+                lines.push(Line::Triggered {
+                    name: label(content.weapon_ability_phrase(id)),
+                    description: ui_msg_in(content, ability.description(content)),
+                });
+            }
+        }
     }
     lines
 }

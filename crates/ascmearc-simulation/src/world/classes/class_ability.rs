@@ -145,6 +145,9 @@ impl World {
         match active {
             ClassActive::StepOfTheWind => self.may_wind_step()?,
             ClassActive::Roundhouse => self.may_roundhouse()?,
+            ClassActive::Stillness if super::ascetic::still(self.state.player(), &self.content) => {
+                return Err(msg::classes::MIND_ALREADY_STILL.into());
+            }
             _ => {}
         }
         // An aimed blow needs somebody hostile there, and one of the bare hand (Stunning strike,
@@ -185,7 +188,6 @@ impl World {
                         .role("name", content.resource_phrase(resource)),
                 }
             }
-            Unavailable::Still => msg::classes::MIND_ALREADY_STILL.into(),
             other => Msg::new(msg::classes::CANNOT_REASON).role("reason", other.reason(content)),
         }
     }

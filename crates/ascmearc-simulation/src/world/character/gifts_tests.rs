@@ -398,7 +398,7 @@ fn the_stare_spares_the_harmless() {
 }
 
 #[test]
-fn gifts_are_action_text_and_the_menus_birth_sign_group() {
+fn gifts_are_action_text() {
     for text in ["use:horns_grace", "use:transfixing_stare:12,5"] {
         let action: Action = text.parse().expect("parses");
         assert_eq!(action.to_string(), text);
@@ -412,7 +412,6 @@ fn gifts_are_action_text_and_the_menus_birth_sign_group() {
     );
     let stare = Ability::Sign(SignActive::TransfixingStare);
     assert_eq!(stare.aim(&BUILTIN), crate::ability::Aim::Cell);
-    assert_eq!(stare.source(), crate::ability::Source::Sign);
     assert_eq!(stare.action(&BUILTIN, None), None, "not without a cell");
     let grace = Ability::Sign(SignActive::HornsGrace);
     assert_eq!(grace.aim(&BUILTIN), crate::ability::Aim::Nothing);

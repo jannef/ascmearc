@@ -61,8 +61,8 @@ No gift makes you immune. Eat both wyrms and their gifts add up: 100 − 25 = 75
 cold alike, all of it counting.
 
 [Hate-wyrm's heart](#talent-hate-wyrms-heart) lets you breathe fire, as the Wyvern's [Fire breath](horoscope.md#talent-fire-breath)
-does but far stronger. It is used from the [abilities menu](abilities.md#the-abilities-menu), listed under Profane. If your sign
-already gave you Fire breath you still have one fire breath, listed under your birth sign: the
+does but far stronger. It is used from the [abilities menu](abilities.md#the-abilities-menu). If your sign
+already gave you Fire breath you still have one fire breath: the
 stronger one, whichever came first.
 
 ## How a gift is drawn
@@ -223,7 +223,7 @@ Some gifts change more than your numbers:
   [Drained](status-list.md#status-drained), and while you are you can use none of them, fire
   included.
 - **Rage.** [Kinbane](#talent-fury-hearted) gives you the berserker's
-  [Rage](rage.md), used from the abilities menu, listed under Profane: everything it brings comes
+  [Rage](rage.md), used from the abilities menu: everything it brings comes
   with it, what you cannot do while raging and the rage a heavy blow can force on you included.
   Holding it, you may pick the [rage talents](rage.md#the-rage-talents) as a berserker does. If
   you can rage already, it adds a [stage](rage.md#stages) to your rage instead.

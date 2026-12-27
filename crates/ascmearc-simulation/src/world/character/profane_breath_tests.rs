@@ -2,7 +2,7 @@
 //! Bile spit, Rot breath, Thunder breath beside the Wyvern's Fire breath), each its own ability of
 //! its own type, all sharing Drained; and the new gifts' relations.
 
-use crate::ability::{Ability, Source, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::content::SignActive;
@@ -28,14 +28,14 @@ fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
     spawn_at(w, "kobold", at, hp, Noticed::ByPlayer)
 }
 
-/// The player's row for `active` in the abilities menu: its name, where it comes from, and why
-/// it cannot be used now.
-fn row(w: &World, active: SignActive) -> Option<(String, Source, Option<Unavailable>)> {
+/// The player's row for `active` in the abilities menu: its name, and why it
+/// cannot be used now.
+fn row(w: &World, active: SignActive) -> Option<(String, Option<Unavailable>)> {
     (w.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Sign(active))
         .map(|a| {
             let name = Ability::Sign(active).name(w.content()).into_owned();
-            (name, a.source, a.unavailable)
+            (name, a.unavailable)
         })
 }
 
@@ -79,7 +79,7 @@ fn each_breath_gift_breathes_its_own_type_along_its_line() {
         let past = foe_at(&mut w, Pos::new(me.x + length + 1, me.y), 500);
         w.perceive(&mut Vec::new());
         let name = Ability::Sign(active).name(w.content()).into_owned();
-        assert_eq!(row(&w, active), Some((name, Source::Profane, None)));
+        assert_eq!(row(&w, active), Some((name, None)));
         let out = w.apply(&Action::Gift(active, Some(Pos::new(me.x + 1, me.y))));
         assert!(out.took_turn, "{gift}: {}", last(&w));
         assert!(times_said(&w, line) > 0, "{gift}");
@@ -87,7 +87,7 @@ fn each_breath_gift_breathes_its_own_type_along_its_line() {
         assert!(w.state.actors[&near].hp < 500, "{gift}: on the line, hurt");
         assert_eq!(w.state.actors[&past].hp, 500, "{gift}: past its length");
         let drained = crate::test_support::status(&w, "drained");
-        let now = row(&w, active).and_then(|r| r.2);
+        let now = row(&w, active).and_then(|r| r.1);
         assert_eq!(now, Some(Unavailable::While(drained)), "{gift}");
     }
 }
@@ -137,12 +137,9 @@ fn two_breaths_of_two_types_are_two_abilities_that_share_drained() {
     give(&mut w, "frost_breathed");
     w.perceive(&mut Vec::new());
     let fire = row(&w, SignActive::FireBreath).expect("the sign's");
-    assert_eq!((fire.0.as_str(), fire.1), ("Fire breath", Source::Sign));
+    assert_eq!(fire.0, "Fire breath");
     let frost = row(&w, SignActive::FrostBreath).expect("the gift's");
-    assert_eq!(
-        (frost.0.as_str(), frost.1),
-        ("Frost breath", Source::Profane)
-    );
+    assert_eq!(frost.0, "Frost breath");
     let me = w.player_pos();
     let at = Pos::new(me.x + 1, me.y);
     assert!(

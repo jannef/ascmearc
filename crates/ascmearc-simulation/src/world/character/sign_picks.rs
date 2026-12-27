@@ -2,7 +2,7 @@
 //! sign-limited talents of the `stars` tree, offered on the level-up screen and the creation
 //! Talents step only to those born under their sign): the two new actives, **Fire breath** (the
 //! Wyvern's, `use:fire_breath:X,Y`) and **Hound's bay** (the Barghest's, `use:hounds_bay`), used
-//! from the abilities menu's Birth sign group and dispatched with the other actives by
+//! from the abilities menu and dispatched with the other actives by
 //! `World::use_gift` in `gifts.rs`; what a frightened creature does ([`World::frightened`],
 //! read by the AI); and Horn of plenty's healing. The picks that change a gift's numbers are
 //! read where the gift's rule lives: Relentless fury in `World::relentless`, Petrifying gaze in

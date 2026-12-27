@@ -467,7 +467,7 @@ pub use prayer::{
     Price, RiteRules, Standing, UseDef, WrathTiers,
 };
 pub use profane::{GiftDef, GiftKind, GiftTier, ProfaneRolls, ProfaneTable};
-pub use purpose::{Purpose, Tag, Tags};
+pub use purpose::{MenuSection, Purpose, SECTIONS, Tag, Tags};
 pub use purse::{PurseRow, Purses, RowCoins, RowPurse};
 pub use quarrel::{PartingDef, Quarrel, QuarrelHoard, SideDef, Taker};
 pub use quest::{

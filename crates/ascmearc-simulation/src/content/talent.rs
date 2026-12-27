@@ -251,7 +251,7 @@ pub enum TalentEffect {
     Ally(AllyEffect),
 }
 
-/// A talent's own active (the abilities menu's Talents group), used as
+/// A talent's own active (in the abilities menu), used as
 /// [`crate::action::Action::UseTalent`] with the one verb every ability use has
 /// (`use:vigour`, `use:blood_magic`).
 #[derive(
@@ -264,7 +264,7 @@ pub enum TalentActive {
     /// Blood magic: some hit points (never the last) for some mana.
     BloodMagic,
     /// Invisibility, the duergar's racial active: it fades from sight as the duergar monsters do
-    /// (the `fade` effect; the abilities menu's Racial group).
+    /// (the `fade` effect; in the abilities menu).
     Fade,
 }
 

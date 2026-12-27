@@ -109,7 +109,7 @@ then gives back. How many [enchantments an item can bear](magic-items.md#capacit
 
 Anyone trained in a craft can mend a [damaged](materials.md#item-damage) thing that craft works,
 anywhere, with no anvil and no tools: **Make do and mend**. Choose it in the
-[abilities menu](abilities.md#the-abilities-menu) (under Skills), then the item. It takes ten
+[abilities menu](abilities.md#the-abilities-menu) (under *Make and mend*, while you carry something damaged), then the item. It takes ten
 minutes. If something comes into view, you stop, the item is untouched, and the time is lost.
 
 The craft is the one that works the item's main material (see

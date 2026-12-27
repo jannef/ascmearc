@@ -195,8 +195,8 @@ fn a_faithless_paladin_at_plus_1_smites() {
     let mut w = in_hall("paladin");
     w.player_mut().rare_mut().faith = None;
     lean(&mut w, 1);
-    assert_eq!(holy_listed(&w).len(), 2);
     let kobold = beside(&mut w, "kobold", Dir::E, 5000, Noticed::ByPlayer);
+    assert_eq!(holy_listed(&w).len(), 2);
     let cost = active_cost(&w, "smite").amount;
     set(&mut w, cost);
     let player = w.state.player;
@@ -233,5 +233,6 @@ fn a_paladin_at_0_holds_no_holy_power() {
         "refused, free"
     );
     lean(&mut w, 1);
+    beside(&mut w, "kobold", Dir::E, 5000, Noticed::ByPlayer);
     assert_eq!(holy_listed(&w).len(), 2, "both at +1");
 }

@@ -99,14 +99,6 @@ pub struct SkillDef {
 
 super::table::record!(SkillDef: SkillId = "skill");
 
-impl SkillDef {
-    /// Whether it has an active use: it is used as an action (`kind = "action"`), so the
-    /// abilities menu lists it. Passive skills and those rules read have none.
-    pub fn is_active(&self) -> bool {
-        self.kind == SkillKind::Action
-    }
-}
-
 /// A heading the screens list skills under, for looks only.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SkillGroup {

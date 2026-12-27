@@ -41,7 +41,7 @@ the one made for it.
 
 If you are trained in the [Open lock](skills.md#skill-open-lock) skill
 ([thieves](class-thief.md) are), the [abilities menu](abilities.md#the-abilities-menu) (`a`) has
-**Pick lock**. Choose it, then a direction, and you try the lock of the closed door there without a
+**Pick lock** while a lock is beside you. Choose it, then a direction, and you try the lock of the closed door there without a
 key.
 
 - **A try** is a check: two twelve-sided dice, plus your [Dexterity](stats.md#stat-dexterity)

@@ -9,20 +9,23 @@ The basic commands keep their keys (see [Controls](controls.md)): moving, openin
 
 ## The abilities menu
 
-`a` opens the abilities menu. It lists your abilities with a letter each, in groups by where they
-come from: Racial, Birth sign, Profane, Class, Faith, Spells, Talents, Skills, Weapon skills, Items,
-Here, Allies. A group you have nothing in is left out. Profane holds what a [profane gift](profane-gifts.md)
-gave you and your birth sign did not (Frost breath, or Hate-wyrm's heart's Fire breath).
+`a` opens the abilities menu. It lists what you can do here and now, a letter each, under what it is
+good for. The sections, in order, are Strike, From afar, Hinder a foe, Heal, Ready yourself, Get
+away, Call for help, Explore, Make and mend, and Deal with others. Each ability stands once, in the
+first section that suits it, and each section is in alphabetical order. Spells stand among the rest.
+A section with nothing in it is left out.
 
 - Beside each ability is what it asks for once you choose it, such as `in a direction`.
-- An ability you cannot use right now is greyed out, with the reason: `you have no knife`, `not
-  usable yet` for a [skill](skills.md) whose use is not in the game yet, or `you are winded` while a
-  [status effect](buffs.md) keeps you from it (while [raging](rage.md#no-holding-back), every
-  ability that strikes no foe is: `you are raging`). One that works on
-  something next to you is greyed out while there is nothing beside you to use it on: `no lock
-  beside you`, `no foe within reach` (see [Something beside you](controls-prompts.md#something-beside-you)).
-- **Listen at a door** and **Wedge a door** are left out of the menu unless a closed
-  [door](doors.md) is next to you (for Wedge, one not wedged already).
+- An ability with nothing here to use it on is left out: **Pick lock** needs a lock beside you, a
+  blow somebody within reach (see
+  [Something beside you](controls-prompts.md#something-beside-you)), **Heal** something to treat,
+  and **Pray** a god or an altar. So letters change as you walk about.
+- An ability you cannot use yet is greyed out in its place, with the reason: `10 mana: you have 9`,
+  `your hands are not so held`, or `you are winded` while a [status effect](buffs.md) keeps you
+  from it (while [raging](rage.md#no-holding-back), every ability that strikes no foe is: `you are
+  raging`).
+- Abilities that [fire by themselves](weapon-skills.md#what-a-value-teaches) are not here: the
+  [Skills page](the-screen.md#skills) lists them.
 - The arrow keys move the `>` cursor, and the ability under it is described at the bottom.
 - A letter, or `Enter` on the `>` row, uses the ability. The menu closes and the ability asks for
   what it needs: a direction on the message line (only when more than one thing beside you could
@@ -38,41 +41,39 @@ Looking at the menu takes no time. It remembers the ability you used last and op
 
 ## Every ability
 
-Every ability the menu can show, grouped as the menu groups them. The last column links the
+Every ability the menu can show, under the menu's sections. The last column links the
 section that explains it in full: a [class](classes.md#levels)'s abilities under its class, the
 prayer on [Prayer](prayer.md), a skill's use on [Using your skills](skill-uses.md).
 
 {{#include generated/abilities.md}}
 
-What the values of [weapon skills](weapon-skills.md) and [fighting styles](fighting-styles.md) teach is in the menu too, under *Weapon
-skills* after the skill's name ("Long blades: Deep cut"). These are greyed with `fires by itself`:
-you never choose them, they work by themselves as you fight. They have their own tables on
-[Weapon skills](weapon-skills.md#what-a-value-teaches) and [Fighting styles](fighting-styles.md#what-a-value-teaches).
+What the values of [weapon skills](weapon-skills.md) and [fighting styles](fighting-styles.md) teach has
+tables of its own, on [Weapon skills](weapon-skills.md#what-a-value-teaches) and
+[Fighting styles](fighting-styles.md#what-a-value-teaches). The *active* ones are in the menu after
+the skill's name ("Long blades: Vital strike").
 
 - **Throw your voice**: a voice sounds at a place you choose, one you see and that is not solid,
   within 6 cells. You pick it with the [aiming](controls-prompts.md#aiming) cursor, as for a shot. It is as loud there as
   someone talking, and it is made there, not where you stand. So [creatures](creatures.md) that hear it and cannot
   see that spot go to have a look (see [Hearing](hearing.md#throwing-your-voice)). It takes a normal action. It is the use of
-  [Bluff](skills.md#skill-bluff): everyone trained in Bluff has it, under *Skills*.
-- **[Pray](abilities.md#ability-pray)**, under Faith: everyone with a [faith](character.md#your-faith)
+  [Bluff](skills.md#skill-bluff): everyone trained in Bluff has it.
+- **[Pray](abilities.md#ability-pray)**: everyone with a [faith](character.md#your-faith)
   has it. You pray to your god in the time of a spell, and what ails you is mended. The menu
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a
   prayer mends: a Bede at first, an Orison and the names after it as your god thinks better of
   you (see [What it mends](prayer.md#what-it-mends)). Pray too often and your god's wrath comes
   with the answer. On or next to an [altar](altars-forges-springs.md#praying-at-an-altar)
   it prays at the altar instead; at an old altar anyone may use it, with a faith or without.
-- **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu,
-  in the skill's place among the Skills, once you are trained in it. These are **Disarm a trap**,
+- **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu
+  once you are trained in it. These are **Disarm a trap**,
   **Listen at a door**, **Pick lock**, **Steal**, **Intimidate**, **Heal**, **Wedge a door**,
   **Forage**, **Tame**, the [songs](#songs) (Music's), and the professions' rows (**Metalcraft…**, **Woodcraft…**,
   **Jewelcraft…**). Bluff has no row: you [feint](skill-uses.md#feinting) as you attack. How each works is on [Using your skills](skill-uses.md), or on the page the
-  table's last column links. A skill whose use is not in the game yet is listed too, greyed out
-  (`not usable yet`).
+  table's last column links.
 - **[Class abilities](classes.md#levels)** ([Step of the wind](abilities.md#ability-step-of-the-wind), [Stunning strike](abilities.md#ability-stunning-strike), [Roundhouse](abilities.md#ability-roundhouse), [Stillness](abilities.md#ability-stillness), [Quivering palm](abilities.md#ability-quivering-palm)) come
   from your [class](classes.md)'s level table. [Rage](abilities.md#ability-rage), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), and [Holy wrath](abilities.md#ability-holy-wrath) are
-  [gifts](piety.md#gifts) of a god, whatever your class. Each is under Class once you have it.
-  - [Charge](abilities.md#ability-charge), [Cackle](abilities.md#ability-cackle), and [War cry](abilities.md#ability-war-cry) are talents anyone who meets their needs may pick, so they are
-    listed under Talents. Cackle needs level 6.
+  [gifts](piety.md#gifts) of a god, whatever your class.
+  - [Charge](abilities.md#ability-charge), [Cackle](abilities.md#ability-cackle), and [War cry](abilities.md#ability-war-cry) are talents anyone who meets their needs may pick. Cackle needs level 6.
   - Some leave you [winded](status-list.md#status-winded) for a while afterwards, and are greyed out until it passes.
   - Most are paid from a [resource](resources.md) instead, and are greyed out while you have too little.
   - Lay on hands, Smite, and Holy wrath are never greyed out by [alignment](alignment.md): they are listed only while your
@@ -125,28 +126,27 @@ you never choose them, they work by themselves as you fight. They have their own
     run, but you hit less often.
 - **[Inspire](abilities.md#ability-inspire)** and the **[Lullaby](abilities.md#ability-lullaby)** are songs, the uses of the Music skill: see [Songs](#songs) below.
 - **Allies** ([Come to heel](abilities.md#ability-heel), [Hold here](abilities.md#ability-hold), [Set on](abilities.md#ability-set-on)): once a creature fights on your side (a druid's call, a
-  ranger's companion; see [Allies](allies.md)), the Allies group appears. Its three orders tell every ally of
+  ranger's companion; see [Allies](allies.md)), three orders are under *Deal with others*. Each tells every ally of
   yours on the level what to do at once:
   - follow you and fight what threatens you (the default);
   - hold where they stand;
   - go to a place you see, fight what is near it, then come back.
 
   An order takes no time, but it is a shout, and anything near enough hears it (see [Hearing](hearing.md)).
-  The orders are greyed out with "no allies here" while none of your allies is on the level with
-  you. Each order, and each kill your allies make, trains [Handle animal](skills.md#skill-handle-animal), as does a try at [taming](companions.md#taming).
+  The orders are in the menu while an ally of yours is on the level with you. Each order, and each kill your allies make, trains [Handle animal](skills.md#skill-handle-animal), as does a try at [taming](companions.md#taming).
 
   [Give](abilities.md#ability-give) is not an order. It fits a companion with [something for its neck](companions.md#the-collar), and takes time. It is
-  greyed out with "not beside you" while the companion is away. Set on asks for the place the way
+  in the menu while the companion is beside you. Set on asks for the place the way
   aiming a shot does, and Tab skips your own allies. On the map, an ally of yours has a short, faint
   green line under it, and looking at one says it is yours ("Your wolf (unhurt)").
-- **Resume your shape**, under Racial: while you are in a shape you took yourself, such as
+- **Resume your shape**: while you are in a shape you took yourself, such as
   [Bear shape](polymorph.md#bear-shape), it gives you your own body back, with all you carried.
   It takes the time of a turn's wait. A shape someone else forced on you leaves no such way out.
 
 ## Songs
 
 Anyone trained in [Music](skills.md#skill-music) can sing, whatever their class. There are two songs, both
-in the menu under Skills, in Music's place: **[Inspire](abilities.md#ability-inspire)**, sung to yourself, and the
+in the abilities menu: **[Inspire](abilities.md#ability-inspire)**, sung to yourself, and the
 **[Lullaby](abilities.md#ability-lullaby)**, sung against your foes.
 
 - **Who sings what.** Inspire is yours as soon as you are trained in Music. The Lullaby needs

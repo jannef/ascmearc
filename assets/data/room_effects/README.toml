@@ -61,7 +61,7 @@
 #   sides    the room has a hidden side, good, neutral, or evil (drawn one to two to one; a level
 #            file's `[[room]]` gives it: `side = "evil"`), which its feature shows by its light:
 #            { good = LIGHT, evil = LIGHT } (lights.toml; a side left out keeps the terrain's)
-#   offers   what the player may do beside the feature, in the abilities menu's Here group:
+#   offers   what the player may do beside the feature, in the abilities menu:
 #            { pray = TABLE }, an outcome table in data/outcomes/ (Pray),
 #            { drink = TABLE } (Drink at a healing spring), or { temper = true } (Temper at an
 #            anvil); one of them

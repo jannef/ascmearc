@@ -93,7 +93,9 @@ your [weapon skills](weapon-skills.md), your armour skills, and your [fighting s
 practised it is, which is how big its next [roll at a level-up](skills.md#improving-a-skill) will be.
 The meter falls as the skill rises, for a [higher skill needs more practice](skills.md#why-a-high-skill-grows-slowly).
 A `•` after the meter marks the styles you fight or cast in now. `W` opens the same screen at your
-weapon skills. Pick a row with the arrow keys; a skill's row tells what it does. It takes no time.
+weapon skills. Pick a row with the arrow keys; a skill's row tells what it does.
+Under a weapon skill or a fighting style stand the abilities it taught you that
+[fire by themselves](weapon-skills.md#what-a-value-teaches). It takes no time.
 Press `A`, `W`, or `Esc` to close it.
 
 ## Info pages

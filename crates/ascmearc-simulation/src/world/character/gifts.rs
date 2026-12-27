@@ -1,6 +1,6 @@
 //! The birth sign's gifts that are more than one read at a hook (the
 //! talents of the `stars` tree): the two actives, Horn's grace and the Transfixing stare, used
-//! from the abilities menu's Birth sign group ([`crate::ability::Ability::Sign`]) as
+//! from the abilities menu ([`crate::ability::Ability::Sign`]) as
 //! [`Action::Gift`]; Relentless's streak of blows at one creature ([`Streak`], on
 //! [`Actor::streak`](crate::world::Actor)); and Slip away's cheaper step out of reach.
 //! Each refuses or does nothing for an actor without its talent. Nothing here draws at random.

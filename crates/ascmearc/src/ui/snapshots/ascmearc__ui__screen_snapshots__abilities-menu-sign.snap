@@ -6,24 +6,23 @@ expression: shown
  grace is spent.
 
 
+
+
                ┌─ Abilities ────────────────────────────────────────────────────────┐
                │                                                                    │
-               │ Birth sign                                                         │
-               │   a  Horn's grace  you are graceless                               │
-               │ Faith                                                              │
-               │   b  Pray          you have no god yet                             │
-               │ Talents                                                            │
-               │ > c  Charge        1 stamina + 1, 2, 3… a pace, at a place you see │
-               │ Skills                                                             │
-               │   d  Heal          nothing to treat                                │
-               │   e  Intimidate    at a place you see                              │
-               │   f  Forage        not usable here                                 │
-               │   g  Salvage       on something you carry                          │
+               │ Strike                                                             │
+               │ > a  Charge        1 stamina + 1, 2, 3… a pace, at a place you see │
+               │ Hinder a foe                                                       │
+               │   b  Intimidate    at a place you see                              │
+               │ Heal                                                               │
+               │   c  Horn's grace  you are graceless                               │
+               │ Make and mend                                                      │
+               │   d  Salvage       on something you carry                          │
                │                                                                    │
                │ Rush a foe you see along the straight way and strike it as you     │
                │ come (an ability): a point of stamina, and 1, 2, 3… for the paces  │
                │ in turn. Nobody you pass gets a blow in.                           │
                │                                                                    │
                │                                                                    │
-               │ a-g or Enter use   Esc close                                       │
+               │ a-d or Enter use   Esc close                                       │
                └────────────────────────────────────────────────────────────────────┘

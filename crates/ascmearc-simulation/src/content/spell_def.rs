@@ -1258,6 +1258,11 @@ fn tags(
         SpellPurpose::Summon => Tags::of(&[Tag::Summon]),
         SpellPurpose::Utility => return Err("a `utility` spell needs `tags`".into()),
     };
+    if told.section().is_none() {
+        return Err(
+            "`tags` say what it is good for: at least one besides `area` and `magic`".into(),
+        );
+    }
     let told = told.with(Tag::Magic);
     Ok(if area { told.with(Tag::Area) } else { told })
 }

@@ -1,5 +1,5 @@
 //! Drinking at a healing spring (the design's §9.10): [`Action::Drink`],
-//! the Drink ability of the abilities menu's *Here* group, offered beside a spring.
+//! the Drink ability of the abilities menu, offered beside a spring.
 //!
 //! - **Where**: beside a cell whose terrain a room effect's `feature` names and that `offers`
 //!   drink ([`crate::content::Content::offer_at`]); the first such cell around the player in

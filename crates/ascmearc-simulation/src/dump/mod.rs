@@ -444,47 +444,40 @@ mod tests {
         let rows = layer_rows(&world, Layer::Abilities);
         let value = json(&world, &[], false);
         let listed = value["abilities"].as_array().expect("abilities");
-        for (row, id, source, aim, unavailable) in [
+        for (row, id, section, aim) in [
             (
-                "Listen at a door (skill): a direction",
+                "Listen at a door (explore): a direction",
                 "listen",
-                "skill",
+                "explore",
                 "a direction",
-                None,
             ),
             (
-                "Pick lock (skill): a direction",
+                "Pick lock (explore): a direction",
                 "pick_lock",
-                "skill",
+                "explore",
                 "a direction",
-                None,
             ),
             (
-                "Throw your voice (skill): a cell",
+                "Throw your voice (flee): a cell",
                 "throw_voice",
-                "skill",
+                "flee",
                 "a cell",
-                None,
-            ),
-            (
-                "Disarm a trap (skill): no known trap beside you",
-                "disarm",
-                "skill",
-                "a direction",
-                Some("no_target:trap"),
             ),
         ] {
             assert!(rows.iter().any(|r| r == row), "{row}: {rows:#?}");
-            let own = json!({"id": id, "source": source, "aim": aim, "unavailable": unavailable});
+            let own = json!({"id": id, "section": section, "aim": aim, "unavailable": null});
             assert!(listed.contains(&own), "{own}: {listed:#?}");
         }
         for row in [
-            "Transfixing stare (sign): a cell",
-            "Pray (faith): you have no god yet",
-            "Rig a trap (skill): a rig and a direction",
-            "Salvage (skill): an item you carry",
+            "Transfixing stare (hinder): a cell",
+            "Rig a trap (craft): a rig and a direction",
+            "Salvage (craft): an item you carry",
         ] {
             assert!(rows.contains(&row.to_string()), "{row}: {rows:#?}");
+        }
+        // No known trap beside them, and no god.
+        for absent in ["Disarm", "Pray"] {
+            assert!(!rows.iter().any(|r| r.starts_with(absent)), "{rows:#?}");
         }
     }
 

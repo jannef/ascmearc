@@ -1,8 +1,9 @@
 //! The `abilities` and `recipes` layers: what the player can do and why not.
 
 use super::*;
+use crate::content::SECTIONS;
 
-/// The player's abilities, one a line in menu order: its name, its source, and what it asks for
+/// The player's abilities, one a line in menu order: its name, its section, and what it asks for
 /// or why it cannot be used now.
 pub(super) fn ability_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
@@ -13,8 +14,8 @@ pub(super) fn ability_rows(view: &PerceptionView<'_>) -> Vec<String> {
                 Some(why) => crate::messages::english_msg(content, &why.reason(content)),
                 None => aim_word(a.aim(content)).into(),
             };
-            let source = own.source.id().replace('_', " ");
-            format!("{} ({source}): {state}", view.ability_name(a))
+            let section = SECTIONS[a.section(content)].id;
+            format!("{} ({section}): {state}", view.ability_name(a))
         })
         .collect()
 }
@@ -58,7 +59,7 @@ pub(super) fn aim_word(aim: Aim) -> &'static str {
     }
 }
 
-/// The player's abilities in menu order: `[{"id", "source", "aim", "unavailable"}]`
+/// The player's abilities in menu order: `[{"id", "section", "aim", "unavailable"}]`
 /// (`unavailable` the reason's id, `null` when it can be used now).
 pub(super) fn abilities_json(view: &PerceptionView<'_>) -> Value {
     let content = view.content();
@@ -67,7 +68,7 @@ pub(super) fn abilities_json(view: &PerceptionView<'_>) -> Value {
             let a = own.ability;
             json!({
                 "id": a.id(content),
-                "source": own.source.id(),
+                "section": SECTIONS[a.section(content)].id,
                 "aim": aim_word(a.aim(content)),
                 "unavailable": own.unavailable.map(|why| why.id(content)),
             })

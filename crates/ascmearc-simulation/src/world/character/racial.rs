@@ -4,7 +4,7 @@
 //! Invisibility, the one racial active. The others are effects read where their rules live, as
 //! every talent's are.
 //!
-//! **Invisibility** (`use:fade`, the abilities menu's Racial group): the player fades from sight
+//! **Invisibility** (`use:fade`, in the abilities menu): the player fades from sight
 //! by the very rule the duergar monsters do (`world/creatures/unseen.rs`, `World::fade`): the
 //! Invisible status (two minutes; no creature that is not Seeing or eyeless sees them), and the
 //! cooldown status, Invisibility spent, for the talent's `cooldown` seconds, while which it is

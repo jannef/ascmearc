@@ -3,31 +3,31 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Sworn foe (giant).
- You learn Clotting.┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐
+ You learn Clotting.┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
-                    │ Skills                                                   │
-                    │ > a  Salvage            on something you carry           │
-                    │   b  Make do and mend   nothing to mend                  │
-                    │ Allies                                                   │
-                    │   c  Sic 'em            at a place you see               │
-                    │   d  Come to heel                                        │
-                    │   e  Hold here                                           │
-                    │   f  Set on             at a place you see               │
-                    │   g  Give               on something you carry           │
+                    │ From afar                                                │
+                    │ > a  Sic 'em            at a place you see               │
+                    │ Hinder a foe                                             │
+                    │   b  Transfixing stare  at a place you see               │
+                    │ Ready yourself                                           │
+                    │   c  Mark               at a place you see               │
+                    │   d  Willow's sway VS   4 mana                           │
+                    │ Explore                                                  │
+                    │   e  Nightsight VS      4 mana                           │
+                    │   f  Water walking VS   5 mana                           │
+                    │ Make and mend                                            │
+                    │   g  Salvage            on something you carry           │
+                    │   h  Scribe             a scroll of a spell you know     │
+                    │   i  Woodcraft…                                          │
+                    │ Deal with others                                         │
+                    │   j  Come to heel                                        │
+                    │                                                          │
+                    │ Set your companion on a creature you see (an ability),   │
+                    │ for much of your stamina: it runs that creature down at  │
+                    │ a savage pace, and its next few bites that land are      │
+                    │ terrible.                                                │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ Take an item you carry apart for ten minutes, for the    │
-                    │ metal, wood, bone, gems, and such it is made of. Each    │
-                    │ material is saved by the skill that works it, or lost;   │
-                    │ the item is gone either way. Anyone can, after a         │
-                    │ fashion.                                                 │
-                    │                                                          │
-                    │                                                          │
-                    │ a-g or Enter use   > < page   Esc close                  │
+                    │ a-j or Enter use   > < page   Esc close                  │
                     └──────────────────────────────────────────────────────────┘

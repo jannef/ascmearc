@@ -3,31 +3,30 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Brawn.
- Warmth flows from y┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
+ Warmth flows from your hands.
+                    ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
-                    │ > a  Horn's grace                                        │
-                    │ Class                                                    │
-                    │   b  Lay on hands  you have too little mana              │
-                    │   c  Smite         no foe within reach                   │
-                    │ Faith                                                    │
-                    │   d  Prayer                                              │
-                    │ Spells                                                   │
-                    │   e  Blessing V    4 mana: you have 0                    │
-                    │   f  Brand V       6 mana: you have 0                    │
-                    │   g  Consecrate V  15 mana: you have 0                   │
-                    │ Skills                                                   │
-                    │   h  Decipher      no unknown scroll                     │
-                    │   i  Tame          no beast beside you to tame           │
-                    │   j  Heal          nothing to treat                      │
-                    │   k  Intimidate    at a place you see                    │
+                    │ Hinder a foe                                             │
+                    │ > a  Intimidate    at a place you see                    │
+                    │ Heal                                                     │
+                    │   b  Horn's grace                                        │
+                    │   c  Lay on hands  you have too little mana              │
+                    │ Ready yourself                                           │
+                    │   d  Blessing V    4 mana: you have 0                    │
+                    │   e  Brand V       6 mana: you have 0                    │
+                    │ Make and mend                                            │
+                    │   f  Salvage       on something you carry                │
+                    │   g  Scribe        a scroll of a spell you know          │
+                    │ Deal with others                                         │
+                    │   h  Consecrate V  15 mana: you have 0                   │
+                    │   i  Prayer                                              │
                     │                                                          │
-                    │ The unicorn's grace: your bleeding and poison end, and a │
-                    │ disease is shaken off; then it rests a day.              │
-                    │                                                          │
-                    │                                                          │
+                    │ Threaten a foe you see nearby: unless it keeps its       │
+                    │ nerve, it flees from you a moment, longer the better you │
+                    │ intimidate.                                              │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-k or Enter use   > < page   Esc close                  │
+                    │                                                          │
+                    │ a-i or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

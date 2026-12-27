@@ -1,6 +1,9 @@
-//! What an ability is good for ([`Tag`]): the menus place it by its tags, and a creature's mind
-//! chooses by them. Every ability has at least one ([`crate::ability::Ability::purpose`]).
+//! What an ability is good for ([`Tag`]): the abilities menu places it by its tags ([`SECTIONS`]),
+//! and a creature's mind chooses by them. Every ability has at least one
+//! ([`crate::ability::Ability::purpose`]).
 
+use crate::lang::MessageId;
+use crate::msg;
 use serde::Deserialize;
 
 /// One thing an ability is good for.
@@ -61,6 +64,12 @@ impl Tags {
     pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
+
+    /// Where the abilities menu places an ability with these, an index into [`SECTIONS`]; `None`
+    /// for tags that say no more than how.
+    pub fn section(self) -> Option<usize> {
+        SECTIONS.iter().position(|s| s.tags.0 & self.0 != 0)
+    }
 }
 
 impl From<Vec<Tag>> for Tags {
@@ -68,6 +77,40 @@ impl From<Vec<Tag>> for Tags {
         Self::of(&tags)
     }
 }
+
+/// A section of the abilities menu: the abilities with one of its tags.
+#[derive(Debug)]
+pub struct MenuSection {
+    /// Its id in dumps.
+    pub id: &'static str,
+    /// Its heading (`messages/words.toml`).
+    pub name: MessageId,
+    tags: Tags,
+}
+
+const fn section(id: &'static str, name: MessageId, tags: &[Tag]) -> MenuSection {
+    let tags = Tags::of(tags);
+    MenuSection { id, name, tags }
+}
+
+/// The abilities menu's sections, in order. An ability stands in the first that has a tag of its:
+/// [`Tag::Area`] and [`Tag::Magic`] say how it does what it is for, so they head none.
+pub const SECTIONS: [MenuSection; 10] = [
+    section("strike", msg::words::SECTION_STRIKE, &[Tag::Melee]),
+    section("afar", msg::words::SECTION_AFAR, &[Tag::Ranged]),
+    section("hinder", msg::words::SECTION_HINDER, &[Tag::Hinder]),
+    section("heal", msg::words::SECTION_HEAL, &[Tag::Heal]),
+    section(
+        "ready",
+        msg::words::SECTION_READY,
+        &[Tag::Guard, Tag::Strengthen],
+    ),
+    section("flee", msg::words::SECTION_FLEE, &[Tag::Flee]),
+    section("summon", msg::words::SECTION_SUMMON, &[Tag::Summon]),
+    section("explore", msg::words::SECTION_EXPLORE, &[Tag::Explore]),
+    section("craft", msg::words::SECTION_CRAFT, &[Tag::Craft]),
+    section("dealings", msg::words::SECTION_DEALINGS, &[Tag::Dealings]),
+];
 
 /// What an ability of the data is good for, as its file says it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,8 +123,8 @@ pub struct Purpose {
 impl Purpose {
     /// `tags` and `player_only`, or what is wrong with them.
     pub(super) fn new(tags: Tags, player_only: Option<String>) -> Result<Self, &'static str> {
-        if tags.is_empty() {
-            return Err("`tags` say what it is good for: at least one");
+        if tags.section().is_none() {
+            return Err("`tags` say what it is good for: at least one besides `area` and `magic`");
         }
         if player_only
             .as_ref()

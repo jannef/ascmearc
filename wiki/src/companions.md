@@ -26,7 +26,7 @@ growls at the dark."). A door it cannot open keeps it from what it smells, so op
 ## The collar
 
 A beast you keep, a companion or a [familiar](familiars.md#familiars), wears one thing, on its
-neck. [Give](abilities.md#ability-give), in the Allies group, fastens something of yours that goes
+neck. [Give](abilities.md#ability-give) fastens something of yours that goes
 on a neck, such as an amulet, on the beast beside you. It takes the time wearing it would take you
 ([What takes time](time.md#what-takes-time)). You give one of a stack, and it is taken off you first
 if you wore it. With two beasts beside you, you are asked which way.

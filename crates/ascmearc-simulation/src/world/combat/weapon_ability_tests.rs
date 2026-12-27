@@ -7,7 +7,7 @@
 
 use super::blow::Made;
 use super::powers::{Moments, Situation};
-use crate::ability::{Ability, Unavailable};
+use crate::ability::Ability;
 use crate::action::AttackKind;
 use crate::combat::{Category, Strike};
 use crate::content::Trigger;
@@ -778,7 +778,7 @@ fn early_mastery_teaches_a_rank_sooner() {
 }
 
 #[test]
-fn the_menu_lists_what_ranks_teach_greyed_as_firing_by_itself() {
+fn what_fires_by_itself_is_told_with_its_skill_and_not_in_the_menu() {
     let mut w = world("#####\n#@p.#\n#####\n");
     let content = w.content().clone();
     w.apply(&Action::SetWeaponValue {
@@ -791,19 +791,16 @@ fn the_menu_lists_what_ranks_teach_greyed_as_firing_by_itself() {
         "{:#?}",
         said(&w)
     );
-    let mine = w.perception().abilities();
-    let deep = (mine.iter())
-        .find(|a| matches!(a.ability, Ability::Weapon(..)))
-        .expect("a weapon ability");
-    assert_eq!(deep.ability.name(&content), "Long blades: Deep cut");
-    assert_eq!(deep.unavailable, Some(Unavailable::FiresByItself));
-    assert_eq!(deep.ability.action(&content, Some(Dir::E)), None);
-    // Listed once, under the first skill that teaches it.
-    let rows = mine
-        .iter()
-        .filter(|a| a.ability.id(&content) == "deep_cut")
-        .count();
-    assert_eq!(rows, 1);
+    let listed = w.perception().abilities();
+    assert!(!(listed.iter()).any(|a| matches!(a.ability, Ability::Weapon(..))));
+    // Told once, under the first skill that teaches it.
+    let deep: Vec<Ability> = (w.perception().own_triggered().into_iter())
+        .map(|(skill, id)| Ability::Weapon(skill, id))
+        .filter(|a| a.id(&content) == "deep_cut")
+        .collect();
+    assert_eq!(deep.len(), 1);
+    assert_eq!(deep[0].name(&content), "Long blades: Deep cut");
+    assert_eq!(deep[0].action(&content, Some(Dir::E)), None);
 }
 
 // Spell reflection: Sword and Board's capstone turns a spell its shield blocked back.

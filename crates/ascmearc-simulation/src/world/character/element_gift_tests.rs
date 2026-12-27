@@ -1,7 +1,7 @@
 //! The element gifts: Fire's Blaze (an active in the abilities
 //! menu's Birth sign group, with its cooldown) and Kindled (a brighter lantern).
 
-use crate::ability::{Ability, Source, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::action::SpellShape;
 use crate::character::CharacterSpec;
 use crate::content::{Sign, SignActive};
@@ -192,15 +192,14 @@ fn blaze_is_the_fire_borns_alone_and_not_on_the_overworld() {
 }
 
 #[test]
-fn blaze_is_listed_under_the_birth_sign_and_dumped() {
+fn blaze_is_listed_and_dumped() {
     let w = born("fire");
     let rows = dump::layer_rows(&w, Layer::Abilities);
     assert_eq!(
         rows.first().map(String::as_str),
-        Some("Blaze (sign): nothing"),
+        Some("Blaze (strike): nothing"),
         "{rows:?}"
     );
-    assert_eq!(Ability::Sign(SignActive::Blaze).source(), Source::Sign);
     assert_eq!(BLAZE.to_string(), "use:blaze");
     assert_eq!("use:blaze".parse::<Action>(), Ok(BLAZE));
 }

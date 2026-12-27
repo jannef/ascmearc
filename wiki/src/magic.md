@@ -1,7 +1,7 @@
 # Magic
 
-You cast a **spell** from the [abilities menu](abilities.md#the-abilities-menu) (`a`), where spells
-have their own heading, *Spells*. Spells are paid for in [mana](mana.md). You know a spell for good
+You cast a **spell** from the [abilities menu](abilities.md#the-abilities-menu) (`a`), where each
+stands under what it is good for. Spells are paid for in [mana](mana.md). You know a spell for good
 once your class gives it to you or once you have learned it from a grimoire (see [Learning spells](learning-spells.md)), unless a
 [miscast](miscasts.md#forgotten-spells) makes you forget it.
 

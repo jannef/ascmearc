@@ -171,12 +171,11 @@ check you do not run, but you are frightened and hit less often. It does not thr
 ## Treating yourself
 
 If you are trained in **[Heal](skills.md#skill-heal)** ([priests](class-priest.md), [witches](class-witch.md), [druids](class-druid.md), and [paladins](class-paladin.md) are), **[Heal](abilities.md#ability-heal)** is in your
-[abilities menu](abilities.md), under Skills. It treats your **[bleeding](status-effects.md#bleeding)**, your **[poison](status-effects.md#poisoned)**, and a **[disease](diseases.md#how-a-disease-goes)** that shows. A
+[abilities menu](abilities.md) while there is something to treat. It treats your **[bleeding](status-effects.md#bleeding)**, your **[poison](status-effects.md#poisoned)**, and a **[disease](diseases.md#how-a-disease-goes)** that shows. A
 disease you have caught but that has not shown yet is unknown to you, so you cannot treat it.
 
 It treats an [ally](allies.md) of yours standing beside you the same way, from the start: you know your own
-allies' hurts, and they are listed after yours ("Your wolf's bleeding"). With nothing to treat, it
-is greyed out: "nothing to treat". With more than one thing, it asks which. "Sickness" is a
+allies' hurts, and they are listed after yours ("Your wolf's bleeding"). With more than one thing, it asks which. "Sickness" is a
 [disease](diseases.md#how-a-disease-goes) you cannot name yet.
 
 The try uses your [Intelligence](stats.md#stat-intelligence) and your skill. The difficulty depends on the patient's ailment.
@@ -204,7 +203,7 @@ gives (the benefits table), against the difficulty below.
 [Alchemy](skills.md#skill-alchemy), [Metalcraft](skills.md#skill-metalcraft), and
 [Woodcraft](skills.md#skill-woodcraft) are **professions**: crafts with a list of **recipes**, the
 things you can make or do with them. Each has one row in the
-[abilities menu](abilities.md#the-abilities-menu), in the skill's place among the Skills:
+[abilities menu](abilities.md#the-abilities-menu), under *Make and mend*:
 **[Alchemy…](abilities.md#ability-alchemy)**, **[Metalcraft…](abilities.md#ability-metalcraft)**,
 and **[Woodcraft…](abilities.md#ability-woodcraft)**. The row opens the profession's list.
 Alchemy's recipes are potions, brewed from herbs by those trained in it (see
@@ -310,8 +309,8 @@ You can forage only in the wild: on the [overworld](overworld.md), on open land,
 marshes, or on the [land](overworld.md#local-areas) of such a cell. On foot you forage the land
 you stand on: near a border it may be the neighbouring land, and beside a road it is the land
 around the road. You cannot forage on a road on the overworld, in water or on ice, in a town, or
-in a [dungeon](dungeons.md). There the menu greys
-Forage out ("not usable here").
+in a [dungeon](dungeons.md). There the menu leaves
+Forage out.
 
 A forage takes ten minutes. Something coming into view, or anything else that would wake you from
 a [rest](resting.md#how-resting-works), stops it, and a forage cut short finds nothing. One that runs its full time finds food

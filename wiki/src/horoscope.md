@@ -74,7 +74,7 @@ tables below give the exact rules. Some animals' gifts are still to come, and th
 those already in the game.
 
 Some gifts are things you do rather than rules that hold. You use them from the
-[abilities menu](abilities.md#the-abilities-menu) (`a`), under *Birth sign*:
+[abilities menu](abilities.md#the-abilities-menu) (`a`):
 
 - Fire's *[Blaze](abilities.md#ability-blaze)*. Afterwards you are
   *[Burnt out](status-list.md#status-burnt-out)* for a while, and cannot use it again until that
@@ -116,7 +116,7 @@ sign's.
 Most of these picks make one of your gifts stronger. The Hydra's
 *[Another head](horoscope.md#talent-another-head)* heals even while you starve, and the Phoenix's
 *[Second rising](horoscope.md#talent-second-rising)* rises from the ashes once more. Two are things
-you do, used from the [abilities menu](abilities.md#the-abilities-menu) under *Birth sign*: the
+you do, used from the [abilities menu](abilities.md#the-abilities-menu): the
 Wyvern's **[Fire breath](abilities.md#ability-fire-breath)** and the Barghest's
 **[Hound's bay](abilities.md#ability-hounds-bay)**. Each rests a while after use. The breath sets
 one in four of those it harms [burning](status-list.md#status-burning), as every

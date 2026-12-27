@@ -1,5 +1,5 @@
 //! The element gifts that are more than one read at a hook (the talents of
-//! the `stars` tree): Fire's active, **Blaze**, used from the abilities menu's Birth sign group
+//! the `stars` tree): Fire's active, **Blaze**, used from the abilities menu
 //! ([`crate::ability::Ability::Sign`]) as [`Action::Gift`] (`use:blaze`), dispatched with the
 //! other actives by `World::use_gift` in `gifts.rs`. The passive gift
 //! (Kindled's lantern) is one read where its rule lives, `WorldState::lantern_light`.

@@ -6,24 +6,23 @@ expression: shown
  Your thoughts run keen and clear.
 
 
-            ┌─ Abilities ──────────────────────────────────────────────────────────────┐
-            │                                                                          │
-            │ Faith                                                                    │
-            │   a  Pray              you have no god yet                               │
-            │ Spells                                                                   │
-            │ > b  Spark VS          2d6 electricity, may arc, conducts, 4 mana, aimed │
-            │   c  Glamour VS        8 mana                                            │
-            │ Skills                                                                   │
-            │   d  Decipher          no unknown scroll                                 │
-            │   e  Jewelcraft…                                                         │
-            │   f  Scribe            a scroll of a spell you know                      │
-            │   g  Salvage           on something you carry                            │
-            │   h  Make do and mend  nothing to mend                                   │
-            │                                                                          │
-            │ A crackle of lightning from your fingers toward a place you aim at: it   │
-            │ strikes the first creature in its way. Range 5.                          │
-            │                                                                          │
-            │                                                                          │
-            │                                                                          │
-            │ a-h or Enter use   Esc close                                             │
-            └──────────────────────────────────────────────────────────────────────────┘
+
+              ┌─ Abilities ─────────────────────────────────────────────────────────┐
+              │                                                                     │
+              │ From afar                                                           │
+              │ > a  Spark VS     2d6 electricity, may arc, conducts, 4 mana, aimed │
+              │ Ready yourself                                                      │
+              │   b  Glamour VS   8 mana                                            │
+              │ Make and mend                                                       │
+              │   c  Jewelcraft…                                                    │
+              │   d  Salvage      on something you carry                            │
+              │   e  Scribe       a scroll of a spell you know                      │
+              │                                                                     │
+              │ A crackle of lightning from your fingers toward a place you aim at: │
+              │ it strikes the first creature in its way. Range 5.                  │
+              │                                                                     │
+              │                                                                     │
+              │                                                                     │
+              │                                                                     │
+              │ a-e or Enter use   Esc close                                        │
+              └─────────────────────────────────────────────────────────────────────┘

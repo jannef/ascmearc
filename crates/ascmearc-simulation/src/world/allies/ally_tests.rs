@@ -1,6 +1,7 @@
 //! Allies (`ally.rs`): the side, the mind, the three orders, following across
 //! levels and the retinue, the clock, experience, Beast-bond, saves, and replays.
 
+use crate::ability::Ability;
 use crate::action::Command;
 use crate::content::Stance;
 use crate::noise::SoundKind;
@@ -678,10 +679,10 @@ fn two_holding() -> World {
     w
 }
 
-/// The Allies group's rows in the abilities menu.
+/// The orders' rows in the abilities menu.
 fn order_rows(w: &World) -> Vec<crate::ability::OwnAbility> {
     (w.perception().abilities().into_iter())
-        .filter(|a| a.ability.source() == crate::ability::Source::Ally)
+        .filter(|a| matches!(a.ability, Ability::Heel | Ability::Hold | Ability::SetOn))
         .collect()
 }
 
@@ -723,15 +724,10 @@ fn the_orders_are_abilities_while_an_ally_is_on_the_level() {
 }
 
 #[test]
-fn with_no_ally_on_the_level_the_orders_are_listed_unusable() {
+fn with_no_ally_on_the_level_the_orders_are_absent() {
     let mut w = two_holding();
     run(&mut w, "goto:18,4 descend");
-    let rows = order_rows(&w);
-    assert_eq!(rows.len(), 3);
-    assert!(
-        rows.iter()
-            .all(|a| a.unavailable == Some(crate::ability::Unavailable::NoAllies))
-    );
+    assert!(order_rows(&w).is_empty());
 }
 
 #[test]

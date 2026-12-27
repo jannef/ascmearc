@@ -4,7 +4,7 @@
 //! refuses what fits nothing, and home with the player completes the quest; home alone does
 //! not; her death fails it; a save and a replay.
 
-use crate::ability::{Ability, Unavailable};
+use crate::ability::Ability;
 use crate::action::Command;
 use crate::content::{CombatStance, QuestKind};
 use crate::test_support::{Scene, run, scene, texts};
@@ -262,7 +262,7 @@ fn what_fits_nothing_is_refused_with_no_time() {
 }
 
 #[test]
-fn give_before_she_follows_is_not_listed() {
+fn give_is_listed_only_with_her_beside() {
     let mut w = world();
     run(&mut w, "move:E*3 move:SE descend move:E*6");
     let view = w.perception();
@@ -270,11 +270,7 @@ fn give_before_she_follows_is_not_listed() {
     let mut w = world();
     run(&mut w, &format!("{FOUND} order:stay move:W*3"));
     let view = w.perception();
-    let give = view
-        .abilities()
-        .into_iter()
-        .find(|a| a.ability == Ability::Give);
-    assert_eq!(give.unwrap().unavailable, Some(Unavailable::NotBeside));
+    assert!(!view.abilities().iter().any(|a| a.ability == Ability::Give));
 }
 
 #[test]

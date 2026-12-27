@@ -15,7 +15,7 @@
 //! fight, it falls back to *Follow*). A following ally fighting farther than `leash` from its
 //! master breaks off and heels. Deciding draws nothing.
 //!
-//! **Orders** ([`World::order`]; `Action::Order`, the three abilities of the Allies group):
+//! **Orders** ([`World::order`]; `Action::Order`, three abilities):
 //! Come to heel, Hold here, and Set on (a cell) are given to every ally of the player on the
 //! level at once, take **no time**, and make a voice's noise (`[orders] noise`) where the player
 //! stands. Each order marks Handle animal ([`Use::Handle`]), and so does an ally's kill.

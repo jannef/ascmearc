@@ -81,8 +81,8 @@ fn a_warrior_trained_in_music_sings_each_song() {
     assert_eq!(
         listed(&w),
         [
-            ("inspire".to_string(), Some(Unavailable::Short(pool))),
             ("lullaby".to_string(), None),
+            ("inspire".to_string(), Some(Unavailable::Short(pool))),
         ]
     );
     // Inspire, paid in three inspiration as anyone pays it.
@@ -110,7 +110,7 @@ fn the_lullaby_asks_for_music_50() {
     refuses(&mut w, "sing:lullaby", "You have no such ability.");
     trained(&mut w, "music", Some(50));
     let ids: Vec<String> = listed(&w).into_iter().map(|(id, _)| id).collect();
-    assert_eq!(ids, ["inspire", "lullaby"]);
+    assert_eq!(ids, ["lullaby", "inspire"]);
 }
 
 #[test]

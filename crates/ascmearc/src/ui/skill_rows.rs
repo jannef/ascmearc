@@ -6,7 +6,7 @@
 
 use super::paged_list::INDENT;
 use super::text::{label, skills_screen as T, ui};
-use ascmearc_simulation::content::Section;
+use ascmearc_simulation::content::{Section, WeaponSkillId};
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::skills::MAX_VALUE;
 use ascmearc_simulation::world::SkillRoll;
@@ -19,6 +19,8 @@ pub struct SkillRow {
     pub path: Vec<String>,
     /// Its data id: what `advance:` names.
     pub id: String,
+    /// The weapon skill or fighting style it is, if it is one.
+    pub weapon_skill: Option<WeaponSkillId>,
     pub value: u16,
     /// How practised it is, in quarters (0 to 4).
     pub progress: u8,
@@ -56,6 +58,7 @@ pub fn skill_rows(view: &PerceptionView<'_>) -> Vec<SkillRow> {
                 rows.push(SkillRow {
                     path: path.clone(),
                     id: def.id.clone(),
+                    weapon_skill: None,
                     value: s.value,
                     progress: s.progress,
                     in_use: false,
@@ -75,6 +78,7 @@ pub fn skill_rows(view: &PerceptionView<'_>) -> Vec<SkillRow> {
                 rows.push(SkillRow {
                     path,
                     id: spell_def.id.clone(),
+                    weapon_skill: None,
                     value,
                     progress: view.own_spell_progress(spell).unwrap_or(0),
                     in_use: false,
@@ -96,6 +100,7 @@ pub fn skill_rows(view: &PerceptionView<'_>) -> Vec<SkillRow> {
                 rows.push(SkillRow {
                     path: vec![ui(heading), label(content.weapon_skill_phrase(s.skill))],
                     id: def.id.clone(),
+                    weapon_skill: Some(s.skill),
                     value: s.value,
                     progress: s.progress,
                     in_use: in_use.contains(&s.skill),

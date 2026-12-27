@@ -4,23 +4,21 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
  Two dire wargs come to your side.
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
+                    │ Hinder a foe                                             │
                     │ > a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │   b  Pray               you have no god yet              │
-                    │ Skills                                                   │
-                    │   c  Throw your voice   at a place you see               │
-                    │   d  Disarm a trap      no known trap beside you         │
-                    │   e  Pick lock          no lock beside you               │
-                    │   f  Steal              in a direction                   │
-                    │   g  Rig a trap         a trap beside you                │
-                    │   h  Salvage            on something you carry           │
-                    │ Allies                                                   │
-                    │   i  Come to heel                                        │
-                    │   j  Hold here                                           │
-                    │   k  Set on             at a place you see               │
+                    │ Get away                                                 │
+                    │   b  Throw your voice   at a place you see               │
+                    │ Make and mend                                            │
+                    │   c  Rig a trap         a trap beside you                │
+                    │   d  Salvage            on something you carry           │
+                    │ Deal with others                                         │
+                    │   e  Come to heel                                        │
+                    │   f  Hold here                                           │
+                    │   g  Set on             at a place you see               │
+                    │   h  Steal              in a direction                   │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -28,5 +26,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-k or Enter use   Esc close                             │
+                    │ a-h or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

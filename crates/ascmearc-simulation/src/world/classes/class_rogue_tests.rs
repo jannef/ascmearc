@@ -263,15 +263,14 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
     assert_eq!(draws(&w), rng);
 }
 
-/// Had, with nothing beside the player to use them on.
 #[test]
 fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
-    use crate::beside::Target;
     let w = world("thief");
-    let none = |target| Some(Some(Unavailable::NoTarget(target)));
-    assert_eq!(own(&w, Ability::Disarm), none(Target::Trap));
-    assert_eq!(own(&w, Ability::PickLock), none(Target::Pickable));
-    assert_eq!(own(&w, Ability::Steal), none(Target::Mark));
+    for ability in [Ability::Disarm, Ability::PickLock, Ability::Steal] {
+        assert!(ability.had_by(w.state.player(), w.content()), "{ability:?}");
+        // Not listed with nothing beside the player to use it on.
+        assert_eq!(own(&w, ability), None, "{ability:?}");
+    }
 }
 
 #[test]

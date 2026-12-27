@@ -31,8 +31,7 @@ pub enum Beside {
     Use(Ability),
 }
 
-/// What a [`Beside`] acts on: the abilities menu names it when there is none
-/// ([`crate::ability::Unavailable::NoTarget`]).
+/// What a [`Beside`] acts on: the abilities menu leaves out an ability with none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
     /// A closed door or a shut chest (Open).
@@ -66,46 +65,6 @@ pub enum Target {
     Fungus,
     /// Open ground with nothing on it (Field forge, `world/crafting/field_forge.rs`).
     Ground,
-}
-
-impl Target {
-    /// Why an ability that acts on it cannot be used now, as the menu says it.
-    pub const fn reason(self) -> crate::lang::MessageId {
-        use crate::msg;
-        match self {
-            Target::Openable => msg::ability::NO_TARGET_OPENABLE,
-            Target::OpenDoor => msg::ability::NO_TARGET_OPEN_DOOR,
-            Target::ClosedDoor | Target::Unwedged => msg::ability::NO_TARGET_CLOSED_DOOR,
-            Target::Lock | Target::Pickable => msg::ability::NO_TARGET_LOCK,
-            Target::Trap => msg::ability::NO_TARGET_TRAP,
-            Target::Someone => msg::ability::NO_TARGET_SOMEONE,
-            Target::Mark => msg::ability::NO_TARGET_MARK,
-            Target::Foe => msg::ability::NO_TARGET_FOE,
-            Target::Beast => msg::ability::NO_TARGET_BEAST,
-            Target::Wall => msg::ability::NO_TARGET_WALL,
-            Target::Fungus => msg::ability::NO_TARGET_FUNGUS,
-            Target::Ground => msg::ability::NO_TARGET_GROUND,
-        }
-    }
-
-    /// Its id in dumps (`no_target:foe`).
-    pub const fn id(self) -> &'static str {
-        match self {
-            Target::Openable => "openable",
-            Target::OpenDoor => "open_door",
-            Target::ClosedDoor => "closed_door",
-            Target::Unwedged => "unwedged",
-            Target::Lock | Target::Pickable => "lock",
-            Target::Trap => "trap",
-            Target::Someone => "someone",
-            Target::Mark => "mark",
-            Target::Foe => "foe",
-            Target::Beast => "beast",
-            Target::Wall => "wall",
-            Target::Fungus => "fungus",
-            Target::Ground => "ground",
-        }
-    }
 }
 
 /// What the input does with a [`Beside`] now ([`PerceptionView::way`]).

@@ -6,24 +6,24 @@ expression: shown
  Fire roars from your throat! You feel drained.
 
 
+
                ┌─ Abilities ───────────────────────────────────────────────────────┐
                │                                                                   │
-               │ Birth sign                                                        │
-               │   a  Fire breath  you are drained                                 │
-               │ Faith                                                             │
-               │   b  Pray         you have no god yet                             │
-               │ Talents                                                           │
-               │ > c  Charge       1 stamina + 1, 2, 3… a pace, at a place you see │
+               │ Strike                                                            │
+               │ > a  Charge       1 stamina + 1, 2, 3… a pace, at a place you see │
+               │ From afar                                                         │
+               │   b  Fire breath  you are drained                                 │
+               │ Hinder a foe                                                      │
+               │   c  Intimidate   at a place you see                              │
+               │ Heal                                                              │
                │   d  Vigour                                                       │
-               │ Skills                                                            │
-               │   e  Intimidate   at a place you see                              │
-               │   f  Forage       not usable here                                 │
-               │   g  Salvage      on something you carry                          │
+               │ Make and mend                                                     │
+               │   e  Salvage      on something you carry                          │
                │                                                                   │
                │ Rush a foe you see along the straight way and strike it as you    │
                │ come (an ability): a point of stamina, and 1, 2, 3… for the paces │
                │ in turn. Nobody you pass gets a blow in.                          │
                │                                                                   │
                │                                                                   │
-               │ a-g or Enter use   Esc close                                      │
+               │ a-e or Enter use   Esc close                                      │
                └───────────────────────────────────────────────────────────────────┘

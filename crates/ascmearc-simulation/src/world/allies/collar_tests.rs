@@ -2,7 +2,7 @@
 //! one on the floor, the refusals, the amulet's magic on the beast, the pile on its death, what
 //! the player is shown, and a save and a replay.
 
-use crate::ability::{Ability, OwnAbility, Unavailable};
+use crate::ability::{Ability, OwnAbility};
 use crate::action::Action;
 use crate::geom::{Dir, Pos};
 use crate::magic::{Affix, Magic, Rarity};
@@ -363,9 +363,9 @@ fn the_menu_and_the_dumps_show_it() {
     let row = |w: &World| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == Ability::Give)
-            .expect("Give is listed")
+            .map(|a| a.unavailable)
     };
-    assert_eq!(row(&w).unavailable, None);
+    assert_eq!(row(&w), Some(None));
     let layers = crate::dump::parse_layers("companion").unwrap();
     assert!(!crate::dump::ascii(&w, &layers).contains("wearing"));
     assert!(crate::dump::json(&w, &[], false)["companion"]["wears"].is_null());
@@ -386,10 +386,10 @@ fn the_menu_and_the_dumps_show_it() {
             .any(|g| g.stack.object == BUILTIN.object_id("jade_amulet").unwrap()),
         "look mode's gear sees it"
     );
-    // Out of reach: listed, greyed out.
+    // Out of reach: not listed.
     (w.edit_actor(id).expect("the beast").ally())
         .expect("an ally")
         .retinue = true;
     run(&mut w, "wait");
-    assert_eq!(row(&w).unavailable, Some(Unavailable::NotBeside));
+    assert_eq!(row(&w), None);
 }

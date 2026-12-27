@@ -7,23 +7,21 @@ expression: shown
 
 
 
+
                 ┌─ Abilities ──────────────────────────────────────────────────────┐
                 │                                                                  │
-                │ Birth sign                                                       │
+                │ Strike                                                           │
                 │   a  Blaze       you are burnt out                               │
-                │ Faith                                                            │
-                │   b  Pray        you have no god yet                             │
-                │ Talents                                                          │
-                │ > c  Charge      1 stamina + 1, 2, 3… a pace, at a place you see │
-                │ Skills                                                           │
-                │   d  Intimidate  at a place you see                              │
-                │   e  Forage      not usable here                                 │
-                │   f  Salvage     on something you carry                          │
+                │ > b  Charge      1 stamina + 1, 2, 3… a pace, at a place you see │
+                │ Hinder a foe                                                     │
+                │   c  Intimidate  at a place you see                              │
+                │ Make and mend                                                    │
+                │   d  Salvage     on something you carry                          │
                 │                                                                  │
                 │ Rush a foe you see along the straight way and strike it as you   │
                 │ come (an ability): a point of stamina, and 1, 2, 3… for the      │
                 │ paces in turn. Nobody you pass gets a blow in.                   │
                 │                                                                  │
                 │                                                                  │
-                │ a-f or Enter use   Esc close                                     │
+                │ a-d or Enter use   Esc close                                     │
                 └──────────────────────────────────────────────────────────────────┘
