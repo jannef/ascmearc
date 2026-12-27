@@ -152,6 +152,7 @@ def main():
     parser.add_argument("--guard", action="store_true", help="sings under the guard while it learns, and its standing noises end at 2 (`free`)")
     parser.add_argument("--hold", type=pathlib.Path, help="a file of groups of takes to leave unlearned, to judge on")
     parser.add_argument("--within", type=float, default=0, help="the weight of a cost on outputs past their everyday range: at the ceiling they have no slope to come back by, and a sound bursts (`free`)")
+    parser.add_argument("--own", type=float, default=1.0, help="how much of the two draws' own distance counts: a little under 1 brings a runaway draw back (`hybrid.distance`)")
     parser.add_argument("--chance", type=int, default=0, help="noises among the controls, to make life of")
     parser.add_argument("--told", action="store_true", help="the inputs after the vowels too, from material that has them (`again.py`)")
     parser.add_argument("--high", type=float, default=1.0, help="excerpts of notes from G5 up come so many times as often")
@@ -231,13 +232,13 @@ def main():
             (ours, breath), (other, breath2) = voice(*given, twice=True, apart=gaps.shares(here, hybrid.SIZES[a.kind]))
         else:
             ours, other = voice(*given, twice=True)
-        loss = near = hybrid.distance(ours, real, other, windows)
+        loss = near = hybrid.distance(ours, real, other, windows, own=a.own)
         if a.movement:
-            course_of = hybrid.movement(ours, real, other)
+            course_of = hybrid.movement(ours, real, other, a.own)
             loss = loss + a.movement * course_of
             total[2] += float(course_of)
         if a.noise and here.any():
-            only = gaps.apart(breath, real, breath2, given[0], here)
+            only = gaps.apart(breath, real, breath2, given[0], here, a.own)
             loss = loss + a.noise * here.float().mean() * only
             total[1] += float(only)
         if a.raised:

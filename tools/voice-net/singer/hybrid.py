@@ -437,20 +437,23 @@ def moves(x, count=20, lags=(5, 10, 20, 40, 80)):
     return [bands[..., lag:] - bands[..., :-lag] for lag in lags]
 
 
-def movement(ours, real, other):
-    """The energy distance of the movement alone. `distance` hears every moment by itself: to it a voice that is
+def movement(ours, real, other, own=1.0):
+    """The energy distance of the movement alone; `own` as in `distance`. `distance` hears every moment by itself: to it a voice that is
     different and one that keeps changing are the same, if they are as far off at each moment."""
     a, b, c = moves(ours), moves(real), moves(other)
     apart = lambda x, y: sum((p - q).abs().mean() for p, q in zip(x, y)) / len(x)
-    return apart(a, b) + apart(c, b) - apart(a, c)
+    return apart(a, b) + apart(c, b) - own * apart(a, c)
 
 
-def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096)):
+def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096), own=1.0):
     """The multi-resolution spectral distance: the logarithms' and the plain one.
 
     Alone it is least with 4 to 8 dB too little breath, for no two draws of a noise lie on each other. With
     `other`, the same voice by another draw, it is the energy distance (Gritsenko et al. 2020): both draws' to
-    the recording, less their own from each other. That is least at the right breath."""
+    the recording, less their own from each other. That is least at the right breath.
+
+    Counted whole, their own distance lets one draw run off unpunished: it cancels what the draw loses to the recording. `own`, a little
+    under 1, brings it back (README.md, "Why nothing brings a runaway back"; so do weather's ensembles, Lang et al. 2024, arXiv 2412.15832)."""
     total = 0
     for size in sizes:
         w = torch.hann_window(size, device=real.device)
@@ -464,5 +467,5 @@ def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096)):
             far = ((x - y).square().sum((1, 2)) + 1e-8).sqrt() / whole
             return (torch.log(x + 1e-4) - torch.log(y + 1e-4)).abs().mean() + far.mean()
 
-        total = total + (apart(a, b) if c is None else apart(a, b) + apart(c, b) - apart(a, c))
+        total = total + (apart(a, b) if c is None else apart(a, b) + apart(c, b) - own * apart(a, c))
     return total / len(sizes)

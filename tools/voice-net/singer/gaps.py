@@ -83,8 +83,8 @@ def between(x, at, pitch):
     return 0.5 * torch.log(sums[:, :-1] / many[:, :-1].clamp(min=1) + 1e-6), many[:, :-1] >= 4
 
 
-def apart(ours, real, other, f0, here):
-    """The energy distance between the noises of two draws of ours and the real one: least where all three are alike. All [B, samples]."""
+def apart(ours, real, other, f0, here, own=1.0):
+    """The energy distance between the noises of two draws of ours and the real one: least where all three are alike. All [B, samples]; `own` as in `hybrid.distance`."""
     total, count = 0, 0
     for a, b, c, f, h in zip(ours, real, other, f0, here):
         with torch.no_grad():
@@ -94,6 +94,6 @@ def apart(ours, real, other, f0, here):
         a, c = (checkpoint(between, x, at, pitch, use_reentrant=False)[0] for x in (a, c))  # its many numbers are made again on the way back, not kept
         with torch.no_grad():
             b, some = between(b, at, pitch)
-        total = total + (((a - b).abs() + (c - b).abs() - (a - c).abs()) * some).sum()
+        total = total + (((a - b).abs() + (c - b).abs() - own * (a - c).abs()) * some).sum()
         count = count + int(some.sum())
     return total / max(count, 1)
