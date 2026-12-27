@@ -233,7 +233,8 @@ orchestra alone; the four who sing are in `sung/rheingold_gold.abc`.
 **Ours:** the tempo values, and the loop's turn with its rest.
 
 **Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
-against the typed pages by `--against`. Not yet read by a second. The places the print leaves in doubt are in the
+against the typed pages by `--against`; then 12 of the 32 pages **read by a second**, who found no wrong note, and
+"più f" too soft after a crescendo (175, 176), put right. The places the print leaves in doubt are in the
 file's header.
 
 **Conventions,** besides Alberich's: the violins' eight parts at the beginning, by desks, are `V1a`-`V1d` and
