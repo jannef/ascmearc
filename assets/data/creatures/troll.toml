@@ -43,3 +43,20 @@ verb = "rakes"
 to_hit = 2
 threat = 24
 crit = 3
+# A troll older than the caves it sleeps in, slow of wit as any, and hard as its hill. In no
+# dungeon's population yet.
+[[creature.rank]]
+id = "elder"
+level = 42
+fg = "#507a6a"
+weight = 700000
+to_hit = 5
+speed = 1050
+footsteps = 190
+loot = 13
+protection = 4
+stats = { intelligence = 11, presence = 8 }
+on_hit = [
+    { status = "bleeding", chance = 20, severity = 2 },
+    { status = "staggered", chance = 15, severity = 1 },
+]

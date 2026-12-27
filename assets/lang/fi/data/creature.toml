@@ -1089,13 +1089,6 @@ verb = { text = "sinkoaa", of = "29f535" }
 [elder_nosferatu]
 first_sight = { text = "Muinainen nosferatu. Se on ravinnut itseään vuosisatoja, eikä ole kylläinen.", of = "9ccd0e" }
 
-[elder_troll.attack.0]
-verb = { text = "raastaa", of = "fcd7fc" }
-you = { text = "raastat", of = "a8548e" }
-
-[elder_troll.on_eat]
-message = { text = "Sinua vanhempaa, ja sitkeämpää.", of = "617f81" }
-
 [elder_wraith]
 first_sight = { text = "Haamuruhtinas. Haudan kylmyys kulkee sen rinnalla.", of = "083146" }
 

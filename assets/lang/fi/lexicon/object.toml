@@ -121,7 +121,7 @@ dwarven_miser_corpse = { word = "kääpiösaiturin ruumis/41", forms = { materia
 elder_ghast_corpse = { word = "kalmonsyöjäkuninkaan raato/1*F", forms = { material = "lihainen" } }
 elder_mummy_priest_corpse = { word = "muumiokuninkaan raato/1*F", forms = { material = "lihainen" } }
 elder_nosferatu_corpse = { word = "muinaisen nosferatun raato/1*F", forms = { material = "lihainen" } }
-elder_troll_corpse = { word = "vanhan peikon ruumis/41", forms = { material = "lihainen" } }
+elder_troll_corpse = { word = "muinaisen peikon ruumis/41", forms = { material = "lihainen" } }
 eldest_vampire_corpse = { word = "ikivanhan vampyyrin raato/1*F", forms = { material = "lihainen" } }
 elixir_of_grace = { word = "ketteryys|eliksiiri/5", forms = { material = "lasinen" } }
 elixir_of_might = { word = "voima|eliksiiri/5", forms = { material = "lasinen" } }
