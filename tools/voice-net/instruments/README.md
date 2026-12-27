@@ -945,3 +945,25 @@ Everything else as `strings-noise-1` (`--noise 3 --slowed 48`, seed 1), so that 
 
 *Whether the cellos and basses get the calm in the game* (2026-12-27, the coordinator leaves it to the measurements; written before they are read side by side, though the tremble was known: cello 2.0 cents with it, 2.9 without, real 0.8; bass 1.3, 1.9, 0.5). `strings-1`, the plays of the noise run, four draws, with the calm against without it, learned and kept takes.
 It is taken if the tremble is nearer the recordings' (it is) and nothing else lies farther off than that run's conditions let a new network: attack's hiss and held middle 0.5 dB, middle rise 20 ms, starts in the cello's music 4 ms, held noise 1 dB in any stretch of keys, colour in time of a kept take 0.15 dB. Both instruments must hold, for it is one rule on top of the network; if one fails, neither has it.
+
+*The answer*: **neither has it**, the basses fail. Four draws each, with the calm for without it:
+
+| | cello learned | cello kept | bass learned | bass kept |
+|---|---|---|---|---|
+| attack's hiss, held middle, dB off | 1.1 for 1.0, 0.9 as before | 1.7, 0.7 as before | 0.0, -1.0 as before | 1.2 for 1.0, 0.1 for -0.2 |
+| held noise by keys, dB too much, worst change | 56 to 67: -0.3 for 0.0 | 56 to 67: -1.6 for -1.4 | 56 to 67: -5.0 for -4.0 | 56 to 67: **-4.3 for -3.0** |
+| colour in time, dB | up to 0.07 nearer | 0.03 to 0.05 nearer | up to 0.02 nearer | 0.03 nearer |
+
+Starts and rise hold. The miss is 1.3 dB where 1 was allowed, on twelve notes: the basses' noise up there is too weak already and the calm takes more of it. The cellos alone would have passed; the rule was one for both.
+
+*The low violas' noise* (2026-12-27; the network at the violist's own place against the recording, the three takes of the lowest string, keys 48 to 54, the notes found by the takes' own pitch; learned takes). dB under the partials of the same band, 0.2 to 1.2 kHz and 1.2 to 3:
+
+| | loud | middle | soft |
+|---|---|---|---|
+| recording | 37, 22 | 38, 23 | 29, 14 |
+| network | 30, 20 | 29, 19 | 23, 11 |
+| without its breath | 31, 21 | 32, 22 | 32, 21 |
+| its tone's filters calmed | 33, 25 | 31, 21 | 23, 12 |
+| both | 37, 31 | 41, 32 | 41, 32 |
+
+So it is **too much**, by 6 to 9 dB and 2 to 4. In loud notes most of it is the tone's own unrest from frame to frame, in soft ones the breath. It is not the violas': the cellist's low notes have 4 to 8 dB too much in the lower band in the same keys. Nothing was changed for it.
