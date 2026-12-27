@@ -142,13 +142,14 @@ before." [Bands](#bands) are another matter: they turn up elsewhere.
 ## Bands
 
 Some parties live by raiding, and you meet them again and again: the footpads on the road, the
-footpads in the woods, and the orc raiders in Burnadenu. The tables below mark each of them "a
-band". There is one band of each sort at a time. Wherever you meet that sort next, on the map or
-on the land, it is the same band, with the same people in it.
+footpads in the woods, the orc raiders in Burnadenu, and your [rivals](#rivals) for the ring. The
+tables below mark each of them "a band". There is one band of each sort at a time. Wherever you
+meet that sort next, on the map or on the land, it is the same band, with the same people in it.
 
-- **It keeps up with you.** As it comes, its strongest member fights at your
-  [level](experience.md), and the others rise by as many levels. If you have met the band before,
-  its strongest is two levels above you. Nobody in it ever gets weaker. A level gives them
+- **It keeps up with you.** As it comes, the strongest sort in it fights at your
+  [level](experience.md), and the others rise by as many levels, also when the strongest are dead.
+  If you have met the band before, all of them are two levels higher. Nobody in it ever gets weaker,
+  or is below the level its sort has in the [list of creatures](creatures.md). A level gives them
   what it gives [any creature that rises](experience.md#how-creatures-rise), and footpads and wargs
   learn [talents](talents.md) from their [callings](creature-bodies.md#callings) as they do.
 - **What counts as meeting them.** You have met if you fought, or if you saw them while they knew
@@ -158,9 +159,32 @@ on the land, it is the same band, with the same people in it.
 - **The dead stay dead.** For each week since you last met, one new member joins, until the band is
   as large as the tables say it can be. They bring gear of the band's level. The others keep what
   they carry. One that follows you, charmed or tamed, counts as lost.
-- **Wounds heal** once a day has passed.
-- **Wipe it out,** and nobody takes its place for four days. The road or wood is that much quieter.
-  Then another band comes, one that has never met you.
+- **They stay away for a while.** For four days after you last met, you do not meet them again. By
+  then their wounds have healed.
+- **Wipe them out,** and nobody takes their place for four days either. Then another band comes, one
+  that has never met you.
+
+## Rivals
+
+You are not the only one after the ring. Now and then you meet a band of three or four other
+adventurers on the roads and in the open land of the vale: a
+[fighter](creatures.md#creature-rival-fighter), who leads them, a
+[mage](creatures.md#creature-rival-mage), a [thief](creatures.md#creature-rival-thief), and
+sometimes an [archer](creatures.md#creature-rival-archer). They are the rarest of the
+[bands](#bands), and follow the same rules.
+
+- **They attack on sight.** You cannot talk your way past them, and the Friþwebbe's peace does not
+  hold them.
+- **One of them shouts** as you first see each other, each time they come: "The ring is mine!" Once
+  they know you, they have other things to say.
+- **They leave you your first days.** You meet none of them until five days have passed.
+- **They are as good as you are.** The fighter is of your [level](experience.md), or two levels above
+  it once you have met, but never below level 3. The others are one level below the fighter. They
+  learn [talents](talents.md) from their [callings](creature-bodies.md#callings) as they rise.
+- **They are dangerous.** In a plain fight to the death, a lone warrior from level 10 on wins about
+  every other time, and less often once they know you. At a lower level, with the gear you began
+  with, you hardly ever win: slip away from them. The mage's sparks never miss: go for the mage
+  first, drink, run, or bring friends.
 
 ## Where the fight happens
 
