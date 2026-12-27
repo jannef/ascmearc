@@ -251,6 +251,13 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         self.more()
     }
 
+    /// The frames at the device's rate until the next scene begins ([`Scenes`](crate::Scenes)); `None` for a piece that
+    /// is no scene.
+    pub fn left(&self) -> Option<u64> {
+        let left = (self.timed.leads_on()?).saturating_sub(self.cursor.position());
+        Some(left * u64::from(self.timed.rate_divisor()) + u64::from(self.copies))
+    }
+
     fn more(&self) -> bool {
         let tail = self.hall.as_ref().map_or(0, |&(_, tail)| tail);
         let sings = self.chorus.as_ref().is_some_and(Chorus::sounds);

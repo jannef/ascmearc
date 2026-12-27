@@ -425,6 +425,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
             (a + 1) << 32,
         ),
         looped: Some(Looped {
+            to: None,
             from: 0,
             rest: (1, 1 << 48),
         }),
@@ -467,6 +468,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
         PackedPiece::read(&p.write()).is_err()
     };
     assert!(refused(&|p| p.looped = Some(Looped {
+        to: None,
         from: 0,
         rest: (1, 1 << 47)
     })));

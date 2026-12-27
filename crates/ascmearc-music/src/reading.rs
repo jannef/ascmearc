@@ -201,9 +201,10 @@ impl Reading {
             Phase::Loop => {
                 p.looped = match input.u8()? {
                     0 => None,
-                    1 => Some(Looped {
+                    kind @ (1 | 2) => Some(Looped {
                         from: input.u64()?,
                         rest: (input.i64()?, input.i64()?),
+                        to: if kind == 2 { Some(input.u64()?) } else { None },
                     }),
                     other => return Err(Error::damaged(format!("a loop flag of {other}"))),
                 };

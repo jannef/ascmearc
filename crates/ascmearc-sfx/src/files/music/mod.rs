@@ -46,11 +46,13 @@ pub struct MusicPiece {
     /// The files' stem: `rheingold_vorspiel` for `music/rheingold_vorspiel.abc` and `.toml`; a
     /// programme's, its pieces' with `+` between them.
     pub id: String,
-    /// The piece packed: its score, its patches, and the numbers it is timed and played with.
+    /// The piece packed: its score, its patches, and the numbers it is timed and played with. A programme's
+    /// scenes, bound ([`ascmearc_music::bind`]).
     pub packed: Arc<[u8]>,
     /// The same with its networks' voices, if it has any: in `packed` their patches play them.
     pub sung: Option<Arc<[u8]>>,
-    /// Bytes of its timed score at any rate (`ascmearc_music::timed_size`), the larger of the two.
+    /// Bytes of its timed score at any rate (`ascmearc_music::timed_size`), the larger of the two. Of a
+    /// programme two scenes are held at once: this and its peak are of the two that have most.
     pub timed_size: usize,
     /// The most notes that ever sound at once, tails and the loop's turn counted (design §9.4).
     pub peak: u32,
