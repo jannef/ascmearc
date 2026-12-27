@@ -1078,3 +1078,17 @@ The whole band beside the players, off by at most 1.0 dB in the first 80 ms for 
 
 *The oboe's sound on corrected labels* (19:33): **passes, but is no better,** so the one in use stays. New and in use: all 4.29 and 4.30 dB, starts 0.27 and 0.24, movement 0.23 and 0.24; the English horn 4.17 and 4.30, 0.22 and 0.18, 0.19 and 0.26. One thing speaks for it: the oboe itself is as calm without the calming (0.22; in use 0.35), only the English horn needs it (0.26 for 0.19). Worth remembering for the English horn and when the calming is to go.
 So of the three on corrected labels one goes in, the bassoon's.
+
+*The horn's lowest partials* (20:01; the coordinator found them missing in the game). The network in use gives the first partial 27 to 46 dB under the strongest at keys 34 to 39, where a player recorded over the full range has 17 to 20; from 40 to 44 it is within 1 to 6 dB (`partials.py`). **The lessons are at fault:** of one player nearly nothing under 130 Hz was recorded (first partial 71 dB down at 60 to 80 Hz, 52 at 80 to 100; the other 19 and 17), and that player has most of the low notes. The muted horn the same, 35 dB down at 100 to 130 Hz.
+And some labels were read too low by a twelfth or an octave: only every third or second partial sounds in those notes. `octave.py` looked for the octave alone.
+
+The horn's teaching, begun 19:33, was stopped after 13 minutes for this. Its lessons now:
+- without those two players' notes under key 48 (`nolow.py`; 128 s, the rest of their notes stay), so the lowest notes rest on one player, some two to seven seconds a key;
+- 35 s of labels put right (`relabel.py`). Four loud notes of under a second, slipped in a quarter of their length or less, were left as they were.
+
+It is taught behind the trombone, by the bars above and one more, **the partials' balance**, written before its first step: keys 34 to 46 one by one, soft and louder half, the first and the second partial within 6 dB of the full-range player's; and no key's first partial over 6 dB under both its neighbours'. `last.py`'s judging holds it against recordings that are partly low-cut themselves; where that decides, it is told.
+
+**Before anything is taught, from now on:** `lowcut.py` (whose low end is missing) and `slips.py` (labels an octave or a twelfth too low) over the lessons. Once over all in use:
+- *missing low end:* only that horn, the muted horn, and one bassoon player under 60 Hz (key 34 alone; the network gives 20 dB there, so nothing is lost). Low strings, violins, the other winds and brass, and the singers have none; what falls there falls for every player of the kind;
+- *labels:* trombone and bassoon none; trumpet 48 s of 6,572, tuba 29 s of 2,435, the horn as above. The trumpet's and tuba's networks sound at the octave asked all the same (odd partials beside even ones, every key from 60 to 80 and 28 to 52), so they stay; the labels are put right before they are taught again.
+The strings' and singers' labels were not looked at by this.
