@@ -241,6 +241,58 @@ gain = 2.0
 gm = 46
 
 [[score.voice]]
+id = "V1a"
+players = 4
+pan = -0.65
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V1b"
+players = 4
+pan = -0.6
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V1c"
+players = 4
+pan = -0.7
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V1d"
+players = 4
+pan = -0.55
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V2a"
+players = 4
+pan = -0.35
+gm = 40
+
+[[score.voice]]
+id = "V2b"
+players = 4
+pan = -0.3
+gm = 40
+
+[[score.voice]]
+id = "V2c"
+players = 4
+pan = -0.4
+gm = 40
+
+[[score.voice]]
+id = "V2d"
+players = 4
+pan = -0.25
+gm = 40
+
+[[score.voice]]
 id = "Vl1a"
 players = 8
 pan = -0.65
@@ -255,20 +307,6 @@ gain = 1.0
 gm = 40
 
 [[score.voice]]
-id = "Vl1c"
-players = 4
-pan = -0.7
-gain = 1.0
-gm = 40
-
-[[score.voice]]
-id = "Vl1d"
-players = 4
-pan = -0.55
-gain = 1.0
-gm = 40
-
-[[score.voice]]
 id = "Vl2a"
 players = 8
 pan = -0.35
@@ -278,18 +316,6 @@ gm = 40
 id = "Vl2b"
 players = 8
 pan = -0.3
-gm = 40
-
-[[score.voice]]
-id = "Vl2c"
-players = 4
-pan = -0.4
-gm = 40
-
-[[score.voice]]
-id = "Vl2d"
-players = 4
-pan = -0.25
 gm = 40
 
 [[score.voice]]
@@ -328,15 +354,34 @@ pan = 0.42
 gm = 42
 
 [[score.voice]]
+id = "Vc1"
+players = 6
+pan = 0.38
+gm = 42
+
+[[score.voice]]
+id = "Vc2"
+players = 6
+pan = 0.46
+gm = 42
+
+[[score.voice]]
 id = "Vcp"
 pan = 0.42
 gain = -1.0
 gm = 45
 
 [[score.voice]]
-id = "CB"
-players = 8
-pan = 0.65
+id = "CB1"
+players = 4
+pan = 0.6
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 4
+pan = 0.7
 gain = -2.0
 gm = 43
 
@@ -490,6 +535,38 @@ id = "Hrp"
 patch = "harp"
 
 [[play.voice]]
+id = "V1a"
+patch = "violins"
+
+[[play.voice]]
+id = "V1b"
+patch = "violins"
+
+[[play.voice]]
+id = "V1c"
+patch = "violins"
+
+[[play.voice]]
+id = "V1d"
+patch = "violins"
+
+[[play.voice]]
+id = "V2a"
+patch = "violins"
+
+[[play.voice]]
+id = "V2b"
+patch = "violins"
+
+[[play.voice]]
+id = "V2c"
+patch = "violins"
+
+[[play.voice]]
+id = "V2d"
+patch = "violins"
+
+[[play.voice]]
 id = "Vl1a"
 patch = "violins"
 
@@ -498,27 +575,11 @@ id = "Vl1b"
 patch = "violins"
 
 [[play.voice]]
-id = "Vl1c"
-patch = "violins"
-
-[[play.voice]]
-id = "Vl1d"
-patch = "violins"
-
-[[play.voice]]
 id = "Vl2a"
 patch = "violins"
 
 [[play.voice]]
 id = "Vl2b"
-patch = "violins"
-
-[[play.voice]]
-id = "Vl2c"
-patch = "violins"
-
-[[play.voice]]
-id = "Vl2d"
 patch = "violins"
 
 [[play.voice]]
@@ -546,11 +607,23 @@ id = "Vc"
 patch = "cellos"
 
 [[play.voice]]
+id = "Vc1"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc2"
+patch = "cellos"
+
+[[play.voice]]
 id = "Vcp"
 patch = "pizzicato_low"
 
 [[play.voice]]
-id = "CB"
+id = "CB1"
+patch = "basses"
+
+[[play.voice]]
+id = "CB2"
 patch = "basses"
 
 [[play.voice]]

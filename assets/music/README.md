@@ -224,7 +224,7 @@ lower), and tempo; it loops whole. The seam from theirs is in `seams.toml`.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the gold wakes in the first sun, the Rhinemaidens
 praise it and give its secret away, and Alberich forswears love and tears it from the rock; straight on from
-`rheingold_alberich.abc`, to the bar where the flood falls into the deep. 200 bars, 52 voices, ten minutes. The
+`rheingold_alberich.abc`, to the bar where the flood falls into the deep. 200 bars, 59 voices, ten minutes. The
 orchestra alone; the four who sing are in `sung/rheingold_gold.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 46 to 77: Bayerische Staatsbibliothek,
@@ -236,8 +236,8 @@ orchestra alone; the four who sing are in `sung/rheingold_gold.abc`.
 against the typed pages by `--against`. Not yet read by a second. The places the print leaves in doubt are in the
 file's header.
 
-**Conventions,** besides Alberich's: the violins' eight parts at the beginning, by desks, are `Vl1a`-`Vl1d` and
-`Vl2a`-`Vl2d`; from bar 27 a section's halves are `Vl1a` and `Vl1b`, `Vl2a` and `Vl2b`. A drum's roll is `PkR`.
+**Conventions,** besides Alberich's: the violins' eight parts at the beginning, by desks, are `V1a`-`V1d` and
+`V2a`-`V2d`; from bar 27 a section's halves are `Vl1a` and `Vl1b`, `Vl2a` and `Vl2b`. A drum's roll is `PkR`.
 
 **Performance.** `rheingold_gold.toml`: the seats and levels of the scene before; it loops whole. The seam from
 Alberich's scene is in `seams.toml`: oboe 1, English horn, clarinet 1 and the bass trumpet hold their notes over it.
