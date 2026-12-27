@@ -89,8 +89,8 @@ are in the same list. See [Food and corpses](food.md).
 
 `a` opens the [abilities menu](abilities.md#the-abilities-menu): everything you can do because of
 who you are. That includes [throwing your voice](hearing.md#throwing-your-voice), [disarming a trap](traps.md#disarming-traps), the other
-[skills](skills.md) you use as actions, and racial and class abilities. They are grouped by where
-each comes from and lettered like a list of items.
+[skills](skills.md) you use as actions, and racial and class abilities. They stand under what
+each is good for and are lettered like a list of items.
 
 Choose one by its letter, or press `Enter` on the `>` row. One you cannot use now is greyed out,
 with the reason. The ability then asks for what it needs, such as a direction or a place to aim

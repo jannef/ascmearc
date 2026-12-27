@@ -1,5 +1,5 @@
 //! Praying at an old altar, the dead gods' gamble (the design's §7.3): [`Action::Pray`] on or
-//! beside one, the Faith group's Pray (`world/faith/altar.rs` sends it here for an old altar to
+//! beside one, the Pray ability (`world/faith/altar.rs` sends it here for an old altar to
 //! anyone whose faith is not of its side; anywhere else it is the prayer). Open to everyone, a
 //! faith or none.
 //!

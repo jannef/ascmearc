@@ -5,19 +5,18 @@ expression: shown
  You are bleeding.
  You feel sick.
 
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
+                    │ Hinder a foe                                             │
                     │ > a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │   b  Pray               you have no god yet              │
-                    │ Spells                                                   │
+                    │ Heal                                                     │
+                    │   b  Heal               on yourself or an ally           │
                     │   c  Mend VS            1d4 healed, 3 mana, aimed        │
-                    │ Skills                                                   │
-                    │   d  Decipher           no unknown scroll                │
-                    │   e  Heal               on yourself or an ally           │
-                    │   f  Scribe             a scroll of a spell you know     │
-                    │   g  Salvage            on something you carry           │
+                    │ Make and mend                                            │
+                    │   d  Salvage            on something you carry           │
+                    │   e  Scribe             a scroll of a spell you know     │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -26,5 +25,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-g or Enter use   Esc close                             │
+                    │ a-e or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

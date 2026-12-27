@@ -177,7 +177,7 @@ The two spells work as any spell you know. You cast them from the
 [abilities menu](abilities.md#the-abilities-menu) and pay their [mana](mana.md#spending-it) in full,
 and they grow as any spell does ([How well you know a spell](learning-spells.md#how-well-you-know-a-spell)).
 
-Invisibility is in the menu's Racial group. It takes no time and no mana, but it is heard, as a
+Invisibility is in the menu too. It takes no time and no mana, but it is heard, as a
 chant is. You are [Invisible](status-list.md#status-invisible) for two minutes: no creature that
 needs eyes sees you, though they still hear you. Then you cannot fade again for five minutes from
 the moment you faded, and the status bar shows `Invisibility spent` while you wait. While you are

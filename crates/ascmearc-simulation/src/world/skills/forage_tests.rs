@@ -125,19 +125,13 @@ fn only_those_trained_in_survival_may_forage() {
     );
     trained(&mut w, "survival", Some(0));
     assert_eq!(forage_in_menu(&w), Some(None), "trained at 0: listed");
-    let survival = w.content().skill_id("survival").expect("Survival");
-    assert!(
-        !(w.perception().abilities().iter())
-            .any(|a| matches!(a.ability, Ability::Skill(id) if id == survival)),
-        "Survival is listed as its use, not as a skill"
-    );
 }
 
 #[test]
 fn foraging_is_refused_out_of_the_wild() {
     let mut w = scene("####\n#@.#\n####").world();
     trained(&mut w, "survival", Some(20));
-    assert_eq!(forage_in_menu(&w), Some(Some(Unavailable::NotHere)));
+    assert_eq!(forage_in_menu(&w), None);
     refuses(&mut w, "forage", "There is nothing to forage here.");
 }
 

@@ -4,6 +4,10 @@
 of = "c8f3e3"
 text = "{keys:bare} valitse"
 
+[fires_by_itself]
+of = "772347"
+text = "laukeaa itsestään"
+
 [in_use]
 of = "be4492"
 text = "käytössä"

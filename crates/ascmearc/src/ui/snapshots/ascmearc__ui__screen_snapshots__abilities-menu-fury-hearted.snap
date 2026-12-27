@@ -6,25 +6,23 @@ expression: shown
  Something hot and red wakes behind your eyes. You are Kinbane.
 
 
+
             ┌─ Abilities ─────────────────────────────────────────────────────────────┐
             │                                                                         │
-            │ Birth sign                                                              │
-            │ > a  Transfixing stare  at a place you see                              │
-            │ Profane                                                                 │
-            │   b  Rage                                                               │
-            │ Faith                                                                   │
-            │   c  Pray               you have no god yet                             │
-            │ Talents                                                                 │
-            │   d  Charge             1 stamina + 1, 2, 3… a pace, at a place you see │
-            │ Skills                                                                  │
-            │   e  Heal               nothing to treat                                │
-            │   f  Intimidate         at a place you see                              │
-            │   g  Salvage            on something you carry                          │
+            │ Strike                                                                  │
+            │ > a  Charge             1 stamina + 1, 2, 3… a pace, at a place you see │
+            │ Hinder a foe                                                            │
+            │   b  Intimidate         at a place you see                              │
+            │   c  Transfixing stare  at a place you see                              │
+            │ Ready yourself                                                          │
+            │   d  Rage                                                               │
+            │ Make and mend                                                           │
+            │   e  Salvage            on something you carry                          │
             │                                                                         │
-            │ The basilisk's stare: a foe nearby that sees you slows to a crawl a     │
-            │ moment; your eyes then rest two hours.                                  │
+            │ Rush a foe you see along the straight way and strike it as you come (an │
+            │ ability): a point of stamina, and 1, 2, 3… for the paces in turn.       │
+            │ Nobody you pass gets a blow in.                                         │
             │                                                                         │
             │                                                                         │
-            │                                                                         │
-            │ a-g or Enter use   Esc close                                            │
+            │ a-e or Enter use   Esc close                                            │
             └─────────────────────────────────────────────────────────────────────────┘

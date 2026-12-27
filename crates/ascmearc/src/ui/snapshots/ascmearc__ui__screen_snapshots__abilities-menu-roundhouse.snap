@@ -5,21 +5,18 @@ expression: shown
  You learn Inner calm.
  You learn Hardy.
 
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
-                    │   a  Transfixing stare  at a place you see               │
-                    │ Class                                                    │
-                    │ > b  Roundhouse                                          │
-                    │   c  Stunning strike    no foe within reach              │
-                    │   d  Step of the wind                                    │
-                    │ Faith                                                    │
-                    │   e  Pray               you have no god yet              │
-                    │ Skills                                                   │
-                    │   f  Decipher           no unknown scroll                │
-                    │   g  Heal               nothing to treat                 │
-                    │   h  Forage             not usable here                  │
-                    │   i  Salvage            on something you carry           │
+                    │ Strike                                                   │
+                    │ > a  Roundhouse                                          │
+                    │ Hinder a foe                                             │
+                    │   b  Transfixing stare  at a place you see               │
+                    │ Ready yourself                                           │
+                    │   c  Step of the wind                                    │
+                    │ Make and mend                                            │
+                    │   d  Salvage            on something you carry           │
                     │                                                          │
                     │ A spinning kick (an ability) for two stamina and the     │
                     │ time of one kick: every foe beside you takes a kick.     │
@@ -27,5 +24,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-i or Enter use   Esc close                             │
+                    │ a-d or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -3,7 +3,7 @@
 //! trade of hit points for mana, and spending mana as the `cast` use that trains Willpower.
 
 use super::talent::Due;
-use crate::ability::{Ability, Source};
+use crate::ability::Ability;
 use crate::character::CharacterSpec;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
@@ -184,10 +184,7 @@ fn blood_magic_trades_hit_points_for_mana() {
 
     take(&mut w, "blood_magic");
     let own = listed(&w).expect("listed");
-    assert_eq!(
-        (own.ability.source(), own.unavailable),
-        (Source::Talent, None)
-    );
+    assert_eq!(own.unavailable, None);
     let max = w.state.player().max_mana();
     w.player_mut().hp = 20;
     w.player_mut().mana = max - 5;

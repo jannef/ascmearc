@@ -88,7 +88,7 @@ fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
     let layer = crate::dump::parse_layers("abilities").expect("layer")[0];
     let rows = crate::dump::layer_rows(&w, layer);
     assert!(
-        rows.contains(&"Merchant's eye (skill): an item you carry".to_string()),
+        rows.contains(&"Merchant's eye (explore): an item you carry".to_string()),
         "{rows:?}"
     );
     let on = ring(&mut w);

@@ -6,7 +6,7 @@
 //! cells), Herbalism is marked, and replays verify.
 
 use super::gather::herbs_found;
-use crate::ability::{Ability, Source, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::content::Herb;
 use crate::dice::Dice;
 use crate::object::Stack;
@@ -58,7 +58,7 @@ fn world(depth: u8, kobold: bool, two: bool) -> World {
 fn here(w: &World) -> Vec<Ability> {
     (w.perception().abilities().into_iter())
         .map(|a| a.ability)
-        .filter(|a| a.source() == Source::Place)
+        .filter(|&a| a == Ability::Gather)
         .collect()
 }
 

@@ -235,7 +235,7 @@ fn the_dumps_and_the_scribe_list_say_it() {
     let w = world();
     let rows = layer_rows(&w, abilities);
     assert!(
-        rows.contains(&"Scribe (skill): a spell you know".to_string()),
+        rows.contains(&"Scribe (craft): a spell you know".to_string()),
         "{rows:?}"
     );
     let view = w.perception();

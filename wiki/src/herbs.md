@@ -13,7 +13,7 @@ of the druid's spells use up herbs as they are cast, any kinds, your biggest sta
 
 The glowing fungus (a green `"` that sheds its own light) grows in the caves of the dungeons and
 in some places made by hand. Stand beside it, open the abilities menu (`a`), and choose
-**[Gather](abilities.md#ability-gather)** under *Here*. With fungus on one side of you, you
+**[Gather](abilities.md#ability-gather)** under *Explore*. With fungus on one side of you, you
 gather from it at once; with fungus on several sides, you are asked which way.
 
 Only those trained in [Herbalism](skills.md#skill-herbalism) can gather. Without it, Gather

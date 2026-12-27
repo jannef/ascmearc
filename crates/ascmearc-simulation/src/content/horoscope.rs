@@ -644,7 +644,7 @@ mod tests {
 }
 
 /// A birth sign's active gift: a talent of the `stars` tree with an
-/// active effect, used from the abilities menu's Birth sign group as
+/// active effect, used from the abilities menu as
 /// [`crate::action::Action::Gift`] (`use:horns_grace`, `use:transfixing_stare:12,5`, `use:blaze`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

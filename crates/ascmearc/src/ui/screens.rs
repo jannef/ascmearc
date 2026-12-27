@@ -2711,11 +2711,11 @@ mod tests {
     #[test]
     fn picking_a_lock_acts_at_once_on_the_one_door_beside() {
         let mode = |app: &App| *app.mode();
-        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `f` (Pick
-        // lock, after their birth sign's stare, Bede, Throw your voice, Disarm, and Listen) picks
-        // it at once, with no prompt.
+        // Below the hall's door, the showcase's thief (trained in Open lock): `a` `d` (Pick
+        // lock, after their birth sign's stare, Throw your voice, and Listen) picks it at once,
+        // with no prompt.
         let mut app = thief_after("move:N*3");
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyD, "d")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::PickLock(Dir::N)]);
@@ -2843,20 +2843,20 @@ mod tests {
     #[test]
     fn stealing_acts_at_once_on_one_beside_and_asks_among_several() {
         let mode = |app: &App| *app.mode();
-        // The showcase's thief can steal; an ally beside is someone to rob: `a` `f` (Steal)
+        // The showcase's thief can steal; an ally beside is someone to rob: `a` `h` (Steal)
         // steals from it at once.
         let mut app = thief_after("ally:panther");
         let [one] = ways_to_creatures(&app)[..] else {
             panic!("one ally beside");
         };
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyH, "h")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::Steal(one)]);
         // Two beside: it asks for a direction in the message line, and a direction steals.
         let mut app = thief_after("ally:panther:2");
         assert_eq!(ways_to_creatures(&app).len(), 2);
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyH, "h")]);
         assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
@@ -2891,22 +2891,22 @@ mod tests {
         const ABILITIES: (KeyCode, &str) = (KeyCode::KeyA, "a");
         const REPEAT: (KeyCode, &str) = (KeyCode::KeyX, "X");
         let mode = |app: &App| *app.mode();
-        // With no trap known: the menu opens on `a`; Disarm a trap (`d`) is greyed out, so its
-        // letter only says why; Esc closes the menu, and no time passed.
-        let mut app = app(true);
+        // The stare is spent, so greyed out: its letter only says why; Esc closes the menu, and no
+        // time passed.
+        let mut app = thief_after("afflict:spent_eyed");
         frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        frame(&mut app, &[(KeyCode::KeyD, "d")]);
+        frame(&mut app, &[ABILITIES]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty() && actions(&app).is_empty());
         // The quick repeat with nothing used yet opens the menu.
         frame(&mut app, &[REPEAT]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        // Two allies beside: `a` `f` closes the menu and asks for a direction; a direction
+        // Two allies beside: `a` `h` closes the menu and asks for a direction; a direction
         // steals.
         let mut app = thief_after("ally:panther:2");
-        frame(&mut app, &[ABILITIES, (KeyCode::KeyF, "f")]);
+        frame(&mut app, &[ABILITIES, (KeyCode::KeyH, "h")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[EAST]);

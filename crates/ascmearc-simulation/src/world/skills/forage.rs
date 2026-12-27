@@ -9,8 +9,8 @@
 //!   underfoot as the square is grown (`mapgen::local::land_at`: its square's, or a neighbour's
 //!   across a border, a road's square the land it is made as). Only a landscape with a row in `data/forage.toml` (land: not
 //!   a road or water), and never standing in water or on ice. Anywhere else is refused, taking
-//!   no time ("There is nothing to forage here."), and the abilities menu greys it out ("not
-//!   usable here", [`crate::ability::Unavailable::NotHere`]). Towns, dungeons, and hand-made
+//!   no time ("There is nothing to forage here."), and the abilities menu leaves it out.
+//!   Towns, dungeons, and hand-made
 //!   outdoor levels are not the wild.
 //! - **Time**: the file's `seconds`, in turns of the `forage` action ([`World::keep_at`], the
 //!   rest's machinery; the last turn cut short to end on time): a creature coming into view, a

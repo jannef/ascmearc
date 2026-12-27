@@ -62,7 +62,7 @@ fn befall(w: &mut World, id: &str) {
 fn here(w: &World) -> Vec<Ability> {
     (w.perception().abilities().into_iter())
         .map(|a| a.ability)
-        .filter(|a| a.source() == crate::ability::Source::Place)
+        .filter(|&a| a == Ability::Drink)
         .collect()
 }
 

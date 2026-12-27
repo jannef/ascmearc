@@ -16,7 +16,7 @@ const SET_READY: &str = "goto:17,18 pickup remove:main_hand";
 const ENCHANTER: &str = "family_wealth,fathers_sword,hardy";
 
 cases! {
-    // Beside a forge's anvil with arms and armour picked up: no Here group (Temper is a recipe on
+    // Beside a forge's anvil with arms and armour picked up: no Temper (it is a recipe on
     // Metalcraft's screen); then the Temper list, metal arms and armour (no lantern).
     abilities_menu_forge: Case {
         name: "abilities-menu-forge",
@@ -95,7 +95,7 @@ cases! {
         character: Some("human,ranger"),
         run: true,
         screen: Some("abilities"),
-        keys: Some("g p"),
+        keys: Some("e p"),
         ..BASE
     },
     // A ranger's Whittle list: the wooden weapons carried (the bow), not the knife.
@@ -218,7 +218,7 @@ cases! {
         ..BASE
     },
     // A Wright craftsperson whose kit's knife (`b`) is dropped: Woodcraft's screen (its row in the
-    // abilities menu, `d`) greys the arrows and Whittle, each with the reason in place of what it
+    // abilities menu, `e`) greys the arrows and Whittle, each with the reason in place of what it
     // takes. Only the trained have the row.
     profession_woodcraft_no_knife: Case {
         name: "profession-woodcraft-no-knife",
@@ -226,18 +226,18 @@ cases! {
         talents: Some("wright,smith,healthy,lean,skill_focus:negotiation"),
         actions: "drop:b",
         screen: Some("abilities"),
-        keys: Some("d"),
+        keys: Some("e"),
         ..BASE
     },
     // A ranger's knife, but their bow put away, so none is ready: Whittle can be made, the arrows
-    // not (`f`: Woodcraft…, after the stare, Bede, Decipher, Tame, and Forage).
+    // not (`d`: Woodcraft…, after the stare, Mark, and Salvage).
     profession_woodcraft_no_launcher: Case {
         name: "profession-woodcraft-no-launcher",
         character: Some("human,ranger"),
         actions: "remove:missile_weapon",
         run: true,
         screen: Some("abilities"),
-        keys: Some("f"),
+        keys: Some("d"),
         ..BASE
     },
     // Metalcraft's screen (`--screen profession`, the first profession's) away from an anvil:

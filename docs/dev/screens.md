@@ -31,7 +31,7 @@ fixed in its code.
 - `ui::draw` is the one step that writes the UI console. Footers name keys as bound
   (`ui::menu::Hints`), never a literal key.
 - **Every lettered list of stacks is the one `PagedList`** (inventory, pick up, drop, throw,
-  eat, read, identify, the equip choice, the abilities menu grouped by source): never a list or
+  eat, read, identify, the equip choice, the abilities menu): never a list or
   scrolling of its own, nor its own reading of the list's keys, `>`, or footer (`press`, `draw`,
   `footer`). Letters restart on every page; screens hold stack positions, never letters, and send
   actions by position. Which stacks a list offers is core's
@@ -94,7 +94,7 @@ listed by neither Controls nor `?`. How rebinding works: `settings.md` "Key bind
 of their own**: they go into the one abilities menu (`a`).
 
 - `ascmearc_simulation::ability` is the one registry. **A new ability** is a variant of `Ability`, a
-  line in `Ability::every` (menu order: by source, then as listed), who has it (`had_by`), what it
+  line in `Ability::every`, who has it (`had_by`), what it
   is good for and why no creature considers it, if none does (`purpose`: its tags and
   `player_only = "why"`, in its data file where it has one), and why it cannot be used now
   (`unavailable`). `Fit` is the one answer to whether it can: ready, blocked with the reason, or no,
@@ -104,8 +104,10 @@ of their own**: they go into the one abilities menu (`a`).
   the quick repeat `X`. `Gameplay::use_ability` aims it (`Aim::Direction` through
   `Gameplay::beside`, `Aim::Cell` in the targeting mode, `Aim::Nothing` at once); one that
   cannot be used now is still applied, so the rules say why and take no time.
-- The menu (`ui/abilities_screen.rs`) greys an unavailable row with its reason and never shows an
-  active's time. Its description box is as tall as the longest description on the list, so the
+- The menu (`ui/abilities_screen.rs`) holds no list of abilities (the owner, #4305): each stands once
+  under the first section with one of its tags (`content/purpose.rs`, `SECTIONS`), alphabetically.
+  What has nothing here to act on is left out (`Fit::No`), what cannot be paid for or is blocked is
+  greyed with its reason, and what fires by itself is on the Skills screen. Never an active's time. Its description box is as tall as the longest description on the list, so the
   panel keeps its height as the cursor moves.
 - An ability with an action of its own may have a rebindable `KeyCommand`, unbound by default
   (`settings/keys.rs::UNBOUND`); never a default key. They stay (the owner, #644), listed by

@@ -1,6 +1,6 @@
 //! Rigging traps (the craftsperson design §7.6): the use of the rigs' skill (Disable device,
 //! Anyone trained in it rigs), [`Action::Rig`](crate::Action::Rig) (`rig:tripwire:E`), from
-//! the abilities menu's Skill group through the rig list and a direction. The rigs are
+//! the abilities menu through the rig list and a direction. The rigs are
 //! `data/rigs.toml` ([`crate::content::RigRules`]); the traps they place are rows of
 //! `data/traps.toml`.
 //!

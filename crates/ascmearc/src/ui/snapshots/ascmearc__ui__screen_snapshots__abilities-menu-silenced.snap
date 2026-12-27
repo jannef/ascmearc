@@ -5,29 +5,29 @@ expression: shown
  You learn Hardy.
  The si┌─ Abilities ───────────────────────────────────────────────────────────── Page 1/2 ─┐
        │                                                                                    │
-       │ Birth sign                                                                         │
-       │ > a  Transfixing stare   at a place you see                                        │
-       │ Faith                                                                              │
-       │   b  Pray                you have no god yet                                       │
-       │ Spells                                                                             │
-       │   c  Evil eye S          4 mana, aimed                                             │
-       │   d  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
-       │   e  Call familiar VS    6 mana: you are silenced                                  │
-       │   f  Hex of weakness VS  4 mana: you are silenced                                  │
-       │   g  Cause wounds VS     4d6 necrotic, bites the wounded, 3 mana: you are silenced │
+       │ Strike                                                                             │
+       │   a  Cause wounds VS     4d6 necrotic, bites the wounded, 3 mana: you are silenced │
+       │ From afar                                                                          │
+       │   b  Flay VS             2d4 necrotic, bites the wounded, 8 mana: you are silenced │
+       │   c  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
+       │ Hinder a foe                                                                       │
+       │ > d  Evil eye S          4 mana, aimed                                             │
+       │   e  Hex of weakness VS  4 mana: you are silenced                                  │
+       │   f  Intimidate          at a place you see                                        │
+       │   g  Transfixing stare   at a place you see                                        │
+       │ Heal                                                                               │
        │   h  Grave feast VSM     2d6 healed, 4 mana: you are silenced                      │
-       │   i  Flay VS             2d4 necrotic, bites the wounded, 8 mana: you are silenced │
-       │ Skills                                                                             │
-       │   j  Alchemy…                                                                      │
-       │   k  Throw your voice    you are silenced                                          │
-       │   l  Decipher            no unknown scroll                                         │
-       │   m  Enchanting…                                                                   │
-       │   n  Tame                no beast beside you to tame                               │
+       │ Get away                                                                           │
+       │   i  Throw your voice    you are silenced                                          │
+       │ Call for help                                                                      │
+       │   j  Call familiar VS    6 mana: you are silenced                                  │
+       │ Make and mend                                                                      │
+       │   k  Alchemy…                                                                      │
        │                                                                                    │
-       │ The basilisk's stare: a foe nearby that sees you slows to a crawl a moment; your   │
-       │ eyes then rest two hours.                                                          │
-       │                                                                                    │
+       │ Cast the evil eye on a foe you see nearby: hexed a while, its blows land worse.    │
+       │ Range 7.                                                                           │
        │                                                                                    │
        │                                                                                    │
-       │ a-n or Enter use   > < page   Esc close                                            │
+       │                                                                                    │
+       │ a-k or Enter use   > < page   Esc close                                            │
        └────────────────────────────────────────────────────────────────────────────────────┘

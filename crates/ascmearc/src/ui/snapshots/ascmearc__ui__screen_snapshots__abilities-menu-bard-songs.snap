@@ -3,28 +3,28 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Poison lore.
- You spend 206 mana ┌─ Abilities ─────────────────────────────────── Page 2/2 ─┐
+ You spend 206 mana ┌─ Abilities ─────────────────────────────────── Page 1/2 ─┐
                     │                                                          │
-                    │ Skills                                                   │
-                    │ > a  Metalcraft…                                         │
-                    │   b  Inspire            not enough inspiration           │
-                    │   c  Lullaby            you have too little mana         │
-                    │   d  Pick lock          no lock beside you               │
-                    │   e  Steal              nothing beside you to steal      │
-                    │   f  Forage             not usable here                  │
-                    │   g  Woodcraft…                                          │
-                    │   h  Rig a trap         a trap beside you                │
-                    │   i  Scribe             a scroll of a spell you know     │
-                    │   j  Salvage            on something you carry           │
-                    │   k  Make do and mend   nothing to mend                  │
-                    │   l  Field forge        in a direction                   │
+                    │ Hinder a foe                                             │
+                    │ > a  Intimidate         at a place you see               │
+                    │   b  Lullaby            you have too little mana         │
+                    │   c  Phantasm S         4 mana: you have 2               │
+                    │   d  Transfixing stare  at a place you see               │
+                    │ Ready yourself                                           │
+                    │   e  Inspire            not enough inspiration           │
+                    │ Get away                                                 │
+                    │   f  Throw your voice   at a place you see               │
+                    │ Make and mend                                            │
+                    │   g  Alchemy…                                            │
+                    │   h  Enchanting…                                         │
+                    │   i  Field forge        in a direction                   │
+                    │   j  Jewelcraft…                                         │
+                    │   k  Metalcraft…                                         │
+                    │   l  Rig a trap         a trap beside you                │
                     │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ Your recipes as a smith.                                 │
-                    │                                                          │
-                    │                                                          │
+                    │ Threaten a foe you see nearby: unless it keeps its       │
+                    │ nerve, it flees from you a moment, longer the better you │
+                    │ intimidate.                                              │
                     │                                                          │
                     │                                                          │
                     │                                                          │

@@ -669,7 +669,7 @@
 #                                 that loud (1 to 300); every hex of its own on a creature it
 #                                 sees grows that many degrees (1 to 6) to its max and starts
 #                                 afresh; refused, no time, with no hex of its own in sight
-#   A birth sign's actives (the abilities menu's Birth sign group, the
+#   A birth sign's actives (the abilities menu, the
 #   talent's id the ability's id, `use:horns_grace`):
 #   horns_grace { cures, diseases, cooldown, degrees }   the active Horn's grace: the statuses
 #                                 `cures` end and the first `diseases` diseases that show are

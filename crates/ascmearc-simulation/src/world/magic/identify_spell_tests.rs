@@ -81,7 +81,7 @@ fn identify_is_aimed_at_a_stack() {
     let cast = Action::CastOn("identify".into(), on);
     assert_eq!(ability.action_on(&w.content, on), Some(cast));
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Abilities);
-    let row = "Identify (spell): an item you carry".to_string();
+    let row = "Identify (explore): an item you carry".to_string();
     assert!(rows.contains(&row), "{rows:?}");
     // Without a stack it asks for one.
     assert!(!act(&mut w, "use:identify").took_turn);

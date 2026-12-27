@@ -5,7 +5,7 @@
 
 use super::class_active_tests::{hall, in_hall, world_in};
 use super::war_cry_tests::foe_at;
-use crate::ability::{Ability, Source, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::content::{ClassActive, StatusId};
 use crate::noise::{self, Act, SoundKind};
 use crate::test_support::{Scene, draws, last, run, scene};
@@ -82,16 +82,6 @@ fn a_ranger_who_picks_cackle_lengthens_his_web() {
     let spent = w.cackle(&mut Vec::new());
     assert!(matches!(spent, Spent::Turn(_)), "{}", last(&w));
     assert_eq!(on(&w, foe, "webbed"), Some((2, 0)), "a degree more, fresh");
-}
-
-/// A picked Cackle is listed under Talents, no class's table giving it.
-#[test]
-fn cackle_is_in_the_talents_group() {
-    let w = witch();
-    let source = (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Class(CACKLE))
-        .map(|a| a.source);
-    assert_eq!(source, Some(Source::Talent));
 }
 
 #[test]

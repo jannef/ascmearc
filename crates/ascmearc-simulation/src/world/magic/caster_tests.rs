@@ -84,7 +84,6 @@ fn the_spells_are_abilities_by_difficulty() {
 fn an_aimed_spell_is_an_ability_aimed_at_a_cell() {
     let content = no_miscasts();
     let bolt = Ability::Spell(spell_id("arcane_bolt"));
-    assert_eq!(bolt.source(), crate::ability::Source::Spell);
     assert_eq!(bolt.aim(&content), crate::ability::Aim::Cell);
     let length = content.spell(spell_id("arcane_bolt")).length;
     assert!(length.is_some());

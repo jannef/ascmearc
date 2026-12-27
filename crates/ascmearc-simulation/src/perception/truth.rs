@@ -874,9 +874,10 @@ impl<'a> PerceptionView<'a> {
         list
     }
 
-    /// The player's abilities, in menu order (grouped by source, [`crate::ability`]), each with
-    /// why it cannot be used now, if it cannot: what the abilities menu lists. They know
-    /// what they can do and what they hold.
+    /// The player's abilities under the abilities menu's sections, in their order
+    /// ([`crate::content::SECTIONS`]; a list orders each section's by the names it shows), each
+    /// with why it cannot be used now, if it cannot: what the menu lists. They know what they can
+    /// do and what they hold.
     pub fn abilities(&self) -> Vec<OwnAbility> {
         let mut own: Vec<OwnAbility> = (Ability::every(self.content).into_iter())
             .filter_map(|ability| {
@@ -887,13 +888,19 @@ impl<'a> PerceptionView<'a> {
                 };
                 Some(OwnAbility {
                     ability,
-                    source: ability.source_for(self.player, self.content),
                     unavailable,
                 })
             })
             .collect();
-        // A profane gift's row moves to its own group (stable: the order within each kept).
-        own.sort_by_key(|o| o.source);
+        own.sort_by_key(|o| o.ability.section(self.content));
+        own
+    }
+
+    /// The player's weapon abilities that fire by themselves, each with the weapon skill or style
+    /// that taught it: what the Skills screen lists under it.
+    pub fn own_triggered(&self) -> Vec<(WeaponSkillId, crate::content::WeaponAbilityId)> {
+        let mut own = self.player.weapon_abilities(self.content);
+        own.retain(|&(skill, id)| Ability::Weapon(skill, id).fires_by_itself(self.content));
         own
     }
 
@@ -904,108 +911,67 @@ impl<'a> PerceptionView<'a> {
         if own == Fit::No || !self.belongs_here(ability) {
             return Fit::No;
         }
-        let fit = self.hindered(ability).map_or(own, Fit::Blocked);
-        let fit = match (ability, fit) {
-            // An ally beside the player may need tending (`world/health/heal.rs`).
-            (Ability::Heal, Fit::Blocked(Unavailable::NothingToTreat))
-                if !self.snapshot.ally_ailments.is_empty() =>
-            {
-                Fit::Ready
-            }
-            // On or beside an altar Pray prays at it (`world/faith/altar.rs`): an old one's gamble
-            // is open to anyone, so only what blocks that prayer greys it; a living one asks a
-            // faith that answers. A spent one refuses when used.
-            (Ability::Pray, own) => match self.prayer_altar() {
-                None => own,
-                Some(AltarPrayer::Gamble) => (self.player.effects)
-                    .blocking(self.content, crate::content::ActionKind::Pray)
-                    .map_or(Fit::Ready, |s| Fit::Blocked(Unavailable::While(s))),
-                Some(AltarPrayer::Living(_)) => {
-                    crate::world::living_refusal(self.player, self.content)
-                        .map_or(Fit::Ready, Fit::Blocked)
-                }
-                Some(_) => Fit::Ready,
-            },
-            (_, fit) => fit,
+        // On or beside an altar Pray prays at it (`world/faith/altar.rs`): an old one's gamble
+        // is open to anyone, so only what blocks that prayer greys it; a living one asks a
+        // faith that answers. A spent one refuses when used.
+        let altar = (ability == Ability::Pray).then(|| self.prayer_altar());
+        let blocked = match altar.flatten() {
+            None => return own,
+            Some(AltarPrayer::Gamble) => (self.player.effects)
+                .blocking(self.content, crate::content::ActionKind::Pray)
+                .map(Unavailable::While),
+            Some(AltarPrayer::Living(_)) => crate::world::living_refusal(self.player, self.content),
+            Some(AltarPrayer::Spent) => None,
         };
-        // One aimed in a direction with nothing beside it may act on.
-        let use_it = Beside::Use(ability);
-        match use_it.target(self.content) {
-            Some(target)
-                if fit == Fit::Ready && self.ways(use_it).is_some_and(|w| w.is_empty()) =>
-            {
-                Fit::Blocked(Unavailable::NoTarget(target))
-            }
-            _ => fit,
-        }
+        blocked.map_or(Fit::Ready, Fit::Blocked)
     }
 
-    /// Whether what `ability` is for is here at all: the spring, the fungus, or the closed door
-    /// beside the player, an ally to command.
+    /// Whether what `ability` is for is here at all, as the player knows it: for one aimed in a
+    /// direction something beside them to act on, for the rest what each needs.
     fn belongs_here(&self, ability: Ability) -> bool {
+        use crate::content::ClassActive;
+        if (self.ways(Beside::Use(ability))).is_some_and(|ways| ways.is_empty()) {
+            return false;
+        }
+        let mut allies_here = self.snapshot.allies.iter().filter(|a| a.here);
         match ability {
             Ability::Drink => (crate::geom::Dir::ALL.iter())
                 .filter_map(|&d| self.level.offer_at(self.content, self.player.pos.step(d)))
                 .any(|offer| Ability::offered(offer) == Some(ability)),
-            Ability::Gather | Ability::Listen | Ability::Wedge => {
-                (self.ways(Beside::Use(ability))).is_some_and(|ways| !ways.is_empty())
+            // An order needs someone on the level to hear it.
+            Ability::Heel | Ability::Hold | Ability::SetOn => allies_here.next().is_some(),
+            // Give needs the beast at hand (`world/allies/collar.rs`).
+            Ability::Give => !self.snapshot.kept_beside.is_empty(),
+            // Sic 'em needs its beast on the level (`world/allies/sic.rs`).
+            Ability::Class(ClassActive::Sic) => {
+                allies_here.any(|a| matches!(a.source, crate::world::AllySource::Companion(_)))
             }
-            Ability::Heel | Ability::Hold | Ability::SetOn => !self.snapshot.allies.is_empty(),
-            Ability::Give => {
-                self.kept().next().is_some()
-                    || (self.snapshot.allies.iter()).any(|a| a.source.is_escort())
+            Ability::Class(ClassActive::Stillness) => {
+                !crate::world::still(self.player, self.content)
             }
+            // A companion is one at a time.
+            Ability::Tame => self.companion().is_none(),
+            // Decipher needs a scroll of an unidentified type (`world/magic/decipher.rs`).
+            Ability::Decipher => (self.player.inventory.iter())
+                .any(|stack| crate::world::undeciphered(self.content, &self.lore(), stack)),
+            // Make do and mend needs a damaged thing carried, not worn (`world/crafting/make_do.rs`).
+            Ability::MakeDo => crate::world::mends_any(self.player),
+            // Someone's ailment to tend, the player's or an ally's beside them.
+            Ability::Heal => !self.own_ailments().is_empty(),
+            // A trap is rigged on a level, never the overworld (`world/crafting/rig.rs`).
+            Ability::Rig => self.level.kind() != crate::content::LevelKind::Overworld,
+            // Foraging asks for the wild underfoot.
+            Ability::Forage => crate::world::forage_ground(
+                self.content,
+                (self.campaign, self.seed),
+                self.level,
+                self.player.pos,
+            )
+            .is_some(),
+            // Away from an altar a prayer needs a god.
+            Ability::Pray => self.player.rare().faith.is_some() || self.prayer_altar().is_some(),
             _ => true,
         }
-    }
-
-    /// What of the place, of those about the player, or of what they know keeps them from using
-    /// `ability` now.
-    fn hindered(&self, ability: Ability) -> Option<Unavailable> {
-        let mut allies_here = self.snapshot.allies.iter().filter(|a| a.here);
-        let overworld = self.level.kind() == crate::content::LevelKind::Overworld;
-        let (hindered, why) = match ability {
-            // An order needs someone on the level to hear it.
-            Ability::Heel | Ability::Hold | Ability::SetOn => {
-                (allies_here.next().is_none(), Unavailable::NoAllies)
-            }
-            // Give needs the beast at hand (`world/allies/collar.rs`).
-            Ability::Give => (self.snapshot.kept_beside.is_empty(), Unavailable::NotBeside),
-            // Decipher needs a scroll of an unidentified type (`world/magic/decipher.rs`).
-            Ability::Decipher => (
-                !(self.player.inventory.iter())
-                    .any(|stack| crate::world::undeciphered(self.content, &self.lore(), stack)),
-                Unavailable::NoUnknownScroll,
-            ),
-            // Make do and mend needs a damaged thing carried, not worn (`world/crafting/make_do.rs`).
-            Ability::MakeDo => (
-                !crate::world::mends_any(self.player),
-                Unavailable::NothingToMend,
-            ),
-            // Sic 'em needs its beast on the level (`world/allies/sic.rs`).
-            Ability::Class(crate::content::ClassActive::Sic) => (
-                !allies_here.any(|a| matches!(a.source, crate::world::AllySource::Companion(_))),
-                Unavailable::NoCompanion,
-            ),
-            // A trap is rigged, and a field anvil set, on a level, never the overworld
-            // (`world/crafting/rig.rs`, `field_forge.rs`).
-            Ability::Rig | Ability::FieldForge => (overworld, Unavailable::NotHere),
-            // A companion is one at a time (Tame).
-            Ability::Tame => (self.companion().is_some(), Unavailable::HaveCompanion),
-            // Foraging asks for the wild underfoot.
-            Ability::Forage => (
-                crate::world::forage_ground(
-                    self.content,
-                    (self.campaign, self.seed),
-                    self.level,
-                    self.player.pos,
-                )
-                .is_none(),
-                Unavailable::NotHere,
-            ),
-            _ => return None,
-        };
-        hindered.then_some(why)
     }
 
     /// The ways to the glowing fungus beside the player, in compass order (the Gather ability,

@@ -370,8 +370,8 @@ fn a_failure_to_make_out_keeps_the_label_and_the_scroll() {
 }
 
 #[test]
-fn the_ability_is_listed_for_the_trained_and_greyed_out_without_a_scroll() {
-    use crate::ability::{Ability, Unavailable};
+fn the_ability_is_listed_for_the_trained_with_an_unknown_scroll() {
+    use crate::ability::Ability;
     let reader = Some(10);
     let row = |w: &World| {
         (w.perception().abilities().iter())
@@ -381,7 +381,7 @@ fn the_ability_is_listed_for_the_trained_and_greyed_out_without_a_scroll() {
     let w = world(HASTE, reader, 0);
     assert_eq!(row(&w), Some(None), "usable with an unknown scroll");
     let w = world("", reader, 0);
-    assert_eq!(row(&w), Some(Some(Unavailable::NoUnknownScroll)));
+    assert_eq!(row(&w), None, "nothing to decipher");
     let w = world(HASTE, UNTRAINED, 0);
     assert_eq!(row(&w), None, "untrained: not listed");
     assert_eq!(

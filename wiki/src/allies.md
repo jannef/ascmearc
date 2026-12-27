@@ -21,7 +21,7 @@ its letter on the map tells it apart from the creatures around it.
 
 ## Orders
 
-Three orders, in the Allies group of the [abilities menu](abilities.md), go to every ally of yours
+Three orders, in the [abilities menu](abilities.md) under *Deal with others*, go to every ally of yours
 on the level at once. None takes time, but each is your voice, and others hear it.
 
 - **Come to heel**: follow you and fight what threatens you. This is what an ally does unless told

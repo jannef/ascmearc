@@ -1,5 +1,5 @@
 //! Gathering herbs from the glowing fungus (Herbalism, the recipe
-//! design's §8): [`Action::Gather`], the Gather ability of the abilities menu's *Here* group,
+//! design's §8): [`Action::Gather`], the Gather ability of the abilities menu,
 //! offered beside the fungus.
 //!
 //! - **Who**: one trained in the file's `skill` (Herbalism), while `data/herbs.toml`

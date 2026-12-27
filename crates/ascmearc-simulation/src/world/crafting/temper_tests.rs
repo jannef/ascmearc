@@ -5,7 +5,6 @@
 
 use super::rigged::{bare, rig_naturals, rig_temper};
 use super::temper::Craft;
-use crate::ability::Source;
 use crate::magic::{Aspect, Effect, Mods, Numbers, Rarity, Worked, may_roll};
 use crate::object::{Stack, add_to_inventory};
 use crate::test_support::{
@@ -176,9 +175,6 @@ fn set_worked(w: &mut World, improved: Vec<Aspect>, attempts: u8, damaged: bool)
 fn temper_can_be_made_only_beside_an_anvil() {
     let mut w = world(false);
     assert_eq!(here(&w), None);
-    // A recipe of Metalcraft's, no row of the Here group.
-    let rows = w.perception().abilities();
-    assert!(!rows.iter().any(|own| own.source == Source::Place));
     gives(&mut w, "long_sword", 1);
     w.apply(&Action::Move(Dir::S));
     let anvil = w.content.terrain_id("anvil").expect("anvil");

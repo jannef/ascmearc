@@ -151,7 +151,7 @@ cases! {
         keys: Some("8"),
         ..BASE
     },
-    // A Unicorn (seed 12) after Horn's grace: the Birth sign group, the grace greyed out while
+    // A Unicorn (seed 12) after Horn's grace: the grace greyed out while
     // Graceless.
     abilities_menu_sign: Case {
         name: "abilities-menu-sign",
@@ -161,7 +161,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A Fire-born warrior (a Fire Kraken) after a Blaze: the Birth sign group, burnt out.
+    // A Fire-born warrior (a Fire Kraken) after a Blaze: burnt out.
     abilities_menu_blaze: Case {
         name: "abilities-menu-blaze",
         seed: Some(15),
@@ -170,8 +170,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A Wyvern warrior (seed 2) who picked Fire breath and breathed it: the Birth sign
-    // group, drained.
+    // A Wyvern warrior (seed 2) who picked Fire breath and breathed it: drained.
     abilities_menu_fire_breath: Case {
         name: "abilities-menu-fire-breath",
         seed: Some(2),
@@ -193,7 +192,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A wizard with Blood magic, after giving blood for mana: the Talents group.
+    // A wizard with Blood magic, after giving blood for mana.
     abilities_menu_blood_magic: Case {
         name: "abilities-menu-blood-magic",
         seed: Some(4),

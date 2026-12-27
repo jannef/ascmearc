@@ -2,16 +2,16 @@
 //! because of who they are — racial, class, skill, weapon skill and fighting style, and item
 //! abilities — in one menu, unlike ADOM's key for each. It lists
 //! `PerceptionView::abilities` (the one registry, `ascmearc_simulation::ability`) as the one paged
-//! list (`paged_list`), grouped by where each comes from under a header per source, lettered down
-//! each page from `a`. Each row has the ability's name and what it asks for ("in a direction"); a
-//! spell's name has its components after it, dim ("VS": words and a gesture; the spell
-//! components design §12), and its state says the roll it makes now and what it costs the
-//! player first, as the character
-//! screen says a weapon's ("4d6 fire, 26 mana, aimed"; the spell scaling design decision 11),
-//! an active weapon ability its stamina ("3 stamina, in a direction"; never its time). One that
-//! cannot be used now is greyed out with why ("you hold no shield"), and choosing it says so
-//! instead. The selected ability's description shows whole below the list; a spell's adds its
-//! reach now ("Range 11, radius 2.") and a reroll ("Your 1s are rolled again.").
+//! list (`paged_list`), under a header for what each is for (`SECTIONS`, by its tags) and in
+//! alphabetical order under it, lettered down each page from `a`. Each row has the ability's name
+//! and what it asks for ("in a direction"); a spell's name has its components after it, dim ("VS":
+//! words and a gesture; the spell components design §12), and its state says the roll it makes now
+//! and what it costs the player first, as the character screen says a weapon's ("4d6 fire, 26 mana,
+//! aimed"; the spell scaling design decision 11), an active weapon ability its stamina ("3 stamina,
+//! in a direction"; never its time). One that cannot be used now is greyed out with why ("you have
+//! too little mana"), and choosing it says so instead; one with nothing here to use it on is not
+//! listed. The selected ability's description shows whole below the list; a spell's adds its reach
+//! now ("Range 11, radius 2.") and a reroll ("Your 1s are rolled again.").
 //!
 //! A letter, or Enter on the `>` row, uses an ability: the menu closes and the ability asks for
 //! what it needs, as its action would (a direction in the message line), then is applied as that
@@ -31,7 +31,7 @@ use super::{ACCENT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
 use ascmearc_simulation::ability::{Ability, Aim, Unavailable};
-use ascmearc_simulation::content::{ClassActive, SpellId};
+use ascmearc_simulation::content::{ClassActive, SECTIONS, SpellId};
 use ascmearc_simulation::lang::Arg;
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::world::{reach_words, reroll_words};
@@ -71,7 +71,7 @@ struct Entry {
 
 #[derive(Debug)]
 pub struct AbilitiesScreen {
-    /// The abilities, grouped by source and paged; its cursor is the `>` row.
+    /// The abilities, under their sections and paged; its cursor is the `>` row.
     entries: PagedList<Entry>,
     /// Why the ability just chosen cannot be used now, shown in place of the description until
     /// the next press.
@@ -83,7 +83,7 @@ impl AbilitiesScreen {
     /// (the ability used last) if it is listed, else on the first that can be used now.
     pub fn new(view: &PerceptionView<'_>, last: Option<Ability>) -> Self {
         let content = view.content();
-        let entries = (view.abilities().into_iter())
+        let mut entries: Vec<(usize, Entry)> = (view.abilities().into_iter())
             .map(|own| {
                 let a = own.ability;
                 let state = match own.unavailable {
@@ -166,10 +166,11 @@ impl AbilitiesScreen {
                     state,
                     available: own.unavailable.is_none(),
                 };
-                (own.source, entry)
+                (a.section(content), entry)
             })
             .collect();
-        let mut entries = PagedList::grouped(entries, |source| word(source.name(), "Bare"));
+        entries.sort_by_cached_key(|(_, entry)| alphabetical(&entry.name));
+        let mut entries = PagedList::grouped(entries, |i| word(SECTIONS[i].name.clone(), "Bare"));
         let start = (entries.iter().position(|e| Some(e.ability) == last))
             .or_else(|| entries.iter().position(|e| e.available));
         if let Some(start) = start {
@@ -330,6 +331,17 @@ impl Entry {
     }
 }
 
+/// What `name` sorts by: its letters without case, å, ä, and ö after z, in that order.
+fn alphabetical(name: &str) -> String {
+    let place = |c| match c {
+        'å' => '{',
+        'ä' => '|',
+        'ö' => '}',
+        c => c,
+    };
+    name.to_lowercase().chars().map(place).collect()
+}
+
 /// A spell's components as its row's tag, a letter each in the order V, S, M ("VS"; the spell
 /// components design §12): spell data the player sees. A `material` (a gem, herbs) is its M, and
 /// so is a corpse spell's corpse. Empty for any other ability.
@@ -450,7 +462,6 @@ mod tests {
     use crate::input::KeyBinding;
     use crate::ui::menu::Nav;
     use ascmearc_simulation::World;
-    use ascmearc_simulation::ability::Source;
     use ascmearc_simulation::action::parse_actions;
 
     /// The showcase's thief after `walk`.
@@ -477,97 +488,74 @@ mod tests {
     }
 
     #[test]
-    fn lists_the_abilities_by_source_greying_out_what_cannot_be_used() {
-        // Away from a door, Listen is left out, and what acts on something beside the player is
-        // greyed with nothing there.
+    fn lists_the_abilities_by_what_they_are_for_leaving_out_what_has_nothing_here() {
         let world = thief_after("");
         let screen = AbilitiesScreen::new(&world.perception(), None);
         let text = drawn(&screen, 80, 30).join("\n");
         for expected in [
             " Abilities ",
-            "Birth sign",
+            "Hinder a foe",
             "> a  Transfixing stare  at a place you see",
-            "Faith",
-            // Everyone starts faithless: Pray is greyed with why.
-            "  b  Pray",
-            "Skills",
-            // Bluff's use: the thief is trained in Bluff.
-            "  c  Throw your voice   at a place you see",
-            "  d  Disarm a trap      no known trap beside you",
-            "  e  Pick lock          no lock beside you",
-            "  f  Steal              nothing beside you to steal",
-            "  g  Rig a trap         a trap beside you",
-            "  h  Salvage            on something you carry",
-            "a-h or Enter use   Esc close",
+            "Get away",
+            "  b  Throw your voice   at a place you see",
+            "Make and mend",
+            "  c  Rig a trap         a trap beside you",
+            "  d  Salvage            on something you carry",
+            "a-d or Enter use   Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
-        assert!(!text.contains("Listen at a door"), "{text}");
-        // Untrained in Metalcraft and Woodcraft, the thief has no profession rows.
-        assert!(
-            !text.contains("Metalcraft…") && !text.contains("Woodcraft…"),
-            "{text}"
-        );
-        // The cursor starts on the first that can be used: the thief's birth sign's stare (a
-        // Basilisk's).
-        let stare = Ability::Sign(ascmearc_simulation::content::SignActive::TransfixingStare);
-        assert_eq!(screen.selected(), Some(stare));
-        assert_eq!(screen.selected().map(|a| a.source()), Some(Source::Sign));
-        // Below the hall's door, Pick lock may be used, and Listen: every thief is trained in
-        // it (the thief design §4.4).
+        // No door, trap, or pocket is beside the thief, and they have no god.
+        for absent in ["Listen", "Pick lock", "Disarm", "Steal", "Pray"] {
+            assert!(!text.contains(absent), "{absent:?} in\n{text}");
+        }
+        // Below the hall's door: what a door is for, in alphabetical order.
         let world = thief_after("move:N*3");
         let screen = AbilitiesScreen::new(&world.perception(), None);
         let text = drawn(&screen, 80, 30).join("\n");
         for expected in [
-            "  e  Listen at a door   in a direction",
-            "  f  Pick lock          in a direction",
+            "Explore",
+            "  c  Listen at a door   in a direction",
+            "  d  Pick lock          in a direction",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
     }
 
     #[test]
+    fn names_sort_without_case_and_the_nordic_letters_last() {
+        let mut names = ["Öljyä", "zeta", "Äiti", "Åkerö", "arki", "Ahjo"];
+        names.sort_by_key(|n| alphabetical(n));
+        assert_eq!(names, ["Ahjo", "arki", "zeta", "Åkerö", "Äiti", "Öljyä"]);
+    }
+
+    #[test]
     fn a_letter_uses_an_ability_that_can_be_used_and_says_why_not_otherwise() {
         let b = Bindings::default();
-        let world = thief_after("");
+        // Someone beside to rob (an ally), and the stare spent.
+        let world = thief_after("ally:panther afflict:spent_eyed");
         let mut screen = AbilitiesScreen::new(&world.perception(), None);
-        assert_eq!(screen.handle(&Press::typed('d'), &b), ScreenAction::Stay);
-        assert_eq!(screen.selected(), Some(Ability::Disarm));
+        // The cursor starts on the first that can be used.
+        assert_eq!(screen.selected(), Some(Ability::ThrowVoice));
+        assert_eq!(screen.handle(&Press::typed('a'), &b), ScreenAction::Stay);
+        let stare = Ability::Sign(ascmearc_simulation::content::SignActive::TransfixingStare);
+        assert_eq!(screen.selected(), Some(stare));
         let text = drawn(&screen, 80, 30).join("\n");
-        assert!(
-            text.contains("Disarm a trap: no known trap beside you."),
-            "{text}"
-        );
+        assert!(text.contains("Transfixing stare: you are"), "{text}");
         // The next press clears the notice; the description shows again.
         screen.handle(&Press::nav(Nav::Down), &b);
         let text = drawn(&screen, 80, 30).join("\n");
-        assert!(!text.contains("no known trap beside you."), "{text}");
-        // Someone beside to rob (an ally): Steal can be used; the cursor starts on the first that
-        // can be used (the birth sign's stare) unless another was used last.
-        let world = thief_after("ally:panther");
-        let mut screen = AbilitiesScreen::new(&world.perception(), None);
-        let stare = Ability::Sign(ascmearc_simulation::content::SignActive::TransfixingStare);
-        assert_eq!(screen.selected(), Some(stare));
-        assert_eq!(
-            screen.handle(&Press::typed('f'), &b),
-            ScreenAction::UseAbility(Ability::Steal)
-        );
+        assert!(!text.contains("Transfixing stare: you are"), "{text}");
         let last = Some(Ability::Steal);
         let mut screen = AbilitiesScreen::new(&world.perception(), last);
         assert_eq!(screen.selected(), Some(Ability::Steal));
-        let text = drawn(&screen, 80, 30).join("\n");
-        assert!(
-            text.contains("> f  Steal              in a direction"),
-            "{text}"
-        );
         assert_eq!(
             screen.handle(&Press::nav(Nav::Enter), &b),
             ScreenAction::UseAbility(Ability::Steal)
         );
-        // `a` names the first row here (the stare), so it does not close the menu; Esc does.
         assert_eq!(
-            screen.handle(&Press::typed('a'), &b),
-            ScreenAction::UseAbility(stare)
+            screen.handle(&Press::typed('b'), &b),
+            ScreenAction::UseAbility(Ability::ThrowVoice)
         );
         assert_eq!(
             screen.handle(&Press::nav(Nav::Back), &b),
@@ -580,11 +568,11 @@ mod tests {
         let world = thief_after("");
         let screen = AbilitiesScreen::new(&world.perception(), None);
         // Room for five rows of list only, beside Salvage's description of five lines: the
-        // thief's rows make three pages.
+        // thief's rows make two pages.
         let lines = drawn(&screen, 80, 18);
         assert!(lines[0].trim().is_empty(), "{lines:?}");
         assert!(lines[17].trim().is_empty(), "{lines:?}");
-        assert!(lines.join("\n").contains("Page 1/3"), "{lines:?}");
+        assert!(lines.join("\n").contains("Page 1/2"), "{lines:?}");
     }
 
     #[test]
@@ -663,7 +651,7 @@ mod tests {
         let last = Some(Ability::Salvage);
         let screen = AbilitiesScreen::new(&world.perception(), last);
         let text = drawn(&screen, 80, 13).join("\n");
-        assert!(text.contains("Page 8/8"), "{text}");
+        assert!(text.contains("Page 4/4"), "{text}");
         assert!(text.contains("> a  Salvage"), "{text}");
     }
 }

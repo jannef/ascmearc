@@ -92,12 +92,6 @@ fn only_those_trained_in_open_lock_may_pick_locks() {
     refuses(&mut w, "pick:E", "You do not know how to pick locks.");
     trained(&mut w, "open_lock", Some(0));
     assert_eq!(pick_lock_in_menu(&w), Some(None), "trained at 0: usable");
-    let open_lock = w.content().skill_id("open_lock").expect("Open lock");
-    assert!(
-        !(w.perception().abilities().iter())
-            .any(|a| matches!(a.ability, Ability::Skill(id) if id == open_lock)),
-        "Open lock is listed as its use, not as a skill"
-    );
     // A thief is trained in it from the start.
     assert_eq!(pick_lock_in_menu(&world(THIEF)), Some(None));
 }

@@ -158,7 +158,9 @@ fn a_passive_skill_is_no_ability_and_one_used_as_an_action_is_that_ability() {
     let gained: Vec<Ability> = (own(&w).into_iter())
         .filter(|a| !without.contains(a))
         .collect();
-    assert_eq!(gained, [Ability::PickLock]);
+    // No lock is beside them, so the menu leaves it out.
+    assert_eq!(gained, []);
+    assert!(Ability::PickLock.had_by(w.state.player(), w.content()));
 }
 
 #[test]

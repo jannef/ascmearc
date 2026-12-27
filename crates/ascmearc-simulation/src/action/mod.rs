@@ -233,12 +233,12 @@ pub enum Action {
         ally: Option<Dir>,
     },
     /// Pray at the old altar next to the player (the Pray
-    /// ability, the abilities menu's Here group): a minute of turns of the `pray` action, then one
+    /// ability, in the abilities menu): a minute of turns of the `pray` action, then one
     /// outcome drawn from the altar's table, and perhaps the altar spent. Interrupted, it gives
     /// nothing. Refused (no time) with no altar next to the player.
     Pray,
     /// Drink at the healing spring next to the player (the Drink
-    /// ability, the abilities menu's Here group): ten seconds of turns of the `drink` action,
+    /// ability, in the abilities menu): ten seconds of turns of the `drink` action,
     /// then one outcome drawn from the spring's table. A spring never runs dry. Interrupted, it
     /// gives nothing. Refused (no time) with no spring next to the player.
     Drink,
@@ -248,7 +248,7 @@ pub enum Action {
     /// anywhere but on land of the overworld or a local area of it.
     Forage,
     /// Gather herbs from the glowing fungus in a direction (Herbalism; the
-    /// Gather ability, the abilities menu's Here group): turns of the `gather` action for
+    /// Gather ability, in the abilities menu): turns of the `gather` action for
     /// `data/herbs.toml`'s time, then herbs drawn by the level's depth, more with Herbalism.
     /// Interrupted, it finds nothing. The fungus is never picked over. Refused (no time) with no
     /// fungus that way.
@@ -273,7 +273,7 @@ pub enum Action {
         item: usize,
     },
     /// Temper the carried stack at this position at the anvil next to the player (the Temper
-    /// ability, the abilities menu's Here group): ten minutes of turns of the `temper` action, then
+    /// ability, in the abilities menu): ten minutes of turns of the `temper` action, then
     /// a Strength check plus Metalcraft, harder for every attempt ever made on the item: an
     /// improvement or damage, or on a damaged item its repair or its end
     /// (`world/crafting/temper.rs`). Interrupted, it gives nothing and counts for nothing. Refused
@@ -323,7 +323,7 @@ pub enum Action {
     /// or asking which rig and where.
     BareRig,
     /// Give the carried stack at this position (one of it) to the player's companion beside them,
-    /// for its neck (the Give ability, the abilities menu's Allies group;
+    /// for its neck (the Give ability, in the abilities menu;
     /// `world/allies/collar.rs`): priced as a `wear`, and what it wore falls on its cell. `ally` is the
     /// way to the beast when one is named, `give:b:E`; with none, the first beside the player.
     /// Refused (no time) with none beside them or a stack that does not fit a neck.
@@ -331,7 +331,7 @@ pub enum Action {
         item: usize,
         ally: Option<Dir>,
     },
-    /// Use a talent's own active (the abilities menu's Talents group), with
+    /// Use a talent's own active (in the abilities menu), with
     /// the verb every ability use has. `use:vigour` catches one's breath: hit
     /// points back at once, then Winded for a while; refused (no time) without the talent or
     /// while winded. `use:blood_magic` gives some hit points for some mana; refused (no time)
@@ -342,13 +342,13 @@ pub enum Action {
     /// the form the player took themselves (Bear shape) ends at once, in a `wait`'s time.
     /// Refused (no time) in their own body, and in a form another gave them (a hex).
     Resume,
-    /// Use a class active (the abilities menu's Class group): rage,
+    /// Use a class active (in the abilities menu): rage,
     /// veteran's wind, lay on hands, and, aimed in a direction, smite
     /// and quivering palm (`use:rage`, `use:smite:E`). Takes the time of its cost's action;
     /// refused (no time) without the ability, while its cooldown lasts, or without the
     /// direction it asks.
     Use(ClassActive, Option<Dir>),
-    /// Cast a spell the player knows (the abilities menu's Spells group), by
+    /// Cast a spell the player knows (the abilities menu), by
     /// its id in `data/spells/`: on oneself, or aimed at a cell (`use:blessing`,
     /// `use:magic_missile:12,5`). Takes the time of its `cast`s and its mana; refused (no time)
     /// for an unknown spell, without the spell, without the mana, or without the cell it asks.
@@ -356,7 +356,7 @@ pub enum Action {
     /// spell's is a weapon active's (`use:shield_wall`, `use:piercing_shot:12,5`): the
     /// rules resolve it after the spells.
     Cast(String, Option<Pos>),
-    /// Use a weapon active aimed in a direction (the abilities menu's Weapon skills group),
+    /// Use a weapon active aimed in a direction (the abilities menu),
     /// by its id in `data/weapon_abilities/`:
     /// `use:lunge:E` (the direction in upper case). Takes its energy's percent of the time of
     /// the action it is and its stamina; refused (no time) without the ability, while what the
@@ -370,8 +370,8 @@ pub enum Action {
     /// (`use:sic:12,5`). Takes the time of its cost's action; refused (no time) without the
     /// ability or while its cooldown lasts.
     UseAt(ClassActive, Pos),
-    /// Use a birth sign's active gift (the abilities menu's Birth sign
-    /// group): Horn's grace, Blaze, and, aimed at a cell, the Transfixing stare
+    /// Use a birth sign's active gift (the abilities menu
+    /// ): Horn's grace, Blaze, and, aimed at a cell, the Transfixing stare
     /// (`use:horns_grace`, `use:blaze`, `use:transfixing_stare:12,5`). Takes the time of its
     /// cost's action; refused (no time) without the gift, while its cooldown lasts, or without the cell it asks.
     Gift(SignActive, Option<Pos>),
@@ -579,8 +579,8 @@ pub const MAX_BURST: i32 = 20;
 /// The most turns one search action may last (`search:N`).
 pub const MAX_SEARCH: u8 = 100;
 
-/// An order to one's allies ([`Action::Order`]): what the three abilities of
-/// the Allies group tell every ally on the level.
+/// An order to one's allies ([`Action::Order`]): what the three abilities
+/// that give one tell every ally on the level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Command {

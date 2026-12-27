@@ -3,9 +3,9 @@
 Three kinds of [special room](special-rooms.md) hold something you can use. An altar answers
 prayers, for good or ill. A forge's anvil lets you temper metal arms and armour. A healing
 spring can be drunk from until it runs dry. The forge and the spring are used by walking
-into them, or from the [abilities menu](abilities.md#the-abilities-menu) under *Here* while you
+into them, or from the [abilities menu](abilities.md#the-abilities-menu) while you
 stand beside them. An altar you can stand on: pray there with
-[Pray](abilities.md#ability-pray), under *Faith* (never under *Here*).
+[Pray](abilities.md#ability-pray).
 
 ## Altars
 
@@ -420,7 +420,7 @@ it.
 A spring room holds a **healing spring**: clear water welling up in an old stone basin. To drink,
 walk into it and say yes when asked, or stand beside it and choose
 [Drink](abilities.md#ability-drink) from the [abilities menu](abilities.md#the-abilities-menu)
-(listed under *Here* only while you stand next to a spring).
+(listed only while you stand next to a spring).
 
 A drink takes ten seconds. Anything that would stop a [rest](resting.md#how-resting-works) breaks it
 off, and a broken drink gives nothing. Most drinks are good, and some taste only of stone. Now and

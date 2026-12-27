@@ -65,7 +65,7 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
             devout(&mut w, least);
             let name = if dark { dark_name } else { holy };
             assert!(
-                pray_row(&w).starts_with(&format!("{name} (faith)")),
+                pray_row(&w).starts_with(&format!("{name} (dealings)")),
                 "{class} of {faith} at {standing:?}: {}",
                 pray_row(&w)
             );

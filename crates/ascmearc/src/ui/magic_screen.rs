@@ -117,26 +117,21 @@ impl MagicScreen {
 /// The page's rows for what `view` shows of the player.
 fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
     let content = view.content();
-    let spells: Vec<Row> = (view.abilities().into_iter())
-        .filter_map(|own| match own.ability {
-            a @ Ability::Spell(spell) => {
-                let head = spell_head(view, spell);
-                let detail = if needs(a.aim(content)).is_empty() {
-                    head
-                } else {
-                    ui_with(T::AIMED, &[("cost", Arg::text(head))])
-                };
-                Some(Row::Spell {
-                    name: (content.spell_of(spell))
-                        .map_or_else(String::new, |s| label(content.spell_phrase(s))),
-                    value: view.own_spell(spell).map_or(0, |t| t.value),
-                    progress: view.own_spell_progress(spell).unwrap_or(0),
-                    detail,
-                })
-            }
-            _ => None,
-        })
-        .collect();
+    let spells = (view.own_spells().into_iter()).map(|spell| {
+        let head = spell_head(view, spell);
+        let detail = if needs(Ability::Spell(spell).aim(content)).is_empty() {
+            head
+        } else {
+            ui_with(T::AIMED, &[("cost", Arg::text(head))])
+        };
+        Row::Spell {
+            name: (content.spell_of(spell))
+                .map_or_else(String::new, |s| label(content.spell_phrase(s))),
+            value: view.own_spell(spell).map_or(0, |t| t.value),
+            progress: view.own_spell_progress(spell).unwrap_or(0),
+            detail,
+        }
+    });
     let mut rows = Vec::new();
     let (mana, max) = view.own_mana();
     if max > 0 {
@@ -147,7 +142,7 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
         rows.extend([Row::Mana(ui_with(T::MANA, &args)), Row::Gap]);
     }
     rows.push(Row::Section(ui(T::SPELLS)));
-    if spells.is_empty() {
+    if spells.len() == 0 {
         rows.push(Row::Note(ui(T::NO_SPELLS)));
     }
     rows.extend(spells);

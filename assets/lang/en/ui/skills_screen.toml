@@ -10,6 +10,11 @@
 [choose]
 text = "{keys:bare} choose"
 
+# Beside what a weapon skill or a fighting style taught the player (Deep cut), under it: they never
+# choose it.
+[fires_by_itself]
+text = "fires by itself"
+
 # The fighting styles' heading says this after the mark while a style under it is in use.
 [in_use]
 text = "in use"

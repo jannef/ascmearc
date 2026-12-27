@@ -1,5 +1,5 @@
-//! Working a metal item at an anvil: [`Action::Temper`], the Temper ability of the abilities menu's
-//! *Here* group, offered
+//! Working a metal item at an anvil: [`Action::Temper`], the Temper ability of the abilities menu
+//! , offered
 //! beside an anvil. One action does it all; the item's state and its pure rules are
 //! `magic/worked.rs`, the numbers `data/rules/temper.toml`.
 //!

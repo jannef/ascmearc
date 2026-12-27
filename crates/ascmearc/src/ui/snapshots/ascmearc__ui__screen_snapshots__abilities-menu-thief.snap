@@ -5,20 +5,18 @@ expression: shown
  You learn Mighty kick.
  You learn Dodge.
 
+
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
+                    │ Hinder a foe                                             │
                     │ > a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │   b  Pray               you have no god yet              │
-                    │ Skills                                                   │
-                    │   c  Throw your voice   at a place you see               │
-                    │   d  Disarm a trap      no known trap beside you         │
-                    │   e  Heal               nothing to treat                 │
-                    │   f  Pick lock          no lock beside you               │
-                    │   g  Steal              nothing beside you to steal      │
-                    │   h  Rig a trap         a trap beside you                │
-                    │   i  Salvage            on something you carry           │
+                    │ Get away                                                 │
+                    │   b  Throw your voice   at a place you see               │
+                    │ Make and mend                                            │
+                    │   c  Rig a trap         a trap beside you                │
+                    │   d  Salvage            on something you carry           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -26,5 +24,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-i or Enter use   Esc close                             │
+                    │ a-d or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

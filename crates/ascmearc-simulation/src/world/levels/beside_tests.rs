@@ -3,7 +3,7 @@
 //! does with none, one, or several.
 
 use crate::ability::{Ability, Unavailable};
-use crate::beside::{Beside, Target, Way};
+use crate::beside::{Beside, Way};
 use crate::content::{ClassActive, Trap};
 use crate::test_support::{object, outfit, run, scene, trained};
 use crate::world::classes::class_active_tests::world;
@@ -54,16 +54,9 @@ fn away_from_a_door_there_is_none_to_open_close_or_pick() {
         assert_eq!(ways(&w, what), [], "{what:?}");
         assert!(matches!(way(&w, what), Way::Refuse(_)), "{what:?}");
     }
-    // Listen and Wedge are not listed away from a closed door (the owner); Pick lock is greyed.
-    assert_eq!(own(&w, Ability::Listen), None);
-    assert_eq!(own(&w, Ability::Wedge), None);
-    let no_lock = Unavailable::NoTarget(Target::Pickable);
-    assert_eq!(own(&w, Ability::PickLock), Some(Some(no_lock)));
-    assert_eq!(
-        crate::test_support::english_of(w.content(), &no_lock.reason(w.content())),
-        "no lock beside you"
-    );
-    assert_eq!(no_lock.id(w.content()), "no_target:lock");
+    for ability in [Ability::Listen, Ability::Wedge, Ability::PickLock] {
+        assert_eq!(own(&w, ability), None, "{ability:?}");
+    }
 }
 
 #[test]

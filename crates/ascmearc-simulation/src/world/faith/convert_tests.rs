@@ -3,7 +3,7 @@
 //! takes it up (`convert.rs`; no class plays a part). The holy powers ask no faith.
 
 use super::test_chapel::{chapel, faith, healed, hurt, own, place_text, pray};
-use crate::ability::{Ability, Unavailable};
+use crate::ability::{Ability, Fit, Unavailable};
 use crate::alignment::Score;
 use crate::content::ClassActive;
 use crate::test_support::{replays_and_saves, times_said};
@@ -21,10 +21,8 @@ fn at(altar: &str, race: &str, class: &str) -> World {
     w
 }
 
-fn pray_unavailable(w: &World) -> Option<Unavailable> {
-    (w.perception().abilities().into_iter())
-        .find(|o| o.ability == Ability::Pray)
-        .and_then(|o| o.unavailable)
+fn pray_fit(w: &World) -> Fit {
+    w.perception().fit(Ability::Pray)
 }
 
 #[test]
@@ -41,7 +39,7 @@ fn every_new_character_starts_with_no_faith_and_no_piety() {
 #[test]
 fn a_faithless_prayer_away_from_an_altar_is_refused_free() {
     let mut w = at("terrain = \"floor\"", "human", "warrior");
-    assert_eq!(pray_unavailable(&w), Some(Unavailable::Faithless));
+    assert_eq!(pray_fit(&w), Fit::No);
     assert_eq!(pray(&mut w), 0, "no time");
     assert!(times_said(&w, "You cannot: you have no god yet.") > 0);
     assert!(!healed(&w));
@@ -52,7 +50,7 @@ fn a_faithless_prayer_away_from_an_altar_is_refused_free() {
 fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
     let mut w = at(&own("mynster"), "human", "warrior");
     // The menu: Pray is open, and says what a prayer here does.
-    assert_eq!(pray_unavailable(&w), None);
+    assert_eq!(pray_fit(&w), Fit::Ready);
     assert_eq!(
         place_text(&w).as_deref(),
         Some("To pray here is to take up this god's faith.")
@@ -132,11 +130,9 @@ fn the_holy_powers_ask_no_faith() {
     let mynster = faith(&w, "mynster");
     w.give_gifts(mynster, crate::content::Standing::Chosen);
     for active in [ClassActive::Smite, ClassActive::LayOnHands] {
-        let why = (w.perception().abilities().into_iter())
-            .find(|o| o.ability == Ability::Class(active))
-            .map(|o| o.unavailable);
-        assert!(why.is_some(), "{active:?} listed");
-        assert_ne!(why, Some(Some(Unavailable::Faithless)), "{active:?}");
+        let fit = Ability::Class(active).fit(w.state.player(), w.content());
+        assert_ne!(fit, Fit::No, "{active:?} had");
+        assert_ne!(fit, Fit::Blocked(Unavailable::Faithless), "{active:?}");
     }
     w.player_mut().mana = 1;
     w.player_mut().hp = 1;

@@ -1,7 +1,6 @@
 //! Escape artist (`hold.rs`, `trap.rs`): the automatic check when bonds stop or slow what
 //! the player tries, what it adds up to, what it costs, its marks, and a pit's shorter climb.
 
-use crate::ability::Ability;
 use crate::geom::Dir;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
@@ -83,20 +82,6 @@ fn struggling(id: &str, skill: Option<u8>, made: bool) -> World {
     let (modifier, difficulty) = odds(&w, id);
     rig_check(&mut w, "hold/struggle/player", modifier, difficulty, made);
     w
-}
-
-#[test]
-fn trained_or_not_the_menu_has_no_row() {
-    for skill in [None, Some(100)] {
-        let mut w = world(skill);
-        w.apply(&Action::Wait);
-        let id = w.content().skill_id("escape_artist").expect("skill");
-        let abilities = w.perception().abilities();
-        assert!(
-            !abilities.iter().any(|a| a.ability == Ability::Skill(id)),
-            "{skill:?}"
-        );
-    }
 }
 
 #[test]

@@ -5,7 +5,7 @@
 
 use super::class_active_tests::{hall, in_hall, suffers, world_in};
 use super::war_cry::threat;
-use crate::ability::{Ability, Source, Unavailable};
+use crate::ability::{Ability, Unavailable};
 use crate::content::ClassActive;
 use crate::noise::SoundKind;
 use crate::skills::{Effect, Use};
@@ -93,24 +93,9 @@ fn war_cry_without_rage_is_refused_for_want_of_it() {
         .collect();
     assert_eq!(
         rows,
-        [ClassActive::Rage, ClassActive::WarCry],
+        [ClassActive::WarCry, ClassActive::Rage],
         "both listed"
     );
-}
-
-/// A class active picked as a talent is listed under Talents; one a class's table gives stays
-/// under Class.
-#[test]
-fn picked_war_cry_is_listed_under_talents() {
-    let mut w = in_hall("berserker");
-    w.player_takes("war_cry", None);
-    let source = |active| {
-        (w.perception().abilities().into_iter())
-            .find(|a| a.ability == Ability::Class(active))
-            .map(|a| a.source)
-    };
-    assert_eq!(source(ClassActive::WarCry), Some(Source::Talent));
-    assert_eq!(source(ClassActive::Rage), Some(Source::Class));
 }
 
 #[test]

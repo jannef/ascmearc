@@ -277,7 +277,7 @@ fn said_since(w: &World, from: usize) -> Vec<String> {
 #[test]
 fn stillness_waits_for_something_to_end() {
     let mut w = ascetic(25);
-    assert_eq!(own(&w, STILL), Some(Some(Unavailable::Still)));
+    assert_eq!(own(&w, STILL), None);
     run(&mut w, "afflict:stunned");
     assert_eq!(own(&w, STILL), Some(None));
 }

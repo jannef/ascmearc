@@ -111,7 +111,7 @@ simply change a rule for good. Where a talent scales ("one hit point per four le
 earlier grows as you level: a talent taken at level 3 still matters at level 50.
 
 An **active** talent ([Vigour](talents-body.md#talent-vigour)) is something you do. It appears
-in the [abilities menu](abilities.md) under Talents. After use it leaves a status
+in the [abilities menu](abilities.md). After use it leaves a status
 ([Winded](status-list.md#status-winded)) during which it cannot be used again.
 [Blood magic](talents-mind.md#talent-blood-magic) is active too, with no waiting time: it costs
 [hit points](hit-points.md#hit-points) instead (see [Mana](mana.md#spending-it)).

@@ -4,16 +4,15 @@
 use super::*;
 
 cases! {
-    // What weapon skill and style ranks teach (the combat progression design §4): greyed
-    // under the Weapon skills group as firing by themselves, each after its skill's name.
-    abilities_menu_weapon_skills: Case {
-        name: "abilities-menu-weapon-skills",
+    // What weapon skill and style ranks teach (the combat progression design §4) and fires by
+    // itself: not in the menu, but on the Skills screen under the skill that taught it.
+    skills_screen_fires_by_itself: Case {
+        name: "skills-screen-fires-by-itself",
         actions: "weapon:long_blades:50 weapon:sword_and_board:40 weapon:shield_bash:50",
-        screen: Some("abilities"),
+        screen: Some("weapon-skills"),
         ..BASE
     },
-    // A warrior's actives: Vital strike, Shield rush, and Shield wall usable with their
-    // stamina; Lunge greyed, a long sword being no spear.
+    // A warrior's actives, no foe within reach: Shield wall with its stamina; the blows left out.
     abilities_menu_weapon_actives: Case {
         name: "abilities-menu-weapon-actives",
         character: Some("human,warrior"),
@@ -33,7 +32,7 @@ cases! {
         ..BASE
     },
     // A raging warrior with spear and shield: Shield wall, which strikes no foe, greyed
-    // out as raging; Lunge and Shield rush, which strike, only for want of a foe.
+    // out as raging; the blows left out for want of a foe.
     abilities_menu_raging: Case {
         name: "abilities-menu-raging",
         character: Some("human,warrior"),
@@ -43,8 +42,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A druid in Bear shape: Resume your shape under Racial; the spells greyed, a bear
-    // being unable to cast.
+    // A druid in Bear shape: Resume your shape; the spells greyed, a bear being unable
+    // to cast.
     abilities_menu_bear_shaped: Case {
         name: "abilities-menu-bear-shaped",
         character: Some("human,druid"),
@@ -53,7 +52,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A warrior at level 1: Charge among the class abilities, its stamina by the pace,
+    // A warrior at level 1: Charge, its stamina by the pace,
     // asking for a cell.
     abilities_menu_charge: Case {
         name: "abilities-menu-charge",
@@ -74,7 +73,7 @@ cases! {
         ..BASE
     },
     // A berserker at level 25 who picked War cry (a Might talent that needs Rage):
-    // War cry under Talents, Rage under Class, War cry greyed while no rage is held.
+    // War cry greyed while no rage is held, Rage usable.
     abilities_menu_war_cry: Case {
         name: "abilities-menu-war-cry",
         character: Some("human,berserker"),
@@ -85,7 +84,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A warrior made Kinbane: Rage, which only the gift gives, under Profane.
+    // A warrior made Kinbane: Rage, which only the gift gives.
     abilities_menu_fury_hearted: Case {
         name: "abilities-menu-fury-hearted",
         character: Some("human,warrior"),
@@ -94,8 +93,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A ranger at level 40: Sic 'em with the allies' orders (the menu's second
-    // page), asking for a cell.
+    // A ranger at level 40: Sic 'em, asking for a cell, on the menu's first page.
     abilities_menu_sic: Case {
         name: "abilities-menu-sic",
         character: Some("human,ranger"),
@@ -107,11 +105,10 @@ cases! {
                   talent:sworn_foe:drow talent:sworn_foe:duergar talent:sworn_foe:elemental \
                   talent:sworn_foe:fey talent:sworn_foe:fiend talent:sworn_foe:giant levelup:auto",
         screen: Some("abilities"),
-        keys: Some(">"),
         ..BASE
     },
-    // A merchant whose Appraise is past 50: Merchant's eye among the skill uses,
-    // asking for something carried.
+    // A merchant whose Appraise is past 50: Merchant's eye, asking for
+    // something carried.
     abilities_menu_merchants_eye: Case {
         name: "abilities-menu-merchants-eye",
         character: Some("human,merchant"),
@@ -149,8 +146,7 @@ cases! {
         screen: Some("rig"),
         ..BASE
     },
-    // An ascetic past level 12: Stunning strike among the class abilities, asking for
-    // a direction, paid in stamina.
+    // An ascetic past level 12 with nobody within reach: Stunning strike is left out.
     abilities_menu_stunning_strike: Case {
         name: "abilities-menu-stunning-strike",
         character: Some("human,ascetic"),
@@ -160,7 +156,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // An ascetic past level 25: Stillness, Still mind's active, greyed with nothing to
+    // An ascetic past level 25: Stillness, Still mind's active, left out with nothing to
     // end.
     abilities_menu_stillness: Case {
         name: "abilities-menu-stillness",
@@ -186,23 +182,20 @@ cases! {
                   talent:deep_lungs talent:mighty_kick talent:stone_stance talent:dodge \
                   talent:inner_calm levelup:auto",
         screen: Some("abilities"),
-        keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 1, faithless as everyone starts: Pray in the Faith group, greyed with why
-    // ("you have no god yet"), chosen, its description below.
+    // A priest at level 1, faithless as everyone starts: no Pray away from an altar.
     abilities_priest_1: Case {
         name: "abilities-priest-1",
         character: Some("human,priest"),
         kit: true,
         run: true,
         screen: Some("abilities"),
-        keys: Some("Down"),
         ..BASE
     },
     // A priest at level 60: the prayer still the Bede, for the level gives it nothing
-    // (the standing does), chosen, in the Faith group. The rite's two spells, Consecrate
-    // and Defile, are both among the spells: the side is asked as one is cast.
+    // (the standing does), chosen. The rite's two spells, Consecrate
+    // and Defile, are both listed: the side is asked as one is cast.
     abilities_priest_60: Case {
         name: "abilities-priest-60",
         character: Some("human,priest"),
@@ -217,7 +210,7 @@ cases! {
                   talent:sworn_foe:hag talent:sworn_foe:hobgoblin talent:sworn_foe:kobold \
                   levelup:auto",
         screen: Some("abilities"),
-        keys: Some("Down"),
+        keys: Some("Down Down Down Down Down Down Down Down Down Down"),
         ..BASE
     },
     // A drow priestess of the Weaver, a wicked faith, at level 60: the spell Defile
@@ -235,10 +228,10 @@ cases! {
                   talent:sworn_foe:fiend talent:sworn_foe:giant talent:sworn_foe:goblin \
                   talent:sworn_foe:hag levelup:auto",
         screen: Some("abilities"),
-        keys: Some("Down Down Down Down Down Down"),
+        keys: Some(">"),
         ..BASE
     },
-    // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar.
+    // Beside an altar: the prayer is named Pray, for it prays at the altar.
     abilities_menu_here: Case {
         name: "abilities-menu-here",
         scenario: "shrine",
@@ -254,7 +247,7 @@ cases! {
         scenario: "shrine",
         actions: "profess:mynster move:E*9 move:N open:N move:N*3",
         screen: Some("abilities"),
-        keys: Some("Down"),
+        keys: Some("Down Down Down Down"),
         ..BASE
     },
     // An Exalted priest of the Mynster, the god tired by three quick prayers, beside the
@@ -268,10 +261,10 @@ cases! {
         actions: "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
                   piety:2000 move:W*9 move:N open:N move:N*3",
         screen: Some("abilities"),
-        keys: Some("Down"),
+        keys: Some("Down Down Down Down"),
         ..BASE
     },
-    // Beside a healing spring: Drink in the Here group, last.
+    // Beside a healing spring: Drink under Heal.
     abilities_menu_spring: Case {
         name: "abilities-menu-spring",
         scenario: "spring",
@@ -280,7 +273,7 @@ cases! {
         ..BASE
     },
     // Beside the darkness chamber's glowing fungus after a gather:
-    // Gather in the Here group, greyed out for Tamsin, untrained in Herbalism; the
+    // Gather, greyed out for Tamsin, untrained in Herbalism; the
     // message line says why she was refused.
     abilities_menu_gather: Case {
         name: "abilities-menu-gather",
@@ -288,8 +281,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // Two allies beside the player: the Allies group's three orders, Set on
-    // asking for a place.
+    // Two allies beside the player: the three orders, Set on asking for a place.
     abilities_menu_allies: Case {
         name: "abilities-menu-allies",
         actions: "ally:dire_warg:2",
@@ -297,14 +289,14 @@ cases! {
         ..BASE
     },
     // A ranger beside their hound (at the start) with a bone amulet, the darkness chamber's
-    // (wished for, not fetched): Give in the Allies group, asking for something carried,
+    // (wished for, not fetched): Give, asking for something carried,
     // then its list, what fits a neck only.
     abilities_menu_give: Case {
         name: "abilities-menu-give",
         character: Some("human,ranger"),
         actions: "wish:bone_amulet",
         screen: Some("abilities"),
-        // Tall enough for Give, the Allies group's last, on the first page.
+        // Tall enough for Give on the first page.
         size: (100, 32),
         ..BASE
     },
@@ -315,7 +307,7 @@ cases! {
         screen: Some("give"),
         ..BASE
     },
-    // An ally in the retinue on the overworld, none on the level: the orders greyed.
+    // An ally in the retinue on the overworld, none on the level: no orders.
     abilities_menu_allies_none: Case {
         name: "abilities-menu-allies-none",
         scenario: "world",
@@ -323,8 +315,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A druid at the top level who has called a wolf: the calls among the spells,
-    // "1 called", and the Allies group's orders. The herbs the calls
+    // A druid at the top level who has called a wolf: the calls, "1 called",
+    // under Call for help, and the orders. The herbs the calls
     // use up: the kit's 3 glowcaps and 6 wished.
     abilities_menu_druid_calls: Case {
         name: "abilities-menu-druid-calls",
@@ -332,7 +324,7 @@ cases! {
         actions: "xp:666667 levelup:auto wish:glowcap:6 use:call_of_the_wild",
         screen: Some("abilities"),
         // On Call of the wild: what it uses up, and the casts the pack holds it for.
-        keys: Some("Down Down Down Down Down Down Down"),
+        keys: Some("Down Down Down Down Down Down Down Down Down"),
         ..BASE
     },
     // The same druid with no herbs, its kit's glowcaps (`g`) dropped (the spell components design
@@ -361,17 +353,17 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a k"),
+        keys: Some("a g"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a i"),
+        keys: Some("a e"),
         ..BASE
     },
-    // A paladin of some level: the Class group, Lay on hands used (all the mana held spent), so
+    // A paladin of some level: Lay on hands used (all the mana held spent), so
     // refused and greyed out with none left, as Consecrate and the spells are.
     abilities_menu_class: Case {
         name: "abilities-menu-class",
@@ -385,8 +377,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A thief of level 12: no class group (Lurk is passive); Disarm, Pick lock,
-    // and Steal from the class's skills.
+    // A thief of level 12 with no lock, trap or pocket beside them: Disarm, Pick lock, and
+    // Steal are left out.
     abilities_menu_thief: Case {
         name: "abilities-menu-thief",
         character: Some("human,thief"),
@@ -396,7 +388,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A priest blessed and drained to their last mana: the spells in their Spells group with
+    // A priest blessed and drained to their last mana: the spells with
     // the roll each makes now and its cost (the spell scaling design decision 11), those that
     // cost more than is left greyed out with what is left ("3 mana: you have 2").
     abilities_menu_spells: Case {
@@ -442,9 +434,7 @@ cases! {
         ..BASE
     },
     // A bard past level 40 with too little mana: Throw your voice, Bluff's use,
-    // aimed at a place; the
-    // songs are under Skills in Music's place, on the second page
-    // (`abilities-menu-bard-songs`).
+    // aimed at a place.
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
         character: Some("human,bard"),
@@ -458,9 +448,8 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // The same bard with their Music raised past 50, on the second page: the songs under
-    // Skills in Music's place, Inspire greyed out for inspiration (a song costs one thing),
-    // the Lullaby for mana.
+    // The same bard with their Music raised past 50: Inspire greyed out for inspiration (a song
+    // costs one thing), the Lullaby for mana.
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
         character: Some("human,bard"),
@@ -472,11 +461,10 @@ cases! {
                   talent:sworn_foe:giant talent:sworn_foe:goblin talent:sworn_foe:hag \
                   levelup:auto drain:206",
         screen: Some("abilities"),
-        keys: Some(">"),
         ..BASE
     },
-    // A witch past level 6 who picked Cackle: Cackle under Talents, nothing to aim,
-    // listed usable (the rules refuse it with no hex of hers in sight), beside her hexes in Spells.
+    // A witch past level 6 who picked Cackle: Cackle, nothing to aim,
+    // listed usable (the rules refuse it with no hex of hers in sight).
     abilities_menu_witch: Case {
         name: "abilities-menu-witch",
         character: Some("human,witch"),
@@ -484,7 +472,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A priest bleeding and poisoned: Heal in the Skills group, used on yourself.
+    // A priest bleeding and poisoned: Heal, used on yourself.
     abilities_menu_heal: Case {
         name: "abilities-menu-heal",
         character: Some("human,priest"),
@@ -497,7 +485,7 @@ cases! {
         name: "heal-dialog",
         character: Some("human,priest"),
         actions: "afflict:bleeding*2 afflict:poisoned*2",
-        keys: Some("a e"),
+        keys: Some("a b"),
         ..BASE
     },
 }

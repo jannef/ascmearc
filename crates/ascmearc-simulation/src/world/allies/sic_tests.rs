@@ -165,38 +165,25 @@ fn a_creature_not_hostile_may_not_be_its_quarry() {
 }
 
 #[test]
-fn the_menu_says_when_there_is_no_companion_here() {
+fn the_menu_lists_it_while_the_companion_is_here() {
     let mut w = ranger();
     let active = crate::ability::Ability::Class(ClassActive::Sic);
     let why = |w: &World| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == active)
-            .expect("listed")
-            .unavailable
+            .map(|a| a.unavailable)
     };
-    assert_eq!(why(&w), None);
-    assert_eq!(
-        active.source(),
-        crate::ability::Source::Ally,
-        "with the orders"
-    );
+    assert_eq!(why(&w), Some(None));
     set_stamina(&mut w, 4);
     assert!(matches!(
         why(&w),
-        Some(crate::ability::Unavailable::Short(_))
+        Some(Some(crate::ability::Unavailable::Short(_)))
     ));
     set_stamina(&mut w, 10);
     let id = pet(&w);
     w.state.actors.remove(&id);
     run(&mut w, "wait");
-    assert_eq!(why(&w), Some(crate::ability::Unavailable::NoCompanion));
-    assert_eq!(
-        crate::test_support::english_of(
-            w.content(),
-            &crate::ability::Unavailable::NoCompanion.reason(w.content())
-        ),
-        "no companion here"
-    );
+    assert_eq!(why(&w), None);
     assert_eq!(active.reach(w.content()), Some(10));
 }
 

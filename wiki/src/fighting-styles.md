@@ -186,11 +186,10 @@ Time and the easing of Slower attacks grow evenly, by the same for every point. 
 ## What a value teaches
 
 A style's value teaches abilities the same way a weapon skill's does (see
-[What a value teaches](weapon-skills.md#what-a-value-teaches)). You are told as it rises, and the [abilities menu](abilities.md) lists them after the
-style's name. Most fire by themselves, free and instant, but only while you fight in the style. A
+[What a value teaches](weapon-skills.md#what-a-value-teaches)). You are told as it rises. Most fire by themselves, free and instant, but only while you fight in the style. A
 duelist's [riposte](fighting-styles.md#style-ability-riposte) needs one weapon and an empty hand. [Staggering block](fighting-styles.md#style-ability-staggering-block) needs a weapon and a shield.
 
-The *active* ones are used from the menu for [stamina](stances.md#stamina) and time, like a weapon skill's (see
+The *active* ones are used from the [abilities menu](abilities.md) for [stamina](stances.md#stamina) and time, like a weapon skill's (see
 [What a value teaches](weapon-skills.md#what-a-value-teaches)), and only in the style's grip:
 
 - **[False lead](fighting-styles.md#style-ability-false-lead)** is one blow rolled as if the foe had no Parry and no Shield.

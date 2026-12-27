@@ -1,7 +1,7 @@
 //! Make do and mend (the craftsperson design §7.5): the professions' active (anyone trained in
 //! a profession has it, and mends what that profession works),
-//! `use:make_do_and_mend:c` ([`crate::action::Action::MakeDo`]), from the abilities menu's Skill
-//! group through the mend list ([`mendable`]). It mends a damaged thing the player carries,
+//! `use:make_do_and_mend:c` ([`crate::action::Action::MakeDo`]), from the abilities menu
+//!  through the mend list ([`mendable`]). It mends a damaged thing the player carries,
 //! anywhere, with no anvil and no tool; the numbers are `data/rules/mend.toml`'s `[mend]`
 //! ([`crate::content::MendRules`]).
 //!
@@ -47,7 +47,7 @@ pub fn mendable(stack: &Stack) -> bool {
 }
 
 /// Whether `actor` carries anything damaged that it neither wears nor wields: what the ability's
-/// row asks ([`crate::ability::Unavailable::NothingToMend`]).
+/// row asks.
 pub(crate) fn mends_any(actor: &Actor) -> bool {
     (actor.inventory.iter().enumerate()).any(|(i, s)| mendable(s) && !actor.equipment().holds(i))
 }

@@ -4,28 +4,26 @@ expression: shown
 ---
  You learn Healthy.
  Nothing is due.
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
-                    │ > a  Transfixing stare  at a place you see               │
-                    │ Class                                                    │
-                    │   b  Rage                                                │
-                    │ Faith                                                    │
-                    │   c  Mutter                                              │
-                    │ Talents                                                  │
-                    │   d  War cry            you have not the rage for it     │
-                    │ Skills                                                   │
-                    │   e  Tame               no beast beside you to tame      │
-                    │   f  Heal               nothing to treat                 │
-                    │   g  Intimidate         at a place you see               │
-                    │   h  Forage             not usable here                  │
-                    │   i  Salvage            on something you carry           │
+                    │ Hinder a foe                                             │
+                    │ > a  Intimidate         at a place you see               │
+                    │   b  Transfixing stare  at a place you see               │
+                    │   c  War cry            you have not the rage for it     │
+                    │ Ready yourself                                           │
+                    │   d  Rage                                                │
+                    │ Make and mend                                            │
+                    │   e  Salvage            on something you carry           │
+                    │ Deal with others                                         │
+                    │   f  Mutter                                              │
                     │                                                          │
-                    │ The basilisk's stare: a foe nearby that sees you slows   │
-                    │ to a crawl a moment; your eyes then rest two hours.      │
+                    │ Threaten a foe you see nearby: unless it keeps its       │
+                    │ nerve, it flees from you a moment, longer the better you │
+                    │ intimidate.                                              │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ a-i or Enter use   Esc close                             │
+                    │ a-f or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

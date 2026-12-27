@@ -5,19 +5,18 @@ expression: shown
  You open the door.
  An altar stands here.
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
-                    │ Birth sign                                               │
+                    │ Hinder a foe                                             │
                     │   a  Transfixing stare  at a place you see               │
-                    │ Faith                                                    │
-                    │ > b  Bede                                                │
-                    │ Spells                                                   │
-                    │   c  Mend VS            1d3 healed, 3 mana, aimed        │
-                    │ Skills                                                   │
-                    │   d  Decipher           no unknown scroll                │
-                    │   e  Heal               nothing to treat                 │
-                    │   f  Scribe             a scroll of a spell you know     │
-                    │   g  Salvage            on something you carry           │
+                    │ Heal                                                     │
+                    │   b  Mend VS            1d3 healed, 3 mana, aimed        │
+                    │ Make and mend                                            │
+                    │   c  Salvage            on something you carry           │
+                    │   d  Scribe             a scroll of a spell you know     │
+                    │ Deal with others                                         │
+                    │ > e  Bede                                                │
                     │                                                          │
                     │ This is not your god's altar. To pray here is to forsake │
                     │ your god.                                                │
@@ -26,5 +25,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-g or Enter use   Esc close                             │
+                    │ a-e or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

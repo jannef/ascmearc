@@ -13,7 +13,7 @@ Some classes give spells: the [priest](class-priest.md), [druid](class-druid.md)
 [wizard](class-wizard.md), and [witch](class-witch.md) a few, a [bard](class-bard.md), a
 [paladin](class-paladin.md), or a [ranger](class-ranger.md) one or two (see
 [What your class gives](magic.md#what-your-class-gives)). You cast them from the
-[abilities menu](abilities.md#the-abilities-menu) as **spells**. Each costs
+[abilities menu](abilities.md#the-abilities-menu) . Each costs
 [mana](mana.md#spending-it) by its [difficulty](magic.md#spell-difficulty) and your armour. It is
 greyed out ("too little") while you have less mana, or while a status stops one of its
 [components](#components); there is no other wait.

@@ -1,0 +1,34 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Thievery                                                                                        ↑
+│   Disable device       22  ────                                                                 │
+│   Open lock            17  ────                                                                 │
+│   Steal                12  ────                                                                 │
+│   Stealth              15  ────                                                                 │
+│ People                                                                                          │
+│   Bluff                11  ────                                                                 │
+│   Negotiation           8  ────                                                                 │
+│ Weapons                                                                                         │
+│ > Daggers and knives   20  ────                                                                 │
+│   Long blades          50  ────                                                                 │
+│     Deep cut          fires by itself                                                           │
+│   Thrown weapons       10  ────                                                                 │
+│   Shield bashing       50  ────                                                                 │
+│     Staggering bash   fires by itself                                                           │
+│ Armour                                                                                          │
+│   Light armour         10  ────                                                                 │
+│ Fighting styles                                                                                 │
+│   Duelist              10  ────                                                                 │
+│   Sword and Board      40  ────                                                                 │
+│     Staggering block  fires by itself                                                           │
+│                                                                                                 │
+│                                                                                                 │
+│                                                                                                 │
+│ The meter is your next roll's size; it falls as the skill itself rises.                         │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

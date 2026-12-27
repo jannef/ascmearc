@@ -115,18 +115,16 @@ resistance_resistant_to = { text = "kestää", of = "ede1b4" }
 resistance_vulnerable = { text = "altis", of = "2fa11a" }
 resistance_vulnerable_to = { text = "altis", of = "48459b" }
 # The abilities menu's headings, by where each ability comes from.
-source_ally = { text = "liittolaiset", of = "e9893c" }
-source_class = { text = "luokka", of = "3e0b54" }
-source_faith = { text = "usko", of = "42f575" }
-source_item = { text = "esineet", of = "7933b5" }
-source_place = { text = "täällä", of = "3b65ea" }
-source_profane = { text = "epäpyhä", of = "38cb81" }
-source_race = { text = "kansa", of = "077408" }
-source_sign = { text = "syntymämerkki", of = "88db3c" }
-source_skill = { text = "taidot", of = "56dcfa" }
-source_spell = { text = "loitsut", of = "f5d6ba" }
-source_talent = { text = "kyvyt", of = "75ce7e" }
-source_weapon_skill = { text = "asetaidot", of = "386b12" }
+section_afar = { text = "kaukaa", of = "3da103" }
+section_craft = { text = "valmista ja korjaa", of = "133393" }
+section_dealings = { text = "asioi muiden kanssa", of = "ea6019" }
+section_explore = { text = "tutki", of = "fddefa" }
+section_flee = { text = "pakene", of = "264e8f" }
+section_heal = { text = "paranna", of = "695861" }
+section_hinder = { text = "heikennä vihollista", of = "23d3db" }
+section_ready = { text = "valmistaudu", of = "1897bd" }
+section_strike = { text = "iske", of = "b4af6a" }
+section_summon = { text = "kutsu apua", of = "8221b2" }
 stat_dexterity = { by = "slot.form", gen = "ketteryyden", else = "ketteryys", of = "ba0532" }
 stat_dexterity_abbrev = { text = "Ke", of = "ce9e21" }
 # What a corpse gives of the stat, partitive ("Sinuun siirtyy hiukan sen notkeutta.").

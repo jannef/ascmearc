@@ -1,7 +1,7 @@
 //! The one paged list of items: every lettered list of stacks
 //! (the inventory, picking up, dropping, what to throw or eat, what goes in an equipment slot)
-//! is a [`PagedList`]; never a list of its own. So is the abilities menu's list, grouped by where
-//! each ability comes from instead of by item class ([`PagedList::grouped`]).
+//! is a [`PagedList`]; never a list of its own. So is the abilities menu's list, grouped by what
+//! each ability is for instead of by item class ([`PagedList::grouped`]).
 //!
 //! Items are grouped by item class in class order (`data/item_classes.toml`), each class under a
 //! header row with its name, and keep their own order within a class. A page holds as many rows

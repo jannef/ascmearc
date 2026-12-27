@@ -170,17 +170,17 @@ take 7% off at 50 and 15% at 100. 100 is mastery.
 ## What a value teaches
 
 A value can also **teach an ability**. You are told so as it rises ("You feel more skilled with
-long blades. You have learned the deep cut."). The [abilities menu](abilities.md) (`a`) then lists it
-under *Weapon skills*, after the skill that taught it ("Long blades: Deep cut").
+long blades. You have learned the deep cut."). The Skills page (`A`) then lists it under the skill
+that taught it.
 
 Most of these **fire by themselves**. They cost nothing, take no time, and work whenever you fight
-with a weapon of the skill, so the menu shows them greyed with "fires by itself". An ability names
+with a weapon of the skill, so they are on the Skills page and not in the [abilities menu](abilities.md). An ability names
 its skills: [Deep cut](weapon-skills.md#weapon-ability-deep-cut) belongs to any blade, at 50 in that blade's skill. Creatures with the
 value have the abilities too, by the same rules: a spearman with spears at 50 braces against you as you
 come.
 
 **Active abilities** (marked *active* in the table) are used, not fired. You pick one from the
-abilities menu and aim it as it asks: a direction for a blow, a place for a shot, nothing for a
+abilities menu, which names it after its skill ("Long blades: Vital strike"), and aim it as it asks: a direction for a blow, a place for a shot, nothing for a
 sweep or Shield wall. It costs two things, and only once it goes ahead. A refused use, with nobody
 to strike or nothing to shoot, costs nothing.
 

@@ -236,11 +236,8 @@ fn the_abilities_menu_lists_disarming_for_the_trained_only() {
     let abilities = w.perception().abilities();
     assert!(abilities.contains(&OwnAbility {
         ability: Ability::Disarm,
-        source: crate::ability::Source::Skill,
         unavailable: None,
     }));
-    let id = disable_device(&w);
-    assert!(!abilities.iter().any(|a| a.ability == Ability::Skill(id)));
     let w = world("#####\n#@a.#\n#####\n", WARRIOR);
     assert!(
         !(w.perception().abilities().iter()).any(|a| a.ability == Ability::Disarm),

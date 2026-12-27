@@ -3,11 +3,11 @@
 
 use super::util::stat_name;
 use super::util::{Term, anchored, at_normal_pace, link, percent_of, word};
-use ascmearc_simulation::ability::{Ability, Aim, Source};
+use ascmearc_simulation::ability::{Ability, Aim};
 use ascmearc_simulation::check;
 use ascmearc_simulation::content::{
-    ActionKind, BASE_TURN, ClassActive, Content, Offer, SignActive, SongCost, SongOn, TalentDef,
-    TalentEffect, price,
+    ActionKind, BASE_TURN, ClassActive, Content, Offer, SECTIONS, SignActive, SongCost, SongOn,
+    TalentDef, TalentEffect, price,
 };
 use ascmearc_simulation::skills::{Effect, MAX_VALUE};
 use ascmearc_simulation::stats::Stat;
@@ -22,16 +22,16 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("song-odds.md", song_odds),
 ];
 
-/// Every ability, grouped as the menu groups them (by where they come from) and by name within a
-/// group: who has it, what it asks for, what it does, how long it takes at a normal pace, and the
-/// section that explains it. A skill used as an action whose use is not in the game yet says so.
+/// Every ability, under the menu's sections (by what it is for) and by name within a
+/// section: who has it, what it asks for, what it does, how long it takes at a normal pace, and the
+/// section that explains it.
 pub(super) fn abilities(content: &Content) -> String {
     let mut out = String::from(
         "| Ability | In the menu under | Who has it | Asks for | What it does | Takes at a normal \
          pace | Read more |\n|---|---|---|---|---|---:|---|\n",
     );
     let mut every = Ability::every(content);
-    every.sort_by_key(|&a| (source(content, a), a.name(content).to_string()));
+    every.sort_by_key(|&a| (a.section(content), a.name(content).to_lowercase()));
     for a in every {
         let who = match a {
             Ability::Sign(active) => match profane_gift(content, active) {
@@ -79,7 +79,6 @@ pub(super) fn abilities(content: &Content) -> String {
                     .map_or((0, 0), |s| (s.difficulty, rules.mana(s, 0)));
                 format!("{who} (a spell of difficulty {difficulty}, {cost} mana a cast)")
             }
-            Ability::Skill(_) => "everyone trained in the skill".into(),
             Ability::Disarm => "everyone trained in Disable device".into(),
             Ability::Listen => "everyone trained in Listen".into(),
             Ability::PickLock => "everyone trained in Open lock".into(),
@@ -226,21 +225,18 @@ pub(super) fn abilities(content: &Content) -> String {
                 let cost = content.action_costs().cost(kind);
                 (aim(a.aim(content)), at_normal_pace(price(cost, BASE_TURN)))
             }
-            // An order is a shout, and a fading free as the duergar monsters': no time at all.
-            None if a.source() == Source::Ally || a == Ability::Fade => {
-                (aim(a.aim(content)), "no time".to_string())
-            }
             // A profession's list: each recipe takes its own time.
             None if matches!(a, Ability::Profession(_)) => {
                 (aim(a.aim(content)), "the recipe's time".to_string())
             }
-            None => ("—", "not usable yet".to_string()),
+            // An order is a shout, and a fading free as the duergar monsters'.
+            None => (aim(a.aim(content)), "no time".to_string()),
         };
         let _ = writeln!(
             out,
             "| {} | {} | {who} | {asks} | {} | {takes} | {} |",
             anchored(Term::Ability, a.id(content), &a.name(content)),
-            word(source(content, a).name(), "Bare"),
+            word(SECTIONS[a.section(content)].name.clone(), "Bare"),
             ascmearc_simulation::messages::english_msg(content, &a.description(content)),
             read_more(content, a),
         );
@@ -283,7 +279,6 @@ fn read_more(content: &Content, a: Ability) -> String {
             || page("Magic", "magic.md"),
             |s| link(Term::Spell, &s.id, "Magic"),
         ),
-        Ability::Skill(skill) => link(Term::Skill, &content.skill(skill).id, "Skills"),
         Ability::Disarm => page("Disarming traps", "traps.md#disarming-traps"),
         Ability::Listen => page("Listening at a door", "hearing.md#listening-at-a-door"),
         Ability::PickLock => page("Picking locks", "doors.md#picking-locks"),
@@ -407,20 +402,6 @@ fn profane_gift(content: &Content, active: SignActive) -> Option<&TalentDef> {
     let def = content.sign_active(active)?;
     let id = content.talents().id(&def.id)?;
     content.profane().gift(id).map(|_| def)
-}
-
-/// The menu group `a` is listed under: a sign active only a profane gift gives under Profane, a
-/// class active picked as a talent under Talents (as `Ability::source_for` lists them).
-fn source(content: &Content, a: Ability) -> Source {
-    match a {
-        Ability::Sign(active) if profane_gift(content, active).is_some() => Source::Profane,
-        Ability::Class(active)
-            if a.source() == Source::Class && picked(content, active).is_some() =>
-        {
-            Source::Talent
-        }
-        _ => a.source(),
-    }
 }
 
 /// Who has the birth sign's active `active`: those born under the animals and elements (and on

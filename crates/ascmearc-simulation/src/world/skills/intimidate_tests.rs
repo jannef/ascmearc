@@ -41,23 +41,13 @@ fn threaten(w: &mut World, at: Pos) -> Outcome {
 }
 
 #[test]
-fn the_trained_have_it_under_skills_aimed_at_a_place() {
+fn the_trained_have_it_aimed_at_a_place() {
     let mut w = bully(14, Some(10));
     let content = w.content().clone();
     let row = (w.perception().abilities().into_iter()).find(|a| a.ability == Ability::Intimidate);
-    assert_eq!(
-        row.map(|r| r.unavailable),
-        Some(None),
-        "usable, not \"not yet\""
-    );
-    let skill = content.skill_id("intimidate").expect("intimidate");
-    assert!(
-        !(w.perception().abilities().iter()).any(|a| a.ability == Ability::Skill(skill)),
-        "no \"not usable yet\" row"
-    );
+    assert_eq!(row.map(|r| r.unavailable), Some(None));
     let it = Ability::Intimidate;
     assert_eq!(it.aim(&content), crate::ability::Aim::Cell);
-    assert_eq!(it.source(), crate::ability::Source::Skill);
     assert_eq!(it.cost(), Some(ActionKind::Intimidate));
     assert_eq!(it.reach(&content), Some(6));
     let at = Pos::new(3, 4);

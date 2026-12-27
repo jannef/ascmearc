@@ -96,10 +96,10 @@ fn without_it_a_mend_is_refused_with_no_time() {
 }
 
 #[test]
-fn the_row_is_greyed_with_nothing_to_mend() {
+fn the_row_is_left_out_with_nothing_to_mend() {
     let mut w = world(-100);
     assert_eq!(MEND.aim(&w.content), Aim::Item(ItemList::MakeDo));
-    assert_eq!(row(&w), Some(Some(Unavailable::NothingToMend)));
+    assert_eq!(row(&w), None);
     assert!(w.perception().item_choices(ItemList::MakeDo).is_empty());
     damage(&mut w, 0, 0);
     assert_eq!(row(&w), Some(None));
@@ -109,12 +109,12 @@ fn the_row_is_greyed_with_nothing_to_mend() {
     let layer = crate::dump::parse_layers("abilities").expect("layer")[0];
     let rows = crate::dump::layer_rows(&w, layer);
     assert!(
-        rows.contains(&"Make do and mend (skill): an item you carry".to_string()),
+        rows.contains(&"Make do and mend (craft): an item you carry".to_string()),
         "{rows:?}"
     );
     // Wielded, it is not one to mend, nor to take apart.
     run(&mut w, "equip:main_hand:a");
-    assert_eq!(row(&w), Some(Some(Unavailable::NothingToMend)));
+    assert_eq!(row(&w), None);
     assert!(w.perception().item_choices(ItemList::MakeDo).is_empty());
     assert!(w.perception().item_choices(ItemList::Salvage).is_empty());
 }

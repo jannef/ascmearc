@@ -282,7 +282,7 @@ impl World {
     /// the player suffers ends at once, as if cured ([`World::ended`]: each says its `end`
     /// words), **taking no time**, so the player acts this turn, held fast or stunned no longer.
     /// Its stamina was spent by `use_class`; nothing to end refused it before that
-    /// ([`crate::ability::Unavailable::Still`]: "Your mind is already still."). Draws nothing.
+    /// ([`still`]: "Your mind is already still."). Draws nothing.
     pub(super) fn stillness(&mut self, events: &mut Vec<Event>) -> Spent {
         let player = self.state.player;
         let content = self.content.clone();
@@ -300,4 +300,10 @@ impl World {
         self.end_statuses(player, &ends, events);
         Spent::NoTime
     }
+}
+
+/// Whether `actor` suffers nothing that its Stillness would end.
+pub(crate) fn still(actor: &Actor, content: &Content) -> bool {
+    let ends = actor.talent_mods(content).martial.stillness.clone();
+    (ends.iter().flatten()).all(|&s| !actor.effects.has(s))
 }

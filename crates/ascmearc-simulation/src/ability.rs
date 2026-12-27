@@ -1,13 +1,14 @@
 //! Abilities: what a character can do beyond the commands every run
 //! has, because of who they are — racial, class, skill, weapon skill and fighting style, and
 //! item abilities. Unlike ADOM, they do not get a key each: they all go into one abilities menu,
-//! which lists [`PerceptionView::abilities`] grouped by [`Source`], asks for what each needs
-//! ([`Ability::aim`]), and applies the [`Action`] it makes ([`Ability::action`]), so replays
-//! record an ability as the action it is. An ability that has an action of its own may also be a
-//! key command, unbound by default (rebindable in Controls: picking a lock).
+//! which lists [`PerceptionView::abilities`] under what each is for ([`crate::content::SECTIONS`]),
+//! asks for what each needs ([`Ability::aim`]), and applies the [`Action`] it makes
+//! ([`Ability::action`]), so replays record an ability as the action it is. An ability that has an
+//! action of its own may also be a key command, unbound by default (rebindable in Controls: picking
+//! a lock).
 //!
 //! **This is the one registry**: a system that gives abilities adds them here, as a variant of
-//! [`Ability`] with its name, source, aim, cost, and action, a line in [`Ability::every`] that
+//! [`Ability`] with its name, aim, cost, and action, a line in [`Ability::every`] that
 //! lists it, who has it ([`Ability::had_by`]), and what it is good for ([`Ability::purpose`]).
 //! Nothing else gets a key of its own. A limit on how often an ability may be used is a **cooldown
 //! status** (Winded, with `eases` and no tick) given as it is used: while it lasts the ability is
@@ -17,7 +18,8 @@
 //! ([`Ability::fit`]). What the place and those about it add is asked by whoever knows them: for the
 //! player their perception ([`PerceptionView::fit`]: a door to listen at, a foe beside them), which
 //! never tells more than they perceive. The menu lists all but [`Fit::No`], and greys what is
-//! blocked with its reason.
+//! blocked with its reason. The weapon abilities that fire by themselves are never used, so they
+//! are on the Skills screen instead ([`PerceptionView::own_triggered`]).
 //!
 //! **`player_only` means that no creature ever considers it**, and says why: in the data beside the
 //! tags, or in [`Ability::purpose`]. Searching for the word finds every case.
@@ -28,6 +30,7 @@
 //!
 //! [`PerceptionView::abilities`]: crate::perception::PerceptionView::abilities
 //! [`PerceptionView::fit`]: crate::perception::PerceptionView::fit
+//! [`PerceptionView::own_triggered`]: crate::perception::PerceptionView::own_triggered
 
 use crate::action::{Action, Command};
 use crate::content::{
@@ -64,10 +67,6 @@ pub enum Ability {
     /// A caster's spell: [`Action::Cast`], had by
     /// whoever's class gives the ability that names it; unavailable without the mana it costs.
     Spell(SpellId),
-    /// A skill used as an action (`kind = "action"` in `data/skills/`) that the actor is
-    /// trained in, whose use is not in the game yet: listed, never available. A use, when it comes,
-    /// is a variant of its own with its action, and its skill is no longer listed as this.
-    Skill(SkillId),
     /// Disarm a trap the actor knows of, next to them:
     /// [`Action::Disarm`], the use of Disable device (the skill with the disarm effect, listed as
     /// this in its place). Had by whoever is trained in it; usable whenever they have it (the
@@ -101,9 +100,8 @@ pub enum Ability {
     /// Tame a beast next to you (Tame; `world/allies/tame.rs`): [`Action::Tame`],
     /// Handle animal's use (the skill with the `tame` benefit, listed as this in its place while
     /// `data/companions.toml` and `data/allies.toml` exist). Had by whoever is trained in it, at
-    /// any level; unavailable ([`Unavailable::HaveCompanion`]) while the player has a companion
-    /// (the perception knows); otherwise the rules refuse, taking no time, without a beast there
-    /// that may be tamed now.
+    /// any level; not listed while the player has a companion (the perception knows); otherwise
+    /// the rules refuse, taking no time, without a beast there that may be tamed now.
     Tame,
     /// Threaten a foe you see (Intimidate): [`Action::Intimidate`] at
     /// its cell, the Intimidate skill's use (the skill with the `intimidate` benefit, listed as
@@ -131,8 +129,7 @@ pub enum Ability {
     MerchantsEye,
     /// Make do and mend, a damaged thing the player carries mended without an anvil
     /// (`world/crafting/make_do.rs`): [`Action::MakeDo`]. Had by whoever is trained in a
-    /// profession; unavailable ([`Unavailable::NothingToMend`], the perception knows) with
-    /// nothing damaged to mend.
+    /// profession; listed with something damaged to mend (the perception knows).
     MakeDo,
     /// Field forge, an ingot set on a heap of stones beside the player: a makeshift anvil, for
     /// good (`world/crafting/field_forge.rs`): [`Action::FieldForge`], Metalcraft's.
@@ -142,20 +139,20 @@ pub enum Ability {
     Rig,
     /// Forage for food in the wild: [`Action::Forage`], Survival's use (the
     /// skill with the `forage` benefit, listed as this in its place, while `data/forage.toml`
-    /// exists). Had by whoever is trained in it; unavailable ([`Unavailable::NotHere`]) anywhere
-    /// but on land of the overworld or a local area of it.
+    /// exists). Had by whoever is trained in it; listed only on land of the overworld
+    /// or a local area of it.
     Forage,
     /// Treat oneself or an ally beside one (Heal): [`Action::Heal`], the Heal
     /// skill's use (the skill with the `heal` effect, listed as this in its place). Had by
-    /// whoever is trained in it; unavailable while there is nothing to treat on either
+    /// whoever is trained in it; listed while there is something to treat on either
     /// ([`crate::heal::treatable`]). It asks which ailment when there are several
     /// ([`Aim::Ailment`]).
     Heal,
     /// Make out a scroll without reading it (Decipher script;
     /// `world/magic/decipher.rs`): [`Action::Decipher`] on a scroll of a type not yet identified, the
     /// skill's use (the skill with the `decipher` effect, listed as this in its place while
-    /// `data/rules/decipher.toml` exists). Had by whoever is trained in it; unavailable
-    /// ([`Unavailable::NoUnknownScroll`], the perception knows) while the pack holds none. It
+    /// `data/rules/decipher.toml` exists). Had by whoever is trained in it; listed while the
+    /// pack holds one (the perception knows). It
     /// asks which scroll ([`Aim::Item`]).
     Decipher,
     /// Write a scroll of a spell one knows on a blank scroll carried (scribing;
@@ -176,7 +173,7 @@ pub enum Ability {
     Fade,
     /// Resume your shape: [`Action::Resume`], the form the player took themselves (Bear shape)
     /// ends (`world/health/form.rs`). Had while such a form shapes them, never in one another
-    /// gave them (a hex); a `wait`'s time. The Racial group's: it gives back their own body.
+    /// gave them (a hex); a `wait`'s time.
     Resume,
     /// Blood magic: [`Action::UseTalent`], the active of the Blood magic
     /// talent (a talent with the `blood_magic` effect): hit points given for mana. Had by
@@ -186,13 +183,13 @@ pub enum Ability {
     /// A weapon ability (`data/weapon_abilities/`),
     /// listed under the weapon skill or style named first whose rank teaches it ("Long blades:
     /// Deep cut"). Had by whoever's ranks teach it ([`Actor::weapon_abilities`]); a triggered one
-    /// fires by itself and is never used ([`Unavailable::FiresByItself`]). An active one
+    /// fires by itself and is never used ([`Ability::fires_by_itself`]). An active one
     /// is used as [`Action::Act`] (aimed in a direction) or [`Action::Cast`] (aimed at nothing or
     /// a cell; the rules read a `use:ID` that names no spell as an active), for its stamina and
     /// time; unavailable while what the actor holds is not for it ([`Unavailable::NotSoHeld`])
     /// or its stamina is short ([`Unavailable::Short`]).
     Weapon(WeaponSkillId, WeaponAbilityId),
-    /// Pray: [`Action::Pray`], the Faith group's one prayer (`world/faith/pray.rs`). Had by
+    /// Pray: [`Action::Pray`], the one prayer (`world/faith/pray.rs`). Had by
     /// everyone while the game has faiths or an altar (unavailable without a faith,
     /// [`Unavailable::Faithless`], or with one whose god answers nothing here,
     /// [`Unavailable::Unanswered`]); on or beside an altar it prays at the altar
@@ -208,9 +205,8 @@ pub enum Ability {
     /// ([`crate::beside`], by [`crate::perception::PerceptionView::gather_ways`]).
     Gather,
     /// Come to heel: [`Action::Order`] with [`Command::Heel`], every ally of
-    /// the player's on the level follows. The Allies group: listed while
-    /// the player has an ally anywhere, unavailable ([`Unavailable::NoAllies`]) with none on the
-    /// level. No time, a voice's noise.
+    /// the player's on the level follows. Listed while the player
+    /// has an ally on the level. No time, a voice's noise.
     Heel,
     /// Hold here: [`Action::Order`] with [`Command::Hold`], every ally holds
     /// the cell it stands on. Listed and available as [`Ability::Heel`].
@@ -220,98 +216,9 @@ pub enum Ability {
     /// [`Ability::Heel`]; it asks for the cell in the aiming mode.
     SetOn,
     /// Give: [`Action::Give`], a stack the player carries for the neck of a
-    /// kept beast of theirs (`world/allies/collar.rs`). Not an order, it takes a `wear`'s time; the Allies
-    /// group all the same, listed while the player keeps a beast,
-    /// unavailable ([`Unavailable::NotBeside`]) with none beside them.
+    /// kept beast of theirs (`world/allies/collar.rs`). Not an order, it takes a `wear`'s time;
+    /// listed while one is beside the player.
     Give,
-}
-
-/// Where an ability comes from: the abilities menu's groups, in this order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum Source {
-    /// The character's race: its actives (the duergar's Invisibility).
-    Race,
-    /// The character's birth sign: its active gifts.
-    Sign,
-    /// A profane gift (`docs/dev/character.md`): a sign's active a gift gives and no sign
-    /// talent of theirs does (Hate-wyrm's heart's Fire breath; [`Ability::source_for`]).
-    Profane,
-    /// The character's class: its actives, and throwing one's voice
-    /// (everyone's until the class tables give it to the bard alone).
-    Class,
-    /// The character's faith: Pray.
-    Faith,
-    /// The spells the character casts, paid in mana.
-    Spell,
-    /// A talent the character took: its active ones.
-    Talent,
-    /// A trained skill used as an action.
-    Skill,
-    /// A weapon skill or a fighting style.
-    WeaponSkill,
-    /// Something worn or carried (none yet: a lantern is used as a tool, `u`).
-    Item,
-    /// The place the character stands in: what a special room's
-    /// feature offers next to it (Drink at a spring; Pray at an altar is the Faith
-    /// group's).
-    Place,
-    /// The character's allies: the orders given to them, and Sic 'em.
-    Ally,
-}
-
-impl Source {
-    /// Every source, in menu order.
-    pub const ALL: &[Source] = &[
-        Source::Race,
-        Source::Sign,
-        Source::Profane,
-        Source::Class,
-        Source::Faith,
-        Source::Spell,
-        Source::Talent,
-        Source::Skill,
-        Source::WeaponSkill,
-        Source::Item,
-        Source::Place,
-        Source::Ally,
-    ];
-
-    /// Its group's heading in the abilities menu, a message id (`messages/words.toml`): `racial`
-    /// (a heading asks `Bare`, "Racial").
-    pub const fn name(self) -> crate::lang::MessageId {
-        match self {
-            Source::Race => crate::msg::words::SOURCE_RACE,
-            Source::Sign => crate::msg::words::SOURCE_SIGN,
-            Source::Profane => crate::msg::words::SOURCE_PROFANE,
-            Source::Class => crate::msg::words::SOURCE_CLASS,
-            Source::Faith => crate::msg::words::SOURCE_FAITH,
-            Source::Spell => crate::msg::words::SOURCE_SPELL,
-            Source::Talent => crate::msg::words::SOURCE_TALENT,
-            Source::Skill => crate::msg::words::SOURCE_SKILL,
-            Source::WeaponSkill => crate::msg::words::SOURCE_WEAPON_SKILL,
-            Source::Item => crate::msg::words::SOURCE_ITEM,
-            Source::Place => crate::msg::words::SOURCE_PLACE,
-            Source::Ally => crate::msg::words::SOURCE_ALLY,
-        }
-    }
-
-    /// Its id in dumps.
-    pub const fn id(self) -> &'static str {
-        match self {
-            Source::Race => "race",
-            Source::Sign => "sign",
-            Source::Profane => "profane",
-            Source::Class => "class",
-            Source::Faith => "faith",
-            Source::Spell => "spell",
-            Source::Talent => "talent",
-            Source::Skill => "skill",
-            Source::WeaponSkill => "weapon_skill",
-            Source::Item => "item",
-            Source::Place => "place",
-            Source::Ally => "ally",
-        }
-    }
 }
 
 /// What an ability asks for before it is used. An item (a list of the pack) joins these with the
@@ -362,10 +269,6 @@ pub enum Fit {
 pub enum Unavailable {
     /// Whittle without a knife carried.
     NoKnife,
-    /// A skill whose use is not in the game yet.
-    NotYet,
-    /// Decipher with no scroll of an unidentified type in the pack.
-    NoUnknownScroll,
     /// While a status lasts: one that blocks the kind of action the
     /// ability is (a raging berserker cannot read), or the ability's cooldown, which the class
     /// abilities bring (Winded: "you are winded"). Only time lifts it.
@@ -378,35 +281,12 @@ pub enum Unavailable {
     /// A spell with a gesture and no hand free to make it: every signing hand holds something
     /// not made to cast with (the spell components design §8, `world/magic/free_hand.rs`).
     NoFreeHand,
-    /// One the place does not allow: foraging anywhere but in the wild.
-    NotHere,
     /// One a place offers that asks for a skill the actor is not trained in: Gather without
     /// Herbalism (`world/skills/gather.rs`).
     Untrained(SkillId),
-    /// The Heal ability with nothing to treat: no bleeding, poison, or disease that shows.
-    NothingToTreat,
-    /// Make do and mend with nothing damaged carried that is not worn or wielded
-    /// (`world/crafting/make_do.rs`).
-    NothingToMend,
-    /// A triggered weapon ability: it fires by itself, never chosen.
-    FiresByItself,
     /// An active weapon ability while the actor does not hold what it is for: a weapon of its
     /// skill, the grip of its style ("your hands are not so held").
     NotSoHeld,
-    /// An order with no ally of the player's on the level to hear it.
-    NoAllies,
-    /// Give with the player's companion not beside them.
-    NotBeside,
-    /// Sic 'em with no companion of the player's on the level (`world/allies/sic.rs`).
-    NoCompanion,
-    /// Stillness with nothing to end: none of the statuses it ends is suffered.
-    Still,
-    /// Tame with a companion already (a companion is for good, and one at a
-    /// time).
-    HaveCompanion,
-    /// One aimed in a direction with nothing beside the player it may act on, as they know it
-    /// ([`crate::beside`]): "no lock beside you".
-    NoTarget(crate::beside::Target),
     /// Pray without a faith.
     Faithless,
     /// Pray with a faith whose god answers nothing here: the Frogs Beyond anywhere, the Big Ones
@@ -429,18 +309,12 @@ impl Unavailable {
         use crate::msg;
         match self {
             Unavailable::NoKnife => msg::ability::NO_KNIFE.into(),
-            Unavailable::NotYet => msg::ability::NOT_YET.into(),
-            Unavailable::NoUnknownScroll => msg::ability::NO_UNKNOWN_SCROLL.into(),
             Unavailable::NoMana => msg::ability::NO_MANA.into(),
             Unavailable::NoMagic => msg::ability::NO_MAGIC.into(),
             Unavailable::NoFreeHand => msg::ability::NO_FREE_HAND.into(),
-            Unavailable::NotHere => msg::ability::NOT_HERE.into(),
             Unavailable::Untrained(skill) => {
                 Msg::new(msg::ability::UNTRAINED).role("skill", content.skill_phrase(skill))
             }
-            Unavailable::NothingToTreat => msg::ability::NOTHING_TO_TREAT.into(),
-            Unavailable::NothingToMend => msg::ability::NOTHING_TO_MEND.into(),
-            Unavailable::FiresByItself => msg::ability::FIRES_BY_ITSELF.into(),
             Unavailable::While(status) => {
                 Msg::new(msg::ability::WHILE_STATUS).role("status", content.status_phrase(status))
             }
@@ -457,12 +331,6 @@ impl Unavailable {
                 }
             }
             Unavailable::NotSoHeld => msg::ability::NOT_SO_HELD.into(),
-            Unavailable::NoAllies => msg::ability::NO_ALLIES.into(),
-            Unavailable::NotBeside => msg::ability::NOT_BESIDE.into(),
-            Unavailable::NoCompanion => msg::ability::NO_COMPANION.into(),
-            Unavailable::Still => msg::ability::STILL.into(),
-            Unavailable::HaveCompanion => msg::ability::HAVE_COMPANION.into(),
-            Unavailable::NoTarget(target) => target.reason().into(),
             Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(_)) => {
                 msg::ability::NO_GEM.into()
             }
@@ -492,30 +360,18 @@ impl Unavailable {
     pub fn id(self, content: &Content) -> Cow<'static, str> {
         match self {
             Unavailable::NoKnife => "no_knife".into(),
-            Unavailable::NotYet => "not_yet".into(),
-            Unavailable::NoUnknownScroll => "no_unknown_scroll".into(),
             Unavailable::NoMana => "no_mana".into(),
             Unavailable::NoMagic => "no_magic".into(),
             Unavailable::NoFreeHand => "no_free_hand".into(),
-            Unavailable::NotHere => "not_here".into(),
             Unavailable::Untrained(skill) => {
                 format!("untrained:{}", content.skill(skill).id).into()
             }
-            Unavailable::NothingToTreat => "nothing_to_treat".into(),
-            Unavailable::NothingToMend => "nothing_to_mend".into(),
-            Unavailable::FiresByItself => "fires_by_itself".into(),
             Unavailable::NotSoHeld => "not_so_held".into(),
-            Unavailable::NoAllies => "no_allies".into(),
             Unavailable::Faithless => "faithless".into(),
             Unavailable::InBody(body) => format!("in_body:{}", content.creature(body).id).into(),
             Unavailable::Unanswered(faith) => {
                 format!("unanswered:{}", content.faith(faith).id).into()
             }
-            Unavailable::NotBeside => "not_beside".into(),
-            Unavailable::NoCompanion => "no_companion".into(),
-            Unavailable::Still => "still".into(),
-            Unavailable::HaveCompanion => "have_companion".into(),
-            Unavailable::NoTarget(target) => format!("no_target:{}", target.id()).into(),
             Unavailable::NoMaterial(crate::content::SpellMaterial::Gem(worth)) => {
                 format!("no_material:gem:{worth}").into()
             }
@@ -531,7 +387,7 @@ impl Unavailable {
 }
 
 impl Ability {
-    /// Every ability there is, in menu order: by [`Source`], then as each source lists its own.
+    /// Every ability there is, as each system lists its own.
     /// The one place abilities are registered (the wiki's table lists these).
     pub fn every(content: &Content) -> Vec<Ability> {
         // Skills: those used as actions, in skill order, each as its profession when it has a
@@ -555,14 +411,7 @@ impl Ability {
                     .map(|(s, _)| Ability::Song(s))
                     .collect();
             }
-            match Ability::use_of(def) {
-                Some(ability) => vec![ability],
-                None => def
-                    .is_active()
-                    .then_some(Ability::Skill(id))
-                    .into_iter()
-                    .collect(),
-            }
+            Ability::use_of(def).into_iter().collect()
         });
         // Rigging traps: the use of the rigs' skill (Disable device).
         let rig = Ability::Rig;
@@ -621,7 +470,7 @@ impl Ability {
             .collect();
         taught.sort();
         let weapon_skills = taught.into_iter().map(|(s, _, id)| Ability::Weapon(s, id));
-        // Here: what some special room's feature offers (Pray at an altar is the Faith group's).
+        // What some special room's feature offers.
         let here = offered(content, Offer::Drink).then_some(Ability::Drink);
         // Faith: Pray, while the game has faiths or an altar to pray at.
         let faith = (!content.faiths().is_empty() || offered(content, Offer::Pray))
@@ -642,7 +491,6 @@ impl Ability {
             .chain([Ability::Gather])
             .chain([Ability::Heel, Ability::Hold, Ability::SetOn, Ability::Give])
             .collect();
-        all.sort_by_key(|a| a.source());
         all.dedup();
         all
     }
@@ -717,7 +565,6 @@ impl Ability {
                     && (content.class_active(active)).is_none_or(|def| def.held_for(actor))
             }
             Ability::Spell(spell) => actor.knows_spell(content, spell),
-            Ability::Skill(id) => actor.skills.get(id).is_some(),
             Ability::Disarm => {
                 actor.skills.trains_effect(content, Effect::Disarm)
                     || actor.talent_mods(content).delving.disarm
@@ -785,7 +632,7 @@ impl Ability {
             Ability::Sign(active) => active.id(),
             Ability::Class(active) => active.id(),
             Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.id),
-            Ability::Skill(id) | Ability::Profession(id) => &content.skill(id).id,
+            Ability::Profession(id) => &content.skill(id).id,
             Ability::ThrowVoice => "throw_voice",
             Ability::Disarm => "disarm",
             Ability::Listen => "listen",
@@ -841,7 +688,6 @@ impl Ability {
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
             Ability::Spell(spell) => content.spell_of(spell).map_or("", |s| &s.name),
-            Ability::Skill(id) => &content.skill(id).name,
             Ability::Song(id) => &content.songs().get(id).name,
             _ => return own_word(content, self),
         };
@@ -868,7 +714,6 @@ impl Ability {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
                 return said(crate::content::data_line::spell_description(id));
             }
-            Ability::Skill(id) => return said(description("skill", &content.skill(id).id)),
             Ability::Profession(id) => {
                 let skill = &content.skill(id).id;
                 return said(match content.recipes().description(id) {
@@ -909,81 +754,6 @@ impl Ability {
             Ability::Give => msg::ability_description::GIVE,
         };
         Msg::new(id)
-    }
-
-    /// Where it comes from: its group in the menu.
-    pub const fn source(self) -> Source {
-        match self {
-            Ability::Sign(_) => Source::Sign,
-            // Sic 'em is an order to one's companion, anyone's with the talent.
-            Ability::Class(ClassActive::Sic) => Source::Ally,
-            Ability::Class(_) => Source::Class,
-            Ability::Spell(_) => Source::Spell,
-            Ability::Skill(_)
-            | Ability::Disarm
-            | Ability::Listen
-            | Ability::PickLock
-            | Ability::Steal
-            | Ability::Wedge
-            | Ability::Tame
-            | Ability::Song(_)
-            | Ability::Intimidate
-            | Ability::Mark
-            | Ability::Forage
-            | Ability::Profession(_)
-            | Ability::Salvage
-            | Ability::MerchantsEye
-            | Ability::MakeDo
-            | Ability::FieldForge
-            | Ability::Rig
-            | Ability::Decipher
-            | Ability::ThrowVoice
-            | Ability::Scribe
-            | Ability::Heal => Source::Skill,
-            Ability::Vigour | Ability::BloodMagic => Source::Talent,
-            Ability::Fade | Ability::Resume => Source::Race,
-            Ability::Weapon(..) => Source::WeaponSkill,
-            Ability::Pray => Source::Faith,
-            Ability::Drink | Ability::Gather => Source::Place,
-            Ability::Heel | Ability::Hold | Ability::SetOn | Ability::Give => Source::Ally,
-        }
-    }
-
-    /// Where it comes from for `actor`: [`Ability::source`], but a sign's or a class's active
-    /// that only a profane gift of theirs gives is [`Source::Profane`] (a talent of theirs that
-    /// gives it too keeps it its own: Hate-wyrm's heart's Fire breath, Kinbane's Rage), and
-    /// a class active picked as a talent, no class's table giving it (War cry), is
-    /// [`Source::Talent`].
-    pub fn source_for(self, actor: &Actor, content: &Content) -> Source {
-        let gives: fn(&TalentEffect, Self) -> bool = match self {
-            Ability::Sign(_) => |e, a| e.sign_active().map(Ability::Sign) == Some(a),
-            Ability::Class(_) => |e, a| e.active().map(Ability::Class) == Some(a),
-            _ => return self.source(),
-        };
-        let book = content.talents();
-        let (mut own, mut profane) = (false, false);
-        for taken in actor.rare().talents.iter() {
-            let Some(id) = book.id(&taken.id) else {
-                continue;
-            };
-            if (book.get(id).effects.iter()).any(|e| gives(e, self)) {
-                if content.profane().gift(id).is_some() {
-                    profane = true;
-                } else {
-                    own = true;
-                }
-            }
-        }
-        if profane && !own {
-            return Source::Profane;
-        }
-        if let Ability::Class(active) = self {
-            let picked = content.class_active(active).is_some_and(|def| !def.granted);
-            if self.source() == Source::Class && picked {
-                return Source::Talent;
-            }
-        }
-        self.source()
     }
 
     /// What it is good for, and why no creature ever considers it, if none does.
@@ -1056,7 +826,6 @@ impl Ability {
             Ability::Disarm | Ability::Listen | Ability::PickLock | Ability::Wedge => {
                 (&[Explore], LOOKING)
             }
-            Ability::Skill(_) => (&[Explore], "its use is not in the game yet"),
             Ability::MerchantsEye | Ability::Decipher => {
                 (&[Explore], "a creature knows what it carries")
             }
@@ -1079,6 +848,12 @@ impl Ability {
         (Tags::of(tags), Some(player_only))
     }
 
+    /// Its section of the menu, an index into [`crate::content::SECTIONS`].
+    pub fn section(self, content: &Content) -> usize {
+        // Tags that name none are refused as content loads.
+        self.purpose(content).0.section().unwrap_or(0)
+    }
+
     /// What it asks for before it is used (a spell: by its shape in `content`).
     pub fn aim(self, content: &Content) -> Aim {
         match self {
@@ -1097,7 +872,6 @@ impl Ability {
             },
             Ability::Class(_)
             | Ability::Song(_)
-            | Ability::Skill(_)
             | Ability::Vigour
             | Ability::BloodMagic
             | Ability::Fade
@@ -1136,7 +910,7 @@ impl Ability {
             Ability::Class(active) => Some(active.cost()),
             Ability::Spell(_) => Some(ActionKind::Cast),
             // A profession's recipes are priced as their own actions.
-            Ability::Skill(_) | Ability::Weapon(..) | Ability::Profession(_) => None,
+            Ability::Weapon(..) | Ability::Profession(_) => None,
             Ability::ThrowVoice => Some(ActionKind::ThrowVoice),
             Ability::Disarm => Some(ActionKind::Disarm),
             // A listen is a turn of keeping still.
@@ -1230,11 +1004,7 @@ impl Ability {
             }
             // A profession opens its screen.
             (
-                Ability::Skill(_)
-                | Ability::Profession(_)
-                | Ability::ThrowVoice
-                | Ability::Intimidate
-                | Ability::Mark,
+                Ability::Profession(_) | Ability::ThrowVoice | Ability::Intimidate | Ability::Mark,
                 _,
             ) => None,
             // The first thing there is to treat; the menu names one when there are several.
@@ -1321,7 +1091,6 @@ impl Ability {
             Ability::Sign(_)
             | Ability::Spell(_)
             | Ability::Class(_)
-            | Ability::Skill(_)
             | Ability::Disarm
             | Ability::Listen
             | Ability::PickLock
@@ -1352,10 +1121,15 @@ impl Ability {
         }
     }
 
+    /// Whether it is a weapon ability that fires by itself as its owner fights, never chosen.
+    pub fn fires_by_itself(self, content: &Content) -> bool {
+        matches!(self, Ability::Weapon(_, id) if content.weapon_ability(id).active.is_none())
+    }
+
     /// Whether `actor` may use it now, as far as they themselves tell: what is about them is
     /// asked by whoever knows it (module docs).
     pub(crate) fn fit(self, actor: &Actor, content: &Content) -> Fit {
-        if !self.had_by(actor, content) {
+        if self.fires_by_itself(content) || !self.had_by(actor, content) {
             return Fit::No;
         }
         self.unavailable(actor, content)
@@ -1375,7 +1149,6 @@ impl Ability {
             Ability::Class(active) => {
                 (class_cooldown(actor, content, active).map(Unavailable::While))
                     .or_else(|| class_short(actor, content, class_cost(actor, content, active)?))
-                    .or_else(|| still(actor, content, active))
                     .or_else(|| wrath_short(actor, content, active))
                     .or_else(|| {
                         // Lay on hands spends all the mana held: none is too little.
@@ -1405,10 +1178,7 @@ impl Ability {
             Ability::Sign(active) => (actor.talent_mods(content).sign.sign_cooldown(active))
                 .filter(|&cooldown| actor.effects.has(cooldown))
                 .map(Unavailable::While),
-            Ability::Skill(_) => Some(Unavailable::NotYet),
             Ability::Weapon(_, id) => weapon_unavailable(actor, content, id),
-            Ability::Heal => (crate::heal::treatable(actor, content).is_empty())
-                .then_some(Unavailable::NothingToTreat),
             Ability::Gather => crate::world::unskilled(actor, content).map(Unavailable::Untrained),
             // Writing spends mana, which a status that blocks casting keeps (Raging).
             Ability::Scribe => (actor.effects)
@@ -1432,14 +1202,12 @@ impl Ability {
             | Ability::Resume
             // The list says what may be salvaged; the rules refuse the rest.
             | Ability::Salvage
-            // Whether the pack holds an unknown scroll is the perception's to say.
+            | Ability::Heal
             | Ability::Decipher
-            // Whether the player has a companion is the perception's to say.
             | Ability::Tame
             | Ability::Drink
             // The profession's screen says why each recipe cannot be made now.
             | Ability::Profession(_)
-            // Whether anyone is there to hear an order is the perception's to say.
             | Ability::Heel
             | Ability::Hold
             | Ability::SetOn
@@ -1538,28 +1306,15 @@ pub(crate) fn class_cooldown(
     cooldowns.into_iter().find(|&s| actor.effects.has(s))
 }
 
-/// Stillness with nothing to end (the ascetic's): `actor` suffers none of its statuses.
-fn still(actor: &Actor, content: &Content, active: ClassActive) -> Option<Unavailable> {
-    if active != ClassActive::Stillness {
-        return None;
-    }
-    let mods = actor.talent_mods(content);
-    let ends = mods.martial.stillness.as_ref()?;
-    (!ends.iter().any(|&s| actor.effects.has(s))).then_some(Unavailable::Still)
-}
-
-/// Why `actor` cannot use weapon ability `id` now: a triggered one fires by itself; an active
-/// one while what it holds is not for it, while its cooldown lasts (none in the catalogue),
-/// while it holds less stamina than the ability costs it, and while a status blocks the action
-/// it is.
+/// Why `actor` cannot use the active weapon ability `id` now: while what it holds is not for it,
+/// while its cooldown lasts (none in the catalogue), while it holds less stamina than the ability
+/// costs it, and while a status blocks the action it is.
 fn weapon_unavailable(
     actor: &Actor,
     content: &Content,
     id: WeaponAbilityId,
 ) -> Option<Unavailable> {
-    let Some(active) = content.weapon_ability(id).active else {
-        return Some(Unavailable::FiresByItself);
-    };
+    let active = content.weapon_ability(id).active?;
     if !actor.holds_for(content, id) {
         return Some(Unavailable::NotSoHeld);
     }
@@ -1649,8 +1404,6 @@ pub(crate) fn class_short(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OwnAbility {
     pub ability: Ability,
-    /// Its group in the menu: [`Ability::source_for`] the player.
-    pub source: Source,
     /// Why it cannot be used now; `None` when it can.
     pub unavailable: Option<Unavailable>,
 }
@@ -1670,15 +1423,12 @@ mod tests {
     use crate::object::Stack;
     use crate::test_support::{Noticed, beside, object, outfit, scene, trained, weapon_values};
 
-    /// The menu's groups come in [`Source`]'s order; a skill with a use of its own or a recipe
-    /// directory is listed as that alone; the weapon skills' come by skill, then by the value
-    /// that teaches them.
+    /// A skill with a recipe directory is listed as that alone; the weapon skills' come by skill,
+    /// then by the value that teaches them.
     #[test]
-    fn every_ability_is_registered_in_menu_order() {
+    fn every_ability_is_registered_once() {
         let content = crate::test_support::builtin();
-        assert!(Source::ALL.is_sorted());
         let every = Ability::every(&content);
-        assert!(every.is_sorted_by_key(|a| a.source()));
         for (i, a) in every.iter().enumerate() {
             assert!(!every[..i].contains(a), "{a:?} twice");
         }
@@ -1691,12 +1441,9 @@ mod tests {
             ("woodcraft", Ability::Profession(skill("woodcraft"))),
         ] {
             assert_eq!(every.iter().filter(|&&a| a == listed).count(), 1, "{id}");
-            assert!(!every.contains(&Ability::Skill(skill(id))), "{id}");
-            assert_eq!(listed.source(), Source::Skill, "{id}");
         }
         for trade in [Ability::MakeDo, Ability::FieldForge, Ability::Rig] {
             assert!(every.contains(&trade), "{trade:?}");
-            assert_eq!(trade.source(), Source::Skill, "{trade:?}");
         }
         let taught: Vec<(WeaponSkillId, u16)> = (every.iter())
             .filter_map(|a| match a {
@@ -1730,7 +1477,7 @@ mod tests {
         let content = crate::test_support::builtin();
         for ability in Ability::every(&content) {
             let (tags, player_only) = ability.purpose(&content);
-            assert!(!tags.is_empty(), "{ability:?}");
+            assert!(tags.section().is_some(), "{ability:?}");
             assert_ne!(player_only, Some(""), "{ability:?}");
             let magic = ability != Ability::Pray
                 && matches!(ability.cost(), Some(ActionKind::Cast | ActionKind::Scribe));
@@ -1829,43 +1576,22 @@ mod tests {
             assert_eq!(became, Some(action), "{id}");
             assert_eq!(ability.action(&content, None), None, "{id}: without one");
             assert_eq!((ability.id(&content), ability.aim(&content)), (id, aim));
-            assert_eq!(
-                (ability.source(), ability.cost()),
-                (Source::Skill, Some(cost)),
-                "{id}"
-            );
+            assert_eq!(ability.cost(), Some(cost), "{id}");
             assert_eq!(ability.reach(&content).is_some(), voice, "{id}");
         }
     }
 
-    /// Only one trained in Steal has it to use, greyed with nobody beside them to rob.
+    /// Only one trained in Steal has it, listed with somebody beside them to rob.
     #[test]
     fn stealing_is_had_by_those_trained_in_it() {
-        let nobody = Unavailable::NoTarget(crate::beside::Target::Mark);
-        for (value, had) in [(None, None), (Some(10), Some(Some(nobody)))] {
-            let mut w = scene("###\n#@#\n###").character("human,warrior").world();
+        for (value, had) in [(None, Fit::No), (Some(10), Fit::Ready)] {
+            let mut w = scene("###\n#@#\n#.#\n###")
+                .character("human,warrior")
+                .world();
             trained(&mut w, "steal", value);
-            let listed = w
-                .perception()
-                .abilities()
-                .into_iter()
-                .find(|a| a.ability == Ability::Steal);
-            assert_eq!(listed.map(|a| a.unavailable), had, "{value:?}");
+            assert_eq!(w.perception().fit(Ability::Steal), Fit::No, "nobody there");
+            crate::test_support::run(&mut w, "ally:panther");
+            assert_eq!(w.perception().fit(Ability::Steal), had, "{value:?}");
         }
-    }
-
-    /// A class active that only a profane gift gives is listed under Profane (the rage design
-    /// §6): a warrior made Kinbane.
-    #[test]
-    fn rage_from_a_gift_lists_under_profane() {
-        let content = crate::test_support::builtin();
-        let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
-        let mut w =
-            crate::World::with_character(content, "showcase", Some(1), Some(&spec)).expect("world");
-        w.apply(&Action::Profane("fury_hearted".into()));
-        let rage = (w.perception().abilities().into_iter())
-            .find(|a| a.ability == Ability::Class(ClassActive::Rage))
-            .map(|a| a.source);
-        assert_eq!(rage, Some(Source::Profane));
     }
 }

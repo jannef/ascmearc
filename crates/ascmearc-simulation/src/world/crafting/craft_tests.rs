@@ -188,7 +188,7 @@ fn the_abilities_menu_lists_a_row_per_profession_and_no_temper_whittle_or_fletch
     for row in [metal, wood] {
         assert!(!view.abilities().iter().any(|a| a.ability == row));
     }
-    // Trained: both rows, usable; beside the anvil, no Temper of the Here group.
+    // Trained: both rows, usable; beside the anvil, no Temper.
     trained(&mut w, "metalcraft", Some(1));
     trained(&mut w, "woodcraft", Some(1));
     let view = w.perception();
