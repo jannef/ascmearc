@@ -20,6 +20,8 @@ const MAIDENS: &str = include_str!("../../../../../assets/music/rheingold_rhinem
 const MAIDENS_FILE: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.toml");
 const ALBERICH: &str = include_str!("../../../../../assets/music/rheingold_alberich.abc");
 const ALBERICH_FILE: &str = include_str!("../../../../../assets/music/rheingold_alberich.toml");
+const GOLD: &str = include_str!("../../../../../assets/music/rheingold_gold.abc");
+const GOLD_FILE: &str = include_str!("../../../../../assets/music/rheingold_gold.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -889,6 +891,52 @@ fn alberich_is_mocked_climbs_falls_and_shakes_his_fist() {
     // Speechless: the bass trumpet's G over the drum's, before the gold is seen.
     assert_eq!([line("BTr", 322), line("BTr", 328)], [[55, 55], [55, 55]]);
     assert!(line("Pk", 329).iter().all(|&p| p == 43));
+}
+
+#[test]
+fn the_gold_wakes_shines_and_is_stolen() {
+    let s = game_piece(GOLD, GOLD_FILE);
+    // The meters: 9/8, 4/4 from 104, 9/8 from 111, 4/4 at 158, 6/8 from 159, 9/8 from 177, 4/4 at
+    // 189, 9/8 from 190.
+    let bar = |n: i64| -> Time {
+        let spans = [
+            (104, 9),
+            (111, 8),
+            (158, 9),
+            (159, 8),
+            (177, 6),
+            (189, 9),
+            (190, 8),
+            (201, 9),
+        ];
+        let (mut at, mut first) = (0, 1);
+        for (end, each) in spans {
+            at += (n.min(end) - first).max(0) * each;
+            first = end;
+        }
+        Time::new(at, 8).expect("a time")
+    };
+    assert_eq!(s.length, bar(201));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The gold's fanfare: from the horn's depth, on the trumpet, and in minor before the theft.
+    assert_eq!(line("Hr2", 2..5), [50, 50, 55, 50, 50, 55, 59, 62]);
+    assert_eq!(line("Tr1", 20..26), [67, 67, 72, 67, 67, 72, 76, 79]);
+    assert_eq!(line("Tr1", 180..182), [72, 67, 67, 72, 75, 79]);
+    // Love forsworn, first told softly by the tubas, under Woglinde.
+    assert_eq!(line("TTb1", 105..109), [63, 60, 63, 61]);
+    // Under his plan the drum rolls on G: held notes, not strokes.
+    assert!(line("PkR", 150..158).len() <= 8);
+    // The flood falls: the cellos' last run ends on the A flat it began above.
+    assert_eq!(line("Vc", 200..201).first(), Some(&60));
+    assert_eq!(line("Vc", 200..201).last(), Some(&44));
 }
 
 #[test]

@@ -1,0 +1,676 @@
+# The performance of the gold and its theft (docs/design/music.md §6, §12.2): which patch plays each voice of the
+# score, where it sits, and how loud it is.
+#
+# The orchestra keeps the seats and levels of the scene before it (rheingold_alberich.toml), and its first tempo: the
+# music goes straight on from there (seams.toml). The brass new here sits as in the opera's other scenes, the Wagner
+# tubas beside the horns.
+#
+# THE TEMPO: 60 dotted quarters a minute, Alberich's first tempo, for "gleichmaessig ruhig" and each "Voriges
+# Zeitmaass"; 52 for "Zurueckhaltend", 46 for the "Etwas langsam" of the curse's secret (105) and for "Langsam" (189),
+# 50 for the one bar at 158, and 96 for "Sehr schnell" (190).
+
+[score.piece]
+gain = -4.7            # brought to the album's -22 LUFS
+
+[score.ornament]
+trill = { step = 64, from = "main" }     # a roll is one held note
+
+[[score.lane]]          # the harps' chords of eight notes at ff, the only peaks over the album's
+voices = ["Hrp"]
+param = "gain"
+points = [
+  { at = "26", value = 0.0 },
+  { at = "27", value = -4.0 },
+  { at = "78", value = -4.0 },
+  { at = "79", value = 0.0 },
+]
+
+[score.loop]
+from = "1"
+rest = 2
+
+[[score.voice]]
+id = "Pic"
+pan = -0.11
+gain = -5.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.08
+gain = -3.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.2
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.12
+gain = -6.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.18
+gain = -6.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.22
+gain = -5.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.06
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.12
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.24
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Fag1"
+pan = 0.08
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag2"
+pan = 0.14
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag3"
+pan = 0.2
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.62
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.57
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.52
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.47
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.3
+gain = -5.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = -3.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "CBP"
+pan = 0.56
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "TTb1"
+pan = -0.3
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "TTb2"
+pan = -0.26
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "BTb1"
+pan = -0.22
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "BTb2"
+pan = -0.18
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "CBT"
+pan = 0.66
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = -3.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = 0.04
+gain = 1.0
+gm = 47
+
+[[score.voice]]
+id = "Tri"
+pan = 0.1
+gain = -6.0
+gm = 80
+
+[[score.voice]]
+id = "Bck"
+pan = 0.12
+gain = -6.0
+gm = 49
+
+[[score.voice]]
+id = "Hrp"
+pan = -0.45
+gain = 2.0
+gm = 46
+
+[[score.voice]]
+id = "V1a"
+players = 4
+pan = -0.65
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V1b"
+players = 4
+pan = -0.6
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V1c"
+players = 4
+pan = -0.7
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V1d"
+players = 4
+pan = -0.55
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "V2a"
+players = 4
+pan = -0.35
+gm = 40
+
+[[score.voice]]
+id = "V2b"
+players = 4
+pan = -0.3
+gm = 40
+
+[[score.voice]]
+id = "V2c"
+players = 4
+pan = -0.4
+gm = 40
+
+[[score.voice]]
+id = "V2d"
+players = 4
+pan = -0.25
+gm = 40
+
+[[score.voice]]
+id = "Vl1a"
+players = 8
+pan = -0.65
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "Vl1b"
+players = 8
+pan = -0.6
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2a"
+players = 8
+pan = -0.35
+gm = 40
+
+[[score.voice]]
+id = "Vl2b"
+players = 8
+pan = -0.3
+gm = 40
+
+[[score.voice]]
+id = "Vp"
+pan = -0.5
+gain = -1.5
+gm = 45
+
+[[score.voice]]
+id = "Br"
+players = 12
+pan = 0.2
+gm = 41
+
+[[score.voice]]
+id = "Br1"
+players = 6
+pan = 0.17
+gm = 41
+
+[[score.voice]]
+id = "Br2"
+players = 6
+pan = 0.25
+gm = 41
+
+[[score.voice]]
+id = "Brp"
+pan = 0.2
+gm = 45
+
+[[score.voice]]
+id = "Vc"
+players = 12
+pan = 0.42
+gm = 42
+
+[[score.voice]]
+id = "Vc1"
+players = 6
+pan = 0.38
+gm = 42
+
+[[score.voice]]
+id = "Vc2"
+players = 6
+pan = 0.46
+gm = 42
+
+[[score.voice]]
+id = "Vcp"
+pan = 0.42
+gain = -1.0
+gm = 45
+
+[[score.voice]]
+id = "CB1"
+players = 4
+pan = 0.6
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 4
+pan = 0.7
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CBp"
+pan = 0.65
+gm = 45
+
+[[score.voice]]
+id = "Woglinde"
+words = true
+pan = -0.35
+gain = 1.0
+gm = 52
+
+[[score.voice]]
+id = "Wellgunde"
+words = true
+pan = 0.0
+gain = 0.0
+gm = 52
+
+[[score.voice]]
+id = "Flosshilde"
+words = true
+pan = 0.35
+gain = -1.0
+gm = 52
+
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = -7.0
+gm = 52
+
+# Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
+# (data/sounds/artists.toml).
+[play]
+language = "german"
+hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fag1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "CBP"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "TTb1"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "TTb2"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BTb1"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "BTb2"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Tri"
+patch = "triangle"
+
+[[play.voice]]
+id = "Bck"
+patch = "cymbals"
+
+[[play.voice]]
+id = "Hrp"
+patch = "harp"
+
+[[play.voice]]
+id = "V1a"
+patch = "violins"
+
+[[play.voice]]
+id = "V1b"
+patch = "violins"
+
+[[play.voice]]
+id = "V1c"
+patch = "violins"
+
+[[play.voice]]
+id = "V1d"
+patch = "violins"
+
+[[play.voice]]
+id = "V2a"
+patch = "violins"
+
+[[play.voice]]
+id = "V2b"
+patch = "violins"
+
+[[play.voice]]
+id = "V2c"
+patch = "violins"
+
+[[play.voice]]
+id = "V2d"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl1a"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl1b"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2a"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2b"
+patch = "violins"
+
+[[play.voice]]
+id = "Vp"
+patch = "pizzicato_violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Br1"
+patch = "violas"
+
+[[play.voice]]
+id = "Br2"
+patch = "violas"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato_violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc1"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vc2"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato_low"
+
+[[play.voice]]
+id = "CB1"
+patch = "basses"
+
+[[play.voice]]
+id = "CB2"
+patch = "basses"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Woglinde"
+network = "woglinde"
+
+[[play.voice]]
+id = "Wellgunde"
+network = "wellgunde"
+
+[[play.voice]]
+id = "Flosshilde"
+network = "flosshilde"
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"

@@ -365,11 +365,11 @@ fn play(line: &mut Line, music: &Music, clock: &[Time]) -> Result<(), String> {
         }
         match word {
             "" | "(" | ")" => continue,
-            "}" if tuplet.take().is_some() => continue,
             "}" if small => {
                 small = false;
                 continue;
             }
+            "}" if tuplet.take().is_some() => continue,
             "gr{" => {
                 small = true;
                 continue;
@@ -642,9 +642,10 @@ mod tests {
 
     #[test]
     fn small_notes_tuplets_and_transpositions_are_read() {
-        let music = "C{D}C(3CDEz z|!fermata!D6|]";
+        let music = "C{D}C(3C{E}DEz z|!fermata!D6|]";
         let pages = "voice Drum 0 Pk\nbars 2\nmeter 1 6/8\n@Drum sig 0 T=F\n\
-                     G4:e gr{ A4:s } G4 {3 G4:e [più f] A4 B4 } r r | A4:h. |\n";
+                     G4:e gr{ A4:s } G4 {3 G4:e gr{ B4:s } [più f] A4 B4 } r r | \
+                     A4:h. |\n";
         assert_eq!(differ(&played(music, "64"), pages), Vec::<String>::new());
         let plain = pages.replace("gr{ A4:s }", "");
         assert_eq!(differ(&played(music, "64"), &plain).len(), 1);
