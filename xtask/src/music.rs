@@ -604,12 +604,7 @@ mod tests {
         let timed = TimedScore::build(packed, 48_000, low).expect("it is timed");
         assert!(timed.hall().is_some(), "a piece with a hall");
         let frames = 3 * 48_000;
-        let stereo = mixed(
-            &timed.shared(),
-            (&sounds, &params(music.limits(), &sounds)),
-            2,
-            frames,
-        );
+        let stereo = mixed(&timed.shared(), (&sounds, &params(&sounds)), 2, frames);
         let front = ascmearc_music::render(packed, (48_000, low), &[512], frames as u64);
         let same = |file: Vec<u8>, out: &[f32]| file == encoded(out);
         assert!(

@@ -1,5 +1,6 @@
 //! The templates' loader (`content/template.rs`).
 
+use crate::content::Role;
 use crate::stats::Stat;
 
 /// A people's entry of level 1, with `more` of its fields.
@@ -11,8 +12,8 @@ fn folk(more: &str) -> String {
 }
 
 /// A people's own class, levels, scores, bulk, spells, weapon, and gear stand in place of the
-/// template's; what the calling knows of its `attack` is of the weapon it has then, and with none it is
-/// refused. Its people's torch goes with their arms.
+/// template's; what the calling knows of its `attack` is of the weapon it has then, and of bare
+/// hands with none. Its people's torch goes with their arms.
 #[test]
 fn a_people_ranks_and_arms_a_calling_its_own_way() {
     let hewer = "id = \"hewer\"\nname = \"Hewer\"\ndescription = \"Hews.\"\n";
@@ -57,8 +58,11 @@ fn a_people_ranks_and_arms_a_calling_its_own_way() {
         assert_eq!(def.weapon_skills.trained().count(), 1);
         assert_eq!(def.weapon_skills.value(skill), value);
     }
-    let unarmed = with("callings = [\"hewer\"]").expect_err("refused");
-    assert!(unarmed.to_string().contains("needs a `racial_weapon`"));
+    // A people without a weapon of its own strikes unarmed.
+    let content = with("callings = [\"hewer\"]").expect("it loads");
+    let def = content.creature(content.creature_id("folk+hewer").expect("made"));
+    let unarmed = (content.weapon_skills().of_role(Role::Unarmed)).expect("unarmed fighting");
+    assert_eq!(def.weapon_skills.value(unarmed), 40);
 }
 
 #[test]

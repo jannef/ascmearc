@@ -242,8 +242,8 @@ further, it goes on the same way.
 
 Veterans, sergeants, captains, war chiefs, thanes, jarls, kings, and a hobgoblin warlord have the same
 calling, the officer's. The rank is the level. An archer, a bowman, a slinger, and a crossbowman are
-all archers, a shaman, a high shaman, and a cultist priest all shamans. A mage, an archmage, a
-necromancer, and a diabolist are warcasters, and an assassin is a stalker who has killed for longer.
+all archers, a shaman, a high shaman, and a cultist priest all shamans. A priestess and a high
+priestess are priests. A wizard, a mage, an archmage, a necromancer, and a diabolist are warcasters, and an assassin is a stalker who has killed for longer.
 An arbalester is the best of the sharpshooters. A kobold alchemist, a goblin firebomber, and a
 cultist chymist are [bombers](creature-powers.md#throws). An orc warlord is a berserker who has
 outlived the rest.
