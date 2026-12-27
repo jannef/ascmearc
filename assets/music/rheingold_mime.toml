@@ -1,0 +1,571 @@
+# The performance of Mime's tale (docs/design/music.md §6, §12.2): which patch plays each voice of the score, where it
+# sits, and how loud it is. The orchestra alone: the three who sing are not in it yet (README.md "Sung lines"), so
+# nothing here makes room for them.
+#
+# The orchestra keeps the seats and levels of the Tarnhelm (rheingold_tarnhelm.toml).
+#
+# THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB.
+#
+# THE HORNS have no patch for the mute: muted (102 to 117) they play 2 dB softer, as there. The print opens the fourth
+# at 132; that the second is open when it comes again (167) is ours.
+#
+# THE TEMPO: the print has words and no metronome marks. In quarters, and from 50 in dotted quarters, a minute: 112 for
+# the gods on their way; 4 84, "Mässigeres Zeitmaass."; 10 80, "Mässig.", kept into 6/8 (50); 65 88, "Allmählich
+# schneller."; 73 100, "Immer lebhafter.", and 112 at 80, ours, on its way. The others are ours too: 95 100, as Loge
+# asks; 117 108; 137 96; 157 116, as Mime tells of the blows.
+#
+# THE LOUDNESS: one lane lifts what is murmured into the album's range, as in the pieces before.
+
+[score.piece]
+gain = -4.7            # the gold's, the change's, the morning's, the giants', Loge's, the offer's, and the apples'
+
+[score.ornament]
+trill = { step = 64, from = "main" }     # a roll is one held note
+
+[[score.lane]]          # ours
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 6.0 },
+  { at = "12", value = 6.0 },
+  { at = "13", value = 8.0 },
+  { at = "33", value = 8.0 },
+  { at = "35", value = 6.0 },
+  { at = "86", value = 6.0 },
+  { at = "88", value = 2.0 },
+  { at = "95", value = 2.0 },
+  { at = "96", value = 8.0 },
+  { at = "111", value = 8.0 },
+  { at = "114", value = 6.0 },
+  { at = "127", value = 6.0 },
+  { at = "131", value = 2.0 },
+  { at = "134", value = 1.0 },
+  { at = "136", value = 4.0 },
+  { at = "137", value = 8.0 },
+  { at = "146", value = 8.0 },
+  { at = "150", value = 6.0 },
+  { at = "158", value = 6.0 },
+  { at = "161", value = 3.0 },
+  { at = "167", value = 3.0 },
+  { at = "169", value = 1.5 },
+  { at = "171", value = 1.5 },
+  { at = "173", value = 6.0 },
+]
+
+[score.loop]
+from = "1"
+rest = 2
+
+[[score.voice]]
+id = "Pic"
+pan = -0.11
+gain = -5.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.08
+gain = -3.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.2
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -5.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.12
+gain = -6.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.18
+gain = -6.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.22
+gain = -5.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.06
+gain = -4.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.12
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.24
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Fag1"
+pan = 0.08
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag2"
+pan = 0.14
+gain = -6.0
+gm = 70
+
+[[score.voice]]
+id = "Fag3"
+pan = 0.2
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.62
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.57
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.52
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.47
+gain = -5.0
+gm = 60
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "CBP"
+pan = 0.56
+gain = -4.0
+gm = 57
+
+[[score.voice]]
+id = "BTb1"
+pan = -0.22
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "BTb2"
+pan = -0.18
+gain = -1.0
+gm = 60
+
+[[score.voice]]
+id = "CBT"
+pan = 0.66
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = -3.0
+gm = 47
+
+[[score.voice]]
+id = "Bk"
+pan = 0.12
+gain = -6.0
+gm = 49
+
+[[score.voice]]
+id = "Vl1"
+players = 8
+pan = -0.63
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+players = 8
+pan = -0.33
+gm = 40
+
+[[score.voice]]
+id = "Vl2b"
+players = 8
+pan = -0.3
+gain = -3.0
+gm = 40
+
+[[score.voice]]
+id = "Vp"
+pan = -0.5
+gain = -1.5
+gm = 45
+
+[[score.voice]]
+id = "V2p"
+pan = -0.35
+gain = -2.0
+gm = 45
+
+[[score.voice]]
+id = "Br1"
+players = 6
+pan = 0.17
+gain = -3.0
+gm = 41
+
+[[score.voice]]
+id = "Br2"
+players = 6
+pan = 0.25
+gain = -3.0
+gm = 41
+
+[[score.voice]]
+id = "Brp"
+pan = 0.2
+gm = 45
+
+[[score.voice]]
+id = "Vc1"
+players = 6
+pan = 0.38
+gain = -3.0
+gm = 42
+
+[[score.voice]]
+id = "Vc2"
+players = 6
+pan = 0.46
+gain = -3.0
+gm = 42
+
+[[score.voice]]
+id = "Vc3"
+players = 4
+pan = 0.42
+gain = -6.0
+gm = 42
+
+[[score.voice]]
+id = "Vcp"
+pan = 0.36
+gain = -3.0
+gm = 45
+
+[[score.voice]]
+id = "Vcq"
+pan = 0.41
+gain = -3.0
+gm = 45
+
+[[score.voice]]
+id = "CB1"
+players = 4
+pan = 0.6
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 4
+pan = 0.7
+gain = -2.0
+gm = 43
+
+[[score.voice]]
+id = "CBp"
+pan = 0.65
+gm = 45
+
+[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
+word = "ours"
+at = "1"
+voices = ["Vl1", "Vl2", "Br1", "Br2", "Vc1", "Vc2", "CB1", "CB2"]
+vibrato = 0.6
+
+[[score.expression]]
+word = "mit Dämpfer"
+at = "102"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -2.0
+
+[[score.expression]]
+word = "mit Dämpfer"
+at = "106"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -2.0
+
+[[score.expression]]
+word = "ohne Dämpfer"
+at = "132"
+voices = ["Hr4"]
+gain = 0.0
+
+[[score.expression]]
+word = "ours"
+at = "167"
+voices = ["Hr2"]
+gain = 0.0
+
+# Which patch plays each voice of the score (data/sounds/music.toml).
+[play]
+hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+network = "flutes"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+network = "flutes"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+network = "flutes"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+network = "oboes"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+network = "oboes"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+network = "oboes"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+network = "clarinets"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+network = "clarinets"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+network = "clarinets"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fag1"
+patch = "bassoon"
+network = "bassoons"
+
+[[play.voice]]
+id = "Fag2"
+patch = "bassoon"
+network = "bassoons"
+
+[[play.voice]]
+id = "Fag3"
+patch = "bassoon"
+network = "bassoons"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+network = "horns"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+network = "horns"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+network = "horns"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+network = "horns"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+network = "trombones"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+network = "trombones"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+network = "trombones"
+
+[[play.voice]]
+id = "CBP"
+patch = "contrabass_trombone"
+network = "trombones"
+
+[[play.voice]]
+id = "BTb1"
+patch = "bass_wagner_tuba"
+network = "horns"
+
+[[play.voice]]
+id = "BTb2"
+patch = "bass_wagner_tuba"
+network = "horns"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+network = "tubas"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Bk"
+patch = "cymbals"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vl2b"
+patch = "violins"
+network = "violins"
+
+[[play.voice]]
+id = "Vp"
+patch = "pizzicato_violins"
+
+[[play.voice]]
+id = "V2p"
+patch = "pizzicato_violins"
+
+[[play.voice]]
+id = "Br1"
+patch = "violas"
+network = "violas"
+
+[[play.voice]]
+id = "Br2"
+patch = "violas"
+network = "violas"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato_violas"
+
+[[play.voice]]
+id = "Vc1"
+patch = "cellos"
+network = "cellos"
+
+[[play.voice]]
+id = "Vc2"
+patch = "cellos"
+network = "cellos"
+
+[[play.voice]]
+id = "Vc3"
+patch = "cellos"
+network = "cellos"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Vcq"
+patch = "pizzicato_low"
+
+[[play.voice]]
+id = "CB1"
+patch = "basses"
+network = "basses"
+
+[[play.voice]]
+id = "CB2"
+patch = "basses"
+network = "basses"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato_low"
