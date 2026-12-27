@@ -845,4 +845,6 @@ The first form let the pitch turn back where two leaping steps follow each other
 
 **The kept songs with the leaps put back** (14:42, once, seed 2, eight draws). The clarinet: movement 0.76 to **0.67, its bar 0.64: still a miss**, by 0.03; starts 0.48. Its slide is mended, 2.48 to 1.14, better than today's performer with its rule (1.21). What is left is a vibrato (1.18) and a drift (0.65) that a clarinet has not, and tremble (1.14, before 0.89): the performer's, for the next teaching. The flute passes: 1.12 to 1.10, starts 0.36.
 
+*Once more with the leaps put back* (14:55, one set): of 7,343, 4,713 and 5,791 longer notes 3, 2 and 1 off, none silent; of the shorter ones 13, 36 and 33 off or silent, one of them with fewer than four voices beside it (the forging, 116.3 s, oboe, 65 ms). Three sets were planned; the count was in the way of the hand-over, so one was run.
+
 *What the game gets* (`ship.py`): the performer's file is made by `../live/game_file.py`, the players' places, tables and constants by `../winds/ship.py`.
