@@ -345,21 +345,24 @@ fn go_on(held: &mut Held, next: Held, leave: Time, step: Time) -> Result<(), Joi
     // Where it ends is its second's: a slur goes on from there.
     let steps = ramps.iter().filter(|r| r.param == NoteParam::Pitch);
     let begun = steps.map(|r| r.from).max().unwrap_or(note.onset);
-    let mut own = Marks::default();
+    let mut own = Marked::new(note.id, begun, Marks::default());
     marks.retain(|m| {
         let held = m.at == begun;
         if held {
-            own = m.marks.without(Marks::SLUR);
+            own.marks = m.marks.without(Marks::SLUR);
+            own.vibrato = m.vibrato;
         }
         !held
     });
     let mut after = next.3;
     if let Some(k) = after.iter().position(|m| m.at == leave) {
         let slurred = after.remove(k).marks.has(Marks::SLUR);
-        own = if slurred { own.and(Marks::SLUR) } else { own };
+        if slurred {
+            own.marks = own.marks.and(Marks::SLUR);
+        }
     }
-    if own != Marks::default() {
-        marks.push(Marked::new(note.id, begun, own));
+    if own.says() {
+        marks.push(own);
     }
     marks.extend(after);
     let end = next.0.end();

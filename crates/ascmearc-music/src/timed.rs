@@ -52,7 +52,7 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 11;
+pub(crate) const KIND: u16 = 12;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;

@@ -43,6 +43,7 @@ pub(crate) struct Expr {
     pub times: Vec<Time>,
     pub gain: Option<Fixed>,
     pub gate: Option<Share>,
+    pub vibrato: Option<Fixed>,
     /// How many notes it reached.
     pub reached: u32,
 }
@@ -65,11 +66,14 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
             .as_ref()
             .map(|g| settings::check_gate(g, Origin::Performance, "[[expression]].gate"))
             .transpose()?;
-        if gain.is_none() && gate.is_none() {
+        let vibrato = (x.vibrato.as_ref())
+            .map(|v| settings::VIBRATO.check(v, Origin::Performance, "[[expression]].vibrato"))
+            .transpose()?;
+        if gain.is_none() && gate.is_none() && vibrato.is_none() {
             return Err(Fault::perf(
                 e.span(),
                 format!(
-                    "the expression \"{}\" says nothing: give it a gain, a gate, or both",
+                    "the expression \"{}\" says nothing: give it a gain, a gate, or a vibrato",
                     x.word.get_ref()
                 ),
             ));
@@ -101,6 +105,7 @@ pub(crate) fn expressions(timeline: &Timeline, perf: &Performance) -> Result<Vec
             times: at,
             gain,
             gate,
+            vibrato,
             reached: 0,
         });
     }
@@ -356,6 +361,8 @@ pub(crate) fn build(
                     }
                 }
                 let extra = window.and_then(|e| exprs[e].gain).unwrap_or(Fixed::ZERO);
+                let vibrato = window.and_then(|e| exprs[e].vibrato);
+                let vibrato = vibrato.unwrap_or(Fixed::ONE);
                 let slide = ornaments::has(item, "slide");
                 for x in &sounds {
                     let n = x.note;
@@ -394,7 +401,7 @@ pub(crate) fn build(
                         if i < end {
                             marks = Marks::of_bits(marks.bits() & begins.bits()).and(Marks::SLUR);
                         }
-                        built.mark(&note, marks);
+                        built.mark(&note, marks, vibrato);
                         if i == 0 && slide && s.ornament.slide_from != Fixed::ZERO {
                             built.ramps.push(NoteRamp {
                                 note: note.id,
@@ -424,7 +431,7 @@ pub(crate) fn build(
                             extra,
                             Fixed::ZERO,
                         )?;
-                        built.mark(&note, Marks::SLUR);
+                        built.mark(&note, Marks::SLUR, vibrato);
                     }
                 }
             }
@@ -446,10 +453,13 @@ struct Sound<'a> {
 }
 
 impl Built {
-    fn mark(&mut self, note: &Note, marks: Marks) {
-        if marks != Marks::default() {
-            let (note, at) = (note.id, note.onset);
-            self.marks.push(Marked { note, at, marks });
+    fn mark(&mut self, note: &Note, marks: Marks, vibrato: Fixed) {
+        let marked = Marked {
+            vibrato,
+            ..Marked::new(note.id, note.onset, marks)
+        };
+        if marked.says() {
+            self.marks.push(marked);
         }
     }
 }

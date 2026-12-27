@@ -359,6 +359,7 @@ fn perform_faults(
                 voices: e.names.clone(),
                 gain: e.gain,
                 gate: e.gate,
+                vibrato: e.vibrato,
                 notes: e.reached,
             })
             .collect(),

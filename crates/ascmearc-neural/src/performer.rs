@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use core::array::from_fn;
 
 use crate::chance::Chance;
-use crate::curves::{exp, tanh};
+use crate::curves::{exp, sin_cos, smooth, tanh};
 use crate::network::{gated, matrix};
 
 /// Draws at most: so many have a chance of their own.
@@ -41,6 +41,12 @@ const ABOUT: usize = 25;
 const FLOOR: f32 = -30.0;
 /// dB a phrase's middle counts as at least: one that is nearly all silence would be blown up.
 const QUIET: f32 = -20.0;
+/// Steps to either side of one that tell where a note goes without its vibrato: two turns of one.
+const BELL: usize = 9;
+/// Steps a note has to itself before its vibrato is touched, and those in which it then narrows and
+/// widens again: how it begins and how it is left stay as they are.
+const OWN: usize = 3;
+const NARROWS: [f32; 2] = [6.0, 5.0];
 
 type Lanes = [f32; LANES];
 
@@ -200,6 +206,9 @@ pub struct Asked<'a> {
     /// Before the first note it is meant as the first, and in a gap and after the end as the last that
     /// began.
     pub manner: &'a [f32],
+    /// How much is left on each note of the vibrato that the singer has by nature, with its ripple of
+    /// loudness and brightness, 0 to 1; with none, all of it. Those who sing together sing with less.
+    pub vibrato: &'a [f32],
     /// Who sings, as many numbers as the network has for it.
     pub place: &'a [f32],
     /// dB over the singer's middle loudness.
@@ -228,6 +237,7 @@ pub struct Phrase {
     /// Its network's.
     shape: Shape,
     notes: Vec<Note>,
+    vibrato: Vec<f32>,
     score: Score,
     loud: f32,
     brighter: f32,
@@ -296,8 +306,8 @@ impl Performer {
     }
 
     /// Begins a phrase, its notes in order, of `length` hundredths of a second or one more where that
-    /// is odd. `None` where there is no note, a number is not finite, or there are not as many of
-    /// them for the manner or the place as the network has.
+    /// is odd. `None` where there is no note, a number is not finite or a share none, or there are not as
+    /// many of them for the manner or the place as the network has, or for the vibrato as notes.
     #[must_use]
     pub fn begin(
         &self,
@@ -306,7 +316,12 @@ impl Performer {
         asked: &Asked<'_>,
         seed: u64,
     ) -> Option<Phrase> {
-        let Asked { manner, place, .. } = *asked;
+        let Asked {
+            manner,
+            place,
+            vibrato,
+            ..
+        } = *asked;
         let mut all = (notes.iter().flat_map(|note| [note.on, note.off, note.key]))
             .chain([asked.loud, asked.brighter, asked.stray])
             .chain(manner.iter().chain(place).copied());
@@ -314,6 +329,8 @@ impl Performer {
         if notes.is_empty()
             || (Some(manner.len()), place.len()) != (manners, self.shape.place)
             || !all.all(f32::is_finite)
+            || !(vibrato.is_empty() || vibrato.len() == notes.len())
+            || !vibrato.iter().all(|share| (0.0..=1.0).contains(share))
         {
             return None;
         }
@@ -322,6 +339,7 @@ impl Performer {
         Some(Phrase {
             shape: self.shape,
             notes: notes.to_vec(),
+            vibrato: vibrato.to_vec(),
             hand: Hand::new(self.shape, &score, seed),
             score,
             loud: asked.loud,
@@ -367,6 +385,9 @@ impl Phrase {
     pub fn sung(&self) -> Option<Vec<Moment>> {
         let (mut best, _) = self.best.clone()?;
         at_loudness(&self.notes, &mut best, self.loud, self.brighter);
+        for (note, share) in self.notes.iter().zip(&self.vibrato) {
+            narrow(note, &mut best, *share);
+        }
         Some(hundredths(&best))
     }
 
@@ -649,6 +670,44 @@ fn at_loudness(notes: &[Note], draw: &mut [Moment], loud: f32, brighter: f32) {
     }
 }
 
+/// Leaves `share` of the ripple about a note's slow course. One too short to have any stays.
+fn narrow(note: &Note, sung: &mut [Moment], share: f32) {
+    let steps = |t: f32| t * 100.0 / STEP as f32;
+    let from = libm::ceilf(steps(note.on)).max(0.0) as usize + OWN;
+    let to = (steps(note.off).max(0.0) as usize).saturating_sub(1);
+    let to = to.min(sung.len());
+    if share == 1.0 || to < from + 2 * BELL + 1 {
+        return;
+    }
+    let own = sung[from..to].to_vec();
+    let last = own.len() - 1;
+    // Past its ends it goes on as it came, turned about them.
+    let at = |k: usize| match k.checked_sub(BELL) {
+        None => own[0].towards(&own[BELL - k], -1.0),
+        Some(k) if k > last => own[last].towards(&own[2 * last - k], -1.0),
+        Some(k) => own[k],
+    };
+    for (t, moment) in sung[from..to].iter_mut().enumerate() {
+        let mut slow = Moment {
+            key: 0.0,
+            level: 0.0,
+            bright: 0.0,
+        };
+        for k in 0..=2 * BELL {
+            let (_, cos) = sin_cos((k + 1) as f32 / (2 * BELL + 2) as f32);
+            // Together they are 1.
+            let weight = (1.0 - cos) / (2 * BELL + 2) as f32;
+            let near = at(t + k);
+            slow.key += weight * near.key;
+            slow.level += weight * near.level;
+            slow.bright += weight * near.bright;
+        }
+        let [begins, ends] = NARROWS;
+        let inside = smooth((t as f32 / begins).min((last - t) as f32 / ends));
+        *moment = moment.towards(&slow, (1.0 - share) * inside);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -683,6 +742,7 @@ mod tests {
     const STEPS: usize = 75;
     const ASKED: Asked<'_> = Asked {
         manner: &[1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
+        vibrato: &[],
         place: &[0.5, -0.25, 0.75],
         loud: -2.0,
         brighter: 1.06,
@@ -841,6 +901,61 @@ mod tests {
         assert!(silent.iter().all(|x| x.level <= -QUIET));
     }
 
+    /// A swing about a course that glides from one note to the next: half of it is left where half is
+    /// asked for, and no bit moves of the other note, of either's ends, or where all of it is.
+    #[test]
+    fn a_share_of_the_vibrato_is_left_and_all_else_stays() {
+        let note = |on, off, key| Note { on, off, key };
+        let notes = [note(0.0, 1.0, 60.0), note(1.0, 3.0, 64.0)];
+        let course = |s: usize| 60.0 + 4.0 * smooth((s as f32 - 47.0) / 6.0);
+        let sung = |s: usize| {
+            let (swing, _) = sin_cos(5.5 * time(s));
+            Moment {
+                key: course(s) + swing,
+                level: 2.0 * swing - 5.0,
+                bright: 3.0 * swing - 10.0,
+            }
+        };
+        let whole: Vec<Moment> = (0..150).map(sung).collect();
+        let of = |share| {
+            let mut sung = whole.clone();
+            narrow(&notes[1], &mut sung, share);
+            sung
+        };
+        assert_eq!(of(1.0), whole);
+        for share in [0.5, 0.2, 0.0] {
+            let less = of(share);
+            assert_eq!(less[..53], whole[..53], "{share}");
+            assert_eq!(less[149], whole[149]);
+            for s in 62..142 {
+                let far = |x: &Moment| [x.key - course(s), x.level + 5.0, x.bright + 10.0];
+                for (less, whole) in far(&less[s]).iter().zip(far(&whole[s])) {
+                    assert!((less - share * whole).abs() < 0.09, "{share}, {s}: {less}");
+                }
+            }
+        }
+        // Too short a note has none.
+        let mut short = whole.clone();
+        narrow(&note(1.0, 1.4, 64.0), &mut short, 0.0);
+        assert_eq!(short, whole);
+    }
+
+    #[test]
+    fn a_phrase_is_narrowed_note_by_note_as_asked() {
+        let notes = [
+            NOTES[0],
+            NOTES[1],
+            Note {
+                off: 1.475,
+                ..NOTES[2]
+            },
+        ];
+        let sing = |vibrato| sing(&notes, &Asked { vibrato, ..ASKED }, 6, usize::MAX);
+        let (whole, last) = (sing(&[]), sing(&[1.0, 1.0, 0.0]));
+        assert_eq!(whole, sing(&[1.0; 3]));
+        assert!(last[..90] == whole[..90] && last != whole);
+    }
+
     #[test]
     fn what_is_no_number_is_refused_and_a_draw_that_is_none_loses() {
         let performer = performer();
@@ -851,6 +966,9 @@ mod tests {
         assert!(begin(&NOTES, Asked { place, ..ASKED }).is_none());
         for manner in [&[1.0, 0.0][..], &[1.0; 5], &[1.0; 8]] {
             assert!(begin(&NOTES, Asked { manner, ..ASKED }).is_none());
+        }
+        for vibrato in [&[0.5; 2][..], &[1.0, 0.0, 1.5], &[1.0, f32::NAN, 1.0]] {
+            assert!(begin(&NOTES, Asked { vibrato, ..ASKED }).is_none());
         }
         let loud = f32::INFINITY;
         assert!(begin(&NOTES, Asked { loud, ..ASKED }).is_none());
