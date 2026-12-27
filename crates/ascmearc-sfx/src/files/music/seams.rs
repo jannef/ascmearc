@@ -1,16 +1,14 @@
-//! `seams.toml`: where one piece runs on into another, and the pieces joined there
-//! (`ascmearc_score::join`). A **programme** is the pieces a cue names with `+` between them: each
-//! leads into the next over their seam, and the last one's loop leads back to the first's beginning. It
-//! is one more piece, compiled and packed as any, so nothing after the loader knows of a seam.
+//! `seams.toml`: where one piece runs on into another. A **programme** is the pieces a cue names with `+`
+//! between them: each leads into the next over their seam, and the last one back to the first, over a
+//! seam if there is one and else after its own rest.
 //!
-//! Its size is the cost: the whole *Rheingold* (2.5 hours at the density of the pieces we have)
-//! would be about 25 MiB timed, and its tempo, counted over the common multiple of every piece's
-//! tempo base, may pass the exact arithmetic. Past the limits, or to choose the next piece while
-//! one plays, a player would have to read ahead over the seams instead; the file would stay as it
-//! is.
+//! It is one more piece for all after the loader, but its bytes are **scenes** (`ascmearc_music::scenes`), of
+//! which a player holds two, however many there are. Each is one piece packed with what comes over its
+//! lines: [`scene`] joins it to its neighbours (`ascmearc_score::join`), so that a tie is one note and a
+//! passage goes on, and what begins in the piece is its scene's.
 
 use super::file::PerformanceFile;
-use ascmearc_music::{PlayVoice, Playback};
+use ascmearc_music::{PlayVoice, Playback, Scene};
 use ascmearc_score::join::{JoinError, Seam};
 use ascmearc_score::perform::file::Spanned;
 use ascmearc_score::report::Compiled;
@@ -40,6 +38,87 @@ pub(super) struct SeamForm {
     voices: Vec<(String, String)>,
 }
 
+/// A piece of a programme, and its seam into the next, if it leads there over one.
+pub(super) struct Link<'a> {
+    pub file: PerformanceFile,
+    pub compiled: Compiled,
+    pub seam: Option<&'a SeamForm>,
+}
+
+/// Seconds of the neighbours that a scene is joined to, on either side: longer than any passage, and than a note
+/// but for a pedal's, which is cut where the last of them ends.
+const BESIDE: f64 = 60.0;
+/// So many pieces at most, on either side.
+const MOST: usize = 8;
+
+/// The `k`th piece of the `chain`, joined to its neighbours, and how it is played: as the scene it is.
+pub(super) fn scene(chain: &[Link], k: usize) -> Result<(Score, Playback), String> {
+    let count = chain.len();
+    let long = |k: usize| {
+        let tempo = &chain[k % count].compiled.score.tempo;
+        let end = tempo.seconds(tempo.end());
+        end.map_or(f64::INFINITY, |end| end.num() as f64 / end.den() as f64)
+    };
+    // Its place in a chain that goes round and round.
+    let here = k + MOST * count;
+    let (mut first, mut last, mut before, mut after) = (here, here, 0.0, 0.0);
+    while before < BESIDE && here - first < MOST && chain[(first - 1) % count].seam.is_some() {
+        first -= 1;
+        before += long(first);
+    }
+    while after < BESIDE && last - here < MOST && chain[last % count].seam.is_some() {
+        last += 1;
+        after += long(last);
+    }
+    let link = |k: usize| &chain[k % count];
+    let compiled = &link(last).compiled;
+    let mut joined = Joined {
+        score: compiled.score.clone(),
+        play: link(last).file.play.get_ref().clone(),
+        left: compiled.score.length,
+    };
+    let past = || "past the exact arithmetic".to_string();
+    // The piece's first bar line in the joined score, and the lines of its scene from there.
+    let (mut place, mut from) = (Time::ZERO, Time::ZERO);
+    let own = &link(here).compiled.score;
+    let rest = own.looped.map_or(Time::ZERO, |l| l.rest);
+    let (mut to, mut rest) = (own.length, rest);
+    for k in (first..last).rev() {
+        let (
+            Link {
+                file,
+                compiled,
+                seam,
+            },
+            entered,
+        ) = (link(k), &link(k + 1).compiled);
+        let Some(seam) = seam else { continue };
+        let named = |why| format!("`{}` into `{}`: {why}", seam.from, seam.into);
+        let [leave, enter] = seam.lines(compiled, entered).map_err(named)?;
+        if k == here {
+            (to, rest) = (leave, Time::ZERO);
+        }
+        if k + 1 == here {
+            from = enter;
+        }
+        if k < here {
+            let shift = leave.checked_sub(enter).ok_or_else(past)?;
+            place = place.checked_add(shift).ok_or_else(past)?;
+        }
+        joined = (seam.join((file, compiled), entered, &joined)).map_err(named)?;
+    }
+    joined.score.looped = None;
+    let at = |t: Time| place.checked_add(t).ok_or_else(past);
+    (joined.play.scene) = Some(Scene {
+        from: at(from)?,
+        to: at(to)?,
+        rest,
+        // On the way back the first scene keeps what it begins with, for the programme begins with it too.
+        joined: [k > 0, k + 1 < count],
+    });
+    Ok((joined.score, joined.play))
+}
+
 /// The seams of `text`, no two between the same pieces.
 pub(super) fn read(text: &str) -> Result<Vec<SeamForm>, String> {
     let file: SeamsFile = toml::from_str(text).map_err(|e| e.to_string())?;
@@ -59,14 +138,20 @@ pub(super) struct Joined {
 }
 
 impl SeamForm {
+    /// Where the first piece is left and the next one entered, each in its own time.
+    fn lines(&self, left: &Compiled, entered: &Compiled) -> Result<[Time; 2], String> {
+        let leave = left.bar_line(&self.leave, "`leave`")?;
+        Ok([leave, entered.bar_line(&self.enter, "`enter`")?])
+    }
+
     /// `first` up to the seam, then `next`, which begins with the piece `entered`.
     pub fn join(
         &self,
-        first: &(PerformanceFile, Compiled),
+        (file, left): (&PerformanceFile, &Compiled),
         entered: &Compiled,
         next: &Joined,
     ) -> Result<Joined, String> {
-        let (file, left) = first;
+        let [leave, enter] = self.lines(left, entered)?;
         let (left, play) = ((left, &left.score), file.play.get_ref());
         if play.hall() != next.play.hall() {
             return Err("one asks for the hall and the other does not".into());
@@ -78,8 +163,8 @@ impl SeamForm {
             return Err("their words are in two languages".into());
         }
         let seam = Seam {
-            leave: left.0.bar_line(&self.leave, "`leave`")?,
-            enter: entered.bar_line(&self.enter, "`enter`")?,
+            leave,
+            enter,
             same: self.same((left.1, play), entered, next)?,
             tied: (self.tied.iter())
                 .map(|id| voice(left.1, id, &self.from))
@@ -225,7 +310,7 @@ mod tests {
                 play: play(two).get_ref().clone(),
                 left: compiled.score.length,
             };
-            let joined = seam.join(&(first, compiled.clone()), &compiled, &next);
+            let joined = seam.join((&first, &compiled), &compiled, &next);
             let voices = joined.expect("they join").play.voice;
             let names = voices.iter().map(|v| {
                 let v = v.get_ref();

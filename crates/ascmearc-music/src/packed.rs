@@ -20,8 +20,8 @@
 
 use ascmearc_score::expand::{GRID, Limits};
 use ascmearc_score::score::{self, ChanParam, Marks, NoteParam, Score};
-use ascmearc_score::time::TempoMap;
 use ascmearc_score::time::tempo::{BASE_MAX, SECONDS_MAX, SEGMENTS_MAX};
+use ascmearc_score::time::{TempoMap, Time};
 use ascmearc_synth::check::range;
 use ascmearc_synth::loudness;
 use ascmearc_synth::player::{NOTES as NOTE_VOICES, STEAL_FADE};
@@ -146,13 +146,20 @@ impl PlaybackLimits {
     };
 }
 
-/// The loop: the lead before `from` once, then the body and `rest` seconds again and again.
+/// Seconds after a line in which a breath that begins is still the scene's before it ([`crate::Scene::joined`]): more
+/// than a voice is heard before its breath and a consonant before its beat.
+const LEAD: f64 = 0.5;
+
+/// The loop: the lead before `from` once, then the body and `rest` seconds again and again. Or a scene
+/// ([`Playback::scene`]), which has no lead and does not turn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Looped {
     /// In `1/D`.
     pub from: u64,
     /// Seconds, `num / den`; `den` divides the tempo map's `B`.
     pub rest: (i64, i64),
+    /// A scene's end, where the next one begins after the rest; `None` for a loop, whose body ends with the piece.
+    pub to: Option<u64>,
 }
 
 /// What plays a channel.
@@ -514,16 +521,21 @@ pub fn pack_sung(
         }
         (&sung.score, &*sung.phones, &*sung.sounds, &sung.ends)
     };
+    // What of the score is played: a scene has all that begins in it.
+    let scene = playback.scene.as_ref();
+    let begins = |at: Time| scene.is_none_or(|s| s.from <= at && at < s.to);
     // The synth's notes, each with the id it has in the score, and then the networks'.
     let by_network =
         |n: &score::Note| matches!(channels[usize::from(n.channel)].by, By::Network(_));
-    let (sung, played): (Vec<_>, Vec<_>) = score.notes.iter().partition(|n| by_network(n));
+    let (sung, mut played): (Vec<_>, Vec<_>) = score.notes.iter().partition(|n| by_network(n));
+    played.retain(|n: &&score::Note| begins(n.onset));
     let mut own;
-    let counted = if sung.is_empty() {
+    let counted = if sung.is_empty() && scene.is_none() {
         score
     } else {
         own = score.clone();
         own.notes = played.iter().copied().copied().collect();
+        own.looped = own.looped.filter(|_| scene.is_none());
         &own
     };
     let peak = fit(counted, playback, &tails, limits.voices)?.piece.voices;
@@ -553,14 +565,31 @@ pub fn pack_sung(
             .ok_or_else(|| Error::invalid(format!("{t} is off the tempo map's grid")))
     };
     let piece_gain = i64::from(score.gain.raw());
-    let breaths = passages::breaths(score, &sung, ends)?;
+    let mut breaths = passages::breaths(score, &sung, ends)?;
+    if let Some(scene) = scene {
+        let seconds = |at| {
+            tempo
+                .seconds_at(at)
+                .map(|s| s.num() as f64 / s.den() as f64)
+        };
+        // Whether a breath is past a line, and by enough where another scene sounds on over it.
+        let past = |at: Time, line: Time, joined: bool| {
+            let since = seconds(at).zip(seconds(line)).map(|(at, line)| at - line);
+            at >= line && (!joined || since.is_some_and(|since| since > LEAD))
+        };
+        let [before, after] = scene.joined;
+        breaths.retain(|b| {
+            let at = b.notes[0].0.onset;
+            past(at, scene.from, before) && !past(at, scene.to, after)
+        });
+    }
     let alone = played.iter().map(|note| (*note, note.end(), 0));
     let joined = breaths.iter().map(|b| (b.notes[0].0, b.end, b.line));
     let mut notes = Vec::with_capacity(played.len() + breaths.len());
     // The place of each that begins one, by its id.
-    let mut place = vec![0; score.notes.len()];
+    let mut place = vec![None; score.notes.len()];
     for (k, (note, end, line)) in alone.chain(joined).enumerate() {
-        place[note.id as usize] = k as u32;
+        place[note.id as usize] = Some(k as u32);
         let channel = &score.channels[usize::from(note.channel)];
         let mut gain = i64::from(channel.gain.raw()) + piece_gain;
         let seed = match channels[usize::from(note.channel)].by {
@@ -628,10 +657,20 @@ pub fn pack_sung(
         }
     }
     ramps.extend(sounds);
-    (ramps.iter_mut()).for_each(|r| r.owner = place[r.owner as usize]);
+    ramps.retain_mut(|r| {
+        let owner = place[r.owner as usize];
+        r.owner = owner.unwrap_or(r.owner);
+        owner.is_some()
+    });
     ramps.sort_by_key(|r| (r.owner, r.from));
     let mut lanes = Vec::with_capacity(score.channel_ramps.len());
+    // Of a scene's neighbours only what its own notes hear.
+    let last = notes.iter().map(|note| note.end).max().unwrap_or(0);
+    let first = scene.map_or(Ok(0), |s| ticks(s.from))?;
     for ramp in &score.channel_ramps {
+        if scene.is_some() && (ticks(ramp.to)? <= first || ticks(ramp.from)? > last) {
+            continue;
+        }
         lanes.push(Ramp {
             owner: u32::from(ramp.channel),
             param: match ramp.param {
@@ -650,10 +689,15 @@ pub fn pack_sung(
             end: ramp.end.raw(),
         });
     }
-    let looped = match score.looped {
-        Some(l) => Some(Looped {
-            from: ticks(l.from)?,
-            rest: (l.rest.num(), l.rest.den()),
+    let looped = match (scene, score.looped) {
+        (Some(s), _) => Some((s.from, s.rest, Some(ticks(s.to)?))),
+        (None, l) => l.map(|l| (l.from, l.rest, None)),
+    };
+    let looped = match looped {
+        Some((from, rest, to)) => Some(Looped {
+            from: ticks(from)?,
+            rest: (rest.num(), rest.den()),
+            to,
         }),
         None => None,
     };
@@ -715,10 +759,11 @@ impl PackedPiece {
         }
         match self.looped {
             Some(l) => {
-                out.u8(1);
+                out.u8(if l.to.is_some() { 2 } else { 1 });
                 out.u64(l.from);
                 out.i64(l.rest.0);
                 out.i64(l.rest.1);
+                l.to.into_iter().for_each(|to| out.u64(to));
             }
             None => out.u8(0),
         }
@@ -929,8 +974,8 @@ impl PackedPiece {
     pub(crate) fn bodies(&self) -> [usize; 2] {
         let (played, sung) = self.notes.split_at(self.played);
         [played, sung].map(|notes| match self.looped {
-            Some(l) => notes.partition_point(|n| n.onset < l.from),
-            None => 0,
+            Some(l) if l.to.is_none() => notes.partition_point(|n| n.onset < l.from),
+            _ => 0,
         })
     }
 }
@@ -1086,7 +1131,12 @@ pub(crate) fn check_tempo_end(
     let db = u128::from(t.grid()) * base;
     if let Some(l) = looped {
         let (num, den) = l.rest;
-        if l.from >= t.end() || num < 0 || den <= 0 || !t.base().is_multiple_of(den.unsigned_abs())
+        let to = l.to.unwrap_or(t.end());
+        if l.from >= to
+            || to > t.end()
+            || num < 0
+            || den <= 0
+            || !t.base().is_multiple_of(den.unsigned_abs())
         {
             return fail("the loop's place or its rest is out of range".into());
         }

@@ -198,6 +198,8 @@ pub(crate) struct Chorus {
     step: Option<(u16, f64)>,
     /// Whether the machine keeps up, where players may go.
     pace: Option<Pace>,
+    /// What the cast's last step was when this stream looked.
+    last: u16,
     /// Work that is due where it has no hands but its own, in pieces times the rate.
     owed: u64,
 }
@@ -239,6 +241,7 @@ impl Chorus {
         }
         Ok(Some(Self {
             pace,
+            last,
             room: room(timed),
             tops: tops(timed),
             order: [order(0), order(timed.breaths_body())],
@@ -408,9 +411,19 @@ impl Chorus {
         let Some(pace) = self.pace.as_mut().filter(|_| self.live) else {
             return;
         };
+        // What another stream of the cast found too many is too many for both.
+        let last = self.cast.last.load(Relaxed);
+        let fewer = last != self.last && last < pace.players() && pace.players() > 1;
+        self.last = last;
+        if fewer {
+            pace.follow(last);
+            let players = pace.players();
+            return self.seat(players);
+        }
         if pace.went(frames, ahead) {
             let players = pace.players();
             self.cast.last.store(players, Relaxed);
+            self.last = players;
             let ahead = ahead.map_or(f64::INFINITY, |ahead| ahead as f64);
             self.step = Some((players, ahead / f64::from(self.rate)));
             self.seat(players.max(1));

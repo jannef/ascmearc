@@ -26,6 +26,7 @@ use core::ops::RangeInclusive;
 
 use ascmearc_score::perform::file::Spanned;
 use ascmearc_score::score::Score;
+use ascmearc_score::time::Time;
 
 use crate::Error;
 use crate::voices::{CountError, Voices, count};
@@ -50,6 +51,10 @@ pub struct Playback {
     /// One for each voice of the score.
     #[cfg_attr(feature = "serde", serde(default))]
     pub voice: Vec<Spanned<PlayVoice>>,
+    /// The part of the score that is played, for a scene of a programme ([`crate::Scenes`]); `None`: all of it. A
+    /// file does not say it.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub scene: Option<Scene>,
 }
 
 /// `[[voice]]`: how one voice of the score is played.
@@ -88,6 +93,22 @@ impl PlayVoice {
             ..PlayVoice::new(id, "")
         }
     }
+}
+
+/// A scene of a programme: the part of a score that is played before the next scene begins. What begins in it
+/// is played to its end, however far that lies past the scene's; what began before is not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Scene {
+    /// Where it begins, on the tempo map's grid as a bar line is.
+    pub from: Time,
+    /// Where it ends.
+    pub to: Time,
+    /// Seconds of rest after it.
+    pub rest: Time,
+    /// Whether a scene of the same score comes before it, and whether one comes after. A network's voice is heard a
+    /// little before its breath begins, so one that begins with such a line, or within half a second, is the
+    /// earlier scene's.
+    pub joined: [bool; 2],
 }
 
 impl Playback {

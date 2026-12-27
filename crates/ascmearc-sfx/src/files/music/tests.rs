@@ -227,17 +227,25 @@ fn programme(seam: &str) -> Files {
     files
 }
 
+/// The scenes of a cue's piece, read.
+fn scenes(piece: &super::MusicPiece) -> Vec<ascmearc_music::PackedPiece> {
+    let packed = ascmearc_music::unbind(&piece.packed).expect("a programme");
+    let read = |scene| ascmearc_music::PackedPiece::read(scene).expect("reads");
+    packed.into_iter().map(read).collect()
+}
+
 #[test]
-fn a_programme_is_one_piece_more_of_its_pieces_joined() {
+fn a_programme_is_one_piece_more_of_its_pieces_scenes() {
     let files = programme("leave = \"end\"\nenter = \"1\"\ntied = [\"B\"]");
     let pieces = loaded(&files).expect("loads");
     let ids: Vec<&str> = pieces.all().iter().map(|p| p.id.as_str()).collect();
     assert_eq!(ids, ["t", "t+u", "u"]);
     let (index, piece) = pieces.cue(Place::Title).expect("the cue");
-    assert_eq!((index, piece.length), (1, (8000, 0)));
-    let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("reads");
-    // Seven notes each, the held one once; `u`'s A is no player of `t`'s.
-    assert_eq!((read.notes.len(), read.channels.len()), (13, 3));
+    assert_eq!((index, piece.length), (1, (0, 8000)));
+    // Seven notes each, the held one once, in the scene it begins in; `u`'s A is no player of `t`'s.
+    let of = |scene: &ascmearc_music::PackedPiece| (scene.notes.len(), scene.channels.len());
+    let scenes: Vec<_> = scenes(piece).iter().map(of).collect();
+    assert_eq!(scenes, [(7, 3), (6, 3)]);
 }
 
 #[test]
@@ -337,7 +345,7 @@ fn a_middle_piece_is_entered_before_it_is_left() {
     let pieces = loaded(&three("1", "2")).expect("loads");
     assert_eq!(
         pieces.cue(Place::Title).expect("the cue").1.length,
-        (10000, 0)
+        (0, 10000)
     );
     let (file, message) = refusal(&three("2", "2"));
     assert_eq!(file, "music/seams.toml");
@@ -345,25 +353,26 @@ fn a_middle_piece_is_entered_before_it_is_left() {
     assert!(message.contains(says), "{message}");
 }
 
+/// Two scenes are held at once, however many there are, and a scene knows its neighbours alone.
 #[test]
-fn a_programme_past_the_limit_is_named() {
+fn a_programme_is_as_big_as_two_of_its_scenes() {
     let mut files = programme(
         "leave = \"end\"\nenter = \"1\"\n\
          [[seam]]\nfrom = \"u\"\ninto = \"t\"\nleave = \"end\"\nenter = \"1\"",
     );
-    let id = ["t+u"; 4].join("+");
-    let cue = format!("[[cue]]\nplace = \"title\"\npiece = \"{id}\"\n");
-    insert(&mut files, "music/cues.toml", &cue);
-    // Enough for each piece alone, and not for the eight.
-    let limits = LIMITS.lines().map(|l| match l.starts_with("piece_kib") {
-        true => "piece_kib = 2\n".to_string(),
-        false => format!("{l}\n"),
-    });
-    insert(&mut files, "music/limits.toml", &limits.collect::<String>());
-    let (file, message) = refusal(&files);
-    assert_eq!(file, "music/seams.toml");
-    let says = format!("the timed score of `{id}` is");
-    assert!(message.contains(&says), "{message}");
+    let mut of = |times: usize| {
+        let id = vec!["t+u"; times].join("+");
+        let cue = format!("[[cue]]\nplace = \"title\"\npiece = \"{id}\"\n");
+        insert(&mut files, "music/cues.toml", &cue);
+        let pieces = loaded(&files).expect("loads");
+        let sizes: Vec<_> = pieces.all().iter().map(|p| p.timed_size).collect();
+        (pieces.cue(Place::Title).expect("the cue").1.clone(), sizes)
+    };
+    let ((four, sizes), (twelve, _)) = (of(2), of(6));
+    assert_eq!(four.timed_size, twelve.timed_size);
+    assert!(four.timed_size < 2 * sizes.iter().sum::<usize>());
+    assert_eq!(scenes(&four)[1].notes, scenes(&twelve)[5].notes);
+    assert_eq!(scenes(&twelve).len(), 12);
 }
 
 #[test]

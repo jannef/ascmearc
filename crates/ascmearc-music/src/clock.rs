@@ -97,7 +97,7 @@ impl Clock {
 
 impl PackedPiece {
     /// How long it is, in whole milliseconds: what comes before its loop (a piece with none: all
-    /// of it), and one time round the loop with its rest (none: 0).
+    /// of it), and one time round the loop with its rest (none: 0; a scene: all of it).
     pub fn length(&self) -> Result<(u64, u64), Error> {
         let mut clock = Clock::begin(self, 1000);
         clock.extend(&self.tempo, self.tempo.segments().len());
@@ -106,7 +106,10 @@ impl PackedPiece {
             return Ok((clock.at(self.tempo.end())?.unsigned_abs(), 0));
         }
         let origins = Origins::new(self, &clock)?;
-        Ok((origins.origin, origins.q))
+        Ok(match self.looped {
+            Some(l) if l.to.is_some() => (origins.q, 0),
+            _ => (origins.origin, origins.q),
+        })
     }
 }
 
@@ -155,12 +158,17 @@ impl Origins {
         let tempo = &piece.tempo;
         let den = clock.db as u128;
         let rate = u128::from(clock.rate);
-        let a = clock.from as u128 * rate;
+        // A scene begins at its stream's first sample.
+        let a = if l.to.is_some() {
+            0
+        } else {
+            clock.from as u128 * rate
+        };
         let (num, rest_den) = l.rest;
         let rest = num.unsigned_abs() as u128
             * (u128::from(tempo.base()) / rest_den.unsigned_abs() as u128)
             * u128::from(tempo.grid());
-        let body = clock.n(tempo.end()) as u128 - clock.from as u128;
+        let body = clock.n(l.to.unwrap_or(tempo.end())) as u128 - clock.from as u128;
         let p = (body + rest)
             .checked_mul(rate)
             .ok_or_else(|| Error::invalid("a pass past the arithmetic"))?;

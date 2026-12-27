@@ -1,26 +1,24 @@
 //! A piece sounding, as the seam's [`Stream`]: [`Playing`]. One that networks sing and play may be more than
-//! the machine can do. Then, once no player is left to go ([`MusicStream::overtaxed`]), the same piece on its
+//! the machine can do. Then, once no player is left to go ([`Scenes::overtaxed`]), the same piece on its
 //! patches alone goes on from the same place, and the two cross over [`OVER`].
 
 use crate::frontend::{Mark, Stream};
-use ascmearc_music::{Cast, MusicStream, TimedScore, Workshop};
+use ascmearc_music::scenes::{Make, Timed};
+use ascmearc_music::{Reel, Scenes};
 use ascmearc_synth::Crew;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
-
-/// A piece as it is timed for the device, its bytes shared with the maker.
-pub(super) type Timed = TimedScore<Arc<[u8]>>;
 
 /// Seconds that the patches rise over, and the networks fall.
 const OVER: f64 = 1.0;
 
 /// See the module's documentation.
 pub(super) struct Playing<C> {
-    stream: MusicStream<Arc<[u8]>, C>,
-    /// The piece on its patches, and who renders it.
-    relief: Option<(Timed, C)>,
+    stream: Scenes<C>,
+    /// The piece on its patches, and what makes its streams.
+    relief: Option<(Reel, Make<C>)>,
     /// What fell behind, the frames that it has sounded on for, and its block.
-    leaves: Option<(MusicStream<Arc<[u8]>, C>, usize, Vec<f32>)>,
+    leaves: Option<(Scenes<C>, usize, Vec<f32>)>,
     /// Frames made; breaths lost that the log was not told of; and when it was told last.
     made: u64,
     lost: u64,
@@ -31,20 +29,9 @@ pub(super) struct Playing<C> {
     controls: [Option<f32>; 3],
 }
 
-impl<C: Crew<Timed> + Send> Playing<C> {
-    /// `timed` from `mark` or its beginning, by `cast`, if networks sing or play it, and that workshop's
-    /// threads.
-    pub(super) fn new(
-        (timed, crew): (Timed, C),
-        mark: Option<ascmearc_music::Mark>,
-        cast: Option<(Cast, &Workshop)>,
-        relief: Option<(Timed, C)>,
-    ) -> Option<Self> {
-        let mut stream = MusicStream::with_crew(timed, mark, crew).ok()?;
-        if let Some((cast, workshop)) = cast {
-            stream = stream.sung_with(cast, workshop).ok()?;
-        }
-        Some(Self {
+impl<C: Crew<Timed>> Playing<C> {
+    pub(super) fn new(stream: Scenes<C>, relief: Option<(Reel, Make<C>)>) -> Self {
+        Self {
             stream,
             relief,
             leaves: None,
@@ -53,19 +40,27 @@ impl<C: Crew<Timed> + Send> Playing<C> {
             told: None,
             instead: None,
             controls: [None; 3],
-        })
+        }
     }
 
-    /// The patches go on from here, if it is time for them.
+    /// The patches go on from here, if it is time for them; until then the scene that sounds is timed for them too.
     fn relieve(&mut self) {
-        let Some((timed, crew)) = (self.relief).take_if(|_| self.stream.overtaxed()) else {
+        let Some((reel, _)) = &mut self.relief else {
             return;
         };
-        let mark = Some(self.stream.mark());
-        if let Ok(mut stream) = MusicStream::with_crew(timed, mark, crew) {
+        let mark = self.stream.mark();
+        if !self.stream.overtaxed() {
+            // One that cannot be timed is not there to go on with.
+            let _ = reel.step(mark.0);
+            return;
+        }
+        let Some((reel, make)) = self.relief.take() else {
+            return;
+        };
+        if let Ok(mut stream) = Scenes::new(reel, Some(mark), make) {
             for (control, value) in (0..).zip(self.controls) {
                 if let Some(value) = value {
-                    ascmearc_sfx::music::set(&mut stream, control, value);
+                    ascmearc_sfx::music::set_scenes(&mut stream, control, value);
                 }
             }
             let old = std::mem::replace(&mut self.stream, stream);
@@ -101,7 +96,7 @@ impl<C: Crew<Timed> + Send> Stream for Playing<C> {
         }
         self.lost += self.stream.lost();
         // A second's in one line.
-        let timed = self.stream.timed();
+        let timed = self.stream.now().timed();
         let second = u64::from(timed.rate() * timed.rate_divisor());
         if self.lost == 0 || self.told.is_some_and(|told| self.made < told + second) {
             return None;
@@ -116,7 +111,7 @@ impl<C: Crew<Timed> + Send> Stream for Playing<C> {
     fn render(&mut self, out: &mut [f32]) -> bool {
         self.relieve();
         let more = self.stream.render(out);
-        let timed = self.stream.timed();
+        let timed = self.stream.now().timed();
         let over = OVER * f64::from(timed.rate() * timed.rate_divisor());
         let wide = if self.stream.rears() { 4 } else { 2 };
         let frames = (out.len() / wide) as u64;
@@ -145,13 +140,13 @@ impl<C: Crew<Timed> + Send> Stream for Playing<C> {
         if let Some(last) = self.controls.get_mut(usize::from(control)) {
             *last = Some(value);
         }
-        ascmearc_sfx::music::set(&mut self.stream, control, value);
+        ascmearc_sfx::music::set_scenes(&mut self.stream, control, value);
         if let Some((old, ..)) = &mut self.leaves {
-            ascmearc_sfx::music::set(old, control, value);
+            ascmearc_sfx::music::set_scenes(old, control, value);
         }
     }
 
     fn mark(&self) -> Mark {
-        Mark(ascmearc_sfx::music::words(self.stream.mark()))
+        Mark(ascmearc_sfx::music::scene_words(self.stream.mark()))
     }
 }
