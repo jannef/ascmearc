@@ -9,7 +9,8 @@
 //!
 //! **One that plays as it is heard waits for nothing**: from the first [`Chorus::ready`] on, until it is
 //! put elsewhere, a breath whose sound does not come in time fades out before it ends ([`DOWN`]), and
-//! comes in from where the music is ([`UP`]) once it is there. Such a one is worked on only when the
+//! comes in from where the music is ([`UP`]) once it is there, a long one without all that is over
+//! ([`crate::sing::Take::skip`]). Such a one is worked on only when the
 //! others want nothing, but for the [`Hands`]' work that lay there before it was late; without hands, only
 //! where whoever plays the stream has time for it ([`Chorus::late_work`]).
 //!
@@ -243,7 +244,8 @@ impl Chorus {
             return true;
         }
         // One breath is finished before the next, the shortest first, so that few are late in a hurry.
-        // After those that sound soon, the first sound of each whose work should have begun before now.
+        // After those that sound soon, the first sound of each whose work should have begun before now:
+        // hands do that while the music plays already.
         let rate = i64::from(self.rate);
         let ahead = self.position as i64 + AHEAD * rate;
         let wants = |coming: &Coming, resampler: &Resampler| {
@@ -256,9 +258,13 @@ impl Chorus {
             Some(coming.breath.length as i64 + after)
         };
         self.give(wants);
+        let alone = self.hands.is_none();
         let next = self.coming.iter().enumerate();
+        let next = next.filter(|(_, coming)| alone || !coming.covers(to, &self.resampler));
         let next = next.filter_map(|(k, coming)| Some((wants(coming, &self.resampler)?, k)));
         let Some((_, k)) = next.min() else {
+            // What hands have not begun on they get anew, each with its own time.
+            self.recall();
             return true;
         };
         self.help(k, Duration::from_millis(1));
@@ -391,11 +397,13 @@ impl Chorus {
         let Some(hands) = &mut self.hands else {
             return;
         };
+        let now = self.live.then_some(self.position);
         for coming in &mut self.coming {
             let Some(spare) = wants(coming, &self.resampler) else {
                 continue;
             };
-            if let Some(making) = coming.making.take() {
+            if let Some(mut making) = coming.making.take() {
+                making.now = now.map(|now| coming.reached(now, self.rate));
                 let spare = spare * 1_000_000 / i64::from(self.rate);
                 hands.give(coming.serial, spare, making);
             }
@@ -505,7 +513,9 @@ impl Chorus {
 
     /// Does one piece of work on a breath that is here.
     fn work(&mut self, k: usize) {
+        let now = self.live.then_some(self.position);
         if let Some(mut making) = self.coming[k].making.take() {
+            making.now = now.map(|now| self.coming[k].reached(now, self.rate));
             making.go_on();
             self.take_in(k, making);
         }
@@ -514,6 +524,10 @@ impl Chorus {
     /// Takes in what was done on a breath.
     fn take_in(&mut self, k: usize, mut making: Box<Making>) {
         let coming = &mut self.coming[k];
+        if core::mem::take(&mut making.skipped) {
+            coming.sound.clear();
+            coming.first = None;
+        }
         coming.sound.append(&mut making.sound);
         if let Some(performance) = making.performance.take() {
             self.kept
@@ -538,18 +552,25 @@ fn room<B: AsRef<[u8]>>(timed: &TimedScore<B>) -> Vec<i64> {
     };
     let mut most: Vec<i64> = Vec::new();
     for (part, from, to) in [(0..body, -origin, 0), (body..timed.breaths(), 0, end)] {
-        // Each voice's last one so far, with its end.
-        let mut last = BTreeMap::new();
+        // The last one so far of each line of a voice, with its end.
+        let mut lines: BTreeMap<u16, Vec<(usize, i64)>> = BTreeMap::new();
         for breath in part.filter_map(|k| timed.breath(k)) {
-            let ends = breath.at + breath.length as i64;
-            let before = last.insert(breath.channel, (most.len(), ends));
-            let rest = breath.at - before.map_or(from, |(_, ends)| ends);
-            if let Some((k, _)) = before {
-                most[k] = most[k].min(rest);
+            let voice = lines.entry(breath.channel).or_default();
+            // It goes on where the latest has ended; beside all that still sound it is a line more.
+            let ended = voice.iter_mut().filter(|(_, ends)| *ends <= breath.at);
+            let before = ended.max_by_key(|(_, ends)| *ends);
+            let rest = breath.at - before.as_ref().map_or(from, |(_, ends)| *ends);
+            let own = (most.len(), breath.at + breath.length as i64);
+            match before {
+                Some(before) => {
+                    most[before.0] = most[before.0].min(rest);
+                    *before = own;
+                }
+                None => voice.push(own),
             }
             most.push(rest);
         }
-        for (k, ends) in last.into_values() {
+        for (k, ends) in lines.into_values().flatten() {
             most[k] = most[k].min(to - ends);
         }
     }
@@ -602,6 +623,11 @@ impl Coming {
     /// before it is known.
     fn step(&self, at: i64, resampler: &Resampler) -> i64 {
         (at - self.at) * resampler.stride() - self.first.unwrap_or(0)
+    }
+
+    /// Seconds from its beginning to the stream's sample `position`.
+    fn reached(&self, position: u64, rate: u32) -> f32 {
+        ((position as i64 - self.at) as f64 / f64::from(rate)) as f32
     }
 
     /// Whether the sound is there up to the stream's sample `to`.

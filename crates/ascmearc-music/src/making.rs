@@ -36,6 +36,10 @@ pub(crate) struct Making {
     pub(crate) first: Option<f32>,
     /// What was made of its sound, until it is taken out.
     pub(crate) sound: Vec<f32>,
+    /// Where the music is, in seconds from the breath's beginning: what lies before is not wanted.
+    pub(crate) now: Option<f32>,
+    /// That the sound begins anew at `first`, and what was taken out before is another's.
+    pub(crate) skipped: bool,
     /// That its next work fails.
     #[cfg(test)]
     pub(crate) fails: bool,
@@ -71,6 +75,8 @@ impl Making {
             performance: None,
             first,
             sound: Vec::new(),
+            now: None,
+            skipped: false,
             #[cfg(test)]
             fails: false,
         })
@@ -114,6 +120,10 @@ impl Making {
                 self.stage = take.map_or(Stage::Done, |take| Stage::Made(Box::new(take)));
             }
             Stage::Made(take) => {
+                if self.now.is_some_and(|now| take.skip(artist, now)) {
+                    (self.first, self.skipped) = (Some(take.first()), true);
+                    self.sound.clear();
+                }
                 if !take.go_on(artist, &mut self.studio, &mut self.sound) {
                     self.stage = Stage::Done;
                 }

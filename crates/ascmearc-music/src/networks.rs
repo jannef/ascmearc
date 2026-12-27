@@ -3,7 +3,8 @@
 //! them, and the voice count and the work of [`pack`](crate::pack()) leave them out.
 //!
 //! A packed piece and a timed score hold their notes after the synth's, each a **breath**: of a voice
-//! that sings words the notes up to a rest or a breath mark, of any other one note. In it are
+//! that sings words the notes up to a rest or a breath mark, of any other what one player of it plays
+//! with no long rest (`passages.rs`). In it are
 //!
 //! - the notes as they are written ([`Written`]): each on its beat, with its own key, loudness,
 //!   marks, and stress;
@@ -262,7 +263,7 @@ fn value(lines: &[&NoteRamp], at: Time, after: bool) -> Result<i32, Error> {
     (inside().map(Fixed::raw)).ok_or_else(|| Error::invalid("a level past the arithmetic"))
 }
 
-/// A breath of a voice a network sings, or a note of one it plays. Its samples are at
+/// A breath of a voice a network sings, or a passage of one it plays. Its samples are at
 /// [`TimedScore::rate`]; `at` counts from its pass's origin, as a note's of the synth does.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
@@ -296,7 +297,7 @@ pub struct Breath {
 pub struct Written {
     /// Samples from the breath's beginning: its beat.
     pub from: i64,
-    /// Where it ends: where the next begins, or as its gate has it.
+    /// Where it ends: with words where the next begins, else as its gate has it.
     pub to: i64,
     /// Where the voice leaves for its pitch: before its beat, while its consonants are sung.
     pub leaves: i64,

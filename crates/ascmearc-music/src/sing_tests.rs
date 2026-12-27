@@ -331,3 +331,55 @@ fn the_same_bits_everywhere() {
     });
     assert_eq!(hash, 0x8948_9f9f_6751_9ecc, "{hash:#x}");
 }
+
+/// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is
+/// in its place, as loud. One that is not, or that sings words, stays as it is.
+#[test]
+fn a_take_begins_where_the_music_is() {
+    let moments = vec![
+        Moment {
+            key: 60.0,
+            level: 0.0,
+            bright: 0.0
+        };
+        620
+    ];
+    let performance = Performance {
+        first: -0.1,
+        moments,
+    };
+    let notes = vec![Note {
+        on: 0.0,
+        off: 6.0,
+        key: 60.0,
+    }];
+    let line = Line {
+        notes,
+        end: 6.0,
+        consonants: Vec::new(),
+        ..line()
+    };
+    let begun = |words| {
+        let artist = artist(words);
+        let mut take = Take::new(&artist, &line, &performance).unwrap();
+        take.go_on(&artist, &mut Studio::new(&artist), &mut Vec::new());
+        (artist, take)
+    };
+    let (artist, mut take) = begun(false);
+    let (first, mut out) = (take.first(), Vec::new());
+    assert!(!take.skip(&artist, 1.0) && take.skip(&artist, 4.0));
+    assert!((3.49..=3.5).contains(&take.first()), "{}", take.first());
+    let mut studio = Studio::new(&artist);
+    while take.go_on(&artist, &mut studio, &mut out) {}
+    let whole = heard(&artist, &line, &performance);
+    let gone = ((take.first() - first) * SECOND).round() as usize;
+    assert_eq!(out.len(), whole.len() - gone);
+    let loud = |out: &[f32], from: f32| {
+        let at = |seconds: f32| (seconds * SECOND) as usize;
+        let part = &out[at(4.0 - from)..at(5.0 - from)];
+        10.0 * libm::log10f(part.iter().map(|x| x * x).sum::<f32>())
+    };
+    assert!((loud(&out, take.first()) - loud(&whole, first)).abs() < 1.0);
+    let (artist, mut take) = begun(true);
+    assert!(!take.skip(&artist, 4.0));
+}
