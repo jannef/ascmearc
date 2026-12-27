@@ -340,6 +340,12 @@ voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
 gain = -2.0
 
 [[score.expression]]
+word = "mit Dämpfer"
+at = "106"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+gain = -2.0
+
+[[score.expression]]
 word = "ohne Dämpfer"
 at = "132"
 voices = ["Hr4"]
