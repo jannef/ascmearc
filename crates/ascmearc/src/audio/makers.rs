@@ -134,7 +134,9 @@ impl Stage {
 
 /// The music's pieces: each timed for the device's rate in a [`Reel`]'s steps, and played as a
 /// [`MusicStream`] over the timed score's shared bytes. The maker keeps a
-/// reference to each timed score for as long as its piece is loaded, so a stream that leaves never frees one.
+/// reference to each timed score, of a programme to its first scene's, for as long as its piece is loaded. The
+/// later scenes are the stream's: whoever renders it frees them, the thread that renders ahead or the web's worker,
+/// never the one that plays.
 #[derive(Debug, Default)]
 pub struct MusicMaker {
     rate: Option<u32>,

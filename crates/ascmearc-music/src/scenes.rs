@@ -1,4 +1,5 @@
-//! Scenes in one stream: a programme as long as it likes, of which two scenes at most are timed at once.
+//! Scenes in one stream: a programme as long as it likes, of which two scenes are timed at once: the one that
+//! sounds and the next. Whoever keeps the [`Reel`] that the stream was made from keeps its first scene beside them.
 //!
 //! **A programme** is scenes packed one after the other ([`bind`]), each the part of a score that begins in it
 //! ([`Playback::scene`](crate::Playback::scene)), with its neighbours' notes counted where they reach over the
@@ -12,7 +13,8 @@
 //! drift of a player's tuning, begins again for its notes.
 //!
 //! **Nothing waits at the line**, if a scene is as long as the next one takes to be made ready: it is, the first
-//! sounds of its networks too, before its time comes. Otherwise the stream takes that long for its block.
+//! sounds of its networks too, before its time comes. Otherwise the block takes as long as the timing does, and a
+//! network's breath that is not there yet comes in late, as at a beginning.
 
 use alloc::boxed::Box;
 use alloc::sync::Arc;
@@ -333,10 +335,13 @@ impl<C: Crew<Timed>> Scenes<C> {
             let next = (self.make)(self.reel.take(after)?, None)?;
             self.next = Some((next, !self.live));
         }
-        while !self.prepare()? {}
-        let Some((mut next, _)) = self.next.take() else {
+        let Some((mut next, ready)) = self.next.take() else {
             return Ok(());
         };
+        if !ready {
+            // What is not there yet is late, and nothing else waits for it.
+            next.ready(0, true);
+        }
         let Settings { mono, pan, muffle } = self.settings;
         mono.into_iter().for_each(|mono| next.set_mono(mono));
         pan.into_iter().for_each(|pan| next.set_pan(pan));

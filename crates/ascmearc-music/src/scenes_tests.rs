@@ -145,6 +145,24 @@ fn a_passage_goes_over_the_line() {
     }
 }
 
+/// A line that comes before the next scene is ready does not wait for its voices: they are late, and counted.
+#[test]
+fn a_line_waits_for_no_voice() {
+    let perf = format!("{WORDS}[loop]\nfrom = \"1\"\nrest = \"1/2\"\n");
+    let score = score(&format!("{HEAD}z4|z3/4 C5/4 E z|\nw: a ma\n"), &perf);
+    let playback = Playback::default().language("one").network("1", "someone");
+    let programme = cut(&score, &playback, &[0, 2, 4]);
+    for (hosted, late) in [(false, 0), (true, 1)] {
+        let mut scenes = scenes(&programme, cast(true));
+        if hosted {
+            assert!(scenes.ready(0, true));
+        }
+        // All in one block, into the first note: there is no time between two for the next scene.
+        assert!(scenes.render(&mut vec![0.0; 2 * HZ as usize * 26 / 5]));
+        assert_eq!(scenes.lost(), late, "{hosted}");
+    }
+}
+
 /// Asked for ahead, as a host does it, the next scene is ready before its time, and no more than two are held.
 #[test]
 fn the_next_scene_is_ready_in_time() {

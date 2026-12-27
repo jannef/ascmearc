@@ -306,6 +306,7 @@ impl Chorus {
             let soon = self.position as i64 + self.samples(DOWN);
             for coming in &mut self.coming {
                 if !coming.covers(soon, &self.resampler) {
+                    self.lost += u64::from(coming.share > 0.0);
                     coming.share = 0.0;
                 }
             }
