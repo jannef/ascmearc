@@ -557,6 +557,7 @@ mod tests {
             },
             sigma: 1.0,
             tint: [0.0, 0.0, 1.0, 1.0],
+            haze: Default::default(),
         }];
         picture.ui.1 = row(&[(0, NONE, NONE), (4, WHITE, OPAQUE_BLACK), (0, NONE, NONE)]);
         let grid = picture.compose([3, 1], false);

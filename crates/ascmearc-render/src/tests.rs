@@ -7,7 +7,7 @@ use super::test_gpu::SharedGpu;
 use super::*;
 use ascmearc_engine::{
     Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, Frost, GLYPH_CRISP, GLYPH_MORPH,
-    GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Solid, Tint,
+    GlyphInstance, Haze, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Solid, Tint,
 };
 use ascmearc_engine::{CreatureShadows, Light, LightCells, LightMode, LightParams};
 
@@ -470,6 +470,7 @@ fn frost(min: [f32; 2], max: [f32; 2], sigma: f32, tint: [f32; 4]) -> Frost {
         clip: Rect { min, max },
         sigma,
         tint,
+        haze: Haze::default(),
     }
 }
 
@@ -558,6 +559,39 @@ fn a_frost_over_a_flat_colour_is_that_colour_tinted() {
         renderer.take(&mut flat.clone());
         assert_eq!(drawn(&gpu, &mut renderer, SIZE), plain, "bloom {bloom}");
     }
+}
+
+/// A frost's haze bends the edge between a black half and a white one, another way a moment
+/// later, and parts its colours; the picture outside the clip stays.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_haze_bends_the_picture_under_its_frost() {
+    let Some(gpu) = gpu() else { return };
+    const SIZE: [u32; 2] = [64, 32];
+    let halves = painted(SIZE, |x, _| if x < 32 { BLACK } else { WHITE });
+    let mut glass = frost([8.0, 4.0], [56.0, 28.0], 1.0, [0.0; 4]);
+    let shown = |glass: Frost, time: f32| {
+        let mut frosted = halves.clone();
+        frosted.post.frosts = vec![glass];
+        frosted.time = time;
+        fresh(&gpu, &frosted, SIZE)
+    };
+    let still = shown(glass, 0.5);
+    assert_eq!(still, shown(glass, 1.5), "no haze: the same at any time");
+    glass.haze = Haze {
+        bend: 2.0,
+        wave: 4.0,
+        pace: 1.0,
+        split: 0.0,
+    };
+    let gray = |picture: &[[u8; 4]]| picture.iter().all(|p| p[0] == p[1] && p[1] == p[2]);
+    let (bent, later) = (shown(glass, 0.5), shown(glass, 1.5));
+    assert!(bent != still && bent != later && gray(&bent));
+    for (i, (pixel, before)) in bent.iter().zip(&still).enumerate() {
+        assert!(within(glass.clip, SIZE[0], i) || pixel == before, "{i}");
+    }
+    glass.haze.split = 0.6;
+    assert!(!gray(&shown(glass, 0.5)), "the colours part");
 }
 
 /// A clip that covers no pixel draws nothing, and nothing after it is cut: the map and a tint,
