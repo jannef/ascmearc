@@ -949,6 +949,10 @@ The last row counts: the third had been the choice's own. The change of brightne
 
 What it is not: *the phrases are a horn's*, never held against a real bassoon, for there is no bassoon music among the lessons, only single notes. The sound still has too much noise between its partials above 350 Hz, as told above. The bassoon gets no lessons from others' music now.
 
+*Held back after all* (16:36): its sound hisses on three keys. In the gold's three nearly bare notes (381.9, 382.9, 385.9 s; eight draws, the whole orchestra with and without the first bassoon, 1.2 to 3 kHz between everybody's partials) the noise rises by 1.1 dB at most in the first two, but at the A4 by 3.3, 7.7 and 12.7 dB in three draws. `sweep.py`, held notes key by key: at 68 to 70, loud and bright, the noise is as strong as the partials (2 dB over them at worst); at 73 and 74 it lies 6 to 13 dB under them; everywhere from 58 to 67 at least 24. The average told above, 26 dB, had hidden it. Those keys are 1 % of the bassoon's time in our pieces.
+Two low notes had been read as 70.9 and 71.6 and stood in its lessons so: their own partials would be noise to the network. That is a guess until the network taught on corrected labels is swept.
+**A bar more for the new one, set before it is taught**: on no key from 58 to 74, at two loudnesses and seven brightnesses, does the noise lie less than 15 dB under the partials at 1.2 to 3 kHz. If it misses, the bassoon stays on its patch. A sweep like this belongs to every sound network's judging from now on, against what the real player does there.
+
 ## Picked in stretches: every eight notes instead of once a breath (27.12, 15:55; `stretch.py`)
 
 *Why.* The bassoon's lines by the clarinet's performer, moved up 19 half-tones, miss their bar too: 43 wrong of 27,419 longer notes, 1.6 in a thousand (0.7 asked; its own 5.7). In both the wrong notes gather in long lines without a rest: of the first ten notes of a breath 0.5 in a thousand are wrong (its own 2.4), of all later ones 3.7 (12.5). The truest of four draws is picked once for a whole breath, and in a line of sixty notes every one of the four has a wrong note somewhere.
