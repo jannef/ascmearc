@@ -9,6 +9,7 @@
 //! some time before it: move everything later by the same whole number of frames, and hold the
 //! first vowel through them.
 
+use alloc::vec;
 use alloc::vec::Vec;
 use core::array::from_fn;
 
@@ -45,6 +46,45 @@ pub struct Usual {
     /// dB between a long note's loudest and softest moment, for a performer who is told of it ([`marks`]):
     /// a soloist swells more than those of a section.
     pub swing: f32,
+}
+
+/// What our marks mean to a performer whose lessons were real dynamics: rows of a mark's dB in the piece, the
+/// dB over its middle that a real player gives it, and the dB it is told to play that, for it answers with less.
+/// Straight from one mark to the next; the ends hold.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dynamics(pub [[f64; 3]; 5]);
+
+impl Dynamics {
+    /// What a real player gives a mark.
+    pub(crate) fn real(&self, mark: f64) -> f64 {
+        self.at(mark, 1)
+    }
+
+    fn at(&self, mark: f64, what: usize) -> f64 {
+        let Self(rows) = self;
+        let next = rows.iter().position(|row| row[0] > mark);
+        match next {
+            Some(0) => rows[0][what],
+            None => rows[rows.len() - 1][what],
+            Some(k) => {
+                let (a, b) = (rows[k - 1], rows[k]);
+                a[what] + (b[what] - a[what]) * (mark - a[0]) / (b[0] - a[0])
+            }
+        }
+    }
+
+    /// The dB that each note is told, and the numbers of its manner: its own and the next one's.
+    pub fn told(&self, told: &[Told], usual: Usual) -> (Vec<f32>, Vec<[f32; 2]>) {
+        let mark = |t: &Told| f64::from(t.loud) + usual.loud;
+        let each: Vec<f32> = told.iter().map(|t| self.at(mark(t), 2) as f32).collect();
+        let next = each.iter().skip(1).chain(each.last());
+        let manner = each
+            .iter()
+            .zip(next)
+            .map(|(own, next)| [own / 10.0, next / 10.0]);
+        let manner = manner.collect();
+        (each, manner)
+    }
 }
 
 /// A written note, as a performer is told of it.
@@ -153,15 +193,49 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     /// its hairpins do, but for [`GLIDE`] at either end; a short one counts in its middle alone, as loud
     /// as it begins. A performance follows it, whatever its performer was told.
     pub fn course(&self, breath: &Breath, told: &[Told], usual: Usual) -> Vec<[f32; 2]> {
+        let middle = f64::from(loud(told)) + usual.loud;
+        let points = self.goes(breath, told).into_iter().flatten();
+        points
+            .map(|[at, db]| [at as f32, (db - middle) as f32])
+            .collect()
+    }
+
+    /// The same for one who plays by `dynamics`: what a real player's loudness does under each note's hairpins, from
+    /// where the note begins; and the dB that bring its sound back from real dynamics to the piece's own, over
+    /// [`Usual::loud`]. That goes from note to note, each one's held in its middle.
+    pub fn real(
+        &self,
+        breath: &Breath,
+        told: &[Told],
+        (dynamics, usual): (&Dynamics, Usual),
+    ) -> [Vec<[f32; 2]>; 2] {
+        let [mut course, mut back] = [Vec::new(), Vec::new()];
+        for (note, (points, told)) in
+            (self.written(breath)).zip(self.goes(breath, told).iter().zip(told))
+        {
+            let begun = dynamics.real(note.gain);
+            let from = |[at, db]: &[f64; 2]| [*at as f32, (dynamics.real(*db) - begun) as f32];
+            course.extend(points.iter().map(from));
+            let gain = |at: f64, db: f64| [at as f32, (db - dynamics.real(db) - usual.loud) as f32];
+            if points.iter().all(|[_, db]| *db == note.gain) {
+                let middle = (f64::from(told.note.on) + f64::from(told.note.off)) / 2.0;
+                back.push(gain(middle, note.gain));
+            } else {
+                back.extend(points.iter().map(|[at, db]| gain(*at, *db)));
+            }
+        }
+        [course, back]
+    }
+
+    /// For each note of `breath` the seconds from its beginning, and the written dB there ([`Self::course`]).
+    fn goes(&self, breath: &Breath, told: &[Told]) -> Vec<Vec<[f64; 2]>> {
         let rate = f64::from(self.rate());
         let swells: Vec<Swell> = self.swells(breath).collect();
-        let middle = f64::from(loud(told)) + usual.loud;
-        let mut course = Vec::new();
+        let mut levels = Vec::new();
         for (note, told) in self.written(breath).zip(told) {
             let (on, off) = (f64::from(told.note.on), f64::from(told.note.off));
-            let mut point = |at: f64, db: f64| course.push([at as f32, (db - middle) as f32]);
             if off - on <= 4.0 * GLIDE {
-                point((on + off) / 2.0, note.gain);
+                levels.push(vec![[(on + off) / 2.0, note.gain]]);
                 continue;
             }
             let (from, to) = (on + GLIDE, off - GLIDE);
@@ -171,11 +245,10 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             at.extend([from, to]);
             at.sort_unstable_by(f64::total_cmp);
             at.dedup();
-            for at in at {
-                point(at, level(&note, &swells, at * rate));
-            }
+            let point = |at: f64| [at, level(&note, &swells, at * rate)];
+            levels.push(at.into_iter().map(point).collect());
         }
-        course
+        levels
     }
 
     /// When the voice meets each of `written`, `breath`'s notes, and when it leaves it, in seconds.

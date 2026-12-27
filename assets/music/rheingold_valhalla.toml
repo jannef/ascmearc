@@ -37,7 +37,7 @@
 #  165  all            the fermata: twice the bar
 
 [score.piece]
-gain = -11.0            # brought to the album's -22 LUFS
+gain = -12.2            # brought to the album's -22 LUFS
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -723,18 +723,22 @@ patch = "piccolo"
 [[play.voice]]
 id = "Fl1"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Fl23"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Ob1"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "Ob23"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "EH"
@@ -743,10 +747,12 @@ patch = "cor_anglais"
 [[play.voice]]
 id = "Cl1"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "Cl23"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "BCl"

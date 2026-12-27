@@ -23,6 +23,7 @@ pub(crate) fn artist(words: bool) -> Artist {
         nodes: 8,
         layers: 1,
         parts: 2,
+        reach: ascmearc_neural::Reach::default(),
     };
     let mouth = || Mouth {
         poser: Poser::new(2, 8, &made_up(Poser::weights(2, 8)))
@@ -57,6 +58,7 @@ pub(crate) fn artist(words: bool) -> Artist {
         zero: Usual::default(),
         higher: 0.0,
         full: None,
+        dynamics: None,
         highest: 127.0,
         uneven: [0.0; 2],
         gain: 0.0,
@@ -87,6 +89,8 @@ fn line() -> Line {
         manner: vec![0.0, 1.0, 1.0, 0.0],
         vibrato: Vec::new(),
         course: Vec::new(),
+        dynamics: Vec::new(),
+        back: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: vec![(held, 2.0)],
@@ -402,4 +406,62 @@ fn a_take_begins_where_the_music_is() {
     assert!((loud(&out, take.first()) - loud(&whole, first)).abs() < 1.0);
     let (artist, mut take) = begun(true);
     assert!(!take.skip(&artist, 4.0));
+}
+
+/// The dB that bring a sound back lie on it from one note's middle to the next: the lessons' own numbers.
+#[test]
+fn a_sound_is_brought_back_from_middle_to_middle() {
+    let artist = artist(false);
+    let plain = Line {
+        end: 1.3,
+        consonants: Vec::new(),
+        ..line()
+    };
+    let line = Line {
+        back: vec![
+            [0.220, -4.5],
+            [0.420, -3.614035],
+            [0.620, -4.8],
+            [0.900, -9.736842],
+            [1.150, -9.000000],
+        ],
+        ..plain.clone()
+    };
+    let performance = Performance {
+        moments: vec![even(60.0).moments[50]; 140],
+        ..even(60.0)
+    };
+    let [before, after] = [&plain, &line].map(|line| heard(&artist, line, &performance));
+    let first = Take::new(&artist, &line, &performance).unwrap().first();
+    for (at, db) in [
+        (0.005, -4.5),
+        (0.245, -4.389254),
+        (0.365, -3.857675),
+        (0.485, -3.999474),
+        (0.605, -4.711053),
+        (0.725, -6.651316),
+        (0.845, -8.767105),
+        (0.965, -9.545263),
+        (1.085, -9.191579),
+    ] {
+        let from = ((at - first) * SECOND) as usize;
+        let loudest = |a: &usize, b: &usize| before[*a].abs().total_cmp(&before[*b].abs());
+        let k = (from..from + 200).max_by(loudest).unwrap();
+        let laid = 20.0 * libm::log10f(after[k] / before[k]);
+        assert!((laid - db).abs() < 0.3, "{at} s: {laid} for {db}");
+    }
+}
+
+/// With a table of dynamics it is told two numbers after its own manner, and no others fit it.
+#[test]
+fn one_who_is_told_real_dynamics_has_room_for_two_numbers() {
+    let row = |k: usize| [k as f64; 3];
+    let told = |manner| Artist {
+        dynamics: Some(Dynamics([0, 1, 2, 3, 4].map(row))),
+        manner,
+        ..artist(false)
+    };
+    assert!(told(Vec::new()).fits());
+    assert!(!told(vec![0.0]).fits());
+    assert!(!told(vec![0.0; 2]).fits());
 }

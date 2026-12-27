@@ -76,7 +76,10 @@ pub(crate) fn key(line: &Line, (name, which): (&str, usize), draws: usize) -> u6
         vibrato,
         loud,
         course,
+        // Told in `manner`.
+        dynamics: _,
         // Of the voice alone.
+        back: _,
         vowels: _,
         consonants: _,
         end: _,
@@ -157,6 +160,8 @@ mod tests {
             vibrato: vec![1.0],
             loud: 0.0,
             course: vec![[0.0, 0.0]],
+            dynamics: Vec::new(),
+            back: Vec::new(),
             vowels: Vec::new(),
             consonants: Vec::new(),
             end: 1.0,

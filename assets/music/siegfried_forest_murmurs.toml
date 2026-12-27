@@ -510,14 +510,17 @@ hall = true           # the hall in the rear speakers (data/sounds/mix.toml [mus
 [[play.voice]]
 id = "Fl"
 patch = "flute"
+network = "flutes"
 
 [[play.voice]]
 id = "Ob"
 patch = "oboe"
+network = "oboes"
 
 [[play.voice]]
 id = "Cl"
 patch = "clarinet"
+network = "clarinets"
 
 [[play.voice]]
 id = "Hr1"

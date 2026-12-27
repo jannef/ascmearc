@@ -19,6 +19,8 @@
 #              network, and the violins' performer
 #   rest       the four noises that the voice's network draws, held still: chosen after the lessons
 #   speed      how fast the noises that move may, in hertz, as in the lessons (none: 0, as fast as they can)
+#   steady     whether a held note's tone is evened over 0.15 s to either side, for a voice's network whose tone
+#              shakes there (none: false)
 #   breath     low notes, of which the lessons had few: [key, dB on the breath] from there down, and from there up
 #   calm       the same, [key, how much of the moving chance]
 #   manner     what the performer's network is told of every note, 1 for what holds. Six say what is sung: ah,
@@ -34,6 +36,10 @@
 #   full       dB over its middle loudness at which a voice's loudest note is asked of its players, whatever its
 #              place in the piece, and made up in the sound (none: they are asked as loud as the piece has it).
 #              4 for strings, a guess
+#   dynamics   for a performer's network that was taught real dynamics: what our marks mean to it. Rows of a mark's
+#              dB in the piece, the dB over its middle that a real player gives it, and the dB that this performer
+#              is told to play that; straight from one to the next. The sound is brought back to the piece's own
+#              dB after. In place of `full` and `swing`
 #   uneven     seconds by which a player is before or behind the others for a second or so, and by which each
 #              note is for itself (none: 0). For strings 0.03, measured in singers who change notes together,
 #              and 0.005, a guess
@@ -116,6 +122,45 @@ loud = -4.8
 swing = 5.0
 full = 4.0
 uneven = [0.03, 0.005]
+
+[lessons.clarinet]
+performer = "winds"
+rest = [0.4498, -0.5506, -0.8203, 1.1264]
+speed = 0.0
+breath = [[45.0, 0.0], [52.0, 0.0]]
+calm = [[45.0, 1.0], [52.0, 1.0]]
+steady = true
+manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+brighter = 0.3
+stray = 0.2
+loud = -4.8
+dynamics = [[-13.0, -9.5, -6.5], [-10.5, -7.0, -3.7], [-4.8, 0.0, 0.6], [-1.0, 10.5, 11.5], [2.0, 13.0, 14.8]]
+
+[lessons.flute]
+performer = "winds"
+rest = [-0.1816, -1.4972, 0.1421, -0.5243]
+speed = 20.0
+breath = [[45.0, 0.0], [52.0, 0.0]]
+calm = [[45.0, 1.0], [52.0, 1.0]]
+steady = true
+manner = [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+brighter = 0.0
+stray = 0.2
+loud = -4.8
+dynamics = [[-13.0, -9.5, -12.7], [-10.5, -7.0, -6.0], [-4.8, 0.0, 0.0], [-1.0, 10.5, 8.9], [2.0, 13.0, 15.3]]
+
+[lessons.oboe]
+performer = "winds"
+rest = [-0.3909, -0.8437, 0.2555, 0.2456]
+speed = 20.0
+breath = [[45.0, 0.0], [52.0, 0.0]]
+calm = [[45.0, 1.0], [52.0, 1.0]]
+steady = true
+manner = [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+brighter = 0.0
+stray = 0.2
+loud = -4.8
+dynamics = [[-13.0, -9.5, -8.9], [-10.5, -7.0, -5.4], [-4.8, 0.0, 1.9], [-1.0, 10.5, 12.4], [2.0, 13.0, 15.1]]
 
 [[artist]]
 id = "woglinde"
@@ -807,3 +852,183 @@ highest = 127.0
 breath = 0.0
 apart = 0.0
 gain = 3.4
+
+[[artist]]
+id = "clarinets"
+lessons = "clarinet"
+voice = [
+    0.0444, -0.2992, 0.1645, 0.1703, -0.0477, -0.2512, 0.1173, -0.253,
+    0.0837, -0.2583, 0.1057, 0.3012, 0.2435, 0.38, 0.0976, -0.0793,
+]
+performer = [-0.0367, 0.0121, 0.0475, 0.1073, 0.0814, -0.0157, 0.0414, 0.0635]
+size = 1.002
+usual = [[22.07, -15.55], [22.07, -15.55], [22.07, -15.55], [22.07, -15.55], [22.07, -15.55]]
+highest = 94.0
+breath = 0.0
+apart = 0.0
+gain = 5.7
+
+[[artist]]
+id = "clarinets"
+lessons = "clarinet"
+voice = [
+    0.0238, -0.1301, 0.1364, 0.1897, -0.0682, -0.1493, 0.0555, -0.2516,
+    0.2361, -0.17, 0.0862, 0.3399, 0.1671, 0.3784, -0.0302, 0.0654,
+]
+performer = [-0.0244, -0.0078, 0.0636, -0.0011, 0.013, 0.0215, 0.061, -0.0277]
+size = 0.996
+usual = [[21.96, -15.97], [21.96, -15.97], [21.96, -15.97], [21.96, -15.97], [21.96, -15.97]]
+highest = 94.0
+breath = 0.0
+apart = 0.0
+gain = 5.7
+
+[[artist]]
+id = "clarinets"
+lessons = "clarinet"
+voice = [
+    0.0723, -0.3153, 0.1536, 0.2215, -0.0922, -0.3396, 0.1085, -0.2796,
+    -0.0237, -0.3305, 0.1331, 0.2934, 0.3865, 0.3594, 0.1492, -0.1645,
+]
+performer = [-0.1099, -0.0029, 0.091, 0.1832, 0.0948, -0.0006, 0.035, 0.0586]
+size = 0.986
+usual = [[22.0, -15.64], [22.0, -15.64], [22.0, -15.64], [22.0, -15.64], [22.0, -15.64]]
+highest = 94.0
+breath = 0.0
+apart = 0.0
+gain = 5.7
+
+[[artist]]
+id = "clarinets"
+lessons = "clarinet"
+voice = [
+    -0.0758, -0.2402, 0.1597, 0.1687, -0.0302, -0.2285, 0.077, -0.3152,
+    0.0758, -0.1858, 0.1088, 0.3306, 0.3748, 0.402, -0.0101, 0.1059,
+]
+performer = [-0.0047, 0.0643, 0.1567, 0.0214, 0.112, 0.0231, 0.0962, -0.0125]
+size = 1.000
+usual = [[22.02, -16.11], [22.02, -16.11], [22.02, -16.11], [22.02, -16.11], [22.02, -16.11]]
+highest = 94.0
+breath = 0.0
+apart = 0.0
+gain = 5.7
+
+[[artist]]
+id = "flutes"
+lessons = "flute"
+voice = [
+    -0.1393, -0.0723, 0.0356, -0.0197, 0.3547, -0.5057, 0.1409, -0.0368,
+    -0.0338, -0.0309, -0.1531, -0.0262, -0.0826, -0.079, 0.0071, 0.5091,
+]
+performer = [-0.1269, 0.1343, -0.0043, 0.0119, -0.16, -0.1037, 0.2623, 0.0107]
+size = 1.013
+usual = [[23.71, -20.45], [23.71, -20.45], [23.71, -20.45], [23.71, -20.45], [23.71, -20.45]]
+highest = 97.0
+breath = 0.0
+apart = 0.0
+gain = 1.4
+
+[[artist]]
+id = "flutes"
+lessons = "flute"
+voice = [
+    -0.1457, -0.0526, 0.0607, -0.0064, 0.3591, -0.5301, 0.1449, -0.0505,
+    -0.0363, -0.0308, -0.1551, -0.0192, -0.0912, -0.0853, 0.0109, 0.5418,
+]
+performer = [-0.1308, 0.1493, 0.0102, 0.0086, -0.1808, -0.1169, 0.2563, 0.0194]
+size = 1.012
+usual = [[23.58, -20.46], [23.58, -20.46], [23.58, -20.46], [23.58, -20.46], [23.58, -20.46]]
+highest = 97.0
+breath = 0.0
+apart = 0.0
+gain = 1.4
+
+[[artist]]
+id = "flutes"
+lessons = "flute"
+voice = [
+    -0.1448, -0.0406, 0.0546, -0.024, 0.3325, -0.5088, 0.0959, -0.0642,
+    -0.033, -0.0125, -0.1394, -0.0252, -0.1037, -0.0849, 0.0028, 0.5049,
+]
+performer = [-0.1253, 0.1636, -0.009, -0.002, -0.1652, -0.111, 0.244, 0.0042]
+size = 0.988
+usual = [[23.71, -20.45], [23.71, -20.45], [23.71, -20.45], [23.71, -20.45], [23.71, -20.45]]
+highest = 97.0
+breath = 0.0
+apart = 0.0
+gain = 1.4
+
+[[artist]]
+id = "flutes"
+lessons = "flute"
+voice = [
+    -0.139, -0.079, 0.0352, -0.0144, 0.3644, -0.5112, 0.1592, -0.0301,
+    -0.0348, -0.0379, -0.1589, -0.0247, -0.0768, -0.0784, 0.0098, 0.5197,
+]
+performer = [-0.1286, 0.1271, 0.0014, 0.0163, -0.1637, -0.1045, 0.2676, 0.0156]
+size = 0.999
+usual = [[23.67, -20.46], [23.67, -20.46], [23.67, -20.46], [23.67, -20.46], [23.67, -20.46]]
+highest = 97.0
+breath = 0.0
+apart = 0.0
+gain = 1.4
+
+[[artist]]
+id = "oboes"
+lessons = "oboe"
+voice = [
+    -0.0296, 0.0013, 0.038, 0.0145, 0.4269, -0.1541, -0.2802, -0.2581,
+    0.0569, 0.128, -0.0632, -0.1592, 0.053, 0.1634, -0.2332, 0.2331,
+]
+performer = [-0.011, -0.0307, -0.007, 0.0389, -0.0301, -0.0358, 0.0144, -0.0406]
+size = 1.013
+usual = [[21.77, -12.4], [21.77, -12.4], [21.77, -12.4], [21.77, -12.4], [21.77, -12.4]]
+highest = 92.0
+breath = 0.0
+apart = 0.0
+gain = 6.9
+
+[[artist]]
+id = "oboes"
+lessons = "oboe"
+voice = [
+    -0.0367, 0.021, 0.0673, 0.0275, 0.4045, -0.2213, -0.2503, -0.2903,
+    0.0409, 0.1099, -0.0624, -0.1293, 0.0152, 0.1672, -0.2132, 0.2878,
+]
+performer = [-0.0209, 0.0035, -0.0324, 0.0605, -0.0405, -0.0205, -0.0051, -0.0396]
+size = 1.012
+usual = [[21.67, -11.87], [21.67, -11.87], [21.67, -11.87], [21.67, -11.87], [21.67, -11.87]]
+highest = 92.0
+breath = 0.0
+apart = 0.0
+gain = 6.9
+
+[[artist]]
+id = "oboes"
+lessons = "oboe"
+voice = [
+    -0.0558, 0.0618, 0.0894, 0.0381, 0.4414, -0.2209, -0.2283, -0.4301,
+    0.0035, 0.0727, -0.0381, -0.0654, -0.0044, 0.3066, -0.1999, 0.2703,
+]
+performer = [-0.0389, 0.0276, -0.023, 0.0542, -0.0352, 0.0142, -0.0485, -0.0476]
+size = 1.010
+usual = [[21.82, -12.07], [21.82, -12.07], [21.82, -12.07], [21.82, -12.07], [21.82, -12.07]]
+highest = 92.0
+breath = 0.0
+apart = 0.0
+gain = 6.9
+
+[[artist]]
+id = "oboes"
+lessons = "oboe"
+voice = [
+    -0.0527, 0.0555, 0.0877, 0.0372, 0.432, -0.2272, -0.2299, -0.4052,
+    0.0095, 0.0784, -0.0428, -0.0754, -0.004, 0.2791, -0.2007, 0.2788,
+]
+performer = [-0.0362, 0.026, -0.0272, 0.0574, -0.0372, 0.0087, -0.0416, -0.0459]
+size = 1.015
+usual = [[21.79, -11.98], [21.79, -11.98], [21.79, -11.98], [21.79, -11.98], [21.79, -11.98]]
+highest = 92.0
+breath = 0.0
+apart = 0.0
+gain = 6.9

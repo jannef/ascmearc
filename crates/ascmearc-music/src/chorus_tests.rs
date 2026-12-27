@@ -1185,3 +1185,40 @@ fn it_comes_in_where_a_long_passage_is() {
     let out = played(&timed, &mut behind, 20, |_, _| {});
     assert!(out[0] == 0.0 && loud(&out, 0.5, 1.0) > 1e-3);
 }
+
+/// What one who plays by real dynamics is given of a breath, up to the stream that has it.
+#[test]
+fn a_piece_is_played_by_real_dynamics() {
+    let dynamics = crate::told::Dynamics([
+        [-13.0, -9.5, -9.5],
+        [-10.5, -7.0, -7.0],
+        [-4.8, 0.0, 0.0],
+        [-1.0, 10.5, 10.5],
+        [2.0, 13.0, 13.0],
+    ]);
+    let player = Artist {
+        dynamics: Some(dynamics),
+        manner: Vec::new(),
+        ..artist(false)
+    };
+    let timed = timed("!p!C !f!E|\nw: a a\n", "");
+    let networks = timed.networks().unwrap();
+    let breath = timed.breath(0).unwrap();
+    let line = line(&timed, &networks, &breath, (&player, player.zero), 1);
+    assert_eq!(
+        (line.dynamics.len(), line.back.len(), line.loud),
+        (2, 2, 0.0)
+    );
+    let [soft, loud] = [line.dynamics[0], line.dynamics[1]];
+    assert!(soft < loud);
+    assert_eq!(
+        line.manner,
+        [soft / 10.0, loud / 10.0, loud / 10.0, loud / 10.0]
+    );
+    let artists = Artists::from([("someone".into(), vec![player])]);
+    assert!(
+        stream("!p!C !f!E|\nw: a a\n", "")
+            .sung_by(cast(artists, 1))
+            .is_ok()
+    );
+}

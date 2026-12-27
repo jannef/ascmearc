@@ -13,11 +13,11 @@ use core::array::from_fn;
 
 use ascmearc_neural::curves::{exp, sin_cos, smooth};
 use ascmearc_neural::{
-    Asked, Breath, Colour, Desk, HOP, Held, Limiter, Moment, Network, Note, Performer, Phrase,
-    Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
+    Asked, Breath, Colour, Desk, HOP, Held, Limiter, Loudness, Moment, Network, Note, Performer,
+    Phrase, Pose, Poser, Posing, RATE, Sieve, Singer, VOWELS, Voice, Wish,
 };
 
-use crate::told::{MARKS, Usual};
+use crate::told::{Dynamics, MARKS, Usual};
 
 /// Hundredths of a second that a performer sings before the first note and after the last, as in its
 /// lessons.
@@ -104,6 +104,9 @@ pub struct Artist {
     /// most, whether the piece has it loud or soft: a network that is asked for more than it heard makes
     /// noise. `None` for one that is asked as loud as the piece has it over [`Artist::zero`].
     pub full: Option<f64>,
+    /// What the piece's marks mean to a performer that was taught real dynamics; `manner` is then followed by
+    /// two numbers ([`Dynamics::told`]).
+    pub dynamics: Option<Dynamics>,
     /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
     /// artist of its name.
     pub highest: f32,
@@ -132,6 +135,8 @@ impl Artist {
             manner: vec![0.0; self.performer.shape().manner],
             vibrato: Vec::new(),
             course: Vec::new(),
+            dynamics: vec![0.0],
+            back: Vec::new(),
             loud: 0.0,
             vowels: Vec::new(),
             consonants: Vec::new(),
@@ -147,7 +152,12 @@ impl Artist {
             first: 0.0,
             moments: vec![moment; 20],
         };
-        (self.manner.len()..=self.manner.len() + MARKS).contains(&line.manner.len())
+        let own = self.manner.len();
+        let manner = match self.dynamics {
+            Some(_) => own + 2..=own + 2,
+            None => own..=own + MARKS,
+        };
+        manner.contains(&line.manner.len())
             && self.manner.iter().all(|x| x.is_finite())
             && [self.zero.swing, self.higher, self.uneven[0], self.uneven[1]]
                 .iter()
@@ -178,6 +188,11 @@ pub struct Line {
     ///
     /// [`TimedScore::course`]: crate::TimedScore::course
     pub course: Vec<[f32; 2]>,
+    /// The dB that each note was told, for one who draws only its departure from them ([`Artist::dynamics`]).
+    pub dynamics: Vec<f32>,
+    /// dB laid on the sound, in seconds from the breath's beginning: straight from one to the next, the ends
+    /// held; with none it stays.
+    pub back: Vec<[f32; 2]>,
     /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
     /// to 0.6 s after its end; the last goes on. With none all of it is an ah, as an instrument's is.
     pub vowels: Vec<[f32; VOWELS]>,
@@ -227,7 +242,11 @@ impl Rehearsal {
         let long = Some(long).filter(|long| (0.0..360_000.0).contains(long))?;
         let asked = Asked {
             manner: &line.manner,
-            marked: artist.performer.shape().manner > artist.manner.len(),
+            loudness: match artist.dynamics {
+                Some(_) => Loudness::Departs(&line.dynamics),
+                None if artist.performer.shape().manner > artist.manner.len() => Loudness::Told,
+                None => Loudness::Untold,
+            },
             vibrato: &line.vibrato,
             place: &artist.place,
             loud: line.loud,
@@ -305,6 +324,9 @@ pub struct Take {
     /// that count.
     late: [usize; 2],
     left: usize,
+    /// [`Line::back`], and the samples that it was laid on.
+    back: Vec<[f32; 2]>,
+    laid: usize,
 }
 
 impl Take {
@@ -340,8 +362,13 @@ impl Take {
             limiter: Limiter::new(artist.usual[0][0], MOST[0], MOST[1])?,
             voice: posing.is_none().then(voice),
             raw: Vec::new(),
-            late: [Voice::late(&artist.voice), words + Limiter::LATE],
+            late: [
+                Voice::late(&artist.voice, &artist.singer),
+                words + Limiter::LATE,
+            ],
             left: wishes.len() * HOP,
+            back: line.back.clone(),
+            laid: 0,
             wishes,
             posing,
             breath: None,
@@ -370,8 +397,9 @@ impl Take {
         self.wishes.drain(..gone);
         self.first += (gone * HOP) as f32 / SECOND;
         self.voice = Some(Voice::new(&artist.voice, self.wishes.len(), self.seed));
-        self.late = [Voice::late(&artist.voice), Limiter::LATE];
+        self.late = [Voice::late(&artist.voice, &artist.singer), Limiter::LATE];
         self.left = self.wishes.len() * HOP;
+        self.laid = 0;
         self.limiter = limiter;
         self.raw.clear();
         self.heard = 0;
@@ -416,9 +444,33 @@ impl Take {
         let done = after(&mut self.late[1], &self.raw[..whole]);
         let done = &done[..done.len().min(self.left)];
         self.left -= done.len();
+        let from = sound.len();
         sound.extend(done);
         self.raw.drain(..whole);
+        self.lay(&mut sound[from..]);
         self.left > 0
+    }
+
+    /// Lays [`Line::back`] on the next samples.
+    fn lay(&mut self, sound: &mut [f32]) {
+        let ([first, ..], [.., last]) = (&self.back[..], &self.back[..]) else {
+            return;
+        };
+        let mut two = self.back.windows(2).peekable();
+        for sample in sound {
+            let at = self.first + self.laid as f32 / SECOND;
+            self.laid += 1;
+            while two.next_if(|two| two[1][0] <= at).is_some() {}
+            let db = match two.peek() {
+                None => last[1],
+                Some(_) if at <= first[0] => first[1],
+                Some(two) => {
+                    let ([from, a], [to, b]) = (two[0], two[1]);
+                    a + (b - a) * (at - from) / (to - from)
+                }
+            };
+            *sample *= exp(db * (core::f32::consts::LN_10 / 20.0));
+        }
     }
 
     /// The mouth's poses are known: with them the vowels get clearer, and the consonants are bent.

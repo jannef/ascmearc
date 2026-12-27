@@ -2,7 +2,7 @@
 //! one thread: 10 s of song by 1, 8, and 32 voices in turn, and by one whose vowels are made
 //! clearer, 8 frames at a time as the music's render thread asks for them, on weights of no meaning,
 //! with the shape of the singers' own unless `NODES` says how many nodes; then a whole breath of
-//! 10 s with words and one without, and a phrase of 6 s by the performer, all its draws made. It
+//! 10 s with words and one without, and a phrase of 6 s by the performer in 4, 8, and 16 draws, all made. It
 //! prints the share of real time and the slowest block. Nothing is played.
 
 use std::time::Instant;
@@ -10,8 +10,8 @@ use std::time::Instant;
 use ascmearc_music::sing::{Artist, Line, Mouth, Performance, Studio, Take};
 use ascmearc_music::told::Usual;
 use ascmearc_neural::{
-    Asked, Colour, Consonant, Desk, Dip, HOP, Held, Moment, Network, Note, Peak, Performer, Pose,
-    Poser, RATE, Shape, Singer, Voice, Wish,
+    Asked, Colour, Consonant, Desk, Dip, HOP, Held, Loudness, Moment, Network, Note, Peak,
+    Performer, Pose, Poser, RATE, Reach, Shape, Singer, Voice, Wish,
 };
 
 /// Frames a block.
@@ -21,9 +21,14 @@ const BLOCK: usize = 8;
 const SHAPE: Shape = Shape {
     manner: 16,
     place: 8,
-    nodes: 256,
-    layers: 3,
+    nodes: 128,
+    layers: 2,
     parts: 8,
+    reach: Reach {
+        leap: 12,
+        own: 8,
+        straight: false,
+    },
 };
 
 /// A mouth of no meaning.
@@ -74,7 +79,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     // Vowels on their way to a clearer mouth's, or not.
     for (count, coloured) in [(1, false), (8, false), (32, false), (1, true)] {
         // Until its first frame is out a voice has nothing to make a sound of: that is not timed.
-        let before = Voice::late(&network).div_ceil(sound.len());
+        let before = Voice::late(&network, &singer).div_ceil(sound.len());
         let voice = |seed| {
             let song = (before + blocks) * BLOCK;
             let mut voice = Voice::new(&network, song, seed);
@@ -105,7 +110,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         );
     }
     breaths()?;
-    phrase()
+    [4, 8, 16].into_iter().try_for_each(phrase)
 }
 
 /// A breath of 10 s as a singer with words has it, 40 consonants in it, and as a string player.
@@ -139,6 +144,8 @@ fn breaths() -> Result<(), String> {
         manner: vec![0.0; 16],
         vibrato: Vec::new(),
         course: Vec::new(),
+        dynamics: Vec::new(),
+        back: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
         consonants: (0..if words { 40 } else { 0 })
@@ -219,6 +226,7 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
         zero: Usual::default(),
         higher: 0.0,
         full: None,
+        dynamics: None,
         highest: 127.0,
         uneven: [0.0; 2],
         gain: 0.0,
@@ -228,7 +236,7 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
 
 /// The performer, on notes that no weight has a meaning for: none of its draws is true, so it makes
 /// them all.
-fn phrase() -> Result<(), String> {
+fn phrase(draws: usize) -> Result<(), String> {
     let performer = Performer::new(SHAPE, &vec![0.001; SHAPE.weights()]).ok_or("no performer")?;
     let note = |k: u8| Note {
         on: 0.1 + 0.5 * f32::from(k),
@@ -239,20 +247,20 @@ fn phrase() -> Result<(), String> {
     let start = Instant::now();
     let asked = Asked {
         manner: &[0.0; 11 * 16],
-        marked: false,
+        loudness: Loudness::Untold,
         vibrato: &[],
         course: &[],
         place: &[0.0; 8],
         loud: 0.0,
         brighter: 1.0,
         stray: 0.5,
-        draws: 16,
+        draws,
     };
     let mut phrase = (performer.begin(&notes, 600, &asked, 1)).ok_or("no phrase")?;
     phrase.draw(&performer, usize::MAX);
     let sung = phrase.sung().ok_or("nothing sung")?;
     println!(
-        "a phrase of {:.1} s by the performer: {:.0} ms at most",
+        "a phrase of {:.1} s by the performer: {:.1} ms for all of {draws} draws",
         sung.len() as f64 / 100.0,
         1000.0 * start.elapsed().as_secs_f64(),
     );

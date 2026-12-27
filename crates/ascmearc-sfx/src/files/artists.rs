@@ -10,7 +10,7 @@ use std::sync::Arc;
 use ascmearc_music::packed::TIERS;
 use ascmearc_music::section::TAIL;
 use ascmearc_music::sing::{APART, Artist, Mouth};
-use ascmearc_music::told::Usual;
+use ascmearc_music::told::{Dynamics, Usual};
 use ascmearc_music::{Artists, Cast, Section};
 use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
 use serde::Deserialize;
@@ -74,10 +74,13 @@ struct Lessons {
     stray: f32,
     #[serde(default)]
     speed: f32,
+    #[serde(default)]
+    steady: bool,
     loud: f64,
     #[serde(default)]
     swing: f32,
     full: Option<f64>,
+    dynamics: Option<[[f64; 3]; 5]>,
     #[serde(default)]
     uneven: [f32; 2],
     /// With it they sing words.
@@ -134,6 +137,19 @@ impl Lessons {
         within("loud", self.loud, (-100.0, 100.0))?;
         all("swing", &[self.swing], (0.0, 40.0))?;
         within("full", self.full.unwrap_or_default(), (-20.0, 20.0))?;
+        for (k, row) in self.dynamics.iter().flatten().enumerate() {
+            (row.iter()).try_for_each(|&db| within("dynamics", db, (-40.0, 40.0)))?;
+            let before = k
+                .checked_sub(1)
+                .zip(self.dynamics)
+                .map(|(k, all)| all[k][0]);
+            if before.is_some_and(|before| before >= row[0]) {
+                return Err("`dynamics`: the softer mark comes first".into());
+            }
+        }
+        if self.dynamics.is_some() && self.full.is_some() {
+            return Err("`full` and `dynamics` both say how loud it is asked".into());
+        }
         all("uneven", &self.uneven, (0.0, 0.05))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
@@ -251,9 +267,13 @@ impl Sounds {
                 }),
                 None => None,
             };
+            let singer = Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed);
             let artist = Artist {
                 voice: network(&mut voices, (voice, "voice"), files, Network::read)?,
-                singer: Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed),
+                singer: match lessons.steady {
+                    true => singer.calmed(),
+                    false => singer,
+                },
                 performer: network(
                     &mut performers,
                     (performer, "performer"),
@@ -274,6 +294,7 @@ impl Sounds {
                 },
                 higher: row.higher,
                 full: lessons.full,
+                dynamics: lessons.dynamics.map(Dynamics),
                 highest: row.highest,
                 uneven: lessons.uneven,
                 gain: row.gain,
