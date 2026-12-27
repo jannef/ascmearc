@@ -860,7 +860,8 @@ One teaching for all of it. What each fault would need in the lessons; the needs
 | The flute's swing is half as deep | 0.46 dB, the player's 0.96, in the performer's curves already | More weight on the held notes of the players with a vibrato; the ones without pull it down. Its place in the blend is to be looked at first, which needs no teaching |
 | The gap between repeated notes | the clarinet's 14 to 15 dB, 15 to 21 asked | Repeated notes from the players' own recordings, more of them under 0.3 s |
 | Short notes after leaps | over 0.3 half-tones off in 1 to 3 % as counted over all, up to 8 % of the hardest | Real ones: 23 in all the lessons. The made lessons teach the pitch, but nobody's way there |
-| The bassoon's high notes are too noisy | from 350 Hz up, 1.2 to 3 kHz, soft: the noise 26 dB under the partials, the player's 32, the patch's 40 | A few of its high notes seem read an octave wrong (half the partials then count as noise): being looked at, in the other instruments too |
+| The bassoon's high notes are too noisy | from 350 Hz up, 1.2 to 3 kHz, soft: the noise 26 dB under the partials, the player's 32, the patch's 40 | The figure stands with the wrongly read notes left out (26.2 against 32.2) |
+| Some single notes are labelled an octave off | 245 of 5,803 held ones, the flute's worst: 97 of 550; the music's takes none | Teach from the corrected copies ("Wrong octaves", below) |
 | The bassoon's phrasing | learned from single notes, no music | Real phrases of a bassoon, if any may be used |
 | Notes of 0.15 s and shorter | a guess, in all of it | The same: there are hardly any to learn from |
 
@@ -883,3 +884,20 @@ Right was "within some 3 dB under 350 Hz": it is, the -3.4 at the edge of it. Fr
 *The brass's judging, cut shorter* (15:14): the ten sets count only the short notes after leaps, so a seed that misses another bar on the pieces kept aside is not drawn ten times more. No verdict changes by it, since a missed bar is missed. Those seeds' figures rest on one set of draws of the three pieces, not on ten of all lines.
 
 *The bassoon's noise, looked at* (15:16). How far the noise lies under the partials at 1.2 to 3 kHz, soft held notes: under 350 Hz the player 21 dB, the network 26, the patch 35 (one kept take); from 350 Hz up, over all takes with high notes, the player 32, the network 26, the patch 40 (one note). So **from 350 Hz up it misses the bar**, by 6 dB under the player's; below it is cleaner than the player. Our parts lie up there for 6 % of their sounding time, 3 % soft. The coordinator lets it go in with that told, if the count and the phrases are clean.
+
+### Wrong octaves (27.12, 15:26)
+
+Said wrongly at first: that four bassoon notes were read an octave off. Those four are low notes read far too high (22 to 35 half-tones), so they are no lesson at all. But the octave slip is there as well, in the single notes of every wind and brass instrument: high ones read an octave too low. `octave.py` finds them in the original recordings, by the partials: a label is doubtful where its odd multiples are missing (read too low), or where there are strong partials between them (too high); the key is then the highest of which every strong partial is a multiple.
+
+| Lessons | Held notes | Wrong | of them put right | left out |
+|---|---|---|---|---|
+| flute, piccolo, oboe, bassoon: single notes | 1,116 | 144 | 123 | 21 |
+| clarinet: single notes and scales | 2,199 | 23 | 18 | 5 |
+| horn, trumpet, trombones, tuba: single notes | 2,488 | 78 | 58 | 20 |
+| all music takes, winds and brass | 6,539 | 0 | | |
+
+*By instrument*, put right and left out: flute 91 and 6, piccolo 4 and 0, oboe 8 and 4, bassoon 20 and 11, horn 10 and 10, trumpet 16 and 0, trombones 20 and 6, tuba 12 and 4. Left out is a note whose label is broken by something else than whole octaves, or has no key that fits.
+
+*The proof beside the test itself* is the takes that climb by half-tones: leaps of ten half-tones and more between neighbours fall from 10 to 7 (winds), 3 to 0 (clarinet), 16 to 5 (brass), and the steps of one half-tone grow (245 to 250, 32 to 35, 369 to 378). The leaps that stay were not looked at one by one: some takes have real ones.
+
+**Today's networks were taught with the wrong labels.** Their finished sound was looked at with the same test: 0 of 323 held notes of the clarinet, flute and oboe in our own pieces sound an octave from what was asked, and 0 of 100 kept single notes (bassoon with them). In the kept songs 16 of 1,304 are doubtful, none by an octave. So nothing in use is taken back; what the slip cost the high notes' tone isn't known, and the next teaching will show it. The corrected lessons are new copies beside the old ones, which stay as those networks learned them.
