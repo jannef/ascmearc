@@ -149,6 +149,7 @@ mod bytes;
 mod chorus;
 mod clock;
 mod cursor;
+mod kept;
 mod making;
 pub mod networks;
 pub mod packed;

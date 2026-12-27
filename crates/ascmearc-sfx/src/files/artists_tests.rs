@@ -22,7 +22,7 @@ fn networks() -> Vec<(String, Vec<u8>)> {
 fn artists(files: &Files, networks: &[(String, Vec<u8>)]) -> Result<Vec<String>, Refused> {
     let networks = networks.iter().map(|(name, bytes)| (&**name, &**bytes));
     let cast = load(files)?.cast(&networks.collect::<Vec<_>>(), 0)?;
-    Ok(cast.artists.keys().cloned().collect())
+    Ok(cast.artists().keys().cloned().collect())
 }
 
 /// The shipped files with `from` replaced by `to`, once, in the artists'.
@@ -50,7 +50,10 @@ fn the_shipped_artists_fit_their_networks() {
         .map(|(name, bytes)| (&**name, &**bytes))
         .collect();
     let cast = sounds.cast(&files, 1).expect("they fit");
-    assert_eq!((cast.artists.len(), cast.artists["woglinde"].len()), (3, 2));
+    assert_eq!(
+        (cast.artists().len(), cast.artists()["woglinde"].len()),
+        (3, 2)
+    );
     assert_eq!((cast.draws, cast.section.players), (4, 3));
     // Every file is needed, and no more than 5 MB are.
     for k in 0..networks.len() {

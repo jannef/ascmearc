@@ -190,18 +190,15 @@ impl Sounds {
     /// thread.
     pub fn cast(&self, files: &[(&str, &[u8])], tier: usize) -> Result<Cast, Refused> {
         let all = (self.artists.all).ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
-        Ok(Cast {
-            artists: Arc::new(self.artists(files)?),
-            draws: usize::from(all.draws),
-            section: Section {
-                players: all.players[tier.min(TIERS - 1)],
-                copies: all.copies,
-                wide: all.wide,
-                late: all.late,
-                wander: all.wander,
-                turns: all.turns,
-            },
-        })
+        let section = Section {
+            players: all.players[tier.min(TIERS - 1)],
+            copies: all.copies,
+            wide: all.wide,
+            late: all.late,
+            wander: all.wander,
+            turns: all.turns,
+        };
+        Ok(Cast::new(self.artists(files)?, all.draws.into(), section))
     }
 
     fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {

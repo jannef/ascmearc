@@ -14,8 +14,8 @@
 //! others want nothing, but for the [`Hands`]' work that lay there before it was late; without hands, only
 //! where whoever plays the stream has time for it ([`Chorus::late_work`]).
 //!
-//! A performance is kept while there is room ([`KEPT`]), so a loop's later passes, a stream begun
-//! again, and one that goes on at a mark perform nothing that was kept. A repeat that the score writes
+//! A performance is kept while there is room (`kept.rs`), so a loop's later passes, a stream begun
+//! again, and another one of the piece perform nothing that was kept. A repeat that the score writes
 //! out is other breaths, performed anew. Of the sound only what is to come is held, up to [`AHEAD`]
 //! seconds of it, 0.7 MB, for each player that networks make; and of each breath on its way what [`crate::sing::Take`] says,
 //! and a [`crate::sing::Studio`].
@@ -33,11 +33,12 @@ use ascmearc_neural::{HOP, RATE};
 use ascmearc_synth::{Tables, pan_gains};
 
 use crate::Error;
+use crate::kept::{self, Kept};
 use crate::making::{Hands, Making};
 use crate::networks::{Breath, Networks};
 use crate::resample::Resampler;
 use crate::section::{Copy, Heard, Player, Section, TAIL, seed};
-use crate::sing::{AFTER, Artist, Line, Performance};
+use crate::sing::{AFTER, Artist, Line};
 use crate::timed::TimedScore;
 use crate::told::{Told, loud};
 
@@ -45,15 +46,36 @@ use crate::told::{Told, loud};
 /// name there may be several, for a voice of more than one player: the players take them in turn.
 pub type Artists = BTreeMap<String, Vec<Artist>>;
 
-/// Who sings and plays a piece, and with how much care.
+/// Who sings and plays a piece, and with how much care. What was performed is kept for the streams of its
+/// clones too, some 16 MB of it: one that goes on at a mark, or with fewer players or more, performs only
+/// what is new. So a program makes one, and clones it for each stream. Where nothing is kept yet, a start
+/// in the middle of a piece performs whole passages first, and takes far longer than one at its beginning.
 #[derive(Clone, Debug)]
 pub struct Cast {
-    /// All that may be named.
-    pub artists: Arc<Artists>,
+    artists: Arc<Artists>,
     /// Each breath is the best of so many draws ([`ascmearc_neural::Asked::draws`]).
     pub draws: usize,
     /// How those who share a voice are made.
     pub section: Section,
+    /// What these artists performed.
+    kept: Kept,
+}
+
+impl Cast {
+    /// A cast that has performed nothing yet.
+    pub fn new(artists: Artists, draws: usize, section: Section) -> Self {
+        Self {
+            artists: Arc::new(artists),
+            draws,
+            section,
+            kept: Kept::default(),
+        }
+    }
+
+    /// All that may be named.
+    pub fn artists(&self) -> &Artists {
+        &self.artists
+    }
 }
 
 /// Player `number` of those of that name.
@@ -62,8 +84,6 @@ pub(crate) fn artist_of<'a>(artists: &'a Artists, name: &str, number: u16) -> Op
     all.get(usize::from(number) % all.len().max(1))
 }
 
-/// The most bytes of performances that are kept: some two hours of one player.
-const KEPT: usize = 8 << 20;
 /// Seconds before a breath sounds that its work may begin, and half its own length more, for the
 /// performer has all of it to do before the first sample; and how far ahead its sound is made.
 const AHEAD: i64 = 4;
@@ -86,7 +106,8 @@ const GRID: usize = 64;
 struct Coming {
     /// Its number among those of the stream.
     serial: u64,
-    index: u32,
+    /// Its performance's.
+    key: u64,
     breath: Breath,
     player: Player,
     /// Its artist's and its player's, in dB.
@@ -108,25 +129,6 @@ struct Coming {
     /// than 1 only for one that is late, or was.
     share: f64,
     rises: f64,
-}
-
-/// The performances that are kept, and their bytes.
-#[derive(Debug, Default)]
-struct Kept {
-    /// By the breath and its player.
-    all: BTreeMap<(u32, u16), Performance>,
-    bytes: usize,
-}
-
-impl Kept {
-    /// Keeps one if there is room. None is let go for it: in a loop that one would come again first.
-    fn keep(&mut self, breath: (u32, u16), performance: Performance) {
-        let size = size_of_val(performance.moments.as_slice());
-        if self.bytes + size <= KEPT && !self.all.contains_key(&breath) {
-            self.bytes += size;
-            self.all.insert(breath, performance);
-        }
-    }
 }
 
 /// The networks' voices of a piece that is playing.
@@ -155,7 +157,6 @@ pub(crate) struct Chorus {
     hands: Option<Box<dyn Hands>>,
     /// It waits for no breath.
     live: bool,
-    kept: Kept,
     /// Work that is due where it has no hands but its own, in pieces times the rate.
     owed: u64,
 }
@@ -203,7 +204,6 @@ impl Chorus {
             begun: 0,
             hands,
             live: false,
-            kept: Kept::default(),
             owed: 0,
         }))
     }
@@ -492,13 +492,20 @@ impl Chorus {
         if at + breath.length as i64 <= self.position as i64 {
             return None;
         }
-        let performed = self.kept.all.get(&(index, player.number));
         let who = (&**name, player.number);
-        let making = Making::new(&self.cast.artists, who, line, performed, self.cast.draws)?;
+        let key = kept::key(&line, who, self.cast.draws);
+        let performed = self.cast.kept.find(key);
+        let making = Making::new(
+            &self.cast.artists,
+            who,
+            line,
+            performed.as_deref(),
+            self.cast.draws,
+        )?;
         self.begun += 1;
         Some(Coming {
             serial: self.begun,
-            index,
+            key,
             breath: breath.clone(),
             gain: artist.gain + player.share,
             tail: player.tail(self.rate),
@@ -536,8 +543,7 @@ impl Chorus {
         }
         coming.sound.append(&mut making.sound);
         if let Some(performance) = making.performance.take() {
-            self.kept
-                .keep((coming.index, coming.player.number), performance);
+            self.cast.kept.keep(coming.key, performance);
         }
         if coming.first.is_none() {
             let steps = |first| self.resampler.steps(f64::from(first));
