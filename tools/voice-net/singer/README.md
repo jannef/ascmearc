@@ -1133,6 +1133,26 @@ The same is known of weather's ensembles, whose fair score leaves the last membe
 validation (counted whole) at most 1 % over the control's; the loudest tenth at most 0.2 dB and 1 % farther off. New, since the cure has its own price: the breath at most 0.5 dB weaker than the control's. If both hold, the one nearer to 1 is taken (0.95), and 0.975 is tried after it; if only 0.9 does, 0.9. If neither, the finding stands and the cure does not.
 If one holds: which of the three treatments of results (the ceiling, the bound on the standing noises, the cost on outputs) can go is asked of a teaching without them, from its beginning, not of these 1000 steps.
 
+*The trial's rule, changed 28.12. at 00:20 (the coordinator's), after the first readings.* 0.95 gave one excerpt in 4000 over the first partials' bound where the rule above allows none; today's recipe gives 55. So the count is read for both on two more sets of draws:
+
+| of 4000 excerpts, three sets | mouth over 20 | noise over 6 | first partials over 10 |
+|---|---|---|---|
+| the control | 25, 34, 35 | 42, 51, 48 | 55, 64, 71 |
+| 0.95 | 0, 0, 0 | 0, 0, 0 | 1, 0, 1 |
+
+0.9 is out: the loudest tenth's colour lies 2.4 % farther off (1 allowed). 0.95 moves 1 to 4 % less than the control within 50 to 200 ms. 0.975 is taken if it too gives 0 or 1 in each of three sets and loses less movement than 0.95; otherwise 0.95.
+
+**The voice taught whole with the cure: its bars, written 28.12. at 00:20, before its first step.** `free 1 --chance 8 --still 4 --movement 1 --reach --ceiling --told --high 6 --raised 2 --noise 3 --slowed --own SHARE --steps 20000`: the last round's recipe and lessons, and the share alone is new, so that seed 1 of that round is its control. On validation takes, against today's voice:
+
+1. *Bursts:* none in 3000 fresh draws; of 4000 lesson excerpts at most 1 with the mouth over 20, 1 with the noise over 6, and 1 with the first partials over 10, in each of three sets.
+2. *What is loud by right stays:* the loudest tenth at most 0.2 dB and 1 % farther off than the last round's seed 1.
+3. *Colour* from F4 up, and of low takes: at most 1 % farther off.
+4. *Change over 30 ms:* at most 1 dB more. 5. *Noise:* at most 0.5 dB more; men's held low notes within 2 dB of the real.
+6. *Beginnings:* at most 2 % farther off. 7. *Breath told 6 dB more* gives 3 to 9.
+8. *Movement* of loudness and of the bands over 50 and 200 ms: each at least 0.92 of the recordings'. 9. *High notes:* the worst key at most 2 dB off.
+
+Only if all hold are `test` and the last lines opened, once: 3 to 7 there too, and *words* by the last round's bar. If it fails, the misses stand beside those of the last round's seed 1 and tell what the bursts had spoilt and what the recipe does.
+
 *Does today's voice do it, with our singers' own numbers?* (10:10) **No, none of the nine.** All nine artists of the first scenes share one set of standing noises (0.4488, -0.4167, 0.2091, -0.2852), and each has one player, whose copies repeat the same sound: there is no spread of them to go wrong. Sung by the game's own code with its networks, tapped before the consonants and before
 the limiter: every sung line that has an artist (scenes of the Rhinemaidens, Alberich, the gold, Valhalla, the rainbow bridge, Wotan's farewell and his magic fire), and for each a set of slow arpeggios and held lowest and highest notes over his or her stage range, five vowels, pp, mf, and ff; 2.2 hours. How far a 5 ms lies over what real takes have for the loudness asked (`tapped.py`):
 
