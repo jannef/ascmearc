@@ -72,7 +72,7 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
 phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
 last is what is sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`,
-`rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks
+`rheingold_morning.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks
 an instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, a bassoon
 Alberich's, a trombone Wotan's, a cor anglais Fricka's, a horn Froh's, and a bass trumpet Donner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
@@ -82,7 +82,7 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are eleven beside the fixture, each with its source, its singers, and what plays them today in its
+There are ten beside the fixture, each with its source, its singers, and what plays them today in its
 header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
@@ -91,7 +91,6 @@ header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no si
 | `rheingold_giants` | Freia, Fricka, Froh, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_loge` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner |
 | `rheingold_offer` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner, Freia |
-| `rheingold_morning` | Fricka, Wotan |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -271,8 +270,7 @@ are not played. The seam from the gold is in `seams.toml`.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the beginning of scene 2: the castle stands in the morning
 light, Fricka wakes Wotan, and they quarrel over what it costs; straight on from `rheingold_change.abc`, to the last
-bar before Freia rushes in. 153 bars, 54 voices, eight minutes and a half. The orchestra alone; the two who sing are in
-`sung/rheingold_morning.abc`.
+bar before Freia rushes in. 153 bars, 54 voices and the two who sing, eight minutes and a half.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 84 to 96: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 98-110).
