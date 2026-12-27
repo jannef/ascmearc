@@ -12,7 +12,7 @@
 
 use crate::frontend;
 use crate::game::GameContent;
-use crate::looks::TitleFrost;
+use crate::looks::{TitleFrost, TitleHaze};
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
 use crate::render::{ConsoleLayout, Effects};
@@ -20,14 +20,18 @@ use crate::settings::{GraphicsQuality, Palette, Role};
 
 /// The frost of the glass panels, if there is one this frame: the title scene's `[frost]`,
 /// while no run is being played (`playing`: a run without the death screen over it), the
-/// `distortion` effect is on, and the graphics quality draws the frost.
+/// `distortion` effect is on, and the graphics quality draws the frost. Its haze only with
+/// `motion` on.
 pub(crate) fn frost(
     content: &GameContent,
     effects: &Effects,
     quality: GraphicsQuality,
     playing: bool,
 ) -> Option<TitleFrost> {
-    let frost = content.3.title.frost?;
+    let mut frost = content.3.title.frost?;
+    if !effects.motion {
+        frost.haze = TitleHaze::default();
+    }
     let drawn = content.3.particles.limits().quality(quality).frost;
     (!playing && effects.distortion && drawn).then_some(frost)
 }
@@ -44,6 +48,7 @@ pub(crate) fn frosts(
     let tint = palette.apply(frost.tint, Role::Bg);
     let tint = LinearRgba::from_srgb_u8(tint.r, tint.g, tint.b);
     let cell = layout.cell.as_vec2();
+    let haze = frost.haze;
     (console.glass())
         .map(|(x, y, w, h)| {
             let min = layout.origin + glam::Vec2::new(x as f32, y as f32) * cell;
@@ -55,6 +60,12 @@ pub(crate) fn frosts(
                 },
                 sigma: frost.sigma,
                 tint: [tint.red, tint.green, tint.blue, frost.opacity],
+                haze: frontend::Haze {
+                    bend: haze.bend,
+                    wave: haze.wave,
+                    pace: haze.pace,
+                    split: haze.split,
+                },
             }
         })
         .collect()
@@ -87,6 +98,12 @@ mod tests {
             None,
             "reduced effects"
         );
+        // Still glass without motion.
+        let mut still = on;
+        still.motion = false;
+        let glass = frost(&content, &still, GraphicsQuality::Max, false).expect("the frost");
+        assert_eq!(glass.haze, TitleHaze::default());
+        assert!(shipped.haze.bend > 0.0 && glass.sigma == shipped.sigma);
         // Only at a graphics quality that draws it.
         for quality in GraphicsQuality::ALL {
             let drawn = content.3.particles.limits().quality(quality);
@@ -116,6 +133,7 @@ mod tests {
             sigma: 0.5,
             tint: Rgb::WHITE,
             opacity: 0.25,
+            haze: TitleHaze::default(),
         };
         let frosts = frosts(frost, &console, &layout, Palette::default());
         assert_eq!(frosts.len(), 1, "only the glazed panel");

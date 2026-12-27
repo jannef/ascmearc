@@ -44,6 +44,10 @@
 #              effect off, nor without this table: then the window is opaque)
 #   sigma      the blur, in cell heights (0 to 2)
 #   tint       the colour laid over the blur; opacity: how much of it (0 to 1)
+#   haze       bends the blurred picture slowly, as hot air does (still with `motion` off):
+#              `bend` how far at most and `wave` how large a piece of it, in cell heights;
+#              `pace` the pieces that pass a second; `split` how much farther red goes and
+#              how much less far blue (0 to 1)
 #
 # [sky]        zenith, horizon: the wash's colours; height: where it is all zenith
 #   glyphs, lift, density   strokes in the open sky: `lift` brighter than the wash, on
@@ -209,9 +213,10 @@ keep = 0.5
 reach = [36.0, 14.0]
 
 [frost]
-sigma = 0.6
+sigma = 0.45
 tint = "#121218"
-opacity = 0.72
+opacity = 0.58
+haze = { bend = 0.64, wave = 4.1, pace = 0.3, split = 0.6 }
 
 [sky]
 zenith = "#03040b"

@@ -496,11 +496,17 @@ pub(super) fn composite(
         .end(16)
 }
 
-/// `FrostParams` in `frost.wgsl`: `texel` is one framebuffer pixel in the blurred target's uv.
-pub(super) fn frost(f: &Frost, texel: [f32; 2]) -> Packed {
+/// `FrostParams` in `frost.wgsl`: `texel` is one framebuffer pixel in the blurred target's uv,
+/// `cell_height` a cell of the map in pixels.
+pub(super) fn frost(f: &Frost, texel: [f32; 2], cell_height: f32) -> Packed {
+    let haze = f.haze;
     Block::default()
         .vec4("tint", f.tint)
         .vec2("texel", texel)
+        .f32("bend", haze.bend * cell_height)
+        .f32("wave", (haze.wave * cell_height).max(1.0))
+        .f32("pace", haze.pace)
+        .f32("split", haze.split)
         .end(16)
 }
 

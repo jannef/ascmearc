@@ -143,13 +143,27 @@ pub struct Calm {
 }
 
 /// The menu's window as frosted glass: the painting under it blurred by `sigma` (in cell
-/// heights) and `tint` laid over the blur, `opacity` of it.
+/// heights) and `tint` laid over the blur, `opacity` of it. The `haze` bends the blurred
+/// picture slowly, as hot air does.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Frost {
     pub sigma: f32,
     pub tint: Rgb,
     pub opacity: f32,
+    pub haze: Haze,
+}
+
+/// The glass's haze ([`crate::frontend::Haze`]): how far it bends the picture and how large a
+/// piece of it is (both in cell heights), the pieces that pass a second, and how far the
+/// colours part, a share of the bend.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Haze {
+    pub bend: f32,
+    pub wave: f32,
+    pub pace: f32,
+    pub split: f32,
 }
 
 /// The night sky: a wash from the horizon's colour up to the zenith's (all zenith at
@@ -529,6 +543,10 @@ fn check(c: &Check, scene: &TitleScene) -> Result<(), ContentError> {
     if let Some(frost) = scene.frost {
         c.within("frost.sigma", frost.sigma, 0.0, 2.0)?;
         c.within("frost.opacity", frost.opacity, 0.0, 1.0)?;
+        c.within("frost.haze.bend", frost.haze.bend, 0.0, 2.0)?;
+        c.within("frost.haze.wave", frost.haze.wave, 0.5, 40.0)?;
+        c.within("frost.haze.pace", frost.haze.pace, 0.0, 2.0)?;
+        c.within("frost.haze.split", frost.haze.split, 0.0, 1.0)?;
     }
     let sky = &scene.sky;
     c.within("sky.height", sky.height, 0.05, 4.0)?;
