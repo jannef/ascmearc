@@ -57,6 +57,20 @@ voices = ["Woglinde"]
 gain = -3.8
 vibrato = 1.0
 
+# The performer begins "Von der Was-" 8 to 13 dB under the held note; this cue lifts it.
+
+[[score.expression]]    # "Von der Was-"
+word = "ours"
+at = "65:3"
+voices = ["Woglinde"]
+gain = 2.2
+
+[[score.expression]]    # as before
+word = "ours"
+at = "66:1+2/3"
+voices = ["Woglinde"]
+gain = -3.8
+
 [[score.expression]]    # together again
 word = "ours"
 at = "70"

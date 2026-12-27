@@ -42,6 +42,68 @@ step = "1/4"
 
 # HOW LOUD THEY SING is the voices' gain below, and the ff of 20: the print gives no other.
 
+# The performer begins a breath's quick notes too softly, 6 to 9 dB under its held one; the next cues lift them.
+
+[[score.expression]]    # "Zu"
+word = "ours"
+at = "6:4+1/2"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the other quick ones
+word = "ours"
+at = "7:1"
+voices = ["Donner"]
+gain = 3.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "7:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # "Ihr"
+word = "ours"
+at = "7:4+1/2"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the other quick ones
+word = "ours"
+at = "8:1"
+voices = ["Donner"]
+gain = 3.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "8:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # "Dunstig Ge-"
+word = "ours"
+at = "17"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "17:2"
+voices = ["Donner"]
+gain = 0.0
+
+[[score.expression]]    # "Schwebend Ge-"
+word = "ours"
+at = "18"
+voices = ["Donner"]
+gain = 6.0
+
+[[score.expression]]    # the held one
+word = "ours"
+at = "18:2"
+voices = ["Donner"]
+gain = 0.0
+
 [[score.expression]]    # Froh's highest note, held back
 word = "ours"
 at = "59"
