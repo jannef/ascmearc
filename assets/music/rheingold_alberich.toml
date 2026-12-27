@@ -50,6 +50,12 @@ at = "50"
 voices = ["Alberich"]
 gain = 6.0
 
+[[score.expression]]    # the sneeze, against the whole orchestra
+word = "ours"
+at = "57"
+voices = ["Alberich"]
+gain = 7.5
+
 [[score.expression]]    # "Mein Friedel sei": he has come near her
 word = "ours"
 at = "60"
@@ -61,6 +67,12 @@ word = "ours"
 at = "67"
 voices = ["Alberich"]
 gain = 4.0
+
+[[score.expression]]    # laughing, the lower of two
+word = "ours"
+at = "76:2"
+voices = ["Flosshilde"]
+gain = 3.0
 
 [[score.expression]]    # after the laugh, as after the outcry
 word = "ours"
@@ -127,6 +139,27 @@ vibrato = 0.5
 [score.loop]
 from = "1"
 rest = 2
+
+[[score.lane]]          # the orchestra steps back under the sneeze at 57 and the laughs at 76 and 223
+voices = [
+  "Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3",
+  "Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Vl1", "Vl2", "Br", "Vc", "CB1", "CB2",
+]
+param = "gain"
+points = [
+  { at = "57:1", value = 0.0 },
+  { at = "57:2", value = -3.0 },
+  { at = "58:1+1/2", value = -3.0 },
+  { at = "58:2", value = 0.0 },
+  { at = "76:1", value = 0.0 },
+  { at = "76:2", value = -3.0 },
+  { at = "77:2", value = -3.0 },
+  { at = "77:3", value = 0.0 },
+  { at = "223:1", value = 0.0 },
+  { at = "223:2", value = -3.0 },
+  { at = "224:2", value = -3.0 },
+  { at = "224:3", value = 0.0 },
+]
 
 [[score.lane]]          # the plucked chord at 216, the piece's one peak over the album's
 voices = ["Vp", "Vcp", "CBp"]
