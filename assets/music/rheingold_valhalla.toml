@@ -37,7 +37,7 @@
 #  165  all            the fermata: twice the bar
 
 [score.piece]
-gain = -11.0            # brought to the album's -22 LUFS
+gain = -12.2            # brought to the album's -22 LUFS
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
