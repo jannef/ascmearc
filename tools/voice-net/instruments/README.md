@@ -992,9 +992,40 @@ between the two or within 1 dB and 8 ms, but for repeats of 45 to 90 ms (dip 3.6
 
 *Slipped labels* (found by the horn's `slips.py`): the lessons hold some basses' notes at 44 and 47 an octave too low, all 94 of one player's stretches at 47 and 96 of 197 at 44. The strongest of partials 1, 3, 5 less the strongest of 2, 4, 6, dB: in the lessons' slips under -25; the network at five places, keys 41 to 61: never under -8; in the pieces' own notes at 44 to 48: medians 1 to 6, none under -10. So it did not learn the slip, but keys 38 to 48 stand thinner in the fundamental than `strings-1` (medians 7 to 17) and than one of the two players. **Put the labels right before the strings are taught again**, and look at these keys then.
 
-**The basses at other places, for the thinner fundamental** (written before anything is read; places are data, nothing is taught). Tried: 0 to 1 of the way from the fuller player to the other, the usual brightness as it comes with the place and 3 dB to either side, on held notes at keys 28 to 62 and two loudnesses, against both players' learned takes without the slipped notes (`bassplaces.py scan`). A new set of six goes in if, against today's six, **all** hold:
+**The basses at other places, for the thinner fundamental** (written before anything is read; places are data, nothing is taught). Tried: 0 to 1 of the way from the fuller player to the other, the usual brightness as it comes with the place and 3 dB to either side, on held notes at keys 28 to 62 and two loudnesses, against both players' learned takes without the slipped notes (`places.py`). A new set of six goes in if, against today's six, **all** hold:
 1. the first partial lies over 6 dB off the players' mean on at least a quarter fewer of the notes, and the second on no more;
 2. the colour, partials 1 to 12, is at most 0.2 dB farther from the players' mean, over all keys and over those from 49 up alone;
 3. no key misses the noise's bar (`sweep.py`, `hiss.py`), as today;
 4. the strokes' noise (`bite.py`'s figures at the places) is no farther off the players than 0.3 dB more than today's;
 5. any two of the six differ by at least 0.4 dB over 16 partials, the least that the trombone's did.
+
+**Not better; the basses stay where they are** (2026-12-27). 24 places read (`places.py P@SHIFT ...`: P 0 is the fuller player, 1 the other). First partial over 6 dB off / second, of 64 notes; the first's middle below key 38 and from 38 to 48, dB; the colour over all and from 49 up:
+
+| place | first / second | below 38 | 38 to 48 | colour | from 49 |
+|---|---|---|---|---|---|
+| 0.8, -6 dB | 6 / 24 | +0.4 | -1.3 | 8.25 | 8.36 |
+| 0, -3 dB | 7 / 18 | +0.5 | -0.3 | 7.88 | 9.11 |
+| 0.1, -3 dB | 7 / 19 | +0.3 | -0.5 | 7.84 | 8.65 |
+| 0.2, -3 dB | 7 / 20 | +0.2 | -0.6 | 7.84 | 8.32 |
+| 0.35, -3 dB | 7 / 20 | +0.0 | -0.9 | 7.89 | 7.97 |
+| 0.5, -3 dB | 6 / 21 | -0.1 | -1.1 | 8.01 | 7.79 |
+| 0.65, -3 dB | 6 / 24 | -0.2 | -1.5 | 8.18 | 7.71 |
+| 0.8, -3 dB | 5 / 24 | -0.4 | -2.0 | 8.43 | 7.70 |
+| 0, +0 dB | 6 / 19 | -0.3 | -0.5 | 7.69 | 7.73 |
+| 0.1, +0 dB | 5 / 19 | -0.5 | -0.7 | 7.74 | 7.48 |
+| 0.2, +0 dB | 4 / 19 | -0.6 | -0.9 | 7.82 | 7.30 |
+| 0.27, +0 dB | 4 / 20 | -0.7 | -1.1 | 7.89 | 7.22 |
+| 0.35, +0 dB | 3 / 20 | -0.8 | -1.3 | 7.98 | 7.15 |
+| 0.5, +0 dB | 3 / 24 | -1.0 | -1.7 | 8.22 | 7.10 |
+| 0.65, +0 dB | 3 / 24 | -1.3 | -2.4 | 8.54 | 7.12 |
+| 0.8, +0 dB | 2 / 24 | -1.7 | -3.2 | 8.92 | 7.24 |
+| 1, +0 dB | 7 / 26 | -2.7 | -4.4 | 9.52 | 7.54 |
+| 0, +3 dB | 3 / 18 | -1.2 | -0.8 | 7.77 | 6.78 |
+| 0.1, +3 dB | 3 / 19 | -1.4 | -1.0 | 7.89 | 6.64 |
+| 0.2, +3 dB | 2 / 20 | -1.7 | -1.3 | 8.05 | 6.57 |
+| 0.35, +3 dB | 2 / 22 | -1.9 | -1.9 | 8.33 | 6.54 |
+| 0.5, +3 dB | 2 / 24 | -2.3 | -2.6 | 8.68 | 6.61 |
+| 0.65, +3 dB | 2 / 25 | -2.8 | -3.8 | 9.09 | 6.78 |
+| 0.8, +3 dB | 9 / 25 | -3.5 | -4.9 | 9.56 | 7.03 |
+
+Nearer the fuller player more notes are off, not fewer, by a first partial that is too strong. Six at +3 dB (0 to 0.65) meet bars 1 to 3 by a hair (14 for 19, 128 for 131, colour 8.30 for 8.22), but only as the bars count both directions: the first partial itself stands lower than today's below 38 (-1.9 for -1.0) and no higher from 38 to 48 (-1.9 for -1.8), the fault this was to mend. So they do not go in, and bars 4 and 5 were not read. The trombone's lesson does not carry over; the rest is for the next teaching. A bar for a thin fundamental must have a sign.
