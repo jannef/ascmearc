@@ -76,14 +76,6 @@ sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.ab
 `rheingold_valhalla.abc` have their singers in them. Where there are no networks an instrument plays each singer's
 line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's, a
 horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone
-Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
-phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
-last is what is sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`,
-`rheingold_morning.abc`, `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_rainbow_bridge.abc` and
-`rheingold_valhalla.abc` have their singers in them. Where there are no networks an instrument plays each singer's line,
-each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's, a horn
-Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone
-Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
