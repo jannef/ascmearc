@@ -1275,7 +1275,10 @@ fn alberich_foretells_the_gods_their_renunciation() {
     assert_eq!(line("CBT", 129..134), [31, 29]);
     assert_eq!(line("TTb1", 137..142), [63, 62, 60, 58, 56, 55]);
     // The host that rises from the night: the basses' creeping steps.
-    assert_eq!(line("CB1", 183..187), [34, 36, 37, 33, 34, 36, 37, 39, 35, 36]);
+    assert_eq!(
+        line("CB1", 183..187),
+        [34, 36, 37, 33, 34, 36, 37, 39, 35, 36]
+    );
 }
 
 #[test]
