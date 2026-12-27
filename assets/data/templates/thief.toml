@@ -1,0 +1,29 @@
+# The thief's calling (../callings/cutpurse.toml): an adventurer with a knife, soft shoes, and other
+# people's money.
+[[template]]
+id = "thief"
+layer = "calling"
+name = "Thief"
+description = "You go round behind."
+needs = []
+effects = [{ kind = "footsteps_percent", value = -40 }]
+
+[template.creature]
+name = "{} thief"
+class = "cutpurse"
+levels = 2
+fg = "#7a6a9a"
+rarity = "uncommon"
+loot = 12
+racial_weapon = "dagger"
+[[template.creature.gear]]
+chance = 90
+one_of = ["leather_jerkin", "studded_leather"]
+magic = 5
+[[template.creature.gear]]
+chance = 60
+one_of = ["wool_cloak"]
+magic = 3
+[[template.creature.gear]]
+chance = 80
+one_of = ["copper_coin*50", "gold_coin*3"]

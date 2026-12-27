@@ -1,0 +1,23 @@
+# The fighter: an adventurer who goes in front, blade and shield, and learns much as a warrior does
+# (../classes/11-warrior.toml).
+[[class]]
+id = "fighter"
+name = "Fighter"
+description = "Goes in front, behind a shield, and has fought for pay since youth."
+stats = { strength = 3, dexterity = 1, toughness = 2 }
+affinity = { melee = 2, armour = 2, sword_and_board = 1 }
+weapon_skills = { attack = 20 }
+styles = { sword_and_board = 10 }
+practises = ["attack", "sword_and_board", "heavy_armour"]
+abilities = [
+    { level = 6, talent = "charge" },
+    { level = 18, talent = "cleaving_strike" },
+    { level = 24, talent = "vigour" },
+    { level = 27, talent = "seasoned" },
+    { level = 30, talent = "shield_wall" },
+    { level = 33, talent = "battle_hardened" },
+    { level = 36, talent = "staggering_blow" },
+    { level = 42, talent = "relentless" },
+    { level = 45, talent = "keen_edge" },
+    { level = 39, talent = "brawn" },
+]

@@ -1052,6 +1052,12 @@ pub fn encounter_name(campaign: &str, entry: &str) -> String {
     format!("encounter:{campaign}.{entry}.name")
 }
 
+/// Line `n` of those the members of row `row` of the entry's `shout`s shout, at a player they
+/// know or not (`when`: "known", "first").
+pub fn encounter_shout(campaign: &str, entry: &str, row: usize, when: &str, n: usize) -> String {
+    format!("encounter:{campaign}.{entry}.shout.{row}.{when}.{n}")
+}
+
 /// Month `month`'s name (1 to 12; `calendar.toml`'s `months`, numbered from 0).
 pub fn month(month: u32) -> String {
     format!("calendar:months.{}", month.clamp(1, 12) - 1)
@@ -1110,6 +1116,14 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
         for entry in &table.entries {
             let key = encounter_name(&table.campaign, &entry.id);
             lines.push((key, entry.name.clone(), &[]));
+            for (row, shout) in entry.shouts.iter().enumerate() {
+                for (when, said) in [shout.lines(false), shout.lines(true)] {
+                    for (n, line) in said.iter().enumerate() {
+                        let key = encounter_shout(&table.campaign, &entry.id, row, when, n);
+                        lines.push((key, line.clone(), &[]));
+                    }
+                }
+            }
         }
     }
     for n in 1..=12 {

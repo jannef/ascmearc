@@ -16,6 +16,8 @@ swap_places = "You swap places with {who:the}."
 swap_places_unseen = "You swap places with something."
 # How a creature mutters when its dialogue's `mutter` gives no `verb` (`mutters`'s `verb`).
 verb_mutters = "mutters"
+# How one of a party shouts as it sees the player (`mutters`'s `verb`).
+verb_shouts = "shouts"
 # A mutter heard faintly, from no way the player can tell.
 voice_faint = "You faintly hear a voice."
 # The same, placed: `dir`, the compass word ("north").

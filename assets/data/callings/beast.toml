@@ -7,7 +7,7 @@ name = "Kept beast"
 description = "Follows a master, and grows with them."
 practises = ["attack"]
 abilities = [
-    { level = 8, talent = "full_grown" },
+    { level = 8, talent = "seasoned" },
     { level = 14, talent = "mauler" },
     { level = 20, talent = "battle_hardened" },
     { level = 26, talent = "dodge" },

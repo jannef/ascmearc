@@ -80,6 +80,68 @@ name = { by = "slot.form", gen = "virvatulen", par = "virvatulta", else = "virva
 [ascmearc.orc_raiders]
 name = { by = "slot.form", gen = "örkkien ryöstöjoukon", par = "örkkien ryöstöjoukkoa", else = "örkkien ryöstöjoukko", of = "9243ff" }
 
+[ascmearc.rivals]
+name = { by = "slot.form", gen = "kilpailevien seikkailijoiden", par = "kilpailevia seikkailijoita", else = "joukko kilpailevia seikkailijoita", of = "fec1d2" }
+
+[ascmearc.rivals.shout.0]
+first = [
+    { text = "Sormus on mun!", of = "bf32ac" },
+    { text = "Käänny takas, tai mä hautaan sut tähän.", of = "c68c64" },
+    { text = "En mä tätä miekkaa huvikseni teroittanu!", of = "3386cc" },
+    { text = "Vaan toinen meistä jatkaa tästä. Se et oo sä.", of = "2d4bf2" },
+    { text = "Pois tieltä!", of = "4af66b" },
+]
+known = [
+    { text = "Taas sä! Nyt tää loppuu.", of = "81d4ea" },
+    { text = "Olisit juossu pidemmälle.", of = "698459" },
+    { text = "Johan mä sanoin, että sormus on mun!", of = "5ef1b4" },
+    { text = "Vieläks sä hengität? Se on äkkiä korjattu.", of = "f6735b" },
+    { text = "Haista paska!", of = "0984ec" },
+]
+
+[ascmearc.rivals.shout.1]
+first = [
+    { text = "Seiso hiljaa, ni tää on äkkiä ohi.", of = "24c9a7" },
+    { text = "Mä näin sut ensin!", of = "bd8bd5" },
+    { text = "Ei askeltakaan enää.", of = "786ab1" },
+    { text = "Sormuksen saa se, joka osuu.", of = "4b55c7" },
+    { text = "Juokse vaan. Selkään mä osun aina.", of = "d088d4" },
+]
+known = [
+    { text = "Mä säästin sulle yhden nuolen.", of = "94117a" },
+    { text = "Nyt mä tiedän, miten sä väistät.", of = "2d08ad" },
+    { text = "Pysy tällä kertaa paikallas, saatana!", of = "0c5c8e" },
+    { text = "Voi helvetti, taas toi.", of = "a7e9b6" },
+]
+
+[ascmearc.rivals.shout.2]
+first = [
+    { text = "Eka sun fyrkat, sit sormus.", of = "4d5acd" },
+    { text = "Se sormus on jo melkein mun fikassa.", of = "27f52b" },
+    { text = "Painu helvettiin, sormus on meidän!", of = "61b58f" },
+    { text = "Kato taakses!", of = "38bbf4" },
+]
+known = [
+    { text = "Tulitsä hakeen lisää, idiootti?", of = "c3fb14" },
+    { text = "Sä oot mulle vieläkin kukkaron velkaa.", of = "b906cf" },
+    { text = "Mä tiedän, missä sä pidät fyrkkas.", of = "821377" },
+    { text = "Vahdi selkääs. Mä ainakin vahdin.", of = "e561c3" },
+]
+
+[ascmearc.rivals.shout.3]
+first = [
+    { text = "Sormus kuuluu jollekulle, joka osaa lukea.", of = "a1501f" },
+    { text = "Te seisotte tielläni. Ette kauan.", of = "9c0f0a" },
+    { text = "Yritän olla polttamatta sormusta.", of = "6f2a50" },
+    { text = "Kas, jotakin, millä harjoitella.", of = "da4fe5" },
+]
+known = [
+    { text = "Opettelin sitten viime näkemän uuden loitsun. Pysykää paikallanne.", of = "934255" },
+    { text = "Pitääkö minun tappaa teidät itse?", of = "800045" },
+    { text = "Tekö taas? Kuinka pitkästyttävää.", of = "c79fcf" },
+    { text = "Viime kerralla olin vielä kohtelias!", of = "3fe733" },
+]
+
 [ascmearc.road_deer]
 name = { by = "slot.form", gen = "peuralauman", par = "peuralaumaa", else = "peuralauma", of = "776713" }
 

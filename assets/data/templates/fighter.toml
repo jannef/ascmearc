@@ -1,0 +1,32 @@
+# The fighter's calling (../callings/fighter.toml): an adventurer in good mail behind a shield.
+[[template]]
+id = "fighter"
+layer = "calling"
+name = "Fighter"
+description = "You go in front."
+needs = []
+
+[template.creature]
+name = "{} fighter"
+class = "fighter"
+levels = 5
+fg = "#c0a070"
+rarity = "uncommon"
+loot = 12
+racial_weapon = "long_sword"
+[[template.creature.gear]]
+chance = 90
+one_of = ["small_shield", "large_shield"]
+magic = 5
+[[template.creature.gear]]
+chance = 95
+one_of = ["chain_mail", "scale_mail"]
+magic = 5
+[[template.creature.gear]]
+chance = 70
+one_of = ["iron_helm"]
+magic = 3
+[[template.creature.gear]]
+chance = 50
+one_of = ["leather_boots"]
+magic = 3

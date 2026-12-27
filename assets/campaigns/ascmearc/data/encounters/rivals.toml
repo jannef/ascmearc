@@ -1,0 +1,75 @@
+# The rivals: adventurers after the ring, a band rarer than any other, on the vale's roads and open
+# land. The fighter leads them. No one talks them round (no `talk_past`).
+[[table]]
+id = "rivals"
+when = { regions = ["Cēapdenu", "Burnadenu", "Ēastmearc", "Holegnwudu", "Lindwudu", "Rēcbeorgas", "Grægsæ"], landscapes = ["road", "plains", "grassland", "farmland"] }
+
+[[table.entry]]
+id = "rivals"
+name = "a band of rival adventurers"
+weight = 1
+grows = true
+group = [{ creature = "rival+fighter", count = "1" }, { creature = "rival+mage", count = "1" }, { creature = "rival+thief", count = "1" }, { creature = "rival+archer", count = "1d2-1" }]
+
+[[table.entry.shout]]
+by = "rival+fighter"
+first = [
+    "The ring is mine!",
+    "Turn back, or I'll bury you here.",
+    "I didn't sharpen this sword for nothing!",
+    "One of us goes on. It won't be you.",
+    "Out of my way!",
+]
+known = [
+    "You again! This time I finish it.",
+    "You should have run further.",
+    "I told you, the ring is mine!",
+    "Still breathing? I'll see to that.",
+    "Oh, sod off!",
+]
+
+[[table.entry.shout]]
+by = "rival+archer"
+first = [
+    "Stand still, and this won't take long.",
+    "I saw you first!",
+    "That's close enough.",
+    "The ring goes to the better shot.",
+    "Run if you like. I never miss a back.",
+]
+known = [
+    "I saved an arrow for you.",
+    "I know how you dodge now.",
+    "Hold still this time, damn you!",
+    "Oh hell, not you again.",
+]
+
+[[table.entry.shout]]
+by = "rival+thief"
+first = [
+    "Your purse first, then the ring.",
+    "That ring's as good as in my pocket.",
+    "Piss off, the ring's ours!",
+    "Look behind you!",
+]
+known = [
+    "Back for more, stupid?",
+    "You still owe me a purse.",
+    "I know where you keep your gold.",
+    "Watch your back. I am.",
+]
+
+[[table.entry.shout]]
+by = "rival+mage"
+first = [
+    "The ring belongs with someone who can read.",
+    "You are standing in my way. Briefly.",
+    "I shall try not to burn the ring.",
+    "Oh good, something to practise on.",
+]
+known = [
+    "I have learned a new spell since. Stand still.",
+    "Must I kill you myself?",
+    "You again? How tiresome.",
+    "Last time I was being polite!",
+]

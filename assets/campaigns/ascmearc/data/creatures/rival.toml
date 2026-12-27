@@ -1,0 +1,38 @@
+# Campaign-owned: the Ascmearc's own type, which only its files
+# may name.
+#
+# The rivals: adventurers after the ring, as the player is, who begin as a player does, at level 1,
+# and live by their callings. They come only as a band (../encounters/rivals.toml), and no Parley
+# holds them (the trait).
+[[creature]]
+id = "rival"
+level = 1
+xp = 15
+rarity = "common"
+stray = false
+loot = 8
+name = "rival"
+glyph = "@"
+fg = "#b09a80"
+faction = "outlaws"
+traits = ["rival", "sapient", "breathing", "opens-doors"]
+race = "human"
+callings = [
+    "fighter",
+    { id = "archer", class = "marksman", levels = 2, racial_weapon = "long_bow", gear = [
+        { chance = 100, one_of = ["arrow*25", "arrow*35"] },
+        { chance = 80, one_of = ["short_sword"], magic = 3 },
+        { chance = 90, one_of = ["studded_leather"], magic = 5 },
+    ] },
+    { id = "mage", class = "magician", levels = 2, spells = ["spark"], racial_weapon = "quarterstaff", gear = [
+        { chance = 90, one_of = ["robe"], magic = 5 },
+        { chance = 60, one_of = ["wool_cloak"], magic = 3 },
+    ] },
+    "thief",
+]
+footsteps = 100
+ears = 0
+weight = 72000
+stats = { strength = 12, dexterity = 13, toughness = 8, intelligence = 12, willpower = 12, presence = 12 }
+base_hp = 12
+racial_weapon = "short_sword"

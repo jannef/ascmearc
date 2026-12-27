@@ -18,6 +18,7 @@ weight = 1
 grows = true
 talk_past = true
 group = [{ creature = "kobold", count = "4" }]
+shout = [{ by = "kobold", first = ["Mine!"], known = ["You again!"] }]
 [[table.entry]]
 id = "hermits"
 name = "some hermits"
@@ -286,4 +287,33 @@ fn a_band_passed_by_unseen_is_not_known() {
     assert!(w.state.parties.is_empty());
     run(&mut w, "meet:band:drop encounter:ambush");
     assert_eq!(w.state.parties[0].met, None, "only lain in wait for");
+}
+
+/// The lines a kobold of the band has shouted.
+fn shouts(w: &World) -> Vec<String> {
+    (w.messages().iter())
+        .map(|m| m.text.clone())
+        .filter(|m| m.starts_with("The kobold shouts"))
+        .collect()
+}
+
+#[test]
+fn one_of_a_band_shouts_once_as_it_sees_the_player_and_otherwise_once_it_knows_them() {
+    let mut w = start("world");
+    let band = meets(&mut w, "band", 0, 0);
+    let first = "The kobold shouts: \"Mine!\"";
+    assert_eq!(shouts(&w), [first]);
+    run(&mut w, "wait*3");
+    assert_eq!(shouts(&w), [first], "once");
+    slain(&mut w, band[0]);
+    meets(&mut w, "band", 1, 3);
+    assert_eq!(shouts(&w), [first, "The kobold shouts: \"You again!\""]);
+}
+
+#[test]
+fn a_band_that_has_not_noticed_the_player_shouts_nothing() {
+    let mut w = start("world");
+    run(&mut w, "meet:band:drop encounter:ambush");
+    assert_eq!(members(&w, "band").len(), 4);
+    assert!(shouts(&w).is_empty());
 }

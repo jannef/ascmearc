@@ -1,0 +1,16 @@
+# The magician: an adventurer who throws sparks over the others' heads. Its spells never miss, so it
+# practises them last: a warrior has a fair chance to reach it.
+[[class]]
+id = "magician"
+name = "Magician"
+description = "Throws sparks from behind the others, and fire at whoever comes close."
+stats = { intelligence = 2, willpower = 1, dexterity = 2 }
+affinity = { spellcraft = 2, concentration = 2, melee = -1 }
+skills = { concentration = 20, spellcraft = 20 }
+weapon_skills = { staves = 10 }
+practises = ["spellcraft", "concentration", "attack", "light_armour", "spot"]
+abilities = [
+    { level = 9, talent = "burning_hands" },
+    { level = 14, talent = "clear_mind" },
+    { level = 30, talent = "seasoned" },
+]

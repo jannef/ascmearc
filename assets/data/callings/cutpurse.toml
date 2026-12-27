@@ -1,0 +1,20 @@
+# The cutpurse: an adventurer who goes round behind while the others are looked at.
+[[class]]
+id = "cutpurse"
+name = "Cutpurse"
+description = "Comes from behind, with a knife."
+stats = { dexterity = 3, intelligence = 1 }
+affinity = { stealth = 3, daggers = 2, light_armour = 1 }
+skills = { stealth = 30 }
+weapon_skills = { attack = 20 }
+practises = ["attack", "stealth"]
+abilities = [
+    { level = 6, talent = "ambusher" },
+    { level = 24, talent = "opportunist" },
+    { level = 27, talent = "seasoned" },
+    { level = 32, talent = "improved_sneak_attack" },
+    { level = 35, talent = "battle_hardened" },
+    { level = 42, talent = "relentless" },
+    { level = 45, talent = "keen_edge" },
+    { level = 50, talent = "brawn" },
+]

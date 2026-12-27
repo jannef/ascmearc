@@ -416,6 +416,9 @@ description = { text = "Örkkiveri on kuumaa: pahoin haavoittuneena lyöt kovemp
 [fever_proof]
 description = { text = "Karistat sairauden pikemmin kuin useimmat: tauti tarvitsee yhden hyvän päivän vähemmän peräkkäin jättääkseen sinut, jos se ikinä jättää.", of = "ab46c1" }
 
+[fighter]
+description = { text = "Kuljet edellä.", of = "5ff226" }
+
 [fire_breath]
 description = { text = "Siipikäärmeen henkäys: tulisuihku kohisee sinusta kohti valitsemaasi paikkaa ja polttaa jokaisen tiellään; sitten tulesi on hetken ehtynyt.", of = "c15aa1" }
 
@@ -448,9 +451,6 @@ description = { text = "Kuuraa keuhkoissasi: voit puhaltaa purevan kylmän puusk
 
 [frugal_caster]
 description = { text = "Et tuhlaa voimastasi mitään: kyvyt maksavat sinulle viidenneksen vähemmän manaa.", of = "6aeb65" }
-
-[full_grown]
-description = { text = "Olet kasvanut voimiisi: Voima +4 ja osumapiste lisää tasoa kohti.", of = "74f14d" }
 
 [fury_hearted]
 description = { text = "Sinussa asuu nyt raivo, joka ei tunne sukuaan: voit raivostua, ja jo raivoava raivoaa syvemmin; raivotessasi et säästä ketään, et ystävää etkä vihollista, ja kun joku kaatuu edessäsi, raivo voi kantaa sinut eteenpäin syntyneeseen aukkoon; pienempikin isku voi päästää sen valloilleen, etkä juuri pysty hillitsemään sitä.", of = "a5a101" }
@@ -1016,6 +1016,9 @@ description = { text = "Kääröt ovat taitosi: luet ne puolessa ajassa, ja luke
 [scroll_savant]
 description = { text = "Luet kääröjä paljon nopeammin, eivätkä vapauttamiesi kääröjen ja loitsujen purkaukset koskaan osu sinuun.", of = "43d6c7" }
 
+[seasoned]
+description = { text = "Vuodet ovat karaisseet sinut: Voima +4 ja osumapiste lisää tasoa kohti.", of = "92fea5" }
+
 [second_breakfast]
 description = { text = "Puolituiset syövät hyvin ja usein: mahaasi mahtuu kaksi kertaa niin paljon kuin muiden, ennen kuin et jaksa enempää, ähky ei koskaan hidasta sinua, ja täysi vatsa tekee hiljalleen hyvää koko ruumiillesi.", of = "5b5c8b" }
 
@@ -1219,6 +1222,9 @@ description = { text = "Ihosi kääntää iskuja: luontainen panssari +1 torjunt
 
 [thick_skulled]
 description = { text = "Paksu kallo: iskut osuvat hieman pehmeämmin, ja ajatukset kulkevat hieman hitaammin.", of = "17e321" }
+
+[thief]
+description = { text = "Kierrät selustaan.", of = "27746a" }
 
 [thin_skinned]
 description = { text = "Satut helposti: kova isku saa sinut vuotamaan pahemmin verta.", of = "6f312d" }

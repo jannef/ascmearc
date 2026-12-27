@@ -187,6 +187,8 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "salamurhaajan",
             "diabolistin",
             "manaajan",
+            "soturin",
+            "varkaan",
         ];
         let ends = ends.iter().any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));

@@ -1,0 +1,17 @@
+# The marksman: an adventurer who lives by the bow, and learns to kill with it.
+[[class]]
+id = "marksman"
+name = "Marksman"
+description = "Lives by the bow, and rarely needs a second arrow."
+stats = { strength = 1, dexterity = 3, toughness = 1, willpower = 1 }
+affinity = { missile = 2, spot = 2, light_armour = 1 }
+skills = { spot = 20 }
+weapon_skills = { attack = 20 }
+practises = ["attack", "spot"]
+abilities = [
+    { level = 18, talent = "ambusher" },
+    { level = 24, talent = "deadly_aim" },
+    { level = 27, talent = "seasoned" },
+    { level = 33, talent = "battle_hardened" },
+    { level = 45, talent = "keen_edge" },
+]

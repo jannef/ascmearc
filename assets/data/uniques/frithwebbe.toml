@@ -14,5 +14,5 @@ pool = true
 object = "jade_amulet"
 affixes = ["of_the_lion=7", "of_haggling=40", "of_health=4"]
 level = 30
-power = { parley = "presence", difficulty = 10, tag = "sapient", unless = ["fiend", "undead", "construct"], phrase = "A thinking foe that first meets its wearer may hold its hand." }
+power = { parley = "presence", difficulty = 10, tag = "sapient", unless = ["fiend", "undead", "construct", "rival"], phrase = "A thinking foe that first meets its wearer may hold its hand." }
 lore = "It was a wedding gift, and the wedding held. The war did not come."

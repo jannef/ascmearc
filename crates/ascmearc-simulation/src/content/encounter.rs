@@ -479,6 +479,32 @@ pub struct EncounterEntry {
     /// It is a band: one party met all through the run, which keeps its losses, recruits, and
     /// grows with the player (`world/levels/encounter_party.rs`).
     pub grows: bool,
+    /// What its members shout as they and the player first see each other (`encounter_party.rs`).
+    pub shouts: Vec<Shout>,
+}
+
+/// `[[table.entry.shout]]`: the lines of a type of its group, one of which one of them shouts.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Shout {
+    by: Ref<CreatureDef>,
+    /// At a player the party has not met, and at one it knows.
+    pub first: Vec<String>,
+    pub known: Vec<String>,
+}
+
+impl Shout {
+    pub fn by(&self) -> CreatureId {
+        self.by.id()
+    }
+
+    /// The lines at a player it knows, or not, and their name in the keys.
+    pub fn lines(&self, known: bool) -> (&'static str, &[String]) {
+        match known {
+            true => ("known", &self.known),
+            false => ("first", &self.first),
+        }
+    }
 }
 
 /// `draw = { pool = "wulfeshol", danger = 5, count = "1d3" }`: members drawn one by one from a
@@ -554,6 +580,8 @@ struct EntrySpec {
     talk_past: bool,
     #[serde(default)]
     grows: bool,
+    #[serde(default)]
+    shout: Vec<Shout>,
 }
 
 #[derive(Deserialize)]
@@ -698,6 +726,14 @@ fn entry(spec: EntrySpec, campaign: &str, content: &Content) -> Result<Encounter
             Some(c)
         }
     };
+    for shout in &spec.shout {
+        if !group.iter().any(|&(c, _)| c == shout.by()) {
+            return Err("`shout.by` is none of the group".into());
+        }
+        if shout.first.is_empty() || shout.known.is_empty() {
+            return Err("a `shout` has lines for `first` and for `known`".into());
+        }
+    }
     Ok(EncounterEntry {
         id: spec.id,
         name: spec.name,
@@ -710,6 +746,7 @@ fn entry(spec: EntrySpec, campaign: &str, content: &Content) -> Result<Encounter
         npc: spec.npc,
         talk_past: spec.talk_past,
         grows: spec.grows,
+        shouts: spec.shout,
     })
 }
 

@@ -142,7 +142,8 @@ before." [Bands](#bands) are another matter: they turn up elsewhere.
 ## Bands
 
 Some parties live by raiding, and you meet them again and again: the footpads on the road, the
-footpads in the woods, and the orc raiders in Burnadenu. The tables below mark each of them "a
+footpads in the woods, the orc raiders in Burnadenu, and your [rivals](#rivals) for the ring. The
+tables below mark each of them "a
 band". There is one band of each sort at a time. Wherever you meet that sort next, on the map or
 on the land, it is the same band, with the same people in it.
 
@@ -161,6 +162,25 @@ on the land, it is the same band, with the same people in it.
 - **Wounds heal** once a day has passed.
 - **Wipe it out,** and nobody takes its place for four days. The road or wood is that much quieter.
   Then another band comes, one that has never met you.
+
+## Rivals
+
+You are not the only one after the ring. Now and then you meet a band of three or four other
+adventurers on the roads and in the open land of the vale: a
+[fighter](creatures.md#creature-rival-fighter), who leads them, a
+[mage](creatures.md#creature-rival-mage), a [thief](creatures.md#creature-rival-thief), and
+sometimes an [archer](creatures.md#creature-rival-archer). They are the rarest of the
+[bands](#bands), and follow the same rules.
+
+- **They attack on sight.** You cannot talk your way past them, and the Friþwebbe's peace does not
+  hold them.
+- **One of them shouts** as you first see each other, each time they come: "The ring is mine!" Once
+  they know you, they have other things to say.
+- **They are as good as you are.** The fighter is of your [level](experience.md), and two levels
+  above it once you have met; the others are a few levels below. They learn
+  [talents](talents.md) from their [callings](creature-bodies.md#callings) as they rise. Alone, in
+  a plain fight to the death, even a warrior loses about every other time. The mage's sparks never
+  miss: go for the mage first, drink, run, or bring friends.
 
 ## Where the fight happens
 
