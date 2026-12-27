@@ -441,7 +441,7 @@ gm = 45
 id = "Fricka"
 words = true
 pan = 0.1
-gain = 13.0
+gain = 12.0
 gm = 52
 
 [[score.voice]]
