@@ -72,6 +72,8 @@
 %   - 15-17 violins: the B's of the runs have no natural against the winds' B natural: flat, by the signature
 %   - 22 Vc: the sign before the run's last F is blotted: sharp, as it leads into the G
 %   - 23 Ob1-Ob3: no letter under their new note: f, as the English horn below
+%   - 27, 31 CBp: no letter since the !f! of 23: !p! at 27, as the cellos' "piu p" over it, and !pp! at 31, as the tubas
+%     and the drum
 %   - 29 Cl2: "piu p" on its first note since 18: pp, as the third clarinet's
 %   - 30 Pk: a speck in the staff over the last note is no note
 %   - 33 strings: "(mit Daempfern)" stands three times, between the staves of violins, violas and cellos: over three
@@ -564,7 +566,7 @@ z9 | z9 | z9 | z9 | % bar 16
 z9 | z9 | z9 | z9 | % bar 20
 z9 | z9 | z9 | z9 | % bar 24
 z9 | z9 | z9 | z9 | % bar 28
-z9 | z6 !mp!!diminuendo(!G,,3/!diminuendo)!z3/ | % bar 30
+z9 | z6 !ppp!G,,3/z3/ | % bar 30
 [M:12/8]{C,C,}!pp!C,3 z3 z3 z3 | {C,C,}C,3 z3 z3 z3 | % bar 32
 {C,C,}C,3 z3 z3 z3 | {G,,G,,}G,,3 z3 z3 z9/4!pp!C,3/8C,3/8 | C,3/z3/ C,3/z3/4C,3/4 C,3/z3/ z3/z3/4C,3/8C,3/8 | % bar 35
 [K:C]C,3/z3/ z3 z6 | % bar 36
@@ -996,15 +998,15 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 |] % bar 55
 [V:CBp] % Contrabasses, plucked
-z9 | z9 | !p!G,,,zz z2z z2z | z9 | % bar 4
-z9 | z9 | !p![G,,,G,,]zz z2z z2z | z9 | % bar 8
-z9 | z9 | !f![G,,,G,,]zz z2z z2z | z9 | % bar 12
-!f![G,,,G,,]zz z2z z2z | z9 | z9 | z9 | % bar 16
+z9 | z9 | !p!G,,,3/z3/ z3 z3 | z9 | % bar 4
+z9 | z9 | !p![G,,,G,,]3/z3/ z3 z3 | z9 | % bar 8
+z9 | z9 | !f![G,,,G,,]3/z3/ z3 z3 | z9 | % bar 12
+!f![G,,,G,,]3/z3/ z3 z3 | z9 | z9 | z9 | % bar 16
 z9 | z9 | z9 | z9 | % bar 20
-z9 | z9 | !f!G,,,zz z2z z2z | z9 | % bar 24
-z9 | z9 | G,,,zz z2z z2z | z9 | % bar 28
+z9 | z9 | !f!G,,,3/z3/ z3 z3 | z9 | % bar 24
+z9 | z9 | !p!G,,,3/z3/ z3 z3 | z9 | % bar 28
 z9 | z9 | % bar 30
-[M:12/8]C,,3/z3/ z3 z3 z3 | F,,,3/z3/ z3 G,,,3/z3/ z3 | % bar 32
+[M:12/8]!pp!C,,3/z3/ z3 z3 z3 | F,,,3/z3/ z3 G,,,3/z3/ z3 | % bar 32
 A,,,3/z3/ z3 z6 | G,,,3/z3/ z3 z6 | z12 | % bar 35
 [K:C]z12 | % bar 36
 z12 | z12 | z12 | !pp!G,,,3/z3/ z3 z6 | % bar 40
