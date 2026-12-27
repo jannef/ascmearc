@@ -82,11 +82,11 @@ at = "78"
 voices = ["Wellgunde", "Flosshilde"]
 gain = -1.8
 
-[[score.expression]]    # he sings higher from here, and is heard
+[[score.expression]]    # he sings higher from here, and is heard: over the mf of 111
 word = "ours"
-at = "113"
+at = "111"
 voices = ["Alberich"]
-gain = 0.0
+gain = 8.0
 
 [[score.expression]]    # "lachend"
 word = "ours"

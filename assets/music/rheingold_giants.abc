@@ -126,6 +126,8 @@
 %   - entries without a letter, or after one long past, their levels ours: 56 Ob1 !p!, as the clarinet beside it; 183 Ob1
 %     Cl1 !p!, as the horns they join; 217 strings !f!; 242 Pk !ff!; 259 Vcp !p!
 %   - pencil in this copy (56, 95, 122, 218) is not the print's
+%   - a letter of ours where a hairpin follows another with none between, the voice's last one if none is named:
+%     239-241 Br1 Br2
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar, and the accidentals of parts that share a staff,
@@ -3063,9 +3065,9 @@ z8 | z8 | z8 | (3:2:3!ff!!wedge!D!wedge!D!wedge!A, (3:2:3!wedge!B,!wedge!B,!wedg
 A,2 z2 z4 | !p!!accent!A,4 !accent!B,4 | (3:2:3!f!!wedge!A,!wedge!A,!wedge!E, (3:2:3!ff!!wedge!F,!wedge!F,!wedge!^G, (3:2:3!wedge!^E,!wedge!E,!wedge!F, (3:2:3!wedge!=E,!wedge!E,!wedge!F, | % bar 235
 (6:4:6(!ff!^D,/E,/F,/G,/A,/B,/ (6:4:6=C/B,/A,/G,/F,/E,/ !wedge!D,)z z2 | % bar 236
 z8 | z4 (6:4:9((!p!G,/A,/G,/A,/G,/A,/G,/A,/G,/) !crescendo(!F,/4G,/4A,/4B,/4!crescendo)! | % bar 238
-!wedge!=C)z z2 (6:4:9((A,/B,/A,/B,/A,/B,/A,/B,/A,/) !crescendo(!^G,/4A,/4B,/4^C/4!crescendo)! | % bar 239
-!wedge!D)z z2 (6:4:9((B,/C/B,/C/B,/C/B,/C/B,/) !crescendo(!^A,/4B,/4C/4D/4!crescendo)! | % bar 240
-!wedge!E)z (!crescendo(!=C,/D,/E,/=F,/) (6:4:6((^F,/G,/F,/G,/E,/F,/) D,/E,/^E,/F,/!crescendo)!) | % bar 241
+!wedge!=C)z z2 (6:4:9((A,/B,/A,/B,/A,/B,/A,/B,/A,/) !p!!crescendo(!^G,/4A,/4B,/4^C/4!crescendo)! | % bar 239
+!wedge!D)z z2 (6:4:9((B,/C/B,/C/B,/C/B,/C/B,/) !p!!crescendo(!^A,/4B,/4C/4D/4!crescendo)! | % bar 240
+!wedge!E)z (!p!!crescendo(!=C,/D,/E,/=F,/) (6:4:6((^F,/G,/F,/G,/E,/F,/) D,/E,/^E,/F,/!crescendo)!) | % bar 241
 [K:C]!ff!!wedge!G,z z2 z4 | z8 | z8 | % bar 244
 z8 | z8 | z8 | !p!E,8- | % bar 248
 E,4 _E,4- | _E,8- | _E,4 D,4 | ^C,8- | % bar 252
@@ -3162,9 +3164,9 @@ z8 | z8 | z8 | (3:2:3!ff!!wedge!D!wedge!D!wedge!A, (3:2:3!wedge!B,!wedge!B,!wedg
 C,2 z2 z4 | !p!!accent!E,4 !accent!^G,4 | (3:2:3!f!!wedge!A,!wedge!A,!wedge!E, (3:2:3!ff!!wedge!F,!wedge!F,!wedge!^G, (3:2:3!wedge!^E,!wedge!E,!wedge!F, (3:2:3!wedge!=E,!wedge!E,!wedge!F, | % bar 235
 (6:4:6(!ff!^D,/E,/F,/G,/A,/B,/ (6:4:6=C/B,/A,/G,/F,/E,/ !wedge!D,)z z2 | % bar 236
 z8 | z4 (6:4:9((!p!G,/A,/G,/A,/G,/A,/G,/A,/G,/) !crescendo(!F,/4G,/4A,/4B,/4!crescendo)! | % bar 238
-!wedge!=C)z z2 (6:4:9((A,/B,/A,/B,/A,/B,/A,/B,/A,/) !crescendo(!^G,/4A,/4B,/4^C/4!crescendo)! | % bar 239
-!wedge!D)z z2 (6:4:9((B,/C/B,/C/B,/C/B,/C/B,/) !crescendo(!^A,/4B,/4C/4D/4!crescendo)! | % bar 240
-!wedge!E)z (!crescendo(!=C,/D,/E,/=F,/) (6:4:6((^F,/G,/F,/G,/E,/F,/) D,/E,/^E,/F,/!crescendo)!) | % bar 241
+!wedge!=C)z z2 (6:4:9((A,/B,/A,/B,/A,/B,/A,/B,/A,/) !p!!crescendo(!^G,/4A,/4B,/4^C/4!crescendo)! | % bar 239
+!wedge!D)z z2 (6:4:9((B,/C/B,/C/B,/C/B,/C/B,/) !p!!crescendo(!^A,/4B,/4C/4D/4!crescendo)! | % bar 240
+!wedge!E)z (!p!!crescendo(!=C,/D,/E,/=F,/) (6:4:6((^F,/G,/F,/G,/E,/F,/) D,/E,/^E,/F,/!crescendo)!) | % bar 241
 [K:C]!ff!!wedge!G,z z2 z4 | z8 | z8 | % bar 244
 z8 | z8 | z8 | !p!E,8- | % bar 248
 E,4 _E,4- | _E,8- | _E,4 D,4 | ^C,8- | % bar 252
