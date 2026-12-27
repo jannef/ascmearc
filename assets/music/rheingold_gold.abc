@@ -138,6 +138,8 @@
 %   - 187 Vc: D sharp and F sharp against the bassoons' E flat and F sharp, as printed
 %   - 189, 190 BTb1 BTb2: in the bass clef, read a fifth above what sounds, as in the treble clef
 %   - 199 Vl2 Br: the natural before the run's second B stands only in the first violins: natural in all
+%   - entries without a letter after long rests, their levels ours, by those around them, !p!: 60 Br Vc plucked, 75 the
+%     harp, 114 Vc, 140 Fag3, 141 CB plucked
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar looked over the same way.
@@ -1201,7 +1203,7 @@ z9 | z9 | z9 | z9 | % bar 128
 z9 | % bar 129
 [K:E]!p!!sfz!E,,9- | !crescendo(!E,,9-!crescendo)! | !f!E,,3/z3/ z3 z3 | % bar 132
 z9 | z9 | z9 | z9 | % bar 136
-z9 | z9 | z9 | z2z z2(A,, !crescendo(!C,2E, | % bar 140
+z9 | z9 | z9 | z2z z2(!p!A,, !crescendo(!C,2E, | % bar 140
 A,3- A,2)(=C, E,2A,!crescendo)! | % bar 141
 [K:C]!f!C,3- C,2)(E, G,2C | !ff!C3- C)(E,,G,, C,E,G,) | !ff!C,,6- C,,3 | % bar 144
 !ff!C,,6- C,,3 | !f!G,,9- | G,,9- | G,,9- | % bar 148
@@ -2368,7 +2370,7 @@ z9 | z9 | z9 | z9 | % bar 60
 z9 | z9 | z9 | z9 | % bar 64
 z9 | z9 | z9 | z9 | % bar 68
 z9 | z9 | z9 | z9 | % bar 72
-z9 | z9 | z3 !crescendo(![E,G,CEGc]3/z3/ [C,E,G,CEGce]3/!crescendo)!z3/ | !f![G,,D,G,B,GBdg]3/z3/ (!f!G,,3/4B,,3/4D,3/4G,3/4 B,/D/G/B/d/g/) | % bar 76
+z9 | z9 | z3 !p!!crescendo(![E,G,CEGc]3/z3/ [C,E,G,CEGce]3/!crescendo)!z3/ | !f![G,,D,G,B,GBdg]3/z3/ (!f!G,,3/4B,,3/4D,3/4G,3/4 B,/D/G/B/d/g/) | % bar 76
 !ff![G,,D,G,B,Bdgb]3/z3/ z3 z3 | z9 | z9 | z9 | % bar 80
 z9 | z9 | z9 | z9 | % bar 84
 z9 | z9 | z9 | z9 | % bar 88
@@ -3668,7 +3670,7 @@ z9 | z9 | z9 | z9 | % bar 44
 !mf![E,CG]3/z3/ z3 z3 | z9 | z9 | z9 | % bar 48
 z9 | z9 | z9 | z9 | % bar 52
 z9 | z9 | z9 | z9 | % bar 56
-z9 | z9 | z9 | [G,_B,]3/z3/ z3 z3 | % bar 60
+z9 | z9 | z9 | !p![G,_B,]3/z3/ z3 z3 | % bar 60
 [G,_B,]3/z3/ z3 z3 | [E,A,]3/z3/ z3 z3 | z9 | [F,A,]3/z3/ z3 z3 | % bar 64
 E3/z3/ z3 z3 | [G,G]3/z3/ z3 z3 | [G,G]3/z3/ z3 z3 | [G,G]3/z3/ z3 z3 | % bar 68
 [G,G]3/z3/ z3 z3 | z9 | z9 | z9 | % bar 72
@@ -3742,7 +3744,7 @@ z9 | z9 | z9 | % bar 103
 !pp!G,,z z2 z4 | (!pp![F,,C,]4 G,,4 | _A,,)z z2 z4 | z2 (!pp!E,,2 F,,2 ^F,,2 | % bar 108
 G,,2 _A,,2 !crescendo(!=A,,4!crescendo)!) | z8 | % bar 110
 [M:9/8]z9 | z9 | % bar 112
-z9 | A,,9 | [D,,D,]9- | [D,,D,]9- | % bar 116
+z9 | !p!A,,9 | [D,,D,]9- | [D,,D,]9- | % bar 116
 [D,,D,]9 | z9 | z9 | z9 | % bar 120
 z9 | z9 | z9 | z9 | % bar 124
 !p!D,/D,/^C,/C,/D,/D,/ !crescendo(!^D,/D,/E,/E,/D,/D,/ =D,/D,/C,/C,/=C,/C,/!crescendo)! | % bar 125
@@ -3912,7 +3914,7 @@ z9 | z9 | z9 | z9 | % bar 44
 !mf!C,3/z3/ z3 z3 | z9 | z9 | z9 | % bar 48
 z9 | z9 | z9 | z9 | % bar 52
 z9 | z9 | z9 | z9 | % bar 56
-z9 | z9 | z9 | C,3/z3/ z3 z3 | % bar 60
+z9 | z9 | z9 | !p!C,3/z3/ z3 z3 | % bar 60
 C,3/z3/ z3 z3 | ^C,3/z3/ z3 z3 | z9 | D,3/z3/ z3 z3 | % bar 64
 E,3/z3/ z3 z3 | G,,3/z3/ z3 z3 | G,,3/z3/ z3 z3 | G,,3/z3/ z3 z3 | % bar 68
 G,,3/z3/ z3 z3 | z9 | z9 | z9 | % bar 72
@@ -4126,7 +4128,7 @@ z9 | % bar 129
 [K:E]!f![E,,,E,,]zz z2z z2z | z9 | z9 | % bar 132
 z9 | z9 | z9 | z9 | % bar 136
 z9 | z9 | z9 | z9 | % bar 140
-!crescendo(!E,,2!crescendo)!z z2z z2z | % bar 141
+!p!!crescendo(!E,,2!crescendo)!z z2z z2z | % bar 141
 [K:C]!f!C,,2z z2z z2z | z9 | z9 | % bar 144
 z9 | z9 | z9 | z9 | % bar 148
 z9 | !p!G,,,zz z2z z2z | G,,,zz z2z z2z | G,,,zz z2z z2z | % bar 152

@@ -98,6 +98,8 @@
 %   - 155: Loge's staff begins the page without its key signature
 %   - entries without a letter, or after one long past, their levels ours: 193, 236-240 the plucked strings !p!; 231 Cl1
 %     Ob3 !p!, as those they join
+%   - the same by those around them: 25 and 33 Br Vc plucked, 57 the cellos' lower desks, 174 Vl1 !p!; 121 Vl1
+%     Vl2 !f!, before "dim."
 %
 % PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
 %   against the typed pages by machine, and the harmony of every bar, and the accidentals of parts that share a staff,
@@ -1995,7 +1997,7 @@ z6 | z6 | z6 | z6 | % bar 160
 (!p!F2 (3:2:3G^GA df | a2 d'4- | d'4) (f3/!crescendo(!d'/!crescendo)! | !diminuendo(!e'2 d'4-!diminuendo)! | % bar 164
 !p!d'2 a4- | a2 f4- | f2 !pp!d4- | d2 A2 F2 | % bar 168
 D2) z2 z2 | z6 | z6 | z6 | % bar 172
-z6 | z2 z(!crescendo(!B, ^DF!crescendo)!) | (3:2:3(!f!^GBd !diminuendo(!f2 e2!diminuendo)! | % bar 175
+z6 | z2 z(!p!!crescendo(!B, ^DF!crescendo)!) | (3:2:3(!f!^GBd !diminuendo(!f2 e2!diminuendo)! | % bar 175
 !p!d/4e/4d/4e/4d/4e/4d/4e/4 d/4e/4d/4e/4d/4e/4c/4d/4 cB | % bar 176
 c2) z2 z2 | z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
@@ -2069,7 +2071,7 @@ z4 | % bar 108
 z4 | z4 | z4 | z4 | % bar 112
 z4 | z4 | z4 | z4 | % bar 116
 z4 | z4 | z4 | z4 | % bar 120
-z!diminuendo(!!wedge!B, !wedge!D!wedge!G!diminuendo)! | !p!!wedge!B2 z2 | z!pp!!wedge!C !wedge!E!wedge!A | % bar 123
+z!f!!diminuendo(!!wedge!B, !wedge!D!wedge!G!diminuendo)! | !p!!wedge!B2 z2 | z!pp!!wedge!C !wedge!E!wedge!A | % bar 123
 (c4 | % bar 124
 ^D4 | A4 | ^B,4 | C2) z2 | % bar 128
 z2 !p!^Dz | z4 | % bar 130
@@ -2087,7 +2089,7 @@ z6 | z6 | z6 | z6 | % bar 160
 (!p!F2 (3:2:3G^GA df | a2 d'4- | d'4) (f3/!crescendo(!d'/!crescendo)! | !diminuendo(!e'2 d'4-!diminuendo)! | % bar 164
 !p!d'2 a4- | a2 f4- | f2 !pp!d4- | d2 A2 F2 | % bar 168
 D2) z2 z2 | z6 | z6 | z6 | % bar 172
-z6 | z2 z(!crescendo(!B, ^DF!crescendo)!) | (3:2:3(!f!^GBd !diminuendo(!f2 e2!diminuendo)! | % bar 175
+z6 | z2 z(!p!!crescendo(!B, ^DF!crescendo)!) | (3:2:3(!f!^GBd !diminuendo(!f2 e2!diminuendo)! | % bar 175
 !p!d/4e/4d/4e/4d/4e/4d/4e/4 d/4e/4d/4e/4d/4e/4c/4d/4 cB | % bar 176
 c2) z2 z2 | z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
@@ -2260,7 +2262,7 @@ z4 | % bar 108
 z4 | z4 | z4 | z4 | % bar 112
 z4 | z4 | z4 | z4 | % bar 116
 z4 | z4 | z4 | z4 | % bar 120
-z!diminuendo(!!wedge!G, !wedge!B,!wedge!D!diminuendo)! | !p!!wedge!G2 z2 | z4 | (!pp!A4 | % bar 124
+z!f!!diminuendo(!!wedge!G, !wedge!B,!wedge!D!diminuendo)! | !p!!wedge!G2 z2 | z4 | (!pp!A4 | % bar 124
 B,4 | F4 | G,4 | A,2) z2 | % bar 128
 z2 !p!A,z | z4 | % bar 130
 [M:4/4][K:C]{G,A,B,}!f!Cz z2 z4 | z8 | % bar 132
@@ -2998,7 +3000,7 @@ z4 | z4 | z4 | z4 | % bar 12
 z4 | z4 | z4 | z4 | % bar 16
 z4 | z4 | z4 | z4 | % bar 20
 z4 | z4 | z4 | z4 | % bar 24
-z2 z=G, | B,=F, A,^D, | [A,E]z z2 | z4 | % bar 28
+z2 z!p!=G, | B,=F, A,^D, | [A,E]z z2 | z4 | % bar 28
 z2 z^D | =GC =FB, | =Fz z2 | z2 z[=F,A,] | % bar 32
 =C2 z2 | !p!=C2 zC | Dz =G,z | [=F,A,]z z2 | % bar 36
 z4 | % bar 37
@@ -3079,7 +3081,7 @@ z4 | z4 | z4 | z4 | % bar 20
 z4 | z4 | z4 | z4 | % bar 24
 z4 | z4 | z4 | z4 | % bar 28
 z4 | z4 | z4 | z4 | % bar 32
-E,2 z2 | !p!=F,E, A,=G, | B,z =G,z | [=F,A,]z z2 | % bar 36
+!p!E,2 z2 | !p!=F,E, A,=G, | B,z =G,z | [=F,A,]z z2 | % bar 36
 z4 | % bar 37
 [M:3/4][K:Db]z6 | z6 | z6 | % bar 40
 z6 | % bar 41
@@ -3374,7 +3376,7 @@ z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | % bar 53
 [M:2/4][K:A]z4 | z4 | z4 | % bar 56
-(!crescendo(!E,/^E,/F,/^^F,/ G,/A,/^A,/B,/ | ^B,/C/D/^D/ E/^E/F/^^F/!crescendo)!) | !f!!wedge!Gz z2 | % bar 59
+(!p!!crescendo(!E,/^E,/F,/^^F,/ G,/A,/^A,/B,/ | ^B,/C/D/^D/ E/^E/F/^^F/!crescendo)!) | !f!!wedge!Gz z2 | % bar 59
 z4 | % bar 60
 z4 | z4 | z4 | !p!E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 | % bar 64
 E,z z2 | z4 | z4 | z4 | % bar 68
@@ -3457,7 +3459,7 @@ z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | % bar 53
 [M:2/4][K:A]z4 | z4 | z4 | % bar 56
-(!crescendo(!C,/D,/^D,/E,/ ^E,/F,/^^F,/G,/ | A,/^A,/B,/^B,/ C/D/^D/E/!crescendo)!) | !f!!wedge!^Ez z2 | % bar 59
+(!p!!crescendo(!C,/D,/^D,/E,/ ^E,/F,/^^F,/G,/ | A,/^A,/B,/^B,/ C/D/^D/E/!crescendo)!) | !f!!wedge!^Ez z2 | % bar 59
 z4 | % bar 60
 z4 | z4 | z4 | z4 | % bar 64
 z4 | z4 | z4 | z4 | % bar 68
@@ -4003,7 +4005,7 @@ z4 | z4 | z4 | z4 | % bar 12
 z4 | z4 | z4 | z4 | % bar 16
 z4 | z4 | z4 | z4 | % bar 20
 z4 | z4 | z4 | z4 | % bar 24
-z2 =F,E, | ^D,=D, C,^B,, | C,z z2 | z4 | % bar 28
+z2 !p!=F,E, | ^D,=D, C,^B,, | C,z z2 | z4 | % bar 28
 z2 C=C | B,^A, =A,G, | A,z z2 | z2 z[=F,A,] | % bar 32
 =G,2 z2 | !p!A,=G, =F,E, | =G,z =C,z | [=F,,=C,]z z2 | % bar 36
 z4 | % bar 37
@@ -4084,7 +4086,7 @@ z4 | z4 | z4 | z4 | % bar 20
 z4 | z4 | z4 | z4 | % bar 24
 z4 | z4 | z4 | z4 | % bar 28
 z4 | z4 | z4 | z4 | % bar 32
-=C,2 z2 | !p!=C,2 zC, | =G,,z =C,z | [=F,,=C,]z z2 | % bar 36
+!p!=C,2 z2 | !p!=C,2 zC, | =G,,z =C,z | [=F,,=C,]z z2 | % bar 36
 z4 | % bar 37
 [M:3/4][K:Db]z6 | z6 | z6 | % bar 40
 z6 | % bar 41
