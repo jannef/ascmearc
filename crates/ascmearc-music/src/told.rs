@@ -1,5 +1,5 @@
 //! What the networks are told of a breath, worked out from the piece alone: the performer its notes
-//! and how each is meant ([`TimedScore::told`]), the voice its vowels ([`TimedScore::vowels`]) and
+//! and how loud each is ([`TimedScore::told`], [`marks`]), the voice its vowels ([`TimedScore::vowels`]) and
 //! its consonants ([`TimedScore::consonants`]).
 //!
 //! The numbers are those the lessons measured on recordings, taken here from what is written, and
@@ -12,18 +12,20 @@
 use alloc::vec::Vec;
 use core::array::from_fn;
 
+use ascmearc_neural::curves::middle;
 use ascmearc_neural::{Consonant, HOP, Held, Note, RATE, VOWELS};
 
 use crate::networks::{Breath, Networks, Sung, Swell, Written};
 use crate::timed::TimedScore;
 use crate::words::Sign;
 
-/// How many numbers say how a note is meant ([`Told::manner`]).
-pub const MANNER: usize = 5;
+/// How many numbers say how loud a note is meant ([`marks`]).
+pub const MARKS: usize = 8;
 /// Seconds from which a note is long: only such a one is said to swing.
-const LONG: f64 = 1.0;
-/// dB that are 1 to a performer.
-const DB: f64 = 8.0;
+const LONG: f32 = 1.0;
+/// dB that are 1 to a performer, and the most off its breath's middle that one is told of.
+const DB: f32 = 8.0;
+const MOST: f32 = 12.0;
 /// Seconds into a note, and before its end, where its written loudness holds: between two notes it goes
 /// straight from the one's to the other's.
 const GLIDE: f64 = 0.12;
@@ -40,8 +42,9 @@ pub struct Usual {
     /// The dB of [`Written::gain`] that count as 0: a player's usual loudness, which is the
     /// dynamics' *mf*. Its lessons counted from the usual loudness of whom they had recorded.
     pub loud: f64,
-    /// dB between a long note's loudest and softest moment.
-    pub swing: f64,
+    /// dB between a long note's loudest and softest moment, for a performer who is told of it ([`marks`]):
+    /// a soloist swells more than those of a section.
+    pub swing: f32,
 }
 
 /// A written note, as a performer is told of it.
@@ -51,11 +54,8 @@ pub struct Told {
     /// begins where the voice leaves for it, the first with the first of its consonants that has a
     /// voice, and the last ends as the voice does.
     pub note: Note,
-    /// The network's own inputs, dB as eighths: its loudness where it begins, 1 for a loudness that is
-    /// known, its rise, its swing, and 1 for a long note, whose swing is known. The rise is always 0:
-    /// what a hairpin does under a note is laid on the performance ([`TimedScore::course`]), and would
-    /// swell twice.
-    pub manner: [f32; MANNER],
+    /// How loud it begins, in dB over [`Usual::loud`].
+    pub loud: f32,
     /// How much of the performer's own vibrato is left, 0 to 1 ([`Written::vibrato`]).
     pub vibrato: f32,
 }
@@ -65,13 +65,34 @@ pub struct Told {
 pub fn loud(told: &[Told]) -> f32 {
     let long = |t: &&Told| t.note.off - t.note.on;
     let mut each: Vec<&Told> = told.iter().collect();
-    each.sort_by(|a, b| a.manner[0].total_cmp(&b.manner[0]));
+    each.sort_by(|a, b| a.loud.total_cmp(&b.loud));
     let mut left = each.iter().map(long).sum::<f32>() / 2.0;
     let middle = each.iter().find(|t| {
         left -= long(t);
         left <= 0.0
     });
-    middle.map_or(0.0, |t| t.manner[0] * DB as f32)
+    middle.map_or(0.0, |t| t.loud)
+}
+
+/// What a performer whose lessons did so is told of the loudness of each note, dB as eighths: how far it
+/// begins over the middle one of its breath, for of the breath's own it hears nothing; 1 for a loudness that
+/// is known; its rise; its swing ([`Usual::swing`]), and 1 for a long note, whose swing is known; and the
+/// first of the note before, the next, and the one after that, or its own where there is none. The rise is
+/// always 0: what a hairpin does under a note is laid on the performance ([`TimedScore::course`]), and would
+/// swell twice.
+pub fn marks(told: &[Told], swing: f32) -> Vec<[f32; MARKS]> {
+    let middle = middle(told.iter().map(|t| t.loud).collect());
+    let over = |t: &Told| (t.loud - middle).clamp(-MOST, MOST) / DB;
+    let one = |(k, t): (usize, &Told)| {
+        let near = |by: isize| {
+            let near = k.checked_add_signed(by).and_then(|k| told.get(k));
+            over(near.unwrap_or(t))
+        };
+        let long = f32::from(u8::from(t.note.off - t.note.on >= LONG));
+        let swing = long * swing / DB;
+        [over(t), 1.0, 0.0, swing, long, near(-1), near(1), near(2)]
+    };
+    told.iter().enumerate().map(one).collect()
 }
 
 /// `sign` as the voice of a network takes it, its noise set beside a vowel of `beside` dB.
@@ -113,13 +134,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     /// own.
     pub fn told(&self, networks: &Networks, breath: &Breath, usual: Usual) -> Vec<Told> {
         let written: Vec<Written> = self.written(breath).collect();
-        let manner = |note: &Written, seconds: f64| {
-            let long = seconds >= LONG;
-            let swing = if long { usual.swing } else { 0.0 };
-            let known = f64::from(u8::from(long));
-            let loud = note.gain - usual.loud;
-            [loud / DB, 1.0, 0.0, swing / DB, known].map(|x| x as f32)
-        };
         let times = self.times(networks, breath, &written);
         (written.iter().zip(times))
             .map(|(note, [on, off])| Told {
@@ -128,7 +142,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                     off: off as f32,
                     key: note.key as f32,
                 },
-                manner: manner(note, off - on),
+                loud: (note.gain - usual.loud) as f32,
                 vibrato: note.vibrato as f32,
             })
             .collect()

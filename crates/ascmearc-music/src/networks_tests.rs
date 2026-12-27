@@ -13,7 +13,7 @@ use crate::playback::{Playback, Refusal};
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
-use crate::told::{self, Usual};
+use crate::told::{self, Told, Usual};
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
@@ -364,40 +364,57 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
     );
 }
 
-/// A performer is told each note's times and its loudness over the usual, where it begins: not what a
-/// hairpin does under it.
+/// A performer is told each note's times and its loudness, where it begins: not what a hairpin does
+/// under it.
 #[test]
 fn a_performer_is_told_its_notes() {
     let of = |abc: &str, loud: f64| {
         let timed = timed(abc, WORDS, &Playback::default().network("1", "x"));
         let breath = timed.breath(0).expect("one");
         let networks = timed.networks().expect("they read");
-        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain).collect();
-        (
-            timed.told(&networks, &breath, Usual { loud, swing: 2.0 }),
-            gains,
-        )
+        let gains: Vec<_> = timed.written(&breath).map(|n| n.gain as f32).collect();
+        let usual = Usual { loud, swing: 0.0 };
+        (timed.told(&networks, &breath, usual), gains)
     };
     let (told, gains) = of("z C/ !f!E|\nw: ma a", -4.0);
     let times: Vec<_> = told.iter().map(|t| (t.note.on, t.note.key)).collect();
     // From the m in front of the first beat, and from where the second vowel is glided to.
     assert_eq!(times, [(0.0, 60.0), (0.52, 64.0)]);
     assert_eq!(told[0].note.off, told[1].note.on);
-    let first = ((gains[0] + 4.0) / 8.0) as f32;
-    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.0, 0.0]);
-    let (told, gains) = of("C2 z2|\nw: a", 0.0);
-    assert_eq!(
-        told[0].manner,
-        [(gains[0] / 8.0) as f32, 1.0, 0.0, 0.25, 1.0]
-    );
+    assert_eq!(told[0].loud, gains[0] + 4.0);
     let (told, gains) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", 0.0);
-    let first = (gains[0] / 8.0) as f32;
-    assert_eq!(told[0].manner, [first, 1.0, 0.0, 0.25, 1.0]);
+    assert_eq!(told[0].loud, gains[0]);
     // A hairpin that begins with the next note is not this one's.
     let (told, gains) = of("!p!C/4 !f!!>(!E4!>)! z|\nw: a a", 0.0);
-    assert_eq!(told[0].manner[0], (gains[0] / 8.0) as f32);
+    assert_eq!(told[0].loud, gains[0]);
     // Half of the breath's time is written as loud as that or louder.
-    assert_eq!(told::loud(&told), 8.0 * told[1].manner[0]);
+    assert_eq!(told::loud(&told), told[1].loud);
+}
+
+/// Each note's loudness is over the breath's middle one and no more than 12 dB off, its neighbours' with
+/// it, and only a note of a second and more swings.
+#[test]
+fn a_performer_is_told_of_the_marks() {
+    let told = |(off, loud): (f32, f32)| Told {
+        note: ascmearc_neural::Note {
+            on: 0.0,
+            off,
+            key: 60.0,
+        },
+        loud,
+        vibrato: 1.0,
+    };
+    let all = [(0.5, -8.0), (1.0, -4.0), (0.99, 0.0), (2.0, 20.0)].map(told);
+    // Between -4 and 0 dB.
+    let (a, b, c, d) = (-0.75, -0.25, 0.25, 1.5);
+    let wanted = [
+        [a, 1.0, 0.0, 0.0, 0.0, a, b, c],
+        [b, 1.0, 0.0, 0.625, 1.0, a, c, d],
+        [c, 1.0, 0.0, 0.0, 0.0, b, d, c],
+        [d, 1.0, 0.0, 0.625, 1.0, c, d, d],
+    ];
+    assert_eq!(told::marks(&all, 5.0), wanted);
+    assert!(told::marks(&[], 5.0).is_empty());
 }
 
 /// The course holds each note's loudness but for 0.12 s at its ends, where it goes to the next one's,

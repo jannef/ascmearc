@@ -40,7 +40,7 @@ use crate::resample::Resampler;
 use crate::section::{Copy, Heard, Player, Section, TAIL, seed};
 use crate::sing::{AFTER, Artist, Line};
 use crate::timed::TimedScore;
-use crate::told::{Told, loud};
+use crate::told::{MARKS, loud, marks};
 
 /// The artists of a program, by the names that its pieces have for them ([`Networks::names`]). Under one
 /// name there may be several, for a voice of more than one player: the players take them in turn.
@@ -611,15 +611,14 @@ fn line<B: AsRef<[u8]>>(
 ) -> Line {
     let told = timed.told(networks, breath, artist.zero);
     let width = artist.performer.shape().manner;
-    let manner = |told: &Told| {
-        let all = artist.manner.iter().chain(&told.manner).copied();
-        all.take(width).collect::<Vec<_>>()
-    };
+    let manner = |marks: [f32; MARKS]| artist.manner.iter().copied().chain(marks).take(width);
     let end = breath.length as f64 / f64::from(timed.rate());
     // Up to so long after its end.
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
     Line {
-        manner: told.iter().flat_map(manner).collect(),
+        manner: (marks(&told, artist.zero.swing).into_iter())
+            .flat_map(manner)
+            .collect(),
         vibrato: told.iter().map(|told| told.vibrato).collect(),
         notes: told.iter().map(|told| told.note).collect(),
         loud: loud(&told),

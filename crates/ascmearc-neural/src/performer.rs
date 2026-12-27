@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use core::array::from_fn;
 
 use crate::chance::Chance;
-use crate::curves::{exp, sin_cos, smooth, tanh};
+use crate::curves::{exp, middle, sin_cos, smooth, tanh};
 use crate::network::{gated, matrix};
 
 /// Draws at most: so many have a chance of their own.
@@ -47,6 +47,14 @@ const BELL: usize = 9;
 /// widens again: how it begins and how it is left stay as they are.
 const OWN: usize = 3;
 const NARROWS: [f32; 2] = [6.0, 5.0];
+
+/// Where the lessons of a performer who was told how loud each note is laid every note: dB of its upper
+/// quarter. Then how far one may lie off, and how far a long one's slow course may go, at no cost; and
+/// the dB beyond that cost as much as a semitone.
+const LAID: f32 = 3.0;
+const FREE: f32 = 1.5;
+const GOES: f32 = 10.0;
+const WORTH: f32 = 4.0;
 
 type Lanes = [f32; LANES];
 
@@ -206,6 +214,10 @@ pub struct Asked<'a> {
     /// Before the first note it is meant as the first, and in a gap and after the end as the last that
     /// began.
     pub manner: &'a [f32],
+    /// Whether `manner` says how loud each note is, as it does to one whose lessons did. The phrase is then
+    /// left as loud as it is drawn, `loud` and `course` on top, and a draw whose notes are not as loud as
+    /// they were told is less true. Else its middle is brought to `loud`.
+    pub marked: bool,
     /// How much is left on each note of the vibrato that the singer has by nature, with its ripple of
     /// loudness and brightness, 0 to 1; with none, all of it. Those who sing together sing with less.
     pub vibrato: &'a [f32],
@@ -242,6 +254,7 @@ pub struct Phrase {
     notes: Vec<Note>,
     vibrato: Vec<f32>,
     score: Score,
+    marked: bool,
     loud: f32,
     course: Vec<[f32; 2]>,
     brighter: f32,
@@ -347,6 +360,7 @@ impl Performer {
             vibrato: vibrato.to_vec(),
             hand: Hand::new(self.shape, &score, seed),
             score,
+            marked: asked.marked,
             loud: asked.loud,
             course: asked.course.to_vec(),
             brighter: asked.brighter,
@@ -390,7 +404,11 @@ impl Phrase {
     #[must_use]
     pub fn sung(&self) -> Option<Vec<Moment>> {
         let (mut best, _) = self.best.clone()?;
-        at_loudness(&self.notes, &mut best, self.loud, self.brighter);
+        if self.marked {
+            follow(&[[0.0, self.loud]], &mut best, self.brighter);
+        } else {
+            at_loudness(&self.notes, &mut best, self.loud, self.brighter);
+        }
         for (note, share) in self.notes.iter().zip(&self.vibrato) {
             narrow(note, &mut best, *share);
         }
@@ -409,7 +427,10 @@ impl Phrase {
         let seed = self.seed.wrapping_add(self.drawn as u64);
         let next = Hand::new(self.shape, &self.score, seed);
         for draw in core::mem::replace(&mut self.hand, next).draws {
-            let off = astray(&self.notes, &draw, self.stray);
+            let mut off = astray(&self.notes, &draw, self.stray);
+            if self.marked {
+                off += unlike(&self.notes, &draw);
+            }
             if self.best.as_ref().is_none_or(|(_, least)| off < *least) {
                 self.best = Some((draw, off));
             }
@@ -628,6 +649,59 @@ fn astray(notes: &[Note], draw: &[Moment], stray: f32) -> f32 {
     notes.iter().fold(0.0, |sum, note| sum + far(note))
 }
 
+/// How far the notes' loudness lies off what a performer was told, summed over them, as semitones; without
+/// end where one is no number.
+fn unlike(notes: &[Note], draw: &[Moment]) -> f32 {
+    let step = |t: f32| ((t * 100.0 / STEP as f32).max(0.0) as usize).min(draw.len());
+    let far = |note: &Note| {
+        let from = step(note.on);
+        let to = step(note.off).max(from + 2).min(draw.len());
+        let level: Vec<f32> = draw[from..to].iter().map(|x| x.level).collect();
+        let far = (loudness(&level) - LAID).abs() - FREE;
+        let far = far.max(0.0) + (course_of(&level) - GOES).max(0.0);
+        if far.is_nan() { f32::INFINITY } else { far }
+    };
+    notes.iter().map(far).sum::<f32>() / WORTH
+}
+
+/// How loud a note is, `level` its steps: the upper quarter of its tenths of a second, a brief one's
+/// loudest.
+fn loudness(level: &[f32]) -> f32 {
+    let power = |x: &f32| exp(x * (core::f32::consts::LN_10 / 10.0));
+    let tenth = level.windows(level.len().clamp(1, 5));
+    let mut tenths: Vec<f32> = tenth
+        .map(|x| 10.0 * libm::log10f(x.iter().map(power).sum::<f32>() / x.len() as f32))
+        .collect();
+    tenths.sort_by(f32::total_cmp);
+    let Some(last) = tenths.len().checked_sub(1) else {
+        return LAID;
+    };
+    let share = if level.len() > 15 { 0.75 } else { 1.0 };
+    let at = share * last as f32;
+    let (low, high) = (tenths[at as usize], tenths[(at as usize + 1).min(last)]);
+    low + (high - low) * (at - at as usize as f32)
+}
+
+/// dB between the loudest and the softest place of a long note's slow course; 0 of one under a second.
+fn course_of(level: &[f32]) -> f32 {
+    const WIDE: usize = 21;
+    if level.len() < 50 {
+        return 0.0;
+    }
+    let slow = |x: &[f32]| -> f32 {
+        let weigh = |(k, x): (usize, &f32)| {
+            let (_, cos) = sin_cos((k + 1) as f32 / (WIDE + 1) as f32);
+            x * (1.0 - cos) / (WIDE + 1) as f32
+        };
+        x.iter().enumerate().map(weigh).sum()
+    };
+    let inner = level[5..level.len() - 5].windows(WIDE).map(slow);
+    let (low, high) = inner.fold((f32::INFINITY, -f32::INFINITY), |(low, high), x| {
+        (low.min(x), high.max(x))
+    });
+    high - low
+}
+
 /// How many semitones the middle of a note lies off its key, `time` telling when each moment is.
 /// `None` where it was not sung.
 fn off(note: &Note, sung: &[Moment], time: fn(usize) -> f32) -> Option<f32> {
@@ -643,16 +717,6 @@ fn among(sung: &[Moment], time: fn(usize) -> f32, a: f32, b: f32) -> &[Moment] {
         return &[];
     };
     &sung[a..from(b).unwrap_or(sung.len()).max(a + 1)]
-}
-
-/// The one in the middle, or the mean of the two that are; 0 of none.
-fn middle(mut x: Vec<f32>) -> f32 {
-    x.sort_by(f32::total_cmp);
-    match x.len() {
-        0 => 0.0,
-        n if n % 2 == 1 => x[n / 2],
-        n => 0.5 * (x[n / 2 - 1] + x[n / 2]),
-    }
 }
 
 /// Brings a phrase's middle loudness to `loud`, and its brightness to a singer's there. Its shape
@@ -771,6 +835,7 @@ mod tests {
     const STEPS: usize = 75;
     const ASKED: Asked<'_> = Asked {
         manner: &[1.0, 0.0, 1.0, 0.0, 1.0, 0.0],
+        marked: false,
         vibrato: &[],
         course: &[],
         place: &[0.5, -0.25, 0.75],
@@ -909,6 +974,47 @@ mod tests {
         }
     }
 
+    /// The lessons' own numbers for a brief note, one of half a second, and a long one.
+    #[test]
+    fn a_note_is_as_loud_as_its_upper_quarter() {
+        let level = |t: usize| (if t % 7 == 3 { 6.0 } else { 2.0 }) - 0.09 * t as f32;
+        let level: Vec<f32> = (0..120).map(level).collect();
+        let measured = [
+            (0..8, 2.948077, 0.0),
+            (8..30, 1.670758, 0.0),
+            (30..118, -1.961272, 5.131246),
+        ];
+        for (steps, loud, goes) in measured {
+            let note = &level[steps];
+            assert!((loudness(note) - loud).abs() < 1e-4, "{}", loudness(note));
+            assert!((course_of(note) - goes).abs() < 1e-4, "{}", course_of(note));
+        }
+    }
+
+    /// One that was told how loud each note is chooses by that too, and stays as loud as it is drawn.
+    #[test]
+    fn a_marked_phrase_stays_as_it_is_drawn() {
+        let all = draws(&NOTES, 6);
+        let off = |draw: &Vec<Moment>| astray(&NOTES, draw, ASKED.stray) + unlike(&NOTES, draw);
+        let truest = all.iter().min_by(|a, b| off(a).total_cmp(&off(b)));
+        let truest = truest.expect("there are some");
+        let pitch = distances(&NOTES, 6);
+        let least = pitch.iter().copied().fold(f32::INFINITY, f32::min);
+        assert!(astray(&NOTES, truest, ASKED.stray) > least, "no test");
+        let marked = Asked {
+            marked: true,
+            ..ASKED
+        };
+        let mut truest = truest.clone();
+        for moment in truest.iter_mut() {
+            if moment.level > Performer::SILENT {
+                moment.level += ASKED.loud;
+            }
+            moment.bright += ASKED.brighter * ASKED.loud;
+        }
+        assert!(sing(&NOTES, &marked, 6, usize::MAX) == hundredths(&truest));
+    }
+
     #[test]
     fn it_is_as_loud_and_as_bright_as_asked() {
         let mut draw = draws(&NOTES, 18).swap_remove(14);
@@ -955,14 +1061,14 @@ mod tests {
         let plain: Vec<Moment> = (0..223).map(step).collect();
         let mut sung = plain.clone();
         follow(&course, &mut sung, 0.85);
-        let lab = [
+        let measured = [
             (0, -3.0),
             (29, -2.89831),
             (30, -2.69492),
             (100, 4.0),
             (222, -2.5),
         ];
-        for (s, db) in lab {
+        for (s, db) in measured {
             assert!(
                 (sung[s].level + 4.0 - db).abs() < 1e-4,
                 "{s}: {:?}",

@@ -53,8 +53,9 @@ pub(crate) fn artist(words: bool) -> Artist {
         breath: -1.0,
         low: [[[46.0, -9.0], [54.0, 0.0]], [[45.0, 0.5], [52.0, 1.0]]],
         mouth: words.then(mouth),
-        manner: Vec::new(),
+        manner: vec![0.0; 2],
         zero: Usual::default(),
+        higher: 0.0,
         gain: 0.0,
         apart: 0.0,
     }
@@ -115,6 +116,21 @@ fn heard(artist: &Artist, line: &Line, performance: &Performance) -> Vec<f32> {
     let (mut studio, mut sound) = (Studio::new(artist), Vec::new());
     while take.go_on(artist, &mut studio, &mut sound) {}
     sound
+}
+
+/// A performer that hears a low instrument as a high one performs the same, and answers in its own keys.
+#[test]
+fn a_low_instrument_is_performed_as_a_high_one() {
+    let (mut low, mut notes) = (artist(true), line());
+    let high = rehearsed(&low, &notes, 4);
+    low.higher = 12.0;
+    notes.notes.iter_mut().for_each(|note| note.key -= 12.0);
+    let low = rehearsed(&low, &notes, 4);
+    assert_eq!(low.moments.len(), high.moments.len());
+    for (low, high) in low.moments.iter().zip(&high.moments) {
+        assert_eq!(low.key, high.key - 12.0);
+        assert_eq!((low.level, low.bright), (high.level, high.bright));
+    }
 }
 
 /// The first notes' beginning is where the performer's lessons had it, and the last has its tail.
