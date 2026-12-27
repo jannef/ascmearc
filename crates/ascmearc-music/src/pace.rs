@@ -35,11 +35,13 @@ pub(crate) struct Pace {
 }
 
 impl Pace {
-    pub(crate) fn new(rate: u32, most: u16) -> Self {
+    /// It begins with no more than `last` players, but one at least: so many the machine kept up with.
+    pub(crate) fn new(rate: u32, most: u16, last: u16) -> Self {
+        let halved = (0..16).find(|by| most >> by <= last.max(1));
         Self {
             rate: rate.into(),
             most,
-            halved: 0,
+            halved: halved.unwrap_or(0),
             grace: BEGINNING * i64::from(rate),
             least: None,
             well: 0,
@@ -109,7 +111,7 @@ mod tests {
     }
 
     fn pace() -> Pace {
-        Pace::new(RATE as u32, 6)
+        Pace::new(RATE as u32, 6, u16::MAX)
     }
 
     /// A beginning has little ahead and is no trouble; one that never gets over it is.
@@ -135,6 +137,13 @@ mod tests {
         assert_eq!(players(&mut pace(), [30, 9, 3, 2, 2]), [6, 3, 1, 1, 1]);
         // And a beginning that loses what it had.
         assert_eq!(players(&mut pace(), [11, 8, 6, 4, 3]), [6, 6, 6, 3, 3]);
+    }
+
+    #[test]
+    fn it_begins_where_the_last_one_ended() {
+        let begins = |most, last| Pace::new(RATE as u32, most, last).players();
+        assert_eq!([6, 3, 2, 1, 0].map(|last| begins(6, last)), [6, 3, 1, 1, 1]);
+        assert_eq!([begins(2, 3), begins(1, 0)], [2, 1]);
     }
 
     /// They come back after a good while, once.
