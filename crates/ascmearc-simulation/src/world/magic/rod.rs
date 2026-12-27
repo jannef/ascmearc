@@ -1,6 +1,5 @@
-//! Using a rod (the magic design §9): a rod in the missile weapon
-//! slot is used as a missile weapon is (`t`, `fire:X,Y`), as a wand is, and does the effect it
-//! holds (`data/rod_effects/`, [`crate::content::RodEffect`]):
+//! What a rod does (the magic design §9), whoever uses it, as a wand is used (`zap.rs`): the effect
+//! it holds (`data/rod_effects/`, [`crate::content::RodEffect`]):
 //!
 //! - **Mana**: each use costs the user the rod's `mana`, cut by Channeler
 //!   (`MagicMods::rod_cost`, [`Actor::rod_base`]) and then spent through
@@ -36,7 +35,7 @@ use crate::msg;
 use crate::talent::ManaPrice;
 use crate::world::combat::fight;
 use crate::world::health::fear::{Fear, Fright};
-use crate::world::{Actor, ActorId, Spent, World};
+use crate::world::{Actor, ActorId, World};
 
 impl Actor {
     /// Where in its inventory the rod it has ready is: the first stack in a `ready` slot (the
@@ -76,53 +75,41 @@ impl Actor {
 }
 
 impl World {
-    /// The player uses the rod in inventory stack `item` at cell `at` (module docs).
-    pub(in crate::world) fn use_rod(
-        &mut self,
-        item: usize,
-        at: Pos,
-        events: &mut Vec<Event>,
-    ) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some(stack) = self.state.player().inventory.get(item) else {
-            return self.refuse(msg::magic::CARRY_NO_SUCH_THING);
-        };
-        let Some(rod) = content.object(stack.object).rod else {
-            return Spent::Nothing;
-        };
-        if let Some(dead) = self.dead_in_hand(item) {
-            return self.refuse(dead);
-        }
-        if !self.can_loose_here() {
-            return Spent::Nothing;
-        }
-        let here = self.player_pos();
-        if at == here {
-            return self.refuse(msg::magic::CANNOT_ZAP_YOURSELF);
+    /// Whether the player may use `rod` at cell `at`, or what they are told of why not (module
+    /// docs).
+    pub(super) fn may_use_rod(&self, rod: &Rod, at: Pos) -> Result<(), Msg> {
+        let (content, me) = (&self.content, self.state.player());
+        if at == me.pos {
+            return Err(msg::magic::CANNOT_ZAP_YOURSELF.into());
         }
         let effect = content.rod_effect(rod.effect.id());
-        let reach = self.state.player().rod_reach(effect);
-        if effect.shape == RodShape::Burst
-            && !self.within_reach(at, reach, crate::msg::combat::AIM_ZAP)
-        {
-            return Spent::Nothing;
+        if effect.shape == RodShape::Burst {
+            self.may_reach(me.pos, at, me.rod_reach(effect), msg::combat::AIM_ZAP)?;
         }
-        let me = self.state.player();
-        if let Some(status) = me.effects.blocking(&content, ActionKind::Cast) {
+        if let Some(status) = me.effects.blocking(content, ActionKind::Cast) {
             let name = content.status_phrase(status);
-            return self.refuse(Msg::new(msg::magic::CANNOT_USE_ROD_WHILE).role("status", name));
+            return Err(Msg::new(msg::magic::CANNOT_USE_ROD_WHILE).role("status", name));
         }
-        let base = me.rod_base(&content, &rod);
-        if !self.spend_mana(player, base) {
-            return self.refuse(msg::magic::NO_MANA_FOR_ROD);
+        match me.mana < me.rod_cost(content, rod) {
+            true => Err(msg::magic::NO_MANA_FOR_ROD.into()),
+            false => Ok(()),
         }
-        if let Some(used) = self.state.player().inventory.get(item).cloned() {
-            self.learn_by_use(player, &used, msg::magic::ZAP);
-        }
+    }
+
+    /// What the rod's `effect` does as actor `by` uses it at cell `at`, its mana paid.
+    pub(super) fn rod_works(
+        &mut self,
+        by: ActorId,
+        effect: &RodEffect,
+        at: Pos,
+        events: &mut Vec<Event>,
+    ) {
+        let me = &self.state.actors[&by];
+        let way = (me.pos, at, me.rod_reach(effect));
         match effect.does {
-            RodDoes::Dig { power } => self.rod_dig(effect, (here, at, reach), power, events),
-            RodDoes::Teleport => self.rod_teleport(effect, (here, at, reach), events),
+            // No creature digs: digging is `player_only`.
+            RodDoes::Dig { power } => self.rod_dig(effect, way, power, events),
+            RodDoes::Teleport => self.rod_teleport(by, effect, way, events),
             RodDoes::Status {
                 status,
                 severity,
@@ -130,12 +117,12 @@ impl World {
                 difficulty,
             } => {
                 let limit = up_to_level.map(i32::from);
-                let center = self.burst_center(here, at, reach);
+                let center = self.burst_center(way.0, at, way.2);
                 let fear = self.fear_of("rod", (status, severity), difficulty, false);
-                self.rod_status(effect, center, (status, severity, fear), limit, events);
+                let laid = (status, severity, fear);
+                self.rod_status((by, center), effect, laid, limit, events);
             }
         }
-        Spent::Turn(self.price_of(player, ActionKind::Cast))
     }
 
     /// A digging effect's line from `from` toward `at`, `reach` cells: every wall on it that
@@ -180,6 +167,7 @@ impl World {
     /// first creature on it is moved to a free cell of the level.
     fn rod_teleport(
         &mut self,
+        by: ActorId,
         effect: &RodEffect,
         (from, at, reach): (Pos, Pos, i32),
         events: &mut Vec<Event>,
@@ -189,37 +177,42 @@ impl World {
         let level = self.state.current_level.clone();
         let hit = (path.iter()).find_map(|&p| self.state.actor_at(&level, p).map(|a| a.id));
         let Some(target) = hit else {
-            self.say(msg::magic::BOLT_STRIKES_NOTHING);
+            if by == self.state.player {
+                self.say(msg::magic::BOLT_STRIKES_NOTHING);
+            }
             return;
         };
         let who = self.seen_phrase(&self.state.actors[&target]);
         // An anchored one's failure is said and it stays (`teleport.rs`).
         let moved = self.teleport_away(target, events);
-        // An attack, as a blow is (`provoke.rs`).
-        self.provoke(target);
-        if let Some(who) = who.filter(|_| moved) {
+        if by == self.state.player {
+            // An attack, as a blow is (`provoke.rs`).
+            self.provoke(target);
+        }
+        if target == self.state.player && moved {
+            self.say(msg::health::BLINK_ELSEWHERE);
+        } else if let Some(who) = who.filter(|_| moved) {
             self.say(Msg::new(msg::magic::VANISHES).role("who", who));
         }
     }
 
-    /// A status effect's burst at `center`: everyone in it but the user suffers `status` at
+    /// A status effect's burst of `by`'s at `center`: everyone in it but `by` suffers `status` at
     /// `severity`; with a `limit`, a creature of a higher level shrugs it off.
     fn rod_status(
         &mut self,
+        (by, center): (ActorId, Pos),
         effect: &RodEffect,
-        center: Pos,
         (status, severity, fear): (crate::content::StatusId, u16, Option<Fear>),
         limit: Option<i32>,
         events: &mut Vec<Event>,
     ) {
         self.sound_at(effect.noise, center);
-        let player = self.state.player;
         let level = self.state.current();
         let opaque = |p: Pos| p != center && level.is_opaque(&self.content, p);
         let cells = burst_cells(center, i32::from(effect.radius), opaque);
         let near = self.state.in_focus(&self.state.current_level);
         let caught: Vec<ActorId> = (self.state.actors.of(&near))
-            .filter(|a| a.id != player && cells.contains(&a.pos))
+            .filter(|a| a.id != by && cells.contains(&a.pos))
             .map(|a| a.id)
             .collect();
         let content = self.content.clone();
@@ -236,8 +229,9 @@ impl World {
                 continue;
             }
             // Fear (terror) by the fear rule (`fear.rs`).
-            let fright = self.lay_status(Some(player), id, (status, severity), fear, events);
-            let Some(who) = who else {
+            let fright = self.lay_status(Some(by), id, (status, severity), fear, events);
+            // The player's own is said by the status's words.
+            let Some(who) = who.filter(|_| id != self.state.player) else {
                 continue;
             };
             match fright {

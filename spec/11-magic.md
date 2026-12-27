@@ -144,6 +144,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - A wand holds a spell and charges, sits in the missile weapon slot, and casts through the one cast path at its own rung, drawn once as it is made; never the user's stats.
 - Wands are **never recharged** (the owner). There is no Use magic device skill and there are no magic staffs.
 - Unknown wand types show a label; charges show once the wand itself is identified.
+- A creature that carries a wand or a rod zaps it by the same rules, for a charge or its own mana, and one the player sees names the thing. It need not ready it first.
 - A rod holds an effect no spell has, costs mana per use, and never runs out. Its reach grows with Willpower; nothing of the user's level is read.
 
 ## Potions and flasks

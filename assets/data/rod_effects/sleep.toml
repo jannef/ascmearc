@@ -12,3 +12,4 @@ radius = 1
 kind = "status"
 status = "asleep"
 up_to_level = 20
+tags = ["hinder", "area", "magic"]
