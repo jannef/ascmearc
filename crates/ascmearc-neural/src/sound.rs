@@ -9,6 +9,7 @@ use alloc::vec::Vec;
 use core::array::from_fn;
 use core::f32::consts::{LN_10, TAU};
 use core::f64::consts;
+use core::ops::Range;
 
 use crate::chance::Chance;
 use crate::colour::{SLOW, Tint};
@@ -34,6 +35,9 @@ const PULSE: usize = 2;
 const PUFF: usize = 4;
 /// Numbers in a frame of the network's answer, in this order.
 pub(crate) const OUTPUTS: usize = KNOTS + NOISE + OWN + PULSE + PUFF;
+
+/// The parts of an answer that the partials' filter is drawn from.
+pub(crate) const TONE: [Range<usize>; 2] = [0..KNOTS, KNOTS + NOISE..OUTPUTS - PUFF];
 
 /// What the lessons count loudness from: 10 log₁₀ 384 dB.
 pub(crate) const ZERO: f32 = 25.843_312;

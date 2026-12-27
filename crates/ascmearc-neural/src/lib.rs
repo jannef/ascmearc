@@ -49,6 +49,7 @@ extern crate alloc;
 
 mod bend;
 mod breath;
+mod calm;
 mod chance;
 mod colour;
 pub mod curves;

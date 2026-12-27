@@ -340,7 +340,10 @@ impl Take {
             limiter: Limiter::new(artist.usual[0][0], MOST[0], MOST[1])?,
             voice: posing.is_none().then(voice),
             raw: Vec::new(),
-            late: [Voice::late(&artist.voice), words + Limiter::LATE],
+            late: [
+                Voice::late(&artist.voice, &artist.singer),
+                words + Limiter::LATE,
+            ],
             left: wishes.len() * HOP,
             wishes,
             posing,
@@ -370,7 +373,7 @@ impl Take {
         self.wishes.drain(..gone);
         self.first += (gone * HOP) as f32 / SECOND;
         self.voice = Some(Voice::new(&artist.voice, self.wishes.len(), self.seed));
-        self.late = [Voice::late(&artist.voice), Limiter::LATE];
+        self.late = [Voice::late(&artist.voice, &artist.singer), Limiter::LATE];
         self.left = self.wishes.len() * HOP;
         self.limiter = limiter;
         self.raw.clear();

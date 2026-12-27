@@ -5,6 +5,7 @@ use alloc::collections::VecDeque;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::calm::{Bells, Calm};
 use crate::chance::Chance;
 use crate::colour::{Colour, Tint};
 use crate::curves::exp;
@@ -97,6 +98,8 @@ pub struct Singer {
     place: Vec<f32>,
     /// See [`Singer::slowed`]; one 1 where nothing is slowed.
     bell: Vec<f32>,
+    /// See [`Singer::calmed`].
+    calm: Option<Bells>,
 }
 
 impl Singer {
@@ -110,7 +113,15 @@ impl Singer {
             rest,
             place: place.to_vec(),
             bell: vec![1.0],
+            calm: None,
         }
+    }
+
+    /// With held notes made calm, for a network whose tone shakes in them (`calm.rs`).
+    #[must_use]
+    pub fn calmed(mut self) -> Self {
+        self.calm = Some(Bells::new());
+        self
     }
 
     /// With the chance that moves no faster than so many hertz, for a network that was taught so: each of its
@@ -233,7 +244,7 @@ impl Desk {
 ///     breath: 0.0,
 /// };
 /// let mut sound = [0.0; 8 * HOP];
-/// for _ in 0..(song * HOP + Voice::late(&network)).div_ceil(sound.len()) {
+/// for _ in 0..(song * HOP + Voice::late(&network, &singer)).div_ceil(sound.len()) {
 ///     voice.sing(&network, &singer, &[wish; 8], &mut sound, &mut desk);
 /// }
 /// ```
@@ -248,6 +259,7 @@ pub struct Voice {
     life: Life,
     /// The wishes that the network has not answered yet.
     waiting: VecDeque<Wish>,
+    calm: Calm,
     sound: Sound,
 }
 
@@ -266,14 +278,16 @@ impl Voice {
                 drawn: VecDeque::new(),
             },
             waiting: VecDeque::with_capacity(network.ahead() + MOST_FRAMES),
+            calm: Calm::default(),
             sound: Sound::new(Chance(seed)),
         }
     }
 
     /// How many samples come before the middle of the song's first frame.
     #[must_use]
-    pub fn late(network: &Network) -> usize {
-        (network.ahead() + LATE) * HOP + SPAN / 2
+    pub fn late(network: &Network, singer: &Singer) -> usize {
+        let calm = singer.calm.as_ref().map_or(0, |_| Calm::LATE);
+        (network.ahead() + calm + LATE) * HOP + SPAN / 2
     }
 
     /// The same with its vowels moved, a colour for each of the song's frames from the first.
@@ -325,8 +339,11 @@ impl Voice {
             self.waiting.push_back(self.last);
             singer.controls(&self.last, &mut self.life, controls);
         }
-        self.hearing
-            .step(network, self.song, controls, answers, &mut desk.room);
+        // A calm voice's last sound comes later still, and needs no answer of its own.
+        if singer.calm.is_none() || self.next < self.song + network.ahead() {
+            self.hearing
+                .step(network, self.song, controls, answers, &mut desk.room);
+        }
         let frames = answers.as_chunks().0.iter().zip(sound.as_chunks_mut().0);
         for (answer, sound) in frames {
             self.next += 1;
@@ -339,8 +356,16 @@ impl Voice {
                     breath: wish.breath,
                     answer: *answer,
                 };
-                self.sound
-                    .push(&singer.mouth, frame, sound, &mut desk.bench);
+                let frame = match &singer.calm {
+                    Some(bells) => self.calm.pass(bells, self.song, frame),
+                    None => Some(frame),
+                };
+                match frame {
+                    Some(frame) => {
+                        (self.sound).push(&singer.mouth, frame, sound, &mut desk.bench);
+                    }
+                    None => sound.fill(0.0),
+                }
             }
         }
     }
@@ -385,7 +410,7 @@ mod tests {
         if !colours.is_empty() {
             voice = voice.coloured(colours);
         }
-        let late = Voice::late(&network);
+        let late = Voice::late(&network, &singer);
         let wishes: Vec<Wish> = (0..SONG + late.div_ceil(HOP)).map(wish).collect();
         let mut all = Vec::new();
         for wishes in wishes.chunks(frames) {
@@ -629,5 +654,37 @@ mod tests {
                 "{frames} frames at once: {hash:#x}"
             );
         }
+    }
+
+    /// Calm or not, a song begins and ends where it did, in the same bits whatever is asked at once.
+    #[test]
+    fn a_calm_voice_keeps_its_place() {
+        let singer = Singer::new(1.0, [0.0; REST], &[0.5, -0.5]);
+        let sizes = singer.sizes(20, 3);
+        let mut weights = made_up(sizes.weights(), 1);
+        weights.iter_mut().for_each(|w| *w *= 0.3);
+        let network = Network::new(sizes, &weights).unwrap();
+        let sing = |singer: &Singer, frames: usize| {
+            let late = Voice::late(&network, singer);
+            let (mut voice, mut desk) = (Voice::new(&network, SONG, 7), Desk::new(&network));
+            let mut all = Vec::new();
+            while all.len() < late + SONG * HOP {
+                let mut sound = vec![0.0; frames * HOP];
+                voice.sing(&network, singer, &vec![WISH; frames], &mut sound, &mut desk);
+                all.extend(sound);
+            }
+            all[late..late + SONG * HOP].to_vec()
+        };
+        let calm = singer.clone().calmed();
+        let (plain, one) = (sing(&singer, 8), sing(&calm, 1));
+        for frames in [8, MOST_FRAMES] {
+            assert!(one == sing(&calm, frames), "{frames} frames at once");
+        }
+        let loud = |sound: &[f32]| sound.iter().map(|v| v * v).sum::<f32>();
+        for part in [0..HOP * 20, HOP * (SONG - 20)..HOP * SONG] {
+            let share = loud(&one[part.clone()]) / loud(&plain[part]);
+            assert!((0.5..2.0).contains(&share), "as loud at its ends: {share}");
+        }
+        assert!(one != plain, "it does something");
     }
 }

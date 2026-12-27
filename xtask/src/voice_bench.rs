@@ -74,7 +74,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     // Vowels on their way to a clearer mouth's, or not.
     for (count, coloured) in [(1, false), (8, false), (32, false), (1, true)] {
         // Until its first frame is out a voice has nothing to make a sound of: that is not timed.
-        let before = Voice::late(&network).div_ceil(sound.len());
+        let before = Voice::late(&network, &singer).div_ceil(sound.len());
         let voice = |seed| {
             let song = (before + blocks) * BLOCK;
             let mut voice = Voice::new(&network, song, seed);
