@@ -1166,3 +1166,16 @@ Still 8 to 19 dB too weak on several keys from 34 to 39: that is the network's. 
 
 
 *The horn in use, the same way* (21:44; a fallback, should tonight's new sound fail). Four places near the one player whose recordings have their low end, the usual brightness told 2 to 3 dB lower: the first partial over 6 dB off in 14 to 15 of 26 (26 of 26 today), the second in 3 to 6 (4 to 9), the noise up to 3 dB farther below the partials at 38 to 43 but still missing at seven keys (8 today; read with the brightness unlowered, on two of the four), the colour at 47 to 78 as today's (6.2 from the mean, 5.4 from the nearest, both sets), 1 dB softer. Keys 34 to 39 stay far too weak at every place: that is learned, and no place mends it.
+
+*The horn's new sound* (seed 3, taught to 21:56; its own bars read 22:10, the verdict of `last.py` still to come). **The noise is cured, the lowest partials are not: it misses its bar.**
+
+| first partial, dB off the full-range player | the network in use | the same, other places | the new sound | the new, other places |
+|---|---|---|---|---|
+| readings over 6 dB off, 34 to 46, at the game's places, of 26 | 26 | 14 to 15 | 26 | 26 |
+| keys that miss the noise's bar, of 45 | 8 | 7 | (being read) | **0**, the nearest 20 dB |
+| second partial over 6 off, of 26 | 4 to 9 | 3 to 6 | 17 to 18 | 15 |
+
+With the full-range player's own curves the new sound's first partial is 9 to 32 dB too weak on every key from 34 to 46, where the one in use is right from 40 on. The colour at 47 to 78 is as today's (6.1 from the players' mean).
+
+*Why, as far as it can be seen* (`first_by.py`, the lessons counted by key and player). With the low-cut recordings gone, keys 34 to 49 rest on 68 s of one player among 1,900 s of lessons, under 4 in 100; and the next keys above, 50 to 55, come nearly all from players whose own first partial is 15 to 26 dB down there, where this one's is 10 to 12. So the few low lessons lose against their neighbours'. Not shown: whether the noise's own measure adds to it. *What it suggests:* excerpts of low notes drawn several times as often, as the singers' high notes are (`--high`). No teaching is begun for it.
+
