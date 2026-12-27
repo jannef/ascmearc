@@ -11,7 +11,7 @@
 %   Bars: page 78 1-9, 79 10-17, 80 18-25, 81 26-31, 82 32-39, 83 40-55.
 %
 % BOUNDS: from the bar after rheingold_gold.abc (its 200), to the double bar before "Zweite Scene. Ruhiges Zeitmaass"
-%   (page 84), which is not written down yet. No note is held over from the gold (seams.toml).
+%   (page 84), where rheingold_morning.abc goes on. No note is held over from the gold, nor into the morning (seams.toml).
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark; its words are at 30 and 31), and the loop: the turn
 %   from 55 back to 1, with two seconds of rest (rheingold_change.toml). Nothing is cut or added.
