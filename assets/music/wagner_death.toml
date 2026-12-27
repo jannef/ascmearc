@@ -311,10 +311,12 @@ patch = "bassoon"
 [[play.voice]]
 id = "HrA"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "HrB"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "TrA"
@@ -331,14 +333,17 @@ patch = "bass_trumpet"
 [[play.voice]]
 id = "TTb1"
 patch = "wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "TTb2"
 patch = "wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "BTb"
 patch = "bass_wagner_tuba"
+network = "horns"
 
 [[play.voice]]
 id = "CBT"

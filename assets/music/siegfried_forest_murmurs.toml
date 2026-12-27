@@ -525,30 +525,37 @@ network = "clarinets"
 [[play.voice]]
 id = "Hr1"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr2"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr3"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr4"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr5"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Hr6"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "Sgf"
 patch = "horn"
+network = "horns"
 
 [[play.voice]]
 id = "VS"
