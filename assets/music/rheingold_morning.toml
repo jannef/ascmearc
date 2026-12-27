@@ -21,7 +21,7 @@
 # !p! of 21, 96, 101, 105 and 115: the print gives no others.
 
 [score.piece]
-gain = -4.7            # the gold's and the change's
+gain = -3.9            # brought to the album's -22 LUFS
 
 [score.gate]
 breath = "1/32"        # half as long as elsewhere: Wotan breathes after a sixteenth in 54
