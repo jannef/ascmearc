@@ -89,6 +89,14 @@ enter = "1"
 voices = [["Fag1", "Fg1"], ["Fag2", "Fg2"], ["Fag3", "Fg3"]]
 
 [[seam]]
+from = "rheingold_nibelheim"
+leave = "96"
+into = "rheingold_tarnhelm"
+enter = "1"
+# Nothing is tied: the low strings' last run falls to the E flat of the new scene. Bar 96 is the way down's own turn.
+voices = [["Fg2", "Fag2"], ["Fg3", "Fag3"]]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
