@@ -412,8 +412,8 @@ impl Chorus {
                 let [all, stay] = heard.get(&coming.whose()).copied().unwrap_or([1.0; 2]);
                 coming.goal += 10.0 * libm::log10(all / stay);
             } else {
-                let seated = self.cast.section.seated(coming.breath.players);
-                if let Some(player) = seated.skip(coming.player.number.into()).next() {
+                let mut seated = self.cast.section.seated(coming.breath.players);
+                if let Some(player) = seated.nth(coming.player.number.into()) {
                     coming.goal += player.share - coming.player.share;
                     coming.gain = coming.goal;
                     coming.tail = player.tail(self.rate);

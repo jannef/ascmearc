@@ -122,7 +122,7 @@ mod tests {
             [6, 6, 3, 3, 3, 3, 3]
         );
         assert_eq!(players(&mut pace, [9]), [1]);
-        assert_eq!(pace.went(1, None), false);
+        assert!(!pace.went(1, None));
     }
 
     /// They come back after a good while, once.

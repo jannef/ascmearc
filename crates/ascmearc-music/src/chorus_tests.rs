@@ -476,7 +476,7 @@ fn a_slow_machine_goes_on_with_fewer() {
     };
     assert_eq!(play(100_000), (6, false, 0));
     // Six want some 270 pieces a second.
-    assert_eq!(play(220), (3, false, 0));
+    assert_eq!(play(160), (3, false, 0));
     let (players, overtaxed, _) = play(10);
     assert_eq!((players, overtaxed), (1, true));
 }
@@ -498,22 +498,23 @@ pub(crate) fn someone_making() -> Box<Making> {
     Box::new(Making::new(&artists, ("someone", 0), line, None, 2).expect("it can be sung"))
 }
 
-/// Hands that do only so many pieces of work, a slow machine's.
+/// Hands that do only so many pieces of work, the most urgent first: a slow machine's.
 #[derive(Debug)]
 struct Weary {
-    orders: Vec<(u64, Box<Making>)>,
+    /// Each with its time.
+    orders: Vec<(i64, u64, Box<Making>)>,
     /// Pieces that they still do.
     pieces: Arc<AtomicUsize>,
 }
 
 impl Hands for Weary {
-    fn give(&mut self, serial: u64, _: i64, making: Box<Making>) {
-        self.orders.push((serial, making));
+    fn give(&mut self, serial: u64, spare: i64, making: Box<Making>) {
+        self.orders.push((spare, serial, making));
     }
 
     fn recall(&mut self, serial: u64) -> Option<Box<Making>> {
-        let k = self.orders.iter().position(|order| order.0 == serial)?;
-        Some(self.orders.remove(k).1)
+        let k = self.orders.iter().position(|order| order.1 == serial)?;
+        Some(self.orders.remove(k).2)
     }
 
     fn back(&mut self, _: Duration) -> Option<(u64, Box<Making>)> {
@@ -521,7 +522,9 @@ impl Hands for Weary {
         if self.orders.is_empty() || pieces == 0 {
             return None;
         }
-        let (serial, mut making) = self.orders.remove(0);
+        let all = self.orders.iter().enumerate();
+        let (k, _) = all.min_by_key(|(_, order)| order.0)?;
+        let (_, serial, mut making) = self.orders.remove(k);
         let now = pieces.min(20);
         (0..now).for_each(|_| making.go_on());
         self.pieces.store(pieces - now, Relaxed);
