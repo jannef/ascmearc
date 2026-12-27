@@ -9,8 +9,9 @@ use super::wriggle::Wriggled;
 use crate::action::Event;
 use crate::burden;
 use crate::content::{
-    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
-    Placement, SURFACE, StairsDir, TerrainId, Trait, place_word, world_depth,
+    ActionKind, Activity, CombatStance, Content, CreatureId, CreatureSpawn, LevelKind,
+    LevelTemplate, LightId, Placement, SURFACE, StairsDir, TerrainId, Trait, place_word,
+    world_depth,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -21,9 +22,11 @@ use crate::light::LightCache;
 use crate::mapgen::Shape;
 use crate::msg;
 use crate::object::Stack;
+use crate::weapon_skills::WeaponSkills;
 use crate::world::creatures::spawn::Spawner;
 use crate::world::fixtures::graves::bury;
 use crate::world::fixtures::graveyard::name_statues;
+use crate::world::magic::spell_value;
 use crate::world::people::talk::Refusal;
 use crate::world::turn::plan::Plan;
 use crate::world::{
@@ -153,7 +156,7 @@ impl World {
             }
             let refusal = (self.refusal(target)).or(water.then_some(Refusal::Water));
             if let Some(why) = refusal {
-                match self.wriggle(target, why, to, seen) {
+                match self.wriggle(target, why, to) {
                     Wriggled::No => {
                         return self.refuse(self.in_the_way(target, why, seen));
                     }
@@ -816,48 +819,17 @@ pub(in crate::world) fn make_creature(
     let mut actor = Actor {
         id: actor_id,
         key,
-        kind: ActorKind::Creature,
         level,
         pos: spawn.pos,
         patrol: Patrol::new(&spawn.route),
-        energy: 0,
-        heard: Vec::new(),
-        mind: Default::default(),
-        noticed: Default::default(),
-        waited: false,
-        hp: 0,
-        regen: 0,
-        mana: 0,
-        mana_regen: 0,
-        weapon_skills,
-        spells: Default::default(),
-        stance: CombatStance::Neutral,
-        frozen_at: None,
-        // The rare fields a level gives (`world/turn/actor_rare.rs`), set below: none for
-        // most creatures, which hold no block.
-        rare: None,
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature: spawn.creature,
-            inventory: crate::inventory::Inventory::new(carry, equipment, content),
-            stats: def.stats,
-            hp_base: def.base_hp,
-            mana_base: def.base_mana,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            people: content.people_of(spawn.creature),
-            own_level: content.born_level(def),
+        ..Actor::born(
+            content,
+            spawn.creature,
+            (carry, equipment),
+            weapon_skills,
             grade,
-        }),
-        derived: Default::default(),
+        )
     };
-    actor.rederive(content);
-    // Its calling's levels, risen as anyone rises.
-    actor.grow_to(content, def.level);
-    // The templates it is made of, held as a player holds theirs.
-    for &template in def.layered.iter().flat_map(|l| &l.templates) {
-        let template = content.talents().get(template);
-        actor.hold_for_life(content, template, None);
-    }
     let npc = spawn.npc.as_deref().map(Ident::new);
     if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
         let mut rare = actor.rare_mut();
@@ -865,8 +837,6 @@ pub(in crate::world) fn make_creature(
         rare.alignment_override = spawn.alignment;
         rare.npc = npc;
     }
-    actor.hp = actor.max_hp();
-    actor.mana = actor.max_mana();
     crate::world::people::keeper::keep_pace(&mut actor, content, state.highest_level());
     // A teeming den's sleeper (`den.rs`).
     if let Some(asleep) = content.sleep_status().filter(|_| spawn.asleep) {
@@ -893,6 +863,70 @@ pub(in crate::world) fn make_creature(
     }
     state.actors.insert(actor_id, actor);
     actor_id
+}
+
+impl Actor {
+    /// A creature of type `kind` as every one is made, whole and risen to its type's level,
+    /// carrying and wearing `gear`. Who and where it is (`id`, `key`, `level`, `pos`) its maker
+    /// says ([`make_creature`]); the wiki's tables read one that is nowhere.
+    pub fn born(
+        content: &Content,
+        kind: CreatureId,
+        (carry, equipment): (Vec<Stack>, Equipment),
+        weapon_skills: WeaponSkills,
+        grade: i8,
+    ) -> Actor {
+        let def = content.creature(kind);
+        let mut actor = Actor {
+            id: ActorId(0),
+            key: crate::world::PLAYER_KEY.into(),
+            kind: ActorKind::Creature,
+            level: Ident::new(""),
+            pos: Pos::new(0, 0),
+            patrol: None,
+            energy: 0,
+            heard: Vec::new(),
+            mind: Default::default(),
+            noticed: Default::default(),
+            waited: false,
+            hp: 0,
+            regen: 0,
+            mana: 0,
+            mana_regen: 0,
+            weapon_skills,
+            // What its type or its calling starts it with; from here on they are its own.
+            spells: spell_value::learned(def.spells.iter().copied()),
+            stance: CombatStance::Neutral,
+            frozen_at: None,
+            // The rare fields a level gives (`world/turn/actor_rare.rs`) its maker sets: none for
+            // most creatures, which hold no block.
+            rare: None,
+            inputs: crate::world::Locked::new(crate::world::Inputs {
+                creature: kind,
+                inventory: crate::inventory::Inventory::new(carry, equipment, content),
+                stats: def.stats,
+                hp_base: def.base_hp,
+                mana_base: def.base_mana,
+                skills: def.skills.clone(),
+                effects: Default::default(),
+                people: content.people_of(kind),
+                own_level: content.born_level(def),
+                grade,
+            }),
+            derived: Default::default(),
+        };
+        actor.rederive(content);
+        // Its calling's levels, risen as anyone rises.
+        actor.grow_to(content, def.level);
+        // The templates it is made of, held as a player holds theirs.
+        for &template in def.layered.iter().flat_map(|l| &l.templates) {
+            let template = content.talents().get(template);
+            actor.hold_for_life(content, template, None);
+        }
+        actor.hp = actor.max_hp();
+        actor.mana = actor.max_mana();
+        actor
+    }
 }
 
 /// What creature `spawn`, placed as the actor keyed `key`, carries and of that wears and wields:

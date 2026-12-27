@@ -28,11 +28,12 @@ impl World {
             return;
         };
         let tenth = (actor.max_hp() / 10).max(1);
-        if actor.hp <= 0 || actor.hp - before < tenth || !self.perception.sees_actors_at(actor.pos)
-        {
+        if actor.hp <= 0 || actor.hp - before < tenth {
             return;
         }
-        let who = self.called_phrase(actor);
+        let Some(who) = self.seen_phrase(actor) else {
+            return;
+        };
         self.say(Msg::new(msg::health::WOUNDS_CLOSE).role("who", who));
     }
 }

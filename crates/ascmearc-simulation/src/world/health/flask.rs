@@ -56,7 +56,7 @@ impl World {
             if let Some(title) = title {
                 self.say(Msg::new(msg::health::THROW_FLASK).role("what", title));
             }
-        } else if self.perception.sees_actors_at(from) && !self.perception.conceals(by) {
+        } else if self.sees_doer(by, from) {
             let line = Msg::new(msg::combat::THROWS_FLASK)
                 .role("actor", self.end_of(by, true).phrase())
                 .role(

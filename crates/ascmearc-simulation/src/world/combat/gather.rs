@@ -215,7 +215,7 @@ impl World {
         let Some(from) = self.drive_back(tilt.at, dir, events) else {
             return;
         };
-        if self.perception.sees_actors_at(from) {
+        if self.sees_doer(tilt.at, from) {
             let who = self.end_of(tilt.at, true);
             self.say(super::fight::driven_message(&who));
         }

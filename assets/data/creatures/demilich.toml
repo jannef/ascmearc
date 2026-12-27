@@ -23,7 +23,7 @@ vision = "darkvision"
 sight = 16
 combat = "caster"
 range = 12
-spells = ["silence", "sunfire", "chain_lightning", "leech", "grave_spear"]
+spells = ["silence", "chain_lightning", "grave_spear"]
 mana = 350
 ears = -2
 weight = 2000
@@ -52,6 +52,3 @@ on_hit = [{ drain = "intelligence", points = 3, chance = 15, difficulty = 26 }]
 [[creature.gear]]
 chance = 100
 one_of = ["gem:topaz*2"]
-[[creature.gear]]
-chance = 100
-one_of = ["gem:diamond:fine"]

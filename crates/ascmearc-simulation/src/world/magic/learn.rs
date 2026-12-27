@@ -110,6 +110,17 @@ impl Actor {
         }
     }
 
+    /// The spells it knows, in no order that means anything: its own, then what its talents give.
+    pub(in crate::world) fn spells_known<'a>(
+        &'a self,
+        content: &'a Content,
+    ) -> impl Iterator<Item = SpellId> + 'a {
+        let own = self.spells.iter().filter(|(_, t)| t.value > 0);
+        let given = &self.talent_mods(content).magic.spells;
+        (own.map(|(&s, _)| s))
+            .chain((given.iter().copied()).filter(|s| !self.spells.contains_key(s)))
+    }
+
     /// How it knows `spell`, if a reading of its grimoire would deepen it: known below
     /// [`MAX_VALUE`]; `None` for one not known (a reading would teach it) or at the top
     /// (nothing to read for).

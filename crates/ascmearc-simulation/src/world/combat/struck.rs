@@ -108,8 +108,7 @@ impl World {
         let loudness = (u16::from(cells) * STEP_LOSS * times).min(MAX_LOUDNESS);
         if wearer == self.state.player {
             self.action.news.push(msg::uniques::RINGS_YOUR_HELM.into());
-        } else if self.perception.sees_actors_at(pos) {
-            let who = self.called_phrase(me);
+        } else if let Some(who) = self.seen_phrase(me) {
             self.action
                 .news
                 .push(Msg::new(msg::uniques::RINGS_HELM).role("who", who));

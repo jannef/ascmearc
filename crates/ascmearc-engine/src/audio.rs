@@ -130,10 +130,6 @@ pub struct MixParams {
     /// Seconds a stream resumed after a device change fades in over (the mix file's
     /// `[music].resume_fade`; docs/design/music.md §11.6). The mixer does not read it.
     pub resume_fade: f32,
-    /// KiB of the timed scores of every piece loaded at once (the music limits' `music_kib`;
-    /// docs/design/music.md §11.4): what the web's worklet makes room for when it starts, its
-    /// memory being fixed from then on. The mixer does not read it.
-    pub music_kib: u32,
     /// How the desktop renders its streams ahead of the audio thread (the mix file's
     /// `[music.ahead]`). The mixer does not read it, nor the web.
     pub ahead: RenderAhead,
@@ -153,7 +149,7 @@ pub struct RenderAhead {
 }
 
 impl RenderAhead {
-    /// Nothing rendered ahead: every stream on the audio thread, as on the web.
+    /// Nothing rendered ahead: every stream on the audio thread.
     pub const OFF: RenderAhead = RenderAhead {
         lead: 0.0,
         spare_cores: 0,
@@ -233,9 +229,9 @@ pub trait Stream: Send {
     /// The next frames, interleaved ([`Stream::rears`] says how many samples a frame), at the
     /// device's rate: `out` is wholly written.
     /// It allocates nothing, frees nothing, locks nothing, and does no I/O when it is on the
-    /// audio thread (the web's, and the desktop's with nothing rendered ahead); a stream the
-    /// desktop renders ahead (`audio/ahead.rs`) is rendered on a thread of the set-up thread's,
-    /// where it may wait for threads of its maker's own ([`StreamMaker::threads`]). Returns
+    /// audio thread (with nothing rendered ahead); a stream rendered ahead is rendered in the web's
+    /// worker, or on a thread of the desktop's set-up thread's (`audio/ahead.rs`), where it may wait
+    /// for threads of its maker's own ([`StreamMaker::threads`]). Returns
     /// whether there is more to come; after `false` it is not asked again.
     fn render(&mut self, out: &mut [f32]) -> bool;
     /// A control of its maker's own (music: 0 is mono). Between two blocks, on the thread that

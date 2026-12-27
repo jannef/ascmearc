@@ -192,14 +192,12 @@ impl World {
             self.say(msg::magic::BOLT_STRIKES_NOTHING);
             return;
         };
-        let pos = self.state.actors[&target].pos;
-        let seen = self.perception.sees_actors_at(pos);
-        let who = self.called_phrase(&self.state.actors[&target]);
+        let who = self.seen_phrase(&self.state.actors[&target]);
         // An anchored one's failure is said and it stays (`teleport.rs`).
         let moved = self.teleport_away(target, events);
         // An attack, as a blow is (`provoke.rs`).
         self.provoke(target);
-        if seen && moved {
+        if let Some(who) = who.filter(|_| moved) {
             self.say(Msg::new(msg::magic::VANISHES).role("who", who));
         }
     }
@@ -229,20 +227,19 @@ impl World {
         let word = (content.seen_phrase(status)).unwrap_or_else(|| fight::word("affected"));
         for id in caught {
             let actor = &self.state.actors[&id];
-            let seen = self.perception.sees_actors_at(actor.pos);
-            let who = self.called_phrase(actor);
+            let who = self.seen_phrase(actor);
             let creature_level = i32::from(actor.own_level);
             if limit.is_some_and(|l| creature_level > l) {
-                if seen {
+                if let Some(who) = who {
                     self.say(Msg::new(msg::magic::SHRUGS_IT_OFF).role("who", who));
                 }
                 continue;
             }
             // Fear (terror) by the fear rule (`fear.rs`).
             let fright = self.lay_status(Some(player), id, (status, severity), fear, events);
-            if !seen {
+            let Some(who) = who else {
                 continue;
-            }
+            };
             match fright {
                 None | Some(Fright::Quails) => {
                     let line = Msg::new(msg::magic::IS_STATUS).role("who", who);

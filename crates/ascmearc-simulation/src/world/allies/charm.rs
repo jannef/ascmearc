@@ -118,7 +118,6 @@ impl World {
             return;
         };
         actor.rare_mut().faction_override = faction;
-        let pos = actor.pos;
         self.state.actors.set_ally(&self.content, id, None);
         // What it summoned while charmed took the player's side with it, and goes back with it.
         let content = self.content.clone();
@@ -136,10 +135,9 @@ impl World {
             .filter(|s| s.effect.charm.is_some())
             .map(|s| data_line::charm(&s.id, true));
         if told
-            && self.perception.sees_actors_at(pos)
             && let Some(ends) = ends
+            && let Some(who) = self.seen_phrase(&self.state.actors[&id])
         {
-            let who = self.called_phrase(&self.state.actors[&id]);
             self.say(
                 Msg::new(msg::allies::CHARM_ENDS)
                     .role("who", who)

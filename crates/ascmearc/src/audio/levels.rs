@@ -29,7 +29,7 @@ use ascmearc_simulation::content::Music;
 /// The decks' slots, after a place's (0) and the performer's (1).
 pub const SLOTS: [u8; 2] = [2, 3];
 
-/// How many pieces may sound at once. The web renders them on its one audio thread, where two
+/// How many pieces may sound at once. The web renders them on one thread, where two
 /// (58 % of a core of a fast machine, measured) leave a machine half as fast with none to spare.
 pub const AT_ONCE: usize = if cfg!(target_arch = "wasm32") { 1 } else { 2 };
 

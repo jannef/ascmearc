@@ -87,10 +87,7 @@ impl World {
         let Some(me) = self.state.actors.get(&foe) else {
             return;
         };
-        let (pos, them) = (
-            me.pos,
-            super::fight::creature(content.creature(me.creature)),
-        );
+        let who = self.phrase_of(me.id);
         let Some(hand) = content.hand_slots().next() else {
             return;
         };
@@ -116,10 +113,6 @@ impl World {
         let at = match landings.len() {
             1 => landings[0],
             n => landings[rng.index(n)],
-        };
-        let who = match self.perception.sees_actors_at(pos) {
-            true => them,
-            false => crate::world::turn::phrase::something(),
         };
         let what = Phrase::id(format!("object:{}", content.object(weapon).id));
         let what = what.owned_by(self.you());

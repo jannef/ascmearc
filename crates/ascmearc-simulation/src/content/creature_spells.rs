@@ -1,7 +1,7 @@
-//! A caster's spells as its type writes them:
-//! `spells = ["spark", "hex_of_weakness"]`, ids in `data/spells/`, in the order it prefers
-//! them. Resolved when the creature types load (spells load first); `world/creatures/creature_cast.rs`
-//! casts them.
+//! The spells a caster starts with, as its type or its calling writes them:
+//! `spells = ["spark", "hex_of_weakness"]`, ids in `data/spells/`. Resolved when the creature types
+//! load (spells load first); each creature made knows them (`world/magic/spell_value.rs`), and
+//! `world/creatures/creature_cast.rs` chooses among what it knows.
 //!
 //! Checks: a `combat = "caster"` type names at least one spell, and no other type names any;
 //! every id is a spell; and each is one a creature can cast: a damage spell (no zone, no corpse,
@@ -9,48 +9,16 @@
 //! or webs (Web: `world/levels/web.rs`), a heal by touch, or a buff that lays a status. Summons, cleansing, and utilities are the
 //! player's (a summoner has its own `[creature.summon]`). What a spell uses up (`material`: a gem)
 //! its gear gives it for certain ([`check_materials`]).
-//!
-//! **Area cooldown**: a caster's harmful area spells ([`harms_an_area`]) are limited by
-//! a cooldown, its type's `area_cooldown` in seconds (default [`DEFAULT_AREA_COOLDOWN`]), a
-//! status as every ability limit's (`ability.rs`): [`AREA_STATUS`], given `ceil(cooldown /
-//! eases)` degrees, as a spinning's (`spin.rs`). Only a caster has one.
 
 use super::creature::{Combat, CreatureDef, CreatureSpec};
 use super::gear::Gear;
-use super::status::StatusId;
 use super::{Content, Resolution, Shape, SpellData, SpellId, SpellMaterial, SpellPurpose};
-
-/// The cooldown status a caster's harmful area spell gives (`data/status/`).
-pub const AREA_STATUS: &str = "area_spell";
-
-/// A caster's area cooldown unless its type says otherwise, in seconds: three turns at a normal
-/// pace.
-pub const DEFAULT_AREA_COOLDOWN: u32 = 18;
 
 /// Whether `def` harms more than one: a damage spell that strikes everyone in its shape (a burst,
 /// a cone, a line) or leaps from one to the next (Chain lightning's arcs).
 pub fn harms_an_area(def: &SpellData) -> bool {
     def.kind == SpellPurpose::Damage
         && (def.resolution == Resolution::Area || def.effect.arcs.is_some_and(|a| a > 0))
-}
-
-/// The area cooldown of `spec` (module docs): `None` for a type with no spells; the seconds, the
-/// status, and the degrees of it an area spell gives.
-pub(super) fn area_cooldown(
-    content: &Content,
-    spec: &CreatureSpec,
-) -> Result<Option<(u32, StatusId, u16)>, String> {
-    let id = &spec.id;
-    if spec.spells.is_empty() {
-        return match spec.area_cooldown {
-            Some(_) => Err(format!("creature `{id}`: `area_cooldown` needs `spells`")),
-            None => Ok(None),
-        };
-    }
-    let seconds = spec.area_cooldown.unwrap_or(DEFAULT_AREA_COOLDOWN);
-    let (status, degrees) = super::theft::cooldown(content, "area_cooldown", AREA_STATUS, seconds)
-        .map_err(|m| format!("creature `{id}`: {m}"))?;
-    Ok(Some((seconds, status, degrees)))
 }
 
 /// The spells `spec` names, resolved, or what is wrong with them (module docs).

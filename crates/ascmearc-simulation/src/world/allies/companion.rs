@@ -101,29 +101,6 @@ impl World {
             .find(|id| self.state.actors[id].companion().is_some())
     }
 
-    /// Actor `actor` as the player calls it in a line, as a phrase (`called`'s words): a kept
-    /// beast or a shop's keeper by its name, a named person by it, a servant as the player's
-    /// ("your butler"), anyone else by its creature type ("the gardener").
-    pub(in crate::world) fn called_phrase(&self, actor: &Actor) -> Phrase {
-        if let Some(data) = actor.kept() {
-            return Phrase::literal(&data.name);
-        }
-        let keeper = (self.state.levels.get(actor.level.as_str()))
-            .and_then(|level| level.shops.iter().find(|s| s.keeper == actor.id));
-        let proper = (self.dialogue_of(actor)).and_then(|d| self.content.proper_name_phrase(d));
-        let servant = (self.dialogue_of(actor)).is_some_and(|d| {
-            let d = self.content.dialogue(d);
-            d.stipend.is_some() || d.partner.is_some() || d.patron.is_some()
-        });
-        let creature = fight::creature(self.content.creature(actor.creature));
-        match (keeper, proper) {
-            (Some(shop), _) => Phrase::literal(&shop.name),
-            (None, Some(name)) => name,
-            (None, None) if servant => creature.owned_by(self.you()),
-            (None, None) => creature,
-        }
-    }
-
     /// Ally `id` as the subject of a line, as a phrase: an escort by what the player calls it, a
     /// kept beast by its name, any other as the player's ("your wolf").
     pub(in crate::world) fn ally_phrase(&self, id: ActorId) -> Phrase {

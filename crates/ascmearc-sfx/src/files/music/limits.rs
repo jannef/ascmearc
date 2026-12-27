@@ -34,7 +34,7 @@ pub struct MusicLimits {
     pub bars: u32,
     /// KiB of one piece's timed score.
     pub piece_kib: u32,
-    /// KiB of every piece's timed score together: what the web module's music region holds.
+    /// KiB of every piece's timed score together: the web's worker may hold them all.
     pub music_kib: u32,
 }
 

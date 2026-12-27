@@ -133,8 +133,7 @@ impl World {
             if !self.healing_wounds(on) {
                 self.say(msg::magic::WOUNDS_CLOSE);
             }
-        } else if self.perception.sees_actors_at(them.pos) {
-            let who = self.called_phrase(them);
+        } else if let Some(who) = self.seen_phrase(them) {
             self.say(Msg::new(msg::magic::LOOKS_BETTER).role("who", who));
         }
         self.heal_by_magic(on, back, events);
@@ -213,8 +212,7 @@ impl World {
             for &(creature, n) in &came {
                 (0..n).for_each(|_| self.player_summoned(creature));
             }
-        } else if self.perception.sees_actors_at(me.pos) {
-            let caster = self.called_phrase(me);
+        } else if let Some(caster) = self.seen_phrase(me) {
             let id = match mixed {
                 false => msg::magic::HOSTILE_CALL_SEEN,
                 true => msg::magic::HOSTILE_CALL_SEEN_MIXED,

@@ -94,8 +94,7 @@ impl World {
         let Some(them) = self.state.actors.get(&id) else {
             return Fright::NoHeed;
         };
-        let seen = self.perception.sees_actors_at(them.pos);
-        let who = self.called_phrase(them);
+        let who = self.seen_phrase(them).filter(|_| id != self.state.player);
         let fear = Fear {
             source: "war_cry",
             status,
@@ -110,7 +109,7 @@ impl World {
             Fright::Quails if by == self.state.player => Some(msg::classes::QUAILS_AND_FLEES),
             Fright::Quails => Some(msg::uniques::ROAR_QUAILS),
         };
-        if let Some(line) = line.filter(|_| seen && id != self.state.player) {
+        if let (Some(line), Some(who)) = (line, who) {
             self.say(Msg::new(line).role("who", who));
         }
         let warded = fright == Fright::NoHeed && !self.heedless(id, status);

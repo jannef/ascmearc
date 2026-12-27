@@ -257,7 +257,6 @@ impl Content {
                 immune,
                 immune_kinds,
                 spells: creature_spells::resolve(self, &spec).map_err(err)?,
-                area_cooldown: creature_spells::area_cooldown(self, &spec).map_err(err)?,
                 faction: self.creature_faction(&spec).map_err(err)?,
                 factions: self.creature_factions(&spec).map_err(err)?,
                 vision: spec.vision.map(Ref::id),

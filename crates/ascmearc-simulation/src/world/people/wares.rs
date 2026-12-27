@@ -161,7 +161,7 @@ impl World {
         }
         let player = self.state.player;
         self.hand_over(player, id, wares.price);
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let who = self.talker_phrase(&self.state.actors[&id]);
         let what = self.lore().phrase(&item);
         self.say(
             Msg::new(msg::people::PAY_GOLD_FOR)

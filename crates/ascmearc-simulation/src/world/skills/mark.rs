@@ -184,7 +184,7 @@ impl World {
             return;
         }
         // Said only of a creature the player sees: an unseen one is marked in silence.
-        let who = (self.perception.sees_actors_at(foe.pos)).then(|| self.called_phrase(foe));
+        let who = self.seen_phrase(foe);
         self.hold_mark(target, events);
         // Said after the shot's own report (`World::say_news`).
         if let Some(who) = who {

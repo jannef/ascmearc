@@ -335,9 +335,9 @@ builds the workspace installs them.
 
 ### Rendered ahead
 
-The music is rendered ahead of the audio clock (#2451, the owner's design of 2026-12-02). With
-`[music.ahead].lead` above 0, the `audio-ahead` thread renders each stream into a lock-free
-ring; a lead of 0 renders on the audio thread, as the web always does.
+The music is rendered ahead of the audio clock (#2451, the owner's design of 2026-12-02). The
+`audio-ahead` thread renders each stream into a lock-free ring, `[music.ahead].lead` deep; the web's
+worker does the same (below). Whose turn it is (`turns.rs`) and the ring (`ring.rs`) are one code.
 
 - **The audio thread only reads**: `Reader::render` copies frames out of the ring; it never
   waits, locks, allocates, or frees. The gain, fades, stops, and levels stay on the audio
@@ -367,15 +367,18 @@ wasm. No sample is made, mixed, or read on the page's thread.
   imports only its memory**, which `cargo xtask web` checks in the built file. Built for speed and
   with SIMD, unlike the game: it needs Chrome 91, Firefox 89, or Safari 16.4, and an older browser
   plays silently, with a line in the log.
+- **The worker renders the music, the worklet only plays it**: a second ahead, in batches of 20 ms, a
+  message each, and it hears back what was played. Gains, fades, stops, levels, and a performer's
+  pan and muffle act in the worklet; only what is in the notes, and mono, comes the second later.
+  **A worker slower than the music still makes effects and builds pieces**, a share after each batch;
+  a stream that runs dry is a line in the log. **It needs no threads
+  and no shared memory**, so any host can serve the page.
 - **The worklet allocates nothing after it is made** but the music's handlers between quanta,
   and nothing in `process()`. Its memory is grown to its maximum at once, so an allocation it
-  cannot serve is a trap, not a pause; **the room is counted, not tried**, so a piece past it
-  is refused with a line.
-- **A stream past a third of the stream room is built a tier lower**, down to Low, which every
-  shipped piece fits: a page plays the highest tier that fits, never silence for want of room
-  (the owner, 2026-12-02).
+  cannot serve is a trap, not a pause; **the room is counted, not tried**, so a stream past it
+  is refused with a line. It holds only rings, so every quality fits.
 - **Autoplay**: the context starts suspended and is resumed inside a key or pointer gesture's
-  own handler; a hidden page suspends it (the web's "mute when unfocused").
+  own handler; a hidden page suspends it (the web's "mute when unfocused"), so its rings stay full.
 - **Chromium** (Chrome for Testing 148, headless, macOS, 2026-12-02): a `WebAssembly.Module`
   passes to the worklet in `processorOptions` and a `MessagePort` to its scope, so neither
   fallback of `crates/ascmearc-worklet/js/audio.js` is taken; a key resumes the context, but
