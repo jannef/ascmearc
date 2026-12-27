@@ -153,7 +153,7 @@ impl World {
             }
             let refusal = (self.refusal(target)).or(water.then_some(Refusal::Water));
             if let Some(why) = refusal {
-                match self.wriggle(target, why, to, seen) {
+                match self.wriggle(target, why, to) {
                     Wriggled::No => {
                         return self.refuse(self.in_the_way(target, why, seen));
                     }

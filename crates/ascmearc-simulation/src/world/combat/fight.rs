@@ -635,21 +635,6 @@ impl World {
         (self.state.actors.get(&id)).or_else(|| self.action.fallen.iter().find(|a| a.id == id))
     }
 
-    /// Actor `id` (alive, or fallen this action) as the fight's lines name it, `seen` or not
-    /// ([`World::phrase_of`]).
-    pub(in crate::world) fn end_of(&self, id: ActorId, seen: bool) -> End {
-        let player = self.state.player;
-        match self.actor_or_fallen(id) {
-            _ if id == player => End::You(self.you()),
-            Some(a) if seen && a.master() == Some(player) => match a.kept() {
-                Some(_) => End::Named(self.phrase_of(id)),
-                None => End::Yours(self.phrase_of(id)),
-            },
-            Some(_) if seen => End::Seen(self.phrase_of(id)),
-            _ => End::Unseen,
-        }
-    }
-
     /// The Defence of actor `id`, its burden capping its Dexterity, and the
     /// wall around an incorporeal creature inside one adding its Wall bonus
     /// (`incorporeal.rs`), and averted eyes halving the player's Dodge (`avert.rs`).
@@ -1189,9 +1174,9 @@ impl World {
             .unwrap_or(0)
             .max(1);
         dropped.push(Stack::new(crate::wealth::currency(&self.content), coins));
-        let seen =
-            actor.level == self.state.current_level && self.perception.sees_actors_at(actor.pos);
-        (seen.then(|| Msg::new(msg::combat::TURNS_TO_GOLD).role("who", self.called_phrase(actor))))
+        (self.seen_phrase(actor))
+            .filter(|_| actor.level == self.state.current_level)
+            .map(|who| Msg::new(msg::combat::TURNS_TO_GOLD).role("who", who))
             .into_iter()
             .collect()
     }

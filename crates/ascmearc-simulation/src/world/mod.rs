@@ -667,7 +667,8 @@ pub struct World {
     /// What has happened since this world was made or loaded, counted (not saved).
     counts: Counts,
     /// The attackers the player noticed by being struck since they last perceived (not saved;
-    /// `notice.rs`): their blows are told as by something unseen ("Something hits you.").
+    /// `notice.rs`), and the unseen that fell: their blows are told as by something unseen
+    /// ("Something hits you.").
     /// Cleared as the player perceives.
     struck_unnoticed: Vec<ActorId>,
     /// The hostiles the player's look failed to notice this turn, and the turn (not saved;

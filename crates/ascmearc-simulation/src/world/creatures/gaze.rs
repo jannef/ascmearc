@@ -29,7 +29,6 @@ use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
-use crate::world::combat::fight;
 use crate::world::{ActorId, World};
 
 impl World {
@@ -102,10 +101,7 @@ impl World {
         let you = |who: ActorId| who == self.state.player;
         let (gazer, stared) = (&self.state.actors[&id], &self.state.actors[&target]);
         let theirs = |line| Msg::new(line).role("who", self.called_phrase(stared));
-        let its = |line| {
-            let gazer = self.content.creature(gazer.creature);
-            Msg::new(line).role("who", fight::creature(gazer))
-        };
+        let its = |line| Msg::new(line).role("who", self.phrase_of(gazer.id));
         let line = match (you(id), you(target)) {
             (true, _) if caught => theirs(msg::character::FREEZES_UNDER_GAZE),
             (true, _) => theirs(msg::character::DOES_NOT_MEET_GAZE),
@@ -114,8 +110,8 @@ impl World {
             (_, true) if averted => its(msg::creatures::KEEP_EYES_FROM),
             (_, true) => its(msg::creatures::TEAR_EYES_FROM),
             // As the fight's lines name them: "Your vampire", "the hobgoblin", "Snel".
-            _ if met && self.perception.sees_actors_at(gazer.pos) => {
-                let shown = self.perception.sees_actors_at(stared.pos);
+            _ if met && self.sees_doer(id, gazer.pos) => {
+                let shown = self.sees_doer(target, stared.pos);
                 Msg::new(msg::creatures::STARES_AT)
                     .role("who", self.end_of(id, true).phrase())
                     .role("target", self.end_of(target, shown).phrase())

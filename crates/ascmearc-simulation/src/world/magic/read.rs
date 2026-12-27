@@ -195,7 +195,7 @@ impl World {
                     let guard = Guard::of(fallen, &content);
                     let end = match def {
                         _ if target == player => End::You(self.you()),
-                        Some(d) if self.perception.sees_actors_at(to) => End::Seen(creature(d)),
+                        Some(d) if self.sees_doer(target, to) => End::Seen(creature(d)),
                         _ => End::Unseen,
                     };
                     // How the spell found the one it struck at, in its words (`surprise.rs`).

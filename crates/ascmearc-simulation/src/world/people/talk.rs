@@ -216,15 +216,6 @@ impl World {
         crate::weather::draw(self.state.seed, &label, 0)
     }
 
-    /// What `actor` is called in messages: "the gardener", a shop's keeper by its name
-    /// ("Grimbold"), a unique character by its proper name ("Sister Hild"), or
-    /// a kept beast (a companion, a familiar) by its own ("Snel"): [`World::called_phrase`] in
-    /// English.
-    #[cfg(test)]
-    pub(in crate::world) fn called(&self, actor: &Actor) -> String {
-        self.content.english_of(&self.called_phrase(actor), "the")
-    }
-
     /// `line` of creature `id`'s dialogue as it says it: by its key, with the player in its
     /// `player` role, in the speaker's register (its dialogue's own, else its race's). Roles a
     /// line has beside the player's are added with [`Arg::with`].
@@ -445,7 +436,7 @@ impl World {
 
     /// Creature `id`, asked about a topic it does not have, says it knows nothing of it.
     pub(super) fn knows_nothing(&mut self, id: ActorId) {
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let who = self.talker_phrase(&self.state.actors[&id]);
         self.say(Msg::new(msg::talk::KNOWS_NOTHING).role("who", who));
     }
 
@@ -466,7 +457,7 @@ impl World {
     /// leaves as it speaks, or speaks unasked. Gives back the speech.
     pub(in crate::world) fn says(&mut self, id: ActorId, line: impl Into<Speech>) -> Speech {
         let line = line.into();
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let who = self.talker_phrase(&self.state.actors[&id]);
         let lines = Arg::List(line.0.clone());
         self.say(
             Msg::new(msg::talk::SAYS)
@@ -578,7 +569,7 @@ impl World {
                 self.action.mutters_logged += 1;
             }
             let said = match self.state.actors.get(&m.actor) {
-                Some(actor) if self.perception.sees_actors_at(m.at) => Msg::new(msg::talk::MUTTERS)
+                Some(actor) if self.sees_doer(m.actor, m.at) => Msg::new(msg::talk::MUTTERS)
                     .role("who", self.called_phrase(actor))
                     .role("verb", m.verb)
                     .role("line", m.line),

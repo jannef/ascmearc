@@ -100,10 +100,7 @@ impl World {
             if !self.may_strike(player, id) || them.own_level >= mine {
                 continue;
             }
-            let seen = self
-                .perception
-                .sees_actors_at(them.pos)
-                .then(|| self.called_phrase(them));
+            let seen = self.seen_phrase(them);
             self.afflict(id, bay.status, bay.severity, Some(player), events);
             // Told only of one it took: the immune and the warded do not flee.
             let took =

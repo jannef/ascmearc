@@ -311,7 +311,7 @@ impl World {
                     let def = fallen.map(|a| content.creature(a.creature));
                     let guard = Guard::of(fallen, &content);
                     let end = match def {
-                        Some(d) if self.perception.sees_actors_at(to) => End::Seen(creature(d)),
+                        Some(d) if self.sees_doer(target, to) => End::Seen(creature(d)),
                         _ => End::Unseen,
                     };
                     // How the missile found the one it struck at, in its words (`surprise.rs`).

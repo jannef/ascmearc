@@ -51,6 +51,7 @@ cfg_if! {
         mod moon_tests;
         mod npc_tests;
         mod numbers_tests;
+        mod phrase_tests;
         mod rest_close_tests;
         mod room_index_tests;
         mod run_to_tests;

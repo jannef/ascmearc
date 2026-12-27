@@ -60,8 +60,7 @@ impl World {
         let actor = &self.state.actors[&id];
         if id == self.state.player {
             self.say(msg::fixtures::TELEPORT_FAILS);
-        } else if self.perception.sees_actors_at(actor.pos) {
-            let who = self.called_phrase(actor);
+        } else if let Some(who) = self.seen_phrase(actor) {
             self.say(Msg::new(msg::fixtures::TELEPORT_FAILS_WHO).role("who", who));
         }
         true
@@ -179,8 +178,9 @@ impl World {
             .tuning()
             .teleport
             .map_or(0, |t| t.collision_percent);
-        let at = self.state.actors[&struck].pos;
-        if self.perception.sees_actors_at(at) {
+        let seen =
+            |id: ActorId| (self.state.actors.get(&id)).is_some_and(|a| self.sees_doer(id, a.pos));
+        if seen(lander) || seen(struck) {
             let line = Msg::new(msg::magic::TELEPORT_COLLIDES).role("who", self.phrase_of(lander));
             self.say(line.role("struck", self.phrase_of(struck)));
         }

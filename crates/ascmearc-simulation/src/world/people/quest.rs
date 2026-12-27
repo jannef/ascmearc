@@ -959,7 +959,7 @@ impl World {
         // Its name by its key, as the data writes it: one with its own article writes it in
         // lower case ("the Skeul Hir"), as a unique's name does (`en::own_article`).
         let place = Arg::from(place_word::hidden(level, &location.id));
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let who = self.talker_phrase(&self.state.actors[&id]);
         self.say(
             Msg::new(msg::people::MARKS_ON_MAP)
                 .role("who", who)
@@ -1017,7 +1017,7 @@ impl World {
             self.lure_places(&waits.level);
         }
         if let Some(letter) = handed {
-            let who = self.called_phrase(&self.state.actors[&id]);
+            let who = self.talker_phrase(&self.state.actors[&id]);
             self.say(
                 Msg::new(msg::people::GIVES_YOU)
                     .role("who", who)
@@ -1025,7 +1025,7 @@ impl World {
             );
         }
         if let Some(accepted) = accepted {
-            let who = self.called_phrase(&self.state.actors[&id]);
+            let who = self.talker_phrase(&self.state.actors[&id]);
             let taught = Taught {
                 quest: &def.id,
                 reward: "on_accept",
@@ -1072,7 +1072,7 @@ impl World {
         let reward = taker.map_or(&def.reward, |t| &t.reward).clone();
         let reward_path =
             taker.map_or_else(|| "reward".into(), |t| format!("taker.{}.reward", t.npc));
-        let who = self.called_phrase(&self.state.actors[&id]);
+        let who = self.talker_phrase(&self.state.actors[&id]);
         if let Some((object, count)) = def.hand_in() {
             let handed = self.take_from_pack(object, count);
             let what = stacks_arg(&handed, self.lore());

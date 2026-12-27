@@ -74,7 +74,7 @@ impl World {
             kick: false,
         };
         self.blow.thrusting = Some(percent);
-        let seen = self.perception.sees_actors_at(behind);
+        let seen = self.sees_doer(them, behind);
         if attacker == self.state.player {
             // Said after the first blow's own lines, as a kill's news is.
             self.told_after(|w| {

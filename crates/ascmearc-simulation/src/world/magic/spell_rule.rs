@@ -193,8 +193,8 @@ impl World {
         for _ in 0..cells {
             moved |= self.drive_back(id, dir, events).is_some();
         }
-        if moved && self.perception.sees_actors_at(at) {
-            let who = self.called_phrase(&self.state.actors[&id]);
+        let seen = (self.actor_or_fallen(id)).and_then(|a| self.seen_phrase_at(a, at));
+        if let Some(who) = seen.filter(|_| moved) {
             self.say(Msg::new(msg::magic::DRIVEN_BACK).role("who", who));
         }
         moved

@@ -38,7 +38,6 @@ use crate::msg;
 use crate::rng::draw;
 use crate::world::combat::fight;
 use crate::world::combat::powers::{CombatPower, Moments, Situation, Ways};
-use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
 
 /// A creature type's theft.
@@ -114,14 +113,9 @@ impl World {
             return;
         };
         robber.edit(&content).inventory.add(stack.clone(), &content);
-        let pos = robber.pos;
-        let who = fight::creature(content.creature(robber.creature));
+        let who = self.phrase_of(thief);
         self.afflict(thief, steals.status, steals.degrees, None, events);
         let what = self.lore().phrase(&stack);
-        let who = match self.perception.sees_actors_at(pos) {
-            true => who,
-            false => something(),
-        };
         let line = Msg::new(msg::creatures::SNATCHES).role("who", who);
         self.say(line.role("what", what));
     }

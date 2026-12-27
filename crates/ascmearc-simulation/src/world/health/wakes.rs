@@ -90,11 +90,9 @@ impl World {
             return;
         }
         let own = actor.talent_mods(&content).martial.rage == Some(resource);
-        let seen = self.perception.sees_actors_at(actor.pos);
         if id == self.state.player {
             self.say(msg::uniques::RAGE_WAKES_YOU);
-        } else if seen {
-            let who = self.called_phrase(&self.state.actors[&id]);
+        } else if let Some(who) = self.seen_phrase(actor) {
             self.say(Msg::new(msg::uniques::RAGE_WAKES).role("who", who));
         }
         // Exhausted, what follows the rage, ends first.
