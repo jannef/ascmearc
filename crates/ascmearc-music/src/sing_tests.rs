@@ -200,7 +200,7 @@ fn a_take_sounds_when_its_notes_do() {
         "{from} to {to}"
     );
 
-    // A burst of 0.03 s begins at full strength a third of it before its consonant ends.
+    // A burst of 0.03 s has its full strength a third of it before its consonant ends, and rises in the 7 ms before.
     let burst = |db| {
         let mut line = line();
         let made = &mut line.consonants[0].0.made;
@@ -213,7 +213,7 @@ fn a_take_sounds_when_its_notes_do() {
         time(other.next().unwrap()),
         time(other.next_back().unwrap()),
     );
-    assert!((from - 0.59).abs() < 0.002, "{from}");
+    assert!((0.583..0.587).contains(&from), "{from}");
     assert!((to - 0.62).abs() < 0.005, "{to}");
 }
 
