@@ -1,7 +1,8 @@
 //! The embedded content's music packed at build time, with the `packed-music` feature:
 //! every piece under `assets/music/` compiled, joined, checked, and packed by ascmearc-sfx's
 //! `files::music::prepack`, the code the game's load runs, so the packed bytes are the load's. Each
-//! piece's bytes go to `OUT_DIR/music/<id>.packed`, and `packed_music.rs` gives them with the
+//! piece's bytes go to `OUT_DIR/music/<its place in the list>.packed` (a joined piece's id grows
+//! past what a file name may hold), and `packed_music.rs` gives them with the
 //! hash of the texts they were packed from (`Prepacked`); the load takes one only while its
 //! texts are those (a mod's file is compiled at load). A piece's error fails the build with the
 //! load's message, its file and line (docs/dev/music.md "Packed at build time").
@@ -37,8 +38,8 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
         "pub fn packed_music() -> Vec<ascmearc_sfx::files::music::Prepacked> {\n    \
          vec![\n",
     );
-    for p in &pieces {
-        let path = dir.join(format!("{}.packed", p.piece.id));
+    for (i, p) in pieces.iter().enumerate() {
+        let path = dir.join(format!("{i}.packed"));
         std::fs::write(&path, &*p.piece.packed).expect("write a packed piece");
         // The web plays no networks (`ascmearc`'s `audio/music.rs`).
         let web = std::env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|arch| arch == "wasm32");
@@ -48,7 +49,7 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
             .as_ref()
             .filter(|_| !web)
             .map_or("None".into(), |sung| {
-                let path = dir.join(format!("{}.sung", p.piece.id));
+                let path = dir.join(format!("{i}.sung"));
                 std::fs::write(&path, &**sung).expect("write a packed piece");
                 let path = path.display().to_string();
                 format!("Some(std::sync::Arc::from(&include_bytes!({path:?})[..]))")
