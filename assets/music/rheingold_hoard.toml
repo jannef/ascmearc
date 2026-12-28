@@ -15,6 +15,9 @@
 #
 # THE LOUDNESS: one lane, as in the pieces before.
 # A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
+#
+# THE NIBELUNGS' CRY: eight single voices, strewn from left to right, about as loud together as a singer is over the
+# orchestra. Where there are no networks nothing cries.
 
 [score.piece]
 gain = -6.3            # ours: with the singers it is as loud as the pieces before it
@@ -399,6 +402,63 @@ pan = 0.12
 gain = 6.3
 gm = 52
 
+# ours: the crowd of Nibelungs, eight who cry out
+[[score.voice]]
+id = "Nb1"
+words = true
+pan = -0.45
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb2"
+words = true
+pan = 0.35
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb3"
+words = true
+pan = -0.2
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb4"
+words = true
+pan = 0.5
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb5"
+words = true
+pan = 0.1
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb6"
+words = true
+pan = -0.35
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb7"
+words = true
+pan = 0.25
+gain = -0.5
+gm = 52
+
+[[score.voice]]
+id = "Nb8"
+words = true
+pan = -0.05
+gain = -0.5
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -681,3 +741,52 @@ id = "Alberich"
 network = "alberich"
 patch = "bassoon"
 louder = 3.0
+
+# A cry has no instrument: silent where there are no networks.
+[[play.voice]]
+id = "Nb1"
+network = "nibelung_1"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb2"
+network = "nibelung_2"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb3"
+network = "nibelung_3"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb4"
+network = "nibelung_4"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb5"
+network = "nibelung_5"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb6"
+network = "nibelung_6"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb7"
+network = "nibelung_7"
+patch = "bassoon"
+louder = -60.0
+
+[[play.voice]]
+id = "Nb8"
+network = "nibelung_8"
+patch = "bassoon"
+louder = -60.0

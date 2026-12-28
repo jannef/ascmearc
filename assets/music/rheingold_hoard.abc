@@ -43,7 +43,7 @@
 %   - the horns' stopping is words of the performance file, at their bars
 %   - left out: courtesy accidentals
 %
-% THE SINGERS (README.md "Sung lines" has the form of their words), the last three voices, at sounding pitch: Mime, a
+% THE SINGERS (README.md "Sung lines" has the form of their words), the three voices after the strings, at sounding pitch: Mime, a
 % tenor (in the tenor clef in the print); Wotan and Alberich, bass-baritones:
 %   - the words are the print's, in its spelling ("Acht", "müssig"), and as it divides them
 %   - the arcs, the accents, the hairpins and the letters are the print's, and where it has none, none is written
@@ -61,6 +61,12 @@
 %          finger, kisses it, and holds it out as a threat)
 %      76  the Nibelungs, Mime among them, scatter howling and shrieking, and slip down into the shafts on all sides
 %      91  Alberich looks long and mistrustfully at Wotan and Loge
+%
+% THE NIBELUNGS' CRY, 76 to 81, the voices Nb1 to Nb8. The print has no staff and no notes for it, only its stage
+% direction, "(Unter Geheul und Gekreisch stieben die Nibelungen - unter ihnen MIME - aus einander, und schluepfen nach
+% allen Seiten in die Schachten hinab.)", which stands over these bars. So all of it is ours: eight who cry three times
+% each, a quick rise and a longer fall, from very loud to soft as they get away. They begin together and scatter, and
+% sing no chord.
 %
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %     1  all            "Immer schneller." (ever faster); 6 "Schneller im Zeitmaass." (faster in the beat)
@@ -155,6 +161,14 @@ V:CBp name="Contrabasses, plucked"
 V:Mime name="Mime"
 V:Wotan name="Wotan"
 V:Alberich name="Alberich"
+V:Nb1 name="A Nibelung (1)"
+V:Nb2 name="A Nibelung (2)"
+V:Nb3 name="A Nibelung (3)"
+V:Nb4 name="A Nibelung (4)"
+V:Nb5 name="A Nibelung (5)"
+V:Nb6 name="A Nibelung (6)"
+V:Nb7 name="A Nibelung (7)"
+V:Nb8 name="A Nibelung (8)"
 %
 [V:Pic] % Piccolo
 z6 | z6 | z6 | z6 | % bar 4
@@ -1888,6 +1902,250 @@ w: horcht des | Rin- ges | Herrn! |  |
 w: ˈhɔrçt dɛs | ˈrɪ- ŋəs | ˈhɛrn |  |
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb1] % The Nibelungs, 1
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]!ff!(^F/=A/=B3=A/=G/^F/=E/ | % bar 76
+w:  |  |  | Ah! _ _ _ _ _ _ |
+w:  |  |  | ˈʔa _ _ _ _ _ _ |
+=D)z3/2!f!(=D/=F/^F2=E/ | =D/=C/_B,)z4 | !mf!(^C/_E/=E3/2=D/=C/=A,/=G,)z | z6 | % bar 80
+w: _ Huh! _ _ _ | _ _ _ | Ah! _ _ _ _ _ _ |  |
+w: _ ˈhu _ _ _ | _ _ _ | ˈʔa _ _ _ _ _ _ |  |
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb2] % The Nibelungs, 2
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z!ff!(_E/=G/=A2=G/=F/_E/^C/ | % bar 76
+w:  |  |  | Heh! _ _ _ _ _ _ |
+w:  |  |  | ˈhɛ _ _ _ _ _ _ |
+=B,)z4!ff!(_E/^F/ | =G3=F/_E/=D/=C)z/ | z2z/!mf!(=B,/^C/=D2=C/ | _B,/_A,/^F,)z4 | % bar 80
+w: _ Ah! _ | _ _ _ _ _ | Huh! _ _ _ | _ _ _ |
+w: _ ˈʔa _ | _ _ _ _ _ | ˈhu _ _ _ | _ _ _ |
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb3] % The Nibelungs, 3
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z/!ff!(=G/=c/=d2=c/_B/_A/^F/=E/ | % bar 76
+w:  |  |  | Ih! _ _ _ _ _ _ _ |
+w:  |  |  | ˈʔi _ _ _ _ _ _ _ |
+=D)z4z | z3/2!f!(=F/_A/_B2_A/^F/_E/ | ^C)z4z/!mp!(^C/ | =E/=F_E/^C/=B,/=A,)z2 | % bar 80
+w: _ | Heh! _ _ _ _ _ | _ Ah! | _ _ _ _ _ _ |
+w: _ | ˈhɛ _ _ _ _ _ | _ ˈʔa | _ _ _ _ _ _ |
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb4] % The Nibelungs, 4
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z3/2!ff!(=A/=c/^c3-^c/- | % bar 76
+w:  |  |  | Ah! _ _ _ |
+w:  |  |  | ˈʔa _ _ _ |
+^c/=B/=A/=G/=F)z3 | z4z/!f!(=D/^F/_A/- | _A^F/=E/^C/=B,/=A,)z2 | z3z/!mp!(=C/=D/_E3/2 | % bar 80
+w: _ _ _ _ _ | Ah! _ _ | _ _ _ _ _ _ | Huh! _ _ |
+w: _ _ _ _ _ | ˈʔa _ _ | _ _ _ _ _ _ | ˈhu _ _ |
+^C/_B,/_A,)z4 | z6 | z6 | z6 | % bar 84
+w: _ _ _ |  |  |  |
+w: _ _ _ |  |  |  |
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb5] % The Nibelungs, 5
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]!ff!(=e/_a/_b3_a/=f/_e/=c/ | % bar 76
+w:  |  |  | Ih! _ _ _ _ _ _ |
+w:  |  |  | ˈʔi _ _ _ _ _ _ |
+_B)z2z/!ff!(=d/=f/=g3/2- | =g/=f/_e/=c/_B)z3 | z3/2!mf!(=B/=d/_e2^c/=B/=A/ | =G)z4z | % bar 80
+w: _ Heh! _ _ | _ _ _ _ _ | Ah! _ _ _ _ _ | _ |
+w: _ ˈhɛ _ _ | _ _ _ _ _ | ˈʔa _ _ _ _ _ | _ |
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb6] % The Nibelungs, 6
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z!ff!(=c/^f/_a2^f/=e/=d/^c/ | % bar 76
+w:  |  |  | Ah! _ _ _ _ _ _ |
+w:  |  |  | ˈʔa _ _ _ _ _ _ |
+=B/=A)z4z/ | z3!f!(=e/=g/=a2- | =a=g/=f/=e/=d)z2z/ | z!mf!(=B/=d/=e3/2=d/=B/_A/^F) | % bar 80
+w: _ _ | Ih! _ _ | _ _ _ _ _ | Heh! _ _ _ _ _ _ |
+w: _ _ | ˈʔi _ _ | _ _ _ _ _ | ˈhɛ _ _ _ _ _ _ |
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb7] % The Nibelungs, 7
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z/!ff!(=B/=d/=e4=d/ | % bar 76
+w:  |  |  | Heh! _ _ _ |
+w:  |  |  | ˈhɛ _ _ _ |
+=B/=A)z4z/ | !ff!(_A/=B/=c3_B/_A/=G/=F/ | _E)z3!mf!(=F/_A/=A- | =A=G/=E/^C/=B,)z2z/ | % bar 80
+w: _ _ | Huh! _ _ _ _ _ _ | _ Ah! _ _ | _ _ _ _ _ |
+w: _ _ | ˈhu _ _ _ _ _ _ | _ ˈʔa _ _ | _ _ _ _ _ |
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Nb8] % The Nibelungs, 8
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z3/2!ff!(=c/=e/^f3=e/ | % bar 76
+w:  |  |  | Ah! _ _ _ |
+w:  |  |  | ˈʔa _ _ _ |
+=d/=c/_B/_A)z3z/ | z6 | !f!(=A/=c/=d3/2=c/_B/_A/^F)z | z2!mp!(=G/_B/=B=A/=G/=E/=D/- | % bar 80
+w: _ _ _ _ |  | Heh! _ _ _ _ _ _ | Ih! _ _ _ _ _ _ |
+w: _ _ _ _ |  | ˈhɛ _ _ _ _ _ _ | ˈʔi _ _ _ _ _ _ |
+=D/)z4z3/2 | z6 | z6 | z6 | % bar 84
+w: _ |  |  |  |
+w: _ |  |  |  |
 z6 | z6 | z6 | z6 | % bar 88
 z6 | z6 | z6 | z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
