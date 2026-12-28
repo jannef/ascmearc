@@ -184,7 +184,7 @@ set against the parts that play the same notes.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the Rhinemaidens at play in the green
 depth, straight on from the *Vorspiel*'s last bar, to the last bar before Alberich calls. 48 bars, 26 voices,
-the three maidens, and Alberich's upbeat, a minute and a half.
+the three maidens, and Alberich's upbeat, a little over a minute.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 32 to 41:
 Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
