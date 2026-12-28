@@ -56,15 +56,15 @@ goetterdaemmerung_rhine_journey high 48000 1440000 67a34e4bda4d881e -19.84LUFS 0
 goetterdaemmerung_rhine_journey max 48000 1440000 ba3aa65a751e1ec1 -19.83LUFS 0.5029965
 
 # rheingold_alberich
-rheingold_alberich low 44100 31237492 3ee870c5d0bda1d3 -22.54LUFS 0.65874344
-rheingold_alberich low 48000 33999992 9f66a962c0bb8807 -22.54LUFS 0.6632932
-rheingold_alberich low 96000 67999984 ced000b8d22698ff -22.54LUFS 0.66027147
-rheingold_alberich hall 44100 31237492 a13f969a0a6f3afc -28.76LUFS 0.32219952
-rheingold_alberich hall 48000 33999992 0ea507a6182f67d7 -28.69LUFS 0.32439572
-rheingold_alberich hall 96000 67999984 7a03d1a186907325 -28.71LUFS 0.32536384
-rheingold_alberich medium 48000 1440000 e56328218faef7a3 -23.30LUFS 0.35214838
-rheingold_alberich high 48000 1440000 189af49b88adb7b1 -23.29LUFS 0.35350317
-rheingold_alberich max 48000 1440000 8ae744c31a274823 -23.28LUFS 0.3482712
+rheingold_alberich low 44100 31237492 741947e2822e2524 -22.73LUFS 0.65874344
+rheingold_alberich low 48000 33999992 9f8153cb3eb6580e -22.73LUFS 0.6632932
+rheingold_alberich low 96000 67999984 3bb77df3c934915f -22.73LUFS 0.66027147
+rheingold_alberich hall 44100 31237492 2a2b50644791d1ad -28.94LUFS 0.32219952
+rheingold_alberich hall 48000 33999992 20dda99907af3720 -28.88LUFS 0.32439572
+rheingold_alberich hall 96000 67999984 c9d7f218c6b6d3ef -28.90LUFS 0.32536384
+rheingold_alberich medium 48000 1440000 cdc02fa8405f9632 -24.07LUFS 0.35214838
+rheingold_alberich high 48000 1440000 276b9e61f80d8140 -24.07LUFS 0.35350317
+rheingold_alberich max 48000 1440000 51423a098617ac67 -24.07LUFS 0.3482712
 
 # rheingold_apples
 rheingold_apples low 44100 16747090 a1279815f56843e0 -22.39LUFS 0.5148777

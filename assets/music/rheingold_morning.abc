@@ -16,7 +16,7 @@
 %   No note is held over from the change (seams.toml).
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the livelier tempo from 58,
-%   where it has no word, and the loop: the turn from 153 back to 1, with two seconds of rest
+%   where it has no word, Fricka's and Wotan's marks but for the !p! ones, and the loop: the turn from 153 back to 1, with two seconds of rest
 %   (rheingold_morning.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
@@ -3423,7 +3423,7 @@ z6 | [Q:"ritard."]z6 | [Q:1/4=56 "a tempo"]z6 | z6 | % bar 20
 w: Wo- tan, Ge- mahl! er- | wa- che! |  |  |
 w: ˈvo- tan ɡə- ˈmal ʔɛr- | ˈva- xə |  |  |
 z6 | z6 | z6 | z6 | % bar 28
-z6 | [Q:"etwas zurueckhaltend"]z6 | [M:4/4][Q:1/4=56]z2 e=A/B/ dc AB/c/ | E2 zF c/B/z B/z/c/d/ | % bar 32
+z6 | [Q:"etwas zurueckhaltend"]z6 | [M:4/4][Q:1/4=56]z2 !mf!e=A/B/ dc AB/c/ | E2 zF c/B/z B/z/c/d/ | % bar 32
 w:  |  | Auf, aus der Träu- me won- ni- gem | Trug! Er- wa- che, Mann, und er- |
 w:  |  | ˈʔao̯f ʔao̯s der ˈtrɔø̯- mə ˈvɔ- nɪ- ɡəm | ˈtruk ʔɛr- ˈva- xə ˈman ʔʊnt ʔɛr- |
 [M:3/4]d=G z2 z2 | [Q:"ritard."]z6 | [Q:1/4=40 "lento"]z6 | [Q:1/4=56 "a tempo"]z6 | % bar 36
@@ -3434,7 +3434,7 @@ z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | z6 | z6 | z6 | % bar 56
-z6 | [M:4/4][Q:1/4=66]z4 zA d3/c/ | cB B=A/B/ cz/c/ c3/=d/ | [K:C]e2 ze G2 GG | % bar 60
+z6 | [M:4/4][Q:1/4=66]z4 z!mf!A d3/c/ | cB B=A/B/ cz/c/ c3/=d/ | [K:C]e2 ze G2 GG | % bar 60
 w:  | Nur Won- ne | schafft dir, was mich er- schreckt? Dich freut die | Burg, mir bangt es um |
 w:  | nur ˈvɔ- nə | ˈʃaft dir vas mɪç ʔɛr- ˈʃrɛkt ˈdɪç ˈfrɔø̯t di | ˈbʊrk ˈmir ˈbaŋt ʔɛs ʔʊm |
 _B2 Az AE/E/ EF/G/ | AG zG _B3/B/ BA/G/ | ^c2 z2 z2 zA | d3d dD zd | % bar 64
@@ -3453,7 +3453,7 @@ w: ˈla- xənt ˈfre- fəln- dər ˈlae̯çt- zɪn | ˈli- bə- lo- zəs- tər �
 (d2 A)A AA/B/ cc/d/ | B2 ^Fz/F/ B3/F/ ^dB/F/ | Az/A/ c2 z^F/F/ BA/B/ | [Q:1/4=69 "etwas breit"]AG z2 G2 G3/^F/ | % bar 84
 w: muth- ig ent- fern- tet ihr Män- ner die | Frau- en, um taub und ruh- ig vor | uns, al- lein mit den Rie- sen zu | ta- gen: so oh- ne |
 w: ˈmu- tɪç ʔɛnt- ˈfɛrn- tət ʔir ˈmɛ- nər di | ˈfrao̯- ən ʔʊm ˈtʰao̯p ʔʊnt ˈru- ɪç for | ˈʔʊns ʔa- ˈlae̯n mɪt dɛn ˈri- zən tsu | ˈtʰa- ɡən zo ˈʔo- nə |
-!accent!E3G !accent!cc/B/ B^A/z/ | e4 Gz/G/ GA/_B/ | [Q:1/4=80 "wieder belebter"]_BA/z/ ^c3/c/ ec/A/ dz | _e2 dc c2 _Bz/B/ | % bar 88
+!accent!E3G !accent!cc/B/ B^A/z/ | !f!e4 Gz/G/ GA/_B/ | [Q:1/4=80 "wieder belebter"]_BA/z/ ^c3/c/ ec/A/ dz | _e2 dc c2 _Bz/B/ | % bar 88
 w: Scham ver- schenk- tet ihr Frech- en | Frei- a, mein hol- des Ge- | schwis- ter, froh des Schä- cher- ge- werb’s! | Was ist euch Har- ten doch |
 w: ˈʃam fɛr- ˈʃɛŋk- tət ʔir ˈfrɛ- çən | ˈfrae̯- a mae̯n ˈhɔl- dəs ɡə- | ˈʃvɪs- tər ˈfro dɛs ˈʃɛ- çər- ɡə- ˌvɛrps | ˈvas ʔɪst ʔɔø̯ç ˈhar- tən dɔx |
 _B2 AG A3z | ^F3A c2 A3/c/ | e2 z2 z4 | [Q:1/4=60 "ruhig"]z8 | % bar 92
@@ -3468,10 +3468,10 @@ w: ˈɡa- tən ˈtrɔø̯- ə bə- | ˈzɔrkt mʊs | ˈtrao̯- rɪç ʔɪç vol 
 !p!B4 =B3c | ^G2 A)z A4- | A2 A3/A/ d2 d^c | !crescendo(!e4!crescendo)! (!breath!!diminuendo(!e2 d3/d/!diminuendo)! | % bar 104
 w: mich er zu | fes- seln, zieht’s | _ in die Fer- ne ihn | fort: herr- li- che |
 w: ˈmɪç ʔer tsu | ˈfɛ- səln ˈtsits | _ ʔɪn di ˈfɛr- nə ʔin | ˈfɔrt ˈhɛr- lɪ- çə |
-!p!d2 E)z (e2 d3/d/ | c2 F2) (!breath!A2 GF | ^F2 GB d2 cB | A2) z2 z3/A/ BA/B/ | % bar 108
+!p!d2 E)z (e2 d3/d/ | c2 F2) (!breath!A2 GF | ^F2 GB d2 cB | !mf!A2) z2 z3/A/ BA/B/ | % bar 108
 w: Woh- nung, won- ni- ger | Haus- rath, soll- ten dich | bin- den zu säu- men- der | Rast. Doch du bei dem |
 w: ˈvo- nʊŋ ˈvɔ- nɪ- ɡər | ˈhao̯s- rat ˈzɔl- tən dɪç | ˈbɪn- dən tsu ˈzɔø̯- mən- dər | ˈrast dɔx ˈdu bae̯ dɛm |
-AG G3/G/ ^c3/d/ e3/G/ | F2 z2 A2 A3/A/ | d4 A2 Bc | c2 Bz/B/ _e2 e3/d/ | % bar 112
+AG G3/G/ ^c3/d/ e3/G/ | !f!F2 z2 A2 A3/A/ | d4 A2 Bc | c2 Bz/B/ _e2 e3/d/ | % bar 112
 w: Wohn- bau sann’st auf Wehr und Wall al- | lein: Herr- schaft und | Macht soll er dir | meh- ren; nur rast- los- er’n |
 w: ˈvon- ˌbao̯ ˈzanst ʔao̯f ˈver ʔʊnt ˈval ʔa- | ˈlae̯n ˈhɛr- ʃaft ʔʊnt | ˈmaxt zɔl ʔer dir | ˈme- rən nur ˈrast- ˌlo- zərn |
 ^c3=B/c/ d2 Dz/D/ | F2 ED A2 ^C3/C/ | D2 z2 z4 | z8 | % bar 116
@@ -3480,7 +3480,7 @@ w: ˈʃtʊrm tsu ʔɛr- ˈre- ɡən ʔɛr- | ˈʃtant dir di ˈra- ɡən- də | 
 z8 | z8 | z8 | [M:3/4]z6 | % bar 120
 z6 | z6 | z6 | z6 | % bar 124
 z6 | z6 | z6 | [Q:1/4=84 "Bewegter"]z6 | % bar 128
-f3/d/ d=B eB/B/ | [M:4/4]c2 zc/c/ e3/d/ dc | c3=B/c/ A2 zA | AA/A/ (3:2:3AA=B ^c3z | % bar 132
+!f!f3/d/ d=B eB/B/ | [M:4/4]c2 zc/c/ e3/d/ dc | c3=B/c/ A2 zA | AA/A/ (3:2:3AA=B ^c3z | % bar 132
 w: Lie- be- lo- ser, lei- dig- ster | Mann! Um der Macht und Herr- schaft | müs- si- gen Tand ver- | spielst du in läs- tern- dem Spott |
 w: ˈli- bə- lo- zər ˈlae̯- dɪç- stər | ˈman ʔʊm der ˈmaxt ʔʊnt ˈhɛr- ʃaft | ˈmy- sɪ- ɡən ˈtʰant fɛr- | ˈʃpilst du ʔɪn ˈlɛs- tərn- dəm ˈʃpɔt |
 [Q:1/4=60 "langsam"]d4 A2 zA | f3e d4 | [Q:1/4=84 "wie vorher"]z8 | z8 | % bar 136
@@ -3489,7 +3489,7 @@ w: ˈli- bə ʔʊnt | ˈvae̯- bəs ˈvert |  |  |
 z8 | z8 | z8 | z8 | % bar 140
 z8 | [Q:"etwas zurueckhaltend"]z8 | [Q:1/4=96 "lebhaft"]z8 | z8 | % bar 144
 z8 | [M:2/2][K:G][Q:1/2=84 "Ziemlich lebhaft"]z8 | z8 | z8 | % bar 148
-z8 | z4 z2 ze | e2 ee ^A2 zA | B2 BB c3z | % bar 152
+z8 | z4 z2 z!mf!e | e2 ee ^A2 zA | B2 BB c3z | % bar 152
 w:  | So | schir- me sie jetzt: in | schutz- lo- ser Angst |
 w:  | zo | ˈʃɪr- mə zi ˈjɛtst ʔɪn | ˈʃʊts- lo- zər ˈʔaŋst |
 ^d2 de f2 dz/B/ |] % bar 153
@@ -3556,14 +3556,14 @@ w:  |  |  | ˈvɔl- təst du |
 C2 D,3/D,/ D2 C3/C/ | B,2 _E,2) z2 (E,2 | E,2 F,2 C2 B,_A,) | [M:3/4]G,2 D,z G,G,/G,/ | % bar 120
 w: Frau in der Fes- te mich | fan- gen, mir | Got- te musst du schon | gön- nen, dass, in der |
 w: ˈfrao̯ ʔɪn der ˈfɛs- tə mɪç | ˈfaŋ- ən ˈmir | ˈɡɔ- tə ˈmʊst du ʃon | ˈɡœ- nən das ʔɪn der |
-G,3/=B,/ DG, !breath!G,G,/G,/ | G,3E,/G,/ CG,/C/ | E2 z2 z2 | C4 Cz/C/ | % bar 124
+G,3/=B,/ DG, !breath!G,G,/G,/ | G,3E,/G,/ CG,/C/ | E2 z2 z2 | !mp!C4 Cz/C/ | % bar 124
 w: Burg ge- fan- gen, ich mir von | aus- sen ge- win- ne die | Welt: | Wan- del und |
 w: ˈbʊrk ɡə- ˈfaŋ- ən ʔɪç mir fɔn | ˈʔao̯- sən ɡə- ˈvɪ- nə di | ˈvɛlt | ˈvan- dəl ʔʊnt |
 C3/C,/ C,2 (A,3/G,/) | G,4 zG, | E2 D2 (3:2:3=B,A,G, | DC z2 z2 | % bar 128
 w: Wech- sel liebt wer _ | lebt; das | Spiel drum kann ich nicht | spa- ren! |
 w: ˈvɛk- səl ˈlipt ver _ | ˈlept das | ˈʃpil drʊm kʰan ʔɪç nɪçt | ˈʃpa- rən |
 z6 | [M:4/4]z8 | z8 | z8 | % bar 132
-z8 | z8 | z4 z2 A,2 | A,3A, D2 DD | % bar 136
+z8 | z8 | z4 z2 !mf!A,2 | A,3A, D2 DD | % bar 136
 w:  |  | Um | dich zum Weib zu ge- |
 w:  |  | ʔʊm | ˈdɪç tsʊm ˈvae̯p tsu ɡə- |
 D2 D,z/D,/ A,3A, | =B,4 E,3z | ^D,2 ^F,2 A,2 ^G,3/F,/ | E,2 z2 z2 zE, | % bar 140
