@@ -368,10 +368,13 @@ impl Chorus {
         let first = all.take_while(|(_, breath)| breath.at - lead(breath) < soon);
         let begins = first.filter(|(_, breath)| breath.at < soon);
         let begins = begins.flat_map(|(k, breath)| {
+            let given = self.cast.given.get(&k);
+            let given = given.and_then(|given| given.performance.as_ref());
             let players = self.cast.section.seated(breath.players);
             players.filter_map(move |player| {
                 let asks = self.asks(timed, (origin, k), &breath, player.number)?;
-                let first = f64::from(asks.line.first()?) * f64::from(self.rate);
+                let first = asks.line.first(given)?;
+                let first = f64::from(first) * f64::from(self.rate);
                 Some(asks.at + libm::floor(first) as i64)
             })
         });
@@ -802,11 +805,11 @@ impl Chorus {
             &**self.networks.names.get(usize::from(breath.network))?,
             which,
         );
-        // Whoever waits for it does so from there on, before it is performed.
-        let first = line.first()?;
         let key = kept::key(&line, who);
         let given = Arc::clone(&self.cast.given);
         let given = (given.get(&index)).and_then(|given| given.performance.as_ref());
+        // Whoever waits for it does so from there on, before it is performed.
+        let first = line.first(given)?;
         let kept = match given {
             Some(_) => None,
             None => self.cast.kept.find(key),

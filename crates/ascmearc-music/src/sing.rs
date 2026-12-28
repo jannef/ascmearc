@@ -240,9 +240,10 @@ impl Line {
         starts.fold(first, f32::min) - BEFORE
     }
 
-    /// When its sound begins ([`Take::first`]), before it is performed; `None` where it has no note.
-    pub(crate) fn first(&self) -> Option<f32> {
-        Some(self.sounds(self.performed()?))
+    /// When its sound begins ([`Take::first`]), as it is performed or before it is; `None` where it has no note.
+    pub(crate) fn first(&self, performance: Option<&Performance>) -> Option<f32> {
+        let first = performance.map(|performance| performance.first);
+        Some(self.sounds(first.or(self.performed())?))
     }
 }
 

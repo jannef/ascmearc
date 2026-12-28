@@ -345,6 +345,33 @@ fn a_given_performance_goes_the_way_of_its_own() {
     }
 }
 
+/// A breath that was given a performance sounds when that says, though the game's own would begin at another time.
+#[test]
+fn a_given_performance_begins_when_it_says() {
+    let timed = timed(TWO, "");
+    let mut given = cast(someone()).performs(&timed).unwrap();
+    let own = given[&1].performance.as_ref().unwrap().first;
+    given
+        .get_mut(&1)
+        .unwrap()
+        .performance
+        .as_mut()
+        .unwrap()
+        .first = own - 0.07;
+    let mut chorus = Chorus::new(&timed, cast(someone()).given(given), None)
+        .expect("it is sung")
+        .expect("there are breaths");
+    chorus.meet(&timed, 5 * i64::from(HZ));
+    let second = chorus
+        .coming
+        .iter()
+        .find(|coming| coming.at > 0)
+        .expect("met");
+    let making = second.making.as_ref().expect("to be sung");
+    let first = f64::from(making.first.expect("performed"));
+    assert_eq!(second.first, chorus.resampler.steps(first));
+}
+
 /// Plays all of a piece, and calls `look` before each block with the chorus, what it had to do at once,
 /// and the seconds played.
 fn watched(timed: &TimedScore<Vec<u8>>, seconds: usize, mut look: impl FnMut(&Chorus, usize, f64)) {
