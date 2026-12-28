@@ -42,6 +42,10 @@ const HOARD: &str = include_str!("../../../../../assets/music/rheingold_hoard.ab
 const HOARD_FILE: &str = include_str!("../../../../../assets/music/rheingold_hoard.toml");
 const BOAST: &str = include_str!("../../../../../assets/music/rheingold_boast.abc");
 const BOAST_FILE: &str = include_str!("../../../../../assets/music/rheingold_boast.toml");
+const SERPENT: &str = include_str!("../../../../../assets/music/rheingold_serpent.abc");
+const SERPENT_FILE: &str = include_str!("../../../../../assets/music/rheingold_serpent.toml");
+const ASCENT: &str = include_str!("../../../../../assets/music/rheingold_ascent.abc");
+const ASCENT_FILE: &str = include_str!("../../../../../assets/music/rheingold_ascent.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1301,6 +1305,66 @@ fn alberich_foretells_the_gods_their_renunciation() {
         line("CB1", 183..187),
         [34, 36, 37, 33, 34, 36, 37, 39, 35, 36]
     );
+}
+
+#[test]
+fn alberich_is_a_serpent_and_then_a_toad() {
+    let s = game_piece(SERPENT, SERPENT_FILE);
+    // 145 bars of 3/4, 15 of 4/4, and 66 of 3/4.
+    let bar = |n: i64| {
+        let of_four = (n - 146).clamp(0, 15);
+        Time::new(6 * (n - 1) + 2 * of_four, 8).expect("a time")
+    };
+    assert_eq!(s.length, bar(227));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The Tarnhelm's horns, for the serpent and again for the toad.
+    assert_eq!(line("Hr1", 142..144), [67, 66, 67, 66]);
+    assert_eq!(line("Hr1", 202..204), line("Hr1", 142..144));
+    // The serpent: the tubas creep up by half tones.
+    assert_eq!(line("CBT", 146..148), [27, 28, 27, 30, 29, 30, 29, 32]);
+    assert_eq!(line("BTb1", 146..147), [39, 40, 39, 42]);
+    // The toad hops: the clarinet's pairs.
+    assert_eq!(line("Cl1", 207..209), [64, 61, 61, 58]);
+}
+
+#[test]
+fn the_way_up_from_nibelheim_passes_the_anvils() {
+    let s = game_piece(ASCENT, ASCENT_FILE);
+    // 50 bars of 3/4, 38 of 4/4, 16 of 6/4, and 8 of 4/4.
+    let bar = |n: i64| {
+        let quarters = 3 * (n - 1).min(50)
+            + 4 * (n - 51).clamp(0, 38)
+            + 6 * (n - 89).clamp(0, 16)
+            + 4 * (n - 105).max(0);
+        Time::new(quarters, 4).expect("a time")
+    };
+    assert_eq!(s.length, bar(113));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The anvils stand as they stood on the way down, and die away one after another.
+    assert_eq!(line("A1", 31..32), [77; 4]);
+    assert_eq!(line("A4", 31..47), [65; 13]);
+    assert_eq!(line("A9", 31..47), [53; 13]);
+    // Below them the horns' song of the Nibelungs' need, falling a third at a time.
+    assert_eq!(line("Hr1", 39..41), [65, 64, 58]);
+    // The ring's chain of thirds in the tubas' key, and the way out.
+    assert_eq!(line("Hr1", 83..84), [68, 67, 65, 60]);
+    assert_eq!(line("Vl1", 111..113).len(), 9);
 }
 
 #[test]

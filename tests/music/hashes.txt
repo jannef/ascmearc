@@ -3,6 +3,7 @@
 # rears at the lowest tier (`hall`, the front's lines unchanged by it). Written by --bless, deliberately (docs/dev/music.md "The check").
 # piece tier rate frames hash loudness peak (the loudest sample, of full scale 1)
 
+# fixture
 fixture low 44100 705600 97e31ba04169ec65 -21.41LUFS 0.17677146
 fixture low 48000 768000 d5f7d5dd286b842d -21.41LUFS 0.17677048
 fixture low 96000 1536000 4e169ee012a88ac1 -21.41LUFS 0.17677721
@@ -10,6 +11,7 @@ fixture medium 48000 1440000 8d5c893437395f8e -21.26LUFS 0.17677048
 fixture high 48000 1440000 8d5c893437395f8e -21.26LUFS 0.17677048
 fixture max 48000 1440000 8d5c893437395f8e -21.26LUFS 0.17677048
 
+# goetterdaemmerung_dawn
 goetterdaemmerung_dawn low 44100 10220367 4cb31e8bfb42ca4d -22.93LUFS 0.6486831
 goetterdaemmerung_dawn low 48000 11124210 ef4728334c3f46c5 -22.93LUFS 0.6478165
 goetterdaemmerung_dawn low 96000 22248420 311778b8eca693e9 -22.92LUFS 0.64584357
@@ -20,6 +22,7 @@ goetterdaemmerung_dawn medium 48000 1440000 1735a7f1ee19e50d -28.11LUFS 0.186367
 goetterdaemmerung_dawn high 48000 1440000 1735a7f1ee19e50d -28.11LUFS 0.18636733
 goetterdaemmerung_dawn max 48000 1440000 e7fff0afb6aedca7 -28.08LUFS 0.19690213
 
+# goetterdaemmerung_funeral_march
 goetterdaemmerung_funeral_march low 44100 19232905 5b583f400c630c3a -22.16LUFS 0.6935188
 goetterdaemmerung_funeral_march low 48000 20933774 b0c32bf90e176ff2 -22.16LUFS 0.6941253
 goetterdaemmerung_funeral_march low 96000 41867548 5d065841c1ded8a9 -22.15LUFS 0.6941253
@@ -30,6 +33,7 @@ goetterdaemmerung_funeral_march medium 48000 1440000 709203519102e1f7 -20.25LUFS
 goetterdaemmerung_funeral_march high 48000 1440000 92efdb328a557b86 -20.26LUFS 0.59813404
 goetterdaemmerung_funeral_march max 48000 1440000 15de38dbce4b1da6 -20.23LUFS 0.6068268
 
+# goetterdaemmerung_hagen_call
 goetterdaemmerung_hagen_call low 44100 7394641 6d8064ebf3bcd8d7 -21.78LUFS 0.46114978
 goetterdaemmerung_hagen_call low 48000 8048589 cf5711d0eaf41548 -21.78LUFS 0.46061024
 goetterdaemmerung_hagen_call low 96000 16097178 f42202c638e992ac -21.78LUFS 0.46181518
@@ -40,6 +44,7 @@ goetterdaemmerung_hagen_call medium 48000 1440000 db20fe7488402122 -22.57LUFS 0.
 goetterdaemmerung_hagen_call high 48000 1440000 db20fe7488402122 -22.57LUFS 0.43029952
 goetterdaemmerung_hagen_call max 48000 1440000 4d6629329343d47d -22.53LUFS 0.43275782
 
+# goetterdaemmerung_rhine_journey
 goetterdaemmerung_rhine_journey low 44100 17938959 2bba28053011a79d -21.45LUFS 0.66699004
 goetterdaemmerung_rhine_journey low 48000 19525397 e153c628965008f6 -21.45LUFS 0.6736524
 goetterdaemmerung_rhine_journey low 96000 39050795 4c6b491f36a15300 -21.44LUFS 0.67047894
@@ -50,6 +55,7 @@ goetterdaemmerung_rhine_journey medium 48000 1440000 67a34e4bda4d881e -19.84LUFS
 goetterdaemmerung_rhine_journey high 48000 1440000 67a34e4bda4d881e -19.84LUFS 0.4987741
 goetterdaemmerung_rhine_journey max 48000 1440000 ba3aa65a751e1ec1 -19.83LUFS 0.5029965
 
+# rheingold_alberich
 rheingold_alberich low 44100 31237492 3ee870c5d0bda1d3 -22.54LUFS 0.65874344
 rheingold_alberich low 48000 33999992 9f66a962c0bb8807 -22.54LUFS 0.6632932
 rheingold_alberich low 96000 67999984 ced000b8d22698ff -22.54LUFS 0.66027147
@@ -60,6 +66,7 @@ rheingold_alberich medium 48000 1440000 e56328218faef7a3 -23.30LUFS 0.35214838
 rheingold_alberich high 48000 1440000 189af49b88adb7b1 -23.29LUFS 0.35350317
 rheingold_alberich max 48000 1440000 8ae744c31a274823 -23.28LUFS 0.3482712
 
+# rheingold_apples
 rheingold_apples low 44100 16747090 a1279815f56843e0 -22.39LUFS 0.5148777
 rheingold_apples low 48000 18228125 68d0a592cff8c4c2 -22.39LUFS 0.52357024
 rheingold_apples low 96000 36456251 46dce2369860a9d7 -22.39LUFS 0.5123925
@@ -70,6 +77,18 @@ rheingold_apples medium 48000 1440000 aff3f66a27ce1cef -21.53LUFS 0.46732897
 rheingold_apples high 48000 1440000 c7629406f754404f -21.54LUFS 0.46732897
 rheingold_apples max 48000 1440000 4aaac08fc375c64b -21.54LUFS 0.46732897
 
+# rheingold_ascent
+rheingold_ascent low 44100 8621409 49ceb24ed4285a27 -21.22LUFS 0.58142966
+rheingold_ascent low 48000 9383846 3860ea939f3a1ce4 -21.21LUFS 0.58183986
+rheingold_ascent low 96000 18767693 08d48fe36fec307d -21.21LUFS 0.58368737
+rheingold_ascent hall 44100 8621409 cad6b780f8e9aa8f -27.80LUFS 0.23940074
+rheingold_ascent hall 48000 9383846 c570a4673ab4f3ec -27.81LUFS 0.24423802
+rheingold_ascent hall 96000 18767693 9e15369f006a108d -27.81LUFS 0.2484852
+rheingold_ascent medium 48000 1440000 a06d7650100f899c -22.39LUFS 0.45112097
+rheingold_ascent high 48000 1440000 998b75e24c58133f -22.35LUFS 0.45230144
+rheingold_ascent max 48000 1440000 fbeb52da3e832f26 -22.45LUFS 0.4568161
+
+# rheingold_boast
 rheingold_boast low 44100 13348882 3d4536a073bd8c01 -22.25LUFS 0.72216696
 rheingold_boast low 48000 14529396 97d268aa4d0cde84 -22.25LUFS 0.7204665
 rheingold_boast low 96000 29058792 5da5bf53615adc0d -22.24LUFS 0.7210101
@@ -80,6 +99,7 @@ rheingold_boast medium 48000 1440000 bd15216e02c977ed -22.10LUFS 0.48407394
 rheingold_boast high 48000 1440000 13cf00313cd54ce6 -22.01LUFS 0.4813266
 rheingold_boast max 48000 1440000 4ae5ca924a7a4327 -22.16LUFS 0.48177043
 
+# rheingold_change
 rheingold_change low 44100 6806768 469e5a085cf29690 -21.78LUFS 0.58073467
 rheingold_change low 48000 7408727 6c80b6ce18a9a3a0 -21.78LUFS 0.57676107
 rheingold_change low 96000 14817454 41d24d6992bc3792 -21.77LUFS 0.57621026
@@ -90,6 +110,7 @@ rheingold_change medium 48000 1440000 148edc906814028f -25.37LUFS 0.2901105
 rheingold_change high 48000 1440000 2d0dfe6481fb16b5 -25.42LUFS 0.28000167
 rheingold_change max 48000 1440000 e51912a24f4e5be5 -25.50LUFS 0.26982942
 
+# rheingold_giants
 rheingold_giants low 44100 27867918 9202bcc835e86dcc -21.74LUFS 0.67346364
 rheingold_giants low 48000 30332428 5c1a5d79063cc414 -21.73LUFS 0.67205876
 rheingold_giants low 96000 60664856 dc77331d9020ed6f -21.73LUFS 0.67186034
@@ -100,6 +121,7 @@ rheingold_giants medium 48000 1440000 db2ed6885117c12f -20.97LUFS 0.4264637
 rheingold_giants high 48000 1440000 f299e6d466782548 -21.02LUFS 0.43601578
 rheingold_giants max 48000 1440000 f9b3d0ba0169462e -20.88LUFS 0.48681253
 
+# rheingold_gold
 rheingold_gold low 44100 26264289 cb790712a00a7e43 -21.57LUFS 0.5618127
 rheingold_gold low 48000 28586981 0f96444d6ffe51d5 -21.56LUFS 0.5683691
 rheingold_gold low 96000 57173963 ed4557d19ddea562 -21.55LUFS 0.58852446
@@ -110,6 +132,7 @@ rheingold_gold medium 48000 1440000 6fe2f33afb12a19e -27.20LUFS 0.14414884
 rheingold_gold high 48000 1440000 b59617d958a8ccf0 -27.19LUFS 0.15669736
 rheingold_gold max 48000 1440000 1979406cf712cc57 -27.18LUFS 0.1384586
 
+# rheingold_hoard
 rheingold_hoard low 44100 5120259 dc1aa57c8c2ff02d -22.99LUFS 0.5766623
 rheingold_hoard low 48000 5573071 2a7e1db3ff6ec1bf -22.99LUFS 0.5769596
 rheingold_hoard low 96000 11146142 eba4888e36348738 -22.99LUFS 0.5758314
@@ -120,6 +143,7 @@ rheingold_hoard medium 48000 1440000 99625b1125a89c97 -21.75LUFS 0.49576113
 rheingold_hoard high 48000 1440000 5c42e7087ac1e8af -21.75LUFS 0.4974044
 rheingold_hoard max 48000 1440000 b1900ddb371475f3 -21.75LUFS 0.48571107
 
+# rheingold_loge
 rheingold_loge low 44100 21866699 8aa67d28503b929f -21.87LUFS 0.6152815
 rheingold_loge low 48000 23800489 39e2cb250de8610f -21.86LUFS 0.6225782
 rheingold_loge low 96000 47600978 e0ec91b69c6883d8 -21.86LUFS 0.62268287
@@ -130,6 +154,7 @@ rheingold_loge medium 48000 1440000 7868ab1462b126e1 -23.10LUFS 0.47022536
 rheingold_loge high 48000 1440000 c3e4fd85e6a065d4 -23.12LUFS 0.47022536
 rheingold_loge max 48000 1440000 231e195e70eb0d1c -23.09LUFS 0.47022536
 
+# rheingold_mime
 rheingold_mime low 44100 11530641 9c850a2419eef8ac -22.24LUFS 0.74179244
 rheingold_mime low 48000 12550358 0852700b6d55287d -22.23LUFS 0.750919
 rheingold_mime low 96000 25100716 bde9e10c2f7474d4 -22.23LUFS 0.7450562
@@ -140,6 +165,7 @@ rheingold_mime medium 48000 1440000 922973a1557a3a78 -20.25LUFS 0.7673986
 rheingold_mime high 48000 1440000 e6ef2b8d35ec1a28 -20.45LUFS 0.80902874
 rheingold_mime max 48000 1440000 0de6019007b3f8bf -20.55LUFS 0.5626198
 
+# rheingold_morning
 rheingold_morning low 44100 22593726 f727dbd587d3571b -22.17LUFS 0.6280672
 rheingold_morning low 48000 24591811 2cb4b376a6ee22f1 -22.16LUFS 0.61621106
 rheingold_morning low 96000 49183622 b6dcfa40e1da915c -22.16LUFS 0.6286404
@@ -150,6 +176,7 @@ rheingold_morning medium 48000 1440000 d7e45d531bd0e8ac -22.21LUFS 0.37037325
 rheingold_morning high 48000 1440000 fd791f96f414355f -22.25LUFS 0.3816173
 rheingold_morning max 48000 1440000 8dac5cde0e7228a4 -22.32LUFS 0.4221911
 
+# rheingold_nibelheim
 rheingold_nibelheim low 44100 6958404 e0f39881c7aed2fd -22.12LUFS 0.48634204
 rheingold_nibelheim low 48000 7573773 94d63ad778a5152a -22.11LUFS 0.4867441
 rheingold_nibelheim low 96000 15147547 a7851e7a2a710a7f -22.11LUFS 0.49411005
@@ -160,6 +187,7 @@ rheingold_nibelheim medium 48000 1440000 30dd2439774baa28 -20.08LUFS 0.49723092
 rheingold_nibelheim high 48000 1440000 30dd2439774baa28 -20.08LUFS 0.49723092
 rheingold_nibelheim max 48000 1440000 615e514a890c14d0 -20.18LUFS 0.4969718
 
+# rheingold_offer
 rheingold_offer low 44100 26261479 e164d7972f6e9d64 -21.93LUFS 0.6587666
 rheingold_offer low 48000 28583923 d9a07a280469e9dc -21.93LUFS 0.6586129
 rheingold_offer low 96000 57167847 7fa4257972634747 -21.93LUFS 0.6592132
@@ -170,6 +198,7 @@ rheingold_offer medium 48000 1440000 6d8d028941d2e971 -22.82LUFS 0.26765317
 rheingold_offer high 48000 1440000 a589cbeddb4fecdd -22.80LUFS 0.26361644
 rheingold_offer max 48000 1440000 0c6cd987faff9664 -22.78LUFS 0.27646607
 
+# rheingold_rainbow_bridge
 rheingold_rainbow_bridge low 44100 9366847 8e17a7a983bf8028 -22.76LUFS 0.5287854
 rheingold_rainbow_bridge low 48000 10195207 b32435e58b387024 -22.76LUFS 0.52847785
 rheingold_rainbow_bridge low 96000 20390414 8aee9c12bf3e63ed -22.76LUFS 0.52847785
@@ -180,6 +209,7 @@ rheingold_rainbow_bridge medium 48000 1440000 f959e7206726f5d5 -19.82LUFS 0.5075
 rheingold_rainbow_bridge high 48000 1440000 f959e7206726f5d5 -19.82LUFS 0.5075956
 rheingold_rainbow_bridge max 48000 1440000 82790336cc6b14df -19.81LUFS 0.47801235
 
+# rheingold_rhinemaidens
 rheingold_rhinemaidens low 44100 4542300 4d34dc8e27d5553b -22.48LUFS 0.36786297
 rheingold_rhinemaidens low 48000 4944000 cb55f3c6087483d8 -22.45LUFS 0.3685162
 rheingold_rhinemaidens low 96000 9888000 d9cf613860becd7b -22.45LUFS 0.36845392
@@ -190,6 +220,18 @@ rheingold_rhinemaidens medium 48000 1440000 0b002065fd965f46 -21.41LUFS 0.336731
 rheingold_rhinemaidens high 48000 1440000 dbaf5ad3885d3baa -21.33LUFS 0.33484632
 rheingold_rhinemaidens max 48000 1440000 cd82070f1559ba64 -21.37LUFS 0.3299907
 
+# rheingold_serpent
+rheingold_serpent low 44100 14199205 5280bbac0df52668 -22.17LUFS 0.748291
+rheingold_serpent low 48000 15454917 684f8503c8fef312 -22.17LUFS 0.75161475
+rheingold_serpent low 96000 30909834 c1fbd631fbadb934 -22.17LUFS 0.7508376
+rheingold_serpent hall 44100 14199205 c19e546ee3660eb7 -28.47LUFS 0.37743095
+rheingold_serpent hall 48000 15454917 5d6b76c322413717 -28.41LUFS 0.39183435
+rheingold_serpent hall 96000 30909834 2b46b6f8f91afb1b -28.42LUFS 0.38612774
+rheingold_serpent medium 48000 1440000 eefc2c6ca1105e0e -24.33LUFS 0.32880014
+rheingold_serpent high 48000 1440000 eefc2c6ca1105e0e -24.33LUFS 0.32880014
+rheingold_serpent max 48000 1440000 eefc2c6ca1105e0e -24.33LUFS 0.32880014
+
+# rheingold_tarnhelm
 rheingold_tarnhelm low 44100 6599794 bb736fea4f661b83 -21.86LUFS 0.6420497
 rheingold_tarnhelm low 48000 7183450 d5fd9a999fcd0c95 -21.86LUFS 0.641778
 rheingold_tarnhelm low 96000 14366900 4d2e96617fad2a8a -21.85LUFS 0.6419881
@@ -200,6 +242,7 @@ rheingold_tarnhelm medium 48000 1440000 d3fa3d34c3e41bf4 -23.13LUFS 0.55411595
 rheingold_tarnhelm high 48000 1440000 b6a97fda0eb48af3 -23.13LUFS 0.55411595
 rheingold_tarnhelm max 48000 1440000 415708a1d730db39 -23.12LUFS 0.55411595
 
+# rheingold_valhalla
 rheingold_valhalla low 44100 20793865 6733a867438d8ddf -21.88LUFS 0.5560255
 rheingold_valhalla low 48000 22632779 74d83d06e0cbb603 -21.89LUFS 0.55549335
 rheingold_valhalla low 96000 45265558 498cc23d628198f4 -21.88LUFS 0.5556217
@@ -210,6 +253,7 @@ rheingold_valhalla medium 48000 1440000 e2063d3fcf437f60 -24.60LUFS 0.31364474
 rheingold_valhalla high 48000 1440000 e2063d3fcf437f60 -24.60LUFS 0.31364474
 rheingold_valhalla max 48000 1440000 e2063d3fcf437f60 -24.60LUFS 0.31364474
 
+# rheingold_vorspiel
 rheingold_vorspiel low 44100 12432807 c207c3dd490c5fbe -21.53LUFS 0.6035373
 rheingold_vorspiel low 48000 13532307 dd2409272999ad9b -21.52LUFS 0.604448
 rheingold_vorspiel low 96000 27064615 6a76e5cdd4984b43 -21.52LUFS 0.6042283
@@ -220,6 +264,7 @@ rheingold_vorspiel medium 48000 1440000 7ec995abdb00725e -21.07LUFS 0.3851055
 rheingold_vorspiel high 48000 1440000 4efd6e5b526abfc2 -21.12LUFS 0.37303466
 rheingold_vorspiel max 48000 1440000 287ee542e8326323 -21.03LUFS 0.32068828
 
+# siegfried_forest_murmurs
 siegfried_forest_murmurs low 44100 11784500 6f43d19d3dbeff62 -22.64LUFS 0.49175107
 siegfried_forest_murmurs low 48000 12826666 cf96430ed9fba32f -22.63LUFS 0.493865
 siegfried_forest_murmurs low 96000 25653333 c1bc8a54115a3f8b -22.63LUFS 0.48729426
@@ -230,6 +275,7 @@ siegfried_forest_murmurs medium 48000 1440000 f97e4a8f059c6b78 -20.43LUFS 0.3408
 siegfried_forest_murmurs high 48000 1440000 f97e4a8f059c6b78 -20.43LUFS 0.34084782
 siegfried_forest_murmurs max 48000 1440000 f97e4a8f059c6b78 -20.43LUFS 0.34084782
 
+# siegfried_forging
 siegfried_forging low 44100 9667770 0e92fea692493e39 -22.15LUFS 0.519486
 siegfried_forging low 48000 10522742 3fc0bbb4d04989d8 -22.15LUFS 0.51632726
 siegfried_forging low 96000 21045485 24b9df1f3e333044 -22.15LUFS 0.5259898
@@ -240,6 +286,7 @@ siegfried_forging medium 48000 1440000 83516a95c60db907 -22.02LUFS 0.50889695
 siegfried_forging high 48000 1440000 071d6a00d83c4aa5 -22.07LUFS 0.56602603
 siegfried_forging max 48000 1440000 2b966eee324004f5 -22.05LUFS 0.548285
 
+# siegfried_horn_call
 siegfried_horn_call low 44100 4829022 16d03b363d0e4346 -23.35LUFS 0.35210514
 siegfried_horn_call low 48000 5256078 cee500728b0693ce -23.34LUFS 0.3534556
 siegfried_horn_call low 96000 10512157 0c363dfe8a12c91a -23.34LUFS 0.35220578
@@ -250,6 +297,7 @@ siegfried_horn_call medium 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 siegfried_horn_call high 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 siegfried_horn_call max 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 
+# tavern_set
 tavern_set low 44100 15018515 be9f92f9cddbcbc2 -23.90LUFS 0.1722679
 tavern_set low 48000 16346683 83436fd4acd0e94d -23.90LUFS 0.169951
 tavern_set low 96000 32693366 b47625add4b0cae2 -23.90LUFS 0.1702527
@@ -257,6 +305,7 @@ tavern_set medium 48000 1440000 3ea953ace4cc7b0a -25.06LUFS 0.09054588
 tavern_set high 48000 1440000 3ea953ace4cc7b0a -25.06LUFS 0.09054588
 tavern_set max 48000 1440000 3ea953ace4cc7b0a -25.06LUFS 0.09054588
 
+# wagner_death
 wagner_death low 44100 6277619 97c19cd9849c028a -22.20LUFS 0.741239
 wagner_death low 48000 6832783 e48d6008ae190cb4 -22.20LUFS 0.7409384
 wagner_death low 96000 13665566 35ae02828a3a438d -22.19LUFS 0.74175066
@@ -267,6 +316,7 @@ wagner_death medium 48000 1440000 a0464523917e36f3 -17.77LUFS 0.76497537
 wagner_death high 48000 1440000 4b193615ee2b4b6c -17.70LUFS 0.7160114
 wagner_death max 48000 1440000 501c6802672ac5f9 -17.65LUFS 0.7232734
 
+# walkuere_farewell
 walkuere_farewell low 44100 15613740 c759b682df0c509d -22.09LUFS 0.7472613
 walkuere_farewell low 48000 16994546 837cbd9ee8a92557 -22.08LUFS 0.74632883
 walkuere_farewell low 96000 33989093 4cf374e06f3f15c1 -22.08LUFS 0.75668275
@@ -277,6 +327,7 @@ walkuere_farewell medium 48000 1440000 6c6068f2f3820c96 -23.76LUFS 0.37652594
 walkuere_farewell high 48000 1440000 6c6068f2f3820c96 -23.76LUFS 0.37652594
 walkuere_farewell max 48000 1440000 220c37c20c313320 -23.95LUFS 0.35774812
 
+# walkuere_magic_fire
 walkuere_magic_fire low 44100 13311900 809280f0dcc84e8e -22.31LUFS 0.5229462
 walkuere_magic_fire low 48000 14489143 aeba39a7b5fef902 -22.31LUFS 0.51907796
 walkuere_magic_fire low 96000 28978285 04ab7d008231ff3d -22.31LUFS 0.5250576
@@ -287,6 +338,7 @@ walkuere_magic_fire medium 48000 1440000 533cb5dcde9b5c2d -16.93LUFS 0.56053966
 walkuere_magic_fire high 48000 1440000 69fde8813f36d115 -16.92LUFS 0.56053966
 walkuere_magic_fire max 48000 1440000 80f0c69c2c30b738 -16.93LUFS 0.5558832
 
+# walkuere_ride
 walkuere_ride low 44100 7690200 36db4b17e4ef2877 -22.44LUFS 0.63838637
 walkuere_ride low 48000 8370285 eeedf0b319ffd8ec -22.43LUFS 0.63820124
 walkuere_ride low 96000 16740571 f63b817d7045f042 -22.43LUFS 0.6416455
@@ -297,6 +349,7 @@ walkuere_ride medium 48000 1440000 e44897d5fef634f5 -23.14LUFS 0.30732694
 walkuere_ride high 48000 1440000 cec8186cc437711f -23.19LUFS 0.32018232
 walkuere_ride max 48000 1440000 8e27d14a4f15a436 -23.18LUFS 0.31450334
 
+# walkuere_storm
 walkuere_storm low 44100 9825480 d8f12dc2241f5ebe -22.42LUFS 0.7097659
 walkuere_storm low 48000 10694400 acb6e7db6cd9e2e8 -22.42LUFS 0.7093866
 walkuere_storm low 96000 21388800 2628666ca19babae -22.42LUFS 0.7097844
