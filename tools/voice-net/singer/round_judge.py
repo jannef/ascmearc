@@ -80,7 +80,8 @@ def windows(job):
     return out
 
 
-def sound(out, old, old_shared, new, shared, recordings, part="test"):
+def sound(out, old, old_shared, new, shared, recordings, part="test", women=False):
+    """With `women`, on theirs alone: beginnings are read on them, and held low notes, which are the men's, on nobody."""
     import clear_judge
     import hybrid
     import rest
@@ -89,7 +90,7 @@ def sound(out, old, old_shared, new, shared, recordings, part="test"):
     # A take in which nothing can be read must not end the others.
     rest.NOISE = rest.NOISE.replace("    got = scratch.scratch(path)\n    print(", "    try:\n        got = scratch.scratch(path)\n    except Exception:\n        got = {f'{a}-{b}': [float('nan')] for a, b in scratch.BANDS}\n    print(")
     vowels = dict(zip("aeiou", SAID))
-    rows = [r for r in csv.DictReader(open(Path(shared) / "split.csv")) if r["part"] == part and r["vowel"] in vowels and all((Path(s) / "curves" / f"{r['id']}.npz").exists() for s in (shared, old_shared))]
+    rows = [r for r in csv.DictReader(open(Path(shared) / "split.csv")) if r["part"] == part and (r["singer"][0] == "f" or not women) and r["vowel"] in vowels and all((Path(s) / "curves" / f"{r['id']}.npz").exists() for s in (shared, old_shared))]
     real = {r["id"]: str(Path(recordings) / r["file"]) for r in rows}
     far, files, leaps, begins = {}, {}, {}, {}
     for name, path, of in (("now", old, old_shared), ("new", new, shared)):
@@ -123,7 +124,7 @@ def sound(out, old, old_shared, new, shared, recordings, part="test"):
                 files[name, turn, r["id"]] = file = str(out / name / f"{r['id']}.{turn}.wav")
                 soundfile.write(file, y[0].cpu().numpy(), RATE, subtype="FLOAT")
             notes = Path(shared) / "scores" / f"{r['id']}.json"
-            if r["singer"][0] == "m" and notes.exists():
+            if r["singer"][0] == "fm"[not women] and notes.exists():
                 for on, off, _ in json.loads(notes.read_text())["notes"]:
                     a = max(int((on - 0.02) * RATE), 0)
                     if a + 4410 <= many:
@@ -148,10 +149,24 @@ def sound(out, old, old_shared, new, shared, recordings, part="test"):
     off = {}
     for n in ("now", "new"):
         gap = np.array([heard[files[n, "told0", i]] - heard[real[i]] for i in real])
-        each = np.array([np.nanmedian(gap[[r["singer"][0] == sex for r in rows]], 0) for sex in "fm"])
+        each = np.array([np.nanmedian(gap[[r["singer"][0] == sex for r in rows]], 0) for sex in ("f" if women else "fm")])
         off[n] = np.abs(each).mean()
-        print(f"   {n}: noise less the real take's in four bands, women {each[0].round(1)} men {each[1].round(1)}")
+        print(f"   {n}: noise less the real take's in four bands, women {each[0].round(1)}" + (f" men {each[1].round(1)}" if not women else ""))
     told(f"4. noise, the mean of these: today {off['now']:.2f} new {off['new']:.2f} dB, at most 0.5 more:", off["new"] <= off["now"] + 0.5)
+    if not women:
+        held_low(rows, real, files, shared)
+    was, now = (np.median(begins[n]) for n in ("now", "new"))
+    told(f"8. the first 0.1 s of {len(begins['new'])} notes of {'women' if women else 'men'}, short windows: today {was:.4f} new {now:.4f}, {100 * (now / was - 1):+.1f} %, at most +2:", now <= 1.02 * was)
+    if ("new", "told6", rows[0]["id"]) not in files:
+        return print("5. this voice is told nothing of breath")
+    jobs = [(files["new", t, i], Path(shared) / "curves" / f"{i}.npz") for t in ("told0", "told6") for i in real]
+    with get_context("spawn").Pool(4) as pool:
+        got = np.array(pool.map(reader, jobs, 4)).reshape(2, -1)
+    more = got[1] - got[0]
+    told(f"5. breath told 6 dB more: {np.nanmedian(more):.1f} dB more (a tenth under {np.nanquantile(more, 0.1):.1f}, a tenth over {np.nanquantile(more, 0.9):.1f}), 3 to 9:", 3 <= np.nanmedian(more) <= 9)
+
+
+def held_low(rows, real, files, shared):
     men = [r["id"] for r in rows if r["singer"][0] == "m"]
     jobs = [(f, str(Path(shared) / "curves" / f"{i}.npz")) for i in men for f in (real[i], files["now", "told0", i], files["new", "told0", i], files["new", "calm", i], files["new", "breath", i])]
     with get_context("spawn").Pool(4) as pool:
@@ -163,15 +178,6 @@ def sound(out, old, old_shared, new, shared, recordings, part="test"):
         print(f"   {name}: noise less the real, 1.2 to 3 and 3 to 6 kHz: today {q[:2].round(1)} new {q[2:4].round(1)} dB; new with calm {q[4:6].round(1)}, with breath {q[6:].round(1)}")
         good &= low == 0 or np.abs(q[2:4]).max() <= 2
     told("7. men's held low notes within 2 dB of the real:", good)
-    was, now = (np.median(begins[n]) for n in ("now", "new"))
-    told(f"8. the first 0.1 s of {len(begins['new'])} notes of men, short windows: today {was:.4f} new {now:.4f}, {100 * (now / was - 1):+.1f} %, at most +2:", now <= 1.02 * was)
-    if ("new", "told6", rows[0]["id"]) not in files:
-        return print("5. this voice is told nothing of breath")
-    jobs = [(files["new", t, i], Path(shared) / "curves" / f"{i}.npz") for t in ("told0", "told6") for i in real]
-    with get_context("spawn").Pool(4) as pool:
-        got = np.array(pool.map(reader, jobs, 4)).reshape(2, -1)
-    more = got[1] - got[0]
-    told(f"5. breath told 6 dB more: {np.nanmedian(more):.1f} dB more (a tenth under {np.nanquantile(more, 0.1):.1f}, a tenth over {np.nanquantile(more, 0.9):.1f}), 3 to 9:", 3 <= np.nanmedian(more) <= 9)
 
 
 def high(out, old, old_shared, new, shared, plain, performer, song):

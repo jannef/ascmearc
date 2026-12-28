@@ -1,4 +1,4 @@
-"""Whether `free` ever makes a sound far too loud, and whether what is loud by right stays as it should. Validation takes only.
+"""Whether `free` ever makes a sound far too loud, and whether what is loud by right stays as it should. Validation takes, unless PART=test (by hand, once); WHOSE=f: women's alone.
 
     bursts.py draws SHARED CHECKPOINT FIRST [COUNT]              COUNT sounds (1000), draws FIRST onwards: standing noises as in the lessons, no guard
     bursts.py loud SHARED CHECKPOINT OTHER RECORDINGS            the loudest tenth of the notes: how far in level and colour, beside OTHER's
@@ -7,6 +7,7 @@ A burst is a sound whose strongest 5 ms lie more than 20 dB over the usual for t
 """
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -23,7 +24,7 @@ VOWELS = dict(zip("aeiou", SAID))
 
 
 def takes(shared):
-    return [r for r in csv.DictReader(open(shared / "split.csv")) if r["part"] == "val" and r["vowel"] in VOWELS and (shared / "curves" / f"{r['id']}.npz").exists()]
+    return [r for r in csv.DictReader(open(shared / "split.csv")) if r["part"] == os.environ.get("PART", "val") and r["singer"][0] in os.environ.get("WHOSE", "fm") and r["vowel"] in VOWELS and (shared / "curves" / f"{r['id']}.npz").exists()]
 
 
 def given(shared, r, singers):
