@@ -14,7 +14,7 @@ fn made_up(count: usize) -> Vec<f32> {
     (0..count).map(|_| next()).collect()
 }
 
-/// Networks that share a time evenly and halve all that is said between the vowels.
+/// Networks that share a time evenly, and add noise to all that is said between the vowels.
 pub(crate) fn speech() -> Speech {
     let network = |inputs, outputs| {
         let sizes = Sizes {
@@ -26,7 +26,7 @@ pub(crate) fn speech() -> Speech {
         let network = Network::new(sizes, &vec![0.0; sizes.weights()]);
         network.unwrap().into()
     };
-    Speech::new(network(49, 1), network(72, 96)).unwrap()
+    Speech::new(network(49, 1), network(72, 110)).unwrap()
 }
 
 pub(crate) fn artist(words: bool) -> Artist {
@@ -368,7 +368,7 @@ fn the_same_bits_everywhere() {
     let hash = sound.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, v| {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(hash, 0xccd2_f9af_fae2_3dd4, "{hash:#x}");
+    assert_eq!(hash, 0xe59e_4c3d_43f8_ab83, "{hash:#x}");
 }
 
 /// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is
