@@ -63,7 +63,6 @@ impl Place {
 struct Under {
     from: i32,
     come: i32,
-    middle: i32,
     shape: [f32; BANDS],
 }
 
@@ -300,26 +299,26 @@ impl Breath {
         all.map(|power| held(libm::sqrtf(power), 0.0, 1e3))
     }
 
-    /// The vowels that lie under its sounds, each as its middle half is on the mean and as loud as that is at
-    /// its loudest: from one to the next the mouth goes while the consonants between them are said, and to a
-    /// diphthong's end while that is.
-    fn vowels(&self) -> Vec<Under> {
-        /// Moments of a vowel that are looked at.
+    /// Moments of a sound that says what lies under the others: the middle third of a vowel, the last one of a
+    /// diphthong's end. The lessons' rule.
+    fn looks(place: &Place) -> impl Iterator<Item = f32> {
         const LOOKS: usize = 12;
-        let shape = |from: i32, to: i32| {
-            let (from, long) = (from as f32 / FRAMES, (to - from) as f32 / FRAMES);
-            let (mut mean, mut most) = ([0.0; BANDS], f32::MIN);
-            for k in 0..LOOKS {
-                let share = 0.25 + 0.5 * (k as f32 + 0.5) / LOOKS as f32;
-                let now = self.bands.of(&self.pose(from + share * long));
-                most = most.max(loud(&now));
-                mean.iter_mut()
-                    .zip(now)
-                    .for_each(|(mean, now)| *mean += now / LOOKS as f32);
-            }
-            let up = most - loud(&mean);
-            mean.map(|x| x + up)
-        };
+        let first = if place.sign.is_end() { 2.0 } else { 1.0 };
+        let (from, long) = (place.from as f32, (place.to - place.from) as f32);
+        (0..LOOKS).map(move |k| {
+            let share = (first + (k as f32 + 0.5) / LOOKS as f32) / 3.0;
+            (from + share * long) / FRAMES
+        })
+    }
+
+    /// The mean of a sound's [`Breath::looks`].
+    fn shape(&self, place: &Place) -> [f32; BANDS] {
+        mean(Self::looks(place).map(|t| self.bands.of(&self.pose(t))))
+    }
+
+    /// The vowels that lie under its sounds, each as it is on the mean: from one to the next the mouth goes
+    /// while the consonants between them are said, and to a diphthong's end while that is.
+    fn vowels(&self) -> Vec<Under> {
         let mut all: Vec<Under> = Vec::new();
         let mut before = 0;
         for place in self.said.iter().filter(|place| place.is_sung()) {
@@ -330,8 +329,7 @@ impl Breath {
             all.push(Under {
                 from,
                 come,
-                middle: (place.from + place.to) / 2,
-                shape: shape(place.from, place.to),
+                shape: self.shape(place),
             });
             before = place.to;
         }
@@ -339,23 +337,39 @@ impl Breath {
             all.push(Under {
                 from: 0,
                 come: 1,
-                middle: self.frames as i32 / 2,
-                shape: shape(0, self.frames as i32),
+                shape: self.shape(&self.whole()),
             });
         }
         all
     }
 
-    /// How loud its singer usually is: the middle one of what its vowels say.
+    /// All of it as one sound: what a breath without a vowel has under it.
+    fn whole(&self) -> Place {
+        Place {
+            sign: Sign::SILENCE,
+            strong: false,
+            from: 0,
+            to: self.frames as i32,
+        }
+    }
+
+    /// How loud its singer usually is: the median of what its vowels say, without what each is `louder`.
     fn usually(&self, louder: &[f32]) -> f32 {
-        let said = |under: &Under| {
-            let at = under.middle as f32 / FRAMES * SECOND / HOP as f32;
-            let louder = louder.get(at as usize).or(louder.last());
-            loud(&under.shape) - held(louder.map_or(0.0, |x| *x), -60.0, 60.0) * DB
+        let said = |place: &Place| {
+            let [more] = mean(Self::looks(place).map(|t| {
+                let at = (t * SECOND / HOP as f32) as usize;
+                let louder = louder.get(at).or(louder.last());
+                [held(louder.map_or(0.0, |x| *x), -60.0, 60.0)]
+            }));
+            loud(&self.shape(place)) - more * DB
         };
-        let mut all: Vec<f32> = self.under.iter().map(said).collect();
+        let vowels = self.said.iter().filter(|place| place.sign.is_vowel());
+        let mut all: Vec<f32> = vowels.map(said).collect();
+        if all.is_empty() {
+            all.push(said(&self.whole()));
+        }
         all.sort_unstable_by(f32::total_cmp);
-        all[all.len() / 2]
+        0.5 * (all[(all.len() - 1) / 2] + all[all.len() / 2])
     }
 
     /// The vowel under a frame.
@@ -596,6 +610,16 @@ impl Breath {
     }
 }
 
+/// The mean of some rows.
+fn mean<const N: usize>(rows: impl Iterator<Item = [f32; N]>) -> [f32; N] {
+    let (mut all, mut count) = ([0.0; N], 0.0);
+    for row in rows {
+        all.iter_mut().zip(row).for_each(|(all, x)| *all += x);
+        count += 1.0;
+    }
+    all.map(|x| x / count)
+}
+
 /// The numbers of chance of a sound: anywhere on a ball, and as far out as one normal number is. `varied` is how
 /// much of them ([`Speech::new`]).
 fn drawn(chance: &mut Chance, varied: f32) -> [f32; DRAWN] {
@@ -774,6 +798,22 @@ mod tests {
         assert!((told(&loud) - told(&soft) - 12.0 * DB).abs() < 1e-3);
     }
 
+    /// A vowel counts as loud as it is on the mean, not at its loudest, and its singer's usual with it: a swell
+    /// on one makes no noise stronger.
+    #[test]
+    fn a_vowel_is_as_loud_as_its_mean() {
+        let swells = |by: f32| {
+            let mut poses = poses();
+            let gain = poses[0].gain;
+            let louder: Vec<f32> = (0..POSES).map(|k| by * sin_cos(k as f32 / 3.0).0).collect();
+            let all = poses.iter_mut().zip(&louder);
+            all.for_each(|(pose, by)| pose.gain = gain + by);
+            Breath::new(&speech(), &said(), [0.65, END], 1, (poses, &louder)).unwrap()
+        };
+        let (still, moved) = (swells(0.0), swells(6.0));
+        assert!((still.usual - moved.usual).abs() < 0.1 * DB);
+    }
+
     /// Each sound has its own chance from its first frame to its last, the same each time, and with none of it
     /// the network is told noughts.
     #[test]
@@ -913,6 +953,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x0649_906e_04d7_61bc, "{hash:#x}");
+        assert_eq!(hash, 0x99ec_c2b7_0fb1_823d, "{hash:#x}");
     }
 }
