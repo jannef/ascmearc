@@ -16,6 +16,7 @@ import edges
 import hisses
 import marked
 import noise
+import periods
 import plant
 from report import FEW, outside, spreads, together
 from sound import RATE, SOUNDING, band, db, prepared, read
@@ -128,6 +129,14 @@ def signed(held):
         get = lambda name: [o.get(name) for o in out]
         row(f"closure {-10 - shut} dB under the s", said(get("stop after a hiss: closure under the sound before"), [-10 - shut] * len(out)))
         row(f"burst {burst - shut} dB over the closure", said(get("stop after a hiss: burst over the closure"), [burst - shut] * len(out)))
+    for size in (-15, -30, -45):
+        out = []
+        for seed, (s, t) in enumerate(held):
+            y, at = s.x.copy(), int(t * RATE)
+            y[at : at + RATE // 2] = 0
+            y[at + RATE // 10 : at + RATE // 6] = plant.coloured(RATE // 6 - RATE // 10, 1000, 11000, seed) * plant.amp(size)
+            out += [o["value"] for o in marked.find(prepared(y[: at + RATE // 2], RATE), [("a", t - 0.25, t)]) if o["name"].startswith("last sound")]
+        row(f"noise {size} dB from 100 ms after the last sound", said(out, [size] * len(out)))
     for size in (0, -12, -24):
         out = []
         for s, t in held:
@@ -141,6 +150,16 @@ def signed(held):
             was, now = ([o["value"] for o in marked.find(prepared(z, RATE), marks) if o["name"] == "l: kHz 3-6 beside its vowel"][0] for z in (s.x, y))
             out.append(now - was)
         row(f"3 to 6 kHz taken down by {-size} dB for 80 ms", said(out, [size] * len(out)))
+
+
+def pulsing():
+    print("\n1d. MADE VOICES: pulses that are unsteady, hiss that beats, and both")
+    for name, under in (("people's middle", (35, 18, 14, 7, 3, -3)), ("the hissiest of people", (25, 10, 8, 2, -3, -8)), ("little hiss", (40, 28, 22, 18, 8, 4))):
+        for hertz in (130, 260):
+            for time, strength, beat in ((0, 0, 0), (0, 0, 0.8), (0.004, 0.04, 0), (0.01, 0.06, 0), (0.004, 0.04, 0.8)):
+                found = [o for seed in range(8) for o in periods.find(prepared(plant.voice(hertz, time, strength, beat, under, seed), RATE))]
+                middle = lambda name: np.median([o["value"] for o in found if o["name"] == "period: " + name] or [np.nan])
+                row(f"{name}, {hertz} Hz, unsteady {100 * time:g} %, beat {beat}", f"time {middle('unsteady time, %'):.2f}; tone over it (planted {under[2:]}) " + " ".join(f"{middle(f'tone over the rest, dB, {n}'):.0f}" for n in periods.NAMES) + "; beat " + " ".join(f"{middle(f'beat of the rest, {n}'):.2f}" for n in periods.NAMES))
 
 
 def through(x, rate, subtype):
@@ -158,7 +177,8 @@ def fooled(sounds):
         kinds = {k: [x for x in h if x["kind"] == k] for k in ("hiss", "stop")}
         return ([len(b), len(kinds["hiss"]), len(kinds["stop"])], [middle(kinds["hiss"], k) for k in hisses.NAMES[:4]],
                 [middle(kinds["hiss"], k) for k in ("front", "long", "tail")], [middle(n, k) for k in noise.NAMES[:4]],
-                [edges.fastest(e, len(s.x) / RATE, k, way, 3) for k in range(4) for way in ("up", "down")])
+                [edges.fastest(e, len(s.x) / RATE, k, way, 3) for k in range(4) for way in ("up", "down")],
+                [np.nanmedian([o["value"] for o in p if o["name"] == f"period: beat of the rest, {k}"] or [np.nan]) for p in [periods.find(s)] for k in periods.NAMES])
     peak = max(np.abs(s.x).max() for s in sounds)
     ways = {
         "20 dB softer": lambda x: prepared(x / peak * 0.1, RATE),
@@ -170,12 +190,12 @@ def fooled(sounds):
         "a semitone higher": lambda x: prepared(resample_poly(x, 17, 18), RATE),
         "gliding by 50 cents 5 times a second": lambda x: prepared(glide(x), RATE),
     }
+    base = [figures(prepared(s.x, RATE)) for s in sounds]
     for name, way in ways.items():
-        base = [figures(prepared(s.x, RATE)) for s in sounds]
         other = [figures(way(s.x)) for s in sounds]
         counts = np.array([o[0] for o in other]).sum(0)
-        worst = [np.nanmax(np.abs(np.nanmedian(np.array([o[k] for o in other]) - np.array([b[k] for b in base]), 0))) for k in (1, 2, 3, 4)]
-        row(name, f"breaks, hisses, stops {np.array([b[0] for b in base]).sum(0)} -> {counts}; hiss {worst[0]:.1f} dB, {worst[1]:.0f} ms; noise {worst[2]:.1f} dB; edges {worst[3]:.1f} dB a ms")
+        worst = [np.nanmax(np.abs(np.nanmedian(np.array([o[k] for o in other]) - np.array([b[k] for b in base]), 0))) for k in (1, 2, 3, 4, 5)]
+        row(name, f"breaks, hisses, stops {np.array([b[0] for b in base]).sum(0)} -> {counts}; hiss {worst[0]:.1f} dB, {worst[1]:.0f} ms; noise {worst[2]:.1f} dB; edges {worst[3]:.1f} dB a ms; beat {worst[4]:.2f}")
 
 
 def glide(x):
@@ -226,4 +246,5 @@ if __name__ == "__main__":
     planted(sounds, held)
     edged(held)
     signed(held)
+    pulsing()
     fooled(sounds)

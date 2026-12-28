@@ -2,7 +2,7 @@
 
 A line of LIST, with tabs: a sound's path; a singer; `words` or `held`; and where there are any, its marks, a JSON of [sign, from, to].
 Which recordings they are stays outside the repository; singers are numbered. Figures are thinned to 400 a singer and kind, 60 a name of
-marked.py, but all singers are kept: a bar is always a spread between people."""
+marked.py and periods.py, but all singers are kept: a bar is always a spread between people."""
 import collections
 import json
 import pathlib
@@ -16,6 +16,7 @@ import edges
 import hisses
 import marked
 import noise
+import periods
 from sound import RATE, read
 
 HERE = pathlib.Path(__file__).parent
@@ -30,11 +31,11 @@ def of(line):
         return None
     words = kind == "words"
     marks = json.loads(pathlib.Path(marks[0]).read_text()) if marks else None
-    return singer, words, len(sound.x) / RATE, breaks.find(sound), noise.find(sound), hisses.find(sound) if words else [], edges.find(sound) if words else ([], []), marked.find(sound, marks) if marks else []
+    return singer, words, len(sound.x) / RATE, breaks.find(sound), noise.find(sound), hisses.find(sound) if words else [], edges.find(sound) if words else ([], []), (marked.find(sound, marks) if marks else []) + periods.find(sound)
 
 
 def plain(v):
-    return None if v is None or np.isnan(v) else round(float(v), 1)
+    return None if v is None or np.isnan(v) else round(float(v), 1 if abs(v) >= 5 else 2)
 
 
 def main():

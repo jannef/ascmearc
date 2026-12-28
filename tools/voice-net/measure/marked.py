@@ -8,6 +8,8 @@ m n ŋ:       1 to 4 kHz beside under 1 kHz, against the voice's own mean vowel;
 stop after a hiss, last stop, other stop (p t k, in 2.5 to 11 kHz, 5 ms windows):
   closure under the sound before; burst over the closure: the highest rise after the lowest point so far, so that air that leaves before
   the closure is no burst; what is under -80 dB counts as -80; 1 let go (a burst of 6 dB or more), 1 run together (neither a fall nor a burst of 6 dB)
+last sound: what comes after it: the loudest 10 ms of 1 to 11 kHz, 60 to 200 ms after a sound that no mark follows for 250 ms, beside
+  the voice: a breath, a hall, or a noise that should not be there
 A mark that lies wrong by more than half a sound gives wrong figures: marks of people's are by hand or by an aligner, ours by the score."""
 import numpy as np
 
@@ -29,6 +31,7 @@ def find(sound, marks):
     tracks = [course(band(x, *b), 10 * MS, STEP * MS) if b[1] <= sound.top * 1.02 else None for b in BANDS]
     middle, low = course(band(x, 1000, 4000), 10 * MS, STEP * MS), tracks[0]
     stops = course(band(x, 2500, 11000), 5 * MS, STEP * MS)
+    after_all = course(band(x, 1000, 11000), 10 * MS, STEP * MS)
     near = usual(x)
 
     def mean(c, a, b):
@@ -45,6 +48,9 @@ def find(sound, marks):
         here = near[min(int((a + b) / 2 * 20), len(near) - 1)]
         before = marks[k - 1] if k and a - marks[k - 1][2] < 0.02 else None
         after = marks[k + 1] if k + 1 < len(marks) and marks[k + 1][1] - b < 0.02 else None
+        if b + 0.1 <= end and (k + 1 == len(marks) or marks[k + 1][1] - b >= 0.25):
+            rest = after_all[int((b + 0.06) * 1000 / STEP) : int((b + 0.2) * 1000 / STEP)]
+            add("last sound: what comes after it", b, max(db(rest.max() / SOUNDING**2), -80) - here)
         if sign in HISS and b - a >= 0.04:
             for name, t in zip(NAMES, tracks):
                 if t is not None:

@@ -4,7 +4,7 @@ FILE is a sound (with FILE.marks.json beside it where the signs' places are know
 (people.json): for single hisses, stops, notes, and signs the middle 90 %, each singer counting alike, noise among notes within three semitones;
 for what a voice has one figure of, the least and the most of all singers. `here` is a file's middle, then how many of its places lie under
 and over people's. UNPROVED stands where a measure has not passed prove.py or too few people have been measured.
-What each measure is, its units, and what it doesn't see: the heads of breaks.py, edges.py, hisses.py, marked.py, noise.py."""
+What each measure is, its units, and what it doesn't see: the heads of breaks.py, edges.py, hisses.py, marked.py, noise.py, periods.py."""
 import argparse
 import json
 import pathlib
@@ -16,12 +16,14 @@ import edges
 import hisses
 import marked
 import noise
+import periods
 from pieces import voices
 from sound import RATE
 
 HERE = pathlib.Path(__file__).parent
 LOW, HIGH = 0.05, 0.95
 KEYS = 3  # semitones to each side, for noise
+TICKING = ("22",)  # a recording with 68 ticks a minute, a third of them where nobody sings, most of them 38 dB under the voice: no bar for breaks
 FEW = 5  # singers: under so many a bar is no spread of people
 UNPROVED = set(json.loads((HERE / "unproved.json").read_text())) if (HERE / "unproved.json").exists() else set()
 
@@ -89,7 +91,7 @@ class Voice:
             fast, deep = edges.find(sound)
             put("edges", fast)
             put("holes", deep)
-            put("marked", marked.find(sound, marks) if marks else [])
+            put("marked", (marked.find(sound, marks) if marks else []) + periods.find(sound))
 
 
 def label(file):
@@ -103,7 +105,7 @@ def cells(values, bars, at, places):
         return "-", ""
     under, over = [t for v, b, t in some if v < b[0]], [t for v, b, t in some if v > b[2]]
     show = lambda sign, z: f" {sign} " + " ".join(f"{t:.2f}" for t in z[:12]) + (f" and {len(z) - 12} more" if len(z) > 12 else "") if z else ""
-    return f"{np.median([v for v, _, _ in some]):.1f}, {len(under)}/{len(over)} of {len(some)}", (show("under at", under) + show("over at", over)) if places else ""
+    return f"{np.median([v for v, _, _ in some]):.3g}, {len(under)}/{len(over)} of {len(some)}", (show("under at", under) + show("over at", over)) if places else ""
 
 
 def table(columns, book, places):
@@ -119,7 +121,7 @@ def table(columns, book, places):
 
     span = lambda v: f"{min(v):.0f} {np.median(v):.0f} {max(v):.0f}"
     line("seconds measured; samples clipped", "", [f"{v.seconds:.0f}; {v.clipped}" for v in columns.values()])
-    for name, kind, own in (("breaks a minute", "breaks", [60 * s["breaks"] / s["seconds"] for s in singers]), ("hisses found a minute", "hiss", [60 * s["hisses"] / s["words"] for s in spoken]), ("stops found a minute", "stop", [60 * s["stops"] / s["words"] for s in spoken])):
+    for name, kind, own in (("breaks a minute", "breaks", [60 * s["breaks"] / s["seconds"] for w, s in book["singers"].items() if w not in TICKING]), ("hisses found a minute", "hiss", [60 * s["hisses"] / s["words"] for s in spoken]), ("stops found a minute", "stop", [60 * s["stops"] / s["words"] for s in spoken])):
         line(name, span(own), [f"{60 * len(v.found[kind]) / v.seconds:.0f}" for v in columns.values()])
     for way in ("up", "down"):
         for k, name in enumerate(edges.NAMES):
@@ -163,7 +165,7 @@ def table(columns, book, places):
                 h, w = cells(values, [b if b is not None else np.array([-np.inf, 0, np.inf])] * len(rows), [o["at"] for o in rows], places)
                 here.append(h)
                 where.append(w)
-        people = "nobody" if not own else " ".join(f"{100 * q:.0f}%" for q in (min(map(np.mean, own)), np.mean([o.mean() for o in own]), max(map(np.mean, own)))) if share else "too few" if b is None else " ".join(f"{q:.0f}" for q in b)
+        people = "nobody" if not own else " ".join(f"{100 * q:.0f}%" for q in (min(map(np.mean, own)), np.mean([o.mean() for o in own]), max(map(np.mean, own)))) if share else "too few" if b is None else " ".join(f"{q:.2g}" if name.startswith("period") else f"{q:.0f}" for q in b)
         line(name + ("" if len(own) >= FEW else f" UNPROVED ({len(own)} people)"), people, here, where)
     print("\n".join(lines))
 
