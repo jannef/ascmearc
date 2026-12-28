@@ -362,3 +362,20 @@ each sung alone by the game's own code, four draws each. **Judges:** Whisper (le
 **One thing changed at a time:** the words twice and three times as slow; the slow ones pressed together to the quick length afterwards, and the quick ones pulled apart to the slow one (that parts the judge's trouble with speed from the voice's); vowels with no glide between them; the plain mouth's colour
 whole; consonants with more room (`share` 0.8), or with less, twice their length in the table, 6 dB louder; the performer's loudness held still, its pitch the written one, 8 dB down at the start of each syllable; an octave's third lower. And real readers of German at their own pace and at the same number of syllables a second.
 **A part counts as a cause** if changing it wins at least a fifth of the way from quick to slow with both judges, by more than two standard errors; what is found so is tried together once.
+
+**What is read so far (28 December, 07:26; not finished).** Letters wrong by Whisper / by the speller.
+
+| | | |
+|---|---|---|
+| the game's 24 quick phrases | 57 / 57 % | |
+| the same, twice and three times as slow | 27 / 43, 21 / 42 | |
+| 30 German readers at their own 0.15 s a syllable (picked where the first and last word were found, so a kind figure) | 19 / 18 | |
+| our Alberich on the readers' words, as quick; at 0.3 s; at 0.45 s | 70 / 53, 31 / 31, 18 / 28 | |
+| at 0.3 s, consonants 0.45 as long; long ones and short vowels | 48 / 49, 48 / 35 | the squeezed consonants carry most of the loss |
+| only the stops so short; only the hisses; only hums, l, r | 37 / 35, 40 / 36, 44 / 40 | all kinds share in it |
+| quick, with speech's rhythm (a weak syllable 0.6 of the others) | 66 / 48 | helps a little |
+| quick, five semitones lower; an octave | 54 / 50, 52 / 52 | helps a little |
+
+Within 7 points of today's by Whisper and 3 by the speller, one at a time: no glide between vowels, the plain mouth's colour or none, even loudness, the exact pitch, a dip at each syllable, consonants 6 dB louder, their edges quicker or slower, their dB 0.7 or 0.5 of the table's, each 12 ms wider, share 0.8. Worse: consonants twice as long (69 / 57), share 0.5 (63 / 60).
+Against the readers on the same words our colour changes more abruptly (the sharpest tenth of 20 ms steps 8.3 dB, theirs 6.1) and the highs lie 8 dB lower.
+**The question has become wider:** a listener finds the quick singing like a machine, and one singer bad in any colour. Next: is it the singer or the music; pitch, stress, time, and joints against real quick singing; targets reached partly and overlapped.
