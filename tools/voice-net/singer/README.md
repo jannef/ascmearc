@@ -1241,6 +1241,23 @@ A bar set aside so makes a pass worth less, so passing merges nothing by itself 
 *The rest of the women's validation takes* (05:59 to 06:20): **all hold.** The loudest tenth (108 notes): level 0.34 dB off, last round's seed 1 0.39, today's 0.60; colour 0.964, 1.137, 1.056. Movement of loudness over 50 and 200 ms 0.987 and 0.995 of the recordings', of the bands 0.986 and 0.951 (today's 1.004, 1.004, 0.999, 0.973). Over F sharp 5 -17.3 % (all 43 takes are women's, so it is the very
 reading of the verdict; so is that of high notes, 0.2 dB, sung by a woman). No burst in 3000 draws, the strongest +7.3 dB; of three times 4000 women's lesson excerpts none over a bound. So `test` is opened once, the women's 163 takes with a vowel (`women-test.sh`), with the bars written above.
 
+*The women's sealed takes, opened once* (06:21 to 06:31, 163 takes; written 06:30): **a miss, and so the end for good. Today's voice stays for all.** No ship files are made and nothing goes to the owner's ears.
+
+| Bar | On `test`, women's only | |
+|---|---|---|
+| Colour, low takes | today 1.041, new 1.128: +8.4 %, +1 allowed | **missed** |
+| Colour from F4 up | 0.853, 0.821: -3.8 % | holds |
+| Change over 30 ms | at most +1.0 dB in any band | holds |
+| Noise | 0.77, 0.83 dB off | holds |
+| Beginnings, 1466 notes | -0.1 % | holds |
+| Breath told 6 dB more | 2.9, of 3 | missed, decides nothing |
+| Loudest tenth, 133 notes: level, colour | new 0.50 dB, 1.058; last round's seed 1 0.64, 1.305; today's 0.87, 1.157 | holds |
+| Movement: loudness, bands, over 50 and 200 ms | 1.007, 1.010, 1.011, 0.976 | holds |
+| Over F sharp 5 | -8.4 %, 3 of 4 takes; five are needed to decide | decides nothing |
+| Bursts, 1000 draws | none, the strongest +9.0 dB | holds |
+
+On validation the women's low notes were 1.0 % nearer than today's, here 8.4 % farther: that bar moves by several hundredths from one set of takes to another, as it did for the first teaching from draw to draw. What it shows all the same is that the gain is in high and loud notes, and that low ones aren't safe with this voice, men's or women's. A next teaching has to look there first. The women's sealed takes are spent for this network.
+
 **Three files for the owner's ear** (03:42; the coordinator's order), by the game's own code in a copy of it: `../live/voice_file.py` writes the voice as the game reads it (today's comes out byte for byte as shipped), and gives each singer in it the same shares of the same places as in today's. Alike in both: performer, mouth, consonants, chance, `usual`. New: the voice, its places, `rest`,
 `speed` 20, `breath` and `calm` at nothing, and in the scene `gain`, so that each singer is as loud as before (0.1 to 0.6 dB). Phrases from the score alone, before a note was heard: men's with the most time in B2 to D3, the loudest high ones up to F sharp 5, and the 30 s with the most singers and nobody above that. What differs, new less today's:
 noise under the partials on the low phrases within 0.5 dB from 0.2 to 6 kHz, but for one man at 3 to 6 (-2); above 6 kHz 1 to 6 dB less, and 3 to 4 less on the loud high ones. So the lack at 1.2 to 3 kHz does not show beside today's voice there, whose own breath the game's rule takes down on low notes. The pitch is the same.
