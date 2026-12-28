@@ -176,6 +176,17 @@ rheingold_loge medium 48000 1440000 7868ab1462b126e1 -23.10LUFS 0.47022536
 rheingold_loge high 48000 1440000 c3e4fd85e6a065d4 -23.12LUFS 0.47022536
 rheingold_loge max 48000 1440000 231e195e70eb0d1c -23.09LUFS 0.47022536
 
+# rheingold_measure
+rheingold_measure low 44100 27618137 514aabad3b0fea7a -21.63LUFS 0.7370944
+rheingold_measure low 48000 30060557 8e01bef3fdb5d412 -21.62LUFS 0.71883434
+rheingold_measure low 96000 60121115 177efeba605be0a6 -21.62LUFS 0.7138408
+rheingold_measure hall 44100 27618137 b8952049814c9e23 -28.19LUFS 0.41044
+rheingold_measure hall 48000 30060557 0abf80f996cbb4ff -28.18LUFS 0.40479872
+rheingold_measure hall 96000 60121115 c7ebd92059a36de5 -28.18LUFS 0.4076285
+rheingold_measure medium 48000 1440000 bb2d85e8a6c4a0a1 -20.47LUFS 0.63736385
+rheingold_measure high 48000 1440000 c798b710c97bc614 -20.57LUFS 0.6642308
+rheingold_measure max 48000 1440000 5bd9ed60d6a76f09 -20.66LUFS 0.7245787
+
 # rheingold_mime
 rheingold_mime low 44100 11530641 3d18c5e1871a0057 -22.42LUFS 0.598811
 rheingold_mime low 48000 12550358 d5eab95489daedb1 -22.41LUFS 0.6027019
