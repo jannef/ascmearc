@@ -125,6 +125,10 @@ points = [
   { at = "1", value = -8.0 },
   { at = "9", value = -7.0 },
   { at = "10", value = -1.5 },
+  { at = "16", value = -3.0 },
+  { at = "17", value = -6.0 },
+  { at = "20", value = -6.0 },
+  { at = "21", value = -4.0 },
   { at = "26", value = -5.0 },
   { at = "27", value = -0.5 },
   { at = "29", value = 0.0 },
@@ -224,6 +228,18 @@ points = [
 [score.loop]
 from = "1"
 rest = 2
+
+[[score.lane]]          # ours: his "Verrath" comes out too loud
+voices = ["Fasolt"]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "108", value = 0.0 },
+  { at = "109", value = -3.0 },
+  { at = "111", value = -3.0 },
+  { at = "112", value = 0.0 },
+  { at = "262", value = 0.0 },
+]
 
 [[score.voice]]
 id = "Fl1"
