@@ -446,7 +446,7 @@ Neither proves that it sounds unhurried: the owner's ear decides, on a real phra
 
 **The lengths too (28 December, 09:50; written before the teaching of either network).** *What was found.* Between two vowels the consonants may take 0.65 of the note; past that all but the stops shrink to 0.8, then everything alike, and a diphthong's end takes its time from the same share. In the hoard 66 % of the gaps want more than
 they may have, and 57 % at the recordings' tempo; "dem schwei-" gets 0.19 of its length there, the sch 28 ms. Letters wrong (speller) by the time each sound has (gap / (consonants + 1); 30 passages at three tempi): 55 % under 0.045 s, falling to a level 25 to 28 % from 0.1 s on. A bend, no step. Readers (118,000 gaps) share it otherwise:
-clusters of three or more get 0.76 of the gap, a hiss stays 65 to 95 ms, a t before a consonant goes to 15 to 30 ms or is dropped. *Lengths against movement*, gaps under 0.055 s a sound: the reader's sounds on our lengths cost 15 ± 4 / 13 ± 3 points against his own; our sounds on his lengths win nothing (-1 ± 4 / -4 ± 4); his sounds for ours -35 ± 5 / -35 ± 5. So both are needed.
+clusters of three or more get 0.76 of the gap, a hiss stays 65 to 95 ms, a t before a consonant goes to 15 to 30 ms or is dropped. *Lengths against movement* (corrected below: his sounds brought his vowels too), gaps under 0.055 s a sound: the reader's sounds on our lengths cost 15 ± 4 / 13 ± 3 points against his own; our sounds on his lengths win nothing (-1 ± 4 / -4 ± 4); his sounds for ours -35 ± 5 / -35 ± 5. So both are needed.
 *The loudness's restlessness* (105 dB a second in "merrily", nine men 58) is the consonants' too: without them ours has 52.
 
 **Two networks.** The lengths' (48 nodes, 2 layers, one step a sound) gives each sound of a gap, the vowel and a diphthong's end too, its share of the note; the shares add up to 1, so nothing is capped after it. The movement's then draws the mouth through them. Two, because the lengths are settled before there are frames.
@@ -471,3 +471,13 @@ put back by power, the vowels still bend by 4 to 5 dB. A speaker's vowels do not
 19. Against kept lines of real men SINGING words, quick and slow: the movement and spectrum no further from theirs than today's. No speech judge has a say in it.
 20. Pairs to listen to have the same orchestra, sample for sample.
 What the vowels should be in quick sung words is learned from sung words or left alone.
+
+**After the owner heard it (28 December, 12:35).**
+- *Corrected.* "The movement alone is worth 35 points" was wrong: those swaps moved the reader's vowels with it. His movement on our own vowels gives 45 / 39 (today 51 / 45); with vowels moved to the readers' mean pattern as well, 19 / 23. The vowels carry most of what the letters gain, and those are the vowels that ruin the voice (above).
+- *The ear against the letters.* The two networks with the singer's own vowels stand level with today's by the letters (the hoard with orchestra, 48 / 54 against 46 / 62) and hold bars 16 to 18 (-1.0 dB at 1200 Hz, +0.2, +0.1). The owner heard "a clear improvement". So the letters are a weak judge: they praised the voice that was ruined and did not see the one that was better. They are reported, and decide nothing alone.
+- *How weak* is not known yet: three real singers of the same bars with their orchestra go through the same judges. One passage of one of them so far: 31 to 73 by Whisper, 54 to 97 by the speller, from phrase to phrase.
+- *Bar 14, longer.* Gone as well: `follows`, `ends`, and the shares by which a sound was mixed into its vowel. `clearer` stays: it moves the singer's own vowel, not a consonant.
+21. **Stops that close.** A d between vowels falls less than 6 dB in 49 % of ours, 16 % of the readers', 4 % of a trained singer's. To be brought to the readers' at least. Missed so far.
+22. **Slow notes.** A single l, m, n, or v on a note over 0.6 s no shorter than today's (75 to 117 ms). Missed so far: 48 to 78 ms. A likely cause: the lessons for slow notes were lines at 0.6 s with only the vowel drawn out, so the network was taught that a consonant does not grow with its note. Lessons from notes that were really held come first; no least length is laid on top.
+- *Cleaning the recordings before the lessons* was dropped before any was tried: published work warns against it.
+- *A fault found in the game's own code of it:* "zu mir" was said "z-m-u-ir", where a very short first note's own consonants go on into it. Mended, with a test that fails without the mend.
