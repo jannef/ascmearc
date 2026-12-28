@@ -1150,7 +1150,8 @@ fn no_gain_of_a_performance_is_told() {
         let breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
         let (mut told, mut mix) = (Vec::new(), Vec::new());
         for breath in breaths {
-            told.extend(timed.told(&networks, &breath, usual));
+            let words = timed.words(&networks, &speech(), &breath);
+            told.extend(timed.told(&networks, &words, &breath, usual));
             mix.push(breath.mix as f32);
             mix.extend(timed.mixes(&breath).map(|m| (breath.mix + m.end) as f32));
         }
