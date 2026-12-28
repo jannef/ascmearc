@@ -535,6 +535,7 @@ network = "oboes"
 [[play.voice]]
 id = "EH"
 patch = "cor_anglais"
+network = "cors_anglais"
 
 [[play.voice]]
 id = "Cl1"
