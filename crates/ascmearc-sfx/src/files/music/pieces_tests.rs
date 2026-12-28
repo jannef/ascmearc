@@ -54,6 +54,8 @@ const CURSE: &str = include_str!("../../../../../assets/music/rheingold_curse.ab
 const CURSE_FILE: &str = include_str!("../../../../../assets/music/rheingold_curse.toml");
 const FREIA: &str = include_str!("../../../../../assets/music/rheingold_freia.abc");
 const FREIA_FILE: &str = include_str!("../../../../../assets/music/rheingold_freia.toml");
+const MEASURE: &str = include_str!("../../../../../assets/music/rheingold_measure.abc");
+const MEASURE_FILE: &str = include_str!("../../../../../assets/music/rheingold_measure.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1525,4 +1527,39 @@ fn freia_comes_back() {
     // The giants' step under Fasolt's "Halt!", in the cellos and an octave under them.
     assert_eq!(line("Vc1", 54..56), [56, 56, 56, 59, 53, 53, 53, 56]);
     assert_eq!(line("CB1", 54..56), [44, 44, 44, 47, 41, 41, 41, 44]);
+}
+
+#[test]
+fn the_giants_measure_the_hoard() {
+    let s = game_piece(MEASURE, MEASURE_FILE);
+    // 192 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(193));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The horns set the measure, and the drum beats it into the ground.
+    assert_eq!(line("Hr1", 16..18), [51, 55, 58, 63, 62, 60, 58, 56, 55]);
+    assert_eq!(line("Pk", 46..47), [51; 6]);
+    // The heaping, in the tubas: the bass tubas an octave under the tenors.
+    assert_eq!(line("TTb1", 61..62), [48, 51, 55, 60, 58]);
+    assert_eq!(line("BTb1", 61..62), [36, 39, 43, 48, 46]);
+    // The Tarnhelm, in the muted horns, in D.
+    assert_eq!(line("Hr1", 112..113), [66, 64, 62, 57]);
+    // Freia's eye through the gap, in the oboe.
+    assert_eq!(
+        line("Ob1", 132..134),
+        [65, 66, 67, 68, 73, 77, 80, 82, 80, 73]
+    );
+    // The end: the basses climb two octaves and fall again.
+    assert_eq!(
+        line("CB1", 189..193),
+        [29, 32, 36, 41, 44, 48, 53, 48, 44, 41, 36]
+    );
 }
