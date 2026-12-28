@@ -1461,6 +1461,9 @@ fn wotan_takes_the_ring() {
     assert_eq!(line("CB1", 103..104), [41, 42, 44, 45, 47, 48, 50, 52]);
     // Alberich is undone: nothing is left but the low drum.
     assert_eq!(line("PkR", 106..107), [41]);
+    // "Zertrümmert! Zerknickt!"
+    let undone = sung(&s, "Alberich", bar(107), bar(110));
+    assert_eq!(undone[..5], [58, 58, 54, 54, 51]);
 }
 
 #[test]
