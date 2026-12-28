@@ -109,6 +109,30 @@ fn tenths(stream: &mut dyn Stream, count: usize) -> Vec<f32> {
     out
 }
 
+/// The samples it has given to more than its place in its first scene: it began so much before the first beat.
+fn opening(stream: &dyn Stream, tenths: usize) -> usize {
+    let (scene, mark) = ascmearc_sfx::music::scene_mark(stream.mark().0).expect("a mark");
+    assert_eq!((scene, mark.rate), (0, 24_000));
+    2 * (tenths * 2400 - mark.frames as usize)
+}
+
+/// Threads that wait while it holds them. A test that fails lets them go, or it would wait for them for ever.
+struct Held(&'static AtomicBool);
+
+impl Held {
+    fn wait(held: &AtomicBool) {
+        while held.load(Relaxed) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.0.store(false, Relaxed);
+    }
+}
+
 #[test]
 fn auto_begins_where_the_host_has_it() {
     let piece = piece();
@@ -151,26 +175,28 @@ fn a_change_of_quality_performs_nothing_anew() {
 #[test]
 fn the_patches_go_on_where_the_machine_does_not_keep_up() {
     static HELD: AtomicBool = AtomicBool::new(true);
-    let hold = || {
-        while HELD.load(Relaxed) {
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    };
     let piece = piece();
-    let mut slow = maker(3, hold);
+    let mut slow = maker(3, || Held::wait(&HELD));
+    let held = Held(&HELD);
     let mut stream = begun(&mut slow, &music::request(&piece, Quality::Auto));
     let patches = ascmearc_music::request(Quality::Auto, &piece.packed, None);
     let mut patches = begun(&mut maker(1, || {}), &patches);
     // Nobody makes a breath.
     stream.ready(2400, true);
     let mut news = Vec::new();
-    let same = (0..300).map(|_| {
+    let blocks = (0..300).flat_map(|_| {
         let block = tenths(&mut *stream, 1);
         news.extend(stream.news());
-        block == tenths(&mut *patches, 1)
+        block
     });
-    let same: Vec<bool> = same.collect();
-    // From some place on it is the piece on its patches, to the bit.
+    let blocks: Vec<f32> = blocks.collect();
+    // From some place on it is the piece on its patches, to the bit. The two are compared at the same places: the
+    // networks begin before the first beat, for a voice to come.
+    let opening = opening(&*stream, 300);
+    assert!(opening > 0 && opening < 2 * 24_000, "{opening}");
+    let (blocks, patches) = (&blocks[opening..], tenths(&mut *patches, 300));
+    let same = blocks.chunks(2 * 2400).zip(patches.chunks(2 * 2400));
+    let same: Vec<bool> = same.map(|(a, b)| *a == b[..a.len()]).collect();
     let last = same.iter().rposition(|same| !same).expect("a beginning");
     assert!((10..100).contains(&last), "{last}");
     let steps: Vec<_> = news
@@ -200,31 +226,30 @@ fn the_patches_go_on_where_the_machine_does_not_keep_up() {
         let whole = tenths(&mut *next, 1800);
         assert_eq!(whole[..2 * 24_000] == patches(1), on_patches, "{tries}");
     }
-    HELD.store(false, Relaxed);
+    drop(held);
 }
 
 /// A programme goes from scene to scene, on its patches too, and is taken up in the scene it was left in.
 #[test]
 fn a_programme_goes_on_where_it_was() {
     static HELD: AtomicBool = AtomicBool::new(true);
-    let hold = || {
-        while HELD.load(Relaxed) {
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    };
     let pieces = pieces();
     let programme = pieces.get("t+t").expect("the programme");
     let patches = ascmearc_music::request(Quality::Auto, &programme.packed, None);
     let mut alone = maker(1, || {});
     // Each scene is three bars, 12 s.
     let whole = tenths(&mut *begun(&mut alone, &patches), 400);
-    let mut slow = maker(3, hold);
+    let mut slow = maker(3, || Held::wait(&HELD));
+    let held = Held(&HELD);
     let mut stream = begun(&mut slow, &music::request(programme, Quality::Auto));
     stream.ready(2400, true);
     tenths(&mut *stream, 110);
+    // It goes on from its place, which the networks' beginning before the first beat keeps behind the clock.
+    let from = 110 * 4800 - opening(&*stream, 110);
+    assert!(from < 110 * 4800);
     let after = tenths(&mut *stream, 290);
-    HELD.store(false, Relaxed);
-    assert!(after == whole[110 * 4800..]);
+    drop(held);
+    assert!(after == whole[from..from + after.len()]);
     let mut stream = begun(&mut alone, &patches);
     tenths(&mut *stream, 150);
     let mark = stream.mark();

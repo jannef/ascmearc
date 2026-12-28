@@ -114,6 +114,60 @@ fn a_breath_sounds_where_it_is_written() {
     assert!(stream.render(&mut [0.0; 2]));
 }
 
+/// A breath on a piece's first beat sounds from its beginning, its attack too: just as in the next pass,
+/// where the one before has long fallen silent. One that begins soon after asks for less, or nothing.
+#[test]
+fn a_piece_begins_with_its_first_breath() {
+    let looped = |abc: &str, sings: bool| {
+        let words = if sings { "\nw: ma" } else { "" };
+        let artists = Artists::from([("someone".into(), vec![artist(sings)])]);
+        let perf = if sings {
+            WORDS
+        } else {
+            "[[voice]]\nid = \"1\"\n"
+        };
+        let score = score(
+            &format!("{HEAD}{abc}{words}\n"),
+            &format!("{perf}[loop]\nfrom = \"1\"\nrest = \"1/1\"\n"),
+        );
+        let stream = MusicStream::new(timed_score(&score, Quality::Auto)).expect("it streams");
+        stream.sung_by(cast(artists, 2)).expect("it is sung")
+    };
+    // Of a pass of 5 s.
+    let compared = 2 * 4 * HZ as usize;
+    let mut before = Vec::new();
+    for (abc, sings) in [
+        ("C2 z2|", true),
+        ("z/10 C2 z19/10|", false),
+        ("C2 z2|", false),
+        ("z C2 z|", true),
+    ] {
+        let mut stream = looped(abc, sings);
+        let opening = stream.opening() as usize;
+        let out = heard(&mut stream, 9.0, 480);
+        // Its place is the music's: at the first beat it was still the start. In the second pass, 5 s long.
+        let place = 4 * HZ as usize - opening;
+        assert_eq!(stream.mark().frames, place as u64, "{abc}");
+        // It does not begin in mid-sound.
+        let (begins, sounds) = (loud(&out, 0.0, 0.005), loud(&out, 0.5, 1.5));
+        assert!(begins < sounds / 100.0, "{abc}: {begins} beside {sounds}");
+        let differs =
+            (out[..compared].iter().zip(&out[10 * HZ as usize..])).position(|(a, b)| a != b);
+        assert!(differs.is_none(), "{abc}: from {differs:?} on");
+        before.push(opening);
+    }
+    // A voice comes 0.2 s before its note, and before its first word, which the score lets begin no earlier than
+    // the piece; 0.1 s later it asks for as much less, and 1 s later for nothing.
+    let [word, soon, plays, late] = before[..] else {
+        panic!("four")
+    };
+    assert!(
+        word == plays && plays.abs_diff(HZ as usize / 5) <= 1 && late == 0,
+        "{before:?}"
+    );
+    assert!(soon.abs_diff(word - HZ as usize / 10) <= 1, "{before:?}");
+}
+
 #[test]
 fn the_blocks_do_not_matter() {
     let of = |block| heard(&mut sung(TWO, "pan = 0.5\n"), 5.0, block);
@@ -158,6 +212,9 @@ fn a_breath_goes_over_a_seam_with_the_mix() {
         let timed = timed_score(&joined.expect("they join"), Quality::Auto);
         let stream = MusicStream::new(timed).expect("it streams");
         let mut stream = stream.sung_by(cast(someone(), 2)).expect("it is sung");
+        // From the first beat on.
+        let opening = stream.opening() as f64 / f64::from(HZ);
+        heard(&mut stream, opening, 480);
         heard(&mut stream, 12.0, 480)
     };
     let (same, softer) = (of(""), of("[piece]\ngain = -20\n"));
