@@ -844,6 +844,32 @@ fn the_synth_plays_its_own_voices_alone() {
     assert!(sound(&mixed) == sound(&alone));
 }
 
+/// A network that one voice gets redraws no other voice's performance, though it moves the others' numbers.
+#[test]
+fn a_network_more_redraws_nobody_else() {
+    let abc = format!("{HEAD}V:1\n[CE]2 [DF]2|z4|\nV:2\nc4|z2 [ce]2|\n");
+    let score = score(&abc, "[[voice]]\nid = \"1\"\n[[voice]]\nid = \"2\"\n");
+    let of_two = |play: &Playback| -> (u16, Vec<u64>) {
+        let limits = PlaybackLimits::DEFAULT;
+        let bytes = pack(&score, play, &patches(), &limits).expect("it packs");
+        let piece = PackedPiece::read(&bytes).expect("it reads");
+        let mut own = piece.notes.iter().filter(|n| n.channel == 1);
+        let seeds = own.clone().map(|n| n.seed).collect();
+        (own.next_back().expect("a breath").by, seeds)
+    };
+    let singer = Playback::default().network("2", "singer");
+    let alone = of_two(&singer.clone().voice("1", "sine"));
+    let beside = of_two(&singer.network("1", "oboe"));
+    assert_eq!((alone.0, beside.0), (0, 1));
+    assert_eq!(alone.1, beside.1);
+    // And each breath of a voice, and each line of a chord, has a seed of its own.
+    let mut own = alone.1;
+    assert_eq!(own.len(), 3);
+    own.sort_unstable();
+    own.dedup();
+    assert_eq!(own.len(), 3);
+}
+
 /// A loop's lead and its body are split among the breaths as among the notes.
 #[test]
 fn a_loop_begins_among_the_breaths_too() {

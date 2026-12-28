@@ -71,6 +71,18 @@ standard = "ours"
 why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
 
 [[difference]]
+case = "rheingold_erda"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 19 on); ornaments: it plays the timpani's rolls (!trill!) as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
+case = "rheingold_fafner"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 41 on); ornaments: it plays the timpani's rolls (!trill!) as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
 case = "rheingold_freia"
 what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 50 on); ornaments: it plays the timpani's rolls (!trill!) as notes of the bar"
 standard = "ours"
@@ -91,6 +103,12 @@ why = "3.1.8: a tempo says how many beats a minute, and changes no written lengt
 [[difference]]
 case = "rheingold_loge"
 what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 42 on); ornaments: it plays the timpani's rolls (!trill!) and grace notes as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
+case = "rheingold_measure"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 13 on); ornaments: it plays the rolls of the timpani and the cymbal (!trill!) and the grace notes (46, 57-60, 72, 74, 83, 84, 93-95) as notes of the bar"
 standard = "ours"
 why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
 

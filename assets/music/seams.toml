@@ -161,6 +161,36 @@ enter = "1"
 tied = ["Hr4"]
 
 [[seam]]
+from = "rheingold_freia"
+leave = "end"
+into = "rheingold_measure"
+enter = "1"
+# Nothing is tied: the cellos' and basses' trill turns into the E flat of the giants' step.
+
+[[seam]]
+from = "rheingold_measure"
+leave = "end"
+into = "rheingold_erda"
+enter = "1"
+# Nothing is tied: the strings' fall ends on the C sharp under the trombones.
+
+[[seam]]
+from = "rheingold_erda"
+leave = "end"
+into = "rheingold_fafner"
+enter = "1"
+# Nothing is tied: the clarinets hold their third under the fermata, and the horns break in.
+
+[[seam]]
+from = "rheingold_fafner"
+leave = "end"
+into = "rheingold_rainbow_bridge"
+enter = "1"
+# The print's tie. The other tubas step under their slurs, and the drum strikes its roll's end anew.
+tied = ["BTb1"]
+voices = [["BTb1", "BT"]]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"

@@ -46,6 +46,11 @@ piece = """rheingold_vorspiel\
   +rheingold_ring\
   +rheingold_curse\
   +rheingold_freia\
+  +rheingold_measure\
+  +rheingold_erda\
+  +rheingold_fafner\
+  +rheingold_rainbow_bridge\
+  +rheingold_valhalla\
 """
 
 [[cue]]

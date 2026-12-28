@@ -1,0 +1,1115 @@
+%abc-2.1
+% Erda warns Wotan (Das Rheingold, WWV 86A, scene 4): out of the cleft in the rock at the side comes a bluish light, and
+% in it Erda, risen from the depth to half her height; all that is will end, a dark day dawns for the gods, and he is to
+% shun the ring; she sinks, and Froh and Fricka hold Wotan back from going after her: the orchestra at sounding pitch,
+% one voice per player or section. The four who sing are written down in sung/rheingold_erda.abc, with their words and
+% the stage directions; no instrument plays their lines here. How our synthesiser plays it is rheingold_erda.toml.
+%
+% SOURCE: Richard Wagner, "Der Ring des Nibelungen", [1], "Das Rheingold", full score, first edition.
+%   Mainz: B. Schott's Soehne, [1873]. Plate 20800. Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
+%   urn:nbn:de:bvb:12-bsb11134046-6 (https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6), score pages
+%   263 (scan 277) to 269 (scan 283).
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%   Bars: page 263 1-13, 264 14-21, 265 22-30, 266 31-46, 267 47-55, 268 56-69, 269 70-73.
+%
+% BOUNDS: straight on from rheingold_measure.abc, from the double bar in the first system of page 263, "Langsam.", to
+%   the double bar in the first system of page 269, before "Lebhaft.".
+%
+% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q: and in rheingold_erda.toml), and
+%   the returns to the tempo at 19, 21 and 23 after a "riten.", which the print writes only at 27 and at 45. The loop:
+%   the turn from 73 back to 1, with two seconds of rest (rheingold_erda.toml). Nothing is cut or added.
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - sounding pitch, every voice in the strings' key signature: four sharps, from 69 three flats. As printed:
+%       double basses an octave higher; the contrabass tuba as it sounds
+%       clarinets in A, the bass clarinet in A in the bass clef a third higher; from 69 all in B-flat; the English horn
+%       a fifth higher
+%       flutes, oboes, bassoons, trombones, drums and the tam-tam: as they sound
+%       the tenor tubas in B-flat, a tone higher, the bass tubas in F, a fifth higher
+%       horns in E; the fourth in D at 36
+%   - the meter: 4/4. The clarinets have 12/8 at 36 to 38, and the English horn at 38, beside the others' 4/4: here
+%     their quarters are triplets
+%   - every wind player is a voice. Horns, trombones and oboes on one staff are the first above and so on down
+%   - Vl1 and Vl2 are the whole sections. Br1 and Br2 are the halves of the violas, Vc1 and Vc2 of the cellos, CB1 and
+%     CB2 of the basses: one line in each where the print has one. Vp, V2p, Vcp and CBp are those who pluck
+%   - PkR is the drum where it rolls: !trill(! on one note, held. The print's two players, one on G sharp and one on A,
+%     are one voice
+%   - three strokes through a stem are written out as thirty-seconds
+%   - "cresc." and "dim." are !crescendo(! and !diminuendo(!, to the next dynamic; "piu p" is one step from the voice's
+%     last letter, and after a "dim." p at most
+%   - the open wedges are !accent!; + is stopped; "ten." is !tenuto!
+%   - how many of the strings play, and the mutes, are words of the performance file, at their bars
+%   - left out: courtesy accidentals
+%
+% PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
+%     2  CB             "(4)" and "(4)" (four on each line)
+%     4  Hr1 Hr2        "(mit Daempfern)" (muted), to 20; 27 "(ohne Daempfer)" (without)
+%    17  Br             "(mit Daempfer.)"; "(geth.)" (divided); "(sehr ruhig.)" (very calm)
+%    17  CB             "(nur 4)" (four only), 25 "(2)" and "(2)", 27 "(alle.)" (all), 34 "(4)" and "(4)"
+%    18  all            "riten.", and at 20, 22, 26, 44 and 73
+%    22  Vl             "(alle mit Daempfer.)"; 27 "(weich)" (soft), the bassoons too
+%    23  Vc             "(gedaempft.)" (muted), "(4)" three times, and "(8)" at the lower staff
+%    33  Vl             "(ruhig.)" (calm)
+%    49  TT             "(m. einem grossen Trommel-Schlaegel.)" (with a large drumstick)
+%    56  Br             "(trem.)", 66 all the strings; Vc "(6)" and "(6)"
+%    65  Vl Br Vc       "(ohne Daempfer.)"
+%
+% READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
+%   - no letter of their own: 2 Pos3 CBP (mf), 22 Fl1 Fl2 Fag1 Fag2 (p), 23, 25 and 43 CB plucked (p), 34 Br (p), 45
+%     Fag (pp), 66 Vl2 (pp): as those who play with them
+%   - 22 the clarinets: !mp! where their hairpin ends, before the p of 23, is ours
+%   - 23 Vc1: the print has p, a hairpin, "dim" and p again at the last eighth of 24: here from !mp!, so that it falls
+%   - 69 Fricka: the rest after "Wuethender" is printed as a quarter, too long for the bar: a sixteenth
+%   - 13 Fl3 Ob2 Fag2, 15 to 16 Fl3 Fag3: the sharps before D and before B are the chord's of G sharp
+%   - 55 BTb1: a bass clef stands before the staff, and the note is written in the treble clef, which the next page has
+%   - 63 Fag2: the plate has A as the last note, and a pen has mended it in this copy to G, which the chord has
+%   - 73: the fermata is on the two clarinets' last note; the others' stand on rests
+%
+% PROOFREADING: read twice from the scan by one reader, every staff of every page; what sounds was set note for note
+%   against the typed pages by machine, and the harmony of every bar, and the accidentals of parts that share a staff,
+%   looked over the same way.
+X:1
+T:Das Rheingold - Erda warns Wotan
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plate 20800 (BSB 2 Mus.pr. 2859-1), pages 263-269
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/8
+Q:"Langsam." 1/4=54
+I:propagate-accidentals octave
+K:E
+V:Fl1 name="Flute 1"
+V:Fl2 name="Flute 2"
+V:Fl3 name="Flute 3"
+V:Ob1 name="Oboe 1"
+V:Ob2 name="Oboe 2"
+V:Ob3 name="Oboe 3"
+V:EH name="English horn"
+V:Cl1 name="Clarinet 1"
+V:Cl2 name="Clarinet 2"
+V:Cl3 name="Clarinet 3"
+V:BCl name="Bass clarinet"
+V:Fag1 name="Bassoon 1"
+V:Fag2 name="Bassoon 2"
+V:Fag3 name="Bassoon 3"
+V:Hr1 name="Horn 1"
+V:Hr2 name="Horn 2"
+V:Hr3 name="Horn 3"
+V:Hr4 name="Horn 4"
+V:TTb1 name="Tenor tuba 1"
+V:TTb2 name="Tenor tuba 2"
+V:BTb1 name="Bass tuba 1"
+V:BTb2 name="Bass tuba 2"
+V:Pos1 name="Trombone 1"
+V:Pos2 name="Trombone 2"
+V:Pos3 name="Trombone 3"
+V:CBP name="Contrabass trombone"
+V:CBT name="Contrabass tuba"
+V:PkR name="Timpani, rolls"
+V:TT name="Tam-tam"
+V:Vl1 name="Violins 1"
+V:Vp name="Violins 1, plucked"
+V:Vl2 name="Violins 2"
+V:V2p name="Violins 2, plucked"
+V:Br1 name="Violas, first half"
+V:Br2 name="Violas, second half"
+V:Vc1 name="Cellos, first half"
+V:Vc2 name="Cellos, second half"
+V:Vcp name="Cellos, plucked"
+V:CB1 name="Contrabasses"
+V:CB2 name="Contrabasses, second half"
+V:CBp name="Contrabasses, plucked"
+%
+[V:Fl1] % Flute 1
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | (!p!F8 | % bar 16
+E2) z2 z4 | (!p!G3c e4) | % bar 18
+[Q:1/4=54]z8 | z8 | % bar 20
+[Q:1/4=54]z8 | (!p!!crescendo(!A3=d!crescendo)! f4) | % bar 22
+[Q:1/4=54]z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+[Q:"tempo." 1/4=54]z8 | z8 | % bar 28
+z8 | z4 !p!!tenuto!g4 | z8 | z8 | % bar 32
+z8 | (!p!A3!crescendo(!B c3=d | e3a!crescendo)! !diminuendo(!c'4!diminuendo)!) | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+[Q:"tempo." 1/4=54]z8 | z8 | !pp!a8- | a8- | % bar 48
+a8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Fl2] % Flute 2
+z8 | z8 | z8 | z4 (!p!E3F | % bar 4
+G8-) | G8- | G8 | !p!A8- | % bar 8
+A8- | A2 z2 z4 | z8 | (!p!A8 | % bar 12
+F8-) | F2 z2 z4 | z8 | (!p!D8 | % bar 16
+E2) z2 z4 | (!p!E3G c4) | % bar 18
+z8 | z8 | % bar 20
+z8 | (!p!!crescendo(!F3A!crescendo)! =d4) | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z4 !p!!tenuto!e4 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | !pp!f8- | f8- | % bar 48
+f8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Fl3] % Flute 3
+z8 | z8 | z8 | z4 (!p!C3D | % bar 4
+E8-) | E8- | E8 | !p!F8- | % bar 8
+F8- | F2 z2 z4 | z8 | (!p!F8 | % bar 12
+D8-) | D2 z2 z4 | z8 | (!p!^B,8 | % bar 16
+C2) z2 z4 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | (!pp!=d8- | =d8 | % bar 48
+d8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Ob1] % Oboe 1
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | (!p!!crescendo(!D7/c/ c4-!crescendo)! | !diminuendo(!c4 _B3A-!diminuendo)! | A)z z2 z4 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+(!p!=D3!crescendo(!^E F3G | A6- A!crescendo)!)z | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z4 !p!!tenuto!e4 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | (!p!C3!crescendo(!E A3B | c3e!crescendo)! !diminuendo(!a4!diminuendo)!) | z8 | % bar 36
+z8 | z8 | z8 | (!f!!diminuendo(!A4!diminuendo)! !p!G2) z2 | % bar 40
+(!f!!diminuendo(!A4!diminuendo)! !p!G2) z2 | !ff!!diminuendo(!A8!diminuendo)! | z8 | z8 | % bar 44
+!pp!a8- | a8- | a8- | a8- | % bar 48
+a8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Ob2] % Oboe 2
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | (!p!!crescendo(!^B,7/A/ A4!crescendo)! | !diminuendo(!_B4- B!diminuendo)!)z z2 | z4 (!p!=D3C | % bar 12
+^B,8-) | ^B,2 z2 z4 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | (!f!!diminuendo(!E4!diminuendo)! !p!D2) z2 | % bar 40
+(!f!!diminuendo(!E4!diminuendo)! !p!D2) z2 | !ff!!diminuendo(!E8!diminuendo)! | z8 | z8 | % bar 44
+!pp!A8- | A8- | A8- | A8- | % bar 48
+A8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Ob3] % Oboe 3
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | (!f!!diminuendo(!C4!diminuendo)! !p!^B,2) z2 | % bar 40
+(!f!!diminuendo(!C4!diminuendo)! !p!^B,2) z2 | !ff!!diminuendo(!C8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:EH] % English horn
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+(!p!F,3!crescendo(!G, A,3C | F6- F!crescendo)!)z | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | (3:2:2z!p!C2- (3:2:3CCC- (3:2:2CC2- (3:2:3Czz | z8 | (!f!!diminuendo(!A4!diminuendo)! !p!G2) z2 | % bar 40
+(!f!!diminuendo(!A4!diminuendo)! !p!G2) z2 | !ff!!diminuendo(!A,8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | !pp!A8- | A8- | % bar 48
+A8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | (!p!=G,8- | =G,8 | % bar 60
+!pp!G,2) z2 z4 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Cl1] % Clarinet 1
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+!p!G,8- | G,2 z2 z4 | % bar 18
+!p!G,8- | G,2 z2 z4 | % bar 20
+!p!!crescendo(!A,8- | A,4- !mp!A,4-!crescendo)! | % bar 22
+!p!A,2 z2 z4 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z4 !p!!tenuto!g4 | z8 | z8 | % bar 32
+z8 | (!p!A,3!crescendo(!B, C3=D | E3A!crescendo)! !diminuendo(!c4!diminuendo)!) | (3:2:2z!p!A,2- (3:2:3A,A,A,- (3:2:2A,A,2- (3:2:3A,zz | % bar 36
+(3:2:2zA,2- (3:2:3A,A,A,- (3:2:2A,A,2- (3:2:3A,zz | (3:2:2z!p!A,2- (3:2:3A,A,A,- (3:2:2A,A,2- (3:2:3A,zz | % bar 38
+z8 | (!f!!diminuendo(!E,4!diminuendo)! !p!G,2) z2 | % bar 40
+(!f!!diminuendo(!E,4!diminuendo)! !p!G,2) z2 | z8 | (!p!C3D E3F | !pp!G3c e4- | % bar 44
+!pp!e8- | e8 | !pp!f8- | f8 | % bar 48
+d8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | !p!C8- | C8- | % bar 60
+(!p!C3!crescendo(!D E3F | G3c e4!crescendo)!) | (!diminuendo(!E3G c4) | (C3E A4!diminuendo)!) | % bar 64
+(!pp!A,3C E4) | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | (!p!!diminuendo(!E,3F, _G,3=A, | % bar 72
+B,3!diminuendo)!E !pp!!fermata!_G4) |] % bar 73
+[V:Cl2] % Clarinet 2
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+!p!E,8- | E,2 z2 z4 | % bar 18
+!p!E,8- | E,2 z2 z4 | % bar 20
+!p!!crescendo(!F,8- | F,4- !mp!F,4-!crescendo)! | % bar 22
+!p!F,2 z2 z4 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z4 !p!!tenuto!e4 | z8 | z8 | % bar 32
+z8 | (!p!C,3!crescendo(!E, A,3B, | C3E!crescendo)! !diminuendo(!A4!diminuendo)!) | (3:2:2z!p!F,2- (3:2:3F,F,F,- (3:2:2F,F,2- (3:2:3F,zz | % bar 36
+(3:2:2zF,2- (3:2:3F,F,F,- (3:2:2F,F,2- (3:2:3F,zz | (3:2:2z!p!F,2- (3:2:3F,F,F,- (3:2:2F,F,2- (3:2:3F,zz | % bar 38
+z8 | (!f!!diminuendo(!C,4!diminuendo)! !p!D,2) z2 | % bar 40
+(!f!!diminuendo(!C,4!diminuendo)! !p!D,2) z2 | z8 | (!p!E,3G, C3D | !pp!E3G c4- | % bar 44
+!pp!c8- | c8 | !pp!=d8- | =d8 | % bar 48
+^B8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | !p!E,8- | E,8- | % bar 60
+(!p!E,3!crescendo(!G, C3D | E3G c4!crescendo)!) | (!diminuendo(!C3E G4) | (A,3C E4!diminuendo)!) | % bar 64
+(!pp!E,3A, C4) | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | (!p!!diminuendo(!E,4- E,3F, | % bar 72
+_G,3!diminuendo)!B, !pp!!fermata!E4) |] % bar 73
+[V:Cl3] % Clarinet 3
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+!p!C,8- | C,6 z2 | % bar 18
+!p!C,8- | C,6 z2 | % bar 20
+!p!!crescendo(!C,8- | C,4- !mp!C,4-!crescendo)! | % bar 22
+!p!C,2 z2 z4 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | (3:2:2z!p!D,2- (3:2:3D,D,D,- (3:2:2D,D,2- (3:2:3D,zz | % bar 36
+(3:2:2zD,2- (3:2:3D,D,D,- (3:2:2D,D,2- (3:2:3D,zz | (3:2:2z!p!D,2- (3:2:3D,D,D,- (3:2:2D,D,2- (3:2:3D,zz | % bar 38
+z8 | z8 | % bar 40
+z8 | z8 | (!p!C,3D, E,3F, | !pp!G,3C E2) z2 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | !p!!diminuendo(!E,8- | % bar 72
+E,4- E,!diminuendo)!z z2 |] % bar 73
+[V:BCl] % Bass clarinet
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+!p!C,,8- | C,,2 z2 z4 | % bar 18
+!p!C,,8- | C,,2 z2 z4 | % bar 20
+!p!!crescendo(!C,,8- | C,,4- !mp!C,,4-!crescendo)! | % bar 22
+!p!C,,2 z2 z4 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | (!f!!diminuendo(!^^F,,4!diminuendo)! !p!G,,2) z2 | % bar 40
+(!f!!diminuendo(!^^F,,4!diminuendo)! !p!G,,2) z2 | z8 | (!p!E,,3G,, C,3D, | !pp!E,3G, C2) z2 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+!p!G,,8- | G,,8- | !pp!G,,8- | G,,8- | % bar 64
+G,,8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | !p!!diminuendo(!E,,8- | % bar 72
+E,,!diminuendo)!z z2 z4 |] % bar 73
+[V:Fag1] % Bassoon 1
+z8 | z8 | (!p!!crescendo(!C,3D, E,3F,!crescendo)! | !diminuendo(!G,3C E4-!diminuendo)! | % bar 4
+E8-) | E2 z2 z4 | z8 | z8 | % bar 8
+z8 | (!p!!crescendo(!A7/F/ F4!crescendo)! | !diminuendo(!=G8!diminuendo)!) | (!p!A8 | % bar 12
+F8-) | F2 z2 z4 | z8 | (!p!F8 | % bar 16
+E2) z2 z4 | (!p!G,3C E4) | % bar 18
+z8 | (!p!G,3C E4) | % bar 20
+z8 | (!p!!crescendo(!A,3=D!crescendo)! F4) | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+(!p!E,3F, G,3A, | B,3E G4) | % bar 28
+(!p!E,3F, G,3A, | B,3E G4) | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !ff!!diminuendo(!E,8!diminuendo)! | z8 | z8 | % bar 44
+(!pp!E8- | E8 | !pp!F8- | F8 | % bar 48
+D8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+(!p!E,4- !crescendo(!E,3F, | G,3C E4!crescendo)!) | (!diminuendo(!E,3G, C4) | (C,3E, A,4!diminuendo)!) | % bar 64
+(!pp!C,3E, A,4) | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Fag2] % Bassoon 2
+z8 | z8 | (!p!!crescendo(!E,,3G,, C,3D,!crescendo)! | !diminuendo(!E,3G, C4-!diminuendo)! | % bar 4
+C8-) | C2 z2 z4 | z8 | z8 | % bar 8
+z8 | (!p!!crescendo(!F7/D/ D4!crescendo)! | !diminuendo(!E8!diminuendo)!) | (!p!F8 | % bar 12
+D8-) | D2 z2 z4 | z8 | (!p!D8 | % bar 16
+C2) z2 z4 | (!p!E,3G, C4) | % bar 18
+z8 | (!p!E,3G, C4) | % bar 20
+z8 | (!p!!crescendo(!F,3A,!crescendo)! =D4) | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+(!p!G,,3B,, E,3F, | G,3B, E4) | % bar 28
+(!p!G,,3B,, E,3F, | G,3B, E4) | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !ff!!diminuendo(!C,8!diminuendo)! | z8 | z8 | % bar 44
+(!pp!C8- | C8 | !pp!=D8- | =D8 | % bar 48
+^B,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+(!p!C,4- !crescendo(!C,3D, | E,3G, C4!crescendo)!) | (!diminuendo(!C,3E, G,4) | (A,,3C, E,4!diminuendo)!) | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Fag3] % Bassoon 3
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | (!p!^B,8 | % bar 16
+C2) z2 z4 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !ff!!diminuendo(!^^F,,8!diminuendo)! | z8 | z8 | % bar 44
+!pp!A,8- | A,8- | !pp!A,8- | A,8- | % bar 48
+A,8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Hr1] % Horn 1
+z8 | z8 | z8 | z4 (!p!E3F | % bar 4
+G8-) | G8- | G8 | !p!A8- | % bar 8
+A8- | A2 z2 z4 | z8 | z8 | % bar 12
+!p!G8- | G2 z2 z4 | z8 | !p!G8 | % bar 16
+(!p!C3D E3F | G6 G)z | % bar 18
+(!p!C3D E3F | G6 G)z | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | !p!G8 | % bar 28
+z8 | !p!G8 | z8 | z8 | % bar 32
+z8 | (!p!A,3!crescendo(!B, C3=D!crescendo)! | !diminuendo(!E6-!diminuendo)! E)z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !f!!diminuendo(!A8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+!pp!A8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Hr2] % Horn 2
+z8 | z8 | z8 | z4 (!p!C3D | % bar 4
+E8-) | E8- | E8 | !p!F8- | % bar 8
+F8- | F2 z2 z4 | z8 | z8 | % bar 12
+z8 | z8 | z8 | !p!G,8 | % bar 16
+(!p!E,3G, C3D | E6 E)z | % bar 18
+(!p!E,3G, C3D | E6 E)z | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | !p!E8 | % bar 28
+z8 | !p!E8 | z8 | z8 | % bar 32
+z8 | (!p!C,3!crescendo(!E, A,3B,!crescendo)! | !diminuendo(!C6-!diminuendo)! C)z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !f!!diminuendo(!E8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+!pp!^B,8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Hr3] % Horn 3
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | !p!B,8 | % bar 28
+z8 | !p!B,8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !f!!diminuendo(!C8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+!pp!D8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Hr4] % Horn 4
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | !p!E,8 | % bar 28
+z8 | !p!E,8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | !p!!diminuendo(!!sfz!D,4-!diminuendo)! D,z z2 | % bar 36
+!p!!diminuendo(!!sfz!D,4-!diminuendo)! D,z z2 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+!pp!F,8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:TTb1] % Tenor tuba 1
+z8 | z8 | (!p!!crescendo(!_D,3_E, _F,3_G,!crescendo)! | !diminuendo(!_A,3_D _F4-!diminuendo)! | % bar 4
+!pp!_F2) z2 z4 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | !pp!_G,8- | _G,2 z2 z4 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | (!pp!_G,8 | _F,2) z2 z4 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:TTb2] % Tenor tuba 2
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | !pp!_E,8- | _E,2 z2 z4 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | (!pp!_E,8 | _D,2) z2 z4 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:BTb1] % Bass tuba 1
+z8 | z8 | (!p!!crescendo(!_F,,3_A,, _D,3_E,!crescendo)! | !diminuendo(!_F,3_A, _D4-!diminuendo)! | % bar 4
+!pp!_D2) z2 z4 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | !pp!=C,8- | =C,2 z2 z4 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | (!pp!=C,8 | _D,2) z2 z4 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:BTb2] % Bass tuba 2
+z8 | z8 | !p!_A,,4- !pp!A,,4- | _A,,2 z2 z4 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Pos1] % Trombone 1
+!ff!!diminuendo(!C,8- | C,8-!diminuendo)! | !p!C,8- | !pp!C,8- | % bar 4
+C,2 z2 z4 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | !pp!G,8- | G,2 z2 z4 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+(!p!C8- | C4 A,4 | % bar 26
+!pp!G,4) z4 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z4 (!pp!=D4 | !crescendo(!C8-!crescendo)! | !diminuendo(!C6-!diminuendo)! C)z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !f!!diminuendo(!E,8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | (!pp!=D8- | =D8 | % bar 48
+^B,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | (!pp!G,8 | !pp!C8- | % bar 56
+C8- | !crescendo(!C6 D2!crescendo)! | !diminuendo(!E8 | C8!diminuendo)! | % bar 60
+!pp!G,6) z2 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Pos2] % Trombone 2
+!ff!!diminuendo(!C,,8- | C,,8-!diminuendo)! | !p!C,,8- | !pp!C,,8- | % bar 4
+C,,2 z2 z4 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | !pp!G,,8- | G,,2 z2 z4 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+!p!E,8- | E,8- | % bar 26
+!pp!E,4 z4 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z4 !pp!A,4- | !crescendo(!A,8-!crescendo)! | !diminuendo(!A,6-!diminuendo)! A,z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !f!!diminuendo(!C,8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | !pp!A,8- | A,8- | % bar 48
+A,8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | (!pp!G,,8 | !pp!C,8- | % bar 56
+C,8- | !crescendo(!C,6 D,2!crescendo)! | !diminuendo(!E,8 | C,8!diminuendo)! | % bar 60
+!pp!G,,6) z2 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Pos3] % Trombone 3
+z8 | (!mf!!diminuendo(!A,,8!diminuendo)! | !p!G,,)z z2 z4 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+(!p!A,,8 | G,,4 C,4 | % bar 26
+!pp!B,,4) z4 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z4 (!pp!F,4 | !crescendo(!E,8-!crescendo)! | !diminuendo(!E,6-!diminuendo)! E,)z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | !f!!diminuendo(!^^F,,8!diminuendo)! | z8 | z8 | % bar 44
+z8 | z8 | (!pp!=D,8- | =D,8 | % bar 48
+D,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | (!pp!A,,8- | % bar 56
+A,,8- | !crescendo(!A,,8-!crescendo)! | !diminuendo(!A,,8- | A,,8!diminuendo)! | % bar 60
+!pp!G,,6) z2 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:CBP] % Contrabass trombone
+z8 | (!mf!!diminuendo(!A,,,8!diminuendo)! | !p!G,,,)z z2 z4 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+(!p!A,,,8 | E,,4 A,,4 | % bar 26
+!pp!E,,4) z4 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z4 (!pp!=D,4 | !crescendo(!A,,8-!crescendo)! | !diminuendo(!A,,6-!diminuendo)! A,,)z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | !pp!F,,8- | F,,8- | % bar 48
+F,,8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | (!pp!A,,,8- | % bar 56
+A,,,8- | A,,,8- | A,,,8- | A,,,8 | % bar 60
+!pp!G,,,6) z2 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:CBT] % Contrabass tuba
+z8 | z8 | !p!G,,,4- !pp!G,,,4- | G,,,2 z2 z4 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | !pp!!crescendo(!A,,,8-!crescendo)! | !diminuendo(!A,,,6-!diminuendo)! A,,,z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | (!pp!G,,,8 | A,,,2) z2 z4 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:PkR] % Timpani, rolls
+z8 | z8 | z8 | !pp!!trill!G,,8- | % bar 4
+!trill!G,,8- | !trill!G,,z z2 z4 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+!pp!!trill!G,,8- | !trill!G,,8- | !trill!G,,8- | !trill!G,,4- !trill!G,,z z2 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | !pp!!crescendo(!!trill!G,,8!crescendo)! | z4 !pp!!crescendo(!!trill!G,,4!crescendo)! | % bar 40
+z4 !pp!!crescendo(!!trill!G,,4!crescendo)! | z8 | !pp!!trill!G,,8- | !trill!G,,z z2 z4 | % bar 44
+z8 | z8 | !pp!!trill!A,,8- | !trill!A,,8- | % bar 48
+!trill!A,,8 | z8 | z8 | z8 | % bar 52
+z8 | !pp!!trill!G,,8- | !trill!G,,8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+!pp!!trill!G,,8- | !trill!G,,8- | !trill!G,,8- | !trill!G,,8- | % bar 64
+!trill!G,,8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:TT] % Tam-tam
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+!pp!=C,2 z2 z4 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Vl1] % Violins 1
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+(!p!E3F G3A | B3e g4) | % bar 28
+(!p!E3F G3A | B3e ge BG) | (!p!E3^^F !crescendo(!G4!crescendo)! | !diminuendo(!A3c ^BG DB,!diminuendo)! | % bar 32
+C4) (=DA, DF) | (!p!A3!crescendo(!B c3=d | e3a!crescendo)! !diminuendo(!c'a ec!diminuendo)!) | % bar 35
+z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!C3D E3G | A3c e3g | a3g f3e | =d3A F3E | % bar 48
+D4 F3A | c2) z2 z4 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z4 !pp!A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 | C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 !crescendo(!E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4 | % bar 67
+E/4E/4E/4E/4_E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4=D/4D/4D/4D/4 D/4D/4D/4D/4D/4D/4D/4D/4 | % bar 68
+[K:Eb]E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4 A/4A/4A/4A/4A/4A/4A/4A/4 A/4A/4A/4A/4A/4A/4A/4A/4!crescendo)! | % bar 69
+!ff![D_c]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4 [Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4[Dc]/4 !diminuendo(!A/4A/4A/4A/4A/4A/4A/4A/4 A/4A/4A/4A/4A/4A/4A/4A/4 | % bar 70
+G/4G/4G/4G/4G/4G/4G/4G/4 G/4G/4G/4G/4G/4G/4G/4G/4 E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4!diminuendo)! | % bar 71
+!p!E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4 E/4E/4E/4E/4E/4E/4E/4E/4 | % bar 72
+!pp!Ez z2 z4 |] % bar 73
+[V:Vp] % Violins 1, plucked
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z4 !pp!ez z2 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Vl2] % Violins 2
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+(!p!G,B, G,B, EB, EF | GE GB eB GE) | % bar 28
+(!p!G,B, G,B, EB, EF | GE GB eB GE) | (!p!CG, C^A, !crescendo(!^B,G, B,D!crescendo)! | !diminuendo(!EC2E D2 ^B,G,!diminuendo)! | % bar 32
+A,8) | (!p!C!crescendo(!E CE AE AB | ce ce!crescendo)! !diminuendo(!ae cA!diminuendo)!) | % bar 35
+z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z4 (!pp!C3^B, | C3A c3e | f3e =d3A | F3E =D3C | % bar 48
+^B,4 D3F | A2) z2 z4 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | !pp!A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 | % bar 66
+A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 !crescendo(!C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 | % bar 67
+A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 _A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 | % bar 68
+[K:Eb]A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 [A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4 [A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4[A,E]/4!crescendo)! | % bar 69
+!ff![_CA]/4[CA]/4[CA]/4[CA]/4[CA]/4[CA]/4[CA]/4[CA]/4 [CA]/4[CA]/4[CA]/4[CA]/4[CA]/4[CA]/4[CA]/4[CA]/4 !diminuendo(![CD]/4[CD]/4[CD]/4[CD]/4[CD]/4[CD]/4[CD]/4[CD]/4 [CD]/4[CD]/4[CD]/4[CD]/4[CD]/4[CD]/4[CD]/4[CD]/4 | % bar 70
+_D/4D/4D/4D/4D/4D/4D/4D/4 D/4D/4D/4D/4D/4D/4D/4D/4 _C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4!diminuendo)! | % bar 71
+!p!B,/4B,/4B,/4B,/4B,/4B,/4B,/4B,/4 B,/4B,/4B,/4B,/4B,/4B,/4B,/4B,/4 B,/4B,/4B,/4B,/4B,/4B,/4B,/4B,/4 B,/4B,/4B,/4B,/4B,/4B,/4B,/4B,/4 | % bar 72
+!pp!B,z z2 z4 |] % bar 73
+[V:V2p] % Violins 2, plucked
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z4 !pp!cz z2 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Br1] % Violas, first half
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+(!p!C3D E3F | G3c e2) z2 | % bar 18
+(!p!C3D E3F | G3c e2) z2 | % bar 20
+(!p!=D3!crescendo(!^E F3G | A3=d!crescendo)! f2) z2 | % bar 22
+(!diminuendo(!D3E F3D | G3F E3!diminuendo)!!p!D | % bar 24
+C2) z2 z4 | z8 | % bar 26
+!p!E,8- | E,2 z2 z4 | % bar 28
+!p!E,8- | E,2 z2 z4 | (!p!EC G,E, !crescendo(!D,2 G,^B,!crescendo)! | !diminuendo(!CA, E,^^F, G,3D,!diminuendo)!) | % bar 32
+(F,C, F,A, F,3=D,) | (!p!E,2 !crescendo(!C,E, A,E, A,B, | CE Ac!crescendo)! !diminuendo(!ec AE!diminuendo)!) | % bar 35
+z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!C3D E3G | A3c e3g | a3g f3e | =d3A F3E | % bar 48
+D4 F3A | c4 A3F | D6 F2- | F2 A4 c2- | % bar 52
+c2 e4) z2 | z8 | z8 | !pp!C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 56
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 57
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 58
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 59
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 60
+C,z z2 z4 | z8 | z8 | z8 | % bar 64
+z8 | !pp!E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 | % bar 66
+E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 !crescendo(!A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 | % bar 67
+=C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 _C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 | % bar 68
+[K:Eb]_C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4 C/4C/4C/4C/4C/4C/4C/4C/4!crescendo)! | % bar 69
+!ff!F/4F/4F/4F/4F/4F/4F/4F/4 F/4F/4F/4F/4F/4F/4F/4F/4 !diminuendo(!A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 | % bar 70
+B,/4B,/4B,/4B,/4B,/4B,/4B,/4B,/4 B,/4B,/4B,/4B,/4B,/4B,/4B,/4B,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4!diminuendo)! | % bar 71
+!p!G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 _G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 | % bar 72
+!pp!_G,z z2 z4 |] % bar 73
+[V:Br2] % Violas, second half
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+(!p!E,3G, C3D | E3G c2) z2 | % bar 18
+(!p!E,3G, C3D | E3G c2) z2 | % bar 20
+(!p!F,3!crescendo(!G, A,3C | F3A!crescendo)! =d2) z2 | % bar 22
+(!diminuendo(!^B,3C D3B, | E3D C3!diminuendo)!!p!^B, | % bar 24
+C2) z2 z4 | z8 | % bar 26
+!p!E,8- | E,2 z2 z4 | % bar 28
+!p!E,8- | E,2 z2 z4 | (!p!EC G,E, !crescendo(!D,2 G,^B,!crescendo)! | !diminuendo(!CA, E,^^F, G,3D,!diminuendo)!) | % bar 32
+(F,C, F,A, F,3=D,) | (!p!E,2 !crescendo(!C,E, A,E, A,B, | CE Ac!crescendo)! !diminuendo(!ec AE!diminuendo)!) | % bar 35
+z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!E,3A, C3^B, | C3A c3e | f3e =d3A | F3E =D3C | % bar 48
+^B,4 D3F | A4 F3D | ^B,6 D2- | D2 F4 A2- | % bar 52
+A2 c4) z2 | z8 | z8 | !pp!C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 56
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 57
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 58
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 59
+C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 | % bar 60
+C,z z2 z4 | z8 | z8 | z8 | % bar 64
+z8 | !pp!C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 | % bar 66
+E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 !crescendo(!E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 | % bar 67
+E,/4E,/4E,/4E,/4_E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4=D,/4D,/4D,/4D,/4 D,/4D,/4D,/4D,/4D,/4D,/4D,/4D,/4 | % bar 68
+[K:Eb]E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4!crescendo)! | % bar 69
+!ff!A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 A,/4A,/4A,/4A,/4A,/4A,/4A,/4A,/4 !diminuendo(!F,/4F,/4F,/4F,/4F,/4F,/4F,/4F,/4 F,/4F,/4F,/4F,/4F,/4F,/4F,/4F,/4 | % bar 70
+E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4 E,/4E,/4E,/4E,/4E,/4E,/4E,/4E,/4!diminuendo)! | % bar 71
+!p!G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 _G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 G,/4G,/4G,/4G,/4G,/4G,/4G,/4G,/4 | % bar 72
+!pp!_G,z z2 z4 |] % bar 73
+[V:Vc1] % Cellos, first half
+!ff!C,,z z2 z4 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+(!mp!!diminuendo(!F,3G, A,3F, | G,3A, G,3!diminuendo)!!p!F, | % bar 24
+E,2) z2 z4 | z8 | % bar 26
+!p!B,,8- | B,,2 z2 z4 | % bar 28
+!p!B,,8- | B,,2 z2 z4 | (!p!G,,8- | G,,8 | % bar 32
+F,,4 =D,,4 | A,,2) z2 z4 | z4 z2 z(!p!A,,/4B,,/4C,/4=D,/4 | D,)z z2 z2 z(!p!A,,/4B,,/4C,/4=D,/4 | % bar 36
+D,)z z2 z2 z(!p!A,,/4B,,/4C,/4=D,/4 | D,)z z2 z4 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!A,,8- | A,,8 | !pp!F,,8- | F,,8- | % bar 48
+F,,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | (!pp!C,3D, E,3G, | % bar 56
+A,3^B, C3D | E3A c4) | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | !pp!G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 | % bar 66
+G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 !crescendo(!=G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 | % bar 67
+!accent!F,,2 !accent!=F,,4 !accent!_F,,2 | % bar 68
+[K:Eb]E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4!crescendo)! | % bar 69
+!ff!E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 !diminuendo(!E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 | % bar 70
+E,,8-!diminuendo)! | !p!E,,4- E,,z z2 | % bar 72
+z8 |] % bar 73
+[V:Vc2] % Cellos, second half
+!ff!C,,z z2 z4 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+!p!!diminuendo(![C,,C,]8- | [C,,C,]6!diminuendo)! z2 | % bar 24
+z8 | z8 | % bar 26
+!p!E,,8- | E,,2 z2 z4 | % bar 28
+!p!E,,8- | E,,2 z2 z4 | (!p!G,,8- | G,,8 | % bar 32
+F,,4 =D,,4 | A,,2) z2 z4 | z4 z2 z(!p!A,,/4B,,/4C,/4=D,/4 | D,)z z2 z2 z(!p!A,,/4B,,/4C,/4=D,/4 | % bar 36
+D,)z z2 z2 z(!p!A,,/4B,,/4C,/4=D,/4 | D,)z z2 z4 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!A,,8- | A,,8 | !pp!F,,8- | F,,8- | % bar 48
+F,,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z4 (!pp!C,3D, | % bar 56
+E,3G, A,3^B, | C3E A4) | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | !pp!G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 | % bar 66
+G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 !crescendo(!=G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 | % bar 67
+!accent!F,,2 !accent!=F,,4 !accent!_F,,2 | % bar 68
+[K:Eb]E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4!crescendo)! | % bar 69
+!ff!E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 !diminuendo(!E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4E,,/4 | % bar 70
+E,,8-!diminuendo)! | !p!E,,4- E,,z z2 | % bar 72
+z8 |] % bar 73
+[V:Vcp] % Cellos, plucked
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z4 !pp!A,,2 z2 | % bar 60
+G,,2 z2 z4 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:CB1] % Contrabasses
+!ff!C,,z z2 z4 | !p!A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4 A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4 A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4 A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4 | % bar 2
+G,,z z2 z4 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | !p!!crescendo(!A,,8-!crescendo)! | !diminuendo(!A,,6-!diminuendo)! A,,z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!A,,,8- | A,,,8 | !pp!F,,,8- | F,,,8- | % bar 48
+F,,,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | !pp!G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 | % bar 66
+G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 !crescendo(!=G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 | % bar 67
+!accent!F,,,2 !accent!=F,,,4 !accent!_F,,,2 | % bar 68
+[K:Eb]E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4!crescendo)! | % bar 69
+!ff!E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 !diminuendo(!E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 | % bar 70
+E,,,8-!diminuendo)! | !p!E,,,z z2 z4 | % bar 72
+z8 |] % bar 73
+[V:CB2] % Contrabasses, second half
+!ff!C,,z z2 z4 | !p!A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4 A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4 A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4 A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4 | % bar 2
+G,,,z z2 z4 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | % bar 18
+z8 | z8 | % bar 20
+z8 | z8 | % bar 22
+z8 | z8 | % bar 24
+z8 | z8 | % bar 26
+z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | !p!!crescendo(!A,,,8-!crescendo)! | !diminuendo(!A,,,6-!diminuendo)! A,,,z | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+(!pp!A,,,8- | A,,,8 | !pp!F,,,8- | F,,,8- | % bar 48
+F,,,8) | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | !pp!G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 | % bar 66
+G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 !crescendo(!=G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 | % bar 67
+!accent!F,,,2 !accent!=F,,,4 !accent!_F,,,2 | % bar 68
+[K:Eb]E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4!crescendo)! | % bar 69
+!ff!E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 !diminuendo(!E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4E,,,/4 | % bar 70
+E,,,8-!diminuendo)! | !p!E,,,z z2 z4 | % bar 72
+z8 |] % bar 73
+[V:CBp] % Contrabasses, plucked
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+!p!C,,2 z2 z4 | z8 | % bar 18
+!p!C,,2 z2 z4 | z8 | % bar 20
+!p!C,,2 z2 z4 | z8 | % bar 22
+!p!C,,2 z2 z4 | z8 | % bar 24
+!p![A,,,A,,]2 z2 z4 | z8 | % bar 26
+!p!E,,2 z2 z4 | z8 | % bar 28
+!p!E,,2 z2 z4 | z8 | !p!G,,,2 z2 z4 | z8 | % bar 32
+z8 | z8 | z8 | !p![A,,,A,,]z z2 z4 | % bar 36
+[A,,,A,,]z z2 z4 | [A,,,A,,]z z2 z4 | z8 | z8 | % bar 40
+z8 | z8 | !p![G,,,G,,]2 z2 z4 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z4 !pp!A,,,2 z2 | % bar 60
+G,,,2 z2 z4 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73

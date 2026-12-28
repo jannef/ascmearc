@@ -693,14 +693,14 @@ pub fn pack_sung(
             By::Network(network) => {
                 by = network;
                 gain += i64::from(note.mix.raw());
-                // By its voice and its beat: a note more elsewhere is no other performance.
+                // By its voice and its beat alone: a note or a network more elsewhere is no other performance.
                 let beat = (score.words_of(note.id).first()).map_or(note.onset, |word| word.at);
                 let line = if line == 0 {
                     String::new()
                 } else {
                     format!(" {line}")
                 };
-                slot::seed(&format!("{} {beat}{line}", channel.id), u32::from(network))
+                slot::seed(&format!("{} {beat}{line}", channel.id), 0)
             }
         };
         notes.push(Note {
