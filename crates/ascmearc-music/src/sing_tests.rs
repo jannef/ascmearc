@@ -14,7 +14,7 @@ fn made_up(count: usize) -> Vec<f32> {
     (0..count).map(|_| next()).collect()
 }
 
-/// Networks that share a time evenly, and add noise to all that is said between the vowels.
+/// Networks that share a time evenly, and add noise to all that is said.
 pub(crate) fn speech() -> Speech {
     let network = |inputs, outputs| {
         let sizes = Sizes {
@@ -26,7 +26,7 @@ pub(crate) fn speech() -> Speech {
         let network = Network::new(sizes, &vec![0.0; sizes.weights()]);
         network.unwrap().into()
     };
-    Speech::new(network(49, 1), network(72, 110)).unwrap()
+    Speech::new(network(49, 1), network(73, 110)).unwrap()
 }
 
 pub(crate) fn artist(words: bool) -> Artist {
@@ -217,17 +217,19 @@ fn a_take_sounds_when_its_notes_do() {
         "{from} to {to}"
     );
 
-    // What is said between two vowels sounds there and nowhere else.
+    // An r between two vowels sounds there and nowhere else.
     let mut line = line();
     // With no sag, or the voice is elsewhere in its wave after it.
     line.said[1].1 = 0.0;
+    let without = heard(&artist, &line, &even(60.0));
+    // The one sound that the networks have no say in.
+    line.said[1].0.sign = Sign::of("r").unwrap();
     let with = heard(&artist, &line, &even(60.0));
-    let without = heard(&artist, &mute, &even(60.0));
     let sung = (0..with.len()).filter(|k| time(*k) > 0.03);
     let mut other = sung.filter(|k| (with[*k] - without[*k]).abs() > 1e-4);
     let from = time(other.next().unwrap());
-    assert!((from - 0.38).abs() < 0.01, "{from}");
-    let own = |t: f32| t > 0.63 && t < 0.9;
+    assert!((from - 0.36).abs() < 0.01, "{from}");
+    let own = |t: f32| t > 0.65 && t < 0.9;
     assert!(!other.any(|k| own(time(k))));
 }
 
@@ -368,7 +370,7 @@ fn the_same_bits_everywhere() {
     let hash = sound.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, v| {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(hash, 0xe59e_4c3d_43f8_ab83, "{hash:#x}");
+    assert_eq!(hash, 0x9433_eee5_3a9a_ac02, "{hash:#x}");
 }
 
 /// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is

@@ -29,8 +29,7 @@ const SOME: usize = 16;
 /// Frames before the first sound and after the last in which the mouth is as the network has it; outside them
 /// it is shut.
 const OPEN: [f32; 2] = [10.0, 30.0];
-/// Frames to either side over which a vowel's own sound comes and goes: in the vowels the voice is the
-/// singer's, and the network has no say; nor has it in an r ([`Roll`]).
+/// Frames to either side over which the network's say goes and comes at an r, in which it has none ([`Roll`]).
 const CROSS: i32 = 4;
 /// Frames of silence that the network is told of before the first sound and after the last.
 const QUIET: [i32; 2] = [40, 60];
@@ -57,6 +56,7 @@ impl Place {
 struct Under {
     from: i32,
     come: i32,
+    middle: i32,
     shape: [f32; BANDS],
 }
 
@@ -84,6 +84,8 @@ pub struct Breath {
     poses: Vec<Pose>,
     said: Vec<Place>,
     under: Vec<Under>,
+    /// How loud its singer usually is, as [`loud`] counts.
+    usual: f32,
     rolls: Vec<Roll>,
     bands: Bands,
     /// Frames of the mouth's network in all, those it was told, and what it made of them: from frame `first` on.
@@ -141,7 +143,8 @@ impl Breath {
     pub const STEP: usize = Filter::STEP;
 
     /// Of what is said in it, in order, in seconds from its first pose's middle on; its last note begins at
-    /// `last`, and its last sound ends at `end`. `seed` is for the noises: another for each breath, and another
+    /// `last`, and its last sound ends at `end`. `louder` is how much louder than its singer usually it is at
+    /// each pose, in dB. `seed` is for the noises: another for each breath, and another
     /// than its voice's, whose own noise would be the same. `None` with no poses.
     ///
     /// It allocates and goes through the vowels, so it does not belong on a thread that must not wait;
@@ -152,7 +155,7 @@ impl Breath {
         said: &[Said],
         [last, end]: [f32; 2],
         seed: u64,
-        poses: Vec<Pose>,
+        (poses, louder): (Vec<Pose>, &[f32]),
     ) -> Option<Self> {
         if poses.is_empty() {
             return None;
@@ -176,6 +179,7 @@ impl Breath {
             bands: Bands::new(),
             said,
             under: Vec::new(),
+            usual: 0.0,
             frames: frames as usize + 1,
             asked: 0,
             first: 0,
@@ -193,6 +197,7 @@ impl Breath {
             leaves: 1.0,
         };
         breath.under = breath.vowels();
+        breath.usual = breath.usually(louder);
         // How strong the mouth lets the air through while most of it leaves.
         let (mut flow, mut through) = (1e-12, 1e-12);
         for step in -7..29 {
@@ -262,6 +267,7 @@ impl Breath {
             all.push(Under {
                 from,
                 come,
+                middle: (place.from + place.to) / 2,
                 shape: shape(place.from, place.to),
             });
             before = place.to;
@@ -270,10 +276,23 @@ impl Breath {
             all.push(Under {
                 from: 0,
                 come: 1,
+                middle: self.frames as i32 / 2,
                 shape: shape(0, self.frames as i32),
             });
         }
         all
+    }
+
+    /// How loud its singer usually is: the middle one of what its vowels say.
+    fn usually(&self, louder: &[f32]) -> f32 {
+        let said = |under: &Under| {
+            let at = under.middle as f32 / FRAMES * SECOND / HOP as f32;
+            let louder = louder.get(at as usize).or(louder.last());
+            loud(&under.shape) - held(louder.map_or(0.0, |x| *x), -60.0, 60.0) * DB
+        };
+        let mut all: Vec<f32> = self.under.iter().map(said).collect();
+        all.sort_unstable_by(f32::total_cmp);
+        all[all.len() / 2]
     }
 
     /// The vowel under a frame.
@@ -284,7 +303,9 @@ impl Breath {
             .skip(1)
             .position(|under| under.from > frame);
         let k = next.unwrap_or(self.under.len() - 1);
-        let Under { from, come, shape } = self.under[k];
+        let Under {
+            from, come, shape, ..
+        } = self.under[k];
         if k == 0 {
             return shape;
         }
@@ -303,6 +324,7 @@ impl Breath {
                 (frame - from) as f32 + 0.5,
                 (to - from) as f32,
                 &shape,
+                self.usual,
             )
         };
         let next = self.said.partition_point(|place| place.to <= frame);
@@ -337,32 +359,23 @@ impl Breath {
                 noise: [0.0; NOISES],
             };
         }
-        let sung = |at: i32| {
+        let rolled = |at: i32| {
             let at = at.clamp(0, self.frames as i32 - 1);
             let place = self
                 .said
                 .get(self.said.partition_point(|place| place.to <= at));
-            let own = |place: &Place| place.is_sung() || place.sign.rolls().is_some();
-            place.is_some_and(|place| place.from <= at && own(place))
+            place.is_some_and(|place| place.from <= at && place.sign.rolls().is_some())
         };
         let own = (frame - CROSS..=frame + CROSS)
-            .filter(|at| sung(*at))
+            .filter(|at| rolled(*at))
             .count();
-        let mut rolls = self
-            .rolls
-            .iter()
-            .filter(|r| r.is_near(frame as f32))
-            .peekable();
-        if own == 2 * CROSS as usize + 1 && rolls.peek().is_none() {
-            return Move::NONE;
-        }
+        let rolls = self.rolls.iter().filter(|r| r.is_near(frame as f32));
         let share = 1.0 - own as f32 / (2 * CROSS + 1) as f32;
-        // A noise is as loud beside the vowel under it as the network has it, and of no vowel's colour.
-        let vowel = loud(&self.under(frame));
+        // A noise is as loud beside its singer's usual loudness as the network has it, and of no vowel's colour.
         let (changes, noises) = answer.split_at(BANDS);
         let mut all = Move {
             voice: from_fn(|band| exp(share * held(changes[band], -9.0, 3.0))),
-            noise: from_fn(|band| share * exp(held(noises[band], -12.0, 5.0) + vowel)),
+            noise: from_fn(|band| share * exp(held(noises[band], -12.0, 5.0) + self.usual)),
         };
         for roll in rolls {
             let pose = self.pose(frame as f32 / FRAMES);
@@ -588,12 +601,12 @@ mod tests {
     }
 
     fn breath(said: &[Said]) -> Breath {
-        Breath::new(&speech(), said, [0.65, END], 1, poses()).unwrap()
+        Breath::new(&speech(), said, [0.65, END], 1, (poses(), &[])).unwrap()
     }
 
-    /// The network has no say in a vowel, but for its edges, nor where nothing is said.
+    /// With nothing said the voice stays as it is.
     #[test]
-    fn a_vowel_is_the_voices_own() {
+    fn a_voice_without_words_is_left() {
         let voice = made_up(POSES * HOP, 3);
         let off = |said: &[Said], at: f32| {
             let sound = passed(breath(said), &voice);
@@ -601,11 +614,24 @@ mod tests {
             let pairs = voice[from..from + 200].iter().zip(&sound[from..]);
             pairs.map(|(a, b)| (a - b).abs()).fold(0.0, f32::max)
         };
-        for at in [0.2, 0.33, 0.46, 0.75, 0.87] {
-            assert!(off(&said(), at) < 1e-5, "{at}");
-        }
         assert!(off(&said(), 0.55) > 0.1);
         assert!([0.05, 0.4, 0.55, 0.9].iter().all(|at| off(&[], *at) < 1e-5));
+    }
+
+    /// One who sings louder than usually makes no louder noises, unless the network, which is told, says so.
+    #[test]
+    fn a_noise_does_not_follow_the_vowel() {
+        let louder = |by: f32| {
+            let mut poses = poses();
+            poses.iter_mut().for_each(|pose| pose.gain += by);
+            let louder = vec![by; poses.len()];
+            Breath::new(&speech(), &said(), [0.65, END], 1, (poses, &louder)).unwrap()
+        };
+        let (soft, loud) = (louder(0.0), louder(12.0));
+        let noise = |breath: &Breath| breath.moved(110, &[0.0; ANSWERS]).noise[20];
+        assert!((noise(&soft) / noise(&loud) - 1.0).abs() < 1e-3);
+        let told = |breath: &Breath| breath.told(110)[TOLD - 1];
+        assert!((told(&loud) - told(&soft) - 12.0 * DB).abs() < 1e-3);
     }
 
     /// An r is the tongue's tip's, whatever the network has for it, and comes in beats.
@@ -617,7 +643,9 @@ mod tests {
             to: 0.41,
             strong: false,
         };
-        let breath = breath(&[said()[1], r, said()[4]]);
+        let mut before = said()[1];
+        before.to = r.from;
+        let breath = breath(&[before, r, said()[4]]);
         let moved = |frame, x: f32| breath.moved(frame, &[x; ANSWERS]);
         assert!((64..78).all(|frame| moved(frame, 1.0) == moved(frame, -3.0)));
         let loud: Vec<f32> = (64..78).map(|frame| moved(frame, 0.0).voice[20]).collect();
@@ -678,22 +706,22 @@ mod tests {
             mouths[100].gain = x;
             let (speech, good) = (speech(), said());
             let given = [
-                Breath::new(&speech, &wrong, [0.65, END], 1, poses()),
-                Breath::new(&speech, &good, [x, END], 1, poses()),
-                Breath::new(&speech, &good, [0.65, x], 1, poses()),
-                Breath::new(&speech, &good, [0.65, END], 1, mouths),
+                Breath::new(&speech, &wrong, [0.65, END], 1, (poses(), &[])),
+                Breath::new(&speech, &good, [x, END], 1, (poses(), &[])),
+                Breath::new(&speech, &good, [0.65, x], 1, (poses(), &[])),
+                Breath::new(&speech, &good, [0.65, END], 1, (mouths, &[])),
             ];
             for (k, breath) in given.into_iter().enumerate() {
                 let sound = passed(breath.unwrap(), &voice);
                 assert!(sound.iter().all(|x| x.is_finite()), "{x}, {k}");
             }
         }
-        assert!(Breath::new(&speech(), &said(), [0.65, END], 1, Vec::new()).is_none());
+        assert!(Breath::new(&speech(), &said(), [0.65, END], 1, (Vec::new(), &[])).is_none());
     }
 
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0xde9b_f22f_8282_782e, "{hash:#x}");
+        assert_eq!(hash, 0x77c3_b2b6_ffaf_7559, "{hash:#x}");
     }
 }

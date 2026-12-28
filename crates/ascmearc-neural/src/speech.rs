@@ -2,7 +2,7 @@
 //!
 //! One shares the time from one vowel to the next among the sounds between them and the vowel
 //! ([`Speech::share`]). The other moves the mouth through them: over the vowels that a voice sings through, it
-//! gives by frequency how the voice changes and how strong its noise is beside the vowel, 200 times a second. Both know the
+//! gives by frequency how the voice changes and how strong its noise is beside the singer's usual loudness, 200 times a second. Both know the
 //! sounds by the same list, [`SIGNS`]. [`crate::Breath`] lays what comes of it on the voice.
 
 use alloc::sync::Arc;
@@ -39,8 +39,9 @@ pub(crate) const NOISES: usize = 62;
 pub(crate) const ANSWERS: usize = BANDS + NOISES;
 /// Frames a second of the mouth's network.
 pub(crate) const FRAMES: f32 = 200.0;
-/// What it is told of a frame: the sound, five numbers of where in it one is, and the vowel under it.
-pub(crate) const TOLD: usize = SIGNS.len() + 5 + BANDS / 2;
+/// What it is told of a frame: the sound, five numbers of where in it one is, the vowel under it, and how loud
+/// that is beside the singer's usual.
+pub(crate) const TOLD: usize = SIGNS.len() + 5 + BANDS / 2 + 1;
 /// What the lengths' network is told of a sound.
 const ASKED: usize = SIGNS.len() + 6;
 /// Sounds it hears at once: the one before, those that share the time, and the vowel after.
@@ -211,13 +212,14 @@ impl Speech {
 }
 
 /// A row of what the mouth's network is told: `into` frames into a sound of `long`, over a vowel of `shape`
-/// (its strength by band, as a logarithm).
+/// (its strength by band, as a logarithm), whose singer is `usual`ly so loud.
 pub(crate) fn told(
     sign: Sign,
     strong: bool,
     into: f32,
     long: f32,
     shape: &[f32; BANDS],
+    usual: f32,
 ) -> [f32; TOLD] {
     let mut row = [0.0; TOLD];
     row[sign.told()] = 1.0;
@@ -236,6 +238,7 @@ pub(crate) fn told(
     {
         *row = 0.5 * (0.5 * (pair[0] + pair[1]) - loud);
     }
+    row[TOLD - 1] = (loud - usual).clamp(-3.0, 3.0);
     row
 }
 

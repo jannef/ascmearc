@@ -515,6 +515,11 @@ impl Take {
                 share: Colour::share(&wish.vowels, learned, mixed),
             })
             .collect();
+        let louder = |wish: &Wish| {
+            let each = wish.vowels.iter().zip(&artist.usual);
+            wish.level - each.map(|(share, usual)| share * usual[0]).sum::<f32>()
+        };
+        let louder: Vec<f32> = self.wishes.iter().map(louder).collect();
         let voice = Voice::new(&artist.voice, colours.len(), self.seed);
         self.voice = Some(voice.coloured(colours).toned(self.tones.clone()));
         // Another row of chance than the voice's two.
@@ -523,7 +528,7 @@ impl Take {
             &self.said,
             self.ends,
             self.seed ^ (1 << 63),
-            poses,
+            (poses, &louder),
         );
     }
 }
