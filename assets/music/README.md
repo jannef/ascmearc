@@ -546,7 +546,7 @@ in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Alberich is free and lays his curse on the ring; he is
 gone, and the mist clears around Wotan; straight on from `rheingold_ring.abc`, to the double bar before "Mässig und sehr
-ruhig." 91 bars, 48 voices, four minutes. The orchestra alone; the three who sing are in `sung/rheingold_curse.abc`.
+ruhig." 91 bars, 49 voices, five minutes. The orchestra alone; the three who sing are in `sung/rheingold_curse.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 237 to 244: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 251-258).

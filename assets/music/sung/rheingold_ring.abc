@@ -191,13 +191,13 @@ z8 | z8 | z8 | z8 | % bar 40
 z8 | z8 | z8 | z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
 z8 | z8 | z8 | z8 | % bar 52
-C6 A,^F, | E,2 ^D,2 z4 | _E6 CA, | ^F,4 =F,3C | % bar 56
+C6 A,^F, | E,2 ^D,2 z4 | _E6 CA, | !diminuendo(!^F,4!diminuendo)! !p!=F,3C | % bar 56
 w: Schmäh- li- che | Tü- cke! | Schänd- li- cher | Trug! Wirfst du |
 w: ˈʃmɛ- lɪ- çə | ˈtʏ- kə | ˈʃɛnt- lɪ- çər | ˈtruk ˈvɪrfst du |
-C2 D,D, G,3D | E,2 zE, A,3E | E2 ^F,3/F,/ ^D2 z2 | z2 zC C4 | % bar 60
+!crescendo(!C2 D,D, G,3D | E,2 zE, A,3E | E2 ^F,3/F,/ ^D2!crescendo)! z2 | z2 zC C4 | % bar 60
 w: Schä- cher die Schuld mir | vor, die du so | won- nig er- wünscht? | Wie gern |
 w: ˈʃɛ- çər di ˈʃʊlt mir | ˈfor di du zo | ˈvɔ- nɪç ʔɛr- ˈvʏnʃt | vi ˈɡɛrn |
-C2 A,3/A,/ ^F,3F, | A,2 ^F,3/F,/ ^D,4 | C,2 E,G, B,3A, | G,2 G,B, D2 DC | % bar 64
+C2 A,3/A,/ ^F,3F, | A,2 ^F,3/F,/ !diminuendo(!^D,4!diminuendo)! | !p!C,2 E,G, B,3A, | G,2 G,B, D2 DC | % bar 64
 w: raub- test du selbst dem | Rhei- ne das Gold, | war nur so leicht die | Kunst, es zu schmie- den, er- |
 w: ˈrao̯p- təst du ˈzɛlpst dem | ˈrae̯- nə das ˈɡɔlt | var nur zo ˈlae̯çt di | ˈkʰʊnst ʔɛs tsu ˈʃmi- dən ʔɛr- |
 B,4 z2 zB, | D3D _B,3G, | E,2 B,A, A,2 ^F,F, | D3D, _B,3F, | % bar 68
