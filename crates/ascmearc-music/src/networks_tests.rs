@@ -853,9 +853,9 @@ fn a_network_more_redraws_nobody_else() {
         let limits = PlaybackLimits::DEFAULT;
         let bytes = pack(&score, play, &patches(), &limits).expect("it packs");
         let piece = PackedPiece::read(&bytes).expect("it reads");
-        let own = piece.notes.iter().filter(|n| n.channel == 1);
+        let mut own = piece.notes.iter().filter(|n| n.channel == 1);
         let seeds = own.clone().map(|n| n.seed).collect();
-        (own.last().expect("a breath").by, seeds)
+        (own.next_back().expect("a breath").by, seeds)
     };
     let singer = Playback::default().network("2", "singer");
     let alone = of_two(&singer.clone().voice("1", "sine"));
