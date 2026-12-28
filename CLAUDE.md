@@ -183,8 +183,8 @@ A successful compile does not verify anything visual. Before opening a PR:
 - One branch and PR per issue (or a tight group of related issues); reference issues with
   `Closes #N`. CI must be green before a squash merge into `main`.
 - CI runs on Linux only (`.github/workflows/ci.yml`): Linux (fmt, clippy, rustdoc, test, orphan
-  snapshots; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
-  `docs/dev/merging.md` "CI on a pull request"); Linux (docs-check, hygiene, lang, music `--check`, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
+  snapshots; the music `--check` in shares; on a PR, clippy, rustdoc, and tests only for the crates it changes and their dependents:
+  `docs/dev/merging.md` "CI on a pull request"); Linux (docs-check, hygiene, lang, wiki `--check-links`, smoke, the window smoke test; the job keeps "golden" in its name, a required check's, though CI runs no goldens); wasm32;
   the release configuration (on `main`, and on a PR only for what it alone checks); cargo-deny and the licences; the web build on pushes to `main`,
   then the web smoke test on it and on the engine's web host (non-blocking for now); the abcjs oracle's `--check` (non-blocking). macOS is not run in Actions: a change that
   can behave differently there (windows, files, sound, the GPU) is checked on a Mac before its PR.

@@ -41,7 +41,7 @@ use crate::pace::Pace;
 use crate::packed::LEAD;
 use crate::resample::Resampler;
 use crate::section::{Copy, Heard, Player, Section, TAIL, seed, uneven};
-use crate::sing::{AFTER, Artist, Line};
+use crate::sing::{AFTER, Artist, Line, Performance, Rehearsal, Take};
 use crate::timed::TimedScore;
 use crate::told::{Usual, loud, marks};
 
@@ -65,6 +65,7 @@ pub struct Cast {
     last: Arc<AtomicU16>,
     /// What these artists performed.
     kept: Kept,
+    given: Arc<BTreeMap<u32, Performance>>,
 }
 
 impl Cast {
@@ -76,7 +77,35 @@ impl Cast {
             yields: false,
             last: Arc::new(AtomicU16::new(u16::MAX)),
             kept: Kept::default(),
+            given: Arc::default(),
         }
+    }
+
+    /// The cast with these performances in place of its artists' own, each by its breath's number
+    /// ([`TimedScore::breath`]) and for all who sing it: to hear what a performance makes of the voice, such
+    /// as one measured on a recording. Everything after it is as ever.
+    #[must_use]
+    pub fn given(mut self, performances: BTreeMap<u32, Performance>) -> Self {
+        self.given = Arc::new(performances);
+        self
+    }
+
+    /// What the first player of each breath of `timed` performs, by the breath's number, but for those that
+    /// nobody can sing; what was [given](Cast::given) is left aside.
+    pub fn performs<B: AsRef<[u8]>>(
+        &self,
+        timed: &TimedScore<B>,
+    ) -> Result<BTreeMap<u32, Performance>, Error> {
+        let Some(chorus) = Chorus::new(timed, self.clone().given(BTreeMap::new()), None)? else {
+            return Ok(BTreeMap::new());
+        };
+        let performed = |index: u32| {
+            let (artist, line) = chorus.first(timed, index)?;
+            let mut rehearsal = Rehearsal::new(artist, &line)?;
+            while rehearsal.go_on(artist) {}
+            Some((index, rehearsal.performance()?))
+        };
+        Ok((0..timed.breaths()).filter_map(performed).collect())
     }
 
     /// Whether the last stream that [yields](Cast::yields) was [overtaxed](crate::MusicStream::overtaxed).
@@ -252,7 +281,7 @@ impl Chorus {
         if let Some(pace) = &pace {
             cast.section.players = pace.players();
         }
-        Ok(Some(Self {
+        let chorus = Self {
             pace,
             last,
             room: room(timed),
@@ -275,7 +304,25 @@ impl Chorus {
             lost: 0,
             step: None,
             owed: 0,
-        }))
+        };
+        for (index, performance) in chorus.cast.given.iter() {
+            let sung = (chorus.first(timed, *index))
+                .and_then(|(artist, line)| Take::new(artist, &line, performance));
+            if sung.is_none() {
+                return Err(Error::invalid(alloc::format!(
+                    "breath {index} cannot be sung as it was given"
+                )));
+            }
+        }
+        Ok(Some(chorus))
+    }
+
+    /// The first player of breath `index`, and what it is to sing.
+    fn first<B: AsRef<[u8]>>(&self, timed: &TimedScore<B>, index: u32) -> Option<(&Artist, Line)> {
+        let breath = timed.breath(index)?;
+        let Asks { which, line, .. } = self.asks(timed, (0, index), &breath, 0)?;
+        let name = self.networks.names.get(usize::from(breath.network))?;
+        Some((self.cast.artists.get(name)?.get(which)?, line))
     }
 
     /// The samples by which the first breaths of the pass that begins at `origin` sound before the stream's first:
@@ -726,8 +773,13 @@ impl Chorus {
             which,
         );
         let key = kept::key(&line, who);
-        let performed = self.cast.kept.find(key);
-        let making = Making::new(&self.cast.artists, who, line, performed.as_deref())?;
+        let given = Arc::clone(&self.cast.given);
+        let kept = match given.get(&index) {
+            Some(_) => None,
+            None => self.cast.kept.find(key),
+        };
+        let performed = given.get(&index).or(kept.as_deref());
+        let making = Making::new(&self.cast.artists, who, line, performed)?;
         self.begun += 1;
         Some(Coming {
             serial: self.begun,

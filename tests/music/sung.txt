@@ -1,0 +1,37 @@
+# cargo xtask music --check: some bars as the shipped networks sing and play them, at Low and 48 kHz, before the
+# mixer (xtask/src/music_voices.rs). Of each, the hash, which Linux holds, and for each half second its loudness
+# (LUFS) and its centroid (Hz), which the others do, nearly. Written by --bless, deliberately, on Linux.
+
+# rheingold_rhinemaidens 1-4
+ce6f7f4816112fc5
+-34.98 733
+-26.99 920
+-29.20 1042
+-30.20 1011
+-30.68 956
+-33.32 755
+-29.50 701
+-29.95 772
+-34.91 745
+-33.58 1019
+-29.47 801
+-27.43 875
+-29.23 955
+-30.52 946
+-30.55 892
+-27.39 1009
+
+# rheingold_hoard 30-34
+38578d99184fccdc
+-25.75 925
+-24.03 849
+-20.74 1144
+-23.40 1218
+-22.63 998
+-27.64 854
+-29.43 679
+-28.55 656
+-28.42 601
+-27.39 683
+-25.84 943
+-24.29 855
