@@ -168,6 +168,13 @@ enter = "1"
 # Nothing is tied: the cellos' and basses' trill turns into the E flat of the giants' step.
 
 [[seam]]
+from = "rheingold_measure"
+leave = "end"
+into = "rheingold_erda"
+enter = "1"
+# Nothing is tied: the strings' fall ends on the C sharp under the trombones.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
