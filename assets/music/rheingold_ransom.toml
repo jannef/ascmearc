@@ -1,6 +1,5 @@
 # The performance of the scene in which Alberich pays with his hoard (docs/design/music.md §6, §12.2): which patch plays
-# each voice of the score, where it sits, and how loud it is. The orchestra alone: the three who sing are not in it yet
-# (README.md "Sung lines"), so nothing here makes room for them.
+# each voice of the score, where it sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of the way up (rheingold_ascent.toml).
 #
@@ -11,15 +10,21 @@
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lifts the softest bars (3 to 14, 27 to 40, 51 to 63, 70 to 95, and
 # 127 to 131) and lowers the loudest (106 to 121), so that the piece stays within the album's range.
+# A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -4.7            # the gold's, the change's, the morning's, the giants', Loge's, the offer's, and the apples'
+gain = -5.4            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Tr1", "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2",
+  "CBT", "Pk", "PkR", "Bk", "BkR", "TT", "Vl1", "Vl2", "Vl2b", "Vp", "V2p", "Br1", "Br2", "Brp", "Brq", "Vc1",
+  "Vc2", "Vcp", "CB1", "CB2", "CBp",
+]
 param = "gain"
 points = [
   { at = "1", value = 3.0 },
@@ -53,6 +58,43 @@ points = [
   { at = "127", value = 6.5 },
   { at = "129", value = 8.5 },
   { at = "131", value = 9.5 },
+]
+
+[[score.lane]]          # ours: the orchestra steps back in the bars where one sings
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Tr1", "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2",
+  "CBT", "Pk", "PkR", "Bk", "BkR", "TT", "Vl1", "Vl2", "Vl2b", "Vp", "V2p", "Br1", "Br2", "Brp", "Brq", "Vc1",
+  "Vc2", "Vcp", "CB1", "CB2", "CBp",
+]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "15", value = 0.0 },
+  { at = "16", value = -2.5 },
+  { at = "18", value = -2.5 },
+  { at = "19", value = 0.0 },
+  { at = "21", value = 0.0 },
+  { at = "22", value = -4.0 },
+  { at = "24", value = -4.0 },
+  { at = "25", value = 0.0 },
+  { at = "39", value = 0.0 },
+  { at = "40", value = -4.5 },
+  { at = "41", value = -4.5 },
+  { at = "42", value = 0.0 },
+  { at = "73", value = 0.0 },
+  { at = "74", value = -2.0 },
+  { at = "78", value = -2.0 },
+  { at = "79", value = 0.0 },
+  { at = "96", value = 0.0 },
+  { at = "98", value = -6.0 },
+  { at = "99", value = -1.0 },
+  { at = "103", value = -2.0 },
+  { at = "105", value = 0.0 },
+  { at = "108", value = -4.0 },
+  { at = "112", value = -4.5 },
+  { at = "113", value = 0.0 },
+  { at = "131", value = 0.0 },
 ]
 
 [score.loop]
@@ -378,6 +420,27 @@ id = "CBp"
 pan = 0.65
 gm = 45
 
+[[score.voice]]
+id = "Loge"
+words = true
+pan = 0.05
+gain = 2.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 4.4
+gm = 52
+
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = 8.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -477,6 +540,7 @@ gain = -3.0
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -727,3 +791,21 @@ network = "basses"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Loge"
+network = "loge"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"
+patch = "bassoon"
+louder = 3.0

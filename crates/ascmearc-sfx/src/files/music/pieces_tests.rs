@@ -1444,6 +1444,9 @@ fn alberich_pays_with_his_hoard() {
     assert_eq!(line("BTb1", 86..88), [34, 36, 37]);
     // The ring held out: all the woodwinds fall by half tones.
     assert_eq!(line("Fl1", 112..115), [79, 78, 77]);
+    // "Auf den Fersen folg' ich euch nach!"
+    let heels = sung(&s, "Alberich", bar(111), bar(113));
+    assert_eq!(heels, [58, 58, 61, 58, 58, 60, 61, 52]);
 }
 
 #[test]
@@ -1471,6 +1474,9 @@ fn wotan_takes_the_ring() {
     assert_eq!(line("CB1", 103..104), [41, 42, 44, 45, 47, 48, 50, 52]);
     // Alberich is undone: nothing is left but the low drum.
     assert_eq!(line("PkR", 106..107), [41]);
+    // "Zertrümmert! Zerknickt!"
+    let undone = sung(&s, "Alberich", bar(107), bar(110));
+    assert_eq!(undone[..5], [58, 58, 54, 54, 51]);
 }
 
 #[test]
