@@ -74,10 +74,10 @@ alphabet, in the stage German of the works' time (the tongue-tip r, the clear l,
 sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
 `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
 `rheingold_tarnhelm.abc`, `rheingold_mime.abc`, `rheingold_hoard.abc`, `rheingold_boast.abc`, `rheingold_serpent.abc`,
-`rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks an
-instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe
-Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon
-Alberich's and Fasolt's, and a contrabass trombone Fafner's.
+`rheingold_ransom.abc`, `rheingold_ring.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their
+singers in them. Where there are no networks an instrument plays each singer's line, each breath one slurred note: a
+clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone
+Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
@@ -91,8 +91,6 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_ransom` | Loge, Wotan, Alberich |
-| `rheingold_ring` | Alberich, Loge, Wotan |
 | `rheingold_curse` | Alberich, Loge, Wotan |
 | `rheingold_freia` | Fricka, Froh, Loge, Donner, Fasolt |
 | `rheingold_measure` | Freia, Fricka, Froh, Loge, Donner, Wotan, Fasolt, Fafner |
@@ -378,7 +376,7 @@ and into the descent to Nibelheim are in `seams.toml`: nothing is held over them
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 3's beginning: in Nibelheim Alberich takes the helmet Mime
 has forged, vanishes under its spell, beats Mime unseen, and goes off to drive the Nibelungs at their work; straight on
 from `rheingold_nibelheim.abc`, to the bar before Loge and Wotan speak. 141 bars, 46 voices
-and the two who sing, two and a half minutes.
+and the two who sing, three and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 161 to 171: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 175-185).
@@ -399,7 +397,7 @@ to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge and Wotan find Mime moaning on the ground, and
 he tells them how the ring drives the Nibelungs, and how he forged the Tarnhelm and lost it; straight on from
 `rheingold_tarnhelm.abc`, to the double bar where Alberich comes near again. 186 bars, 44 voices
-and the three who sing, four minutes.
+and the three who sing, not quite five minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 171 to 180: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 185-194).
@@ -419,7 +417,7 @@ is in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich whips the Nibelungs up out of the cleft with
 their gold, sees the strangers, and scatters the crowd with the ring; straight on from `rheingold_mime.abc`, to the
-double bar before he turns to Wotan and Loge. 99 bars, 48 voices and the three who sing, not quite two minutes.
+double bar before he turns to Wotan and Loge. 99 bars, 48 voices and the three who sing, two and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 180 to 186: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 194-200).
@@ -441,7 +439,7 @@ tam-tam's roll (`TT`) is one held note.
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich answers Wotan and Loge, boasts of his hoard
 and of what it will buy him, swears that the gods themselves shall serve him, and bids them beware of the night's host;
 straight on from `rheingold_hoard.abc`, to the double bar before Wotan's "Vergeh". 199 bars, 49 voices and the three who
-sing, nearly five minutes.
+sing, five and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 187 to 196: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 201-210).
@@ -462,7 +460,7 @@ of three, and `Br4` the violas' fourth and fifth desks.
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge flatters Alberich and asks how he guards the ring
 while he sleeps, Alberich tells of the Tarnhelm and turns into a serpent, then into a toad, and is caught; straight on
 from `rheingold_boast.abc`, to the end of the first system of page 209. 226 bars, 43 voices and the
-three who sing, five and a quarter minutes.
+three who sing, a little over seven minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 196 to 209: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 210-223).
@@ -483,7 +481,7 @@ halves shake there.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 3 to scene 4: Wotan and Loge drag the bound
 Alberich up through the cleft, past the smithies, to the open height; straight on from `rheingold_serpent.abc`, to the
-double bar before scene 4. 112 bars, 54 voices, a little over three minutes. Nobody sings.
+double bar before scene 4. 112 bars, 54 voices, not quite four minutes. Nobody sings.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 209 to 217: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 223-231).
@@ -504,8 +502,8 @@ whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos'
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: on the open height Loge mocks the bound Alberich and
 names his price, Alberich calls the Nibelungs through the ring, and they heap up the hoard and flee; straight on from
-`rheingold_ascent.abc`, to the double bar before Alberich's "Gezahlt hab' ich". 131 bars, 52 voices, five and a half
-minutes. The orchestra alone; the three who sing are in `sung/rheingold_ransom.abc`.
+`rheingold_ascent.abc`, to the double bar before Alberich's "Gezahlt hab' ich". 131 bars, 52 voices and the three who
+sing, five and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 217 to 228: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 231-242).
@@ -525,8 +523,8 @@ and `CB2` the basses' lower line where they have two.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Alberich has paid with the hoard, and Wotan asks for
 the ring as well, tears it from his finger, puts it on, and has him set free; straight on from `rheingold_ransom.abc`, to
-the double bar before Alberich's "Bin ich nun frei?". 129 bars, 48 voices, six minutes. The orchestra alone;
-the three who sing are in `sung/rheingold_ring.abc`.
+the double bar before Alberich's "Bin ich nun frei?". 129 bars, 48 voices and the three who sing, six
+minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 228 to 237: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 242-251).

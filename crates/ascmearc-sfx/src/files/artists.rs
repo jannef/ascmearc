@@ -34,7 +34,6 @@ pub(super) struct ArtistsFile {
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct All {
-    draws: u16,
     players: [u16; TIERS],
     copies: u16,
     wide: f64,
@@ -45,7 +44,6 @@ struct All {
 
 impl All {
     fn check(&self) -> Result<(), String> {
-        within("draws", f64::from(self.draws), (1.0, 16.0))?;
         for players in self.players {
             within("players", f64::from(players), (1.0, 64.0))?;
         }
@@ -71,7 +69,8 @@ struct Lessons {
     calm: [[f32; 2]; 2],
     manner: Vec<f32>,
     brighter: f32,
-    stray: f32,
+    #[serde(default)]
+    sure: bool,
     #[serde(default)]
     speed: f32,
     #[serde(default)]
@@ -126,7 +125,6 @@ impl Lessons {
         }
         all("manner", &self.manner, (-10.0, 10.0))?;
         all("brighter", &[self.brighter], (-10.0, 10.0))?;
-        all("stray", &[self.stray], (0.0, 12.0))?;
         all("speed", &[self.speed], (0.0, 100.0))?;
         within("loud", self.loud, (-100.0, 100.0))?;
         all("swing", &[self.swing], (0.0, 40.0))?;
@@ -222,9 +220,9 @@ impl Sounds {
     /// `files` by their names, as they are in `music/networks/`. It takes a while: never on the game's
     /// thread.
     pub fn cast(&self, files: &[(&str, &[u8])], tier: usize) -> Result<Cast, Refused> {
-        let all = self.artists.all.zip(self.section(tier));
-        let (all, section) = all.ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
-        Ok(Cast::new(self.artists(files)?, all.draws.into(), section))
+        let section =
+            (self.section(tier)).ok_or_else(|| Refused::new(ARTISTS, "there is no `[all]`"))?;
+        Ok(Cast::new(self.artists(files)?, section))
     }
 
     /// How those who share a voice are made at a tier: for a [`Cast`] that is there, which so keeps what it
@@ -291,7 +289,7 @@ impl Sounds {
                 )?,
                 place: row.performer.clone(),
                 brighter: lessons.brighter,
-                stray: lessons.stray,
+                sure: lessons.sure,
                 usual: row.usual,
                 breath: row.breath,
                 low: [lessons.breath, lessons.calm],

@@ -15,9 +15,9 @@
 % BOUNDS: straight on from rheingold_hoard.abc, from the top of page 187, "Maessiges Zeitmaass.", to the double bar in
 %   the first system of page 196, before Wotan's "Vergeh".
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the step of the second
-%   "ritard." (156), and the loop: the turn from 199 back to 1, with two seconds of rest (rheingold_boast.toml). Nothing
-%   is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the step of the second "ritard." (156), and the loop: the turn from 199 back to 1, with two seconds of rest
+%   (rheingold_boast.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: none, three sharps at 35, three flats at 121, five
@@ -164,8 +164,8 @@ z8 | z8 | z8 | !f!._d''/._g'/.f'/._e''/.d''/.g'/ .f'/.e''/.d''/.g'/.f'/.c''/ !di
 z8 | z8 | z8 | !p!._b'/._e'/.d'/.c''/!crescendo(!.b'/.e'/ .d'/.c''/.b'/.e'/.d'/.a'/ ._a'/._d'/.c'/.g'/!crescendo)! | % bar 28
 !f!.^f'zz2z4 | z8 | z8 | z8 | % bar 32
 z8 | % bar 33
-[Q:"string." 1/4=96]z8 | % bar 34
-[M:3/4][K:A][Q:"Sehr lebhaft" 1/4=174]z6 | z6 | % bar 36
+[Q:"string." 1/4=104]z8 | % bar 34
+[M:3/4][K:A][Q:"Sehr lebhaft" 1/4=156]z6 | z6 | % bar 36
 z6 | z6 | z6 | z6 | % bar 40
 z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
@@ -179,10 +179,10 @@ z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
-z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | [Q:1/4=128]z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
 z6 | z6 | z6 | z6 | % bar 100
-z6 | z6 | z6 | z6 | % bar 104
+z6 | z6 | z6 | [Q:1/4=144]z6 | % bar 104
 z6 | z6 | z6 | z6 | % bar 108
 z6 | z6 | z6 | z6 | % bar 112
 z6 | z6 | z6 | z6 | % bar 116
@@ -196,16 +196,16 @@ z6 | z6 | z6 | z6 | % bar 144
 z6 | z6 | z6 | z6 | % bar 148
 z6 | z6 | z6 | z6 | % bar 152
 z6 | z6 | % bar 154
-[Q:"ritard." 1/4=138]z6 | % bar 155
-[Q:1/4=108]z6 | % bar 156
-[K:Db][Q:"Maessig langsam" 1/4=76]z6 | z6 | z6 | z6 | % bar 160
+[Q:"ritard." 1/4=128]z6 | % bar 155
+[Q:1/4=74]z6 | % bar 156
+[K:Db][Q:"Maessig langsam" 1/4=65]z6 | z6 | z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
 z6 | z6 | % bar 166
-[Q:"ritard." 1/4=66]z6 | z6 | % bar 168
-[M:4/4][Q:"Schnell" 1/4=132]z8 | z8 | z8 | z8 | % bar 172
+[Q:"ritard." 1/4=60]z6 | z6 | % bar 168
+[M:4/4][Q:"Schnell" 1/4=95]z8 | z8 | z8 | z8 | % bar 172
 z8 | z8 | z8 | z8 | % bar 176
 z8 | % bar 177
-[M:3/4][Q:"Sehr schnell" 1/4=168]z6 | z6 | z6 | % bar 180
+[M:3/4][Q:"Sehr schnell" 1/4=143]z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
 z6 | z6 | z6 | z6 | % bar 188
 z6 | z6 | z6 | z6 | % bar 192
@@ -3123,7 +3123,7 @@ z8 | z8 | z8 | z8 | % bar 28
 z8 | z4z/B,/E/B,/ G,A,/B,/ | E,zz2z4 | z8 | % bar 32
 w:  | So denk' ich, kannst du mir | trau'n. |  |
 w:  | zo ˈdɛŋk ʔɪç ˈkʰanst du mir | ˈtrao̯n |  |
-z8 | [Q:"string." 1/4=96]z8 | [M:3/4][K:A][Q:"Sehr lebhaft" 1/4=174]z6 | z2A,3E, | % bar 36
+z8 | [Q:"string." 1/4=104]z8 | [M:3/4][K:A][Q:"Sehr lebhaft" 1/4=156]z6 | z2A,3E, | % bar 36
 w:  |  |  | Ho- hen |
 w:  |  |  | ˈho- hən |
 E4D2 | C2B,2A,2 | B,4z2 | z2A,3C | % bar 40
@@ -3147,10 +3147,10 @@ z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
-z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | [Q:1/4=128]z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
 z6 | z6 | z6 | z6 | % bar 100
-z6 | z6 | z6 | z6 | % bar 104
+z6 | z6 | z6 | [Q:1/4=144]z6 | % bar 104
 z6 | z6 | z6 | z6 | % bar 108
 z6 | z6 | z6 | z6 | % bar 112
 z6 | z6 | z6 | z6 | % bar 116
@@ -3163,13 +3163,13 @@ z6 | z6 | z6 | z6 | % bar 140
 z6 | z6 | z6 | z6 | % bar 144
 z6 | z6 | z6 | z6 | % bar 148
 z6 | z6 | z6 | z6 | % bar 152
-z6 | z6 | [Q:"ritard." 1/4=138]z6 | [Q:1/4=108]z6 | % bar 156
-[K:Db][Q:"Maessig langsam" 1/4=76]z6 | z6 | z6 | z6 | % bar 160
+z6 | z6 | [Q:"ritard." 1/4=128]z6 | [Q:1/4=74]z6 | % bar 156
+[K:Db][Q:"Maessig langsam" 1/4=65]z6 | z6 | z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
-z6 | z6 | [Q:"ritard." 1/4=66]z6 | z6 | % bar 168
-[M:4/4][Q:"Schnell" 1/4=132]z8 | z8 | z8 | z8 | % bar 172
+z6 | z6 | [Q:"ritard." 1/4=60]z6 | z6 | % bar 168
+[M:4/4][Q:"Schnell" 1/4=95]z8 | z8 | z8 | z8 | % bar 172
 z8 | z8 | z8 | z8 | % bar 176
-z8 | [M:3/4][Q:"Sehr schnell" 1/4=168]z6 | z6 | z6 | % bar 180
+z8 | [M:3/4][Q:"Sehr schnell" 1/4=143]z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
 z6 | z6 | z6 | z6 | % bar 188
 z6 | z6 | z6 | z6 | % bar 192

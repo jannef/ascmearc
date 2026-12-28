@@ -82,7 +82,7 @@ fn the_shipped_artists_fit_their_networks() {
     assert!(std::sync::Arc::ptr_eq(violas, cellos));
     let [flutes, piccolos] = ["flutes", "piccolos"].map(|id| &cast.artists()[id][0].voice);
     assert!(std::sync::Arc::ptr_eq(flutes, piccolos));
-    assert_eq!((cast.draws, cast.section.players), (4, 3));
+    assert_eq!(cast.section.players, 3);
     // Every file is needed.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();
@@ -108,7 +108,7 @@ fn what_does_not_fit_is_refused() {
             "id = \"woglinde\"",
             "a second artist \"woglinde\"",
         ),
-        ("[all]\ndraws = 4", "[all]", ""),
+        ("\ncopies = 2", "", ""),
         (
             "players = [2",
             "players = [0",

@@ -63,7 +63,7 @@ fn stream(playback: &Playback, cues: &str) -> MusicStream<Vec<u8>> {
     let timed = TimedScore::build(&packed, HZ, Quality::Auto).expect("it is timed");
     let artists = Artists::from([("someone".into(), vec![artist(false)])]);
     let stream = MusicStream::new(timed).expect("it streams");
-    (stream.sung_by(Cast::new(artists, 2, SECTION))).expect("it is played")
+    (stream.sung_by(Cast::new(artists, SECTION))).expect("it is played")
 }
 
 fn heard(stream: &mut MusicStream<Vec<u8>>, seconds: usize) -> Vec<f32> {

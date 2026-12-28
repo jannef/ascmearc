@@ -67,9 +67,9 @@ fn size(performance: &Performance) -> usize {
     size_of_val(performance.moments.as_slice())
 }
 
-/// All that the performance of `line` depends on, but for which of the artists of a name it is, and
-/// how many draws. In `line` is what a cue changes, and the breath's own chance.
-pub(crate) fn key(line: &Line, (name, which): (&str, usize), draws: usize) -> u64 {
+/// All that the performance of `line` depends on, but for which of the artists of a name it is.
+/// In `line` is what a cue changes, and the breath's own chance.
+pub(crate) fn key(line: &Line, (name, which): (&str, usize)) -> u64 {
     let Line {
         notes,
         manner,
@@ -91,7 +91,6 @@ pub(crate) fn key(line: &Line, (name, which): (&str, usize), draws: usize) -> u6
         manner.len(),
         vibrato.len(),
         course.len(),
-        draws,
         which,
     ];
     let notes = notes.iter().flat_map(|n| [n.on, n.off, n.key]);
@@ -172,7 +171,7 @@ mod tests {
         let one = |change: fn(&mut Line)| {
             let mut line = line.clone();
             change(&mut line);
-            key(&line, ("a", 0), 4)
+            key(&line, ("a", 0))
         };
         let same = one(|_| {});
         assert_eq!(same, one(|line| line.vowels.push([1.0; 5])));
@@ -189,9 +188,8 @@ mod tests {
             one(|line| line.course[0][1] = 1.0),
             one(|line| line.course.push([1.0, 0.0])),
             one(|line| line.seed = 2),
-            key(&line, ("b", 0), 4),
-            key(&line, ("a", 1), 4),
-            key(&line, ("a", 0), 5),
+            key(&line, ("b", 0)),
+            key(&line, ("a", 1)),
         ];
         let many = keys.len();
         keys.sort_unstable();

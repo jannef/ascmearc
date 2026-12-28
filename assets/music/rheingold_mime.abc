@@ -15,9 +15,9 @@
 % BOUNDS: straight on from rheingold_tarnhelm.abc, from page 171's second system to the double bar on page 180, before
 %   "Immer schneller.", where Alberich's voice and the hammers come near again.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the changes of tempo at 80, 95,
-%   117, 137, and 157, where it has no word, the beat kept into 6/8 (50), and the loop: the turn from 186 back to 1,
-%   with two seconds of rest (rheingold_mime.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, the beat kept into 6/8 (50), and the loop: the turn from 186 back
+%   to 1, with two seconds of rest (rheingold_mime.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature of two flats. As printed:
@@ -101,7 +101,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:1/4=112
+Q:1/4=99
 I:propagate-accidentals octave
 K:Bb
 V:Pic name="Piccolo"
@@ -154,13 +154,13 @@ V:Wotan name="Wotan"
 %
 [V:Pic] % Piccolo
 z8 | z8 | z8 | % bar 3
-[M:3/4][Q:"Maessigeres Zeitmaass" 1/4=84]z6 | % bar 4
+[M:3/4][Q:"Maessigeres Zeitmaass" 1/4=92]z6 | % bar 4
 z6 | z6 | [M:4/4]z8 | z8 | % bar 8
 z8 | % bar 9
-[M:2/4][Q:"Maessig" 1/4=80]z4 | z4 | [M:4/4]z8 | % bar 12
+[M:2/4][Q:"Maessig" 1/4=87]z4 | z4 | [M:4/4]z8 | % bar 12
 z8 | z8 | z8 | z8 | % bar 16
-z8 | z8 | [M:2/4]z4 | z4 | % bar 20
-z4 | z4 | z4 | z4 | % bar 24
+[Q:1/4=68]z8 | z8 | [M:2/4]z4 | z4 | % bar 20
+z4 | [Q:1/4=84]z4 | z4 | z4 | % bar 24
 z4 | z4 | z4 | z4 | % bar 28
 z4 | z4 | z4 | z4 | % bar 32
 z4 | z4 | z4 | z4 | % bar 36
@@ -168,37 +168,37 @@ z4 | z4 | z4 | z4 | % bar 40
 z4 | z4 | z4 | z4 | % bar 44
 z4 | z4 | z4 | z4 | % bar 48
 z4 | % bar 49
-[M:6/8][Q:3/8=80]z6 | z6 | z6 | % bar 52
+[M:6/8][Q:3/8=72]z6 | z6 | z6 | % bar 52
 z6 | z6 | z6 | z6 | % bar 56
 z6 | z6 | z6 | z6 | % bar 60
 z6 | z6 | z6 | z6 | % bar 64
-[Q:"Allmaehlich schneller" 3/8=88]z6 | z6 | z6 | z6 | % bar 68
+[Q:"Allmaehlich schneller" 3/8=87]z6 | z6 | z6 | z6 | % bar 68
 z6 | z6 | z6 | z6 | % bar 72
-[Q:"Immer lebhafter" 3/8=100]z6 | z6 | z6 | z6 | % bar 76
+[Q:"Immer lebhafter" 3/8=95]z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | % bar 79
-[Q:3/8=112]z6 | % bar 80
+z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
 z6 | z6 | z6 | (!ff!a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4 a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4) | % bar 92
 (a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4 a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4) | % bar 93
 (a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4 a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4^g'/4a'/4b'/4) | % bar 94
-[Q:3/8=100]!wedge!a'zz z2z | z6 | % bar 96
+[Q:3/8=78]!wedge!a'zz z2z | z6 | % bar 96
 z6 | z6 | z6 | z6 | % bar 100
 z6 | z6 | z6 | z6 | % bar 104
 z6 | z6 | z6 | z6 | % bar 108
 z6 | z6 | z6 | z6 | % bar 112
 z6 | z6 | z6 | z6 | % bar 116
-[Q:3/8=108]z6 | z6 | z6 | z6 | % bar 120
+[Q:3/8=88]z6 | z6 | z6 | z6 | % bar 120
 z6 | z6 | z6 | z6 | % bar 124
-z6 | z6 | z6 | z6 | % bar 128
+z6 | [Q:3/8=96]z6 | z6 | z6 | % bar 128
 z6 | z6 | z6 | z6 | % bar 132
 z6 | z6 | z6 | z6 | % bar 136
-[Q:3/8=96]z6 | z6 | z6 | z6 | % bar 140
+[Q:3/8=74]z6 | z6 | z6 | z6 | % bar 140
 z6 | z6 | z6 | z6 | % bar 144
 z6 | z6 | z6 | z6 | % bar 148
 z6 | z6 | z6 | z6 | % bar 152
 z6 | z6 | z6 | z6 | % bar 156
-[Q:3/8=116]z6 | z6 | z6 | z6 | % bar 160
+[Q:3/8=87]z6 | z6 | z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
 z6 | z6 | (!f!g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4 g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4) | % bar 167
 (g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4 g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4) | % bar 168
@@ -2580,22 +2580,22 @@ z6 | z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
 z6 | z2z !f!F,,,zz |] % bar 186
 [V:Mime] % Mime
-z8 | z8 | z8 | [M:3/4][Q:"Maessigeres Zeitmaass" 1/4=84]z2 {E}_D2 z2 | % bar 4
+z8 | z8 | z8 | [M:3/4][Q:"Maessigeres Zeitmaass" 1/4=92]z2 {E}_D2 z2 | % bar 4
 w:  |  |  | Au! |
 w:  |  |  | ˈʔao̯ |
 z2 {E}_D2 z2 | z2 {E}_D2 z2 | [M:4/4]z8 | z8 | % bar 8
 w: Au! | Au! |  |  |
 w: ˈʔao̯ | ˈʔao̯ |  |  |
-z8 | [M:2/4][Q:"Maessig" 1/4=80]z/(_A/G) z/(A/G) | z/(_G/F) z/(G/F) | [M:4/4]z8 | % bar 12
+z8 | [M:2/4][Q:"Maessig" 1/4=87]z/(_A/G) z/(A/G) | z/(_G/F) z/(G/F) | [M:4/4]z8 | % bar 12
 w:  | O- he! O- he! | Au! _ Au! _ |  |
 w:  | ʔo- ˈhe ʔo- ˈhe | ˈʔao̯ _ ˈʔao̯ _ |  |
 z8 | z4 z2 (3:2:3=EED | DC z2 z4 | z8 | % bar 16
 w:  | Lass mich in | Frie- den! |  |
 w:  | ˈlas mɪç ʔɪn | ˈfri- dən |  |
-z8 | z8 | [M:2/4]zA, A,3/A,/ | ^D,2 z2 | % bar 20
+[Q:1/4=68]z8 | z8 | [M:2/4]zA, A,3/A,/ | ^D,2 z2 | % bar 20
 w:  |  | Wer häl- fe | mir? |
 w:  |  | ver ˈhɛl- fə | ˈmir |
-zC C3/C/ | ^F,2 F,F, | E3E/E/ | A,2 A,z | % bar 24
+zC C3/C/ | [Q:1/4=84]^F,2 F,F, | E3E/E/ | A,2 A,z | % bar 24
 w: Ge- hor- chen | muss ich dem | leib- li- chen | Bru- der, |
 w: ɡə- ˈhɔr- xən | mʊs ʔɪç dem | ˈlae̯p- lɪ- çən | ˈbru- dər |
 zE EE | C2- (3:2:3CB,A, | D2 z2 | z4 | % bar 28
@@ -2616,7 +2616,7 @@ w: ˈtsao̯- bər | ˈtsɪ- tərn vir | ˈʃtʰao̯- nənt | mɪt ˈʔim |
 C2 CD | E2 Cz | z2 E2 | D2 B,G, | % bar 48
 w: zwingt er uns | al- le, | der | Nib- lun- gen |
 w: ˈtsvɪŋt ʔer ʔʊns | ˈʔa- lə | der | ˈnib- lʊ- ŋən |
-D3D | [M:6/8][Q:3/8=80]G,3 z3 | z6 | D3 C9/4C3/4 | % bar 52
+D3D | [M:6/8][Q:3/8=72]G,3 z3 | z6 | D3 C9/4C3/4 | % bar 52
 w: nächt'- ges | Heer. |  | Sorg- lo- se |
 w: ˈnɛçt- ɡəs | ˈher |  | ˈzɔrk- lo- zə |
 B,3 A,3/z3/ | B,9/4B,3/4 A,3 | G,3 ^F,3 | !breath!G,3 F,9/4F,3/4 | % bar 56
@@ -2628,16 +2628,16 @@ w: ˈvae̯- _ bərn | ˈvɔ- nɪç ɡə- | ˈʃmae̯t | ˈnit- lɪ- çən ˈnib-
 D3 z3/B,3/ | ({D}FE)D C3/B,/A, | G,3 z3 | z6 | % bar 64
 w: tand; wir | lach- _ ten lus- tig der | Müh'. |  |
 w: ˌtʰant vir | ˈlax- _ tən ˈlʊ- stɪç der | ˈmy |  |
-[Q:"Allmaehlich schneller" 3/8=88]z2z G,3 | G,3- G,G,G, | _A,3 G,zG, | _A,3 G,2G, | % bar 68
+[Q:"Allmaehlich schneller" 3/8=87]z2z G,3 | G,3- G,G,G, | _A,3 G,zG, | _A,3 G,2G, | % bar 68
 w: Nun | zwingt _ uns der | Schlim- me, in | Klüf- te zu |
 w: nun | ˈtsvɪŋt _ ʔʊns der | ˈʃlɪ- mə ʔɪn | ˈklʏf- tə tsu |
 C3 =B,zB, | C3 =B,3 | E3- E2!breath!E | E3- EDC | % bar 72
 w: schlüp- fen, für | ihn all- | ein _ uns | im _ mer zu |
 w: ˈʃlʏp- fən fyr | ˈʔin ʔal- | ˈlae̯n _ ʔʊns | ˈʔɪ- _ mər tsu |
-[Q:"Immer lebhafter" 3/8=100]A,2z zF,F, | _G,2G, F,2F, | A,2A,/A,/ B,2!breath!B, | C2C _D3/D/B, | % bar 76
+[Q:"Immer lebhafter" 3/8=95]A,2z zF,F, | _G,2G, F,2F, | A,2A,/A,/ B,2!breath!B, | C2C _D3/D/B, | % bar 76
 w: müh'n. Durch des | Rin- ges Gold er- | räth sei- ne Gier, wo | neu- er Schim- mer in |
 w: ˈmyn dʊrç dɛs | ˈrɪ- ŋəs ˈɡɔlt ʔɛr- | ˈret zae̯- nə ˈɡir vo | ˈnɔø̯- ər ˈʃɪ- mər ʔɪn |
-E3- E_DB, | A,2z z2z | z2E F,3/F,/F, | [Q:3/8=112]A,3 A,2z | % bar 80
+E3- E_DB, | A,2z z2z | z2E F,3/F,/F, | A,3 A,2z | % bar 80
 w: Schach- _ ten sich | birgt: | da müs- sen wir | spä- hen, |
 w: ˈʃax- _ tən zɪç | ˈbɪrkt | da ˈmʏ- sən vir | ˈʃpʰɛ- ən |
 A,3- A,A,A, | B,2A, z2B, | _D2C E2=D | z2E E3- | % bar 84
@@ -2649,7 +2649,7 @@ w: _ dən den | ˈɡʊs | ʔo- nə | ˈru _ ʔʊnt |
 D3 z2A, | B,3- B,2=E, | A,3- A,=B,^C | D2z z2z | % bar 92
 w: Rast, dem | Herrn _ zu | häu- _ fen den | Hort. |
 w: ˈrast dem | ˈhɛrn _ tsu | ˈhɔø̯- _ fən den | ˈhɔrt |
-z6 | z6 | [Q:3/8=100]z6 | z6 | % bar 96
+z6 | z6 | [Q:3/8=78]z6 | z6 | % bar 96
 z6 | z6 | z3 z3/C3/ | C3/B,3/ z3/D3/ | % bar 100
 w:  |  | Mich | ärm- sten, ach! |
 w:  |  | mɪç | ˈʔɛrm- stən ˈʔax |
@@ -2665,20 +2665,20 @@ w: ˈfal ʔer vi ʔɛs tsu | ˈfy- ɡən |  | ˈvol ˈmɛrkt ʔɪç |
 F,3/E,3/ B,9/4C3/4 | D3/z3/4F3/4 F,F,F, | F,3/E,3/4E,3/4 B,9/4C3/4 | D3/z3/4D3/4 D9/4D3/4 | % bar 116
 w: klug welch mächt'- ge | Kraft zu ei- gen dem | Werk, das aus Erz ich | wob; für mich drum |
 w: ˈkluk vɛlç ˈmɛçt- ɡə | ˈkraft tsu ˈʔae̯- ɡən dem | ˈvɛrk das ʔao̯s ˈʔerts ʔɪç | ˈvop fyr ˈmɪç drʊm |
-[Q:3/8=108]D2G, G,3/G,/G, | A,zA, A,2A, | =B,2B, !breath!C3/C/C | E3- EDC | % bar 120
+[Q:3/8=88]D2G, G,3/G,/G, | A,zA, A,2A, | =B,2B, !breath!C3/C/C | E3- EDC | % bar 120
 w: hü- ten wollt' ich den | Helm; durch sei- nen | Zau- ber Al- be- rich's | Zwang _ mich ent- |
 w: ˈhy- tən ˈvɔlt ʔɪç den | ˈhɛlm dʊrç zae̯- nən | ˈtsao̯- bər ˈʔal- bə- rɪçs | ˈtsvaŋ _ mɪç ʔɛnt- |
 =B,2z/G,/ G,3 | zG,z/G,/ G,2G, | G,3/=E,/G, ^G,2^F,/G,/ | =B,A,z/A,/ ^G,3/G,/G, | % bar 124
 w: ziehn: viel- leicht, | ja viel- leicht den | Lä- sti- gen selbst ü- ber- | li- sten, in mei- ne Ge- |
 w: ˈtsin fi- ˈlae̯çt | ˈja fi- ˈlae̯çt den | ˈlɛ- stɪ- ɡən ˈzɛlpst ʔy- bər- | ˈlɪ- stən ʔɪn ˈmae̯- nə ɡə- |
-A,3 =B,2B, | DCz z2C | =E3 C3/A,/G, | (^F,/=B,/)B,z B,zB,/B,/ | % bar 128
+A,3 =B,2B, | [Q:3/8=96]DCz z2C | =E3 C3/A,/G, | (^F,/=B,/)B,z B,zB,/B,/ | % bar 128
 w: walt ihn zu | wer- fen; den | Ring ihm zu ent- | rei- _ ssen, dass, wie ich |
 w: ˈvalt ʔin tsu | ˈvɛr- fən den | ˈrɪŋ ʔim tsu ʔɛnt- | ˈrae̯- _ sən das vi ʔɪç |
 =E3 C2C | C2^F, zC2 | =E3/D/C D3/C/A, | {G,}G6 | % bar 132
 w: Knecht jetzt dem | Küh- nen, mir | Frei- en er sel- ber dann | fröhn'! |
 w: ˈknɛçt ˈjɛtst dem | ˈky- nən mir | ˈfrae̯- ən ʔer ˈzɛl- bər dan | ˈfrøn |
 z6 | z6 | z6 | z6 | % bar 136
-[Q:3/8=96]z6 | z2z D2z | zDD D2D | E3 B,zz | % bar 140
+[Q:3/8=74]z6 | z2z D2z | zDD D2D | E3 B,zz | % bar 140
 w:  | Ach! | der das Werk ich | wirk- te, |
 w:  | ˈʔax | der das ˈvɛrk ʔɪç | ˈvɪrk- tə |
 z3 z3/_C3/ | _C3/C3/ z3 | z3/_C3/ C9/4C3/4 | _C3 z3/C3/ | % bar 144
@@ -2693,7 +2693,7 @@ w: der das ˈvɛrk mir | ˈrit | ʔʊnt mirs ʔɛnt- | ˈrɪs |
 z2E E3/E/E | _A,zA, B,A,B, | _C2z C2C | E3 E2D/E/ | % bar 156
 w: der lehr- te mich | nun, doch lei- der zu | spät; wel- che | List läg' in dem |
 w: der ˈler- tə mɪç | ˈnun dɔx ˈlae̯- dər tsu | ˈʃpʰɛt vɛl- çə | ˈlɪst ˈlɛk ʔɪn dem |
-[Q:3/8=116]F2z zF,F, | B,3 z2B, | A,Cz z2C | _D3/C/B, E2C | % bar 160
+[Q:3/8=87]F2z zF,F, | B,3 z2B, | A,Cz z2C | _D3/C/B, E2C | % bar 160
 w: Helm: mei- nem | Blick ent- | schwand er; doch | Schwie- len dem Blin- den |
 w: ˈhɛlm mae̯- nəm | ˈblɪk ʔɛnt- | ˈʃvant ʔer dɔx | ˈʃvi- lən dem ˈblɪn- dən |
 =E2_D {_A}GFz/E/ | F2z z2z | z2z F3 | F3- FFF | % bar 164

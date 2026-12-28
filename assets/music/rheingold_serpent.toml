@@ -8,10 +8,7 @@
 #
 # THE HORNS: muted at 138 to 145, 161, and 199 to 205, the fourth stopped at 160 ("tone" below).
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 168, the boast's last, which goes on;
-# 83 120, "Langsamer."; 106 168, "Wieder schnell."; 138 80, "Maessig langsam."; 146 56, "Langsam und schleppend.";
-# 153 76, "Etwas lebhafter."; 161 168, "Wieder schnell."; 199 80, "Langsamer."; 205 100, "Ein wenig lebhafter.";
-# 215 168, "Wieder ganz schnell."
+# THE TEMPO: the numbers are ours, fitted to recordings bar by bar; the print has words and no metronome marks.
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lifts the softest bars (92 to 98, 138 to 149, 161 to 165, and 198 to
 # 212) and lowers the loudest (30 to 36, 151 to 159), so that the piece stays within the album's range.
@@ -91,8 +88,9 @@ points = [
   { at = "135", value = -5.0 },
   { at = "136", value = 0.0 },
   { at = "152", value = 0.0 },
-  { at = "153", value = -6.5 },
-  { at = "155", value = -2.5 },
+  { at = "153", value = -7.0 },
+  { at = "155", value = -5.0 },
+  { at = "156", value = -2.5 },
   { at = "161", value = -0.5 },
   { at = "180", value = 0.0 },
   { at = "181", value = -3.5 },
@@ -108,13 +106,13 @@ points = [
   { at = "226", value = -7.5 },
 ]
 
-[[score.lane]]          # ours: "Schone Logen das Leben!" is the piece's highest peak, over Wotan and the tubas: 3 dB less
+[[score.lane]]          # ours: Loge's cries before the serpent are the highest peak, over Wotan and the tubas: 3 dB less
 voices = ["Loge"]
 param = "gain"
 points = [
   { at = "1", value = 0.0 },
-  { at = "154", value = 0.0 },
-  { at = "155", value = -3.0 },
+  { at = "152", value = 0.0 },
+  { at = "153", value = -3.0 },
   { at = "156", value = -3.0 },
   { at = "157", value = 0.0 },
   { at = "226", value = 0.0 },

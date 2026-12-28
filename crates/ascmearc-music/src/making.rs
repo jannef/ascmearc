@@ -50,14 +50,13 @@ pub(crate) struct Making {
 }
 
 impl Making {
-    /// Begins `line`, sung by that one of the artists of that name: performed as it was, or anew, the
-    /// best of so many draws. `None` for one that cannot be sung.
+    /// Begins `line`, sung by that one of the artists of that name: performed as it was, or anew.
+    /// `None` for one that cannot be sung.
     pub(crate) fn new(
         artists: &Arc<Artists>,
         (name, which): (&str, usize),
         line: Line,
         performed: Option<&Performance>,
-        draws: usize,
     ) -> Option<Self> {
         let artist = artist_of(artists, name, which)?;
         let mut first = None;
@@ -67,7 +66,7 @@ impl Making {
                 first = Some(take.first());
                 Stage::Made(Box::new(take))
             }
-            None => Stage::Rehearsed(Box::new(Rehearsal::new(artist, &line, draws)?)),
+            None => Stage::Rehearsed(Box::new(Rehearsal::new(artist, &line)?)),
         };
         Some(Self {
             artists: Arc::clone(artists),

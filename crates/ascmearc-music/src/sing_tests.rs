@@ -58,7 +58,7 @@ pub(crate) fn artist(words: bool) -> Artist {
             .into(),
         place: vec![0.5],
         brighter: 1.0,
-        stray: 0.5,
+        sure: false,
         usual: [
             [22.0, -12.0],
             [21.0, -11.0],
@@ -130,8 +130,8 @@ fn even(key: f32) -> Performance {
     }
 }
 
-fn rehearsed(artist: &Artist, line: &Line, draws: usize) -> Performance {
-    let mut rehearsal = Rehearsal::new(artist, line, draws).unwrap();
+fn rehearsed(artist: &Artist, line: &Line) -> Performance {
+    let mut rehearsal = Rehearsal::new(artist, line).unwrap();
     while rehearsal.go_on(artist) {}
     rehearsal.performance().unwrap()
 }
@@ -147,10 +147,10 @@ fn heard(artist: &Artist, line: &Line, performance: &Performance) -> Vec<f32> {
 #[test]
 fn a_low_instrument_is_performed_as_a_high_one() {
     let (mut low, mut notes) = (artist(true), line());
-    let high = rehearsed(&low, &notes, 4);
+    let high = rehearsed(&low, &notes);
     low.higher = 12.0;
     notes.notes.iter_mut().for_each(|note| note.key -= 12.0);
-    let low = rehearsed(&low, &notes, 4);
+    let low = rehearsed(&low, &notes);
     assert_eq!(low.moments.len(), high.moments.len());
     for (low, high) in low.moments.iter().zip(&high.moments) {
         assert_eq!(low.key, high.key - 12.0);
@@ -161,7 +161,7 @@ fn a_low_instrument_is_performed_as_a_high_one() {
 /// The first notes' beginning is where the performer's lessons had it, and the last has its tail.
 #[test]
 fn a_performance_has_silence_before_and_after() {
-    let performance = rehearsed(&artist(true), &line(), 4);
+    let performance = rehearsed(&artist(true), &line());
     assert!((performance.first + 0.1).abs() < 1e-6);
     assert_eq!(performance.moments.len(), 126);
 }
@@ -326,7 +326,7 @@ fn what_cannot_be_sung_is_refused() {
         |line| line.loud = f32::NAN,
     ];
     for (k, change) in changes.into_iter().enumerate() {
-        assert!(Rehearsal::new(&artist, &with(change), 4).is_none(), "{k}");
+        assert!(Rehearsal::new(&artist, &with(change)).is_none(), "{k}");
     }
     let changes: [fn(&mut Line); 6] = [
         |line| line.notes.clear(),
@@ -366,11 +366,11 @@ fn what_cannot_be_sung_is_refused() {
 #[test]
 fn the_same_bits_everywhere() {
     let (artist, line) = (artist(true), line());
-    let sound = heard(&artist, &line, &rehearsed(&artist, &line, 16));
+    let sound = heard(&artist, &line, &rehearsed(&artist, &line));
     let hash = sound.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, v| {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(hash, 0x9433_eee5_3a9a_ac02, "{hash:#x}");
+    assert_eq!(hash, 0x9da3_b07b_6250_bf09, "{hash:#x}");
 }
 
 /// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is
