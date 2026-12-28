@@ -38,6 +38,8 @@ const TARNHELM: &str = include_str!("../../../../../assets/music/rheingold_tarnh
 const TARNHELM_FILE: &str = include_str!("../../../../../assets/music/rheingold_tarnhelm.toml");
 const MIME: &str = include_str!("../../../../../assets/music/rheingold_mime.abc");
 const MIME_FILE: &str = include_str!("../../../../../assets/music/rheingold_mime.toml");
+const HOARD: &str = include_str!("../../../../../assets/music/rheingold_hoard.abc");
+const HOARD_FILE: &str = include_str!("../../../../../assets/music/rheingold_hoard.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1228,6 +1230,29 @@ fn mime_tells_of_the_ring_and_of_the_tarnhelm() {
     ] {
         assert_eq!(line(horn, 102..104), notes, "{horn}");
     }
+}
+
+#[test]
+fn alberich_scatters_the_nibelungs_with_the_ring() {
+    let s = game_piece(HOARD, HOARD_FILE);
+    // Six eighths a bar throughout, 6/8 or 3/4.
+    let bar = |n: i64| Time::new(6 * (n - 1), 8).expect("a time");
+    assert_eq!(s.length, bar(100));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The ring's lord is to be obeyed: the brass alone, over the low F the whole crowd scatters on.
+    assert_eq!(line("Tr1", 73..76), [65, 67, 69]);
+    assert_eq!(line("Pos1", 73..76), [53, 49, 51, 53, 49, 48]);
+    assert_eq!(line("CBT", 73..76), [31, 28, 29]);
+    // The tam-tam's roll is one note, from there on.
+    assert_eq!(line("TT", 73..100).len(), 1);
 }
 
 #[test]
