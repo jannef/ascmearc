@@ -11,9 +11,6 @@ use crate::speech::{FRAMES, Place};
 /// speed; and of a consonant how many stand together, which of them it is, and to which vowel it belongs.
 pub(crate) const BESIDE: usize = 9;
 
-/// Whether it is sung, 1, or read, -1: left unsaid. Half of the lessons did not say it, and the network answers
-/// oddly less often so.
-const SUNG: f32 = 0.0;
 /// Frames of a vowel beside another sound that say nothing of the pitch.
 const EDGE: i32 = 3;
 /// Frames that a pitch is the middle one of, and then the mean of.
@@ -83,7 +80,7 @@ pub(crate) fn beside(
     let mut rows = vec![[0.0; BESIDE]; frames];
     for (frame, row) in rows.iter_mut().enumerate() {
         let moved = at(frame + MOVES) - at(frame.saturating_sub(MOVES));
-        row[0] = SUNG;
+        row[0] = 1.0;
         row[1] = pitch[frame].clamp(PITCH.1[0], PITCH.1[1]);
         row[2] = moved.clamp(-1.0, 1.0);
     }
