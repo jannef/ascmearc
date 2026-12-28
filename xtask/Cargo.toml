@@ -45,5 +45,9 @@ rustix = { version = "1.1", features = ["pty", "termios"] }
 vt100 = "0.18"
 fontdue.workspace = true
 
+# The tests hold `cargo xtask music --wav` to the game's own player.
+[dev-dependencies]
+ascmearc.workspace = true
+
 [lints]
 workspace = true
