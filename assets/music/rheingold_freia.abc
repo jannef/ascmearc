@@ -50,12 +50,14 @@
 %    53  Vc             "pizz.", then "(Bog.)"
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
-%   - no letter of their own: 22 BCl, 34 Hr6 and Hrp, 48 Fl1 Fl2 Cl2 Fag2 CB2: p, as those who play with them
+%   - no letter of their own: 22 BCl, 34 Hr6 and Hrp, 48 Fl1 Fl2 Cl2 Fag2 CB2, 53 Vcp: p, as those who play with
+%     them; 34 Vc1 Vc2: pp, as the other strings
 %   - 17 Hr1 and Hr3, 20 Cl3: a dot too few for the bar, or a head that is worn: the figure of the others
 %   - 21 Cl3: the first triplet, a quarter and an eighth, has no beam or number: as in the third oboe a bar later
 %   - 12 and 13: the third bassoon enters on the third quarter
 %   - 27 Vc: the last note of the run is C sharp, by the sign at the bar's first note; at 26 a natural stands before it
 %   - 29 Vc: E flat in the run, by the sign at the bar's first note
+%   - 41 Vc2: its arc runs on past the last note, and the next page has none: joined to the chord of 42
 %   - 46 to 48 Ob2: its arcs meet on the held notes: one arc
 %   - 48 Vl2 and Br: the last arc leads over the bar line into the chord
 %   - 50 Hr1 Hr4: tied from the bar before
@@ -605,7 +607,7 @@ z8 | z8 | z8 | z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
 z8 | % bar 49
 z8 | z8 | z8 | % bar 52
-!pp!G,,2 z2 z4 | z8 | z8 | z8 |] % bar 56
+!p!G,,2 z2 z4 | z8 | z8 | z8 |] % bar 56
 [V:CB1] % Contrabasses, first half
 !p!G,,,8- | G,,,8- | G,,,8- | G,,,8- | % bar 4
 G,,,8- | G,,,8- | G,,,8- | G,,,8- | % bar 8
