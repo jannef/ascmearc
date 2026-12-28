@@ -225,6 +225,7 @@ bug.
    for every name you removed or renamed and every statement you made false (about 100 reviews
    in a week found one: #3833, #4125, #4315, #4468, #4536); and grep your changed lines for
    `^\s*(//[/!]?|#)\s*[,;:.)]` (stranded punctuation) and comment lines over 100 characters.
+   A change to the look that the README pictures renews the picture.
    **Taste first** (visuals and player text): before polishing and running every check, show a
    quick capture or the proposed lines as whole sentences in your report and stop there, unless
    NOTES says the look or wording is already agreed.
@@ -404,9 +405,8 @@ squash-merges it. The branch need not be up to date with `main`; a conflict fail
 merging main). When `main` changed the same files after the branch's last CI run, read the combined
 result before merging: the script names them, with the `git diff` to read. Read its output, with
 the file list and what the branch's merge commits changed by hand (a warning, never a `FAIL`), and
-merge no PR whose body lacks `## Size`, whatever it touches (the script does not check it: #4097,
-#4435, #4524, #4536, #4542 merged without). Only the integrator merges by hand, as that section
-says. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything else merges.
+merge no PR whose body lacks `## Size`, whatever it touches (the script refuses it). Only
+the integrator merges by hand, as that section says. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything else merges.
 
 ## Always
 

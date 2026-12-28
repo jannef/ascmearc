@@ -18,6 +18,7 @@
 #     the branch's. It names the files main changed since, to be read as merged, or says there are none;
 #   - a code PR (crates/, xtask/src/) has a `Review` comment (ops/agents/rules.md
 #     "Reviewing a PR");
+#   - the body has a `## Size` section (rules.md "Building a PR");
 #   - GitHub's mergeable state.
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
 # to the checked head commit; checked again when main moves meanwhile) and pulls main. The branch
@@ -133,7 +134,12 @@ while IFS=$'\t' read -r bucket name; do
   fi
 done < <(jq -r '.[] | [.bucket, .name] | @tsv' "$TMP/checks.json")
 
-gh pr view "$PR" --json headRefName,headRefOid,comments,commits > "$TMP/pr.json"
+gh pr view "$PR" --json headRefName,headRefOid,comments,commits,body > "$TMP/pr.json"
+if jq -e '.body | test("(^|\n)## Size")' "$TMP/pr.json" >/dev/null; then
+  ok "body: it has a ## Size section"
+else
+  fail "body: no ## Size section"
+fi
 HEAD_SHA=$(jq -r .headRefOid "$TMP/pr.json")
 BRANCH=$(jq -r .headRefName "$TMP/pr.json")
 fetch_head "$HEAD_SHA"
