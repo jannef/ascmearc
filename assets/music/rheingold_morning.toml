@@ -141,12 +141,11 @@ points = [
   { at = "56", value = 3.5 },
   { at = "58", value = 2.5 },
   { at = "59", value = 6.0 },
-  { at = "61", value = -1.5 },
+  { at = "61", value = 1.5 },
   { at = "62", value = 4.0 },
   { at = "63:3", value = 3.5 },
   { at = "64", value = -1.0 },
-  { at = "65", value = -3.5 },
-  { at = "66", value = -2.5 },
+  { at = "65", value = -2.5 },
   { at = "67:3", value = -2.5 },
   { at = "68:3", value = 1.0 },
   { at = "69:4", value = 4.5 },
@@ -161,7 +160,7 @@ points = [
   { at = "84", value = 1.0 },
   { at = "85:3", value = 1.0 },
   { at = "86", value = -5.5 },
-  { at = "87", value = -4.5 },
+  { at = "87", value = -2.5 },
   { at = "88", value = 0.5 },
   { at = "90", value = 0.5 },
   { at = "92", value = 3.0 },
@@ -198,6 +197,23 @@ points = [
 [score.loop]
 from = "1"
 rest = 2
+
+[[score.lane]]          # ours: over the orchestra
+voices = ["Fricka"]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "60", value = 0.0 },
+  { at = "61", value = 2.5 },
+  { at = "62", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "65", value = 1.5 },
+  { at = "66", value = 0.0 },
+  { at = "86", value = 0.0 },
+  { at = "87", value = 2.0 },
+  { at = "88", value = 0.0 },
+  { at = "151", value = 0.0 },
+]
 
 [[score.voice]]
 id = "Fl1"
