@@ -443,3 +443,20 @@ Every syllable of the 29 passages that is 0.1 to 0.21 s long, the same windows i
 8. Hurry, on the performer's own sung curves: still at most 0.13 of a syllable, the quickest tenth at most 1.80 times the mean, on the 29 passages; on the sealed ones within 0.02 and 0.05 of that.
 9. The song kept: no further off the written note than today by more than 0.1 semitones, and the loudness inside a vowel's middle within 1 dB of the performer's.
 Neither proves that it sounds unhurried: the owner's ear decides, on a real phrase of the hoard. The measure was found on these passages, so the sealed ones count for more. Our tempo is a cause of its own: the hoard goes 1.35 to 1.6 times as quick as two published recordings.
+
+**The lengths too (28 December, 09:50; written before the teaching of either network).** *What was found.* Between two vowels the consonants may take 0.65 of the note; past that all but the stops shrink to 0.8, then everything alike, and a diphthong's end takes its time from the same share. In the hoard 66 % of the gaps want more than
+they may have, and 57 % at the recordings' tempo; "dem schwei-" gets 0.19 of its length there, the sch 28 ms. Letters wrong (speller) by the time each sound has (gap / (consonants + 1); 30 passages at three tempi): 55 % under 0.045 s, falling to a level 25 to 28 % from 0.1 s on. A bend, no step. Readers (118,000 gaps) share it otherwise:
+clusters of three or more get 0.76 of the gap, a hiss stays 65 to 95 ms, a t before a consonant goes to 15 to 30 ms or is dropped. *Lengths against movement*, gaps under 0.055 s a sound: the reader's sounds on our lengths cost 15 ± 4 / 13 ± 3 points against his own; our sounds on his lengths win nothing (-1 ± 4 / -4 ± 4); his sounds for ours -35 ± 5 / -35 ± 5. So both are needed.
+*The loudness's restlessness* (105 dB a second in "merrily", nine men 58) is the consonants' too: without them ours has 52.
+
+**Two networks.** The lengths' (48 nodes, 2 layers, one step a sound) gives each sound of a gap, the vowel and a diphthong's end too, its share of the note; the shares add up to 1, so nothing is capped after it. The movement's then draws the mouth through them. Two, because the lengths are settled before there are frames.
+Lessons for the lengths: the readers' gaps to 0.5 s; hand-checked sung English at 0.6 s, and the same with the vowel held longer, for slow notes. What the aligner puts at its floor (20 ms) is taught only as "no longer than this". Tight clusters weigh three times.
+
+**The bars from here on.** Bars 1 to 9 stand, with these changes; every passage at the recordings' tempi (#4566), a pass at a slower one is no pass.
+- Bar 1 and 2 (letters) are met with the network's own lengths, not the readers'.
+10. Tight gaps (under 0.055 s a sound) alone: letters wrong at most 60 % of today's by both judges, on the 29 passages and on the sealed ones.
+11. Game phrases, letters wrong no worse than today's by either judge in any, and better by more than two standard errors over all: the hoard's bars 17 to 67 at 3/8 = 92, a passage of `rheingold_alberich` and one of `rheingold_curse` at their new, quicker tempi, "Dünste" and "-ste".
+12. Hurry at both 0.16 and 0.22 s a syllable: the mouth still at most 0.10 of it (readers 0.05, today 0.15 and 0.17).
+13. Loudness in "merrily" at most 78 dB a second, in the men's range and half way or more to their mean.
+14. Gone for the networks' voices: `weaken` with `weak_stop`, `share`, `least`, the pace factor. The trial must run without them.
+15. Cost: bar 7 counts both networks together.
