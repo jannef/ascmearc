@@ -85,6 +85,11 @@ impl Filter {
         }
     }
 
+    /// Forgets what sounds already of the samples to come.
+    pub(crate) fn silence(&mut self) {
+        self.out.fill(0.0);
+    }
+
     /// Takes the next samples and gives those [`Filter::LATE`] before them in their place. `gains`
     /// is the filter whose middle lies [`Filter::MIDDLE`] before the end of the new ones, or `None`
     /// where it changes nothing, which costs less than a tenth as much.

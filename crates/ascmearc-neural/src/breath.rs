@@ -24,13 +24,18 @@ const LEAVES: [f32; 2] = [-20.0, 230.0];
 const GAINS: usize = Filter::GAINS;
 const STEP: usize = Filter::STEP;
 const SECOND: f32 = RATE as f32;
+/// Samples from the first that a step gives to the middle of the step's filter.
+const BEHIND: f32 = (Filter::LATE + STEP - Filter::MIDDLE) as f32;
 /// Frames that the mouth's network takes at a time.
 const SOME: usize = 16;
-/// Frames before the first sound and after the last in which the mouth is as the network has it; outside them
-/// it is shut.
+/// Frames before the first sound and after the last in which the mouth is as the network has it. Before them it
+/// is shut; after them it closes, as fast as the air that leaves falls ([`LEAVES`]), for as long as the network
+/// is told of silence ([`QUIET`]).
 const OPEN: [f32; 2] = [10.0, 30.0];
 /// Frames to either side over which the network's say goes and comes at an r, in which it has none ([`Roll`]).
 const CROSS: i32 = 4;
+/// Frames of the network's answers that are there from the one that sounds on: as many as show a [`Burst`].
+const AHEAD: usize = Burst::EARLY + Burst::FRAMES + 2;
 /// Frames of silence that the network is told of before the first sound and after the last.
 const QUIET: [i32; 2] = [40, 60];
 /// The highest band of a noise, in Hz, and the dB by which it falls over that with each: trained men's, sung.
@@ -58,6 +63,52 @@ struct Under {
     come: i32,
     middle: i32,
     shape: [f32; BANDS],
+}
+
+/// A stop's burst: a rise of the noise that no window lies over and nothing glides through. Until it begins the
+/// noise stays as before it, and what comes then has the colour of its top from the first sample on.
+#[derive(Clone, Copy, Debug)]
+struct Burst {
+    /// The frame before the noise rises, and that in which it is strongest.
+    foot: usize,
+    top: usize,
+    before: [f32; NOISES],
+    after: [f32; NOISES],
+    /// dB it rises by, and the seconds that takes.
+    rises: f32,
+    long: f32,
+}
+
+impl Burst {
+    /// The least rise in dB that is one, and the most frames it takes.
+    const LEAST: f32 = 10.0;
+    const FRAMES: usize = 3;
+    /// Frames before its foot from which its noise is made, to be whole when it begins.
+    const EARLY: usize = 3;
+    /// Frames around a stop in which its burst may come.
+    const NEAR: [i32; 2] = [6, 12];
+    /// The bands it is looked for in, from 2 kHz up.
+    const HIGH: usize = 25;
+
+    /// The seconds in which that of a sound rises, if it is a stop: a t's is the slower.
+    fn long(sign: Sign) -> Option<f32> {
+        match sign.ipa() {
+            "t" => Some(0.007),
+            "p" | "k" | "b" | "d" | "ɡ" => Some(0.0055),
+            _ => None,
+        }
+    }
+
+    /// How far it has come at a time: steepest at first, as people's. It begins a frame before its top.
+    fn come(&self, t: f32) -> f32 {
+        let gone = (t - (self.top as f32 - 1.0) / FRAMES) / self.long;
+        let left = 1.0 - gone.min(1.0);
+        if gone > 0.0 {
+            exp(-self.rises * left * left * DB)
+        } else {
+            0.0
+        }
+    }
 }
 
 /// What the mouth does in a frame, as strengths by band: to the voice, and its noise.
@@ -99,7 +150,9 @@ pub struct Breath {
     /// Steps passed.
     step: usize,
     voice: Filter,
-    air: Filter,
+    /// The noise, and that of the next burst: from one to the other the two change places.
+    air: [Filter; 2],
+    burst: Option<Burst>,
     /// Steps for which the air still sounds.
     airy: usize,
     chance: Chance,
@@ -183,14 +236,15 @@ impl Breath {
             frames: frames as usize + 1,
             asked: 0,
             first: 0,
-            moves: VecDeque::with_capacity(2 * SOME + 2),
+            moves: VecDeque::with_capacity(2 * SOME + AHEAD),
             hearing: Hearing::new(&speech.moves),
             grid: Box::new(Grid::filter()),
             bins: (0..GAINS).map(Bin::new).collect(),
             poses,
             step: 0,
             voice: Filter::new(),
-            air: Filter::new(),
+            air: [Filter::new(), Filter::new()],
+            burst: None,
             airy: 0,
             chance: Chance(seed),
             end,
@@ -351,7 +405,7 @@ impl Breath {
         };
         let past = [
             (from.from - frame) as f32 > OPEN[0],
-            (frame - to.to) as f32 >= OPEN[1],
+            frame - to.to >= QUIET[1],
         ];
         if past != [false; 2] {
             return Move {
@@ -359,6 +413,8 @@ impl Breath {
                 noise: [0.0; NOISES],
             };
         }
+        let closed = ((frame - to.to) as f32 - OPEN[1]).max(0.0) / FRAMES;
+        let left = exp(-LEAVES[1] * closed * DB);
         let rolled = |at: i32| {
             let at = at.clamp(0, self.frames as i32 - 1);
             let place = self
@@ -374,8 +430,8 @@ impl Breath {
         // A noise is as loud beside its singer's usual loudness as the network has it, and of no vowel's colour.
         let (changes, noises) = answer.split_at(BANDS);
         let mut all = Move {
-            voice: from_fn(|band| exp(share * held(changes[band], -9.0, 3.0))),
-            noise: from_fn(|band| share * exp(held(noises[band], -12.0, 5.0) + self.usual)),
+            voice: from_fn(|band| left * exp(share * held(changes[band], -9.0, 3.0))),
+            noise: from_fn(|band| left * share * exp(held(noises[band], -12.0, 5.0) + self.usual)),
         };
         for roll in rolls {
             let pose = self.pose(frame as f32 / FRAMES);
@@ -388,10 +444,10 @@ impl Breath {
         all
     }
 
-    /// Asks the network until it has answered to a frame and the next, and forgets those before them.
+    /// Asks the network until it has answered to [`AHEAD`] frames from one on, and forgets those before them.
     fn reach(&mut self, frame: usize, speech: &Speech, room: &mut Room) {
         let ahead = speech.moves.ahead();
-        while self.first + self.moves.len() < frame + 2 {
+        while self.first + self.moves.len() < frame + AHEAD {
             let mut controls = [0.0; SOME * TOLD];
             let rows = controls.as_chunks_mut::<TOLD>().0.iter_mut();
             for (row, at) in rows.zip(self.asked..self.frames) {
@@ -411,6 +467,34 @@ impl Breath {
             self.moves.pop_front();
             self.first += 1;
         }
+    }
+
+    /// The burst whose foot is a frame, if one of a stop's is.
+    fn bursts(&self, foot: usize) -> Option<Burst> {
+        let long = self.said.iter().find_map(|place| {
+            let [before, after] = Burst::NEAR;
+            let near = (place.from - before..place.to + after).contains(&(foot as i32));
+            Burst::long(place.sign).filter(|_| near)
+        })?;
+        let noise = |frame: usize| self.moves[frame - self.first].noise;
+        let strong = |frame: usize| {
+            let power: f32 = noise(frame)[Burst::HIGH..].iter().map(|x| x * x).sum();
+            10.0 * libm::log10f(power / (NOISES - Burst::HIGH) as f32 + 1e-12)
+        };
+        let rise = |foot: usize| {
+            let tops = (foot + 1..=foot + Burst::FRAMES).map(|top| (top, strong(top)));
+            let (top, most) = tops.max_by(|a, b| a.1.total_cmp(&b.1))?;
+            Some((top, most - strong(foot)))
+        };
+        let ((top, rises), (_, next)) = (rise(foot)?, rise(foot + 1)?);
+        (rises >= Burst::LEAST && rises >= next).then(|| Burst {
+            foot,
+            top,
+            before: noise(foot),
+            after: noise(top),
+            rises,
+            long,
+        })
     }
 
     /// Takes the voice's next samples, and gives the breath's, [`Breath::LATE`] behind. `speech` is that of
@@ -452,18 +536,50 @@ impl Breath {
         }
         if self.airy > 0 {
             self.airy -= 1;
-            let noise = between(&a.noise, &b.noise, share);
-            let mut gains: [f32; GAINS] = from_fn(|k| self.bins[k].of(&noise) * self.bins[k].falls);
-            if out > 0.0 {
-                // The air goes through the mouth as it stands.
-                let open = self.open(&pose);
-                for (k, gain) in gains.iter_mut().enumerate() {
-                    let left = out * open[k] * bent[k];
-                    *gain = libm::sqrtf(*gain * *gain + left * left);
+            let frame = at as usize;
+            if self.burst.is_none() {
+                self.burst = self.bursts(frame + Burst::EARLY);
+                if self.burst.is_some() {
+                    self.air[1].silence();
                 }
             }
+            let now = between(&a.noise, &b.noise, share);
+            let gains = |noise: &[f32; NOISES]| {
+                let mut gains = from_fn(|k| self.bins[k].of(noise) * self.bins[k].falls);
+                if out > 0.0 {
+                    // The air goes through the mouth as it stands.
+                    let open = self.open(&pose);
+                    for (k, gain) in gains.iter_mut().enumerate() {
+                        let left = out * open[k] * bent[k];
+                        *gain = libm::sqrtf(*gain * *gain + left * left);
+                    }
+                }
+                gains
+            };
+            let old = self.burst.filter(|burst| frame >= burst.foot);
+            let old = gains(&old.map_or(now, |burst| burst.before));
+            let new = (self.burst).map(|burst| {
+                gains(if frame < burst.top {
+                    &burst.after
+                } else {
+                    &now
+                })
+            });
             let mut air: [f32; STEP] = from_fn(|_| self.chance.normal());
-            self.air.pass(&mut air, Some(&gains), sieve);
+            self.air[0].pass(&mut air, Some(&old), sieve);
+            if let (Some(burst), Some(new)) = (self.burst, new) {
+                let mut next: [f32; STEP] = from_fn(|_| self.chance.normal());
+                self.air[1].pass(&mut next, Some(&new), sieve);
+                let mut come = 0.0;
+                for (k, (air, next)) in air.iter_mut().zip(next).enumerate() {
+                    come = burst.come(t + (k as f32 - BEHIND) / SECOND);
+                    *air = *air * libm::sqrtf(1.0 - come * come) + next * come;
+                }
+                if come >= 1.0 {
+                    self.air.swap(0, 1);
+                    self.burst = None;
+                }
+            }
             sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
         }
     }
@@ -651,6 +767,39 @@ mod tests {
         let loud: Vec<f32> = (64..78).map(|frame| moved(frame, 0.0).voice[20]).collect();
         let dips = loud.windows(3).filter(|w| w[1] < w[0] && w[1] <= w[2]);
         assert_eq!(dips.count(), 2, "{loud:?}");
+    }
+
+    /// A stop's burst begins a frame before its top and is whole 7 ms later, with its closure quiet until then.
+    #[test]
+    fn a_burst_keeps_its_front() {
+        let speech = speech();
+        for top in 122..126 {
+            let mut breath = breath(&said());
+            let noise = |frame| [if frame < top { 1e-4 } else { 0.1 }; NOISES];
+            let moved = |frame| Move {
+                voice: [1.0; BANDS],
+                noise: noise(frame),
+            };
+            breath.moves = (0..breath.frames + AHEAD).map(moved).collect();
+            let sound = {
+                let (mut sieve, mut room) = (Sieve::new(), Room::new(&speech.moves));
+                let mut all = Vec::new();
+                for _ in 0..(0.7 * SECOND) as usize / STEP {
+                    let mut sound = [0.0; STEP];
+                    breath.pass(&mut sound, &mut sieve, (&speech, &mut room));
+                    all.extend(sound);
+                }
+                all.split_off(Breath::LATE)
+            };
+            let start = ((top - 1) as f32 / FRAMES * SECOND) as usize;
+            let loud = |from: usize, to: usize| {
+                let part = &sound[from..to];
+                10.0 * (part.iter().map(|x| x * x).sum::<f32>() / part.len() as f32).log10()
+            };
+            let whole = loud(start + 600, start + 1200);
+            assert!(loud(start - 300, start) < whole - 50.0, "{top}");
+            assert!(loud(start + 260, start + 420) > whole - 3.0, "{top}");
+        }
     }
 
     /// The network's answers come to the frames they were asked for, however they are asked.
