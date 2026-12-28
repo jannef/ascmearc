@@ -304,7 +304,8 @@ impl Breath {
             } else {
                 (long - 1).max(2 * long / 3 + 1)
             };
-            [(2 * long / 3).min(to - 1).max(0), to]
+            let third = 2 * long / 3;
+            [if third < to { third } else { (to - 2).max(0) }, to]
         } else {
             [long / 3, (long - long / 3).max(long / 3 + 1)]
         };
@@ -826,54 +827,142 @@ mod tests {
         assert!((still.usual - moved.usual).abs() < 0.1 * DB);
     }
 
-    /// Number by number the network is told what its lessons tell it. `beside.txt` was written by the lessons' own
-    /// program, of two made-up lines: one whose words are known, one whose are not.
+    /// A line of `beside.txt`, which the lessons' own program wrote: it says there what stands in it.
+    struct Line<'a> {
+        name: &'a str,
+        usual: f32,
+        units: Vec<Vec<&'a str>>,
+        said: Vec<Said>,
+        hertz: Vec<f32>,
+        frames: Vec<Vec<&'a str>>,
+        /// The usual loudness in dB if it swells, then that of each vowel.
+        swell: Vec<f32>,
+    }
+
+    impl Line<'_> {
+        fn all() -> Vec<Self> {
+            let number = |x: &&str| x.parse::<f32>().unwrap();
+            let one = |text: &'static str| {
+                let (head, rows) = text.split_once('\n').unwrap();
+                let (name, usual) = head.split_once(' ').unwrap();
+                let rows = rows.lines().map(|row| row.split(' ').collect());
+                let rows: Vec<Vec<&str>> = rows.collect();
+                let of = |kind: &str| -> Vec<Vec<&str>> {
+                    let own = rows.iter().filter(|row| row[0] == kind);
+                    own.map(|row| row[1..].to_vec()).collect()
+                };
+                let units = of("s");
+                let sound = |unit: &Vec<&str>| Said {
+                    sign: Sign::of(unit[0]).unwrap(),
+                    from: number(&unit[1]) / FRAMES,
+                    to: number(&unit[2]) / FRAMES,
+                    strong: unit[3] == "1",
+                    edges: (unit[4] != "-").then(|| [unit[4] == "1", unit[5] == "1"]),
+                };
+                let said = units.iter().filter(|unit| unit[0] != "SIL").map(sound);
+                Line {
+                    name,
+                    usual: number(&usual),
+                    said: said.collect(),
+                    hertz: of("p")[0].iter().map(number).collect(),
+                    frames: of("f"),
+                    swell: of("swell")[0].iter().map(number).collect(),
+                    units,
+                }
+            };
+            let text = include_str!("beside.txt");
+            text.split("line ").skip(1).map(one).collect()
+        }
+
+        /// Its breath in one colour, whose loudness in dB is `swell` of the frame.
+        fn breath(&self, swell: impl Fn(f32) -> f32) -> Breath {
+            let long = (self.hertz.len() as f32 / FRAMES * SECOND) as usize / HOP + 2;
+            let pose = |k: usize| Pose {
+                gain: swell((k * HOP) as f32 / SECOND * FRAMES),
+                ..poses()[0]
+            };
+            let poses = (0..long).map(pose).collect();
+            let ends = [0.0, self.said.last().unwrap().to];
+            Breath::new(&speech(), &self.said, ends, 1, (poses, &[])).unwrap()
+        }
+    }
+
+    /// Number by number the network is told what its lessons tell it: of a line whose words are known, one whose
+    /// are not, and one where some are.
     #[test]
     fn it_is_told_what_the_lessons_tell() {
-        let text = include_str!("beside.txt");
-        for text in text.split("line ").skip(1) {
-            let (head, rows) = text.split_once('\n').unwrap();
-            let usual: f32 = head.split(' ').nth(1).unwrap().parse().unwrap();
-            let rows: Vec<Vec<&str>> = rows.lines().map(|row| row.split(' ').collect()).collect();
-            let (units, frames): (Vec<_>, Vec<_>) = rows.iter().partition(|row| row[0] == "s");
-            let number = |x: &str| x.parse::<f32>().unwrap();
-            let one = |unit: &&Vec<&str>| Said {
-                sign: Sign::of(unit[1]).unwrap(),
-                from: number(unit[2]) / FRAMES,
-                to: number(unit[3]) / FRAMES,
-                strong: unit[4] == "1",
-                edges: (unit[5] != "-").then(|| [unit[5] == "1", unit[6] == "1"]),
-            };
-            let said: Vec<Said> = units.iter().filter(|u| u[1] != "SIL").map(one).collect();
-            let end = number(units.last().unwrap()[3]);
-            let long = (end / FRAMES * SECOND) as usize / HOP + 2;
-            let poses = vec![poses()[0]; long];
-            let last = said.last().unwrap().to;
-            let made = Breath::new(&speech(), &said, [0.0, last], 1, (poses, &[]));
-            let mut breath = made.unwrap();
-            // The vowels and the pitch that the lessons' program made up.
-            let sung = units.iter().enumerate();
-            let sung =
-                sung.filter(|(_, u)| Sign::of(u[1]).is_some_and(|s| s.is_vowel() || s.is_end()));
+        for line in Line::all() {
+            let mut breath = line.breath(|_| 0.0);
+            // The vowels and the pitch are those that the lessons' program made up.
+            let sung = |unit: &str| Sign::of(unit).is_some_and(|s| s.is_vowel() || s.is_end());
+            let sung = (line.units.iter().enumerate()).filter(|(_, unit)| sung(unit[0]));
             for ((k, _), under) in sung.zip(&mut breath.under) {
                 let shape = |b: usize| ((k * 7 + b * b) % 11) as f32 * 0.2 - b as f32 * 0.05;
                 under.shape = from_fn(shape);
             }
-            breath.usual = usual;
-            let hertz = |t: i32| {
-                150.0 + 40.0 * ((t % 120) as f32 / 60.0 - 1.0).abs() + (t % 7) as f32 * 1.5
-            };
-            breath.around = beside(&breath.said, breath.frames, hertz);
-            assert!(frames.len() > 40);
-            for row in frames {
-                let told = breath.told(row[1].parse().unwrap());
-                let sign: usize = row[2].parse().unwrap();
+            breath.usual = line.usual;
+            let hertz = |frame: i32| line.hertz.get(frame as usize).map_or(0.0, |x| *x);
+            breath.around = beside(&breath.said, line.hertz.len(), hertz);
+            assert!(line.frames.len() > line.units.len());
+            for row in &line.frames {
+                let told = breath.told(row[0].parse().unwrap());
+                let sign: usize = row[1].parse().unwrap();
                 assert!((0..SIGNS.len()).all(|k| told[k] == f32::from(u8::from(k == sign))));
-                let wanted = row[3..].iter().map(|x| number(x));
-                assert_eq!(row.len() - 3, TOLD - SIGNS.len() - DRAWN);
-                for (k, (x, wanted)) in told[SIGNS.len()..].iter().zip(wanted).enumerate() {
-                    assert!((x - wanted).abs() < 2e-3, "{head}, {row:?}: {k} is {x}");
+                assert_eq!(row.len() - 2, TOLD - SIGNS.len() - DRAWN);
+                for (k, wanted) in row[2..].iter().enumerate() {
+                    let (x, wanted) = (told[SIGNS.len() + k], wanted.parse::<f32>().unwrap());
+                    let name = line.name;
+                    assert!((x - wanted).abs() < 2e-3, "{name}, {row:?}: {k} is {x}");
                 }
+            }
+        }
+    }
+
+    /// The frames that say what a vowel is, of sounds of 1, 2, 3 frames and on, are its lessons'.
+    #[test]
+    fn a_vowel_is_looked_at_where_the_lessons_look() {
+        let text = include_str!("beside.txt").lines();
+        let rows: Vec<&str> = text.filter_map(|row| row.strip_prefix("looks ")).collect();
+        assert_eq!(rows.len(), 3);
+        for row in rows {
+            let row: Vec<&str> = row.split(' ').collect();
+            for (long, ends) in (1..).zip(row[2..].chunks(2)) {
+                let place = Place {
+                    sign: Sign::of(row[0]).unwrap(),
+                    from: 0,
+                    to: long,
+                    strong: false,
+                    edges: None,
+                };
+                let looks: Vec<f32> = Breath::looks(&place, row[1] == "1").collect();
+                for (look, wanted) in [looks[0], looks[looks.len() - 1]].iter().zip(ends) {
+                    let wanted: f32 = wanted.parse().unwrap();
+                    assert!((look * FRAMES - wanted).abs() < 1e-3, "{} {long}", row[0]);
+                }
+            }
+        }
+    }
+
+    /// A vowel that swells counts as loud as its lessons have it, and the singer's usual loudness is theirs.
+    #[test]
+    fn a_vowel_counts_as_in_the_lessons() {
+        for line in Line::all() {
+            let still = line.breath(|_| 0.0);
+            let breath = line.breath(|t| 4.0 * ((t % 100.0) / 50.0 - 1.0).abs());
+            let own = breath.under.iter().zip(&still.under);
+            let own = own.map(|(own, still)| loud(&own.shape) - loud(&still.shape));
+            let all: Vec<f32> = [breath.usual - still.usual]
+                .into_iter()
+                .chain(own)
+                .collect();
+            assert_eq!(all.len(), line.swell.len());
+            for (k, (x, wanted)) in all.iter().zip(&line.swell).enumerate() {
+                assert!(
+                    (x / DB - wanted).abs() < 0.12,
+                    "{}, {k}: {}, {wanted}",
+                    line.name,
+                    x / DB
+                );
             }
         }
     }
