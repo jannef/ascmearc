@@ -20,8 +20,8 @@ const LOOK: usize = 24;
 /// to -20 dBFS.
 const OVER: f64 = 20.0;
 const LEAST: f64 = 2e-4;
-/// Breaks in 100 s of sound that three real singers have, in 37 minutes.
-const REAL: f64 = 0.0;
+/// Breaks in 100 s of sound that three real singers have, in 34 minutes; one alone from none to 28.
+const REAL: f64 = 15.4;
 
 /// The seconds that sound, and the times of the breaks in them.
 fn breaks(sound: &[f64]) -> (f64, Vec<f64>) {
