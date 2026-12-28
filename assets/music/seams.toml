@@ -146,6 +146,13 @@ into = "rheingold_ring"
 enter = "1"
 
 [[seam]]
+from = "rheingold_ring"
+leave = "end"
+into = "rheingold_curse"
+enter = "1"
+# Nothing is tied: the cellos' slur runs on into the accent of bar 1.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"

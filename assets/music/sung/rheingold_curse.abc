@@ -1,0 +1,159 @@
+%abc-2.1
+% What is sung in rheingold_curse.abc (Das Rheingold, WWV 86A, scene 4), its bars and its clock: Alberich, and at the
+% end Loge and Wotan, from Alberich's "Bin ich nun frei?" to Wotan's "Goenn' ihm die geifernde Lust!".
+%
+% SOURCE: the full score that rheingold_curse.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
+%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("Maass",
+%   "Noth"), and as it divides them.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: nobody. No voice of rheingold_curse.abc has a sung line.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - at sounding pitch: Alberich and Wotan, bass-baritones, in the bass clef in the print; Loge, a tenor, in the tenor
+%     clef
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the
+%     firm start of the folds, and every such word has it. ˈ stands before the syllable a word is stressed on, ˌ before
+%     a compound's second; small words that lean on the next have none
+%   - a consonant between two sung vowels begins the second syllable
+%   - the arcs, the accents and the hairpins are the print's, and where it has none, none is written; its arcs over
+%     whole phrases are left out
+%   - every breath is a rest
+%
+% HOW THEY SING, and what they do, by the stage directions:
+%     2  Alberich: "(sich erhebend.)" (rising)
+%     4  Alberich: "(wuethend lachend:)" (laughing in rage)
+%    61  Alberich: "(lachend.)" (laughing); 62 "(Grimmig.)" (grimly)
+%    65  "(Er verschwindet schnell in der Kluft.)" (He is quickly gone into the cleft)
+%    72  "(Der dichte Nebelduft des Vordergrundes klaert sich allmaehlich auf.)" (The dense mist in the foreground
+%        slowly clears)
+%    90  Wotan: "(in den Anblick des Ringes an seiner Hand versunken.)" (lost in the sight of the ring on his hand)
+%
+% THE CLOCK is rheingold_curse.abc's.
+%
+% PROOFREADING: read twice from the scan by one reader, notes and words; every note has its syllable, by machine, and
+%   what sounds was set against the typed pages the same way.
+X:1
+T:Das Rheingold - Alberich's curse: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plate 20800 (BSB 2 Mus.pr. 2859-1), pages 237-244
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/8
+Q:1/4=56
+I:propagate-accidentals octave
+K:D
+V:Alberich name="Alberich"
+V:Loge name="Loge"
+V:Wotan name="Wotan"
+%
+[V:Alberich] % Alberich
+z8 | z2 (3:2:3G,G,G, E,2 z2 | z8 | z2 C3/C/ E,2 z2 | % bar 4
+w:  | Bin ich nun frei? |  | Wirk- lich frei? |
+w:  | ˈbɪn ʔɪç nun ˈfrae̯ |  | ˈvɪrk- lɪç ˈfrae̯ |
+z4 z2 A,2 | A,3A, A,2 A,3/A,/ | ^A,4 A,3z | B,6 B,2 | % bar 8
+w: So | grüss' euch denn mei- ner | Frei- heit | er- ster |
+w: zo | ˈɡrys ʔɔø̯ç dɛn ˈmae̯- nər | ˈfrae̯- hae̯t | ˈʔer- stər |
+F,4 z4 | z4 z2 F,F, | A,4 A,2 A,3/A,/ | =C6 zC | % bar 12
+w: Gruss! | Wie durch | Fluch er mir ge- | rieth, ver- |
+w: ˈɡrus | vi dʊrç | ˈflux ʔer mir ɡə- | ˈrit fɛr- |
+E4 E,2 E,=C, | G,4 z4 | E,3E, G,4 | ^A,4 C2 CB, | % bar 16
+w: flucht sei die- ser | Ring! | Gab sein Gold | mir Macht oh- ne |
+w: ˈfluxt zae̯ ˈdi- zər | ˈrɪŋ | ˈɡap zae̯n ˈɡɔlt | mir ˈmaxt ˈʔo- nə |
+^A,4 z2 E,2 | G,3G, B,3B, | D4 D,2 C,B,, | F,4 z2 =C2 | % bar 20
+w: Maass, nun | zeug' sein Zau- ber | Tod dem, der ihn | trägt! Kein |
+w: ˈmas nun | ˈtsɔø̯k zae̯n ˈtsao̯- bər | ˈtot dem der ʔin | ˈtrɛkt ˈkʰae̯n |
+=C3C A,4 | F,2 F,E, ^D,2 zE/E/ | E3E/E/ =C2 CC | A,3G, F,4 | % bar 24
+w: Fro- her soll | sei- ner sich freu'n; kei- nem | Glück- li- chen la- che sein | lich- ter Glanz! |
+w: ˈfro- ər zɔl | ˈzae̯- nər zɪç ˈfrɔø̯n ˈkʰae̯- nəm | ˈɡlʏk- lɪ- çən ˈla- xə zae̯n | ˈlɪç- tər ˈɡlants |
+z8 | z4 F,2 F,F, | F,2 zF, F,2 F,F, | ^G,4 G,G, G,G, | % bar 28
+w:  | Wer ihn be- | sitzt, den seh- re die | Sor- ge, und wer ihn |
+w:  | ver ʔin bə- | ˈzɪtst den ˈze- rə di | ˈzɔr- ɡə ʔʊnt ver ʔin |
+A,2 A,A, A,2 A,A, | B,4 z4 | z4 ^G,3G, | ^G,4 G,G, G,G, | % bar 32
+w: nicht hat, den na- ge der | Neid! | Je- der | gie- re nach sei- nem |
+w: ˈnɪçt hat den ˈna- ɡə der | ˈnae̯t | ˈje- dər | ˈɡi- rə nax ˈzae̯- nəm |
+A,2 zA, A,2 A,A, | A,3A,/A,/ B,3^G, | C2 zC/C/ D3D | _B,4 G,3E, | % bar 36
+w: Gut, doch kei- ner ge- | nies- se mit Nu- tzen | sein! Oh- ne Wu- cher | hüt' ihn sein |
+w: ˈɡut dɔx ˈkʰae̯- nər ɡə- | ˈni- sə mɪt ˈnʊ- tsən | zae̯n ˈʔo- nə ˈvu- xər | ˈhyt ʔin zae̯n |
+C,2 (3:2:3z_B,D =F3_D | _D4 _B,3G, | E,4 z2 =C,2 | _D,2- D,/D,/D, =F,2 F,z | % bar 40
+w: Herr; doch den Wür- ger | zieh' er ihm | zu! Dem | To- _ de ver- fal- len, |
+w: ˈhɛr dɔx den ˈvʏr- ɡər | ˈtsi ʔer ʔim | ˈtsu dem | ˈto- _ də fɛr- ˈfa- lən |
+_A,2- A,/A,/A, _D2 DD | D4 z2 zD, | _E,3E, G,4 | _B,3B, _E2 E3/D/ | % bar 44
+w: fess- _ le den Fei- gen die | Furcht: so | lang' er lebt, | sterb' er lech- zend da- |
+w: ˈfɛs- _ lə den ˈfae̯- ɡən di | ˈfʊrçt zo | ˈlaŋ ʔer ˈlept | ˈʃtɛrp ʔer ˈlɛç- tsənt da- |
+_D2 z_B, B,3B, | _D2 z_B,/B,/ D3B, | =F2 z2 z4 | [Q:1/4=116]z2 =F,F, _G,3G, | % bar 48
+w: hin, des Rin- ges | Herr als des Rin- ges | Knecht: | bis in mei- ner |
+w: ˈhɪn dɛs ˈrɪŋ- əs | ˈhɛr ʔals dɛs ˈrɪŋ- əs | ˈknɛçt | bɪs ʔɪn ˈmae̯- nər |
+_B,6 B,B, | C,3C, E,2 E,G, | [Q:1/4=56]G,4 ^A,,2 z2 | z8 | % bar 52
+w: Hand den ge- | raub- ten wie- der ich | hal- te! |  |
+w: ˈhant den ɡə- | ˈrao̯p- tən ˈvi- dər ʔɪç | ˈhal- tə |  |
+z8 | B,4 F,2 C,D, | ^E,3F, B,3z/B,/ | D3B, F,2 D,E, | % bar 56
+w:  | So seg- net in | höch- ster Noth der | Ni- be- lung sei- nen |
+w:  | zo ˈzeɡ- nət ʔɪn | ˈhøç- stər ˈnot der | ˈni- bə- lʊŋ ˈzae̯- nən |
+F,4 z4 | z8 | z4 z2 zF, | G,3/E,/ B,2 z4 | % bar 60
+w: Ring: |  | be- | halt' ihn nun, |
+w: ˈrɪŋ |  | bə- | ˈhalt ʔin nun |
+=C2 CG, E3z | z4 z2 G,G, | F3z D3D/C/ | [M:2/2][Q:"Sehr schnell." 1/4=192]B,2 z2 z4 | % bar 64
+w: hü- te ihn wohl! | Mei- nem | Fluch flie- hest du | nicht! |
+w: ˈhy- tə ʔin ˈvol | ˈmae̯- nəm | ˈflux ˈfli- əst du | ˈnɪçt |
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+[Q:"etwas langsamer." 1/4=120]z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 |] % bar 91
+[V:Loge] % Loge
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | [M:2/2]z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | F,3B, B,2 B,D | D3=F, F,4 | % bar 88
+w:  |  | Lausch- test du sei- nem | Lie- bes- gruss? |
+w:  |  | ˈlao̯ʃ- təst du ˈzae̯- nəm | ˈli- bəs- ˌɡrus |
+z8 | z8 | z8 |] % bar 91
+[V:Wotan] % Wotan
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | [M:2/2]z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | A,2 D,D, =F,2 E,D, | B,2 z2 z4 |] % bar 91
+w:  | Gönn' ihm die gei- fern- de | Lust! |
+w:  | ˈɡœn ʔim di ˈɡae̯- fərn- də | ˈlʊst |

@@ -96,6 +96,7 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | `rheingold_serpent` | Loge, Wotan, Alberich |
 | `rheingold_ransom` | Loge, Wotan, Alberich |
 | `rheingold_ring` | Alberich, Loge, Wotan |
+| `rheingold_curse` | Alberich, Loge, Wotan |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -539,6 +540,27 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 violins are written as two halves throughout.
 
 **Performance.** `rheingold_ring.toml`: the seats and levels of the scene before it; it loops whole. The seam into it is
+in `seams.toml`: nothing is held over it.
+
+## `rheingold_curse.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Alberich is free and lays his curse on the ring; he is
+gone, and the mist clears around Wotan; straight on from `rheingold_ring.abc`, to the double bar before "Mässig und sehr
+ruhig." 91 bars, 48 voices, four minutes. The orchestra alone; the three who sing are in `sung/rheingold_curse.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 237 to 244: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 251-258).
+
+**Ours:** the tempo values, the quicker bars where Alberich is alone (48 to 50), and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the ring's: the Nibelungs' beat, in 12/8 beside the others' 4/4, is written in triplets;
+`Vl1b`, `Vl1c`, `Vl2b` and `Vl2c` are the violins' later desks where they come in one after another, and the cellos are
+three thirds throughout.
+
+**Performance.** `rheingold_curse.toml`: the seats and levels of the scene before it; it loops whole. The seam into it is
 in `seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
