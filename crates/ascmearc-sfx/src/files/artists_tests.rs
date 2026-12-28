@@ -52,7 +52,7 @@ fn the_shipped_artists_fit_their_networks() {
     let cast = sounds.cast(&files, 1).expect("they fit");
     assert_eq!(
         (cast.artists().len(), cast.artists()["woglinde"].len()),
-        (26, 2)
+        (27, 2)
     );
     for (strings, players) in [
         ("violins", 11),
@@ -76,20 +76,23 @@ fn the_shipped_artists_fit_their_networks() {
     }
     assert_eq!(cast.artists()["piccolos"].len(), 2);
     assert_eq!(cast.artists()["cors_anglais"].len(), 1);
+    assert_eq!(cast.artists()["bass_clarinets"].len(), 1);
     // A file that two lessons name is read once.
     let [violas, cellos] = ["violas", "cellos"].map(|id| &cast.artists()[id][0].voice);
     assert!(std::sync::Arc::ptr_eq(violas, cellos));
     let [flutes, piccolos] = ["flutes", "piccolos"].map(|id| &cast.artists()[id][0].voice);
     assert!(std::sync::Arc::ptr_eq(flutes, piccolos));
     assert_eq!((cast.draws, cast.section.players), (4, 3));
-    // Every file is needed, and no more than 20 MB are.
+    // Every file is needed.
     for k in 0..networks.len() {
         let mut fewer = networks.clone();
         let (name, _) = fewer.remove(k);
         let refused = artists(&shipped_files("data/sounds"), &fewer).expect_err("refused");
         assert_eq!(refused.message, format!("there is no {name}"));
     }
-    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 20_000_000);
+    // They lie in the program, so all who download it download them: a new one is worth its bytes, or
+    // shares a relative's file (`voice`). Then the limit goes up with it, on purpose.
+    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 21_000_000);
 }
 
 #[test]
@@ -172,4 +175,39 @@ fn what_does_not_fit_is_refused() {
         .find(|(name, _)| name == "singers_mouth.net");
     mouth.expect("a mouth").1[1000] ^= 1;
     assert_eq!(refused(&files, &hurt).0, "singers_mouth.net");
+}
+
+/// A patch that plays by a network in one piece does so in all: a voice that forgets its `network`
+/// would play by the patch, and nothing else would say so.
+#[test]
+fn no_voice_forgets_its_network() {
+    let mut voices = Vec::new();
+    for ((_, path), text) in ["music", "music/sung"]
+        .iter()
+        .flat_map(|d| shipped_files(d))
+    {
+        if path.ends_with(".toml") {
+            let piece: toml::Table = text.parse().expect("toml");
+            let play = piece.get("play").and_then(|play| play.get("voice"));
+            for voice in play
+                .and_then(|voices| voices.as_array())
+                .into_iter()
+                .flatten()
+            {
+                let word = |key| voice.get(key).and_then(|v| v.as_str()).map(String::from);
+                voices.push((word("patch"), word("network"), format!("{path}: {voice}")));
+            }
+        }
+    }
+    let networked: std::collections::BTreeSet<_> = (voices.iter())
+        .filter_map(|(patch, network, _)| network.as_ref().and(patch.as_ref()))
+        .collect();
+    assert!(networked.len() > 15);
+    for (patch, network, voice) in &voices {
+        let forgot = network.is_none() && patch.as_ref().is_some_and(|p| networked.contains(p));
+        assert!(
+            !forgot,
+            "no `network`, which this patch has elsewhere: {voice}"
+        );
+    }
 }
