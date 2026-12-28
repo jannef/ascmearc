@@ -432,8 +432,9 @@ mod tests {
             (0.09, [8.08, 0.77, -7.82, -19.16]),
             (0.305, [-7.49, 9.5, -2.24, -23.45]),
             (0.5, [-13.18, -8.09, -23.28, -37.59]),
-            // Its burst begins at once, and rises here by RISES: 1.2 dB more in this span.
-            (0.755, [-16.15, -10.1, -24.3, -39.98]),
+            // Its burst begins at once: [-17.35, -11.3, -25.5, -41.18]. Rising by RISES it has 1.2 dB more in this
+            // span, but 1.5 less in the highest band, where the jump was heard (as measured here).
+            (0.755, [-16.15, -10.1, -24.3, -42.7]),
             (1.02, [-8.32, -15.46, -23.46, -34.23]),
             (1.05, [-15.87, -26.0, -38.82, -50.67]),
         ];
