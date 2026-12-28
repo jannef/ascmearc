@@ -101,7 +101,7 @@ impl Sign {
     }
 
     /// Which of [`SIGNS`] the networks are told.
-    fn told(self) -> usize {
+    pub(crate) fn told(self) -> usize {
         match self.0.checked_sub(ROLLED) {
             Some(at) if usize::from(at) < ROLLS.len() => BACK,
             Some(_) => usize::from(CONSONANTS),

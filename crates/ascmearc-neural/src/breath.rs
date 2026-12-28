@@ -34,15 +34,18 @@ const BEHIND: f32 = (Filter::LATE + STEP - Filter::MIDDLE) as f32;
 /// Frames that the mouth's network takes at a time.
 const SOME: usize = 16;
 /// Frames before the first sound and after the last in which the mouth is as the network has it. Before them it
-/// is shut; after them it closes, as fast as the air that leaves falls ([`LEAVES`]), for as long as the network
-/// is told of silence ([`QUIET`]).
+/// is shut; after them it closes, as fast as the air that leaves falls ([`LEAVES`]), until it is [`SHUT`].
 const OPEN: [f32; 2] = [10.0, 30.0];
 /// Frames to either side over which the network's say goes and comes at an r, in which it has none ([`Roll`]).
 const CROSS: i32 = 4;
 /// Frames of the network's answers that are there from the one that sounds on: as many as show a [`Burst`].
 const AHEAD: usize = Burst::EARLY + Burst::FRAMES + 2;
-/// Frames of silence that the network is told of before the first sound and after the last.
-const QUIET: [i32; 2] = [40, 60];
+/// Frames after the last sound from which on nothing is left of it.
+const SHUT: i32 = 60;
+/// Frames of silence that the network is told of before the first sound and after the last. It hears what comes:
+/// a silence that ends within its reach while the mouth still closes is one before a phrase, in which people
+/// draw breath, and so would it.
+const QUIET: [i32; 2] = [40, 200];
 /// The highest band of a noise, in Hz, and the dB by which it falls over that with each: trained men's, sung.
 const FALLS: [f32; 2] = [16_000.0, 0.0037];
 
@@ -437,10 +440,7 @@ impl Breath {
         let ([from, .., to] | [from @ to]) = &self.said[..] else {
             return Move::NONE;
         };
-        let past = [
-            (from.from - frame) as f32 > OPEN[0],
-            frame - to.to >= QUIET[1],
-        ];
+        let past = [(from.from - frame) as f32 > OPEN[0], frame - to.to >= SHUT];
         if past != [false; 2] {
             return Move {
                 voice: [exp(-9.0); BANDS],
@@ -967,6 +967,36 @@ mod tests {
         }
     }
 
+    /// As long as anything of a breath sounds after its last sound, the network hears nothing ahead but one long
+    /// silence: noughts, which stand for no sound at all, it takes for a next phrase, and draws breath for it.
+    #[test]
+    fn after_the_last_sound_it_hears_silence() {
+        let sizes = Sizes {
+            inputs: TOLD,
+            nodes: 2,
+            layers: 5, // as the singers' own
+            outputs: ANSWERS,
+        };
+        let hears = Network::new(sizes, &made_up(sizes.weights(), 2)).unwrap();
+        let hears = hears.ahead() as i32;
+        assert!(hears > 60);
+        let last = said()[0];
+        let breath = Breath::new(&speech(), &[last], [0.1, last.to], 1, (poses(), &[])).unwrap();
+        let end = breath.said[0].to;
+        let until = end + SHUT + hears;
+        assert!(until < breath.frames as i32, "too short a breath to tell");
+        let place = |frame: i32| breath.told(frame)[SIGNS.len() + 1];
+        for frame in end..until {
+            let told = breath.told(frame);
+            assert!(told[Sign::SILENCE.told()] == 1.0, "{} after", frame - end);
+            assert!(frame == end || place(frame) > place(frame - 1));
+        }
+        assert_eq!(
+            breath.moved(end + SHUT, &[0.0; ANSWERS]).noise,
+            [0.0; NOISES]
+        );
+    }
+
     /// Each sound has its own chance from its first frame to its last, the same each time, and with none of it
     /// the network is told noughts.
     #[test]
@@ -1107,6 +1137,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0xc2f7_2ed1_131d_7548, "{hash:#x}");
+        assert_eq!(hash, 0x86eb_bc98_0f69_86a6, "{hash:#x}");
     }
 }
