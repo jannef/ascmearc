@@ -14,8 +14,8 @@
 % BOUNDS: straight on from rheingold_mime.abc, from the double bar on page 180, "Immer schneller.", to the double bar
 %   that ends page 186, before Alberich turns to Wotan and Loge.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the two steps of the
-%   "stringendo." (28 and 30), and the loop: the turn from 99 back to 1, with two seconds of rest
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, and the loop: the turn from 99 back to 1, with two seconds of rest
 %   (rheingold_hoard.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
@@ -101,7 +101,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/8
-Q:"Immer schneller" 3/8=120
+Q:"Immer schneller" 3/8=100
 I:propagate-accidentals octave
 K:Db
 V:Pic name="Piccolo"
@@ -159,30 +159,30 @@ V:Alberich name="Alberich"
 [V:Pic] % Piccolo
 z6 | z6 | z6 | z6 | % bar 4
 z6 | % bar 5
-[Q:"Schneller im Zeitmaass" 3/8=126]z6 | z6 | z6 | % bar 8
+[Q:"Schneller im Zeitmaass" 3/8=90]z6 | z6 | z6 | % bar 8
 z6 | z6 | z6 | z6 | % bar 12
-z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | [Q:3/8=99]z6 | z6 | % bar 16
 z6 | z6 | z6 | z6 | % bar 20
 z6 | z6 | z6 | z6 | % bar 24
 z6 | z6 | z6 | % bar 27
-[Q:3/8=132]z6 | % bar 28
+z6 | % bar 28
 z6 | % bar 29
-[Q:3/8=138](!mf!!crescendo(!=a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4 a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4^g'/4a'/4) | % bar 30
+(!mf!!crescendo(!=a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4 a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4a'/4b'/4^g'/4a'/4) | % bar 30
 (c''/4d''/4c''/4d''/4c''/4d''/4c''/4d''/4c''/4d''/4=b'/4c''/4) (d''/4e''/4d''/4e''/4d''/4e''/4d''/4e''/4d''/4e''/4c''/4d''/4!crescendo)!) | % bar 31
-[Q:"a tempo" 3/8=126]!f!=g''zz z2z | % bar 32
+[Q:"a tempo" 3/8=95]!f!=g''zz z2z | % bar 32
 z6 | z6 | z6 | z6 | % bar 36
 z6 | z6 | z6 | z6 | % bar 40
 z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | z6 | z6 | z6 | % bar 56
-z6 | z6 | z6 | z6 | % bar 60
+[Q:3/8=85]z6 | z6 | z6 | z6 | % bar 60
 z6 | z6 | z6 | z6 | % bar 64
-z6 | z6 | z6 | % bar 67
-[M:3/4][Q:"Etwas langsamer" 1/4=66]z6 | % bar 68
+z6 | [Q:3/8=30]z6 | z6 | % bar 67
+[M:3/4][Q:"Etwas langsamer" 1/4=60]z6 | % bar 68
 z6 | z6 | z6 | z6 | % bar 72
 z6 | z6 | z6 | % bar 75
-[M:6/8][Q:"Wieder schnell" 3/8=126]z6 | % bar 76
+[M:6/8][Q:"Wieder schnell" 3/8=99]z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
@@ -1780,26 +1780,26 @@ z6 | z6 | z6 | z6 | % bar 92
 F,,,zz z2z | F,,,zz z2z | F,,,zz z2z |] % bar 99
 [V:Mime] % Mime
 z6 | z6 | z6 | z6 | % bar 4
-z6 | [Q:"Schneller im Zeitmaass" 3/8=126]z2z =EEE | F2z E3/E/E | G2z z2z | % bar 8
+z6 | [Q:"Schneller im Zeitmaass" 3/8=90]z2z =EEE | F2z E3/E/E | G2z z2z | % bar 8
 w:  | Nehmt euch in | Acht; Al- be- rich | naht. |
 w:  | ˈnemt ʔɔø̯ç ʔɪn | ˈʔaxt ˈʔal- bə- rɪç | ˈnat |
 z6 | z6 | z6 | z6 | % bar 12
-z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | [Q:3/8=99]z6 | z6 | % bar 16
 z6 | z6 | z6 | z6 | % bar 20
 z6 | z6 | z6 | z6 | % bar 24
-z6 | z6 | z6 | [Q:3/8=132]z6 | % bar 28
-z6 | [Q:3/8=138]z6 | z6 | [Q:"a tempo" 3/8=126]z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | [Q:"a tempo" 3/8=95]z6 | % bar 32
 z6 | z6 | z6 | z6 | % bar 36
 z6 | z6 | z6 | z6 | % bar 40
 z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | z6 | z6 | z6 | % bar 56
-z6 | z6 | z6 | z6 | % bar 60
+[Q:3/8=85]z6 | z6 | z6 | z6 | % bar 60
 z6 | z6 | z6 | z6 | % bar 64
-z6 | z6 | z6 | [M:3/4][Q:"Etwas langsamer" 1/4=66]z6 | % bar 68
+z6 | [Q:3/8=30]z6 | z6 | [M:3/4][Q:"Etwas langsamer" 1/4=60]z6 | % bar 68
 z6 | z6 | z6 | z6 | % bar 72
-z6 | z6 | z6 | [M:6/8][Q:"Wieder schnell" 3/8=126]z6 | % bar 76
+z6 | z6 | z6 | [M:6/8][Q:"Wieder schnell" 3/8=99]z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
