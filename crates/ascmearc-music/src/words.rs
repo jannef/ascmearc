@@ -1,7 +1,9 @@
 //! Words, written in the phonetic alphabet: the table of its signs, the reader of a syllable, and
 //! where each sound begins and ends.
 //!
-//! **The vowel is on the beat.** A syllable's vowel begins where its note does. The consonants
+//! **The vowel is on the beat.** A syllable's vowel begins where its note does, but where the notes are too
+//! short for their consonants ([`Quick`]): there the vowels move, and all that is written of their notes
+//! with them; no other voice does. The consonants
 //! before it, and those that end the syllable before, take their time from the note before: at most
 //! [`Alphabet::share`] of it, and when they need more all are shortened alike, so none is lost. The
 //! consonants that begin a breath begin before the beat, in the rest; with no rest there they push
@@ -27,6 +29,7 @@ use ascmearc_synth::sound::{FORMANTS, Formants, Part, Singer, Vowel, VowelRow};
 use crate::Error;
 use crate::packed::{ONE, Ramp, RampParam};
 use crate::playback::Refusal;
+use crate::quick::Quick;
 
 /// Whose mouth, at size 1, the table's consonants are written for.
 const REFERENCE: Part = Part::Alto;
@@ -36,6 +39,8 @@ const REFERENCE: Part = Part::Alto;
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Alphabet {
+    /// The least time from vowel to vowel.
+    pub quick: Quick,
     /// The most of a note the consonants after it may take.
     pub share: f64,
     /// Where they need more, all but the stops shrink to this share of their length first.
@@ -297,7 +302,12 @@ impl Alphabet {
         let share = 0.0..=1.0;
         // A consonant is packed as at most twice its own length.
         let times = 0.5..=2.0;
+        let [one, two, more] = self.quick.least;
         for (name, x, range) in [
+            ("quick.least", one, &share),
+            ("quick.least", two, &share),
+            ("quick.least", more, &share),
+            ("quick.late", self.quick.late, &share),
             ("share", self.share, &share),
             ("least", self.least, &share),
             ("glide", self.glide, &share),
@@ -521,6 +531,7 @@ impl<'a> Layer<'a> {
             })?;
             read.push((self.ticks(word.at)?, syllable));
         }
+        self.hurry(&mut read, end)?;
         let start = read[0].1.signs[read[0].1.vowel];
         let mut vowel = self.phone(singer, start)?;
         self.record(
@@ -652,6 +663,76 @@ impl<'a> Layer<'a> {
                 vowel = phone;
             }
         }
+        Ok(())
+    }
+
+    /// Moves the vowels of `read`, a breath that ends at `end`, to where they are sung ([`Quick`]), and with
+    /// them all that is written of its notes.
+    fn hurry(&mut self, read: &mut [(u64, Syllable)], end: u64) -> Result<(), Error> {
+        let Some(&(first, _)) = read.first() else {
+            return Ok(());
+        };
+        // The breath of a stop is the stop's own.
+        let consonant =
+            |s: &&usize| self.ipa.sign[**s].vowel.is_none() && self.ipa.sign[**s].ipa != "ʰ";
+        let count = |signs: &[usize]| signs.iter().filter(consonant).count();
+        let between = read.windows(2).map(|pair| {
+            let [(_, one), (_, next)] = pair else {
+                return 0;
+            };
+            count(&one.signs[one.vowel..]) + count(&next.signs[..next.vowel])
+        });
+        let between: Vec<usize> = between.collect();
+        let beats = read.iter().map(|(at, _)| self.seconds(first, *at));
+        let beats = beats.collect::<Result<Vec<f64>, Error>>()?;
+        let sung = self
+            .ipa
+            .quick
+            .sung(&beats, &between, self.seconds(first, end)?);
+        if sung == beats {
+            return Ok(());
+        }
+        let mut turns = vec![(first, first)];
+        for ((at, _), (sung, beat)) in read.iter_mut().zip(sung.iter().zip(&beats)).skip(1) {
+            let by = self.length((sung - beat).abs(), *at);
+            let to = if sung < beat { *at - by } else { *at + by };
+            turns.push((*at, to));
+            *at = to;
+        }
+        turns.push((end, end));
+        // What stands between two vowels keeps its share of the time between them.
+        let moved = |at: Time| {
+            let at = self.ticks(at)?;
+            let next = turns.partition_point(|(from, _)| *from <= at);
+            let (Some((from, to)), Some((from_next, to_next))) =
+                (next.checked_sub(1).map(|k| turns[k]), turns.get(next))
+            else {
+                return self.time(at);
+            };
+            let share =
+                u128::from(at - from) * u128::from(to_next - to) / u128::from(from_next - from);
+            self.time(to + share as u64)
+        };
+        let score = &self.out.score;
+        let mut ramps = score.ramps_of(self.note).to_vec();
+        for ramp in &mut ramps {
+            (ramp.from, ramp.to) = (moved(ramp.from)?, moved(ramp.to)?);
+        }
+        let mut marks = score.marks_of(self.note).to_vec();
+        for mark in &mut marks {
+            mark.at = moved(mark.at)?;
+        }
+        let mut words = score.words_of(self.note).to_vec();
+        for word in &mut words {
+            word.at = moved(word.at)?;
+        }
+        let score = &mut self.out.score;
+        let from = score.note_ramps.partition_point(|r| r.note < self.note);
+        score.note_ramps[from..][..ramps.len()].copy_from_slice(&ramps);
+        let from = score.marks.partition_point(|m| m.note < self.note);
+        score.marks[from..][..marks.len()].copy_from_slice(&marks);
+        let from = score.words.partition_point(|w| w.note < self.note);
+        score.words[from..][..words.len()].clone_from_slice(&words);
         Ok(())
     }
 

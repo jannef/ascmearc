@@ -1,15 +1,18 @@
 //! Words read and laid out in time.
 
+use ascmearc_score::score::NoteParam;
+use ascmearc_score::time::Time;
 use ascmearc_synth::Phone;
 use ascmearc_synth::sound::{Part, Singer, Vowel, VowelRow, Wave};
 
 use crate::packed::{ONE, PackedPiece, PlaybackLimits, RampParam, pack_sung};
 use crate::playback::Refusal;
+use crate::quick::Quick;
 use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::Quality;
 use crate::tones::Tones;
-use crate::words::{Alphabet, Mix, Sign};
+use crate::words::{Alphabet, Language, Mix, Mouth, Sign, lay};
 
 /// The vowels "a", "e", "ə", and the end of a diphthong "e̯" (0.1 s); the consonants "m" (0.08 s), "l"
 /// and "l̥" (0.04 s), "t", "d", and "ʔ" (0.06 s), and "r" (0.04 s, rolled 0.1).
@@ -43,6 +46,7 @@ fn alphabet() -> Alphabet {
     Alphabet {
         beside: 0.0,
         language: [("one".into(), Default::default())].into(),
+        quick: Quick::default(),
         share: 0.5,
         least: 0.8,
         glide: 0.06,
@@ -254,6 +258,43 @@ fn a_diphthong_ends_before_the_next_syllable() {
 fn consonants_shrink_in_a_fast_phrase_and_none_is_lost() {
     let expected = [(V, 0, 0), (C, 63, 104), (V, 63, 125), (C, 104, 125)];
     assert_eq!(sounds("C/8D/8 z7/4 z2|\nw: a mla"), expected);
+}
+
+/// Vowels that are too near move, the one between them first, and its pitch and its stress move with it: the
+/// networks are told of a note there.
+#[test]
+fn a_quick_syllable_takes_its_time_from_the_note_before() {
+    let mut ipa = alphabet();
+    ipa.quick = Quick {
+        least: [0.12, 0.16, 0.22],
+        late: 0.13,
+    };
+    let laid = |body: &str| {
+        let abc = format!("X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n{body}\n");
+        let score = score(&abc, "[[voice]]\nid = \"1\"\nwords = true\n");
+        lay(&score, &[Mouth::Network], &ipa, &Language::default()).expect("it is laid")
+    };
+    let ms = |at: Time| (4000.0 * at.num() as f64 / at.den() as f64).round() as i64;
+    // 1 s, 0.1 s with three consonants after it, and a long one.
+    let sung = laid("CD/10E29/10|\nw: a ˈtam ˈlta").score;
+    let steps = sung
+        .note_ramps
+        .iter()
+        .filter(|r| r.param == NoteParam::Pitch);
+    assert_eq!(
+        steps.map(|r| ms(r.from)).collect::<Vec<_>>(),
+        [0, 880, 1100]
+    );
+    assert_eq!(
+        sung.words.iter().map(|w| ms(w.at)).collect::<Vec<_>>(),
+        [0, 880, 1100]
+    );
+    // With no time before it, the next is late.
+    let sung = laid("C/10D/10E19/5|\nw: a ˈtam ˈlta").score;
+    assert_eq!(
+        sung.words.iter().map(|w| ms(w.at)).collect::<Vec<_>>(),
+        [0, 120, 330]
+    );
 }
 
 /// However long the rest after it, a short last vowel keeps its share.

@@ -156,6 +156,7 @@ mod pace;
 pub mod packed;
 mod passages;
 pub mod playback;
+pub mod quick;
 mod reading;
 mod render;
 mod resample;
