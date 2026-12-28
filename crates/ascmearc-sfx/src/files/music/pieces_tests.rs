@@ -56,6 +56,8 @@ const FREIA: &str = include_str!("../../../../../assets/music/rheingold_freia.ab
 const FREIA_FILE: &str = include_str!("../../../../../assets/music/rheingold_freia.toml");
 const MEASURE: &str = include_str!("../../../../../assets/music/rheingold_measure.abc");
 const MEASURE_FILE: &str = include_str!("../../../../../assets/music/rheingold_measure.toml");
+const ERDA: &str = include_str!("../../../../../assets/music/rheingold_erda.abc");
+const ERDA_FILE: &str = include_str!("../../../../../assets/music/rheingold_erda.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1562,4 +1564,36 @@ fn the_giants_measure_the_hoard() {
         line("CB1", 189..193),
         [29, 32, 36, 41, 44, 48, 53, 48, 44, 41, 36]
     );
+}
+
+#[test]
+fn erda_warns_wotan() {
+    let s = game_piece(ERDA, ERDA_FILE);
+    // 73 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(74));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // Erda's motif: the Rhine's, in C sharp minor, in the bassoons, and the tubas after it.
+    assert_eq!(line("Fag1", 3..5), [49, 51, 52, 54, 56, 61, 64]);
+    assert_eq!(line("TTb1", 3..5), [49, 51, 52, 54, 56, 61, 64]);
+    // The gods' end: the same turned over, down through the violins to D.
+    assert_eq!(
+        line("Vl1", 47..50),
+        [81, 80, 78, 76, 74, 69, 66, 64, 63, 66, 69]
+    );
+    // The tubas' chord of G sharp comes to rest on A.
+    assert_eq!(line("TTb1", 55..57), [54, 52]);
+    assert_eq!(line("BTb1", 55..57), [48, 49]);
+    assert_eq!(line("CBT", 55..57), [32, 33]);
+    // The seam into the giants' quarrel: two clarinets alone, on a held third.
+    assert_eq!(line("Cl1", 73..74), [58, 63, 66]);
+    assert_eq!(line("Cl2", 73..74), [54, 58, 63]);
 }

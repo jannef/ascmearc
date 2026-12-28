@@ -1,0 +1,179 @@
+%abc-2.1
+% What is sung in rheingold_erda.abc (Das Rheingold, WWV 86A, scene 4), its bars and its clock: Erda, Fricka, Froh and
+% Wotan, from Erda's "Weiche, Wotan, weiche!" to Froh's "achte ihr Wort!".
+%
+% SOURCE: the full score that rheingold_erda.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
+%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("weih't", "Muth"), and
+%   as it divides them.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: nobody. No voice of rheingold_erda.abc has a sung line.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - at sounding pitch: Erda, a contralto, and Fricka, a mezzo-soprano, in the treble clef in the print; Froh, a tenor,
+%     in the tenor clef; Wotan, a bass, in the bass clef
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the
+%     firm start of the folds, and every such word has it. ˈ stands before the syllable a word is stressed on, ˌ before
+%     a compound's second; small words that lean on the next have none
+%   - a consonant between two sung vowels begins the second syllable
+%   - the arcs, the accents and the hairpins are the print's, and where it has none, none is written; its arcs over
+%     whole phrases are left out
+%   - every breath is a rest
+%
+% HOW THEY SING, and what they do, by the stage directions:
+%     1  "(Aus der Felskluft zur Seite bricht ein blaeulicher Schein hervor: in ihm wird ploetzlich Erda sichtbar, die
+%        bis zu halber Leibeshoehe aus der Tiefe aufsteiget.)" (out of the cleft in the rock at the side a bluish light
+%        breaks: in it Erda is suddenly seen, who rises from the depth to half her height)
+%     6  "(die Hand mahnend gegen Wotan austreckend.)" (stretching out her hand to Wotan in warning)
+%    56  "(Erda versinkt langsam bis an die Brust, waehrend der blaeuliche Schein zu dunklen beginnt.)" (Erda sinks
+%        slowly to the breast, while the bluish light begins to darken)
+%    62  "(Erda im Versinken:)" (Erda, sinking); 67 "(Sie verschwindet gaenzlich.)" (she disappears altogether)
+%    67  "(Wotan will der Verschwindenden in die Kluft nach, um sie zu halten, Froh und Fricka werfen sich ihm
+%        entgegen, und halten ihn zurueck.)" (Wotan will go into the cleft after her, to hold her; Froh and Fricka
+%        throw themselves in his way, and hold him back)
+%
+% THE CLOCK is rheingold_erda.abc's.
+%
+% PROOFREADING: read twice from the scan by one reader, notes and words; every note has its syllable, by machine, and
+%   what sounds was set against the typed pages the same way.
+X:1
+T:Das Rheingold - Erda warns Wotan: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plate 20800 (BSB 2 Mus.pr. 2859-1), pages 263-269
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/8
+Q:"Langsam." 1/4=54
+I:propagate-accidentals octave
+K:E
+V:Erda name="Erda"
+V:Fricka name="Fricka"
+V:Froh name="Froh"
+V:Wotan name="Wotan"
+%
+[V:Erda] % Erda
+z8 | z8 | z8 | z8 | % bar 4
+z8 | G3E E2 C2 | c4 Cz z2 | c3c A3F | % bar 8
+w:  | Wei- che, Wo- tan, | wei- che! | Flieh' des Rin- ges |
+w:  | ˈvae̯- çə ˈvo- tan | ˈvae̯- çə | ˈfli dɛs ˈrɪ- ŋəs |
+^B4 z4 | A3/A/ A2 c2 c3/c/ | c4 C3z | =D4 F2 A3/A/ | % bar 12
+w: Fluch! | Ret- tungs- los dunk- lem Ver- | der- ben | weih't dich sein Ge- |
+w: ˈflux | ˈrɛ- tʊŋs- los ˈdʊŋ- kləm fɛr- | ˈdɛr- bən | ˈvae̯t dɪç zae̯n ɡə- |
+G4 z4 | z8 | z8 | z4 G2 GG | % bar 16
+w: winn. |  |  | Wie al- les |
+w: ˈvɪn |  |  | vi ˈʔa- ləs |
+c4 z4 | z2 G4 C2 | [Q:1/4=54]z4 G2 G3/G/ | c3z G2 G3/G/ | % bar 20
+w: war,— | weiss ich; | wie al- les | wird, wie al- les |
+w: ˈvar | ˈvae̯s ʔɪç | vi ˈʔa- ləs | ˈvɪrt vi ˈʔa- ləs |
+[Q:1/4=54]A4 F2 z2 | z2 =d4 F2 | [Q:1/4=54]A4 z2 A2 | G3G c4 | % bar 24
+w: sein wird,— | seh' ich | auch: der | ew'- gen Welt |
+w: ˈzae̯n vɪrt | ˈze ʔɪç | ˈʔao̯x der | ˈʔe- vɡən ˈvɛlt |
+c4 A2 E2 | G2 C3/z/ C2 E3/F/ | [Q:"tempo." 1/4=54]G6 z2 | B3B e2 Bz | % bar 28
+w: Ur- wa- la, | Er- da, mahnt dei- nen | Muth. | Drei der Töch- ter, |
+w: ˈʔur- ˌva- la | ˈʔer- da ˈmant ˈdae̯- nən | ˈmut | ˈdrae̯ der ˈtʰœç- tər |
+G3B B2 EE | E3G G4 | z4 G3G | c4 G2 z2 | % bar 32
+w: ur- er- schaff'- ne, ge- | bar mein Schoos: | was ich | se- he, |
+w: ˈʔur- ʔɛr- ˌʃaf- nə ɡə- | ˈbar mae̯n ˈʃos | vas ʔɪç | ˈze- ə |
+A2 AA =d2 dd | e4 A2 z2 | z8 | z2 zA A2 AA | % bar 36
+w: sa- gen dir nächt- lich die | Nor- nen. |  | Doch höch- ste Ge- |
+w: ˈza- ɡən ˈdir ˈnɛçt- lɪç di | ˈnɔr- nən |  | dɔx ˈhøç- stə ɡə- |
+A4 A3A | c4 c2 cc | G4 z4 | !accent!A4 G2 z2 | % bar 40
+w: fahr führt mich | heut' selbst zu dir | her. | Hö- re! |
+w: ˈfar ˈfyrt mɪç | ˈhɔø̯t ˈzɛlpst tsu dir | ˈher | ˈhø- rə |
+!accent!c4 G2 z2 | !accent!e6 E2 | z8 | G2 GG e4 | % bar 44
+w: Hö- re! | Hö- re! |  | Al- les, was ist, |
+w: ˈhø- rə | ˈhø- rə |  | ˈʔa- ləs vas ˈʔɪst |
+[Q:"tempo." 1/4=54]c4 C2 z2 | z4 z2 A2 | A6 A2 | A4 A2 AA | % bar 48
+w: en- det! | Ein | düst'- rer | Tag däm- mert den |
+w: ˈʔɛn- dət | ʔae̯n | ˈdyst- rər | ˈtʰak ˈdɛ- mərt den |
+A4 ^B,2 z2 | z4 z2 c2 | A4 A2 z2 | A4 A2 zA | % bar 52
+w: Gött- ern: | dir | rath' ich, | mei- de den |
+w: ˈɡœ- tərn | dir | ˈrat ʔɪç | ˈmae̯- də den |
+e4 z4 | z8 | z8 | z8 | % bar 56
+w: Ring! |  |  |  |
+w: ˈrɪŋ |  |  |  |
+z8 | z8 | z8 | z8 | % bar 60
+z4 z2 G2 | (c4- c)G G2 | z2 G2 G3G | E4 z4 | % bar 64
+w: Ich | warn- _ te dich; | du weisst ge- | nug: |
+w: ʔɪç | ˈvarn- _ tə ˈdɪç | du ˈvae̯st ɡə- | ˈnuk |
+C3C E3E | A4 z4 | z8 | z8 | % bar 68
+w: Sinn' in Sorg' und | Furcht! |  |  |
+w: ˈzɪn ʔɪn ˈzɔrk ʔʊnt | ˈfʊrçt |  |  |
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
+[V:Fricka] % Fricka
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z4 z2 z=d | % bar 68
+w:  |  |  | Was |
+w:  |  |  | vas |
+[K:Eb]eA _c/E/E/z/ z4 | z8 | z8 | z8 | % bar 72
+w: willst du, Wü- then- der? |  |  |  |
+w: ˈvɪlst du ˈvy- tən- dər |  |  |  |
+z8 |] % bar 73
+[V:Froh] % Froh
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+[K:Eb]z4 zA, _C2 | FA, z2 _C3C/C/ | _C2 B,z E2 E,E, | E,4 z4 | % bar 72
+w: Halt' ein, | Wo- tan! Scheu- e die | Ed- le, ach- te ihr | Wort! |
+w: ˈhalt ˈʔae̯n | ˈvo- tan ˈʃɔø̯- ə di | ˈʔed- lə ˈʔax- tə ʔir | ˈvɔrt |
+z8 |] % bar 73
+[V:Wotan] % Wotan
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z4 z2 D,2 | D,2 G,2 G,2 G,^A, | ^B,4 z4 | z8 | % bar 16
+w: Wer | bist du mahn- en- des | Weib? |  |
+w: ˈver | bɪst ˈdu ˈma- nən- dəs | ˈvae̯p |  |
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z4 z2 z^B,, | C,3D, E,4 | % bar 56
+w:  |  | Ge- | heim- niss- hehr |
+w:  |  | ɡə- | ˈhae̯m- nɪs- ˌher |
+E,4 E,2 E,2 | A,4 z4 | C2 E,E, F,3=G, | =G,2 C,2 z4 | % bar 60
+w: hallt mir dein | Wort: | wei- le, dass mehr ich | wis- se! |
+w: ˈhalt mir dae̯n | ˈvɔrt | ˈvae̯- lə das ˈmer ʔɪç | ˈvɪ- sə |
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | zA,/A,/ A,E,/E,/ CA, z/E/E/E/ | ED/z/ _EE/E/ E=D z2 | % bar 68
+w:  |  | Soll ich sor- gen und fürch- ten; dich muss ich | fas- sen, al- les er- fah- ren! |
+w:  |  | zɔl ʔɪç ˈzɔr- ɡən ʔʊnt ˈfʏrç- tən ˈdɪç mʊs ʔɪç | ˈfa- sən ˈʔa- ləs ʔɛr- ˈfa- rən |
+[K:Eb]z8 | z8 | z8 | z8 | % bar 72
+z8 |] % bar 73
