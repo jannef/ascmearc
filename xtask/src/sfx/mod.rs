@@ -262,9 +262,10 @@ pub(crate) fn stream<B: AsRef<[u8]>>(
     networks: &[(&str, &[u8])],
     quality: Quality,
 ) -> Result<MusicStream<B>, String> {
-    match timed.breaths() {
-        0 => MusicStream::new(timed).map_err(|e| e.to_string()),
-        _ => sung(timed, cast(sounds, networks, quality)?),
+    let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
+    match stream.timed().breaths() {
+        0 => Ok(stream),
+        _ => sung(stream, cast(sounds, networks, quality)?),
     }
 }
 
@@ -282,12 +283,11 @@ pub(crate) fn cast(
     sounds.cast(networks, tier).map_err(|e| e.to_string())
 }
 
-/// The stream of a piece sung and played by `cast`.
+/// `stream`, wherever it is in its piece, sung and played by `cast`.
 pub(crate) fn sung<B: AsRef<[u8]>>(
-    timed: TimedScore<B>,
+    stream: MusicStream<B>,
     cast: Cast,
 ) -> Result<MusicStream<B>, String> {
-    let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
     let threads = std::thread::available_parallelism().map_or(0, |n| n.get().min(4));
     let workshop = Workshop::new(threads, || {});
     stream.sung_with(cast, &workshop).map_err(|e| e.to_string())

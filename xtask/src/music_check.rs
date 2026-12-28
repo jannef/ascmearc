@@ -26,6 +26,7 @@
 //!   why and posts the WAV. `--threads N` renders every golden
 //!   with a band of `N` threads (`ascmearc_music::Band`, the desktop's render-ahead crew) in
 //!   place of one: the file must hold, to the bit;
+//! - a few bars as the networks sing and play them ([`crate::music_voices`]): the goldens above are of the patches;
 //! - the album's targets ([`music_album`]), held on the renderings at 48 kHz.
 //!
 //! `--share K/N` renders the goldens of the `K`th of `N` shares of the pieces alone (from 0), and holds the
@@ -275,6 +276,13 @@ pub(crate) fn check(bless: bool, threads: Option<usize>, share: Share) -> Result
         if let Some(hall) = hall {
             writeln!(halls, "{} hall {hall}", piece.id).expect("a string takes it");
         }
+    }
+    if share.0 == 0 {
+        failures.extend(crate::music_voices::check(
+            bless,
+            &music,
+            &crate::sfx::shipped()?,
+        )?);
     }
     let rule = (most * 5).div_ceil(4).next_multiple_of(4);
     let voices = music.limits().voices;
