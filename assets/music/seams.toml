@@ -153,6 +153,14 @@ enter = "1"
 # Nothing is tied: the cellos' slur runs on into the accent of bar 1.
 
 [[seam]]
+from = "rheingold_curse"
+leave = "end"
+into = "rheingold_freia"
+enter = "1"
+# The print's tie: the fourth horn's low G. The first horn's slur leads into its first note.
+tied = ["Hr4"]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
