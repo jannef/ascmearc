@@ -2,7 +2,7 @@
 //!
 //! One shares the time from one vowel to the next among the sounds between them and the vowel
 //! ([`Speech::share`]). The other moves the mouth through them: over the vowels that a voice sings through, it
-//! gives by frequency how the voice changes and how much noise there is, 200 times a second. Both know the
+//! gives by frequency how the voice changes and how strong its noise is beside the vowel, 200 times a second. Both know the
 //! sounds by the same list, [`SIGNS`]. [`crate::Breath`] lays what comes of it on the voice.
 
 use alloc::sync::Arc;
@@ -22,6 +22,12 @@ pub const SIGNS: [&str; 43] = [
 /// The first of them that is the end of a diphthong, and the first consonant.
 const ENDS: u8 = 16;
 const CONSONANTS: u8 = 19;
+/// The r of the back.
+const BACK: usize = 38;
+/// The r of the tongue's tip, and the rolled one: no sounds of the networks', which are told of the back one,
+/// and of its end where no vowel follows ([`Sign::closes`]).
+const ROLLS: [&str; 2] = ["r", "rː"];
+const ROLLED: u8 = SIGNS.len() as u8;
 /// Those that the voice does not sound in.
 const MUTE: [&str; 11] = ["f", "h", "k", "p", "s", "t", "x", "ç", "ʃ", "ʔ", "ʰ"];
 
@@ -36,7 +42,7 @@ const ASKED: usize = SIGNS.len() + 6;
 /// Sounds it hears at once: the one before, those that share the time, and the vowel after.
 const MOST: usize = 14;
 
-/// One of [`SIGNS`].
+/// One of [`SIGNS`], or an r.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Sign(u8);
 
@@ -44,24 +50,24 @@ impl Sign {
     /// Nothing is said.
     pub const SILENCE: Self = Self(0);
 
-    /// The sound of a sign of the alphabet, `None` for one that the networks never heard. Every r is the back
-    /// one of their lessons (where no vowel follows: [`Sign::closes`]), and the end of "pfui" that of "Mai".
+    /// The sound of a sign of the alphabet, `None` for one that the networks never heard. The end of "pfui" is
+    /// that of "Mai".
     #[must_use]
     pub fn of(ipa: &str) -> Option<Self> {
-        let ipa = match ipa {
-            "r" | "rː" => "ʁ",
-            "ɪ̯" => "e̯",
-            _ => ipa,
-        };
+        if let Some(at) = ROLLS.iter().position(|sign| *sign == ipa) {
+            return Some(Self(ROLLED + at as u8));
+        }
+        let ipa = if ipa == "ɪ̯" { "e̯" } else { ipa };
         let at = SIGNS.iter().position(|sign| *sign == ipa)?;
         (at > 0).then_some(Self(at as u8))
     }
 
-    /// The same where no vowel follows: an r is nearly a vowel there.
+    /// The same where no vowel follows: speakers' r is nearly a vowel there.
     #[must_use]
     pub fn closes(self) -> Self {
-        if SIGNS[usize::from(self.0)] == "ʁ" {
-            Self(CONSONANTS)
+        let rolls = ROLLS.len() as u8;
+        if (ROLLED..ROLLED + rolls).contains(&self.0) {
+            Self(self.0 + rolls)
         } else {
             self
         }
@@ -70,7 +76,26 @@ impl Sign {
     /// The sign.
     #[must_use]
     pub fn ipa(self) -> &'static str {
-        SIGNS[usize::from(self.0)]
+        match self.0.checked_sub(ROLLED) {
+            Some(at) => ROLLS[usize::from(at) % ROLLS.len()],
+            None => SIGNS[usize::from(self.0)],
+        }
+    }
+
+    /// Whether it is an r, and if so whether a rolled one.
+    #[must_use]
+    pub fn rolls(self) -> Option<bool> {
+        let at = self.0.checked_sub(ROLLED)?;
+        Some(usize::from(at) % ROLLS.len() == 1)
+    }
+
+    /// Which of [`SIGNS`] the networks are told.
+    fn told(self) -> usize {
+        match self.0.checked_sub(ROLLED) {
+            Some(at) if usize::from(at) < ROLLS.len() => BACK,
+            Some(_) => usize::from(CONSONANTS),
+            None => usize::from(self.0),
+        }
     }
 
     /// A full vowel, which a note is sung on.
@@ -153,7 +178,7 @@ impl Speech {
         let all = [(before, false)].into_iter().chain(all).enumerate();
         for ((k, (sign, strong)), row) in all.zip(told.as_chunks_mut::<ASKED>().0) {
             if let Some(sign) = sign {
-                row[usize::from(sign.0)] = 1.0;
+                row[sign.told()] = 1.0;
                 row[SIGNS.len()] = match (sign.is_vowel() && k > 0, strong) {
                     (false, _) => 0.0,
                     (true, false) => -1.0,
@@ -191,7 +216,7 @@ pub(crate) fn told(
     shape: &[f32; BANDS],
 ) -> [f32; TOLD] {
     let mut row = [0.0; TOLD];
-    row[usize::from(sign.0)] = 1.0;
+    row[sign.told()] = 1.0;
     let place = &mut row[SIGNS.len()..];
     place[0] = libm::logf(long.max(1.0) / 14.0).clamp(-2.0, 1.5);
     place[1] = into / long.max(1.0);
@@ -256,8 +281,12 @@ mod tests {
     #[test]
     fn signs_are_known_by_their_kind() {
         let of = |ipa| Sign::of(ipa).unwrap();
-        assert_eq!(of("r"), of("ʁ"));
-        assert_eq!((of("r").closes().ipa(), of("s").closes()), ("ɐ̯", of("s")));
+        assert_eq!((of("r").told(), of("rː").told()), (BACK, BACK));
+        assert_eq!(SIGNS[BACK], "ʁ");
+        assert_eq!(SIGNS[of("rː").closes().told()], "ɐ̯");
+        assert_eq!((of("rː").closes().ipa(), of("s").closes()), ("rː", of("s")));
+        let rolls = ["s", "r", "rː"].map(|ipa| of(ipa).closes().rolls());
+        assert_eq!(rolls, [None, Some(false), Some(true)]);
         assert!(of("ɐ").is_vowel() && !of("e̯").is_vowel() && !of("ɐ̯").is_end());
         assert!(of("ø̯").is_end() && of("m").is_voiced() && !of("ʔ").is_voiced());
         assert_eq!([Sign::of("θ"), Sign::of("")], [None; 2]);

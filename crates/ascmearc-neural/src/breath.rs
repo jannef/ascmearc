@@ -11,6 +11,7 @@ use crate::curves::{exp, smooth};
 use crate::filter::{Filter, Sieve};
 use crate::network::{Hearing, Room};
 use crate::poser::Pose;
+use crate::roll::Roll;
 use crate::sound::{DB, HOP, RATE};
 use crate::speech::{BANDS, FRAMES, Said, Sign, Speech, TOLD, loud, told};
 use crate::tract::{Bands, Grid, MEL, partials, power};
@@ -29,7 +30,7 @@ const SOME: usize = 16;
 /// it is shut.
 const OPEN: [f32; 2] = [10.0, 30.0];
 /// Frames to either side over which a vowel's own sound comes and goes: in the vowels the voice is the
-/// singer's, and the network has no say.
+/// singer's, and the network has no say; nor has it in an r ([`Roll`]).
 const CROSS: i32 = 4;
 /// Frames of silence that the network is told of before the first sound and after the last.
 const QUIET: [i32; 2] = [40, 60];
@@ -94,6 +95,8 @@ pub struct Breath {
     poses: Vec<Pose>,
     said: Vec<Place>,
     under: Vec<Under>,
+    rolls: Vec<Roll>,
+    bands: Bands,
     /// Frames of the mouth's network in all, those it was told, and what it made of them: from frame `first` on.
     frames: usize,
     asked: usize,
@@ -180,8 +183,15 @@ impl Breath {
             to: frame(said.to),
         };
         let said = said.iter().map(place).filter(|place| place.to > place.from);
+        let said: Vec<Place> = said.collect();
+        // Another chance than the noises', which stay as they are whatever an r does.
+        let mut chance = Chance(!seed);
+        let mut roll =
+            |at: &Place| Some(Roll::new([at.from, at.to], at.sign.rolls()?, &mut chance));
         let mut breath = Self {
-            said: said.collect(),
+            rolls: said.iter().filter_map(&mut roll).collect(),
+            bands: Bands::new(),
+            said,
             under: Vec::new(),
             frames: frames as usize + 1,
             asked: 0,
@@ -245,13 +255,12 @@ impl Breath {
     fn vowels(&self) -> Vec<Under> {
         /// Moments of a vowel that are looked at.
         const LOOKS: usize = 12;
-        let bands = Bands::new();
         let shape = |from: i32, to: i32| {
             let (from, long) = (from as f32 / FRAMES, (to - from) as f32 / FRAMES);
             let (mut mean, mut most) = ([0.0; BANDS], f32::MIN);
             for k in 0..LOOKS {
                 let share = 0.25 + 0.5 * (k as f32 + 0.5) / LOOKS as f32;
-                let now = bands.of(&self.pose(from + share * long));
+                let now = self.bands.of(&self.pose(from + share * long));
                 most = most.max(loud(&now));
                 mean.iter_mut()
                     .zip(now)
@@ -350,23 +359,35 @@ impl Breath {
             let place = self
                 .said
                 .get(self.said.partition_point(|place| place.to <= at));
-            place.is_some_and(|place| place.from <= at && place.is_sung())
+            let own = |place: &Place| place.is_sung() || place.sign.rolls().is_some();
+            place.is_some_and(|place| place.from <= at && own(place))
         };
         let own = (frame - CROSS..=frame + CROSS)
             .filter(|at| sung(*at))
             .count();
-        if own == 2 * CROSS as usize + 1 {
+        let mut rolls = self
+            .rolls
+            .iter()
+            .filter(|r| r.is_near(frame as f32))
+            .peekable();
+        if own == 2 * CROSS as usize + 1 && rolls.peek().is_none() {
             return Move::NONE;
         }
         let share = 1.0 - own as f32 / (2 * CROSS + 1) as f32;
-        let under = self.under(frame);
+        // A noise is as loud beside the vowel under it as the network has it, and of no vowel's colour.
+        let vowel = loud(&self.under(frame));
         let (changes, noises) = answer.split_at(BANDS);
-        let mut all = Move::NONE;
-        for band in 0..BANDS {
-            let change = exp(share * held(changes[band], -9.0, 3.0));
-            let noise = share / (1.0 + exp(-held(noises[band], -30.0, 30.0)));
-            all.voice[band] = change * libm::sqrtf(1.0 - noise);
-            all.noise[band] = change * exp(under[band]) * libm::sqrtf(noise);
+        let mut all = Move {
+            voice: from_fn(|band| exp(share * held(changes[band], -9.0, 3.0))),
+            noise: from_fn(|band| share * exp(held(noises[band], -12.0, 5.0) + vowel)),
+        };
+        for roll in rolls {
+            let pose = self.pose(frame as f32 / FRAMES);
+            let bent = roll.bent(frame as f32, &pose, &self.bands);
+            all.voice
+                .iter_mut()
+                .zip(bent)
+                .for_each(|(voice, bent)| *voice *= bent);
         }
         all
     }
@@ -602,6 +623,23 @@ mod tests {
         assert!([0.05, 0.4, 0.55, 0.9].iter().all(|at| off(&[], *at) < 1e-5));
     }
 
+    /// An r is the tongue's tip's, whatever the network has for it, and comes in beats.
+    #[test]
+    fn an_r_is_rolled() {
+        let r = Said {
+            sign: Sign::of("r").unwrap(),
+            from: 0.3,
+            to: 0.41,
+            strong: false,
+        };
+        let breath = breath(&[said()[1], r, said()[4]]);
+        let moved = |frame, x: f32| breath.moved(frame, &[x; 2 * BANDS]);
+        assert!((64..78).all(|frame| moved(frame, 1.0) == moved(frame, -3.0)));
+        let loud: Vec<f32> = (64..78).map(|frame| moved(frame, 0.0).voice[20]).collect();
+        let dips = loud.windows(3).filter(|w| w[1] < w[0] && w[1] <= w[2]);
+        assert_eq!(dips.count(), 2, "{loud:?}");
+    }
+
     /// The network's answers come to the frames they were asked for, however they are asked.
     #[test]
     fn the_mouth_moves_when_it_should() {
@@ -671,6 +709,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x33ff_f70f_ab50_5fda, "{hash:#x}");
+        assert_eq!(hash, 0xd29b_5a18_c154_d4dd, "{hash:#x}");
     }
 }

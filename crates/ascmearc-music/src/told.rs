@@ -145,11 +145,27 @@ fn level(note: &Written, swells: &[Swell], at: f64) -> f64 {
     (swells.iter().rfind(begun)).map_or(note.gain, |s| s.value(at))
 }
 
+/// Where the consonants begin that end at a vowel's `beat`; none where none do.
+fn before(said: &[Said], beat: f64) -> Option<f64> {
+    let near = |said: &Said| said.sign.is_vowel() && (f64::from(said.from) - beat).abs() < 1e-3;
+    let vowel = said.iter().position(near)?;
+    let open = |said: &&Said| !said.sign.is_vowel() && !said.sign.is_end();
+    let first = said[..vowel].iter().rev().take_while(open).last()?;
+    Some(f64::from(first.from))
+}
+
 impl<B: AsRef<[u8]>> TimedScore<B> {
-    /// `breath`'s notes and how each is meant, in order. It allocates. `words` are the breath's own.
-    pub fn told(&self, words: &Words, breath: &Breath, usual: Usual) -> Vec<Told> {
+    /// `breath`'s notes and how each is meant, in order. It allocates. `networks` are the piece's own, and
+    /// `words` the breath's.
+    pub fn told(
+        &self,
+        networks: &Networks,
+        words: &Words,
+        breath: &Breath,
+        usual: Usual,
+    ) -> Vec<Told> {
         let written: Vec<Written> = self.written(breath).collect();
-        let times = self.times(words, &written);
+        let times = self.times(networks, words, &written);
         (written.iter().zip(times))
             .map(|(note, [on, off])| Told {
                 note: Note {
@@ -227,8 +243,9 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         levels
     }
 
-    /// When the voice meets each of `written`, the notes of `words`, and when it leaves it, in seconds.
-    fn times(&self, words: &Words, written: &[Written]) -> Vec<[f64; 2]> {
+    /// When the voice meets each of `written`, the notes of `words`, and when it leaves it, in seconds. It leaves
+    /// for the next within the consonants before that one's beat, by the time that they are said in.
+    fn times(&self, networks: &Networks, words: &Words, written: &[Written]) -> Vec<[f64; 2]> {
         let rate = f64::from(self.rate());
         let mut times: Vec<[f64; 2]> = (written.iter())
             .map(|note| [note.leaves as f64 / rate, note.to as f64 / rate])
@@ -240,6 +257,13 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             return times;
         };
         for k in 1..times.len() {
+            let beat = written[k].from as f64 / rate;
+            if let Some(from) = before(said, beat) {
+                let turn = networks.turns[usize::from(written[k].key > written[k - 1].key)];
+                // A short note held there is heard.
+                let half = f64::midpoint(times[k - 1][0], beat);
+                times[k][0] = (from + (beat - from) * turn).max(half);
+            }
             times[k - 1][1] = times[k][0];
         }
         let voiced = said[..first].iter().rev();

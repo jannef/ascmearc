@@ -868,7 +868,7 @@ fn line<B: AsRef<[u8]>>(
     let words = (artist.mouth.as_ref())
         .map(|mouth| timed.words(networks, &mouth.speech, breath))
         .unwrap_or_default();
-    let mut told = timed.told(&words, breath, zero);
+    let mut told = timed.told(networks, &words, breath, zero);
     if artist.mouth.is_none() {
         uneven(&mut told, artist.uneven, seed);
     }

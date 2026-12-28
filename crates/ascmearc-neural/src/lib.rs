@@ -59,6 +59,7 @@ mod limiter;
 mod network;
 mod performer;
 mod poser;
+mod roll;
 mod sound;
 mod speech;
 #[cfg(test)]

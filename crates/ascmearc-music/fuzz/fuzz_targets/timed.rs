@@ -41,7 +41,7 @@ fuzz_target!(|bytes: &[u8]| {
         assert!(moves.all(|s| s.start.is_finite() && s.end.is_finite()));
         let words = again.words(&networks, &speech, &breath);
         assert!(words.said.iter().all(|s| s.from <= s.to));
-        let told = again.told(&words, &breath, Default::default());
+        let told = again.told(&networks, &words, &breath, Default::default());
         assert!(told.iter().all(|t| t.loud.is_finite()));
         let vowels = again.vowels(&networks, &words, 50);
         assert!(vowels.iter().flatten().all(|x| (0.0..=1.1).contains(x)));

@@ -608,6 +608,7 @@ pub fn pack_sung(
         networks.signs.clone_from(&sung.signs);
         if !networks.signs.is_empty() {
             (networks.beside, networks.language) = (ipa.beside, language);
+            networks.turns = [ipa.falls, ipa.rises];
         }
         (&sung.score, &*sung.phones, &*sung.sounds, &sung.ends)
     };
