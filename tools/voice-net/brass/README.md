@@ -1247,3 +1247,21 @@ and 129 notes none falls 3 dB deeper after its first rise than in the horn in us
 
 *Nothing is sealed.* The kept takes (`oIn5`, `tVn5`, `tOn5`, `t34`) were never taught, but have been read before; at keys 34 to 39 they hold 9 s. *The judges were run before the teaching:* today's sound against itself passes with no difference and gives last night's figures again (2.54), and the sound before it reads as it did then (2.56).
 If it passes, its file takes today's place, its gain set anew, after the coordinator's yes. If not, today's stays.
+
+*The verdict* (2026-12-28, 09:45; one run): **it misses three bars, so today's trombone stays.** No second try.
+
+| bar | the new sound | |
+|---|---|---|
+| 1. first partial over 6 dB off, 34 to 40, of 13 (2 allowed) | 1, 2, 2, 1 (today 6, 7, 7, 9) | holds |
+| 1. second partial, the same (2 allowed) | 1, 0, **3**, 0 (today 1 each) | **misses** on the third player |
+| 1. both at 41 to 46, of 12 | first 0, 0, 0, 1 (today 2 each); second none | holds |
+| 2. own places, 34 to 39, learned | bass trombone -4, tenor -1 (today -10, -6) | holds |
+| 2. kept takes, at most 2 dB farther | **bass trombone -8 for -3 at key 38, -4 for 0 at key 40**; the others hold | **misses** |
+| 2. every player at 40 to 46, learned | at most 2 dB farther (tenor, -4 for -2) | holds |
+| 3. noise, 34 to 74 | no key misses, the nearest 18 dB | holds |
+| 4. colour, 34 to 46; 47 to 74 | 3.07 (2.97); 4.69 (4.96) | holds |
+| 5. loudness, at most 1 dB farther on any key | **1.1 to 1.7 farther at 49, 68, 71, 72, 73** | **misses** |
+| 6. `last.py` | passes: all 2.47 (2.54), starts 0.21 (0.22), movement 0.44 (0.40); its single notes 0.3 to 0.6 dB farther off, 0.7 allowed | holds |
+
+- *The cause was right:* heard for itself and met more often, the first partial comes back. At the game's places it was up to 12 dB too weak and is now at most 7.
+- *What speaks against it:* on the bass trombone's kept notes it is worse, not better (13 stretches, two keys). And at that player's own place the learned keys 40 to 42 fell to -12, -12, -7 (today -9, -5, -3), just above the key where the lessons stop coming six times as often. That the edge does it is a guess.
