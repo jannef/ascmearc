@@ -204,14 +204,17 @@ param = "gain"
 points = [
   { at = "1", value = 0.0 },
   { at = "60", value = 0.0 },
-  { at = "61", value = 2.5 },
-  { at = "62", value = 0.0 },
+  { at = "61", value = 2.0 },
+  { at = "62", value = 2.0 },
+  { at = "63", value = 0.0 },
   { at = "64", value = 0.0 },
   { at = "65", value = 1.5 },
-  { at = "66", value = 0.0 },
+  { at = "66", value = 1.5 },
+  { at = "67", value = 0.0 },
   { at = "86", value = 0.0 },
   { at = "87", value = 2.0 },
-  { at = "88", value = 0.0 },
+  { at = "88", value = 2.0 },
+  { at = "89", value = 0.0 },
   { at = "151", value = 0.0 },
 ]
 

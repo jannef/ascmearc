@@ -234,8 +234,8 @@ voices = ["Fasolt"]
 param = "gain"
 points = [
   { at = "1", value = 0.0 },
-  { at = "108", value = 0.0 },
-  { at = "109", value = -3.0 },
+  { at = "110", value = 0.0 },
+  { at = "111", value = -3.0 },
   { at = "112", value = -3.0 },
   { at = "113", value = 0.0 },
   { at = "262", value = 0.0 },
