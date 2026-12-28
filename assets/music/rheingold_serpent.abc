@@ -2773,7 +2773,7 @@ z6 | % bar 145
 [M:4/4]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
 !ff!=G,2- G,/!wedge!E,/!wedge!=F,/!wedge!^F,/ !ff!G,2- G,/!wedge!E,/!wedge!F,/!wedge!G,/ | % bar 153
-!ff!E,2- E,/!wedge!C,/!wedge!D,/!wedge!^D,/ !ff!E,2- E,/!wedge!C,/!wedge!D,/!wedge!E,/ | % bar 154
+!ff!E,2- E,/!wedge!C,/!wedge!D,/!wedge!^D,/ !ff!E,2- E,/!wedge!C,/!wedge!=D,/!wedge!E,/ | % bar 154
 !ff!=C,2- C,/!wedge!A,,/!wedge!_B,,/!wedge!=B,,/ !ff!C,2- C,/!wedge!A,,/!wedge!B,,/!wedge!C,/ | % bar 155
 !ff!C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 D,/4D,/4D,/4D,/4D,/4D,/4D,/4D,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 ^A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4 | % bar 156
 !diminuendo(!B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4 =C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 | % bar 157
@@ -2862,7 +2862,7 @@ z6 | % bar 145
 [M:4/4]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
 !ff!=G,2- G,/!wedge!E,/!wedge!=F,/!wedge!^F,/ !ff!G,2- G,/!wedge!E,/!wedge!F,/!wedge!G,/ | % bar 153
-!ff!E,2- E,/!wedge!C,/!wedge!D,/!wedge!^D,/ !ff!E,2- E,/!wedge!C,/!wedge!D,/!wedge!E,/ | % bar 154
+!ff!E,2- E,/!wedge!C,/!wedge!D,/!wedge!^D,/ !ff!E,2- E,/!wedge!C,/!wedge!=D,/!wedge!E,/ | % bar 154
 !ff!=C,2- C,/!wedge!A,,/!wedge!_B,,/!wedge!=B,,/ !ff!C,2- C,/!wedge!A,,/!wedge!B,,/!wedge!C,/ | % bar 155
 !ff!C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 D,/4D,/4D,/4D,/4D,/4D,/4D,/4D,/4 C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 ^A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4A,,/4 | % bar 156
 !diminuendo(!B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4 =C,/4C,/4C,/4C,/4C,/4C,/4C,/4C,/4 B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4B,,/4 G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4G,,/4 | % bar 157
@@ -3004,7 +3004,7 @@ z6 | % bar 145
 [M:4/4]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
 !ff!=G,,2- G,,/!wedge!E,,/!wedge!=F,,/!wedge!^F,,/ !ff!G,,2- G,,/!wedge!E,,/!wedge!F,,/!wedge!G,,/ | % bar 153
-!ff!E,,2- E,,/!wedge!C,,/!wedge!D,,/!wedge!^D,,/ !ff!E,,2- E,,/!wedge!C,,/!wedge!D,,/!wedge!E,,/ | % bar 154
+!ff!E,,2- E,,/!wedge!C,,/!wedge!D,,/!wedge!^D,,/ !ff!E,,2- E,,/!wedge!C,,/!wedge!=D,,/!wedge!E,,/ | % bar 154
 !ff!=C,,2- C,,/!wedge!A,,,/!wedge!_B,,,/!wedge!=B,,,/ !ff!C,,2- C,,/!wedge!A,,,/!wedge!B,,,/!wedge!C,,/ | % bar 155
 !ff!C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4 D,,/4D,,/4D,,/4D,,/4D,,/4D,,/4D,,/4D,,/4 C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4 ^A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4A,,,/4 | % bar 156
 !diminuendo(!B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4 =C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4C,,/4 B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4B,,,/4 G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4G,,,/4 | % bar 157
