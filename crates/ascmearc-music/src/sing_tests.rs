@@ -370,7 +370,7 @@ fn the_same_bits_everywhere() {
     let hash = sound.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, v| {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(hash, 0x7f5d_97cc_429a_be01, "{hash:#x}");
+    assert_eq!(hash, 0x297d_6c53_bc64_3c8b, "{hash:#x}");
 }
 
 /// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is

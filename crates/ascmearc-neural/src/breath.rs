@@ -357,9 +357,10 @@ impl Breath {
     fn usually(&self, louder: &[f32]) -> f32 {
         let said = |place: &Place| {
             let [more] = mean(Self::looks(place).map(|t| {
-                let at = (t * SECOND / HOP as f32) as usize;
-                let louder = louder.get(at).or(louder.last());
-                [held(louder.map_or(0.0, |x| *x), -60.0, 60.0)]
+                let at = t * SECOND / HOP as f32;
+                let at_pose = |k: usize| louder.get(k).or(louder.last()).map_or(0.0, |x| *x);
+                let [a, b] = [at as usize, at as usize + 1].map(at_pose);
+                [held(a + (b - a) * (at - libm::floorf(at)), -60.0, 60.0)]
             }));
             loud(&self.shape(place)) - more * DB
         };
@@ -805,7 +806,9 @@ mod tests {
         let swells = |by: f32| {
             let mut poses = poses();
             let gain = poses[0].gain;
-            let louder: Vec<f32> = (0..POSES).map(|k| by * sin_cos(k as f32 / 3.0).0).collect();
+            let louder: Vec<f32> = (0..POSES)
+                .map(|k| by * sin_cos(k as f32 / 40.0).0)
+                .collect();
             let all = poses.iter_mut().zip(&louder);
             all.for_each(|(pose, by)| pose.gain = gain + by);
             Breath::new(&speech(), &said(), [0.65, END], 1, (poses, &louder)).unwrap()
