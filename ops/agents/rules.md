@@ -63,6 +63,8 @@ On top of CLAUDE.md's hard rules:
 - Tunable numbers live in `assets/data/`, never as constants in code. A new data field uses
   serde defaults, and enums for closed sets; a hand-written check covers only what serde cannot
   express, through the existing reference and validation mechanism, never a new one per table.
+  A new field comes with refusal rows for its zero, out-of-range, and non-finite values (#4082,
+  #4220, #4250, #4388, #4447).
   Group hostility is a faction's stance in run state, never per-actor code. No event bus, event
   sourcing, or callback system (the owner, 2026-12-03).
 - **Decide, then apply** (the owner, 2026-12-22): a rule that works something out is a pure function
@@ -114,9 +116,13 @@ On top of CLAUDE.md's hard rules:
   and fixes it there, and searches for the same bug's siblings (`git log --grep`, the same shape
   elsewhere); so does a PR that makes something one way (one chokepoint, one reset, data
   required). The PR names that search and what it left: `Closes` only at none, else `Part of`
-  with the count (#3734, #3735, #3736 then #3749 then #3767). A fix that adds a special case, a
-  per-id or per-kind branch, or a data line opting one thing out says why the general rule is
-  right to leave it out.
+  with the count (#3734, #3735, #3736 then #3749 then #3767). A new condition is asked by every
+  reader of what it guards, through one chokepoint (#4231, #4258, #4262, #4324). A kind of fault
+  already found in another PR is fixed by a check that refuses the kind (a load check, a `--check`,
+  a test over all content), never by hand again (#4392 then #4434, #4409 then #4415, #4432 then
+  #4443; music's letterless entries and split rolls, seven PRs each). A fix that adds a special
+  case, a per-id or per-kind branch, or a data line opting one thing out says why the general
+  rule is right to leave it out.
 - **Don't fight the simulation** (the owner, 2026-12-20: "we do not need to fight results of
   simulation"). When a general rule's honest consequence changes a look or an outcome, keep it:
   no per-terrain, per-creature, or per-item exception, clamp, or tuning tweak to restore the old
@@ -146,13 +152,12 @@ reproduces the bug.
   or reviewer fixing a finding does the same for the finding.
 - A test is never loosened, re-seeded, or given a wider bound to fit new code. If its premise was
   wrong, the PR says exactly why.
-- A new load check is a row in that validator's existing refusal test, not a new test function.
 - A test-consolidation PR is a refactor: it keeps every assertion and reports the assertion count
   per file before and after.
 - Not test-first: visuals and FX, content and data tuning, docs and the wiki, and pure refactors,
   which keep the existing tests green and unchanged. A visual bug is reproduced first instead: a
   before capture of the reported scene showing the reported defect, or a stop and a report that
-  it does not show (#3620 fixed a misread #3600).
+  it does not show.
 
 ## What a test is (anyone who writes or changes a test)
 
@@ -171,8 +176,9 @@ The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky t
    dropped, not kept loose; a statistical one is a balance probe (`cargo xtask balance`,
    `docs/dev/balance.md`), off CI.
 5. **Is deterministic**: no wall clock, thread timing, or unordered iteration decides it.
-6. **Can fail**: a loop asserts that it ran, a refusal names its message, and nothing is compared
-   with itself (`f(x) == f(x)`).
+6. **Can fail**: a loop asserts that it ran, a refusal names its message, nothing is compared
+   with itself (`f(x) == f(x)`) or with the code under test's own answer, and the fixture tells the
+   cases apart (two cues, a gain other than 0 or 1: #4178, #4196, #4419, #4458, #4536).
 7. **Checks a rule or a code path, never restates a value from data** (the owner, 2026-12-05).
 8. **Leaves the app's code alone**: a harness lives in a `#[cfg(test)]` module and reuses the
    existing systems; no hook, mock, or injected dependency for a test. Shipped code may change so
@@ -187,7 +193,7 @@ The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky t
    in that PR.
 11. **Names nothing of shipped data the rule does not need**: no coordinate of a shipped level, no
    shipped number; look it up from the content, or use a fixture. A test on the built-in content
-   sets in its scene every number it asserts on (#3703, #3736).
+   sets in its scene every number it asserts on.
 12. **Is counted** (the owner, 2026-12-20): `## Size` gives test lines beside logic lines, and
     says why when the tests outgrow the logic. The gauge is non-assertion test code per assertion
     line (about 3.3 now; aim for 2). A measurement, a printer, or a tuning aid is an `xtask`
@@ -215,19 +221,20 @@ bug.
    "Next", "History", or a per-file preamble.
    **Then cut**: before pushing, read your own diff once only to shrink it (inline one-use
    helpers, merge near-duplicates, drop comments that restate code, fold example tests into one
-   property); a comment cleanup also greps its changed lines for `^\s*(//[/!]?|#)\s*[,;:.)]` (a cut
-   stranded punctuation) and for comment lines over 100 characters: #3776, #3779, #3790.
+   property); grep the repository (comments, `docs/`, `spec/`, `wiki/`, the README, data headers)
+   for every name you removed or renamed and every statement you made false (about 100 reviews
+   in a week found one: #3833, #4125, #4315, #4468, #4536); and grep your changed lines for
+   `^\s*(//[/!]?|#)\s*[,;:.)]` (stranded punctuation) and comment lines over 100 characters.
    **Taste first** (visuals and player text): before polishing and running every check, show a
    quick capture or the proposed lines as whole sentences in your report and stop there, unless
    NOTES says the look or wording is already agreed.
 3. Verify what CLAUDE.md "Verification" asks for the kind of change, plus `cargo xtask wiki` (then
    read the pages you changed) and `cargo xtask lang --check --strict fi` when language files
    changed. Heavy checks only when relevant (the engine's drawing tests for a renderer change; for
-   map generation the seamless sweep, and its properties probed over a few hundred seeds: #3685's
-   rooms failed theirs on `main` in #3695, #3710, #3714, #3725). A change to a feature the
-   README names, or to the look it pictures, updates the README.
+   map generation the seamless sweep, and its properties probed over a few hundred seeds).
 4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue it finishes, `Part of #N` otherwise, the tests
-   written first and how they failed, a `## Size` section (net lines added and removed for code,
+   written first and how they failed (every number and claim in the body checked on the pushed
+   head: #4242, #4414, #4427, #4550), a `## Size` section (net lines added and removed for code,
    tests, data and docs apart, docs counted like code; the existing mechanism extended; what was
    deleted; and for each new file or function over about 40 lines, why nothing existing could do
    it), what you verified and where ("On Linux" or "On Mac", never a machine's name or
@@ -393,13 +400,13 @@ owner holds no slot is stale: remove it.
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
 every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash
 (conflicts, file list, scope, reverts, the `Review` comment), and only if every check passes
-squash-merges it. The branch need not be up to date with `main`; a conflict fails
-(resolve by merging main). When `main` changed the same files after the branch's last CI run, read the
-combined result before merging: the script names them, with the `git diff` to read. Read its output, with the file list and what the branch's merge commits
-changed by hand (a warning, never a `FAIL`), and merge no PR whose body lacks `## Size`,
-comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
-merges by hand, as that section says. Whoever merges looks at `main`'s CI after; a red `main`
-is fixed before anything else merges.
+squash-merges it. The branch need not be up to date with `main`; a conflict fails (resolve by
+merging main). When `main` changed the same files after the branch's last CI run, read the combined
+result before merging: the script names them, with the `git diff` to read. Read its output, with
+the file list and what the branch's merge commits changed by hand (a warning, never a `FAIL`), and
+merge no PR whose body lacks `## Size`, whatever it touches (the script does not check it: #4097,
+#4435, #4524, #4536, #4542 merged without). Only the integrator merges by hand, as that section
+says. Whoever merges looks at `main`'s CI after; a red `main` is fixed before anything else merges.
 
 ## Always
 
@@ -417,10 +424,9 @@ is fixed before anything else merges.
 - **Never move a commit onto a newer base by squashing or copying files** (`reset --soft`, a
   fresh branch with your files copied in): what main changed meanwhile comes back old and reverts
   other PRs (#3227, #3229). Take a newer main with `git merge origin/main`, or stay on your base.
-- In PRs and comments, say where checks ran as "On Linux" or "On Mac" only.
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
 - **End your own background commands** (merge watchers, test runs, polls) and release your slots
-  before your report; a reviewer whose PR merged has nothing left running (#3790, #3795, #3797).
+  before your report; a reviewer whose PR merged has nothing left running.
 - Report briefly: decisions you made that the input left open, anything you were unsure of or
   could not verify. Then stop.
 
