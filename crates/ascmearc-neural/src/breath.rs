@@ -17,6 +17,9 @@ use crate::voice::held;
 const REACH: usize = 2 * (GAINS - 1) / STEP + 2;
 /// dB of the air that leaves at a breath's end against its last vowel, and dB a second it falls.
 const LEAVES: [f32; 2] = [-20.0, 230.0];
+/// Seconds before its full strength at which a burst is 60 dB weaker. It rises as people's do: by 10 to 20 dB
+/// a millisecond, and the last 10 dB in some 3.
+const RISES: f32 = 0.007;
 const GAINS: usize = Filter::GAINS;
 const STEP: usize = Filter::STEP;
 const SECOND: f32 = RATE as f32;
@@ -263,12 +266,8 @@ impl Hiss {
         if made.burst > 0.0 {
             // A last one lets go at its end, and its breath goes on.
             let burst = made.burst * pace.min(1.0);
-            let on = left < burst / 3.0 && left > -2.0 * burst / 3.0;
-            return if on {
-                smooth(left / burst + 2.0 / 3.0)
-            } else {
-                0.0
-            };
+            let early = ((left - burst / 3.0) / RISES).max(0.0);
+            return exp(-60.0 * early * early * DB) * smooth(left / burst + 2.0 / 3.0);
         }
         let long = to - at;
         let (fall, still) = if last.is_some() {
@@ -433,7 +432,9 @@ mod tests {
             (0.09, [8.08, 0.77, -7.82, -19.16]),
             (0.305, [-7.49, 9.5, -2.24, -23.45]),
             (0.5, [-13.18, -8.09, -23.28, -37.59]),
-            (0.755, [-17.35, -11.3, -25.5, -41.18]),
+            // Its burst begins at once: [-17.35, -11.3, -25.5, -41.18]. Rising by RISES it has 1.2 dB more in this
+            // span, but 1.5 less in the highest band, where the jump was heard (as measured here).
+            (0.755, [-16.15, -10.1, -24.3, -42.7]),
             (1.02, [-8.32, -15.46, -23.46, -34.23]),
             (1.05, [-15.87, -26.0, -38.82, -50.67]),
         ];
@@ -547,6 +548,6 @@ mod tests {
     fn the_same_bits_everywhere() {
         let breath = Breath::new(&consonants(), [0.0, END], 1.08, 1, poses()).unwrap();
         let hash = hash(&passed(breath, &made_up(FRAMES * HOP, 3)));
-        assert_eq!(hash, 0xb911_06c8_87ff_023c, "{hash:#x}");
+        assert_eq!(hash, 0xc918_8c02_3553_78d0, "{hash:#x}");
     }
 }
