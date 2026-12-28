@@ -95,6 +95,9 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | `rheingold_ring` | Alberich, Loge, Wotan |
 | `rheingold_curse` | Alberich, Loge, Wotan |
 | `rheingold_freia` | Fricka, Froh, Loge, Donner, Fasolt |
+| `rheingold_measure` | Freia, Fricka, Froh, Loge, Donner, Wotan, Fasolt, Fafner |
+| `rheingold_erda` | Erda, Fricka, Froh, Wotan |
+| `rheingold_fafner` | Freia, Fricka, Loge, Donner, Wotan, Fasolt, Fafner |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -580,6 +583,61 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 
 **Performance.** `rheingold_freia.toml`: the seats and levels of the scene before it; it loops whole. The seam into it is
 in `seams.toml`: the fourth horn's last note is held over it.
+
+## `rheingold_measure.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: the giants measure the hoard against Freia, the
+Tarnhelm goes on the heap, and Wotan will not give the ring; straight on from `rheingold_freia.abc`, to the double bar
+before "Langsam.", where Erda comes. 192 bars, 48 voices, ten minutes. The orchestra alone; the eight who sing are in
+`sung/rheingold_measure.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 249 to 263: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 263-277).
+
+**Ours:** the tempo values, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the scene's before it: the second violins are two halves throughout, the basses one voice; the
+two drummers, who take turns, are one voice.
+
+**Performance.** `rheingold_measure.toml`: the seats and levels of the scene before it; it loops whole. The seam into it
+is in `seams.toml`.
+
+## `rheingold_erda.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Erda rises and warns Wotan, "Weiche, Wotan, weiche!";
+straight on from `rheingold_measure.abc`, to the double bar before "Lebhaft." 73 bars, 41 voices, five and a half minutes.
+The orchestra alone; the four who sing are in `sung/rheingold_erda.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 263 to 269: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 277-283).
+
+**Ours:** the tempo values, the returns to the tempo at 19, 21 and 23, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Performance.** `rheingold_erda.toml`: the seats and levels of the scene before it; it loops whole. The seam into it is
+in `seams.toml`.
+
+## `rheingold_fafner.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Wotan gives the ring, and Fafner slays Fasolt for it;
+straight on from `rheingold_erda.abc`, to the double bar where `rheingold_rainbow_bridge.abc` begins. 143 bars,
+52 voices, six and a half minutes. The orchestra alone; the seven who sing are in `sung/rheingold_fafner.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 269 to 279: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 283-293).
+
+**Ours:** the tempo values, the tempi at 83 and 111, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Performance.** `rheingold_fafner.toml`: the seats and levels of the scene before it; it loops whole. The seams into it
+and on into the bridge are in `seams.toml`.
 
 ## `wagner_death.abc`
 

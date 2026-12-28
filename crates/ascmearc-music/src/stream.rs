@@ -22,6 +22,11 @@
 //!   ([`MusicStream::sung_by`]). Then `render`, `reset`, and `reset_at` allocate and free, and all of them
 //!   belong on a thread that works ahead
 //!   ([`crate::chorus`]).
+//! - **Networks begin before the first beat** where one sings or plays on it: a voice is heard a little before
+//!   its note. Such a stream begins as much earlier as its first breaths need, and until its first beat
+//!   nothing else sounds. No other stream does: not one without its artists, nor one
+//!   from a mark in the middle; and what a scene has so soon after a line sounds in the scene before it
+//!   ([`crate::scenes`]), as a loop's later passes begin in the one before.
 //! - **Its voices are rendered by a crew** (`ascmearc_synth::crew`): [`InTurn`], one group on
 //!   the caller's thread, unless it is made [`MusicStream::with_crew`] (a
 //!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
@@ -46,6 +51,8 @@ pub struct MusicStream<B: AsRef<[u8]>, C = InTurn> {
     player: Player,
     crew: C,
     chorus: Option<Chorus>,
+    /// Samples to come before the cursor's first: see [`Chorus::opening`].
+    opening: u64,
     /// See [`MusicStream::set_mono`]; for the chorus.
     mono: bool,
     /// The hall, and the samples it rings on for after the piece's end.
@@ -92,6 +99,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
             player,
             crew,
             chorus: None,
+            opening: 0,
             mono: false,
             hall,
             frame: [0.0; 4],
@@ -157,14 +165,22 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// Puts the networks' voices where the cursor is.
     fn place_chorus(&mut self) {
         if let Some(chorus) = &mut self.chorus {
-            let (place, later) = self.cursor.place();
-            chorus.put(place, later);
+            let ((position, origin, carry), later) = self.cursor.place();
+            self.opening = match position {
+                0 => chorus.opening(&self.timed, origin, later),
+                _ => 0,
+            };
+            chorus.put((position, origin + self.opening, carry), later);
         }
     }
 
     /// The next frames at the piece's rate, before the hall.
     fn make(&mut self, out: &mut [f32]) {
-        (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, out);
+        let before = self.opening.min(out.len() as u64 / 2);
+        self.opening -= before;
+        let (silent, sounds) = out.split_at_mut(2 * before as usize);
+        silent.fill(0.0);
+        (self.cursor).block_with(&self.timed, &mut self.player, &mut self.crew, sounds);
         if let Some(chorus) = &mut self.chorus {
             chorus.add(&self.timed, out, self.mono);
         }
@@ -173,6 +189,12 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// From the start again, every voice free and the hall silent. No allocation but for networks' voices; the work is
     /// bounded by the pool and the hall's lines.
     pub fn reset(&mut self) {
+        self.silence();
+        self.place_chorus();
+    }
+
+    /// [`MusicStream::reset`] but for the networks' voices.
+    fn silence(&mut self) {
         self.cursor = Cursor::new(&self.timed);
         self.player.reset();
         if let Some((hall, _)) = &mut self.hall {
@@ -180,17 +202,17 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         }
         self.copies = 0;
         self.placer.reset();
-        self.place_chorus();
     }
 
     /// From `mark` again ([`MusicStream::at`]), every voice free, in the middle and unmuffled:
     /// what [`MusicStream::reset`] is for a start, its allocations too; the scan of the notes is as
     /// long as the part the mark is in.
     pub fn reset_at(&mut self, mark: Mark) -> Result<(), Error> {
-        self.reset();
-        self.cursor = Cursor::at(&self.timed, mark, &mut self.player)?;
+        self.silence();
+        let cursor = Cursor::at(&self.timed, mark, &mut self.player);
+        let at = cursor.map(|cursor| self.cursor = cursor);
         self.place_chorus();
-        Ok(())
+        at
     }
 
     /// Whether its frames carry the hall's rears: four samples a frame, else two.
@@ -254,7 +276,7 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// The frames at the device's rate until the next scene begins ([`Scenes`](crate::Scenes)); `None` for a piece that
     /// is no scene.
     pub fn left(&self) -> Option<u64> {
-        let left = (self.timed.leads_on()?).saturating_sub(self.cursor.position());
+        let left = (self.timed.leads_on()?).saturating_sub(self.cursor.position()) + self.opening;
         Some(left * u64::from(self.timed.rate_divisor()) + u64::from(self.copies))
     }
 
@@ -286,7 +308,9 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         self.placer.muffle(corner);
     }
 
-    /// Where the stream has got to.
+    /// The place in the piece that the stream has got to, whoever plays it: with networks or without, a stream made
+    /// there goes on with the same beat. It is the start's until the first beat, and so the frames that a stream was
+    /// asked for may be more.
     pub fn mark(&self) -> Mark {
         self.cursor.mark(self.timed.rate())
     }
@@ -300,6 +324,12 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     #[cfg(test)]
     pub(crate) fn cursor(&self) -> &Cursor {
         &self.cursor
+    }
+
+    /// The samples still to come before its first beat.
+    #[cfg(test)]
+    pub(crate) fn opening(&self) -> u64 {
+        self.opening
     }
 
     /// The voices sounding now.

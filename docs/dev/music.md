@@ -268,7 +268,7 @@ effects never write the rears.**
 | The voice check | `pack` counts the voices once and refuses a piece past the pool; the loader only places the refusal. The tail's rounding has one home, the synthesiser's |
 | A note's gain | its own, its channel's, and the piece's trim, added in fixed point |
 | The bounds of a value | `PackedPiece::read` refuses gains outside −240 to 60 dB, pitches outside 0 to 127, pitch ramps past ±48, pans past ±1, so no product nears a subnormal; `TimedScore::new` holds a timed score to the same |
-| A note's seed | the synth's slot seed of its patch and the note's id |
+| A note's seed | the synth's slot seed of its patch and the note's id; a network's breath, of its voice, its beat, and its line, never of the network or its place |
 | The patches' level | the root note, one second, measured at 48 kHz, as `reference − loudness` |
 | The exact peak | the voices on samples, half-open; an end frees its place before a start on the same sample |
 | The steps | every step of a build is bounded, so a piece at the notes' limit builds in steps under a millisecond; a damaged piece is refused with the same reason whole or in steps |

@@ -54,6 +54,12 @@ const CURSE: &str = include_str!("../../../../../assets/music/rheingold_curse.ab
 const CURSE_FILE: &str = include_str!("../../../../../assets/music/rheingold_curse.toml");
 const FREIA: &str = include_str!("../../../../../assets/music/rheingold_freia.abc");
 const FREIA_FILE: &str = include_str!("../../../../../assets/music/rheingold_freia.toml");
+const MEASURE: &str = include_str!("../../../../../assets/music/rheingold_measure.abc");
+const MEASURE_FILE: &str = include_str!("../../../../../assets/music/rheingold_measure.toml");
+const ERDA: &str = include_str!("../../../../../assets/music/rheingold_erda.abc");
+const ERDA_FILE: &str = include_str!("../../../../../assets/music/rheingold_erda.toml");
+const FAFNER: &str = include_str!("../../../../../assets/music/rheingold_fafner.abc");
+const FAFNER_FILE: &str = include_str!("../../../../../assets/music/rheingold_fafner.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1532,4 +1538,103 @@ fn freia_comes_back() {
     // The giants' step under Fasolt's "Halt!", in the cellos and an octave under them.
     assert_eq!(line("Vc1", 54..56), [56, 56, 56, 59, 53, 53, 53, 56]);
     assert_eq!(line("CB1", 54..56), [44, 44, 44, 47, 41, 41, 41, 44]);
+}
+
+#[test]
+fn the_giants_measure_the_hoard() {
+    let s = game_piece(MEASURE, MEASURE_FILE);
+    // 192 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(193));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The horns set the measure, and the drum beats it into the ground.
+    assert_eq!(line("Hr1", 16..18), [51, 55, 58, 63, 62, 60, 58, 56, 55]);
+    assert_eq!(line("Pk", 46..47), [51; 6]);
+    // The heaping, in the tubas: the bass tubas an octave under the tenors.
+    assert_eq!(line("TTb1", 61..62), [48, 51, 55, 60, 58]);
+    assert_eq!(line("BTb1", 61..62), [36, 39, 43, 48, 46]);
+    // The Tarnhelm, in the muted horns, in D.
+    assert_eq!(line("Hr1", 112..113), [66, 64, 62, 57]);
+    // Freia's eye through the gap, in the oboe.
+    assert_eq!(
+        line("Ob1", 132..134),
+        [65, 66, 67, 68, 73, 77, 80, 82, 80, 73]
+    );
+    // The end: the basses climb two octaves and fall again.
+    assert_eq!(
+        line("CB1", 189..193),
+        [29, 32, 36, 41, 44, 48, 53, 48, 44, 41, 36]
+    );
+}
+
+#[test]
+fn erda_warns_wotan() {
+    let s = game_piece(ERDA, ERDA_FILE);
+    // 73 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(74));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // Erda's motif: the Rhine's, in C sharp minor, in the bassoons, and the tubas after it.
+    assert_eq!(line("Fag1", 3..5), [49, 51, 52, 54, 56, 61, 64]);
+    assert_eq!(line("TTb1", 3..5), [49, 51, 52, 54, 56, 61, 64]);
+    // The gods' end: the same turned over, down through the violins to D.
+    assert_eq!(
+        line("Vl1", 47..50),
+        [81, 80, 78, 76, 74, 69, 66, 64, 63, 66, 69]
+    );
+    // The tubas' chord of G sharp comes to rest on A.
+    assert_eq!(line("TTb1", 55..57), [54, 52]);
+    assert_eq!(line("BTb1", 55..57), [48, 49]);
+    assert_eq!(line("CBT", 55..57), [32, 33]);
+    // The seam into the giants' quarrel: two clarinets alone, on a held third.
+    assert_eq!(line("Cl1", 73..74), [58, 63, 66]);
+    assert_eq!(line("Cl2", 73..74), [54, 58, 63]);
+}
+
+#[test]
+fn fafner_slays_fasolt() {
+    let s = game_piece(FAFNER, FAFNER_FILE);
+    // 143 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(144));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The third bassoon's F, on a staff to which the plate gives a treble clef.
+    assert_eq!(line("Fag3", 13..15), [41]);
+    // The curse, in the three trombones over Fasolt's body.
+    for pos in ["Pos1", "Pos2", "Pos3"] {
+        assert_eq!(line(pos, 89..93), [54, 57, 60, 60, 64, 52, 48, 55]);
+    }
+    // Erda's motif in the violins, as Wotan thinks of her.
+    assert_eq!(
+        line("Vl1", 117..120),
+        [60, 64, 65, 69, 70, 73, 74, 76, 77, 81, 82, 86]
+    );
+    // The seam into the bridge: the tubas' chord over the contrabass tuba's held F.
+    let tubas = ["TTb1", "TTb2", "BTb1", "BTb2"].map(|id| line(id, 143..144));
+    assert_eq!(tubas, [[52], [49], [46], [43]]);
+    assert_eq!(line("CBT", 138..144), [41]);
 }
