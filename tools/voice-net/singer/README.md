@@ -1181,6 +1181,58 @@ out: a room's echo, and partials that move each by itself; both are in recording
 With noise 30 dB under the tone the same echoes add 1.5 to 14 dB, with 12 dB at most 2.4. The real men's recordings lie 31 dB under the note 0.1 s after a breath's end and no lower at 0.3 s (4 men; the driest -38, the wettest -18): there the room's own noise is reached, so an echo of up to about 0.5 s and -12 dB could be in them, and how strong it is
 cannot be read so. So of the 4.8 dB that men lack on held notes at 1.2 to 3 kHz, 1 to 5 may be the room's, and not a fault of the teaching; at changes of note 1 to 6 of the 8 to 9 at 0.2 to 1.2 kHz. Today's voice is read against the same recordings, and the bar stays.
 
+**The voice taught whole: it does not pass** (28.12.; taught 01:32 to 02:55, judged by 03:23 on validation takes; one seed). `test` and the last lines stay closed. Three bars are missed; beside them the last round's seed 1, the same recipe without the cure:
+
+| missed | today | this one | last round's seed 1 | allowed |
+|---|---|---|---|---|
+| 3. low takes' colour, off today's | | +3.4 % | +8.6 % | +1 % |
+| 5. men's held notes B2 to D3, noise less the real, 1.2 to 3 and 3 to 6 kHz | +1.5, +1.4 dB | **-3.4**, -1.6 | -1.4, +2.0 | 2 either way |
+| 7. breath told 6 dB more gives | | 2.9 dB | 2.5 | 3 to 9 |
+
+| held | today | this one | last round's seed 1 | allowed |
+|---|---|---|---|---|
+| 1. lesson excerpts of 12,000 over the bounds; bursts in 3000 draws, the strongest | | 0; 0, +9.6 dB | 13 bursts of 504 at 12,000 steps, +209 dB | 3; 0 |
+| 2. the loudest tenth, level off; colour | | 0.33 dB; 13 % nearer than seed 1 | 0.44 | 0.2 dB, 1 % more than seed 1 |
+| 3. colour from F4 up | | -1.5 % | +13.4 % | +1 % |
+| 5. noise, the mean of eight | 1.18 dB | 1.67 | 1.80 (missed) | 1.68 |
+| 5. D sharp 3 to F sharp 3; G3 to B3 | +4.4, +2.7; +3.3, +1.9 | -1.6, -0.6; +1.1, +1.7 | -1.9, +0.9; not kept | 2 |
+| 6. beginnings | | +1.9 % | +8.5 % | +2 % |
+| 8. movement of loudness and of the bands, 50 and 200 ms | | 0.996, 0.993; 0.987, 0.954 | | 0.92 |
+| 9. high notes, the worst key | 5.0 dB without its lift | 0.1 | 0.1 | 2 |
+
+So the bursts had spoilt colour and beginnings, and the recipe itself makes men's low notes too clean. That was so before the cure, no resting point mends it, and the rules `calm` and `breath` laid on do not either.
+
+*How far do the narrow misses wander?* (03:33; `val`, four fresh sets of draws, 107 low and 34 high takes; read after the verdict, which it does not change.) Low takes' colour +2.7, +3.3, +1.7, +1.3 %, each over the bar; on each take's mean of the four +2.2 %, and other takes of the same kind would give -1.1 to +5.6 (9 in 10). So the draws don't explain
+the miss, but another choice of takes might. High takes -5.3 to -8.9 %. Breath told 6 dB more gives 3.2 to 3.3 on these, mostly low, takes: it wanders by 0.1 from draw to draw, as much as it missed by, but these are not the bar's takes, and the bar's reading stands.
+
+*Over F sharp 5 it cannot be asked rightly yet* (03:44, `val` and training takes, the 33 with 6 in 100 or more of their time up there). Its lessons counted brightness over an edge that moves with the pitch, today's performer and mouth count it over a fixed one. Up to F5 the two are the same number; above, they part by 2 to 15 dB in the middle.
+Told today's number it is farther from the recording than told its own in 31 of the 33 (middles 0.910 and 0.731; today's voice 0.742). One wish goes to voice and mouth, so before women's top notes can use it, it is taught with today's count, or performer and mouth with the new one. A mean gap laid on was tried for the mouth and did not help.
+
+**Three files for the owner's ear** (03:42; the coordinator's order), by the game's own code in a copy of it: `../live/voice_file.py` writes the voice as the game reads it (today's comes out byte for byte as shipped), and gives each singer in it the same shares of the same places as in today's. Alike in both: performer, mouth, consonants, chance, `usual`. New: the voice, its places, `rest`,
+`speed` 20, `breath` and `calm` at nothing, and in the scene `gain`, so that each singer is as loud as before (0.1 to 0.6 dB). Phrases from the score alone, before a note was heard: men's with the most time in B2 to D3, the loudest high ones up to F sharp 5, and the 30 s with the most singers and nobody above that. What differs, new less today's:
+noise under the partials on the low phrases within 0.5 dB from 0.2 to 6 kHz, but for one man at 3 to 6 (-2); above 6 kHz 1 to 6 dB less, and 3 to 4 less on the loud high ones. So the lack at 1.2 to 3 kHz does not show beside today's voice there, whose own breath the game's rule takes down on low notes. The pitch is the same.
+
+**What men lack at changes of note** (28.12., 03:53 to 03:55; read only, on 70 of the men's low takes, 380 changes of two semitones and more; `train` and `val`, never `test`). **It is 2 to 4 dB for a tenth of a second, not 8, and no room.**
+
+*Is it the old note, ringing on in the room?* No. In 80 ms windows from 50 ms after the new note is reached, what lies at the old note's partials (200 to 1200 Hz) is 1 to 2 dB over what lies where neither note has one, in the recordings, in today's voice, and in the new one alike (at 50 ms 2.4, 1.6, 2.1); all are 37 to 41 dB under the new note.
+An echo as strong as the made-up ones above, 12 dB under the voice, would stand well over that. One man of the eleven has 5 dB there, and has it 0.4 s later too.
+
+*How unlike is each cycle to the next?* Read so, no pitch has to be told and no long window straddles the change. dB, the middle over the changes, by ms from the new note's being reached:
+
+| | 200 to 700 Hz: -100, -40, 0, +20, +60, +200 | 1.2 to 3 kHz |
+|---|---|---|
+| recordings | -29.0, -22.0, -18.3, -22.3, -27.6, -29.2 | -15.2, -8.6, -6.4, -12.1, -13.8, -16.0 |
+| today's voice | -29.6, -23.5, -21.4, -26.7, -28.8, -30.0 | -14.1, -9.7, -6.9, -12.2, -13.4, -14.2 |
+| the first whole one | -30.3, -23.4, -21.2, -27.8, -29.8, -31.4 | -16.4, -10.5, -7.7, -14.2, -16.0, -17.2 |
+
+So a real voice is rougher while it moves, and ours nearly as much. The 8 to 11 dB came from the judge's windows of sixteen cycles, over a tenth of a second at these keys, which hold two notes at once; why they read recordings so much worse than us is not known. No lesson is made for it.
+
+**The second whole teaching: its bars, written 28.12. at 03:50, before its first step** (the coordinator's yes). Why: the count of brightness over F sharp 5 is a fault of the lessons, not another try at the same dice. **No third is taught for a better draw, and whatever comes out stands beside the first one's figures.** Recipe, share 0.975, seed 1, steps, and lessons are the first one's;
+brightness alone is counted over 1500 Hz whatever the pitch, as today's performer and mouth count it (`edge.py`). One thing follows from that: women's curves moved up took their number lower down, so they are asked for the moving count they had, plus what the fixed one has more at that vowel and key in real notes (0 up to F5, 1 to 14 dB above), and judged by the fixed count (`Takes.over`).
+
+The first one's nine bars hold as they are, read the same way; for bar 2 last round's seed 1 stands at what it read then (0.44 dB, 1.1684), since it knows only the moving count. New: 10. *Over F sharp 5* no farther from the recordings than today's voice, both told today's count: the middle over 43 takes, four sets of draws (`highest.py`; `val` has only 8 of them, so it is told too and decides nothing).
+`test` and the last lines are opened only if all ten hold. If it misses 3's low takes, 5's low notes, and 7 again and nothing else, the owner's ear decides, with the same three files and a woman's phrase over F sharp 5 more.
+
 *Does today's voice do it, with our singers' own numbers?* (10:10) **No, none of the nine.** All nine artists of the first scenes share one set of standing noises (0.4488, -0.4167, 0.2091, -0.2852), and each has one player, whose copies repeat the same sound: there is no spread of them to go wrong. Sung by the game's own code with its networks, tapped before the consonants and before
 the limiter: every sung line that has an artist (scenes of the Rhinemaidens, Alberich, the gold, Valhalla, the rainbow bridge, Wotan's farewell and his magic fire), and for each a set of slow arpeggios and held lowest and highest notes over his or her stage range, five vowels, pp, mf, and ff; 2.2 hours. How far a 5 ms lies over what real takes have for the loudness asked (`tapped.py`):
 

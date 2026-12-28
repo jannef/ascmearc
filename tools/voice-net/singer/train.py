@@ -70,10 +70,30 @@ class Takes:
         self.sound = torch.cat([t["sound"] for t in takes])  # two gigabytes: not on the card
         join = lambda key: torch.cat([t[key] for t in takes]).cuda()
         self.f0, self.level, self.bright, self.unlike = (join(k) for k in ("f0", "level", "bright", "unlike"))
+        self.fixed = self.over() if all("clear" in t for t in takes) else None
         self.air = join("air") if hybrid.CONTROLS > 4 + hybrid.VOWELS else None
         self.at = torch.tensor([0] + [len(t["sound"]) for t in takes]).cumsum(0)
         self.frame = torch.tensor([0] + [len(t["f0"]) for t in takes]).cumsum(0)
         self.long = torch.tensor([len(t["sound"]) // HOP for t in takes])
+
+    def over(self):
+        """Where the lessons count brightness over 1500 Hz whatever the pitch (`edge.py`): how much more that is, a vowel and a whole key, than over the edge that moves
+        with the pitch, the middle of what women's notes have. For curves moved up, whose own count was taken lower down. A key with under a second takes the nearest that has more."""
+        self.clear = torch.cat([t["clear"] for t in self.takes]).cuda()
+        woman = torch.cat([torch.full((len(t["f0"]),), t["singer"][0] == "f") for t in self.takes]).cuda()
+        vowel = torch.cat([torch.full((len(t["f0"]),), "aeiou".index(t["vowel"])) for t in self.takes]).cuda()
+        key = (69 + 12 * torch.log2(self.f0.clamp(min=20).float() / 440)).round()
+        sung = woman & (self.unlike < 0.25) & (self.level > self.level.max() - 45)
+        more = torch.full((5, 128), float("nan"))
+        for v in range(5):
+            for k in range(48, 100):
+                here = sung & (vowel == v) & (key == k)
+                if here.sum() > 200:
+                    more[v, k] = (self.bright - self.clear)[here].median()
+            known = torch.nonzero(~more[v].isnan())[:, 0]
+            more[v] = more[v][known[(torch.arange(128)[:, None] - known[None]).abs().argmin(1)]]
+        print("brightness over 1500 Hz, dB more than over the moving edge, keys 74 to 88:", *(f"{x} {more[v, 74:89].numpy().round(1)}" for v, x in enumerate("aeiou")), sep="\n  ", flush=True)
+        return more.cuda()
 
     def pick(self, count, generator=None, frames=LONG, high=1.0, low=None):
         """Which takes, and from which frame. With `high` an excerpt all of high notes comes so many times as often; with `low`, (times, key), one all of notes under the key."""
@@ -101,7 +121,12 @@ class Takes:
         start = (torch.rand(count) * (self.long[which] - frames)).long()
         _, (f0, *rest) = self.cut(which, start, frames)
         key = 76 + 10 * torch.rand(count, 1, device=f0.device)
-        return f0 * 440 * 2 ** ((key - 69) / 12) / f0.median(1, keepdim=True).values, *rest
+        f0 = f0 * 440 * 2 ** ((key - 69) / 12) / f0.median(1, keepdim=True).values
+        if self.fixed is not None:
+            f = (self.frame[which] + start)[:, None] + torch.arange(frames)
+            now = (69 + 12 * torch.log2(f0.clamp(min=20) / 440)).round().long().clamp(0, 127)
+            rest[1] = self.clear[f.cuda()] + self.fixed[rest[3][..., : hybrid.VOWELS].argmax(-1), now]
+        return f0, *rest
 
     def cut(self, which, start, frames):
         f = (self.frame[which] + start)[:, None] + torch.arange(frames)
@@ -118,12 +143,12 @@ class Takes:
         return self.sound[s].cuda().float() / 32767, given
 
 
-def off(ours, f0, level, bright):
+def off(ours, f0, level, bright, fixed=False):
     """How far a sound lies from the loudness and the brightness it was asked for, both as the curves are measured, in units of 8.7 dB. A tenth of a second at
     each end has no whole context, and what is 25 dB under the excerpt's loudest is not counted."""
     total = 0
     for x, f, l, b in zip(ours, f0, level, bright):
-        loud, clear = curves(x, f)
+        loud, clear = curves(x, None if fixed else f)
         here = l > l.max() - 25
         here[:20] = here[-20:] = False
         if here.any():
@@ -252,7 +277,7 @@ def main():
                 loss = loss + a.tone * under.float().mean() * gaps.apart(ours, real, other, given[0], under, a.own, gaps.partials)
         if a.raised:
             asked = learn.raised(a.raised, a.frames)
-            loss = loss + off(voice(*asked), *asked[:3])
+            loss = loss + off(voice(*asked), *asked[:3], learn.fixed is not None)
         if a.within:
             loss = loss + a.within * sum(voice.net.past)
             voice.net.past = None
