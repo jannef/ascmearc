@@ -346,7 +346,8 @@ where there are no networks, a voice that never sounds, a warning, missing prove
 rule, a device rate with no rate in the budget, a piece off "The album"'s targets, or a golden hash that
 moved. The hashes (`tests/music/hashes.txt`: each piece on its patches, at every tier and three rates) stand beside
 loudness and peak, so a changed one has a readable reason; macOS and Linux must agree. `sung.txt` holds some bars of
-the networks, to the bit on Linux only (`--sung`: these alone). `--bless` writes both, deliberately: a PR that moves one says why and posts the WAV.
+the networks, to the bit on Linux only (`--sung`: these alone). `--bless` writes both, deliberately: a PR that moves one says why and gives the figures.
+No sound goes into git: the WAV stays with whoever judges it by ear.
 
 ## The title's music, and the death screen's
 
