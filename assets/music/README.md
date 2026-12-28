@@ -295,8 +295,7 @@ in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: Freia runs in, the giants Fasolt and Fafner stamp
 after her with their staves and ask for their wages, and Wotan's spear parts them and the gods; straight on from
-`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices and the seven who sing, not quite
-eleven minutes.
+`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices and the seven who sing, ten and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 96 to 112: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 110-126).
@@ -605,8 +604,7 @@ is in `seams.toml`.
 ## `rheingold_erda.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Erda rises and warns Wotan, "Weiche, Wotan, weiche!";
-straight on from `rheingold_measure.abc`, to the double bar before "Lebhaft." 73 bars, 41 voices, a little over five
-minutes. The orchestra alone; the four who sing are in `sung/rheingold_erda.abc`.
+straight on from `rheingold_measure.abc`, to the double bar before "Lebhaft." 73 bars, 41 voices, five and a half minutes. The orchestra alone; the four who sing are in `sung/rheingold_erda.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 263 to 269: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 277-283).
