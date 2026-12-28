@@ -1,0 +1,407 @@
+%abc-2.1
+% What is sung in rheingold_fafner.abc (Das Rheingold, WWV 86A, scene 4), its bars and its clock: Donner, Freia, Wotan,
+% Fasolt, Fafner, Loge and Fricka, from Donner's "Hoert, ihr Riesen!" to his "das fegt den Himmel mir", which ends in
+% the next piece.
+%
+% SOURCE: the full score that rheingold_fafner.abc names (Schott, [1873], plate 20800; Bayerische Staatsbibliothek,
+%   2 Mus.pr. 2859-1), and its pages and bars there. The words are the print's, in its spelling ("werth", "weil'st"),
+%   and as it divides them.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%
+% WHO PLAYS IT TODAY: nobody. No voice of rheingold_fafner.abc has a sung line.
+%
+% HOW IT IS WRITTEN DOWN HERE:
+%   - at sounding pitch: Freia, a soprano, and Fricka, a mezzo-soprano, in the treble clef in the print; Loge, a tenor,
+%     in the tenor clef; Donner, Wotan, Fasolt and Fafner, basses, in the bass clef
+%   - under each line the printed words, then what is sung, in the signs of the phonetic alphabet: the German
+%     of the stage of about 1880, r with the tongue's tip and never dropped, "-ig" as in "ich", "ei" ending
+%     in a closed e ("au" in a closed o, "eu" in a closed oe). The sign before a vowel that begins a word is the
+%     firm start of the folds, and every such word has it. ˈ stands before the syllable a word is stressed on, ˌ before
+%     a compound's second; small words that lean on the next have none
+%   - a consonant between two sung vowels begins the second syllable
+%   - the arcs, the accents and the hairpins are the print's, and where it has none, none is written; its arcs over
+%     whole phrases are left out
+%   - every breath is a rest
+%
+% HOW THEY SING, and what they do, by the stage directions:
+%     1  Donner: "(sich entschlossen zu den Riesen wendend,)" (turning to the giants, resolved)
+%    33  "(Er wirft den Ring auf den Hort. Die Riesen lassen Freia los:)" (Wotan throws the ring upon the hoard; the
+%        giants let Freia go)
+%    39  "(Sie eilt freudig auf die Goetter zu, die sie abwechselnd laengere Zeit in hoechster Freude liebkosen.)" (she
+%        runs joyfully to the gods, who caress her by turns for a long while in the greatest joy)
+%    48  "(Fafner hat sogleich einen ungeheuren Sack ausgebreitet, und macht sich ueber den Hort her, um ihn da hinein zu
+%        schichten.)" (Fafner has at once spread out a huge sack, and sets about the hoard, to pack it in)
+%    56  "Fasolt (zu Fafner.)" (to Fafner); 66 "(zu den Goettern.)" (to the gods)
+%    69  Loge: "(zu Fasolt)"; "(Wotan wendet sich veraechtlich ab)" (Wotan turns away in scorn); "(Fasolt stuerzt sich
+%        auf Fafner, der immerzu eingesackt hat.)" (Fasolt rushes at Fafner, who has gone on packing)
+%    73  Fafner: "(Er greift hastig nach dem Ring: sie ringen.)" (he snatches at the ring: they wrestle); "(Fasolt
+%        entreisst Fafner den Ring)" (Fasolt tears the ring from Fafner)
+%    78  Fafner: "(Er streckt Fasolt mit einem Streiche zu Boden: dem Sterbenden entreisst er dann hastig den Ring.)" (he
+%        fells Fasolt with one blow, then hastily tears the ring from the dying man)
+%    83  Fafner: "(Er steckt den Ring in den Sack, und rafft dann gemaechlich den Hort vollends ein.)" (he puts the ring
+%        in the sack, and then at his ease gathers up the rest of the hoard); "(Alle Goetter stehen entsetzt:
+%        feierliches Schweigen.)" (all the gods stand aghast: a solemn silence)
+%    91  Wotan: "(erschuettert)" (shaken)
+%   123  Fricka: "(schmeichelnd sich an ihn schmiegend.)" (nestling up to him, coaxing)
+%   132  Wotan: "(duester.)" (gloomy)
+%   138  Donner: "(auf den Hintergrund deutend, der noch in Nebel gehuellt ist.)" (pointing to the background, which is
+%        still wrapped in mist)
+%
+% READINGS IN DOUBT: 4 Donner: the plate names the staff "WOT.", and a pen has mended it in this copy to Donner, who has
+%   just turned to the giants.
+%
+% THE CLOCK is rheingold_fafner.abc's.
+%
+% PROOFREADING: read twice from the scan by one reader, notes and words; every note has its syllable, by machine, and
+%   what sounds was set against the typed pages the same way.
+X:1
+T:Das Rheingold - Fafner slays Fasolt: the singers
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plate 20800 (BSB 2 Mus.pr. 2859-1), pages 269-279
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/8
+Q:"Lebhaft." 1/4=126
+I:propagate-accidentals octave
+K:Eb
+V:Freia name="Freia"
+V:Fricka name="Fricka"
+V:Loge name="Loge"
+V:Donner name="Donner"
+V:Wotan name="Wotan"
+V:Fasolt name="Fasolt"
+V:Fafner name="Fafner"
+%
+[V:Freia] % Freia
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z2 e4 _d_c | B2 =A2 z4 | % bar 8
+w:  |  | Darf ich es | hof- fen? |
+w:  |  | ˈdarf ʔɪç ʔɛs | ˈhɔ- fən |
+e6 e2 | _g4 =A4 | B6 =AB | _d6 c2 | % bar 12
+w: Dünkt euch | Hol- da | wirk- lich der | Lö- sung |
+w: ˈdʏŋkt ʔɔø̯ç | ˈhɔl- da | ˈvɪrk- lɪç der | ˈlø- zʊŋ |
+f4 z4 | z8 | z8 | z8 | % bar 16
+w: werth? |  |  |  |
+w: ˈvert |  |  |  |
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+[Q:"Sehr lebhaft." 1/4=152]z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | [Q:"Langsamer." 1/4=104]z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+[K:D]z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | [Q:1/4=84]z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | [Q:1/4=66]z8 | z8 | % bar 112
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | [K:Eb]z8 | % bar 120
+z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | z8 | % bar 128
+z8 | z8 | z8 | z8 | % bar 132
+z8 | z8 | z8 | z8 | % bar 136
+z8 | z8 | z8 | z8 | % bar 140
+z8 | z8 | z8 |] % bar 143
+[V:Fricka] % Fricka
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+[K:D]z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | [K:Eb]z8 | % bar 120
+z8 | z8 | z4 d4 | d6 c2 | % bar 124
+w:  |  | Wo | weil'st du, |
+w:  |  | vo | ˈvae̯lst du |
+c4 F2 z2 | z8 | z2 G4 FE | =E2 FA c2 BA | % bar 128
+w: Wo- tan? |  | Winkt dir nicht | hold _ die heh- _ re |
+w: ˈvo- tan |  | ˈvɪŋkt dir nɪçt | ˈhɔlt _ di ˈhe- _ rə |
+G4 G2 GG | c6 B2 | e2 e2 e2 dc | B2 z2 z4 | % bar 132
+w: Burg, die des Ge- | bie- ters | gast- lich ber- gend nun | harrt? |
+w: ˈbʊrk di dɛs ɡə- | ˈbi- tərs | ˈɡast- lɪç ˈbɛr- ɡənt nun | ˈhart |
+z8 | z8 | z8 | z8 | % bar 136
+z8 | z8 | z8 | z8 | % bar 140
+z8 | z8 | z8 |] % bar 143
+[V:Loge] % Loge
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+[K:D]z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z2 (3:2:2z2G, G,2 (3:2:2G,2C | (3:2:3CG,z z2 (3:2:3G,3/G,/G, (3:2:3CG,C | E2 z2 z4 | % bar 72
+w:  | Den Hort lass' ihn | raf- fen; hal- te du nur auf den | Ring! |
+w:  | den ˈhɔrt las ʔin | ˈra- fən ˈhal- tə du ˈnur ʔao̯f den | ˈrɪŋ |
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z2 F,2 F,4 | % bar 100
+w:  |  |  | Was gleicht, |
+w:  |  |  | vas ˈɡlae̯çt |
+G,2 E2 E2 EB, | D2 =C2 z4 | =C3C A,2 A,G, | F,2 B,A, G,z G,G, | % bar 104
+w: Wo- tan, wohl dei- nem | Glü- cke? | Viel er- warb dir des | Rin- ges Ge- winn; dass er |
+w: ˈvo- tan vol ˈdae̯- nəm | ˈɡlʏ- kə | ˈfil ʔɛr- ˈvarp dir dɛs | ˈrɪ- ŋəs ɡə- ˈvɪn das ʔer |
+G,2 =C3/C/ E2 =F,z | F,2 ^G,F, ^D4 | z4 z2 ^D3/D/ | ^D2 ^D,z B,3z | % bar 108
+w: nun dir ge- nom- men, | nützt dir noch mehr: | dei- ne | Fein- de sieh! |
+w: nun ˈdir ɡə- ˈnɔ- mən | ˈnʏtst dir nɔx ˈmer | ˈdae̯- nə | ˈfae̯n- də ˈzi |
+B,2 ^A,^G, Dz ^E,E, | F,3z ^A,^D2C | B,2 z2 z4 | z8 | % bar 112
+w: fäl- len sich selbst um das | Gold, das du ver- | gab'st. |  |
+w: ˈfɛ- lən zɪç ˈzɛlpst ʔʊm das | ˈɡɔlt das du fɛr- | ˈɡapst |  |
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | [K:Eb]z8 | % bar 120
+z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | z8 | % bar 128
+z8 | z8 | z8 | z8 | % bar 132
+z8 | z8 | z8 | z8 | % bar 136
+z8 | z8 | z8 | z8 | % bar 140
+z8 | z8 | z8 |] % bar 143
+[V:Donner] % Donner
+_C4 z2 zE | E2 E,2 z2 zA, | _D2 zD _F2 A,2 | z2 _G,2 E4- | % bar 4
+w: Hört, ihr | Rie- sen! Zu- | rück, und har- ret! | das Gold |
+w: ˈhørt ʔir | ˈri- zən tsu- | ˈryk ʔʊnt ˈha- rət | das ˈɡɔlt |
+Ez z2 _G,2 A,B, | _D2 _C2 z4 | z8 | z8 | % bar 8
+w: _ wird euch ge- | ge- ben. |  |  |
+w: _ vɪrt ʔɔø̯ç ɡə- | ˈɡe- bən |  |  |
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+[K:D]z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | [K:Eb]z8 | % bar 120
+z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | z8 | % bar 128
+z8 | z8 | z8 | z8 | % bar 132
+z8 | z8 | z8 | z8 | % bar 136
+z8 | z4 _G,2- (3:2:3G,G,G, | _G,2 E,4- (3:2:3E,E,E, | =A,,2 z2 C3/C/ (3:2:3B,=A,A, | % bar 140
+w:  | Schwü- _ les Ge- | dünst schwebt _ in der | Luft; läs- tig ist mir der |
+w:  | ˈʃvy- _ ləs ɡə- | ˈdʏnst ˈʃvept _ ʔɪn der | ˈlʊft ˈlɛs- tɪç ʔɪst mir der |
+=A,3C E,2 zF, | (3:2:3F,3/F,/F, B,2 (3:2:3F,B,C (3:2:3_D3/C/B, | CF, zF, B,3/B,/ (3:2:3_D3/C/B, |] % bar 143
+w: trü- be Druck! Das | blei- che Ge- wölk samml' ich zu blit- zen- dem | Wet- ter; das fegt den Him- mel mir |
+w: ˈtʰry- bə ˈdrʊk das | ˈblae̯- çə ɡə- ˈvœlk ˈzaml ʔɪç tsu ˈblɪ- tsən- dəm | ˈvɛ- tər das ˈfekt den ˈhɪ- məl mir |
+[V:Wotan] % Wotan
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z_C C6 | _F8 | % bar 24
+w:  |  | Zu mir, | Frei- |
+w:  |  | tsu ˈmir | ˈfrae̯- |
+_F,2 z_C C3C | B,6 z2 | B,4 B,3C | D8 | % bar 28
+w: a! Du bist be- | freit! | Wie- der ge- | kauft |
+w: a du bɪst bə- | ˈfrae̯t | ˈvi- dər ɡə- | ˈkʰao̯ft |
+E8- | E2 D4 C2 | C4 B,2 A,2 | G,2 z2 z4 | % bar 32
+w: kehr' | _ uns die | Jug- end zu- | rück! |
+w: ˈkʰer | _ ʔʊns di | ˈju- ɡənt tsu- | ˈryk |
+z4 z2 B,2 | E2 G,2 B,2 A,F, | E,2 z2 z4 | z8 | % bar 36
+w: Ihr | Rie- sen, nehmt eu- ren | Ring! |  |
+w: ʔir | ˈri- zən ˈnemt ʔɔø̯- rən | ˈrɪŋ |  |
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+[K:D]z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+G,2 G,2 E,2 zE, | E,2 E,E, C,3C, | ^A,,2 z2 z4 | z8 | % bar 96
+w: Furcht- bar nun er- | find' ich des Flu- ches | Kraft! |  |
+w: ˈfʊrçt- bar nun ʔɛr- | ˈfɪnt ʔɪç dɛs ˈflu- xəs | ˈkʰraft |  |
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | z4 !p!F,3F, | % bar 112
+w:  |  |  | Wie doch |
+w:  |  |  | vi dɔx |
+F,4 F,2 zA, | A,4 B,,2 z2 | z4 B,,3B,, | =C,3z =F,2 F,3/F,/ | % bar 116
+w: Ban- gen mich | bin- det! | Sorg' und | Furcht fes- seln den |
+w: ˈba- ŋən mɪç | ˈbɪn- dət | ˈzɔrk ʔʊnt | ˈfʊrçt ˈfɛ- səln den |
+A,4 z4 | z4 =F,2 F,F, | _B,2 D,z B,2 B,B, | [K:Eb]D4 F,2 zC | % bar 120
+w: Sinn; | wie sie zu | en- den, leh- re mich | Er- da: zu |
+w: ˈzɪn | ˈvi zi tsu | ˈʔɛn- dən ˈle- rə mɪç | ˈʔer- da tsu |
+C4 A,2 A,F, | C6 z2 | z8 | z8 | % bar 124
+w: ihr muss ich hin- | ab! |  |  |
+w: ˈʔir mʊs ʔɪç hɪ- | ˈnap |  |  |
+z8 | z8 | z8 | z8 | % bar 128
+z8 | z8 | z8 | z4 z2 E,2 | % bar 132
+w:  |  |  | Mit |
+w:  |  |  | mɪt |
+E,3E, _C4 | _C,2 C,C, F,4- | F,2 z2 z4 | z8 | % bar 136
+w: bö- sem Zoll | zahlt' ich den Bau | _ |  |
+w: ˈbø- zəm ˈtsɔl | ˈtsalt ʔɪç den ˈbao̯ | _ |  |
+z8 | z8 | z8 | z8 | % bar 140
+z8 | z8 | z8 |] % bar 143
+[V:Fasolt] % Fasolt
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+B,z/B,/ (3:2:3B,3/G,/G, z2 (3:2:3B,E,E, | B,A, z2 A,2- (3:2:3A,B,_C | B,2 E,z A,3_C | B,E, z2 z4 | % bar 60
+w: Halt, du Gie- ri- ger! Gön- ne mir | auch was! Red- _ li- che | Thei- lung taugt uns | bei- den. |
+w: ˈhalt du ˈɡi- rɪ- ɡər ˈɡœ- nə ˈmir | ˈʔao̯x vas ˈret- _ lɪ- çə | ˈtʰae̯- lʊŋ ˈtʰao̯kt ʔʊns | ˈbae̯- dən |
+[K:D]z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | (3:2:3_E3/_E,/E, (3:2:2E,2z (3:2:3A,F,D, (3:2:2D2z | G,2 (3:2:3_B,A,G, D2 (3:2:2E,z2 | % bar 68
+w:  |  | Schänd- li- cher du! Mir die- sen Schimpf? | Euch ruf' ich zu Rich- tern: |
+w:  |  | ˈʃɛnt- lɪ- çər ˈdu mir ˈdi- zən ˈʃɪmpf | ˈʔɔø̯ç ˈruf ʔɪç tsu ˈrɪç- tərn |
+(3:2:3_B,G,E, (3:2:2D2G, (3:2:3DE,G, (3:2:2B,2z | z8 | z8 | z4 z2 (3:2:2z2A, | % bar 72
+w: thei- let nach Recht uns red- lich den Hort! |  |  | Zu- |
+w: ˈtʰae̯- lət nax ˈrɛçt ʔʊns ˈret- lɪç den ˈhɔrt |  |  | tsu- |
+(3:2:3Ez=C (3:2:3CA,z A,2- (3:2:3A,CA, | (3:2:2E2z A,2 (3:2:3A,F,A, (3:2:2=C2A, | E2 z2 z4 | z8 | % bar 76
+w: rück! Du Fre- cher! Mein _ ist der | Ring; mir blieb er für Frei- a's | Blick! |  |
+w: ˈryk du ˈfrɛ- çər ˈmae̯n _ ʔɪst der | ˈrɪŋ mir ˈblip ʔer fyr ˈfrae̯- as | ˈblɪk |  |
+z2 C2 (3:2:3C^A,z (3:2:2C2C | CB, z2 z4 | z8 | z8 | % bar 80
+w: Ich halt' ihn, mir ge- | hört er! |  |  |
+w: ʔɪç ˈhalt ʔin ˈmir ɡə- | ˈhørt ʔer |  |  |
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | [K:Eb]z8 | % bar 120
+z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | z8 | % bar 128
+z8 | z8 | z8 | z8 | % bar 132
+z8 | z8 | z8 | z8 | % bar 136
+z8 | z8 | z8 | z8 | % bar 140
+z8 | z8 | z8 |] % bar 143
+[V:Fafner] % Fafner
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+[K:D](3:2:3^D,E,F, (3:2:3B,A,F, G,2- (3:2:2G,z2 | (3:2:3^D,E,F, (3:2:2B,2A, (3:2:2G,z2 (3:2:2z2G, | (3:2:2G,2E, (3:2:2C2C (3:2:3B,B,B, (3:2:3^A,E,z | (3:2:3D,D,F, (3:2:2B,2A, (3:2:3G,G,B, (3:2:3DDC | % bar 64
+w: Mehr an der Maid als am Gold _ | lag dir ver- lieb- tem Geck, mit | Müh' zum Tausch ver- mocht' ich dich Tho- ren; | oh- ne zu thei- len hät- test du Frei- a ge- |
+w: ˈmer ʔan der ˈmae̯t ʔals ʔam ˈɡɔlt _ | ˈlak dir fɛr- ˈlip- təm ˈɡɛk mɪt | ˈmy tsʊm ˈtʰao̯ʃ fɛr- ˈmɔxt ʔɪç dɪç ˈtʰo- rən | ˈʔo- nə tsu ˈtʰae̯- lən ˈhɛ- təst du ˈfrae̯- a ɡə- |
+(3:2:2B,2z (3:2:3_B,B,B, (3:2:2A,2z (3:2:3B,B,B, | (3:2:3A,=F,G, (3:2:2A,2A, (3:2:3A,A,A, (3:2:2D,2z | z8 | z8 | % bar 68
+w: freit: theil' ich den Hort, bil- lig be- | halt' ich die grö- ste Hälf- te für mich! |  |  |
+w: ˈfrae̯t ˈtʰae̯l ʔɪç den ˈhɔrt ˈbɪ- lɪç bə- | ˈhalt ʔɪç di ˈɡrø- stə ˈhɛlf- tə fyr ˈmɪç |  |  |
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z2 (3:2:3=C2C/C/ (3:2:3CzC (3:2:2C2C | E2 z2 z4 | % bar 76
+w:  |  | Fort mit der Faust! Der Ring ist | mein! |
+w:  |  | ˈfɔrt mɪt der ˈfao̯st der ˈrɪŋ ʔɪst | ˈmae̯n |
+z8 | z4 z2 (3:2:2D2D | (3:2:2B,2z (3:2:3B,B,B, (3:2:2D2z z2 | z8 | % bar 80
+w:  | Halt' ihn | fest, dass er nicht fall'! |  |
+w:  | ˈhalt ʔin | ˈfɛst das ʔer nɪçt ˈfal |  |
+z8 | z8 | z4 z2 (3:2:2z2^G, | ^G,2- (3:2:3G,B,B, B,2- (3:2:2B,2D, | % bar 84
+w:  |  | Nun | blinz- _ le nach Frei- _ a's |
+w:  |  | nun | ˈblɪn- _ tslə nax ˈfrae̯- _ as |
+(3:2:2^E,2z z2 z2 (3:2:3zD,D, | B,4 G,2 (3:2:2G,2G, | F,2 z2 z4 | z8 | % bar 88
+w: Blick! an den | Reif rühr'st du nicht | mehr! |  |
+w: ˈblɪk ʔan den | ˈrae̯f ˈryrst du nɪçt | ˈmer |  |
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | [K:Eb]z8 | % bar 120
+z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | z8 | % bar 128
+z8 | z8 | z8 | z8 | % bar 132
+z8 | z8 | z8 | z8 | % bar 136
+z8 | z8 | z8 | z8 | % bar 140
+z8 | z8 | z8 |] % bar 143
