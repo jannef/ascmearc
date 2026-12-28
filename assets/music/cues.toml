@@ -38,6 +38,7 @@ piece = """rheingold_vorspiel\
   +rheingold_nibelheim\
   +rheingold_tarnhelm\
   +rheingold_mime\
+  +rheingold_hoard\
 """
 
 [[cue]]

@@ -107,6 +107,12 @@ standard = "ours"
 why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
 
 [[difference]]
+case = "rheingold_hoard"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 6 on); ornaments: it plays the rolls of the timpani and the tam-tam (!trill!) and grace notes as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
 case = "rheingold_mime"
 what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 4 on); ornaments: it plays the timpani's rolls (!trill!) and grace notes as notes of the bar"
 standard = "ours"
