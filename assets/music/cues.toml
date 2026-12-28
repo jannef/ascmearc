@@ -40,6 +40,7 @@ piece = """rheingold_vorspiel\
   +rheingold_mime\
   +rheingold_hoard\
   +rheingold_boast\
+  +rheingold_serpent\
 """
 
 [[cue]]

@@ -190,6 +190,16 @@ rheingold_rhinemaidens medium 48000 1440000 0b002065fd965f46 -21.41LUFS 0.336731
 rheingold_rhinemaidens high 48000 1440000 dbaf5ad3885d3baa -21.33LUFS 0.33484632
 rheingold_rhinemaidens max 48000 1440000 cd82070f1559ba64 -21.37LUFS 0.3299907
 
+rheingold_serpent low 44100 14199205 ed670a777d6da262 -22.17LUFS 0.748291
+rheingold_serpent low 48000 15454917 de4e765d5148cc14 -22.16LUFS 0.75161475
+rheingold_serpent low 96000 30909834 126b2cd8a477adf3 -22.16LUFS 0.7508376
+rheingold_serpent hall 44100 14199205 da0aabf49a1dd3e7 -28.46LUFS 0.37743095
+rheingold_serpent hall 48000 15454917 30ad60723953fcc3 -28.41LUFS 0.39183435
+rheingold_serpent hall 96000 30909834 afc91458d6f5821f -28.42LUFS 0.38612774
+rheingold_serpent medium 48000 1440000 e1e11c330f2db2d1 -24.18LUFS 0.32880014
+rheingold_serpent high 48000 1440000 e1e11c330f2db2d1 -24.18LUFS 0.32880014
+rheingold_serpent max 48000 1440000 e1e11c330f2db2d1 -24.18LUFS 0.32880014
+
 rheingold_tarnhelm low 44100 6599794 e84e1356cd40916f -22.05LUFS 0.60201144
 rheingold_tarnhelm low 48000 7183450 ec30c712a7460b36 -22.05LUFS 0.6019533
 rheingold_tarnhelm low 96000 14366900 d51a564f73eaba1d -22.05LUFS 0.6009727

@@ -143,6 +143,12 @@ standard = "silent"
 why = "design §6.2"
 
 [[difference]]
+case = "rheingold_serpent"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 83 on); ornaments: it plays the timpani's rolls (!trill!, 153, 161-167) and the grace notes (69, 73, 129) as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
 case = "tavern_set"
 what = "ornaments: abcjs plays the estampie's ornament signs (!pralltriller!) as notes"
 standard = "silent"
