@@ -169,7 +169,7 @@ impl PlaybackLimits {
 
 /// Seconds after a line in which a breath that begins is still the scene's before it ([`crate::Scene::joined`]): more
 /// than a voice is heard before its breath and a consonant before its beat.
-const LEAD: f64 = 0.5;
+pub(crate) const LEAD: f64 = 0.5;
 
 /// The loop: the lead before `from` once, then the body and `rest` seconds again and again. Or a scene
 /// ([`Playback::scene`]), which has no lead and does not turn.

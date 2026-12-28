@@ -225,13 +225,32 @@ pub struct Rehearsal {
     first: f32,
 }
 
+impl Line {
+    /// When the first moment of its performance is; `None` where it has no note.
+    fn performed(&self) -> Option<f32> {
+        let begin = self.notes.first()?.on;
+        Some((libm::floorf(100.0 * begin) - LEAD) / 100.0)
+    }
+
+    /// When its sound begins that is performed from `first` on: before its first consonant too, for the voice
+    /// to come.
+    fn sounds(&self, first: f32) -> f32 {
+        let starts = self.consonants.iter().map(|(held, _)| held.at);
+        starts.fold(first, f32::min) - BEFORE
+    }
+
+    /// When its sound begins ([`Take::first`]), before it is performed; `None` where it has no note.
+    pub(crate) fn first(&self) -> Option<f32> {
+        Some(self.sounds(self.performed()?))
+    }
+}
+
 impl Rehearsal {
     /// Begins one, of at most so many draws ([`Asked::draws`]): they are nearly all of its cost.
     /// `None` where the line has no note or does not fit the performer, or a number of it is none.
     #[must_use]
     pub fn new(artist: &Artist, line: &Line, draws: usize) -> Option<Self> {
-        let (begin, end) = (line.notes.first()?.on, line.notes.last()?.off);
-        let first = (libm::floorf(100.0 * begin) - LEAD) / 100.0;
+        let (first, end) = (line.performed()?, line.notes.last()?.off);
         let from = |note: &Note| Note {
             on: note.on - first,
             off: note.off - first,
@@ -345,8 +364,7 @@ impl Take {
         if !fits || !line.consonants.iter().all(whole) {
             return None;
         }
-        let starts = line.consonants.iter().map(|(held, _)| held.at);
-        let first = starts.fold(performance.first, f32::min) - BEFORE;
+        let first = line.sounds(performance.first);
         let wishes = wishes(artist, line, performance, first)?;
         let posing = match &artist.mouth {
             Some(mouth) => Some(mouth.poser.begin(&wishes, &mouth.place)?),

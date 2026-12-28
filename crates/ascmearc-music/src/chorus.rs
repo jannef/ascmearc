@@ -38,6 +38,7 @@ use crate::kept::{self, Kept};
 use crate::making::{Hands, Making};
 use crate::networks::{Breath, Networks, Swell};
 use crate::pace::Pace;
+use crate::packed::LEAD;
 use crate::resample::Resampler;
 use crate::section::{Copy, Heard, Player, Section, TAIL, seed, uneven};
 use crate::sing::{AFTER, Artist, Line};
@@ -130,6 +131,17 @@ const TURN: f64 = 3.0;
 const PIECES: u64 = 130;
 /// Samples from one place to the next where a breath's loudness and pan are worked out.
 const GRID: usize = 64;
+
+/// What a player is to make of a breath.
+struct Asks {
+    /// The artist's number among those of its name.
+    which: usize,
+    /// The artist's dB for it.
+    gain: f64,
+    line: Line,
+    /// The stream's sample where it begins.
+    at: i64,
+}
 
 /// A breath on its way.
 #[derive(Debug)]
@@ -267,6 +279,28 @@ impl Chorus {
             step: None,
             owed: 0,
         }))
+    }
+
+    /// The samples by which the first breaths of the pass that begins at `origin` sound before the stream's first:
+    /// a voice comes before its note. What of a pass is far enough in asks for none.
+    pub(crate) fn opening<B: AsRef<[u8]>>(
+        &self,
+        timed: &TimedScore<B>,
+        origin: u64,
+        later: bool,
+    ) -> u64 {
+        let first = if later { timed.breaths_body() } else { 0 };
+        let all = (first..timed.breaths()).filter_map(|k| Some((k, timed.breath(k)?)));
+        let soon = |(_, breath): &(u32, Breath)| origin as i64 + breath.at < self.samples(LEAD);
+        let begins = all.filter(soon).flat_map(|(k, breath)| {
+            let players = self.cast.section.seated(breath.players);
+            players.filter_map(move |player| {
+                let asks = self.asks(timed, (origin, k), &breath, player.number)?;
+                let first = f64::from(asks.line.first()?) * f64::from(self.rate);
+                Some(asks.at + libm::floor(first) as i64)
+            })
+        });
+        begins.min().map_or(0, |begins| (-begins).max(0) as u64)
     }
 
     /// Puts it to the stream's sample `position` in the pass that begins at `origin`, the first one or
@@ -628,26 +662,26 @@ impl Chorus {
         }
     }
 
-    /// A player's breath in the pass that begins at `origin`; `None` for one that cannot be sung, or is over where the stream begins in the
-    /// middle.
-    fn begin<B: AsRef<[u8]>>(
-        &mut self,
+    /// What player `number` is to make of a breath in the pass that begins at `origin`; `None` where nobody is
+    /// there for it.
+    fn asks<B: AsRef<[u8]>>(
+        &self,
         timed: &TimedScore<B>,
         (origin, index): (u64, u32),
         breath: &Breath,
-        player: Player,
-    ) -> Option<Coming> {
+        number: u16,
+    ) -> Option<Asks> {
         let name = self.networks.names.get(usize::from(breath.network))?;
         let all = self.cast.artists.get(name)?;
         let keys = timed.written(breath).map(|note| note.key);
-        let which = turn(all, player.number, keys.fold(0.0, f64::max));
+        let which = turn(all, number, keys.fold(0.0, f64::max));
         let artist = all.get(which)?;
         let top = self.tops.get(&breath.channel);
         let zero = Usual {
             loud: (artist.full.zip(top)).map_or(artist.zero.loud, |(full, top)| top - full),
             ..artist.zero
         };
-        let seed = seed(breath.seed, player.number);
+        let seed = seed(breath.seed, number);
         let line = line(
             timed,
             (&self.networks, &self.tones),
@@ -660,11 +694,38 @@ impl Chorus {
             artist.apart * f64::from(self.rate),
             self.room[index as usize],
         );
-        let at = origin as i64 + breath.at + moved;
+        Some(Asks {
+            which,
+            gain: artist.gain + (zero.loud - artist.zero.loud),
+            line,
+            at: origin as i64 + breath.at + moved,
+        })
+    }
+
+    /// A player's breath in the pass that begins at `origin`; `None` for one that cannot be sung, or is over where the stream begins in the
+    /// middle.
+    fn begin<B: AsRef<[u8]>>(
+        &mut self,
+        timed: &TimedScore<B>,
+        (origin, index): (u64, u32),
+        breath: &Breath,
+        player: Player,
+    ) -> Option<Coming> {
+        let asks = self.asks(timed, (origin, index), breath, player.number)?;
+        let Asks {
+            which,
+            gain,
+            line,
+            at,
+        } = asks;
         if at + breath.length as i64 <= self.position as i64 {
             return None;
         }
-        let who = (&**name, which);
+        let gain = gain + player.share;
+        let who = (
+            &**self.networks.names.get(usize::from(breath.network))?,
+            which,
+        );
         let key = kept::key(&line, who, self.cast.draws);
         let performed = self.cast.kept.find(key);
         let making = Making::new(
@@ -675,7 +736,6 @@ impl Chorus {
             self.cast.draws,
         )?;
         self.begun += 1;
-        let gain = artist.gain + player.share + (zero.loud - artist.zero.loud);
         Some(Coming {
             serial: self.begun,
             key,
