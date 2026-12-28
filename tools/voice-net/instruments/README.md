@@ -3,6 +3,21 @@
 A proof for #4393: one solo violin and one solo clarinet. Development only; nothing here is in the game, no recording and no
 weights are in the repository, and what the lessons are stands in the training folder's private record.
 
+## One seed decides nothing where the lesson hardly weighs what is judged (2026-12-28; a general rule)
+
+*Weighs*: spoil the thing in the recordings themselves and see what the common distance says (`../brass/first_cost.py`). A trombone's first partial 20 dB too weak costs it 0.7 %, so where that partial ends up is mostly luck: 10 to 19 dB between two seeds of one recipe, 11 to 19 between two teachings of the trombone whose lessons down there were the same (`../brass/README.md`, "The odd rows"). Where the partial weighs, from key 50 up, the same two seeds lie within 4 dB.
+
+So for such a thing:
+- a recipe counts only if two seeds hold the bars, written before; one good file shows a good file, not a good recipe, and one bad file no bad recipe;
+- if the two differ there by more than the bar can bear (6 dB for the low first partial), the recipe is not in hand and nothing ships;
+- the file that ships is chosen on kept takes and then judged once on sealed ones.
+
+*What it means for the low strings' verdict of this morning* (`strings-share-1`, one run, below). Not measured for them: no recipe of theirs has two seeds. The nearest figures are of the violin's and clarinet's two seeds, both with far more lessons: the worst noise band 2.0 and 4.1 dB, the mean miss of noise 3.6 and 5.3; colour in time 0.0 to 0.3 apart; the loudest frame 7.1 and 10.1 dB. So some 2 dB in noise is a seed's to give or take, at the least.
+- **Violas: a second seed could turn it, both ways.** They missed by 1.5, 1.7 and 0.1 dB of noise at other keys, and by 9 ms of rise on one take of eight notes. But the bar they held, 3.3 dB nearer for 3 asked, stands by 0.3 dB and could fall as easily.
+- **Cellos: not likely.** At the keys it was for, the noise went 1.4 dB the wrong way where 2 the right way was asked, 3.4 dB short; other keys missed by up to 3.6, colour in time by 0.3, loudness by 0.8, and one seed would have to turn all of them.
+
+The file stays out in both cases, for that judges the file. What the run does not show is that the recipe is bad for the violas.
+
 ## What counts, written before any result (2026-12-26)
 
 **First question, before any network.** The same phrase, at the player's own note times:
