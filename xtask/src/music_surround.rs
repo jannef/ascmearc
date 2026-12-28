@@ -37,6 +37,10 @@ pub(crate) fn surround(
     let frames = seconds.unwrap_or(SECONDS) as usize * rate as usize;
     let mut any = false;
     for piece in music.all() {
+        // A joined piece begins as its first part does, which is rendered by itself.
+        if piece.id.contains('+') {
+            continue;
+        }
         let timed = TimedScore::build(&piece.packed, rate, quality)
             .map_err(|e| e.to_string())?
             .shared();

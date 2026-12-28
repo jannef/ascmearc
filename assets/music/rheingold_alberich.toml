@@ -548,6 +548,30 @@ at = "204"
 voices = ["Vl1", "Vl2", "Vl2b", "Vp", "Br", "Br2", "Brp", "Vc", "Vc2", "Vcp"]
 tone = "open"
 
+[[score.expression]]
+word = "+"
+at = "120"
+voices = ["Hr2"]
+tone = "stopped"
+
+[[score.expression]]    # ours: the crosses stand at the notes alone
+word = "o"
+at = "121"
+voices = ["Hr2"]
+tone = "open"
+
+[[score.expression]]
+word = "+"
+at = "217"
+voices = ["Hr2"]
+tone = "stopped"
+
+[[score.expression]]    # ours
+word = "o"
+at = "219"
+voices = ["Hr2"]
+tone = "open"
+
 # Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
 # (data/sounds/artists.toml). Where there are no networks an instrument plays the singer's line, as loud as they sing.
 [play]

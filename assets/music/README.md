@@ -92,6 +92,7 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_mime` | Mime, Loge, Wotan |
 | `rheingold_hoard` | Mime, Wotan, Alberich |
+| `rheingold_boast` | Loge, Wotan, Alberich |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -264,8 +265,8 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 **Conventions,** besides the gold's: `V1a`, `V1b`, and `V2a` are the first desks alone, over the halves; `Vc4a`-`Vc4d`
 are the cellos in four parts, `Vc1` the six who play at the end.
 
-**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The strings' mutes
-are not played. The seam from the gold is in `seams.toml`.
+**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The seam from the
+gold is in `seams.toml`.
 
 ## `rheingold_morning.abc`
 
@@ -383,7 +384,7 @@ and the two who sing, two and a half minutes.
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the apples': where the print sets 3/4 against 9/8 (from 121), its quarters are dotted. The
-horns' mutes and stopped notes are words of the performance file, which plays them softer.
+horns' mutes and stopped notes are cues of the performance file (`tone`).
 
 **Performance.** `rheingold_tarnhelm.toml`: the seats and levels of the apples; it loops whole. The seam from the descent
 to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is ours, for its own turn.
@@ -430,6 +431,27 @@ tam-tam's roll (`TT`) is one held note.
 **Performance.** `rheingold_hoard.toml`: the seats and levels of Mime's tale; it loops whole. The seam from it is in
 `seams.toml`: nothing is held over it. The tam-tam (`tam_tam`) and the cymbals' roll
 (`cymbals_roll`) are patches of their own.
+
+## `rheingold_boast.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich answers Wotan and Loge, boasts of his hoard
+and of what it will buy him, swears that the gods themselves shall serve him, and bids them beware of the night's host;
+straight on from `rheingold_hoard.abc`, to the double bar before Wotan's "Vergeh". 199 bars, 49 voices, nearly five
+minutes. The orchestra alone; the three who sing are in `sung/rheingold_boast.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 187 to 196: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 201-210).
+
+**Ours:** the tempo values, the second step of the first "ritard.", and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the hoard's: `Vls` is the one violin that plays alone, `Vc1a` to `Vc2b` the cellos' four groups
+of three, and `Br4` the violas' fourth and fifth desks.
+
+**Performance.** `rheingold_boast.toml`: the seats and levels of the hoard; it loops whole. The seam from it is in
+`seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
 
@@ -762,7 +784,7 @@ had seen neither reading. The places the prints leave in doubt are in the file's
 **Conventions,** besides the *Vorspiel*'s:
 
 - An accidental holds in its own octave only (`propagate-accidentals octave`), as the prints have it.
-- From 66 the print divides every string section into two staves, muted and not: a voice each. We have no mutes.
+- From 66 the print divides every string section into two staves, muted and not: a voice each.
 - What is plucked has voices of its own; tremolo is written out in thirty-seconds; the timpani's rolls are
   `!trill!`.
 

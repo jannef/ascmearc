@@ -24,6 +24,7 @@
 #   11  Bra Vca       "sehr zart": nothing
 #   20  Bra Vca       "dolce": nothing; 22 "zart": nothing
 #   29  all           half = dotted quarter: the score's Q:
+#   39  horns         muted to 54: "tone" below
 #   49  V1a V2m       muted: they are since 1
 #   54  CB1           "Einer allein" (one alone): the whole of a player's vibrato, where networks play
 #   56  all           nothing printed: the beat goes on, quarter = 54
@@ -521,6 +522,18 @@ tone = "open"
 word = "ohne Dämpfer"
 at = "76"
 voices = ["V1a", "V2a", "Bra", "Vca"]
+tone = "open"
+
+[[score.expression]]
+word = "mit Dämpfer"
+at = "39"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+tone = "muted"
+
+[[score.expression]]
+word = "ohne Dämpfer"
+at = "54"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
 tone = "open"
 
 [play]

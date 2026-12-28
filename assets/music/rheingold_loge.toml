@@ -571,6 +571,24 @@ at = "1"
 voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b", "Br1", "Br2", "Br5a", "Br5b", "Vc1", "Vc2", "Vc3a", "Vc3b", "Vc3c", "Vc3d", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "CB1", "CB2"]
 vibrato = 0.6
 
+[[score.expression]]    # a cross at each note, to 117
+word = "+"
+at = "112"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+tone = "stopped"
+
+[[score.expression]]
+word = "o"
+at = "116"
+voices = ["Hr1"]
+tone = "open"
+
+[[score.expression]]    # ours: the crosses have ended
+word = "o"
+at = "118"
+voices = ["Hr2", "Hr3", "Hr4"]
+tone = "open"
+
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
 language = "german"
