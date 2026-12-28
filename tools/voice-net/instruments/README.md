@@ -1112,3 +1112,20 @@ In time it must be no worse than the patch. The noise between the partials, at 0
 - Both pass: one network for both, once our own lines are played with it: at most 0.7 in a thousand notes of 0.12 s and longer wrong, the marks within 2 dB.
 - Only the bass clarinet passes: it gets a file of its own, and the clarinets keep theirs.
 - The bass clarinet fails: it stays on its patch.
+
+#### The verdict (2026-12-28, one teaching, seed 4)
+
+| kept notes, dB off at rest | soft | middle | loud | under key 50 | 50 and over |
+|---|---|---|---|---|---|
+| at most | 4.6 | 4.0 | 4.1 | 3.9 | 4.5 |
+| **taught** | **3.0** | **3.4** | **3.2** | **2.2** | **3.2** |
+| untaught | 4.9 | 5.8 | 6.3 | 5.8 | 5.8 |
+| patch | 9.2 | 6.8 | 7.5 | 5.3 | 8.9 |
+
+Its noise between the partials lies within 1 dB of the recording's in all bands (3 allowed), and in time it is 2.2 dB off (the patch 4.6).
+
+The clarinets by the same network miss two of their own bars: movement 0.31 (0.19 today, 0.06 more allowed), and the noise where notes change, at 0.2–1.2 kHz, 4.3 dB too weak (1.9 today, 2 more allowed). Their colour, starts, and kept notes hold. They keep the network they have.
+
+Our own lines had passed already, for the performer is the clarinets' and does not change: 1 of 8,498 notes of 0.12 s and longer wrong, the marks within 0.3 dB.
+
+Its gain by one tune at mf is 4.1 dB (a first guess had 8.3), the piccolos' by the same -1.6 (0.2 before).
