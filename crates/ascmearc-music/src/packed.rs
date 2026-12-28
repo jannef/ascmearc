@@ -155,7 +155,7 @@ pub struct PlaybackLimits {
 impl PlaybackLimits {
     /// The starting numbers, with no hall.
     pub const DEFAULT: PlaybackLimits = PlaybackLimits {
-        voices: 120,
+        voices: 128,
         budget: 12_000_000,
         least_rate: 44_100,
         steal_fade: 0.008,
