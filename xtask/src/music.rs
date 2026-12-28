@@ -35,7 +35,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ascmearc_assets::NETWORKS;
-use ascmearc_music::{Playback, PlaybackLimits, Quality, TimedScore};
+use ascmearc_music::{MusicStream, Playback, PlaybackLimits, Quality, TimedScore};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
@@ -49,13 +49,14 @@ use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, Part, Singer, Vowel, Wave};
 use ascmearc_synth::{Hall, Sound};
 
+use crate::music_check::Share;
 use crate::music_heard::{self, Folder};
 use crate::music_told;
 use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] [--patches] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N | --sung [--bless]] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// What `--wav` plays at with no `--quality`.
@@ -77,6 +78,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut told, mut tell) = (None, false);
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
+    let mut share = Share::ALL;
+    let mut sung = false;
     let mut bench = false;
     let mut surround = false;
     let mut against = None;
@@ -133,6 +136,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--check" => check = true,
             "--bless" => bless = true,
             "--threads" => threads = Some(number("--threads")?),
+            "--sung" => sung = true,
+            "--share" => {
+                let asked = words.next().and_then(|share| Share::parse(share));
+                share = asked.ok_or_else(|| format!("{USAGE}: --share takes K/N, K from 0"))?;
+            }
             "--bench-ahead" => bench = true,
             "--surround" => surround = true,
             "--against" => {
@@ -224,7 +232,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let seconds = seconds.unwrap_or(20);
         return crate::music_bench::bench(piece, seconds, threads, rate, quality, ring);
     }
-    if check || bless || threads.is_some() {
+    if check || bless || threads.is_some() || share != Share::ALL || sung {
         if !pieces.is_empty() || wav.is_some() || midi_out || dump_out {
             return Err(format!(
                 "{USAGE}: --check takes the built-in pieces and nothing else"
@@ -235,7 +243,23 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 "{USAGE}: --bless writes what one thread renders: no --threads"
             ));
         }
-        return crate::music_check::check(bless, threads.map(|n| n.max(1) as usize));
+        if sung {
+            if threads.is_some() || share != Share::ALL {
+                return Err(format!(
+                    "{USAGE}: --sung is all of them, on its own threads"
+                ));
+            }
+            let (music, sounds) = (crate::sfx::shipped_music()?, crate::sfx::shipped()?);
+            let differ = crate::music_voices::check(bless, &music, &sounds)?;
+            return match differ.is_empty() {
+                true => Ok(()),
+                false => Err(differ.join("\n")),
+            };
+        }
+        if bless && share != Share::ALL {
+            return Err(format!("{USAGE}: --bless writes all of them: no --share"));
+        }
+        return crate::music_check::check(bless, threads.map(|n| n.max(1) as usize), share);
     }
     let music = workspace_root().join("assets/music");
     if pieces.is_empty() {
@@ -445,7 +469,8 @@ fn render_wav(
         if let Some(file) = told {
             cast = music_told::told(file, score, &timed, cast)?;
         }
-        crate::sfx::sung(timed.clone(), cast)?
+        let stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
+        crate::sfx::sung(stream, cast)?
     } else {
         crate::sfx::stream(timed.clone(), sounds, &networks, quality)?
     };
@@ -631,8 +656,8 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// `piece` as it is performed, for `--against`.
-fn performed(piece: &Path) -> Result<Compiled, String> {
+/// `piece` as it is performed.
+pub(crate) fn performed(piece: &Path) -> Result<Compiled, String> {
     let abc = read(piece)?;
     let path = piece.with_extension("toml");
     let perf = if path.exists() {
