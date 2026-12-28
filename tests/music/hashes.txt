@@ -110,6 +110,17 @@ rheingold_change medium 48000 1440000 148edc906814028f -25.37LUFS 0.2901105
 rheingold_change high 48000 1440000 2d0dfe6481fb16b5 -25.42LUFS 0.28000167
 rheingold_change max 48000 1440000 e51912a24f4e5be5 -25.50LUFS 0.26982942
 
+# rheingold_curse
+rheingold_curse low 44100 13727308 9e73b7599d401ab1 -20.79LUFS 0.6986475
+rheingold_curse low 48000 14941288 6f413bcba0a5eda3 -20.79LUFS 0.69799507
+rheingold_curse low 96000 29882576 1a65c507f31964c5 -20.78LUFS 0.69799507
+rheingold_curse hall 44100 13727308 19e6f3aad4f29f7b -27.35LUFS 0.27728435
+rheingold_curse hall 48000 14941288 0b8a416100a7eeea -27.37LUFS 0.27242875
+rheingold_curse hall 96000 29882576 ff04a6e5b003c3c9 -27.36LUFS 0.27242875
+rheingold_curse medium 48000 1440000 04cde35a56870b39 -21.22LUFS 0.5685981
+rheingold_curse high 48000 1440000 118793ff0f9e18d5 -21.23LUFS 0.5685981
+rheingold_curse max 48000 1440000 26caf41727bda86a -21.22LUFS 0.5685981
+
 # rheingold_giants
 rheingold_giants low 44100 27867918 9202bcc835e86dcc -21.74LUFS 0.67346364
 rheingold_giants low 48000 30332428 5c1a5d79063cc414 -21.73LUFS 0.67205876
@@ -230,6 +241,17 @@ rheingold_rhinemaidens hall 96000 9888000 e7fd264c643322ee -28.82LUFS 0.15319519
 rheingold_rhinemaidens medium 48000 1440000 0b002065fd965f46 -21.41LUFS 0.336731
 rheingold_rhinemaidens high 48000 1440000 dbaf5ad3885d3baa -21.33LUFS 0.33484632
 rheingold_rhinemaidens max 48000 1440000 cd82070f1559ba64 -21.37LUFS 0.3299907
+
+# rheingold_ring
+rheingold_ring low 44100 16113910 4cc10f122611bb13 -22.32LUFS 0.69167334
+rheingold_ring low 48000 17538949 860c9df9003300b3 -22.32LUFS 0.69361633
+rheingold_ring low 96000 35077899 2c5bb1f633a9fe7c -22.31LUFS 0.692356
+rheingold_ring hall 44100 16113910 9d8edb0488b254df -29.01LUFS 0.2953752
+rheingold_ring hall 48000 17538949 3ef595000e25e4d2 -28.99LUFS 0.29766706
+rheingold_ring hall 96000 35077899 7e364314fa7976f6 -29.00LUFS 0.29498148
+rheingold_ring medium 48000 1440000 7e561ac28896adf3 -21.03LUFS 0.5114869
+rheingold_ring high 48000 1440000 7afb6825c71fded8 -21.13LUFS 0.5282132
+rheingold_ring max 48000 1440000 be38aed9619ae378 -21.14LUFS 0.5028102
 
 # rheingold_serpent
 rheingold_serpent low 44100 14199205 5280bbac0df52668 -22.17LUFS 0.748291

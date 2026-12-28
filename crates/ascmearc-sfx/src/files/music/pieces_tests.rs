@@ -48,6 +48,10 @@ const ASCENT: &str = include_str!("../../../../../assets/music/rheingold_ascent.
 const RANSOM: &str = include_str!("../../../../../assets/music/rheingold_ransom.abc");
 const ASCENT_FILE: &str = include_str!("../../../../../assets/music/rheingold_ascent.toml");
 const RANSOM_FILE: &str = include_str!("../../../../../assets/music/rheingold_ransom.toml");
+const RING: &str = include_str!("../../../../../assets/music/rheingold_ring.abc");
+const RING_FILE: &str = include_str!("../../../../../assets/music/rheingold_ring.toml");
+const CURSE: &str = include_str!("../../../../../assets/music/rheingold_curse.abc");
+const CURSE_FILE: &str = include_str!("../../../../../assets/music/rheingold_curse.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1419,4 +1423,63 @@ fn alberich_pays_with_his_hoard() {
     assert_eq!(line("BTb1", 86..88), [34, 36, 37]);
     // The ring held out: all the woodwinds fall by half tones.
     assert_eq!(line("Fl1", 112..115), [79, 78, 77]);
+}
+
+#[test]
+fn wotan_takes_the_ring() {
+    let s = game_piece(RING, RING_FILE);
+    // 129 bars of 4/4.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(130));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The violins storm down on Alberich's "den Ring!".
+    let storm = [
+        84, 81, 76, 72, 69, 64, 62, 60, 88, 83, 80, 76, 71, 68, 65, 64,
+    ];
+    assert_eq!(line("Vl1", 95..96), storm);
+    // The spear's scale, all the low strings: down to it, and up again to seize the ring.
+    assert_eq!(line("Vc1", 97..98), [53, 52, 50, 48]);
+    assert_eq!(line("CB1", 103..104), [41, 42, 44, 45, 47, 48, 50, 52]);
+    // Alberich is undone: nothing is left but the low drum.
+    assert_eq!(line("PkR", 106..107), [41]);
+}
+
+#[test]
+fn alberich_curses_the_ring() {
+    let s = game_piece(CURSE, CURSE_FILE);
+    // 91 bars, of four quarters or two halves.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(92));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The Nibelungs' beat under him, and the cellos' run up to the ring's C sharp.
+    assert_eq!(line("Cl1", 1..2), [55; 4]);
+    assert_eq!(line("Vc1", 2..4), [43, 45, 47, 48, 49]);
+    // He is alone: nothing plays.
+    let silent = |n: i64| {
+        s.notes
+            .iter()
+            .all(|x| x.onset < bar(n) || bar(n + 1) <= x.onset)
+    };
+    assert!([48, 49, 50, 62].into_iter().all(silent));
+    // Gone into the cleft: the violins fall from the heights, and the basses' three steps under them.
+    assert_eq!(line("Vl1", 73..74), [95, 90, 86, 83, 78, 74, 73, 71]);
+    assert_eq!(line("CB1", 70..73), [32, 31, 30, 31, 32, 31]);
+    // The first horn's soft line down, as Wotan looks at the ring.
+    assert_eq!(line("Hr1", 89..92), [69, 62, 64, 65, 62, 59, 57]);
 }
