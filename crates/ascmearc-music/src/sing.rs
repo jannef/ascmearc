@@ -432,6 +432,12 @@ impl Take {
         true
     }
 
+    /// What its limiter has turned down so far.
+    #[cfg(feature = "watched")]
+    pub(crate) fn held(&self) -> ascmearc_neural::Down {
+        self.limiter.held()
+    }
+
     /// Goes on by one piece of work, lays the samples that are done behind those in `sound`, at
     /// [`RATE`], and says whether more are to come.
     ///

@@ -7,6 +7,7 @@ use std::fs;
 use std::path::Path;
 
 use ascmearc_assets::NETWORKS;
+use ascmearc_music::HeldDown;
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
@@ -124,4 +125,25 @@ pub(crate) fn seconds(piece: &Compiled, bars: &str) -> Result<[f64; 2], String> 
         Ok::<f64, String>(at.num() as f64 / at.den() as f64)
     };
     Ok([seconds(from)?, seconds(to)?])
+}
+
+/// Warns of each breath that a limiter held down, with its voice and bar: the game asks too much there.
+pub(crate) fn held_down(piece: &Compiled) -> impl Fn(HeldDown) + Send + Sync + 'static {
+    let seconds = |at: Time| piece.score.tempo.seconds_at(at);
+    let bars = piece.report.bars.iter().map(|bar| {
+        let from = seconds(bar.start).map_or(f64::MAX, |s| s.num() as f64 / s.den() as f64);
+        let name = piece.position(bar.start);
+        (from, name.trim_end_matches(":1").to_string())
+    });
+    let bars: Vec<_> = bars.collect();
+    let voices: Vec<_> = (piece.score.channels.iter())
+        .map(|c| c.id.clone())
+        .collect();
+    move |held| {
+        // A breath may begin a little before its beat.
+        let bar = bars.iter().rev().find(|(from, _)| *from <= held.at + 0.1);
+        let bar = bar.map_or("before the first", |(_, name)| name);
+        let voice = &voices[usize::from(held.channel)];
+        eprintln!("warning: bar {bar}, voice {voice}: {held}");
+    }
 }

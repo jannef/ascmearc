@@ -20,6 +20,8 @@ libm.workspace = true
 default = ["std"]
 # The standard library; without it the crate is `#![no_std]` and needs only `alloc`.
 std = []
+# The limiter counts what it holds down (`Limiter::held`), for a warning in development builds.
+watched = []
 
 [lints]
 workspace = true

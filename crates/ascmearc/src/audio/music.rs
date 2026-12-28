@@ -228,6 +228,9 @@ impl Music {
                 if !loaded.contains(&piece) {
                     loaded.push(piece);
                     let bytes = request(&music.all()[piece as usize], quality);
+                    // A warning of the thread that renders it has its number alone.
+                    #[cfg(feature = "showcase")]
+                    tracing::info!("music piece {piece} is {}", music.all()[piece as usize].id);
                     out.push(StreamCommand::Load {
                         piece,
                         kind: MUSIC,

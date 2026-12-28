@@ -66,6 +66,49 @@ pub struct Cast {
     /// What these artists performed.
     kept: Kept,
     given: Arc<BTreeMap<u32, Performance>>,
+    #[cfg(feature = "watched")]
+    watch: Option<Watch>,
+}
+
+/// A breath that its artist's limiter held down: more was asked of it than it can sing or play.
+#[cfg(feature = "watched")]
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct HeldDown {
+    /// Its artist's name.
+    pub artist: String,
+    /// Its voice: an index into the score's channels.
+    pub channel: u16,
+    /// When it begins, in seconds from the piece's first beat, whichever pass it is.
+    pub at: f64,
+    /// The dB over its artist's middle loudness that it was asked for where it is loudest.
+    pub asked: f32,
+    /// The most it was turned down, in dB.
+    pub off: f32,
+    /// The seconds it was turned down for.
+    pub seconds: f32,
+}
+
+#[cfg(feature = "watched")]
+impl core::fmt::Display for HeldDown {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "{} is asked for {:+.1} dB over the middle at {:.1} s, and was turned down by up to {:.1} dB for {:.2} s",
+            self.artist, self.asked, self.at, self.off, self.seconds
+        )
+    }
+}
+
+#[cfg(feature = "watched")]
+#[derive(Clone)]
+struct Watch(Arc<dyn Fn(HeldDown) + Send + Sync>);
+
+#[cfg(feature = "watched")]
+impl core::fmt::Debug for Watch {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("Watch")
+    }
 }
 
 impl Cast {
@@ -78,7 +121,18 @@ impl Cast {
             last: Arc::new(AtomicU16::new(u16::MAX)),
             kept: Kept::default(),
             given: Arc::default(),
+            #[cfg(feature = "watched")]
+            watch: None,
         }
+    }
+
+    /// The cast with `tell` told of each breath that a limiter held down, once in a stream however many players it has,
+    /// when all of its sound is made: by the thread that renders the stream.
+    #[cfg(feature = "watched")]
+    #[must_use]
+    pub fn watched(mut self, tell: impl Fn(HeldDown) + Send + Sync + 'static) -> Self {
+        self.watch = Some(Watch(Arc::new(tell)));
+        self
     }
 
     /// The cast with these performances in place of its artists' own, each by its breath's number
@@ -246,6 +300,12 @@ pub(crate) struct Chorus {
     last: u16,
     /// Work that is due where it has no hands but its own, in pieces times the rate.
     owed: u64,
+    /// The breaths that were told of, by their voice and time.
+    #[cfg(feature = "watched")]
+    told: alloc::collections::BTreeSet<(u16, i64)>,
+    /// The samples before the loop.
+    #[cfg(feature = "watched")]
+    lead: u64,
 }
 
 impl Chorus {
@@ -306,6 +366,10 @@ impl Chorus {
             lost: 0,
             step: None,
             owed: 0,
+            #[cfg(feature = "watched")]
+            told: Default::default(),
+            #[cfg(feature = "watched")]
+            lead: origins.origin,
         };
         for (index, performance) in chorus.cast.given.iter() {
             let sung = (chorus.first(timed, *index))
@@ -834,6 +898,21 @@ impl Chorus {
             coming.first = making.first.map(steps);
         }
         coming.done = making.done();
+        #[cfg(feature = "watched")]
+        if let (Some(held), Some(Watch(tell))) = (making.held.take(), &self.cast.watch)
+            && (self.told).insert((coming.breath.channel, coming.breath.at))
+        {
+            let line = making.line();
+            let over = line.course.iter().map(|[_, db]| *db);
+            tell(HeldDown {
+                artist: making.name().into(),
+                channel: coming.breath.channel,
+                at: (coming.breath.at + self.lead as i64) as f64 / f64::from(self.rate),
+                asked: line.loud + over.fold(0.0, f32::max),
+                off: held.off,
+                seconds: held.samples as f32 / RATE as f32,
+            });
+        }
         coming.making = (!coming.done).then_some(making);
     }
 }
