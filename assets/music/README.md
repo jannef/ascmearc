@@ -499,7 +499,8 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 `rheingold_nibelheim.abc`; `Vl3` is the six first and six second violins of 97 and 98.
 
 **Performance.** `rheingold_ascent.toml`: the seats and levels of the serpent, and the way down's anvils; it loops
-whole. The seam from it is in `seams.toml`: nothing is held over it.
+whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos' and basses' last F is tied into scene 4,
+which is not here yet.
 
 ## `wagner_death.abc`
 

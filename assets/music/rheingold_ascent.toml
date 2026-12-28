@@ -438,7 +438,7 @@ gain = 0.0
 
 [[score.expression]]
 word = "getheilt"
-at = "111"
+at = "111:3"
 voices = ["Vl2"]
 gain = -3.0
 
