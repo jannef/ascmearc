@@ -28,7 +28,11 @@
 //!   why and posts the WAV. `--threads N` renders every golden
 //!   with a band of `N` threads (`ascmearc_music::Band`, the desktop's render-ahead crew) in
 //!   place of one: the file must hold, to the bit;
+//! - a few bars as the networks sing and play them ([`crate::music_voices`]): the goldens above are of the patches;
 //! - the album's targets ([`music_album`]), held on the renderings at 48 kHz.
+//!
+//! `--share K/N` renders the goldens of the `K`th of `N` shares of the pieces alone (from 0), and holds the
+//! file's lines of these: CI's machines take a share each. All else it checks is quick, and every share does.
 //!
 //! It prints each piece's voice peak and its cost at each tier, and the tier, rate, and hold
 //! Auto times it at on each device rate. The synthesiser and the music crate are built at full speed
@@ -80,7 +84,53 @@ const HAND: &[&str] = &[
     "0", "1", "2", "3", "4", "5", "+", "open", "thumb", "snap", "upbow", "downbow",
 ];
 
-pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
+/// Which of the goldens are rendered: those of the first number's share of the pieces, of so many shares.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Share(usize, usize);
+
+impl Share {
+    pub const ALL: Share = Share(0, 1);
+
+    /// `K/N`, `K` from 0.
+    pub fn parse(text: &str) -> Option<Share> {
+        let (k, n) = text.split_once('/')?;
+        let share = Share(k.parse().ok()?, n.parse().ok()?);
+        (share.0 < share.1).then_some(share)
+    }
+
+    /// Whether each piece is in the share, by what each costs: the dearest first, each goes to the share that has
+    /// least yet.
+    fn deal(self, costs: &[u64]) -> Vec<bool> {
+        let mut order: Vec<usize> = (0..costs.len()).collect();
+        order.sort_by_key(|&k| std::cmp::Reverse(costs[k]));
+        let (mut loads, mut dealt) = (vec![0; self.1], vec![false; costs.len()]);
+        for k in order {
+            let least = (0..self.1).min_by_key(|&s| loads[s]).unwrap_or(0);
+            loads[least] += costs[k];
+            dealt[k] = least == self.0;
+        }
+        dealt
+    }
+}
+
+/// The hashes' file without the pieces `others`: their names, their lines, and the empty line before them.
+fn without(kept: &str, others: &[&str]) -> String {
+    let theirs = |line: &str| {
+        let name = line.strip_prefix("# ").unwrap_or(line);
+        others.contains(&name.split(' ').next().unwrap_or_default())
+    };
+    let mut out = String::new();
+    let mut lines = kept.lines().peekable();
+    while let Some(line) = lines.next() {
+        let before = line.is_empty() && lines.peek().is_some_and(|next| theirs(next));
+        if !before && !theirs(line) {
+            writeln!(out, "{line}").expect("a string takes it");
+        }
+    }
+    out
+}
+
+pub(crate) fn check(bless: bool, threads: Option<usize>, share: Share) -> Result<(), String> {
     let files = ascmearc_assets::files();
     let assets = workspace_root().join("assets");
     let disk =
@@ -102,7 +152,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let mut most = 0;
     let mut written = 0;
     let mut hashes = String::new();
-    let mut goldens = Vec::new();
+    let mut looped = Vec::new();
     for piece in music.all() {
         // A programme's scenes are its pieces, each here by itself too.
         if piece.id.contains('+') {
@@ -179,15 +229,29 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         }
         println!("  Auto times it at {}", rates.join(", "));
         if read.looped.is_some() {
-            let low = GOLDEN_RATES.map(|rate| (rate, 0));
-            let above = (1..TIERS as u8).map(|t| (48_000, t));
-            goldens.extend(low.into_iter().chain(above).map(|at| (piece, at)));
+            // What its goldens cost, near enough: seconds of sound by the voices at its peak.
+            let timed = TimedScore::build(&piece.packed, 48_000, Quality::Tier(0))
+                .map_err(|e| format!("{}: {e}", piece.id))?;
+            let pass = (timed.loop_start() + timed.loop_length()) / u64::from(timed.rate());
+            let above: u64 = read.costs.iter().skip(1).sum();
+            looped.push((piece, 4 * pass * read.costs[0] + TIER_SECONDS * above));
         }
     }
     if written > 0 {
         return Err(format!(
             "{written} words bound in the scores: run it again, for this binary holds the old ones"
         ));
+    }
+    let costs: Vec<u64> = looped.iter().map(|&(_, cost)| cost).collect();
+    let (mut goldens, mut others) = (Vec::new(), Vec::new());
+    for ((piece, _), mine) in looped.into_iter().zip(share.deal(&costs)) {
+        if !mine {
+            others.push(piece.id.as_str());
+            continue;
+        }
+        let low = GOLDEN_RATES.map(|rate| (rate, 0));
+        let above = (1..TIERS as u8).map(|t| (48_000, t));
+        goldens.extend(low.into_iter().chain(above).map(|at| (piece, at)));
     }
     let lines = side_by_side(&goldens, |&(piece, (rate, tier))| {
         let line = match tier {
@@ -237,6 +301,13 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
             writeln!(halls, "{} hall {hall}", piece.id).expect("a string takes it");
         }
     }
+    if share.0 == 0 {
+        failures.extend(crate::music_voices::check(
+            bless,
+            &music,
+            &crate::sfx::shipped()?,
+        )?);
+    }
     let rule = (most * 5).div_ceil(4).next_multiple_of(4);
     let voices = music.limits().voices;
     println!(
@@ -262,7 +333,10 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         fs::write(&golden_path, &hashes).map_err(|e| format!("{}: {e}", golden_path.display()))?;
         println!("wrote {}", golden_path.display());
     } else {
-        let kept = fs::read_to_string(&golden_path).unwrap_or_default();
+        let kept = without(
+            &fs::read_to_string(&golden_path).unwrap_or_default(),
+            &others,
+        );
         if kept != hashes {
             failures.push(format!(
                 "{} differs from the renderings (--bless writes them, deliberately):\n{}",
@@ -604,7 +678,49 @@ fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>)
 
 #[cfg(test)]
 mod tests {
-    use super::{ContentFiles, refusals, singers, up_to_date};
+    use super::{ContentFiles, Share, refusals, singers, up_to_date, without};
+    use crate::workspace_root;
+
+    /// Every piece is in one share alone, no share has much more than its part, and together the shares hold every
+    /// line of the file.
+    #[test]
+    fn the_shares_are_all_of_the_goldens_once() {
+        let kept = std::fs::read_to_string(workspace_root().join("tests/music/hashes.txt"));
+        let kept = kept.expect("the file");
+        let ids: Vec<&str> = (kept.split("\n\n# ").skip(1))
+            .map(|piece| piece.lines().next().expect("its name"))
+            .collect();
+        // Stand for what each costs: the dearest twenty times the cheapest.
+        let costs: Vec<u64> = (0..ids.len() as u64).map(|k| 5 + k * 37 % 101).collect();
+        let header = without(&kept, &ids);
+        assert!(
+            header.lines().all(|line| line.starts_with("# ")),
+            "{header}"
+        );
+        let (mut times, mut lines) = (vec![0; ids.len()], header.lines().count());
+        for k in 0..4 {
+            let share = Share::parse(&format!("{k}/4")).expect("a share");
+            let (mut load, mut others) = (0, Vec::new());
+            for (p, mine) in share.deal(&costs).into_iter().enumerate() {
+                if mine {
+                    (load, times[p]) = (load + costs[p], times[p] + 1);
+                } else {
+                    others.push(ids[p]);
+                }
+            }
+            assert!(
+                load * 4 < costs.iter().sum::<u64>() * 11 / 10,
+                "{k}: {load}"
+            );
+            lines += without(&kept, &others).lines().count() - header.lines().count();
+        }
+        assert!(times.iter().all(|&n| n == 1), "{times:?}");
+        assert_eq!(lines, kept.lines().count());
+        assert_eq!(without(&kept, &[]), kept);
+        for wrong in ["4/4", "0/0", "1", "a/4"] {
+            assert_eq!(Share::parse(wrong), None, "{wrong}");
+        }
+    }
 
     #[test]
     fn what_a_built_in_score_may_not_hold_is_refused_at_its_line() {
