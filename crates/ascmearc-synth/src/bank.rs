@@ -14,7 +14,7 @@
 //! [`validate_patch`](crate::validate_patch) do.
 
 use crate::sound::{
-    Breath, Curve, Echo, FORMANTS, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Part,
+    Breath, Curve, Echo, FORMANT_PLACES, FORMANTS, Formant, Jitter, Jump, Layer, Move, Onset, Part,
     Partial, Pluck, Reverb, Say, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel, Wave,
 };
 use alloc::boxed::Box;
@@ -99,7 +99,7 @@ pub enum Damage {
         /// The number.
         value: u8,
     },
-    /// A layer has more formants than [`MAX_FORMANTS`].
+    /// A layer has more formants than [`FORMANT_PLACES`].
     Formants {
         /// How many.
         count: usize,
@@ -133,7 +133,7 @@ impl core::fmt::Display for Error {
             Damage::NoCurve { value } => write!(f, "no curve {value}"),
             Damage::NoSinger { value } => write!(f, "no singer's part or vowel {value}"),
             Damage::Formants { count } => {
-                write!(f, "{count} formants, more than {MAX_FORMANTS}")
+                write!(f, "{count} formants, more than {FORMANT_PLACES}")
             }
         }
     }
@@ -623,12 +623,12 @@ impl In<'_> {
         damage.map(|()| Box::new(singer))
     }
 
-    fn formants(&mut self) -> Result<[Option<Formant>; MAX_FORMANTS], Damage> {
+    fn formants(&mut self) -> Result<[Option<Formant>; FORMANT_PLACES], Damage> {
         let count = self.len()?;
-        if count > MAX_FORMANTS {
+        if count > FORMANT_PLACES {
             return Err(Damage::Formants { count });
         }
-        let mut formants = [None; MAX_FORMANTS];
+        let mut formants = [None; FORMANT_PLACES];
         for place in &mut formants[..count] {
             *place = Some(Formant {
                 freq: self.f64()?,

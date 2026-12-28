@@ -701,6 +701,33 @@ fn a_voice_names_a_patch() {
     assert!(message.contains("`beep` is not a patch"), "{message}");
 }
 
+/// The shipped mute is a violin's and no flute's: a cue on a voice that lacks its tone is refused at
+/// the tone.
+#[test]
+fn a_cue_names_a_tone_that_its_voice_has() {
+    let cue = |voice: &str| {
+        format!(
+            "[[score.expression]]\nword = \"D\"\nat = \"1\"\nvoices = [\"{voice}\"]\ntone = \"muted\"\n\n"
+        )
+    };
+    let muted = |patch: &str| {
+        let play = PERFORMANCE.replacen("patch = \"sine\"", &format!("patch = \"{patch}\""), 1);
+        let play = play.replacen("patch = \"sine\"", "patch = \"violins\"", 1);
+        let mut files = files(SCORE, &format!("{}{}{play}", cue("B"), cue("A")));
+        let tones = include_str!("../../../../../assets/data/sounds/tones.toml");
+        insert(&mut files, "data/sounds/tones.toml", tones);
+        files
+    };
+    for patch in ["violins", "violas", "cellos", "basses", "pizzicato_low"] {
+        loaded(&muted(patch)).unwrap_or_else(|e| panic!("{patch}: {e}"));
+    }
+    let (file, message) = refusal(&muted("flute"));
+    assert_eq!(file, "music/t.toml");
+    // Its own cue, not the first with that tone.
+    let why = "11:8: voice A: `flute` has no tone `muted` in data/sounds/tones.toml";
+    assert_eq!(message, why);
+}
+
 #[test]
 fn every_patch_is_checked_as_one() {
     // No root: named or not, a sound of category "music" must be a patch.

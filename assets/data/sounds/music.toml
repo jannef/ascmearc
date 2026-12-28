@@ -754,6 +754,37 @@ decay = 2.0
 highpass = 6000
 level = -9
 
+[[sound]]                       # the cymbals' roll (the score's !trill!), held as one note: the cymbals' ratios kept
+id = "cymbals_roll"             # ringing by two beaters
+category = "music"
+root = "C3"
+spatial = false
+
+[[sound.layer]]
+wave = "square"
+freq = 410
+attack = 0.06
+decay = 1.8
+highpass = 3200
+tremolo = { depth = 0.2, rate = 15 }
+partials = [
+    { ratio = 1.0, decay = 2.6 },
+    { ratio = 1.483, decay = 2.4 },
+    { ratio = 1.8, decay = 2.2 },
+    { ratio = 2.546, decay = 2.0 },
+    { ratio = 2.63 },
+    { ratio = 3.897 },
+    { ratio = 4.531, level = -3, decay = 1.4 },
+    { ratio = 5.714, level = -3, decay = 1.0 },
+]
+
+[[sound.layer]]
+wave = "white"
+attack = 0.06
+decay = 1.6
+highpass = 6000
+level = -7
+
 [[sound]]                       # a glockenspiel: a struck steel bar's first three bending modes, the
 id = "glockenspiel"             # upper two short
 category = "music"
@@ -805,6 +836,47 @@ partials = [
     { ratio = 4.27, level = -2 },
     { ratio = 5.38, level = -4 },
     { ratio = 6.55, level = -5 },
+]
+
+[[sound]]                       # a tam-tam: a dense, deep ring that blooms after the stroke, and under a longer
+id = "tam_tam"                  # note the roll (the score's !trill!), as `timpani_roll` has it
+category = "music"
+root = "C3"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 58
+attack = 0.03
+decay = 3.0
+partials = [
+    { ratio = 1.0, decay = 7.0 },
+    { ratio = 1.52, level = -1, decay = 6.5 },
+    { ratio = 2.13, level = -1.5, decay = 6.0 },
+    { ratio = 2.61, level = -2, attack = 0.15, decay = 6.0 },
+    { ratio = 3.71, level = -2.5, attack = 0.35, decay = 5.5 },
+    { ratio = 4.95, level = -3, attack = 0.6, decay = 5.0 },
+    { ratio = 6.27, level = -4, attack = 0.8, decay = 4.5 },
+    { ratio = 7.92, level = -4.5, attack = 1.0, decay = 4.0 },
+    { ratio = 9.83, level = -5.5, attack = 1.2, decay = 3.5 },
+    { ratio = 12.9, level = -6.5, attack = 1.4, decay = 3.0 },
+]
+
+[[sound.layer]]                 # the beaters keep it ringing
+wave = "triangle"
+freq = 310
+attack = 0.8
+decay = 3.0
+lowpass = 7000
+tremolo = { depth = 0.2, rate = 9 }
+level = -5
+partials = [
+    { ratio = 1.0 },
+    { ratio = 1.37 },
+    { ratio = 1.83 },
+    { ratio = 2.29 },
+    { ratio = 2.96 },
+    { ratio = 3.58 },
 ]
 
 [[sound]]                       # the tenor drum (Ruehrtrommel): a deep side drum without snares. A stroke, its

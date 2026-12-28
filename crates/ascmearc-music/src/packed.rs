@@ -35,14 +35,18 @@ use crate::networks::{self, NAME, Networks};
 use crate::passages;
 use crate::playback::{Playback, Refusal, fit};
 use crate::reading::Reading;
+use crate::tones::Tones;
 use crate::voices;
 use crate::words::{self, Alphabet, Language, Mouth};
+use alloc::borrow::Cow;
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
+use core::borrow::Borrow;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 13;
+pub(crate) const KIND: u16 = 14;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
@@ -68,6 +72,23 @@ pub fn weight(patch: &Sound, players: u16) -> u64 {
     } else {
         u64::from(players) * u64::from(cost::player(patch))
     }
+}
+
+/// What a note of `channel` may weigh at a tier's `share`: by its patch, or by that one under a tone,
+/// which has its id. None of a network's.
+fn weights_of<'a, S: Borrow<Sound>>(
+    patches: &'a [S],
+    channel: &Channel,
+    share: u16,
+) -> impl Iterator<Item = u64> + use<'a, S> {
+    let players = players_at(channel.players, share);
+    let id = match channel.by {
+        By::Patch(patch) => Some(&patches[usize::from(patch)].borrow().id),
+        By::Network(_) => None,
+    };
+    let all = patches.iter().map(Borrow::borrow);
+    all.filter(move |patch| Some(&patch.id) == id)
+        .map(move |patch| weight(patch, players))
 }
 
 /// One, in 16.16 fixed point.
@@ -198,6 +219,8 @@ pub struct Note {
     pub gain: i32,
     /// Its noise's seed.
     pub seed: u64,
+    /// What plays it, an index: its channel's patch or network, or that patch under a tone.
+    pub by: u16,
 }
 
 /// A note ramp or a lane's segment (the score's `note_ramps` and `channel_ramps`): a straight
@@ -248,6 +271,8 @@ pub enum RampParam {
     Marks,
     /// Of a written note from and to the same places: how much of its vibrato is left. None, all of it.
     Vibrato,
+    /// The same: its tone, an index in [`Networks::tones`]. None, its instrument's own.
+    Tone,
 }
 
 impl RampParam {
@@ -255,7 +280,7 @@ impl RampParam {
     /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
     /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note, 7 its marks,
     /// 8 the mix, 9 where the voice leaves for it, 10 how weak a stop is, 11 what is
-    /// left of a vibrato. Which a record may hold
+    /// left of a vibrato, 12 a tone. Which a record may hold
     /// (a note ramp no pan, a lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
         match self {
@@ -271,10 +296,11 @@ impl RampParam {
             RampParam::Leaves => 9,
             RampParam::Weak => 10,
             RampParam::Vibrato => 11,
+            RampParam::Tone => 12,
         }
     }
 
-    /// [`RampParam::byte`] read back; `None` past 11.
+    /// [`RampParam::byte`] read back; `None` past 12.
     pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
         match byte {
             0 => Some(RampParam::Gain),
@@ -289,6 +315,7 @@ impl RampParam {
             9 => Some(RampParam::Leaves),
             10 => Some(RampParam::Weak),
             11 => Some(RampParam::Vibrato),
+            12 => Some(RampParam::Tone),
             _ => None,
         }
     }
@@ -308,6 +335,7 @@ impl RampParam {
             | RampParam::Leaves
             | RampParam::Weak
             | RampParam::Vibrato
+            | RampParam::Tone
             | RampParam::Mix => {
                 return None;
             }
@@ -335,20 +363,22 @@ impl RampParam {
             | RampParam::Leaves
             | RampParam::Weak
             | RampParam::Vibrato
+            | RampParam::Tone
             | RampParam::Mix => None,
             RampParam::Vowel => Some([phone; 2]),
             RampParam::Consonant => Some([phone, (0, 2 * ONE)]),
         }
     }
 
-    /// The same of a network's breath, in a piece of `signs`.
-    pub(crate) fn of_breath(self, signs: usize) -> Option<[(i64, i64); 2]> {
+    /// The same of a network's breath, in a piece of `signs` and `tones`.
+    pub(crate) fn of_breath(self, signs: usize, tones: usize) -> Option<[(i64, i64); 2]> {
         match self {
             RampParam::Vowel | RampParam::Consonant => self.of_note(signs),
             RampParam::Last => RampParam::Consonant.of_note(signs),
             RampParam::Leaves => Some([(0, 0); 2]),
             RampParam::Weak => Some([(0, 0), (0, ONE)]),
             RampParam::Vibrato => Some([(0, ONE), (0, 0)]),
+            RampParam::Tone => Some([(0, (tones as i64 - 1) * ONE), (0, 0)]),
             RampParam::Written => Some([(-PITCH.1, PITCH.1), GAIN]),
             RampParam::Marks => Some([(0, i64::from(Marks::ALL.bits()) * ONE), (0, 2 * ONE)]),
             RampParam::Gain | RampParam::Mix => Some([GAIN; 2]),
@@ -358,10 +388,10 @@ impl RampParam {
 
     /// Whether it is of the words or a written note: a place in time, which no turn of the tempo cuts.
     pub(crate) fn sung(self) -> bool {
-        use RampParam::{Consonant, Last, Leaves, Marks, Vibrato, Vowel, Weak, Written};
+        use RampParam::{Consonant, Last, Leaves, Marks, Tone, Vibrato, Vowel, Weak, Written};
         matches!(
             self,
-            Vowel | Consonant | Last | Written | Marks | Vibrato | Leaves | Weak
+            Vowel | Consonant | Last | Written | Marks | Vibrato | Tone | Leaves | Weak
         )
     }
 }
@@ -394,14 +424,15 @@ pub struct PackedPiece {
     pub lanes: Vec<Ramp>,
     /// The sounds its words use, each as its singer makes it.
     pub phones: Vec<Phone>,
-    /// The patches its channels play, each once, in the order of their first use.
+    /// The patches its channels play, each once, in the order of their first use; then those under a
+    /// tone ([`crate::tones`]), each with the id of the one it is, and as loud as that is made.
     pub patches: Vec<Sound>,
     /// The networks its other channels are sung or played by, and the signs of their words.
     pub networks: Networks,
 }
 
 pub(crate) const CHANNEL: usize = 1 + 2 + 4 + 2;
-pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8;
+pub(crate) const NOTE: usize = 8 + 8 + 2 + 4 + 4 + 8 + 2;
 pub(crate) const LINE: usize = 4 + 1 + 8 + 8 + 4 + 4;
 pub(crate) const SEGMENT: usize = 8 + 8;
 pub(crate) const PHONE: usize = 8 * Phone::NUMBERS;
@@ -417,7 +448,15 @@ pub fn pack(
     patches: &[Sound],
     limits: &PlaybackLimits,
 ) -> Result<Vec<u8>, Refusal> {
-    pack_sung(score, playback, patches, limits, &Alphabet::default())
+    let tones = Tones::default();
+    pack_sung(
+        score,
+        playback,
+        patches,
+        limits,
+        &Alphabet::default(),
+        &tones,
+    )
 }
 
 /// [`pack`], its words ([`Score::words`]) read by `ipa`. Refused too: a syllable with a sign that
@@ -428,6 +467,7 @@ pub fn pack_sung(
     patches: &[Sound],
     limits: &PlaybackLimits,
     ipa: &Alphabet,
+    tones: &Tones,
 ) -> Result<Vec<u8>, Refusal> {
     // A score made in code may name what is not there.
     let count = score.notes.len();
@@ -436,12 +476,13 @@ pub fn pack_sung(
         .all(|(k, n)| n.id as usize == k && usize::from(n.channel) < score.channels.len())
         || !score.note_ramps.iter().all(|r| known(r.note))
         || !score.words.iter().all(|w| known(w.note))
-        || !score.marks.iter().all(|m| known(m.note))
+        || !(score.marks.iter())
+            .all(|m| known(m.note) && m.tone.is_none_or(|t| usize::from(t) < score.tones.len()))
     {
         return Err(Error::invalid("a note of another place or voice than it says").into());
     }
     // The patches the channels' entries name, each once, in the order of first use.
-    let mut used: Vec<&Sound> = Vec::new();
+    let mut used: Vec<Cow<'_, Sound>> = Vec::new();
     let mut networks = Networks::default();
     let mut channels = Vec::with_capacity(score.channels.len());
     let mut tails = Vec::with_capacity(score.channels.len());
@@ -485,7 +526,7 @@ pub fn pack_sung(
         let index = match used.iter().position(|u| u.id == sound.id) {
             Some(index) => index,
             None => {
-                used.push(sound);
+                used.push(Cow::Borrowed(sound));
                 used.len() - 1
             }
         };
@@ -497,6 +538,48 @@ pub fn pack_sung(
         tails.push(tail_us(sound));
         louder[c] = entry.louder.map_or(0, |db| i64::from(db.raw()));
     }
+    // What each channel's instrument is under each tone that its notes have: its patch, or its place in
+    // the networks' tones.
+    let mut toned: BTreeMap<(u16, u16), u16> = BTreeMap::new();
+    for mark in &score.marks {
+        let channel = score.notes[mark.note as usize].channel;
+        let Some(tone) = mark.tone.filter(|t| !toned.contains_key(&(channel, *t))) else {
+            continue;
+        };
+        let name = &score.tones[usize::from(tone)];
+        // Every channel has an entry.
+        let voice = (playback.find(&score.channels[usize::from(channel)].id)).unwrap_or_default();
+        let none = || Refusal::NoTone {
+            voice,
+            tone: name.clone(),
+        };
+        let patch = playback.voice[voice].get_ref().patch.as_ref();
+        let bells = (patch.and_then(|patch| tones.find(name, patch.get_ref()))).ok_or_else(none)?;
+        let place = match channels[usize::from(channel)].by {
+            By::Patch(own) => {
+                let own = usize::from(own);
+                let patch = crate::tones::toned(&used[own], bells).ok_or_else(none)?;
+                (used.iter().position(|u| **u == patch)).unwrap_or_else(|| {
+                    used.push(Cow::Owned(patch));
+                    used.len() - 1
+                })
+            }
+            By::Network(_) => {
+                let all = &mut networks.tones;
+                all.iter().position(|t| t == bells).unwrap_or_else(|| {
+                    all.push(bells.to_vec());
+                    all.len() - 1
+                })
+            }
+        };
+        let place = u16::try_from(place).map_err(|_| Error::invalid("too many tones"))?;
+        toned.insert((channel, tone), place);
+    }
+    // The tone a note begins with, as its channel's instrument has it.
+    let tone_of = |score: &Score, note: &score::Note| {
+        let mark = (score.marks_of(note.id).iter()).find(|m| m.at == note.onset)?;
+        toned.get(&(note.channel, mark.tone?)).copied()
+    };
     let nobody = if playback.wordless {
         Mouth::Instrument
     } else {
@@ -555,8 +638,8 @@ pub fn pack_sung(
     for (cost, share) in costs.iter_mut().zip(limits.quality) {
         let weights: Vec<u32> = (channels.iter())
             .map(|c| match c.by {
-                By::Patch(patch) => {
-                    let w = weight(used[usize::from(patch)], players_at(c.players, share));
+                By::Patch(_) => {
+                    let w = (weights_of(&used, c, share)).max().unwrap_or(0);
                     u32::try_from(w).unwrap_or(u32::MAX)
                 }
                 By::Network(_) => 0,
@@ -599,13 +682,16 @@ pub fn pack_sung(
         place[note.id as usize] = Some(k as u32);
         let channel = &score.channels[usize::from(note.channel)];
         let mut gain = i64::from(channel.gain.raw()) + piece_gain;
+        let by;
         let seed = match channels[usize::from(note.channel)].by {
             By::Patch(patch) => {
+                by = tone_of(score, note).unwrap_or(patch);
                 gain += i64::from(note.gain.raw()) + louder[usize::from(note.channel)];
-                let sound = used[usize::from(patch)];
+                let sound = &used[usize::from(patch)];
                 slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), note.id)
             }
             By::Network(network) => {
+                by = network;
                 gain += i64::from(note.mix.raw());
                 // By its voice and its beat: a note more elsewhere is no other performance.
                 let beat = (score.words_of(note.id).first()).map_or(note.onset, |word| word.at);
@@ -625,6 +711,7 @@ pub fn pack_sung(
             gain: i32::try_from(gain)
                 .map_err(|_| Error::invalid(format!("note {}: its gain does not fit", note.id)))?,
             seed,
+            by,
         });
     }
     let mut ramps = Vec::with_capacity(score.note_ramps.len());
@@ -653,7 +740,7 @@ pub fn pack_sung(
     for breath in &breaths {
         let first = breath.notes[0].0;
         for &(note, end) in &breath.notes {
-            let mut lines = networks::written(score, note, end, ticks)?;
+            let mut lines = networks::written(score, note, end, ticks, &toned)?;
             for line in &mut lines {
                 line.owner = first.id;
                 if line.param == RampParam::Written {
@@ -720,7 +807,7 @@ pub fn pack_sung(
         ramps,
         lanes,
         phones: phones.to_vec(),
-        patches: used.into_iter().cloned().collect(),
+        patches: used.into_iter().map(Cow::into_owned).collect(),
         networks,
     };
     let bytes = piece.write();
@@ -793,6 +880,7 @@ impl PackedPiece {
             out.i32(n.pitch);
             out.i32(n.gain);
             out.u64(n.seed);
+            out.u16(n.by);
         }
         for lines in [&self.ramps, &self.lanes] {
             out.len(lines.len());
@@ -833,7 +921,11 @@ impl PackedPiece {
             return fail(format!("{} channels: 1 to {CHANNELS}", self.channels.len()));
         }
         let players = self.patches.len() + self.networks.names.len();
-        if players == 0 || players > self.channels.len() {
+        let mut ids: Vec<&str> = self.patches.iter().map(|patch| &*patch.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        // Those under a tone are of a channel's patch too.
+        if players == 0 || ids.len() + self.networks.names.len() > self.channels.len() {
             return fail(format!(
                 "{} patches and {} networks for {} channels",
                 self.patches.len(),
@@ -866,13 +958,7 @@ impl PackedPiece {
         // claim less are refused, so a damaged piece cannot slip past the budget by more than
         // its channels differ.
         for (cost, share) in self.costs.into_iter().zip(self.limits.quality) {
-            let weights = (self.channels.iter()).filter_map(|c| match c.by {
-                By::Patch(patch) => Some(weight(
-                    &self.patches[usize::from(patch)],
-                    players_at(c.players, share),
-                )),
-                By::Network(_) => None,
-            });
+            let weights = (self.channels.iter()).flat_map(|c| weights_of(&self.patches, c, share));
             let (light, heavy) = weights.fold((u64::MAX, 0), |(l, h), w| (l.min(w), h.max(w)));
             let peak = u64::from(self.peak);
             // With no patch at all there is no voice, and so no cost.
@@ -909,6 +995,15 @@ impl PackedPiece {
                 "note {k}: channel {} of none, or not one of its kind",
                 n.channel
             )));
+        }
+        // Its channel's own, or a patch of the same id: that one under a tone.
+        let own = match self.channels[usize::from(n.channel)].by {
+            By::Network(network) => n.by == network,
+            By::Patch(patch) => (self.patches.get(usize::from(n.by)))
+                .is_some_and(|by| by.id == self.patches[usize::from(patch)].id),
+        };
+        if !own {
+            return Err(Error::damaged(format!("note {k}: played by {}", n.by)));
         }
         within(i64::from(n.pitch), PITCH, || format!("note {k}: its pitch"))?;
         within(i64::from(n.gain), GAIN, || format!("note {k}: its gain"))

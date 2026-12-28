@@ -84,8 +84,8 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are ten beside the fixture, each with its source, its singers, and what plays them today in its
-header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
+Each of those beside the fixture has its source, its singers, and what plays them today in its header.
+**Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
@@ -93,6 +93,7 @@ header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no si
 | `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
 | `rheingold_tarnhelm` | Mime, Alberich |
 | `rheingold_mime` | Mime, Loge, Wotan |
+| `rheingold_hoard` | Mime, Wotan, Alberich |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -364,7 +365,7 @@ before `rheingold_nibelheim.abc`. 130 bars, 56 voices, six minutes. The orchestr
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the offer's: `Br3a` to `Br3c` are the violas by pairs of desks, and `Vcp` to `Vcpd` the cellos
-who pluck in four parts. The mutes are words of the performance file, and are not heard.
+who pluck in four parts. The mutes are cues of the performance file (`tone`).
 
 **Performance.** `rheingold_apples.toml`: the seats and levels of the offer; it loops whole. The seams from the offer
 and into the descent to Nibelheim are in `seams.toml`: nothing is held over them.
@@ -410,6 +411,28 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 
 **Performance.** `rheingold_mime.toml`: the seats and levels of the Tarnhelm; it loops whole. The seam from the Tarnhelm
 is in `seams.toml`: nothing is held over it.
+
+## `rheingold_hoard.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich whips the Nibelungs up out of the cleft with
+their gold, sees the strangers, and scatters the crowd with the ring; straight on from `rheingold_mime.abc`, to the
+double bar before he turns to Wotan and Loge. 99 bars, 48 voices, not quite two minutes. The orchestra alone; the three
+who sing are in `sung/rheingold_hoard.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 180 to 186: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 194-200).
+
+**Ours:** the tempo values, the steps of the "stringendo.", and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides Mime's tale's: `BkR` is the cymbals where they roll, held as the drums' `PkR` is, and the
+tam-tam's roll (`TT`) is one held note.
+
+**Performance.** `rheingold_hoard.toml`: the seats and levels of Mime's tale; it loops whole. The seam from it is in
+`seams.toml`: nothing is held over it. The tam-tam (`tam_tam`) and the cymbals' roll
+(`cymbals_roll`) are patches of their own.
 
 ## `wagner_death.abc`
 

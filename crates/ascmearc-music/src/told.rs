@@ -98,6 +98,8 @@ pub struct Told {
     pub loud: f32,
     /// How much of the performer's own vibrato is left, 0 to 1 ([`Written::vibrato`]).
     pub vibrato: f32,
+    /// Its tone ([`Written::tone`]).
+    pub tone: Option<u16>,
 }
 
 /// A breath's middle loudness, in dB over [`Usual::loud`]: half of the time of its notes is written
@@ -184,6 +186,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 },
                 loud: (note.gain - usual.loud) as f32,
                 vibrato: note.vibrato as f32,
+                tone: note.tone,
             })
             .collect()
     }

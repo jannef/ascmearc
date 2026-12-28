@@ -90,6 +90,8 @@ pub struct Expression {
     pub gate: Option<Share>,
     /// How much of its vibrato is left to each, 0 to 1.
     pub vibrato: Option<Fixed>,
+    /// The tone they have from there on.
+    pub tone: Option<String>,
     /// How many notes it reached.
     pub notes: u32,
 }

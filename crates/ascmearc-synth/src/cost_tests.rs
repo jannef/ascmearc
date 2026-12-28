@@ -115,7 +115,7 @@ fn each_stage_adds_its_price() {
         gain: 6.0,
         q: 2.0,
     });
-    assert_eq!(with(&|l| l.formants = [formant, formant, None]), 2 * 75);
+    assert_eq!(with(&|l| l.formants[..2].fill(formant)), 2 * 75);
     // A second layer is a layer and a wave.
     assert_eq!(cost(&sound(vec![saw(), saw()])) - plain, 210);
 }
@@ -135,7 +135,7 @@ fn a_second_lane_adds_its_own_work_and_each_stages_second_state() {
         lowpass: Some(Move::fixed(3000.0)),
         bright: Some(0.03),
         highpass: Some(Move::fixed(100.0)),
-        formants: [formant, None, None],
+        formants: crate::test_support::places([formant]),
         ..saw()
     };
     let narrow = cost(&sound(vec![layer(0.0), saw()]));

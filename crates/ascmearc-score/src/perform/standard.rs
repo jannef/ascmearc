@@ -160,6 +160,7 @@ impl ExpressionEntry {
             gain: None,
             gate: None,
             vibrato: None,
+            tone: None,
         }
     }
 }

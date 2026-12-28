@@ -298,7 +298,7 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
         assert_eq!(RampParam::of_byte(byte), Some(param));
         assert_eq!(param.player(), Some(player));
     }
-    assert_eq!(RampParam::of_byte(12), None);
+    assert_eq!(RampParam::of_byte(13), None);
 }
 
 #[test]
@@ -441,6 +441,7 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
             pitch: 69 << 16,
             gain: 0,
             seed: 0,
+            by: 0,
         }],
         played: 1,
         ramps: Vec::new(),

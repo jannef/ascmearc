@@ -48,11 +48,11 @@ fn layers() -> Vec<Layer> {
                     fall: 0.03,
                 }),
             });
-            layer.formants = [
+            layer.formants[..3].copy_from_slice(&[
                 formant(450.0, 5.0, 2.0),
                 formant(1100.0, 9.0, 5.0),
                 formant(2900.0, -4.0, 3.0),
-            ];
+            ]);
             layer.vibrato = Some(Vibrato {
                 depth: 0.1,
                 rate: 5.0,

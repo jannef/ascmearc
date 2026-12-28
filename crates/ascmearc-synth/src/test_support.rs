@@ -6,8 +6,8 @@ use crate::check::Error;
 use crate::finish::{BLOCK, Finish};
 use crate::loudness::Loudness;
 use crate::sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, PatchLimits, Pluck,
-    Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, FORMANT_PLACES, Formant, Jitter, Jump, Layer, Limits, Move, Onset,
+    PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::voice::{Rendering, Voice};
 
@@ -325,7 +325,7 @@ pub(crate) fn everything() -> Sound {
             fall: 0.02,
         }),
     });
-    tone.formants = [
+    tone.formants[..3].copy_from_slice(&[
         Some(Formant {
             freq: 1100.0,
             gain: 9.0,
@@ -337,7 +337,7 @@ pub(crate) fn everything() -> Sound {
             q: 2.0,
         }),
         None,
-    ];
+    ]);
     tone.unison = Some(Unison {
         voices: 3,
         detune: 12.0,
@@ -384,4 +384,11 @@ pub(crate) fn everything() -> Sound {
     });
     sound.lfe = Some(-6.0);
     sound
+}
+
+/// `own` in a layer's first places for formants.
+pub(crate) fn places<const N: usize>(
+    own: [Option<Formant>; N],
+) -> [Option<Formant>; FORMANT_PLACES] {
+    core::array::from_fn(|k| own.get(k).copied().flatten())
 }

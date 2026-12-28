@@ -272,7 +272,7 @@ pub struct Layer {
     /// Resonant peaks (or dips) at fixed frequencies, after the low-pass and the high-pass:
     /// a body's formants, the nasal colour of a double reed. Held inline, so a voice made
     /// of the layer allocates nothing; the files write a list of up to [`MAX_FORMANTS`].
-    pub formants: [Option<Formant>; MAX_FORMANTS],
+    pub formants: [Option<Formant>; FORMANT_PLACES],
     /// A pitched wave's bank of partials: when not empty, the oscillator is these, each the layer's
     /// `wave` at its own `ratio` of the pitch, with its own level and fall, in place of the one
     /// wave. The struck metals: bells, cymbals, gongs, anvils. Empty: the one wave. At most
@@ -287,8 +287,12 @@ pub struct Layer {
     pub singer: Option<Box<Singer>>,
 }
 
-/// The most formants a layer may have: a voice holds them inline.
+/// The most formants a file's layer may have.
 pub const MAX_FORMANTS: usize = 3;
+
+/// The places a layer has for formants: a voice holds them inline. As many again as a file may ask for,
+/// for what a player puts on a patch, as a mute on a violin.
+pub const FORMANT_PLACES: usize = 2 * MAX_FORMANTS;
 
 /// The pitch starts `semitones` away from the note and arrives over `over` seconds, fast at
 /// first and settling: `semitones × (1 − t / over)²`.
@@ -1084,7 +1088,7 @@ impl Layer {
             bright: None,
             scoop: None,
             breath: None,
-            formants: [None; MAX_FORMANTS],
+            formants: [None; FORMANT_PLACES],
             partials: Vec::new(),
             unison: None,
             pluck: None,
