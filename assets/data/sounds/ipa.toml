@@ -78,6 +78,8 @@
 #   since corrected towards singing, some by half, against the vowels beside, measured on real
 #     singing: the lengths, the levels of l, m, n, ŋ, w, j, and ɹ, the bursts of t, k, p, b, d, and
 #     ɡ and their breadth, and the places of s, z, and ʃ
+#   since then s, ʃ, ç, and x: place, width, and strength fitted from 2 to 16 kHz to people singing, the sound beside
+#     the vowel: s and ʃ to some 20 singers, ç to one, x to one and many who read
 #   r's beats: 23 to 28 a second, most often two, and about 80 ms long ("Counting Closures in Spanish
 #     Trills", arXiv 2609.17424); rolled, two to four, 27 a second, each 10 dB deep and 16 ms wide: trained
 #     singers', measured
@@ -188,7 +190,7 @@ ipa = "s"
 hold = 0.144
 follows = [0.27, -27]
 ends = 0.045
-consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.012, noise = [7800, 0, -22, 5500] }
+consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.012, noise = [8600, 0, -21, 7200] }
 
 [[sign]]
 ipa = "b"
@@ -259,7 +261,7 @@ consonant = { mouth = [[390, 0, 70], [900, 0.89, 70], [2390, 0.5, 70], [4000, 0.
 ipa = "ʃ"
 hold = 0.145
 follows = [0.67, -27]
-consonant = { mouth = [[345, 0, 70], [2115, 0.5, 70], [3160, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4000, 0, -20, 2800] }
+consonant = { mouth = [[345, 0, 70], [2115, 0.5, 70], [3160, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4900, 0, -18, 4600] }
 
 [[sign]]
 ipa = "ŋ"
@@ -280,13 +282,13 @@ consonant = { mouth = [[230, 0, 70], [2731, 0.71, 70], [2700, 0.5, 70], [4000, 0
 ipa = "ç"
 hold = 0.12
 follows = [0.67, -27]
-consonant = { mouth = [[300, 0, 70], [2500, 0.4, 70], [3200, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4000, 0, -24, 2600] }
+consonant = { mouth = [[300, 0, 70], [2500, 0.4, 70], [3200, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [6000, 0, -20, 3800] }
 
 [[sign]]
 ipa = "x"
 hold = 0.12
 follows = [0.67, -27]
-consonant = { mouth = [[400, 0.3, 70], [1400, 0.7, 70], [2500, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.015, noise = [1500, 0.6, -24, 1600] }
+consonant = { mouth = [[400, 0.3, 70], [1400, 0.7, 70], [2500, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.015, noise = [4400, 0, -21, 10000] }
 
 # The German ü and ö, by hand: the tongue of i or e behind the lips of u or o. The ö is closer than e and o
 # would make it: the singers' "eh" is as open as an ɛ.
