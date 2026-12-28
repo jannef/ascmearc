@@ -385,7 +385,7 @@ gm = 45
 id = "Mime"
 words = true
 pan = -0.05
-gain = 7.0
+gain = 4.5
 gm = 52
 
 [[score.voice]]
