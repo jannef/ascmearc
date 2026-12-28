@@ -84,8 +84,8 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are thirteen beside the fixture, each with its source, its singers, and what plays them today in its
-header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
+Each of those beside the fixture has its source, its singers, and what plays them today in its header.
+**Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
