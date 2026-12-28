@@ -26,8 +26,8 @@
 % HOW THEY SING, and what they do, by the stage directions:
 %    41  "(FREIA wird von den beiden Riesen in die Mitte gestellt.)" (the two giants set Freia in the middle)
 %    46  "(Darauf stossen sie ihre Pfaehle zu Freia's beiden Seiten so in den Boden, dass sie gleiche Hoehe und Breite
-%        mit ihrer Gestalt messen.)" (then they drive their poles into the ground at Freia's two sides, so that they measure
-%        her height and breadth)
+%        mit ihrer Gestalt messen.)" (then they drive their poles into the ground at Freia's two sides, so that they
+%        measure her height and breadth)
 %    61  "(LOGE und FROH haeufen hastig zwischen den Pfaehlen das Geschmeide.)" (Loge and Froh hastily heap the trinkets
 %        between the poles)
 %    72  "(Mit roher Kraft drueckt er die Geschmeide dicht zusammen.)"
@@ -48,6 +48,7 @@
 %        verfinstert.)" (the stage has grown dark once more)
 %
 % READINGS IN DOUBT: 150 Fafner: the print's bar is half a beat too long: "Fin-" is a quarter here, for a dotted one.
+%   Fasolt's p of 135 is his last letter: his "Aus denn ist's" at 176 has none, against the orchestra's ff.
 %
 % THE CLOCK is rheingold_measure.abc's.
 %
@@ -150,10 +151,10 @@ w:  |  |  | ˈzi vi ʔɪn |
 B4 B2 A_G | F3=E F4 | z2 cc f3=A | B4 _d3_c | % bar 88
 w: Scham schmäh- lich die | Ed- le steht: | um Er- lö- sung | fleht stumm der |
 w: ˈʃam ˈʃmɛ- lɪç di | ˈʔed- lə ˈʃtʰet | ʔʊm ʔɛr- ˈlø- zʊŋ | ˈflet ˈʃtʰʊm der |
-B2 =AA B2 z2 | !accent!f3f G2 zc | e6 _dB | A6 GG | % bar 92
+B2 =AA B2 z2 | !accent!f3f G2 zc | e6 _dB | !crescendo(!A6 GG!crescendo)! | % bar 92
 w: lei- den- de Blick. | Bö- ser Mann, der | Min- ni- gen | bo- test du |
 w: ˈlae̯- dən- də ˈblɪk | ˈbø- zər ˈman der | ˈmɪ- nɪ- ɡən | ˈbo- təst du |
-F2 z2 z4 | z8 | z8 | z8 | % bar 96
+!accent!F2 z2 z4 | z8 | z8 | z8 | % bar 96
 w: das! |  |  |  |
 w: ˈdas |  |  |  |
 z8 | z8 | z8 | z8 | % bar 100
