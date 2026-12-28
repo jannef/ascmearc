@@ -1,6 +1,5 @@
 # The performance of the Tarnhelm (docs/design/music.md §6, §12.2): which patch plays each voice of the score, where
-# it sits, and how loud it is. The orchestra alone: the two who sing are not in it yet (README.md "Sung lines"), so nothing
-# here makes room for them.
+# it sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of the gods growing old (rheingold_apples.toml).
 #
@@ -15,15 +14,20 @@
 #
 # THE LOUDNESS: one lane lifts what is murmured (37 to 76) into the album's range, as in the pieces before, and holds
 # the hammers of the end (from 121) down to it.
+# A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -4.7            # the gold's, the change's, the morning's, the giants', Loge's, the offer's, and the apples'
+gain = -5.4            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Hr5", "Hr6", "Tr1", "Tr2", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT",
+  "Pk", "PkR", "Vl1", "Vl2", "Vp", "V2p", "Br1", "Br2", "Brp", "Brpb", "Vc1", "Vc2", "Vcp", "CB1", "CB2",
+]
 param = "gain"
 points = [
   { at = "1", value = 0.5 },
@@ -35,6 +39,47 @@ points = [
   { at = "121", value = -1.5 },
   { at = "135", value = -1.5 },
   { at = "141", value = 1.5 },
+]
+
+[[score.lane]]          # ours: the orchestra steps back in the bars where one sings
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Hr5", "Hr6", "Tr1", "Tr2", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT",
+  "Pk", "PkR", "Vl1", "Vl2", "Vp", "V2p", "Br1", "Br2", "Brp", "Brpb", "Vc1", "Vc2", "Vcp", "CB1", "CB2",
+]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "6", value = 0.0 },
+  { at = "7", value = -5.5 },
+  { at = "10", value = -5.5 },
+  { at = "11", value = -3.0 },
+  { at = "26", value = -3.0 },
+  { at = "27", value = 0.0 },
+  { at = "44", value = 0.0 },
+  { at = "45", value = -3.0 },
+  { at = "48", value = -3.0 },
+  { at = "49", value = 0.0 },
+  { at = "56", value = 0.0 },
+  { at = "57", value = -7.0 },
+  { at = "58", value = -7.0 },
+  { at = "59", value = 0.0 },
+  { at = "77", value = 0.0 },
+  { at = "78", value = -4.5 },
+  { at = "85", value = -4.0 },
+  { at = "86", value = -8.0 },
+  { at = "87", value = -8.0 },
+  { at = "88", value = -5.0 },
+  { at = "91", value = -5.0 },
+  { at = "93", value = 0.0 },
+  { at = "95", value = 0.0 },
+  { at = "96", value = -4.5 },
+  { at = "103", value = -6.0 },
+  { at = "104", value = -2.0 },
+  { at = "111", value = -4.5 },
+  { at = "117", value = -3.5 },
+  { at = "118", value = 0.0 },
+  { at = "141", value = 0.0 },
 ]
 
 [score.loop]
@@ -323,6 +368,20 @@ pan = 0.7
 gain = -2.0
 gm = 43
 
+[[score.voice]]
+id = "Mime"
+words = true
+pan = -0.05
+gain = 6.0
+gm = 52
+
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = 6.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -391,6 +450,7 @@ gain = -4.0
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -612,3 +672,15 @@ network = "basses"
 id = "CB2"
 patch = "basses"
 network = "basses"
+
+[[play.voice]]
+id = "Mime"
+network = "mime"
+patch = "cor_anglais"
+louder = 4.0
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"
+patch = "bassoon"
+louder = 3.0
