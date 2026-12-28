@@ -275,6 +275,53 @@ fn what_nobody_can_sing_is_refused() {
     );
 }
 
+/// A piece given what its own artists perform is the same samples, at any rate and in any blocks; given another
+/// performance of one breath, that breath alone is another.
+#[test]
+fn a_given_performance_goes_the_way_of_its_own() {
+    for rate in [HZ, 11_025] {
+        let bytes = {
+            let score = score(&format!("{HEAD}{TWO}"), WORDS);
+            let playback = Playback::default().language("one").network("1", "someone");
+            let (limits, tones) = (PlaybackLimits::DEFAULT, Tones::default());
+            pack_sung(&score, &playback, &patches(), &limits, &alphabet(), &tones).unwrap()
+        };
+        let timed = || TimedScore::build(&bytes, rate, Quality::Auto).unwrap();
+        let of = |given: BTreeMap<u32, Performance>, block: usize| {
+            let stream = MusicStream::new(timed()).unwrap();
+            let mut stream = stream.sung_by(cast(someone()).given(given)).unwrap();
+            let mut out = vec![0.0; 2 * 5 * rate as usize];
+            out.chunks_mut(2 * block).for_each(|block| {
+                stream.render(block);
+            });
+            out
+        };
+        let own = of(BTreeMap::new(), 480);
+        let mut given = cast(someone()).performs(&timed()).unwrap();
+        assert_eq!(given.keys().copied().collect::<Vec<_>>(), [0, 1]);
+        for block in [1, 64, 481] {
+            assert!(of(given.clone(), block) == own, "{rate} in {block}");
+        }
+        for moment in &mut given.get_mut(&1).unwrap().moments {
+            moment.key += 1.0;
+        }
+        let other = of(given.clone(), 480);
+        let differs = own.iter().zip(&other).position(|(a, b)| a != b);
+        let second = differs.expect("it is higher") / 2 / rate as usize;
+        assert_eq!(
+            second, 2,
+            "the second breath begins shortly before 3 s, or its m"
+        );
+        // What cannot be sung is refused, and not left out.
+        given.get_mut(&1).unwrap().moments.clear();
+        let nobodys = BTreeMap::from([(2, given[&0].clone())]);
+        for wrong in [given, nobodys] {
+            let stream = MusicStream::new(timed()).unwrap();
+            assert!(stream.sung_by(cast(someone()).given(wrong)).is_err());
+        }
+    }
+}
+
 /// Plays all of a piece, and calls `look` before each block with the chorus, what it had to do at once,
 /// and the seconds played.
 fn watched(timed: &TimedScore<Vec<u8>>, seconds: usize, mut look: impl FnMut(&Chorus, usize, f64)) {
