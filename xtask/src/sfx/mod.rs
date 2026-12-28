@@ -262,9 +262,18 @@ pub(crate) fn stream<B: AsRef<[u8]>>(
     networks: &[(&str, &[u8])],
     quality: Quality,
 ) -> Result<MusicStream<B>, String> {
-    let sung = timed.breaths() > 0;
     let stream = MusicStream::new(timed).map_err(|e| e.to_string())?;
-    if !sung {
+    sung(stream, sounds, networks, quality)
+}
+
+/// [`stream`] of one that is made already, wherever it is in its piece.
+pub(crate) fn sung<B: AsRef<[u8]>>(
+    stream: MusicStream<B>,
+    sounds: &Sounds,
+    networks: &[(&str, &[u8])],
+    quality: Quality,
+) -> Result<MusicStream<B>, String> {
+    if stream.timed().breaths() == 0 {
         return Ok(stream);
     }
     let tier = match quality {

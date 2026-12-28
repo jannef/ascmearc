@@ -54,7 +54,7 @@ use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] [--patches] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... [--networks DIR] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... [--networks DIR] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N | --sung [--bless]] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// What `--wav` plays at with no `--quality`.
@@ -76,6 +76,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
     let mut share = Share::ALL;
+    let mut sung = false;
     let mut bench = false;
     let mut surround = false;
     let mut against = None;
@@ -123,6 +124,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--check" => check = true,
             "--bless" => bless = true,
             "--threads" => threads = Some(number("--threads")?),
+            "--sung" => sung = true,
             "--share" => {
                 let asked = words.next().and_then(|share| Share::parse(share));
                 share = asked.ok_or_else(|| format!("{USAGE}: --share takes K/N, K from 0"))?;
@@ -203,7 +205,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let seconds = seconds.unwrap_or(20);
         return crate::music_bench::bench(piece, seconds, threads, rate, quality, ring);
     }
-    if check || bless || threads.is_some() || share != Share::ALL {
+    if check || bless || threads.is_some() || share != Share::ALL || sung {
         if !pieces.is_empty() || wav.is_some() || midi_out || dump_out {
             return Err(format!(
                 "{USAGE}: --check takes the built-in pieces and nothing else"
@@ -213,6 +215,19 @@ pub fn run(args: &[String]) -> Result<(), String> {
             return Err(format!(
                 "{USAGE}: --bless writes what one thread renders: no --threads"
             ));
+        }
+        if sung {
+            if threads.is_some() || share != Share::ALL {
+                return Err(format!(
+                    "{USAGE}: --sung is all of them, on its own threads"
+                ));
+            }
+            let (music, sounds) = (crate::sfx::shipped_music()?, crate::sfx::shipped()?);
+            let differ = crate::music_voices::check(bless, &music, &sounds)?;
+            return match differ.is_empty() {
+                true => Ok(()),
+                false => Err(differ.join("\n")),
+            };
         }
         if bless && share != Share::ALL {
             return Err(format!("{USAGE}: --bless writes all of them: no --share"));
@@ -591,8 +606,8 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// `piece` as it is performed, for `--against`.
-fn performed(piece: &Path) -> Result<Compiled, String> {
+/// `piece` as it is performed.
+pub(crate) fn performed(piece: &Path) -> Result<Compiled, String> {
     let abc = read(piece)?;
     let path = piece.with_extension("toml");
     let perf = if path.exists() {

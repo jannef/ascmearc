@@ -131,10 +131,10 @@ jobs:
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the game's host, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(app|cli|engine|icon|worklet))/')"
-            # The music check: what can move a rendered bit or a limit. The music's crates (the sfx
+            # The music check: what can move a rendered bit or a limit. The music's crates (the networks' too; the sfx
             # crate loads the music and the sounds, the budget), their files, the golden hashes, the
             # check itself, the manifests (libm, the profile), and the toolchain.
-            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/ascmearc-(music|score|sfx|synth)/|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/(music|sfx/mod\.rs)')"
+            echo "music=$(hits '(^|/)Cargo\.toml$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/ascmearc-(music|neural|score|sfx|synth)/|^assets/(music/|(.*/)?sounds/)|^tests/music/|^xtask/src/(music|sfx/mod\.rs)')"
             # The abcjs oracle: its tool, the score crate's corpus and notes, the game's pieces
             # and their notes.
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"

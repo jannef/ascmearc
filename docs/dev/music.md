@@ -344,9 +344,9 @@ the game does and fails on what a built-in score may not hold (design §3.4: ann
 no voice sings, free text, unplayed fields, unknown decorations), a voice that sings and has no `patch` for
 where there are no networks, a voice that never sounds, a warning, missing provenance, `voices` under the
 rule, a device rate with no rate in the budget, a piece off "The album"'s targets, or a golden hash that
-moved. The hashes (`tests/music/hashes.txt`) cover each piece at every tier and three rates, with loudness and
-peak beside each, so a changed hash comes with a readable reason; macOS and Linux must agree. `--bless` writes
-them, deliberately: a PR that moves one says why and posts the WAV.
+moved. The hashes (`tests/music/hashes.txt`: each piece on its patches, at every tier and three rates) stand beside
+loudness and peak, so a changed one has a readable reason; macOS and Linux must agree. `sung.txt` holds some bars of
+the networks, to the bit on Linux only (`--sung`: these alone). `--bless` writes both, deliberately: a PR that moves one says why and posts the WAV.
 
 ## The title's music, and the death screen's
 

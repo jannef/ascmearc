@@ -65,7 +65,7 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   `--networks DIR`: with that folder's networks, a copy of `assets/music/networks/` with some of its files replaced,
   one missing or unfit refused; `--voices`: only the voices that sing words, before the hall and the mixer;
   `--bars A-B`: from bar A to the end of bar B, as the whole has them; its line ends with
-  `once through N frames`), `--check [--bless | --share K/N]` (the golden hashes and the loudness, always of the patches; a share: of some of the pieces, for CI's machines), `PIECE.abc --against READING` (proofread it against a second reading of the print:
+  `once through N frames`), `--check [--bless | --share K/N]` (the golden hashes and the loudness, always of the patches; a share: of some of the pieces, for CI's machines; `--sung`: some bars of the networks alone, in seconds), `PIECE.abc --against READING` (proofread it against a second reading of the print:
   `xtask/src/music_compare.rs`; a folder of typed pages: as it is played, `xtask/src/music_pages.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
 - `sung [ID...] [--check]`: the singers' scores of `assets/music/sung/`, on the pieces' clock, into
