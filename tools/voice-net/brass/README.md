@@ -1220,3 +1220,30 @@ with 14 single places 9 to 14 and 1 to 8, with one more set of four, brighter, 9
 
 *What it costs,* then: second partials 5 to 10 dB too weak on loud notes at 34 to 40, and the deeper dip. In the two most exposed places, the horns alone at the prelude's start (45 s from the first horn) and the long horn call, both sounds were played on one performance and every note of 0.15 s and more was read: none is wrong or broken in either; of 126
 and 129 notes none falls 3 dB deeper after its first rise than in the horn in use, and one of 255 falls by over 6 dB in each. On one marking it is 1.8 dB louder as the ear weighs (39 lines of 20 pieces, -3.5 to +3.9), so its gain is 1.7 where it was 3.5. There is no fourth teaching in this round.
+
+### The trombone's lowest first partial (#4517; 2026-12-28, 08:40: the cause measured, then the bars, before the first step)
+
+**The network does not learn what its lessons hold** (`low_first.py`; first partial, dB under the note's strongest, keys 34 to 39):
+
+| | bass trombone | tenor trombone |
+|---|---|---|
+| the recording | -14 | -8 |
+| the network at that player's own place, the same notes | -26 | -12 |
+| off, the middle of all stretches: 34 to 39; 40 to 45; 46 to 50 | -10; -3; +2 | -6; -6; +1 |
+
+- *Not the recordings:* their room sounds as strong at 28 to 70 Hz as at 140 (one other player's does not under 70 Hz, and that one's lowest note is 87 Hz). *Not our filter or levels:* 84 stretches of the bass trombone found again in the untouched files have the same two partials to 0.0 dB. *Not the labels:* none is slipped (`slips.py`, 27.12).
+- *The lesson's price* (`first_cost.py`, 62 excerpts at 34 to 44): 20 dB too little costs 0.7 % of the common distance, and nothing in its two shortest windows. The first partials' own measure (`--tone`) doubles for it, and is least at the player's own strength. And notes under key 40 are some 4 in 100 of all lessons, nearly all by these two players.
+- *The horn is another case.* Taught with `--tone` it is within 4 dB of the one full-range player at that player's own place (34 and 35: 6 and 8), and the game's four miss 2 or 3 of 13 readings, at 34 to 36. What is left there rests on 68 s of one player; loud notes can't be read against the player at all. That wants recordings of low horn notes by a second player, not another teaching, so none is begun.
+
+*The teaching:* `trombone-plain-3` once more, the same lessons, seed 3, 10,000 steps, with `--tone 0.3 --low 6 40` beside `--noise 3 --slowed 20`. The key is 40 and not the horn's 50, for under 50 lies a third of the trombone's lessons, and six times that would starve the rest; under 40 it becomes about a fifth, as the horn's did. Two things change at once, so nobody will know which did what.
+
+*Bars*, against the sound in the game, one run, a near miss is a miss. The game's four stand at today's shares and today's brightness; no other places are tried.
+1. *what it is for*, `low_first.py`, the game's four, each: at keys 34 to 40 the first partial over 6 dB off, either way, in at most 2 of 13 readings (today 5, 6, 5, 8), the second in at most 2; at 41 to 46 neither in more than today;
+2. *at the players' own places*, 34 to 39: within 6 dB for both players' learned takes; on their kept takes, and for every player at 40 to 46, at most 2 dB farther off than today;
+3. *noise:* no key from 34 to 74 misses on any of the four (`sweep.py`, `hiss.py`), as today;
+4. *colour* from the players' mean (`colour_at.py`): at most 0.5 dB farther at 34 to 46 (today 2.97) and at 47 to 74 (4.96);
+5. *loudness against what is told* (`asked_at.py`): on no key more than 1 dB farther from the middle than today's;
+6. *`last.py`'s bars*, today's sound in the game in the place of "today", eight draws.
+
+*Nothing is sealed.* The kept takes (`oIn5`, `tVn5`, `tOn5`, `t34`) were never taught, but have been read before; at keys 34 to 39 they hold 9 s. *The judges were run before the teaching:* today's sound against itself passes with no difference and gives last night's figures again (2.54), and the sound before it reads as it did then (2.56).
+If it passes, its file takes today's place, its gain set anew, after the coordinator's yes. If not, today's stays.
