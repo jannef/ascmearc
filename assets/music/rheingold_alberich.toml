@@ -512,6 +512,42 @@ at = "1"
 voices = ["Vl1", "Vl2", "Vl2b", "Vc", "Vc2", "CB1", "CB2", "Br", "Br2"]
 vibrato = 0.6
 
+[[score.expression]]    # the six second cellos
+word = "gedämpft"
+at = "154"
+voices = ["Vc2"]
+tone = "muted"
+
+[[score.expression]]
+word = "gedämpft"
+at = "160"
+voices = ["Vl2", "Br", "Br2"]
+tone = "muted"
+
+[[score.expression]]    # the six first
+word = "gedämpft"
+at = "165"
+voices = ["Vc"]
+tone = "muted"
+
+[[score.expression]]    # those who pluck have had theirs on since 160 and 165
+word = "mit Dämpfer"
+at = "172"
+voices = ["Vl1", "Vp", "Brp", "Vcp"]
+tone = "muted"
+
+[[score.expression]]    # the other second violins
+word = "mit Dämpfer"
+at = "183"
+voices = ["Vl2b"]
+tone = "muted"
+
+[[score.expression]]
+word = "Alle Dämpfer fort!"
+at = "204"
+voices = ["Vl1", "Vl2", "Vl2b", "Vp", "Br", "Br2", "Brp", "Vc", "Vc2", "Vcp"]
+tone = "open"
+
 # Which patch plays each voice of the score (data/sounds/music.toml), and which singer sings it
 # (data/sounds/artists.toml). Where there are no networks an instrument plays the singer's line, as loud as they sing.
 [play]

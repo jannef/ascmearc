@@ -45,7 +45,7 @@
 %     mark, "piu f" the next louder; "fp" is f, and p at the next note
 %   - an arc over two notes of the same pitch is a tie, over others a slur; slurs that overlap are
 %     written one after another
-%   - left out: courtesy accidentals, mutes, and the words "dolce", "ten."
+%   - left out: courtesy accidentals, and the words "dolce", "ten."
 %
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %    10  all           "poco accel."
