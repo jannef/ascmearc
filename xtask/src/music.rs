@@ -117,6 +117,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
                     [] => println!("{dir}: every network is the game's own"),
                     others => println!("{dir}: not the game's own: {}", others.join(", ")),
                 }
+                if folder.artists.is_some() {
+                    println!("{dir}: with artists of its own");
+                }
                 networks = Some(folder);
             }
             "--told" => {
@@ -188,6 +191,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
     }
     if stretch.is_some() && seconds.is_some() {
         return Err(format!("{USAGE}: --bars or --seconds, not both"));
+    }
+    if let (Some((sounds, _)), Some(folder)) = (&mut wav, &networks)
+        && let Some(artists) = &folder.artists
+    {
+        *sounds = crate::sfx::shipped_with(Some(artists))?;
     }
     let quality = asked.unwrap_or(Quality::Auto);
     if let Some(reading) = against {
@@ -853,6 +861,29 @@ mod tests {
         let part = samples(&made(&piece, &own, "-low-networks-3-4"));
         assert!(part.iter().any(|x| x.abs() > 1e-3), "it sounds");
         assert!(part.len() < whole.len() && whole.ends_with(&part));
+    }
+
+    /// A folder's own artists sing in place of the game's, and the game's own there change nothing.
+    #[test]
+    fn a_folders_artists_sing() {
+        let piece = workspace_root().join(format!("assets/music/{SUNG}.abc"));
+        let folder = target_dir().expect("a folder").join("music-artists");
+        fs::create_dir_all(&folder).expect("a folder");
+        for (name, file) in NETWORKS {
+            fs::write(folder.join(name), file).expect("a network");
+        }
+        let ours = workspace_root().join("assets/data/sounds/artists.toml");
+        let ours = read(&ours).expect("the game's artists");
+        let sung = |artists: &str| {
+            fs::write(folder.join("artists.toml"), artists).expect("the artists");
+            let folder = folder.display().to_string();
+            let args = ["--quality", "low", "--networks", &folder, "--bars", "3-4"];
+            samples(&made(&piece, &args, "-low-music-artists-3-4"))
+        };
+        let game = made(&piece, &["--quality", "low", "--bars", "3-4"], "-low-3-4");
+        assert!(sung(&ours) == samples(&game));
+        let others = ours.replace("usual = [[2", "usual = [[1");
+        assert!(others != ours && sung(&others) != samples(&game));
     }
 
     /// The voices alone and the instruments alone, each made apart, add up to the piece: nobody sings otherwise for

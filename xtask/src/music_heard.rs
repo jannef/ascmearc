@@ -11,21 +11,32 @@ use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 
-/// The networks of a folder, in place of the game's.
+/// The file of a folder that says who sings and plays by its networks.
+const ARTISTS: &str = "artists.toml";
+
+/// The networks of a folder, in place of the game's, and who sings and plays by them where it says so.
 pub(crate) struct Folder {
     /// Its name, which the WAV's goes on with.
     pub name: String,
     files: Vec<(String, Vec<u8>)>,
+    /// Its `artists.toml`, in place of the game's.
+    pub artists: Option<String>,
 }
 
 impl Folder {
-    /// Reads the folder `dir`: it holds the game's networks, each by its name, and no other file. Whether a network
-    /// fits is for the game's loader to say, as it does of the game's own.
+    /// Reads the folder `dir`: it holds the game's networks, each by its name, an `artists.toml` if others shall sing
+    /// than the game's own, and no other file. Whether a network fits is for the game's loader to say, as it does of
+    /// the game's own.
     pub fn read(dir: &Path) -> Result<Folder, String> {
-        let mut files = Vec::new();
+        let (mut files, mut artists) = (Vec::new(), None);
         for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
             let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
             let name = path.file_name().unwrap_or_default().to_string_lossy();
+            if name == ARTISTS {
+                let text = fs::read_to_string(&path);
+                artists = Some(text.map_err(|e| format!("{}: {e}", path.display()))?);
+                continue;
+            }
             if !NETWORKS.iter().any(|(game, _)| *game == name) {
                 return Err(format!(
                     "{}: the game has no network of that name",
@@ -45,6 +56,7 @@ impl Folder {
         Ok(Folder {
             name: name.into_owned(),
             files,
+            artists,
         })
     }
 
