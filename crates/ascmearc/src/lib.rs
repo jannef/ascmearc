@@ -41,6 +41,7 @@ mod utc;
 // The seam's types live in the engine crate (docs/dev/client.md); the client names them as
 // `crate::frontend`, as when they were a module of this crate.
 pub use ascmearc_engine as frontend;
+pub use audio::{MusicMaker, Stage};
 
 pub use cli::Args;
 pub use client::Client;
