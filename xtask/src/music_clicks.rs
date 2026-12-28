@@ -5,6 +5,8 @@
 //! errs little. A switch it cannot foresee, so there its error stands far over that of the 40 ms about it.
 //! A real t or k does so too, now and then, and a low voice at each of its pulses by up to 20 dB; past that real
 //! singers have few ([`REAL`]).
+//!
+//! It finds sudden sounds alone: a burst smeared into a hiss passes, and still may sound wrong.
 
 use ascmearc_music::{Playback, Quality, TimedScore};
 use ascmearc_score::fixed::Fixed;
@@ -87,7 +89,8 @@ fn predictor(sound: &[f64]) -> Vec<f64> {
     out
 }
 
-/// A hum of 40 partials, their phases spread so that it has no pulse of its own, and over it from `at` on 20 ms of hiss that rises over so many samples.
+/// A hum of 40 partials, their phases spread so that it has no pulse of its own, and over it from `at` on
+/// 20 ms of hiss that rises over so many samples.
 fn hum(at: usize, rises: usize) -> Vec<f64> {
     let mut seed = 1_u32;
     let one = |k: usize| {
