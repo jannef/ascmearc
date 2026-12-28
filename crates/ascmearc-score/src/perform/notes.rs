@@ -554,7 +554,8 @@ fn sound(
         length,
         pitch: Fixed::int(pitch.0).ok_or_else(|| overflow(span))?,
         gain,
-        mix: Fixed::ZERO,
+        // Only the score says how it is played.
+        mix: extra,
     };
     held_across(&note, base, level, &mut built.ramps);
     built.notes.push(note);

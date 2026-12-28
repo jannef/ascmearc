@@ -99,7 +99,7 @@ pub struct Note {
     /// dB: the dynamic, an accent, an expression, and `mix`.
     pub gain: Fixed,
     /// How many dB of `gain` say nothing of how it is played: what two joined pieces are apart in
-    /// their trims and their voices' gains ([`Score::join`]). 0 in a piece alone.
+    /// their trims and their voices' gains ([`Score::join`]), and a performance's own `[[expression]]`s.
     pub mix: Fixed,
 }
 
@@ -329,7 +329,7 @@ pub enum NoteParam {
     /// Semitones.
     Pitch,
     /// dB, added to [`Note::mix`]: how much of its `Gain` lines is the mix's, in a note held over a
-    /// seam. It changes no sound.
+    /// seam or a breath of words. It changes no sound.
     Mix,
 }
 

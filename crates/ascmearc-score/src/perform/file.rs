@@ -56,7 +56,7 @@
 //! | `[[expression]]` | `word` | the word as printed (for the reader and the dump) |
 //! | | `at` | the position it starts at |
 //! | | `voices` | the voices it applies to |
-//! | | `gain` | dB, −60 to 12: added to each voice's dynamic for its notes from `at` until that voice's next dynamic mark |
+//! | | `gain` | dB, −60 to 12: added to each voice's dynamic for its notes from `at` until that voice's next dynamic mark, as the mix's ([`crate::score::Note::mix`]) |
 //! | | `gate` | the gate of the same notes. An expression gives a `gain`, a `gate`, or both |
 //! | `[loop]` | `from` | a position on a bar line: after the end, the piece plays again from here |
 //! | | `rest` | seconds of silence before it does, 0 to 60 ([`Exact`]) |
