@@ -58,6 +58,8 @@ const MEASURE: &str = include_str!("../../../../../assets/music/rheingold_measur
 const MEASURE_FILE: &str = include_str!("../../../../../assets/music/rheingold_measure.toml");
 const ERDA: &str = include_str!("../../../../../assets/music/rheingold_erda.abc");
 const ERDA_FILE: &str = include_str!("../../../../../assets/music/rheingold_erda.toml");
+const FAFNER: &str = include_str!("../../../../../assets/music/rheingold_fafner.abc");
+const FAFNER_FILE: &str = include_str!("../../../../../assets/music/rheingold_fafner.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1596,4 +1598,36 @@ fn erda_warns_wotan() {
     // The seam into the giants' quarrel: two clarinets alone, on a held third.
     assert_eq!(line("Cl1", 73..74), [58, 63, 66]);
     assert_eq!(line("Cl2", 73..74), [54, 58, 63]);
+}
+
+#[test]
+fn fafner_slays_fasolt() {
+    let s = game_piece(FAFNER, FAFNER_FILE);
+    // 143 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(144));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The third bassoon's F, on a staff to which the plate gives a treble clef.
+    assert_eq!(line("Fag3", 13..15), [41]);
+    // The curse, in the three trombones over Fasolt's body.
+    for pos in ["Pos1", "Pos2", "Pos3"] {
+        assert_eq!(line(pos, 89..93), [54, 57, 60, 60, 64, 52, 48, 55]);
+    }
+    // Erda's motif in the violins, as Wotan thinks of her.
+    assert_eq!(
+        line("Vl1", 117..120),
+        [60, 64, 65, 69, 70, 73, 74, 76, 77, 81, 82, 86]
+    );
+    // The seam into the bridge: the tubas' chord over the contrabass tuba's held F.
+    let tubas = ["TTb1", "TTb2", "BTb1", "BTb2"].map(|id| line(id, 143..144));
+    assert_eq!(tubas, [[52], [49], [46], [43]]);
+    assert_eq!(line("CBT", 138..144), [41]);
 }
