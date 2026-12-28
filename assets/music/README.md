@@ -416,12 +416,14 @@ is in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich whips the Nibelungs up out of the cleft with
 their gold, sees the strangers, and scatters the crowd with the ring; straight on from `rheingold_mime.abc`, to the
-double bar before he turns to Wotan and Loge. 99 bars, 48 voices and the three who sing, not quite two minutes.
+double bar before he turns to Wotan and Loge. 99 bars, 48 voices, the three who sing, and eight who
+cry out, not quite two minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 180 to 186: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 194-200).
 
-**Ours:** the tempo values, the steps of the "stringendo.", and the loop's turn with its rest.
+**Ours:** the tempo values, the steps of the "stringendo.", the loop's turn with its rest, and every note of the
+Nibelungs' cry in bars 76 to 81 (`Nb1` to `Nb8`): the print has only its stage direction there, howling and shrieking.
 
 **Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
@@ -431,7 +433,7 @@ tam-tam's roll (`TT`) is one held note.
 
 **Performance.** `rheingold_hoard.toml`: the seats and levels of Mime's tale; it loops whole. The seam from it is in
 `seams.toml`: nothing is held over it. The tam-tam (`tam_tam`) and the cymbals' roll
-(`cymbals_roll`) are patches of their own.
+(`cymbals_roll`) are patches of their own. The Nibelungs cry by networks alone; where there are none, nothing does.
 
 ## `rheingold_boast.abc`
 

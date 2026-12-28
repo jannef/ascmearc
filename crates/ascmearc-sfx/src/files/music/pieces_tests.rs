@@ -1292,6 +1292,13 @@ fn alberich_scatters_the_nibelungs_with_the_ring() {
     let from = Time::new(6 * 71 + 3, 8).expect("a time");
     let obey = sung(&s, "Alberich", from, bar(76));
     assert_eq!(obey, [58, 58, 58, 58, 61, 58, 65]);
+    // They cry out as they scatter, each up and down again, and are gone before bar 82.
+    let cry = sung(&s, "Nb1", bar(76), bar(77));
+    assert_eq!(cry, [66, 69, 71, 69, 67, 66, 64]);
+    for nibelung in ["Nb1", "Nb2", "Nb3", "Nb4", "Nb5", "Nb6", "Nb7", "Nb8"] {
+        assert!(!sung(&s, nibelung, bar(76), bar(82)).is_empty());
+        assert_eq!(sung(&s, nibelung, bar(82), bar(100)), []);
+    }
     // The tam-tam's roll is one note, from there on.
     assert_eq!(line("TT", 73..100).len(), 1);
 }
