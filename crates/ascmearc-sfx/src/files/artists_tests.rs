@@ -52,7 +52,7 @@ fn the_shipped_artists_fit_their_networks() {
     let cast = sounds.cast(&files, 1).expect("they fit");
     assert_eq!(
         (cast.artists().len(), cast.artists()["woglinde"].len()),
-        (24, 2)
+        (26, 2)
     );
     for (strings, players) in [
         ("violins", 11),
@@ -74,9 +74,13 @@ fn the_shipped_artists_fit_their_networks() {
     ] {
         assert_eq!(cast.artists()[winds].len(), 4);
     }
+    assert_eq!(cast.artists()["piccolos"].len(), 2);
+    assert_eq!(cast.artists()["cors_anglais"].len(), 1);
     // A file that two lessons name is read once.
     let [violas, cellos] = ["violas", "cellos"].map(|id| &cast.artists()[id][0].voice);
     assert!(std::sync::Arc::ptr_eq(violas, cellos));
+    let [flutes, piccolos] = ["flutes", "piccolos"].map(|id| &cast.artists()[id][0].voice);
+    assert!(std::sync::Arc::ptr_eq(flutes, piccolos));
     assert_eq!((cast.draws, cast.section.players), (4, 3));
     // Every file is needed, and no more than 20 MB are.
     for k in 0..networks.len() {

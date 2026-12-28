@@ -581,6 +581,7 @@ hall = true            # the hall in the rear speakers (data/sounds/mix.toml [mu
 [[play.voice]]
 id = "Pic"
 patch = "piccolo"
+network = "piccolos"
 
 [[play.voice]]
 id = "Fl1"
@@ -615,6 +616,7 @@ network = "oboes"
 [[play.voice]]
 id = "EH"
 patch = "cor_anglais"
+network = "cors_anglais"
 
 [[play.voice]]
 id = "Cl1"
