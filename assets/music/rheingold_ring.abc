@@ -1,8 +1,7 @@
 %abc-2.1
 % Wotan takes the ring (Das Rheingold, WWV 86A, scene 4): Alberich has paid with the hoard, and the Tarnhelm goes with
 % it; Wotan asks for the ring, Alberich warns him, and Wotan tears it from his finger, puts it on, and has him set free:
-% the orchestra at sounding pitch, one voice per player or section. The three who sing are written down in
-% sung/rheingold_ring.abc, with their words and the stage directions; no instrument plays their lines here. How our
+% the orchestra at sounding pitch, one voice per player or section, and the three who sing. How our
 % synthesiser plays it is rheingold_ring.toml.
 %
 % SOURCE: Richard Wagner, "Der Ring des Nibelungen", [1], "Das Rheingold", full score, first edition.
@@ -41,6 +40,26 @@
 %   - wedges above and below the notes are !wedge!, the open ones !accent!
 %   - how many of the strings play are words of the performance file, at their bars
 %   - left out: courtesy accidentals
+%
+% THE SINGERS (README.md "Sung lines" has the form of their words), the last three voices, at sounding pitch: Loge, a
+% tenor (in the tenor clef in the print); Wotan and Alberich, bass-baritones:
+%   - the words are the print's, in its spelling, and as it divides them
+%   - the first syllable, "-zahlt", is the end of a word that rheingold_ransom.abc begins
+%   - the arcs, the accents and the hairpins are the print's, and where it has none, none is written; its arcs over
+%     whole phrases are left out
+%   - every breath is a rest
+%   - what they do, by the stage directions:
+%       5  Loge: "(den Tarnhelm auf den Hort werfend.)" (throwing the Tarnhelm on the hoard)
+%      19  Loge: "(zu WOTAN)" (to Wotan)
+%      24  Alberich: "(entsetzt)" (horrified); 25 "(bebend)" (trembling)
+%      26  Wotan: "(heftiger)" (more violently)
+%     101  Wotan: "(Er ergreift ALBERICH, und entzieht seinem Finger mit heftiger Gewalt den Ring.)" (He seizes Alberich
+%          and tears the ring from his finger with great force)
+%     103  Alberich: "(graesslich aufschreiend.)" (with a horrible cry)
+%     111  Wotan: "(den Ring betrachtend.)" (looking at the ring); 116 "(Er steckt den Ring an.)" (He puts the ring on)
+%     118  Loge: "(zu WOTAN.)" (to Wotan)
+%     123  "(LOGE loes't ALBERICH vollends die Bande.)" (Loge undoes the last of Alberich's bonds)
+%     126  Loge: "(zu ALBERICH.)" (to Alberich)
 %
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %     1  all            "Maessig." (moderate)
@@ -132,6 +151,9 @@ V:Vcq name="Cellos, plucked, the lower part"
 V:CB1 name="Contrabasses"
 V:CB2 name="Contrabasses, second half"
 V:CBp name="Contrabasses, plucked"
+V:Loge name="Loge"
+V:Wotan name="Wotan"
+V:Alberich name="Alberich"
 %
 [V:Fl1] % Flute 1
 z8 | z8 | z8 | z8 | % bar 4
@@ -2028,6 +2050,188 @@ z8 | z8 | z8 | % bar 111
 z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 !ff!^G,,,z z2 z4 | z8 | z8 | z8 | % bar 120
+z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | z8 | % bar 128
+z8 |] % bar 129
+[V:Loge] % Loge
+z8 | z8 | z8 | z8 | % bar 4
+z4 z2 z^D | EB,/B,/ ^G,A,/B,/ B,E, z2 | z8 | z8 | % bar 8
+w: Zur | Bus- se ge- hört auch die Beu- te. |  |  |
+w: tsur | ˈbu- sə ɡə- ˈhørt ʔao̯x di ˈbɔø̯- tə |  |  |
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z2 (3:2:3G,G,G, DC z2 | z2 (3:2:3CB,C E2 z2 | % bar 20
+w:  |  | Bist du be- frie- digt? | Lass' ich ihn frei? |
+w:  |  | bɪst du bə- ˈfri- dɪçt | ˈlas ʔɪç ʔin ˈfrae̯ |
+z8 | z8 | z8 | z8 | % bar 24
+z8 | z8 | z8 | z8 | % bar 28
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | [Q:"Nicht schnell, doch belebt." 1/4=104]z8 | z8 | % bar 36
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | [Q:1/4=104]z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | z8 | % bar 96
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z8 | [Q:"Langsam." 1/4=60]z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | [Q:"Sehr gemessen." 1/4=56]z8 | % bar 112
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | z4 z2 (3:2:3B,B,B, | % bar 120
+w:  |  |  | Ist er ge- |
+w:  |  |  | ʔɪst ʔer ɡə- |
+D2 z2 z4 | z8 | z8 | z8 | % bar 124
+w: löst? |  |  |  |
+w: ˈløst |  |  |  |
+z8 | z8 | z2 (3:2:3EED C2 z2 | (3:2:3zA,A, C3/B,/ B,A, z2 | % bar 128
+w:  |  | Schlüp- fe denn heim! | Kei- ne Schlin- ge hält dich: |
+w:  |  | ˈʃlʏp- fə dɛn ˈhae̯m | ˈkʰae̯- nə ˈʃlɪŋ- ə ˈhɛlt dɪç |
+E2 (3:2:3C3/C/C G,2 z2 |] % bar 129
+w: frei fah- re da- hin! |
+w: ˈfrae̯ ˈfa- rə da- ˈhɪn |
+[V:Wotan] % Wotan
+z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 8
+z8 | z8 | z8 | z8 | % bar 12
+z8 | z8 | z8 | z8 | % bar 16
+z8 | z8 | z8 | z8 | % bar 20
+z4 zA, A,3/B,/ | C2 A,^F,/G,/ A,D,/z/ D3/D,/ | D,2 zC B,/A,/z/G,/ ^F,E,/D,/ | G,2 z2 z_B, B,G, | % bar 24
+w: Ein gold'- ner | Ring ragt dir am Fin- ger: hörst du, | Alp? Der, acht' ich, ge- hört mit zum | Hort. Zu dei- ner |
+w: ʔae̯n ˈɡɔlt- nər | ˈrɪŋ ˈrakt dir ʔam ˈfɪŋ- ər ˈhørst du | ˈʔalp der ʔaxt ʔɪç ɡə- ˈhørt mɪt tsʊm | ˈhɔrt tsu ˈdae̯- nər |
+DC CD/_E/ E_G, z2 | z4 z2 zB, | E3z/C/ CA, z^F,/F,/ | CB,/z/ B,^F,/B,/ E,z z2 | % bar 28
+w: Lö- sung musst du ihn las- sen. | Den | Reif ver- lang' ich: mit dem | Le- ben mach' was du willst. |
+w: ˈlø- zʊŋ mʊst du ʔin ˈla- sən | den | ˈrae̯f fɛr- ˈlaŋ ʔɪç mɪt dem | ˈle- bən ˈmax vas du ˈvɪlst |
+z8 | z8 | z8 | z8 | % bar 32
+z8 | z8 | z4 z2 E2 | E2 A,z A,2 A,B, | % bar 36
+w:  |  | Dein | Ei- gen nennst du den |
+w:  |  | dae̯n | ˈʔae̯- ɡən ˈnɛnst du den |
+C2 z2 z4 | C3/^F,/ F,2 C2 B,3/C/ | D2 G,z z4 | _B,3_E, E,z E,3/C/ | % bar 40
+w: Ring? | Ra- sest du, scham- lo- ser | Al- be? | Nüch- tern sag, wem ent- |
+w: ˈrɪŋ | ˈra- zəst du ˈʃam- lo- zər | ˈʔal- bə | ˈnʏç- tərn ˈzak vem ʔɛnt- |
+C2 F,F, F,2 zF, | ^F,2 F,F, G,2 G,G, | A,4 z4 | F,3C C2 F,z | % bar 44
+w: nahmst du das Gold, dar- | aus du den schim- mern- den | schufs't? | War's dein Ei- gen, |
+w: ˈnamst du das ˈɡɔlt da- | ˈrao̯s du den ˈʃɪ- mərn- dən | ˈʃufst | vars dae̯n ˈʔae̯- ɡən |
+z2 F,3/D/ D2 G,G, | E3^G, A,2 A,A, | B,4 z2 B,B, | D3B, B,2 G,z | % bar 48
+w: was du Ar- ger der | Was- ser- tie- fe ent- | wandt? Bei des | Rhei- nes Töch- tern |
+w: vas du ˈʔar- ɡər der | ˈva- sər- ˌti- fə ʔɛnt- | ˈvant bae̯ dɛs | ˈrae̯- nəs ˈtœç- tərn |
+B,2 G,G, C2 G,A, | B,2 B,C D2 B,B, | B,2 A,z zA, A,B, | C2 A,3/A,/ E2 z2 | % bar 52
+w: ho- le dir Rath, ob ihr | Gold sie zu ei- gen dir | ga- ben, das du zum | Ring dir ge- raubt! |
+w: ˈho- lə dir ˈrat ʔɔp ʔir | ˈɡɔlt zi tsu ˈʔae̯- ɡən dir | ˈɡa- bən das du tsʊm | ˈrɪŋ dir ɡə- ˈrao̯pt |
+z8 | z8 | z8 | z8 | % bar 56
+z8 | z8 | z8 | z8 | % bar 60
+z8 | z8 | z8 | z8 | % bar 64
+z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | z8 | z8 | % bar 76
+z8 | z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 84
+z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | z8 | F3F, C4 | % bar 96
+w:  |  |  | Her den Ring! |
+w:  |  |  | ˈher den ˈrɪŋ |
+z4 z2 C2 | C3C E,2 B,2- | B,2 B,2 B,2 B,B, | F,2 z2 z4 | % bar 100
+w: Kein | Recht an ihm schwör'st | _ du schwat- zend dir | zu. |
+w: kʰae̯n | ˈrɛçt ʔan ʔim ˈʃvørst | _ du ˈʃva- tsənt dir | ˈtsu |
+z8 | z8 | z8 | z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+z8 | z8 | z8 | z4 z2 zC, | % bar 112
+w:  |  |  | Nun |
+w:  |  |  | nun |
+C,2 F,z F,2 F,3/A,/ | A,4 z2 A,2 | A,3/A,/ A,z ^A,2 A,A, | ^C4 z4 | % bar 116
+w: halt' ich, was mich er- | hebt, der | Mäch- ti- gen mäch- tig- sten | Herrn! |
+w: ˈhalt ʔɪç vas mɪç ʔɛr- | ˈhept der | ˈmɛç- tɪ- ɡən ˈmɛç- tɪç- stən | ˈhɛrn |
+z8 | z8 | z8 | z8 | % bar 120
+z4 z2 B,B, | E,2 z2 z4 | z8 | z8 | % bar 124
+w: Bind' ihn | los! |  |  |
+w: ˈbɪnt ʔin | ˈlos |  |  |
+z8 | z8 | z8 | z8 | % bar 128
+z8 |] % bar 129
+[V:Alberich] % Alberich
+F,2 F,C, zC, C,D, | E,2 z2 z2 E,E, | B,3/E,/ E,2 z^F, (3:2:3G,A,B, | ^F,z/F,/ (3:2:3B,3/F,/F, (3:2:3F,G,F, B,,z | % bar 4
+w: zahlt hab' ich, nun lass' mich | ziehn; und das | Helm- ge- schmeid', das Lo- ge dort | hält, das gebt mir nun güt- lich zu- rück! |
+w: tsalt hap ʔɪç nun las mɪç | ˈtsin ʔʊnt das | ˈhɛlm- ɡə- ʃmae̯t das ˈlo- ɡə dɔrt | ˈhɛlt das ˈɡept mir nun ˈɡyt- lɪç tsu- ˈrʏk |
+z8 | z8 | z!f!D D3/B,/ ^G,2 z2 | z4 !p!F,z F,3/F,/ | % bar 8
+w:  |  | Ver- fluch- ter Dieb! | Doch nur Ge- |
+w:  |  | fɛr- ˈflux- tər ˈdip | dɔx nur ɡə- |
+B,,2 z2 (3:2:3zB,,B,, (3:2:3B,,B,,B,, | ^D,2 (3:2:3^F,F,F, A,F, z2 | E,z (3:2:3G,G,G, (3:2:3^C,zC, (3:2:3^D,E,^F, | B,,2 z2 z4 | % bar 12
+w: duld! Der den al- ten mir | schuf, schafft ei- nen an- dern: | noch halt' ich die Macht, der Mi- me ge- | horcht. |
+w: ˈdʊlt der den ˈʔal- tən mir | ˈʃuf ˈʃaft ʔae̯- nən ˈʔan- dərn | nɔx ˈhalt ʔɪç di ˈmaxt der ˈmi- mə ɡə- | ˈhɔrçt |
+CC ^D,z/D,/ A,3/A,/ ^B,,3/B,,/ | (3:2:3^C,C,C, (3:2:3^C3/C/C ^B,2 z2 | z8 | z8 | % bar 16
+w: Schlimm zwar ist's, dem schlau- en Feind zu | las- sen die lis- ti- ge Wehr! |  |  |
+w: ˈʃlɪm tsvar ʔɪsts dem ˈʃlao̯- ən ˈfae̯nt tsu | ˈla- sən di ˈlɪs- tɪ- ɡə ˈver |  |  |
+z3/B,/ E,z G,/G,/G, ^F,G, | ^F,E, zE, A,z/C/ C/B,/z/B,/ | E,z z2 z4 | z8 | % bar 20
+w: Nun denn! Al- be- rich liess euch | Al- les; jetzt lös't, ihr Bö- sen, das | Band! |  |
+w: nun ˈdɛn ˈʔal- bə- rɪç ˈlis ʔɔø̯ç | ˈʔa- ləs jɛtst ˈløsts ʔir ˈbø- zən das | ˈbant |  |
+z8 | z8 | z8 | z3/G,/ _E!fermata!z z4 | % bar 24
+w:  |  |  | Der Ring? |
+w:  |  |  | der ˈrɪŋ |
+z4 z2 zC | CB, z/B,/B,/B,/ Ez z2 | z8 | z8 | % bar 28
+w: Das | Le- ben, doch nicht den Ring! |  |  |
+w: das | ˈle- bən dɔx nɪçt den ˈrɪŋ |  |  |
+A,A,/A,/ A,3/A,/ A,^D, zA, | CA, A,A,/B,/ A,^G, z2 | C3/C/ B,2 z2 D3/D/ | ^C2 zC/C/ E3E | % bar 32
+w: Lös' ich mir Leib' und Le- ben, den | Ring auch muss ich mir lö- sen; | Hand und Haupt, Aug' und | Ohr sind nicht mehr mein |
+w: ˈløs ʔɪç mir ˈlae̯p ʔʊnt ˈle- bən den | ˈrɪŋ ʔao̯x mʊs ʔɪç mir ˈlø- zən | ˈhant ʔʊnt ˈhao̯pt ˈʔao̯k ʔʊnt | ˈʔor zɪnt nɪçt ˈmer mae̯n |
+E4 A,z zA, | A,A,/B,/ C3/A,/ E2 z2 | z8 | z8 | % bar 36
+w: Ei- gen, als | hier die- ser ro- the Ring! |  |  |
+w: ˈʔae̯- ɡən ʔals | hir ˈdi- zər ˈro- tə ˈrɪŋ |  |  |
+z8 | z8 | z8 | z8 | % bar 40
+z8 | z8 | z8 | z8 | % bar 44
+z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | z8 | % bar 52
+C6 A,^F, | E,2 ^D,2 z4 | _E6 CA, | !diminuendo(!^F,4!diminuendo)! !p!=F,3C | % bar 56
+w: Schmäh- li- che | Tü- cke! | Schänd- li- cher | Trug! Wirfst du |
+w: ˈʃmɛ- lɪ- çə | ˈtʏ- kə | ˈʃɛnt- lɪ- çər | ˈtruk ˈvɪrfst du |
+!crescendo(!C2 D,D, G,3D | E,2 zE, A,3E | E2 ^F,3/F,/ ^D2!crescendo)! z2 | z2 zC C4 | % bar 60
+w: Schä- cher die Schuld mir | vor, die du so | won- nig er- wünscht? | Wie gern |
+w: ˈʃɛ- çər di ˈʃʊlt mir | ˈfor di du zo | ˈvɔ- nɪç ʔɛr- ˈvʏnʃt | vi ˈɡɛrn |
+C2 A,3/A,/ ^F,3F, | A,2 ^F,3/F,/ !diminuendo(!^D,4!diminuendo)! | !p!C,2 E,G, B,3A, | G,2 G,B, D2 DC | % bar 64
+w: raub- test du selbst dem | Rhei- ne das Gold, | war nur so leicht die | Kunst, es zu schmie- den, er- |
+w: ˈrao̯p- təst du ˈzɛlpst dem | ˈrae̯- nə das ˈɡɔlt | var nur zo ˈlae̯çt di | ˈkʰʊnst ʔɛs tsu ˈʃmi- dən ʔɛr- |
+B,4 z2 zB, | D3D _B,3G, | E,2 B,A, A,2 ^F,F, | D3D, _B,3F, | % bar 68
+w: langt? Wie | glückt' es nun dir | Gleiss- ner zum Heil, dass der | Nib- lung ich aus |
+w: ˈlaŋt vi | ˈɡlʏkt ʔɛs nun dir | ˈɡlae̯s- nər tsʊm ˈhae̯l das der | ˈnib- lʊŋ ʔɪç ʔao̯s |
+E,2 ^C,E, G,2 E,G, | _B,3G, D2 ^CC | D2 DD E2 EE | F2 z_B, D4- | % bar 72
+w: schmäh- li- cher Noth, in des | Zor- nes Zwan- ge, den | schreck- li- chen Zau- ber ge- | wann, dess' Werk |
+w: ˈʃmɛ- lɪ- çər ˈnot ʔɪn dɛs | ˈtsɔr- nəs ˈtsvaŋ- ə den | ˈʃrɛk- lɪ- çən ˈtsao̯- bər ɡə- | ˈvan dɛs ˈvɛrk |
+D2 ^G,2 D2 CA, | B,2 zE, F,4 | E,3/E,/ D,z A,3A, | G,2 F,z B,4 | % bar 76
+w: _ nun lus- tig dir | lacht? Des Un- | se- li- gen, Angst- ver- | sehr- ten fluch- |
+w: _ nun ˈlʊs- tɪç dir | ˈlaxt dɛs ˈʔʊn- | ze- lɪ- ɡən ˈʔaŋst- fɛr- | ˌzer- tən ˈflux- |
+A,3/A,/ ^G,z C2 B,3/B,/ | D2 zD E2 EE | F2 DD D2 CA, | ^G,2 B,B, D2 CA, | % bar 80
+w: fer- ti- ge, furcht- ba- re | That, zu fürst- li- chem | Tand soll sie fröh- lich dir | tau- gen, zur Freu- de dir |
+w: fɛr- tɪ- ɡə ˈfʊrçt- ba- rə | ˈtʰat tsu ˈfʏrst- lɪ- çəm | ˈtʰant zɔl zi ˈfrø- lɪç dir | ˈtʰao̯- ɡən tsur ˈfrɔø̯- də dir |
+C2 B,A, F4 | z8 | _D3_B, B,2 z2 | _B,2 B,G, E,2 z2 | % bar 84
+w: from- men mein Fluch? |  | Hü- te dich, | her- ri- scher Gott! |
+w: ˈfrɔ- mən mae̯n ˈflux |  | ˈhy- tə dɪç | ˈhɛ- rɪ- ʃər ˈɡɔt |
+z4 _D,2 _B,,B,, | E,4 z2 G,2 | G,2 G,A, _B,2 G,2 | D4 z4 | % bar 88
+w: Fre- vel- te | ich, so | fre- velt' ich frei an | mir; |
+w: ˈfre- fəl- tə | ʔɪç zo | ˈfre- fəlt ʔɪç ˈfrae̯ ʔan | ˈmir |
+z2 B,B, (3:2:3D2B,2B,2 | E4 ^D3D | D4 ^C3C | C2- (3:2:3CB,A, F4 | % bar 92
+w: doch an Al- lem was | war, ist und | wird, fre- velst, | E- _ wi- ger du, |
+w: dɔx ʔan ˈʔa- ləm vas | ˈvar ˈʔɪst ʔʊnt | ˈvɪrt ˈfre- fəlst | ˈʔe- _ vɪ- ɡər ˈdu |
+z4 z2 D2 | F3/D/ D2 B,2 CD | E4 z4 | z8 | % bar 96
+w: ent- | reis- sest du frech mir den | Ring! |  |
+w: ʔɛnt- | ˈrae̯- səst du ˈfrɛç mir den | ˈrɪŋ |  |
+z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | z8 | z8 | % bar 104
+z4 ^F4 | z8 | z_B, B,3_G, z2 | z8 | % bar 108
+w: Ha! |  | Zer- trüm- mert! |  |
+w: ˈha |  | tsɛr- ˈtrʏ- mərt |  |
+z_G, _E,2 z2 G,2 | _D6 CC | _B,6 _A,_G, | F,2 z2 z4 | % bar 112
+w: Zer- knickt! Der | Trau- ri- gen | trau- rig- ster | Knecht! |
+w: tsɛr- ˈknɪkt der | ˈtrao̯- rɪ- ɡən | ˈtrao̯- rɪç- stər | ˈknɛçt |
+z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | z8 | z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124
 z8 | z8 | z8 | z8 | % bar 128
 z8 |] % bar 129
