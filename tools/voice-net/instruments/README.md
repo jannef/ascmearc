@@ -1029,3 +1029,15 @@ between the two or within 1 dB and 8 ms, but for repeats of 45 to 90 ms (dip 3.6
 | 0.8, +3 dB | 9 / 25 | -3.5 | -4.9 | 9.56 | 7.03 |
 
 Nearer the fuller player more notes are off, not fewer, by a first partial that is too strong. Six at +3 dB (0 to 0.65) meet bars 1 to 3 by a hair (14 for 19, 128 for 131, colour 8.30 for 8.22), but only as the bars count both directions: the first partial itself stands lower than today's below 38 (-1.9 for -1.0) and no higher from 38 to 48 (-1.9 for -1.8), the fault this was to mend. So they do not go in, and bars 4 and 5 were not read. The trombone's lesson does not carry over; the rest is for the next teaching. A bar for a thin fundamental must have a sign.
+
+
+### The muted and the stopped horn (2026-12-28; both estimates)
+
+`muted_horn.py` finds what one horn's 17 muted notes have in common against its 22 open ones, each note's own strength taken out (dB, standard error by keys drawn anew):
+
+| Hz | 118 | 167 | 237 | 335 | 473 | 669 | 951 | 1345 | 1902 | 2689 | 3807 | 5384 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| curve | -15.2 | -20.6 | -18.0 | -8.4 | -8.1 | -11.5 | -7.5 | +4.8 | +10.7 | +17.1 | +23.4 | +33.1 |
+| error | 6.7 | 3.3 | 5.1 | 3.1 | 2.7 | 2.0 | 3.1 | 2.5 | 2.3 | 2.7 | 3.0 | 3.9 |
+
+It takes muted and open notes as blown equally hard on the average, which the notes cannot say. Taken bare, the patch would sound louder muted than open, so the game's tone takes the muted notes as blown harder (4 dB an octave above 400 Hz) and is milder still: it lies about 5 dB (rms) off the bare curve. The stopped horn has no measurement behind it: weak below 500 Hz, a hill about 1.6 kHz. A recording of one horn at known strengths, open, muted, and stopped, would settle both.
