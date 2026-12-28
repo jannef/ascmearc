@@ -1109,3 +1109,44 @@ fn real_dynamics_and_their_way_back_are_what_is_written() {
     let gain = gains[0] - DYNAMICS.real(gains[0]) - usual.loud;
     assert_eq!(back[0], [(first.on + first.off) / 2.0, gain as f32]);
 }
+
+/// The score alone says how loud its notes are sung and played: no gain of a performance changes what a
+/// performer is told, and all of them are the mix's.
+#[test]
+fn no_gain_of_a_performance_is_told() {
+    let play = Playback::default().network("1", "x");
+    let of = |abc: &str, perf: &str| {
+        let timed = timed(abc, perf, &play);
+        let networks = timed.networks().expect("they read");
+        let usual = Usual {
+            loud: -4.0,
+            swing: 0.0,
+        };
+        let breaths = (0..timed.breaths()).filter_map(|k| timed.breath(k));
+        let (mut told, mut mix) = (Vec::new(), Vec::new());
+        for breath in breaths {
+            told.extend(timed.told(&networks, &breath, usual));
+            mix.push(breath.mix as f32);
+            mix.extend(timed.mixes(&breath).map(|m| (breath.mix + m.end) as f32));
+        }
+        (told.iter().map(|t| t.loud).collect::<Vec<_>>(), mix)
+    };
+    let expression = |at: &str, db: f32| {
+        let of = "[[expression]]\nword = \"ours\"\nvoices = [\"1\"]\n";
+        format!("{of}at = \"{at}\"\ngain = {db}\n")
+    };
+    let gains = format!("{}{}", expression("1:2", 8.0), expression("1:4", -3.0));
+    let abc = "!p!C !<(!D E!<)! !f!F|\nw: a a a a";
+    let (told, _) = of(abc, WORDS);
+    let (same, mix) = of(
+        abc,
+        &format!("[piece]\ngain = 5\n{WORDS}gain = -7.0\n{gains}"),
+    );
+    assert_eq!(told, same);
+    // The voice's and the piece's are 2 dB less together.
+    assert_eq!(mix, [-2.0, -2.0, 6.0, 6.0, -5.0]);
+    let abc = "!p!C D z2|!f!E4|";
+    let (told, _) = of(abc, ONE);
+    let (same, mix) = of(abc, &format!("{ONE}gain = -7.0\n{}", expression("2", 8.0)));
+    assert_eq!((told, mix), (same, vec![-7.0, 1.0]));
+}
