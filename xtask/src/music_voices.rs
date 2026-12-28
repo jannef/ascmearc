@@ -168,7 +168,7 @@ fn sung(music: &Pieces, sounds: &Sounds, (id, bars): (&str, &str)) -> Result<Sun
         rate: RATE,
     };
     let stream = MusicStream::at(timed, mark).map_err(|e| e.to_string())?;
-    let stream = crate::sfx::sung(stream, sounds, NETWORKS, LOW)?;
+    let stream = crate::sfx::sung(stream, crate::sfx::cast(sounds, NETWORKS, LOW)?)?;
     let frames = frame(to) - frame(from);
     let out = ascmearc_music::render_stream(stream, &[512], frames).map_err(|e| e.to_string())?;
     Ok(Sung::of(name, &out))
