@@ -54,8 +54,8 @@
 %   126  CB             "pizz."; 130 Vc "pizz."
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
-%   - no letter of their own: 41 Brp Brq, 65 CBT, 80 Br before the swell, 108 Vl1, 126 CBp, 130 Vcp: that of
-%     those around them
+%   - no letter of their own: 26 CB, 41 Brp Brq, 65 Tr2 CBT, 80 Br before the swell, 86 BTb1 BTb2, 94 Cl3 Fag,
+%     99 Pos3, 108 Vl1, 126 CBp, 130 Vcp: that of those around them
 %   - 1 all: no letters: the ff that rheingold_ascent.abc ends in, which stands again at the third beat
 %   - 10 EH: the sign before the sixth note is worn: a sharp, as in the oboe's figure
 %   - 16 Vl1: the second note has a natural, which it does not need: F natural after E
@@ -511,7 +511,7 @@ z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
 z6 | z6 | z6 | z6 | % bar 92
-z6 | z2 (G,2 F,)z | z2 (B,2 =A,)z | z2 (D2 C)z | % bar 96
+z6 | z2 (!p!G,2 F,)z | z2 (B,2 =A,)z | z2 (D2 C)z | % bar 96
 z2 (G2 F)z | !p!B,6- | B,2 z2 B,2 | (C6- | % bar 100
 C2) z2 z2 | z6 | z2 z2 !p!D2 | E,6- | % bar 104
 E,2 z2 E,2 | (G,4 !crescendo(!F,2) | (B,4 =A,2) | (D4 C2) | % bar 108
@@ -1295,8 +1295,7 @@ z6 | {F,,F,,}!p!F,,2 z2 z2 | {F,,F,,}F,,2 z2 z2 | {F,,F,,}F,,2 z2 z2 | % bar 84
 (3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | (3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | % bar 120
 (3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | (3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | % bar 122
 (3:2:3F,,3/F,,/F,,!diminuendo)! (3:2:3!p!F,,F,,F,, (3:2:3F,,3/F,,/F,, | (3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | % bar 124
-(3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | z2 !pp!!crescendo(!F,,4!crescendo)! | % bar 126
-z6 | z6 | % bar 128
+(3:2:3F,,3/F,,/F,, (3:2:3F,,F,,F,, (3:2:3F,,3/F,,/F,, | z6 | z6 | z6 | % bar 128
 z6 | z6 | z6 |] % bar 131
 [V:PkR] % Timpani, rolls
 z8 | z8 | z8 | z8 | % bar 4
@@ -1330,7 +1329,8 @@ z6 | z6 | z6 | z6 | % bar 112
 z6 | !ff!!trill!B,,6 | !trill!B,,6 | z6 | % bar 116
 z6 | z6 | z6 | z6 | % bar 120
 z6 | z6 | z6 | z6 | % bar 124
-z6 | !pp!!trill!F,,2 z4 | !diminuendo(!!trill!F,,6!diminuendo)! | !trill!F,,6 | % bar 128
+z6 | !pp!!trill!F,,2- !crescendo(!!trill!F,,4!crescendo)! | !diminuendo(!!trill!F,,6!diminuendo)! | % bar 127
+!trill!F,,6 | % bar 128
 !trill!F,,6 | !trill!F,,6 | !trill!F,,6 |] % bar 131
 [V:Bk] % Cymbals
 z8 | z8 | z8 | z8 | % bar 4
@@ -1467,7 +1467,7 @@ z6 | z6 | z6 | z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
 z6 | z6 | z6 | z6 | % bar 100
 z6 | z6 | z6 | z6 | % bar 104
-z6 | z6 | z6 | (3:2:3!p!!crescendo(!D3/D/D (3:2:3D=A,B, (3:2:3C3/C/C | % bar 108
+z6 | z6 | z6 | (3:2:3!p!!crescendo(!!wedge!D3/!wedge!D/!wedge!D (3:2:3!wedge!D!wedge!=A,!wedge!B, (3:2:3!wedge!C3/!wedge!C/!wedge!C | % bar 108
 (3:2:3G3/G/G (3:2:3GDE (3:2:3F3/F/F!crescendo)! | (3:2:3!f![B,=G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | % bar 110
 (3:2:3[B,G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | (3:2:3!f![B,=G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | % bar 112
 (3:2:3[B,G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | [B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4 !ff![B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4 [B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4[B,F]/4 | % bar 114
@@ -1516,7 +1516,7 @@ z6 | z6 | z6 | z6 | % bar 96
 z6 | z6 | z6 | z6 | % bar 100
 z6 | z6 | z6 | z6 | % bar 104
 z6 | z6 | (3:2:3!p!!wedge!B,3/!wedge!B,/!wedge!B, !wedge!B,z (3:2:3!crescendo(!!wedge!=A,3/!wedge!A,/!wedge!A, | % bar 107
-(3:2:3D3/D/D (3:2:3D=A,B, (3:2:3C3/C/C | % bar 108
+(3:2:3!wedge!D3/!wedge!D/!wedge!D (3:2:3!wedge!D!wedge!=A,!wedge!B, (3:2:3!wedge!C3/!wedge!C/!wedge!C | % bar 108
 (3:2:3G3/G/G (3:2:3GDE (3:2:3F3/F/F!crescendo)! | (3:2:3!f![B,=G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | % bar 110
 (3:2:3[B,G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | (3:2:3!f![B,=G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | % bar 112
 (3:2:3[B,G]3/[B,G]/[B,G] (3:2:3[B,G][B,G][B,G] (3:2:3[B,G]3/[B,G]/[B,G] | [DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4 !ff![DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4 [DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4[DF]/4 | % bar 114
@@ -1978,7 +1978,7 @@ z2 !wedge!B,,z z2 (E,,2 | !wedge!F,,)z !wedge!E,,z !wedge!F,,z !wedge!E,,z | !we
 (!p!!crescendo(!E,,4 D,,4!crescendo)! | % bar 16
 !f!!diminuendo(!C,,8-!diminuendo)!) | !p!C,,8- | C,,8- | C,,8- | % bar 20
 C,,2 z2 A,,,4- | !crescendo(!A,,,8!crescendo)! | !f!D,,8 | z8 | % bar 24
-z8 | z4 (A,,4 | !p!F,,4 E,,4 | D,,4 !crescendo(!C,,4!crescendo)!) | % bar 28
+z8 | z4 (!p!A,,4 | !p!F,,4 E,,4 | D,,4 !crescendo(!C,,4!crescendo)!) | % bar 28
 z2 !f!!wedge!D,,z z2 !diminuendo(!!wedge!^D,,!diminuendo)!z | !p!!wedge!E,,z !wedge!^C,,z !crescendo(!!wedge!D,,z !wedge!B,,,!crescendo)!z | % bar 30
 !wedge!C,,z (!f!C,,2 F,,,2) !wedge!^F,,,z | z2 !f!!wedge!^F,,z !p!D,,4 | % bar 32
 z8 | !p!!wedge!D,(!crescendo(!D,,2!crescendo)!^C,,) !wedge!D,(!diminuendo(!D,,2!diminuendo)!C,,) | % bar 34
@@ -2085,5 +2085,5 @@ z6 | z6 | z6 | z6 | % bar 112
 z6 | z6 | z6 | z6 | % bar 116
 z6 | z6 | z6 | z6 | % bar 120
 z6 | z6 | z6 | z6 | % bar 124
-z6 | !p!F,,,2 z2 z2 | z6 | F,,,2 z2 z2 | % bar 128
+z6 | !pp!F,,,2 z2 z2 | z6 | F,,,2 z2 z2 | % bar 128
 !pp!F,,,2 z2 z2 | z6 | z6 |] % bar 131
