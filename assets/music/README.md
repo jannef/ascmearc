@@ -69,13 +69,13 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 
 ## Sung lines
 
-Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the
-phonetic alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The
-last is what is sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`,
-`rheingold_morning.abc`, `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_rainbow_bridge.abc` and
-`rheingold_valhalla.abc` have their singers in them. Where there are no networks an instrument plays each singer's line,
-each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's, a horn
-Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone
+Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the phonetic
+alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
+sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
+`rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_rainbow_bridge.abc` and
+`rheingold_valhalla.abc` have their singers in them. Where there are no networks an instrument plays each singer's
+line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's, a
+horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone
 Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
@@ -84,14 +84,13 @@ and loudness as `[[score.expression]]` in `sung/ID.toml` (`sung/walkuere_farewel
 `cargo xtask sung ID` writes each singer's score on the piece's clock, `cargo xtask music --check`
 holds the bars and the clock to the piece's, and both are `xtask/src/music_sung.rs`.
 
-There are twelve beside the fixture, each with its source, its singers, and what plays them today in its
-header. **Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
+Each of those beside the fixture has its source, its singers, and what plays them today in its header.
+**Status: transcribed, reviewed once, and sung by nobody yet**, so no singer has tried the phonetic lines:
 
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
 | `rheingold_apples` | Fricka, Froh, Loge, Wotan, Donner |
-| `rheingold_offer` | Fricka, Froh, Loge, Wotan, Donner, Fasolt, Fafner, Freia |
 | `rheingold_tarnhelm` | Mime, Alberich |
 | `rheingold_mime` | Mime, Loge, Wotan |
 | `rheingold_hoard` | Mime, Wotan, Alberich |
@@ -334,8 +333,8 @@ last four desks bow; `Br5a` and `Br5b`, `Vc3a` and `Vc3b` the violas and the cel
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: what the gold is worth, and who has forged the ring;
 the giants offer to take the gold for Freia, and carry her off as a pledge until evening; straight on from
-`rheingold_loge.abc`, to the double bar before the mist falls and the gods grow old. 243 bars, 57 voices, ten
-minutes. The orchestra alone; the eight who sing are in `sung/rheingold_offer.abc`.
+`rheingold_loge.abc`, to the double bar before the mist falls and the gods grow old. 243 bars, 57 voices
+and the eight who sing, ten minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 127 to 142: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 141-156).

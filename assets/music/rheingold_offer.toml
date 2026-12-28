@@ -1,6 +1,5 @@
 # The performance of the offer for Freia (docs/design/music.md §6, §12.2): which patch plays each voice of the score,
-# where it sits, and how loud it is. The orchestra alone: the eight who sing are not in it yet (README.md "Sung lines"),
-# so nothing here makes room for them.
+# where it sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of Loge's tale before it (rheingold_loge.toml).
 #
@@ -15,9 +14,10 @@
 #
 # THE LOUDNESS: the strings murmur at !p! under the singers, and the giants' exit stands at !ff!. A lane brings them
 # nearer to each other, into the album's range, as in the pieces before.
+# A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -4.7            # the gold's, the change's, the morning's, the giants', and Loge's
+gain = -5.4            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -35,7 +35,12 @@ bpm = 116
 step = "1/8"
 
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "Tr3", "BTr", "Pos1", "Pos2", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT", "Pk", "PkR",
+  "Tri", "Bck", "VS", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "V2p", "Br1", "Br2", "Br5a", "Brp", "Brpb", "Vc1",
+  "Vc2", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vcp", "Vcpb", "CB1", "CB2", "CBp", "CBpb",
+]
 param = "gain"
 points = [
   { at = "1", value = 7.0 },
@@ -68,6 +73,91 @@ points = [
   { at = "236", value = 6.5 },
   { at = "240", value = 8.0 },
   { at = "243", value = 8.0 },
+]
+
+[[score.lane]]          # ours: the orchestra steps back in the bars where one sings
+voices = [
+  "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "Tr3", "BTr", "Pos1", "Pos2", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT", "Pk", "PkR",
+  "Tri", "Bck", "VS", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "V2p", "Br1", "Br2", "Br5a", "Brp", "Brpb", "Vc1",
+  "Vc2", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vcp", "Vcpb", "CB1", "CB2", "CBp", "CBpb",
+]
+param = "gain"
+points = [
+  { at = "1", value = -3.0 },
+  { at = "5", value = 0.0 },
+  { at = "6", value = -6.5 },
+  { at = "7", value = -6.5 },
+  { at = "8", value = -2.5 },
+  { at = "9", value = -5.5 },
+  { at = "11", value = -5.5 },
+  { at = "12", value = -1.5 },
+  { at = "21", value = 0.0 },
+  { at = "22", value = -3.5 },
+  { at = "25", value = -5.5 },
+  { at = "26", value = 0.0 },
+  { at = "28", value = 0.0 },
+  { at = "29", value = -4.5 },
+  { at = "32", value = -3.0 },
+  { at = "33", value = -6.0 },
+  { at = "35", value = -6.0 },
+  { at = "49", value = 0.0 },
+  { at = "50", value = -4.0 },
+  { at = "53", value = -7.5 },
+  { at = "60", value = -5.5 },
+  { at = "61", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "65", value = -6.0 },
+  { at = "67", value = -6.0 },
+  { at = "70", value = -6.0 },
+  { at = "71", value = -1.5 },
+  { at = "74", value = 0.0 },
+  { at = "75", value = -4.0 },
+  { at = "81", value = -3.5 },
+  { at = "82", value = -7.5 },
+  { at = "84", value = -7.5 },
+  { at = "85", value = 0.0 },
+  { at = "88", value = 0.0 },
+  { at = "89", value = -4.5 },
+  { at = "94", value = -4.5 },
+  { at = "99", value = -0.5 },
+  { at = "100", value = -6.0 },
+  { at = "102", value = -6.0 },
+  { at = "103", value = -2.5 },
+  { at = "112", value = -5.0 },
+  { at = "113", value = -0.5 },
+  { at = "118", value = 0.0 },
+  { at = "119", value = -0.5 },
+  { at = "120", value = -4.5 },
+  { at = "123", value = -7.0 },
+  { at = "130", value = -7.5 },
+  { at = "136", value = -6.0 },
+  { at = "137", value = 0.0 },
+  { at = "168", value = 0.0 },
+  { at = "175", value = -3.5 },
+  { at = "180", value = 0.0 },
+  { at = "181", value = -3.0 },
+  { at = "184", value = 0.0 },
+  { at = "185", value = -6.5 },
+  { at = "187", value = -6.5 },
+  { at = "190", value = 0.0 },
+  { at = "194", value = 0.0 },
+  { at = "196", value = -7.5 },
+  { at = "197", value = -7.5 },
+  { at = "198", value = -3.5 },
+  { at = "201", value = -4.0 },
+  { at = "202", value = 0.0 },
+  { at = "204", value = 0.0 },
+  { at = "205", value = -4.0 },
+  { at = "207", value = -6.5 },
+  { at = "215", value = -5.0 },
+  { at = "218", value = -7.5 },
+  { at = "220", value = -4.5 },
+  { at = "221", value = 0.0 },
+  { at = "223", value = -7.5 },
+  { at = "232", value = -7.5 },
+  { at = "239", value = -5.5 },
+  { at = "243", value = 0.0 },
 ]
 
 [[score.lane]]          # ours: the one chord all pluck at !ff! (109) would stand far over the speech around it
@@ -440,6 +530,62 @@ pan = 0.68
 gain = -2.0
 gm = 45
 
+[[score.voice]]
+id = "Fricka"
+words = true
+pan = 0.1
+gain = 6.0
+gm = 52
+
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 6.0
+gm = 52
+
+[[score.voice]]
+id = "Loge"
+words = true
+pan = 0.05
+gain = 5.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 5.2
+gm = 52
+
+[[score.voice]]
+id = "Donner"
+words = true
+pan = 0.3
+gain = 8.0
+gm = 52
+
+[[score.voice]]
+id = "Fasolt"
+words = true
+pan = -0.25
+gain = 5.5
+gm = 52
+
+[[score.voice]]
+id = "Fafner"
+words = true
+pan = -0.35
+gain = 4.3
+gm = 52
+
+[[score.voice]]
+id = "Freia"
+words = true
+pan = 0.0
+gain = 8.5
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -448,6 +594,7 @@ vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -720,3 +867,51 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CBpb"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Fricka"
+network = "fricka"
+patch = "cor_anglais"
+louder = 3.5
+
+[[play.voice]]
+id = "Froh"
+network = "froh"
+patch = "horn"
+louder = 4.0
+
+[[play.voice]]
+id = "Loge"
+network = "loge"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
+
+[[play.voice]]
+id = "Donner"
+network = "donner"
+patch = "bass_trumpet"
+louder = 2.5
+
+[[play.voice]]
+id = "Fasolt"
+network = "fasolt"
+patch = "bassoon"
+louder = 4.0
+
+[[play.voice]]
+id = "Fafner"
+network = "fafner"
+patch = "contrabass_trombone"
+louder = 1.0
+
+[[play.voice]]
+id = "Freia"
+network = "freia"
+patch = "oboe"
+louder = 0.5
