@@ -111,6 +111,13 @@ enter = "1"
 # Nothing is tied: the clarinets' and the bassoon's run ends on the first eighth of the new bar.
 
 [[seam]]
+from = "rheingold_hoard"
+leave = "end"
+into = "rheingold_boast"
+enter = "1"
+# Nothing is tied: the basses' low E answers the empty stage.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
