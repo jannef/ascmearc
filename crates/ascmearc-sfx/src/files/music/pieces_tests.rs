@@ -52,6 +52,8 @@ const RING: &str = include_str!("../../../../../assets/music/rheingold_ring.abc"
 const RING_FILE: &str = include_str!("../../../../../assets/music/rheingold_ring.toml");
 const CURSE: &str = include_str!("../../../../../assets/music/rheingold_curse.abc");
 const CURSE_FILE: &str = include_str!("../../../../../assets/music/rheingold_curse.toml");
+const FREIA: &str = include_str!("../../../../../assets/music/rheingold_freia.abc");
+const FREIA_FILE: &str = include_str!("../../../../../assets/music/rheingold_freia.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1482,4 +1484,39 @@ fn alberich_curses_the_ring() {
     assert_eq!(line("CB1", 70..73), [32, 31, 30, 31, 32, 31]);
     // The first horn's soft line down, as Wotan looks at the ring.
     assert_eq!(line("Hr1", 89..92), [69, 62, 64, 65, 62, 59, 57]);
+}
+
+#[test]
+fn freia_comes_back() {
+    let s = game_piece(FREIA, FREIA_FILE);
+    // 56 bars of four quarters.
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    assert_eq!(s.length, bar(57));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The first violins climb out of the mist, over the horn's held G.
+    assert_eq!(line("Vl1", 1..5), [55, 60, 64, 67, 72, 72, 76, 81, 84, 88]);
+    assert_eq!(line("Hr4", 1..2), [43]);
+    // Freia's line on the third horn, down and up again.
+    assert_eq!(
+        line("Hr3", 16..18),
+        [64, 62, 60, 55, 52, 55, 60, 62, 60, 62, 64, 67, 67]
+    );
+    // The cellos' run: the first with C, the second with C sharp at its end.
+    assert_eq!(
+        line("Vc1", 26..29),
+        [
+            49, 43, 45, 47, 48, 49, 43, 45, 47, 49, 50, 43, 45, 47, 48, 50
+        ]
+    );
+    // The giants' step under Fasolt's "Halt!", in the cellos and an octave under them.
+    assert_eq!(line("Vc1", 54..56), [56, 56, 56, 59, 53, 53, 53, 56]);
+    assert_eq!(line("CB1", 54..56), [44, 44, 44, 47, 41, 41, 41, 44]);
 }
