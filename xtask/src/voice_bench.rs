@@ -122,6 +122,7 @@ fn breaths() -> Result<(), String> {
         from: 0.125 * k as f32,
         to: 0.125 * (k + 1) as f32,
         strong: k.is_multiple_of(4),
+        edges: None,
     };
     let line = |words: bool| Line {
         notes: vec![Note {

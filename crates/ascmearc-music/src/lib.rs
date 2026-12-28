@@ -208,7 +208,7 @@ mod words_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
-pub use chorus::{Artists, Cast};
+pub use chorus::{Artists, Cast, Given};
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
 pub use playback::{PlayVoice, Playback, Refusal, Scene, fit};

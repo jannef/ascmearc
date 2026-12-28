@@ -275,8 +275,11 @@ fn what_nobody_can_sing_is_refused() {
     );
 }
 
+/// What a breath says, and when.
+type Sounds = Vec<(Sign, [f32; 2])>;
+
 /// A piece given what its own artists perform is the same samples, at any rate and in any blocks; given another
-/// performance of one breath, that breath alone is another.
+/// performance of one breath, or other times, that breath alone is another.
 #[test]
 fn a_given_performance_goes_the_way_of_its_own() {
     for rate in [HZ, 11_025] {
@@ -287,7 +290,7 @@ fn a_given_performance_goes_the_way_of_its_own() {
             pack_sung(&score, &playback, &patches(), &limits, &alphabet(), &tones).unwrap()
         };
         let timed = || TimedScore::build(&bytes, rate, Quality::Auto).unwrap();
-        let of = |given: BTreeMap<u32, Performance>, block: usize| {
+        let of = |given: BTreeMap<u32, Given>, block: usize| {
             let stream = MusicStream::new(timed()).unwrap();
             let mut stream = stream.sung_by(cast(someone()).given(given)).unwrap();
             let mut out = vec![0.0; 2 * 5 * rate as usize];
@@ -297,25 +300,45 @@ fn a_given_performance_goes_the_way_of_its_own() {
             out
         };
         let own = of(BTreeMap::new(), 480);
-        let mut given = cast(someone()).performs(&timed()).unwrap();
+        let given = cast(someone()).performs(&timed()).unwrap();
         assert_eq!(given.keys().copied().collect::<Vec<_>>(), [0, 1]);
         for block in [1, 64, 481] {
             assert!(of(given.clone(), block) == own, "{rate} in {block}");
         }
-        for moment in &mut given.get_mut(&1).unwrap().moments {
-            moment.key += 1.0;
+        assert_eq!(given[&1].said.as_ref().unwrap().len(), 2, "an m and an a");
+        let change = |change: fn(&mut Performance, &mut Sounds)| {
+            let mut given = given.clone();
+            let one = given.get_mut(&1).unwrap();
+            change(
+                one.performance.as_mut().unwrap(),
+                one.said.as_mut().unwrap(),
+            );
+            given
+        };
+        let higher = change(|sung, _| sung.moments.iter_mut().for_each(|m| m.key += 1.0));
+        let longer = change(|_, said| {
+            (said[0].1[1], said[1].1[0]) = (said[0].1[1] + 0.05, said[1].1[0] + 0.05)
+        });
+        // The times alone: how it is performed is worked out from them.
+        let mut alone = longer.clone();
+        alone.get_mut(&1).unwrap().performance = None;
+        for other in [higher, longer, alone] {
+            let differs = own.iter().zip(&of(other, 480)).position(|(a, b)| a != b);
+            let second = differs.expect("it is another") / 2 / rate as usize;
+            assert_eq!(
+                second, 2,
+                "the second breath begins shortly before 3 s, or its m"
+            );
         }
-        let other = of(given.clone(), 480);
-        let differs = own.iter().zip(&other).position(|(a, b)| a != b);
-        let second = differs.expect("it is higher") / 2 / rate as usize;
-        assert_eq!(
-            second, 2,
-            "the second breath begins shortly before 3 s, or its m"
-        );
         // What cannot be sung is refused, and not left out.
-        given.get_mut(&1).unwrap().moments.clear();
-        let nobodys = BTreeMap::from([(2, given[&0].clone())]);
-        for wrong in [given, nobodys] {
+        for wrong in [
+            BTreeMap::from([(2, given[&0].clone())]),
+            change(|sung, _| sung.moments.clear()),
+            change(|_, said| said.truncate(1)),
+            change(|_, said| said.reverse()),
+            change(|_, said| said[0].1[0] = f32::NAN),
+            change(|_, said| said[0].1[1] = 9.0),
+        ] {
             let stream = MusicStream::new(timed()).unwrap();
             assert!(stream.sung_by(cast(someone()).given(wrong)).is_err());
         }
@@ -408,8 +431,17 @@ fn a_performer_with_room_is_told_the_marks() {
     let networks = timed.networks().expect("they read");
     let breath = timed.breath(0).expect("one");
     let mut artist = artist(true);
-    let of =
-        |artist: &Artist| line(&timed, (&networks, &[]), &breath, (artist, artist.zero), 1).manner;
+    let of = |artist: &Artist| {
+        line(
+            &timed,
+            (&networks, &[]),
+            &breath,
+            (artist, artist.zero),
+            1,
+            None,
+        )
+        .manner
+    };
     assert_eq!(of(&artist), [0.0; 4]);
     artist.manner = vec![0.5];
     let [first, second] = of(&artist)
@@ -647,6 +679,7 @@ pub(crate) fn someone_making() -> Box<Making> {
         &breath,
         (&artist, artist.zero),
         breath.seed,
+        None,
     );
     let artists = Arc::new(someone());
     Box::new(Making::new(&artists, ("someone", 0), line, None).expect("it can be sung"))
@@ -1347,7 +1380,14 @@ fn a_piece_is_played_by_real_dynamics() {
     let timed = timed("!p!C !f!E|\nw: a a\n", "");
     let networks = timed.networks().unwrap();
     let breath = timed.breath(0).unwrap();
-    let line = line(&timed, (&networks, &[]), &breath, (&player, player.zero), 1);
+    let line = line(
+        &timed,
+        (&networks, &[]),
+        &breath,
+        (&player, player.zero),
+        1,
+        None,
+    );
     assert_eq!(
         (line.dynamics.len(), line.back.len(), line.loud),
         (2, 2, 0.0)

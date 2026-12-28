@@ -30,7 +30,7 @@ use core::ops::Range;
 use core::sync::atomic::{AtomicU16, Ordering::Relaxed};
 use core::time::Duration;
 
-use ascmearc_neural::{HOP, RATE, Tone};
+use ascmearc_neural::{HOP, RATE, Sign, Tone};
 use ascmearc_synth::{Tables, pan_gains};
 
 use crate::Error;
@@ -65,7 +65,17 @@ pub struct Cast {
     last: Arc<AtomicU16>,
     /// What these artists performed.
     kept: Kept,
-    given: Arc<BTreeMap<u32, Performance>>,
+    given: Arc<BTreeMap<u32, Given>>,
+}
+
+/// What of a breath is given in place of what the artists work out: to hear what it makes of the voice, such as what
+/// was measured on a recording. All else is as ever.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Given {
+    /// How it is performed.
+    pub performance: Option<Performance>,
+    /// The sounds of its words, all of them in order, and when each begins and ends, in seconds from its beginning.
+    pub said: Option<Vec<(Sign, [f32; 2])>>,
 }
 
 impl Cast {
@@ -81,21 +91,20 @@ impl Cast {
         }
     }
 
-    /// The cast with these performances in place of its artists' own, each by its breath's number
-    /// ([`TimedScore::breath`]) and for all who sing it: to hear what a performance makes of the voice, such
-    /// as one measured on a recording. Everything after it is as ever.
+    /// The cast with what is given for some breaths, by their numbers ([`TimedScore::breath`]) and for all who
+    /// sing them. A stream refuses one that nobody can sing so, or whose sounds are not the breath's.
     #[must_use]
-    pub fn given(mut self, performances: BTreeMap<u32, Performance>) -> Self {
-        self.given = Arc::new(performances);
+    pub fn given(mut self, given: BTreeMap<u32, Given>) -> Self {
+        self.given = Arc::new(given);
         self
     }
 
-    /// What the first player of each breath of `timed` performs, by the breath's number, but for those that
+    /// What the first player of each breath of `timed` works out, by the breath's number, but for those that
     /// nobody can sing; what was [given](Cast::given) is left aside.
     pub fn performs<B: AsRef<[u8]>>(
         &self,
         timed: &TimedScore<B>,
-    ) -> Result<BTreeMap<u32, Performance>, Error> {
+    ) -> Result<BTreeMap<u32, Given>, Error> {
         let Some(chorus) = Chorus::new(timed, self.clone().given(BTreeMap::new()), None)? else {
             return Ok(BTreeMap::new());
         };
@@ -103,7 +112,15 @@ impl Cast {
             let (artist, line) = chorus.first(timed, index)?;
             let mut rehearsal = Rehearsal::new(artist, &line)?;
             while rehearsal.go_on(artist) {}
-            Some((index, rehearsal.performance()?))
+            let said = line
+                .said
+                .iter()
+                .map(|(said, _)| (said.sign, [said.from, said.to]));
+            let given = Given {
+                performance: Some(rehearsal.performance()?),
+                said: Some(said.collect()),
+            };
+            Some((index, given))
         };
         Ok((0..timed.breaths()).filter_map(performed).collect())
     }
@@ -304,10 +321,23 @@ impl Chorus {
             step: None,
             owed: 0,
         };
-        for (index, performance) in chorus.cast.given.iter() {
-            let sung = (chorus.first(timed, *index))
-                .and_then(|(artist, line)| Take::new(artist, &line, performance));
-            if sung.is_none() {
+        for (index, given) in chorus.cast.given.iter() {
+            let first = chorus.first(timed, *index);
+            let sung = first.is_some_and(|(artist, line)| {
+                let own = line
+                    .said
+                    .iter()
+                    .map(|(said, _)| (said.sign, [said.from, said.to]));
+                // Times that are none are not equal to themselves.
+                let said = (given.said.iter()).all(|said| own.clone().eq(said.iter().copied()));
+                // The game's own meet but for the last bit.
+                let in_order = line.said.is_sorted_by(|a, b| a.0.to <= b.0.from + 1e-3)
+                    && line.said.iter().all(|(said, _)| said.from <= said.to);
+                let performed = (given.performance.iter())
+                    .all(|performance| Take::new(artist, &line, performance).is_some());
+                said && performed && (in_order || given.said.is_none())
+            });
+            if !sung {
                 return Err(Error::invalid(alloc::format!(
                     "breath {index} cannot be sung as it was given"
                 )));
@@ -733,6 +763,7 @@ impl Chorus {
             breath,
             (artist, zero),
             seed,
+            (self.cast.given.get(&index)).and_then(|given| given.said.as_deref()),
         );
         let moved = moved(
             line.seed,
@@ -775,11 +806,12 @@ impl Chorus {
         let first = line.first()?;
         let key = kept::key(&line, who);
         let given = Arc::clone(&self.cast.given);
-        let kept = match given.get(&index) {
+        let given = (given.get(&index)).and_then(|given| given.performance.as_ref());
+        let kept = match given {
             Some(_) => None,
             None => self.cast.kept.find(key),
         };
-        let performed = given.get(&index).or(kept.as_deref());
+        let performed = given.or(kept.as_deref());
         let making = Making::new(&self.cast.artists, who, line, performed)?;
         self.begun += 1;
         Some(Coming {
@@ -906,11 +938,22 @@ fn line<B: AsRef<[u8]>>(
     breath: &Breath,
     (artist, zero): (&Artist, Usual),
     seed: u64,
+    said: Option<&[(Sign, [f32; 2])]>,
 ) -> Line {
     // Who has no mouth plays the notes alone.
-    let words = (artist.mouth.as_ref())
+    let mut words = (artist.mouth.as_ref())
         .map(|mouth| timed.words(networks, &mouth.speech, breath))
         .unwrap_or_default();
+    // Only where they are the same sounds: then what comes out has those times ([`Chorus::new`]).
+    let same = |given: &&[(Sign, [f32; 2])]| {
+        let own = words.said.iter().map(|said| said.sign);
+        own.eq(given.iter().map(|(sign, _)| *sign))
+    };
+    if let Some(given) = said.filter(same) {
+        for (said, (_, [from, to])) in words.said.iter_mut().zip(given) {
+            (said.from, said.to) = (*from, *to);
+        }
+    }
     let mut told = timed.told(networks, &words, breath, zero);
     if artist.mouth.is_none() {
         uneven(&mut told, artist.uneven, seed);
