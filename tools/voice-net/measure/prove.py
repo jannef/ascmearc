@@ -9,8 +9,10 @@ import sys
 
 import numpy as np
 import soundfile
-from scipy.signal import resample_poly
+from scipy.ndimage import uniform_filter1d
+from scipy.signal import istft, resample_poly, stft
 
+import beside
 import breaks
 import edges
 import hisses
@@ -162,6 +164,29 @@ def pulsing():
                 row(f"{name}, {hertz} Hz, unsteady {100 * time:g} %, beat {beat}", f"time {middle('unsteady time, %'):.2f}; tone over it (planted {under[2:]}) " + " ".join(f"{middle(f'tone over the rest, dB, {n}'):.0f}" for n in periods.NAMES) + "; beat " + " ".join(f"{middle(f'beat of the rest, {n}'):.2f}" for n in periods.NAMES))
 
 
+def besides(sounds):
+    print("\n1e. BESIDE THE RECORDING, 10 s of each: distance dB, movement dB (middle, least to most), and how many keep their distance")
+    n = 480
+
+    def smeared(x, ms):
+        """its loudness in 1/3 octaves spread over ms, on the same fine sound: a mean of takes that differ in time"""
+        f, t, S = stft(x, RATE, nperseg=n, noverlap=n * 3 // 4)
+        power = np.abs(S) ** 2
+        return istft(S * np.sqrt(uniform_filter1d(power, max(round(ms / 2.5), 1), axis=1) / np.maximum(power, 1e-20)), RATE, nperseg=n, noverlap=n * 3 // 4)[1][: len(x)]
+
+    def noisy(x, size):
+        return x + np.random.default_rng(1).standard_normal(len(x)) * np.sqrt(np.convolve(x**2, np.ones(2400) / 2400, "same")) * 10 ** (size / 20)
+
+    ways = {"itself": lambda x: x, "itself, 10 dB softer": lambda x: x * 0.316, "5 ms late": lambda x: np.r_[np.zeros(240), x[:-240]], "20 ms late": lambda x: np.r_[np.zeros(960), x[:-960]]}
+    ways |= {f"smeared over {ms} ms": lambda x, ms=ms: smeared(x, ms) for ms in (10, 30, 60, 100)}
+    ways |= {f"noise {-d} dB under it": lambda x, d=d: noisy(x, d) for d in (-40, -30, -20, -10)}
+    ways |= {f"{d} dB more over 3 kHz": lambda x, d=d: x + (10 ** (d / 20) - 1) * plant.only(x, 3000, 20000) for d in (3, 6, 12)}
+    for name, way in ways.items():
+        got = [beside.scores([prepared(way(s.x[: 10 * RATE]), RATE)], prepared(s.x[: 10 * RATE], RATE)) for s in sounds]
+        d, m, counts = (np.array(g, float) for g in zip(*got))
+        row(name, f"distance {np.median(d):.2f} ({d.min():.2f} to {d.max():.2f}), movement {np.median(m):+.1f} ({m.min():+.1f} to {m.max():+.1f}), {int(counts.sum())} of {len(got)} counted")
+
+
 def through(x, rate, subtype):
     file = io.BytesIO()
     soundfile.write(file, x, rate, subtype=subtype, format="WAV")
@@ -247,4 +272,5 @@ if __name__ == "__main__":
     edged(held)
     signed(held)
     pulsing()
+    besides(sounds)
     fooled(sounds)

@@ -11,6 +11,7 @@ import pathlib
 
 import numpy as np
 
+import beside
 import breaks
 import edges
 import hisses
@@ -18,7 +19,7 @@ import marked
 import noise
 import periods
 from pieces import voices
-from sound import RATE
+from sound import RATE, read
 
 HERE = pathlib.Path(__file__).parent
 LOW, HIGH = 0.05, 0.95
@@ -26,6 +27,8 @@ KEYS = 3  # semitones to each side, for noise
 TICKING = ("22",)  # a recording with 68 ticks a minute, a third of them where nobody sings, most of them 38 dB under the voice: no bar for breaks
 FEW = 5  # singers: under so many a bar is no spread of people
 UNPROVED = set(json.loads((HERE / "unproved.json").read_text())) if (HERE / "unproved.json").exists() else set()
+
+HEARD = json.loads((HERE / "heard.json").read_text()) if (HERE / "heard.json").exists() else {}  # verdicts.py: agrees, against, can't tell
 
 
 def spreads(book, without=None):
@@ -116,6 +119,8 @@ def table(columns, book, places):
 
     def line(name, people, here, where=("",)):
         mark = " UNPROVED" if any(name == u or name.startswith(u + ":") or name.startswith(u + " ") for u in UNPROVED) else ""
+        heard = HEARD.get(name.split(", once in 10 s")[0].split(" UNPROVED")[0])
+        mark += "" if heard is None else " (agrees with no verdict)" if not heard[0] else " (more verdicts against)" if heard[1] > heard[0] else ""
         lines.append(f"  {name + mark:58} {people:20} | " + " | ".join(f"{h:24}" for h in here))
         lines.extend(f"      {n}:{w}" for n, w in zip(columns, where) if w)
 
@@ -176,12 +181,19 @@ if __name__ == "__main__":
     parser.add_argument("--from", dest="begin", type=float, default=0.0)
     parser.add_argument("--to", dest="end", type=float)
     parser.add_argument("--places", action="store_true", help="tell when each place outside people's is")
+    parser.add_argument("--beside", help="the recording that every file copies on the same times: beside.py's distance and movement")
     a = parser.parse_args()
     book = json.loads((HERE / "people.json").read_text())
     files = {}
     for file in a.files:
         files[file], empty = voices(file, a.begin, a.end)
         print(file + (f": {empty} with nothing to measure (nothing over -60 dB)" if empty else ""))
+    if a.beside:
+        real = read(a.beside, a.begin, a.end)
+        print("\nbeside the recording (0 a copy; only with a movement of {} to {} dB does a distance count)".format(*beside.BAR) + "".join(f"; {w} agrees with no verdict" for w in ("distance", "movement") if HEARD.get(f"beside: {w}", [1])[0] == 0))
+        for file in a.files:
+            distance, movement, counts = beside.scores([read(file, a.begin, a.end)], real)
+            print(f"  {label(file):40} movement {movement:+.1f} dB, distance " + (f"{distance:.2f} dB" if counts else f"REFUSED: it {'stands stiller' if movement < 0 else 'moves more'} than a person"))
     for name in sorted({n for f in files.values() for n in f}):
         print(f"\n{name or 'the whole sound'}: people (5 50 95 %, or least, middle, most) | " + " | ".join(label(f) for f in files))
         table({label(f): Voice(v[name]) for f, v in files.items() if name in v}, book, a.places)
