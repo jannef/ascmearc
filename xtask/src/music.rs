@@ -25,7 +25,8 @@
 //! game's by their names, some of them others: the game's loader reads them. `--voices` writes the voices that
 //! sing words, alone, as the player gives them before the mixer and the hall (so it is `--dry`). `--bars A-B`
 //! writes the bars from A to the end of B: the piece is played from its beginning, so they are what the whole has
-//! there. The file's name goes on with each of these ([`crate::music_heard`]).
+//! there. `--told FILE` tells the networks' voices of one piece how to perform, and `--tell` writes what they
+//! perform by themselves as such a file, beside the WAV ([`crate::music_told`]). The file's name goes on with each of these ([`crate::music_heard`]).
 //!
 //! `--against` proofreads one piece against a second reading of its print (`music_compare`), or,
 //! given a folder of typed pages, as it is played against them (`music_pages`).
@@ -50,11 +51,12 @@ use ascmearc_synth::{Hall, Sound};
 
 use crate::music_check::Share;
 use crate::music_heard::{self, Folder};
+use crate::music_told;
 use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] [--patches] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... [--networks DIR] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// What `--wav` plays at with no `--quality`.
@@ -73,6 +75,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut seconds = None;
     let mut sheets = Sheets::default();
     let (mut networks, mut voices, mut stretch) = (None, false, None);
+    let (mut told, mut tell) = (None, false);
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
     let mut share = Share::ALL;
@@ -115,6 +118,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 }
                 networks = Some(folder);
             }
+            "--told" => {
+                let file = words.next();
+                let file = file.ok_or_else(|| format!("{USAGE}: --told takes a file"))?;
+                told = Some(PathBuf::from(file));
+            }
+            "--tell" => tell = true,
             "--voices" => voices = true,
             "--bars" => {
                 let asked = words.next();
@@ -164,6 +173,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err(format!(
             "{USAGE}: --patches has no networks, and nobody who sings"
         ));
+    }
+    if (told.is_some() || tell)
+        && (wav.is_none() || patches || surround || bench || against.is_some())
+    {
+        return Err(format!(
+            "{USAGE}: --told and --tell go with --wav, and not with --patches"
+        ));
+    }
+    if told.is_some() && pieces.len() != 1 {
+        return Err(format!("{USAGE}: --told takes one piece"));
     }
     if stretch.is_some() && seconds.is_some() {
         return Err(format!("{USAGE}: --bars or --seconds, not both"));
@@ -281,7 +300,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             let folder = networks
                 .as_ref()
                 .map(|folder: &Folder| folder.name.as_str());
+            let what = (told.as_deref()).map(|file| file.file_stem().unwrap_or_default());
+            let what = what.map(|name| name.to_string_lossy());
             let mores = [
+                what.as_deref(),
                 voices.then_some("voices"),
                 folder,
                 stretch.map(String::as_str),
@@ -314,6 +336,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
                     score,
                     play,
                     (sounds, limits, networks),
+                    (told.as_deref(), tell),
                     take,
                     &path,
                     &sheets,
@@ -380,13 +403,23 @@ struct Take {
     dry: bool,
 }
 
+/// Writes a file, and its folder if there is none.
+fn write(path: &Path, bytes: impl AsRef<[u8]>) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 /// `score` played as `play` says, packed as the game packs it, sung and played by the networks given or the
 /// game's, rendered as `take` says, and written
-/// to `path` as a two-channel float WAV. A line of what was made.
+/// to `path` as a two-channel float WAV. Its voices are told what the first of `told` says, and what they perform
+/// by themselves is written beside it if the second does. A line of what was made.
 fn render_wav(
     score: &Score,
     play: &Playback,
     (sounds, limits, networks): (&Sounds, &MusicLimits, Option<&Folder>),
+    (told, tell): (Option<&Path>, bool),
     take: Take,
     path: &Path,
     sheets: &Sheets,
@@ -400,11 +433,23 @@ fn render_wav(
     } = take;
     let packed = pack_for_game(score, play, sounds, limits).map_err(|e| e.to_string())?;
     let timed = (TimedScore::build(&packed, rate, quality).map_err(|e| e.to_string())?).shared();
-    if networks.is_some() && timed.breaths() == 0 {
+    if (networks.is_some() || told.is_some() || tell) && timed.breaths() == 0 {
         return Err("no network sings or plays in it".into());
     }
     let networks = networks.map_or_else(|| NETWORKS.to_vec(), Folder::files);
-    let stream = crate::sfx::stream(timed.clone(), sounds, &networks, quality)?;
+    let stream = if told.is_some() || tell {
+        let mut cast = crate::sfx::cast(sounds, &networks, quality)?;
+        if tell {
+            let path = path.with_extension("told.toml");
+            write(&path, music_told::tell(score, &timed, &cast)?)?;
+        }
+        if let Some(file) = told {
+            cast = music_told::told(file, score, &timed, cast)?;
+        }
+        crate::sfx::sung(timed.clone(), cast)?
+    } else {
+        crate::sfx::stream(timed.clone(), sounds, &networks, quality)?
+    };
     let params = crate::music_surround::params(sounds);
     let hold = u64::from(timed.rate_divisor());
     let late = (f64::from(params.limiter_lookahead) * f64::from(rate)).ceil() as u64;
@@ -440,14 +485,10 @@ fn render_wav(
     }
     let left: Vec<f32> = out.iter().step_by(2).copied().collect();
     let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    }
-    fs::write(
+    write(
         path,
         crate::sfx::wav::encode_channels(&[&left, &right], rate),
-    )
-    .map_err(|e| format!("{}: {e}", path.display()))?;
+    )?;
     let peak = out.iter().fold(0.0_f32, |m, &x| m.max(x.abs()));
     let loudness = integrated(&[&left, &right], rate)
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.1} LUFS"));
@@ -847,6 +888,69 @@ mod tests {
             power(&apart),
             power(&all)
         );
+    }
+
+    /// What the voices perform by themselves, told them from a file, is the same WAV at two rates, and so is a breath
+    /// alone; told something else they sing something else. What is not in the piece is refused.
+    #[test]
+    fn what_the_voices_perform_told_again_is_the_same() {
+        fn with<'a>(own: &[&'a str], more: &[&'a str]) -> Vec<&'a str> {
+            [own, more].concat()
+        }
+        let piece = workspace_root().join(format!("assets/music/{SUNG}.abc"));
+        let out = target_dir().expect("a folder").join("music");
+        let own = ["--quality", "low", "--voices", "--bars", "1-8"];
+        for rate in ["48000", "44100"] {
+            let whole = made(
+                &piece,
+                &with(&own, &["--tell", "--rate", rate]),
+                "-low-voices-1-8",
+            );
+            let text =
+                read(&out.join(format!("{SUNG}-low-voices-1-8.told.toml"))).expect("it is told");
+            assert!(text.contains("[[breath]]"));
+            let told = |name: &str, text: &str| {
+                let file = out.join(format!("{name}.toml"));
+                fs::write(&file, text).expect("written");
+                file.display().to_string()
+            };
+            let again = told("told-again", &text);
+            let again = with(&own, &["--told", &again, "--rate", rate]);
+            assert!(
+                made(&piece, &again, "-low-told-again-voices-1-8") == whole,
+                "{rate}"
+            );
+            let flat =
+                "[[breath]]\nvoice = \"VOICE\"\nnumber = 1\nfirst = 0.0\nmoments = [MOMENTS]\n";
+            let voice = text.split('"').nth(1).expect("a voice");
+            let flat = flat.replace("VOICE", voice);
+            let other = told(
+                "told-other",
+                &flat.replace("MOMENTS", &"[60.0, 0.0, 0.0],".repeat(200)),
+            );
+            let other = with(&own, &["--told", &other, "--rate", rate]);
+            assert!(
+                made(&piece, &other, "-low-told-other-voices-1-8") != whole,
+                "{rate}"
+            );
+            for wrong in [
+                flat.replace("MOMENTS", ""),
+                flat.replace("= 1", "= 999"),
+                "x = 1".into(),
+            ] {
+                let wrong = told("told-wrong", &wrong);
+                let args = [
+                    &[piece.to_str().expect("a path"), "--wav", "--told", &wrong],
+                    &own[..],
+                ];
+                run(&args
+                    .concat()
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>())
+                .expect_err("it is refused");
+            }
+        }
     }
 
     #[test]

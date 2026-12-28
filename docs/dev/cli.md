@@ -59,11 +59,12 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   references are updated deliberately, never to pass (`golden.md`).
 - `abc-oracle [--check]`: abcjs's notes for the ABC corpus and the pieces (needs Node.js; run when
   the corpus or the pin changes; `music.md`).
-- `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry] [--patches] [--quality Q] [--networks DIR] [--voices] [--bars A-B]] [--sheet]` (the WAV is what
+- `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry] [--patches] [--quality Q] [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B]] [--sheet]` (the WAV is what
   the game in its window plays in stereo, its networks' singers and players too and its hall folded in, at High with
   no `--quality`; `--patches`: as the web and a slow machine play it; `--dry`: the front alone;
   `--networks DIR`: with that folder's networks, a copy of `assets/music/networks/` with some of its files replaced,
-  one missing or unfit refused; `--voices`: only the voices that sing words, before the hall and the mixer;
+  one missing or unfit refused; `--told FILE`: its voices perform as the file says, `--tell` writes such a file of what they
+  perform by themselves (`xtask/src/music_told.rs`); `--voices`: only the voices that sing words, before the hall and the mixer;
   `--bars A-B`: from bar A to the end of bar B, as the whole has them; its line ends with
   `once through N frames`), `--check [--bless | --share K/N]` (the golden hashes and the loudness, always of the patches; a share: of some of the pieces, for CI's machines), `PIECE.abc --against READING` (proofread it against a second reading of the print:
   `xtask/src/music_compare.rs`; a folder of typed pages: as it is played, `xtask/src/music_pages.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
