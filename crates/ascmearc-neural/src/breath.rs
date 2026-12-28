@@ -13,7 +13,7 @@ use crate::network::{Hearing, Room};
 use crate::poser::Pose;
 use crate::roll::Roll;
 use crate::sound::{DB, HOP, RATE};
-use crate::speech::{BANDS, FRAMES, Said, Sign, Speech, TOLD, loud, told};
+use crate::speech::{ANSWERS, BANDS, FRAMES, NOISES, Said, Sign, Speech, TOLD, loud, told};
 use crate::tract::{Bands, Grid, MEL, partials, power};
 use crate::voice::held;
 
@@ -34,19 +34,8 @@ const OPEN: [f32; 2] = [10.0, 30.0];
 const CROSS: i32 = 4;
 /// Frames of silence that the network is told of before the first sound and after the last.
 const QUIET: [i32; 2] = [40, 60];
-/// dB by which a hiss falls over the highest band, at so many Hz: trained men's, sung.
-const FALLS: [[f32; 2]; 10] = [
-    [7600.0, 0.0],
-    [8250.0, -1.9],
-    [9750.0, -7.1],
-    [11_250.0, -9.1],
-    [12_750.0, -15.0],
-    [14_250.0, -18.0],
-    [15_750.0, -21.1],
-    [17_250.0, -26.2],
-    [18_750.0, -32.2],
-    [20_250.0, -36.0],
-];
+/// The highest band of a noise, in Hz, and the dB by which it falls over that with each: trained men's, sung.
+const FALLS: [f32; 2] = [16_000.0, 0.0037];
 
 /// A sound in the frames of the mouth's network.
 #[derive(Clone, Copy, Debug)]
@@ -75,13 +64,13 @@ struct Under {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Move {
     voice: [f32; BANDS],
-    noise: [f32; BANDS],
+    noise: [f32; NOISES],
 }
 
 impl Move {
     const NONE: Self = Self {
         voice: [1.0; BANDS],
-        noise: [0.0; BANDS],
+        noise: [0.0; NOISES],
     };
 }
 
@@ -129,16 +118,8 @@ impl Bin {
     fn new(bin: usize) -> Self {
         let hertz = bin as f32 * SECOND / (2 * (GAINS - 1)) as f32;
         let place = (libm::logf(1.0 + hertz / 700.0) - MEL[0]) / MEL[1] * (BANDS - 1) as f32;
-        let band = (place.max(0.0) as usize).min(BANDS - 2);
-        let next = FALLS.iter().position(|[at, _]| *at > hertz);
-        let falls = match next {
-            Some(0) => 0.0,
-            None => FALLS[FALLS.len() - 1][1],
-            Some(k) => {
-                let ([from, a], [to, b]) = (FALLS[k - 1], FALLS[k]);
-                a + (b - a) * (hertz - from) / (to - from)
-            }
-        };
+        let band = held(place, 0.0, (NOISES - 2) as f32) as usize;
+        let falls = FALLS[1] * (FALLS[0] - hertz).min(0.0);
         Self {
             band,
             share: held(place - band as f32, 0.0, 1.0),
@@ -146,8 +127,10 @@ impl Bin {
         }
     }
 
-    fn of(&self, bands: &[f32; BANDS]) -> f32 {
-        bands[self.band] + (bands[self.band + 1] - bands[self.band]) * self.share
+    /// The strength there of what `bands` have; over the last as that.
+    fn of<const N: usize>(&self, bands: &[f32; N]) -> f32 {
+        let [a, b] = [self.band, self.band + 1].map(|band| bands[band.min(N - 1)]);
+        a + (b - a) * self.share
     }
 }
 
@@ -351,7 +334,7 @@ impl Breath {
         if past != [false; 2] {
             return Move {
                 voice: [exp(-9.0); BANDS],
-                noise: [0.0; BANDS],
+                noise: [0.0; NOISES],
             };
         }
         let sung = |at: i32| {
@@ -401,9 +384,9 @@ impl Breath {
             for (row, at) in rows.zip(self.asked..self.frames) {
                 *row = self.told(at as i32);
             }
-            let mut answer = [0.0; SOME * 2 * BANDS];
+            let mut answer = [0.0; SOME * ANSWERS];
             (self.hearing).step(&speech.moves, self.frames, &controls, &mut answer, room);
-            for row in answer.as_chunks::<{ 2 * BANDS }>().0 {
+            for row in answer.as_chunks::<ANSWERS>().0 {
                 if let Some(at) = self.asked.checked_sub(ahead) {
                     let moved = self.moved(at as i32, row);
                     self.moves.push_back(moved);
@@ -432,14 +415,11 @@ impl Breath {
         self.reach(at as usize, speech, room);
         let share = at - self.first as f32;
         let [a, b] = [0, 1].map(|k| self.moves[k]);
-        let between = |a: &[f32; BANDS], b: &[f32; BANDS]| -> [f32; BANDS] {
-            from_fn(|band| a[band] + (b[band] - a[band]) * share)
-        };
         let still = [a, b].iter().all(|moved| *moved == Move::NONE);
 
         // The folds open more and close less sharply before they part (Klatt and Klatt 1990).
         let soft = smooth((t - self.end) / 0.09 + 0.9);
-        let voice = between(&a.voice, &b.voice);
+        let voice = between(&a.voice, &b.voice, share);
         let mut gains: [f32; GAINS] = from_fn(|k| self.bins[k].of(&voice));
         let pose = self.pose(t);
         let bent = gains;
@@ -459,7 +439,7 @@ impl Breath {
         }
         if self.airy > 0 {
             self.airy -= 1;
-            let noise = between(&a.noise, &b.noise);
+            let noise = between(&a.noise, &b.noise, share);
             let mut gains: [f32; GAINS] = from_fn(|k| self.bins[k].of(&noise) * self.bins[k].falls);
             if out > 0.0 {
                 // The air goes through the mouth as it stands.
@@ -474,6 +454,11 @@ impl Breath {
             sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
         }
     }
+}
+
+/// From `a` on to `b`.
+fn between<const N: usize>(a: &[f32; N], b: &[f32; N], share: f32) -> [f32; N] {
+    from_fn(|band| a[band] + (b[band] - a[band]) * share)
 }
 
 /// How strong white noise of strength 1 is through a filter.
@@ -527,7 +512,7 @@ mod tests {
                 .unwrap()
                 .into()
         };
-        Speech::new(network(49, 2, 1, 1), network(TOLD, 3, 2 * BANDS, 2)).unwrap()
+        Speech::new(network(49, 2, 1, 1), network(TOLD, 3, ANSWERS, 2)).unwrap()
     }
 
     /// "hast ei-": an h, a long a, an s, a t, and an a that goes to an e.
@@ -633,7 +618,7 @@ mod tests {
             strong: false,
         };
         let breath = breath(&[said()[1], r, said()[4]]);
-        let moved = |frame, x: f32| breath.moved(frame, &[x; 2 * BANDS]);
+        let moved = |frame, x: f32| breath.moved(frame, &[x; ANSWERS]);
         assert!((64..78).all(|frame| moved(frame, 1.0) == moved(frame, -3.0)));
         let loud: Vec<f32> = (64..78).map(|frame| moved(frame, 0.0).voice[20]).collect();
         let dips = loud.windows(3).filter(|w| w[1] < w[0] && w[1] <= w[2]);
@@ -658,14 +643,14 @@ mod tests {
         let mut all = Vec::new();
         let mut hearing = Hearing::new(&speech.moves);
         for some in controls.chunks(100 * TOLD) {
-            let mut answer = vec![0.0; some.len() / TOLD * 2 * BANDS];
+            let mut answer = vec![0.0; some.len() / TOLD * ANSWERS];
             hearing.step(&speech.moves, frames, some, &mut answer, &mut room);
             all.extend(answer);
         }
-        all.drain(..speech.moves.ahead() * 2 * BANDS);
+        all.drain(..speech.moves.ahead() * ANSWERS);
         for frame in [0, 5, 21, 22, 60, 115, 180] {
             breath.reach(frame, &speech, &mut room);
-            let wanted = breath.moved(frame as i32, &all[frame * 2 * BANDS..][..2 * BANDS]);
+            let wanted = breath.moved(frame as i32, &all[frame * ANSWERS..][..ANSWERS]);
             assert_eq!(breath.moves[0], wanted, "{frame}");
         }
     }
@@ -709,6 +694,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0xd29b_5a18_c154_d4dd, "{hash:#x}");
+        assert_eq!(hash, 0xde9b_f22f_8282_782e, "{hash:#x}");
     }
 }

@@ -33,6 +33,10 @@ const MUTE: [&str; 11] = ["f", "h", "k", "p", "s", "t", "x", "ç", "ʃ", "ʔ", "
 
 /// Bands even to the ear, from 80 to 7600 Hz.
 pub(crate) const BANDS: usize = 48;
+/// Those of a noise: the same, and on in their steps to 16 kHz.
+pub(crate) const NOISES: usize = 62;
+/// What the mouth's network answers for a frame: what the voice does by band, and how strong its noise is.
+pub(crate) const ANSWERS: usize = BANDS + NOISES;
 /// Frames a second of the mouth's network.
 pub(crate) const FRAMES: f32 = 200.0;
 /// What it is told of a frame: the sound, five numbers of where in it one is, and the vowel under it.
@@ -144,7 +148,7 @@ impl Speech {
         let outside = |network: &Network| [network.sizes().inputs, network.sizes().outputs];
         let fit = outside(&lengths) == [ASKED, 1]
             && lengths.ahead() + MOST <= MOST_FRAMES
-            && outside(&moves) == [TOLD, 2 * BANDS];
+            && outside(&moves) == [TOLD, ANSWERS];
         fit.then_some(Self { lengths, moves })
     }
 
@@ -261,7 +265,7 @@ mod tests {
 
     #[test]
     fn the_time_is_shared_whole() {
-        let speech = Speech::new(network(ASKED, 1), network(TOLD, 2 * BANDS)).unwrap();
+        let speech = Speech::new(network(ASKED, 1), network(TOLD, ANSWERS)).unwrap();
         let of = |ipa| (Sign::of(ipa).unwrap(), false);
         let sounds = [of("a"), of("s"), of("t")];
         for long in [0.0, 0.05, 0.4, 7.0] {
@@ -274,7 +278,7 @@ mod tests {
         let shares = speech.share(None, &[of("s"); 20], of("ə"), 1.0);
         assert!((shares.iter().sum::<f32>() - 1.0).abs() < 1e-5);
         assert_eq!((shares.len(), shares[13]), (20, 0.0));
-        assert!(Speech::new(network(ASKED, 2), network(TOLD, 2 * BANDS)).is_none());
+        assert!(Speech::new(network(ASKED, 2), network(TOLD, ANSWERS)).is_none());
         assert!(Speech::new(network(ASKED, 1), network(TOLD, BANDS)).is_none());
     }
 
