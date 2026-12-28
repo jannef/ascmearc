@@ -1212,6 +1212,9 @@ fn the_tarnhelm_takes_alberich_out_of_sight_and_the_hammers_begin() {
         assert_eq!(line(horn, 37..39), notes, "{horn}");
         assert_eq!(line(horn, 60..62), notes, "{horn}");
     }
+    // Alberich's spell on two notes, E and B: "Nacht und Nebel, Niemand gleich!".
+    let spell = sung(&s, "Alberich", bar(68), bar(72));
+    assert_eq!(spell, [52, 52, 52, 47, 52, 52, 59]);
     // The Nibelungs' hammers, in the violins and then deep in the cellos.
     let hammers = [65, 65, 65, 65, 61, 63, 65, 65, 65];
     assert_eq!(line("Vl1", 124..125), hammers);

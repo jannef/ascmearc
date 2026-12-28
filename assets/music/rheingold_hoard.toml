@@ -7,8 +7,8 @@
 #
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB.
 #
-# THE HORNS have no patch for the hand: stopped (1 to 2, 20 to 25) they play 4 dB softer, as the Tarnhelm's. The print
-# opens them at 26; that they are open when they come again at 10 is ours.
+# THE HORNS: stopped from 1 and from 20 ("tone" below). The print opens them at 26; that they are open when they come
+# again at 10 is ours.
 #
 # THE TEMPO: the print has words and no metronome marks. In dotted quarters a minute: 120, "Immer schneller."; 6 126,
 # "Schneller im Zeitmaass."; 132 and 138 at 28 and 30 for the "stringendo." of 27; 32 126, "a tempo."; 68 66, in
@@ -362,31 +362,25 @@ vibrato = 0.6
 word = "gestopft"
 at = "1"
 voices = ["Hr1", "Hr2", "Hr3"]
-gain = -4.0
+tone = "stopped"
 
 [[score.expression]]
 word = "ours"
 at = "8"
 voices = ["Hr1", "Hr2", "Hr3"]
-gain = 0.0
+tone = "open"
 
 [[score.expression]]
 word = "gestopft"
 at = "20"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -4.0
-
-[[score.expression]]
-word = "gestopft"
-at = "23"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -4.0
+tone = "stopped"
 
 [[score.expression]]
 word = "offen"
 at = "26"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = 0.0
+tone = "open"
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]

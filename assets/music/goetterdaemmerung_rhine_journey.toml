@@ -21,7 +21,7 @@
 # THE PERFORMANCE NOTES of the score's header, each read here:
 #   20-24, 127        "sehr ausdrucksvoll", "sehr kraeftig": nothing, their notes have the marks
 #   29                the falling off: the tempo above, and the score's own diminuendi
-#   218, 230-238      stopped horns: open ones, there is no stopped horn
+#   218, 230-238      stopped horns: "tone" below
 #   217, 226          fewer harps: nothing, the harps are one patch
 
 [score.piece]
@@ -360,6 +360,42 @@ word = "ours"
 at = "1"
 voices = ["Vl1", "Vl2", "Vc", "CB", "Br"]
 vibrato = 0.6
+
+[[score.expression]]
+word = "+"
+at = "218"
+voices = ["Hr5", "Hr7"]
+tone = "stopped"
+
+[[score.expression]]    # ours: the crosses stand at the notes alone
+word = "o"
+at = "219"
+voices = ["Hr5", "Hr7"]
+tone = "open"
+
+[[score.expression]]
+word = "+"
+at = "230"
+voices = ["Hr6", "Hr8"]
+tone = "stopped"
+
+[[score.expression]]    # ours
+word = "o"
+at = "235"
+voices = ["Hr6", "Hr8"]
+tone = "open"
+
+[[score.expression]]
+word = "+"
+at = "238"
+voices = ["Hr4"]
+tone = "stopped"
+
+[[score.expression]]    # ours
+word = "o"
+at = "239"
+voices = ["Hr4"]
+tone = "open"
 
 [play]
 hall = true
