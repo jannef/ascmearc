@@ -17,6 +17,8 @@ use crate::voice::held;
 const REACH: usize = 2 * (GAINS - 1) / STEP + 2;
 /// dB of the air that leaves at a breath's end against its last vowel, and dB a second it falls.
 const LEAVES: [f32; 2] = [-20.0, 230.0];
+/// Seconds a burst takes to its full strength, as people's do.
+const RISES: f32 = 0.005;
 const GAINS: usize = Filter::GAINS;
 const STEP: usize = Filter::STEP;
 const SECOND: f32 = RATE as f32;
@@ -263,12 +265,8 @@ impl Hiss {
         if made.burst > 0.0 {
             // A last one lets go at its end, and its breath goes on.
             let burst = made.burst * pace.min(1.0);
-            let on = left < burst / 3.0 && left > -2.0 * burst / 3.0;
-            return if on {
-                smooth(left / burst + 2.0 / 3.0)
-            } else {
-                0.0
-            };
+            let came = smooth((burst / 3.0 - left) / RISES.min(burst / 3.0));
+            return came * smooth(left / burst + 2.0 / 3.0);
         }
         let long = to - at;
         let (fall, still) = if last.is_some() {
