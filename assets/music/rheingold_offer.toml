@@ -141,6 +141,8 @@ points = [
   { at = "185", value = -6.5 },
   { at = "187", value = -6.5 },
   { at = "190", value = 0.0 },
+  { at = "191", value = -4.5 },
+  { at = "193", value = -4.5 },
   { at = "194", value = 0.0 },
   { at = "196", value = -7.5 },
   { at = "197", value = -7.5 },
