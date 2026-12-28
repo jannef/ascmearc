@@ -414,7 +414,7 @@ speaker's own vowels*, so the voice stays the singer's. Lessons: 15.6 h of low-v
 **The aligned times** (three states a sound, taught from the speller's word times) against what the sound itself shows: a hiss begins or ends within 5 ms (half of them) of a fixed place, 1 to 2 % are over 20 ms off; m 5 ms, 6 to 10 %; t 5 to 10 ms, 13 to 17 %; n before a stop is the worst, 22 %.
 **The cost**, a dummy with its two filters in the game's code: 96 nodes and 5 layers 0.7 to 1.3 % of one thread a singer, 208,000 weights. A singer with today's consonants costs 3.1 %, without words 1.7: the new part takes the place of 1.4.
 
-**Speakers.** Learned: 14 of `9_hours`, 8 of `dev`. Kept (when to stop, which size): 9948, 4001. Sealed: 7002, 145, 8743, opened once, at the end. The readers of the 29 passages are in `test`, from which nothing is learned.
+**Speakers.** 22 are learned from, 2 are kept (when to stop, which size), 3 are sealed and opened once, at the end. The readers of the 29 passages are others again, and nothing is learned from them.
 
 **The bars.** Letters wrong, Whisper / speller, Alberich's voice, at the readers' own times:
 1. The 29 passages: 40 / 35 or better (today 59 / 48).
@@ -450,7 +450,7 @@ clusters of three or more get 0.76 of the gap, a hiss stays 65 to 95 ms, a t bef
 *The loudness's restlessness* (105 dB a second in "merrily", nine men 58) is the consonants' too: without them ours has 52.
 
 **Two networks.** The lengths' (48 nodes, 2 layers, one step a sound) gives each sound of a gap, the vowel and a diphthong's end too, its share of the note; the shares add up to 1, so nothing is capped after it. The movement's then draws the mouth through them. Two, because the lengths are settled before there are frames.
-Lessons for the lengths: the readers' gaps to 0.5 s; hand-checked sung English at 0.6 s, and the same with the vowel held longer, for slow notes. What the aligner puts at its floor (20 ms) is taught only as "no longer than this". Tight clusters weigh three times.
+Lessons for the lengths: the readers' gaps to 0.5 s; hand-checked sung lines at 0.6 s, and the same with the vowel held longer, for slow notes. What the aligner puts at its floor (20 ms) is taught only as "no longer than this". Tight clusters weigh three times.
 
 **The bars from here on.** Bars 1 to 9 stand, with these changes; every passage at the recordings' tempi (#4566), a pass at a slower one is no pass.
 - Bar 1 and 2 (letters) are met with the network's own lengths, not the readers'.
