@@ -184,6 +184,7 @@ def main():
     parser.add_argument("--chance", type=int, default=0, help="noises among the controls, to make life of")
     parser.add_argument("--told", action="store_true", help="the inputs after the vowels too, from material that has them (`again.py`)")
     parser.add_argument("--high", type=float, default=1.0, help="excerpts of notes from G5 up come so many times as often")
+    parser.add_argument("--bands", action="store_true", help="the common distance by the ear's half bands and not bin by bin, so that the lowest partials are heard (`hybrid.distance`)")
     parser.add_argument("--noise", type=float, default=0, help="the weight of the noise's own measure: over held notes under 350 Hz the noise is judged by itself, between the partials, and not by the common distance (`gaps.py`)")
     parser.add_argument("--slowed", type=float, nargs="?", default=0.0, const=LESSONS["chance"]["speed"], help="the moving chance no faster than people's partials move, Hz: without a number `[chance]` of lessons.toml")
     parser.add_argument("--low", type=float, nargs=2, metavar=("TIMES", "KEY"), help="excerpts of notes under this key come so many times as often")
@@ -262,7 +263,7 @@ def main():
             (ours, breath), (other, breath2) = voice(*given, twice=True, apart=gaps.shares(here, hybrid.SIZES[a.kind]))
         else:
             ours, other = voice(*given, twice=True)
-        loss = near = hybrid.distance(ours, real, other, windows, own=a.own)
+        loss = near = hybrid.distance(ours, real, other, windows, own=a.own, bands=a.bands)
         if a.movement:
             course_of = hybrid.movement(ours, real, other, a.own)
             loss = loss + a.movement * course_of
@@ -324,7 +325,7 @@ def main():
                 far = 0
                 for real, given in exam:
                     ours, other = voice(*given, twice=True)
-                    far += float(hybrid.distance(ours, real, other)) / len(exam)
+                    far += float(hybrid.distance(ours, real, other, bands=a.bands)) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
             state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "press": a.press, "still": a.still, "airy": a.airy, "reach": a.reach, "ceiling": a.ceiling, "told": TOLD if a.told else [], "speed": voice.speed, "singers": singers, "step": step, "validation": far}
             if listeners is not None:

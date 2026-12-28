@@ -10,6 +10,7 @@ multiplied in short transforms). They differ in who makes the filters:
   taught by listeners that tell real from made (`train.py`). After ESTVocoder (arXiv 2411.11258),
   Vocos (arXiv 2306.00814) and SawSing (arXiv 2208.04756); the code is our own.
 """
+import functools
 import math
 
 import torch
@@ -445,7 +446,17 @@ def movement(ours, real, other, own=1.0):
     return apart(a, b) + apart(c, b) - own * apart(a, c)
 
 
-def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096), own=1.0):
+@functools.lru_cache(maxsize=None)
+def half_bands(size, device):
+    """A window's bins gathered into half bands of the ear (triangles half an ERB apart), [bands, bins], each band a mean. Under some 500 Hz a band is one partial's, high up it holds many bins, so no hertz counts alike any more."""
+    ear = 21.4 * torch.log10(1 + torch.arange(size // 2 + 1, device=device) * RATE / size * 0.00437)
+    at = torch.arange(0, float(ear[-1]) + 0.5, 0.5, device=device)
+    share = (1 - (ear[None] - at[:, None]).abs() / 0.5).clamp(0, 1)
+    share = share[share.sum(1) > 0]  # a short window has no bin for the lowest
+    return share / share.sum(1, keepdim=True)
+
+
+def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096), own=1.0, bands=False):
     """The multi-resolution spectral distance: the logarithms' and the plain one.
 
     Alone it is least with 4 to 8 dB too little breath, for no two draws of a noise lie on each other. With
@@ -453,11 +464,15 @@ def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096), own=1.0
     the recording, less their own from each other. That is least at the right breath.
 
     Counted whole, their own distance lets one draw run off unpunished: it cancels what the draw loses to the recording. `own`, a little
-    under 1, brings it back (README.md, "Why nothing brings a runaway back"; so do weather's ensembles, Lang et al. 2024, arXiv 2412.15832)."""
+    under 1, brings it back (README.md, "Why nothing brings a runaway back"; so do weather's ensembles, Lang et al. 2024, arXiv 2412.15832).
+
+    `bands`: by the ear's half bands and not bin by bin, so that a low note's first partial is heard (../brass/README.md, "By the ear's bands")."""
     total = 0
     for size in sizes:
         w = torch.hann_window(size, device=real.device)
         a, b, c = (None if x is None else torch.stft(x, size, size // 4, window=w, return_complex=True).abs() for x in (ours, real, other))
+        if bands:
+            a, b, c = (None if x is None else (half_bands(size, real.device) @ x.square() + 1e-12).sqrt() for x in (a, b, c))
         most = b.amax((1, 2), keepdim=True).clamp(min=1e-3)
         whole = (b / most).square().sum((1, 2)).sqrt().clamp(min=1e-3)
 
