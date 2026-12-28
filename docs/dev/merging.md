@@ -24,7 +24,8 @@ check looks only under the crates tested.
 ascmearc-simulation's tests are built once, in `Core tests (build)`, and run in three shares by jobs
 that only fetch the binary; the modules are dealt out among them in turn. The other crates' tests
 are in `Lints and the other crates' tests`. The required `Linux (fmt, clippy, test)` only joins
-them: it fails unless each passed (core's may be skipped when the PR cannot affect core), then runs
+them and the four `Music check` jobs, which share the golden hashes: it fails unless each passed (core's and the
+music's may be skipped when the PR cannot affect them), then runs
 the orphan check over the snapshots all of them read.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
