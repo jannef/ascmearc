@@ -49,13 +49,14 @@ use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, Part, Singer, Vowel, Wave};
 use ascmearc_synth::{Hall, Sound};
 
+use crate::music_check::Share;
 use crate::music_heard::{self, Folder};
 use crate::music_told;
 use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] [--patches] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// What `--wav` plays at with no `--quality`.
@@ -77,6 +78,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let (mut told, mut tell) = (None, false);
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
+    let mut share = Share::ALL;
     let mut bench = false;
     let mut surround = false;
     let mut against = None;
@@ -130,6 +132,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--check" => check = true,
             "--bless" => bless = true,
             "--threads" => threads = Some(number("--threads")?),
+            "--share" => {
+                let asked = words.next().and_then(|share| Share::parse(share));
+                share = asked.ok_or_else(|| format!("{USAGE}: --share takes K/N, K from 0"))?;
+            }
             "--bench-ahead" => bench = true,
             "--surround" => surround = true,
             "--against" => {
@@ -216,7 +222,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         let seconds = seconds.unwrap_or(20);
         return crate::music_bench::bench(piece, seconds, threads, rate, quality, ring);
     }
-    if check || bless || threads.is_some() {
+    if check || bless || threads.is_some() || share != Share::ALL {
         if !pieces.is_empty() || wav.is_some() || midi_out || dump_out {
             return Err(format!(
                 "{USAGE}: --check takes the built-in pieces and nothing else"
@@ -227,7 +233,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 "{USAGE}: --bless writes what one thread renders: no --threads"
             ));
         }
-        return crate::music_check::check(bless, threads.map(|n| n.max(1) as usize));
+        if bless && share != Share::ALL {
+            return Err(format!("{USAGE}: --bless writes all of them: no --share"));
+        }
+        return crate::music_check::check(bless, threads.map(|n| n.max(1) as usize), share);
     }
     let music = workspace_root().join("assets/music");
     if pieces.is_empty() {

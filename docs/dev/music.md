@@ -339,7 +339,7 @@ contract is their types and checks. Who checks what:
 
 ### The check
 
-`cargo xtask music --check` (`xtask/src/music_check.rs`; CI's second Linux job) loads the built-in pieces as
+`cargo xtask music --check` (`xtask/src/music_check.rs`; CI's `Music check` jobs, a `--share` each) loads the built-in pieces as
 the game does and fails on what a built-in score may not hold (design §3.4: annotations, chord symbols, words
 no voice sings, free text, unplayed fields, unknown decorations), a voice that sings and has no `patch` for
 where there are no networks, a voice that never sounds, a warning, missing provenance, `voices` under the
