@@ -536,11 +536,11 @@ fn a_piece_needs_the_limits_and_the_defaults() {
 #[test]
 fn every_limit_is_held_to_its_range() {
     for (from, to, says) in [
-        ("voices = 120", "voices = 0", "`voices` is 0"),
+        ("voices = 128", "voices = 0", "`voices` is 0"),
         (
-            "voices = 120",
-            "voices = 129",
-            "`voices` is 129: its ceiling is 128",
+            "voices = 128",
+            "voices = 257",
+            "`voices` is 257: its ceiling is 256",
         ),
         ("channels = 80", "channels = 257", "its ceiling is 256"),
         ("patch_layers = 2", "patch_layers = 5", "its ceiling is 4"),
@@ -749,7 +749,7 @@ fn every_patch_is_checked_as_one() {
 
 #[test]
 fn the_voices_are_counted_against_the_limit() {
-    let (file, message) = refused_with("music/limits.toml", "voices = 120", "voices = 2");
+    let (file, message) = refused_with("music/limits.toml", "voices = 128", "voices = 2");
     assert_eq!(file, "music/t.abc");
     // The first note that reaches 3: the second of voice A, with A's first ringing and B's.
     assert!(

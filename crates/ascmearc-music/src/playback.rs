@@ -20,7 +20,7 @@
 //! | `patch` | the sound that plays it: a sound's `id` among the patches [`pack`](crate::pack()) is given |
 //! | `network` | the name of the network that sings or plays it ([`crate::networks`]), in place of `patch` or before it: then the patch is for a program that has no networks ([`Playback::by_patches`]) |
 //! | `louder` | dB, optional: how much louder the `patch` plays than the score says, where it falls short of what is written, as one that rises slowly does on short repeated notes. A network plays what is written, so nothing is laid on it |
-//! | `voices` | 1 to 128 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included; of a network's voice nothing holds it |
+//! | `voices` | 1 to 256 ([`VOICES`]), optional: the most of this voice's notes that may sound at once, tails included; of a network's voice nothing holds it |
 
 use core::fmt;
 use core::ops::RangeInclusive;
@@ -38,7 +38,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 /// `[[voice]].voices`: the most a voice may declare, the player's ceiling.
-pub const VOICES: RangeInclusive<u32> = 1..=128;
+pub const VOICES: RangeInclusive<u32> = 1..=256;
 
 /// A piece's playback (the module's table): read from a file (`serde`), or built in code.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

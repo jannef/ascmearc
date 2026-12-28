@@ -186,8 +186,9 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     for (&(piece, (_, tier)), line) in goldens.iter().zip(lines) {
         let (line, hall, album) = line?;
         if last != piece.id {
-            // An empty line between two pieces: changes to neighbours merge without a conflict.
-            hashes.push('\n');
+            // An empty line and one with its name before each piece: then one that is new and its
+            // changed neighbour, on either side, merge without a conflict.
+            writeln!(hashes, "\n# {}", piece.id).expect("a string takes it");
             last = &piece.id;
         }
         if let Some((numbers, misses)) = album {

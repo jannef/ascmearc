@@ -7,8 +7,7 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB, a quarter 6 dB. Where only
 # a few of a section play (81 to 98, and the violins at 194 to 198) an entry each lowers them by as much.
 #
-# THE HORNS have no patch for the mute or the hand: muted (138 to 145, 161, and 199 to 205) they play 2 dB softer,
-# stopped (160) 4, as the Tarnhelm's.
+# THE HORNS: muted at 138 to 145, 161, and 199 to 205, the fourth stopped at 160 ("tone" below).
 #
 # THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 168, the boast's last, which goes on;
 # 83 120, "Langsamer."; 106 168, "Wieder schnell."; 138 80, "Maessig langsam."; 146 56, "Langsam und schleppend.";
@@ -398,61 +397,43 @@ gain = 0.0
 word = "mit Dämpfern"
 at = "138"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "mit Dämpfern"
-at = "142"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "mit Dämpfern"
-at = "145"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
+tone = "muted"
 
 [[score.expression]]
 word = "mit Dämpfern"
 at = "142"
 voices = ["Hr5", "Hr6"]
-gain = -2.0
-
-[[score.expression]]
-word = "mit Dämpfern"
-at = "143"
-voices = ["Hr5"]
-gain = -2.0
-
-[[score.expression]]
-word = "mit Dämpfern"
-at = "144"
-voices = ["Hr5"]
-gain = -2.0
+tone = "muted"
 
 [[score.expression]]
 word = "ohne Dämpfer"
 at = "153"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = 0.0
+tone = "open"
 
 [[score.expression]]
 word = "gestopft"
 at = "160"
 voices = ["Hr4"]
-gain = -4.0
+tone = "stopped"
 
 [[score.expression]]
 word = "gedämpft"
 at = "161"
 voices = ["Hr1", "Hr2", "Hr3"]
-gain = -2.0
+tone = "muted"
 
 [[score.expression]]
 word = "ohne Dämpfer"
 at = "174"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = 0.0
+tone = "open"
+
+[[score.expression]]
+word = "gedämpft"
+at = "199"
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+tone = "muted"
 
 [[score.expression]]
 word = "nur 8"
@@ -465,18 +446,6 @@ word = "nur 8"
 at = "197"
 voices = ["Vl1", "Vl2"]
 gain = -3.0
-
-[[score.expression]]
-word = "gedämpft"
-at = "199"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "gedämpft"
-at = "202"
-voices = ["Hr5", "Hr6"]
-gain = -2.0
 
 [[score.expression]]
 word = "alle"

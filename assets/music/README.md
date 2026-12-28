@@ -73,10 +73,10 @@ Under each line of a singer's music stand two `w:` lines: the words as printed, 
 alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
 sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
 `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
-`rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks an
-instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe
-Freia's, a cor anglais Fricka's, a horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon Alberich's and
-Fasolt's, and a contrabass trombone Fafner's.
+`rheingold_tarnhelm.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where
+there are no networks an instrument plays each singer's line, each breath one slurred note: a clarinet the
+Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone Wotan's, a bass
+trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
@@ -90,11 +90,11 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_tarnhelm` | Mime, Alberich |
 | `rheingold_mime` | Mime, Loge, Wotan |
 | `rheingold_hoard` | Mime, Wotan, Alberich |
 | `rheingold_boast` | Loge, Wotan, Alberich |
 | `rheingold_serpent` | Loge, Wotan, Alberich |
+| `rheingold_ransom` | Loge, Wotan, Alberich |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -267,8 +267,8 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 **Conventions,** besides the gold's: `V1a`, `V1b`, and `V2a` are the first desks alone, over the halves; `Vc4a`-`Vc4d`
 are the cellos in four parts, `Vc1` the six who play at the end.
 
-**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The strings' mutes
-are not played. The seam from the gold is in `seams.toml`.
+**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The seam from the
+gold is in `seams.toml`.
 
 ## `rheingold_morning.abc`
 
@@ -374,8 +374,8 @@ and into the descent to Nibelheim are in `seams.toml`: nothing is held over them
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 3's beginning: in Nibelheim Alberich takes the helmet Mime
 has forged, vanishes under its spell, beats Mime unseen, and goes off to drive the Nibelungs at their work; straight on
-from `rheingold_nibelheim.abc`, to the bar before Loge and Wotan speak. 141 bars, 46 voices, two and a half minutes. The
-orchestra alone; the two who sing are in `sung/rheingold_tarnhelm.abc`.
+from `rheingold_nibelheim.abc`, to the bar before Loge and Wotan speak. 141 bars, 46 voices
+and the two who sing, two and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 161 to 171: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 175-185).
@@ -386,7 +386,7 @@ orchestra alone; the two who sing are in `sung/rheingold_tarnhelm.abc`.
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the apples': where the print sets 3/4 against 9/8 (from 121), its quarters are dotted. The
-horns' mutes and stopped notes are words of the performance file, which plays them softer.
+horns' mutes and stopped notes are cues of the performance file (`tone`).
 
 **Performance.** `rheingold_tarnhelm.toml`: the seats and levels of the apples; it loops whole. The seam from the descent
 to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is ours, for its own turn.
@@ -496,8 +496,28 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 `rheingold_nibelheim.abc`; `Vl3` is the six first and six second violins of 97 and 98.
 
 **Performance.** `rheingold_ascent.toml`: the seats and levels of the serpent, and the way down's anvils; it loops
-whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos' and basses' last F is tied into scene 4,
-which is not here yet.
+whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos' and basses' last F is tied into scene 4.
+
+## `rheingold_ransom.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: on the open height Loge mocks the bound Alberich and
+names his price, Alberich calls the Nibelungs through the ring, and they heap up the hoard and flee; straight on from
+`rheingold_ascent.abc`, to the double bar before Alberich's "Gezahlt hab' ich". 131 bars, 52 voices, five and a half
+minutes. The orchestra alone; the three who sing are in `sung/rheingold_ransom.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 217 to 228: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 231-242).
+
+**Ours:** the tempo values, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the serpent's: `Vl2b` is the second violins' second half where the print gives them two staves,
+and `CB2` the basses' lower line where they have two.
+
+**Performance.** `rheingold_ransom.toml`: the seats and levels of the way up; it loops whole. The seam into it is in
+`seams.toml`: the low strings' F is held over it.
 
 ## `wagner_death.abc`
 
@@ -830,7 +850,7 @@ had seen neither reading. The places the prints leave in doubt are in the file's
 **Conventions,** besides the *Vorspiel*'s:
 
 - An accidental holds in its own octave only (`propagate-accidentals octave`), as the prints have it.
-- From 66 the print divides every string section into two staves, muted and not: a voice each. We have no mutes.
+- From 66 the print divides every string section into two staves, muted and not: a voice each.
 - What is plucked has voices of its own; tremolo is written out in thirty-seconds; the timpani's rolls are
   `!trill!`.
 

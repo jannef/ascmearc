@@ -123,7 +123,7 @@ pub const NOTES: usize = Limits::CEILING.notes as usize;
 /// [`PlaybackLimits::DEFAULT`] is a set that suits most pieces.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlaybackLimits {
-    /// Note voices sounding at once: the player's pool, 1 to 128.
+    /// Note voices sounding at once: the player's pool, 1 to 256.
     pub voices: u32,
     /// Voice-samples a second one stream may cost, in planning voices
     /// (`ascmearc_synth::cost`): its cost times its rate. A piece past it is timed at a lower
@@ -155,7 +155,7 @@ pub struct PlaybackLimits {
 impl PlaybackLimits {
     /// The starting numbers, with no hall.
     pub const DEFAULT: PlaybackLimits = PlaybackLimits {
-        voices: 120,
+        voices: 128,
         budget: 12_000_000,
         least_rate: 44_100,
         steal_fade: 0.008,

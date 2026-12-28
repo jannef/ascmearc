@@ -100,7 +100,7 @@
 #                          not. Only for a patch that falls short of what is written: the violins' rises too
 #                          slowly for short repeated notes, and an instrument in a singer's place. Not for the mix, which is
 #                          the score's `gain`
-#     voices               the most of its notes sounding at once, tails included (1 to 128); not of a
+#     voices               the most of its notes sounding at once, tails included (1 to 256); not of a
 #                          network's voice
 #
 # The mark tables (defaults.toml gives every field, at its top level; a piece may restate any

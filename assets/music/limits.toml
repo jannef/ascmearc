@@ -4,12 +4,12 @@
 # mistake cannot ask for gigabytes. Each is 1 or more.
 #
 # `voices` is the rule of design §9.4: the shipped pieces' highest peak with their patches (the
-# funeral march's 96, the great chords of 46 and 47; the death music's is 94), plus a
-# quarter, rounded up to a multiple of 4. `cargo xtask music --check` prints the peaks and fails
-# when this leaves less headroom than that.
+# hoard's 102, `rheingold_ransom`; the funeral march's is 96, the great chords of 46 and 47),
+# plus a quarter, rounded up to a multiple of 4. `cargo xtask music --check` prints the peaks and
+# fails when this leaves less headroom than that.
 
 [limits]
-voices = 120            # note voices sounding at once, tails and the loop's turn counted (128)
+voices = 128            # note voices sounding at once, tails and the loop's turn counted (256)
 channels = 80           # voices of one score (256), each piece of a programme alone. The offer for Freia has 65
 patch_layers = 2        # layers of a sound used as a patch (4)
 notes = 200000          # notes of one unrolled piece, graces and ornaments' steps counted (1000000)

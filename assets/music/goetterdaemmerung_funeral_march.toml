@@ -19,7 +19,7 @@
 #                      dynamic, which stands where the bow comes back
 #   15  all            "Zurueckhaltend": the tempo ramp into 16, "Feierlich"
 #   57  horns          "verdoppelt": the first [[lane]] below, to 63
-#   71  horns          "gestopft": 4 dB softer ([[expression]]); there is no stopped patch
+#   71  horns          "gestopft": "tone" below; 75 "offen"
 #   73  BTr            "gut betont": 6 dB louder ([[expression]])
 #   75  all            "Noch etwas zurueckhaltend": the second ramp
 
@@ -121,13 +121,19 @@ gate = "2/5"
 word = "gestopft"
 at = "71:2"
 voices = ["HrA", "HrC", "HrB", "HrD"]
-gain = -4.0
+tone = "stopped"
 
 [[score.expression]]
 word = "gut betont"
 at = "73"
 voices = ["BTr"]
 gain = 6.0
+
+[[score.expression]]
+word = "offen"
+at = "75"
+voices = ["HrA", "HrC", "HrB", "HrD"]
+tone = "open"
 
 # THE FADERS (docs/dev/music.md "The album"): the hushed bars are lifted, all together, so that they
 # are heard over the game; the great bars stay where they were. It still comes out of the dark: the

@@ -6,8 +6,8 @@
 #
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB.
 #
-# THE HORNS have no patch for the mute: muted (102 to 117) they play 2 dB softer, as there. The print opens the fourth
-# at 132; that the second is open when it comes again (167) is ours.
+# THE HORNS: muted from 102 ("tone" below). The print opens the fourth at 132; that the second is open when it comes
+# again (167) is ours.
 #
 # THE TEMPO: the print has words and no metronome marks. In quarters, and from 50 in dotted quarters, a minute: 112 for
 # the gods on their way; 4 84, "Mässigeres Zeitmaass."; 10 80, "Mässig.", kept into 6/8 (50); 65 88, "Allmählich
@@ -337,25 +337,19 @@ vibrato = 0.6
 word = "mit Dämpfer"
 at = "102"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "mit Dämpfer"
-at = "106"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
+tone = "muted"
 
 [[score.expression]]
 word = "ohne Dämpfer"
 at = "132"
 voices = ["Hr4"]
-gain = 0.0
+tone = "open"
 
 [[score.expression]]
 word = "ours"
 at = "167"
 voices = ["Hr2"]
-gain = 0.0
+tone = "open"
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]

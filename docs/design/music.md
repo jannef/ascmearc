@@ -1203,7 +1203,7 @@ notes that begin in a block, then `render` for that block.
 ```toml
 # assets/music/limits.toml: each number required, each under a ceiling in the code
 [limits]
-voices = 112        # note voices sounding at once (128). Provisional: see below
+voices = 112        # note voices sounding at once (256). Provisional: see below
 channels = 48       # voices of one score (256). The *Vorspiel* has 37
 patch_layers = 2    # layers of a sound used as a patch (4)
 notes = 200000      # notes of one unrolled piece (1000000)
@@ -1301,7 +1301,7 @@ table below uses, because it is the cautious one, and the worklet's is not known
 | 128 | 37% | 2.0 ms | 147%: more than a core |
 
 (By the measured figure each is a little over a quarter of that.) Memory is nothing: a voice
-is about a kilobyte, so 128 are 128 kB. **The code's ceiling is 128**: a ceiling is a guard
+is about a kilobyte, so 128 are 128 kB. **The code's ceiling is 256**: a ceiling is a guard
 against a typing mistake, and neither figure justifies refusing a mod that wants more than
 64.
 
@@ -1931,7 +1931,7 @@ if somebody changes it mid-flight".)
 
   With the starting numbers (`budget` 12 000 000, `least_rate` 44 100):
 
-  | Device | A peak of 40 | A peak of 62 (the *Vorspiel*, §9.4) | A peak of 128 (a mod at the ceiling) |
+  | Device | A peak of 40 | A peak of 62 (the *Vorspiel*, §9.4) | A peak of 128 (a mod's) |
   |---|---|---|---|
   | 44 100, 48 000 | as it is | as it is | as it is |
   | 96 000 | as it is | as it is | 48 000 × 2 |
@@ -2606,7 +2606,7 @@ block at the fullest bars at 48 kHz. The page's thread spends nothing.
 **Memory.** A piece's packed bytes and its timed score are a few megabytes each; the stream
 holds no audio. On the web the module's fixed memory gains `music_kib` for the pieces and
 the stream places: eight of them, each a pool of `voices` voices of about a kilobyte, so
-about two thirds of a megabyte at 80 voices and a megabyte at the ceiling.
+about two thirds of a megabyte at 80 voices and two at the ceiling.
 
 **The web build.** Audio's `audio.wasm` grows by the cursor, the timing, and the note
 voices: estimated at 50 to 100 kB before compression (no parser is reachable from its
