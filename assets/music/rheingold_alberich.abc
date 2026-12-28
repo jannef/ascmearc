@@ -18,9 +18,9 @@
 %   first of rheingold_gold.abc (seams.toml); alone the piece ends without it, and the bass trumpet's last hairpin
 %   closes inside 329.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are at 47, 65, 78, 82, 226, 228, 230 and
-%   322), and the loop: the turn from 329 back to 1, with two seconds of rest (rheingold_alberich.toml). Nothing
-%   is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are at
+%   47, 65, 78, 82, 226, 228, 230 and 322), and the loop: the turn from 329 back to 1, with two seconds of rest
+%   (rheingold_alberich.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: three flats, one sharp from 47, three flats
@@ -197,7 +197,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/8
-Q:3/8=60
+Q:3/8=75
 I:propagate-accidentals octave
 K:Eb
 V:Pic name="Piccolo"
@@ -256,18 +256,18 @@ z6 | z6 | z6 | z6 | % bar 36
 z6 | z6 | z6 | z6 | % bar 40
 z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | % bar 46
-[M:2/4][K:G][Q:1/4=54 "Etwas zurueckhaltend im Zeitmaass"]z4 | z4 | % bar 48
+[M:2/4][K:G][Q:"Etwas zurueckhaltend im Zeitmaass" 1/4=63]z4 | z4 | % bar 48
 z4 | z4 | z4 | z4 | % bar 52
 z4 | z4 | z4 | z4 | % bar 56
 z4 | z4 | z4 | z4 | % bar 60
 z4 | z4 | z4 | z4 | % bar 64
-[M:6/8][Q:3/8=60 "Voriges Zeitmaass"]z6 | z6 | z6 | z6 | % bar 68
+[M:6/8][Q:"Voriges Zeitmaass" 3/8=77]z6 | z6 | z6 | z6 | % bar 68
 z6 | z6 | z6 | z6 | % bar 72
 z6 | z6 | z6 | z6 | % bar 76
 z6 | % bar 77
-[Q:3/8=66 "Draengender"]z6 | z6 | z6 | % bar 80
+[Q:"Draengender" 3/8=84]z6 | z6 | z6 | % bar 80
 z6 | % bar 81
-[Q:3/8=56 "Ruhig im Zeitmaass"]z6 | z6 | z6 | % bar 84
+[Q:"Ruhig im Zeitmaass" 3/8=77]z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
 z6 | z6 | z6 | z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
@@ -305,10 +305,10 @@ z6 | [M:9/8]z9 | [M:6/8]z6 | z6 | % bar 216
 z6 | z6 | z6 | z6 | % bar 220
 z6 | z6 | z6 | z6 | % bar 224
 z6 | % bar 225
-[Q:3/8=48 "zoegernd"]z6 | z6 | % bar 227
-[Q:3/8=42 "langsam"]z6 | % bar 228
+[Q:"zoegernd" 3/8=51]z6 | z6 | % bar 227
+[Q:"langsam" 3/8=54]z6 | % bar 228
 z6 | % bar 229
-[Q:3/8=60 "Wieder schneller"]z6 | z6 | z6 | % bar 232
+[Q:"Wieder schneller" 3/8=74]z6 | z6 | z6 | % bar 232
 z6 | z6 | z6 | z6 | % bar 236
 z6 | z6 | z6 | z6 | % bar 240
 z6 | z6 | z6 | z6 | % bar 244
@@ -316,11 +316,11 @@ z6 | z6 | z6 | z6 | % bar 248
 z6 | z6 | z6 | z6 | % bar 252
 z6 | z6 | z6 | z6 | % bar 256
 z6 | z6 | z6 | z6 | % bar 260
-z6 | z6 | z6 | z6 | % bar 264
+z6 | z6 | z6 | [Q:3/8=81]z6 | % bar 264
 z6 | z6 | z6 | z6 | % bar 268
 z6 | z6 | z6 | z6 | % bar 272
 z6 | z6 | z6 | z6 | % bar 276
-z6 | z6 | z6 | z6 | % bar 280
+[Q:3/8=90]z6 | z6 | z6 | z6 | % bar 280
 z6 | z6 | z6 | z6 | % bar 284
 z6 | % bar 285
 [K:D]z6 | z6 | z6 | % bar 288
@@ -333,14 +333,14 @@ z6 | z6 | z6 | z6 | % bar 304
 z6 | z6 | % bar 306
 [K:Eb](!p!c''2b' g'2f' | e'be' f'2e' | % bar 308
 g'e'g' !crescendo(!b'g'b'!crescendo)! | !f!_d''3) {c''_d''e''}d''zz | z6 | z6 | % bar 312
-z6 | z6 | z6 | z6 | % bar 316
+z6 | z6 | z6 | [Q:3/8=84]z6 | % bar 316
 [M:9/8]z9 | z2z {e'f'^f'g'}!ff!=a'3/a'/a' !wedge!a'!wedge!c''!wedge!a' | !wedge!c''!wedge!e''!wedge!c'' !wedge!=a'!wedge!^f'!wedge!e' !wedge!c'!wedge!=a!wedge!^f | % bar 319
 z9 | % bar 320
 z2z !f!=e'3/e'/e' !wedge!g'!wedge!e'!wedge!g' | % bar 321
-[K:C][Q:3/8=56 "Allmaehlich etwas langsamer"]!wedge!_b'zz z2z z2z | z2z !diminuendo(!^c'3/c'/c' !wedge!e'!wedge!c'!wedge!e' | % bar 323
+[K:C][Q:"Allmaehlich etwas langsamer" 3/8=78]!wedge!_b'zz z2z z2z | z2z !diminuendo(!^c'3/c'/c' !wedge!e'!wedge!c'!wedge!e' | % bar 323
 !wedge!g'!diminuendo)!zz z2z z2z | % bar 324
 z9 | % bar 325
-[Q:3/8=52]z9 | z9 | z9 | % bar 328
+[Q:3/8=66]z9 | z9 | z9 | % bar 328
 z9 |] % bar 329
 [V:Fl1] % Flute 1
 z6 | z6 | z6 | z6 | % bar 4
@@ -4086,7 +4086,7 @@ w:  |  |  | ˈlast in ʊns |
 g2=A z2z | z6 | z2z z2c | c3- cd=e | % bar 44
 w: ken- nen! |  | Nun | na- _ he dich |
 w: ˈkʰɛ- nən |  | nun | ˈna- _ ə dɪç |
-^F2z z2z | z6 | [M:2/4][K:G][Q:1/4=54 "Etwas zurueckhaltend im Zeitmaass"]z4 | z4 | % bar 48
+^F2z z2z | z6 | [M:2/4][K:G][Q:"Etwas zurueckhaltend im Zeitmaass" 1/4=63]z4 | z4 | % bar 48
 w: mir! |  |  |  |
 w: ˈmir |  |  |  |
 z4 | z4 | z4 | z4 | % bar 52
@@ -4097,7 +4097,7 @@ w:  |  | ˈpʰrus- tənt ˈnat ˈmae̯- nəs | ˈfrae̯- ərs ˈpʰraxt |
 z4 | z4 | ^dB/B/ e2 | ze (3:2:3efg | % bar 64
 w:  |  | Willst du mich frei'n, | so frei- e mich |
 w:  |  | ˈvɪlst du mɪç ˈfrae̯n | zo ˈfrae̯- ə mɪç |
-[M:6/8][Q:3/8=60 "Voriges Zeitmaass"]^c2z z2z | z6 | z6 | z6 | % bar 68
+[M:6/8][Q:"Voriges Zeitmaass" 3/8=77]^c2z z2z | z6 | z6 | z6 | % bar 68
 w: hier! |  |  |  |
 w: ˈhir |  |  |  |
 z6 | z6 | z2z fed | Aze dFG | % bar 72
@@ -4106,8 +4106,8 @@ w:  |  | ˈʃtae̯k nur tsu | ˈɡrʊnt da ˈɡrae̯fst du mɪç |
 BAz z2z | z2d dAd | =f3 Fzz | z6 | % bar 76
 w: si- cher! | Nun a- ber nach | O- ben! |  |
 w: ˈzɪ- çər | nun ˈʔa- bər nax | ˈʔo- bən |  |
-z6 | [Q:3/8=66 "Draengender"]z6 | z6 | z6 | % bar 80
-z6 | [Q:3/8=56 "Ruhig im Zeitmaass"]z6 | z6 | z6 | % bar 84
+z6 | [Q:"Draengender" 3/8=84]z6 | z6 | z6 | % bar 80
+z6 | [Q:"Ruhig im Zeitmaass" 3/8=77]z6 | z6 | z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
 z6 | z6 | z6 | z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
@@ -4151,8 +4151,8 @@ w: ˈha ha ha ha ha | ˈha |  |  |
 z6 | z6 | zff fff | _gzz z2z | % bar 224
 w:  |  | Ha ha ha ha ha | ha! |
 w:  |  | ˈha ha ha ha ha | ˈha |
-z6 | [Q:3/8=48 "zoegernd"]z6 | z6 | [Q:3/8=42 "langsam"]z6 | % bar 228
-z6 | [Q:3/8=60 "Wieder schneller"]z6 | z6 | z6 | % bar 232
+z6 | [Q:"zoegernd" 3/8=51]z6 | z6 | [Q:"langsam" 3/8=54]z6 | % bar 228
+z6 | [Q:"Wieder schneller" 3/8=74]z6 | z6 | z6 | % bar 232
 z6 | z6 | z6 | z6 | % bar 236
 z2A/c/ e3 | z2A/c/ e3 | z2A/c/ e2c | fec e2z | % bar 240
 w: Wal- la- la! | Wal- la- la! | la la lei- a, | lei- a- la- lei! |
@@ -4172,13 +4172,13 @@ w: ˈfrae̯- ər der _ ʊns | ˈfɛŋt | ˈɡrae̯- fə nur ˈtsu ʊnt | ˈɡrao
 c2A EAc | e2!breath!A/c/ e3 | z2A/c/ e2c | fec e2z | % bar 260
 w: Fluth ent- fliehn wir nicht | leicht. Wal- la- la! | la- la- lei- a! | lei- a la- lei! |
 w: ˈflut ʔɛnt- ˈflin vir nɪçt | ˈlae̯çt ˈva- la- la | la- la- ˈlae̯- a | ˈlae̯- a la- ˈlae̯ |
-c2A e3/c/A | a6 | z6 | z6 | % bar 264
+c2A e3/c/A | a6 | z6 | [Q:3/8=81]z6 | % bar 264
 w: hei- a! hei- a! ha | hei! |  |  |
 w: ˈhae̯- a ˈhae̯- a ha | ˈhae̯ |  |  |
 z6 | z6 | z6 | z6 | % bar 268
 z6 | z6 | z6 | z6 | % bar 272
 z6 | z6 | z6 | z6 | % bar 276
-z6 | z6 | z6 | z6 | % bar 280
+[Q:3/8=90]z6 | z6 | z6 | z6 | % bar 280
 z6 | z6 | z6 | z6 | % bar 284
 z6 | [K:D]z6 | z6 | z6 | % bar 288
 z6 | z6 | z6 | z6 | % bar 292
@@ -4187,10 +4187,10 @@ z6 | z6 | z6 | z6 | % bar 300
 z6 | z6 | z6 | z6 | % bar 304
 z6 | z6 | [K:Eb]z6 | z6 | % bar 308
 z6 | z6 | z6 | z6 | % bar 312
-z6 | z6 | z6 | z6 | % bar 316
+z6 | z6 | z6 | [Q:3/8=84]z6 | % bar 316
 [M:9/8]z9 | z9 | z9 | z9 | % bar 320
-z9 | [K:C][Q:3/8=56 "Allmaehlich etwas langsamer"]z9 | z9 | z9 | % bar 324
-z9 | [Q:3/8=52]z9 | z9 | z9 | % bar 328
+z9 | [K:C][Q:"Allmaehlich etwas langsamer" 3/8=78]z9 | z9 | z9 | % bar 324
+z9 | [Q:3/8=66]z9 | z9 | z9 | % bar 328
 z9 |] % bar 329
 [V:Wellgunde] % Wellgunde
 z6 | z6 | z6 | z6 | % bar 4

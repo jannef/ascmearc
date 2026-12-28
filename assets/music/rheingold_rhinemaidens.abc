@@ -60,7 +60,7 @@
 %   contrabasses: printed an octave above
 %
 % TEMPO: neither print has a tempo word or a metronome mark here: the Vorspiel's runs on, and the Q value
-% is ours, as there.
+% is ours, fitted to recordings bar by bar.
 X:1
 T:Das Rheingold, scene 1 - The Rhinemaidens
 C:Richard Wagner (1813-1883)
@@ -68,7 +68,7 @@ S:B. Schott's Soehne, Mainz, study score, about 1900 (catalogued as 1890), plate
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/8
-Q:3/8=60
+Q:3/8=75
 I:propagate-accidentals pitch
 K:Eb
 V:Fl1 name="Flute 1"

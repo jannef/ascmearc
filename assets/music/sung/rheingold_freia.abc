@@ -47,7 +47,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Maessig und sehr ruhig." 1/4=72
+Q:"Maessig und sehr ruhig." 1/4=76
 I:propagate-accidentals octave
 K:C
 V:Fricka name="Fricka"
@@ -71,7 +71,7 @@ z8 | z8 | z8 | z8 | % bar 36
 z8 | z8 | z8 | z8 | % bar 40
 z8 | z8 | z8 | z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
-z4 e2- (3:2:3eee | [Q:1/4=72]e2 Az d2- (3:2:3dcB | c2 z2 c2 cc | c6 Bc | % bar 52
+z4 e2- (3:2:3eee | [Q:1/4=87]e2 Az d2- (3:2:3dcB | c2 z2 c2 cc | c6 Bc | % bar 52
 w: Lieb- _ lich- ste | Schwes- ter süs- _ ses- te | Lust! bist du mir | wie- der ge- |
 w: ˈlip- _ lɪç- stə | ˈʃvɛs- tər ˈzy- _ səs- tə | ˈlʊst bɪst du mir | ˈvi- dər ɡə- |
 e4 d2 z2 | z8 | z8 | z8 |] % bar 56

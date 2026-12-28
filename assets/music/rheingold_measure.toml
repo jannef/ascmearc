@@ -8,10 +8,8 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB. The second violins, the
 # violas and the cellos are two halves throughout.
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 60, "Langsamer."; 11, 32 and 44
-# "ritard.", over a bar and more to 46, 48 and 48, and 60 again after the first two; 46 72, ours, from the giants' drums
-# on; 144 "accel.", to 146, 96, "Lebhafter im Zeitmaass."; 158 "Immer belebter.", little by little to 126 at 171; 177
-# 144, "Immer lebhafteres Zeitmaass.".
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: one lane, as in the pieces before.
 
@@ -30,19 +28,19 @@ step = "1/4"
 [[score.tempo.ramp]]    # "ritard."
 from = "32"
 to = "32:4"
-bpm = 48
+bpm = 56
 step = "1/4"
 
 [[score.tempo.ramp]]    # "ritard."
 from = "44"
 to = "44:4"
-bpm = 48
+bpm = 46
 step = "1/4"
 
 [[score.tempo.ramp]]    # "accel."
 from = "144"
 to = "145:4"
-bpm = 94
+bpm = 108
 step = "1/4"
 
 [[score.tempo.ramp]]    # "Immer belebter."

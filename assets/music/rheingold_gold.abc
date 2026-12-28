@@ -19,9 +19,9 @@
 %   Oboe 1, English horn, clarinet 1 and bass trumpet begin with the last eighth of a note held over from Alberich's
 %   scene (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are at 1, 104, 105, 111, 158, 159, 189 and
-%   190), and the loop: the turn from 200 back to 1, with two seconds of rest (rheingold_gold.toml). Nothing is cut or
-%   added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are at
+%   1, 104, 105, 111, 158, 159, 189 and 190), and the loop: the turn from 200 back to 1, with two seconds of rest
+%   (rheingold_gold.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: none, four sharps from 130, none from 142, three
@@ -224,7 +224,7 @@ z9 | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
 z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16
-z9 | z9 | z9 | z9 | % bar 20
+z9 | z9 | [Q:3/8=77]z9 | z9 | % bar 20
 z9 | z9 | z9 | z9 | % bar 24
 z9 | z9 | z9 | z9 | % bar 28
 z9 | z9 | z9 | z9 | % bar 32
@@ -246,10 +246,10 @@ z9 | z9 | z9 | z9 | % bar 92
 z9 | z9 | z9 | z9 | % bar 96
 z9 | z9 | z9 | z9 | % bar 100
 z9 | z9 | z9 | % bar 103
-[M:4/4][Q:1/4=52 "Zurueckhaltend"]z8 | % bar 104
-[Q:1/4=46 "Etwas langsam"]z8 | z8 | z8 | z8 | % bar 108
+[M:4/4][Q:"Zurueckhaltend" 1/4=55]z8 | % bar 104
+[Q:"Etwas langsam" 1/4=57]z8 | z8 | z8 | z8 | % bar 108
 z8 | z8 | % bar 110
-[M:9/8][Q:3/8=60 "Voriges Zeitmaass"]z9 | z9 | % bar 112
+[M:9/8][Q:"Voriges Zeitmaass" 3/8=81]z9 | z9 | % bar 112
 z9 | z9 | z9 | z9 | % bar 116
 z9 | z9 | z9 | z9 | % bar 120
 z9 | z9 | z9 | z9 | % bar 124
@@ -266,19 +266,19 @@ z9 | % bar 141
 (g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4 g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4 g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4) | % bar 148
 (g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4 g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4 g'/4a'/4g'/4a'/4g'/4a'/4g'/4a'/4^f'/4g'/4a'/4b'/4) | % bar 149
 (!p!c''3/)z3/ z3 z3 | z9 | z9 | % bar 152
-z9 | z9 | z9 | z9 | % bar 156
+[Q:3/8=72]z9 | z9 | z9 | z9 | % bar 156
 z9 | % bar 157
-[M:4/4][Q:1/4=50 "Etwas langsam"]z8 | % bar 158
-[M:6/8][K:Eb][Q:3/8=60 "Voriges Zeitmaass"]z6 | z6 | % bar 160
+[M:4/4][Q:"Etwas langsam" 1/4=50]z8 | % bar 158
+[M:6/8][K:Eb][Q:"Voriges Zeitmaass" 3/8=81]z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
 z6 | z6 | z6 | z6 | % bar 168
 z6 | z6 | z6 | z6 | % bar 172
 z6 | z6 | z6 | !f!!wedge!_g'3/!wedge!g'/!wedge!g' !wedge!g'!wedge!=a'!wedge!c'' | % bar 176
 [M:9/8]!ff!!wedge!e''zz z2z z2z | z9 | z9 | z9 | % bar 180
-z9 | z9 | z9 | z9 | % bar 184
+z9 | z9 | z9 | [Q:3/8=69]z9 | % bar 184
 z9 | !ff!!wedge!=e''3/z3/ z3 z3 | z9 | z9 | % bar 188
-[M:4/4][Q:1/4=46 "Langsam"]z8 | % bar 189
-[M:9/8][Q:3/8=96 "Sehr schnell"]z9 | z9 | z9 | % bar 192
+[M:4/4][Q:"Langsam" 1/4=46]z8 | % bar 189
+[M:9/8][Q:"Sehr schnell" 3/8=92]z9 | z9 | z9 | % bar 192
 z9 | z9 | z9 | z9 | % bar 196
 z9 | z9 | z9 | z9 |] % bar 200
 [V:Fl1] % Flute 1
@@ -4161,7 +4161,7 @@ z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z2z zGB e2d | % bar 16
 w:  |  |  | Durch die Flu- then |
 w:  |  |  | dʊrç di ˈflu- tən |
-B2z G2B d3/B/d | g9 | z9 | z9 | % bar 20
+B2z G2B d3/B/d | g9 | [Q:3/8=77]z9 | z9 | % bar 20
 w: hin fliesst sein strah- len- der | Stern! |  |  |
 w: ˈhɪn ˈflist zae̯n ˈʃtra- lən- dər | ˈʃtɛrn |  |  |
 z9 | z9 | !f!g3/e/f g3 e2z | g3/e/f g3 e2z | % bar 24
@@ -4214,13 +4214,13 @@ w: ˈvʏs- _ tə ʔer ˈʔal zae̯- nə | ˈvʊn- dər |  |  |
 z9 | z9 | z9 | z9 | % bar 92
 z9 | z9 | z9 | z9 | % bar 96
 z9 | z9 | z9 | z9 | % bar 100
-z9 | z9 | z9 | [M:4/4][Q:1/4=52 "Zurueckhaltend"]z4 G2 GG | % bar 104
+z9 | z9 | z9 | [M:4/4][Q:"Zurueckhaltend" 1/4=55]z4 G2 GG | % bar 104
 w:  |  |  | Nur wer der |
 w:  |  |  | nur ver der |
-[Q:1/4=46 "Etwas langsam"]_e3d c2 zG | _A4 G2 GG | _e3d c2 z_A | _B2 zG c3c | % bar 108
+[Q:"Etwas langsam" 1/4=57]_e3d c2 zG | _A4 G2 GG | _e3d c2 z_A | _B2 zG c3c | % bar 108
 w: Min- ne Macht ent- | sagt, nur wer der | Lie- be Lust ver- | jagt, nur der er- |
 w: ˈmɪ- nə ˈmaxt ʔɛnt- | ˈzakt nur ver der | ˈli- bə ˈlʊst fɛr- | ˈjakt nur der ʔɛr- |
-c2 c3/c/ _e2 cz/c/ | e3(c/A/) ^F2- (3:2:3FGA | [M:9/8][Q:3/8=60 "Voriges Zeitmaass"]B3 z2z z2z | z9 | % bar 112
+c2 c3/c/ _e2 cz/c/ | e3(c/A/) ^F2- (3:2:3FGA | [M:9/8][Q:"Voriges Zeitmaass" 3/8=81]B3 z2z z2z | z9 | % bar 112
 w: zielt sich den Zau- ber, zum | Reif zu _ zwin- _ gen das | Gold. |  |
 w: ˈtsilt zɪç den ˈtsao̯- bər tsʊm | ˈrae̯f tsu _ ˈtsvɪŋ- _ ən das | ˈɡɔlt |  |
 z9 | z9 | z9 | z9 | % bar 116
@@ -4245,8 +4245,8 @@ w: hei- a ja- hei- a! | Wal- la la- la- la- la- lei- a- ja | hei! _ |  |
 w: ˈhae̯- a ja- ˈhae̯- a | ˈva- la la- la- la- la- ˈlae̯- a- ja | ˈhae̯ _ |  |
 z9 | z9 | z9 | z9 | % bar 148
 z9 | z9 | z9 | z9 | % bar 152
-z9 | z9 | z9 | z9 | % bar 156
-z9 | [M:4/4][Q:1/4=50 "Etwas langsam"]z8 | [M:6/8][K:Eb][Q:3/8=60 "Voriges Zeitmaass"]z6 | z6 | % bar 160
+[Q:3/8=72]z9 | z9 | z9 | z9 | % bar 156
+z9 | [M:4/4][Q:"Etwas langsam" 1/4=50]z8 | [M:6/8][K:Eb][Q:"Voriges Zeitmaass" 3/8=81]z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
 z6 | z6 | (!f!=a2c) (a2c) | =a3/c/d e2z | % bar 168
 w:  |  | Hei- a! hei- a! | hei- a- ja- hei! |
@@ -4258,9 +4258,9 @@ g2e Be3/g/ | a2z z2z | _g3/g/g geg | c'3- c'zz | % bar 176
 w: Min- ne macht ihn ver- | rückt! | ha ha ha ha ha ha | ha! _ |
 w: ˈmɪ- nə ˈmaxt ʔin fɛr- | ˈrʏkt | ha ha ha ha ha ha | ha _ |
 [M:9/8]z9 | z9 | z9 | z9 | % bar 180
-z9 | z9 | z9 | z9 | % bar 184
+z9 | z9 | z9 | [Q:3/8=69]z9 | % bar 184
 z9 | z9 | z9 | z9 | % bar 188
-[M:4/4][Q:1/4=46 "Langsam"]z8 | [M:9/8][Q:3/8=96 "Sehr schnell"]z9 | z9 | z9 | % bar 192
+[M:4/4][Q:"Langsam" 1/4=46]z8 | [M:9/8][Q:"Sehr schnell" 3/8=92]z9 | z9 | z9 | % bar 192
 z9 | z9 | z9 | z2z f3- f2d | % bar 196
 w:  |  |  | Hül- _ fe! |
 w:  |  |  | ˈhʏl- _ fə |

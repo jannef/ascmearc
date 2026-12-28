@@ -16,8 +16,9 @@
 % BOUNDS: straight on from rheingold_freia.abc, from the double bar before "Langsamer." on page 249, to the double bar
 %   in the first system of page 263, before "Langsam.", where Erda comes.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q: and in rheingold_measure.toml).
-%   The loop: the turn from 192 back to 1, with two seconds of rest (rheingold_measure.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q: and in rheingold_measure.toml). The loop: the turn from 192 back to 1, with two seconds of rest
+%   (rheingold_measure.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: three flats. As printed:
@@ -92,7 +93,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Langsamer." 1/4=60
+Q:"Langsamer." 1/4=78
 I:propagate-accidentals octave
 K:Eb
 V:Fl1 name="Flute 1"
@@ -148,16 +149,16 @@ V:CBp name="Contrabasses, plucked"
 z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12
-[Q:1/4=60]z8 | z8 | z8 | z8 | % bar 16
+[Q:1/4=92]z8 | z8 | z8 | z8 | % bar 16
 z8 | z8 | z8 | z8 | % bar 20
 z8 | z8 | z8 | z8 | % bar 24
 z8 | z8 | z8 | z8 | % bar 28
 z8 | z8 | z8 | z8 | % bar 32
-[Q:1/4=60]z8 | z8 | z8 | z8 | % bar 36
-z8 | z8 | z8 | z8 | % bar 40
+[Q:1/4=81]z8 | z8 | z8 | z8 | % bar 36
+z8 | [Q:1/4=90]z8 | z8 | z8 | % bar 40
 z8 | (!p!B2 c!crescendo(!^c dg =ab | e'4 d'3g!crescendo)! | !diminuendo(!b4 =a3b!diminuendo)! | % bar 44
-!p!!fermata!c'8) | % bar 45
-[Q:1/4=72]z8 | z8 | z8 | % bar 48
+[Q:1/4=110]!p!!fermata!c'8) | % bar 45
+[Q:1/4=96]z8 | z8 | z8 | % bar 48
 z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
@@ -173,17 +174,17 @@ z8 | z8 | z8 | z8 | % bar 96
 z8 | z8 | z8 | z8 | % bar 100
 z8 | z8 | z8 | z8 | % bar 104
 z8 | z8 | z8 | z8 | % bar 108
-z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | [Q:1/4=90]z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 z8 | z8 | z8 | z8 | % bar 120
-z8 | z8 | z8 | z8 | % bar 124
-z8 | z8 | z8 | z8 | % bar 128
+[Q:1/4=77]z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | [Q:1/4=90]z8 | % bar 128
 z8 | z8 | z8 | z8 | % bar 132
 z8 | z8 | z8 | z8 | % bar 136
 z8 | z8 | z8 | z8 | % bar 140
 z8 | (!f!^c'4- !ff!c'4 | !ff!=e'8) | z8 | % bar 144
 z8 | % bar 145
-[Q:"Lebhafter im Zeitmaass." 1/4=96]z8 | z8 | z8 | % bar 148
+[Q:"Lebhafter im Zeitmaass." 1/4=105]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
 z8 | z8 | z8 | z8 | % bar 156
 z8 | z8 | z8 | z8 | % bar 160
@@ -191,7 +192,7 @@ z8 | z8 | z8 | z8 | % bar 164
 z8 | z8 | z8 | z8 | % bar 168
 z8 | z8 | z8 | z8 | % bar 172
 z8 | z8 | z8 | z4 (!ff!_g2 b2 | % bar 176
-[Q:"Immer lebhafteres Zeitmaass." 1/4=144]!ff!!wedge!_d')z z2 z4 | z8 | z8 | z8 | % bar 180
+[Q:"Immer lebhafteres Zeitmaass." 1/4=143]!ff!!wedge!_d')z z2 z4 | z8 | z8 | z8 | % bar 180
 z8 | z8 | z8 | z4 (!f!=b2 c'2) | % bar 184
 !ff!!wedge!c'2 z2 z4 | z8 | z8 | z8 | % bar 188
 !ff!a'8- | a'8- | a'8- | a'8 |] % bar 192

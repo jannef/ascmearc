@@ -61,7 +61,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Langsamer." 1/4=60
+Q:"Langsamer." 1/4=78
 I:propagate-accidentals octave
 K:Eb
 V:Freia name="Freia"
@@ -77,15 +77,15 @@ V:Fafner name="Fafner"
 z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12
-[Q:1/4=60]z8 | z8 | z8 | z8 | % bar 16
+[Q:1/4=92]z8 | z8 | z8 | z8 | % bar 16
 z8 | z8 | z8 | z8 | % bar 20
 z8 | z8 | z8 | z8 | % bar 24
 z8 | z8 | z8 | z8 | % bar 28
 z8 | z8 | z8 | z8 | % bar 32
-[Q:1/4=60]z8 | z8 | z8 | z8 | % bar 36
-z8 | z8 | z8 | z8 | % bar 40
+[Q:1/4=81]z8 | z8 | z8 | z8 | % bar 36
+z8 | [Q:1/4=90]z8 | z8 | z8 | % bar 40
 z8 | z8 | z8 | z8 | % bar 44
-z8 | [Q:1/4=72]z8 | z8 | z8 | % bar 48
+[Q:1/4=110]z8 | [Q:1/4=96]z8 | z8 | z8 | % bar 48
 z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
@@ -101,16 +101,16 @@ z8 | z8 | z8 | z8 | % bar 96
 z8 | z8 | z8 | z8 | % bar 100
 z8 | z8 | z8 | z8 | % bar 104
 z8 | z8 | z8 | z8 | % bar 108
-z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | [Q:1/4=90]z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 z8 | z8 | z8 | z8 | % bar 120
-z8 | z8 | z8 | z8 | % bar 124
-z8 | z8 | z8 | z8 | % bar 128
+[Q:1/4=77]z8 | z8 | z8 | z8 | % bar 124
+z8 | z8 | z8 | [Q:1/4=90]z8 | % bar 128
 z8 | z8 | z8 | z8 | % bar 132
 z8 | z8 | z8 | z8 | % bar 136
 z8 | z8 | z8 | z8 | % bar 140
 z8 | z8 | z8 | z8 | % bar 144
-z8 | [Q:"Lebhafter im Zeitmaass." 1/4=96]z8 | z8 | z8 | % bar 148
+z8 | [Q:"Lebhafter im Zeitmaass." 1/4=105]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
 z8 | z8 | z8 | z8 | % bar 156
 z8 | z8 | z8 | z8 | % bar 160
@@ -118,7 +118,7 @@ z8 | z8 | z8 | z8 | % bar 164
 z8 | z8 | z8 | z8 | % bar 168
 z8 | z8 | z8 | z8 | % bar 172
 z8 | z8 | z8 | z8 | % bar 176
-[Q:"Immer lebhafteres Zeitmaass." 1/4=144]z8 | z8 | z2 _f3_d z2 | z2 g3=e z2 | % bar 180
+[Q:"Immer lebhafteres Zeitmaass." 1/4=143]z8 | z8 | z2 _f3_d z2 | z2 g3=e z2 | % bar 180
 w:  |  | Hül- fe! | Hül- fe! |
 w:  |  | ˈhʏl- fə | ˈhʏl- fə |
 z8 | z8 | z8 | z8 | % bar 184

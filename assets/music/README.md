@@ -210,7 +210,7 @@ others, and some slurs were put right. The places the prints leave in doubt are 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: Alberich comes to the Rhinemaidens, is led on and
 mocked by each in turn, hunts them over the rocks, and shakes his fist; straight on from
 `rheingold_rhinemaidens.abc`, to the last bar before the light comes down through the water. 329 bars, 38 voices
-and the four who sing, eleven minutes and a half.
+and the four who sing, not quite nine minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 20 to 46: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 34-60).
@@ -231,8 +231,8 @@ lower), and tempo; it loops whole. The seam from theirs is in `seams.toml`.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 1: the gold wakes in the first sun, the Rhinemaidens
 praise it and give its secret away, and Alberich forswears love and tears it from the rock; straight on from
-`rheingold_alberich.abc`, to the bar where the flood falls into the deep. 200 bars, 59 voices, ten minutes. The
-last four voices sing.
+`rheingold_alberich.abc`, to the bar where the flood falls into the deep. 200 bars, 59 voices, not quite eight
+minutes. The last four voices sing.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 46 to 77: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 60-91).
@@ -503,7 +503,7 @@ whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos'
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: on the open height Loge mocks the bound Alberich and
 names his price, Alberich calls the Nibelungs through the ring, and they heap up the hoard and flee; straight on from
 `rheingold_ascent.abc`, to the double bar before Alberich's "Gezahlt hab' ich". 131 bars, 52 voices and the three who
-sing, five and a half minutes.
+sing, a little over five minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 217 to 228: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 231-242).
@@ -523,8 +523,7 @@ and `CB2` the basses' lower line where they have two.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Alberich has paid with the hoard, and Wotan asks for
 the ring as well, tears it from his finger, puts it on, and has him set free; straight on from `rheingold_ransom.abc`, to
-the double bar before Alberich's "Bin ich nun frei?". 129 bars, 48 voices and the three who sing, six
-minutes.
+the double bar before Alberich's "Bin ich nun frei?". 129 bars, 48 voices and the three who sing, not quite six minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 228 to 237: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 242-251).
@@ -544,12 +543,13 @@ in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Alberich is free and lays his curse on the ring; he is
 gone, and the mist clears around Wotan; straight on from `rheingold_ring.abc`, to the double bar before "Mässig und sehr
-ruhig." 91 bars, 49 voices, five minutes. The orchestra alone; the three who sing are in `sung/rheingold_curse.abc`.
+ruhig." 91 bars, 49 voices, a little over four minutes. The orchestra alone; the three who sing are in
+`sung/rheingold_curse.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 237 to 244: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 251-258).
 
-**Ours:** the tempo values, the quicker bars where Alberich is alone (48 to 50), and the loop's turn with its rest.
+**Ours:** the tempo values, and the loop's turn with its rest.
 
 **Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
@@ -570,7 +570,7 @@ and the giants bring Freia back; straight on from `rheingold_curse.abc`, to the 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 244 to 249: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 258-263).
 
-**Ours:** the tempo values, the return to the first tempo at 50, and the loop's turn with its rest.
+**Ours:** the tempo values, the tempo from 50, and the loop's turn with its rest.
 
 **Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
@@ -584,8 +584,8 @@ in `seams.toml`: the fourth horn's last note is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: the giants measure the hoard against Freia, the
 Tarnhelm goes on the heap, and Wotan will not give the ring; straight on from `rheingold_freia.abc`, to the double bar
-before "Langsam.", where Erda comes. 192 bars, 48 voices, ten minutes. The orchestra alone; the eight who sing are in
-`sung/rheingold_measure.abc`.
+before "Langsam.", where Erda comes. 192 bars, 48 voices, eight minutes. The orchestra alone; the eight who sing are
+in `sung/rheingold_measure.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 249 to 263: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 263-277).

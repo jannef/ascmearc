@@ -15,8 +15,9 @@
 % BOUNDS: straight on from rheingold_ascent.abc, from the double bar in the first system of page 217, "Vierte Scene", to
 %   the double bar in the first system of page 228, before "Maessig." and Alberich's "Gezahlt hab' ich".
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), and the loop: the turn from 131
-%   back to 1, with two seconds of rest (rheingold_ransom.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), and the loop: the turn from 131 back to 1, with two seconds of rest (rheingold_ransom.toml). Nothing is cut
+%   or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: none, and five flats from 61. As printed:
@@ -174,15 +175,15 @@ z8 | z8 | z8 | z8 | % bar 24
 z8 | z8 | z8 | z8 | % bar 28
 z8 | z8 | z8 | z8 | % bar 32
 z8 | z8 | z8 | z8 | % bar 36
-z8 | z8 | z8 | z8 | % bar 40
+z8 | [Q:1/4=104]z8 | z8 | z8 | % bar 40
 z8 | (!p!d'/b'/a'/^c'/ d'/b'/a'/c'/ d')z z2 | z8 | z8 | % bar 44
-z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | [Q:1/4=81]z8 | % bar 48
 z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
-[M:3/4][K:Db][Q:"Etwas gedehnt." 1/4=76]z6 | z6 | z6 | z6 | % bar 64
+[M:3/4][K:Db][Q:"Etwas gedehnt." 1/4=58]z6 | z6 | z6 | z6 | % bar 64
 z6 | z6 | z6 | z6 | % bar 68
-z6 | z6 | z6 | z6 | % bar 72
+z6 | [Q:1/4=90]z6 | z6 | z6 | % bar 72
 z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
@@ -2138,19 +2139,19 @@ w:  |  |  | zɔl ˈra- xə dir |
 C_B, zG, (3:2:3B,B,z (3:2:3B,3/A,/G, | D2 z2 z2 (3:2:3z_EE | _E3E E2 _D2 | C3C _E2- (3:2:3EB,C | % bar 36
 w: from- men, vor Al- lem ra- the dich | frei: dem ge- | bund'- nen Man- ne | büsst kein Frei- _ er den |
 w: ˈfrɔ- mən for ˈʔa- ləm ˈra- tə dɪç | ˈfrae̯ dem ɡə- | ˈbʊnd- nən ˈma- nə | ˈbyst kʰae̯n ˈfrae̯- _ ər den |
-D2 G,z z4 | zG, (3:2:3DED D^F, z2 | z2 (3:2:3DED D^F, z2 | G,2 G,G, G2 B,3/B,/ | % bar 40
+D2 G,z z4 | [Q:1/4=104]zG, (3:2:3DED D^F, z2 | z2 (3:2:3DED D^F, z2 | G,2 G,G, G2 B,3/B,/ | % bar 40
 w: Fre- vel. | Drum, sinn'st du auf Ra- che, | rasch oh- ne Säu- men | sorg' um die Lö- sung zu- |
 w: ˈfre- fəl | drʊm ˈzɪnst du ʔao̯f ˈra- xə | ˈraʃ ˈʔo- nə ˈzɔø̯- mən | ˈzɔrk ʔʊm di ˈlø- zʊŋ tsu- |
 D2 z2 z4 | z8 | z8 | z8 | % bar 44
 w: nächst! |  |  |  |
 w: ˈnɛçst |  |  |  |
-z8 | z8 | z8 | z8 | % bar 48
+z8 | z8 | z8 | [Q:1/4=81]z8 | % bar 48
 z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
-[M:3/4][K:Db][Q:"Etwas gedehnt." 1/4=76]z6 | z6 | z6 | z6 | % bar 64
+[M:3/4][K:Db][Q:"Etwas gedehnt." 1/4=58]z6 | z6 | z6 | z6 | % bar 64
 z6 | z6 | z6 | z6 | % bar 68
-z6 | z6 | z6 | z6 | % bar 72
+z6 | [Q:1/4=90]z6 | z6 | z6 | % bar 72
 z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
 z6 | z6 | z6 | z6 | % bar 84
