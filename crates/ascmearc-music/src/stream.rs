@@ -326,9 +326,8 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         &self.cursor
     }
 
-    /// The samples still to come before its first beat.
-    #[cfg(test)]
-    pub(crate) fn opening(&self) -> u64 {
+    /// The samples, at its timed score's rate, still to come before its first beat: a voice comes before its note.
+    pub fn opening(&self) -> u64 {
         self.opening
     }
 

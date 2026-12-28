@@ -10,9 +10,10 @@ use crate::write_file as write;
 use std::fs;
 use std::sync::Arc;
 
+use ascmearc_assets::NETWORKS;
 use ascmearc_audio::{Command, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, MixParams, RenderAhead, Stream};
-use ascmearc_music::{Quality, TimedScore};
+use ascmearc_music::{MusicStream, Quality, TimedScore};
 use ascmearc_sfx::files::Sounds;
 use ascmearc_synth::loudness::integrated;
 
@@ -49,9 +50,9 @@ pub(crate) fn surround(
         }
         any = true;
         let stem = &piece.id;
-        let shared = timed.clone();
-        let five = mixed(&shared, (&sounds, &params, quality), 6, frames)?;
-        let stereo = mixed(&shared, (&sounds, &params, quality), 2, frames)?;
+        let stream = || crate::sfx::stream(timed.clone(), &sounds, NETWORKS, quality);
+        let five = mixed(stream()?, &params, 6, frames)?;
+        let stereo = mixed(stream()?, &params, 2, frames)?;
         let plane = |out: &[f32], channels: usize, slot: usize| -> Vec<f32> {
             out.iter().skip(slot).step_by(channels).copied().collect()
         };
@@ -137,17 +138,31 @@ pub(crate) fn params(sounds: &Sounds) -> MixParams {
     }
 }
 
-/// `frames` of a stream of `timed`, a piece timed at `quality`, on the music's bus of a mixer on a device of `channels`
+/// `frames` of `stream` on the music's bus of a mixer on a device of `channels`
 /// channels in the count's own layout, every level at 1: the device's frames, interleaved.
 pub(crate) fn mixed(
-    timed: &TimedScore<Arc<[u8]>>,
-    (sounds, params, quality): (&Sounds, &MixParams, Quality),
+    stream: MusicStream<Arc<[u8]>>,
+    params: &MixParams,
     channels: usize,
     frames: usize,
 ) -> Result<Vec<f32>, String> {
-    let stream = crate::sfx::stream(timed.clone(), sounds, quality)?;
-    let mut mixer: Mixer<Arc<[f32]>> =
-        Mixer::new(timed.rate() * timed.rate_divisor(), channels).ok_or("no mixer at that rate")?;
+    let rate = stream.timed().rate() * stream.timed().rate_divisor();
+    mixed_in(
+        Box::new(Desk(stream)),
+        (rate, params),
+        channels,
+        (512, frames),
+    )
+}
+
+/// [`mixed`] of any stream made for a device at `rate`, asked for in blocks of `block` frames.
+pub(crate) fn mixed_in(
+    stream: Box<dyn Stream>,
+    (rate, params): (u32, &MixParams),
+    channels: usize,
+    (block, frames): (usize, usize),
+) -> Result<Vec<f32>, String> {
+    let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(rate, channels).ok_or("no mixer at that rate")?;
     mixer.command(Command::Levels {
         master: 1.0,
         buses: [1.0; BUSES],
@@ -156,7 +171,7 @@ pub(crate) fn mixed(
     let start = Supply::Start {
         slot: 0,
         serial: 1,
-        stream: Box::new(Desk(stream)) as Box<dyn Stream>,
+        stream,
         bus: BUS_MUSIC,
         gain: 1.0,
         fade: 0.0,
@@ -165,7 +180,7 @@ pub(crate) fn mixed(
         .supply(start)
         .map_err(|_| "the mixer refused the stream")?;
     let mut out = vec![0.0; frames * channels];
-    for block in out.chunks_mut(512 * channels) {
+    for block in out.chunks_mut(block * channels) {
         mixer.process(block);
     }
     Ok(out)
