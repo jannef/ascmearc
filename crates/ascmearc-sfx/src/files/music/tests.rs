@@ -539,8 +539,8 @@ fn every_limit_is_held_to_its_range() {
         ("voices = 128", "voices = 0", "`voices` is 0"),
         (
             "voices = 128",
-            "voices = 129",
-            "`voices` is 129: its ceiling is 128",
+            "voices = 257",
+            "`voices` is 257: its ceiling is 256",
         ),
         ("channels = 80", "channels = 257", "its ceiling is 256"),
         ("patch_layers = 2", "patch_layers = 5", "its ceiling is 4"),

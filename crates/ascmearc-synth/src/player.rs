@@ -64,7 +64,7 @@ pub const GRID: u64 = 32;
 
 /// The most notes a piece may sound at once, each before its section's players: [`VOICES`] is this
 /// times [`section::MOST`].
-pub const NOTES: usize = 128;
+pub const NOTES: usize = 256;
 
 /// The most note voices a player may have: every note at once played by a full section.
 pub const VOICES: usize = NOTES * section::MOST as usize;

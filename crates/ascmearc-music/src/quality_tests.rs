@@ -147,11 +147,11 @@ fn the_lowest_tier_is_the_piece_as_written() {
 }
 
 /// A budget of `u64::MAX` turns the rate divisor off: the costliest piece the reader lets
-/// through (the pool's 128 voices, each a section of `section::MOST` players at the most a
+/// through (the pool's 256 voices, each a section of `section::MOST` players at the most a
 /// player may cost) fits it at the highest rate a device may have.
 #[test]
 fn the_largest_budget_never_divides_the_rate() {
-    let most = 128 * u64::from(ascmearc_synth::section::MOST) * u64::from(u32::MAX);
+    let most = 256 * u64::from(ascmearc_synth::section::MOST) * u64::from(u32::MAX);
     let top = 768_000;
     assert_eq!(
         crate::timed::choose(top, most, u64::MAX, 8_000),

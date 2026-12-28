@@ -101,20 +101,20 @@ fn a_channel_past_its_own_voices_is_refused_at_its_note() {
 #[test]
 fn a_voices_own_limit_has_a_range() {
     // B's `voices`, on line 11 of its file.
-    for n in [0, 129] {
+    for n in [0, 257] {
         let perf = format!("{TWO_PERF}voices = {n}\n");
         match checked(TWO, &perf, &[1, 1], 52) {
             Err(p) if p.origin() == Origin::Performance => {
                 assert_eq!((p.line(), p.column()), (11, 10), "{}", p.message());
                 assert_eq!(
                     p.message(),
-                    format!("[[play.voice]].voices is {n}, outside 1 to 128")
+                    format!("[[play.voice]].voices is {n}, outside 1 to 256")
                 );
             }
             other => panic!("{other:?}"),
         }
     }
-    assert!(checked(TWO, &format!("{TWO_PERF}voices = 128\n"), &[1, 1], 52).is_ok());
+    assert!(checked(TWO, &format!("{TWO_PERF}voices = 256\n"), &[1, 1], 52).is_ok());
 }
 
 #[test]
