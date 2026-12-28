@@ -132,6 +132,14 @@ enter = "1"
 # Nothing is tied: Loge's last word is over, and the strings shake on the E they stand on.
 
 [[seam]]
+from = "rheingold_ascent"
+leave = "end"
+into = "rheingold_ransom"
+enter = "1"
+# The print's tie: the low strings' last F goes on into scene 4. The horns, violins and violas strike anew.
+tied = ["Vc1", "Vc2", "CB1"]
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"

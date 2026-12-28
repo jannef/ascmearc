@@ -95,6 +95,7 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | `rheingold_hoard` | Mime, Wotan, Alberich |
 | `rheingold_boast` | Loge, Wotan, Alberich |
 | `rheingold_serpent` | Loge, Wotan, Alberich |
+| `rheingold_ransom` | Loge, Wotan, Alberich |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -496,8 +497,28 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 `rheingold_nibelheim.abc`; `Vl3` is the six first and six second violins of 97 and 98.
 
 **Performance.** `rheingold_ascent.toml`: the seats and levels of the serpent, and the way down's anvils; it loops
-whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos' and basses' last F is tied into scene 4,
-which is not here yet.
+whole. The seam into it is in `seams.toml`: nothing is held over it. The cellos' and basses' last F is tied into scene 4.
+
+## `rheingold_ransom.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: on the open height Loge mocks the bound Alberich and
+names his price, Alberich calls the Nibelungs through the ring, and they heap up the hoard and flee; straight on from
+`rheingold_ascent.abc`, to the double bar before Alberich's "Gezahlt hab' ich". 131 bars, 52 voices, five and a half
+minutes. The orchestra alone; the three who sing are in `sung/rheingold_ransom.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 217 to 228: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 231-242).
+
+**Ours:** the tempo values, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the serpent's: `Vl2b` is the second violins' second half where the print gives them two staves,
+and `CB2` the basses' lower line where they have two.
+
+**Performance.** `rheingold_ransom.toml`: the seats and levels of the way up; it loops whole. The seam into it is in
+`seams.toml`: the low strings' F is held over it.
 
 ## `wagner_death.abc`
 

@@ -45,7 +45,9 @@ const BOAST_FILE: &str = include_str!("../../../../../assets/music/rheingold_boa
 const SERPENT: &str = include_str!("../../../../../assets/music/rheingold_serpent.abc");
 const SERPENT_FILE: &str = include_str!("../../../../../assets/music/rheingold_serpent.toml");
 const ASCENT: &str = include_str!("../../../../../assets/music/rheingold_ascent.abc");
+const RANSOM: &str = include_str!("../../../../../assets/music/rheingold_ransom.abc");
 const ASCENT_FILE: &str = include_str!("../../../../../assets/music/rheingold_ascent.toml");
+const RANSOM_FILE: &str = include_str!("../../../../../assets/music/rheingold_ransom.toml");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
@@ -1382,4 +1384,29 @@ fn the_cost_with_every_weight_one_is_the_peak_of_every_piece() {
             assert_eq!(cost(&s, &tails, &ones), Ok(u64::from(peak)));
         }
     }
+}
+
+#[test]
+fn alberich_pays_with_his_hoard() {
+    let s = game_piece(RANSOM, RANSOM_FILE);
+    // 60 bars of 4/4 and 71 of 3/4.
+    let bar = |n: i64| Time::new(4 * (n - 1) - (n - 61).max(0), 4).expect("a time");
+    assert_eq!(s.length, bar(132));
+    let line = |id: &str, bars: std::ops::Range<i64>| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|note| {
+            usize::from(note.channel) == channel
+                && bar(bars.start) <= note.onset
+                && note.onset < bar(bars.end)
+        });
+        notes.map(|note| note.pitch.ratio().num()).collect()
+    };
+    // The hammers' rhythm of the Nibelungs, in the cellos and then the drum.
+    assert_eq!(line("Vc1", 71..72), [41, 41, 41, 41, 37, 39, 41, 41, 41]);
+    assert_eq!(line("Pk", 98..99), [46; 9]);
+    // They climb up with the hoard: the tubas step by step.
+    assert_eq!(line("TTb1", 86..88), [46, 48, 49]);
+    assert_eq!(line("BTb1", 86..88), [34, 36, 37]);
+    // The ring held out: all the woodwinds fall by half tones.
+    assert_eq!(line("Fl1", 112..115), [79, 78, 77]);
 }
