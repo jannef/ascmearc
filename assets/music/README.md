@@ -96,6 +96,7 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | `rheingold_mime` | Mime, Loge, Wotan |
 | `rheingold_hoard` | Mime, Wotan, Alberich |
 | `rheingold_boast` | Loge, Wotan, Alberich |
+| `rheingold_serpent` | Loge, Wotan, Alberich |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -455,6 +456,28 @@ against the typed pages by `--against`. The places the print leaves in doubt are
 of three, and `Br4` the violas' fourth and fifth desks.
 
 **Performance.** `rheingold_boast.toml`: the seats and levels of the hoard; it loops whole. The seam from it is in
+`seams.toml`: nothing is held over it.
+
+## `rheingold_serpent.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge flatters Alberich and asks how he guards the ring
+while he sleeps, Alberich tells of the Tarnhelm and turns into a serpent, then into a toad, and is caught; straight on
+from `rheingold_boast.abc`, to the end of the first system of page 209. 226 bars, 43 voices, five and a quarter minutes.
+The orchestra alone; the three who sing are in `sung/rheingold_serpent.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 196 to 209: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 210-223).
+
+**Ours:** the tempo values, the letters under the tubas' swells, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the boast's: where the print divides each string section into three staves (83 to 98), `Vl1` and
+`Vl2` are the violins who hold their notes and `Vl1b` and `Vl2b` those who shake; the violas' and the cellos' second
+halves shake there.
+
+**Performance.** `rheingold_serpent.toml`: the seats and levels of the boast; it loops whole. The seam from it is in
 `seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`

@@ -118,6 +118,13 @@ enter = "1"
 # Nothing is tied: the basses' low E answers the empty stage.
 
 [[seam]]
+from = "rheingold_boast"
+leave = "end"
+into = "rheingold_serpent"
+enter = "1"
+# Nothing is tied: the cellos' and basses' run falls onto the low G of Wotan's anger.
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
