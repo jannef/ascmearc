@@ -19,16 +19,16 @@
 #
 # THE PERFORMANCE NOTES of the score's header, each read here:
 #    1  all           "Maessig (wie zuvor.)": dotted quarter = 54, the score's Q:
-#    1  strings       one player of a desk, muted: `players` 2; no string patch has a mute
+#    1  strings       one player of a desk, muted: `players` 2, and "tone" below
 #    8  Cl            "zart": nothing
 #   11  Bra Vca       "sehr zart": nothing
 #   20  Bra Vca       "dolce": nothing; 22 "zart": nothing
 #   29  all           half = dotted quarter: the score's Q:
-#   49  V1a V2m       muted: nothing
+#   49  V1a V2m       muted: they are since 1
 #   54  CB1           "Einer allein" (one alone): the whole of a player's vibrato, where networks play
 #   56  all           nothing printed: the beat goes on, quarter = 54
 #   60  VS            "zart": the tune's gain
-#   68  strings       mutes off for the murmur: nothing
+#   68  strings       mutes off for the murmur, 76 for those who join it: "tone" below. Who holds keeps theirs
 #   79  Fl            "marc.": the tune's lane
 #   92  Cl            "dolce": nothing
 
@@ -492,17 +492,36 @@ pan = 0.42
 gain = -4.5
 gm = 45
 
-[[score.expression]]    # ours: where many play together each has less of a vibrato than alone
-word = "ours"
+[[score.expression]]    # and ours: where many play together each has less of a vibrato than alone
+word = "mit Dämpfer"
 at = "1"
 voices = ["V1a", "V1b", "V1m", "V2a", "V2b", "V2w", "V2m", "Vca", "Vcb", "Vcc", "Vcd", "Vcm", "CB1", "CB2", "Bra", "Brb", "Brc"]
 vibrato = 0.6
+tone = "muted"
 
 [[score.expression]]    # one double bass alone, who has the whole of theirs
 word = "Einer allein"
 at = "54"
 voices = ["CB1"]
 vibrato = 1.0
+
+[[score.expression]]    # the same players, plucking
+word = "mit Dämpfer"
+at = "1"
+voices = ["V2p", "Brp", "Vcp"]
+tone = "muted"
+
+[[score.expression]]
+word = "ohne Dämpfer"
+at = "68"
+voices = ["V1m", "V2m", "Brb", "Vcm"]
+tone = "open"
+
+[[score.expression]]    # more desks join the murmur
+word = "ohne Dämpfer"
+at = "76"
+voices = ["V1a", "V2a", "Bra", "Vca"]
+tone = "open"
 
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
