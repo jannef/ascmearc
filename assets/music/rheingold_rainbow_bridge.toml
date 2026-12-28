@@ -605,6 +605,7 @@ hall = true
 [[play.voice]]
 id = "Pic"
 patch = "piccolo"
+network = "piccolos"
 
 [[play.voice]]
 id = "Fl1"
