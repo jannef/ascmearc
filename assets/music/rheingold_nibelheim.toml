@@ -14,6 +14,8 @@
 # over it from 71 and alone from 73 to 79, and sink under it from 80. The two larger sizes are raised to be
 # told from the small ones, which have the most strokes and the ear's best octaves.
 #
+# THE FAREWELLS over the first five bars are sung some 4 dB over the orchestra; nothing makes room for them.
+#
 # THE TIMPANI'S ROLLS are the score's !trill!, each bar one held note of the `timpani_roll`.
 #
 # THE PERFORMANCE NOTES of the score's header, each read here:
@@ -52,7 +54,11 @@ points = [
 
 # The hush where violas and cellos only tremble (5 to 8).
 [[score.lane]]
-voices = "all"
+voices = [
+  "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fg1", "Fg2", "Fg3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "Pk", "A1", "A2", "A3", "A4",
+  "A5", "A6", "A7", "A8", "A9", "Vl1", "Vl2", "Br", "VcA", "VcB", "VcC", "CB1", "CB2", "CBp",
+]
 param = "gain"
 points = [
   { at = "4", value = 0.0 },
@@ -431,6 +437,34 @@ pan = 0.65
 gain = 4.5
 gm = 45
 
+[[score.voice]]
+id = "Fricka"
+words = true
+pan = 0.1
+gain = 12.0
+gm = 52
+
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 8.5
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 9.2
+gm = 52
+
+[[score.voice]]
+id = "Donner"
+words = true
+pan = 0.3
+gain = 9.0
+gm = 52
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -438,6 +472,7 @@ voices = ["Vl1", "Vl2", "VcA", "VcB", "VcC", "CB1", "CB2", "Br"]
 vibrato = 0.6
 
 [play]
+language = "german"
 hall = true
 
 [[play.voice]]
@@ -656,3 +691,27 @@ network = "basses"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Fricka"
+network = "fricka"
+patch = "cor_anglais"
+louder = 3.5
+
+[[play.voice]]
+id = "Froh"
+network = "froh"
+patch = "horn"
+louder = 4.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
+
+[[play.voice]]
+id = "Donner"
+network = "donner"
+patch = "bass_trumpet"
+louder = 2.5
