@@ -1352,6 +1352,9 @@ fn alberich_is_a_serpent_and_then_a_toad() {
     assert_eq!(line("BTb1", 146..147), [39, 40, 39, 42]);
     // The toad hops: the clarinet's pairs.
     assert_eq!(line("Cl1", 207..209), [64, 61, 61, 58]);
+    // "Nun schnell hinauf: dort ist er unser!"
+    let up = sung(&s, "Loge", bar(224), bar(227));
+    assert_eq!(up, [57, 57, 57, 64, 57, 57, 57, 64, 57]);
 }
 
 #[test]

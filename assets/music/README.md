@@ -73,7 +73,7 @@ Under each line of a singer's music stand two `w:` lines: the words as printed, 
 alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
 sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
 `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
-`rheingold_tarnhelm.abc`, `rheingold_mime.abc`, `rheingold_hoard.abc`, `rheingold_boast.abc`,
+`rheingold_tarnhelm.abc`, `rheingold_mime.abc`, `rheingold_hoard.abc`, `rheingold_boast.abc`, `rheingold_serpent.abc`,
 `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks an
 instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe
 Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon
@@ -91,7 +91,6 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_serpent` | Loge, Wotan, Alberich |
 | `rheingold_ransom` | Loge, Wotan, Alberich |
 | `rheingold_ring` | Alberich, Loge, Wotan |
 | `rheingold_curse` | Alberich, Loge, Wotan |
@@ -458,8 +457,8 @@ of three, and `Br4` the violas' fourth and fifth desks.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge flatters Alberich and asks how he guards the ring
 while he sleeps, Alberich tells of the Tarnhelm and turns into a serpent, then into a toad, and is caught; straight on
-from `rheingold_boast.abc`, to the end of the first system of page 209. 226 bars, 43 voices, five and a quarter minutes.
-The orchestra alone; the three who sing are in `sung/rheingold_serpent.abc`.
+from `rheingold_boast.abc`, to the end of the first system of page 209. 226 bars, 43 voices and the
+three who sing, five and a quarter minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 196 to 209: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 210-223).
