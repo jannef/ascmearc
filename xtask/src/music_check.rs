@@ -11,6 +11,8 @@
 //! - any warning of a score (§4.1: a mod's warning is logged; ours fails here);
 //! - `limits.toml`'s `voices` under the rule of §9.4: the largest peak, plus a quarter,
 //!   rounded up to a multiple of 4;
+//! - a small word sung with a glottal stop inside a phrase ([`crate::music_words`]; `--bless` writes it
+//!   without);
 //! - a sung file (`music/sung/`, [`crate::music_sung`]) whose bars or clock are not its piece's;
 //! - a piece with no rate within `[music].budget` at a rate a device offers (§11.5), at the
 //!   Music quality's Auto (its lowest tier, held, when no other fits);
@@ -52,7 +54,7 @@ use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::stats::hash;
 
-use crate::{music_album, workspace_root};
+use crate::{music_album, music_words, workspace_root};
 
 /// The rates the golden hashes are held at (§11.5).
 const GOLDEN_RATES: [u32; 3] = [44_100, 48_000, 96_000];
@@ -98,6 +100,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     }
     let root = workspace_root().join("assets/music");
     let mut most = 0;
+    let mut written = 0;
     let mut hashes = String::new();
     let mut goldens = Vec::new();
     for piece in music.all() {
@@ -116,6 +119,22 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
                 "music/{}.toml: voice {id} sings, and has no `patch` to play its tune where there are no networks",
                 piece.id
             ));
+        }
+        if sung {
+            let (bound, words) =
+                music_words::bind(&abc).map_err(|e| format!("music/{}.abc:{e}", piece.id))?;
+            if bless && !words.is_empty() {
+                fs::write(&path, bound).map_err(|e| format!("{}: {e}", path.display()))?;
+                println!("wrote {}, {} words bound", path.display(), words.len());
+                written += words.len();
+            } else {
+                failures.extend(words.iter().map(|word| {
+                    format!(
+                        "music/{}.abc:{word} inside a phrase has no ʔ (--bless writes it)",
+                        piece.id
+                    )
+                }));
+            }
         }
         for refusal in refusals(&abc, sung) {
             failures.push(format!("music/{}.abc:{refusal}", piece.id));
@@ -164,6 +183,11 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
             let above = (1..TIERS as u8).map(|t| (48_000, t));
             goldens.extend(low.into_iter().chain(above).map(|at| (piece, at)));
         }
+    }
+    if written > 0 {
+        return Err(format!(
+            "{written} words bound in the scores: run it again, for this binary holds the old ones"
+        ));
     }
     let lines = side_by_side(&goldens, |&(piece, (rate, tier))| {
         let line = match tier {

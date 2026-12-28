@@ -101,6 +101,7 @@ mod music_compare;
 mod music_pages;
 mod music_sung;
 mod music_surround;
+mod music_words;
 mod no_std;
 mod one_build;
 mod pr_assets;
