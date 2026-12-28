@@ -1316,6 +1316,9 @@ fn alberich_foretells_the_gods_their_renunciation() {
     assert_eq!(line("TTb1", 129..134), [63, 62, 60, 55, 56]);
     assert_eq!(line("CBT", 129..134), [31, 29]);
     assert_eq!(line("TTb1", 137..142), [63, 62, 60, 58, 56, 55]);
+    // And Alberich over the first: "Wie ich der Liebe abgesagt".
+    let forswore = sung(&s, "Alberich", bar(127), bar(134));
+    assert_eq!(forswore, [54, 54, 60, 60, 60, 55, 55, 55, 55, 56]);
     // The host that rises from the night: the basses' creeping steps.
     assert_eq!(
         line("CB1", 183..187),
