@@ -249,6 +249,7 @@ mod tests {
             note: Note { on, off, key: 60.0 },
             loud: 0.0,
             vibrato: 1.0,
+            tone: None,
         };
         // Two halves of a second, a rest, a grace note before a long one, and one 5 s later.
         let written =

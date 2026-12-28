@@ -81,6 +81,7 @@ pub(crate) fn key(line: &Line, (name, which): (&str, usize), draws: usize) -> u6
         // Of the voice alone.
         back: _,
         vowels: _,
+        tones: _,
         consonants: _,
         end: _,
         seed,
@@ -158,6 +159,7 @@ mod tests {
             notes: vec![note(0.0)],
             manner: vec![0.5],
             vibrato: vec![1.0],
+            tones: Vec::new(),
             loud: 0.0,
             course: vec![[0.0, 0.0]],
             dynamics: Vec::new(),

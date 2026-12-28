@@ -30,7 +30,7 @@ use core::ops::Range;
 use core::sync::atomic::{AtomicU16, Ordering::Relaxed};
 use core::time::Duration;
 
-use ascmearc_neural::{HOP, RATE};
+use ascmearc_neural::{HOP, RATE, Tone};
 use ascmearc_synth::{Tables, pan_gains};
 
 use crate::Error;
@@ -171,6 +171,8 @@ struct Coming {
 pub(crate) struct Chorus {
     cast: Cast,
     networks: Networks,
+    /// Its tones, made once: every breath shares them.
+    tones: Vec<Arc<Tone>>,
     resampler: Resampler,
     /// The piece's samples a second.
     rate: u32,
@@ -247,6 +249,7 @@ impl Chorus {
             room: room(timed),
             tops: tops(timed),
             order: [order(0), order(timed.breaths_body())],
+            tones: tones(&networks),
             networks,
             cast,
             resampler: Resampler::new(RATE, timed.rate()),
@@ -645,7 +648,13 @@ impl Chorus {
             ..artist.zero
         };
         let seed = seed(breath.seed, player.number);
-        let line = line(timed, &self.networks, breath, (artist, zero), seed);
+        let line = line(
+            timed,
+            (&self.networks, &self.tones),
+            breath,
+            (artist, zero),
+            seed,
+        );
         let moved = moved(
             line.seed,
             artist.apart * f64::from(self.rate),
@@ -781,10 +790,17 @@ fn lead(breath: &Breath) -> i64 {
     breath.length as i64 / 2
 }
 
-/// What `artist` sings in a breath, counting its loudness from `zero`.
+/// The tones of the piece as its players have them, in the order of [`Networks::tones`].
+fn tones(networks: &Networks) -> Vec<Arc<Tone>> {
+    (networks.tones.iter())
+        .map(|bells| Arc::new(Tone::new(bells.iter().map(|b| [b.freq, b.gain, b.q]))))
+        .collect()
+}
+
+/// What `artist` sings in a breath, counting its loudness from `zero`; `tones` are the piece's.
 fn line<B: AsRef<[u8]>>(
     timed: &TimedScore<B>,
-    networks: &Networks,
+    (networks, tones): (&Networks, &[Arc<Tone>]),
     breath: &Breath,
     (artist, zero): (&Artist, Usual),
     seed: u64,
@@ -819,9 +835,11 @@ fn line<B: AsRef<[u8]>>(
     let end = breath.length as f64 / f64::from(timed.rate());
     // Up to so long after its end.
     let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
+    let curve = |tone: Option<u16>| tones.get(usize::from(tone?)).cloned();
     Line {
         manner,
         vibrato: told.iter().map(|told| told.vibrato).collect(),
+        tones: told.iter().map(|told| curve(told.tone)).collect(),
         notes: told.iter().map(|told| told.note).collect(),
         loud,
         course,

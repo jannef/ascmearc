@@ -10,6 +10,7 @@ use crate::playback::Playback;
 use crate::test_support::{patches, score};
 use crate::timed::{Quality, TimedScore};
 use crate::told::Usual;
+use crate::tones::Tones;
 use crate::words::Alphabet;
 
 const RATE: u32 = 48_000;
@@ -61,7 +62,8 @@ fn it_is_as_the_lessons_had_it() {
         let score = score(&abc(&phrase.notes), WORDS);
         let play = Playback::default().network("1", "x").language("german");
         let limits = PlaybackLimits::DEFAULT;
-        let packed = pack_sung(&score, &play, &patches(), &limits, &ipa).expect("it packs");
+        let packed = pack_sung(&score, &play, &patches(), &limits, &ipa, &Tones::default())
+            .expect("it packs");
         let timed = TimedScore::build(&packed, RATE, Quality::Auto).expect("it is timed");
         let networks = timed.networks().expect("they read");
         let (mut told, mut held) = (Vec::new(), Vec::new());

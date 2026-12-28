@@ -4,6 +4,7 @@
 use ascmearc_synth::numbers::{numbers, set_numbers};
 use ascmearc_synth::player::{NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::section::Players;
+use ascmearc_synth::sound::FORMANT_PLACES;
 use ascmearc_synth::stats::hash;
 use ascmearc_synth::{File, PatchLimits, Sound, validate_patch};
 
@@ -222,7 +223,7 @@ fn the_neutral_singer_does_nothing_with_all_its_numbers() {
     let layer = &mut bare.layers[0];
     (layer.vibrato, layer.tremolo, layer.scoop, layer.breath) = (None, None, None, None);
     (layer.lowpass, layer.highpass, layer.bright) = (None, None, None);
-    layer.formants = [None; 3];
+    layer.formants = [None; FORMANT_PLACES];
     // The two edge filters turn the phase a little: the levels are compared.
     let power = |x: &[f32]| (x.iter().map(|&x| f64::from(x) * f64::from(x))).sum::<f64>();
     let ratio = power(&heard(neutral)) / power(&heard(&bare));

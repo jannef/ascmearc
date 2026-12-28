@@ -2,6 +2,7 @@
 //! their sound.
 
 use alloc::collections::VecDeque;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -12,6 +13,7 @@ use crate::curves::exp;
 use crate::network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 use crate::poser::Pose;
 use crate::sound::{Bench, Frame, HOP, LATE, Mouth, OUTPUTS, RATE, SPAN, Sound, ZERO};
+use crate::tone::Tone;
 
 /// Kinds of vowel a wish is mixed of.
 pub const VOWELS: usize = 5;
@@ -299,6 +301,14 @@ impl Voice {
     pub fn coloured(mut self, colours: Vec<Colour>) -> Self {
         assert_eq!(colours.len(), self.song, "a colour for each frame");
         self.sound.tint = Tint::new(colours);
+        self
+    }
+
+    /// The same with a tone for each of the song's frames from the first, in place of the instrument's
+    /// own; a frame past the last, or with `None`, keeps that, in the same bits.
+    #[must_use]
+    pub fn toned(mut self, tones: Vec<Option<Arc<Tone>>>) -> Self {
+        self.sound.tones = tones;
         self
     }
 
