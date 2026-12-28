@@ -1212,6 +1212,21 @@ Told today's number it is farther from the recording than told its own in 31 of 
 `speed` 20, `breath` and `calm` at nothing, and in the scene `gain`, so that each singer is as loud as before (0.1 to 0.6 dB). Phrases from the score alone, before a note was heard: men's with the most time in B2 to D3, the loudest high ones up to F sharp 5, and the 30 s with the most singers and nobody above that. What differs, new less today's:
 noise under the partials on the low phrases within 0.5 dB from 0.2 to 6 kHz, but for one man at 3 to 6 (-2); above 6 kHz 1 to 6 dB less, and 3 to 4 less on the loud high ones. So the lack at 1.2 to 3 kHz does not show beside today's voice there, whose own breath the game's rule takes down on low notes. The pitch is the same.
 
+**What men lack at changes of note** (28.12., 03:53 to 03:55; read only, on 70 of the men's low takes, 380 changes of two semitones and more; `train` and `val`, never `test`). **It is 2 to 4 dB for a tenth of a second, not 8, and no room.**
+
+*Is it the old note, ringing on in the room?* No. In 80 ms windows from 50 ms after the new note is reached, what lies at the old note's partials (200 to 1200 Hz) is 1 to 2 dB over what lies where neither note has one, in the recordings, in today's voice, and in the new one alike (at 50 ms 2.4, 1.6, 2.1); all are 37 to 41 dB under the new note.
+An echo as strong as the made-up ones above, 12 dB under the voice, would stand well over that. One man of the eleven has 5 dB there, and has it 0.4 s later too.
+
+*How unlike is each cycle to the next?* Read so, no pitch has to be told and no long window straddles the change. dB, the middle over the changes, by ms from the new note's being reached:
+
+| | 200 to 700 Hz: -100, -40, 0, +20, +60, +200 | 1.2 to 3 kHz |
+|---|---|---|
+| recordings | -29.0, -22.0, -18.3, -22.3, -27.6, -29.2 | -15.2, -8.6, -6.4, -12.1, -13.8, -16.0 |
+| today's voice | -29.6, -23.5, -21.4, -26.7, -28.8, -30.0 | -14.1, -9.7, -6.9, -12.2, -13.4, -14.2 |
+| the first whole one | -30.3, -23.4, -21.2, -27.8, -29.8, -31.4 | -16.4, -10.5, -7.7, -14.2, -16.0, -17.2 |
+
+So a real voice is rougher while it moves, and ours nearly as much. The 8 to 11 dB came from the judge's windows of sixteen cycles, over a tenth of a second at these keys, which hold two notes at once; why they read recordings so much worse than us is not known. No lesson is made for it.
+
 **The second whole teaching: its bars, written 28.12. at 03:50, before its first step** (the coordinator's yes). Why: the count of brightness over F sharp 5 is a fault of the lessons, not another try at the same dice. **No third is taught for a better draw, and whatever comes out stands beside the first one's figures.** Recipe, share 0.975, seed 1, steps, and lessons are the first one's;
 brightness alone is counted over 1500 Hz whatever the pitch, as today's performer and mouth count it (`edge.py`). One thing follows from that: women's curves moved up took their number lower down, so they are asked for the moving count they had, plus what the fixed one has more at that vowel and key in real notes (0 up to F5, 1 to 14 dB above), and judged by the fixed count (`Takes.over`).
 
