@@ -97,6 +97,8 @@ mod music;
 mod music_album;
 mod music_bench;
 mod music_check;
+#[cfg(test)]
+mod music_clicks;
 mod music_compare;
 mod music_pages;
 mod music_sung;

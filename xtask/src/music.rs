@@ -282,7 +282,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// The music's limits, `limits.toml` of `assets/music/`: the pieces themselves are not read, so an
 /// unfinished one stops no other.
-fn limits() -> Result<MusicLimits, String> {
+pub(crate) fn limits() -> Result<MusicLimits, String> {
     MusicLimits::from_toml(&read(&workspace_root().join("assets/music/limits.toml"))?)
         .map_err(|e| format!("limits.toml: {e}"))
 }
@@ -508,6 +508,11 @@ fn read(path: &Path) -> Result<String, String> {
 
 /// `piece` as it is performed, for `--against`.
 fn performed(piece: &Path) -> Result<Compiled, String> {
+    played(piece).map(|(compiled, _)| compiled)
+}
+
+/// [`performed`], and how the game plays it.
+pub(crate) fn played(piece: &Path) -> Result<(Compiled, Playback), String> {
     let abc = read(piece)?;
     let path = piece.with_extension("toml");
     let perf = if path.exists() {
@@ -521,8 +526,9 @@ fn performed(piece: &Path) -> Result<Compiled, String> {
     let sources = Sources::new(&abc, &perf, &defaults);
     let defaults: Defaults =
         toml::from_str(&defaults).map_err(|e| format!("defaults.toml: {e}"))?;
-    compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT)
-        .map_err(|e| format!("{}: {e}", piece.display()))
+    let compiled = compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT)
+        .map_err(|e| format!("{}: {e}", piece.display()))?;
+    Ok((compiled, file.play.into_inner()))
 }
 
 /// The typed pages of the folder `dir`, its `p*.txt`: their names and texts, in order.
