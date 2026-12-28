@@ -155,6 +155,24 @@ points = [
 from = "1"
 rest = 2
 
+[[score.lane]]          # ours: where he comes out too loud, and one call that must be heard
+voices = ["Alberich"]
+param = "gain"
+points = [
+  { at = "1", value = -3.0 },
+  { at = "4", value = -3.0 },
+  { at = "5", value = 0.0 },
+  { at = "23", value = 0.0 },
+  { at = "24", value = 3.0 },
+  { at = "25", value = 0.0 },
+  { at = "57:4", value = 0.0 },
+  { at = "58", value = -5.0 },
+  { at = "60", value = -5.0 },
+  { at = "60:3", value = -2.0 },
+  { at = "62", value = 0.0 },
+  { at = "129", value = 0.0 },
+]
+
 [[score.voice]]
 id = "Fl1"
 pan = -0.08
