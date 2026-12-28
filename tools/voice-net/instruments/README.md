@@ -959,6 +959,23 @@ Both networks play them from both learned cellists' places, for they have none f
 
 *What follows*: if both pass they share one file and today's goes; if one passes it gets a file of its own. Violins and basses are told only, their files stay. No second try: a near miss is a miss, and if the violas miss bar 1 they lack lessons (230 s under 350 Hz, 44 at keys 48 to 54, one player).
 
+**The verdict** (2026-12-28; four draws, eight for the starts in the music): **neither passes; today's file stays.** Bar 6 was not written, the sealed cellist was not opened. No second try.
+
+| bar | violas | cellos |
+|---|---|---|
+| 1. noise at 48 to 54, nearer: 0.2 to 1.2 kHz (3 dB violas, 2 cellos); 1.2 to 3 (not farther) | holds: 3.3; 2.2 | **fails**: 1.4 farther; 2.1 farther |
+| 2. noise at other keys, at most 1 dB farther | **fails**: learned 2.5 (62 to 67, low band), 2.7 (55 to 61, high band); kept 1.1 (62 to 67, high band) | **fails**: learned up to 4.6 (from 68 up, low band); kept up to 3.0 (36 to 43, high band) |
+| 3. attack's hiss, held middle, at most 0.5 dB farther | holds: 0.0; nearer | **fails**: attack 0.3 learned, 1.0 kept; middle nearer, 0.1 |
+| 3. middle rise within 20 ms of today's | **fails**: 16 learned, 29 kept (one take, 8 notes; today 311, new 283, real 305) | **fails**: 25 learned, 40 kept, both towards the real 115 and 140 |
+| 3. starts in the music, at most 4 ms farther | no such take | holds: 2.4, 2.5 |
+| 4. colour in time, kept, at most 0.15 dB worse | holds: 0.02 better | **fails**: 0.45, 0.46 |
+| 5. held loudness, at most 1 dB farther; no frame over 12 | holds: 0.3; 4.3 | **fails**: 1.8 kept (36 to 43); 13.5, two plays of 60 over 12 |
+
+- *The violas* got what the teaching was for, and paid above it: in learned takes the lower band at 55 to 67 is now 3 dB too little, the upper at 55 to 61 nearly 4, where today's is within 2. They did not miss bar 1, so one violist's lessons were enough for it; why the next keys lost noise is not known.
+- *The cellos* got nothing of it: at 48 to 54 the lower band has 3 to 6 dB more noise in middle and soft notes, 4 to 5 less in loud ones.
+- *The judges*: `low_bars.py` took a label's frame for 5 ms; it is 4.989, so notes were read up to 0.18 s late at a take's end. Put right and read again: no bar changed sides (the cellos' bar 1 was 1.0 and 2.2 farther before). Signs, columns, takes, and checkpoints are right.
+  The attack's hiss counts all that is over 50 dB under the note as 50, so for the violas it says little: a third of the learned notes and 85 % of the kept ones lie there.
+
 **From the winds, for whoever teaches a performer next** (27.12; nothing is taught for it here): notes after a leap land off because the distance still to go reaches the answer only through layers that flatten large numbers. Handed to the last layer as well (`STRAIGHT=1`, `../brass/teach.py`), the winds' performer has 9 % instead of 34 over 0.3 semitones off at 40 to 90 ms after 5 semitones and more, and 4 instead of 11 in the middle; one seed so far. An older performer goes on with it: the new column begins as noughts.
 
 *Whether the cellos and basses get the calm in the game* (2026-12-27, the coordinator leaves it to the measurements; written before they are read side by side, though the tremble was known: cello 2.0 cents with it, 2.9 without, real 0.8; bass 1.3, 1.9, 0.5). `strings-1`, the plays of the noise run, four draws, with the calm against without it, learned and kept takes.

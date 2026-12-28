@@ -13,6 +13,7 @@ STRETCHES = ((36, 44), (44, 48), (48, 55), (55, 62), (62, 68), (68, 128))
 BANDS = "0.2 to 1.2 kHz", "1.2 to 3 kHz"
 LOUD = {"pp": "soft", "ff": "loud"}  # the third and fourth letter of a take; any other is middle
 PLAYERS = {"viola": "a", "cello": "c"}
+FRAME = 220 / 441  # a label's hundredths of a second (`../singer/measure.py` HOP), not quite a half
 
 
 def notes(key, unlike):
@@ -21,7 +22,7 @@ def notes(key, unlike):
     for t in range(1, len(key) + 1):
         if t == len(key) or unlike[t] >= 0.25 or abs(key[t] - np.median(key[max(begin, t - 40) : t])) > 0.5:
             if t - begin >= 120:
-                out.append([begin / 2, t / 2, float(np.median(key[begin:t]))])
+                out.append([begin * FRAME, t * FRAME, float(np.median(key[begin:t]))])
             begin = t + (t < len(key) and unlike[t] >= 0.25)
     return out
 
