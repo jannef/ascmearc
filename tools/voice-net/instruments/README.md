@@ -1054,7 +1054,7 @@ What our pieces ask (`xtask music --dump`, all of them): piccolo 8.6 min in 17 p
 
 ### The answers (2026-12-28; nothing taught)
 
-*The bass clarinet's sound: it misses.* 140 notes, colour at rest / in time in dB, noise between the partials against the recording at 0.2 to 1.2, 1.2 to 3, 3 to 6 kHz; the half that was not chosen on:
+*The bass clarinet's sound: it misses.* **Loud, all, and over key 50 are void here**: the reader had written the loud notes from key 73 up an octave too low (found the same day; made anew below). 140 notes, colour at rest / in time in dB, noise between the partials against the recording at 0.2 to 1.2, 1.2 to 3, 3 to 6 kHz; the half that was not chosen on:
 
 | | soft | middle | loud | under key 50 | over | noise under 50 | over |
 |---|---|---|---|---|---|---|---|
@@ -1078,3 +1078,37 @@ Asked was half the patch's distance everywhere or the clarinet's own 2.9, 3.3, 3
 | piccolo, the flutes' performer asked an octave lower | 6,184 | 3 (0.49) | 0.81 % | 1.6 dB |
 
 None with three voices or fewer beside it. The piccolos had only single notes to learn from; the flute's player had music, and hears the line in the octave it is written in. The flutes' and oboes' own lines, two sets: none of 8,190 and 10,753.
+
+*Places in the game, between players the network learned* (the kept takes, colour in all, dB; a player's own place, then the game's):
+
+| | own place | the game's | half and half |
+|---|---|---|---|
+| cor anglais, 0.8 of its player and 0.2 of an oboist | 4.28 | 4.62 | 5.53 |
+| piccolos, 0.65 and 0.35 of two, either way round | | 0.05 to 0.5 more than their own | |
+
+*Gains* (`artists.toml`, `gain`, as for the others by one tune at mf): cor anglais 5.8, piccolos 0.2, dB.
+
+### The bass clarinet among the clarinets' lessons (criteria written 2026-12-28, before the first step; one teaching)
+
+`bass_notes.py` cuts its notes, puts an octave read too low right, and keeps out by the rule; `bass_judge.py` reads the kept ones.
+
+*Kept out for judging, by a rule:* every note whose key divided by four leaves three (39, 43, 47, … 79), at all three loudnesses: 33 notes of 140, nine of them under key 50. All others are lessons.
+
+*The teaching:* the clarinet's last recipe (`--noise 3 --slowed 20`, 10,000 steps, seed 4, which passed for the clarinets alone), its lessons unchanged, and the bass clarinet's 5 minutes counted five times, as music is.
+
+*Asked of the bass clarinet*, the kept notes played by the player's own curves, dB off at rest: at most half the patch's distance, or within 0.7 of the clarinet's own (soft 2.9, middle 3.3, loud 3.4; the mean of these for the ranges).
+
+| | soft | middle | loud | under key 50 | 50 and over |
+|---|---|---|---|---|---|
+| today's patch | 9.2 | 6.8 | 7.5 | 5.3 | 8.9 |
+| the clarinets' network, untaught | 4.9 | 5.8 | 6.3 | 5.8 | 5.8 |
+| **at most** | **4.6** | **4.0** | **4.1** | **3.9** | **4.5** |
+
+In time it must be no worse than the patch. The noise between the partials, at 0.2–1.2, 1.2–3, and 3–6 kHz, under and over key 50: within 3 dB of the recording's, or at most half the patch's distance.
+
+*Asked of the clarinets:* their own bars against the network the game has now: the kept songs' colour (0.3 dB), starts, movement, noises (2 dB), jumps, and their kept notes (0.7 dB).
+
+*What follows:*
+- Both pass: one network for both, once our own lines are played with it: at most 0.7 in a thousand notes of 0.12 s and longer wrong, the marks within 2 dB.
+- Only the bass clarinet passes: it gets a file of its own, and the clarinets keep theirs.
+- The bass clarinet fails: it stays on its patch.
