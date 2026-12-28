@@ -73,10 +73,10 @@ Under each line of a singer's music stand two `w:` lines: the words as printed, 
 alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
 sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
 `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
-`rheingold_tarnhelm.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where
-there are no networks an instrument plays each singer's line, each breath one slurred note: a clarinet the
-Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone Wotan's, a bass
-trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone Fafner's.
+`rheingold_tarnhelm.abc`, `rheingold_mime.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their
+singers in them. Where there are no networks an instrument plays each singer's line, each breath one slurred note: a
+clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone
+Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
@@ -90,7 +90,6 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | File | Who sings |
 |---|---|
 | `goetterdaemmerung_hagen_call` | Hagen, the vassals in four parts |
-| `rheingold_mime` | Mime, Loge, Wotan |
 | `rheingold_hoard` | Mime, Wotan, Alberich |
 | `rheingold_boast` | Loge, Wotan, Alberich |
 | `rheingold_serpent` | Loge, Wotan, Alberich |
@@ -395,8 +394,8 @@ to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is 
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge and Wotan find Mime moaning on the ground, and
 he tells them how the ring drives the Nibelungs, and how he forged the Tarnhelm and lost it; straight on from
-`rheingold_tarnhelm.abc`, to the double bar where Alberich comes near again. 186 bars, 44 voices, four minutes. The
-orchestra alone; the three who sing are in `sung/rheingold_mime.abc`.
+`rheingold_tarnhelm.abc`, to the double bar where Alberich comes near again. 186 bars, 44 voices
+and the three who sing, four minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 171 to 180: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 185-194).

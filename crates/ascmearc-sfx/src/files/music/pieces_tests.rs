@@ -1249,6 +1249,9 @@ fn mime_tells_of_the_ring_and_of_the_tarnhelm() {
     };
     // The smiths' tune of old, in the horn.
     assert_eq!(line("Hr1", 51..52), [62, 58, 60, 62, 62, 62]);
+    // And Mime of what they made then: "Sorglose Schmiede, schufen wir sonst wohl".
+    let carefree = sung(&s, "Mime", bar(52), bar(56));
+    assert_eq!(carefree, [62, 60, 60, 58, 57, 58, 58, 57, 55, 54]);
     // The Tarnhelm, half a step lower than when Alberich put it on: from G minor to E flat minor.
     for (horn, notes) in [
         ("Hr1", [62, 63]),
