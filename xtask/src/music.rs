@@ -356,7 +356,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 let networks = networks.as_ref();
                 let score = sung.as_ref().unwrap_or(score);
                 render_wav(
-                    score,
+                    (&compiled, score),
                     play,
                     (sounds, limits, networks),
                     (told.as_deref(), tell),
@@ -439,7 +439,7 @@ fn write(path: &Path, bytes: impl AsRef<[u8]>) -> Result<(), String> {
 /// to `path` as a two-channel float WAV. Its voices are told what the first of `told` says, and what they perform
 /// by themselves is written beside it if the second does. A line of what was made.
 fn render_wav(
-    score: &Score,
+    (compiled, score): (&Compiled, &Score),
     play: &Playback,
     (sounds, limits, networks): (&Sounds, &MusicLimits, Option<&Folder>),
     (told, tell): (Option<&Path>, bool),
@@ -460,7 +460,8 @@ fn render_wav(
         return Err("no network sings or plays in it".into());
     }
     let networks = networks.map_or_else(|| NETWORKS.to_vec(), Folder::files);
-    let stream = if told.is_some() || tell {
+    let mut stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
+    if timed.breaths() > 0 {
         let mut cast = crate::sfx::cast(sounds, &networks, quality)?;
         if tell {
             let path = path.with_extension("told.toml");
@@ -469,11 +470,8 @@ fn render_wav(
         if let Some(file) = told {
             cast = music_told::told(file, score, &timed, cast)?;
         }
-        let stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
-        crate::sfx::sung(stream, cast)?
-    } else {
-        crate::sfx::stream(timed.clone(), sounds, &networks, quality)?
-    };
+        stream = crate::sfx::sung(stream, cast.watched(music_heard::held_down(compiled)))?;
+    }
     let params = crate::music_surround::params(sounds);
     let hold = u64::from(timed.rate_divisor());
     let late = (f64::from(params.limiter_lookahead) * f64::from(rate)).ceil() as u64;
