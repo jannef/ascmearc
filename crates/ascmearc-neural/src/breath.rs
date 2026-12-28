@@ -294,20 +294,30 @@ impl Breath {
     }
 
     /// Moments of a sound that says what lies under the others: the middle third of a vowel, the last one of a
-    /// diphthong's end. The lessons' rule.
-    fn looks(place: &Place) -> impl Iterator<Item = f32> {
+    /// diphthong's end, where it is not already `closing` for a consonant or a rest. The lessons' rule.
+    fn looks(place: &Place, closing: bool) -> impl Iterator<Item = f32> {
         const LOOKS: usize = 12;
-        let first = if place.sign.is_end() { 2.0 } else { 1.0 };
-        let (from, long) = (place.from as f32, (place.to - place.from) as f32);
-        (0..LOOKS).map(move |k| {
-            let share = (first + (k as f32 + 0.5) / LOOKS as f32) / 3.0;
-            (from + share * long) / FRAMES
-        })
+        let long = place.to - place.from;
+        let [from, to] = if place.sign.is_end() {
+            let to = if closing {
+                (long - 4).max(long / 2 + 1)
+            } else {
+                (long - 1).max(2 * long / 3 + 1)
+            };
+            [(2 * long / 3).min(to - 1).max(0), to]
+        } else {
+            [long / 3, (long - long / 3).max(long / 3 + 1)]
+        };
+        // The first and the last frame are looked at too.
+        let (from, wide) = ((place.from + from) as f32, (to - 1 - from) as f32);
+        (0..LOOKS).map(move |k| (from + wide * k as f32 / (LOOKS - 1) as f32) / FRAMES)
     }
 
     /// The mean of a sound's [`Breath::looks`].
     fn shape(&self, place: &Place) -> [f32; BANDS] {
-        mean(Self::looks(place).map(|t| self.bands.of(&self.pose(t))))
+        let next = self.said.iter().find(|next| next.from == place.to);
+        let closing = !next.is_some_and(Place::is_sung);
+        mean(Self::looks(place, closing).map(|t| self.bands.of(&self.pose(t))))
     }
 
     /// The vowels that lie under its sounds, each as it is on the mean: from one to the next the mouth goes
@@ -351,7 +361,7 @@ impl Breath {
     /// How loud its singer usually is: the median of what its vowels say, without what each is `louder`.
     fn usually(&self, louder: &[f32]) -> f32 {
         let said = |place: &Place| {
-            let [more] = mean(Self::looks(place).map(|t| {
+            let [more] = mean(Self::looks(place, false).map(|t| {
                 let at = t * SECOND / HOP as f32;
                 let at_pose = |k: usize| louder.get(k).or(louder.last()).map_or(0.0, |x| *x);
                 let [a, b] = [at as usize, at as usize + 1].map(at_pose);
@@ -1008,6 +1018,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x709c_b4ff_80ac_f95c, "{hash:#x}");
+        assert_eq!(hash, 0xc2f7_2ed1_131d_7548, "{hash:#x}");
     }
 }
