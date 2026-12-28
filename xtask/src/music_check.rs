@@ -182,8 +182,14 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         line.map_err(|e| format!("{} at {rate} Hz, tier {tier}: {e}", piece.id))
     });
     let mut halls = String::new();
+    let mut last = "";
     for (&(piece, (_, tier)), line) in goldens.iter().zip(lines) {
         let (line, hall, album) = line?;
+        if last != piece.id {
+            // An empty line between two pieces: changes to neighbours merge without a conflict.
+            hashes.push('\n');
+            last = &piece.id;
+        }
         if let Some((numbers, misses)) = album {
             println!("{}: {numbers}", piece.id);
             failures.extend(

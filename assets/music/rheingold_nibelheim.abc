@@ -22,7 +22,11 @@
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark), and the turn of the loop, bar 96:
 %   the cellos and double basses hold the E their last run points to, dying away into the E of bar 1.
-%   Left out: the farewells Froh, Donner and Fricka sing over bars 1 to 5. The stage directions too.
+%   Left out: the stage directions.
+%
+% THE SINGERS (README.md "Sung lines" has the form of their words), the last four voices, at sounding pitch, over bars 1
+%   to 5: Wotan's "Gold!", which ends his line in rheingold_apples.abc, and the farewells of Donner, Froh and Fricka.
+%   From the first edition, pages 151 and 152; the words are the print's.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch. Written: clarinets in B flat (a major second higher than they sound), the third
@@ -148,6 +152,10 @@ V:VcC name="Cellos, third part"
 V:CB1 name="Double basses, first four"
 V:CB2 name="Double basses, second four"
 V:CBp name="Double basses, plucked"
+V:Fricka name="Fricka"
+V:Froh name="Froh"
+V:Wotan name="Wotan"
+V:Donner name="Donner"
 %
 [V:Fl1] % Flute 1
 z16 | z16 | z16 | z16 | % bar 4
@@ -1291,6 +1299,116 @@ z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
 z12 | z12 | z12 | !ff![F,,F,,,]4 z8 | % bar 64
+z12 | z12 | z12 | z12 | % bar 68
+z12 | z12 | z12 | z12 | % bar 72
+z12 | z12 | z12 | z12 | % bar 76
+z12 | z12 | z12 | z12 | % bar 80
+z12 | z12 | z12 | z12 | % bar 84
+z12 | z12 | z12 | z12 | % bar 88
+z12 | z12 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z12 |] % bar 96
+[V:Fricka] % Fricka
+z16 | z16 | z8 z2e2 e3e | e6d2 c4-cBA2 | % bar 4
+w: | | O keh- re | bald zur bang- _ en- den |
+w: | | ʔo ˈkʰe- rə | ˈbalt tsur ˈbaŋ- _ ən- dən |
+e8 z8 | z16 | z16 | z16 | % bar 8
+w: Frau! | | | |
+w: ˈfrao̯ | | | |
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | [M:3/4][K:Gm]z12 | z12 | % bar 20
+z12 | z12 | z12 | z12 | % bar 24
+z12 | z12 | z12 | z12 | % bar 28
+z12 | z12 | z12 | z12 | % bar 32
+[K:Bbm]z12 | z12 | z12 | z12 | % bar 36
+z12 | z12 | z12 | z12 | % bar 40
+z12 | z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 | z12 | % bar 64
+z12 | z12 | z12 | z12 | % bar 68
+z12 | z12 | z12 | z12 | % bar 72
+z12 | z12 | z12 | z12 | % bar 76
+z12 | z12 | z12 | z12 | % bar 80
+z12 | z12 | z12 | z12 | % bar 84
+z12 | z12 | z12 | z12 | % bar 88
+z12 | z12 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z12 |] % bar 96
+[V:Froh] % Froh
+z16 | z8 z6B,2 | E4 z2B,2 E4 z4 | z16 | % bar 4
+w: | Glück | auf! Glück auf! | |
+w: | ˈɡlyk | ˈʔao̯f ˈɡlyk ˈʔao̯f | |
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | [M:3/4][K:Gm]z12 | z12 | % bar 20
+z12 | z12 | z12 | z12 | % bar 24
+z12 | z12 | z12 | z12 | % bar 28
+z12 | z12 | z12 | z12 | % bar 32
+[K:Bbm]z12 | z12 | z12 | z12 | % bar 36
+z12 | z12 | z12 | z12 | % bar 40
+z12 | z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 | z12 | % bar 64
+z12 | z12 | z12 | z12 | % bar 68
+z12 | z12 | z12 | z12 | % bar 72
+z12 | z12 | z12 | z12 | % bar 76
+z12 | z12 | z12 | z12 | % bar 80
+z12 | z12 | z12 | z12 | % bar 84
+z12 | z12 | z12 | z12 | % bar 88
+z12 | z12 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z12 |] % bar 96
+[V:Wotan] % Wotan
+E,8 z8 | z16 | z16 | z16 | % bar 4
+w: Gold! | | | |
+w: ˈɡɔlt | | | |
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | [M:3/4][K:Gm]z12 | z12 | % bar 20
+z12 | z12 | z12 | z12 | % bar 24
+z12 | z12 | z12 | z12 | % bar 28
+z12 | z12 | z12 | z12 | % bar 32
+[K:Bbm]z12 | z12 | z12 | z12 | % bar 36
+z12 | z12 | z12 | z12 | % bar 40
+z12 | z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 | z12 | % bar 64
+z12 | z12 | z12 | z12 | % bar 68
+z12 | z12 | z12 | z12 | % bar 72
+z12 | z12 | z12 | z12 | % bar 76
+z12 | z12 | z12 | z12 | % bar 80
+z12 | z12 | z12 | z12 | % bar 84
+z12 | z12 | z12 | z12 | % bar 88
+z12 | z12 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z12 |] % bar 96
+[V:Donner] % Donner
+z8 z4 B,3B, | B,8 B,4 E,2z2 | z16 | z16 | % bar 4
+w: Fah- re | wohl, Wo- tan! | | |
+w: ˈfa- rə | ˈvol ˈvo- tan | | |
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | [M:3/4][K:Gm]z12 | z12 | % bar 20
+z12 | z12 | z12 | z12 | % bar 24
+z12 | z12 | z12 | z12 | % bar 28
+z12 | z12 | z12 | z12 | % bar 32
+[K:Bbm]z12 | z12 | z12 | z12 | % bar 36
+z12 | z12 | z12 | z12 | % bar 40
+z12 | z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 | z12 | % bar 64
 z12 | z12 | z12 | z12 | % bar 68
 z12 | z12 | z12 | z12 | % bar 72
 z12 | z12 | z12 | z12 | % bar 76
