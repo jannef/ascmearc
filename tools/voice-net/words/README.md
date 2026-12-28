@@ -460,3 +460,14 @@ Lessons for the lengths: the readers' gaps to 0.5 s; hand-checked sung lines at 
 13. Loudness in "merrily" at most 78 dB a second, in the men's range and half way or more to their mean.
 14. Gone for the networks' voices: `weaken` with `weak_stop`, `share`, `least`, the pace factor. The trial must run without them.
 15. Cost: bar 7 counts both networks together.
+
+**A big, clean voice (28 December, 11:25; bars written before the next teaching).** *What went wrong.* A network that also moved the vowels' colours towards the readers' halved the wrong letters (hoard, bars 37 to 52 with orchestra: 46 / 62 → 24 / 34), and the owner heard "a very small voice in a cloud of soft static". Alone, on the same 85 vowel stretches, its vowels were
+6 dB louder than today's, 13 dB at 750 Hz and 15 at 2.4 to 3 kHz; the noise between the partials rose from -27.6 to -23.9 dB. One thing at a time: its noise on vowels alone brings the static, its colours alone the thinness; its consonants bring neither. Loudness was held by the mean of 48 bands and not by power, so it was not held;
+put back by power, the vowels still bend by 4 to 5 dB. A speaker's vowels do not fit an opera singer, and a judge that learned from speech does not hear that.
+**Bars, on the voice alone and beside the letters; one missed and it goes to nobody.**
+16. Vowels, by thirds of an octave from 150 Hz to 4 kHz: within 2 dB of today's.
+17. The noise between the partials: no more than 1 dB over today's in any of the five bands from 300 Hz to 8 kHz.
+18. The loudness of vowels, by power: within 1 dB of today's on the mean, within 2 for each vowel.
+19. Against kept lines of real men SINGING words, quick and slow: the movement and spectrum no further from theirs than today's. No speech judge has a say in it.
+20. Pairs to listen to have the same orchestra, sample for sample.
+What the vowels should be in quick sung words is learned from sung words or left alone.
