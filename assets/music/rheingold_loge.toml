@@ -1,6 +1,5 @@
 # The performance of Loge's tale (docs/design/music.md §6, §12.2): which patch plays each voice of the score, where it
-# sits, and how loud it is. The orchestra alone: the seven who sing are not in it yet (README.md "Sung lines"), so
-# nothing here makes room for them.
+# sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of the giants before it (rheingold_giants.toml).
 #
@@ -17,9 +16,10 @@
 # THE LOUDNESS: Loge talks over a few strings at !p!, and between them the winds and the brass stand at !f!. One lane
 # brings them nearer to each other, into the album's range, as in the giants: Donner's stroke at Loge (118) and the hymn
 # to the gold (232) hardly lifted, the strings under the singers more.
+# A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -4.7            # the gold's, the change's, the morning's, and the giants'
+gain = -6.6            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -49,7 +49,12 @@ bpm = 54
 step = "1/8"
 
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Pic", "Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pk", "PkR", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "Vpb", "V2p", "V2pb", "Br1", "Br2",
+  "Br5a", "Br5b", "Brp", "Brpb", "Vc1", "Vc2", "Vc3a", "Vc3b", "Vc3c", "Vc3d", "Vc4a", "Vc4b", "Vc4c", "Vc4d",
+  "Vcp", "Vcpb", "CB1", "CB2", "CBp", "CBpb",
+]
 param = "gain"
 points = [
   { at = "1", value = 7.5 },
@@ -106,6 +111,63 @@ points = [
   { at = "236", value = 5.5 },
   { at = "239", value = 8.0 },
   { at = "242", value = 8.0 },
+]
+
+[[score.lane]]          # ours: the orchestra steps back in the bars where one sings
+voices = [
+  "Pic", "Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pk", "PkR", "Vl1a", "Vl1b", "Vl2a", "Vl2b", "Vp", "Vpb", "V2p", "V2pb", "Br1", "Br2",
+  "Br5a", "Br5b", "Brp", "Brpb", "Vc1", "Vc2", "Vc3a", "Vc3b", "Vc3c", "Vc3d", "Vc4a", "Vc4b", "Vc4c", "Vc4d",
+  "Vcp", "Vcpb", "CB1", "CB2", "CBp", "CBpb",
+]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "4", value = 0.0 },
+  { at = "5", value = -4.0 },
+  { at = "9", value = -8.0 },
+  { at = "12", value = -8.0 },
+  { at = "15", value = -4.5 },
+  { at = "27", value = -5.5 },
+  { at = "29", value = -2.5 },
+  { at = "36", value = -4.5 },
+  { at = "37", value = 0.0 },
+  { at = "51", value = -3.0 },
+  { at = "52", value = -6.0 },
+  { at = "78", value = -3.5 },
+  { at = "80", value = -6.5 },
+  { at = "82", value = 0.0 },
+  { at = "99", value = 0.0 },
+  { at = "102", value = -8.0 },
+  { at = "105", value = -8.0 },
+  { at = "106", value = -4.5 },
+  { at = "112", value = -3.0 },
+  { at = "113", value = -0.5 },
+  { at = "114", value = -5.5 },
+  { at = "118", value = -5.5 },
+  { at = "119", value = -2.0 },
+  { at = "130", value = 0.0 },
+  { at = "131", value = -3.5 },
+  { at = "135", value = -8.0 },
+  { at = "138", value = -5.5 },
+  { at = "139", value = 0.0 },
+  { at = "148", value = -2.5 },
+  { at = "150", value = 0.0 },
+  { at = "164", value = 0.0 },
+  { at = "165", value = -6.0 },
+  { at = "169", value = -6.5 },
+  { at = "172", value = -1.5 },
+  { at = "177", value = -2.0 },
+  { at = "178", value = 0.0 },
+  { at = "186", value = -2.5 },
+  { at = "187", value = 0.0 },
+  { at = "219", value = 0.0 },
+  { at = "221", value = -3.0 },
+  { at = "222", value = 0.0 },
+  { at = "236", value = 0.0 },
+  { at = "238", value = -2.5 },
+  { at = "239", value = 0.0 },
+  { at = "242", value = 0.0 },
 ]
 
 [score.loop]
@@ -442,6 +504,67 @@ pan = 0.68
 gain = -2.0
 gm = 45
 
+[[score.voice]]
+id = "Fricka"
+words = true
+pan = 0.1
+gain = 4.0
+gm = 52
+
+[[score.voice]]
+id = "Froh"
+words = true
+pan = 0.2
+gain = 5.0
+gm = 52
+
+[[score.voice]]
+id = "Loge"
+words = true
+pan = 0.05
+gain = 3.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 3.2
+gm = 52
+
+[[score.voice]]
+id = "Donner"
+words = true
+pan = 0.3
+gain = 6.5
+gm = 52
+
+[[score.voice]]
+id = "Fasolt"
+words = true
+pan = -0.25
+gain = 4.0
+gm = 52
+
+[[score.voice]]
+id = "Fafner"
+words = true
+pan = -0.35
+gain = 5.3
+gm = 52
+
+[[score.expression]]    # "Nur einen sah ich": he lowers his voice for the tale of the gold
+word = "ours"
+at = "192"
+voices = ["Loge"]
+gain = -2.0
+
+[[score.expression]]    # "mit wachsender Waerme"
+word = "ours"
+at = "225"
+voices = ["Loge"]
+gain = 0.0
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -450,6 +573,7 @@ vibrato = 0.6
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -696,3 +820,45 @@ patch = "pizzicato_low"
 [[play.voice]]
 id = "CBpb"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Fricka"
+network = "fricka"
+patch = "cor_anglais"
+louder = 3.5
+
+[[play.voice]]
+id = "Froh"
+network = "froh"
+patch = "horn"
+louder = 4.0
+
+[[play.voice]]
+id = "Loge"
+network = "loge"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
+
+[[play.voice]]
+id = "Donner"
+network = "donner"
+patch = "bass_trumpet"
+louder = 2.5
+
+[[play.voice]]
+id = "Fasolt"
+network = "fasolt"
+patch = "bassoon"
+louder = 4.0
+
+[[play.voice]]
+id = "Fafner"
+network = "fafner"
+patch = "contrabass_trombone"
+louder = 1.0

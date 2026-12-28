@@ -1098,6 +1098,11 @@ fn loge_comes_up_like_a_flame_and_tells_of_the_gold() {
     // The Rhine's gold: its call in the bass trumpet, then in the trumpet.
     assert_eq!(line("BTr", 224..227), [55, 55, 60, 55, 55, 60, 64, 67]);
     assert_eq!(line("Tr1", 228..231), [69, 69, 72, 67, 67, 72, 76, 79]);
+    // Loge sings of the Rhine's bright children, and of what is to be theirs for ever.
+    let children = [59, 59, 59, 59, 57, 55, 57, 55, 60, 55, 55, 55, 59];
+    assert_eq!(sung(&s, "Loge", bar(199), bar(203)), children);
+    let ever = [65, 64, 62, 60, 55, 60, 62, 64, 62, 60];
+    assert_eq!(sung(&s, "Loge", bar(228), bar(232)), ever);
 }
 
 #[test]
