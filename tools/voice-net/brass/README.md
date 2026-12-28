@@ -1281,3 +1281,37 @@ How seldom a key is met does not explain it either: 43 to 46 are as rare as 40 t
 - *the full-range player at 34 to 48:* 238 stretches, no label off by a half-tone, the first partial there, 13 to 20 dB under the strongest. The 10 to 19 dB are read on 37 to 48 alone.
 
 But both seeds *learned* from those faults, and a player without a first partial beside one with it may widen the spread. So a second look, on lessons put right: `trombone-3` and `trombone-plain-3`, same seed, recipe and trombone lessons, note for note; the first has a baritone's music besides, which holds nothing under key 40. At 34 to 39 the bass trombone's first partial is +2, +6, +7, +6, +7, +8 in the one and -9, -12, -11, -10, -12, -9 in the other: **11 to 19 dB apart.** That is not a seed alone, for more lessons mean other draws and fewer of each; but nothing in it teaches those keys anything else.
+
+**The trombone with a new player's notes, two seeds** (2026-12-28; written before the first step).
+
+*The teaching:* `trombone-plain-3` and `-4`, seeds 3 and 4, the recipe of this morning unchanged (`--noise 3 --slowed 20 --tone 0.3 --low 6 40`, the edge not faded, for that guess failed). The one change is a player more, `tC`: 80 single notes as played, soft, middle and loud, one gain. Notes whose pitch had been put right by machine are left out, all of keys 36, 38 and 42 with them. 67 are learned, 13 of them under key 47 and 5 at 40 and under, so where the fault is it adds little. The game's four keep their places among the old players.
+
+*The bars* are this morning's 1 to 6, none loosened, read against the old players' lessons as then. Beside them:
+- **both seeds must hold them all;** a near miss is a miss;
+- **the two must agree:** first partial, seed 3 less seed 4, over 6 dB apart on at most one of the ten places of learned takes (bass trombone 34 to 40, tenor 34, 37, 39), and for each of the game's four in at most 2 of the 13 readings at 34 to 40. Else the recipe is not in hand and nothing ships;
+- *which one:* the smaller mean miss of the first partial on the kept takes at 34 to 46, each player and key once, the new player's kept notes with them (`one_by_one.py`);
+- *sealed,* read once, by that one alone, only if all else holds: ten notes of the new player, from the player's own place. At 34, 41, 43 and 46 the first partial within 6 dB on each, the second on three of them; loudness within 2 dB on nine of the ten.
+
+*What is expected of each:*
+
+| | |
+|---|---|
+| 1. first partial at the game's places | holds in both, less surely the third player's second partial |
+| 2. own places | learned holds; **the bass trombone's kept notes are the likeliest miss**: one note at each of two keys, and nothing here teaches that player more |
+| 3. noise; 4. colour | hold |
+| 5. loudness | a toss: 1 dB on each of 41 keys is less than teachings have differed by |
+| 6. `last.py` | holds |
+| the two agree | not known; whether `--tone` narrows the spread is what this shows whatever the bars say |
+
+So both seeds holding all six is less likely than not.
+
+*Too few lessons, or a loss that hardly hears it?* Written before the run, read on the first partial of the learned and the kept notes at 34 to 40, seed against seed:
+
+| Seeds on the kept notes | Learned notes | What it says |
+|---|---|---|
+| 10 dB and more apart on any of the kept notes there | whatever they do | **the loss**: it lets the partial lie where it falls. The loss is looked at before anybody asks for more recordings |
+| within 6 dB of each other, both wrong the same way | both right | **the lessons**: what was heard is learned, and is too little to carry over to a note not heard |
+| within 6 dB, both wrong the same way | both wrong the same way | neither alone: the tone's measure pulls to a wrong place, or the network cannot do it; `first_cost.py` with the tone's measure first |
+| 6 to 10 dB apart | | says nothing by itself |
+
+The kept notes there are three: the bass trombone's at 38 and 40, the tenor's at 39; the new player's at 39 is told beside them.
