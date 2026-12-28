@@ -25,25 +25,22 @@ at = "12"
 voices = ["Woglinde", "Wellgunde"]
 vibrato = 0.5
 
-[[score.expression]]    # after the outcry, whose f is the print's: mf again
+[[score.expression]]    # after the outcry
 word = "ours"
 at = "17"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = -1.8
 vibrato = 1.0
 
 [[score.expression]]    # all three at once
 word = "ours"
 at = "19"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = -1.8
 vibrato = 0.5
 
 [[score.expression]]    # each alone again
 word = "ours"
 at = "21"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = -1.8
 vibrato = 1.0
 
 [[score.expression]]    # "hastig": he climbs, slips, and sneezes
@@ -76,12 +73,6 @@ at = "76:2"
 voices = ["Flosshilde"]
 gain = 3.0
 
-[[score.expression]]    # after the laugh, as after the outcry
-word = "ours"
-at = "78"
-voices = ["Wellgunde", "Flosshilde"]
-gain = -1.8
-
 [[score.expression]]    # he sings higher from here, and is heard: over the mf of 111
 word = "ours"
 at = "111"
@@ -90,27 +81,9 @@ gain = 8.0
 
 [[score.expression]]    # "lachend"
 word = "ours"
-at = "136"
+at = "136:2"
 voices = ["Woglinde", "Flosshilde"]
 gain = 2.0
-
-[[score.expression]]    # mf again
-word = "ours"
-at = "138"
-voices = ["Woglinde", "Flosshilde"]
-gain = -1.8
-
-[[score.expression]]    # "feurig": f, from the p of 201
-word = "ours"
-at = "203"
-voices = ["Flosshilde"]
-gain = 5.0
-
-[[score.expression]]    # mf again
-word = "ours"
-at = "220"
-voices = ["Flosshilde"]
-gain = 3.2
 
 [[score.expression]]    # "lachend", over the winds
 word = "ours"
@@ -118,24 +91,17 @@ at = "223"
 voices = ["Woglinde", "Wellgunde"]
 gain = 2.0
 
-[[score.expression]]    # mf again
-word = "ours"
-at = "225"
-voices = ["Woglinde", "Wellgunde"]
-gain = -1.8
-
 [[score.expression]]    # the three together, to the end
 word = "ours"
 at = "237"
 voices = ["Woglinde", "Wellgunde"]
-gain = -1.8
 vibrato = 0.5
 
 [[score.expression]]    # hers is the lowest part
 word = "ours"
-at = "237"
+at = "237:3"
 voices = ["Flosshilde"]
-gain = 6.0
+gain = 2.8
 vibrato = 0.5
 
 [score.loop]

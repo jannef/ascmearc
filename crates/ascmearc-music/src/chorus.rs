@@ -196,6 +196,8 @@ struct Coming {
     breath: Breath,
     /// What the mix moves under it: looked for once, among all its lines.
     mixes: Vec<Swell>,
+    /// The samples over which it steps from one note to the next.
+    glide: i64,
     player: Player,
     /// Its artist's and its player's, in dB, and where that goes now that others have left.
     gain: f64,
@@ -822,6 +824,7 @@ impl Chorus {
             key,
             breath: breath.clone(),
             mixes: timed.mixes(breath).collect(),
+            glide: self.samples(DOWN),
             gain,
             goal: gain,
             leaves: false,
@@ -1106,9 +1109,7 @@ impl Coming {
         // The two sides' strengths at a sample of the stream, and how late a copy is.
         let sides = |at: i64| {
             let curve = |range: &Range<u32>| value(range, at - self.origin, |k| timed.curve(k));
-            let mix = self.mixes.iter();
-            let begun = mix.take_while(|swell| swell.from <= at - self.at).last();
-            let moved = begun.map_or(0.0, |swell| swell.value((at - self.at) as f64));
+            let moved = mixed(&self.mixes, at - self.at, self.glide);
             let db = self.gain + self.breath.mix + moved + curve(&self.breath.gain);
             let pan = if mono {
                 0.0
@@ -1139,6 +1140,22 @@ impl Coming {
             }
         }
     }
+}
+
+/// What the mix moves at a sample of a breath. Its lines may step from one note to the next, and it is
+/// there `glide` samples later: a step would click.
+fn mixed(mixes: &[Swell], at: i64, glide: i64) -> f64 {
+    let begun = mixes.partition_point(|swell| swell.from <= at);
+    let Some(now) = begun.checked_sub(1).map(|k| &mixes[k]) else {
+        return 0.0;
+    };
+    let value = now.value(at as f64);
+    let share = (at - now.from) as f64 / glide as f64;
+    if share >= 1.0 {
+        return value;
+    }
+    let before = (begun.checked_sub(2)).map_or(0.0, |k| mixes[k].value(now.from as f64));
+    before + (value - before) * share
 }
 
 /// The value of a channel's curve at `at`: its last line that has begun, or its first; 0 with none.

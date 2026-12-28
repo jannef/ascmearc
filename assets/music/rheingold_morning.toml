@@ -53,59 +53,23 @@ to = "143"
 bpm = 66
 step = "1/8"
 
-[[score.expression]]    # she shakes him
-word = "ours"
-at = "31"
-voices = ["Fricka"]
-gain = 3.0
-
-[[score.expression]]    # the quarrel
-word = "ours"
-at = "58"
-voices = ["Fricka"]
-gain = 3.0
-
 [[score.expression]]    # "Freia, mein holdes Geschwister", over the full strings
 word = "ours"
 at = "86"
 voices = ["Fricka"]
-gain = 6.0
-
-[[score.expression]]    # "Doch du"
-word = "ours"
-at = "108"
-voices = ["Fricka"]
-gain = 3.0
-
-[[score.expression]]    # "Herrschaft und Macht"
-word = "ours"
-at = "110"
-voices = ["Fricka"]
-gain = 4.5
-
-[[score.expression]]    # "Wandel und Wechsel"
-word = "ours"
-at = "124"
-voices = ["Wotan"]
-gain = 2.0
-
-[[score.expression]]    # "Bewegter": she flares up
-word = "ours"
-at = "129"
-voices = ["Fricka"]
-gain = 5.0
+gain = 1.0
 
 [[score.expression]]    # his eye for her
 word = "ours"
-at = "135"
+at = "135:4"
 voices = ["Wotan"]
-gain = 4.0
+gain = 0.8
 
 [[score.expression]]    # Freia is near
 word = "ours"
-at = "150"
+at = "150:2+3/4"
 voices = ["Fricka"]
-gain = 4.0
+gain = 0.8
 
 [[score.lane]]          # ours
 voices = [

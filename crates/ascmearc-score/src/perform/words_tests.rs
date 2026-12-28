@@ -86,3 +86,28 @@ fn only_a_voice_that_sings_its_words_is_joined_and_it_sings_one_note_at_a_time()
     assert!(refused(&abc.replace("CDEF", "[CE]DEF")).contains("one note at a time"));
     assert!(refused("X:1\nL:1/4\nK:C\nCDEF|\n").contains("no w: line has any"));
 }
+
+/// A performance's gain is the mix's, on its own notes alone: what is left is what the score says.
+#[test]
+fn a_gain_of_the_performance_is_the_mixs() {
+    let abc = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n!p!C!f!E D z|\nw: ma na la\n";
+    let louder = "[[expression]]\nword = \"ours\"\nat = \"1:3\"\nvoices = [\"1\"]\ngain = 6.0\n";
+    let score = try_piece(abc, &format!("{SUNG}{louder}")).expect("a piece");
+    let of = |param| {
+        let own = score.note_ramps.iter().filter(move |r| r.param == param);
+        own.map(|r| format!("{}..{} {} {}", r.from, r.to, r.start, r.end))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(score.notes[0].mix.to_string(), "0.00");
+    let mix = [
+        "0..1/4 0.00 0.00",
+        "1/4..1/2 0.00 0.00",
+        "1/2..3/4 6.00 6.00",
+    ];
+    assert_eq!(of(NoteParam::Mix), mix);
+    assert_eq!(of(NoteParam::Gain)[2], "1/2..3/4 15.70 15.70");
+    let plain = "X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\nCDEF|\n";
+    let voice = "[[voice]]\nid = \"1\"\n";
+    let note = try_piece(plain, &format!("{voice}{}", louder.replace("1:3", "1"))).expect("one");
+    assert_eq!(note.notes[0].mix.to_string(), "6.00");
+}

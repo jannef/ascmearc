@@ -169,7 +169,7 @@ width are one because the patches, the seats and the hall are.
 | A hairpin | from its first item's onset to its last's end; its target the voice's next dynamic up to its end, else `[dynamics].hairpin`, as for one whose next note has a dynamic that lies the other way (a crescendo, then a sudden `p`). In a row without a dynamic they add up: 12 dB from the last one warns. A note that starts under it takes the level at its onset; only a note **held across** it gets a gain ramp. Hairpins of a voice may not overlap |
 | Words | of two `w:` lines under one line of music the last is sung, the others are printed |
 | A dynamic | the voice's from its onset; `sfz` and an accent on their note only |
-| An expression | holds to the voice's next dynamic or expression |
+| An expression | holds to the voice's next dynamic or expression. Its gain is laid on the finished sound: a network is told the score's marks, hairpins, and accents alone (the score owns loudness) |
 | A fermata | on a note its own length, on a rest the rest's, on a chord its first note's |
 | A grace | its written length times `[grace].length` (or `acciaccatura`), its whole length, at the voice's level, with no accent. It takes its time from the note before per design §6.2, never leaving it without length (`[grace].most` below 1); before a rest or inside a tied note it is refused |
 | Notes past the limit | `Limits::notes` counts the notes **performed**, graces and ornament steps included |

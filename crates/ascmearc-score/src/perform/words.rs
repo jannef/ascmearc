@@ -45,6 +45,7 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
     mine.sort_by_key(|(n, _)| n.onset);
     let others = kept.len();
     let mut ramps = Vec::new();
+    let mixed = mine.iter().any(|(n, _)| n.mix != mine[0].0.mix);
     let mut of: Vec<u32> = (0..).take(built.notes.len()).collect();
     for (k, &(note, span)) in mine.iter().enumerate() {
         if k > 0 && note.onset < mine[k - 1].0.end() {
@@ -64,6 +65,16 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
         let next = (mine.get(k + 1)).filter(|(n, _)| breath(n.onset) == breath(note.onset));
         let to = next.map_or(note.end(), |(n, _)| n.onset);
         let level = next.map_or(Ok(gain), |(n, _)| less(n.gain, first.gain))?;
+        // What the mix has of it is the note's own up to the next one.
+        if mixed {
+            let mix = less(note.mix, first.mix)?;
+            ramps.push(NoteRamp::new(
+                first.id,
+                NoteParam::Mix,
+                (note.onset, to),
+                (mix, mix),
+            ));
+        }
         for (param, start, end) in [
             (NoteParam::Gain, gain, level),
             (NoteParam::Pitch, pitch, pitch),
