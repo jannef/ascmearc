@@ -13,8 +13,8 @@
 % BOUNDS: from the horn's first note to the end of the tubas' phrase its last note falls on (the
 %   print's next bar goes on into the dragon's entry). The horn is alone in bars 1-43.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark) and the stop after bar 57.
-%   Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark) and the stop after
+%   bar 57. Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch: the horn is in F and sounds a fifth lower than written
@@ -65,7 +65,7 @@ S:B. Schott's Soehne, Mainz: Siegfried full score, first edition, 1875, plate 21
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/8
-Q:3/8=80 "Maessig bewegt"
+Q:"Maessig bewegt" 3/8=78
 I:propagate-accidentals pitch
 K:F
 V:Hr name="Horn on the stage"   % in F, sounds a fifth lower than written
@@ -75,17 +75,17 @@ V:Vc name="Cellos"
 V:CB name="Contrabasses"   % sound an octave lower than written
 %
 [V:Hr] % Horn on the stage
-!f!!wedge!F !accent!c3/2 !wedge!A/ !wedge!F !wedge!G !wedge!A | !wedge!B !wedge!A !wedge!G c3- | !fermata!c6 | z2 z !p!!wedge!F !accent!c3/2 !wedge!A/ | % bar 1
-!wedge!F !wedge!G !<(!!wedge!A !wedge!B !wedge!A !wedge!G!<)! | !>(!!wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G!>)! | !fermata!G3 !fermata!C3- | C2 z !p!!wedge!F !accent!c3/2 !wedge!A/ | % bar 5
-!crescendo(!!wedge!F !wedge!G !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!A !wedge!G !wedge!F !wedge!B !wedge!A !wedge!G!crescendo)! | % bar 9
-!f!!fermata!A3 !>(!A,3-!>)! | !p!!fermata!A,2 z !fermata!z2 !p!A, | [Q:3/8=63 "Maessig"] D3- !<(!D2 .D!<)! | !>(!F3- F2 !wedge!E/!wedge!D/!>)! | % bar 13
-!p!!<(!!fermata!B3-!<)! !>(!B3- | B!>)! z z !fermata!z2 !p!A, | D3- D2 .D | F3- F2 !wedge!E/!wedge!D/ | % bar 17
+!f!!wedge!F !accent!c3/2 !wedge!A/ !wedge!F !wedge!G !wedge!A | !wedge!B !wedge!A !wedge!G c3- | [Q:3/8=68]!fermata!c6 | z2 z !p!!wedge!F !accent!c3/2 !wedge!A/ | % bar 1
+[Q:3/8=96]!wedge!F !wedge!G !<(!!wedge!A !wedge!B !wedge!A !wedge!G!<)! | !>(!!wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G!>)! | [Q:3/8=51]!fermata!G3 !fermata!C3- | C2 z !p!!wedge!F !accent!c3/2 !wedge!A/ | % bar 5
+[Q:3/8=96]!crescendo(!!wedge!F !wedge!G !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!c !wedge!B !wedge!A !wedge!B !wedge!A !wedge!G | !wedge!A !wedge!G !wedge!F !wedge!B !wedge!A !wedge!G!crescendo)! | % bar 9
+[Q:3/8=44]!f!!fermata!A3 !>(!A,3-!>)! | !p!!fermata!A,2 z !fermata!z2 !p!A, |  [Q:"Maessig" 3/8=78]D3- !<(!D2 .D!<)! | !>(!F3- F2 !wedge!E/!wedge!D/!>)! | % bar 13
+!p!!<(!!fermata!B3-!<)! !>(!B3- | [Q:3/8=40]B!>)! z z !fermata!z2 !p!A, | [Q:3/8=72]D3- D2 .D | F3- F2 !wedge!E/!wedge!D/ | % bar 17
 !crescendo(!B6 | D3 C2 B, | F3- F2 F | G3- G2 !wedge!F/!wedge!G/!crescendo)! | % bar 21
-!f!!>(!!fermata!A6-!>)! | A !p!!fermata!A2- A !fermata!A2- | A !pp!A2- A3- | !fermata!A2 z !fermata!z2 z | % bar 25
-[Q:3/8=92 "Lustig"] !p!F c3/2 A/ F G A | !crescendo(!B A G c B A | F c3/2 A/ F G A | B A G c B A | % bar 29
+[Q:3/8=58]!f!!>(!!fermata!A6-!>)! | A !p!!fermata!A2- A !fermata!A2- | A !pp!A2- A3- | !fermata!A2 z !fermata!z2 z | % bar 25
+ [Q:"Lustig" 3/8=84]!p!F c3/2 A/ F G A | !crescendo(!B A G c B A | F c3/2 A/ F G A | B A G c B A | % bar 29
 F c3/2 A/ F c3/2 A/ | F c3/2 A/ F c3/2 A/ | F c3/2 A/ F G A | B A G c B A | % bar 33
 B A G c B A | B A G A G F | B A G A G F | B A G B A G | % bar 37
-B A G A G F!crescendo)! | !ff!G6 | !ff!!>(!C6- | C6- | % bar 41
+B A G A G F!crescendo)! | [Q:3/8=75]!ff!G6 | !ff!!>(!C6- | [Q:3/8=110]C6- | % bar 41
 C2!>)! z z2 !ff!C | F F,3/2 A,/ C3/2 F/ A | B A G c3- | c6- | % bar 45
 c2 z !p!F c3/2 A/ | !crescendo(!F G A B A G | c B A c B A | d c B d c B | % bar 49
 e d c e d c!crescendo)! | !ff!f3 z3 | z6 | z6 | z6 |] % bar 53

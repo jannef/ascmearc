@@ -18,7 +18,8 @@
 %   What stands before it (the duet) and after it (act 1) is not transcribed, so no seam touches it.
 %   Humperdinck's ending for the concert hall is another's work, and not used.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark). Nothing is cut or
+%   added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: three flats, three sharps from 15, one flat
@@ -120,7 +121,7 @@ S:B. Schott's Soehne, Mainz: Goetterdaemmerung full score, first edition, 1876, 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=104 "Ziemlich rasch"
+Q:"Ziemlich rasch" 1/4=136
 I:propagate-accidentals octave
 K:Eb
 V:Pic name="Piccolo"
@@ -182,18 +183,18 @@ V:Pzl name="Cellos and double basses, plucked"
 !ff!c''8 b'2a'2 g'4 | % bar 8
 b'8 a'2g'2 f'4 | a'4 g'2f'2 b'4 a'2g'2 | a'4 g'2f'2 b'4 a'2g'2 | !ff!c''4 b'2a'2 g'4 b'4 | % bar 12
 a'2g'2 f'4 (3:2:3a'2g'2f'2 e'4 | (3:2:3g'2f'2e'2 d'12- | % bar 14
-[K:A][Q:1/4=112 "Sehr aufgeregt"]d'4 z4 z8 | z16 | % bar 16
+[K:A][Q:"Sehr aufgeregt" 1/4=128]d'4 z4 z8 | z16 | % bar 16
 z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
 z16 | z16 | z16 | z16 | % bar 28
-[Q:1/4=96 "Von hier an bedeutend abnehmend"]z16 | z16 | z16 | z16 | % bar 32
+[Q:"Von hier an bedeutend abnehmend" 1/4=100]z16 | z16 | z16 | z16 | % bar 32
 z16 | z16 | z16 | % bar 35
-[M:6/8][K:F][Q:3/8=126 "Schnell"]z12 | % bar 36
+[M:6/8][K:F][Q:"Schnell" 3/8=87]z12 | % bar 36
 z12 | z12 | z12 | z12 | % bar 40
 z12 | z12 | z12 | z12 | % bar 44
 z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
-z12 | [M:3/4][Q:3/4=63 "Rasch"]z12 | z12 | z12 | % bar 56
+z12 | [M:3/4][Q:"Rasch" 3/4=61]z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
 z12 | z12 | z12 | z12 | % bar 64
 z12 | z12 | z12 | z12 | % bar 68
@@ -236,7 +237,7 @@ z12 | z12 | z12 | b'c''b'c'' b'c''b'c'' b'c''=a'b' | % bar 200
 z12 | z12 | (!crescendo(!b4 (3:2:3c'2d'2e'2 (3:2:3f'2g'2a'2 | (b'c''b'c'' b'c''b'c'' b'c''b'c'')) | % bar 204
 b'c''b'c'' b'c''b'c'' b'c''b'c'' | b'c''b'c'' b'c''b'c'' b'c''b'c'' | b'c''b'c'' b'c''b'c'' b'c''b'c'' | % bar 207
 b'c''b'c'' b'c''b'c'' b'c''=a'b'!crescendo)! | % bar 208
-[M:9/8][Q:3/8=63]!f!c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/ c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/=b'/c''/ _b'/c''/b'/c''/b'/c''/b'/c''/b'/c''/=a'/b'/ | % bar 209
+[M:9/8][Q:3/8=64]!f!c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/ c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/=b'/c''/ _b'/c''/b'/c''/b'/c''/b'/c''/b'/c''/=a'/b'/ | % bar 209
 !f!c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/ c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/=b'/c''/ _b'/c''/b'/c''/b'/c''/b'/c''/b'/c''/=a'/b'/ | % bar 210
 !ff!c''/d''/c''/d''/c''/d''/c''/d''/c''/d''/=b'/c''/ (e''6- e''2d''2).c''2 | b'4z2 z4z2 z4z2 | % bar 212
 z18 | z18 | z18 | z18 | % bar 216
@@ -244,10 +245,10 @@ z18 | z18 | z18 | z18 | % bar 220
 z18 | z18 | z18 | z18 | % bar 224
 z18 | z18 | z18 | z18 | % bar 228
 z18 | z18 | z18 | z18 | % bar 232
-z18 | [M:3/4][Q:1/4=63]z12 | z12 | z12 | % bar 236
+z18 | [M:3/4][Q:1/4=62]z12 | z12 | z12 | % bar 236
 z12 | z12 | z12 | z12 | % bar 240
 z12 | z12 | z12 | z12 | % bar 244
-[K:C][Q:1/4=50 "Sehr zurueckhaltend im Zeitmaass"]z12 | z12 | z12 | z12 | % bar 248
+[K:C][Q:"Sehr zurueckhaltend im Zeitmaass" 1/4=55]z12 | z12 | z12 | z12 | % bar 248
 z12 | z12 | z12 | z12 | % bar 252
 z12 | z12 | z12 | z12 | % bar 256
 z12 | z12 |] % bar 258

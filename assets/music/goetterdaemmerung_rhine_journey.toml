@@ -5,10 +5,9 @@
 # THE LOOP: in the opera Gunther's hall is there when the brass has died away; the journey starts in the full
 # orchestra. The brass's last soft chord falls as printed, and after 3 s of silence the hero sets out again.
 #
-# THE TEMPO: 104 quarters a minute for "Ziemlich rasch", 112 for "Sehr aufgeregt" (15), 96 as it falls off (29).
-# "Schnell" (36) has 126 dotted quarters; from it the print's own equations give the rest: the eighth stays (54), a
-# dotted quarter is the dotted half before it (209), a quarter the dotted quarter before it (234): 63 for all
-# three. "Sehr zurueckhaltend" (245) is 50.
+# THE TEMPO: the numbers are ours, fitted to recordings bar by bar; the print has words and no
+# metronome marks. The print ties the beats together by equations at 54, 209 and 234; it is played
+# near them, not at them.
 #
 # THE LEVEL: from the whole orchestra at ff to one horn behind the stage and soft trombones. What is under the music's
 # floor is lifted: 5 dB for the horn call (36), 3.5 for the plucked strings (84), 5 to 7.5 for the dark close (237).

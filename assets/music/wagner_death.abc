@@ -23,8 +23,8 @@
 % higher, so that its dominant seventh, G-sharp = A-flat, leads into the D-flat of bar 16; the
 % tubas and the first pair of timpani, which is tuned to A-flat), the dynamic the winds enter
 % bar 16 with (the print's diminuendo there comes from a fortissimo we do not play), and bar 23
-% (the held close the loop rests on: the last chord, pianissimo). The tempo values are ours too:
-% neither score has a metronome mark.
+% (the held close the loop rests on: the last chord, pianissimo). The tempo values are ours too,
+% fitted to recordings bar by bar: neither score has a metronome mark.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch throughout, the transposing parts spelled in the concert key (the Walkuere's
@@ -82,7 +82,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere study score, about 1900, plate 27002 b
 Z:transcribed by hand from the scans named in S: for Ascmearc, 2026-12; bars 13-15 and 23 are ours; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:1/4=44 "Sehr feierlich und gemessen"
+Q:1/4=54 "Sehr feierlich und gemessen"
 I:propagate-accidentals pitch
 K:F#m
 V:Pic name="Piccolo"   % sounds an octave higher than written
@@ -120,8 +120,8 @@ V:CB name="Contrabasses"   % sound an octave lower than written
 z8 | z8 | z8 | z8 | % bar 1
 z8 | z8 | z8 | z8 | % bar 5
 z8 | z8 | z8 | z8 | % bar 9
-z8 | z8 | z8 | [M:12/8][K:Db][Q:3/8=40 "Etwas zurueckhaltend"] z12 | % bar 13
-z12 | z12 | [M:4/4][Q:1/4=40] z8 | [Q:1/4=52 "Im Zeitmaass"] z8 | % bar 17
+z8 | z8 | z8 | [M:12/8][K:Db][Q:3/8=38 "Etwas zurueckhaltend"] z12 | % bar 13
+z12 | z12 | [M:4/4][Q:1/4=27] z8 | [Q:1/4=37 "Im Zeitmaass"] z8 | % bar 17
 z4 z2 z d'' | !ff!!fermata!!diminuendo(!d''8!diminuendo)! | z8 |] % bar 21
 %
 [V:Fl1] % Flute 1

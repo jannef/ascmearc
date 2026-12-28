@@ -16,9 +16,9 @@
 % BOUNDS: from "Maessig bewegt" after the double bar on page 436, where the trombones play the
 %   treaty motif before Wotan calls Loge, to the end of the opera.
 %
-% WHAT IS OURS: the tempo value (the print has no metronome mark); Wotan's line given to an
-%   instrument, and its f (a singer's line has no dynamics). Nothing is cut or added; the words and
-%   the stage directions are left out.
+% WHAT IS OURS: the tempo value, fitted to recordings bar by bar (the print has no metronome mark); Wotan's line given
+%   to an instrument, and its f (a singer's line has no dynamics). Nothing is cut or added; the words and the stage
+%   directions are left out.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice spelled as its part is and the harps as printed (they are written
@@ -104,7 +104,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere full score, first edition, 1874, plate
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=70 "Maessig bewegt"
+Q:"Maessig bewegt" 1/4=101
 I:propagate-accidentals pitch
 K:D
 V:Pic1 name="Piccolo 1"
@@ -163,7 +163,7 @@ z16 | z16 | % bar 20
 z16 | z16 | % bar 22
 z16 | [K:E]z16 | % bar 24
 z16 | z16 | % bar 26
-z16 | !p!!wedge!b'!wedge!g'!wedge!e'!wedge!e'' !wedge!b'!wedge!e'!wedge!g'!wedge!=c'' !wedge!b'!wedge!g'!wedge!e'!wedge!e'' !wedge!b'!wedge!e'!wedge!g'!wedge!^c'' | % bar 28
+[Q:1/4=79]z16 | !p!!wedge!b'!wedge!g'!wedge!e'!wedge!e'' !wedge!b'!wedge!e'!wedge!g'!wedge!=c'' !wedge!b'!wedge!g'!wedge!e'!wedge!e'' !wedge!b'!wedge!e'!wedge!g'!wedge!^c'' | % bar 28
 !wedge!b'!wedge!g'!wedge!e'!wedge!e'' !wedge!b'!wedge!d'!wedge!e'!wedge!c'' !wedge!b'!wedge!f'!wedge!a'!wedge!d' !wedge!f'!wedge!b!wedge!d'!wedge!f' | b'2z2 z4 z8 | % bar 30
 z16 | .c''!crescendo(!.^a'.f'.f'' .c''.f'.a'.=d'' .c''.a'.f'.f'' .c''.f'.a'.^d'' | % bar 32
 .c''.^a'.f'.f'' .c''.^e'.f'.d'' .c''.g'.b'.e' .g'.c'.e'.g' | c''2!crescendo)!z2 z4 z8 | % bar 34
@@ -171,7 +171,7 @@ z16 | !f!._e''.=c''._a'._a'' .e''.a'.c''._f'' .e''.c''.a'.a'' .e''.a'.c''.=f'' |
 !crescendo(!._e''._a'.=c''.e'' ._a''.c''.=f''.a' .=g''.b'.=d''.^f' .=g'.b'.d''.^f''!crescendo)! | !ff!=f''2z2 z4 z8 | % bar 38
 ._d''._g'.=f'._e'' .d''.g'.f'.e'' .d''.g'.f'.=c'' ._c''._f'._e'._b' | (=c''4 b'4 _b'4 a'4) | % bar 40
 (!diminuendo(!g'4 =g'4 f'4 =f'4 | e'2)!diminuendo)!z2 z4 z8 | % bar 42
-z16 | z16 | % bar 44
+[Q:1/4=65]z16 | z16 | % bar 44
 z16 | z16 | % bar 46
 z16 | z16 | % bar 48
 z16 | z16 | % bar 50

@@ -16,9 +16,9 @@
 % BOUNDS: from the act's first note to the double bar at the end of page 294, where the key goes
 %   back to two sharps, the Valkyries begin to talk, and the ride has come to rest on a held B.
 %
-% WHAT IS OURS: the tempo value (the print has no metronome mark); the four Valkyries' lines given
-%   to an instrument, and their f (a singer's line has no dynamics); the speed of the written-out
-%   trills. Nothing is cut or added; the words and the stage directions are left out.
+% WHAT IS OURS: the tempo value, fitted to recordings bar by bar (the print has no metronome mark); the four
+%   Valkyries' lines given to an instrument, and their f (a singer's line has no dynamics); the speed of the
+%   written-out trills. Nothing is cut or added; the words and the stage directions are left out.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice spelled in the strings' key: two sharps, five from bar 59. Written:
@@ -91,7 +91,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere full score, first edition, 1874, plate
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:9/8
 L:1/8
-Q:3/8=84 "Lebhaft"
+Q:"Lebhaft" 3/8=107
 I:propagate-accidentals pitch
 K:D
 V:Pic1 name="Piccolo 1"
@@ -135,7 +135,7 @@ V:CB name="Double basses"
 z |
 z9 | z9 | (!ff!f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ | f')z8 | % bar 4
 z9 | z9 | (!ff!f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/) | (f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/) | % bar 8
-(f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f')z2 | z5(!f!b/4c'/4d'/4e'/4 f'/g'/f'/g'/f'/g'/ | f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f')z2 | z5(!f!b/4c'/4d'/4e'/4 f'/g'/f'/g'/f'/g'/ | % bar 12
+[Q:3/8=93](f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f')z2 | z5(!f!b/4c'/4d'/4e'/4 f'/g'/f'/g'/f'/g'/ | f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f')z2 | z5(!f!b/4c'/4d'/4e'/4 f'/g'/f'/g'/f'/g'/ | % bar 12
 f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/ f')z2 | z5(!f!b/4c'/4d'/4e'/4 f'/g'/f'/g'/f'/g'/ | a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/ a')z2 | z5(!f!d'/4e'/4f'/4g'/4 a'/b'/a'/b'/a'/b'/ | % bar 16
 a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/ a')z2 | z5(!f!d'/4e'/4f'/4g'/4 a'/b'/a'/b'/a'/b'/ | a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/ a')z2 | z5(!f!d'/4e'/4f'/4g'/4 a'/b'/a'/b'/a'/b'/ | % bar 20
 a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/ a')z2 | z5(!f!f'/4^g'/4a'/4b'/4 c''/d''/c''/b'/a'/g'/ | f'/^e'/f'/e'/f'/e'/ f'/e'/f'/e'/f'/e'/ f')z2 | z5((3:2:3!f!c'/^d'/^e'/ f'/e'/f'/e'/f'/e'/ | % bar 24

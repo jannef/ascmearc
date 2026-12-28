@@ -50,7 +50,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere study score, about 1900, plate 27002 c
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=69
+Q:1/4=51
 I:propagate-accidentals octave
 K:E
 V:Wot name="Wotan"
@@ -59,13 +59,13 @@ V:Wot name="Wotan"
 z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12
-[Q:1/4=66]z16 | z16 | z16 | z16 | % bar 16
-z16 | z16 | z16 | z16 | % bar 20
+[Q:1/4=50]z16 | z16 | z16 | z16 | % bar 16
+z16 | [Q:1/4=60]z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
-[K:G][Q:1/4=62 "Langsam"]z16 | z8 z4 z2G,2 | G,6G,2 A,6E,F, | G,8 z4 z2G,2 | % bar 28
+[K:G][Q:"Langsam" 1/4=38]z16 | z8 z4 z2G,2 | G,6G,2 A,6E,F, | G,8 z4 z2G,2 | % bar 28
 w: | Der | Au- gen leuch- ten- des | Paar, das |
 w: | der | ˈʔao̯- ɡən ˈlɔø̯ç- tən- dəs | ˈpʰar das |
-A,6E,2 C6B,A, | B,8 z4 z2^D,2 | E,3F, G,2G,2 A,6(B,C) | C2B,2 z2G,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 32
+A,6E,2 C6B,A, | B,8 z4 z2^D,2 | [Q:1/4=44]E,3F, G,2G,2 A,6(B,C) | C2B,2 z2G,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 32
 w: oft ich lä- chelnd ge- | kos't, wenn | Kam- pfes- lust ein Kuss dir_ | lohn- te, wenn kin- disch lal- lend der |
 w: ˈʔɔft ɪç ˈlɛ- çəlnt ɡə- | ˈkʰost vɛn | ˈkʰam- pfəs- ˌlʊst ae̯n ˈkʰʊs dir_ | ˈlon- tə vɛn ˈkʰɪn- dɪʃ ˈla- lənt der |
 D3C B,2zG, B,3G, (3:2:3C2B,2A,2 | B,6z2 z4 z2F,3/F,/ | G,6G,2 C6C,E, | G,8 z4 z2G,2 | % bar 36
@@ -74,7 +74,7 @@ w: ˈhɛl- dən ˈlop fɔn ˈhɔl- dən ˈlɪ- pən dir | ˈflɔs di- zər | ˈ�
 A,6=F,2 C6B,3/C/ | D8 z4 z2E,2 | E,3F, G,2^G,G, A,6(B,C) | C2^D,2 z2B,2 C3B, (3:2:3({/B,}A,2)^G,2A,2 | % bar 40
 w: oft im Sturm mir ge- | glänzt, wenn | Hoff- nungs- seh- nen das Herz mir_ | seng- te, nach Wel- ten- won- ne mein |
 w: ˈʔɔft ɪm ˈʃtʊrm mir ɡə- | ˈɡlɛntst vɛn | ˈhɔf- nʊŋs- ˌze- nən das ˈhɛrts mir_ | ˈzɛŋ- tə nax ˈvɛl- tən- ˌvɔ- nə mae̯n |
-D3C (3:2:4B,2A,2zB, E4 E,2F,G, | G,4 ^A,,4 z4 z2(F,2 | [Q:1/4=62]B,6^B,2 ^C8 | !breath!^C6B,^A, B,6B,B, | % bar 44
+D3C (3:2:4B,2A,2zB, E4 E,2F,G, | G,4 ^A,,4 z4 z2(F,2 | [Q:1/4=38]B,6^B,2 ^C8 | !breath!^C6B,^A, B,6B,B, | % bar 44
 w: Wunsch ver- lang- te, aus wild we- ben- dem | Ban- gen: zum | letz- ten Mal | letz' es mich heut' mit des |
 w: ˈvʊnʃ fɛr- ˈlaŋ- tə ao̯s ˈvɪlt ˈve- bən- dəm | ˈba- ŋən tsʊm | ˈlɛts- tən ˈmal | ˈlɛts ɛs mɪç ˈhɔø̯t mɪt dɛs |
 =C6B,2 B,4 A,3z | B,6F,2 ^G,8) | z4 z2(B,,2 ^G,6F,E, | E,4 ^C,2)z2 F,6^G,A, | % bar 48
@@ -89,14 +89,14 @@ w: ˈʃli- sən | | dɛn | zo ˈkʰert der |
 G,8 A,6A,2 | B,4 z4 C8 | _A,8 =F,4 !breath!D,4 | G,16- | % bar 60
 w: Gott sich dir | ab, so | küsst er die | Gott- |
 w: ˈɡɔt zɪç dir | ˈʔap zo | ˈkʰʏst er di | ˈɡɔt- |
-G,4 B,,8 B,,4 | [Q:1/4=62]C,8 z8 | z16 | z16 | % bar 64
+G,4 B,,8 B,,4 | [Q:1/4=47]C,8 z8 | z16 | z16 | % bar 64
 w: _ heit von | dir! | | |
 w: _ hae̯t fɔn | dir | | |
 z16 | z16 | z16 | z16 | % bar 68
 z16 | % bar 69
-[K:E]z16 | z16 | z16 | % bar 72
+[K:E]z16 | [Q:1/4=39]z16 | z16 | % bar 72
 z16 | z16 | z16 | z16 | % bar 76
-z16 | z16 | z16 | z16 | % bar 80
+z16 | [Q:1/4=36]z16 | z16 | z16 | % bar 80
 z16 | z16 | z16 | z16 | % bar 84
-z16 | z16 | z16 | z16 | % bar 88
+z16 | z16 | z16 | [Q:1/4=40]z16 | % bar 88
 z16 | z16 | z16 |] % bar 91

@@ -29,19 +29,19 @@ fermata = 3
 [[score.tempo.ramp]]    # "accel."
 from = "10"
 to = "13"
-bpm = 104
+bpm = 117
 step = "3/8"
 
 [[score.tempo.ramp]]    # "immer schneller", to the "sehr schnell" of 38
 from = "29"
 to = "38"
-bpm = 132
+bpm = 143
 step = "3/8"
 
 [[score.tempo.ramp]]    # "Allmaehlich immer gedehnter"
 from = "54"
 to = "end"
-bpm = 92
+bpm = 91
 step = "3/8"
 
 [score.loop]

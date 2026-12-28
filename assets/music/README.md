@@ -751,7 +751,7 @@ wind), the hands placed close together, the low voices 4 dB under the tune; no c
 ## `siegfried_horn_call.abc`
 
 Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 2, scene 2: Siegfried's long horn call,
-which wakes Fafner. 57 bars, 5 voices, about 100 seconds. The horn is alone for 43 bars; the two
+which wakes Fafner. 57 bars, 5 voices, two minutes. The horn is alone for 43 bars; the two
 tubas wake under its last eleven, the cellos and basses stir once, and the piece turns back to
 the horn.
 
@@ -776,7 +776,7 @@ stage; fermatas three times their length ("sehr lang"); looped whole with 3 s of
 ## `siegfried_forest_murmurs.abc`
 
 Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 2, scene 2: the Forest Murmurs (Waldweben) as
-they stand in the opera, not the concert piece made of them. 97 bars, 31 voices, a little over four
+they stand in the opera, not the concert piece made of them. 97 bars, 31 voices, four and a half
 minutes.
 
 **Source.** The first edition (Schott, [1875], full score), plate **21544**, pages 210 to 217, from
@@ -805,8 +805,8 @@ stretches of one or two parts; it loops whole, with no rest; no cue yet.
 ## `siegfried_forging.abc`
 
 Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 1, scene 3: the hammer's half of the forging
-song, "Schmiede, mein Hammer, ein hartes Schwert!". 90 bars, 29 voices, about three and a half
-minutes: the whole orchestra, Siegfried's hammer on the anvil, and his melody.
+song, "Schmiede, mein Hammer, ein hartes Schwert!". 90 bars, 29 voices, a little over three minutes:
+the whole orchestra, Siegfried's hammer on the anvil, and his melody.
 
 **Source.** The first edition (Schott, [1875], full score), plate **21544**, pages 142 (third system)
 to 151 (second bar), from "Schwer und kräftig, nicht zu schnell" to the bar before "Belebt": the
@@ -833,7 +833,7 @@ cue yet.
 ## `goetterdaemmerung_funeral_march.abc`
 
 Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 3: the funeral march for Siegfried,
-between the second scene and the third. 76 bars, 44 voices, about seven minutes: the whole
+between the second scene and the third. 76 bars, 44 voices, a little over seven minutes: the whole
 orchestra, with the tubas and six harps.
 
 **Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 520 (third bar) to
@@ -860,7 +860,7 @@ drum on patches of their own; looped whole with 3 s of rest; no cue yet.
 ## `walkuere_ride.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 1: the Ride of the Valkyries, the
-opening of the act. 78 bars and an upbeat, 36 voices, not quite three minutes: the whole orchestra,
+opening of the act. 78 bars and an upbeat, 36 voices, two and a half minutes: the whole orchestra,
 and the calls of four Valkyries.
 
 **Source.** The first edition (Schott, [1874], full score), plate **21170**, pages 273 to 294, from
@@ -948,7 +948,7 @@ rest. It is heard in and about Wedertorr after the *Walküre*'s storm, and at th
 ## `walkuere_farewell.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: Wotan's farewell and the sleep, the scene
-before the Magic Fire. 91 bars, 42 voices, a little under six minutes: the great song of the whole orchestra, Wotan's
+before the Magic Fire. 91 bars, 42 voices, eight and a half minutes: the great song of the whole orchestra, Wotan's
 "Der Augen leuchtendes Paar" with a horn for the singer, and the slumber motif from desk to desk.
 
 **Source.** The study score (Schott, about 1900), plate **27002 c**, pages 990 to 1012: University of Toronto,
@@ -979,8 +979,8 @@ Magic Fire, or after 2 s of silence back to the beginning.
 ## `walkuere_magic_fire.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: the Magic Fire Music, the close
-of the act. 86 bars, 41 voices, not quite five minutes: Wotan summons Loge, the fire springs up around
-the sleeping Brünnhilde, and he goes.
+of the act. 86 bars, 41 voices, four and a half minutes: Wotan summons Loge, the fire springs up
+around the sleeping Brünnhilde, and he goes.
 
 **Source.** The first edition (Schott, [1874], full score), plate **21170**, pages 436 to 457, from
 "Mäßig bewegt" to the end of the opera: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-2,
@@ -1007,8 +1007,7 @@ the start, then loops from 28, where the fire begins, after 2 s of rest; no cue 
 ## `walkuere_storm.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 1: the storm of the prelude, from the first
-bar to the last before Siegmund comes in. 121 bars of 3/2, 45 voices, a little over three and a half
-minutes.
+bar to the last before Siegmund comes in. 121 bars of 3/2, 45 voices, three minutes.
 
 **Source.** The study score (Schott, about 1900), plate **27002 a**, pages 1 to 20: University of
 Toronto, <https://archive.org/details/diewalkre00wagn_0> (images n14-n33). Read again from the first
@@ -1073,7 +1072,7 @@ It is heard at the top of Steorratorr, once, then 300 s of silence.
 ## `goetterdaemmerung_dawn.abc`
 
 Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), the prologue: the Norns have vanished, the day
-greys ("Tagesgrauen") and grows, and the sun rises. 61 bars, 42 voices, a little under four minutes: the
+greys ("Tagesgrauen") and grows, and the sun rises. 61 bars, 42 voices, three and a half minutes: the
 cellos alone, Siegfried's call on far horns, Brünnhilde's tune from the clarinet to the violins, and
 the whole orchestra in E flat.
 
@@ -1103,7 +1102,7 @@ It is heard at the top of Drȳtorr, once, then 300 s of silence.
 
 Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), from the prologue into act 1: Siegfried rides
 down from Brünnhilde's rock, his horn sounds from below, the Rhine and its maidens' song carry him along,
-and the music darkens before the Gibichungs' hall. 258 bars, 48 voices, about six and a half minutes.
+and the music darkens before the Gibichungs' hall. 258 bars, 48 voices, six and a half minutes.
 
 **Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 66 (from its fourth bar,
 "Ziemlich rasch") to 90: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
@@ -1124,8 +1123,8 @@ the file's header.
 - Every wind player is a voice; plucked strings have three voices of their own, and the harps one a hand.
 - Tremolo and trills are written out; the timpani's and triangle's rolls are `!trill!`.
 
-**Performance.** `goetterdaemmerung_rhine_journey.toml`: fast from the horn call on, by the print's own equations
-of the beat; the horn call, the plucked strings and the dark close are lifted. After its last chord and 3 s of
+**Performance.** `goetterdaemmerung_rhine_journey.toml`: fast from the horn call on, its beats tied
+nearly as the print ties them; the horn call, the plucked strings and the dark close are lifted. After its last chord and 3 s of
 silence it begins again.
 It is heard on the shore, the causeway, and the water of Grægsæ, once, then 600 s of silence.
 
@@ -1133,7 +1132,7 @@ It is heard on the shore, the causeway, and the water of Grægsæ, once, then 60
 
 Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 2: Hagen calls the vassals to arms with a
 steer horn, "Hoiho!", two more answer from the hills, and the men come running. 122 bars, 47 voices,
-about two minutes and three quarters: the whole orchestra, and three steer horns on the stage.
+not quite three minutes: the whole orchestra, and three steer horns on the stage.
 
 **Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 283 to 297 (its fifth
 bar): Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
@@ -1142,7 +1141,7 @@ bar): Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
 **Bounds:** from the three bars of climb before the third scene's first call to where the horns' theme
 comes back in the call's metre, over the bass that led into it before: a turn back to the call.
 
-**Ours:** the tempo values (the print gives only their proportions, which are kept); the broadening of
+**Ours:** the tempo values (the print gives only their proportions, which are nearly kept); the broadening of
 the last two bars; Hagen's line, which is the tune of 10 to 47, on the bass trumpet's patch, which no horn
 or trombone there sounds like; the vassals' first questions (54 to 88) on the trombone's; their levels.
 

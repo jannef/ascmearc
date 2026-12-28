@@ -15,8 +15,8 @@
 %   is printed over bar 5, "Sonnenaufgang. - Voller Tag" (sunrise, full day) under 47 to 50. Nobody sings.
 %   What stands before it (the Norns) and after it (the duet) is not transcribed, so no seam touches it.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark), and the stop after bar 61, where the
-%   violins' slur leads on. Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark), and the stop
+%   after bar 61, where the violins' slur leads on. Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: one sharp, two flats from 18, three
@@ -97,7 +97,7 @@ S:B. Schott's Soehne, Mainz: Goetterdaemmerung full score, first edition, 1876, 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=52
+Q:1/4=58
 I:propagate-accidentals octave
 K:G
 V:Fl1 name="Flute 1"
@@ -145,7 +145,7 @@ V:CBp name="Double basses, plucked"
 %
 [V:Fl1] % Flute 1
 z16 | z16 | z16 | z16 | % bar 4
-[Q:1/4=63 "Sehr ruhig, ohne zu schleppen"]z16 | z16 | z16 | z16 | % bar 8
+[Q:"Sehr ruhig, ohne zu schleppen" 1/4=62]z16 | z16 | z16 | z16 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12
 z16 | z16 | z16 | z16 | % bar 16
 z16 | % bar 17
@@ -154,11 +154,11 @@ z16 | z16 | z16 | z16 | % bar 24
 z16 | z16 | z16 | z16 | % bar 28
 z16 | z16 | z16 | z16 | % bar 32
 z16 | z16 | z16 | z16 | % bar 36
-[K:Eb]z16 | z16 | z16 | z16 | % bar 40
-[Q:1/4=72 "Etwas belebter"]z16 | z16 | z16 | z16 | % bar 44
+[K:Eb][Q:1/4=71]z16 | z16 | z16 | z16 | % bar 40
+[Q:"Etwas belebter" 1/4=80]z16 | z16 | z16 | z16 | % bar 44
 z16 | z16 | z16 | z16 | % bar 48
-(!f!c'8 a'6=e'2 | g'12-(3:2:3g'2f'2=e'2 | e'12-(3:2:3e'2d'2c'2 | [Q:1/4=66 "Etwas zurueckhaltend"]c'16-) | % bar 52
-c'4 (b8 d'4) | [Q:1/4=74 "Im Zeitmaass"]!ff!e'16- | e'4 z4 z8 | z8 z4 (!ff!b4- | % bar 56
+(!f!c'8 a'6=e'2 | g'12-(3:2:3g'2f'2=e'2 | e'12-(3:2:3e'2d'2c'2 | [Q:"Etwas zurueckhaltend" 1/4=74]c'16-) | % bar 52
+c'4 (b8 d'4) | [Q:"Im Zeitmaass" 1/4=93]!ff!e'16- | e'4 z4 z8 | z8 z4 (!ff!b4- | % bar 56
 b4 d'4 f'4 b'4) | z16 | z16 | z8 z4 !ff!f'4- | % bar 60
 !diminuendo(!f'8- f'2!diminuendo)!z2 z4 |] % bar 61
 [V:Fl2] % Flute 2

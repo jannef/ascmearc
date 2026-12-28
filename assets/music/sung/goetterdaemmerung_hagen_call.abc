@@ -57,7 +57,7 @@ S:B. Schott's Soehne, Mainz: Goetterdaemmerung full score, first edition, 1876, 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/4
 L:1/16
-Q:1/4=100
+Q:1/4=101
 I:propagate-accidentals octave
 K:G
 V:Hag name="Hagen"
@@ -102,7 +102,7 @@ z4 _D4 C4- | C2C2 C8 | z12 | z12 | % bar 49
 w: Hoi- ho- | _ ho- ho! | | |
 w: hɔø̯- ho- | _ ho- ho | | |
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | z8 | z8 | % bar 61
 z8 | z8 | z8 | z8 | % bar 65
 z8 | z8 | z8 | z8 | % bar 69
@@ -135,7 +135,7 @@ z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | "^Zwei Mannen"z4 z2E2 | E4 E2E2 | % bar 61
 w: | | Was | ruft es zu |
 w: | | vas | ruft ɛs tsu |
@@ -202,7 +202,7 @@ z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | "^Zwei Mannen"z4 z2E2 | E4 E2E2 | % bar 61
 w: | | Was | ruft es zu |
 w: | | vas | ruft ɛs tsu |
@@ -239,7 +239,7 @@ z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | "^Ein Manne"z4 z2C2 | C4 C2C2 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | "^Ein Manne"z4 z2C2 | C4 C2C2 | % bar 57
 w: | | Was | ruft es zu |
 w: | | vas | ruft ɛs tsu |
 E8 | z8 | "^Ein andrer Manne"z4 z2C2 | C4 C2C2 | % bar 61
@@ -308,7 +308,7 @@ z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]"^Ein Manne"z4 z2G,2 | C6C2 | C8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]"^Ein Manne"z4 z2G,2 | C6C2 | C8 | z8 | % bar 57
 w: Was | tos't das | Horn? | |
 w: vas | tʰost das | hɔrn | |
 "^Zwei Mannen, 1 und 2"z4 z2C2 | E6E2 | E4- E2z2 | z8 | % bar 61
@@ -377,7 +377,7 @@ z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | z8 | z8 | % bar 57
 "^Zwei Mannen, 1 und 2"z4 z2G,2 | C6C2 | C4- C2z2 | z8 | % bar 61
 w: Was | tos't das | Horn? _ | |
 w: vas | tʰost das | hɔrn _ | |
@@ -412,7 +412,7 @@ z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | z8 | z8 | % bar 61
 "^Zwei Mannen, 4 und 5"z2C2 (3:2:3C2C2C2 | C8 | "^Drei Mannen, 4, 5 und 6"z4 =A,4 | =A,6A,2 | % bar 65
 w: Wir kom- men mit | Wehr. | Was | tos't das |

@@ -18,8 +18,8 @@
 %   into the fp of bar 122, Siegmund's horns: there the first scene's music begins, some twenty bars
 %   before he sings. The curtain rises at 112.
 %
-% WHAT IS OURS: the tempo value (the print has no metronome mark). Nothing is cut or added; the stage
-%   directions are left out.
+% WHAT IS OURS: the tempo value, fitted to recordings bar by bar (the print has no metronome mark). Nothing is cut or
+%   added; the stage directions are left out.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, one flat throughout. Written: clarinets in B flat (a major second higher than
@@ -89,7 +89,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere study score, about 1900, plate 27002 a
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/2
 L:1/16
-Q:1/2=100 "Stuermisch"
+Q:"Stuermisch" 1/2=121
 I:propagate-accidentals pitch
 K:Dm
 V:Pic name="Piccolo"

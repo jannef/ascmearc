@@ -17,8 +17,8 @@
 %   "Allmaehlich etwas bewegter", where Gutrune comes ("War das sein Horn?"). It keeps the scene's
 %   first bars (70-76), as the music has no stop before them.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark), and the stop after bar 76, where
-%   two horns' slurs lead on. Nothing is cut or added; there is no singing in the passage.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark), and the stop
+%   after bar 76, where two horns' slurs lead on. Nothing is cut or added; there is no singing in the passage.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: none, three flats from bar 16, none
@@ -129,7 +129,7 @@ S:B. Schott's Soehne, Mainz: Goetterdaemmerung full score, first edition, 1876, 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:1/4=46
+Q:1/4=44
 I:propagate-accidentals pitch
 K:C
 V:Pic name="Piccolo"

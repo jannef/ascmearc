@@ -48,7 +48,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere full score, first edition, 1874, plate
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:9/8
 L:1/8
-Q:3/8=84 "Lebhaft"
+Q:"Lebhaft" 3/8=107
 I:propagate-accidentals pitch
 K:D
 V:Helm name="Helmwige"
@@ -60,7 +60,7 @@ V:Schw name="Schwertleite"
 z | % bar 0
 z9 | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
-z9 | z9 | z9 | z9 | % bar 12
+[Q:3/8=93]z9 | z9 | z9 | z9 | % bar 12
 z9 | z9 | z9 | z9 | % bar 16
 z9 | z9 | z9 | z9 | % bar 20
 z9 | z9 | z9 | z9 | % bar 24

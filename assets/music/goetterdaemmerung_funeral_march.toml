@@ -38,7 +38,7 @@ step = "1/4"
 [[score.tempo.ramp]]    # "Noch etwas zurueckhaltend"
 from = "75"
 to = "76"
-bpm = 38
+bpm = 33
 step = "1/4"
 
 [score.loop]
