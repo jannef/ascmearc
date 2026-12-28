@@ -58,6 +58,14 @@ pub const NETWORKS: &[(&str, &[u8])] = &[
         include_bytes!("../../../assets/music/networks/singers_mouth.net"),
     ),
     (
+        "singers_lengths.net",
+        include_bytes!("../../../assets/music/networks/singers_lengths.net"),
+    ),
+    (
+        "singers_moves.net",
+        include_bytes!("../../../assets/music/networks/singers_moves.net"),
+    ),
+    (
         "violins_voice.net",
         include_bytes!("../../../assets/music/networks/violins_voice.net"),
     ),

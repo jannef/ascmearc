@@ -159,6 +159,7 @@ pub mod playback;
 mod reading;
 mod render;
 mod resample;
+pub mod said;
 pub mod scenes;
 pub mod section;
 pub mod sing;

@@ -140,6 +140,11 @@ impl Networks {
                 .map_err(|why| Error::damaged(format!("the sign \"{}\": {why}", sign.ipa)))?;
             out.signs.push(sign);
         }
+        let strange = |sign: &&Sign| ascmearc_neural::Sign::of(&sign.ipa).is_none();
+        if let Some(sign) = out.signs.iter().find(strange) {
+            let why = format!("the sign \"{}\", which no voice says", sign.ipa);
+            return Err(Error::damaged(why));
+        }
         if !out.signs.is_empty() {
             if out.signs[0].vowel.is_none() {
                 return Err(Error::damaged("the mouth relaxes to a consonant"));

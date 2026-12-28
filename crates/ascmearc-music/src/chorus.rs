@@ -168,9 +168,8 @@ struct Coming {
     /// Here unless others have it, or it is done.
     making: Option<Box<Making>>,
     done: bool,
-    /// The place of its sound's first sample among the breath's own, in the resampler's steps, once it
-    /// is known.
-    first: Option<i64>,
+    /// The place of its sound's first sample among the breath's own, in the resampler's steps.
+    first: i64,
     sound: Vec<f32>,
     /// How strong it is at the next sample, and by how much more at each that follows: from 0 to 1, less
     /// than 1 only for one that is late, or was.
@@ -449,7 +448,7 @@ impl Chorus {
     fn keep_up(&mut self, frames: i64) {
         let now = self.position as i64;
         let left = (self.coming.iter()).filter(|coming| !coming.done && !coming.leaves);
-        let ahead = left.map(|coming| coming.done(&self.resampler) - now).min();
+        let ahead = left.map(|coming| coming.ends(&self.resampler) - now).min();
         let Some(pace) = self.pace.as_mut().filter(|_| self.live) else {
             return;
         };
@@ -728,6 +727,8 @@ impl Chorus {
             &**self.networks.names.get(usize::from(breath.network))?,
             which,
         );
+        // Whoever waits for it does so from there on, before it is performed.
+        let first = line.first()?;
         let key = kept::key(&line, who, self.cast.draws);
         let performed = self.cast.kept.find(key);
         let making = Making::new(
@@ -751,9 +752,7 @@ impl Chorus {
             heard: Heard::default(),
             origin: origin as i64,
             at,
-            first: making
-                .first
-                .map(|first| self.resampler.steps(f64::from(first))),
+            first: self.resampler.steps(f64::from(first)),
             making: Some(Box::new(making)),
             done: false,
             sound: Vec::new(),
@@ -777,15 +776,13 @@ impl Chorus {
         let coming = &mut self.coming[k];
         if core::mem::take(&mut making.skipped) {
             coming.sound.clear();
-            coming.first = None;
+            if let Some(first) = making.first {
+                coming.first = self.resampler.steps(f64::from(first));
+            }
         }
         coming.sound.append(&mut making.sound);
         if let Some(performance) = making.performance.take() {
             self.cast.kept.keep(coming.key, performance);
-        }
-        if coming.first.is_none() {
-            let steps = |first| self.resampler.steps(f64::from(first));
-            coming.first = making.first.map(steps);
         }
         coming.done = making.done();
         coming.making = (!coming.done).then_some(making);
@@ -867,7 +864,11 @@ fn line<B: AsRef<[u8]>>(
     (artist, zero): (&Artist, Usual),
     seed: u64,
 ) -> Line {
-    let mut told = timed.told(networks, breath, zero);
+    // Who has no mouth plays the notes alone.
+    let words = (artist.mouth.as_ref())
+        .map(|mouth| timed.words(networks, &mouth.speech, breath))
+        .unwrap_or_default();
+    let mut told = timed.told(&words, breath, zero);
     if artist.mouth.is_none() {
         uneven(&mut told, artist.uneven, seed);
     }
@@ -894,9 +895,10 @@ fn line<B: AsRef<[u8]>>(
             (Vec::new(), manner, loud(&told), [course, Vec::new()])
         }
     };
-    let end = breath.length as f64 / f64::from(timed.rate());
+    let whole = (breath.length as f64 / f64::from(timed.rate())) as f32;
+    let end = words.end().unwrap_or(whole);
     // Up to so long after its end.
-    let frames = ((end + AFTER) * f64::from(RATE)) as usize / HOP;
+    let frames = ((f64::from(end) + AFTER) * f64::from(RATE)) as usize / HOP;
     let curve = |tone: Option<u16>| tones.get(usize::from(tone?)).cloned();
     Line {
         manner,
@@ -907,9 +909,11 @@ fn line<B: AsRef<[u8]>>(
         course,
         dynamics,
         back,
-        vowels: timed.vowels(networks, breath, frames),
-        consonants: timed.consonants(networks, breath),
-        end: end as f32,
+        vowels: timed.vowels(networks, &words, frames),
+        said: (words.said.iter().copied())
+            .zip(words.sags(networks))
+            .collect(),
+        end,
         seed,
     }
 }
@@ -920,10 +924,9 @@ impl Coming {
         (self.origin, self.breath.seed)
     }
 
-    /// The step of the sound that sounds at the stream's sample `at`; as if it began with the breath
-    /// before it is known.
+    /// The step of the sound that sounds at the stream's sample `at`.
     fn step(&self, at: i64, resampler: &Resampler) -> i64 {
-        (at - self.at) * resampler.stride() - self.first.unwrap_or(0)
+        (at - self.at) * resampler.stride() - self.first
     }
 
     /// Seconds from its beginning to the stream's sample `position`.
@@ -933,27 +936,14 @@ impl Coming {
 
     /// Whether the sound is there up to the stream's sample `to`.
     fn covers(&self, to: i64, resampler: &Resampler) -> bool {
-        self.done
-            || match self.first {
-                // The voice comes some 0.2 s before the breath's beginning.
-                None => to <= self.at - resampler.steps(0.3) / resampler.stride(),
-                Some(_) => resampler.needs(self.step(to, resampler)) <= self.sound.len() as i64,
-            }
+        self.done || resampler.needs(self.step(to, resampler)) <= self.sound.len() as i64
     }
 
     /// How many samples after the stream's sample `to` its next work must be done, where any may be done
     /// already: at most `ahead` of them, but for its beginning.
     fn spare(&self, to: i64, ahead: i64, resampler: &Resampler) -> Option<i64> {
-        let spare = self.done(resampler) - to;
+        let spare = self.ends(resampler) - to;
         (!self.done && (self.sound.is_empty() || spare < ahead)).then_some(spare)
-    }
-
-    /// The stream's sample up to which its sound is done; its beginning before that is known.
-    fn done(&self, resampler: &Resampler) -> i64 {
-        match self.first {
-            None => self.at,
-            Some(_) => self.ends(resampler),
-        }
     }
 
     /// Lets go of what sounds no more after the stream's sample `to`, some of it at a time.
@@ -963,13 +953,13 @@ impl Coming {
             .min(self.sound.len());
         if heard >= RATE as usize / 4 {
             self.sound.drain(..heard);
-            self.first = self.first.map(|first| first + resampler.old(heard));
+            self.first += resampler.old(heard);
         }
     }
 
-    /// The stream's sample after its last, once it is done.
+    /// The stream's sample up to which its sound is there.
     fn ends(&self, resampler: &Resampler) -> i64 {
-        self.at + resampler.after(self.first.unwrap_or(0), self.sound.len())
+        self.at + resampler.after(self.first, self.sound.len())
     }
 
     /// How strong it is so many samples on.

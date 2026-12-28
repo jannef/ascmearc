@@ -92,7 +92,7 @@ fn loud(out: &[f32], from: f64, to: f64) -> f32 {
     (part.iter().map(|x| x * x).sum::<f32>() / part.len() as f32).sqrt()
 }
 
-/// Two breaths, from 1 s to 2 s and from 3 s to 4 s.
+/// Two breaths, from 1 s to 2 s and from 3 s to 4 s, the second with an m in half of the second before.
 const TWO: &str = "z C z E|\nw: a ma\n";
 
 #[test]
@@ -101,7 +101,7 @@ fn a_breath_sounds_where_it_is_written() {
     let out = heard(&mut stream, 5.0, 480);
     assert!(out.iter().all(|x| x.is_finite()));
     let there = loud(&out, 1.2, 1.8).min(loud(&out, 3.2, 3.8));
-    let silent = [(0.0, 0.7), (2.4, 2.7), (4.5, 5.0)].map(|(a, b)| loud(&out, a, b));
+    let silent = [(0.0, 0.7), (2.2, 2.4), (4.5, 5.0)].map(|(a, b)| loud(&out, a, b));
     assert!(there > 1e-3, "{there}");
     assert!(
         silent.iter().all(|x| *x < there / 100.0),
@@ -156,16 +156,18 @@ fn a_piece_begins_with_its_first_breath() {
         assert!(differs.is_none(), "{abc}: from {differs:?} on");
         before.push(opening);
     }
-    // A voice comes 0.2 s before its note, and before its first word, which the score lets begin no earlier than
-    // the piece; 0.1 s later it asks for as much less, and 1 s later for nothing.
+    // A voice comes 0.2 s before its note, and before its first word, which has here half of the 0.12 s that the
+    // first consonants have at least; 0.1 s later it asks for as much less, and 1 s later for nothing.
     let [word, soon, plays, late] = before[..] else {
         panic!("four")
     };
     assert!(
-        word == plays && plays.abs_diff(HZ as usize / 5) <= 1 && late == 0,
+        word.abs_diff(plays + HZ as usize * 6 / 100) <= 1
+            && plays.abs_diff(HZ as usize / 5) <= 1
+            && late == 0,
         "{before:?}"
     );
-    assert!(soon.abs_diff(word - HZ as usize / 10) <= 1, "{before:?}");
+    assert!(soon.abs_diff(plays - HZ as usize / 10) <= 1, "{before:?}");
 }
 
 #[test]
@@ -304,7 +306,8 @@ fn what_is_kept_is_not_performed_again() {
     let mut later = 0;
     watched(&timed, 2, 12, |chorus, _, _| {
         for coming in chorus.coming.iter().filter(|c| c.origin > 0) {
-            assert!(coming.first.is_some());
+            let making = coming.making.as_ref();
+            assert!(making.is_none_or(|making| making.first.is_some()));
             later += 1;
         }
     });
@@ -450,7 +453,9 @@ fn the_next_stream_performs_only_what_is_new() {
         let mut chorus = chorus.expect("there are breaths");
         chorus.put((3 * u64::from(HZ) / 2, 0, 0), false);
         chorus.meet(&timed, 3 * i64::from(HZ) / 2 + 1);
-        let performed = chorus.coming.iter().filter(|c| c.first.is_some()).count();
+        let performed = (chorus.coming.iter())
+            .filter(|c| c.making.as_ref().is_some_and(|m| m.first.is_some()))
+            .count();
         let out = played(&timed, &mut chorus, 40, |_, _| {});
         (performed, chorus.begun, out)
     };
@@ -1035,7 +1040,7 @@ fn what_is_late_waits_for_what_is_not() {
 #[test]
 fn the_late_one_that_is_nearly_there_comes_first() {
     let (timed, mut chorus) = late_beside_one_in_time();
-    chorus.coming[0].first = Some(chorus.resampler.steps(22.0));
+    chorus.coming[0].first = chorus.resampler.steps(22.0);
     assert_eq!(chorus.next_late(), Some(0));
     let given = Arc::default();
     chorus.hands = Some(Box::new(Noted {
@@ -1188,7 +1193,7 @@ fn copies_are_heard_late() {
     let mut chorus = chorus.expect("there are breaths");
     chorus.meet(&timed, 1);
     let coming = &mut chorus.coming[0];
-    (coming.at, coming.first, coming.making, coming.done) = (0, Some(0), None, true);
+    (coming.at, coming.first, coming.making, coming.done) = (0, 0, None, true);
     // Low enough to pass the stream's rate, and short: 10 ms from 50 ms on.
     let of = |k: usize| libm::sinf(k as f32 * core::f32::consts::PI / 441.0);
     coming.sound = vec![0.0; 2205];

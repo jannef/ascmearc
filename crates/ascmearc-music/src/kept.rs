@@ -82,7 +82,7 @@ pub(crate) fn key(line: &Line, (name, which): (&str, usize), draws: usize) -> u6
         back: _,
         vowels: _,
         tones: _,
-        consonants: _,
+        said: _,
         end: _,
         seed,
     } = line;
@@ -165,7 +165,7 @@ mod tests {
             dynamics: Vec::new(),
             back: Vec::new(),
             vowels: Vec::new(),
-            consonants: Vec::new(),
+            said: Vec::new(),
             end: 1.0,
             seed: 1,
         };

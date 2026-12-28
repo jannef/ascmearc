@@ -16,10 +16,10 @@
 //!
 //! A [`Colour`] moves a voice's vowel towards such a mouth's, for a network that is dull on it.
 //!
-//! A [`Breath`] lays consonants on a voice that sings a breath's vowels through, each a
-//! [`Consonant`] in its place ([`Held`]) and a mouth that stands in a [`Pose`]: it filters the voice
-//! 800 times a second, quicker than its own frames can change, and adds the hisses, the bursts, and the
-//! air. A [`Sieve`] is one thread's room for that, as a `Desk` is.
+//! A [`Breath`] lays words on a voice that sings a breath's vowels through: two networks that learned
+//! from recordings ([`Speech`]) tell how long each sound takes ([`Said`]) and how the mouth moves through
+//! it. It filters the voice 800 times a second, quicker than its own frames can change, and adds the
+//! noises and the air. A [`Sieve`] is one thread's room for that, as a `Desk` is.
 //!
 //! Under it, a [`Hearing`] steps through any network of this kind, and [`Transform`] turns samples
 //! into spectra and back.
@@ -47,7 +47,6 @@
 
 extern crate alloc;
 
-mod bend;
 mod between;
 mod breath;
 mod calm;
@@ -61,6 +60,7 @@ mod network;
 mod performer;
 mod poser;
 mod sound;
+mod speech;
 #[cfg(test)]
 mod test_support;
 mod tone;
@@ -68,7 +68,6 @@ mod tract;
 mod transform;
 mod voice;
 
-pub use bend::{Consonant, Held};
 pub use breath::Breath;
 pub use chance::Chance;
 pub use colour::Colour;
@@ -79,6 +78,7 @@ pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Loudness, Moment, Note, Performer, Phrase, Reach, Shape};
 pub use poser::{Dip, Peak, Pose, Poser, Posing};
 pub use sound::{HOP, RATE};
+pub use speech::{SIGNS, Said, Sign, Speech};
 pub use tone::Tone;
 pub use transform::{BINS, Halves, SIZE, Transform};
 pub use voice::{Desk, REST, Singer, VOWELS, Voice, Wish};

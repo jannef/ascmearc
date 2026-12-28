@@ -9,7 +9,6 @@ use crate::packed::{PlaybackLimits, pack_sung};
 use crate::playback::Playback;
 use crate::test_support::{patches, score};
 use crate::timed::{Quality, TimedScore};
-use crate::told::Usual;
 use crate::tones::Tones;
 use crate::words::Alphabet;
 
@@ -21,8 +20,6 @@ struct Phrase {
     what: String,
     notes: String,
     told: Vec<[f64; 3]>,
-    held: Vec<(String, [f64; 7])>,
-    vowels: Vec<[f64; 5]>,
 }
 
 /// `notes` as ABC, a second a quarter.
@@ -65,49 +62,26 @@ fn it_is_as_the_lessons_had_it() {
         let packed = pack_sung(&score, &play, &patches(), &limits, &ipa, &Tones::default())
             .expect("it packs");
         let timed = TimedScore::build(&packed, RATE, Quality::Auto).expect("it is timed");
-        let networks = timed.networks().expect("they read");
-        let (mut told, mut held) = (Vec::new(), Vec::new());
-        let mut vowels = vec![[0.0; 5]; phrase.vowels.len()];
+        // Where one note goes over into the next is the piece's; where the first begins and the last ends is
+        // the words' that are sung.
+        let mut told = Vec::new();
         for breath in (0..timed.breaths()).filter_map(|k| timed.breath(k)) {
             let from = breath.at as f64 / f64::from(RATE);
-            for one in timed.told(&networks, &breath, Usual::default()) {
-                let [on, off] = [one.note.on, one.note.off].map(|t| from + f64::from(t));
-                told.push([on, off, one.note.key.into()]);
-            }
-            for (one, sag) in timed.consonants(&networks, &breath) {
-                let (at, to) = (from + f64::from(one.at), from + f64::from(one.to));
-                let (burst, noise) = (one.made.burst.into(), one.made.noise[2].into());
-                let leak = one.leak.unwrap_or(0.0).into();
-                held.push([at, to, one.pace.into(), burst, noise, leak, sag.into()]);
-            }
-            let shares = timed.vowels(&networks, &breath, 2000);
-            let hop = ascmearc_neural::HOP as f64 / f64::from(ascmearc_neural::RATE);
-            let end = from + breath.length as f64 / f64::from(RATE);
-            for (k, vowel) in vowels.iter_mut().enumerate() {
-                let at = 0.1 * k as f64;
-                if at >= from && at <= end + 0.07 {
-                    *vowel = shares[((at - from) / hop) as usize].map(f64::from);
-                }
+            let time = |at: i64| from + at as f64 / f64::from(RATE);
+            let written: Vec<_> = timed.written(&breath).collect();
+            for (k, note) in written.iter().enumerate() {
+                let on = (k > 0).then(|| time(note.leaves));
+                let off = written.get(k + 1).map(|next| time(next.leaves));
+                told.push((on, off, note.key));
             }
         }
         let what = &phrase.what;
         assert_eq!(told.len(), phrase.told.len(), "{what}");
-        for (k, (a, b)) in told.iter().zip(&phrase.told).enumerate() {
-            for i in 0..3 {
-                near(&format!("{what}: told {k}.{i}"), a[i], b[i], 0.002);
-            }
-        }
-        assert_eq!(held.len(), phrase.held.len(), "{what}");
-        for (k, (a, b)) in held.iter().zip(&phrase.held).enumerate() {
-            let what = format!("{what}: the {}. consonant, {}", k + 1, b.0);
-            let most = [0.002, 0.002, 0.02, 0.0005, 0.1, 0.5, 0.03];
-            for i in 0..7 {
-                near(&format!("{what}: {i}"), a[i], b.1[i], most[i]);
-            }
-        }
-        for (k, (a, b)) in vowels.iter().zip(&phrase.vowels).enumerate() {
-            for i in 0..5 {
-                near(&format!("{what}: vowels {k}.{i}"), a[i], b[i], 0.15);
+        for (k, ((on, off, key), b)) in told.iter().zip(&phrase.told).enumerate() {
+            for (a, b) in [(on, b[0]), (off, b[1]), (&Some(*key), b[2])] {
+                if let Some(a) = a {
+                    near(&format!("{what}: told {k}"), *a, b, 0.002);
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 //! A breath on small networks of no meaning.
 
-use ascmearc_neural::{Consonant, Shape};
+use ascmearc_neural::{Shape, Sign, Sizes, Speech};
 
 use super::*;
 
@@ -12,6 +12,21 @@ fn made_up(count: usize) -> Vec<f32> {
         0.2 * ((state >> 8) as f32 / 8_388_608.0 - 1.0)
     };
     (0..count).map(|_| next()).collect()
+}
+
+/// Networks that share a time evenly and halve all that is said between the vowels.
+pub(crate) fn speech() -> Speech {
+    let network = |inputs, outputs| {
+        let sizes = Sizes {
+            inputs,
+            nodes: 4,
+            layers: 1,
+            outputs,
+        };
+        let network = Network::new(sizes, &vec![0.0; sizes.weights()]);
+        network.unwrap().into()
+    };
+    Speech::new(network(49, 1), network(72, 96)).unwrap()
 }
 
 pub(crate) fn artist(words: bool) -> Artist {
@@ -30,7 +45,7 @@ pub(crate) fn artist(words: bool) -> Artist {
             .unwrap()
             .into(),
         place: vec![0.1; 2],
-        size: 1.0,
+        speech: speech().into(),
         clearer: [0.5, 1.0],
     };
     Artist {
@@ -66,22 +81,20 @@ pub(crate) fn artist(words: bool) -> Artist {
     }
 }
 
-/// Two notes on an ah, with an s of a fifth of a second between them.
+/// Two notes on an ah, with a z of a fifth of a second between them.
 fn line() -> Line {
-    let made = Consonant {
-        mouth: [[2000.0, 0.5, 20.0]; 5],
-        into: 0.04,
-        out: 0.04,
-        shut: 0.01,
-        noise: [7000.0, 0.3, -20.0, 5500.0],
-        ..Consonant::default()
-    };
-    let held = Held {
-        made,
-        at: 0.4,
-        to: 0.6,
-        pace: 0.5,
-        ..Held::default()
+    let said = |ipa, from, to, sag| {
+        let sign = Sign::of(ipa).unwrap();
+        let strong = from == 0.0;
+        (
+            Said {
+                sign,
+                from,
+                to,
+                strong,
+            },
+            sag,
+        )
     };
     let note = |on, off, key| Note { on, off, key };
     Line {
@@ -94,7 +107,11 @@ fn line() -> Line {
         back: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
-        consonants: vec![(held, 2.0)],
+        said: vec![
+            said("a", 0.0, 0.4, 0.0),
+            said("z", 0.4, 0.6, 2.0),
+            said("a", 0.6, 1.0, 0.0),
+        ],
         end: 1.0,
         seed: 3,
     }
@@ -171,12 +188,12 @@ fn what_is_wished_follows_the_performance() {
 }
 
 /// The sound is as long as it says, and in its place: the voice comes and goes when its performance
-/// does, and a burst is where its consonant lets go.
+/// does, and so does what its words do to it.
 #[test]
 fn a_take_sounds_when_its_notes_do() {
     let artist = artist(true);
     let mute = Line {
-        consonants: Vec::new(),
+        said: Vec::new(),
         ..line()
     };
     let mut performance = even(60.0);
@@ -200,21 +217,18 @@ fn a_take_sounds_when_its_notes_do() {
         "{from} to {to}"
     );
 
-    // A burst of 0.03 s begins at full strength a third of it before its consonant ends.
-    let burst = |db| {
-        let mut line = line();
-        let made = &mut line.consonants[0].0.made;
-        (made.burst, made.noise[2], line.consonants[0].0.pace) = (0.03, db, 1.0);
-        heard(&artist, &line, &even(60.0))
-    };
-    let (with, without) = (burst(-10.0), burst(-200.0));
-    let mut other = (0..with.len()).filter(|k| (with[*k] - without[*k]).abs() > 1e-5);
-    let (from, to) = (
-        time(other.next().unwrap()),
-        time(other.next_back().unwrap()),
-    );
-    assert!((from - 0.59).abs() < 0.002, "{from}");
-    assert!((to - 0.62).abs() < 0.005, "{to}");
+    // What is said between two vowels sounds there and nowhere else.
+    let mut line = line();
+    // With no sag, or the voice is elsewhere in its wave after it.
+    line.said[1].1 = 0.0;
+    let with = heard(&artist, &line, &even(60.0));
+    let without = heard(&artist, &mute, &even(60.0));
+    let sung = (0..with.len()).filter(|k| time(*k) > 0.03);
+    let mut other = sung.filter(|k| (with[*k] - without[*k]).abs() > 1e-4);
+    let from = time(other.next().unwrap());
+    assert!((from - 0.38).abs() < 0.01, "{from}");
+    let own = |t: f32| t > 0.63 && t < 0.9;
+    assert!(!other.any(|k| own(time(k))));
 }
 
 /// Two takes in turn on one studio are the two alone.
@@ -248,7 +262,7 @@ fn takes_do_not_hear_each_other() {
 fn an_instrument_needs_no_mouth() {
     let line = Line {
         vowels: Vec::new(),
-        consonants: Vec::new(),
+        said: Vec::new(),
         ..line()
     };
     let mut performance = even(60.0);
@@ -315,8 +329,8 @@ fn what_cannot_be_sung_is_refused() {
     let changes: [fn(&mut Line); 6] = [
         |line| line.notes.clear(),
         |line| line.vowels[0][2] = f32::NAN,
-        |line| line.consonants[0].0.to = f32::NAN,
-        |line| line.consonants[0].1 = f32::NAN,
+        |line| line.said[1].0.to = f32::NAN,
+        |line| line.said[1].1 = f32::NAN,
         |line| line.end = f32::NAN,
         |line| line.end = 1e9,
     ];
@@ -342,7 +356,7 @@ fn what_cannot_be_sung_is_refused() {
     assert!(Take::new(&other, &line, &even(60.0)).is_none());
     // One of no length does not sag.
     let mut none = line.clone();
-    (none.consonants[0].0.at, none.consonants[0].0.to) = (0.5, 0.5);
+    (none.said[1].0.from, none.said[1].0.to) = (0.5, 0.5);
     assert!(Take::new(&artist, &none, &even(60.0)).is_some());
 }
 
@@ -354,7 +368,7 @@ fn the_same_bits_everywhere() {
     let hash = sound.iter().fold(0xcbf2_9ce4_8422_2325_u64, |hash, v| {
         (hash ^ u64::from(v.to_bits())).wrapping_mul(0x0100_0000_01b3)
     });
-    assert_eq!(hash, 0x8948_9f9f_6751_9ecc, "{hash:#x}");
+    assert_eq!(hash, 0x08c0_ca54_3b25_aa4a, "{hash:#x}");
 }
 
 /// One that is far behind the music goes on where that is: it leaves out what is over, and the rest is
@@ -381,7 +395,7 @@ fn a_take_begins_where_the_music_is() {
     let line = Line {
         notes,
         end: 6.0,
-        consonants: Vec::new(),
+        said: Vec::new(),
         ..line()
     };
     let begun = |words| {
@@ -415,7 +429,7 @@ fn a_sound_is_brought_back_from_middle_to_middle() {
     let artist = artist(false);
     let plain = Line {
         end: 1.3,
-        consonants: Vec::new(),
+        said: Vec::new(),
         ..line()
     };
     let line = Line {
