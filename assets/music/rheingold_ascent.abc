@@ -15,10 +15,10 @@
 %   wuethend zu wehren sucht, fassen Beide und schleppen ihn mit sich zu der Kluft)", to the double bar in the first
 %   system of page 217 before "Vierte Scene", which is the end of scene 3.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:, and at 1 it has none, so the
-%   serpent's last goes on), the length of the bars from 89 to 104 (below), and the loop: the turn from 112 back to 1,
-%   with two seconds of rest (rheingold_ascent.toml). Nothing is cut or added, but the basses' last note is tied over
-%   the double bar into scene 4 and ends here with its bar.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:, and at 1 it has none, so the serpent's last goes on), the length of the bars from 89 to 104 (below), and the
+%   loop: the turn from 112 back to 1, with two seconds of rest (rheingold_ascent.toml). Nothing is cut or added, but
+%   the basses' last note is tied over the double bar into scene 4 and ends here with its bar.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: three sharps, none from 51. As printed:
@@ -87,7 +87,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/4
 L:1/8
-Q:1/4=168
+Q:1/4=132
 I:propagate-accidentals octave
 K:A
 V:Pic name="Piccolo"
@@ -153,35 +153,35 @@ z6 | z6 | z6 | (!f!e'/4f'/4e'/4f'/4e'/4f'/4e'/4f'/4 e'/4f'/4e'/4f'/4e'/4f'/4e'/4
 z6 | z6 | z6 | z6 | % bar 12
 z6 | z6 | z6 | z6 | % bar 16
 z6 | z6 | z6 | z6 | % bar 20
-[Q:"ritard." 1/4=168]z6 | z6 | % bar 22
-[Q:"a tempo" 1/4=168]z6 | z6 | % bar 24
+[Q:"ritard." 1/4=81]z6 | z6 | % bar 22
+[Q:"a tempo" 1/4=108]z6 | z6 | % bar 24
 z6 | z6 | z6 | z6 | % bar 28
 z6 | z6 | z6 | z6 | % bar 32
 z6 | z6 | z6 | z6 | % bar 36
 z6 | z6 | z6 | z6 | % bar 40
-z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | [Q:1/4=92]z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | % bar 50
-[M:4/4][K:C][Q:"Maessig bewegt" 1/4=84]z8 | z8 | % bar 52
+[M:4/4][K:C][Q:"Maessig bewegt" 1/4=72]z8 | z8 | % bar 52
 z8 | z8 | % bar 54
-[Q:"Etwas belebter" 1/4=96]z8 | z8 | % bar 56
+[Q:"Etwas belebter" 1/4=95]z8 | z8 | % bar 56
 z8 | z8 | % bar 58
-[Q:"Wieder maessig" 1/4=84]z8 | z8 | % bar 60
+[Q:"Wieder maessig" 1/4=77]z8 | z8 | % bar 60
 z8 | z8 | % bar 62
-[Q:"Belebter" 1/4=100](!p!_e'8 | !crescendo(!g'8 | % bar 64
+[Q:"Belebter" 1/4=99](!p!_e'8 | !crescendo(!g'8 | % bar 64
 _b'8-!crescendo)! | !f!_b'6 !diminuendo(!a'2!diminuendo)! | % bar 66
-[Q:"Maessig beginnend und belebend" 1/4=84]!p!^g'2) z2 z4 | z8 | % bar 68
+[Q:"Maessig beginnend und belebend" 1/4=80]!p!^g'2) z2 z4 | z8 | % bar 68
 z8 | z8 | z8 | z8 | % bar 72
 z8 | z8 | z8 | z8 | % bar 76
 z8 | z8 | z8 | z8 | % bar 80
-[Q:"Belebend" 1/4=112]z8 | z8 | z8 | z8 | % bar 84
+[Q:"Belebend" 1/4=105]z8 | z8 | z8 | z8 | % bar 84
 z8 | z8 | z8 | (!ff!f'''3_e''' _d'''c''' _b''a'') | % bar 88
-[M:6/4][Q:1/4=207]z12 | z12 | z12 | z12 | % bar 92
+[M:6/4][Q:1/4=224]z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | !ff!g'''2- g'''!wedge!c''' !wedge!b''!wedge!^f''' !wedge!=f'''!wedge!_b'' !wedge!a''!wedge!e''' !wedge!_e'''!wedge!_a'' | % bar 95
 !wedge!g''!wedge!d''' !wedge!^c'''!wedge!^f'' !wedge!=f''!wedge!=c''' !wedge!b''!wedge!e'' !wedge!_e''!wedge!_b'' !wedge!a''!wedge!d'' | % bar 96
 _d''2 z2 z2 z6 | z12 | z12 | z12 | % bar 100
 z12 | z12 | z12 | z12 | % bar 104
-[M:4/4][Q:1/4=138]z8 | z8 | z8 | z8 | % bar 108
+[M:4/4][Q:1/4=136]z8 | z8 | z8 | z8 | % bar 108
 z8 | z8 | z8 | z8 |] % bar 112
 [V:Fl1] % Flute 1
 z6 | !f!a3/b/ bc' c'e' | (e'/4f'/4e'/4f'/4e'/4f'/4e'/4f'/4 e'/4f'/4e'/4f'/4e'/4f'/4e'/4f'/4 e'/4f'/4e'/4f'/4e'/4f'/4e'/4f'/4) | % bar 3
