@@ -17,7 +17,7 @@
 # THE WEDGES last half their notes, not a quarter as elsewhere: they mark the hero's call, broad and strong.
 #
 # THE PERFORMANCE NOTES of the score's header, each read here:
-#    5  Vc            muted to 13: nothing, there are no mutes
+#    5  Vc            muted to 13: "tone" below, from 1 on, as the mute is on since before
 #   27  Hr1-Hr6       "kraeftig": the wedges and accents of the score
 #   30, 32, 37, 39    "sehr weich": nothing, the patches are soft at p
 #   37  CBp           "d. 1en": one player for all the plucked notes
@@ -364,8 +364,21 @@ gm = 43
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
-voices = ["Vl1", "Vl2", "Vc", "CB", "CBb", "Br", "Brb"]
+voices = ["Vl1", "Vl2", "CB", "CBb", "Br", "Brb"]
 vibrato = 0.6
+
+[[score.expression]]    # put on before these pages begin
+word = "mit Dämpfer"
+at = "1"
+voices = ["Vc"]
+vibrato = 0.6
+tone = "muted"
+
+[[score.expression]]
+word = "ohne Dämpfer"
+at = "13"
+voices = ["Vc"]
+tone = "open"
 
 [play]
 hall = true
