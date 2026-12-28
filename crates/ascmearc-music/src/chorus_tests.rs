@@ -145,6 +145,9 @@ fn a_piece_begins_with_its_first_breath() {
         let mut stream = looped(abc, sings);
         let opening = stream.opening() as usize;
         let out = heard(&mut stream, 9.0, 480);
+        // Its place is the music's: at the first beat it was still the start. In the second pass, 5 s long.
+        let place = 4 * HZ as usize - opening;
+        assert_eq!(stream.mark().frames, place as u64, "{abc}");
         // It does not begin in mid-sound.
         let (begins, sounds) = (loud(&out, 0.0, 0.005), loud(&out, 0.5, 1.5));
         assert!(begins < sounds / 100.0, "{abc}: {begins} beside {sounds}");

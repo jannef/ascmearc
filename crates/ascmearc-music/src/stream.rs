@@ -189,6 +189,12 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// From the start again, every voice free and the hall silent. No allocation but for networks' voices; the work is
     /// bounded by the pool and the hall's lines.
     pub fn reset(&mut self) {
+        self.silence();
+        self.place_chorus();
+    }
+
+    /// [`MusicStream::reset`] but for the networks' voices.
+    fn silence(&mut self) {
         self.cursor = Cursor::new(&self.timed);
         self.player.reset();
         if let Some((hall, _)) = &mut self.hall {
@@ -196,17 +202,17 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         }
         self.copies = 0;
         self.placer.reset();
-        self.place_chorus();
     }
 
     /// From `mark` again ([`MusicStream::at`]), every voice free, in the middle and unmuffled:
     /// what [`MusicStream::reset`] is for a start, its allocations too; the scan of the notes is as
     /// long as the part the mark is in.
     pub fn reset_at(&mut self, mark: Mark) -> Result<(), Error> {
-        self.reset();
-        self.cursor = Cursor::at(&self.timed, mark, &mut self.player)?;
+        self.silence();
+        let cursor = Cursor::at(&self.timed, mark, &mut self.player);
+        let at = cursor.map(|cursor| self.cursor = cursor);
         self.place_chorus();
-        Ok(())
+        at
     }
 
     /// Whether its frames carry the hall's rears: four samples a frame, else two.
@@ -302,7 +308,9 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         self.placer.muffle(corner);
     }
 
-    /// Where the stream has got to.
+    /// The place in the piece that the stream has got to, whoever plays it: with networks or without, a stream made
+    /// there goes on with the same beat. It is the start's until the first beat, and so the frames that a stream was
+    /// asked for may be more.
     pub fn mark(&self) -> Mark {
         self.cursor.mark(self.timed.rate())
     }

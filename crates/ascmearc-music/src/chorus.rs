@@ -289,10 +289,12 @@ impl Chorus {
         origin: u64,
         later: bool,
     ) -> u64 {
-        let first = if later { timed.breaths_body() } else { 0 };
-        let all = (first..timed.breaths()).filter_map(|k| Some((k, timed.breath(k)?)));
-        let soon = |(_, breath): &(u32, Breath)| origin as i64 + breath.at < self.samples(LEAD);
-        let begins = all.filter(soon).flat_map(|(k, breath)| {
+        let soon = self.samples(LEAD) - origin as i64;
+        let all = self.order[usize::from(later)].iter();
+        let all = all.filter_map(|&k| Some((k, timed.breath(k)?)));
+        let first = all.take_while(|(_, breath)| breath.at - lead(breath) < soon);
+        let begins = first.filter(|(_, breath)| breath.at < soon);
+        let begins = begins.flat_map(|(k, breath)| {
             let players = self.cast.section.seated(breath.players);
             players.filter_map(move |player| {
                 let asks = self.asks(timed, (origin, k), &breath, player.number)?;

@@ -24,7 +24,7 @@ const SUB: usize = 64;
 /// Which part of the piece a place is in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
-    /// The lead and the first pass, counted from the stream's first frame.
+    /// The lead and the first pass, counted from the piece's first sample.
     First,
     /// A later pass, counted from its origin.
     Later,
