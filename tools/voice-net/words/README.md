@@ -481,3 +481,17 @@ What the vowels should be in quick sung words is learned from sung words or left
 22. **Slow notes.** A single l, m, n, or v on a note over 0.6 s no shorter than today's (75 to 117 ms). Missed so far: 48 to 78 ms. A likely cause: the lessons for slow notes were lines at 0.6 s with only the vowel drawn out, so the network was taught that a consonant does not grow with its note. Lessons from notes that were really held come first; no least length is laid on top.
 - *Cleaning the recordings before the lessons* was dropped before any was tried: published work warns against it.
 - *A fault found in the game's own code of it:* "zu mir" was said "z-m-u-ir", where a very short first note's own consonants go on into it. Mended, with a test that fails without the mend.
+
+**The hisses (28 December, 13:15).** *What the owner heard:* windy hisses in both of a pair. *The cause, shown by a swap:* the network gave a noise as a share of the vowel's own spectrum, so the singer's resonance at 2.5 to 3 kHz shone through every s and ʃ. With readers' vowels under the hisses alone it is gone; heard blind, the swap was the better of the two; its s was still not good.
+*The change:* the network's 48 shares are now 48 strengths, the noise's own beside the vowel's loudness, and no colour of the vowel's is in them. *Bars.* The first numbers were set with the swap, before any teaching; after it was heard, and after the first net had been measured, they were made stricter: no worse than the swap.
+On the hoard's bars at 3/8 = 92, the voice alone, medians:
+23. 1.5 to 3.5 kHz against 4.5 to 7.5: s at most -13.6 dB (first -11), ʃ 3 to 8. No peak at 2.5 to 3 kHz in an s beyond the readers' own.
+24. s beside its vowel: at most -17.4 dB (first -14).
+25. Stops, hums, and vowels no worse than with the net the owner heard.
+*The first net, by readers alone:* s -10.4 (the net the owner heard -4.5, readers -10.7) and -16.4 beside its vowel (-12.7), both missed; ʃ 6.5 (11.0), met; the peak is gone. Readers' s is itself duller than sung ones (German -19.4, trained men -12.2), so sung lines are taught beside the readers next.
+
+**Letters are no bar for sung words with an orchestra (28 December).** Three published singers of the same bars, with theirs: wrong by Whisper / speller 44 / 66, 42 / 67, 31 / 54 (bars 2254 to 2272) and 44 / 70, 47 / 67, 34 / 56 (to 2281). Ours: today's 43 / 58 and 42 / 57, the network's 47 / 57 and 51 / 58. Real singers are no better, so the judges compare only two of our own versions.
+
+**Held hums (bar 22).** The cause was as thought. Trained singers' own held notes (280 gaps over 0.9 s) were added, and "the vowel drawn out" is no longer taught for l, m, n, v, ŋ, and j.
+
+**The r.** The readers' r is made at the back; the stage's is the tongue's tip. No lessons have it yet, so an r keeps its old place, beats, and length, and the network has no say in it. To go when sung lessons teach it.
