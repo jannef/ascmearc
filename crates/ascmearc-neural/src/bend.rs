@@ -128,7 +128,8 @@ impl Held {
         self.made.beats.map_or(0, count)
     }
 
-    /// dB lost to the tongue's beats, `each` so many times as deep.
+    /// dB lost to the tongue's beats, `each` so many times as deep. A long consonant's are no deeper, only
+    /// more; a quick one's no shallower.
     fn beaten(&self, t: f32, each: &[f32]) -> f32 {
         let long = self.to - self.at;
         let Some([rate, depth, _, shut]) = self.made.beats else {
@@ -141,7 +142,7 @@ impl Held {
         let beat = (at.max(0.0) as usize).min(each.len() - 1);
         let up = held((at - beat as f32 - 0.5) / shut + 0.5, 0.0, 1.0);
         let (sin, _) = sin_cos(0.5 * up);
-        depth * self.pace * each[beat] * sin * sin
+        depth * each[beat] * sin * sin
     }
 }
 
@@ -164,8 +165,11 @@ impl Bends {
         let mut chance = Chance(seed);
         let mut beats = |held: &Held| {
             let uneven = held.made.beats.map_or(0.0, |[_, _, uneven, _]| uneven);
-            let mut one = |_| 1.0 + uneven * (2.0 * chance.even() - 1.0);
-            (*held, (0..held.beats()).map(&mut one).collect())
+            let mut one = |uneven: f32| 1.0 + uneven * (2.0 * chance.even() - 1.0);
+            // One r differs from the next more than its own beats do.
+            let all = one(uneven);
+            let beats = (0..held.beats()).map(|_| all * one(0.5 * uneven));
+            (*held, beats.collect())
         };
         let shut = held
             .iter()
@@ -297,7 +301,7 @@ impl Bends {
             let clear = bent.clear * (CLEAR[k] - peaks[k].level).max(0.0);
             peaks[k].level += clear - lost[k] - beaten;
         }
-        peaks[MOVED].level -= lost[MOVED - 1];
+        peaks[MOVED].level -= lost[MOVED - 1] + beaten;
         bent
     }
 }
@@ -460,7 +464,7 @@ mod tests {
     #[test]
     fn a_consonant_does_what_it_did_in_the_original() {
         // By that one's own code, at six frequencies: in each consonant, and as one comes, goes, or
-        // goes over into the next.
+        // goes over into the next. The r's (step 488) is this code's: its beats reach the top now.
         let sure = [
             (
                 192,
@@ -492,7 +496,7 @@ mod tests {
             ),
             (
                 488,
-                [0.28535, 0.0920841, 0.115747, 0.257856, 0.693648, 1.25438],
+                [0.282426, 0.0869113, 0.105179, 0.289694, 0.185647, 0.327931],
             ),
             (645, [0.0158489; 6]),
             (
@@ -676,6 +680,6 @@ mod tests {
         let all = (0..830).step_by(10);
         let all = all.filter_map(|step| breath.gains(time(step), &pose()));
         let hash = hash(&all.flatten().collect::<Vec<f32>>());
-        assert_eq!(hash, 0xb14d_2593_81fb_8eef, "{hash:#x}");
+        assert_eq!(hash, 0x7fe4_1db3_b959_c4eb, "{hash:#x}");
     }
 }

@@ -81,8 +81,9 @@
 #   since then s, ʃ, ç, and x: place, width, and strength fitted from 2 to 16 kHz to people singing, the sound beside
 #     the vowel: s and ʃ to some 20 singers, ç to one, x to one and many who read
 #   r's beats: 23 to 28 a second, most often two, and about 80 ms long ("Counting Closures in Spanish
-#     Trills", arXiv 2609.17424); rolled, two to four, 27 a second, each 10 dB deep and 16 ms wide: trained
-#     singers', measured
+#     Trills", arXiv 2609.17424), smooth, and from hardly any to twice the middle one: men on the German stage,
+#     75 r's on old discs beside the ripple of their n and m; as deep in a quick r, and through all bands: 975
+#     single beats, their bounds set by hand; rolled, 27 a second, 11 dB deep and 17 ms wide: trained singers'
 #   f, θ, ð, ʃ, and the third formants of p and k: Klatt's table III as above; ð's second formant,
 #     which θ is given too: k 0.689 and c 525 Hz, one woman (Iskarous, table 2)
 #   the breath after a burst: 45 ms, of which 5 the burst (Klatt, p. 983)
@@ -219,14 +220,14 @@ consonant = { mouth = [[230, 0, 14], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0
 ipa = "r"
 hold = 0.11
 rolled = "rː"
-consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [25, 15, 0.2, 0.43] }
+consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [25, 14, 0.6, 0.9] }
 
 # Rolled: see `rolled` above. Where a word begins with it after a vowel write rː: notes do not tell where
 # words part.
 [[sign]]
 ipa = "rː"
 hold = 0.115
-consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [27, 11, 0.2, 0.75] }
+consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [27, 11, 0.6, 0.9] }
 
 [[sign]]
 ipa = "e"
