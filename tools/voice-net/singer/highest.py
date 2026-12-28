@@ -2,10 +2,11 @@
 
     highest.py TODAY.pt NEW.pt SHARED RECORDINGS [DRAWS]
 
-Every take of `train` and `val` (never `test`) with 0.3 s over it in one piece; from each such piece, with 0.1 s to either side, the distance of the lessons, the mean over DRAWS (4) sets of draws. A take
+With --women on women's takes alone. Every take of `train` and `val` (`test` only with SEALED=1) with 0.3 s over it in one piece; from each such piece, with 0.1 s to either side, the distance of the lessons, the mean over DRAWS (4) sets of draws. A take
 counts once, by the mean of its pieces. The bar: the middle over takes no farther than today's voice, on all takes. `val` alone is told too, and decides nothing: it has few.
 """
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -17,8 +18,11 @@ import hybrid
 import round_judge
 from sing import SAID, on_frames, place
 
-today, new, shared, recordings, *draws = sys.argv[1:]
+women = "--women" in sys.argv
+today, new, shared, recordings, *draws = (a for a in sys.argv[1:] if a != "--women")
 shared, draws, vowels = Path(shared), int((draws or [4])[0]), dict(zip("aeiou", SAID))
+
+PARTS = ("test",) if os.environ.get("SEALED") else ("train", "val")  # by hand, once
 
 
 def pieces(key):
@@ -30,7 +34,7 @@ def pieces(key):
 rows = []
 for r in csv.DictReader(open(shared / "split.csv")):
     f = shared / "curves" / f"{r['id']}.npz"
-    if r["part"] in ("train", "val") and r["vowel"] in vowels and f.exists() and (own := pieces(np.load(f)["key"])):
+    if r["part"] in PARTS and (r["singer"][0] == "f" or not women) and r["vowel"] in vowels and f.exists() and (own := pieces(np.load(f)["key"])):
         rows.append((r, own))
 if len(rows) > 60:  # all of `val`, and training takes evenly
     val, train = ([q for q in rows if q[0]["part"] == part] for part in ("val", "train"))
