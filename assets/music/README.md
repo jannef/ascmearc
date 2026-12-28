@@ -95,6 +95,7 @@ Each of those beside the fixture has its source, its singers, and what plays the
 | `rheingold_boast` | Loge, Wotan, Alberich |
 | `rheingold_serpent` | Loge, Wotan, Alberich |
 | `rheingold_ransom` | Loge, Wotan, Alberich |
+| `rheingold_ring` | Alberich, Loge, Wotan |
 | `siegfried_forest_murmurs` | Siegfried |
 | `siegfried_forging` | Siegfried |
 | `tavern_set` | the four of "Sumer is icumen in", and the two of its ground |
@@ -518,6 +519,27 @@ and `CB2` the basses' lower line where they have two.
 
 **Performance.** `rheingold_ransom.toml`: the seats and levels of the way up; it loops whole. The seam into it is in
 `seams.toml`: the low strings' F is held over it.
+
+## `rheingold_ring.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Alberich has paid with the hoard, and Wotan asks for
+the ring as well, tears it from his finger, puts it on, and has him set free; straight on from `rheingold_ransom.abc`, to
+the double bar before Alberich's "Bin ich nun frei?". 129 bars, 48 voices, six minutes. The orchestra alone;
+the three who sing are in `sung/rheingold_ring.abc`.
+
+**Source.** The first edition (Schott, [1873]), plate **20800**, pages 228 to 237: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 242-251).
+
+**Ours:** the tempo values, the return to the tempo at 88, and the loop's turn with its rest.
+
+**Status: transcribed and read twice by one reader**, every staff of every page, the singers' too, and what sounds set
+against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the hoard's: `Vl1b` is the first violins' second half where they have two notes, and the second
+violins are written as two halves throughout.
+
+**Performance.** `rheingold_ring.toml`: the seats and levels of the scene before it; it loops whole. The seam into it is
+in `seams.toml`: nothing is held over it.
 
 ## `wagner_death.abc`
 

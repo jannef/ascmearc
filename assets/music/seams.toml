@@ -140,6 +140,12 @@ enter = "1"
 tied = ["Vc1", "Vc2", "CB1"]
 
 [[seam]]
+from = "rheingold_ransom"
+leave = "end"
+into = "rheingold_ring"
+enter = "1"
+
+[[seam]]
 from = "rheingold_rainbow_bridge"
 leave = "62"
 into = "rheingold_valhalla"
