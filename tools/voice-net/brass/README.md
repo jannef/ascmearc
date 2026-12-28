@@ -1238,7 +1238,7 @@ and 129 notes none falls 3 dB deeper after its first rise than in the horn in us
 *The teaching:* `trombone-plain-3` once more, the same lessons, seed 3, 10,000 steps, with `--tone 0.3 --low 6 40` beside `--noise 3 --slowed 20`. The key is 40 and not the horn's 50, for under 50 lies a third of the trombone's lessons, and six times that would starve the rest; under 40 it becomes about a fifth, as the horn's did. Two things change at once, so nobody will know which did what.
 
 *Bars*, against the sound in the game, one run, a near miss is a miss. The game's four stand at today's shares and today's brightness; no other places are tried.
-1. *what it is for*, `low_first.py`, the game's four, each: at keys 34 to 40 the first partial over 6 dB off, either way, in at most 2 of 13 readings (today 5, 6, 5, 8), the second in at most 2; at 41 to 46 neither in more than today;
+1. *what it is for*, `low_first.py`, the game's four, each: at keys 34 to 40 the first partial over 6 dB off, either way, in at most 2 of 13 readings (today 6, 7, 7, 9; first written 5, 6, 5, 8, counted by eye, put right as the teaching began, the bar unmoved), the second in at most 2 (today 1); at 41 to 46 neither in more than today (2 and 0 of 12);
 2. *at the players' own places*, 34 to 39: within 6 dB for both players' learned takes; on their kept takes, and for every player at 40 to 46, at most 2 dB farther off than today;
 3. *noise:* no key from 34 to 74 misses on any of the four (`sweep.py`, `hiss.py`), as today;
 4. *colour* from the players' mean (`colour_at.py`): at most 0.5 dB farther at 34 to 46 (today 2.97) and at 47 to 74 (4.96);
