@@ -1,0 +1,15 @@
+case	sounds	told	takes
+t before d over a border	m:1 ɪ:1 t:1 d:2 e:2 ɐ̯:2	m:10 ɪ:00 t:11 e:00 ɐ̯:01	1 1 2 1 1
+two t over a border	ʊ:1 n:1 t:1 t:2 ʁ:2 ɔ:2	ʊ:10 n:00 t:11 ʁ:00 ɔ:01	1 1 2 1 1
+t before d in one word	a:1 t:1 d:1 a:1	a:10 t:00 a:01	1 2 1
+a rest parts them	a:1 t:1 SIL:- d:2 a:2	a:10 t:01 SIL:-- d:10 a:01	1 1 1 1 1
+a breath parts them	a:1 t:1 ʰ:1 t:2 a:2	a:10 t:00 ʰ:01 t:10 a:01	1 1 1 1 1
+the second one's breath stays	a:1 t:1 t:2 ʰ:2 a:2	a:10 t:11 ʰ:00 a:01	1 2 1 1
+d before t stays two	a:1 d:1 t:2 a:2	a:10 d:01 t:10 a:01	1 1 1 1
+other stops of one sign	a:1 p:1 p:2 a:2 k:2 k:3 a:3	a:10 p:11 a:00 k:11 a:01	1 2 1 2 1
+voiced ones of one sign	a:1 b:1 b:2 ɡ:2 ɡ:3 d:3 d:4 a:4	a:10 b:11 ɡ:11 d:11 a:01	1 2 2 2 1
+a voiceless and a voiced one stay two	a:1 p:1 b:2 k:2 ɡ:3 a:3	a:10 p:01 b:10 k:01 ɡ:10 a:01	1 1 1 1 1 1
+two different stops stay two	a:1 k:1 t:1 a:1	a:10 k:00 t:00 a:01	1 1 1 1
+three in a row	a:1 t:1 t:2 d:3 a:3	a:10 t:11 a:01	1 3 1
+words not known	a:- t:- d:- a:-	a:-- t:-- a:--	1 2 1
+no other sound is joined	a:1 n:1 n:2 s:2 s:3 a:3	a:10 n:01 n:10 s:01 s:10 a:01	1 1 1 1 1 1

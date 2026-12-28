@@ -27,6 +27,26 @@ pub struct Words {
 }
 
 impl Words {
+    /// Two stops of one sign, and a t before a d, are one sound: people hold the first and let go once. It has the
+    /// time of both, and is the first or the last of a word if one of them is.
+    fn join(&mut self) {
+        let mut joined = Self::default();
+        for (said, sign) in self.said.iter().zip(&self.signs) {
+            match joined.said.last_mut() {
+                Some(last) if is_one([last.sign, said.sign]) => {
+                    last.to = said.to;
+                    let edges = last.edges.zip(said.edges);
+                    last.edges = edges.map(|([a, b], [c, d])| [a || c, b || d]);
+                }
+                _ => {
+                    joined.said.push(*said);
+                    joined.signs.push(*sign);
+                }
+            }
+        }
+        *self = joined;
+    }
+
     /// When the last sound ends.
     #[must_use]
     pub fn end(&self) -> Option<f32> {
@@ -44,6 +64,14 @@ impl Words {
             })
         };
         self.said.iter().zip(&self.signs).map(sag).collect()
+    }
+}
+
+/// Whether two sounds after one another are said as one.
+fn is_one(pair: [Sign; 2]) -> bool {
+    match pair.map(Sign::ipa) {
+        ["t", "d"] => true,
+        [one, two] => one == two && ["p", "b", "t", "d", "k", "ɡ"].contains(&one),
     }
 }
 
@@ -126,6 +154,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             let shares = speech.share(before, &told(own), after, long);
             say(own, &shares, beats[k]);
         }
+        words.join();
         words
     }
 
@@ -204,5 +233,60 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         let ends = before.filter_map(|b| Some(b.at + self.written(&b).last()?.to));
         let from = ends.max().unwrap_or(-(self.origins().origin as i64));
         (from - breath.at) as f64 / f64::from(self.rate())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The cases by which the networks' lessons are checked too.
+    #[test]
+    fn stops_are_joined_as_in_the_lessons() {
+        let of = |ipa: &str| match ipa {
+            "SIL" => Sign::SILENCE,
+            _ => Sign::of(ipa).expect("a sign"),
+        };
+        let edge = |mark: &str| match mark {
+            "--" => None,
+            _ => Some([mark.starts_with('1'), mark.ends_with('1')]),
+        };
+        let cases = include_str!("joined.tsv").lines().skip(1);
+        assert!(cases.clone().count() > 9);
+        for case in cases {
+            let [name, sounds, told, takes] =
+                <[&str; 4]>::try_from(case.split('\t').collect::<Vec<_>>()).expect("four");
+            let sounds: Vec<_> = sounds
+                .split(' ')
+                .map(|s| s.split_once(':').unwrap())
+                .collect();
+            let word = |k: usize| sounds.get(k).map(|(_, word)| *word);
+            let one = |(k, (ipa, own)): (usize, &(&str, &str))| Said {
+                sign: of(ipa),
+                from: k as f32,
+                to: k as f32 + 1.0,
+                strong: false,
+                edges: (*own != "-").then(|| {
+                    let first = k.checked_sub(1).and_then(word) != Some(own);
+                    [first, word(k + 1) != Some(own)]
+                }),
+            };
+            let said: Vec<_> = sounds.iter().enumerate().map(one).collect();
+            let signs = (0..said.len() as u16).collect();
+            let mut words = Words { said, signs };
+            words.join();
+            let told = told.split(' ').map(|told| told.split_once(':').unwrap());
+            let takes = takes.split(' ').map(|takes| takes.parse::<f32>().unwrap());
+            let mut at = 0.0;
+            let wanted: Vec<_> = (told.zip(takes))
+                .map(|((ipa, mark), long)| {
+                    at += long;
+                    (of(ipa), at - long, at, edge(mark))
+                })
+                .collect();
+            let own = words.said.iter().map(|s| (s.sign, s.from, s.to, s.edges));
+            assert_eq!(own.collect::<Vec<_>>(), wanted, "{name}");
+            assert_eq!(words.signs.len(), words.said.len());
+        }
     }
 }
