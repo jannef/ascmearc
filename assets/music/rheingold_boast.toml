@@ -7,7 +7,7 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB, a quarter 6 dB; the violin
 # that plays alone sits at the first desk.
 #
-# THE HORNS have no patch for the hand: stopped (74, 76, 193, and 195) they play 4 dB softer, as the Tarnhelm's.
+# THE HORNS: stopped at 74, 76, 193, and 195 ("tone" below).
 #
 # THE TEMPO: the print has words and no metronome marks. In quarters a minute: 84, "Maessiges Zeitmaass."; 34 96, its
 # "string."; 35 174, "Sehr lebhaft."; 155 138 and 156 108, "ritard."; 157 76, "Maessig langsam."; 167 66, "ritard.";
@@ -353,37 +353,25 @@ vibrato = 0.6
 word = "gestopft"
 at = "74"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -4.0
-
-[[score.expression]]
-word = "gestopft"
-at = "76"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -4.0
+tone = "stopped"
 
 [[score.expression]]
 word = "ours"
 at = "77"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = 0.0
+tone = "open"
 
 [[score.expression]]
 word = "gestopft"
 at = "193"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -4.0
-
-[[score.expression]]
-word = "gestopft"
-at = "195"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -4.0
+tone = "stopped"
 
 [[score.expression]]
 word = "offen"
 at = "197"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = 0.0
+tone = "open"
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
