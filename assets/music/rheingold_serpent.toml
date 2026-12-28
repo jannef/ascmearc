@@ -1,6 +1,5 @@
 # The performance of the serpent (docs/design/music.md §6, §12.2): which patch plays each voice of the score, where it
-# sits, and how loud it is. The orchestra alone: the three who sing are not in it yet (README.md "Sung lines"), so
-# nothing here makes room for them.
+# sits, and how loud it is.
 #
 # The orchestra keeps the seats and levels of Alberich's boast (rheingold_boast.toml).
 #
@@ -16,15 +15,21 @@
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lifts the softest bars (92 to 98, 138 to 149, 161 to 165, and 198 to
 # 212) and lowers the loudest (30 to 36, 151 to 159), so that the piece stays within the album's range.
+# A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
+# A third takes Loge down where he and Wotan call at once.
 
 [score.piece]
-gain = -4.7            # the gold's, the change's, the morning's, the giants', Loge's, the offer's, and the apples'
+gain = -5.6            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
 
 [[score.lane]]          # ours
-voices = "all"
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Hr5", "Hr6", "Tr1", "BTr", "BTb1", "BTb2", "CBT", "Pk", "PkR", "Bk", "Vl1", "Vl1b", "Vl2",
+  "Vl2b", "Vp", "V2p", "Br1", "Br2", "Brp", "Vc1", "Vc2", "Vcp", "CB1", "CBp",
+]
 param = "gain"
 points = [
   { at = "1", value = 3.0 },
@@ -51,6 +56,68 @@ points = [
   { at = "211", value = 6.5 },
   { at = "214", value = 3.0 },
   { at = "226", value = 3.0 },
+]
+
+[[score.lane]]          # ours: the orchestra steps back in the bars where one sings
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Hr5", "Hr6", "Tr1", "BTr", "BTb1", "BTb2", "CBT", "Pk", "PkR", "Bk", "Vl1", "Vl1b", "Vl2",
+  "Vl2b", "Vp", "V2p", "Br1", "Br2", "Brp", "Vc1", "Vc2", "Vcp", "CB1", "CBp",
+]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "8", value = -4.0 },
+  { at = "9", value = 0.0 },
+  { at = "16", value = -3.0 },
+  { at = "19", value = -2.5 },
+  { at = "20", value = 0.0 },
+  { at = "28", value = 0.0 },
+  { at = "30", value = -1.5 },
+  { at = "31", value = -8.0 },
+  { at = "32", value = -8.0 },
+  { at = "36", value = 0.0 },
+  { at = "60", value = 0.0 },
+  { at = "61", value = -3.0 },
+  { at = "64", value = -3.0 },
+  { at = "65", value = 0.0 },
+  { at = "124", value = 0.0 },
+  { at = "125", value = -5.5 },
+  { at = "127", value = -5.5 },
+  { at = "128", value = 0.0 },
+  { at = "129", value = 0.0 },
+  { at = "130", value = -7.0 },
+  { at = "133", value = -7.0 },
+  { at = "135", value = -5.0 },
+  { at = "136", value = 0.0 },
+  { at = "152", value = 0.0 },
+  { at = "153", value = -6.5 },
+  { at = "155", value = -2.5 },
+  { at = "161", value = -0.5 },
+  { at = "180", value = 0.0 },
+  { at = "181", value = -3.5 },
+  { at = "188", value = -2.0 },
+  { at = "189", value = -7.5 },
+  { at = "191", value = -7.5 },
+  { at = "193", value = 0.0 },
+  { at = "215", value = 0.0 },
+  { at = "217", value = -5.5 },
+  { at = "219", value = -5.5 },
+  { at = "220", value = -2.5 },
+  { at = "224", value = -7.5 },
+  { at = "226", value = -7.5 },
+]
+
+[[score.lane]]          # ours: "Schone Logen das Leben!" is the piece's highest peak, over Wotan and the tubas: 3 dB less
+voices = ["Loge"]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "154", value = 0.0 },
+  { at = "155", value = -3.0 },
+  { at = "156", value = -3.0 },
+  { at = "157", value = 0.0 },
+  { at = "226", value = 0.0 },
 ]
 
 [score.loop]
@@ -321,6 +388,63 @@ id = "CBp"
 pan = 0.65
 gm = 45
 
+[[score.voice]]
+id = "Loge"
+words = true
+pan = 0.05
+gain = 3.0
+gm = 52
+
+[[score.voice]]
+id = "Wotan"
+words = true
+pan = -0.1
+gain = 3.2
+gm = 52
+
+[[score.voice]]
+id = "Alberich"
+words = true
+pan = 0.12
+gain = 5.2
+gm = 52
+
+[[score.expression]]    # low, against the strings
+word = "ours"
+at = "1"
+voices = ["Loge"]
+gain = 1.0
+
+[[score.expression]]    # he flatters, high and at ease
+word = "ours"
+at = "36"
+voices = ["Loge"]
+gain = -3.0
+
+[[score.expression]]    # against the whole orchestra, laughing
+word = "ours"
+at = "153"
+voices = ["Wotan"]
+gain = 6.0
+
+[[score.expression]]    # against the whole orchestra, feigning fear
+word = "ours"
+at = "153"
+voices = ["Loge"]
+gain = 0.5
+
+[[score.expression]]    # "mit zitternder Stimme": he feigns to tremble
+word = "ours"
+at = "164"
+voices = ["Loge"]
+gain = -5.0
+
+[[score.expression]]    # low again
+word = "ours"
+at = "178"
+voices = ["Loge"]
+gain = 2.0
+
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
 at = "1"
@@ -455,6 +579,7 @@ gain = 0.0
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
+language = "german"
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
 [[play.voice]]
@@ -660,3 +785,21 @@ network = "basses"
 [[play.voice]]
 id = "CBp"
 patch = "pizzicato_low"
+
+[[play.voice]]
+id = "Loge"
+network = "loge"
+patch = "clarinet"
+louder = 5.0
+
+[[play.voice]]
+id = "Wotan"
+network = "wotan"
+patch = "trombone"
+louder = 4.0
+
+[[play.voice]]
+id = "Alberich"
+network = "alberich"
+patch = "bassoon"
+louder = 3.0
