@@ -571,6 +571,27 @@ fn a_vowel_is_on_its_beat() {
     assert_eq!(signs, ["m", "t", "m", "t", "a", "m", "i"]);
 }
 
+/// An unstressed "-er" is one sound to the networks, on its note; before a vowel its r is one by itself.
+#[test]
+fn an_er_is_one_sound() {
+    let mut ipa = alphabet();
+    (ipa.sign[2].ipa, ipa.sign[4].ipa) = ("ə".into(), "r".into());
+    let score = score(&format!("{HEAD}C E C E C z|\nw: ma tərt ma tə ra"), WORDS);
+    let play = Playback::default().network("1", "x").language("two");
+    let limits = PlaybackLimits::DEFAULT;
+    let packed = pack_sung(&score, &play, &patches(), &limits, &ipa, &Tones::default());
+    let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto);
+    let timed =
+        TimedScore::new(built.expect("it is timed").bytes().to_vec()).expect("its bytes hold");
+    let breath = timed.breath(0).expect("one");
+    assert_eq!(words_of(&timed, &breath), "m a t ɐ t m a t ə r a");
+    let networks = timed.networks().expect("they read");
+    let words = timed.words(&networks, &speech(), &breath);
+    assert!((words.said[3].from - 1.0).abs() < 1e-3, "on its beat");
+    // The voice sings the piece's own vowel.
+    assert_eq!(&*networks.signs[usize::from(words.signs[3])].ipa, "ə");
+}
+
 /// A sign that no singer's network heard is refused, and not left out.
 #[test]
 fn a_sound_that_nobody_learned_is_refused() {

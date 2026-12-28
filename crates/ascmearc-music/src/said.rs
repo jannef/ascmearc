@@ -184,6 +184,15 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 sounds[k].sign = sounds[k].sign.closes();
             }
         }
+        // An unstressed "-er" is one sound to the networks, as people sing it. The voice's vowel stays the piece's.
+        let mut one: Vec<Sound> = Vec::with_capacity(sounds.len());
+        for sound in sounds {
+            match one.last_mut() {
+                Some(last) if last.sign.takes(sound.sign) => last.sign = Sign::ER,
+                _ => one.push(sound),
+            }
+        }
+        let sounds = one;
         (sounds, places)
     }
 

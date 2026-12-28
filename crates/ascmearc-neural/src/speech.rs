@@ -60,6 +60,8 @@ pub struct Sign(u8);
 impl Sign {
     /// Nothing is said.
     pub const SILENCE: Self = Self(0);
+    /// The end of "Mutter".
+    pub const ER: Self = Self(15);
 
     /// The sound of a sign of the alphabet, `None` for one that the networks never heard. The end of "pfui" is
     /// that of "Mai".
@@ -82,6 +84,12 @@ impl Sign {
         } else {
             self
         }
+    }
+
+    /// Whether `next`, an r that no vowel follows, makes with this weak vowel the one sound [`Sign::ER`].
+    #[must_use]
+    pub fn takes(self, next: Self) -> bool {
+        self.ipa() == "ə" && SIGNS[next.told()] == SIGNS[usize::from(CONSONANTS)]
     }
 
     /// The sign.
@@ -332,6 +340,10 @@ mod tests {
         assert_eq!(SIGNS[BACK], "ʁ");
         assert_eq!(SIGNS[of("rː").closes().told()], "ɐ̯");
         assert_eq!((of("rː").closes().ipa(), of("s").closes()), ("rː", of("s")));
+        assert_eq!(Sign::ER.ipa(), "ɐ");
+        let takes = |vowel, r: Sign| of(vowel).takes(r);
+        assert!(takes("ə", of("r").closes()) && takes("ə", of("ɐ̯")));
+        assert!(!takes("ə", of("r")) && !takes("ɛ", of("r").closes()) && !takes("ə", of("n")));
         let rolls = ["s", "r", "rː"].map(|ipa| of(ipa).closes().rolls());
         assert_eq!(rolls, [None, Some(false), Some(true)]);
         assert!(of("ɐ").is_vowel() && !of("e̯").is_vowel() && !of("ɐ̯").is_end());
