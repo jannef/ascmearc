@@ -8,6 +8,8 @@
 #   beside, the dB that leak through it (0: none), the semitones that the pitch sags
 # vowels: the shares of ah, eh, ee, oh, and ooh, each tenth of a second from the phrase's beginning on
 
+# The lessons' layout has every vowel on its beat.
+quick = { least = [0, 0, 0], late = 0 }
 share = 0.5
 least = 0.8
 glide = 0.06
