@@ -354,3 +354,11 @@ file. The game's performer agreed with `../curves/example.py`'s breath within 0.
    Alberich's piece gain changes with it (-2.5 to -2.0): keep this branch's own, and check with it that bars 167 to 170 are not under -32 LUFS for over 8 s.
 2. The artists' places (`gain` in artists.toml, how in its comment) are to be measured again after any new lessons.
 3. The Farewell's gain and lane. `apart` 0.06 is to be judged by ear.
+
+## Why quick syllables lose their words (28 December, 06:36; written before anything was heard)
+
+*Asked by the coordinator; reading only, no teaching.* In the game's own voices a hoard's quick shouts come out with 59 % of the letters wrong, where longer notes give 25 to 36. **Material:** 24 phrases of the game's scenes, 20 of Alberich's and 4 of Freia's, most syllables 0.09 to 0.2 s,
+each sung alone by the game's own code, four draws each. **Judges:** Whisper (letters wrong, a phrase at most 1, weighed by letters), and the speller (log probability a letter, and what it writes with no knowledge of words). The unit is the phrase, its mean over the draws; ± is the standard error over phrases of the paired difference.
+**One thing changed at a time:** the words twice and three times as slow; the slow ones pressed together to the quick length afterwards, and the quick ones pulled apart to the slow one (that parts the judge's trouble with speed from the voice's); vowels with no glide between them; the plain mouth's colour
+whole; consonants with more room (`share` 0.8), or with less, twice their length in the table, 6 dB louder; the performer's loudness held still, its pitch the written one, 8 dB down at the start of each syllable; an octave's third lower. And real readers of German at their own pace and at the same number of syllables a second.
+**A part counts as a cause** if changing it wins at least a fifth of the way from quick to slow with both judges, by more than two standard errors; what is found so is tried together once.
