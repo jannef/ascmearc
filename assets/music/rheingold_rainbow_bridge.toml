@@ -13,31 +13,31 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # ours: the storm draws on
 from = "20:4"
 to = "23"
-bpm = 69
+bpm = 84
 step = "1/4"
 
 [[score.tempo.ramp]]    # ours: the hammer is lifted
 from = "34"
 to = "35"
-bpm = 58
+bpm = 90
 step = "1/4"
 
 [[score.tempo.ramp]]    # ours: and the thunder rolls on
 from = "35:3"
 to = "36"
-bpm = 69
+bpm = 80
 step = "1/4"
 
 [[score.tempo.ramp]]    # the print's "Maessig bewegt", as Valhalla's 66, which follows
 from = "41:3"
 to = "42"
-bpm = 66
+bpm = 65
 step = "1/4"
 
 [[score.tempo.ramp]]    # ours: the turn
 from = "62"
 to = "63"
-bpm = 58
+bpm = 57
 step = "1/4"
 
 # HOW LOUD THEY SING is the voices' gain below, and the ff of 20: the print gives no other.

@@ -16,8 +16,8 @@
 %   bar and "Lebhaft." of page 112. Fricka's last word of the morning, "her.", is on bar 1. No note is held over from
 %   the morning (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the changes of tempo at 89, 109,
-%   120, 154, 190, 204 and 242, where it has no word, and the loop: the turn from 262 back to 1, with two seconds of
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, and the loop: the turn from 262 back to 1, with two seconds of
 %   rest (rheingold_giants.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
@@ -139,7 +139,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:2/2
 L:1/8
-Q:1/2=84
+Q:1/2=80
 I:propagate-accidentals octave
 K:G
 V:Fl1 name="Flute 1"
@@ -205,7 +205,7 @@ V:Fafner name="Fafner"
 [V:Fl1] % Flute 1
 !ff!g8- | g2 g2 z2 g2 | z2 g2 z2 e2 | z8 | % bar 4
 !f!e6- ez | z8 | (!f!c'6- c' (3:2:3a/f/^d/ | e)z z2 z4 | % bar 8
-z8 | z8 | z8 | z8 | % bar 12
+z8 | [Q:1/2=74]z8 | z8 | z8 | % bar 12
 z8 | z8 | z8 | z8 | % bar 16
 z8 | z8 | z8 | z8 | % bar 20
 z8 | z8 | z8 | z8 | % bar 24
@@ -219,34 +219,34 @@ z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 !f!!wedge!e'2 z2 z4 | z8 | z8 | z8 | % bar 60
 z8 | z8 | % bar 62
-[M:4/4][K:F][Q:1/4=66 "Sehr wuchtig und zurueckhaltend im Zeitmaass"]z8 | z8 | % bar 64
+[M:4/4][K:F][Q:"Sehr wuchtig und zurueckhaltend im Zeitmaass" 1/4=60]z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
-z8 | z8 | z8 | z8 | % bar 72
-z8 | z8 | z8 | z8 | % bar 76
+z8 | [Q:1/4=77]z8 | z8 | z8 | % bar 72
+z8 | z8 | [Q:1/4=64]z8 | z8 | % bar 76
 z8 | z8 | z8 | z8 | % bar 80
 z8 | z8 | z8 | z8 | % bar 84
 z8 | z8 | z8 | z8 | % bar 88
-[Q:1/4=80]z8 | z8 | z8 | z8 | % bar 92
-z8 | z8 | z8 | z8 | % bar 96
+[Q:1/4=70]z8 | z8 | z8 | z8 | % bar 92
+[Q:1/4=78]z8 | z8 | z8 | z8 | % bar 96
 z8 | z8 | z8 | z8 | % bar 100
-[Q:1/4=96 "schnell"]z8 | z8 | z8 | % bar 103
-[K:Ab][Q:1/4=100 "Etwas bewegter"]z8 | % bar 104
+[Q:"schnell" 1/4=87]z8 | z8 | z8 | % bar 103
+[K:Ab][Q:"Etwas bewegter" 1/4=110]z8 | % bar 104
 z8 | z8 | % bar 106
-[Q:"etwas zurueckhaltend"]z8 | z8 | % bar 108
-[Q:1/4=80]z8 | z8 | z8 | z8 | % bar 112
+z8 | z8 | % bar 108
+[Q:1/4=90]z8 | z8 | z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 z8 | z8 | z8 | % bar 119
-[Q:1/4=84]z8 | % bar 120
+[Q:1/4=95]z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124
 z8 | z8 | z8 | z8 | % bar 128
 z8 | z8 | z8 | z8 | % bar 132
 z8 | z8 | z8 | z8 | % bar 136
 z8 | z8 | z8 | z8 | % bar 140
 z8 | z8 | z8 | z8 | % bar 144
-z8 | z8 | z8 | z8 | % bar 148
+[Q:1/4=85]z8 | z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
 z8 | % bar 153
-[K:F][Q:1/4=76]z8 | z8 | z8 | % bar 156
+[K:F]z8 | z8 | z8 | % bar 156
 z8 | z8 | z8 | z8 | % bar 160
 z8 | z8 | z8 | z8 | % bar 164
 z8 | z8 | z8 | z8 | % bar 168
@@ -254,27 +254,27 @@ z8 | z8 | z8 | z8 | % bar 172
 [K:D]z8 | z8 | z8 | z8 | % bar 176
 z8 | z8 | z8 | z8 | % bar 180
 z8 | % bar 181
-[Q:1/4=116 "Lebhaft"]z8 | z8 | z8 | % bar 184
+[Q:"Lebhaft" 1/4=102]z8 | z8 | z8 | % bar 184
 z8 | z8 | z8 | z8 | % bar 188
 z8 | % bar 189
-[Q:1/4=96]z8 | z8 | z8 | % bar 192
+[Q:1/4=90]z8 | z8 | z8 | % bar 192
 z8 | z8 | z8 | z8 | % bar 196
-z8 | z8 | z8 | z8 | % bar 200
+[Q:1/4=80]z8 | z8 | z8 | z8 | % bar 200
 z8 | z8 | z8 | % bar 203
-[Q:1/4=116]z8 | % bar 204
+[Q:1/4=96]z8 | % bar 204
 z8 | z8 | z8 | z8 | % bar 208
-z8 | z8 | z8 | z8 | % bar 212
+[Q:1/4=105]z8 | z8 | z8 | z8 | % bar 212
 z8 | z8 | % bar 214
-[Q:"Beschleunigend"]z8 | !ff!e'6- e'z | % bar 216
-[Q:1/4=144 "Schneller"]!ff!f'z z2 z4 | !ff!!wedge!f3/b/ b2- b!wedge!a !wedge!f!wedge!d | % bar 218
+z8 | !ff!e'6- e'z | % bar 216
+[Q:"Schneller" 1/4=130]!ff!f'z z2 z4 | !ff!!wedge!f3/b/ b2- b!wedge!a !wedge!f!wedge!d | % bar 218
 !wedge!f3/e/ e2 z4 | z8 | % bar 220
 z8 | z8 | z8 | z8 | % bar 224
-z8 | z8 | z8 | z8 | % bar 228
+z8 | [Q:1/4=110]z8 | z8 | z8 | % bar 228
 z8 | z8 | z8 | z8 | % bar 232
 z8 | z8 | z8 | z8 | % bar 236
 z8 | z8 | z8 | z8 | % bar 240
 z8 | % bar 241
-[K:C][Q:1/4=108]z8 | z8 | z8 | % bar 244
+[K:C][Q:1/4=119]z8 | z8 | z8 | % bar 244
 z8 | z8 | z8 | z8 | % bar 248
 z8 | z8 | z8 | z8 | % bar 252
 z8 | z8 | z8 | z8 | % bar 256
@@ -4400,7 +4400,7 @@ w:  |  |  | ˈhɪlf mir ˈʃvɛs- tər |
 z8 | g3/e/ c2 e2 ^dz | z4 z2 z^d | e3e e2 Ez | % bar 8
 w:  | schüt- ze mich, Schwä- her! | Von | Fel- sen drü- ben |
 w:  | ˈʃʏ- tsə mɪç ˈʃvɛ- ər | fɔn | ˈfɛl- zən ˈdry- bən |
-e3/e/ e2 g2 e2 | z2 e2 (g4- | g2) e2 e2 ^de | e4 ^A2 z2 | % bar 12
+e3/e/ e2 g2 e2 | [Q:1/2=74]z2 e2 (g4- | g2) e2 e2 ^de | e4 ^A2 z2 | % bar 12
 w: droh- te mir Fa- solt, | mich hol- | _ de käm’ er zu | ho- len. |
 w: ˈdro- tə mir ˈfa- zɔlt | mɪç ˈhɔl- | _ də kʰɛm ʔer tsu | ˈho- lən |
 z8 | z8 | z8 | z8 | % bar 16
@@ -4423,54 +4423,54 @@ w: ˈhʏl- fə | ˈdɔ- nər | ˈhi- her | ˈhi- her |
 z2 g4 f2 | f4 e2 ze | f4 z4 | z8 | % bar 60
 w: Ret- te | Frei- a, mein | Froh! |  |
 w: ˈrɛ- tə | ˈfrae̯- a mae̯n | ˈfro |  |
-z8 | z8 | [M:4/4][K:F][Q:1/4=66 "Sehr wuchtig und zurueckhaltend im Zeitmaass"]z8 | z8 | % bar 64
+z8 | z8 | [M:4/4][K:F][Q:"Sehr wuchtig und zurueckhaltend im Zeitmaass" 1/4=60]z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
-z8 | z8 | z8 | z8 | % bar 72
-z8 | z8 | z8 | z8 | % bar 76
+z8 | [Q:1/4=77]z8 | z8 | z8 | % bar 72
+z8 | z8 | [Q:1/4=64]z8 | z8 | % bar 76
 z8 | z8 | z8 | z8 | % bar 80
 z8 | z8 | z8 | z8 | % bar 84
 z8 | z8 | z8 | z8 | % bar 88
-[Q:1/4=80]z8 | z8 | z8 | z8 | % bar 92
-z8 | z8 | z8 | z8 | % bar 96
+[Q:1/4=70]z8 | z8 | z8 | z8 | % bar 92
+[Q:1/4=78]z8 | z8 | z8 | z8 | % bar 96
 z8 | z8 | z8 | z8 | % bar 100
-[Q:1/4=96 "schnell"]z8 | z8 | z8 | [K:Ab][Q:1/4=100 "Etwas bewegter"]z8 | % bar 104
-z8 | z8 | [Q:"etwas zurueckhaltend"]z8 | z8 | % bar 108
-[Q:1/4=80]z8 | z8 | z8 | z8 | % bar 112
+[Q:"schnell" 1/4=87]z8 | z8 | z8 | [K:Ab][Q:"Etwas bewegter" 1/4=110]z8 | % bar 104
+z8 | z8 | z8 | z8 | % bar 108
+[Q:1/4=90]z8 | z8 | z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
-z8 | z8 | z8 | [Q:1/4=84]z8 | % bar 120
+z8 | z8 | z8 | [Q:1/4=95]z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124
 z8 | z8 | z8 | z8 | % bar 128
 z8 | z8 | z8 | z8 | % bar 132
 z8 | z8 | z8 | z8 | % bar 136
 z8 | z8 | z8 | z8 | % bar 140
 z8 | z8 | z8 | z8 | % bar 144
-z8 | z8 | z8 | z8 | % bar 148
+[Q:1/4=85]z8 | z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
-z8 | [K:F][Q:1/4=76]z8 | z8 | z8 | % bar 156
+z8 | [K:F]z8 | z8 | z8 | % bar 156
 z8 | z8 | z8 | z8 | % bar 160
 z8 | z8 | z8 | z8 | % bar 164
 z8 | z8 | z8 | z8 | % bar 168
 z8 | z8 | z8 | z8 | % bar 172
 [K:D]z8 | z8 | z8 | z8 | % bar 176
 z8 | z8 | z8 | z8 | % bar 180
-z8 | [Q:1/4=116 "Lebhaft"]z8 | z8 | z8 | % bar 184
+z8 | [Q:"Lebhaft" 1/4=102]z8 | z8 | z8 | % bar 184
 z8 | z8 | z8 | z8 | % bar 188
-z8 | [Q:1/4=96]z8 | z8 | z8 | % bar 192
+z8 | [Q:1/4=90]z8 | z8 | z8 | % bar 192
 z8 | z8 | z8 | z8 | % bar 196
-z8 | z8 | z8 | z8 | % bar 200
-z8 | z8 | z8 | [Q:1/4=116]z8 | % bar 204
+[Q:1/4=80]z8 | z8 | z8 | z8 | % bar 200
+z8 | z8 | z8 | [Q:1/4=96]z8 | % bar 204
 z8 | z8 | z8 | z8 | % bar 208
-z8 | z8 | z8 | z8 | % bar 212
-z8 | !f!c3z e3c/c/ | [Q:"Beschleunigend"]g4 c2 z2 | z8 | % bar 216
+[Q:1/4=105]z8 | z8 | z8 | z8 | % bar 212
+z8 | !f!c3z e3c/c/ | g4 c2 z2 | z8 | % bar 216
 w:  | Helft! Helft! vor den | Har- ten! |  |
 w:  | ˈhɛlft ˈhɛlft for dɛn | ˈhar- tən |  |
-[Q:1/4=144 "Schneller"]z8 | z8 | z8 | z8 | % bar 220
+[Q:"Schneller" 1/4=130]z8 | z8 | z8 | z8 | % bar 220
 z8 | z8 | z8 | z8 | % bar 224
-z8 | z8 | z8 | z8 | % bar 228
+z8 | [Q:1/4=110]z8 | z8 | z8 | % bar 228
 z8 | z8 | z8 | z8 | % bar 232
 z8 | z8 | z8 | z8 | % bar 236
 z8 | z8 | z8 | z8 | % bar 240
-z8 | [K:C][Q:1/4=108]z8 | z8 | z8 | % bar 244
+z8 | [K:C][Q:1/4=119]z8 | z8 | z8 | % bar 244
 z8 | z8 | z8 | z8 | % bar 248
 z8 | z8 | z8 | z8 | % bar 252
 z8 | z8 | !f!f4 f2 z2 | f4 e2 z2 | % bar 256

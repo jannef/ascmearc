@@ -30,7 +30,8 @@
 %   building of the bridge end with the bar before. The last bar is the opera's.
 %
 % WHAT IS OURS:
-%   - the tempo values (no tempo word stands in the passage), and the broadening of the last bars, 161 to 165
+%   - the tempo values, fitted to recordings bar by bar (no tempo word stands in the passage), and the broadening of
+%     the last bars, 161 to 165
 %   - the loop: it closes on the last chord held under its fermata, then 4 s of silence, then bar 1
 %   - bar 1: the first beat of the woodwind, horns and violas ends notes held over from the bar before;
 %     it is struck here, p. The print's level there is the last page's
@@ -144,7 +145,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold study score, about 1900, plate 27001 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/4
 L:1/16
-Q:1/4=66
+Q:1/4=60
 I:propagate-accidentals octave
 K:Db
 V:Pic name="Piccolo"
@@ -215,14 +216,14 @@ z12 | z12 | z12 | z12 | % bar 44
 z12 | z12 | [M:4/4]z16 | z16 | % bar 48
 z16 | z16 | z16 | z16 | % bar 52
 z16 | z16 | [M:3/4]z12 | z12 | % bar 56
-z12 | z12 | z12 | z12 | % bar 60
+[Q:1/4=68]z12 | z12 | z12 | z12 | % bar 60
 z12 | z12 | z12 | z12 | % bar 64
 z12 | z12 | z12 | z12 | % bar 68
 z12 | z12 | z12 | z12 | % bar 72
-z12 | z12 | z12 | z12 | % bar 76
+z12 | [Q:1/4=84]z12 | z12 | z12 | % bar 76
 z12 | z12 | z12 | z12 | % bar 80
 z12 | z12 | z12 | z12 | % bar 84
-z12 | z12 | z12 | z12 | % bar 88
+z12 | z12 | z12 | [Q:1/4=69]z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 | % bar 96
 z12 | z12 | z12 | z12 | % bar 100
@@ -237,7 +238,7 @@ z12 | z12 | z12 | z12 | % bar 132
 z12 | z12 | z12 | z12 | % bar 136
 z12 | z12 | z12 | z12 | % bar 140
 z12 | z12 | z12 | z12 | % bar 144
-z12 | z12 | !f!a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ | !f!a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ | % bar 148
+z12 | z12 | !f!a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ | [Q:1/4=60]!f!a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ | % bar 148
 !ff!a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ | a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/b'/a'/b'/ a'/b'/a'/b'/a'/=g'/a'/b'/ | (3:2:3!ff!a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | % bar 152
 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 | (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 | % bar 156
 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 | (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 | (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 | (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 (3:2:3d''2d''2d''2 | % bar 160

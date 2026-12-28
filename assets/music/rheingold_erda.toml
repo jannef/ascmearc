@@ -8,8 +8,8 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB. The violas, the cellos and
 # the basses are two halves throughout.
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 54, "Langsam."; "riten." over the second
-# half of 18, 20, 22, 26 and 44, to 44, and over the first half of 73, to 42. A fermata holds its note twice as long.
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks. A fermata holds its note twice as long.
 #
 # THE LOUDNESS: one lane, as in the pieces before.
 
@@ -22,37 +22,37 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "riten."
 from = "18:3"
 to = "18:4"
-bpm = 44
+bpm = 28
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "20:3"
 to = "20:4"
-bpm = 44
+bpm = 26
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "22:3"
 to = "22:4"
-bpm = 44
+bpm = 26
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "26:3"
 to = "26:4"
-bpm = 44
+bpm = 25
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "44:3"
 to = "44:4"
-bpm = 44
+bpm = 25
 step = "1/4"
 
 [[score.tempo.ramp]]    # "ritar."
 from = "73"
 to = "73:2"
-bpm = 42
+bpm = 37
 step = "1/4"
 
 [[score.lane]]          # ours

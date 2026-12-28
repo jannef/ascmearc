@@ -35,7 +35,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "Beschleunigend", to "Sehr schnell"
 from = "33"
 to = "37"
-bpm = 138
+bpm = 110
 step = "1/4"
 
 [score.loop]            # the whole piece; bar 96 is the turn, the held E that bar 1 takes up

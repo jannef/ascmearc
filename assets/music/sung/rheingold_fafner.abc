@@ -64,7 +64,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Lebhaft." 1/4=118
+Q:"Lebhaft." 1/4=108
 I:propagate-accidentals octave
 K:Eb
 V:Freia name="Freia"
@@ -83,7 +83,7 @@ w:  |  | ˈdarf ʔɪç ʔɛs | ˈhɔ- fən |
 e6 e2 | _g4 =A4 | B6 =AB | _d6 c2 | % bar 12
 w: Dünkt euch | Hol- da | wirk- lich der | Lö- sung |
 w: ˈdʏŋkt ʔɔø̯ç | ˈhɔl- da | ˈvɪrk- lɪç der | ˈlø- zʊŋ |
-f4 z4 | z8 | z8 | z8 | % bar 16
+f4 z4 | [Q:1/4=100]z8 | z8 | z8 | % bar 16
 w: werth? |  |  |  |
 w: ˈvert |  |  |  |
 z8 | z8 | z8 | z8 | % bar 20
@@ -92,25 +92,25 @@ z8 | z8 | z8 | z8 | % bar 28
 z8 | z8 | z8 | z8 | % bar 32
 z8 | z8 | z8 | z8 | % bar 36
 z8 | z8 | z8 | z8 | % bar 40
-[Q:"Sehr lebhaft." 1/4=140]z8 | z8 | z8 | z8 | % bar 44
+[Q:"Sehr lebhaft." 1/4=152]z8 | z8 | z8 | z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
-z8 | z8 | z8 | z8 | % bar 52
-z8 | z8 | z8 | [Q:"Langsamer." 1/4=94]z8 | % bar 56
+[Q:1/4=133]z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | [Q:"Langsamer." 1/4=95]z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
 [K:D]z8 | z8 | z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
-z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | [Q:1/4=102]z8 | z8 | % bar 72
 z8 | z8 | z8 | z8 | % bar 76
 z8 | z8 | z8 | z8 | % bar 80
-z8 | z8 | [Q:1/4=76]z8 | z8 | % bar 84
-z8 | z8 | z8 | z8 | % bar 88
-z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | [Q:1/4=60]z8 | z8 | % bar 84
+z8 | z8 | [Q:1/4=68]z8 | z8 | % bar 88
+z8 | z8 | [Q:1/4=56]z8 | z8 | % bar 92
 z8 | z8 | z8 | z8 | % bar 96
-z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | [Q:1/4=90]z8 | z8 | % bar 100
 z8 | z8 | z8 | z8 | % bar 104
 z8 | z8 | z8 | z8 | % bar 108
-z8 | z8 | [Q:1/4=66]z8 | z8 | % bar 112
-z8 | z8 | z8 | z8 | % bar 116
+z8 | z8 | [Q:1/4=74]z8 | z8 | % bar 112
+z8 | z8 | [Q:1/4=68]z8 | z8 | % bar 116
 z8 | z8 | z8 | [K:Eb]z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124
 z8 | z8 | z8 | z8 | % bar 128

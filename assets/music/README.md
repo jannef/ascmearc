@@ -254,8 +254,8 @@ Alberich's scene is in `seams.toml`: oboe 1, English horn, clarinet 1 and the ba
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 1 to scene 2: the flood goes down black
 into the depth, turns to mist, and clears, and the horns come softly to the theme of Valhalla; straight on from
-`rheingold_gold.abc`, to the last bar before the second scene. 55 bars, 48 voices, two and a half
-minutes. Nobody sings in it.
+`rheingold_gold.abc`, to the last bar before the second scene. 55 bars, 48 voices, not quite three minutes. Nobody
+sings in it.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 78 to 83: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 92-97).
@@ -275,7 +275,7 @@ gold is in `seams.toml`.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the beginning of scene 2: the castle stands in the morning
 light, Fricka wakes Wotan, and they quarrel over what it costs; straight on from `rheingold_change.abc`, to the last
-bar before Freia rushes in. 153 bars, 54 voices and the two who sing, eight minutes and a half.
+bar before Freia rushes in. 153 bars, 54 voices and the two who sing, not quite eight minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 84 to 96: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 98-110).
@@ -295,7 +295,8 @@ in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: Freia runs in, the giants Fasolt and Fafner stamp
 after her with their staves and ask for their wages, and Wotan's spear parts them and the gods; straight on from
-`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices and the seven who sing, ten minutes.
+`rheingold_morning.abc`, to the last bar before Loge appears. 262 bars, 52 voices and the seven who sing, not quite
+eleven minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 96 to 112: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 110-126).
@@ -315,7 +316,7 @@ in `seams.toml`: nothing is held over it.
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: Loge comes up from the valley like a flame, talks
 himself out of the blame, and tells that nothing in the world is worth as much as woman, but to one who cursed love for
 the Rhine's gold; straight on from `rheingold_giants.abc`, to the bar before Wotan answers him. 242 bars, 52 voices
-and the seven who sing, eight minutes.
+and the seven who sing, a little over eight minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 112 to 127: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 126-141).
@@ -336,7 +337,7 @@ last four desks bow; `Br5a` and `Br5b`, `Vc3a` and `Vc3b` the violas and the cel
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: what the gold is worth, and who has forged the ring;
 the giants offer to take the gold for Freia, and carry her off as a pledge until evening; straight on from
 `rheingold_loge.abc`, to the double bar before the mist falls and the gods grow old. 243 bars, 57 voices
-and the eight who sing, ten minutes.
+and the eight who sing, nine minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 127 to 142: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 141-156).
@@ -355,7 +356,7 @@ is in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 2: a pale mist falls, and without Freia's golden apples
 the gods grow old; Wotan goes down after Loge to fetch the gold; straight on from `rheingold_offer.abc`, to the bar
-before `rheingold_nibelheim.abc`. 130 bars, 56 voices and the five who sing, six minutes.
+before `rheingold_nibelheim.abc`. 130 bars, 56 voices and the five who sing, a little over six minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 142 to 151: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 156-165).
@@ -604,8 +605,8 @@ is in `seams.toml`.
 ## `rheingold_erda.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Erda rises and warns Wotan, "Weiche, Wotan, weiche!";
-straight on from `rheingold_measure.abc`, to the double bar before "Lebhaft." 73 bars, 41 voices, five and a half minutes.
-The orchestra alone; the four who sing are in `sung/rheingold_erda.abc`.
+straight on from `rheingold_measure.abc`, to the double bar before "Lebhaft." 73 bars, 41 voices, a little over five
+minutes. The orchestra alone; the four who sing are in `sung/rheingold_erda.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 263 to 269: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 277-283).
@@ -622,7 +623,7 @@ in `seams.toml`.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 4: Wotan gives the ring, and Fafner slays Fasolt for it;
 straight on from `rheingold_erda.abc`, to the double bar where `rheingold_rainbow_bridge.abc` begins. 143 bars,
-52 voices, six and a half minutes. The orchestra alone; the seven who sing are in `sung/rheingold_fafner.abc`.
+52 voices, not quite seven minutes. The orchestra alone; the seven who sing are in `sung/rheingold_fafner.abc`.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 269 to 279: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 283-293).
@@ -887,7 +888,7 @@ trombones; looped whole with 2 s of rest; no cue yet.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 2 to scene 3: Wotan
 follows Loge down through the sulphur cleft to Nibelheim, where eighteen anvils beat, and the gods left above call
-their farewells. 95 bars and a turn of ours, 46 voices and the four who sing, two and a half minutes.
+their farewells. 95 bars and a turn of ours, 46 voices and the four who sing, three minutes.
 
 **Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 350 to 372:
 Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
@@ -914,7 +915,7 @@ follows the forging songs in Fyrdelf.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: Donner gathers the mists ("Heda! Heda!
 Hedo!"), strikes the rock with his hammer, and as the storm clears a rainbow bridge spans the valley to
-Valhalla. 61 bars and a turn of ours, 50 voices, not quite three and a half minutes.
+Valhalla. 61 bars and a turn of ours, 50 voices, three minutes.
 
 **Source.** The study score (Schott, about 1900), plate **27001 b**, pages 291 to 323: Sibley Music
 Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the first edition (Schott,

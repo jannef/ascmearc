@@ -6,14 +6,8 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as in the gold: a quarter 6 dB, a third 4.8, a
 # half 3.
 #
-# THE TEMPO: the print has words alone, and these are our numbers for them, in quarters a minute:
-#     1  "Ruhiges Zeitmaass." 56; 18 "ritard.", over the bar to 46; 19 "a tempo."
-#    30  "(etwas zurueckhaltend.)", over the bar to 44, and the pause on its last quarter; 31 as before
-#    34  "ritard.", over the bar into 35's "lento.", 40; 36 "a tempo."
-#    58  66, ours: Fricka's lively answer has no word of tempo
-#    77  "Etwas belebter." 80; 84 "(etwas breit.)" 69; 87 "(wieder belebter.)" 80; 92 "(ruhig.)" 60
-#   128  "Bewegter." 84; 133 "langsam." 60; 135 "wie vorher." 84
-#   142  "etwas zurueckhaltend.", over the bar to 66; 143 "lebhaft." 96; 146 "Ziemlich lebhaft." 84 halves
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: the print goes from the brass choir and the storm of Freia's coming to four cellos at !pp! under a
 # singer. One lane brings them nearer to each other, into the album's range: the hushes higher, and what is full lower
@@ -32,25 +26,25 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "ritard."
 from = "18"
 to = "19"
-bpm = 46
+bpm = 26
 step = "1/8"
 
 [[score.tempo.ramp]]    # "etwas zurueckhaltend"
 from = "30"
 to = "31"
-bpm = 44
+bpm = 26
 step = "1/8"
 
 [[score.tempo.ramp]]    # "ritard."
 from = "34"
 to = "35"
-bpm = 40
+bpm = 45
 step = "1/8"
 
 [[score.tempo.ramp]]    # "etwas zurueckhaltend"
 from = "142"
 to = "143"
-bpm = 66
+bpm = 50
 step = "1/8"
 
 [[score.expression]]    # she shakes him

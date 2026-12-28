@@ -8,11 +8,8 @@
 # THE MUTES go on at the print's words, by halves of a section, and none is taken off on these pages: "tone" below. The
 # lower half of the basses has none, and those who pluck at 118 are left without. The vibrato is what it was.
 #
-# THE TEMPO: the print has few words, and these are our numbers for them, in quarters a minute:
-#     1  "Allmaehlig etwas langsamer.", over six bars from the giants' 144 to 100; 21 84, ours, for Loge's bright words
-#    30  "Noch etwas langsamer." 69; 44 76, 49 72, 58 66, ours; 72 "beschleunigend", over two bars to 92
-#    74  "(frei, doch lebhaft und grell.)" 92; 78 "Scharf im Zeitmaass: maessig." 88; 89 76, for Fricka, and 100 100, as
-#        Wotan springs up, ours: Nibelheim after it begins at 100
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: muted strings murmur at !pp! for most of it, and Wotan's rising at 101 stands at !f!. One lane lifts it
 # into the album's range, as in the pieces before.
@@ -27,7 +24,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "Allmaehlig etwas langsamer."
 from = "1"
 to = "7"
-bpm = 100
+bpm = 81
 step = "1/4"
 
 [[score.tempo.ramp]]    # "beschleunigend"

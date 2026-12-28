@@ -45,7 +45,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # ours: the last bars broaden into the three chords
 from = "161"
 to = "163"
-bpm = 56
+bpm = 55
 step = "1/4"
 
 # HOW LOUD THEY SING is ours but for the Rhinemaidens' marks from 126: the print gives no others. Where the
