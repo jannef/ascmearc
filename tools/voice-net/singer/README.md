@@ -1208,6 +1208,26 @@ the miss, but another choice of takes might. High takes -5.3 to -8.9 %. Breath t
 *Over F sharp 5 it cannot be asked rightly yet* (03:44, `val` and training takes, the 33 with 6 in 100 or more of their time up there). Its lessons counted brightness over an edge that moves with the pitch, today's performer and mouth count it over a fixed one. Up to F5 the two are the same number; above, they part by 2 to 15 dB in the middle.
 Told today's number it is farther from the recording than told its own in 31 of the 33 (middles 0.910 and 0.731; today's voice 0.742). One wish goes to voice and mouth, so before women's top notes can use it, it is taught with today's count, or performer and mouth with the new one. A mean gap laid on was tried for the mouth and did not help.
 
+**The second one does not pass either** (taught 03:50 to 05:07, judged by 05:50; validation takes). It misses three bars, and one of them the first one held. Beside the first:
+
+| | today | first | second | allowed |
+|---|---|---|---|---|
+| **missed:** 3. low takes' colour, off today's | | +3.4 % | +2.6 % | +1 % |
+| **missed:** 5. men's held notes, noise less the real at 1.2 to 3 and 3 to 6 kHz: B2 to D3 | +1.5, +1.4 dB | -3.4, -1.6 | -3.9, -1.4 | 2 |
+| D sharp 3 to F sharp 3 | +4.4, +2.7 | -1.6, -0.6 | -2.2, 0.0 | 2 |
+| G3 to B3 | +3.3, +1.9 | +1.1, +1.7 | +0.7, +2.3 | 2 |
+| **missed:** 6. beginnings, men's | | +1.9 % | +3.2 % | +2 % |
+| 1. excerpts of 12,000 over the bounds; bursts in 3000 draws, the strongest | | 0; 0, +9.6 dB | 0; 0, +14.5 dB | 3; 0 |
+| 2. the loudest tenth: level off; colour, off last round's seed 1 | | 0.33 dB; -13 % | 0.38 dB; -13 % (1.0204 against 1.1684) | 0.64 dB; +1 % |
+| 3. colour from F4 up | | -1.5 % | -4.4 % | +1 % |
+| 5. noise, the mean of eight | 1.18 dB | 1.67 | 1.57 | 1.68 |
+| 7. breath told 6 dB more gives | | 2.9 dB (missed) | 3.1 | 3 to 9 |
+| 8. movement, loudness; bands; 50 and 200 ms | | 0.996, 0.993; 0.987, 0.954 | 0.988, 1.001; 0.984, 0.964 | 0.92 |
+| 9. high notes, the worst key | | 0.1 dB | 0.2 | 2 |
+| 10. over F sharp 5, off today's | | not read so | -17.3 % (nearer in 30 of 43; `val`'s 8: -16.9 %) | 0 |
+
+So the count was the fault over F sharp 5, and the men's low notes are the recipe's in both. Two teachings differ by about 1 % in low colour and beginnings, which is as much as those bars allow. (The judge's own line says -17 % for the loudest tenth's colour: it told last round's seed 1 the count that it does not know.)
+
 **The women with the second one, the men with today's? The bars, written 28.12. at 05:53** (the coordinator's question), before any figure was read for women alone. **The split was thought of after the verdict on the whole was seen**, which failed by low takes and by men: a second look at the same takes always finds something that passes. So validation takes only decide whether it goes on; `test`, opened once and the women's only, decides.
 The bars are the ten above with the limits they had, each read on women's takes alone and with draws of its own (`round_judge.py sound ... val women`, `highest.py --women`, `WHOSE=f bursts.py`). What was read on men alone is read so: *beginnings* on women's notes; *men's held low notes* fall away, and nothing takes their place. For the loudest tenth last round's seed 1 is read on the same women's notes, told the count it knows.
 On `test`: colour, changes, noise, beginnings, breath, movement, the loudest tenth, over F sharp 5 (if 5 takes or more have it), and 1000 draws for bursts; high notes and lesson excerpts have no takes there. One failure anywhere ends it. The men's sealed takes and the last lines stay closed.
