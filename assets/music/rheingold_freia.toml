@@ -293,6 +293,7 @@ network = "oboes"
 [[play.voice]]
 id = "EH"
 patch = "cor_anglais"
+network = "cors_anglais"
 
 [[play.voice]]
 id = "Cl1"
@@ -312,6 +313,7 @@ network = "clarinets"
 [[play.voice]]
 id = "BCl"
 patch = "bass_clarinet"
+network = "bass_clarinets"
 
 [[play.voice]]
 id = "Fag1"
