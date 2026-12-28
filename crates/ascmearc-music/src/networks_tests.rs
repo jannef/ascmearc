@@ -106,17 +106,6 @@ pub(crate) fn alphabet() -> Alphabet {
                 ..sign("t")
             },
             Sign {
-                hold: 0.1,
-                consonant: Phone {
-                    mouth: [[450.0, 0.2, 4.0]; 5],
-                    into: 0.03,
-                    out: 0.03,
-                    shut: 0.01,
-                    ..Phone::default()
-                },
-                ..sign("r")
-            },
-            Sign {
                 hold: 0.2,
                 consonant: Phone {
                     mouth: [[300.0, 0.0, 70.0]; 5],
@@ -1123,30 +1112,4 @@ fn real_dynamics_and_their_way_back_are_what_is_written() {
     let first = told[0].note;
     let gain = gains[0] - DYNAMICS.real(gains[0]) - usual.loud;
     assert_eq!(back[0], [(first.on + first.off) / 2.0, gain as f32]);
-}
-
-/// An r is as long as the piece has it, and its fellows share what it leaves; the vowels stay on their beats.
-#[test]
-fn an_r_has_the_pieces_length() {
-    let timed = timed(
-        "z C4 E4 z3|\nw: ta ra",
-        WORDS,
-        &Playback::default().network("1", "x"),
-    );
-    let (networks, breath) = (timed.networks().unwrap(), timed.breath(0).unwrap());
-    let words = timed.words(&networks, &speech(), &breath);
-    let own = timed.sounds(&breath).filter_map(|sound| match sound {
-        Sung::Consonant { from, to, sign, .. } => Some((sign, (to - from) as f32 / RATE as f32)),
-        Sung::Vowel { .. } => None,
-    });
-    let (sign, long) = own.last().expect("the r");
-    let at = words.signs.iter().position(|x| *x == sign).unwrap();
-    let r = words.said[at];
-    assert_eq!(r.sign.ipa(), "r");
-    assert!(
-        (r.to - r.from - long).abs() < 1e-3 && long > 0.05,
-        "{r:?} {long}"
-    );
-    let beat = timed.written(&breath).nth(1).unwrap().from as f32 / RATE as f32;
-    assert!((words.said[at + 1].from - beat).abs() < 1e-3);
 }

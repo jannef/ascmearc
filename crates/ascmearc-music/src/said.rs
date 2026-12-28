@@ -7,7 +7,6 @@
 //! notes, and nothing of their lengths.
 
 use alloc::vec::Vec;
-use core::iter;
 
 use ascmearc_neural::{Said, Sign, Speech};
 
@@ -54,28 +53,6 @@ struct Sound {
     sign: Sign,
     row: u16,
     strong: bool,
-    /// Seconds the piece gives an r, whose length the network does not know.
-    long: Option<f32>,
-}
-
-/// Gives those that have their own `longs` these, up to half of the time together, and the others the rest as they
-/// share it.
-fn lengthen(longs: impl Iterator<Item = Option<f32>> + Clone, shares: &mut [f32]) {
-    let all: f32 = shares.iter().sum();
-    let own: f32 = longs.clone().flatten().sum();
-    let free = longs
-        .clone()
-        .zip(&*shares)
-        .filter(|(long, _)| long.is_none());
-    let free: f32 = free.map(|(_, share)| share).sum();
-    if own <= 0.0 || free <= 0.0 {
-        return;
-    }
-    let own_scale = (0.5 * all / own).min(1.0);
-    let scale = (all - own * own_scale) / free;
-    for (share, long) in shares.iter_mut().zip(longs) {
-        *share = long.map_or(*share * scale, |long| long * own_scale);
-    }
 }
 
 impl<B: AsRef<[u8]>> TimedScore<B> {
@@ -131,9 +108,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 .chain(told(before))
                 .collect();
             let after = (sounds[*first].sign, sounds[*first].strong);
-            let mut shares = speech.share(None, &all, after, free);
-            let longs = before.iter().map(|sound| sound.long);
-            lengthen(iter::once(None).chain(longs), &mut shares);
+            let shares = speech.share(None, &all, after, free);
             let long: f32 = shares[1..].iter().sum();
             say(before, &shares[1..], beats[0] - f64::from(long));
         }
@@ -146,8 +121,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                 .get(next)
                 .map_or((Sign::SILENCE, false), |s| (s.sign, s.strong));
             let long = (until - beats[k]).max(0.0) as f32;
-            let mut shares = speech.share(before, &told(own), after, long);
-            lengthen(own.iter().map(|sound| sound.long), &mut shares);
+            let shares = speech.share(before, &told(own), after, long);
             say(own, &shares, beats[k]);
         }
         words
@@ -160,18 +134,18 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             ipa.and_then(Sign::of)
         };
         // A vowel stands where it has come, after the consonants that end there.
-        let mut all: Vec<(i64, bool, i64, u16, i64)> = Vec::new();
+        let mut all: Vec<(i64, bool, i64, u16)> = Vec::new();
         for sound in self.sounds(breath) {
-            let (at, full, row, to) = match sound {
-                Sung::Consonant { from, to, sign, .. } => (from, false, sign, to),
+            let (at, full, row) = match sound {
+                Sung::Consonant { from, sign, .. } => (from, false, sign),
                 Sung::Vowel {
                     from, to, comes, ..
                 } => match sign(comes).is_some_and(Sign::is_end) {
-                    true => (from, false, comes, to),
-                    false => (to, true, comes, to),
+                    true => (from, false, comes),
+                    false => (to, true, comes),
                 },
             };
-            all.push((at, !full, at, row, to));
+            all.push((at, !full, at, row));
         }
         // With no rest before a breath its first consonants push into its first note: its vowel follows them,
         // however soon the mouth leaves it again for the next one's.
@@ -193,15 +167,13 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         }
         all.sort_by_key(|(at, other, ..)| (*at, *other));
         let vowels = all.iter().filter(|(_, other, ..)| !other);
-        let places = vowels.map(|(_, _, place, ..)| *place).collect();
-        let rate = self.rate() as f32;
-        let one = |&(from, _, _, row, to): &(i64, bool, i64, u16, i64)| {
+        let places = vowels.map(|(_, _, place, _)| *place).collect();
+        let one = |&(_, _, _, row): &(i64, bool, i64, u16)| {
             let sign = sign(row)?;
             Some(Sound {
                 sign,
                 row,
                 strong: false,
-                long: sign.rolls().map(|_| (to - from).max(0) as f32 / rate),
             })
         };
         let mut sounds: Vec<Sound> = all.iter().filter_map(one).collect();
