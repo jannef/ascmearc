@@ -87,7 +87,7 @@ points = [
   { at = "78", value = -2.0 },
   { at = "79", value = 0.0 },
   { at = "96", value = 0.0 },
-  { at = "98", value = -7.0 },
+  { at = "98", value = -6.0 },
   { at = "99", value = -1.0 },
   { at = "103", value = -2.0 },
   { at = "105", value = 0.0 },
@@ -100,24 +100,6 @@ points = [
 [score.loop]
 from = "1"
 rest = 2
-
-[[score.lane]]          # ours: where he comes out too loud
-voices = ["Alberich"]
-param = "gain"
-points = [
-  { at = "1", value = 0.0 },
-  { at = "29", value = 0.0 },
-  { at = "30", value = -1.5 },
-  { at = "32", value = -1.5 },
-  { at = "33", value = 0.0 },
-  { at = "42", value = 0.0 },
-  { at = "43", value = -5.0 },
-  { at = "44", value = -5.0 },
-  { at = "45", value = -2.0 },
-  { at = "48", value = -2.0 },
-  { at = "49", value = 0.0 },
-  { at = "131", value = 0.0 },
-]
 
 [[score.voice]]
 id = "Pic"
