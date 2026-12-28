@@ -17,9 +17,10 @@
 %   double bar at the end of page 279, before page 280, where rheingold_rainbow_bridge.abc begins. Donner's last word,
 %   "hell'!", D on the first beat of that page, is not here: his line ends with "mir".
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q: and in rheingold_fafner.toml),
-%   and the tempi at 83, after the "riten." of 81, and at 111, after that of 110: the print gives none. The loop: the
-%   turn from 143 back to 1, with two seconds of rest (rheingold_fafner.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q: and in rheingold_fafner.toml), and the tempi at 83, after the "riten." of 81, and at 111, after that of 110:
+%   the print gives none. The loop: the turn from 143 back to 1, with two seconds of rest (rheingold_fafner.toml).
+%   Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: three flats, from 61 two sharps, from 120 three flats.
@@ -97,7 +98,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Lebhaft." 1/4=118
+Q:"Lebhaft." 1/4=108
 I:propagate-accidentals octave
 K:Eb
 V:Pic name="Piccolo"
@@ -157,35 +158,35 @@ V:CBp name="Contrabasses, plucked"
 z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12
-z8 | z8 | z8 | z8 | % bar 16
+z8 | [Q:1/4=100]z8 | z8 | z8 | % bar 16
 z8 | z8 | z8 | z8 | % bar 20
 z8 | z8 | z8 | z8 | % bar 24
 z8 | z8 | z8 | z8 | % bar 28
 z8 | z8 | z8 | z8 | % bar 32
 z8 | z8 | z8 | z8 | % bar 36
 z8 | z8 | z8 | z8 | % bar 40
-[Q:"Sehr lebhaft." 1/4=140]z8 | z8 | z8 | z8 | % bar 44
+[Q:"Sehr lebhaft." 1/4=152]z8 | z8 | z8 | z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
-z8 | z8 | z8 | z8 | % bar 52
+[Q:1/4=133]z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | % bar 55
-[Q:"Langsamer." 1/4=94]z8 | % bar 56
+[Q:"Langsamer." 1/4=95]z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
 [K:D]z8 | z8 | z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
-z8 | z8 | z8 | z8 | % bar 72
+z8 | z8 | [Q:1/4=102]z8 | z8 | % bar 72
 z8 | z8 | z8 | z8 | % bar 76
 z8 | z8 | z8 | !ff!b'8- | % bar 80
 b'z z2 z4 | z8 | % bar 82
-[Q:1/4=76]z8 | z8 | % bar 84
-z8 | z8 | z8 | z8 | % bar 88
-z8 | z8 | z8 | z8 | % bar 92
+[Q:1/4=60]z8 | z8 | % bar 84
+z8 | z8 | [Q:1/4=68]z8 | z8 | % bar 88
+z8 | z8 | [Q:1/4=56]z8 | z8 | % bar 92
 z8 | z8 | z8 | z8 | % bar 96
-z8 | z8 | z8 | z8 | % bar 100
+z8 | z8 | [Q:1/4=90]z8 | z8 | % bar 100
 z8 | z8 | z8 | z8 | % bar 104
 z8 | z8 | z8 | z8 | % bar 108
 z8 | z8 | % bar 110
-[Q:1/4=66]z8 | z8 | % bar 112
-z8 | z8 | z8 | z8 | % bar 116
+[Q:1/4=74]z8 | z8 | % bar 112
+z8 | z8 | [Q:1/4=68]z8 | z8 | % bar 116
 z8 | z8 | z8 | % bar 119
 [K:Eb]z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124

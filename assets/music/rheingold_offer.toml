@@ -6,11 +6,8 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB, eight violas of twelve 1.8,
 # a quarter 6. The violin alone (57) is one player, as in rheingold_alberich.toml.
 #
-# THE TEMPO: the print has few words, and these are our numbers for them, in quarters a minute (three eighths in 9/8):
-#     1  72, ours, a little on from Loge's 66; 22 66, as Loge's tale was; 46 72, ours, for his smiths; 61 66
-#    83  "Langsamer." 50; 84 "(wie vorher.)" 66; 89 "string.", over three bars to 104; 113 92, 119 76, 125 66, ours
-#   162  "Maessig." 76; 182 "string.", "(beschleunigend.)", over five bars to 116; 187 "Schneller." 116
-#   213  "Schnell." 144, to the end: the giants' stamping under Loge has no word of its own
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: the strings murmur at !p! under the singers, and the giants' exit stands at !ff!. A lane brings them
 # nearer to each other, into the album's range, as in the pieces before.
@@ -25,14 +22,20 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "string."
 from = "89"
 to = "92"
-bpm = 104
+bpm = 120
 step = "1/8"
 
 [[score.tempo.ramp]]    # "string.", "(beschleunigend.)"
 from = "182"
 to = "187"
-bpm = 116
+bpm = 95
 step = "1/8"
+
+[[score.tempo.ramp]]    # ours: into the apples
+from = "243"
+to = "end"
+bpm = 70
+step = "1/4"
 
 [[score.lane]]          # ours
 voices = [

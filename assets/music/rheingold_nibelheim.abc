@@ -20,9 +20,9 @@
 % BOUNDS: from "Er steigt Loge nach in die Kluft hinab" (he climbs down into the cleft after Loge) to
 %   the double bar before "Dritte Scene (Nibelheim). Hastig". 95 bars of the print.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark), and the turn of the loop, bar 96:
-%   the cellos and double basses hold the E their last run points to, dying away into the E of bar 1.
-%   Left out: the stage directions.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark), and the turn of
+%   the loop, bar 96: the cellos and double basses hold the E their last run points to, dying away into the E of bar
+%   1. Left out: the stage directions.
 %
 % THE SINGERS (README.md "Sung lines" has the form of their words), the last four voices, at sounding pitch, over bars 1
 %   to 5: Wotan's "Gold!", which ends his line in rheingold_apples.abc, and the farewells of Donner, Froh and Fricka.
@@ -103,7 +103,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold study score, about 1900, plate 27001 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=100
+Q:1/4=102
 I:propagate-accidentals pitch
 K:Em
 V:Fl1 name="Flute 1"
@@ -162,7 +162,7 @@ z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12
 z16 | z2!p!!crescendo(!(_e2 d2_d2 c2B2 _B2A2 | _A2)!crescendo)!!f!(e2 _e2d2 _d2c2 B2_B2 | A2)!ff!(=f2 e2_e2 d2_d2 c2B2 | % bar 16
-_B2)z2 z12 | z16 | [M:3/4][K:Gm]z12 | z12 | % bar 20
+[Q:1/4=87]_B2)z2 z12 | z16 | [M:3/4][K:Gm]z12 | z12 | % bar 20
 z12 | z12 | z12 | z12 | % bar 24
 z12 | z12 | z12 | z12 | % bar 28
 z12 | z12 | z12 | z12 | % bar 32

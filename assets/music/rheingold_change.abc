@@ -13,8 +13,9 @@
 % BOUNDS: from the bar after rheingold_gold.abc (its 200), to the double bar before "Zweite Scene. Ruhiges Zeitmaass"
 %   (page 84), where rheingold_morning.abc goes on. No note is held over from the gold, nor into the morning (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are at 30 and 31), and the loop: the turn
-%   from 55 back to 1, with two seconds of rest (rheingold_change.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are at
+%   30 and 31), and the loop: the turn from 55 back to 1, with two seconds of rest (rheingold_change.toml). Nothing is
+%   cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: three flats, none from 36. As printed:
@@ -92,7 +93,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:9/8
 L:1/8
-Q:3/8=96
+Q:3/8=88
 I:propagate-accidentals octave
 K:Eb
 V:Fl1 name="Flute 1"
@@ -153,14 +154,14 @@ f'6 d'3 | =b3 a3 f3 | d3) z3 z3 | z9 | % bar 20
 z9 | z9 | z9 | z9 | % bar 24
 z9 | z9 | z9 | z9 | % bar 28
 z9 | z9 | % bar 30
-[M:12/8][Q:3/8=66 "Etwas langsamer"]z12 | z12 | % bar 32
+[M:12/8][Q:"Etwas langsamer" 3/8=54]z12 | z12 | % bar 32
 z12 | z12 | z12 | % bar 35
-[K:C]z12 | % bar 36
+[K:C][Q:3/8=60]z12 | % bar 36
 z12 | (!p!E3 A3 c3 e3 | a3 c'3 !pp!e'3 a'3) | z12 | % bar 40
 z12 | z2z (3:2:3(!p!E/^F/c/ B/A/F/E/) z2z (3:2:3(A/c/^f/ e/d/c/A/) | z2z (3:2:3(!pp!e/^f/c'/ b/a/f/e/) z2z (3:2:3(a/c'/^f'/ e'/d'/c'/a/) | % bar 43
 z12 | % bar 44
 z12 | (!pp!D3 F3 B3 d3 | f3 b3 d'3 f'3) | z12 | % bar 48
-z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | [Q:3/8=55]z12 | % bar 52
 z12 | z12 | z12 |] % bar 55
 [V:Fl2] % Flute 2
 z9 | z9 | z9 | z9 | % bar 4

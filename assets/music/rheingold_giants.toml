@@ -5,13 +5,8 @@
 #
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a quarter 6 dB, a half 3.
 #
-# THE TEMPO: the print has few words, and these are our numbers for them, in quarters a minute where not halves:
-#     1  84 halves, the morning's last; 63 "Sehr wuchtig und zurueckhaltend im Zeitmaass." 66
-#    89  80, ours: Wotan's cool question has no word; 101 his "(schnell)" 96
-#   104  "Etwas bewegter" 100; 107 "etwas zurueckhaltend", over two bars to 66; 109 80 and 120 84, ours
-#   154  76, ours, for "Die liebliche Goettin"; 182 "Lebhaft." 116; 190 96, ours, for the golden apples; 204 116 again
-#   215  "Beschleunigend", over two bars to 138; 217 "Schneller." 144
-#   242  108, ours: Wotan's spear falls between them, and the treaties go down the scale
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: the print goes from the storm of Freia's coming and the giants' !ff! to single strings at !p! under a
 # singer who is not heard yet, and in 180 to nothing at all. One lane brings them nearer to each other, into the album's
@@ -31,13 +26,13 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "etwas zurueckhaltend"
 from = "107"
 to = "109"
-bpm = 66
+bpm = 87
 step = "1/8"
 
 [[score.tempo.ramp]]    # "Beschleunigend"
 from = "215"
 to = "217"
-bpm = 138
+bpm = 130
 step = "1/8"
 
 [[score.lane]]          # ours

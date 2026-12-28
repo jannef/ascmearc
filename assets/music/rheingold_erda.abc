@@ -15,9 +15,10 @@
 % BOUNDS: straight on from rheingold_measure.abc, from the double bar in the first system of page 263, "Langsam.", to
 %   the double bar in the first system of page 269, before "Lebhaft.".
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q: and in rheingold_erda.toml), and
-%   the returns to the tempo at 19, 21 and 23 after a "riten.", which the print writes only at 27 and at 45. The loop:
-%   the turn from 73 back to 1, with two seconds of rest (rheingold_erda.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q: and in rheingold_erda.toml), and the returns to the tempo at 19, 21 and 23 after a "riten.", which the print
+%   writes only at 27 and at 45. The loop: the turn from 73 back to 1, with two seconds of rest (rheingold_erda.toml).
+%   Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: four sharps, from 69 three flats. As printed:
@@ -75,7 +76,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Langsam." 1/4=54
+Q:"Langsam." 1/4=57
 I:propagate-accidentals octave
 K:E
 V:Fl1 name="Flute 1"
@@ -126,21 +127,21 @@ z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12
 z8 | z8 | z8 | (!p!F8 | % bar 16
 E2) z2 z4 | (!p!G3c e4) | % bar 18
-[Q:1/4=54]z8 | z8 | % bar 20
-[Q:1/4=54]z8 | (!p!!crescendo(!A3=d!crescendo)! f4) | % bar 22
-[Q:1/4=54]z8 | z8 | % bar 24
+[Q:1/4=51]z8 | z8 | % bar 20
+[Q:1/4=52]z8 | (!p!!crescendo(!A3=d!crescendo)! f4) | % bar 22
+[Q:1/4=50]z8 | z8 | % bar 24
 z8 | z8 | % bar 26
-[Q:"tempo." 1/4=54]z8 | z8 | % bar 28
+[Q:"tempo." 1/4=56]z8 | z8 | % bar 28
 z8 | z4 !p!!tenuto!g4 | z8 | z8 | % bar 32
-z8 | (!p!A3!crescendo(!B c3=d | e3a!crescendo)! !diminuendo(!c'4!diminuendo)!) | z8 | % bar 36
-z8 | z8 | z8 | z8 | % bar 40
+z8 | (!p!A3!crescendo(!B c3=d | e3a!crescendo)! !diminuendo(!c'4!diminuendo)!) | [Q:1/4=63]z8 | % bar 36
+z8 | z8 | z8 | [Q:1/4=50]z8 | % bar 40
 z8 | z8 | z8 | z8 | % bar 44
-[Q:"tempo." 1/4=54]z8 | z8 | !pp!a8- | a8- | % bar 48
+[Q:"tempo." 1/4=56]z8 | z8 | !pp!a8- | a8- | % bar 48
 a8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
 z8 | z8 | z8 | z8 | % bar 64
-z8 | z8 | z8 | z8 | % bar 68
+z8 | z8 | [Q:1/4=74]z8 | z8 | % bar 68
 [K:Eb]z8 | z8 | z8 | z8 | % bar 72
 z8 |] % bar 73
 [V:Fl2] % Flute 2

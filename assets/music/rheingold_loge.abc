@@ -16,9 +16,9 @@
 %   of page 127's second system, whose strings run into Wotan's "Thoerig bist du". Slurs of the giants' last bars end on
 %   bar 1; no note is held over from them (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the changes of tempo at 80, 91,
-%   121 and 138, where it has no word, and the loop: the turn from 242 back to 1, with two seconds of rest
-%   (rheingold_loge.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, and the loop: the turn from 242 back to 1, with two seconds of
+%   rest (rheingold_loge.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: three sharps, five flats from 38, three sharps from
@@ -134,7 +134,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:2/4
 L:1/8
-Q:1/4=116 "Lebhaft"
+Q:"Lebhaft" 1/4=95
 I:propagate-accidentals octave
 K:A
 V:Pic name="Piccolo"
@@ -208,72 +208,72 @@ z4 | z4 | z4 | z4 | % bar 28
 z4 | z4 | z4 | z4 | % bar 32
 z4 | z4 | z4 | z4 | % bar 36
 z4 | % bar 37
-[M:3/4][K:Db][Q:"ritard."]z6 | z6 | z6 | % bar 40
+[M:3/4][K:Db]z6 | z6 | z6 | % bar 40
 z6 | % bar 41
-[Q:1/4=72 "Maessig"]z6 | z6 | z6 | % bar 44
+[Q:"Maessig" 1/4=70]z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | % bar 53
-[M:2/4][K:A][Q:1/4=116 "Das vorige Zeitmaass. Lebhaft"]z4 | z4 | z4 | % bar 56
+[M:2/4][K:A][Q:"Das vorige Zeitmaass. Lebhaft" 1/4=92]z4 | z4 | z4 | % bar 56
 z4 | z4 | z4 | z4 | % bar 60
 z4 | z4 | z4 | z4 | % bar 64
 z4 | z4 | z4 | z4 | % bar 68
-z4 | z4 | z4 | z4 | % bar 72
+z4 | [Q:1/4=84]z4 | z4 | z4 | % bar 72
 z4 | z4 | z4 | z4 | % bar 76
 z4 | z4 | z4 | % bar 79
-[M:4/4][Q:1/4=92]z8 | % bar 80
+[M:4/4]z8 | % bar 80
 z8 | z8 | z8 | z8 | % bar 84
-z8 | z8 | z8 | z8 | % bar 88
+[Q:1/4=99]z8 | z8 | z8 | z8 | % bar 88
 z8 | z8 | % bar 90
-[M:2/4][Q:1/4=116]z4 | z4 | % bar 92
+[M:2/4][Q:1/4=91]z4 | z4 | % bar 92
 z4 | z4 | z4 | z4 | % bar 96
 z4 | z4 | z4 | z4 | % bar 100
 z4 | z4 | z4 | z4 | % bar 104
 z4 | z4 | % bar 106
-[Q:"ritard."]z4 | % bar 107
-[Q:1/4=116 "a tempo"]z4 | % bar 108
+z4 | % bar 107
+[Q:"a tempo" 1/4=92]z4 | % bar 108
 z4 | z4 | z4 | z4 | % bar 112
 z4 | z4 | z4 | z4 | % bar 116
 z4 | z4 | z4 | z4 | % bar 120
-[Q:1/4=100]z4 | z4 | z4 | z4 | % bar 124
+[Q:1/4=80]z4 | z4 | z4 | z4 | % bar 124
 z4 | z4 | z4 | z4 | % bar 128
 z4 | z4 | % bar 130
 [M:4/4][K:C]z8 | z8 | % bar 132
-z8 | z8 | z8 | z8 | % bar 136
+[Q:1/4=95]z8 | z8 | z8 | z8 | % bar 136
 z8 | % bar 137
-[Q:1/4=88]z8 | z8 | z8 | % bar 140
+[Q:1/4=81]z8 | z8 | z8 | % bar 140
 z8 | z8 | z8 | z8 | % bar 144
 z8 | z8 | z8 | z8 | % bar 148
-[Q:1/4=66 "Langsamer"]z8 | z8 | % bar 150
-[Q:"immer breiter"]z8 | z8 | % bar 152
+[Q:"Langsamer" 1/4=66]z8 | z8 | % bar 150
+z8 | z8 | % bar 152
 z8 | z8 | % bar 154
-[M:3/4][K:D][Q:1/4=50 "Langsam"]z6 | z6 | % bar 156
-[Q:1/4=66 "Etwas bewegter, doch sehr ruhig"]z6 | z6 | z6 | z6 | % bar 160
+[M:3/4][K:D][Q:"Langsam" 1/4=54]z6 | z6 | % bar 156
+[Q:"Etwas bewegter, doch sehr ruhig" 1/4=74]z6 | z6 | z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
 z6 | z6 | z6 | z6 | % bar 168
 z6 | z6 | z6 | z6 | % bar 172
 z6 | z6 | z6 | % bar 175
-[Q:"rallent."]z6 | % bar 176
-[Q:1/4=66 "a tempo"]z6 | z6 | z6 | z6 | % bar 180
+z6 | % bar 176
+[Q:"a tempo" 1/4=77]z6 | z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
-z6 | z6 | z6 | z6 | % bar 188
-z6 | z6 | z6 | z6 | % bar 192
+[Q:1/4=68]z6 | z6 | z6 | z6 | % bar 188
+z6 | z6 | z6 | [Q:1/4=80]z6 | % bar 192
 z6 | z6 | z6 | z6 | % bar 196
 z6 | % bar 197
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | % bar 200
+[M:9/8][Q:3/8=85]z9 | z9 | z9 | % bar 200
 z9 | z9 | z9 | z9 | % bar 204
 z9 | z9 | % bar 206
-[M:3/4][Q:1/4=66]z6 | z6 | % bar 208
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | z9 | % bar 212
-[M:3/4][Q:1/4=66]z6 | z6 | z6 | z6 | % bar 216
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | z9 | % bar 220
+[M:3/4][Q:1/4=87]z6 | z6 | % bar 208
+[M:9/8][Q:3/8=80]z9 | z9 | z9 | z9 | % bar 212
+[M:3/4][Q:1/4=68]z6 | z6 | z6 | z6 | % bar 216
+[M:9/8][Q:3/8=80]z9 | z9 | z9 | z9 | % bar 220
 z9 | z9 | z9 | z9 | % bar 224
 [K:C]z9 | % bar 225
-[M:3/4][Q:1/4=66]z6 | z6 | z6 | % bar 228
+[M:3/4][Q:1/4=75]z6 | z6 | z6 | % bar 228
 z6 | z6 | % bar 230
-[M:9/8][Q:3/8=66]z9 | z9 | % bar 232
+[M:9/8][Q:3/8=81]z9 | z9 | % bar 232
 z9 | z9 | z9 | % bar 235
-[M:3/4][Q:1/4=66]z6 | % bar 236
+[M:3/4][Q:1/4=90]z6 | % bar 236
 z6 | z6 | z6 | z6 | % bar 240
 z6 | z6 |] % bar 242
 [V:Fl1] % Flute 1
@@ -4524,58 +4524,58 @@ z4 | z4 | z4 | z4 | % bar 24
 z4 | z4 | z4 | z4 | % bar 28
 z4 | z4 | z4 | z4 | % bar 32
 z4 | z4 | z4 | z4 | % bar 36
-z4 | [M:3/4][K:Db][Q:"ritard."]z6 | z6 | z6 | % bar 40
-z6 | [Q:1/4=72 "Maessig"]z6 | z6 | z6 | % bar 44
+z4 | [M:3/4][K:Db]z6 | z6 | z6 | % bar 40
+z6 | [Q:"Maessig" 1/4=70]z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
-z6 | [M:2/4][K:A][Q:1/4=116 "Das vorige Zeitmaass. Lebhaft"]z4 | z4 | z4 | % bar 56
+z6 | [M:2/4][K:A][Q:"Das vorige Zeitmaass. Lebhaft" 1/4=92]z4 | z4 | z4 | % bar 56
 z4 | z4 | z4 | z4 | % bar 60
 z4 | z4 | z4 | z4 | % bar 64
 z4 | z4 | z4 | z4 | % bar 68
-z4 | z4 | z4 | z4 | % bar 72
+z4 | [Q:1/4=84]z4 | z4 | z4 | % bar 72
 z4 | z4 | z4 | z4 | % bar 76
-z4 | z4 | z4 | [M:4/4][Q:1/4=92]z8 | % bar 80
+z4 | z4 | z4 | [M:4/4]z8 | % bar 80
 z8 | z8 | z8 | z8 | % bar 84
-z8 | z8 | z8 | z8 | % bar 88
-z8 | z8 | [M:2/4][Q:1/4=116]z4 | z4 | % bar 92
+[Q:1/4=99]z8 | z8 | z8 | z8 | % bar 88
+z8 | z8 | [M:2/4][Q:1/4=91]z4 | z4 | % bar 92
 z4 | z4 | z4 | z4 | % bar 96
 z4 | z4 | z4 | z4 | % bar 100
 z4 | z4 | z4 | z4 | % bar 104
-z4 | z4 | [Q:"ritard."]z4 | [Q:1/4=116 "a tempo"]z4 | % bar 108
+z4 | z4 | z4 | [Q:"a tempo" 1/4=92]z4 | % bar 108
 z4 | zc2=c | B_B/B/ AG/G/ | A2 z2 | % bar 112
 w:  | Sieh, welch’ | trug- vol- lem Schelm du ge- | traut! |
 w:  | ˈzi vɛlç | ˈtruk- ˌfɔ- ləm ˈʃɛlm du ɡə- | ˈtrao̯t |
 z4 | z4 | z4 | z4 | % bar 116
 z4 | z4 | z4 | z4 | % bar 120
-[Q:1/4=100]z4 | z4 | z4 | z4 | % bar 124
+[Q:1/4=80]z4 | z4 | z4 | z4 | % bar 124
 z4 | z4 | z4 | z4 | % bar 128
 z4 | z4 | [M:4/4][K:C]z8 | z8 | % bar 132
-z8 | z8 | z8 | z8 | % bar 136
-z8 | [Q:1/4=88]z8 | z8 | z8 | % bar 140
+[Q:1/4=95]z8 | z8 | z8 | z8 | % bar 136
+z8 | [Q:1/4=81]z8 | z8 | z8 | % bar 140
 z8 | z8 | z8 | z8 | % bar 144
 z8 | z8 | z8 | z8 | % bar 148
-[Q:1/4=66 "Langsamer"]z8 | z8 | [Q:"immer breiter"]z8 | z8 | % bar 152
-z8 | z8 | [M:3/4][K:D][Q:1/4=50 "Langsam"]z6 | z6 | % bar 156
-[Q:1/4=66 "Etwas bewegter, doch sehr ruhig"]z6 | z6 | z6 | z6 | % bar 160
+[Q:"Langsamer" 1/4=66]z8 | z8 | z8 | z8 | % bar 152
+z8 | z8 | [M:3/4][K:D][Q:"Langsam" 1/4=54]z6 | z6 | % bar 156
+[Q:"Etwas bewegter, doch sehr ruhig" 1/4=74]z6 | z6 | z6 | z6 | % bar 160
 z6 | z6 | z6 | z6 | % bar 164
 z6 | z6 | z6 | z6 | % bar 168
 z6 | z6 | z6 | z6 | % bar 172
-z6 | z6 | z6 | [Q:"rallent."]z6 | % bar 176
-[Q:1/4=66 "a tempo"]z6 | z6 | z6 | z6 | % bar 180
+z6 | z6 | z6 | z6 | % bar 176
+[Q:"a tempo" 1/4=77]z6 | z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
-z6 | z6 | z6 | z6 | % bar 188
-z6 | z6 | z6 | z6 | % bar 192
+[Q:1/4=68]z6 | z6 | z6 | z6 | % bar 188
+z6 | z6 | z6 | [Q:1/4=80]z6 | % bar 192
 z6 | z6 | z6 | z6 | % bar 196
-z6 | [M:9/8][Q:3/8=66]z9 | z9 | z9 | % bar 200
+z6 | [M:9/8][Q:3/8=85]z9 | z9 | z9 | % bar 200
 z9 | z9 | z9 | z9 | % bar 204
-z9 | z9 | [M:3/4][Q:1/4=66]z6 | z6 | % bar 208
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | z9 | % bar 212
-[M:3/4][Q:1/4=66]z6 | z6 | z6 | z6 | % bar 216
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | z9 | % bar 220
+z9 | z9 | [M:3/4][Q:1/4=87]z6 | z6 | % bar 208
+[M:9/8][Q:3/8=80]z9 | z9 | z9 | z9 | % bar 212
+[M:3/4][Q:1/4=68]z6 | z6 | z6 | z6 | % bar 216
+[M:9/8][Q:3/8=80]z9 | z9 | z9 | z9 | % bar 220
 z9 | z9 | z9 | z9 | % bar 224
-[K:C]z9 | [M:3/4][Q:1/4=66]z6 | z6 | z6 | % bar 228
-z6 | z6 | [M:9/8][Q:3/8=66]z9 | z9 | % bar 232
-z9 | z9 | z9 | [M:3/4][Q:1/4=66]z6 | % bar 236
+[K:C]z9 | [M:3/4][Q:1/4=75]z6 | z6 | z6 | % bar 228
+z6 | z6 | [M:9/8][Q:3/8=81]z9 | z9 | % bar 232
+z9 | z9 | z9 | [M:3/4][Q:1/4=90]z6 | % bar 236
 z6 | z6 | z6 | z6 | % bar 240
 z6 | z6 |] % bar 242
 [V:Froh] % Froh

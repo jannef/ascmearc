@@ -6,8 +6,8 @@
 #
 # THE DIVIDED STRINGS are set under the whole section by their share, as in the gold: a quarter 6 dB, a half 3.
 #
-# THE TEMPO: 96 dotted quarters a minute, the gold's "Sehr schnell"; "ritard." over the last beat of 30, to 66 for
-# "etwas langsamer" (31), which stays to the end.
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: the print goes from !ff! under the whole orchestra to horns and four basses at !pp!, over 20 LU. One
 # lane brings the two nearer to each other, into the album's range, and leaves the beginning at the gold's level.
@@ -24,7 +24,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "ritard."
 from = "30:7"
 to = "31"
-bpm = 66
+bpm = 44
 step = "1/8"
 
 [[score.lane]]          # ours: the flood's height 1.5 dB lower, and the last bars 6.5 louder

@@ -15,9 +15,9 @@
 %   page 96, whose crescendo leads to the !ff! of Freia's entrance, where rheingold_giants.abc begins.
 %   No note is held over from the change (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the livelier tempo from 58,
-%   where it has no word, and the loop: the turn from 153 back to 1, with two seconds of rest
-%   (rheingold_morning.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, and the loop: the turn from 153 back to 1, with two seconds of
+%   rest (rheingold_morning.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: five flats, none from 60, one from 97, one sharp from
@@ -120,7 +120,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/4
 L:1/8
-Q:1/4=56 "Ruhiges Zeitmaass"
+Q:"Ruhiges Zeitmaass" 1/4=51
 I:propagate-accidentals octave
 K:Db
 V:Fl1 name="Flute 1"
@@ -186,55 +186,55 @@ z6 | z6 | z6 | z6 | % bar 8
 z6 | z6 | z6 | z6 | % bar 12
 z6 | z6 | z6 | z6 | % bar 16
 z6 | % bar 17
-[Q:"ritard."]z6 | % bar 18
-[Q:1/4=56 "a tempo"]z6 | z6 | % bar 20
-[M:4/4]z8 | [M:3/4]z6 | z6 | z6 | % bar 24
+z6 | % bar 18
+[Q:"a tempo" 1/4=63]z6 | z6 | % bar 20
+[M:4/4]z8 | [M:3/4]z6 | z6 | [Q:1/4=54]z6 | % bar 24
 z6 | z6 | z6 | z6 | % bar 28
 z6 | % bar 29
-[Q:"etwas zurueckhaltend"]z6 | % bar 30
-[M:4/4][Q:1/4=56]z8 | z8 | % bar 32
+z6 | % bar 30
+[M:4/4][Q:1/4=68]z8 | z8 | % bar 32
 [M:3/4]z6 | % bar 33
-[Q:"ritard."]z6 | % bar 34
-[Q:1/4=40 "lento"]z6 | % bar 35
-[Q:1/4=56 "a tempo"]z6 | % bar 36
+z6 | % bar 34
+[Q:"lento" 1/4=44]z6 | % bar 35
+[Q:"a tempo" 1/4=56]z6 | % bar 36
 z6 | z6 | z6 | z6 | % bar 40
 z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
-z6 | z6 | z6 | z6 | % bar 56
+[Q:1/4=50]z6 | z6 | z6 | z6 | % bar 56
 z6 | % bar 57
-[M:4/4][Q:1/4=66]z8 | z8 | % bar 59
+[M:4/4][Q:1/4=74]z8 | z8 | % bar 59
 [K:C]z8 | % bar 60
-z8 | z8 | z8 | z8 | % bar 64
+z8 | [Q:1/4=81]z8 | z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
 z8 | z8 | z8 | z8 | % bar 72
 z8 | z8 | z8 | z8 | % bar 76
-[Q:1/4=80 "Etwas belebter"]z4 z2 (!f!^c'b) | z4 z2 (!f!d'^c') | z8 | z8 | % bar 80
+[Q:"Etwas belebter" 1/4=80]z4 z2 (!f!^c'b) | z4 z2 (!f!d'^c') | z8 | z8 | % bar 80
 z8 | z8 | z8 | % bar 83
-[Q:1/4=69 "etwas breit"]z8 | % bar 84
+[Q:"etwas breit" 1/4=75]z8 | % bar 84
 z8 | z8 | % bar 86
-[Q:1/4=80 "wieder belebter"]z8 | z8 | % bar 88
+[Q:"wieder belebter" 1/4=81]z8 | z8 | % bar 88
 z8 | z8 | z8 | % bar 91
-[Q:1/4=60 "ruhig"]z8 | % bar 92
+[Q:"ruhig" 1/4=69]z8 | % bar 92
 z8 | z8 | z8 | z8 | % bar 96
-[K:F]z8 | z8 | z8 | z8 | % bar 100
+[K:F]z8 | [Q:1/4=78]z8 | z8 | z8 | % bar 100
 z8 | z8 | z8 | z8 | % bar 104
 z8 | z8 | z8 | z8 | % bar 108
 z8 | z8 | z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 z8 | z8 | z8 | [M:3/4]z6 | % bar 120
-z6 | z6 | z6 | z6 | % bar 124
+z6 | z6 | [Q:1/4=69]z6 | z6 | % bar 124
 z6 | z6 | z6 | % bar 127
-[Q:1/4=84 "Bewegter"]z6 | % bar 128
+[Q:"Bewegter" 1/4=77]z6 | % bar 128
 z6 | [M:4/4]z8 | z8 | z8 | % bar 132
-[Q:1/4=60 "langsam"]z8 | z8 | % bar 134
-[Q:1/4=84 "wie vorher"]z8 | z8 | % bar 136
+[Q:"langsam" 1/4=55]z8 | z8 | % bar 134
+[Q:"wie vorher" 1/4=85]z8 | z8 | % bar 136
 z8 | z8 | z8 | z8 | % bar 140
 z8 | % bar 141
-[Q:"etwas zurueckhaltend"]z8 | % bar 142
-[Q:1/4=96 "lebhaft"]z8 | z8 | % bar 144
+z8 | % bar 142
+[Q:"lebhaft" 1/4=80]z8 | z8 | % bar 144
 z8 | % bar 145
-[M:2/2][K:G][Q:1/2=84 "Ziemlich lebhaft"]z8 | z8 | z4 z2 !p!!crescendo(!e'2!crescendo)! | % bar 148
+[M:2/2][K:G][Q:"Ziemlich lebhaft" 1/2=87]z8 | z8 | z4 z2 !p!!crescendo(!e'2!crescendo)! | % bar 148
 !mf!^d'4- d'(c' ag | fe ^dc AG E^C) | z8 | z8 | % bar 152
 z8 |] % bar 153
 [V:Fl2] % Flute 2
@@ -3418,26 +3418,26 @@ z6 | z6 | z6 | z6 | % bar 4
 z6 | z6 | z6 | z6 | % bar 8
 z6 | z6 | z6 | z6 | % bar 12
 z6 | z6 | z6 | z6 | % bar 16
-z6 | [Q:"ritard."]z6 | [Q:1/4=56 "a tempo"]z6 | z6 | % bar 20
-[M:4/4]z4 !p!c/E/z/E/ Gz/E/ | [M:3/4]B/=A/z z4 | z6 | z6 | % bar 24
+z6 | z6 | [Q:"a tempo" 1/4=63]z6 | z6 | % bar 20
+[M:4/4]z4 !p!c/E/z/E/ Gz/E/ | [M:3/4]B/=A/z z4 | z6 | [Q:1/4=54]z6 | % bar 24
 w: Wo- tan, Ge- mahl! er- | wa- che! |  |  |
 w: ˈvo- tan ɡə- ˈmal ʔɛr- | ˈva- xə |  |  |
 z6 | z6 | z6 | z6 | % bar 28
-z6 | [Q:"etwas zurueckhaltend"]z6 | [M:4/4][Q:1/4=56]z2 e=A/B/ dc AB/c/ | E2 zF c/B/z B/z/c/d/ | % bar 32
+z6 | z6 | [M:4/4][Q:1/4=68]z2 e=A/B/ dc AB/c/ | E2 zF c/B/z B/z/c/d/ | % bar 32
 w:  |  | Auf, aus der Träu- me won- ni- gem | Trug! Er- wa- che, Mann, und er- |
 w:  |  | ˈʔao̯f ʔao̯s der ˈtrɔø̯- mə ˈvɔ- nɪ- ɡəm | ˈtruk ʔɛr- ˈva- xə ˈman ʔʊnt ʔɛr- |
-[M:3/4]d=G z2 z2 | [Q:"ritard."]z6 | [Q:1/4=40 "lento"]z6 | [Q:1/4=56 "a tempo"]z6 | % bar 36
+[M:3/4]d=G z2 z2 | z6 | [Q:"lento" 1/4=44]z6 | [Q:"a tempo" 1/4=56]z6 | % bar 36
 w: wä- ge! |  |  |  |
 w: ˈvɛ- ɡə |  |  |  |
 z6 | z6 | z6 | z6 | % bar 40
 z6 | z6 | z6 | z6 | % bar 44
 z6 | z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
-z6 | z6 | z6 | z6 | % bar 56
-z6 | [M:4/4][Q:1/4=66]z4 zA d3/c/ | cB B=A/B/ cz/c/ c3/=d/ | [K:C]e2 ze G2 GG | % bar 60
+[Q:1/4=50]z6 | z6 | z6 | z6 | % bar 56
+z6 | [M:4/4][Q:1/4=74]z4 zA d3/c/ | cB B=A/B/ cz/c/ c3/=d/ | [K:C]e2 ze G2 GG | % bar 60
 w:  | Nur Won- ne | schafft dir, was mich er- schreckt? Dich freut die | Burg, mir bangt es um |
 w:  | nur ˈvɔ- nə | ˈʃaft dir vas mɪç ʔɛr- ˈʃrɛkt ˈdɪç ˈfrɔø̯t di | ˈbʊrk ˈmir ˈbaŋt ʔɛs ʔʊm |
-_B2 Az AE/E/ EF/G/ | AG zG _B3/B/ BA/G/ | ^c2 z2 z2 zA | d3d dD zd | % bar 64
+_B2 Az AE/E/ EF/G/ | [Q:1/4=81]AG zG _B3/B/ BA/G/ | ^c2 z2 z2 zA | d3d dD zd | % bar 64
 w: Frei- a! Acht- lo- ser, lass’ dich er- | inn- ern des aus- be- dun- ge- nen | Lohn’s! Die | Burg ist fer- tig, ver- |
 w: ˈfrae̯- a ˈʔaxt- lo- zər ˈlas dɪç ʔɛr- | ˈʔɪ- nərn dɛs ˈʔao̯s- bə- ˌdʊŋ- ə- nən | ˈlons di | ˈbʊrk ʔɪst ˈfɛr- tɪç fɛr- |
 d3d/d/ e2 zB | B3/A/ Az A2 B3/A/ | ^d2 z2 z4 | z8 | % bar 68
@@ -3447,22 +3447,22 @@ z8 | z8 | z8 | z8 | % bar 72
 z8 | z8 | z8 | z4 z2 ze | % bar 76
 w:  |  |  | O |
 w:  |  |  | ʔo |
-[Q:1/4=80 "Etwas belebter"]e^A AB/^c/ cB z2 | ^e3/B/ B^c/d/ dc z2 | eA/A/ AA/B/ ^c2 zc | e3/A/ AB/A/ d2 zA | % bar 80
+[Q:"Etwas belebter" 1/4=80]e^A AB/^c/ cB z2 | ^e3/B/ B^c/d/ dc z2 | eA/A/ AA/B/ ^c2 zc | e3/A/ AB/A/ d2 zA | % bar 80
 w: la- chend fre- veln- der Leicht- sinn! | Lie- be- lo- ses- ter Froh- muth! | Wusst’ ich um eu- ren Ver- trag, dem | Tru- ge hätt’ ich ge- wehrt; doch |
 w: ˈla- xənt ˈfre- fəln- dər ˈlae̯çt- zɪn | ˈli- bə- lo- zəs- tər ˈfro- mut | ˈvʊst ʔɪç ʔʊm ˈʔɔø̯- rən fɛr- ˈtrak dɛm | ˈtru- ɡə ˈhɛt ʔɪç ɡə- ˈvert dɔx |
-(d2 A)A AA/B/ cc/d/ | B2 ^Fz/F/ B3/F/ ^dB/F/ | Az/A/ c2 z^F/F/ BA/B/ | [Q:1/4=69 "etwas breit"]AG z2 G2 G3/^F/ | % bar 84
+(d2 A)A AA/B/ cc/d/ | B2 ^Fz/F/ B3/F/ ^dB/F/ | Az/A/ c2 z^F/F/ BA/B/ | [Q:"etwas breit" 1/4=75]AG z2 G2 G3/^F/ | % bar 84
 w: muth- ig ent- fern- tet ihr Män- ner die | Frau- en, um taub und ruh- ig vor | uns, al- lein mit den Rie- sen zu | ta- gen: so oh- ne |
 w: ˈmu- tɪç ʔɛnt- ˈfɛrn- tət ʔir ˈmɛ- nər di | ˈfrao̯- ən ʔʊm ˈtʰao̯p ʔʊnt ˈru- ɪç for | ˈʔʊns ʔa- ˈlae̯n mɪt dɛn ˈri- zən tsu | ˈtʰa- ɡən zo ˈʔo- nə |
-!accent!E3G !accent!cc/B/ B^A/z/ | e4 Gz/G/ GA/_B/ | [Q:1/4=80 "wieder belebter"]_BA/z/ ^c3/c/ ec/A/ dz | _e2 dc c2 _Bz/B/ | % bar 88
+!accent!E3G !accent!cc/B/ B^A/z/ | e4 Gz/G/ GA/_B/ | [Q:"wieder belebter" 1/4=81]_BA/z/ ^c3/c/ ec/A/ dz | _e2 dc c2 _Bz/B/ | % bar 88
 w: Scham ver- schenk- tet ihr Frech- en | Frei- a, mein hol- des Ge- | schwis- ter, froh des Schä- cher- ge- werb’s! | Was ist euch Har- ten doch |
 w: ˈʃam fɛr- ˈʃɛŋk- tət ʔir ˈfrɛ- çən | ˈfrae̯- a mae̯n ˈhɔl- dəs ɡə- | ˈʃvɪs- tər ˈfro dɛs ˈʃɛ- çər- ɡə- ˌvɛrps | ˈvas ʔɪst ʔɔø̯ç ˈhar- tən dɔx |
-_B2 AG A3z | ^F3A c2 A3/c/ | e2 z2 z4 | [Q:1/4=60 "ruhig"]z8 | % bar 92
+_B2 AG A3z | ^F3A c2 A3/c/ | e2 z2 z4 | [Q:"ruhig" 1/4=69]z8 | % bar 92
 w: hei- lig und werth, | giert ihr Män- ner nach | Macht! |  |
 w: ˈhae̯- lɪç ʔʊnt ˈvert | ˈɡirt ʔir ˈmɛ- nər nax | ˈmaxt |  |
 z8 | z8 | z8 | z4 z2 !p!AA | % bar 96
 w:  |  |  | Um des |
 w:  |  |  | ʔʊm dɛs |
-[K:F](B3=B c2 G3/G/ | A3)z z2 (F2 | A3A G2 F2 | (E3/G/) G)z (!diminuendo(!G3A!diminuendo)! | % bar 100
+[K:F](B3=B c2 G3/G/ | [Q:1/4=78]A3)z z2 (F2 | A3A G2 F2 | (E3/G/) G)z (!diminuendo(!G3A!diminuendo)! | % bar 100
 w: Gat- ten Treu- e be- | sorgt muss | trau- rig ich wohl | sin- _ nen, wie an |
 w: ˈɡa- tən ˈtrɔø̯- ə bə- | ˈzɔrkt mʊs | ˈtrao̯- rɪç ʔɪç vol | ˈzɪ- _ nən vi ʔan |
 !p!B4 =B3c | ^G2 A)z A4- | A2 A3/A/ d2 d^c | !crescendo(!e4!crescendo)! (!breath!!diminuendo(!e2 d3/d/!diminuendo)! | % bar 104
@@ -3478,17 +3478,17 @@ w: ˈvon- ˌbao̯ ˈzanst ʔao̯f ˈver ʔʊnt ˈval ʔa- | ˈlae̯n ˈhɛr- ʃa
 w: Sturm zu er- re- gen, er- | stand dir die ra- gen- de | Burg. |  |
 w: ˈʃtʊrm tsu ʔɛr- ˈre- ɡən ʔɛr- | ˈʃtant dir di ˈra- ɡən- də | ˈbʊrk |  |
 z8 | z8 | z8 | [M:3/4]z6 | % bar 120
-z6 | z6 | z6 | z6 | % bar 124
-z6 | z6 | z6 | [Q:1/4=84 "Bewegter"]z6 | % bar 128
+z6 | z6 | [Q:1/4=69]z6 | z6 | % bar 124
+z6 | z6 | z6 | [Q:"Bewegter" 1/4=77]z6 | % bar 128
 f3/d/ d=B eB/B/ | [M:4/4]c2 zc/c/ e3/d/ dc | c3=B/c/ A2 zA | AA/A/ (3:2:3AA=B ^c3z | % bar 132
 w: Lie- be- lo- ser, lei- dig- ster | Mann! Um der Macht und Herr- schaft | müs- si- gen Tand ver- | spielst du in läs- tern- dem Spott |
 w: ˈli- bə- lo- zər ˈlae̯- dɪç- stər | ˈman ʔʊm der ˈmaxt ʔʊnt ˈhɛr- ʃaft | ˈmy- sɪ- ɡən ˈtʰant fɛr- | ˈʃpilst du ʔɪn ˈlɛs- tərn- dəm ˈʃpɔt |
-[Q:1/4=60 "langsam"]d4 A2 zA | f3e d4 | [Q:1/4=84 "wie vorher"]z8 | z8 | % bar 136
+[Q:"langsam" 1/4=55]d4 A2 zA | f3e d4 | [Q:"wie vorher" 1/4=85]z8 | z8 | % bar 136
 w: Lie- be und | Wei- bes Werth? |  |  |
 w: ˈli- bə ʔʊnt | ˈvae̯- bəs ˈvert |  |  |
 z8 | z8 | z8 | z8 | % bar 140
-z8 | [Q:"etwas zurueckhaltend"]z8 | [Q:1/4=96 "lebhaft"]z8 | z8 | % bar 144
-z8 | [M:2/2][K:G][Q:1/2=84 "Ziemlich lebhaft"]z8 | z8 | z8 | % bar 148
+z8 | z8 | [Q:"lebhaft" 1/4=80]z8 | z8 | % bar 144
+z8 | [M:2/2][K:G][Q:"Ziemlich lebhaft" 1/2=87]z8 | z8 | z8 | % bar 148
 z8 | z4 z2 ze | e2 ee ^A2 zA | B2 BB c3z | % bar 152
 w:  | So | schir- me sie jetzt: in | schutz- lo- ser Angst |
 w:  | zo | ˈʃɪr- mə zi ˈjɛtst ʔɪn | ˈʃʊts- lo- zər ˈʔaŋst |

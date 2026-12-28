@@ -6,12 +6,8 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: the violas' and the cellos' four desks
 # 1.8 dB, a half 3, their two desks 4.8, a quarter 6.
 #
-# THE TEMPO: the print has few words, and these are our numbers for them, in quarters a minute (three eighths in 9/8):
-#     1  "Lebhaft." 116; 38 "ritard.", over four bars to 72; 42 "Maessig." 72; 54 "Das vorige Zeitmaass." 116
-#    80  92, ours, for Wotan's reproach; 91 116 again; 107 "ritard." to 76; 108 "a tempo"
-#   121  100, ours: Wotan makes peace; 138 88, ours, for "Immer ist Undank Loge's Lohn"
-#   149  "Langsamer." 66; 151 "immer breiter.", to 52; 155 "Langsam." 50
-#   157  "Etwas bewegter, doch sehr ruhig." 66; 176 "rallent." to 54; 177 "a tempo"
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: Loge talks over a few strings at !p!, and between them the winds and the brass stand at !f!. One lane
 # brings them nearer to each other, into the album's range, as in the giants: Donner's stroke at Loge (118) and the hymn
@@ -27,25 +23,25 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "ritard."
 from = "38"
 to = "42"
-bpm = 72
+bpm = 54
 step = "1/8"
 
 [[score.tempo.ramp]]    # "ritard."
 from = "107"
 to = "108"
-bpm = 76
+bpm = 46
 step = "1/8"
 
 [[score.tempo.ramp]]    # "immer breiter"
 from = "151"
 to = "155"
-bpm = 52
+bpm = 60
 step = "1/8"
 
 [[score.tempo.ramp]]    # "rallent."
 from = "176"
 to = "177"
-bpm = 54
+bpm = 38
 step = "1/8"
 
 [[score.lane]]          # ours

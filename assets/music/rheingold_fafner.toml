@@ -8,9 +8,8 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB. The violas and the cellos
 # are two halves throughout.
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 118, "Lebhaft."; 35 "accel.", to 134 at
-# 40; 41 140, "Sehr lebhaft"; 56 94, "Langsamer."; 81 "riten.", to 70 at 82; 83 76, ours; 110 "riten.", to 66, ours,
-# which the storm goes on in (rheingold_rainbow_bridge.toml). The whole lasts about as long as in recordings.
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: one lane, as in the pieces before.
 
@@ -23,19 +22,19 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "accel:"
 from = "35"
 to = "40"
-bpm = 134
+bpm = 135
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "81"
 to = "82"
-bpm = 70
+bpm = 81
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "110"
 to = "110:4"
-bpm = 66
+bpm = 44
 step = "1/4"
 
 [[score.lane]]          # ours

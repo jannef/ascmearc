@@ -16,9 +16,9 @@
 %   142, before "Allmaehlig etwas langsamer.". Loge's sentence runs over it: its last word
 %   is the next piece's. No note is held over from the bar before (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the changes of tempo at 46, 61,
-%   92, 113, 119 and 125, where it has no word, and the loop: the turn from 243 back to 1, with two seconds of rest
-%   (rheingold_offer.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, and the loop: the turn from 243 back to 1, with two seconds of
+%   rest (rheingold_offer.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: none, two sharps from 18, four from 36, two from 75,
@@ -137,7 +137,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/4
 L:1/8
-Q:1/4=72
+Q:1/4=88
 I:propagate-accidentals octave
 K:C
 V:Fl1 name="Flute 1"
@@ -210,75 +210,75 @@ V:Freia name="Freia"
 z6 | z6 | z6 | z6 | % bar 4
 z6 | z6 | z6 | z6 | % bar 8
 z6 | z6 | z6 | z6 | % bar 12
-z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | [Q:1/4=78]z6 | % bar 16
 z6 | % bar 17
 [K:D]z6 | z6 | z6 | % bar 20
 z6 | % bar 21
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | % bar 24
+[M:9/8][Q:3/8=81]z9 | z9 | z9 | % bar 24
 z9 | z9 | z9 | z9 | % bar 28
 z9 | z9 | z9 | z9 | % bar 32
-z9 | z9 | z9 | % bar 35
+z9 | z9 | [Q:3/8=70]z9 | % bar 35
 [K:E]z9 | % bar 36
 z9 | z9 | z9 | z9 | % bar 40
 z9 | z9 | z9 | % bar 43
-[M:3/4][Q:1/4=66]z6 | % bar 44
+[M:3/4][Q:1/4=69]z6 | % bar 44
 z6 | % bar 45
-[Q:1/4=72]z6 | z6 | z6 | % bar 48
+[Q:1/4=76]z6 | z6 | z6 | % bar 48
 z6 | z6 | z6 | z6 | % bar 52
 z6 | z6 | z6 | z6 | % bar 56
 z6 | z6 | z6 | z6 | % bar 60
-[Q:1/4=66](!pp!g'6 | f'6 | ^e'4 =e'2 | d'2 =d'2 b2 | % bar 64
+(!pp!g'6 | f'6 | ^e'4 =e'2 | d'2 =d'2 b2 | % bar 64
 ^a2 =a2 f2- | f)z z2 z2 | z6 | z6 | % bar 68
 z6 | z6 | z6 | z6 | % bar 72
 z6 | z6 | % bar 74
-[M:9/8][K:D][Q:3/8=66]z9 | z9 | % bar 76
+[M:9/8][K:D][Q:3/8=75]z9 | z9 | % bar 76
 z9 | z9 | z9 | % bar 79
-[M:4/4][Q:1/4=66]z8 | % bar 80
+[M:4/4][Q:1/4=60]z8 | % bar 80
 z8 | z8 | % bar 82
-[Q:1/4=50 "Langsamer"]z8 | % bar 83
-[M:3/4][Q:1/4=66 "wie vorher"]z6 | % bar 84
+[Q:"Langsamer" 1/4=50]z8 | % bar 83
+[M:3/4][Q:"wie vorher" 1/4=90]z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
-[Q:"string."]z6 | z6 | z6 | % bar 91
-[Q:1/4=104]z6 | % bar 92
+z6 | z6 | z6 | % bar 91
+[Q:1/4=84]z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
-z6 | z6 | z6 | z6 | % bar 100
+z6 | [Q:1/4=92]z6 | z6 | z6 | % bar 100
 z6 | z6 | z6 | z6 | % bar 104
-z6 | z6 | z6 | z6 | % bar 108
+z6 | z6 | z6 | [Q:1/4=74]z6 | % bar 108
 z6 | z6 | z6 | z6 | % bar 112
-[Q:1/4=92]z6 | z6 | z6 | z6 | % bar 116
+[Q:1/4=90]z6 | z6 | z6 | z6 | % bar 116
 z6 | z6 | % bar 118
-[Q:1/4=76]z6 | z6 | % bar 120
+z6 | z6 | % bar 120
 z6 | z6 | z6 | z6 | % bar 124
-[Q:1/4=66]z6 | z6 | z6 | z6 | % bar 128
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | z9 | % bar 132
+[Q:1/4=80]z6 | z6 | z6 | z6 | % bar 128
+[M:9/8][Q:3/8=84]z9 | z9 | z9 | z9 | % bar 132
 z9 | z9 | z9 | z9 | % bar 136
 (!p!b2 d)(!diminuendo(!d'2=f) (=f'2 b!diminuendo)!) | !pp!f'9 | z9 | z9 | % bar 140
 z9 | % bar 141
-[M:3/4][Q:1/4=66]z6 | z6 | z6 | % bar 144
+[M:3/4][Q:1/4=85]z6 | z6 | z6 | % bar 144
 z6 | z6 | z6 | z6 | % bar 148
 z6 | z6 | z6 | z6 | % bar 152
-z6 | z6 | z6 | z6 | % bar 156
+[Q:1/4=69]z6 | z6 | z6 | z6 | % bar 156
 z6 | z6 | % bar 158
-[M:9/8][Q:3/8=66]z9 | z9 | % bar 160
+[M:9/8][Q:3/8=65]z9 | z9 | % bar 160
 z9 | % bar 161
-[M:4/4][K:F][Q:1/4=76 "Maessig"]z8 | z8 | z8 | % bar 164
-z8 | z8 | z8 | z8 | % bar 168
+[M:4/4][K:F][Q:"Maessig" 1/4=75]z8 | z8 | z8 | % bar 164
+z8 | z8 | z8 | [Q:1/4=84]z8 | % bar 168
 z8 | z8 | z8 | z8 | % bar 172
 z8 | z8 | z8 | z8 | % bar 176
 z8 | z8 | z8 | z8 | % bar 180
 z8 | % bar 181
-[Q:"string."]z8 | z8 | z8 | % bar 184
+z8 | z8 | z8 | % bar 184
 z8 | z8 | % bar 186
-[Q:1/4=116 "Schneller"]z8 | z8 | % bar 188
+[Q:"Schneller" 1/4=148]z8 | z8 | % bar 188
 z8 | z8 | z8 | z8 | % bar 192
 z8 | z8 | z8 | z8 | % bar 196
 z8 | z8 | z8 | z8 | % bar 200
 z8 | z8 | z8 | z8 | % bar 204
-z8 | z8 | z8 | z8 | % bar 208
+[Q:1/4=135]z8 | z8 | z8 | z8 | % bar 208
 z8 | z8 | z8 | z8 | % bar 212
-[K:Ab][Q:1/4=144 "Schnell"]z8 | z8 | z8 | z8 | % bar 216
+[K:Ab][Q:"Schnell" 1/4=156]z8 | z8 | z8 | z8 | % bar 216
 z8 | z8 | !ff!!diminuendo(!=a8-!diminuendo)! | !p!=a8- | % bar 220
-=a2 z2 z4 | z8 | z8 | z8 | % bar 224
+=a2 z2 z4 | [Q:1/4=140]z8 | z8 | z8 | % bar 224
 z8 | z8 | z8 | z8 | % bar 228
 z8 | z8 | z8 | z8 | % bar 232
 z8 | z8 | z8 | z8 | % bar 236
@@ -4901,17 +4901,17 @@ z8 | z8 | z8 |] % bar 243
 z6 | z6 | z6 | z6 | % bar 4
 z6 | z6 | z6 | z6 | % bar 8
 z6 | z6 | z6 | z6 | % bar 12
-z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | [Q:1/4=78]z6 | % bar 16
 z6 | [K:D]z6 | z6 | z6 | % bar 20
-z6 | [M:9/8][Q:3/8=66]z9 | z9 | z9 | % bar 24
+z6 | [M:9/8][Q:3/8=81]z9 | z9 | z9 | % bar 24
 z9 | z9 | z9 | z9 | % bar 28
 z9 | z9 | z9 | z9 | % bar 32
-z9 | z9 | z9 | [K:E]z9 | % bar 36
+z9 | z9 | [Q:3/8=70]z9 | [K:E]z9 | % bar 36
 z9 | z9 | z9 | z9 | % bar 40
-z9 | z9 | z9 | [M:3/4][Q:1/4=66]A3/A/ ^A3/A/ B3/B/ | % bar 44
+z9 | z9 | z9 | [M:3/4][Q:1/4=69]A3/A/ ^A3/A/ B3/B/ | % bar 44
 w:  |  |  | Taug- te wohl des Gold’- nen |
 w:  |  |  | ˈtʰao̯k- tə vol dɛs ˈɡɔld- nən |
-^B3/B/ c2 =B3/^A/ | [Q:1/4=72]Bz/G/ e2 G3/G/ | G4 {^AG}FE | {c}B2 z2 z2 | % bar 48
+^B3/B/ c2 =B3/^A/ | [Q:1/4=76]Bz/G/ e2 G3/G/ | G4 {^AG}FE | {c}B2 z2 z2 | % bar 48
 w: Tan- des gleis- send Ge- | schmeid auch Frau- en zu | schö- _ nem | Schmuck? |
 w: ˈtʰan- dəs ˈɡlae̯- sənt ɡə- | ˈʃmae̯t ʔao̯x ˈfrao̯- ən tsu | ˈʃø- _ nəm | ˈʃmʊk |
 z6 | z6 | z6 | z6 | % bar 52
@@ -4919,24 +4919,24 @@ z6 | z6 | z6 | z6 | % bar 56
 z6 | z!p!^A A2 BB | c3/c/ ^A2 BB | e4 z2 | % bar 60
 w:  | Ge- wän- ne mein | Gat- te sich wohl das | Gold? |
 w:  | ɡə- ˈvɛ- nə mae̯n | ˈɡa- tə zɪç ˈvol das | ˈɡɔlt |
-[Q:1/4=66]z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | z6 | % bar 64
 z6 | z6 | z6 | z6 | % bar 68
 z6 | z6 | z6 | z6 | % bar 72
-z6 | z6 | [M:9/8][K:D][Q:3/8=66]z9 | z9 | % bar 76
-z9 | z9 | z9 | [M:4/4][Q:1/4=66]z8 | % bar 80
-z8 | z8 | [Q:1/4=50 "Langsamer"]z8 | [M:3/4][Q:1/4=66 "wie vorher"]z6 | % bar 84
+z6 | z6 | [M:9/8][K:D][Q:3/8=75]z9 | z9 | % bar 76
+z9 | z9 | z9 | [M:4/4][Q:1/4=60]z8 | % bar 80
+z8 | z8 | [Q:"Langsamer" 1/4=50]z8 | [M:3/4][Q:"wie vorher" 1/4=90]z6 | % bar 84
 z6 | z6 | z6 | z6 | % bar 88
-[Q:"string."]z6 | z6 | z6 | [Q:1/4=104]z6 | % bar 92
+z6 | z6 | z6 | [Q:1/4=84]z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
-z6 | z6 | z6 | z6 | % bar 100
+z6 | [Q:1/4=92]z6 | z6 | z6 | % bar 100
 z6 | z6 | z6 | z6 | % bar 104
-z6 | z6 | z6 | z6 | % bar 108
+z6 | z6 | z6 | [Q:1/4=74]z6 | % bar 108
 z6 | z6 | z6 | z6 | % bar 112
-[Q:1/4=92]z6 | z6 | z6 | z6 | % bar 116
-z6 | z6 | [Q:1/4=76]z6 | z6 | % bar 120
+[Q:1/4=90]z6 | z6 | z6 | z6 | % bar 116
+z6 | z6 | z6 | z6 | % bar 120
 z6 | z6 | z6 | z6 | % bar 124
-[Q:1/4=66]z6 | z6 | z6 | z6 | % bar 128
-[M:9/8][Q:3/8=66]z9 | z9 | z9 | z2 zz2z zd d | % bar 132
+[Q:1/4=80]z6 | z6 | z6 | z6 | % bar 128
+[M:9/8][Q:3/8=84]z9 | z9 | z9 | z2 zz2z zd d | % bar 132
 w:  |  |  | Von dem |
 w:  |  |  | fɔn dɛm |
 d3/D/ DD3 DG B | BE zz2G B2 G | C2 z!p!B3- B2 B | B6 z2 B | % bar 136
@@ -4945,27 +4945,27 @@ w: ˈva- sər- ɡə- ˌtsʏçt ˈmak ʔɪç ˈnɪçts | ˈvɪ- sən ʃon ˈman- 
 ^G3/B/ cd3- dc B | A3z2z z2 z | z9 | z9 | % bar 140
 w: lock- ten sie buh- _ lend im | Bad. |  |  |
 w: ˈlɔk- tən zi ˈbu- _ lənt ʔɪm | ˈbat |  |  |
-z9 | [M:3/4][Q:1/4=66]z6 | z6 | z6 | % bar 144
+z9 | [M:3/4][Q:1/4=85]z6 | z6 | z6 | % bar 144
 z6 | z6 | z6 | z6 | % bar 148
 z6 | z6 | z6 | z6 | % bar 152
-z6 | z6 | z6 | z6 | % bar 156
-z6 | z6 | [M:9/8][Q:3/8=66]z9 | z9 | % bar 160
-z9 | [M:4/4][K:F][Q:1/4=76 "Maessig"]z8 | z8 | z8 | % bar 164
-z8 | z8 | z8 | z8 | % bar 168
+[Q:1/4=69]z6 | z6 | z6 | z6 | % bar 156
+z6 | z6 | [M:9/8][Q:3/8=65]z9 | z9 | % bar 160
+z9 | [M:4/4][K:F][Q:"Maessig" 1/4=75]z8 | z8 | z8 | % bar 164
+z8 | z8 | z8 | [Q:1/4=84]z8 | % bar 168
 z8 | z8 | z8 | z8 | % bar 172
 z8 | z8 | z8 | z8 | % bar 176
 z8 | z8 | z8 | z8 | % bar 180
-z8 | [Q:"string."]z8 | z8 | z8 | % bar 184
-z8 | z8 | [Q:1/4=116 "Schneller"]z8 | z8 | % bar 188
+z8 | z8 | z8 | z8 | % bar 184
+z8 | z8 | [Q:"Schneller" 1/4=148]z8 | z8 | % bar 188
 z8 | z8 | z8 | z8 | % bar 192
 z8 | z8 | z8 | z8 | % bar 196
 z8 | z8 | z8 | z8 | % bar 200
 z8 | z8 | z8 | z8 | % bar 204
-z8 | z8 | z8 | z8 | % bar 208
+[Q:1/4=135]z8 | z8 | z8 | z8 | % bar 208
 z8 | z8 | z8 | z8 | % bar 212
-[K:Ab][Q:1/4=144 "Schnell"]z8 | z8 | z8 | z8 | % bar 216
+[K:Ab][Q:"Schnell" 1/4=156]z8 | z8 | z8 | z8 | % bar 216
 z8 | z8 | z8 | z8 | % bar 220
-z8 | z8 | z8 | z8 | % bar 224
+z8 | [Q:1/4=140]z8 | z8 | z8 | % bar 224
 z8 | z8 | z8 | z8 | % bar 228
 z8 | z8 | z8 | z8 | % bar 232
 z8 | z8 | z8 | z8 | % bar 236

@@ -15,9 +15,9 @@
 % BOUNDS: from the double bar of page 142, straight on from rheingold_offer.abc (its 243), to the bar before the descent
 %   to Nibelheim, rheingold_nibelheim.abc, whose first bar is the next. No note is held over either bar line (seams.toml).
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the changes of tempo at 21, 44,
-%   49, 58, 89 and 100, where it has no word, and the loop: the turn from 130 back to 1, with two seconds of rest
-%   (rheingold_apples.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q:), the changes of tempo where it has no word, and the loop: the turn from 130 back to 1, with two seconds of
+%   rest (rheingold_apples.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: four flats, one sharp from 7. As printed:
@@ -104,7 +104,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:1/4=144
+Q:1/4=96
 I:propagate-accidentals octave
 K:Ab
 V:Fl1 name="Flute"
@@ -170,47 +170,47 @@ V:Wotan name="Wotan"
 V:Donner name="Donner"
 %
 [V:Fl1] % Flute
-[Q:"Allmaehlig etwas langsamer"]z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | % bar 6
 [K:G]z8 | z8 | % bar 8
 (!p!f2 !crescendo(!g^g a^a b!crescendo)!^d' | !diminuendo(!^g'4!diminuendo)! f'3a | ^g4) z4 | % bar 11
 z8 | % bar 12
 z8 | z8 | z8 | z8 | % bar 16
 z8 | z8 | z8 | z8 | % bar 20
-[Q:1/4=84]z8 | z8 | z8 | z8 | % bar 24
+[Q:1/4=90]z8 | z8 | z8 | z8 | % bar 24
 z8 | z8 | z8 | z8 | % bar 28
 z8 | % bar 29
-[Q:1/4=69 "Noch etwas langsamer"]z8 | z8 | z8 | % bar 32
-z8 | z8 | z8 | z8 | % bar 36
+[Q:"Noch etwas langsamer" 1/4=69]z8 | z8 | z8 | % bar 32
+z8 | z8 | z8 | [Q:1/4=80]z8 | % bar 36
 z8 | z8 | z8 | z8 | % bar 40
 z8 | z8 | z8 | % bar 43
-[Q:1/4=76]z8 | % bar 44
+[Q:1/4=75]z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
-[Q:1/4=72]z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | % bar 57
-[Q:1/4=66]z8 | z8 | z8 | % bar 60
-z8 | z8 | z8 | z8 | % bar 64
+[Q:1/4=72]z8 | z8 | z8 | % bar 60
+z8 | z8 | [Q:1/4=88]z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
 z8 | z8 | z8 | % bar 71
-[Q:"beschleunigend"]z8 | % bar 72
+z8 | % bar 72
 z8 | % bar 73
-[Q:1/4=92 "frei, doch lebhaft und grell"]z8 | z8 | z8 | % bar 76
+[Q:"frei, doch lebhaft und grell" 1/4=92]z8 | z8 | z8 | % bar 76
 z8 | % bar 77
-[Q:1/4=88 "Scharf im Zeitmaass: maessig"]z8 | !p!=f8- | =fz z2 z4 | % bar 80
+[Q:"Scharf im Zeitmaass: maessig" 1/4=75]z8 | !p!=f8- | =fz z2 z4 | % bar 80
 z8 | z8 | z8 | z8 | % bar 84
 z8 | z8 | z8 | z8 | % bar 88
-[Q:1/4=76]z8 | z8 | z8 | z8 | % bar 92
-z8 | z8 | z8 | z8 | % bar 96
+[Q:1/4=96]z8 | z8 | z8 | z8 | % bar 92
+z8 | z8 | [Q:1/4=90]z8 | z8 | % bar 96
 z8 | z8 | z8 | % bar 99
-[Q:1/4=100]z8 | % bar 100
+[Q:1/4=104]z8 | % bar 100
 z8 | z8 | z8 | z8 | % bar 104
 z8 | z8 | z8 | z8 | % bar 108
 z8 | z8 | z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 z8 | z8 | z8 | z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124
-z8 | z8 | z8 | z8 | % bar 128
+[Q:1/4=87]z8 | z8 | z8 | z8 | % bar 128
 z8 | z8 |] % bar 130
 [V:Ob1] % Oboe 1
 z8 | z8 | z8 | z8 | % bar 4
@@ -2694,37 +2694,37 @@ z8 | z8 | z8 | z8 | % bar 124
 z8 | z8 | z8 | z8 | % bar 128
 z8 | z8 |] % bar 130
 [V:Fricka] % Fricka
-[Q:"Allmaehlig etwas langsamer"]z8 | z8 | z8 | z8 | % bar 4
+z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | [K:G]z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12
 z8 | z8 | z8 | z8 | % bar 16
 z8 | z8 | z8 | z8 | % bar 20
-[Q:1/4=84]z8 | z8 | z8 | z8 | % bar 24
+[Q:1/4=90]z8 | z8 | z8 | z8 | % bar 24
 z8 | z8 | z8 | z8 | % bar 28
-z8 | [Q:1/4=69 "Noch etwas langsamer"]z8 | z8 | z8 | % bar 32
-z4 !p!c2 B2 | z4 e2 ^d2 | z4 B2 BB | c4 z4 | % bar 36
+z8 | [Q:"Noch etwas langsamer" 1/4=69]z8 | z8 | z8 | % bar 32
+z4 !p!c2 B2 | z4 e2 ^d2 | z4 B2 BB | [Q:1/4=80]c4 z4 | % bar 36
 w: We- he! | We- he! | Was ist ge- | scheh'n? |
 w: ˈve- ə | ˈve- ə | vas ʔɪst ɡə- | ˈʃen |
 z8 | z8 | z8 | z8 | % bar 40
-z8 | z8 | z8 | [Q:1/4=76]z8 | % bar 44
+z8 | z8 | z8 | [Q:1/4=75]z8 | % bar 44
 z8 | z8 | z8 | z8 | % bar 48
-[Q:1/4=72]z8 | z8 | z8 | z8 | % bar 52
+z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
-z8 | [Q:1/4=66]z8 | z8 | z8 | % bar 60
-z8 | z8 | z8 | z8 | % bar 64
+z8 | [Q:1/4=72]z8 | z8 | z8 | % bar 60
+z8 | z8 | [Q:1/4=88]z8 | z8 | % bar 64
 z8 | z8 | z8 | z8 | % bar 68
-z8 | z8 | z8 | [Q:"beschleunigend"]z8 | % bar 72
-z8 | [Q:1/4=92 "frei, doch lebhaft und grell"]z8 | z8 | z8 | % bar 76
-z8 | [Q:1/4=88 "Scharf im Zeitmaass: maessig"]z8 | z8 | z8 | % bar 80
+z8 | z8 | z8 | z8 | % bar 72
+z8 | [Q:"frei, doch lebhaft und grell" 1/4=92]z8 | z8 | z8 | % bar 76
+z8 | [Q:"Scharf im Zeitmaass: maessig" 1/4=75]z8 | z8 | z8 | % bar 80
 z8 | z8 | z8 | z8 | % bar 84
 z8 | z8 | z8 | z8 | % bar 88
-[Q:1/4=76]!p!A4 G2 zA | _B4 z4 | c4 _B3c | d4 z4 | % bar 92
+[Q:1/4=96]!p!A4 G2 zA | _B4 z4 | c4 _B3c | d4 z4 | % bar 92
 w: Wo- tan, Ge- | mahl, | un- sel'- ger | Mann! |
 w: ˈvo- tan ɡə- | ˈmal | ʔʊn- ˈzel- ɡər | ˈman |
-_e4 e2 e2 | _e4 d4 | d3d c4 | c4 _B4 | % bar 96
+_e4 e2 e2 | _e4 d4 | [Q:1/4=90]d3d c4 | c4 _B4 | % bar 96
 w: Sieh, wie dein | Leicht- sinn | la- chend uns | Al- len |
 w: ˈzi vi dae̯n | ˈlae̯çt- ˌzɪn | ˈla- xənt ʔʊns | ˈʔa- lən |
-_B6 B2 | _B6 A2 | G4 z4 | [Q:1/4=100]z8 | % bar 100
+_B6 B2 | _B6 A2 | G4 z4 | [Q:1/4=104]z8 | % bar 100
 w: Schimpf und | Schmach er- | schuf! |  |
 w: ˈʃɪmpf ʔʊnt | ˈʃmax ʔɛr- | ˈʃuf |  |
 z8 | z8 | z8 | z8 | % bar 104
@@ -2733,7 +2733,7 @@ z8 | z8 | z8 | z8 | % bar 112
 z8 | z8 | z8 | z8 | % bar 116
 z8 | z8 | z8 | z8 | % bar 120
 z8 | z8 | z8 | z8 | % bar 124
-z8 | z8 | z8 | z8 | % bar 128
+[Q:1/4=87]z8 | z8 | z8 | z8 | % bar 128
 z8 | z8 |] % bar 130
 [V:Froh] % Froh
 z8 | z8 | z8 | z8 | % bar 4

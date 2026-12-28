@@ -23,7 +23,7 @@
 %   - THE TURN, bars 62 and 63: the bridge's theme comes to rest on G flat, harps and violins go on for
 %     a bar and die away, and the held chord fades. Its B flat stays, and its G flat and D flat step to
 %     the F and D of the tubas' chord in bar 1, where the piece begins again
-%   - the tempo values: the print has no metronome mark
+%   - the tempo values, fitted to recordings bar by bar: the print has no metronome mark
 %   - left out: Donner's last note, D on the first beat of bar 1, which belongs to what goes before
 %   - THE HAMMER is printed as a note, C at ff on the first beat of 35: the voice Ham, an anvil. THE
 %     THUNDER is a stage direction with no notes (36, "ein heftiger Donnerschlag folgt"): it is
@@ -110,7 +110,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold study score, about 1900, plate 27001 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=66
+Q:1/4=78
 I:propagate-accidentals pitch
 K:Bb
 V:Pic name="Piccolo"

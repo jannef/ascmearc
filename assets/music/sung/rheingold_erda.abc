@@ -45,7 +45,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Langsam." 1/4=54
+Q:"Langsam." 1/4=57
 I:propagate-accidentals octave
 K:E
 V:Erda name="Erda"
@@ -64,28 +64,28 @@ w: ˈflux | ˈrɛ- tʊŋs- los ˈdʊŋ- kləm fɛr- | ˈdɛr- bən | ˈvae̯t d�
 G4 z4 | z8 | z8 | z4 G2 GG | % bar 16
 w: winn. |  |  | Wie al- les |
 w: ˈvɪn |  |  | vi ˈʔa- ləs |
-c4 z4 | z2 G4 C2 | [Q:1/4=54]z4 G2 G3/G/ | c3z G2 G3/G/ | % bar 20
+c4 z4 | z2 G4 C2 | [Q:1/4=51]z4 G2 G3/G/ | c3z G2 G3/G/ | % bar 20
 w: war,— | weiss ich; | wie al- les | wird, wie al- les |
 w: ˈvar | ˈvae̯s ʔɪç | vi ˈʔa- ləs | ˈvɪrt vi ˈʔa- ləs |
-[Q:1/4=54]A4 F2 z2 | z2 =d4 F2 | [Q:1/4=54]A4 z2 A2 | G3G c4 | % bar 24
+[Q:1/4=52]A4 F2 z2 | z2 =d4 F2 | [Q:1/4=50]A4 z2 A2 | G3G c4 | % bar 24
 w: sein wird,— | seh' ich | auch: der | ew'- gen Welt |
 w: ˈzae̯n vɪrt | ˈze ʔɪç | ˈʔao̯x der | ˈʔe- vɡən ˈvɛlt |
-c4 A2 E2 | G2 C3/z/ C2 E3/F/ | [Q:"tempo." 1/4=54]G6 z2 | B3B e2 Bz | % bar 28
+c4 A2 E2 | G2 C3/z/ C2 E3/F/ | [Q:"tempo." 1/4=56]G6 z2 | B3B e2 Bz | % bar 28
 w: Ur- wa- la, | Er- da, mahnt dei- nen | Muth. | Drei der Töch- ter, |
 w: ˈʔur- ˌva- la | ˈʔer- da ˈmant ˈdae̯- nən | ˈmut | ˈdrae̯ der ˈtʰœç- tər |
 G3B B2 EE | E3G G4 | z4 G3G | c4 G2 z2 | % bar 32
 w: ur- er- schaff'- ne, ge- | bar mein Schoos: | was ich | se- he, |
 w: ˈʔur- ʔɛr- ˌʃaf- nə ɡə- | ˈbar mae̯n ˈʃos | vas ʔɪç | ˈze- ə |
-A2 AA =d2 dd | e4 A2 z2 | z8 | z2 zA A2 AA | % bar 36
+A2 AA =d2 dd | e4 A2 z2 | z8 | [Q:1/4=63]z2 zA A2 AA | % bar 36
 w: sa- gen dir nächt- lich die | Nor- nen. |  | Doch höch- ste Ge- |
 w: ˈza- ɡən ˈdir ˈnɛçt- lɪç di | ˈnɔr- nən |  | dɔx ˈhøç- stə ɡə- |
-A4 A3A | c4 c2 cc | G4 z4 | !accent!A4 G2 z2 | % bar 40
+A4 A3A | c4 c2 cc | G4 z4 | [Q:1/4=50]!accent!A4 G2 z2 | % bar 40
 w: fahr führt mich | heut' selbst zu dir | her. | Hö- re! |
 w: ˈfar ˈfyrt mɪç | ˈhɔø̯t ˈzɛlpst tsu dir | ˈher | ˈhø- rə |
 !accent!c4 G2 z2 | !accent!e6 E2 | z8 | G2 GG e4 | % bar 44
 w: Hö- re! | Hö- re! |  | Al- les, was ist, |
 w: ˈhø- rə | ˈhø- rə |  | ˈʔa- ləs vas ˈʔɪst |
-[Q:"tempo." 1/4=54]c4 C2 z2 | z4 z2 A2 | A6 A2 | A4 A2 AA | % bar 48
+[Q:"tempo." 1/4=56]c4 C2 z2 | z4 z2 A2 | A6 A2 | A4 A2 AA | % bar 48
 w: en- det! | Ein | düst'- rer | Tag däm- mert den |
 w: ˈʔɛn- dət | ʔae̯n | ˈdyst- rər | ˈtʰak ˈdɛ- mərt den |
 A4 ^B,2 z2 | z4 z2 c2 | A4 A2 z2 | A4 A2 zA | % bar 52
@@ -98,7 +98,7 @@ z8 | z8 | z8 | z8 | % bar 60
 z4 z2 G2 | (c4- c)G G2 | z2 G2 G3G | E4 z4 | % bar 64
 w: Ich | warn- _ te dich; | du weisst ge- | nug: |
 w: ʔɪç | ˈvarn- _ tə ˈdɪç | du ˈvae̯st ɡə- | ˈnuk |
-C3C E3E | A4 z4 | z8 | z8 | % bar 68
+C3C E3E | A4 z4 | [Q:1/4=74]z8 | z8 | % bar 68
 w: Sinn' in Sorg' und | Furcht! |  |  |
 w: ˈzɪn ʔɪn ˈzɔrk ʔʊnt | ˈfʊrçt |  |  |
 [K:Eb]z8 | z8 | z8 | z8 | % bar 72
