@@ -68,11 +68,7 @@ fn cut(score: &Score, playback: &Playback, at: &[i64]) -> Vec<u8> {
 }
 
 fn cast(someone: Artist) -> Cast {
-    Cast::new(
-        Artists::from([("someone".into(), vec![someone])]),
-        2,
-        SECTION,
-    )
+    Cast::new(Artists::from([("someone".into(), vec![someone])]), SECTION)
 }
 
 fn stream(timed: Timed, cast: Option<Cast>) -> MusicStream<Arc<[u8]>> {

@@ -401,8 +401,7 @@ mod tests {
             place: &[0.5],
             loud: 0.0,
             brighter: 1.0,
-            stray: 0.5,
-            draws: 4,
+            sure: false,
         };
         let sing = |performer: Performer| {
             let mut phrase = performer.begin(&[note], 60, &asked, 1).unwrap();

@@ -77,8 +77,8 @@ pub struct Artist {
     pub place: Vec<f32>,
     /// dB brighter for each dB louder ([`Asked::brighter`]).
     pub brighter: f32,
-    /// See [`Asked::stray`].
-    pub stray: f32,
+    /// Whether its performer leaves nothing to chance ([`Asked::sure`]).
+    pub sure: bool,
     /// The middle loudness and brightness on each vowel, as [`Wish`] counts them.
     pub usual: [[f32; 2]; VOWELS],
     /// dB laid on the breath.
@@ -167,7 +167,7 @@ impl Artist {
                 .iter()
                 .all(|x| x.is_finite())
             && (0.0..=APART).contains(&self.apart)
-            && Rehearsal::new(self, &line, 1).is_some()
+            && Rehearsal::new(self, &line).is_some()
             && Take::new(self, &line, &performance).is_some()
     }
 }
@@ -246,10 +246,10 @@ impl Line {
 }
 
 impl Rehearsal {
-    /// Begins one, of at most so many draws ([`Asked::draws`]): they are nearly all of its cost.
-    /// `None` where the line has no note or does not fit the performer, or a number of it is none.
+    /// Begins one. `None` where the line has no note or does not fit the performer, or a number of it
+    /// is none.
     #[must_use]
-    pub fn new(artist: &Artist, line: &Line, draws: usize) -> Option<Self> {
+    pub fn new(artist: &Artist, line: &Line) -> Option<Self> {
         let (first, end) = (line.performed()?, line.notes.last()?.off);
         let from = |note: &Note| Note {
             on: note.on - first,
@@ -274,8 +274,7 @@ impl Rehearsal {
             loud: line.loud,
             course: &course,
             brighter: artist.brighter,
-            stray: artist.stray,
-            draws,
+            sure: artist.sure,
         };
         let phrase = (artist.performer).begin(&notes, long as usize, &asked, line.seed)?;
         Some(Self {
@@ -290,7 +289,7 @@ impl Rehearsal {
         self.phrase.draw(&artist.performer, DRAWN)
     }
 
-    /// The performance; `None` before the first draws are done.
+    /// The performance; `None` before it is done.
     #[must_use]
     pub fn performance(&self) -> Option<Performance> {
         let (first, mut moments) = (self.first, self.phrase.sung()?);

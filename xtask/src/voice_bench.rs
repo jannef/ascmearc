@@ -2,7 +2,7 @@
 //! one thread: 10 s of song by 1, 8, and 32 voices in turn, and by one whose vowels are made
 //! clearer, 8 frames at a time as the music's render thread asks for them, on weights of no meaning,
 //! with the shape of the singers' own unless `NODES` says how many nodes; then a whole breath of
-//! 10 s with words and one without, and a phrase of 6 s by the performer in 4, 8, and 16 draws, all made. It
+//! 10 s with words and one without, and a phrase of 6 s by the performer. It
 //! prints the share of real time and the slowest block. Nothing is played.
 
 use std::time::Instant;
@@ -110,7 +110,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         );
     }
     breaths()?;
-    [4, 8, 16].into_iter().try_for_each(phrase)
+    phrase()
 }
 
 /// A breath of 10 s as a singer with words has it, 40 consonants in it, and as a string player.
@@ -215,7 +215,7 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
             .into(),
         place: vec![0.0; SHAPE.place],
         brighter: 1.0,
-        stray: 0.5,
+        sure: false,
         usual: [[22.0, -12.0]; 5],
         breath: 0.0,
         low: [[[46.0, -9.0], [54.0, 0.0]], [[45.0, 0.5], [52.0, 1.0]]],
@@ -235,9 +235,8 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
     })
 }
 
-/// The performer, on notes that no weight has a meaning for: none of its draws is true, so it makes
-/// them all.
-fn phrase(draws: usize) -> Result<(), String> {
+/// The performer, by weights of no meaning.
+fn phrase() -> Result<(), String> {
     let performer = Performer::new(SHAPE, &vec![0.001; SHAPE.weights()]).ok_or("no performer")?;
     let note = |k: u8| Note {
         on: 0.1 + 0.5 * f32::from(k),
@@ -254,14 +253,13 @@ fn phrase(draws: usize) -> Result<(), String> {
         place: &[0.0; 8],
         loud: 0.0,
         brighter: 1.0,
-        stray: 0.5,
-        draws,
+        sure: false,
     };
     let mut phrase = (performer.begin(&notes, 600, &asked, 1)).ok_or("no phrase")?;
     phrase.draw(&performer, usize::MAX);
     let sung = phrase.sung().ok_or("nothing sung")?;
     println!(
-        "a phrase of {:.1} s by the performer: {:.1} ms for all of {draws} draws",
+        "a phrase of {:.1} s by the performer: {:.1} ms",
         sung.len() as f64 / 100.0,
         1000.0 * start.elapsed().as_secs_f64(),
     );

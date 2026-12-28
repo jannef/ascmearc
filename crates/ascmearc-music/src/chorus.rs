@@ -56,8 +56,6 @@ pub type Artists = BTreeMap<String, Vec<Artist>>;
 #[derive(Clone, Debug)]
 pub struct Cast {
     artists: Arc<Artists>,
-    /// Each breath is the best of so many draws ([`ascmearc_neural::Asked::draws`]).
-    pub draws: usize,
     /// How those who share a voice are made.
     pub section: Section,
     /// Whether players go where the machine does not keep up ([`crate::MusicStream::ready`]), and come back.
@@ -71,10 +69,9 @@ pub struct Cast {
 
 impl Cast {
     /// A cast that has performed nothing yet.
-    pub fn new(artists: Artists, draws: usize, section: Section) -> Self {
+    pub fn new(artists: Artists, section: Section) -> Self {
         Self {
             artists: Arc::new(artists),
-            draws,
             section,
             yields: false,
             last: Arc::new(AtomicU16::new(u16::MAX)),
@@ -126,8 +123,8 @@ const UP: f64 = 0.2;
 /// Seconds over which a player leaves who is one too many, and the dB by which the others come up in them.
 const AWAY: f64 = 0.3;
 const TURN: f64 = 3.0;
-/// Pieces of work a second for each breath on its way. Each second of one has some 50 with 4 draws, and
-/// 90 with 16, at most 60 of them before its first sample.
+/// Pieces of work a second for each breath on its way. Each second of one has some 50, some 15 of
+/// them before its first sample.
 const PIECES: u64 = 130;
 /// Samples from one place to the next where a breath's loudness and pan are worked out.
 const GRID: usize = 64;
@@ -728,15 +725,9 @@ impl Chorus {
             &**self.networks.names.get(usize::from(breath.network))?,
             which,
         );
-        let key = kept::key(&line, who, self.cast.draws);
+        let key = kept::key(&line, who);
         let performed = self.cast.kept.find(key);
-        let making = Making::new(
-            &self.cast.artists,
-            who,
-            line,
-            performed.as_deref(),
-            self.cast.draws,
-        )?;
+        let making = Making::new(&self.cast.artists, who, line, performed.as_deref())?;
         self.begun += 1;
         Some(Coming {
             serial: self.begun,
