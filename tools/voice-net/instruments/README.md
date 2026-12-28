@@ -1041,3 +1041,13 @@ Nearer the fuller player more notes are off, not fewer, by a first partial that 
 | error | 6.7 | 3.3 | 5.1 | 3.1 | 2.7 | 2.0 | 3.1 | 2.5 | 2.3 | 2.7 | 3.0 | 3.9 |
 
 It takes muted and open notes as blown equally hard on the average, which the notes cannot say. Taken bare, the patch would sound louder muted than open, so the game's tone takes the muted notes as blown harder (4 dB an octave above 400 Hz) and is milder still: it lies about 5 dB (rms) off the bare curve. The stopped horn has no measurement behind it: weak below 500 Hz, a hill about 1.6 kHz. A recording of one horn at known strengths, open, muted, and stopped, would settle both.
+
+## Piccolo, cor anglais, bass clarinet by their relatives' networks (#4510; written 2026-12-28, before anything of the three is played)
+
+What our pieces ask (`xtask music --dump`, all of them): piccolo 8.6 min in 17 pieces, keys 77 to 104, half of its time from 90 to 95, 85 % of its notes under 0.13 s; cor anglais 30.9 min in 25, keys 52 to 79; bass clarinet 27.4 min in 23, keys 37 to 79, half of its time at 46 and lower. The clarinets' network has heard nothing under 49.
+
+*What is known already.* The flute's network learned two piccolos and the oboe's a cor anglais. Both were judged with their relatives (`last/verdicts.txt`): the piccolo's kept notes lie 2.4, 3.1, 3.4 dB from the recordings, soft, middle, loud (the patch 7.4, 9.3, 10.9); the cor anglais's kept song 4.30 dB (the patch 11.14), its noises within 3. So for these two the sound has passed; asked is only the playing of our own lines. No bass clarinet was ever played.
+
+*Asked of the playing*, all three on all our lines, the winds' performer, four draws, five sets: (1) of the notes of 0.12 s and longer at most 0.7 in a thousand over a half-tone off or silent, and none with three voices or fewer beside it; (2) shorter notes no worse than the relative's own on its lines, by half a percent at most; (3) the four ranges of the marks within 2 dB with a table of its own.
+
+*Asked of the bass clarinet's sound*: 46 loud notes and the older soft and middle ones of one player, keys 37 to 82, played by the player's own curves: colour at rest and in time in each third of loudness and under and over key 50. It goes in if it is at most half the patch's distance in each, or within 0.7 dB of the clarinet's own on its kept notes (2.9, 3.3, 3.4); and the noise between the partials within 3 dB of the recording's in the three bands, or nearer than the patch's. Tried: the clarinets' network as it is, with a larger bore (`size` 1.25, 1.5, 2), and asked an octave or a fifth higher with the bore that brings it back. The variant is chosen on every other note and judged on the rest.
