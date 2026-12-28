@@ -102,6 +102,7 @@ mod music_heard;
 mod music_pages;
 mod music_sung;
 mod music_surround;
+mod music_told;
 mod no_std;
 mod one_build;
 mod pr_assets;
