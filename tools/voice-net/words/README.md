@@ -425,3 +425,21 @@ speaker's own vowels*, so the voice stays the singer's. Lessons: 15.6 h of low-v
 6. Still the singer: in the vowels' middles the envelope goes less than 10 % of the way from his own to any learned reader's, and the mean change there is under 1 dB in every band.
 7. Cost: a singer with words at most 3.5 % of one thread in `voice-bench`.
 Not covered by these: the readers' r is spoken in the throat, not rolled, and their recordings end at 8 kHz. Both need an answer before anything ships.
+
+**Two bars more (09:35, still before the teaching).** The owner heard today's voice and the same voice with a real reader's melody and loudness: both sound "in an awful hurry", and the second is worse besides. The letters hardly told them apart (59 / 48, 58 / 45), so they are not enough.
+Every syllable of the 29 passages that is 0.1 to 0.21 s long, the same windows in every sound (± the standard error over passages, paired with today's):
+
+| | today | our voice, the reader's melody | the reader, our melody | the reader, both his | the reader as recorded |
+|---|---|---|---|---|---|
+| the share of a syllable in which the mouth stands still | 0.20 | 0.20 (± 0.01) | 0.09 (± 0.01) | 0.11 (± 0.01) | 0.08 (± 0.01) |
+| its quickest tenth over its mean | 1.96 | 1.97 (± 0.01) | 1.71 (± 0.03) | 1.78 (± 0.03) | 1.72 (± 0.04) |
+| way travelled, dB a second | 279 | 275 (± 2) | 292 (± 8) | 284 (± 8) | 304 (± 7) |
+| off the written note, semitones | 0.63 | 2.07 (± 0.14) | 0.82 | 3.06 | 3.07 |
+
+*The hurry, as far as it can be measured:* ours does no more than a reader in the time, it does it in leaps. It stands, jumps, and stands; a real mouth is under way nearly all the time. Both of our sounds share this and no reader does, whatever the melody.
+*Strong and weak syllables* (58,000 of 27 readers, 0.11 to 0.21 s): a stressed vowel gets 70 ms, an unstressed one 53; ours 59 and 58. But the readers' weak vowels are hardly further from their full place (5.8 dB, strong 5.2): they are shorter, not much paler.
+*What the reader's melody added* is speech's pitch, 2 semitones off the notes. The network never touches the pitch, and its lessons hold neither melody nor loudness: each vowel's own loudness is taken off first. It is also told which vowels are stressed (ˈ and ˌ; the readers' from a dictionary).
+
+8. Hurry, on the performer's own sung curves: still at most 0.13 of a syllable, the quickest tenth at most 1.80 times the mean, on the 29 passages; on the sealed ones within 0.02 and 0.05 of that.
+9. The song kept: no further off the written note than today by more than 0.1 semitones, and the loudness inside a vowel's middle within 1 dB of the performer's.
+Neither proves that it sounds unhurried: the owner's ear decides, on a real phrase of the hoard. The measure was found on these passages, so the sealed ones count for more. Our tempo is a cause of its own: the hoard goes 1.35 to 1.6 times as quick as two published recordings.
