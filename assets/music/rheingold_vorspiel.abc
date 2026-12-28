@@ -68,7 +68,8 @@
 %   trumpets in E-flat: printed a minor third below; bass trumpet in E-flat: a major sixth above
 %   contrabasses, and the contrabass tuba's "8" line: printed an octave above
 %
-% TEMPO: the score gives only "Ruhig heitere Bewegung" and no metronome mark; the Q value is ours.
+% TEMPO: the score gives only "Ruhig heitere Bewegung" and no metronome mark; the Q values are ours, fitted to
+% recordings bar by bar.
 X:1
 T:Das Rheingold - Vorspiel
 C:Richard Wagner (1813-1883)
@@ -76,7 +77,7 @@ S:B. Schott's Soehne, Mainz, study score, about 1900 (catalogued as 1890), plate
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/8
-Q:3/8=60 "Ruhig heitere Bewegung"
+Q:"Ruhig heitere Bewegung" 3/8=63
 I:propagate-accidentals pitch
 K:Eb
 V:Fl1 name="Flute 1"
@@ -120,7 +121,7 @@ V:CB2 name="Contrabasses 2"   % sounds an octave lower than written
 [V:Fl1] % Flute 1
 z6 | z6 | z6 | z6 | % bar 1
 z6 | z6 | z6 | z6 | % bar 5
-z6 | z6 | z6 | z6 | % bar 9
+z6 | [Q:3/8=54]z6 | z6 | z6 | % bar 9
 z6 | z6 | z6 | z6 | % bar 13
 z6 | z6 | z6 | z6 | % bar 17
 z6 | z6 | z6 | z6 | % bar 21
@@ -131,7 +132,7 @@ z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 | % bar 45
 z6 | z6 | z6 | z6 | % bar 49
-z6 | z6 | z6 | z6 | % bar 53
+z6 | [Q:3/8=64]z6 | z6 | z6 | % bar 53
 z6 | z6 | z6 | z6 | % bar 57
 z6 | z6 | !p!(E3-E2G | B6) | % bar 61
 (E3-E2F | G3-G2B | e3-e2g | b6) | % bar 65

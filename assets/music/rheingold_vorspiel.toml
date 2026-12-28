@@ -1,6 +1,6 @@
 # The Vorspiel's performance (docs/design/music.md §6, §12.2): which patch plays each voice of the
 # score (assets/data/sounds/music.toml), where it sits, how loud it is against the others, and how
-# the prelude turns: the score's tempo (Q: 3/8 = 60), its dynamics as defaults.toml reads them, and
+# the prelude turns: the score's tempo (Q:, fitted to recordings bar by bar), its dynamics as defaults.toml reads them, and
 # these tables on top.
 #
 # THE ORCHESTRA is seated as on a concert stage, seen from the hall (pans from -1, left, to 1):
@@ -23,7 +23,7 @@
 # bassoons' unison B-flat from bar 5 and the horns' held notes are not one thick, pure tone.
 #
 # THE TURN (design §12.2): the prelude has no ending of its own, so its last bars sink back into
-# the depths. From bar 125 the tempo slows to 52, the upper voices fade out over the last bars,
+# the depths. From bar 125 the tempo slows to 59, the upper voices fade out over the last bars,
 # the highest first, and the drone and the tubas go last, into the dark, as bar 136 ends; then three
 # seconds of silence and bar 1, the low E-flat alone, entering from nothing. The lanes' first
 # points (0 dB) hold from bar 1 of every pass, so each pass is heard whole.
@@ -40,7 +40,7 @@ hairpin = 2.5           # the swells from bar 129 are waves, not a staircase: ea
 [[score.tempo.ramp]]    # the sinking: a slight ritardando under the fade
 from = "125"
 to = "end"
-bpm = 52
+bpm = 60
 step = "3/8"
 
 [score.loop]

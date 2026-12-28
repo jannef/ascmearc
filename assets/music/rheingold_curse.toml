@@ -10,9 +10,8 @@
 #
 # THE HORNS: the fourth is stopped to 38, the second from 30 to 34, the third at 38 and 39 ("tone" below).
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 56, the "Sehr gemessen." of the piece
-# before; 48 116, ours, where Alberich is alone and the orchestra silent for three bars: they would be thirteen seconds
-# of nothing; 51 56; 64 192, "Sehr schnell.", in halves; 82 "ritard", over three bars to 144; 85 120, "etwas langsamer."
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lifts the softest bars and holds back the storm (64 to 78), so
 # that the piece stays within the album's range.
@@ -26,7 +25,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "ritard"
 from = "82"
 to = "85"
-bpm = 144
+bpm = 152
 step = "1/4"
 
 [[score.lane]]          # ours

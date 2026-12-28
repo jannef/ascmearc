@@ -9,15 +9,83 @@
 # so a part of a divided section is set under the whole by its share: a quarter 6 dB (V1a to V2d), a half 3 dB (Vl1a to
 # Vl2b, Br1, Br2, Vc1, Vc2). Parts that play the same line are the whole again.
 #
-# THE TEMPO: 60 dotted quarters a minute, Alberich's first tempo, for "gleichmaessig ruhig" and each "Voriges
-# Zeitmaass"; 52 for "Zurueckhaltend", 46 for the "Etwas langsam" of the curse's secret (105) and for "Langsam" (189),
-# 50 for the one bar at 158, and 96 for "Sehr schnell" (190).
+# THE TEMPO: the numbers are ours, fitted to recordings bar by bar; the print has words and no metronome marks.
 
 [score.piece]
 gain = -7.5            # to the album's loudness, and no more than 2 dB under the scene before
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
+
+[[score.lane]]          # ours: the orchestra steps back in the bars where one is under it
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT", "Pk",
+  "PkR", "Tri", "Bck", "Hrp", "V1a", "V1b", "V1c", "V1d", "V2a", "V2b", "V2c", "V2d", "Vl1a", "Vl1b", "Vl2a", "Vl2b",
+  "Vp", "Br", "Br1", "Br2", "Brp", "Vc", "Vc1", "Vc2", "Vcp", "CB1", "CB2", "CBp",
+]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "11", value = 0.0 },
+  { at = "12", value = -1.0 },
+  { at = "14", value = -1.0 },
+  { at = "15", value = -0.5 },
+  { at = "17", value = -0.5 },
+  { at = "18", value = 0.0 },
+  { at = "26", value = 0.0 },
+  { at = "27", value = -2.5 },
+  { at = "29", value = -2.5 },
+  { at = "30", value = 0.0 },
+  { at = "42", value = 0.0 },
+  { at = "43", value = -2.0 },
+  { at = "45", value = -2.0 },
+  { at = "46", value = 0.0 },
+  { at = "54", value = 0.0 },
+  { at = "55", value = -1.5 },
+  { at = "57", value = -1.5 },
+  { at = "58", value = -1.0 },
+  { at = "59", value = 0.0 },
+  { at = "75", value = 0.0 },
+  { at = "76", value = -2.5 },
+  { at = "77", value = -3.5 },
+  { at = "80", value = -3.5 },
+  { at = "81", value = 0.0 },
+  { at = "85", value = 0.0 },
+  { at = "86", value = -1.0 },
+  { at = "91", value = -1.0 },
+  { at = "92", value = 0.0 },
+  { at = "117", value = 0.0 },
+  { at = "118", value = -2.0 },
+  { at = "120", value = -2.0 },
+  { at = "121", value = 0.0 },
+  { at = "129", value = 0.0 },
+  { at = "130", value = -1.0 },
+  { at = "132", value = -1.0 },
+  { at = "133", value = 0.0 },
+  { at = "156", value = 0.0 },
+  { at = "157", value = -1.5 },
+  { at = "158", value = -1.5 },
+  { at = "159", value = 0.0 },
+  { at = "168", value = 0.0 },
+  { at = "169", value = -4.5 },
+  { at = "170", value = -4.5 },
+  { at = "171", value = -2.0 },
+  { at = "172", value = -2.0 },
+  { at = "173", value = -1.0 },
+  { at = "176", value = -1.0 },
+  { at = "177", value = -1.5 },
+  { at = "178", value = 0.0 },
+  { at = "193", value = 0.0 },
+  { at = "194", value = -1.0 },
+  { at = "195", value = -3.0 },
+  { at = "196", value = -3.0 },
+  { at = "197", value = 0.0 },
+  { at = "198", value = 0.0 },
+  { at = "199", value = -4.0 },
+  { at = "200", value = 0.0 },
+  { at = "end", value = 0.0 },
+]
 
 [[score.lane]]          # the harps' chords of eight notes at ff, the only peaks over the album's
 voices = ["Hrp"]

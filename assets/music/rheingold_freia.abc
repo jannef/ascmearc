@@ -15,9 +15,9 @@
 % BOUNDS: straight on from rheingold_curse.abc, from the double bar in the second system of page 244, "Maessig und sehr
 %   ruhig.", to the double bar at the end of the first system of page 249, before "Langsamer.".
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q: and in rheingold_freia.toml), and
-%   the return at 50 to the tempo before the "accel." of 47, which the print does not ask for. The loop: the turn from
-%   56 back to 1, with two seconds of rest (rheingold_freia.toml). Nothing is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
+%   Q: and in rheingold_freia.toml), and the tempo from 50, after the "accel." of 47, which the print does not give. The loop: the turn from 56 back to 1, with two seconds of rest (rheingold_freia.toml). Nothing is cut
+%   or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: none. As printed:
@@ -73,7 +73,7 @@ S:B. Schott's Soehne, Mainz: Das Rheingold full score, first edition, 1873, plat
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:"Maessig und sehr ruhig." 1/4=72
+Q:"Maessig und sehr ruhig." 1/4=76
 I:propagate-accidentals octave
 K:C
 V:Fl1 name="Flute 1"
@@ -124,7 +124,7 @@ z8 | z8 | z8 | z8 | % bar 40
 z8 | z8 | z8 | z8 | % bar 44
 z8 | z8 | z8 | z2 (!p!!crescendo(!gc' e'2 c'e'!crescendo)! | % bar 48
 !f!!wedge!a'2) z2 z4 | % bar 49
-[Q:1/4=72]z8 | z8 | z8 | % bar 52
+[Q:1/4=87]z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 |] % bar 56
 [V:Fl2] % Flute 2
 z8 | z8 | z8 | z8 | % bar 4

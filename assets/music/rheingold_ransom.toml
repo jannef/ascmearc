@@ -6,7 +6,7 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB. Where only a few of a
 # section play (1 to 12, 35 and 36, 54, 57 and 58, and the basses from 98) an entry lowers them by as much.
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 92, "Maessig."; 61 76, "Etwas gedehnt."
+# THE TEMPO: the numbers are ours, fitted to recordings bar by bar; the print has words and no metronome marks.
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lifts the softest bars (3 to 14, 27 to 40, 51 to 63, 70 to 95, and
 # 127 to 131) and lowers the loudest (106 to 121), so that the piece stays within the album's range.
@@ -87,9 +87,9 @@ points = [
   { at = "78", value = -2.0 },
   { at = "79", value = 0.0 },
   { at = "96", value = 0.0 },
-  { at = "98", value = -6.0 },
-  { at = "99", value = -1.0 },
-  { at = "103", value = -2.0 },
+  { at = "98", value = -7.5 },
+  { at = "99", value = -3.5 },
+  { at = "103", value = -3.5 },
   { at = "105", value = 0.0 },
   { at = "108", value = -4.0 },
   { at = "112", value = -4.5 },

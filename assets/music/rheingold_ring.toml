@@ -10,9 +10,8 @@
 # THE HORNS: at 106 the first and the third have the sign for a stopped note over the first of two notes, and at
 # 108 the second and the fourth: only that note is stopped ("tone" below).
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 88, "Maessig."; 35 104, "Nicht schnell,
-# doch belebt."; 69 "beschleunigend", over five bars to 116; 74 "accel.", over five and a half to 132; 79 "riten.", to
-# 88 at 81; 88 104, ours, where the violins storm up; 106 60, "Langsam."; 112 56, "Sehr gemessen."
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks.
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lifts the softest bars (13 to 20, 61 to 71, 85 to 87, 107 to 114,
 # and 120 to 129) and holds back the loudest (93 to 95, 104 to 106, and 115 to 117), so that the piece stays within the
@@ -28,19 +27,19 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "beschleunigend"
 from = "69"
 to = "74"
-bpm = 116
+bpm = 114
 step = "1/4"
 
 [[score.tempo.ramp]]    # "accel."
 from = "74"
 to = "79:3"
-bpm = 132
+bpm = 115
 step = "1/4"
 
 [[score.tempo.ramp]]    # "riten."
 from = "79:3"
 to = "81"
-bpm = 88
+bpm = 102
 step = "1/4"
 
 [[score.lane]]          # ours
@@ -154,6 +153,18 @@ points = [
 [score.loop]
 from = "1"
 rest = 2
+
+[[score.lane]]          # ours: "die du so wonnig erwünscht?" is the highest peak: 2 dB less
+voices = ["Alberich"]
+param = "gain"
+points = [
+  { at = "1", value = 0.0 },
+  { at = "57", value = 0.0 },
+  { at = "58", value = -2.0 },
+  { at = "59", value = -2.0 },
+  { at = "60", value = 0.0 },
+  { at = "129", value = 0.0 },
+]
 
 [[score.lane]]          # ours: "Der Ring?", over the whole orchestra
 voices = ["Alberich"]
