@@ -47,6 +47,7 @@
 
 extern crate alloc;
 
+mod beside;
 mod between;
 mod breath;
 mod calm;

@@ -94,6 +94,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                     from: at,
                     to: at + long,
                     strong: sound.strong,
+                    // The piece does not tell yet.
+                    edges: None,
                 });
                 words.signs.push(sound.row);
                 at += long;

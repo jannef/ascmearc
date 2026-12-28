@@ -9,6 +9,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::beside::BESIDE;
 use crate::curves::exp;
 use crate::network::{Hearing, MOST_FRAMES, Network, Room};
 
@@ -39,9 +40,12 @@ pub(crate) const NOISES: usize = 62;
 pub(crate) const ANSWERS: usize = BANDS + NOISES;
 /// Frames a second of the mouth's network.
 pub(crate) const FRAMES: f32 = 200.0;
-/// What it is told of a frame: the sound, five numbers of where in it one is, the vowel under it, and how loud
-/// that is beside the singer's usual.
-pub(crate) const TOLD: usize = SIGNS.len() + 5 + BANDS / 2 + 1 + DRAWN;
+/// What it is told of a frame: the sound, five numbers of where in it one is, the vowel under it, how loud
+/// that is beside the singer's usual, how he goes on around it ([`crate::beside`]), and its chance.
+pub(crate) const TOLD: usize = AROUND + BESIDE + DRAWN;
+/// Where the loudness stands among them, and where what is around.
+const LOUD: usize = SIGNS.len() + 5 + BANDS / 2;
+pub(crate) const AROUND: usize = LOUD + 1;
 /// Numbers of chance among them, drawn once for each sound.
 pub(crate) const DRAWN: usize = 8;
 /// What the lengths' network is told of a sound.
@@ -105,6 +109,11 @@ impl Sign {
         }
     }
 
+    /// The sign of the one that the networks are told.
+    pub(crate) fn told_as(self) -> &'static str {
+        SIGNS[self.told()]
+    }
+
     /// A full vowel, which a note is sung on.
     #[must_use]
     pub fn is_vowel(self) -> bool {
@@ -135,6 +144,25 @@ pub struct Said {
     pub to: f32,
     /// For a vowel: whether its syllable is stressed.
     pub strong: bool,
+    /// Whether it is the first of its word, and the last; `None` where that is not known.
+    pub edges: Option<[bool; 2]>,
+}
+
+/// The same in the frames of the mouth's network.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Place {
+    pub sign: Sign,
+    pub strong: bool,
+    pub edges: Option<[bool; 2]>,
+    pub from: i32,
+    pub to: i32,
+}
+
+impl Place {
+    /// A vowel, or the end of a diphthong.
+    pub(crate) fn is_sung(&self) -> bool {
+        self.sign.is_vowel() || self.sign.is_end()
+    }
 }
 
 /// The two networks. Singers share them.
@@ -222,7 +250,7 @@ impl Speech {
 
 /// A row of what the mouth's network is told: `into` frames into a sound of `long`, over a vowel of `shape`
 /// (its strength by band, as a logarithm), whose singer is `usual`ly so loud. `drawn` are
-/// the sound's numbers of chance.
+/// the sound's numbers of chance. What is around it is still to be told.
 pub(crate) fn told(
     sign: Sign,
     strong: bool,
@@ -249,7 +277,7 @@ pub(crate) fn told(
     {
         *row = 0.5 * (0.5 * (pair[0] + pair[1]) - loud);
     }
-    row[TOLD - DRAWN - 1] = (loud - usual).clamp(-3.0, 3.0);
+    row[LOUD] = (loud - usual).clamp(-3.0, 3.0);
     row[TOLD - DRAWN..].copy_from_slice(drawn);
     row
 }

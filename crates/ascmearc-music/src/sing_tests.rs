@@ -26,7 +26,7 @@ pub(crate) fn speech() -> Speech {
         let network = Network::new(sizes, &vec![0.0; sizes.weights()]);
         network.unwrap().into()
     };
-    Speech::new(network(49, 1), network(81, 110), 0.5).unwrap()
+    Speech::new(network(49, 1), network(90, 110), 0.5).unwrap()
 }
 
 pub(crate) fn artist(words: bool) -> Artist {
@@ -92,6 +92,7 @@ fn line() -> Line {
                 from,
                 to,
                 strong,
+                edges: None,
             },
             sag,
         )

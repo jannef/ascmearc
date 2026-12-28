@@ -6,6 +6,7 @@ use alloc::collections::VecDeque;
 use alloc::vec::Vec;
 use core::array::from_fn;
 
+use crate::beside::{BESIDE, beside};
 use crate::chance::Chance;
 use crate::curves::{exp, smooth};
 use crate::filter::{Filter, Sieve};
@@ -13,7 +14,9 @@ use crate::network::{Hearing, Room};
 use crate::poser::Pose;
 use crate::roll::Roll;
 use crate::sound::{DB, HOP, RATE};
-use crate::speech::{ANSWERS, BANDS, DRAWN, FRAMES, NOISES, Said, Sign, Speech, TOLD, loud, told};
+use crate::speech::{
+    ANSWERS, AROUND, BANDS, DRAWN, FRAMES, NOISES, Place, Said, Sign, Speech, TOLD, loud, told,
+};
 use crate::tract::{Bands, Grid, MEL, partials, power};
 use crate::voice::held;
 
@@ -42,21 +45,6 @@ const AHEAD: usize = Burst::EARLY + Burst::FRAMES + 2;
 const QUIET: [i32; 2] = [40, 60];
 /// The highest band of a noise, in Hz, and the dB by which it falls over that with each: trained men's, sung.
 const FALLS: [f32; 2] = [16_000.0, 0.0037];
-
-/// A sound in the frames of the mouth's network.
-#[derive(Clone, Copy, Debug)]
-struct Place {
-    sign: Sign,
-    strong: bool,
-    from: i32,
-    to: i32,
-}
-
-impl Place {
-    fn is_sung(&self) -> bool {
-        self.sign.is_vowel() || self.sign.is_end()
-    }
-}
 
 /// The vowel that lies under the sounds from a frame on, once it `has come`.
 #[derive(Clone, Copy, Debug)]
@@ -140,6 +128,8 @@ pub struct Breath {
     under: Vec<Under>,
     /// How loud its singer usually is, as [`loud`] counts.
     usual: f32,
+    /// What the network is told of each frame of how it goes on around it.
+    around: Vec<[f32; BESIDE]>,
     rolls: Vec<Roll>,
     bands: Bands,
     /// Frames of the mouth's network in all, those it was told, and what it made of them: from frame `first` on.
@@ -221,6 +211,7 @@ impl Breath {
         let place = |said: &Said| Place {
             sign: said.sign,
             strong: said.strong,
+            edges: said.edges,
             from: frame(said.from),
             to: frame(said.to),
         };
@@ -241,6 +232,7 @@ impl Breath {
             drawn,
             under: Vec::new(),
             usual: 0.0,
+            around: Vec::new(),
             frames: frames as usize + 1,
             asked: 0,
             first: 0,
@@ -260,6 +252,8 @@ impl Breath {
         };
         breath.under = breath.vowels();
         breath.usual = breath.usually(louder);
+        let hertz = |frame: i32| breath.pose(frame as f32 / FRAMES).hertz;
+        breath.around = beside(&breath.said, breath.frames, hertz);
         // How strong the mouth lets the air through while most of it leaves.
         let (mut flow, mut through) = (1e-12, 1e-12);
         for step in -7..29 {
@@ -348,6 +342,7 @@ impl Breath {
         Place {
             sign: Sign::SILENCE,
             strong: false,
+            edges: None,
             from: 0,
             to: self.frames as i32,
         }
@@ -398,7 +393,7 @@ impl Breath {
         let next = self.said.partition_point(|place| place.to <= frame);
         let [quietly, drawn] = &self.drawn[next];
         let row = |sign, strong, from: i32, to: i32, drawn| {
-            told(
+            let mut row = told(
                 sign,
                 strong,
                 (frame - from) as f32 + 0.5,
@@ -406,7 +401,9 @@ impl Breath {
                 &shape,
                 self.usual,
                 drawn,
-            )
+            );
+            row[AROUND..][..BESIDE].copy_from_slice(&self.around[frame as usize]);
+            row
         };
         let before = next.checked_sub(1).map(|k| self.said[k].to);
         let quiet = match (before, self.said.get(next)) {
@@ -667,6 +664,7 @@ mod tests {
     use crate::curves::sin_cos;
     use crate::network::{Network, Sizes};
     use crate::poser::{Dip, Peak};
+    use crate::speech::SIGNS;
     use crate::test_support::{hash, made_up};
 
     const POSES: usize = 230;
@@ -700,6 +698,7 @@ mod tests {
             from,
             to,
             strong: from < 0.5,
+            edges: None,
         };
         [
             on("h", 0.1, 0.16),
@@ -795,7 +794,7 @@ mod tests {
         let (soft, loud) = (louder(0.0), louder(12.0));
         let noise = |breath: &Breath| breath.moved(110, &[0.0; ANSWERS]).noise[20];
         assert!((noise(&soft) / noise(&loud) - 1.0).abs() < 1e-3);
-        let told = |breath: &Breath| breath.told(110)[TOLD - DRAWN - 1];
+        let told = |breath: &Breath| breath.told(110)[AROUND - 1];
         assert!((told(&loud) - told(&soft) - 12.0 * DB).abs() < 1e-3);
     }
 
@@ -815,6 +814,58 @@ mod tests {
         };
         let (still, moved) = (swells(0.0), swells(6.0));
         assert!((still.usual - moved.usual).abs() < 0.1 * DB);
+    }
+
+    /// Number by number the network is told what its lessons tell it. `beside.txt` was written by the lessons' own
+    /// program, of two made-up lines: one whose words are known, one whose are not.
+    #[test]
+    fn it_is_told_what_the_lessons_tell() {
+        let text = include_str!("beside.txt");
+        for text in text.split("line ").skip(1) {
+            let (head, rows) = text.split_once('\n').unwrap();
+            let usual: f32 = head.split(' ').nth(1).unwrap().parse().unwrap();
+            let rows: Vec<Vec<&str>> = rows.lines().map(|row| row.split(' ').collect()).collect();
+            let (units, frames): (Vec<_>, Vec<_>) = rows.iter().partition(|row| row[0] == "s");
+            let number = |x: &str| x.parse::<f32>().unwrap();
+            let one = |unit: &&Vec<&str>| Said {
+                sign: Sign::of(unit[1]).unwrap(),
+                from: number(unit[2]) / FRAMES,
+                to: number(unit[3]) / FRAMES,
+                strong: unit[4] == "1",
+                edges: (unit[5] != "-").then(|| [unit[5] == "1", unit[6] == "1"]),
+            };
+            let said: Vec<Said> = units.iter().filter(|u| u[1] != "SIL").map(one).collect();
+            let end = number(units.last().unwrap()[3]);
+            let long = (end / FRAMES * SECOND) as usize / HOP + 2;
+            let poses = vec![poses()[0]; long];
+            let last = said.last().unwrap().to;
+            let made = Breath::new(&speech(), &said, [0.0, last], 1, (poses, &[]));
+            let mut breath = made.unwrap();
+            // The vowels and the pitch that the lessons' program made up.
+            let sung = units.iter().enumerate();
+            let sung =
+                sung.filter(|(_, u)| Sign::of(u[1]).is_some_and(|s| s.is_vowel() || s.is_end()));
+            for ((k, _), under) in sung.zip(&mut breath.under) {
+                let shape = |b: usize| ((k * 7 + b * b) % 11) as f32 * 0.2 - b as f32 * 0.05;
+                under.shape = from_fn(shape);
+            }
+            breath.usual = usual;
+            let hertz = |t: i32| {
+                150.0 + 40.0 * ((t % 120) as f32 / 60.0 - 1.0).abs() + (t % 7) as f32 * 1.5
+            };
+            breath.around = beside(&breath.said, breath.frames, hertz);
+            assert!(frames.len() > 40);
+            for row in frames {
+                let told = breath.told(row[1].parse().unwrap());
+                let sign: usize = row[2].parse().unwrap();
+                assert!((0..SIGNS.len()).all(|k| told[k] == f32::from(u8::from(k == sign))));
+                let wanted = row[3..].iter().map(|x| number(x));
+                assert_eq!(row.len() - 3, TOLD - SIGNS.len() - DRAWN);
+                for (k, (x, wanted)) in told[SIGNS.len()..].iter().zip(wanted).enumerate() {
+                    assert!((x - wanted).abs() < 2e-3, "{head}, {row:?}: {k} is {x}");
+                }
+            }
+        }
     }
 
     /// Each sound has its own chance from its first frame to its last, the same each time, and with none of it
@@ -843,6 +894,7 @@ mod tests {
             from: 0.3,
             to: 0.41,
             strong: false,
+            edges: None,
         };
         let mut before = said()[1];
         before.to = r.from;
@@ -956,6 +1008,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x99ec_c2b7_0fb1_823d, "{hash:#x}");
+        assert_eq!(hash, 0x709c_b4ff_80ac_f95c, "{hash:#x}");
     }
 }
