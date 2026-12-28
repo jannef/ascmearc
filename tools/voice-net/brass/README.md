@@ -1265,3 +1265,12 @@ If it passes, its file takes today's place, its gain set anew, after the coordin
 
 - *The cause was right:* heard for itself and met more often, the first partial comes back. At the game's places it was up to 12 dB too weak and is now at most 7.
 - *What speaks against it:* on the bass trombone's kept notes it is worse, not better (13 stretches, two keys). And at that player's own place the learned keys 40 to 42 fell to -12, -12, -7 (today -9, -5, -3), just above the key where the lessons stop coming six times as often. That the edge does it is a guess.
+
+*The guess about the edge, tested without teaching* (2026-12-28, 10:20): **it fails, so nothing is taught on it.** Written before: it holds only if the keys just over the edge lost and equally rare ones farther up did not, if the horn (its edge at 50) lost just over 50 as well, and if it explains the kept takes too. First partial, ours less the recording, at the players' own places, four draws, which agree within 1 to 3 dB:
+- *trombone:* it looks so for the two players of single notes (bass trombone at 40, 41, 42: -8, -5, -3 to -13, -13, -7; at 43 to 46, met as seldom, at most 2 dB lost), but the chorale's player gained at 40 to 42;
+- *horn:* no loss over its edge. Its full-range player went from -7, -4, -3 to -1, 0, 0 at keys 50, 51, 52, which were met no more often than before;
+- *the kept takes:* key 38 lies under the edge and was met 3.6 times as often, and is the one that lost most (-3 to -8). It is one note.
+
+How seldom a key is met does not explain it either: 43 to 46 are as rare as 40 to 42.
+
+*What moves as much without any change of recipe:* two seeds of the horn's first teaching (same lessons and recipe, 26.12) differ by 10 to 19 dB in the first partial at keys 37 to 48 at that player's own place, and by at most 4 dB from 50 up. Three teachings of the trombone without `--tone` and `--low` (their lessons and recipes differ in other things) put the bass trombone's first partial at 34 to 39 at -11, +6 and -10, and its kept notes at 38 and 40 at -15 and -17, -7 and -9, -3 and 0. One of them, held to bar 5 against today's sound, misses it on 16 keys. So what the last teaching lost on the kept notes and in loudness is no more than one teaching differs from another, and **what it gained at the trombone's low keys is not shown to be the recipe's either**. Whether `--tone` narrows this spread was not measured: no two seeds were taught with it.
