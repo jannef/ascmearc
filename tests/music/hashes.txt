@@ -132,6 +132,17 @@ rheingold_erda medium 48000 1440000 35470e780f8a1cd9 -23.12LUFS 0.49313682
 rheingold_erda high 48000 1440000 94e117a6ec743b1a -23.13LUFS 0.49313682
 rheingold_erda max 48000 1440000 fc00a81820194fba -23.13LUFS 0.49313682
 
+# rheingold_fafner
+rheingold_fafner low 44100 17301684 b07f7d32e2bf6cea -21.80LUFS 0.6678744
+rheingold_fafner low 48000 18831765 0efff50af6b626b3 -21.80LUFS 0.6633153
+rheingold_fafner low 96000 37663530 09921d402dc337b2 -21.80LUFS 0.65591323
+rheingold_fafner hall 44100 17301684 f737eb1c9e06e86b -28.37LUFS 0.2962649
+rheingold_fafner hall 48000 18831765 f9906596a829c1b4 -28.35LUFS 0.28255334
+rheingold_fafner hall 96000 37663530 21ad65efcc962b68 -28.35LUFS 0.2894502
+rheingold_fafner medium 48000 1440000 2384a0dcf3901398 -18.74LUFS 0.6134258
+rheingold_fafner high 48000 1440000 5e2db404acd48c61 -18.74LUFS 0.6134258
+rheingold_fafner max 48000 1440000 b40d4cd547af9a8c -18.74LUFS 0.6134258
+
 # rheingold_freia
 rheingold_freia low 44100 8515404 dc015a7fc57981f3 -21.69LUFS 0.6961543
 rheingold_freia low 48000 9268467 db6d938dfb789993 -21.68LUFS 0.69423974
