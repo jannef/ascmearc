@@ -5,8 +5,10 @@
 //! `tests/music/sung.txt` holds each passage's hash, and the loudness and the brightness of each half second.
 //! **On Linux**, where CI runs, the hash must be the same. Elsewhere the numbers must, within [`LOUDNESS`] and
 //! [`BRIGHTNESS`]: identical bits are a rule of the simulation, and sound may one day give them up for speed (the
-//! owner, 2026-12-28). `--bless` writes the file, so it is blessed on Linux; `--sung` does
-//! this alone, in seconds.
+//! owner, 2026-12-28).
+//!
+//! `cargo xtask music --sung` holds this file alone, in seconds. Where the networks or how they are played change
+//! on purpose, `cargo xtask music --sung --bless`, on Linux, writes it anew.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -38,7 +40,8 @@ const HEADER: &str = "\
 # (LUFS) and its centroid (Hz), which the others do, nearly. Written by --bless, deliberately, on Linux.
 ";
 
-/// How far a half second may be from the file's where the bits may differ: LU, and a share of its centroid.
+/// Off Linux a half second may be this far from the file's, in LU and as a share of its centroid: other bits, but
+/// nobody hears it.
 const LOUDNESS: f64 = 0.1;
 const BRIGHTNESS: f64 = 0.01;
 
@@ -203,7 +206,7 @@ pub(crate) fn check(bless: bool, music: &Pieces, sounds: &Sounds) -> Result<Vec<
         .zip(&kept)
         .filter_map(|(now, kept)| now.differs(kept, bits));
     Ok(differ
-        .map(|why| format!("tests/music/sung.txt: {why}"))
+        .map(|why| format!("tests/music/sung.txt: {why}; if it is meant: cargo xtask music --sung --bless, on Linux"))
         .collect())
 }
 
