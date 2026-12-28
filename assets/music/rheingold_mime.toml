@@ -8,10 +8,7 @@
 # THE HORNS: muted from 102 ("tone" below). The print opens the fourth at 132; that the second is open when it comes
 # again (167) is ours.
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters, and from 50 in dotted quarters, a minute: 112 for
-# the gods on their way; 4 84, "Mässigeres Zeitmaass."; 10 80, "Mässig.", kept into 6/8 (50); 65 88, "Allmählich
-# schneller."; 73 100, "Immer lebhafter.", and 112 at 80, ours, on its way. The others are ours too: 95 100, as Loge
-# asks; 117 108; 137 96; 157 116, as Mime tells of the blows.
+# THE TEMPO: the numbers are ours, fitted to recordings bar by bar; the print has words and no metronome marks.
 #
 # THE LOUDNESS: one lane lifts what is murmured into the album's range, as in the pieces before.
 # A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
@@ -71,7 +68,10 @@ points = [
   { at = "27", value = -2.5 },
   { at = "30", value = -2.5 },
   { at = "31", value = 0.0 },
-  { at = "43", value = 0.0 },
+  { at = "38", value = 0.0 },
+  { at = "39", value = -3.5 },
+  { at = "43", value = -3.5 },
+  { at = "44", value = 0.0 },
   { at = "46", value = -2.0 },
   { at = "47", value = 0.0 },
   { at = "50", value = 0.0 },
@@ -98,7 +98,9 @@ points = [
   { at = "147", value = -1.5 },
   { at = "149", value = -5.0 },
   { at = "150", value = -5.0 },
-  { at = "151", value = 0.0 },
+  { at = "151", value = -2.5 },
+  { at = "153", value = -2.5 },
+  { at = "154", value = 0.0 },
   { at = "158", value = -0.5 },
   { at = "159", value = -5.5 },
   { at = "167", value = -6.0 },

@@ -376,7 +376,7 @@ and into the descent to Nibelheim are in `seams.toml`: nothing is held over them
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 3's beginning: in Nibelheim Alberich takes the helmet Mime
 has forged, vanishes under its spell, beats Mime unseen, and goes off to drive the Nibelungs at their work; straight on
 from `rheingold_nibelheim.abc`, to the bar before Loge and Wotan speak. 141 bars, 46 voices
-and the two who sing, two and a half minutes.
+and the two who sing, three and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 161 to 171: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 175-185).
@@ -397,7 +397,7 @@ to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge and Wotan find Mime moaning on the ground, and
 he tells them how the ring drives the Nibelungs, and how he forged the Tarnhelm and lost it; straight on from
 `rheingold_tarnhelm.abc`, to the double bar where Alberich comes near again. 186 bars, 44 voices
-and the three who sing, four minutes.
+and the three who sing, not quite five minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 171 to 180: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 185-194).
@@ -417,7 +417,7 @@ is in `seams.toml`: nothing is held over it.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich whips the Nibelungs up out of the cleft with
 their gold, sees the strangers, and scatters the crowd with the ring; straight on from `rheingold_mime.abc`, to the
-double bar before he turns to Wotan and Loge. 99 bars, 48 voices and the three who sing, not quite two minutes.
+double bar before he turns to Wotan and Loge. 99 bars, 48 voices and the three who sing, two and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 180 to 186: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 194-200).
@@ -439,7 +439,7 @@ tam-tam's roll (`TT`) is one held note.
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Alberich answers Wotan and Loge, boasts of his hoard
 and of what it will buy him, swears that the gods themselves shall serve him, and bids them beware of the night's host;
 straight on from `rheingold_hoard.abc`, to the double bar before Wotan's "Vergeh". 199 bars, 49 voices and the three who
-sing, nearly five minutes.
+sing, five and a half minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 187 to 196: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 201-210).
@@ -460,7 +460,7 @@ of three, and `Br4` the violas' fourth and fifth desks.
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), in scene 3: Loge flatters Alberich and asks how he guards the ring
 while he sleeps, Alberich tells of the Tarnhelm and turns into a serpent, then into a toad, and is caught; straight on
 from `rheingold_boast.abc`, to the end of the first system of page 209. 226 bars, 43 voices and the
-three who sing, five and a quarter minutes.
+three who sing, a little over seven minutes.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 196 to 209: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 210-223).
@@ -481,7 +481,7 @@ halves shake there.
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 3 to scene 4: Wotan and Loge drag the bound
 Alberich up through the cleft, past the smithies, to the open height; straight on from `rheingold_serpent.abc`, to the
-double bar before scene 4. 112 bars, 54 voices, a little over three minutes. Nobody sings.
+double bar before scene 4. 112 bars, 54 voices, not quite four minutes. Nobody sings.
 
 **Source.** The first edition (Schott, [1873]), plate **20800**, pages 209 to 217: Bayerische Staatsbibliothek,
 2 Mus.pr. 2859-1, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 223-231).

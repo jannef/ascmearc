@@ -7,12 +7,9 @@
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB. At 97 ten of the sixteen
 # first violins and ten of the second play what is theirs, 2 dB softer, and the other twelve are a voice of their own.
 #
-# THE TEMPO: the print has words and no metronome marks. In quarters a minute: 1 168, the serpent's last, which goes on;
-# 21 "ritard.", to 132; 23 168, "a tempo."; 51 84, "Maessig bewegt."; 55 96, "Etwas belebter."; 59 84, "Wieder
-# maessig."; 63 100, "Belebter."; 67 84, "Maessig beginnend und belebend.", moderate at first and quickening: to 112 at
-# 81, "Belebend.", and on to 138 at 89, the tempo of the way down. From 89 the print writes 6/4 for some and leaves the
-# others in C, whose whole note is the bar: the bars keep their length, and six quarters go to it, 207 a minute. From
-# 105 all have four again, at 138.
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by bar; the print has
+# words and no metronome marks. From 89 the print writes 6/4 for some and leaves the others in C, whose whole note is
+# the bar: the bars keep their length, and six quarters go to it. From 105 all have four again.
 #
 # THE LOUDNESS: one lane, as in the pieces before. It lowers what is loudest (3 to 13, 57 and 58, 65 and 66, 75 and 76,
 # and from 87 on), so that the piece stays within the album's range.
@@ -26,19 +23,19 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "ritard."
 from = "21"
 to = "23"
-bpm = 132
+bpm = 75
 step = "1/4"
 
 [[score.tempo.ramp]]    # "Maessig beginnend und belebend"
 from = "67"
 to = "81"
-bpm = 112
+bpm = 108
 step = "1/4"
 
 [[score.tempo.ramp]]    # "Belebend"
 from = "81"
 to = "89"
-bpm = 138
+bpm = 132
 step = "1/4"
 
 [[score.lane]]          # ours
