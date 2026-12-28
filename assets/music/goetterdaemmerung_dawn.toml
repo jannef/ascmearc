@@ -5,9 +5,8 @@
 # chord falls as printed, the tempo and the level fall with it (the turn, 61), and after 2 s of silence the Fate
 # motif is there again.
 #
-# THE TEMPO: 52 quarters a minute for the end of the Norns' scene, 63 for "Sehr ruhig, ohne zu schleppen", 72 for
-# "Etwas belebter" (41), driven to 80 by the sunrise (49), 66 for "Etwas zurueckhaltend" (52), 74 for "Im
-# Zeitmaass" (54).
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by
+# bar; the print has words and no metronome marks.
 #
 # THE LEVEL: the piece grows from one section at pp to the whole orchestra at ff. The first bars are lifted by 5.5 dB,
 # the dark after them by 3, which go by the sunrise (37 to 47).
@@ -36,13 +35,13 @@ wedge = "1/2"
 [[score.tempo.ramp]]    # ours: into the sunrise
 from = "45"
 to = "49"
-bpm = 80
+bpm = 83
 step = "1/4"
 
 [[score.tempo.ramp]]    # ours, the loop's: the light goes
 from = "61"
 to = "end"
-bpm = 50
+bpm = 63
 step = "1/4"
 
 [[score.lane]]    # a half has its share of the section: -3 dB

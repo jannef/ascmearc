@@ -24,9 +24,9 @@
 %   What follows is a dialogue, Hagen's orders and the men's answers, with no stop near.
 %
 % WHAT IS OURS:
-%   - the tempo values: the print has no metronome mark and no tempo word here, only the proportions, which
-%     are kept: at 54 "two bars as fast as one bar of 3/4 before" (100, then 133), and at 121 the
-%     quarter stays
+%   - the tempo values, fitted to recordings bar by bar: the print has no metronome mark and no tempo word here, only
+%     proportions: at 54 "two bars as fast as one bar of 3/4 before", which is played a little slower than that, and
+%     at 121 the quarter stays
 %   - the loop: from 122 back to 4, the horn call, without a rest, and the broadening of 121 and 122 which
 %     brings back the call's tempo. The horns' tie out of 122 is not written
 %   - bar 1: the trumpets' C is held over from the bar before; it is struck here
@@ -127,7 +127,7 @@ S:B. Schott's Soehne, Mainz: Goetterdaemmerung full score, first edition, 1876, 
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:3/4
 L:1/16
-Q:1/4=100
+Q:1/4=101
 I:propagate-accidentals octave
 K:G
 V:Pic name="Piccolo"
@@ -192,7 +192,7 @@ z12 | z12 | (3:2:3!f!a'b'a'(3:2:3b'a'b' (3:2:3a'b'a'(3:2:3b'a'b' (3:2:3a'b'a'(3:
 z12 | z12 | z12 | z12 | % bar 45
 z12 | z12 | z12 | z12 | % bar 49
 z12 | z12 | z12 | z12 | % bar 53
-[M:2/4][K:Eb][Q:1/4=133]z8 | z8 | z8 | z8 | % bar 57
+[M:2/4][K:Eb][Q:1/4=121]z8 | z8 | z8 | z8 | % bar 57
 z8 | z8 | z8 | z8 | % bar 61
 z8 | z8 | z8 | z8 | % bar 65
 z8 | z8 | z8 | z8 | % bar 69

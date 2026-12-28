@@ -18,8 +18,8 @@
 %   song of the whole orchestra, Wotan's song and the sleep, which are one arch, and stand by themselves.
 %   91 bars, not one more or less than either print has.
 %
-% WHAT IS OURS: the tempo values (the prints have no metronome mark) and the tempo after each "poco
-%   rall."; the horn that sings Wotan's line, and its mf (a singer's line has no dynamics); the
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the prints have no metronome mark) and the tempo
+%   after each "poco rall."; the horn that sings Wotan's line, and its mf (a singer's line has no dynamics); the
 %   violas' marks in 41, the first edition's.
 %
 % WOTAN: he carries the tune from "Der Augen leuchtendes Paar" (26) to "die Gottheit von dir" (62), and no
@@ -84,7 +84,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere study score, about 1900, plate 27002 c
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=69
+Q:1/4=51
 I:propagate-accidentals octave
 K:E
 V:Pic name="Piccolo"
@@ -134,26 +134,26 @@ V:CBp name="Double basses, plucked"
 z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12
-[Q:1/4=66]z16 | z16 | z16 | z16 | % bar 16
-(!ff!e'4 c''4 b'4 g'3e' | b12- b2)z2 | z16 | z16 | % bar 20
+[Q:1/4=50]z16 | z16 | z16 | z16 | % bar 16
+(!ff!e'4 c''4 b'4 g'3e' | [Q:1/4=60]b12- b2)z2 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
-[K:G][Q:1/4=62 "Langsam"]z16 | z16 | z16 | z16 | % bar 28
-z16 | z16 | z16 | z16 | % bar 32
+[K:G][Q:"Langsam" 1/4=38]z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | [Q:1/4=44]z16 | z16 | % bar 32
 z16 | z16 | z16 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
-z16 | z16 | [Q:1/4=62]z16 | z16 | % bar 44
+z16 | z16 | [Q:1/4=38]z16 | z16 | % bar 44
 z16 | z16 | z16 | z16 | % bar 48
 z16 | z16 | z16 | z16 | % bar 52
 z16 | z16 | z16 | z16 | % bar 56
 z16 | z16 | z16 | z16 | % bar 60
-z16 | [Q:1/4=62]z16 | z16 | z16 | % bar 64
+z16 | [Q:1/4=47]z16 | z16 | z16 | % bar 64
 z16 | z16 | z16 | z16 | % bar 68
 z16 | % bar 69
-[K:E]z16 | z16 | z16 | % bar 72
+[K:E]z16 | [Q:1/4=39]z16 | z16 | % bar 72
 z16 | z16 | z16 | z16 | % bar 76
-z16 | z16 | z16 | z16 | % bar 80
+z16 | [Q:1/4=36]z16 | z16 | z16 | % bar 80
 z16 | z16 | z16 | z16 | % bar 84
-z16 | z16 | z16 | z16 | % bar 88
+z16 | z16 | z16 | [Q:1/4=40]z16 | % bar 88
 z16 | z16 | z16 |] % bar 91
 [V:Fl1] % Flute 1
 (!p!!crescendo(!e8- e2d2 c3B!crescendo)! | !ff!a12 !diminuendo(!g4!diminuendo)!) | !p!!crescendo(!f16- | f12-!crescendo)! !ff!f2z2 | % bar 4

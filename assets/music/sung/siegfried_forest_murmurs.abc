@@ -47,14 +47,14 @@ S:B. Schott's Soehne, Mainz: Siegfried full score, first edition, 1875, plate 21
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/16
-Q:3/8=54 "Maessig"
+Q:"Maessig" 3/8=53
 I:propagate-accidentals pitch
 K:E
 V:Sgf name="Siegfried"
 %
 [V:Sgf] % Siegfried
 z12 | z12 | z12 | z12 | % bar 1
-z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | [Q:3/8=48]z12 | % bar 5
 z12 | z6 C,2C,2 z2 | z4 F,2 ^E,4 F,F, | D6- D2 D2B,2 | % bar 9
 w: | A- ber | wie sah mei- ne | Mut-_ ter wohl |
 w: | ʔa- bər | vi za mae̯- nə | mʊ-_ tər vol |
@@ -64,19 +64,19 @@ w: ʔao̯s | das | kʰan ɪç nun ɡar nɪçt mir | dɛŋ- kən der |
 (G,6 C4 E,2 | G,6) z6 | (A,6 C4 F,2 | A,6) z2 (G,2A,2 | % bar 17
 w: Reh- hin- din | gleich | glänz- ten ge- | wiss ihr_ |
 w: re- hɪn- dɪn | ɡlae̯ç | ɡlɛnts- tən ɡə- | vɪs ʔir_ |
-B,6 B,2C2=D2 | ^B,6 C4) z2 | z6 =D2E2F2 | F4B,2 z6 | % bar 21
+B,6 B,2C2=D2 | [Q:3/8=38]^B,6 C4) z2 | z6 =D2E2F2 | F4B,2 z6 | % bar 21
 w: hell schim- mern- den | Au- gen? | Nur noch viel | schö- ner! |
 w: hɛl ʃɪ- mərn- dən | ʔao̯- ɡən | nur nɔx fil | ʃø- nər |
 [K:G] z12 | z12 | z12 | z10 "^sehr leise"(E,2 | % bar 25
 w: | | | Da |
 w: | | | da |
-[M:4/4][Q:1/2=54] =F,4 G,4 A,4 B,4 | C4 ^D,4) z6 (F,2 | A,8 ^G,6 A,2 | ^D12 B,4 | % bar 29
+[M:4/4][Q:1/2=39] =F,4 G,4 A,4 B,4 | C4 ^D,4) z6 (F,2 | A,8 ^G,6 A,2 | ^D12 B,4 | % bar 29
 w: bang sie mich ge- | bo- ren, wa- | rum a- ber | starb sie |
 w: baŋ zi mɪç ɡə- | bo- rən va- | rʊm a- bər | ʃtarp zi |
-G,4) z12 | z16 | ^C4 F,2F,2 F,6^G,2 | A,4F,2 z2 F,4 A,2B,2 | % bar 33
+[Q:1/2=35]G,4) z12 | z16 | ^C4 F,2F,2 F,6^G,2 | A,4F,2 z2 F,4 A,2B,2 | % bar 33
 w: da? | | Ster- ben die Men- schen- | müt- ter an ih- ren |
 w: da | | ʃtɛr- bən di mɛn- ʃən- | mʏ- tər ʔan i- rən |
-^C4F,2 z2 F,4 ^E,2F,2 | B,4 z12 | B,6A,2 G,3F, E,2z2 | [M:6/8][Q:3/8=54] G,4 z8 | % bar 37
+^C4F,2 z2 F,4 ^E,2F,2 | B,4 z12 | B,6A,2 G,3F, E,2z2 | [M:6/8] G,4 z8 | % bar 37
 w: Söh- nen al- le da- | hin? | Trau- rig wä- re das, | traun! |
 w: zø- nən ʔa- lə da- | hɪn | trao̯- rɪç vɛ- rə das | trao̯n |
 z12 | z12 | z12 | z6 (E,6 | % bar 41
@@ -85,17 +85,17 @@ w: | | | ʔax |
 =F,6 F,6 | A,6- A,2 G,2G,2) | E12- | E6- !<(!E6- | % bar 45
 w: möcht' ich | Sohn_ mei- ne | Mut- | __ |
 w: mœçt ɪç | zon_ mae̯- nə | mʊ- | __ |
-E6- E4!<)! _E2 | !f!!>(!D6 ^C4!>)! z2 | z12 | z6 z2 !diminuendo(!E,2E,2 | % bar 49
+E6- E4!<)! _E2 | !f!!>(!D6 ^C4!>)! z2 | [Q:3/8=39]z12 | z6 z2 !diminuendo(!E,2E,2 | % bar 49
 w: __ ter | seh- en! | | Mei- ne |
 w: __ tər | ze- ən | | mae̯- nə |
-G,2^C,2!diminuendo)! z8 | z12 | z6 !pp!(D,6 | [M:3/4][Q:1/4=54] B,8 D,4 | % bar 53
+G,2^C,2!diminuendo)! z8 | z12 | z6 !pp!(D,6 | [M:3/4][Q:1/4=63] B,8 D,4 | % bar 53
 w: Mut- ter | | ein | Men- schen- |
 w: mʊ- tər | | ʔae̯n | mɛn- ʃən- |
 D,8) z4 | z12 | z12 | z12 | % bar 57
 w: weib! | | | |
 w: vae̯p | | | |
 z12 | z12 | z12 | z12 | % bar 61
-z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=54] z18 | % bar 65
+z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=69] z18 | % bar 65
 z18 | z18 | z18 | z18 | % bar 69
 z18 | z18 | z18 | z18 | % bar 73
 z18 | z18 | z18 | z18 | % bar 77

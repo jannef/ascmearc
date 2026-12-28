@@ -39,7 +39,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # "acceler."
 from = "83"
 to = "84"
-bpm = 126
+bpm = 131
 step = "1/4"
 
 [score.loop]

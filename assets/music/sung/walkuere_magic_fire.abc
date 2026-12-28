@@ -42,7 +42,7 @@ S:B. Schott's Soehne, Mainz: Die Walkuere full score, first edition, 1874, plate
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/16
-Q:1/4=70 "Maessig bewegt"
+Q:"Maessig bewegt" 1/4=101
 I:propagate-accidentals pitch
 K:D
 V:WT name="Wotan"
@@ -81,7 +81,7 @@ z8 D4 A,2zA, | [K:E]D8 z8 | % bar 24
 w: Lo- ge! hie- | her! |
 w: lo- ɡə hi- | her |
 z16 | z16 | % bar 26
-z16 | z16 | % bar 28
+[Q:1/4=79]z16 | z16 | % bar 28
 z16 | z16 | % bar 30
 z16 | z16 | % bar 32
 z16 | z16 | % bar 34
@@ -89,7 +89,7 @@ z16 | z16 | % bar 36
 z16 | z16 | % bar 38
 z16 | z16 | % bar 40
 z16 | z16 | % bar 42
-z16 | z16 | % bar 44
+[Q:1/4=65]z16 | z16 | % bar 44
 z16 | z16 | % bar 46
 E,8 E,6E,2 | A,14A,2 | % bar 48
 w: Wer mei- nes | Spee- res |

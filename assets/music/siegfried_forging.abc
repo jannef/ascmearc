@@ -17,11 +17,10 @@
 %   two verses to the sword's hissing in the water, up to the double bar before "Belebt" (6/8, 2/4
 %   and three sharps), where Mime takes over.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark); Siegfried's melody given to an
-%   instrument, and its first f (a singer's line has no dynamics); the hammer's octave; the stop after
-%   bar 90. Left out:
-%   the two eighths that end Siegfried's phrase before the song (bar 1, "Allem!"), and Mime's voice,
-%   who speaks aside from bar 37 on. Nothing else is cut or added.
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark); Siegfried's
+%   melody given to an instrument, and its first f (a singer's line has no dynamics); the hammer's octave; the stop
+%   after bar 90. Left out: the two eighths that end Siegfried's phrase before the song (bar 1, "Allem!"), and Mime's
+%   voice, who speaks aside from bar 37 on. Nothing else is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice spelled in the song's key. Written: horns and English horn in F
@@ -87,7 +86,7 @@ S:B. Schott's Soehne, Mainz: Siegfried full score, first edition, 1875, plate 21
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:4/4
 L:1/8
-Q:1/4=100 "Schwer und kraeftig, nicht zu schnell"
+Q:"Schwer und kraeftig, nicht zu schnell" 1/4=108
 I:propagate-accidentals pitch
 K:F
 V:Fl name="Flutes 1-2"

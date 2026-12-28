@@ -5,9 +5,8 @@
 # (walkuere_magic_fire, whose first bar is the next); a level's list may play that after it. Alone, the piece
 # begins again after 2 s of silence.
 #
-# THE TEMPO: 69 quarters a minute for the great song of the orchestra, driven to 76 and held back to 56 before
-# its crest (13), which is 66; 62 for Wotan's song and the sleep, with the printed "poco rall." at 23 and 42
-# down to 56 and 54, and one of ours at the kiss (59 to 61) to 52; the sleep (62) is at 62 again.
+# THE TEMPO: the numbers in the score and in the ramps below are ours, fitted to recordings bar by
+# bar; the print has words and no metronome marks.
 #
 # WOTAN (Wot) sings on the horn's patch, in the middle: round enough for the tenderest page he has. The
 # orchestra's horns sit at the left. The seats are those of the other Wagner pieces.
@@ -39,31 +38,31 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.tempo.ramp]]    # 10 "poco accel.": to the crest of the wave
 from = "10"
 to = "12"
-bpm = 76
+bpm = 74
 step = "1/4"
 
 [[score.tempo.ramp]]    # 12 "rallent.": into the great E major
 from = "12"
 to = "13"
-bpm = 56
+bpm = 47
 step = "1/4"
 
 [[score.tempo.ramp]]    # 23 "poco rall.": into the song
 from = "23"
 to = "25"
-bpm = 56
+bpm = 64
 step = "1/4"
 
 [[score.tempo.ramp]]    # 42 "poco rall."
 from = "42"
 to = "43"
-bpm = 54
+bpm = 26
 step = "1/4"
 
 [[score.tempo.ramp]]    # ours: the kiss
 from = "59"
 to = "62"
-bpm = 52
+bpm = 35
 step = "1/4"
 
 [[score.expression]]

@@ -16,8 +16,8 @@
 %   murmur begins, to the second bar of page 217, before the harmony leaves for his talk with the bird.
 %   It is the scene of the opera, not the concert piece made of it.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark); the turn from the last bar to the
-%   first; Siegfried's line given to a horn, with its p and pp (a singer's line has no dynamics).
+% WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark); the turn from the
+%   last bar to the first; Siegfried's line given to a horn, with its p and pp (a singer's line has no dynamics).
 %   Nothing is cut or added; the words and the stage directions are left out.
 %
 % SIEGFRIED'S LINE is here only where the orchestra leaves the tune to him, 14-16, 23-24 and 28-40.
@@ -96,7 +96,7 @@ S:B. Schott's Soehne, Mainz: Siegfried full score, first edition, 1875, plate 21
 Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
 M:6/8
 L:1/16
-Q:3/8=54 "Maessig"
+Q:"Maessig" 3/8=53
 I:propagate-accidentals pitch
 K:E
 V:Fl name="Flute 1"
@@ -132,22 +132,22 @@ V:Brp name="Violas, plucked"
 V:Vcp name="Cellos, plucked"
 [V:Fl] % Flute 1
 z12 | z12 | z12 | z12 | % bar 1
-z12 | z12 | z12 | z12 | % bar 5
+z12 | z12 | z12 | [Q:3/8=48]z12 | % bar 5
 z12 | z12 | z12 | z12 | % bar 9
 z12 | z12 | z12 | z12 | % bar 13
 z12 | z12 | z12 | z12 | % bar 17
-z12 | z12 | z12 | z12 | % bar 21
+z12 | [Q:3/8=38]z12 | z12 | z12 | % bar 21
 [K:G] z12 | z12 | z12 | z12 | % bar 25
-[M:4/4][Q:1/2=54] z16 | z16 | z16 | z16 | % bar 29
-z16 | z16 | z16 | z16 | % bar 33
-z16 | z16 | z16 | [M:6/8][Q:3/8=54] z12 | % bar 37
+[M:4/4][Q:1/2=39] z16 | z16 | z16 | z16 | % bar 29
+[Q:1/2=35]z16 | z16 | z16 | z16 | % bar 33
+z16 | z16 | z16 | [M:6/8] z12 | % bar 37
 z12 | z12 | z12 | z12 | % bar 41
 z12 | z12 | z12 | z12 | % bar 45
-z12 | z12 | z12 | z12 | % bar 49
-z12 | z12 | z12 | [M:3/4][Q:1/4=54] z12 | % bar 53
+z12 | z12 | [Q:3/8=39]z12 | z12 | % bar 49
+z12 | z12 | z12 | [M:3/4][Q:1/4=63] z12 | % bar 53
 z12 | z12 | z12 | z12 | % bar 57
 z12 | z12 | z12 | z12 | % bar 61
-z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=54] z18 | % bar 65
+z12 | z12 | z12 | [K:E][M:9/8][Q:3/8=69] z18 | % bar 65
 z18 | z18 | z10 !>(! (e'2- e'3 !>)! !p! b c' g | !<(! b f g e f c e2) !<)! z10 | % bar 69
 z10 !>(! (e'2- e'3 !>)! !p! b c' g | !<(! b f g e f c !<)! !>(! e2) !>)! z10 | z18 | z18 | % bar 73
 z18 | z18 | z9 !p! c'3- c'2 .c' .c' .c' .c' | .f'3/2 .c'3/2 .f'3/2 .c'3/2 .f'3/2 c'9/2- c'2 c' c' c'2 | % bar 77
