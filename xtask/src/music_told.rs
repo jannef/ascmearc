@@ -129,14 +129,16 @@ pub(crate) fn tell<B: AsRef<[u8]>>(
 ) -> Result<String, String> {
     let performed = cast.performs(timed).map_err(|e| e.to_string())?;
     let names = names(score, timed);
-    let breath = performed.into_iter().map(|(place, given)| {
+    let mut file = String::new();
+    for (place, given) in performed {
+        let begins = timed.breath(place).map_or(0.0, |breath| breath.at as f64);
         let (voice, number) = names[place as usize].clone();
         let moments = |performance: &Performance| {
             let moments = performance.moments.iter();
             moments.map(|m| [m.key, m.level, m.bright]).collect()
         };
         let sound = |(sign, [from, to]): (Sign, [f32; 2])| (sign.ipa().to_string(), from, to);
-        Breath {
+        let breath = Breath {
             voice,
             number,
             first: given
@@ -145,10 +147,13 @@ pub(crate) fn tell<B: AsRef<[u8]>>(
                 .map(|performance| performance.first),
             moments: given.performance.as_ref().map(moments),
             sounds: given.said.map(|said| said.into_iter().map(sound).collect()),
-        }
-    });
-    let told = Told {
-        breath: breath.collect(),
-    };
-    toml::to_string(&told).map_err(|e| e.to_string())
+        };
+        let told = Told {
+            breath: vec![breath],
+        };
+        let told = toml::to_string(&told).map_err(|e| e.to_string())?;
+        let begins = begins / f64::from(timed.rate());
+        file += &format!("# begins {begins:.4} s after the piece's first beat\n{told}\n");
+    }
+    Ok(file)
 }
