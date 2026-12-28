@@ -1,9 +1,8 @@
 %abc-2.1
 % Alberich and his hoard (Das Rheingold, WWV 86A, scene 3): he drives the Nibelungs up out of the cleft with his whip,
 % laden with gold and silver, sees Wotan and Loge, chases Mime back to work, and scatters the shrieking crowd with the
-% ring: the orchestra at sounding pitch, one voice per player or section. The three who sing are written down in
-% sung/rheingold_hoard.abc, with their words and the stage directions; no instrument plays their lines here. How our
-% synthesiser plays it is rheingold_hoard.toml.
+% ring: the orchestra at sounding pitch, one voice per player or section, and the three who sing. How our synthesiser
+% plays it is rheingold_hoard.toml.
 %
 % SOURCE: Richard Wagner, "Der Ring des Nibelungen", [1], "Das Rheingold", full score, first edition.
 %   Mainz: B. Schott's Soehne, [1873]. Plate 20800. Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
@@ -43,6 +42,25 @@
 %   - wedges above and below the notes are !wedge!, the open ones !accent!
 %   - the horns' stopping is words of the performance file, at their bars
 %   - left out: courtesy accidentals
+%
+% THE SINGERS (README.md "Sung lines" has the form of their words), the last three voices, at sounding pitch: Mime, a
+% tenor (in the tenor clef in the print); Wotan and Alberich, bass-baritones:
+%   - the words are the print's, in its spelling ("Acht", "müssig"), and as it divides them
+%   - the arcs, the accents, the hairpins and the letters are the print's, and where it has none, none is written
+%   - in doubt: 49 Alberich: the D flat of "Gold" is a dotted quarter; its dot is faint
+%   - every breath is a rest
+%   - the stage directions:
+%       1  "(Mime schrickt zusammen, da er Alberich sich wieder nahen hoert.)" (Mime starts, as he hears Alberich near
+%          again); 8 "(Er rennt vor Angst hin und her.)" (he runs to and fro in fear)
+%       8  Wotan: "(ruhig sich auf einen Stein setzend:)" (sitting down on a stone, calm)
+%      15  Alberich, who has taken the Tarnhelm from his head and hung it on his belt, drives a crowd of Nibelungs before
+%          him with his whip, up from the cleft below: they are laden with gold and silver, and pile it into a hoard
+%      32  "(Er gewahrt ploetzlich WOTAN und LOGE.)" (he suddenly notices Wotan and Loge)
+%      43  "(Er treibt Mime mit Geisselhieben in den Haufen der Nibelungen hinein.)" (he whips Mime into the crowd)
+%      68  "(Er zieht seinen Ring vom Finger, kuesst ihn und streckt ihn drohend aus.)" (he draws his ring from his
+%          finger, kisses it, and holds it out as a threat)
+%      76  the Nibelungs, Mime among them, scatter howling and shrieking, and slip down into the shafts on all sides
+%      91  Alberich looks long and mistrustfully at Wotan and Loge
 %
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %     1  all            "Immer schneller." (ever faster); 6 "Schneller im Zeitmaass." (faster in the beat)
@@ -134,6 +152,9 @@ V:Vcp name="Cellos, plucked"
 V:CB1 name="Contrabasses, first half"
 V:CB2 name="Contrabasses, second half"
 V:CBp name="Contrabasses, plucked"
+V:Mime name="Mime"
+V:Wotan name="Wotan"
+V:Alberich name="Alberich"
 %
 [V:Pic] % Piccolo
 z6 | z6 | z6 | z6 | % bar 4
@@ -1757,3 +1778,117 @@ z6 | z6 | z6 | !mf![F,,,F,,]zz z2z | % bar 88
 z6 | z6 | z6 | z6 | % bar 92
 !p![F,,,F,,]zz z2z | [F,,,F,,]zz z2z | [F,,,F,,]zz z2z | !pp!F,,,zz z2z | % bar 96
 F,,,zz z2z | F,,,zz z2z | F,,,zz z2z |] % bar 99
+[V:Mime] % Mime
+z6 | z6 | z6 | z6 | % bar 4
+z6 | [Q:"Schneller im Zeitmaass" 3/8=126]z2z =EEE | F2z E3/E/E | G2z z2z | % bar 8
+w:  | Nehmt euch in | Acht; Al- be- rich | naht. |
+w:  | ˈnemt ʔɔø̯ç ʔɪn | ˈʔaxt ˈʔal- bə- rɪç | ˈnat |
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | [Q:3/8=132]z6 | % bar 28
+z6 | [Q:3/8=138]z6 | z6 | [Q:"a tempo" 3/8=126]z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4][Q:"Etwas langsamer" 1/4=66]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8][Q:"Wieder schnell" 3/8=126]z6 | % bar 76
+z6 | z6 | z6 | z6 | % bar 80
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Wotan] % Wotan
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | _C6 | A,3- A,2A, | % bar 12
+w:  |  | Sein' | har- _ ren |
+w:  |  | zae̯n | ˈha- _ rən |
+D6 | G,3 z2z | z6 | z6 | % bar 16
+w: wir | hier. |  |  |
+w: vir | ˈhir |  |  |
+z6 | z6 | z6 | z6 | % bar 20
+z6 | z6 | z6 | z6 | % bar 24
+z6 | z6 | z6 | z6 | % bar 28
+z6 | z6 | z6 | z6 | % bar 32
+z6 | z6 | z6 | z6 | % bar 36
+z6 | z6 | z6 | z6 | % bar 40
+z6 | z6 | z6 | z6 | % bar 44
+z6 | z6 | z6 | z6 | % bar 48
+z6 | z6 | z6 | z6 | % bar 52
+z6 | z6 | z6 | z6 | % bar 56
+z6 | z6 | z6 | z6 | % bar 60
+z6 | z6 | z6 | z6 | % bar 64
+z6 | z6 | z6 | [M:3/4]z6 | % bar 68
+z6 | z6 | z6 | z6 | % bar 72
+z6 | z6 | z6 | [M:6/8]z6 | % bar 76
+z6 | z6 | z6 | z6 | % bar 80
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
+[V:Alberich] % Alberich
+z6 | z6 | z6 | z6 | % bar 4
+z6 | z6 | z6 | z6 | % bar 8
+z6 | z6 | z6 | z6 | % bar 12
+z6 | z6 | z6 | z6 | % bar 16
+zG,F, zB,=A, | zDC zEC | z2z D2C | E2z =A,2F, | % bar 20
+w: Hie- her! Dort- hin! | He- he! Ho- ho! | Trä- ges | Heer! Dort zu |
+w: ˈhi- hɛr ˈdɔrt- hɪn | he- ˈhe ho- ˈho | ˈtrɛ- ɡəs | ˈher dɔrt tsu |
+B,3 DCB, | C2z z2z | z6 | B,F,z/F,/ D3 | % bar 24
+w: Hauf Schich- tet den | Hort! |  | Du da, hin- auf! |
+w: ˈhao̯f ˈʃɪç- tət den | ˈhɔrt |  | du ˈda hɪ- ˈnao̯f |
+z2z C3/C/C | E2z z2z | F3/B,/C D2z | z2z E3/B,/C | % bar 28
+w: Willst du vor- | an? | Schmäh- li- ches Volk! | Ab das Ge- |
+w: ˈvɪlst du fo- | ˈran | ˈʃmɛ- lɪ- çəs ˈfɔlk | ˈʔap das ɡə- |
+DB,z DCB, | ECz C3- | CCC F2z | z6 | % bar 32
+w: schmei- de! Soll ich euch | hel- fen? Al- | _ les hie- her! |  |
+w: ˈʃmae̯- də ˈzɔl ʔɪç ʔɔø̯ç | ˈhɛl- fən ˈʔa- | _ ləs ˈhi- hɛr |  |
+z6 | DzD/D/ =G,2z | z2B, B,2B, | D2z _FG,z/B,/ | % bar 36
+w:  | He! wer ist dort? | Wer drang hier | ein? Mi- me, zu |
+w:  | ˈhe ˈver ʔɪst ˈdɔrt | ver ˈdraŋ ˈhir | ʔae̯n ˈmi- mə tsu |
+D2z DB,G, | __E2z z2z | __E3/E/E G,2G,/G,/ | B,3/B,/B, __E2z | % bar 40
+w: mir! Schä- bi- ger | Schuft! | Schwatz- test du gar mit dem | schwei- fen- den Paar? |
+w: ˈmir ˈʃɛ- bɪ- ɡər | ˈʃʊft | ˈʃvats- təst du ˈɡar mɪt dem | ˈʃvae̯- fən- dən ˈpʰar |
+E2B, B,B,z | B,3/B,/B, EEE | E=A,z z2z | FzC/C/ FCz | % bar 44
+w: Fort, du Fau- ler! | Willst du gleich schmie- den und | schaf- fen? | He! an die Ar- beit! |
+w: ˈfɔrt du ˈfao̯- lər | ˈvɪlst du ˈɡlae̯ç ˈʃmi- dən ʔʊnt | ˈʃa- fən | ˈhe ʔan di ˈʔar- bae̯t |
+C3/C/C CF,z | E3/E/E E,2z | z2z z=A,A, | B,2=G, ^F,2=A, | % bar 48
+w: Al- le von hin- nen! | Hur- tig hin- ab! | Aus den | neu- en Schach- ten |
+w: ˈʔa- lə fɔn ˈhɪ- nən | ˈhʊr- tɪç hɪ- ˈnap | ʔao̯s den | ˈnɔø̯- ən ˈʃax- tən |
+B,=A,=G, D3 | z2D C2=A, | ^G,2=B, CB,=A, | =D2z z2z | % bar 52
+w: schafft mir das Gold! | Euch grüsst die | Geis- sel, grabt ihr nicht | rasch! |
+w: ˈʃaft mir das ˈɡɔlt | ˈʔɔø̯ç ˈɡryst di | ˈɡae̯- səl ˈɡrapt ʔir ˈnɪçt | ˈraʃ |
+z2E EEE | =DDz _D3/D/D | CA,z/A,/ _C3/C/C | B,2B,/B,/ E2_C | % bar 56
+w: Dass kei- ner mir | müs- sig, bür- ge mir | Mi- me, sonst birgt er sich | schwer mei- ner Geis- sel |
+w: das ˈkae̯- nər mir | ˈmy- sɪç ˈbʏr- ɡə mir | ˈmi- mə ˈzɔnst ˈbɪrkt ʔer zɪç | ˈʃver mae̯- nər ˈɡae̯- səl |
+B,2B, z2z | z2z B,2B, | E2E E3 | =A,A,A, B,3/B,/C | % bar 60
+w: Schwun- ge! | Dass ich | ü- ber- all | wei- le, wo kei- ner mich |
+w: ˈʃvʊ- ŋə | das ʔɪç | ˈʔy- bər- ˌʔal | ˈvae̯- lə vo ˈkae̯- nər mɪç |
+D2z z2D | FF,z EDz/C/ | B,2z z2z | z6 | % bar 64
+w: wähnt, das | weiss er, dünkt mich, ge- | nau! |  |
+w: ˈvɛnt das | ˈvae̯s ʔer ˈdʏŋkt mɪç ɡə- | ˈnao̯ |  |
+z6 | D3/=G,/A, B,!fermata!z2 | =E3/B,/C D!fermata!z2 | [M:3/4]z6 | % bar 68
+w:  | Zö- gert ihr noch? | Zau- dert wohl gar? |  |
+w:  | ˈtsø- ɡərt ʔir ˈnɔx | ˈtsao̯- dərt vol ˈɡar |  |
+z6 | z2 D3D/D/ | D2 B,z/B,/ B,3/B,/ | D3z B,3/B,/ | % bar 72
+w:  | Zitt'- re und | za- ge, ge- zähm- tes | Heer! Rasch ge- |
+w:  | ˈtsɪ- trə ʔʊnt | ˈtsa- ɡə ɡə- ˈtsɛm- təs | ˈher ˈraʃ ɡə- |
+B,4 B,2 | D4 B,2 | F4 z2 | [M:6/8]z6 | % bar 76
+w: horcht des | Rin- ges | Herrn! |  |
+w: ˈhɔrçt dɛs | ˈrɪ- ŋəs | ˈhɛrn |  |
+z6 | z6 | z6 | z6 | % bar 80
+z6 | z6 | z6 | z6 | % bar 84
+z6 | z6 | z6 | z6 | % bar 88
+z6 | z6 | z6 | z6 | % bar 92
+z6 | z6 | z6 | z6 | % bar 96
+z6 | z6 | z6 |] % bar 99
