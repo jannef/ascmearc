@@ -1,4 +1,4 @@
-//! A layer's formants: up to [`MAX_FORMANTS`] peaking filters in a row, after the layer's low-pass
+//! A layer's formants: up to [`FORMANT_PLACES`] peaking filters in a row, after the layer's low-pass
 //! and high-pass. Each is the state-variable filter's bell (Simper, "Linear Trapezoidal Integrated
 //! State Variable Filter With Low Noise Optimisation", Cytomic, 2013: the bell's `m` terms):
 //!
@@ -15,7 +15,7 @@
 //! full strength.
 
 use crate::filter::{Coeffs, Svf, near_top};
-use crate::sound::{Formant, MAX_FORMANTS};
+use crate::sound::{FORMANT_PLACES, Formant};
 
 /// One peak: its coefficients, its `k (A² − 1)`, and a state for each of `N` lanes.
 #[derive(Clone, Copy, Debug)]
@@ -38,26 +38,29 @@ impl<const N: usize> Peak<N> {
     }
 }
 
-/// A layer's formants, sounding, over `N` lanes (`lanes.rs`).
+/// A layer's formants, sounding, over `N` lanes (`lanes.rs`), the first `count` places.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Formants<const N: usize = 1> {
-    peaks: [Option<Peak<N>>; MAX_FORMANTS],
+    peaks: [Option<Peak<N>>; FORMANT_PLACES],
+    count: usize,
 }
 
 impl<const N: usize> Formants<N> {
     /// The layer's `formants` on a device at `rate`; `None` when it has none.
     pub(crate) fn new(
-        formants: &[Option<Formant>; MAX_FORMANTS],
+        formants: &[Option<Formant>; FORMANT_PLACES],
         rate: f64,
     ) -> Option<Formants<N>> {
-        formants.iter().any(Option::is_some).then(|| Formants {
+        let count = formants.iter().rposition(Option::is_some)? + 1;
+        Some(Formants {
+            count,
             peaks: formants.map(|formant| formant.map(|formant| Peak::new(&formant, rate))),
         })
     }
 
     /// Each lane through every peak in place (`Filter::lanes`), in the written order.
     pub(crate) fn lanes(&mut self, x: &mut [f64; N]) {
-        for peak in self.peaks.iter_mut().flatten() {
+        for peak in self.peaks[..self.count].iter_mut().flatten() {
             for (lane, svf) in x.iter_mut().zip(&mut peak.svf) {
                 *lane += peak.m1 * svf.band(&peak.coeffs, *lane);
             }

@@ -98,6 +98,17 @@ impl Score {
             ));
         }
         let own = held.len();
+        let mut tones = self.tones.clone();
+        let toned: Vec<u16> = (next.tones.iter())
+            .map(|name| {
+                let known = tones.iter().position(|tone| tone == name);
+                let place = known.unwrap_or(tones.len());
+                if known.is_none() {
+                    tones.push(name.clone());
+                }
+                u16::try_from(place).map_err(|_| Range)
+            })
+            .collect::<Result<_, _>>()?;
         let mut unmet = seam.tied.clone();
         for note in next.notes.iter().filter(|n| n.onset >= enter) {
             let channel = into[usize::from(note.channel)];
@@ -132,6 +143,7 @@ impl Score {
             let mut marks = next.marks_of(note.id).to_vec();
             for mark in &mut marks {
                 mark.at = add(mark.at, shift)?;
+                mark.tone = mark.tone.map(|tone| toned[usize::from(tone)]);
             }
             let last = (note.onset == enter && seam.tied.contains(&channel))
                 .then(|| last_at(&held[..own], channel, note.pitch, leave))
@@ -209,6 +221,7 @@ impl Score {
             note_ramps,
             words,
             marks,
+            tones,
             channel_ramps,
             tempo: tempo(&self.tempo, &next.tempo, seam)?,
             length,
@@ -350,7 +363,7 @@ fn go_on(held: &mut Held, next: Held, leave: Time, step: Time) -> Result<(), Joi
         let held = m.at == begun;
         if held {
             own.marks = m.marks.without(Marks::SLUR);
-            own.vibrato = m.vibrato;
+            (own.vibrato, own.tone) = (m.vibrato, m.tone);
         }
         !held
     });

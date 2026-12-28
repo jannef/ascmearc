@@ -340,6 +340,7 @@ fn perform_faults(
         &lanes.points,
         looped.as_ref(),
     )?;
+    let tones = core::mem::take(&mut built.tones);
     let (notes, note_ramps, words, marks, spans) = notes::order(built);
     let (words, word_spans) = words.into_iter().unzip();
     let score = Score {
@@ -348,6 +349,7 @@ fn perform_faults(
         note_ramps,
         words,
         marks,
+        tones,
         channel_ramps: lanes.ramps,
         tempo: tempo.map,
         length: timeline.length,
@@ -369,6 +371,7 @@ fn perform_faults(
                 gain: e.gain,
                 gate: e.gate,
                 vibrato: e.vibrato,
+                tone: e.tone.clone(),
                 notes: e.reached,
             })
             .collect(),

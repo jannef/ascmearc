@@ -90,8 +90,8 @@ bell (Simper's `m` terms, `A = 10^(gain/40)`, `k = 1/(Q·A)`, `out = x + k(A² �
 `gain` dB at `freq` at every rate (the bilinear transform's warping is aimed at the centre)
 and 0 dB far from it; a negative gain is a dip. Fixed in hertz whatever note plays (music
 §9.2: "a patch's formant does not move with its note"). Held inline in the layer
-(`[Option<Formant>; 3]`), so a layer is still cloned and a voice made without allocating; the
-files write a list, and a fourth is refused.
+(`[Option<Formant>; 6]`: a mute adds up to three), so a layer is still cloned and a voice made
+without allocating; the files write a list, and a fourth is refused.
 
 ## Starting points for M4b
 

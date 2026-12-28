@@ -105,11 +105,11 @@ fn winds() -> Sound {
             fall: 0.05,
         }),
     });
-    saw.formants = [
+    saw.formants[..3].copy_from_slice(&[
         formant(450.0, 4.0, 1.5),
         formant(1100.0, 10.0, 5.0),
         formant(2900.0, 7.0, 6.0),
-    ];
+    ]);
     sound.layers[1].breath = Some(Breath {
         level: -30.0,
         centre: 3000.0,
@@ -297,7 +297,11 @@ fn the_stages_cost() {
             "a saw of 8 copies, spread, three formants",
             alone(Wave::Saw, |l| {
                 l.unison = Some(spread(8));
-                l.formants = [formant(500.0), formant(1500.0), formant(3000.0)];
+                l.formants[..3].copy_from_slice(&[
+                    formant(500.0),
+                    formant(1500.0),
+                    formant(3000.0),
+                ]);
             }),
         ),
         (
@@ -310,7 +314,11 @@ fn the_stages_cost() {
         (
             "a saw, three formants",
             alone(Wave::Saw, |l| {
-                l.formants = [formant(500.0), formant(1500.0), formant(3000.0)];
+                l.formants[..3].copy_from_slice(&[
+                    formant(500.0),
+                    formant(1500.0),
+                    formant(3000.0),
+                ]);
             }),
         ),
         (

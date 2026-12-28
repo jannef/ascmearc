@@ -572,11 +572,13 @@ fn the_numbers_files_and_the_map_belong_to_the_base_folder_alone() {
         ("map", MAP_BEEP),
         ("ipa", ""),
         ("artists", ""),
+        ("tones", ""),
     ] {
         let path = format!("campaigns/showcase/data/sounds/{name}.toml");
         let (file, message) = refusal(&files(&[(&path, text)]));
         assert_eq!(file, path);
-        let start = "the sound limits, the mix, the map, the signs of sung words, and the networks' artists";
+        let start = "the sound limits, the mix, the map, the signs of sung words, the networks' artists, and the \
+                     instruments' other tones";
         assert!(message.starts_with(start), "{message}");
     }
 }

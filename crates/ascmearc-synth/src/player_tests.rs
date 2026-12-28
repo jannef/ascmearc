@@ -10,6 +10,7 @@ use crate::note::NoteVoice;
 use crate::patch_tests::sine;
 use crate::sound::{Breath, Curve, Formant, Layer, Move, Unison, Vibrato, Wave};
 use crate::stats::{Stats, hash};
+use crate::test_support::places;
 
 /// A note ramp or a curve segment, as a test writes one.
 fn ramp(param: Param, from: i64, to: i64, start: f64, end: f64) -> Ramp {
@@ -499,7 +500,7 @@ fn wide() -> Sound {
         lowpass: Some(Move::new(6000.0, 2500.0)),
         bright: Some(0.03),
         highpass: Some(Move::fixed(120.0)),
-        formants: [
+        formants: places([
             Some(Formant {
                 freq: 1200.0,
                 gain: 6.0,
@@ -507,7 +508,7 @@ fn wide() -> Sound {
             }),
             None,
             None,
-        ],
+        ]),
         breath: Some(Breath {
             level: -36.0,
             centre: 3000.0,

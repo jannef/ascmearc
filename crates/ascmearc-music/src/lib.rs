@@ -165,6 +165,7 @@ pub mod sing;
 mod stream;
 pub mod timed;
 pub mod told;
+pub mod tones;
 pub mod voices;
 pub mod words;
 #[cfg(feature = "std")]
@@ -196,6 +197,8 @@ mod test_support;
 #[cfg(all(test, feature = "serde"))]
 mod told_tests;
 #[cfg(test)]
+mod tones_tests;
+#[cfg(test)]
 mod voices_proptests;
 #[cfg(test)]
 mod voices_tests;
@@ -215,6 +218,7 @@ pub use stream::MusicStream;
 pub use timed::{
     Progress, Quality, Request, TimedBuilder, TimedScore, request, requested, timed_size,
 };
+pub use tones::Tones;
 pub use words::{Alphabet, Language, WeakStop};
 #[cfg(feature = "std")]
 pub use workshop::Workshop;

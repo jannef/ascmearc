@@ -1,7 +1,8 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
 //! (`[[sound]]`, in the synthesiser's form; and `[[vowel]]`, the formants singers name), two files
 //! of numbers, `limits.toml` and `mix.toml`, the event map, `map.toml`, the signs of sung words,
-//! `ipa.toml`, and those who sing and play by networks, `artists.toml`, the five in the base folder
+//! `ipa.toml`, those who sing and play by networks, `artists.toml`, and the instruments' other tones,
+//! `tones.toml`, the six in the base folder
 //! alone. A mod replaces whole files. Every error names its file. The patches (category `music`) are
 //! kept apart, and checked as patches by the music's loader.
 
@@ -15,6 +16,7 @@ const MIX: &str = "data/sounds/mix.toml";
 pub(super) const MAP: &str = "data/sounds/map.toml";
 pub(super) const IPA: &str = "data/sounds/ipa.toml";
 pub(super) const ARTISTS: &str = "data/sounds/artists.toml";
+pub(super) const TONES: &str = "data/sounds/tones.toml";
 
 impl Sounds {
     /// Loads and checks the sounds of `files`, each `(path, text)`: `data/sounds/**/*.toml`, then
@@ -42,14 +44,18 @@ impl Sounds {
             } else if path == ARTISTS {
                 table.artists = toml::from_str(text).map_err(toml)?;
                 table.artists.check().map_err(blame)?;
-            } else if [LIMITS, MIX, MAP, IPA, ARTISTS]
+            } else if path == TONES {
+                table.tones = toml::from_str(text).map_err(toml)?;
+                table.tones.check().map_err(blame)?;
+            } else if [LIMITS, MIX, MAP, IPA, ARTISTS, TONES]
                 .iter()
                 .any(|own| path.rsplit('/').next() == own.rsplit('/').next())
             {
                 return Err(blame(format!(
-                    "the sound limits, the mix, the map, the signs of sung words, and the \
-                     networks' artists are {LIMITS}, {MIX}, {MAP}, {IPA}, and {ARTISTS} alone: \
-                 a campaign's sounds folder holds sounds"
+                    "the sound limits, the mix, the map, the signs of sung words, the \
+                     networks' artists, and the instruments' other tones are {LIMITS}, {MIX}, \
+                     {MAP}, {IPA}, {ARTISTS}, and {TONES} alone: \
+                     a campaign's sounds folder holds sounds"
                 )));
             } else {
                 families.push((path, File::parse(text).map_err(toml)?));

@@ -26,6 +26,9 @@ pub struct Score {
     pub words: Vec<Word>,
     /// How its notes are played, sorted by (note, at): of the written notes that have a mark.
     pub marks: Vec<Marked>,
+    /// The tones other than its own that a voice is given ([`Marked::tone`]), by name: `muted`.
+    /// What each does to an instrument is the player's to say.
+    pub tones: Vec<String>,
     /// Sorted by (channel, param, from). For each channel and param that has a lane, the ramps
     /// cover the piece from 0 to its end with no gap.
     pub channel_ramps: Vec<ChannelRamp>,
@@ -175,22 +178,27 @@ pub struct Marked {
     pub marks: Marks,
     /// How much of its own vibrato whoever sings or plays it has, 0 to 1.
     pub vibrato: Fixed,
+    /// The tone it has from its beginning to its end, an index in [`Score::tones`]; `None`, its
+    /// instrument's own.
+    pub tone: Option<u16>,
 }
 
 impl Marked {
-    /// `marks` of the written note of `note` that begins at `at`, with all of its vibrato.
+    /// `marks` of the written note of `note` that begins at `at`, with all of its vibrato and its
+    /// instrument's own tone.
     pub fn new(note: NoteId, at: Time, marks: Marks) -> Marked {
         Marked {
             note,
             at,
             marks,
             vibrato: Fixed::ONE,
+            tone: None,
         }
     }
 
     /// Whether it says more than a note without marks does.
     pub(crate) fn says(&self) -> bool {
-        self.marks != Marks::default() || self.vibrato != Fixed::ONE
+        self.marks != Marks::default() || self.vibrato != Fixed::ONE || self.tone.is_some()
     }
 }
 
@@ -418,6 +426,7 @@ impl Score {
             note_ramps: Vec::new(),
             words: Vec::new(),
             marks: Vec::new(),
+            tones: Vec::new(),
             channel_ramps: Vec::new(),
             tempo,
             length,
