@@ -1051,3 +1051,30 @@ What our pieces ask (`xtask music --dump`, all of them): piccolo 8.6 min in 17 p
 *Asked of the playing*, all three on all our lines, the winds' performer, four draws, five sets: (1) of the notes of 0.12 s and longer at most 0.7 in a thousand over a half-tone off or silent, and none with three voices or fewer beside it; (2) shorter notes no worse than the relative's own on its lines, by half a percent at most; (3) the four ranges of the marks within 2 dB with a table of its own.
 
 *Asked of the bass clarinet's sound*: 46 loud notes and the older soft and middle ones of one player, keys 37 to 82, played by the player's own curves: colour at rest and in time in each third of loudness and under and over key 50. It goes in if it is at most half the patch's distance in each, or within 0.7 dB of the clarinet's own on its kept notes (2.9, 3.3, 3.4); and the noise between the partials within 3 dB of the recording's in the three bands, or nearer than the patch's. Tried: the clarinets' network as it is, with a larger bore (`size` 1.25, 1.5, 2), and asked an octave or a fifth higher with the bore that brings it back. The variant is chosen on every other note and judged on the rest.
+
+### The answers (2026-12-28; nothing taught)
+
+*The bass clarinet's sound: it misses.* 140 notes, colour at rest / in time in dB, noise between the partials against the recording at 0.2 to 1.2, 1.2 to 3, 3 to 6 kHz; the half that was not chosen on:
+
+| | soft | middle | loud | under key 50 | over | noise under 50 | over |
+|---|---|---|---|---|---|---|---|
+| today's patch | 8.9 / 4.5 | 7.1 / 4.4 | 9.0 / 5.0 | 5.7 / 4.8 | 9.7 / 4.6 | -16, -25, -11 | -16, -23, -31 |
+| the clarinets' network as it is | 4.5 / 2.7 | 5.9 / 2.8 | 6.8 / 3.1 | 6.2 / 3.3 | 5.9 / 2.7 | +6, -1, +2 | +2, -3, -2 |
+| bore 1.25 | 4.7 / 2.6 | 6.4 / 2.8 | 7.6 / 3.3 | 6.0 / 3.3 | 6.4 / 2.8 | +4, -4, -0 | +3, -5, -6 |
+| bore 1.5 | 4.9 / 2.6 | 7.3 / 3.0 | 8.2 / 3.4 | 7.2 / 3.4 | 7.2 / 3.0 | +5, -4, -2 | +5, -7, -7 |
+| bore 2 | 6.2 / 2.7 | 9.2 / 3.4 | 10.1 / 3.9 | 9.0 / 4.2 | 9.2 / 3.4 | +3, -7, -8 | +3, -10, -9 |
+| asked a fifth higher, bore 1.5 | 5.2 / 2.7 | 7.0 / 3.0 | 8.4 / 3.4 | 7.0 / 3.4 | 7.0 / 2.9 | +6, -2, -3 | +6, -6, -6 |
+| asked an octave higher, bore 2 | 7.4 / 2.9 | 10.0 / 3.3 | 10.7 / 3.7 | 9.2 / 3.9 | 10.0 / 3.3 | +7, -5, -4 | +4, -11, -9 |
+
+Asked was half the patch's distance everywhere or the clarinet's own 2.9, 3.3, 3.4 and 0.7 more. Under key 50, where half of its time lies, it is at rest no nearer than the patch; its starts and its breath are far better. A larger bore makes it worse, and no single clarinettist's place or bore of 0.85 brings more than half a decibel. So it is no clarinet made larger, and needs its own notes among the lessons.
+
+*The playing*, five sets of draws of all lines:
+
+| | notes of 0.12 s and longer | wrong or silent | shorter ones wrong | marks, the worst range |
+|---|---|---|---|---|
+| cor anglais, a performer's place 0.8 of its own player | 10,829 | 1 (0.09 in a thousand) | 0.13 % (oboes 0.53) | 0.2 dB |
+| bass clarinet, the clarinets' performer asked an octave higher | 8,498 | 1 (0.12) | 0.22 % | 0.3 dB |
+| piccolo, its own players' places | 6,184 | **18 (2.9)**, all in the Magic Fire | 0.97 % (flutes 0.59) | 2.0 dB (one set) |
+| piccolo, the flutes' performer asked an octave lower | 6,184 | 3 (0.49) | 0.81 % | 1.6 dB |
+
+None with three voices or fewer beside it. The piccolos had only single notes to learn from; the flute's player had music, and hears the line in the octave it is written in. The flutes' and oboes' own lines, two sets: none of 8,190 and 10,753.
