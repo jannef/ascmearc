@@ -4,6 +4,7 @@
 //! The numbers in here are the lessons': the weights were learned against them, so none can be
 //! turned by itself.
 
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::array::from_fn;
@@ -14,6 +15,7 @@ use core::ops::Range;
 use crate::chance::Chance;
 use crate::colour::{SLOW, Tint};
 use crate::curves::{exp, sin_cos, tanh};
+use crate::tone::Tone;
 use crate::transform::{BINS, SIZE, Transform};
 
 /// Samples a second.
@@ -199,6 +201,8 @@ pub(crate) struct Sound {
     /// What sounds already of the samples to come.
     out: Vec<f32>,
     pub(crate) tint: Tint,
+    /// The tone of each frame from the first; with none, or past the last, all is the instrument's own.
+    pub(crate) tones: Vec<Option<Arc<Tone>>>,
 }
 
 impl Sound {
@@ -220,6 +224,7 @@ impl Sound {
             air: vec![0.0; KEPT],
             out: vec![0.0; SPAN],
             tint: Tint::new(Vec::new()),
+            tones: Vec::new(),
         }
     }
 
@@ -331,6 +336,9 @@ impl Sound {
 
         partials(tr, mouth, frame.hertz, strengths);
         self.tint.draw(frame.hertz, colour);
+        if let Some(Some(tone)) = self.tones.get(self.count - LATE - 1) {
+            tone.draw(colour);
+        }
         tr.iter_mut().zip(&*colour).for_each(|(t, c)| *t += c);
         pulse(tr, ti, mouth, frame.hertz, shape);
 

@@ -143,6 +143,7 @@ fn breaths() -> Result<(), String> {
         }],
         manner: vec![0.0; 16],
         vibrato: Vec::new(),
+        tones: Vec::new(),
         course: Vec::new(),
         dynamics: Vec::new(),
         back: Vec::new(),

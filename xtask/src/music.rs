@@ -471,6 +471,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
     let mut ipa: ascmearc_music::Alphabet =
         toml::from_str(&read(&sounds.join("ipa.toml"))?).map_err(|e| e.to_string())?;
     ipa.vowels = vowels.vowels;
+    let tones = ascmearc_music::Tones::default();
     let mut layer = Layer::new(Wave::Glottal);
     layer.freq = Some(Move::fixed(440.0));
     layer.singer = Some(Box::new(Singer::new(Part::Alto, Vowel::Ah)));
@@ -487,8 +488,15 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
             .score;
         let play = file.play.get_ref();
         out.push(
-            ascmearc_music::pack_sung(&score, play, &patches, &PlaybackLimits::DEFAULT, &ipa)
-                .map_err(|e| e.to_string())?,
+            ascmearc_music::pack_sung(
+                &score,
+                play,
+                &patches,
+                &PlaybackLimits::DEFAULT,
+                &ipa,
+                &tones,
+            )
+            .map_err(|e| e.to_string())?,
         );
     }
     Ok(out)

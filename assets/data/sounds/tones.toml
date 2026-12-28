@@ -1,0 +1,35 @@
+# The tones that a piece may ask of an instrument in place of its own: a cue's `tone` (music/README.toml,
+# [[score.expression]]). A tone changes how strong each frequency comes out, by a few wide hills and dips, and nothing
+# else. A patch and the network that plays in its place have the same ones, before they sound; a note with no tone has
+# none of it, and is the same to the bit as if this file were not there. How loud a patch is, is measured without them.
+#
+# [[tone]]
+#   id        what a cue calls it
+#   patches   the patches that have it (music.toml); a voice on any other is refused when it loads
+#   bells     1 to 3, one after the other, each { freq = hertz (20 to 12000), gain = dB there (-24 to 24),
+#             q = how narrow (0.5 to 16) }
+#
+# "muted": a mute on the bridge. The violins' is fitted to published measurements of violins played with a common
+# rubber mute and without it: next to nothing below 700 Hz, a little more about 900, and up to 12 dB less from 2 to
+# 4 kHz, where the bridge stands loose by itself and its weight holds it. Nobody has published as much of the others.
+# Theirs is an estimate: the violins' curve, as much lower as their bridges are.
+
+[[tone]]
+id = "muted"
+patches = ["violins", "pizzicato_violins"]
+bells = [{ freq = 900, gain = 4.5, q = 2.2 }, { freq = 2700, gain = -12, q = 1 }]
+
+[[tone]]
+id = "muted"
+patches = ["violas", "pizzicato_violas"]
+bells = [{ freq = 680, gain = 4.5, q = 2.2 }, { freq = 2050, gain = -12, q = 1 }]
+
+[[tone]]
+id = "muted"
+patches = ["cellos", "pizzicato_low"]
+bells = [{ freq = 420, gain = 4.5, q = 2.2 }, { freq = 1250, gain = -12, q = 1 }]
+
+[[tone]]
+id = "muted"
+patches = ["basses"]
+bells = [{ freq = 270, gain = 4.5, q = 2.2 }, { freq = 800, gain = -12, q = 1 }]

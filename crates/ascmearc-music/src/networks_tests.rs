@@ -16,6 +16,7 @@ use crate::render::render;
 use crate::test_support::{on, patches, score};
 use crate::timed::{Quality, TimedScore};
 use crate::told::{self, Dynamics, Told, Usual};
+use crate::tones::Tones;
 use crate::words::{Alphabet, Language, Mix, Sign, WeakStop};
 
 const RATE: u32 = 8000;
@@ -126,7 +127,15 @@ fn timed(abc: &str, perf: &str, playback: &Playback) -> TimedScore<Vec<u8>> {
         Some(_) => playback.clone(),
         None => playback.clone().language("one"),
     };
-    let packed = pack_sung(&score, &playback, &patches(), &limits, &alphabet()).expect("it packs");
+    let packed = pack_sung(
+        &score,
+        &playback,
+        &patches(),
+        &limits,
+        &alphabet(),
+        &Tones::default(),
+    )
+    .expect("it packs");
     let built = TimedScore::build(&packed, RATE, Quality::Auto).expect("it is timed");
     TimedScore::new(built.bytes().to_vec()).expect("its bytes hold")
 }
@@ -339,6 +348,7 @@ fn a_seam_moves_the_mix_and_not_the_loudness() {
             &patches(),
             &PlaybackLimits::DEFAULT,
             &alphabet(),
+            &Tones::default(),
         );
         let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto);
         let timed = TimedScore::new(built.expect("it is timed").bytes().to_vec()).expect("bytes");
@@ -405,6 +415,7 @@ fn a_performer_is_told_of_the_marks() {
         },
         loud,
         vibrato: 1.0,
+        tone: None,
     };
     let all = [(0.5, -8.0), (1.0, -4.0), (0.99, 0.0), (2.0, 20.0)].map(told);
     // Between -4 and 0 dB.
@@ -553,7 +564,14 @@ fn a_quick_syllables_t_is_weak() {
     ipa.sign[3].consonant.burst = 0.0;
     let score = score(&format!("{HEAD}C2 C// z|\nw: i ta"), WORDS);
     let play = Playback::default().network("1", "x").language("one");
-    let packed = pack_sung(&score, &play, &patches(), &PlaybackLimits::DEFAULT, &ipa);
+    let packed = pack_sung(
+        &score,
+        &play,
+        &patches(),
+        &PlaybackLimits::DEFAULT,
+        &ipa,
+        &Tones::default(),
+    );
     let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto).expect("timed");
     let networks = built.networks().expect("they read");
     let held = built.consonants(&networks, &built.breath(0).expect("one"));
@@ -638,6 +656,7 @@ fn a_score_of_odd_ids_is_refused() {
                 &patches(),
                 &PlaybackLimits::DEFAULT,
                 &alphabet(),
+                &Tones::default(),
             );
             assert!(matches!(packed, Err(Refusal::Pack(_))), "{packed:?}");
         }
@@ -881,6 +900,7 @@ fn an_instrument_stands_in_for_a_singer() {
             &patches(),
             &PlaybackLimits::DEFAULT,
             &alphabet(),
+            &Tones::default(),
         )
     };
     let alone = Playback::default().voice("1", "sine").language("one");
@@ -946,6 +966,7 @@ fn a_hiss_keeps_how_it_follows_its_vowel() {
         &patches(),
         &PlaybackLimits::DEFAULT,
         &ipa,
+        &Tones::default(),
     );
     let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto).expect("timed");
     let networks = built.networks().expect("they read");
@@ -1004,6 +1025,7 @@ fn marks_are_told_as_real_dynamics_and_the_sound_is_brought_back() {
         },
         loud: mark + 4.0,
         vibrato: 1.0,
+        tone: None,
     };
     let marks = [-14.0, -10.0, -4.8, -2.0, 4.0];
     let (each, manner) = DYNAMICS.told(&marks.map(told), usual);

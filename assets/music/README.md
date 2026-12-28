@@ -362,7 +362,7 @@ before `rheingold_nibelheim.abc`. 130 bars, 56 voices and the five who sing, six
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the offer's: `Br3a` to `Br3c` are the violas by pairs of desks, and `Vcp` to `Vcpd` the cellos
-who pluck in four parts. The mutes are words of the performance file, and are not heard.
+who pluck in four parts. The mutes are cues of the performance file (`tone`).
 
 **Performance.** `rheingold_apples.toml`: the seats and levels of the offer; it loops whole. The seams from the offer
 and into the descent to Nibelheim are in `seams.toml`: nothing is held over them.

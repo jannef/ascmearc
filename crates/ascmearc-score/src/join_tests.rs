@@ -308,3 +308,31 @@ fn words_go_over_the_line_with_their_notes() {
     let marks: Vec<_> = joined.marks.iter().map(|m| (m.at, m.marks)).collect();
     assert_eq!(marks, [(Time::ZERO, Marks::STACCATO)]);
 }
+
+#[test]
+fn a_seam_begins_with_the_next_piece_s_own_tones_and_a_held_note_keeps_its_own() {
+    let tone = |name: &str| {
+        format!("[[expression]]\nword = \"D\"\nat = \"1\"\nvoices = [\"A\"]\ntone = \"{name}\"\n")
+    };
+    let first = piece(120, &[("A", "C2 D2-|D4|")], &tone("muted"));
+    let tones = |s: &Score| -> Vec<Option<String>> {
+        let of = |m: &Marked| m.tone.map(|tone| s.tones[usize::from(tone)].clone());
+        let each = s
+            .notes
+            .iter()
+            .map(|n| s.marks_of(n.id).first().and_then(of));
+        each.collect()
+    };
+    let (muted, other) = (Some("muted".into()), Some("other".into()));
+    // What the first piece left on is not the second's.
+    let second = piece(120, &[("A", "E2 F2|")], "");
+    let place = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[]);
+    let joined = first.join(&second, &place).expect("they join");
+    assert_eq!(tones(&joined), [muted.clone(), muted.clone(), None, None]);
+    // A note held over the line has the tone it began with, and the next one the second's.
+    let second = piece(120, &[("A", "D2 F2|")], &tone("other"));
+    let place = seam(t(1, 1), Time::ZERO, &[(0, 0)], &[0]);
+    let joined = first.join(&second, &place).expect("they join");
+    assert_eq!(joined.tones, ["muted", "other"]);
+    assert_eq!(tones(&joined), [muted.clone(), muted, other]);
+}

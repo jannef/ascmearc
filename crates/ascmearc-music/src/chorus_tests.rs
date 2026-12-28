@@ -15,6 +15,7 @@ use crate::playback::Playback;
 use crate::sing::tests::artist;
 use crate::test_support::{patches, score};
 use crate::timed::Quality;
+use crate::tones::Tones;
 
 const HZ: u32 = 8000;
 
@@ -34,7 +35,14 @@ fn timed_score(score: &Score, quality: Quality) -> TimedScore<Vec<u8>> {
         p.network(&k.to_string(), "someone")
     });
     let limits = PlaybackLimits::DEFAULT;
-    let packed = pack_sung(score, &playback, &patches(), &limits, &alphabet());
+    let packed = pack_sung(
+        score,
+        &playback,
+        &patches(),
+        &limits,
+        &alphabet(),
+        &Tones::default(),
+    );
     let timed = TimedScore::build(&packed.expect("it packs"), HZ, quality);
     TimedScore::new(timed.expect("it is timed").bytes().to_vec()).expect("it reads")
 }
@@ -302,7 +310,8 @@ fn a_performer_with_room_is_told_the_marks() {
     let networks = timed.networks().expect("they read");
     let breath = timed.breath(0).expect("one");
     let mut artist = artist(true);
-    let of = |artist: &Artist| line(&timed, &networks, &breath, (artist, artist.zero), 1).manner;
+    let of =
+        |artist: &Artist| line(&timed, (&networks, &[]), &breath, (artist, artist.zero), 1).manner;
     assert_eq!(of(&artist), [0.0; 4]);
     artist.manner = vec![0.5];
     let [first, second] = of(&artist)
@@ -534,7 +543,7 @@ pub(crate) fn someone_making() -> Box<Making> {
     let (artist, breath) = (artist(true), timed.breath(0).expect("a breath"));
     let line = line(
         &timed,
-        &networks,
+        (&networks, &[]),
         &breath,
         (&artist, artist.zero),
         breath.seed,
@@ -1240,7 +1249,7 @@ fn a_piece_is_played_by_real_dynamics() {
     let timed = timed("!p!C !f!E|\nw: a a\n", "");
     let networks = timed.networks().unwrap();
     let breath = timed.breath(0).unwrap();
-    let line = line(&timed, &networks, &breath, (&player, player.zero), 1);
+    let line = line(&timed, (&networks, &[]), &breath, (&player, player.zero), 1);
     assert_eq!(
         (line.dynamics.len(), line.back.len(), line.loud),
         (2, 2, 0.0)

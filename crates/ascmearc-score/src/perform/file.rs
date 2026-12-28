@@ -320,7 +320,13 @@ pub struct ExpressionEntry {
     /// How much of its own vibrato a network's artist has, 0 to 1, until each voice's next expression
     /// that names one: a dynamic says nothing of it.
     pub vibrato: Option<Spanned<Fixed>>,
+    /// The tone of the instrument, such as `muted`, for the notes that begin from `at` on, until each
+    /// voice's next expression that names one: [`OPEN`] is its own again.
+    pub tone: Option<Spanned<String>>,
 }
+
+/// The tone that every instrument has by itself.
+pub const OPEN: &str = "open";
 
 /// `[loop]`: after its end, the piece plays again from `from`, after `rest` seconds.
 #[derive(Clone, Debug)]

@@ -5,8 +5,8 @@
 #
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB, a third 4.8, a quarter 6.
 #
-# THE MUTES stand below as the print's words at their bars, with no change of sound: no string patch and no network
-# has a mute; the vibrato is what it was. None is taken off on these pages.
+# THE MUTES go on at the print's words, by halves of a section, and none is taken off on these pages: "tone" below. The
+# lower half of the basses has none, and those who pluck at 118 are left without. The vibrato is what it was.
 #
 # THE TEMPO: the print has few words, and these are our numbers for them, in quarters a minute:
 #     1  "Allmaehlig etwas langsamer.", over six bars from the giants' 144 to 100; 21 84, ours, for Loge's bright words
@@ -538,36 +538,60 @@ word = "gedämpft"
 at = "1"
 voices = ["Vl1b", "Vl2b", "Br2"]
 vibrato = 0.6
+tone = "muted"
 
 [[score.expression]]
 word = "gedämpft"
 at = "19"
 voices = ["Vl1a", "Vl2a", "Br1"]
 vibrato = 0.6
+tone = "muted"
 
 [[score.expression]]
 word = "gedämpft"
 at = "21"
 voices = ["Vc1", "CB1"]
 vibrato = 0.6
+tone = "muted"
 
 [[score.expression]]
 word = "alle mit Dämpfer"
 at = "45"
 voices = ["Vl1a", "Vl1b"]
 vibrato = 0.6
+tone = "muted"
 
 [[score.expression]]
 word = "alle mit Dämpfer"
 at = "46"
 voices = ["Vl2a", "Vl2b"]
 vibrato = 0.6
+tone = "muted"
 
 [[score.expression]]
 word = "alle gedämpft"
 at = "49"
 voices = ["Vc1", "Vc2"]
 vibrato = 0.6
+tone = "muted"
+
+[[score.expression]]    # those of the same players who are voices of their own: the violas, and the violins who pluck
+word = "gedämpft"
+at = "19"
+voices = ["Br5a", "Br3a", "Br3b", "Br3c", "Brp", "Brpb", "Vp", "Vpb", "V2p"]
+tone = "muted"
+
+[[score.expression]]    # the first two desks are of the cellos' upper half
+word = "gedämpft"
+at = "21"
+voices = ["Vc3a"]
+tone = "muted"
+
+[[score.expression]]
+word = "alle gedämpft"
+at = "49"
+voices = ["Vc3a", "Vc3c", "Vc3d", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "Vcp", "Vcpb", "Vcpc", "Vcpd"]
+tone = "muted"
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]

@@ -18,6 +18,7 @@ use crate::sing::Artist;
 use crate::sing::tests::artist;
 use crate::test_support::{patches, score};
 use crate::timed::{Quality, TimedScore};
+use crate::tones::Tones;
 use crate::{Artists, Cast, MusicStream};
 
 const HZ: u32 = 8000;
@@ -37,7 +38,15 @@ fn limits() -> PlaybackLimits {
 }
 
 fn pack(score: &Score, playback: &Playback) -> Vec<u8> {
-    pack_sung(score, playback, &patches(), &limits(), &alphabet()).expect("it packs")
+    pack_sung(
+        score,
+        playback,
+        &patches(),
+        &limits(),
+        &alphabet(),
+        &Tones::default(),
+    )
+    .expect("it packs")
 }
 
 /// The score cut at these half notes, its bars.

@@ -474,6 +474,49 @@ fn an_expression_holds_until_its_voice_marks_a_dynamic() {
     assert_eq!(c.report.expressions[0].voices, vec!["A", "B"]);
 }
 
+/// The tone of each note that begins, by its onset.
+fn tones(s: &Score) -> Vec<(Time, Option<&str>)> {
+    let of = |n: &Note| {
+        let marked = s.marks_of(n.id).iter().find(|m| m.at == n.onset);
+        let tone = marked.and_then(|m| m.tone);
+        (
+            n.onset,
+            tone.map(|tone| s.tones[usize::from(tone)].as_str()),
+        )
+    };
+    s.notes.iter().map(of).collect()
+}
+
+#[test]
+fn a_tone_holds_past_a_dynamic_and_begins_with_a_note() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:2/4\nL:1/4\nQ:1/4=60\nK:C\nV:A\nC D-|D !f!F|G A|\n";
+    let mute = |at: &str, tone: &str| {
+        format!(
+            "[[expression]]\nword = \"D\"\nat = \"{at}\"\nvoices = [\"A\"]\ntone = \"{tone}\"\n"
+        )
+    };
+    let perf = format!(
+        "[[voice]]\nid = \"A\"\n{}{}",
+        mute("2", "muted"),
+        mute("3:2", "open")
+    );
+    let c = compiled(abc, &perf);
+    // The D held over the bar line keeps the tone that it began with.
+    assert_eq!(
+        tones(&c.score),
+        [
+            (t(0, 1), None),
+            (t(1, 4), None),
+            (t(3, 4), Some("muted")),
+            (t(1, 1), Some("muted")),
+            (t(5, 4), None),
+        ]
+    );
+    assert_eq!(c.report.expressions[0].notes, 2);
+    let said: Vec<_> = c.report.expressions.iter().map(|e| &e.tone).collect();
+    assert_eq!(said, [&Some("muted".into()), &Some("open".into())]);
+}
+
 #[test]
 fn lanes_add_up_into_ramps_over_the_whole_piece() {
     let perf = format!(
