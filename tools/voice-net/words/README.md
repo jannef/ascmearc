@@ -403,3 +403,25 @@ In ours a vowel stands 17 dB over the consonant before it and is reached in 15 m
 *Not mended by hand.* Consonants less deep, wider, and with the mouth's own times, together, eight settings: all worse (68 to 81 / 52 to 60). Nor by the readers' long-run colour (61 / 53) or a smoother envelope (72 / 66).
 
 *Limits.* The readers speak, they do not sing; nobody's quick sung German with words is at hand. The swaps go through a vocoder that costs ours 14 points by the speller.
+
+## A network for the mouth's way through consonants (28 December, 09:05; the bars, written before the teaching)
+
+**Why `touch.py` learned nothing.** Not the time it was given. On its *own* lessons it came only from 6.2 to 5.7 dB: it could turn nothing but the table's few numbers (five resonances and their dB, hiss, tilt, opening), inside the table's own windows, so the table's shape and joints stayed. It had 290 cuts from 253 s
+of slow song by three women; in the song kept back several sounds had never been taught. Its loss was a mean over 15 ms, longer than half a joint. A constant for each sound won as much as the net: it had learned no neighbours.
+**What differs.** The network (`signs in, 48 bands of the envelope and of the noise's share out`, 200 times a second, the game's own kind) draws the mouth's change freely, vowels, joints, and consonants alike. It hears each sign with its neighbours and the time each has, and the vowel envelope that lies under it. It answers in dB *against the
+speaker's own vowels*, so the voice stays the singer's. Lessons: 15.6 h of low-voiced German readers, quick speech.
+**It can learn a consonant.** Three minutes of one reader, 1,200 steps: 14.4 dB with nothing done, 8.1 at consonants with each sign's mean way, **2.9** by the network (7.0 and 2.85 over all sounds). Three other minutes of the same reader stop at 6.0, so what is needed there is more lessons.
+**The aligned times** (three states a sound, taught from the speller's word times) against what the sound itself shows: a hiss begins or ends within 5 ms (half of them) of a fixed place, 1 to 2 % are over 20 ms off; m 5 ms, 6 to 10 %; t 5 to 10 ms, 13 to 17 %; n before a stop is the worst, 22 %.
+**The cost**, a dummy with its two filters in the game's code: 96 nodes and 5 layers 0.7 to 1.3 % of one thread a singer, 208,000 weights. A singer with today's consonants costs 3.1 %, without words 1.7: the new part takes the place of 1.4.
+
+**Speakers.** Learned: 14 of `9_hours`, 8 of `dev`. Kept (when to stop, which size): 9948, 4001. Sealed: 7002, 145, 8743, opened once, at the end. The readers of the 29 passages are in `test`, from which nothing is learned.
+
+**The bars.** Letters wrong, Whisper / speller, Alberich's voice, at the readers' own times:
+1. The 29 passages: 40 / 35 or better (today 59 / 48).
+2. 30 fresh passages of the sealed readers: today's voice beaten by both judges by more than two standard errors, and within 6 points of bar 1's figures.
+3. Slow lines: the Farewell by Wotan as written no worse than today (28 / 43) by more than two standard errors.
+4. Joints: a vowel 8 to 13 dB over its consonant, reached in 20 to 30 ms, the largest 5 ms step at most 6 dB.
+5. No clicks: no step in the sound larger than today's voice has outside its stops.
+6. Still the singer: in the vowels' middles the envelope goes less than 10 % of the way from his own to any learned reader's, and the mean change there is under 1 dB in every band.
+7. Cost: a singer with words at most 3.5 % of one thread in `voice-bench`.
+Not covered by these: the readers' r is spoken in the throat, not rolled, and their recordings end at 8 kHz. Both need an answer before anything ships.
