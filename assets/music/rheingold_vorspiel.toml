@@ -472,6 +472,7 @@ network = "trombones"
 [[play.voice]]
 id = "BCl"
 patch = "bass_clarinet"
+network = "bass_clarinets"
 
 [[play.voice]]
 id = "CBT"
