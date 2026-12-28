@@ -41,7 +41,9 @@ pub(crate) const ANSWERS: usize = BANDS + NOISES;
 pub(crate) const FRAMES: f32 = 200.0;
 /// What it is told of a frame: the sound, five numbers of where in it one is, the vowel under it, and how loud
 /// that is beside the singer's usual.
-pub(crate) const TOLD: usize = SIGNS.len() + 5 + BANDS / 2 + 1;
+pub(crate) const TOLD: usize = SIGNS.len() + 5 + BANDS / 2 + 1 + DRAWN;
+/// Numbers of chance among them, drawn once for each sound.
+pub(crate) const DRAWN: usize = 8;
 /// What the lengths' network is told of a sound.
 const ASKED: usize = SIGNS.len() + 6;
 /// Sounds it hears at once: the one before, those that share the time, and the vowel after.
@@ -140,17 +142,24 @@ pub struct Said {
 pub struct Speech {
     lengths: Arc<Network>,
     pub(crate) moves: Arc<Network>,
+    pub(crate) varied: f32,
 }
 
 impl Speech {
-    /// Of the lengths' network and the mouth's; `None` where one is not of the size of its kind.
+    /// Of the lengths' network and the mouth's; `None` where one is not of the size of its kind. `varied` is how
+    /// much of the chance of the lessons the mouth's has, from 0, where it says a sound in its place always
+    /// alike, to 1, where it is as uneven as those it learned from.
     #[must_use]
-    pub fn new(lengths: Arc<Network>, moves: Arc<Network>) -> Option<Self> {
+    pub fn new(lengths: Arc<Network>, moves: Arc<Network>, varied: f32) -> Option<Self> {
         let outside = |network: &Network| [network.sizes().inputs, network.sizes().outputs];
         let fit = outside(&lengths) == [ASKED, 1]
             && lengths.ahead() + MOST <= MOST_FRAMES
             && outside(&moves) == [TOLD, ANSWERS];
-        fit.then_some(Self { lengths, moves })
+        fit.then_some(Self {
+            lengths,
+            moves,
+            varied,
+        })
     }
 
     /// Room for a [`crate::Breath`]'s work: one for each thread.
@@ -212,7 +221,8 @@ impl Speech {
 }
 
 /// A row of what the mouth's network is told: `into` frames into a sound of `long`, over a vowel of `shape`
-/// (its strength by band, as a logarithm), whose singer is `usual`ly so loud.
+/// (its strength by band, as a logarithm), whose singer is `usual`ly so loud. `drawn` are
+/// the sound's numbers of chance.
 pub(crate) fn told(
     sign: Sign,
     strong: bool,
@@ -220,6 +230,7 @@ pub(crate) fn told(
     long: f32,
     shape: &[f32; BANDS],
     usual: f32,
+    drawn: &[f32; DRAWN],
 ) -> [f32; TOLD] {
     let mut row = [0.0; TOLD];
     row[sign.told()] = 1.0;
@@ -238,7 +249,8 @@ pub(crate) fn told(
     {
         *row = 0.5 * (0.5 * (pair[0] + pair[1]) - loud);
     }
-    row[TOLD - 1] = (loud - usual).clamp(-3.0, 3.0);
+    row[TOLD - DRAWN - 1] = (loud - usual).clamp(-3.0, 3.0);
+    row[TOLD - DRAWN..].copy_from_slice(drawn);
     row
 }
 
@@ -268,7 +280,7 @@ mod tests {
 
     #[test]
     fn the_time_is_shared_whole() {
-        let speech = Speech::new(network(ASKED, 1), network(TOLD, ANSWERS)).unwrap();
+        let speech = Speech::new(network(ASKED, 1), network(TOLD, ANSWERS), 0.0).unwrap();
         let of = |ipa| (Sign::of(ipa).unwrap(), false);
         let sounds = [of("a"), of("s"), of("t")];
         for long in [0.0, 0.05, 0.4, 7.0] {
@@ -281,8 +293,8 @@ mod tests {
         let shares = speech.share(None, &[of("s"); 20], of("ə"), 1.0);
         assert!((shares.iter().sum::<f32>() - 1.0).abs() < 1e-5);
         assert_eq!((shares.len(), shares[13]), (20, 0.0));
-        assert!(Speech::new(network(ASKED, 2), network(TOLD, ANSWERS)).is_none());
-        assert!(Speech::new(network(ASKED, 1), network(TOLD, BANDS)).is_none());
+        assert!(Speech::new(network(ASKED, 2), network(TOLD, ANSWERS), 0.0).is_none());
+        assert!(Speech::new(network(ASKED, 1), network(TOLD, BANDS), 0.0).is_none());
     }
 
     #[test]

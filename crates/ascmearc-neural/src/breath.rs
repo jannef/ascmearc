@@ -13,7 +13,7 @@ use crate::network::{Hearing, Room};
 use crate::poser::Pose;
 use crate::roll::Roll;
 use crate::sound::{DB, HOP, RATE};
-use crate::speech::{ANSWERS, BANDS, FRAMES, NOISES, Said, Sign, Speech, TOLD, loud, told};
+use crate::speech::{ANSWERS, BANDS, DRAWN, FRAMES, NOISES, Said, Sign, Speech, TOLD, loud, told};
 use crate::tract::{Bands, Grid, MEL, partials, power};
 use crate::voice::held;
 
@@ -23,6 +23,8 @@ const REACH: usize = 2 * (GAINS - 1) / STEP + 2;
 const LEAVES: [f32; 2] = [-20.0, 230.0];
 const GAINS: usize = Filter::GAINS;
 const STEP: usize = Filter::STEP;
+/// Makes of a breath's seed that of what is drawn for its sounds.
+const DRAWS: u64 = 0x5bd1_e995_c6a4_a793;
 const SECOND: f32 = RATE as f32;
 /// Samples from the first that a step gives to the middle of the step's filter.
 const BEHIND: f32 = (Filter::LATE + STEP - Filter::MIDDLE) as f32;
@@ -134,6 +136,8 @@ pub struct Breath {
     /// For each frame of [`HOP`] samples.
     poses: Vec<Pose>,
     said: Vec<Place>,
+    /// The chance of each sound, and of the silence before it; last that of the silence after them all.
+    drawn: Vec<[[f32; DRAWN]; 2]>,
     under: Vec<Under>,
     /// How loud its singer usually is, as [`loud`] counts.
     usual: f32,
@@ -227,10 +231,15 @@ impl Breath {
         let mut chance = Chance(!seed);
         let mut roll =
             |at: &Place| Some(Roll::new([at.from, at.to], at.sign.rolls()?, &mut chance));
+        // And another than either.
+        let mut chance = Chance(seed ^ DRAWS);
+        let drawn = (0..=said.len()).map(|_| from_fn(|_| drawn(&mut chance, speech.varied)));
+        let drawn = drawn.collect();
         let mut breath = Self {
             rolls: said.iter().filter_map(&mut roll).collect(),
             bands: Bands::new(),
             said,
+            drawn,
             under: Vec::new(),
             usual: 0.0,
             frames: frames as usize + 1,
@@ -371,7 +380,9 @@ impl Breath {
     /// What the network is told of a frame.
     fn told(&self, frame: i32) -> [f32; TOLD] {
         let shape = self.under(frame);
-        let row = |sign, strong, from: i32, to: i32| {
+        let next = self.said.partition_point(|place| place.to <= frame);
+        let [quietly, drawn] = &self.drawn[next];
+        let row = |sign, strong, from: i32, to: i32, drawn| {
             told(
                 sign,
                 strong,
@@ -379,20 +390,20 @@ impl Breath {
                 (to - from) as f32,
                 &shape,
                 self.usual,
+                drawn,
             )
         };
-        let next = self.said.partition_point(|place| place.to <= frame);
         let before = next.checked_sub(1).map(|k| self.said[k].to);
         let quiet = match (before, self.said.get(next)) {
             (_, Some(place)) if place.from <= frame => {
-                return row(place.sign, place.strong, place.from, place.to);
+                return row(place.sign, place.strong, place.from, place.to, drawn);
             }
             (from, Some(place)) => [from.unwrap_or(place.from - QUIET[0]), place.from],
             (Some(from), None) => [from, from + QUIET[1]],
             (None, None) => [0; 2],
         };
         if (quiet[0]..quiet[1]).contains(&frame) {
-            row(Sign::SILENCE, false, quiet[0], quiet[1])
+            row(Sign::SILENCE, false, quiet[0], quiet[1], quietly)
         } else {
             [0.0; TOLD]
         }
@@ -585,6 +596,15 @@ impl Breath {
     }
 }
 
+/// The numbers of chance of a sound: anywhere on a ball, and as far out as one normal number is. `varied` is how
+/// much of them ([`Speech::new`]).
+fn drawn(chance: &mut Chance, varied: f32) -> [f32; DRAWN] {
+    let way: [f32; DRAWN] = from_fn(|_| chance.normal());
+    let long = libm::sqrtf(way.iter().map(|x| x * x).sum()).max(1e-6);
+    let far = varied * chance.normal().abs();
+    way.map(|x| x / long * far)
+}
+
 /// From `a` on to `b`.
 fn between<const N: usize>(a: &[f32; N], b: &[f32; N], share: f32) -> [f32; N] {
     from_fn(|band| a[band] + (b[band] - a[band]) * share)
@@ -629,6 +649,10 @@ mod tests {
 
     /// Networks of no meaning, the mouth's with an answer that is the same for a silence and for no vowel.
     fn speech() -> Speech {
+        varied(0.0)
+    }
+
+    fn varied(varied: f32) -> Speech {
         let network = |inputs, layers, outputs, seed| {
             let sizes = Sizes {
                 inputs,
@@ -641,7 +665,7 @@ mod tests {
                 .unwrap()
                 .into()
         };
-        Speech::new(network(49, 2, 1, 1), network(TOLD, 3, ANSWERS, 2)).unwrap()
+        Speech::new(network(49, 2, 1, 1), network(TOLD, 3, ANSWERS, 2), varied).unwrap()
     }
 
     /// "hast ei-": an h, a long a, an s, a t, and an a that goes to an e.
@@ -746,8 +770,26 @@ mod tests {
         let (soft, loud) = (louder(0.0), louder(12.0));
         let noise = |breath: &Breath| breath.moved(110, &[0.0; ANSWERS]).noise[20];
         assert!((noise(&soft) / noise(&loud) - 1.0).abs() < 1e-3);
-        let told = |breath: &Breath| breath.told(110)[TOLD - 1];
+        let told = |breath: &Breath| breath.told(110)[TOLD - DRAWN - 1];
         assert!((told(&loud) - told(&soft) - 12.0 * DB).abs() < 1e-3);
+    }
+
+    /// Each sound has its own chance from its first frame to its last, the same each time, and with none of it
+    /// the network is told noughts.
+    #[test]
+    fn chance_is_a_sounds() {
+        let told = |much: f32| {
+            let breath = Breath::new(&varied(much), &said(), [0.65, END], 1, (poses(), &[]));
+            let breath = breath.unwrap();
+            move |frame: i32| -> [f32; DRAWN] { from_fn(|k| breath.told(frame)[TOLD - DRAWN + k]) }
+        };
+        let [none, half, all, again] = [0.0, 0.5, 1.0, 1.0].map(told);
+        assert!((0..180).all(|frame| none(frame) == [0.0; DRAWN]));
+        assert!((0..180).all(|frame| all(frame) == again(frame)));
+        assert!((0..180).all(|frame| half(frame).map(|x| 2.0 * x) == all(frame)));
+        // The h, the long a, the s.
+        assert_eq!(all(33), all(99));
+        assert!(all(31) != all(33) && all(99) != all(101) && all(19) != all(21));
     }
 
     /// An r is the tongue's tip's, whatever the network has for it, and comes in beats.
@@ -871,6 +913,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x77c3_b2b6_ffaf_7559, "{hash:#x}");
+        assert_eq!(hash, 0x0649_906e_04d7_61bc, "{hash:#x}");
     }
 }

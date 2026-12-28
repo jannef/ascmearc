@@ -82,6 +82,8 @@ struct Lessons {
     dynamics: Option<[[f64; 3]; 5]>,
     #[serde(default)]
     uneven: [f32; 2],
+    #[serde(default)]
+    varied: f32,
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -143,6 +145,7 @@ impl Lessons {
             return Err("`full` and `dynamics` both say how loud it is asked".into());
         }
         all("uneven", &self.uneven, (0.0, 0.05))?;
+        all("varied", &[self.varied], (0.0, 1.0))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
 }
@@ -261,7 +264,7 @@ impl Sounds {
                             let lengths =
                                 network(&mut lengths, (from, "lengths"), files, Network::read)?;
                             let moves = network(&mut moves, (from, "moves"), files, Network::read)?;
-                            let speech = Speech::new(lengths, moves).ok_or_else(|| {
+                            let speech = Speech::new(lengths, moves, lessons.varied).ok_or_else(|| {
                                 let why = "the networks of its words are of other sizes than those of any";
                                 Refused::new(ARTISTS, format!("lessons \"{from}\": {why}"))
                             })?;

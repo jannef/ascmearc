@@ -46,6 +46,8 @@
 #              and 0.005, a guess
 #   clearer    how far a vowel goes to the mouth's, 0 to 1: one they learned, and one between a front and a
 #              back vowel
+#   varied     how much of the chance that singers_moves.net was taught with it has here, 0 to 1: at 0 a sound in
+#              its place is always said alike, at 1 as unevenly as people do (none: 0)
 #
 # [[artist]]; several players of a voice stand one after another under the same id, and take turns:
 #   voice, performer, mouth   where it stands in each network
@@ -80,6 +82,7 @@ manner = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.85
 loud = -4.8
 clearer = [0.5, 1.0]
+varied = 0.0
 
 [lessons.violins]
 rest = [0.0667, -1.1985, -0.063, -0.3529]

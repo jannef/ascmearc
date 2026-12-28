@@ -192,7 +192,7 @@ fn speech() -> Option<Speech> {
         };
         Network::new(sizes, &vec![0.001; sizes.weights()]).map(Arc::new)
     };
-    Speech::new(network([49, 48, 2, 1])?, network([73, 96, 5, 110])?)
+    Speech::new(network([49, 48, 2, 1])?, network([81, 96, 5, 110])?, 0.0)
 }
 
 /// Someone of no meaning, of the size of today's.

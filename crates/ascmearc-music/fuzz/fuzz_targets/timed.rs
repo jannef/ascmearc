@@ -18,7 +18,7 @@ fn speech() -> Speech {
         let sizes = Sizes { inputs, nodes: 1, layers: 0, outputs };
         Network::new(sizes, &vec![0.0; sizes.weights()]).expect("a network").into()
     };
-    Speech::new(network(49, 1), network(73, 110)).expect("they fit")
+    Speech::new(network(49, 1), network(81, 110), 0.5).expect("they fit")
 }
 
 fuzz_target!(|bytes: &[u8]| {
