@@ -87,13 +87,15 @@ fn predictor(sound: &[f64]) -> Vec<f64> {
     out
 }
 
-/// A hum of 40 partials, and over it from `at` on 20 ms of hiss that rises over so many samples.
+/// A hum of 40 partials, their phases spread so that it has no pulse of its own, and over it from `at` on 20 ms of hiss that rises over so many samples.
 fn hum(at: usize, rises: usize) -> Vec<f64> {
     let mut seed = 1_u32;
     let one = |k: usize| {
         let t = k as f64 / f64::from(RATE);
-        let partial =
-            |n: usize| (std::f64::consts::TAU * 220.0 * n as f64 * t).sin() / (n * n) as f64;
+        let partial = |n: usize| {
+            let turns = 220.0 * n as f64 * t + (n * n) as f64 / 80.0;
+            (std::f64::consts::TAU * turns).sin() / (n * n) as f64
+        };
         let hum: f64 = (1..=40).map(partial).sum();
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let noise = f64::from(seed) / f64::from(u32::MAX) - 0.5;
