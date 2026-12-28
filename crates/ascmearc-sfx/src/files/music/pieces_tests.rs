@@ -1282,6 +1282,10 @@ fn alberich_scatters_the_nibelungs_with_the_ring() {
     assert_eq!(line("Tr1", 73..76), [65, 67, 69]);
     assert_eq!(line("Pos1", 73..76), [53, 49, 51, 53, 49, 48]);
     assert_eq!(line("CBT", 73..76), [31, 28, 29]);
+    // And Alberich with them: "Rasch gehorcht des Ringes Herrn!".
+    let from = Time::new(6 * 71 + 3, 8).expect("a time");
+    let obey = sung(&s, "Alberich", from, bar(76));
+    assert_eq!(obey, [58, 58, 58, 58, 61, 58, 65]);
     // The tam-tam's roll is one note, from there on.
     assert_eq!(line("TT", 73..100).len(), 1);
 }
