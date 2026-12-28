@@ -71,7 +71,8 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 
 Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the phonetic
 alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
-sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
+sung. The singers' networks learned an r at the back of the mouth, and say each r so.
+`rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
 `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
 `rheingold_tarnhelm.abc`, `rheingold_mime.abc`, `rheingold_hoard.abc`, `rheingold_boast.abc`, `rheingold_serpent.abc`,
 `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks an
