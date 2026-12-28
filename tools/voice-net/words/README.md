@@ -378,4 +378,28 @@ whole; consonants with more room (`share` 0.8), or with less, twice their length
 
 Within 7 points of today's by Whisper and 3 by the speller, one at a time: no glide between vowels, the plain mouth's colour or none, even loudness, the exact pitch, a dip at each syllable, consonants 6 dB louder, their edges quicker or slower, their dB 0.7 or 0.5 of the table's, each 12 ms wider, share 0.8. Worse: consonants twice as long (69 / 57), share 0.5 (63 / 60).
 Against the readers on the same words our colour changes more abruptly (the sharpest tenth of 20 ms steps 8.3 dB, theirs 6.1) and the highs lie 8 dB lower.
-**The question has become wider:** a listener finds the quick singing like a machine, and one singer bad in any colour. Next: is it the singer or the music; pitch, stress, time, and joints against real quick singing; targets reached partly and overlapped.
+**The question has become wider:** a listener finds the quick singing like a machine, and one singer bad in any colour. Is it the singer or the music, the performer or the voice and mouth?
+
+**What is read (28 December, 09:30).** Letters wrong, Whisper / speller, ± the standard error over 29 passages, paired. The passages are the readers', each syllable at the reader's own time (0.16 s in the middle).
+
+*The pace, not the singer.* The owner's lines (4.0 to 4.7 syllables a second, 62 to 72 % of the notes under 0.2 s; the liked ones 1.1 to 2.4 and 0 to 18 %): Alberich 69 / 56, Wotan 64 / 55, Loge 62 / 54; 2.5 times slower 28 / 45 and 29 / 47.
+Wotan's Farewell 28 / 43, at a third of its length 72 / 64.
+
+| performance (pitch, loudness) | voice and mouth | |
+|---|---|---|
+| the reader's | the reader's, through a vocoder | 26 / 18 |
+| **our performer's** | the reader's | 29 / 21 (+2 ± 5, +3 ± 2) |
+| a machine's: exact keys, one loudness | the reader's | 23 / 21 |
+| our performer's | ours | 59 / 48 |
+| **the reader's** | ours | 58 / 45 (-1 ± 4, -3 ± 3) |
+| a machine's | ours | 59 / 47 |
+
+*The performer costs no words.* Its steps between quick neighbours on one key are 2.0 dB (median), 2.9 in the sound; ten men's on "merrily" 2.1, the readers' 4.4. The 6.5 dB seen before are not found. Its pitch in quick notes moves as real men's with vibrato (3.7 semitones a second, 4.3). Told "a song" its steps grow to 3.2;
+no manner makes words clearer. What is true of it: its loudness has nothing to do with the words (correlation with the reader's syllables -0.07; two draws of its own 0.66), and its men's lessons have 1,660 pairs of quick notes and none on one key. Words cannot tell whether that sounds like a machine; an ear can.
+
+*The consonants with their joints cost them.* The reader's sounds on our lengths and pitch 35 / 31. Swapped by segments, against a control with the same mixed colours (60 / 38): the reader's consonants alone 76 / 62, with 15 ms to each side 68 / 46, with 30 ms 50 / 35. So the vowels' middles are good enough.
+In ours a vowel stands 17 dB over the consonant before it and is reached in 15 ms, in the readers' 10 dB and 25 ms. Slow singing pressed to the quick length is as bad as quick singing (63 % by the speller, 57): ours does nothing at speed but squeeze.
+
+*Not mended by hand.* Consonants less deep, wider, and with the mouth's own times, together, eight settings: all worse (68 to 81 / 52 to 60). Nor by the readers' long-run colour (61 / 53) or a smoother envelope (72 / 66).
+
+*Limits.* The readers speak, they do not sing; nobody's quick sung German with words is at hand. The swaps go through a vocoder that costs ours 14 points by the speller.
