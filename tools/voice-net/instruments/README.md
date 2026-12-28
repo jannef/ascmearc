@@ -941,6 +941,24 @@ In the Dawn 3 cellists play, in Hagen's call 2 bassists, for no more are written
 `--noise` is a mean over all windows of held notes under 350 Hz: 1,240 s of basses, 760 of cellos, 230 of violas. So the basses lead, and the network took too much from the cellos and gave too much to the violas. The trial: the measure's mean is taken for each instrument by itself, then over the three, so a second of violas counts 5.4 times a second of basses, one of cellos 1.6 times.
 Everything else as `strings-noise-1` (`--noise 3 --slowed 48`, seed 1), so that only the share differs, and judged by its conditions. The violas' 230 s are one player's; if they still come out noisy, it is lessons they lack and not a share.
 
+*Agreed* (2026-12-28, the coordinator's yes; written before it is taught): `strings-share-1`, one run, seed 1, 15,000 steps, `--noise 3 --slowed 48 --share`, for the violas and cellos at keys 48 to 54. Two things differ from `strings-noise-1`, and nobody will know which of them did it:
+- *the labels put right* (`../brass/relabel.py`, on copies). Labelled an octave low were 58 s of the basses (54 of one player, keys 44 and 47), 5 of the cellos (key 54), 4 of the violas (76 to 81), 16 of the violins; whole notes put right 85 and 16 s; 1.4 and 6.2 s are still found. At the violas' low keys no label was wrong, so labels do not explain their noise;
+- *the share*: each window of a viola, cello, or bass weighs so much that the three count alike over all lessons; the three together as before, violins as before. By windows the violas already counted more than their seconds: 2.2 times a second of basses, not once (a high note has more windows). With the share it is 5.2, so 2.3 times as much against the basses as in `strings-noise-1`, less than the paragraph above lets one think. A window of violas weighs 1.87, of cellos 0.83, of basses 0.80.
+
+*Bars*, against the game's file (`strings-1`'s weights), four draws each, no calm, violas and cellos each by itself; held notes of 0.6 s and more, their pitch from the takes' own labels, `near.noise`:
+1. *what it is for*, keys 48 to 54, learned takes, the mean of soft, middle, and loud: the noise at 0.2 to 1.2 kHz at least 3 dB nearer the recording for the violas, 2 dB for the cellos; at 1.2 to 3 kHz no farther off;
+2. *noise at all other keys*, learned and kept: in no stretch more than 1 dB farther off;
+3. *starts*: attack's hiss and held middle at most 0.5 dB farther off, middle rise within 20 ms of today's, starts in the cellos' music at most 4 ms farther off;
+4. *colour in time* of a kept take at most 0.15 dB worse;
+5. *loudness*: held notes at most 1 dB farther from what is asked, no frame over 12 dB over it;
+6. *the game's own sections*: 2, 4, and 5 also in the mean of each section's players.
+
+*Kept and sealed takes*. The kept takes have been read for earlier networks: they are not sealed. At keys 48 to 54 there is none of the violas; the cellos' (`cimfG`, `cp2`) are told beside bar 1 and decide nothing.
+**Sealed for the violas: none**, so their pass, if they pass, rests on learned takes at those keys. **Sealed for the cellos: a third cellist's** five takes (`cn*`, 159 s at those keys before their labels are put right), which neither network was taught with. They are read once, last, only if the cellos hold all else.
+Both networks play them from both learned cellists' places, for they have none for this one. The new one must be nearer at 0.2 to 1.2 kHz at keys 48 to 54, no farther at 1.2 to 3, and at other keys nowhere more than 1 dB farther; else the cellos fail.
+
+*What follows*: if both pass they share one file and today's goes; if one passes it gets a file of its own. Violins and basses are told only, their files stay. No second try: a near miss is a miss, and if the violas miss bar 1 they lack lessons (230 s under 350 Hz, 44 at keys 48 to 54, one player).
+
 **From the winds, for whoever teaches a performer next** (27.12; nothing is taught for it here): notes after a leap land off because the distance still to go reaches the answer only through layers that flatten large numbers. Handed to the last layer as well (`STRAIGHT=1`, `../brass/teach.py`), the winds' performer has 9 % instead of 34 over 0.3 semitones off at 40 to 90 ms after 5 semitones and more, and 4 instead of 11 in the middle; one seed so far. An older performer goes on with it: the new column begins as noughts.
 
 *Whether the cellos and basses get the calm in the game* (2026-12-27, the coordinator leaves it to the measurements; written before they are read side by side, though the tremble was known: cello 2.0 cents with it, 2.9 without, real 0.8; bass 1.3, 1.9, 0.5). `strings-1`, the plays of the noise run, four draws, with the calm against without it, learned and kept takes.
