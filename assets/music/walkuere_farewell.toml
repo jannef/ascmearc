@@ -27,7 +27,7 @@
 #   25               "Langsam": the score's Q:
 #   54  EH Hr1       "ausdrucksvoll", "sehr weich": the farewell's lane
 #   77  Vl2          "sehr zart und ausdrucksvoll": the slumber motif's lane
-#   87  Hr2 Hr3      "+": 4 dB softer ([[score.expression]]); there is no stopped patch
+#   87  Hr2 Hr3      "+", stopped: "tone" below
 #   87  winds        "ten.": nothing
 
 [score.piece]
@@ -70,7 +70,13 @@ step = "1/4"
 word = "+"
 at = "87:3"
 voices = ["Hr2", "Hr3"]
-gain = -4.0
+tone = "stopped"
+
+[[score.expression]]    # ours: the crosses stand at the notes alone
+word = "o"
+at = "88"
+voices = ["Hr2", "Hr3"]
+tone = "open"
 
 [score.loop]
 from = "1"

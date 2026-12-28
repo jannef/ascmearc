@@ -6,8 +6,8 @@
 #
 # THE DIVIDED STRINGS are set under the whole section by their share, as there: a half 3 dB.
 #
-# THE HORNS have no patch for the mute or the hand: muted (37 to 75) they play 2 dB softer, stopped (from 115) 4, as
-# in goetterdaemmerung_funeral_march.toml. No word opens them again on these pages.
+# THE HORNS: muted from 37 (the fifth and sixth from 68), the first four without mutes from 94, and all stopped from 115
+# ("tone" below). No word opens them again on these pages.
 #
 # THE TEMPO: the print has one word, "Hastig.", with the quarter of the way down before it, our 138. The others are
 # ours, in quarters a minute: 37 120, as Alberich tries the helmet; 49 132; 60 104, for the spell; 76 132, as he lashes
@@ -333,61 +333,25 @@ vibrato = 0.6
 word = "alle Hörner mit Dämpfern"
 at = "37"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "alle Hörner mit Dämpfern"
-at = "60"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "alle Hörner mit Dämpfern"
-at = "68"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
-
-[[score.expression]]
-word = "alle Hörner mit Dämpfern"
-at = "72"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = -2.0
+tone = "muted"
 
 [[score.expression]]
 word = "gedämpft"
 at = "68"
 voices = ["Hr5", "Hr6"]
-gain = -2.0
-
-[[score.expression]]
-word = "gedämpft"
-at = "72"
-voices = ["Hr5", "Hr6"]
-gain = -2.0
+tone = "muted"
 
 [[score.expression]]
 word = "ohne Dämpfer"
 at = "94"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
-gain = 0.0
+tone = "open"
 
 [[score.expression]]
 word = "gestopft"
 at = "115"
 voices = ["Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
-gain = -4.0
-
-[[score.expression]]
-word = "gestopft"
-at = "121"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
-gain = -4.0
-
-[[score.expression]]
-word = "gestopft"
-at = "124:4"
-voices = ["Hr1", "Hr2", "Hr3", "Hr4", "Hr5", "Hr6"]
-gain = -4.0
+tone = "stopped"
 
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]

@@ -446,6 +446,18 @@ at = "1"
 voices = ["Vl1a", "Vl1b", "Vl2a", "Vl2b", "Br1", "Br2", "Br5a", "Vc1", "Vc2", "Vc4a", "Vc4b", "Vc4c", "Vc4d", "CB1", "CB2"]
 vibrato = 0.6
 
+[[score.expression]]
+word = "+"
+at = "231"
+voices = ["Hr1", "Hr2"]
+tone = "stopped"
+
+[[score.expression]]    # ours: the cross stands at the note alone
+word = "o"
+at = "232"
+voices = ["Hr1", "Hr2"]
+tone = "open"
+
 # Which patch plays each voice of the score (data/sounds/music.toml).
 [play]
 hall = true            # the hall in the rear speakers (data/sounds/mix.toml [music.hall])

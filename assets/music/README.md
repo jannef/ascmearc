@@ -266,8 +266,8 @@ pages by `--against`. The places the print leaves in doubt are in the file's hea
 **Conventions,** besides the gold's: `V1a`, `V1b`, and `V2a` are the first desks alone, over the halves; `Vc4a`-`Vc4d`
 are the cellos in four parts, `Vc1` the six who play at the end.
 
-**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The strings' mutes
-are not played. The seam from the gold is in `seams.toml`.
+**Performance.** `rheingold_change.toml`: the gold's seats, levels, and last tempo; it loops whole. The seam from the
+gold is in `seams.toml`.
 
 ## `rheingold_morning.abc`
 
@@ -386,7 +386,7 @@ orchestra alone; the two who sing are in `sung/rheingold_tarnhelm.abc`.
 against the typed pages by `--against`. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the apples': where the print sets 3/4 against 9/8 (from 121), its quarters are dotted. The
-horns' mutes and stopped notes are words of the performance file, which plays them softer.
+horns' mutes and stopped notes are cues of the performance file (`tone`).
 
 **Performance.** `rheingold_tarnhelm.toml`: the seats and levels of the apples; it loops whole. The seam from the descent
 to Nibelheim is in `seams.toml`: it leaves out the descent's last bar, which is ours, for its own turn.
@@ -744,7 +744,7 @@ had seen neither reading. The places the prints leave in doubt are in the file's
 **Conventions,** besides the *Vorspiel*'s:
 
 - An accidental holds in its own octave only (`propagate-accidentals octave`), as the prints have it.
-- From 66 the print divides every string section into two staves, muted and not: a voice each. We have no mutes.
+- From 66 the print divides every string section into two staves, muted and not: a voice each.
 - What is plucked has voices of its own; tremolo is written out in thirty-seconds; the timpani's rolls are
   `!trill!`.
 

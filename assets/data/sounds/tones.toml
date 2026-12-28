@@ -13,6 +13,11 @@
 # rubber mute and without it: next to nothing below 700 Hz, a little more about 900, and up to 12 dB less from 2 to
 # 4 kHz, where the bridge stands loose by itself and its weight holds it. Nobody has published as much of the others.
 # Theirs is an estimate: the violins' curve, as much lower as their bridges are.
+#
+# The horn's two are estimates. "muted" is what one horn's notes with a mute and without have in common, when each
+# note's own strength is taken out of it as well as it goes: much less below 250 Hz and about 800, more from 2 kHz up.
+# "stopped", the hand closing the bell, has no measurement behind it: weak below, and a nasal hill above 1 kHz, as the
+# books on the horn describe it.
 
 [[tone]]
 id = "muted"
@@ -33,3 +38,13 @@ bells = [{ freq = 420, gain = 4.5, q = 2.2 }, { freq = 1250, gain = -12, q = 1 }
 id = "muted"
 patches = ["basses"]
 bells = [{ freq = 270, gain = 4.5, q = 2.2 }, { freq = 800, gain = -12, q = 1 }]
+
+[[tone]]
+id = "muted"
+patches = ["horn"]
+bells = [{ freq = 175, gain = -13, q = 1.4 }, { freq = 800, gain = -15, q = 2.8 }, { freq = 3500, gain = 10, q = 0.5 }]
+
+[[tone]]
+id = "stopped"
+patches = ["horn"]
+bells = [{ freq = 250, gain = -12, q = 0.5 }, { freq = 1600, gain = 8, q = 0.9 }]
