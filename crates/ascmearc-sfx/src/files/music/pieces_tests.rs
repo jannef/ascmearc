@@ -543,6 +543,15 @@ fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
             assert_eq!(bar_of(&channel.id, n), [], "{} {n}", channel.id);
         }
     }
+    // Wotan ends his word, and Donner, Froh, and Fricka bid him farewell.
+    let farewell = |id: &str| {
+        let end = Time::new(bar(6), 4).expect("a time");
+        sung(&s, id, Time::new(0, 1).expect("a time"), end)
+    };
+    assert_eq!(farewell("Wotan"), [52]);
+    assert_eq!(farewell("Donner"), [59, 59, 59, 59, 52]);
+    assert_eq!(farewell("Froh"), [59, 64, 59, 64]);
+    assert_eq!(farewell("Fricka"), [76, 76, 76, 76, 74, 72, 71, 69, 76]);
 }
 
 /// The pitches that a singer sings from `from` and before `to`: a breath is one note, with a flat ramp for
@@ -1137,6 +1146,11 @@ fn the_giants_offer_to_take_the_gold_and_carry_freia_off() {
     let tread = [58, 53, 58, 53, 58];
     assert_eq!(line("Fag1", 162..165), tread);
     assert_eq!(line("Fag3", 162..165), tread.map(|pitch| pitch - 12));
+    // Fafner names the price; Freia cries out as they take her.
+    let price = [60, 57, 53, 52, 50, 57, 52];
+    assert_eq!(sung(&s, "Fafner", bar(166), bar(168)), price);
+    let cries = [77, 74, 78, 75, 81];
+    assert_eq!(sung(&s, "Freia", bar(195), bar(198)), cries);
 }
 
 #[test]
@@ -1157,6 +1171,9 @@ fn the_gods_grow_old_without_the_golden_apples() {
     let apples = [59, 57, 55, 50, 47, 50, 55, 57, 55, 57, 59, 62, 62];
     assert_eq!(line("Hr2", 49..51), apples);
     assert_eq!(line("Hr2", 51..53), apples);
+    // And Loge takes it up: "gold'nen Aepfel".
+    let golden = sung(&s, "Loge", bar(50), bar(51));
+    assert_eq!(golden, [55, 59, 57, 55, 57, 59, 62, 62]);
     // The way down opens: the violas climb by half steps from their lowest C.
     assert_eq!(line("Br1", 119..120), (48..=63).collect::<Vec<_>>());
 }

@@ -53,6 +53,12 @@ standard = "ours"
 why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
 
 [[difference]]
+case = "rheingold_ascent"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 51 on); ornaments: it plays the timpani's rolls (!trill!) and the grace notes (51-55, 58-63, 66, 67, 71-74) as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
+
+[[difference]]
 case = "rheingold_change"
 what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 31 on); ornaments: it plays the timpani's rolls (!trill!) and grace notes (31-34) as notes of the bar"
 standard = "ours"
@@ -141,6 +147,12 @@ case = "rheingold_valhalla"
 what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes of the bar"
 standard = "silent"
 why = "design §6.2"
+
+[[difference]]
+case = "rheingold_serpent"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bar 83 on); ornaments: it plays the timpani's rolls (!trill!, 153, 161-167) and the grace notes (69, 73, 129) as notes of the bar"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length; design §6.2"
 
 [[difference]]
 case = "tavern_set"
