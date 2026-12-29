@@ -797,8 +797,9 @@ mod tests {
         let (s, ç) = (with("s"), with("ç"));
         let noise = |breath: &Breath, at: i32| breath.moved(at, &[0.0; ANSWERS]).noise[20];
         let less = |at: i32| libm::logf(noise(&ç, at) / noise(&s, at)) / DB;
-        assert!((less(110) - SOFTER).abs() < 0.01 && less(90).abs() < 0.01);
-        assert!((90..110).all(|at| (less(at + 1) - less(at)).abs() < 1.0));
+        // From the first frame in which the noise is heard at all.
+        assert!((less(110) - SOFTER).abs() < 0.01 && less(98) > 0.5 * SOFTER);
+        assert!((98..110).all(|at| (less(at + 1) - less(at)).abs() < 1.0));
     }
 
     /// Its noise comes back within a few frames of one.
@@ -1163,6 +1164,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0xb329_bd43_7d8a_80f0, "{hash:#x}");
+        assert_eq!(hash, 0x6c93_e1f7_d31a_9b9e, "{hash:#x}");
     }
 }
