@@ -3,7 +3,6 @@
 
 use crate::staff::Head;
 use crate::trace::Made;
-use ascmearc_music::networks::Sung;
 use ascmearc_music::soundings::Laid;
 use ascmearc_score::expand::Signature;
 
@@ -26,7 +25,7 @@ pub struct Note {
 /// A sound of the words, where it is laid.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sound {
-    /// The seconds of the track: a vowel's are up to the next one, with the consonants over it.
+    /// The seconds of the track.
     pub ends: [f64; 2],
     /// In the phonetic alphabet.
     pub name: String,
@@ -125,29 +124,13 @@ pub fn voices(made: &Made, (breaths, struck): &Laid) -> Vec<Voice> {
             one.gain,
         );
     }
-    let signs = made.timed.networks().map(|networks| networks.signs);
-    let signs = signs.unwrap_or_default();
-    let name = |sign: u16| {
-        let sign = signs.get(usize::from(sign));
-        sign.map_or("?".into(), |sign| sign.ipa.to_string())
-    };
+    let networks = made.timed.networks().unwrap_or_default();
     for (at, breath) in breaths {
-        let mut sounds: Vec<_> = (made.timed.sounds(breath))
-            .map(|sound| match sound {
-                Sung::Vowel { from, comes, .. } => (from, breath.length as i64, comes, true),
-                Sung::Consonant { from, to, sign, .. } => (from, to, sign, false),
-            })
-            .collect();
-        sounds.sort_by_key(|sound| sound.0);
-        // A vowel stays until the next one.
-        let mut until = breath.length as i64;
-        for sound in sounds.iter_mut().rev().filter(|sound| sound.3) {
-            sound.1 = std::mem::replace(&mut until, sound.0);
-        }
-        let own = sounds.into_iter().map(|(from, to, sign, vowel)| Sound {
-            ends: [from, to].map(|k| made.second((at + k) as f64)),
-            name: name(sign),
-            vowel,
+        let own = made.said(&networks, breath).into_iter().map(|said| Sound {
+            ends: [said.from, said.to]
+                .map(|within| made.second(*at as f64 + f64::from(within) * rate)),
+            name: said.sign.ipa().to_string(),
+            vowel: said.sign.is_vowel(),
         });
         if let Some(voice) = all.get_mut(usize::from(breath.channel)) {
             voice.sounds.extend(own);

@@ -6,9 +6,9 @@ use crate::track::Track;
 use crate::ui::clock;
 use crate::words::{Syllable, joined};
 use ascmearc_music::Struck;
-use ascmearc_music::networks::{Breath, Networks, Sung};
+use ascmearc_music::networks::{Breath, Networks};
 use ascmearc_music::soundings::Reach;
-use ascmearc_neural::{HOP, RATE};
+use ascmearc_neural::{HOP, RATE, Said};
 use ascmearc_score::abc::ast::Span;
 use ascmearc_synth::Hall;
 
@@ -224,58 +224,38 @@ impl Made {
             );
             rows.push(row("note", says, heard(note.from, note.to)));
         }
-        let sign = |k: u16| {
-            let sign = networks.signs.get(usize::from(k));
-            sign.map_or("?", |sign| &*sign.ipa)
-        };
-        let begins = |sound: &Sung| match sound {
-            Sung::Vowel { from, .. } | Sung::Consonant { from, .. } => *from,
-        };
-        let mut sounds: Vec<_> = self.timed.sounds(breath).collect();
-        sounds.sort_by_key(begins);
-        for (k, sound) in sounds.iter().enumerate() {
-            let (says, ends) = match *sound {
-                Sung::Vowel {
-                    from,
-                    leaves,
-                    comes,
-                    ..
-                } => {
-                    // It stays until the next leaves it.
-                    let mut next = sounds[k + 1..].iter();
-                    let next = next.find(|sound| matches!(sound, Sung::Vowel { .. }));
-                    let to = next.map_or(breath.length as i64, begins);
-                    let says = match leaves == comes {
-                        true => format!("vowel {}", sign(comes)),
-                        false => format!("vowel {} from {}", sign(comes), sign(leaves)),
-                    };
-                    (says, heard(from, to))
-                }
-                Sung::Consonant {
-                    from,
-                    to,
-                    sign: which,
-                    pace,
-                    last,
-                    ..
-                } => {
-                    let last = if last { ", after the last vowel" } else { "" };
-                    let written = self.timed.written(breath).map(|note| [note.from, note.to]);
-                    let past = past(written, from).map_or(String::new(), |past| {
-                        format!(
-                            ", {:.3} s past the end of the note before",
-                            past as f64 / rate
-                        )
-                    });
-                    let says = format!("consonant {}, pace {pace:.2}{last}{past}", sign(which));
-                    (says, heard(from, to))
-                }
+        for said in self.said(networks, breath) {
+            let [from, to] = [said.from, said.to].map(|at| (f64::from(at) * rate) as i64);
+            let written = self.timed.written(breath).map(|note| [note.from, note.to]);
+            let past = past(written, from).filter(|_| !said.sign.is_vowel());
+            let past = past.map_or(String::new(), |past| {
+                let past = past as f64 / rate;
+                format!(", {past:.3} s past the end of the note before")
+            });
+            let kind = match (said.sign.is_vowel(), said.strong) {
+                (true, true) => "stressed vowel",
+                (true, false) => "vowel",
+                _ => "consonant",
             };
+            let ends = heard(from, to);
             if within(ends) {
+                let says = format!("{kind} {}{past}", said.sign.ipa());
                 rows.push(row("sound", says, ends));
             }
         }
         rows
+    }
+
+    /// The sounds of a breath's words, in its seconds, where the singers' network lays them.
+    pub fn said(&self, networks: &Networks, breath: &Breath) -> Vec<Said> {
+        let name = networks.names.get(usize::from(breath.network));
+        let all = name.and_then(|name| self.cast.artists().get(name));
+        let mouth = all
+            .into_iter()
+            .flatten()
+            .find_map(|artist| artist.mouth.as_ref());
+        let words = mouth.map(|mouth| self.timed.words(networks, &mouth.speech, breath));
+        words.map_or(Vec::new(), |words| words.said)
     }
 
     /// What each stage made of a breath, for one of those who sing it.
