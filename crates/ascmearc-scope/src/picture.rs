@@ -72,6 +72,10 @@ pub fn draw(mut app: App, keys: &[(Key, Modifiers)], to: &Path) -> Result<(), St
             frame(&mut app, vec![event]);
         }
     }
+    while app.waits() {
+        frame(&mut app, Vec::new());
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let mut shapes = Vec::new();
     for _ in 0..4 {
         shapes = frame(&mut app, Vec::new());

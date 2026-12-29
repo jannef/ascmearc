@@ -72,7 +72,7 @@ pub(crate) fn artist(words: bool) -> Artist {
 }
 
 /// Two notes on an ah, with a z of a fifth of a second between them.
-fn line() -> Line {
+pub(crate) fn line() -> Line {
     let said = |ipa, from, to, sag| {
         let sign = Sign::of(ipa).unwrap();
         let strong = from == 0.0;
@@ -121,7 +121,7 @@ fn even(key: f32) -> Performance {
     }
 }
 
-fn rehearsed(artist: &Artist, line: &Line) -> Performance {
+pub(crate) fn rehearsed(artist: &Artist, line: &Line) -> Performance {
     let mut rehearsal = Rehearsal::new(artist, line).unwrap();
     while rehearsal.go_on(artist) {}
     rehearsal.performance().unwrap()

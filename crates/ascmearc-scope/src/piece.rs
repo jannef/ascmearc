@@ -2,8 +2,10 @@
 //! game's networks through its player, its hall, and its mixer, ahead of the ear on threads of its own. Its samples are those
 //! of `cargo xtask music PIECE.abc --wav --quality high`.
 
+use crate::trace::{Made, Told};
 use crate::track::{Fill, Frame, Track, Writer};
-use ascmearc_audio::{Command, Mixer, Supply};
+use crate::words::words;
+use ascmearc_audio::{Command, Layout, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
 use ascmearc_music::{Band, MusicStream, Quality, TimedScore, Workshop};
 use ascmearc_score::expand::Limits;
@@ -13,8 +15,9 @@ use ascmearc_score::report::Compiled;
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
 use ascmearc_synth::Hall;
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 const RATE: u32 = 48_000;
 /// Music quality High, as the game's WAVs are.
@@ -108,8 +111,11 @@ fn params(sounds: &Sounds) -> MixParams {
 
 type Music = MusicStream<Arc<[u8]>, Band<Arc<[u8]>>>;
 
+/// What the stream gave the mixer, in two channels as its limiter is given them, until it comes out of that.
+type Given = Arc<Mutex<VecDeque<Frame>>>;
+
 /// The stream as the mixer takes it.
-struct Playing(Music);
+struct Playing(Music, Given);
 
 impl Stream for Playing {
     fn rears(&self) -> bool {
@@ -117,7 +123,18 @@ impl Stream for Playing {
     }
 
     fn render(&mut self, out: &mut [f32]) -> bool {
-        self.0.render(out)
+        let more = self.0.render(out);
+        let mut given = self.1.lock().unwrap_or_else(PoisonError::into_inner);
+        given.extend(
+            out.chunks_exact(if self.rears() { 4 } else { 2 })
+                .map(|frame| {
+                    let rears = [2, 3].map(|k| frame.get(k).copied().unwrap_or(0.0));
+                    let inner = [frame[0], frame[1], 0.0, rears[0], rears[1]];
+                    let [left, right, ..] = Layout::plain(2).fold(inner);
+                    [left, right]
+                }),
+        );
+        more
     }
 
     fn set(&mut self, _: u16, _: f32) {}
@@ -127,8 +144,19 @@ impl Stream for Playing {
     }
 }
 
-/// The piece `id`: its track, empty, its bars, and what fills the track.
-pub fn open(id: &str) -> Result<(Arc<Track>, Vec<Bar>, Fill), String> {
+/// A piece on its way.
+pub struct Piece {
+    /// Empty yet.
+    pub track: Arc<Track>,
+    pub bars: Vec<Bar>,
+    /// What fills the track.
+    pub fill: Fill,
+    /// For its trace.
+    pub made: Arc<Made>,
+}
+
+/// The piece `id`.
+pub fn open(id: &str) -> Result<Piece, String> {
     let music = checkout().join("assets/music");
     let text = |name: &str| read(&music.join(name));
     let (abc, perf) = (text(&format!("{id}.abc"))?, text(&format!("{id}.toml"))?);
@@ -158,13 +186,17 @@ pub fn open(id: &str) -> Result<(Arc<Track>, Vec<Bar>, Fill), String> {
         .iter()
         .map(|(name, file)| (&**name, &**file))
         .collect();
+    let told = Told::default();
     let cast = sounds.cast(&files, 2).map_err(|e| blame(&e))?;
+    let cast = cast.told_sounds(told.teller());
     let workshop = Workshop::new(cores.saturating_sub(2).max(1), || {});
-    let stream = stream.sung_with(cast, &workshop).map_err(|e| blame(&e))?;
+    let stream = stream
+        .sung_with(cast.clone(), &workshop)
+        .map_err(|e| blame(&e))?;
 
     let params = params(&sounds);
     let hold = u64::from(timed.rate_divisor());
-    let late = (f64::from(params.limiter_lookahead) * f64::from(RATE)).ceil() as u64;
+    let late = u64::from(ascmearc_audio::ramp::frames(params.limiter_lookahead, RATE));
     // Once through, and a piece that goes round once more, so that its seam is heard.
     let frames = if timed.looped() {
         (timed.loop_start() + 2 * timed.loop_length() + 1) * hold
@@ -174,11 +206,29 @@ pub fn open(id: &str) -> Result<(Arc<Track>, Vec<Bar>, Fill), String> {
     };
     let first = (stream.opening() * hold + late) as f64 / f64::from(RATE);
     let (track, writer) = Track::new(RATE, frames as usize);
+    let bars = bars(&compiled, first);
+    let made = Arc::new(Made {
+        words: words(&abc, &compiled),
+        path: format!("assets/music/{id}.abc"),
+        abc,
+        compiled,
+        playback: file.play.into_inner(),
+        timed,
+        cast,
+        late,
+        release: params.limiter_release,
+        told: told.clone(),
+    });
     let fill = move || {
         let _workshop = workshop;
-        render(stream, &params, writer)
+        render(stream, &params, writer, (late, &told))
     };
-    Ok((track, bars(&compiled, first), Box::new(fill)))
+    Ok(Piece {
+        track,
+        bars,
+        fill: Box::new(fill),
+        made,
+    })
 }
 
 fn bars(compiled: &Compiled, first: f64) -> Vec<Bar> {
@@ -194,7 +244,13 @@ fn bars(compiled: &Compiled, first: f64) -> Vec<Bar> {
 }
 
 /// All of `stream` through the game's mixer, until the track is full or nobody has it.
-fn render(stream: Music, params: &MixParams, mut writer: Writer) -> Result<(), String> {
+fn render(
+    stream: Music,
+    params: &MixParams,
+    mut writer: Writer,
+    (late, told): (u64, &Told),
+) -> Result<(), String> {
+    let given = Given::default();
     let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(RATE, 2).ok_or("no mixer at that rate")?;
     mixer.command(Command::Levels {
         master: 1.0,
@@ -204,16 +260,27 @@ fn render(stream: Music, params: &MixParams, mut writer: Writer) -> Result<(), S
     let start = Supply::Start {
         slot: 0,
         serial: 1,
-        stream: Box::new(Playing(stream)) as Box<dyn Stream>,
+        stream: Box::new(Playing(stream, Arc::clone(&given))) as Box<dyn Stream>,
         bus: BUS_MUSIC,
         gain: 1.0,
         fade: 0.0,
     };
     (mixer.supply(start)).map_err(|_| "the mixer refused the stream")?;
     let mut block: [Frame; BLOCK] = [[0.0; 2]; BLOCK];
+    let mut waits = late + 1;
     while !writer.full() && !writer.abandoned() {
         mixer.process(block.as_flattened_mut());
         writer.write(&block);
+        let mut given = given.lock().unwrap_or_else(PoisonError::into_inner);
+        let gains = block.iter().map(|out| {
+            // Silence while the first is on its way.
+            waits = waits.saturating_sub(1);
+            let given = if waits > 0 { None } else { given.pop_front() };
+            let peak = |frame: Frame| frame[0].abs().max(frame[1].abs());
+            let given = given.map(peak).filter(|peak| *peak > 1e-3);
+            given.map_or(1.0, |given| peak(*out) / given)
+        });
+        told.limited(gains);
     }
     writer.finish();
     Ok(())

@@ -648,3 +648,193 @@ fn long_names_leave_the_timeline_its_room() {
     assert!(ends.iter().all(|end| *end <= 1440.0 - 320.0), "{ends:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
+    let dir = empty("traced");
+    let paths = files(&dir.join("in"), &["A.wav"]);
+    let ctx = Context::default();
+    dress(&ctx);
+    let opened = |request: Request, keys: &[Key]| {
+        let request = Request {
+            sections: vec!["0.5-0.7:horn".parse().expect("a section")],
+            ..request
+        };
+        let mut app = App::new(request, dir.join("marks"), false);
+        while app.waits() {
+            written(&mut app, &ctx, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        for &which in keys {
+            written(&mut app, &ctx, vec![key(which, true), key(which, false)]);
+        }
+        app
+    };
+    let mut file = opened(Request::files(paths.clone(), false), &[Key::I]);
+    let says = written(&mut file, &ctx, Vec::new());
+    assert!(
+        says.contains("A file from outside: nothing to trace."),
+        "{says}"
+    );
+    assert!(!says.contains("Made of"));
+
+    let piece = || Request::piece("siegfried_horn_call".into());
+    let hidden = Request {
+        hidden: true,
+        ..piece()
+    };
+    let mut hidden = opened(hidden, &[Key::I]);
+    let says = written(&mut hidden, &ctx, Vec::new());
+    assert!(
+        says.contains("The names are hidden") && !says.contains(".abc"),
+        "{says}"
+    );
+    assert!(says.contains("Made of… (I)"));
+    drop(hidden);
+
+    let mut app = opened(piece(), &[Key::W, Key::Y]);
+    let mut copied = None;
+    while copied.is_none() {
+        let commands = drawn(&mut app, &ctx, Vec::new()).platform_output.commands;
+        copied = commands.into_iter().find_map(|command| match command {
+            egui::OutputCommand::CopyText(text) => Some(text),
+            _ => None,
+        });
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let kept = |app: &App| {
+        let open = app.session.as_ref().expect("it is open");
+        open.marks.all()[0].trace.clone()
+    };
+    assert!(
+        copied
+            .as_ref()
+            .is_some_and(|text| text.contains("performer"))
+    );
+    assert_eq!(kept(&app), copied);
+
+    // A click on a stage shows on the lane where it is heard and how far it listened.
+    let bands = |app: &mut App, events| {
+        let shapes = drawn(app, &ctx, events).shapes;
+        let blue = look::kind_colour(Kind::Distant);
+        let ours = |share: f32| blue.gamma_multiply(share);
+        let count = |share| {
+            let is = |shape: &Shape| matches!(shape, Shape::Rect(rect) if rect.fill == ours(share));
+            shapes.iter().filter(|shape| is(&shape.shape)).count()
+        };
+        [count(0.12), count(0.3)]
+    };
+    assert_eq!(bands(&mut app, Vec::new()), [0, 0]);
+    let all = texts(&mut app, &ctx, Vec::new());
+    let row = all.iter().find(|(_, text)| text.starts_with("performer"));
+    let pos = row.expect("a row").0 + vec2(20.0, 5.0);
+    for pressed in [true, false] {
+        let button = Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        written(&mut app, &ctx, vec![Event::PointerMoved(pos), button]);
+    }
+    assert_eq!(bands(&mut app, Vec::new()), [1, 1]);
+    // With other ends the mark has none: that was of these.
+    let on = Event::Key {
+        key: Key::ArrowRight,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    written(&mut app, &ctx, vec![on]);
+    assert_eq!(kept(&app), None);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A trace whose thread is gone says so, and nothing waits for it.
+#[test]
+fn a_trace_that_broke_off_is_told_of() {
+    let mut tracing = trace::Tracing::default();
+    let (tell, told) = std::sync::mpsc::channel();
+    (tracing.open, tracing.making) = (true, Some(((0, [1.0, 2.0], true), told)));
+    tracing.take();
+    assert!(tracing.waits(), "it is still being made");
+    drop(tell);
+    tracing.take();
+    assert!(!tracing.waits());
+    assert!(matches!(&tracing.made, Some((_, Err(says))) if says == trace::BROKE));
+}
+
+/// What was done is copied, and once more is said is asked for again.
+#[test]
+fn what_was_done_is_copied_until_more_is_said() {
+    let dir = empty("copied");
+    let paths = files(&dir, &["old_way.wav", "new_way.wav"]);
+    let mut request = Request::files(paths, true);
+    request.key = Some("besorgt-3".into());
+    let ctx = Context::default();
+    let mut app = App::new(request, dir.join("marks"), false);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let click = |app: &mut App, on: &str| {
+        let all = texts(app, &ctx, Vec::new());
+        let place = all
+            .iter()
+            .find(|(_, text)| text == on)
+            .expect("it is shown")
+            .0;
+        let pos = place + vec2(4.0, 4.0);
+        let button = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        drawn(app, &ctx, vec![Event::PointerMoved(pos), button(true)]);
+        let commands = drawn(app, &ctx, vec![button(false)])
+            .platform_output
+            .commands;
+        commands.into_iter().find_map(|command| match command {
+            egui::OutputCommand::CopyText(text) => Some(text),
+            _ => None,
+        })
+    };
+    let (ready, copied) = ("Done: copy for Claude", "Copied: paste it to Claude");
+    let text = click(&mut app, ready).expect("it is copied");
+    assert!(text.starts_with("Done listening, key besorgt-3.") && !text.contains("_way"));
+    let says = written(&mut app, &ctx, Vec::new());
+    assert!(says.contains(copied) && says.contains("besorgt-3"));
+    let mark = Event::Key {
+        key: Key::H,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    written(&mut app, &ctx, vec![mark]);
+    let up = Event::Key {
+        key: Key::H,
+        physical_key: None,
+        pressed: false,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    written(&mut app, &ctx, vec![up]);
+    assert!(written(&mut app, &ctx, Vec::new()).contains(ready));
+    assert!(click(&mut app, ready).is_some_and(|text| text.contains("Marks: 1,")));
+
+    // What stands in a field counts without Enter: it was kept as it was typed.
+    app.act(Act::Judge);
+    drawn(&mut app, &ctx, Vec::new());
+    drawn(&mut app, &ctx, vec![Event::Text("no t".into())]);
+    let copied = click(&mut app, ready).expect("it is copied");
+    assert!(
+        copied.contains("Whole file: a note on A; NOTHING on B"),
+        "{copied}"
+    );
+    let file = &app.session.as_ref().expect("it is open").marks.path;
+    let file = std::fs::read_to_string(file).expect("it is written");
+    assert!(file.contains("verdict = \"no t\""), "{file}");
+    let _ = std::fs::remove_dir_all(dir);
+}

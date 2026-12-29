@@ -215,6 +215,19 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         at
     }
 
+    /// Every breath of its networks that begins before its sample `to`, each player's by itself, and every note of the
+    /// synthesiser that sounds before it: of a stream that has rendered nothing yet.
+    #[cfg(feature = "watched")]
+    pub fn soundings(self, to: u64) -> crate::soundings::Soundings {
+        let to = to / u64::from(self.timed.rate_divisor());
+        let struck = crate::soundings::struck(&self.timed, self.opening, 0..to as i64);
+        let sung = self.chorus.map(|chorus| chorus.soundings(&self.timed, to));
+        crate::soundings::Soundings {
+            struck,
+            ..sung.unwrap_or_default()
+        }
+    }
+
     /// Whether its frames carry the hall's rears: four samples a frame, else two.
     pub fn rears(&self) -> bool {
         self.hall.is_some()

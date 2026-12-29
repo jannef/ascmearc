@@ -17,10 +17,10 @@ use crate::test_support::{patches, score};
 use crate::timed::Quality;
 use crate::tones::Tones;
 
-const HZ: u32 = 8000;
+pub(crate) const HZ: u32 = 8000;
 
 /// The voices from "1" on, each `someone`'s.
-fn timed(abc: &str, perf: &str) -> TimedScore<Vec<u8>> {
+pub(crate) fn timed(abc: &str, perf: &str) -> TimedScore<Vec<u8>> {
     timed_at(abc, perf, Quality::Auto)
 }
 
@@ -47,15 +47,15 @@ fn timed_score(score: &Score, quality: Quality) -> TimedScore<Vec<u8>> {
     TimedScore::new(timed.expect("it is timed").bytes().to_vec()).expect("it reads")
 }
 
-fn stream(abc: &str, perf: &str) -> MusicStream<Vec<u8>> {
+pub(crate) fn stream(abc: &str, perf: &str) -> MusicStream<Vec<u8>> {
     MusicStream::new(timed(abc, perf)).expect("it streams")
 }
 
-fn someone() -> Artists {
+pub(crate) fn someone() -> Artists {
     Artists::from([("someone".into(), vec![artist(true)])])
 }
 
-fn cast(artists: Artists) -> Cast {
+pub(crate) fn cast(artists: Artists) -> Cast {
     Cast::new(artists, SECTION)
 }
 
@@ -78,7 +78,7 @@ fn sung(abc: &str, perf: &str) -> MusicStream<Vec<u8>> {
 }
 
 /// So many seconds of a stream, in blocks of so many frames.
-fn heard(stream: &mut MusicStream<Vec<u8>>, seconds: f64, block: usize) -> Vec<f32> {
+pub(crate) fn heard(stream: &mut MusicStream<Vec<u8>>, seconds: f64, block: usize) -> Vec<f32> {
     let mut out = vec![0.0; 2 * (seconds * f64::from(HZ)) as usize];
     out.chunks_mut(2 * block).for_each(|block| {
         stream.render(block);
@@ -93,7 +93,7 @@ fn loud(out: &[f32], from: f64, to: f64) -> f32 {
 }
 
 /// Two breaths, from 1 s to 2 s and from 3 s to 4 s, the second with an m in half of the second before.
-const TWO: &str = "z C z E|\nw: a ma\n";
+pub(crate) const TWO: &str = "z C z E|\nw: a ma\n";
 
 #[test]
 fn a_breath_sounds_where_it_is_written() {
@@ -786,8 +786,8 @@ impl Hands for Odd {
 }
 
 /// Two voices, one of two breaths and one of three.
-const SEVERAL: &str = "z C z E|z4|C4|\nw: a ma a\nV:2\nC4|z2 E2|C2 z2|\nw: a a ma\n";
-const SECOND: &str = "[[voice]]\nid = \"2\"\nwords = true\n";
+pub(crate) const SEVERAL: &str = "z C z E|z4|C4|\nw: a ma a\nV:2\nC4|z2 E2|C2 z2|\nw: a a ma\n";
+pub(crate) const SECOND: &str = "[[voice]]\nid = \"2\"\nwords = true\n";
 
 /// All of it, made by these hands; `begun` is done to each breath as it begins.
 fn whole(hands: Option<Box<dyn Hands>>, mut begun: impl FnMut(&mut Coming)) -> Vec<f32> {

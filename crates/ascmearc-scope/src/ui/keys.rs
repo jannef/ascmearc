@@ -22,6 +22,10 @@ pub enum Act {
     Other(bool),
     Track(usize),
     Even,
+    /// Shows or hides what the moment was made of.
+    Trace,
+    /// Copies that, and keeps it with the mark.
+    Copy,
     /// By this much closer.
     Zoom(f64),
     /// The stretch that is chosen, and the whole.
@@ -75,6 +79,8 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::Tab, Act::Other(true)),
     (SHIFT, Key::Tab, Act::Other(false)),
     (NONE, Key::E, Act::Even),
+    (NONE, Key::I, Act::Trace),
+    (NONE, Key::Y, Act::Copy),
     (NONE, Key::ArrowUp, Act::Zoom(1.5)),
     (NONE, Key::ArrowDown, Act::Zoom(1.0 / 1.5)),
     (NONE, Key::F, Act::Fit),
@@ -115,6 +121,8 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     ("S", "slower: ¾, ½, ¼, and lower"),
     ("E", "tracks equally loud"),
+    ("I", "of a piece: what it was made of"),
+    ("Y", "copy that, and keep it\nwith the mark here"),
     ("↑ ↓ F", "closer, wider; stretch or all"),
     ("M", "next mark (Shift: before)"),
     ("+ −", "stronger, weaker"),
