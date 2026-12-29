@@ -16,8 +16,9 @@
 %   "Vergeh", to the end of the first system of page 209, where Loge has called the way up.
 %
 % WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
-%   Q:, and at 1 it has none, so the boast's last goes on), and the loop: the turn from 226 back to 1, with two
-%   seconds of rest (rheingold_serpent.toml). Nothing is cut or added.
+%   Q:, and at 1 it has none, so the boast's last goes on), Wotan's !ff! and Loge's !f! against the whole
+%   orchestra's !ff! at 153, with Loge's !mf! at 164, where the print gives them nothing, and the loop: the turn from
+%   226 back to 1, with two seconds of rest (rheingold_serpent.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: three sharps, none at 49, three sharps again at 106.
@@ -3219,11 +3220,11 @@ w: nur ˈmax for ˈʃtao̯- nən mɪç | ˈʃtʊm |  |  |
 z6 | [Q:1/4=50]z6 | z6 | z6 | % bar 144
 z6 | [M:4/4][Q:"Langsam und schleppend" 1/4=36]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
-[Q:"Etwas lebhafter" 1/4=63]z3/D/ =G2 z3/D/ G2 | =GC/D/ E=G,/E/ GC/D/ Ez | F3/=C/ _EC/D/ E2 F,z | z8 | % bar 156
+[Q:"Etwas lebhafter" 1/4=63]z3/!f!D/ =G2 z3/D/ G2 | =GC/D/ E=G,/E/ GC/D/ Ez | F3/=C/ _EC/D/ E2 F,z | z8 | % bar 156
 w: O- he! O- he! | Schreck- li- che Schlan- ge ver- schlin- ge mich nicht! | Scho- ne Lo- gen das Le- ben! |  |
 w: ʔo- ˈhe ʔo- ˈhe | ˈʃrɛk- lɪ- çə ˈʃlaŋ- ə fɛr- ˈʃlɪŋ- ə mɪç ˈnɪçt | ˈʃo- nə ˈlo- ɡən das ˈle- bən |  |
 z8 | z8 | z8 | z8 | % bar 160
-[M:3/4][Q:"Wieder schnell" 1/4=136]z6 | z6 | z6 | z2 z2 E,2 | % bar 164
+[M:3/4][Q:"Wieder schnell" 1/4=136]z6 | z6 | z6 | z2 z2 !mf!E,2 | % bar 164
 w:  |  |  | Mein |
 w:  |  |  | mae̯n |
 =F,4 E,2 | =F,2 ^F,3G, | B,2 A,2 z2 | zB, B,3B, | % bar 168
@@ -3309,7 +3310,7 @@ z6 | z6 | z6 | z6 | % bar 140
 z6 | z6 | z6 | z6 | % bar 144
 z6 | [M:4/4]z8 | z8 | z8 | % bar 148
 z8 | z8 | z8 | z8 | % bar 152
-z2 zD/_B,/ =G,z zD/B,/ | =G,z C2 _B,/G,/G, z2 | z2 =C3/A,/ A,F, zF, | =G,3G, E2 G,2 | % bar 156
+z2 z!ff!D/_B,/ =G,z zD/B,/ | =G,z C2 _B,/G,/G, z2 | z2 =C3/A,/ A,F, zF, | =G,3G, E2 G,2 | % bar 156
 w: Ha- ha- ha! Ha- ha- | ha! Gut, Al- be- rich! | Gut, du Ar- ger! Wie | wuchs so rasch zum |
 w: ha- ha- ˈha ha- ha- | ˈha ˈɡut ˈʔal- bə- rɪç | ˈɡut du ˈʔar- ɡər vi | ˈvuks zo ˈraʃ tsʊm |
 F,2- (3:2:3F,F,F, ^D2 =F,F, | E,2 z2 z4 | z8 | z8 | % bar 160

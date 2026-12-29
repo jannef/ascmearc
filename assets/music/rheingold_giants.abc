@@ -17,8 +17,9 @@
 %   the morning (seams.toml).
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), the changes of tempo at 89, 109,
-%   120, 154, 190, 204 and 242, where it has no word, and the loop: the turn from 262 back to 1, with two seconds of
-%   rest (rheingold_giants.toml). Nothing is cut or added.
+%   120, 154, 190, 204 and 242, where it has no word, Fasolt's !f! at 158 and !mf! at 159, where the
+%   print gives him nothing, and the loop: the turn from 262 back to 1, with two seconds of rest
+%   (rheingold_giants.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: one sharp, one flat from 63, four from 104, one from
@@ -4896,7 +4897,7 @@ F,2 z2 z4 | z8 | z8 | z8 | % bar 152
 w: ihm! |  |  |  |
 w: ˈʔim |  |  |  |
 z8 | [K:F]z8 | z8 | z8 | % bar 156
-z2 B,2- B,^C, C,2 | z2 D3/D/ D2 E,2 | z4 A,2 A,A, | D4 A,4 | % bar 160
+z2 B,2- B,^C, C,2 | z2 !f!D3/D/ D2 E,2 | z4 !mf!A,2 A,A, | D4 A,4 | % bar 160
 w: Höhn’st _ du uns? | Ha, wie un- recht! | Die ihr durch | Schön- heit |
 w: ˈhønst _ du ʊns | ˈha vi ˈʔʊn- ˌrɛçt | di ir dʊrç | ˈʃøn- hae̯t |
 C4 z4 | B,2 B,2 D2 CB, | C4 z2 B,2 | A,3A, A,2 E,3/E,/ | % bar 164

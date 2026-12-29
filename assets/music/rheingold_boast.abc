@@ -16,8 +16,8 @@
 %   the first system of page 196, before Wotan's "Vergeh".
 %
 % WHAT IS OURS: the tempo values, fitted to recordings bar by bar (the print has no metronome mark; its words are in
-%   Q:), the step of the second "ritard." (156), and the loop: the turn from 199 back to 1, with two seconds of rest
-%   (rheingold_boast.toml). Nothing is cut or added.
+%   Q:), the step of the second "ritard." (156), Alberich's !f! at 196, where the print gives him nothing, and the loop:
+%   the turn from 199 back to 1, with two seconds of rest (rheingold_boast.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signature: none, three sharps at 35, three flats at 121, five
@@ -3376,6 +3376,6 @@ w: ˈher | ʔɛnt- | ˈʃtae̯kt dɛs | ˈnib- lʊ- ŋən |
 D4B,2 | B,4B,2 | (B,6 | B,2)B,2zB, | % bar 196
 w: Hort aus | stum- mer | Tie- | _ fe zu |
 w: ˈhɔrt ao̯s | ˈʃtʊ- mər | ˈtʰi- | _ fə tsu |
-F6 | z6 | z6 |] % bar 199
+!f!F6 | z6 | z6 |] % bar 199
 w: Tag! |  |  |
 w: ˈtʰak |  |  |
