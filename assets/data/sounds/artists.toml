@@ -43,6 +43,13 @@
 #              dB in the piece, the dB over its middle that a real player gives it, and the dB that this performer
 #              is told to play that; straight from one to the next. The sound is brought back to the piece's own
 #              dB after. In place of `full` and `swing`
+#   most       dB over an artist's middle loudness that its sound may have: the mean of 0.1 s, and a sample. A guard
+#              for a network that shouts, never for what real ones do: a sample's gain comes and goes within 10 ms, and
+#              bends each cycle of a low note. Of the 321 notes of recordings marked ff, played as much louder as our fff
+#              is (`dynamics`), all samples lie under 37 (a trombone's 36.7), and in the mean all of a horn's, a
+#              trombone's, a tuba's, a trumpet's, an oboe's, and a bassoon's under 22, but 71 % of a flute's: its high
+#              notes are louder, and all lie under 28. The piccolo has the flute's, the other reeds the oboe's. Singers
+#              and violins 16 and 23, a little less than the most of theirs; the samples of the low strings go to 28
 #   uneven     seconds by which a player is before or behind the others for a second or so, and by which each
 #              note is for itself (none: 0). For strings 0.03, measured in singers who change notes together,
 #              and 0.005, a guess
@@ -82,6 +89,7 @@ calm = [[45.0, 0.5], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.85
 loud = -4.8
+most = [16.0, 23.0]
 taught = [-16.2, 11.9]
 clearer = [0.5, 1.0]
 
@@ -92,6 +100,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = -0.097      # a player's own strings, louder, are no brighter: measured in the lessons
 loud = -4.8
+most = [16.0, 23.0]
 swing = 5.0
 sure = true
 full = 4.0
@@ -107,6 +116,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = -0.332
 loud = -4.8
+most = [16.0, 28.0]
 swing = 5.0
 full = 4.0
 uneven = [0.03, 0.005]
@@ -120,6 +130,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.01
 loud = -4.8
+most = [16.0, 28.0]
 swing = 5.0
 full = 4.0
 uneven = [0.03, 0.005]
@@ -133,6 +144,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = -0.152
 loud = -4.8
+most = [16.0, 28.0]
 swing = 5.0
 full = 4.0
 uneven = [0.03, 0.005]
@@ -147,6 +159,7 @@ steady = true
 manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.3
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -6.5], [-10.5, -7.0, -3.7], [-4.8, 0.0, 0.6], [-1.0, 10.5, 11.5], [2.0, 13.0, 14.8]]
 
 [lessons.flute]
@@ -159,6 +172,7 @@ steady = true
 manner = [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.0
 loud = -4.8
+most = [28.0, 37.0]
 dynamics = [[-13.0, -9.5, -12.7], [-10.5, -7.0, -6.0], [-4.8, 0.0, 0.0], [-1.0, 10.5, 8.9], [2.0, 13.0, 15.3]]
 
 [lessons.oboe]
@@ -171,6 +185,7 @@ steady = true
 manner = [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.0
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -8.9], [-10.5, -7.0, -5.4], [-4.8, 0.0, 1.9], [-1.0, 10.5, 12.4], [2.0, 13.0, 15.1]]
 
 [lessons.horn]
@@ -183,6 +198,7 @@ steady = true
 manner = [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 1.05
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -7.3], [-10.5, -7.0, -5.5], [-4.8, 0.0, 1.4], [-1.0, 10.5, 12.7], [2.0, 13.0, 14.5]]
 
 # Its phrases are a horn's, two half-tones up: it has the horn's `manner`.
@@ -195,6 +211,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.3
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -5.8], [-10.5, -7.0, -4.5], [-4.8, 0.0, 3.0], [-1.0, 10.5, 14.5], [2.0, 13.0, 16.3]]
 
 [lessons.trumpet]
@@ -205,6 +222,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.25
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -9.8], [-10.5, -7.0, -5.2], [-4.8, 0.0, 0.8], [-1.0, 10.5, 11.5], [2.0, 13.0, 14.2]]
 
 [lessons.tuba]
@@ -216,6 +234,7 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.4
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -6.2], [-10.5, -7.0, -4.5], [-4.8, 0.0, 3.1], [-1.0, 10.5, 13.2], [2.0, 13.0, 14.9]]
 
 [lessons.trombone]
@@ -227,6 +246,9 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 1.0
 loud = -4.8
+# Real ones need 22 and 37. It stays lower until the voice network's bursts at a change of note are mended: some
+# 60 ms, up to 23 dB over what is asked, which this holds down.
+most = [16.0, 23.0]
 dynamics = [[-13.0, -9.5, -8.8], [-10.5, -7.0, -5.8], [-4.8, 0.0, 3.3], [-1.0, 10.5, 13.7], [2.0, 13.0, 15.5]]
 
 [lessons.piccolo]
@@ -240,6 +262,7 @@ steady = true
 manner = [0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.2
 loud = -4.8
+most = [28.0, 37.0]
 dynamics = [[-13.0, -9.5, -10.9], [-10.5, -7.0, -4.6], [-4.8, 0.0, 2.4], [-1.0, 10.5, 10.7], [2.0, 13.0, 16.7]]
 
 [lessons.cor_anglais]
@@ -253,6 +276,7 @@ steady = true
 manner = [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.0
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -9.7], [-10.5, -7.0, -7.0], [-4.8, 0.0, -0.0], [-1.0, 10.5, 10.4], [2.0, 13.0, 13.0]]
 
 [lessons.bass_clarinet]
@@ -265,6 +289,7 @@ steady = true
 manner = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.3
 loud = -4.8
+most = [22.0, 37.0]
 dynamics = [[-13.0, -9.5, -7.7], [-10.5, -7.0, -4.4], [-4.8, 0.0, 3.0], [-1.0, 10.5, 13.3], [2.0, 13.0, 16.1]]
 
 [[artist]]
