@@ -269,6 +269,15 @@ impl App {
         self.stretch.is_some() && !self.session.as_ref().is_some_and(on)
     }
 
+    /// Whether a mark has its note in its own row: it is not that of the section that is chosen.
+    fn alone(&self, number: usize) -> bool {
+        let Some(open) = &self.session else {
+            return false;
+        };
+        let mark = &open.marks.all()[number];
+        !(self.section).is_some_and(|section| open.is_section(section, [mark.from, mark.to]))
+    }
+
     /// Has the head turn at the end of the stretch, once that is chosen.
     fn turn(&mut self) {
         let Some(open) = &self.session else { return };
@@ -356,12 +365,14 @@ impl App {
                 };
                 mark.strength = strength.clamp(1, 3);
             }),
-            Act::Judge if self.stretch.is_none() => self.writes = Some(act),
+            Act::Judge => self.writes = Some(act),
             Act::Enter if self.stretch.is_none() => self.act(Act::Again),
-            Act::Note | Act::Judge | Act::Enter => {
-                // The first letter makes a section a mark, not the field alone.
-                let on = self.chosen.is_some() || self.stretch.is_some();
-                self.writes = on.then_some(Act::Note);
+            Act::Note | Act::Enter => {
+                if self.section.is_none() && self.bare() {
+                    self.mark(Kind::Other, true, 0.0);
+                }
+                let own = self.chosen.is_some_and(|number| self.alone(number));
+                self.writes = Some(if own { Act::Note } else { Act::Judge });
             }
             Act::NextSection(on) => {
                 let count = open.marks.sections().len();
@@ -539,7 +550,8 @@ impl App {
                 };
                 if let Some(Pressed::Act(act)) = keys::read(event) {
                     self.act(act);
-                    self.writes = self.writing;
+                    // A mark's own note stays with it.
+                    self.writes = self.writing.filter(|field| *field != Act::Note);
                 }
                 false
             });
@@ -798,9 +810,8 @@ impl App {
         all.show(ui, |ui| {
             let all = ScrollArea::vertical().auto_shrink(false);
             all.show(ui, |ui| {
-                self.note(ui);
                 self.sections(ui);
-                self.verdicts(ui);
+                self.comments(ui);
                 self.marks(ui);
             });
         });
@@ -888,7 +899,7 @@ impl App {
                     if asked {
                         self.writes = None;
                     }
-                    let field = written(ui, &mut name, "its name (A)", asked);
+                    let field = written(ui, ("name", number), &mut name, "its name (A)", asked);
                     if field.has_focus() {
                         self.writing = Some(Act::Name);
                     }
@@ -907,84 +918,75 @@ impl App {
         }
     }
 
-    /// The note on the mark that is chosen; or on a stretch that is none yet, and its first letter makes it one.
-    fn note(&mut self, ui: &mut Ui) {
-        let Some(open) = &self.session else { return };
-        let chosen = self.chosen.map(|number| &open.marks.all()[number]);
-        let (on, mut note, hint) = match (chosen, self.stretch) {
-            (Some(mark), _) => (
-                [mark.from, mark.to],
-                mark.note.clone(),
-                "N: write; Enter: done",
-            ),
-            (None, Some(stretch)) => (stretch, String::new(), "N, or a kind's key below"),
-            (None, None) => return,
-        };
-        let place = match on[0] == on[1] {
-            true => clock(on[0], 2),
-            false => format!("{} to {}", clock(on[0], 2), clock(on[1], 2)),
-        };
-        ui.label(RichText::new(format!("Note on {place}")).color(look::CURSOR));
-        let asked = self.writes == Some(Act::Note);
-        if asked {
-            self.writes = None;
-        }
-        let field = written(ui, &mut note, hint, asked);
-        if field.has_focus() {
-            self.writing = Some(Act::Note);
-        }
-        if field.changed() {
-            if self.bare() {
-                self.mark(Kind::Other, true, 0.0);
-            }
-            self.change(|mark| mark.note = note);
-        }
-        ui.add_space(8.0);
-    }
-
-    /// A line for each track, on the whole of it.
-    fn verdicts(&mut self, ui: &mut Ui) {
-        let (heard, mut clicked) = (self.track(), None);
-        let Some(open) = &mut self.session else {
+    /// A line for each track, on the section that is chosen, or else on the whole of it.
+    fn comments(&mut self, ui: &mut Ui) {
+        let heard = self.track();
+        let Some(open) = &self.session else {
             return;
         };
-        ui.label(RichText::new("Verdict on the whole of").size(14.0));
-        for (n, row) in open.marks.tracks().to_vec().into_iter().enumerate() {
-            let mut verdict = row.verdict;
+        let stretch = self.stretch.zip(self.section);
+        let (title, colour) = match stretch {
+            Some((_, number)) => {
+                let section = &open.marks.sections()[number];
+                (format!("On {}", look::titled(number, section)), look::ASK)
+            }
+            None => ("On the whole file".to_string(), look::TEXT),
+        };
+        ui.label(RichText::new(title).size(14.0).color(colour));
+        let rows: Vec<_> = open
+            .marks
+            .tracks()
+            .iter()
+            .enumerate()
+            .map(|(n, row)| {
+                let mark = stretch.and_then(|(ends, _)| open.commented(n, ends));
+                let text = match (stretch, mark) {
+                    (None, _) => row.verdict.clone(),
+                    (_, Some(mark)) => open.marks.all()[mark].note.clone(),
+                    _ => String::new(),
+                };
+                (row.name.clone(), mark, text)
+            })
+            .collect();
+        for (n, (name, mark, mut text)) in rows.into_iter().enumerate() {
             ui.horizontal(|ui| {
                 let colour = if n == heard { look::WAVE } else { look::DIM };
-                ui.label(RichText::new(&row.name).color(colour));
-                let hint = if n == heard && self.stretch.is_none() {
-                    "Shift+N"
-                } else {
-                    ""
-                };
+                ui.label(RichText::new(&name).color(colour));
                 let asked = n == heard && self.writes == Some(Act::Judge);
                 if asked {
                     self.writes = None;
                 }
-                let field = written(ui, &mut verdict, hint, asked);
+                let hint = if n == heard {
+                    "N: write; Enter: done"
+                } else {
+                    ""
+                };
+                let field = written(ui, (self.section, n), &mut text, hint, asked);
                 if field.has_focus() {
                     self.writing = Some(Act::Judge);
                 }
-                if field.gained_focus() {
-                    clicked = Some(n);
+                // Whose line is written is heard.
+                if field.gained_focus() && n != heard {
+                    self.switch(n);
                 }
-                if field.changed() {
-                    open.marks.judge(&row.name, verdict);
-                }
+                let Some(open) = self.session.as_mut().filter(|_| field.changed()) else {
+                    return;
+                };
+                let Some((ends, _)) = stretch else {
+                    return open.marks.judge(&name, text);
+                };
+                let new = || open.mark(n, Kind::Other, ends, Made::Dragged);
+                self.chosen = Some(mark.unwrap_or_else(new));
+                self.change(|mark| mark.note = text);
             });
         }
         ui.add_space(8.0);
-        // Whose verdict is written is heard.
-        if let Some(track) = clicked.filter(|&track| track != self.track()) {
-            self.switch(track);
-        }
     }
 
     /// A mark in the list; the chosen one with its note, to be written.
     fn row(&mut self, ui: &mut Ui, number: usize, mark: &crate::marks::Mark) {
         let chosen = self.chosen == Some(number);
+        let writes = chosen && self.alone(number);
         let place = match mark.from == mark.to {
             true => clock(mark.from, 2),
             false => format!("{}–{}", clock(mark.from, 2), clock(mark.to, 2)),
@@ -1005,7 +1007,7 @@ impl App {
                 let section = mark.section.as_deref().unwrap_or_default();
                 ui.label(RichText::new(section).size(11.0).color(look::DIM));
             });
-            if !mark.note.is_empty() {
+            if !mark.note.is_empty() && !writes {
                 let note = RichText::new(&mark.note).size(11.0).color(look::DIM);
                 ui.add(Label::new(note).truncate());
             }
@@ -1014,12 +1016,40 @@ impl App {
         if click.clicked() {
             self.choose(number);
         }
+        if !writes {
+            return;
+        }
+        let asked = self.writes == Some(Act::Note);
+        if asked {
+            self.writes = None;
+        }
+        let mut note = mark.note.clone();
+        let field = written(
+            ui,
+            ("note", number),
+            &mut note,
+            "N: write; Enter: done",
+            asked,
+        );
+        if field.has_focus() {
+            self.writing = Some(Act::Note);
+        }
+        if field.changed() {
+            self.change(|mark| mark.note = note);
+        }
     }
 }
 
 /// A field for a line or more, which takes the keys when `asked` and gives them back at Enter.
-fn written(ui: &mut Ui, text: &mut String, hint: &str, asked: bool) -> Response {
+fn written(
+    ui: &mut Ui,
+    id: impl egui::AsIdSalt,
+    text: &mut String,
+    hint: &str,
+    asked: bool,
+) -> Response {
     let field = TextEdit::multiline(text).hint_text(hint).return_key(None);
+    let field = field.id_salt(id);
     let field = ui.add(field.desired_rows(1).desired_width(f32::INFINITY));
     if asked {
         field.request_focus();

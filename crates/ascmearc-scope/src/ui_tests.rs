@@ -265,7 +265,7 @@ fn whoever_writes_hears_the_track_it_is_of() {
             .expect("it is there")
             .0
     };
-    let title = titled("Verdict on the whole of");
+    let title = titled("On the whole file");
     let below = |(at, own): &&(Pos2, String)| own == "A" && at.x < title.x + 20.0 && at.y > title.y;
     let first = all.iter().filter(below).filter(|(at, _)| at.x >= title.x);
     let first = first.map(|(at, _)| *at).min_by(|a, b| a.y.total_cmp(&b.y));
@@ -529,5 +529,87 @@ fn a_stretch_stays_in_the_track_and_a_pause_where_it_was_heard() {
     head.render(&mut block);
     let still = app.cursor();
     assert!(still < 0.65 && app.cursor() == still, "{still}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn each_section_has_a_line_of_its_own_for_each_track() {
+    let dir = empty("lines");
+    let paths = files(&dir.join("in"), &["A.wav", "B.wav"]);
+    let asked = ["0.1-0.2:nur", "0.4-0.5:Zwerg"];
+    let request = Request {
+        sections: asked.map(|one| one.parse().expect("a section")).into(),
+        ..Request::files(paths, false)
+    };
+    let mut app = App::new(request, dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let press = |app: &mut App, which| {
+        written(app, &ctx, vec![key(which, true), key(which, false)]);
+        written(app, &ctx, Vec::new())
+    };
+    let write = |app: &mut App, text: &str| {
+        press(app, Key::N);
+        written(app, &ctx, vec![Event::Text(text.into())]);
+        press(app, Key::Enter)
+    };
+    assert!(write(&mut app, "hisses").contains("On 1 nur"));
+    press(&mut app, Key::Tab);
+    write(&mut app, "clean");
+    let second = press(&mut app, Key::Period);
+    assert!(second.contains("On 2 Zwerg"), "{second}");
+    let comments = |app: &App| -> Vec<String> {
+        let open = app.session.as_ref().expect("it is open");
+        let [from, to] = app.stretch.expect("a section");
+        let of = |track| open.commented(track, [from, to]);
+        let note = |mark: Option<usize>| mark.map(|mark| open.marks.all()[mark].note.clone());
+        [0, 1]
+            .map(|track| note(of(track)).unwrap_or_default())
+            .into()
+    };
+    assert_eq!(
+        comments(&app),
+        ["", ""],
+        "the first one's take no room here"
+    );
+    write(&mut app, "dull");
+    // A kind's key says what it is, and the comment stays.
+    press(&mut app, Key::W);
+    press(&mut app, Key::Comma);
+    assert_eq!(comments(&app), ["hisses", "clean"]);
+    press(&mut app, Key::Period);
+    assert_eq!(comments(&app), ["", "dull"]);
+
+    // With nothing chosen they are the whole file's.
+    press(&mut app, Key::Escape);
+    assert!(write(&mut app, "fine").contains("On the whole file"));
+    // A point has its line in its row.
+    press(&mut app, Key::Home);
+    press(&mut app, Key::C);
+    write(&mut app, "tick");
+    let open = app.session.as_ref().expect("it is open");
+    let marks = open.marks.all().iter();
+    let marks: Vec<_> = marks
+        .map(|mark| {
+            (
+                mark.kind,
+                &*mark.track,
+                mark.section.as_deref(),
+                &*mark.note,
+            )
+        })
+        .collect();
+    let all = [
+        (Kind::Other, "A", Some("nur"), "hisses"),
+        (Kind::Other, "B", Some("nur"), "clean"),
+        (Kind::Whistle, "B", Some("Zwerg"), "dull"),
+        (Kind::Click, "B", None, "tick"),
+    ];
+    assert_eq!(marks, all);
+    assert_eq!(open.marks.tracks()[1].verdict, "fine");
+    assert_eq!(open.marks.tracks()[0].verdict, "");
     let _ = std::fs::remove_dir_all(dir);
 }

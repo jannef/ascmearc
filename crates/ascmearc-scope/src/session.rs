@@ -317,6 +317,16 @@ impl Session {
         found.map(|(number, _)| number)
     }
 
+    /// The mark that has the comment on just these ends of `track`; else the first there.
+    pub fn commented(&self, track: usize, ends: [f64; 2]) -> Option<usize> {
+        let [from, to] = ends;
+        let mut all = self.marks.standing().filter(|(number, mark)| {
+            self.is_on(*number, track) && same(mark.from, from) && same(mark.to, to)
+        });
+        let written = all.find(|(_, mark)| !mark.note.is_empty());
+        (written.map(|(number, _)| number)).or_else(|| self.marked(track, ends))
+    }
+
     /// Marks `track` from the one end to the other, and says the mark's number.
     pub fn mark(&mut self, track: usize, kind: Kind, ends: [f64; 2], made: Made) -> usize {
         let ([from, to], [from_sample, to_sample]) = self.ends(track, ends);

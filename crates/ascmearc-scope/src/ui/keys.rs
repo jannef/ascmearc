@@ -33,11 +33,11 @@ pub enum Act {
     NextSection(bool),
     /// Writes the section's name.
     Name,
-    /// Writes a note on the mark that is chosen, or on the stretch, which makes it a mark.
+    /// Writes on what is chosen: the section on the track that is heard, a mark by itself, or else the whole track.
     Note,
-    /// The note on a stretch; without one plays from where it was last started.
+    /// The same on a stretch; without one plays from where it was last started.
     Enter,
-    /// The note on a stretch; without one what is said of the whole track that is heard.
+    /// Writes on the section or on the whole track, though a mark by itself is chosen.
     Judge,
     Remove,
     Restore,
@@ -101,10 +101,7 @@ pub const HELP: &[(&str, &str)] = &[
         "Space",
         "play, pause; a stretch: over\nand over from its beginning",
     ),
-    (
-        "Enter",
-        "a stretch: a note on it;\nelse from the last start",
-    ),
+    ("Enter", "a section: write on it;\nelse from the last start"),
     (
         "← →",
         "1 s back, on (Shift: 0.1 s);\na stretch's start by 10 ms\n(Shift: 1 ms), Alt: its end",
@@ -114,15 +111,17 @@ pub const HELP: &[(&str, &str)] = &[
     ("Home End", "to the start, the end"),
     (
         "Tab 1–9",
-        "the next track, same moment;\nits note or verdict too",
+        "the next track, same moment;\nits line to write on too",
     ),
     ("S", "slower: ¾, ½, ¼, and lower"),
     ("E", "tracks equally loud"),
     ("↑ ↓ F", "closer, wider; stretch or all"),
     ("M", "next mark (Shift: before)"),
     ("+ −", "stronger, weaker"),
-    ("N", "a note on the stretch or mark"),
-    ("Shift+N", "a verdict on the track"),
+    (
+        "N",
+        "write on the section or mark;\nwith none, on the whole file",
+    ),
     (
         "Backspace R",
         "take the mark or section away,\nbring it back",
