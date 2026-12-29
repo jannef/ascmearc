@@ -90,6 +90,13 @@ impl Making {
         })
     }
 
+    /// The same without some of its stages.
+    #[cfg(feature = "watched")]
+    pub(crate) fn without(mut self, off: crate::sing::Off) -> Self {
+        self.studio.off = off;
+        self
+    }
+
     #[cfg(any(test, feature = "watched"))]
     pub(crate) fn line(&self) -> &Line {
         &self.line

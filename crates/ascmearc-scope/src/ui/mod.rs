@@ -386,6 +386,7 @@ impl App {
                 }
             }
             Act::Unmute => self.muting.unmute(),
+            Act::Stage(k) => self.muting.stages[k] ^= true,
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
             Act::Fit => {
@@ -838,6 +839,18 @@ impl App {
                 ui.label(RichText::new(line).size(11.0).color(look::DIM));
             });
         });
+        if self.voiced().is_some() {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Without:").size(11.0).color(look::DIM));
+                for (k, (name, hint)) in piece::STAGES.into_iter().enumerate() {
+                    let button = Button::new(RichText::new(name).size(12.0));
+                    let button = ui.add(button.selected(self.muting.stages[k]));
+                    if button.on_hover_text(hint).clicked() {
+                        act = Some(Act::Stage(k));
+                    }
+                }
+            });
+        }
         if let Some(act) = act {
             self.act(act);
         }

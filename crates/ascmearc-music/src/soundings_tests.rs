@@ -10,7 +10,7 @@ use super::super::tests::{SECOND, SEVERAL, cast, heard, someone, stream, timed};
 use super::*;
 use crate::MusicStream;
 use crate::sing::tests::{artist, line, rehearsed};
-use crate::sing::{Rehearsal, Studio, Take};
+use crate::sing::{Off, Rehearsal, Studio, Take};
 
 type Told = Arc<Mutex<BTreeMap<SoundingId, u64>>>;
 
@@ -292,4 +292,32 @@ fn a_voice_muted_leaves_the_others_as_they_were() {
         assert!(apart.fold(0.0, f32::max) < 1e-6);
         assert!(made(&[0, 1], from).iter().all(|x| *x == 0.0));
     }
+}
+
+/// A stage left out takes only its own part away: the consonants' noise is the same over a voice with its own noise
+/// and over one without.
+#[test]
+fn a_stage_left_out_leaves_the_rest_as_it_was() {
+    let made = |consonants, breath, limiter| {
+        let off = Off {
+            consonants,
+            breath,
+            limiter,
+        };
+        let stream = stream(SEVERAL, SECOND);
+        let mut stream = stream.sung_by(cast(someone()).without(off)).unwrap();
+        heard(&mut stream, 6.0, 480)
+    };
+    let apart =
+        |a: &[f32], b: &[f32]| -> Vec<f32> { a.iter().zip(b).map(|(a, b)| a - b).collect() };
+    let most = |sound: Vec<f32>| sound.into_iter().map(f32::abs).fold(0.0, f32::max);
+    let [whole, smooth] = [false, true].map(|breath| made(false, breath, true));
+    let noises = [(&whole, false), (&smooth, true)];
+    let [one, two] = noises.map(|(with, breath)| apart(with, &made(true, breath, true)));
+    let loud = most(one.clone());
+    assert!(loud > 1e-3, "{loud}");
+    assert!(most(apart(&one, &two)) < 1e-3 * loud);
+    assert!(most(apart(&whole, &smooth)) > 1e-3);
+    // Unlimited it is louder.
+    assert!(most(whole) > most(made(false, false, false)));
 }

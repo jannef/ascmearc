@@ -9,6 +9,7 @@ use crate::voices::voices;
 use crate::words::words;
 use ascmearc_audio::{Command, Layout, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
+use ascmearc_music::sing::Off;
 use ascmearc_music::{Band, Cast, Mark as Place, MusicStream, Part, Quality, TimedScore, Workshop};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
@@ -235,7 +236,13 @@ pub fn open(id: &str) -> Result<Piece, String> {
     };
     let fill = move || {
         let _workshop = workshop;
-        render(stream, &params, (writer, 0), (late, &told), goes)
+        render(
+            stream,
+            (&params, [1.0; 2]),
+            (writer, 0),
+            (late, &told),
+            goes,
+        )
     };
     Ok(Piece {
         track,
@@ -257,11 +264,43 @@ fn played(
     Ok((stream.sung_with(cast, &workshop)?, workshop))
 }
 
-/// The piece played again without the `muted` voices, on the time of its own track of `frames`, from a little before
+/// What a piece is played again without.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Without {
+    /// Voices, by their channels.
+    pub voices: BTreeSet<u16>,
+    /// [`STAGES`].
+    pub stages: [bool; 4],
+}
+
+/// The stages that all voices can be heard without, and what is to be known of each.
+pub const STAGES: [(&str, &str); 4] = [
+    (
+        "consonants' noise",
+        "the hiss of an s, the burst of a t, the breath of an h; the voice sounds on under them",
+    ),
+    (
+        "voice's noise",
+        "the breath in the voices' and the instruments' own sound",
+    ),
+    (
+        "singers' limiter",
+        "what turns each voice down where it is louder than real ones are",
+    ),
+    (
+        "mix's limiter",
+        "the last one, over all; all is 6 dB softer without it, so that nothing is cut off",
+    ),
+];
+
+/// How much softer the mix is in its limiter where that is to do nothing, and how much louder again after it.
+const UNDER: [f32; 2] = [1.0 / 16.0, 8.0];
+
+/// The piece played `without` some of it, on the time of its own track of `frames`, from a little before
 /// frame `from` on. It is made up to frame `until`, waits there until that is further on, and ends once nobody has that.
 pub fn again(
     made: &Arc<Made>,
-    muted: BTreeSet<u16>,
+    without: Without,
     (from, frames): (usize, usize),
     until: Weak<AtomicUsize>,
 ) -> (Arc<Track>, Fill) {
@@ -288,11 +327,19 @@ pub fn again(
     let fill = move || {
         // What is told of it is not of the piece's own track.
         let cast = made.cast.clone().told_sounds(|_, _| {});
-        let timed = made.timed.clone().without(muted);
+        let [consonants, breath, limiter, mix] = without.stages;
+        let cast = cast.without(Off {
+            consonants,
+            breath,
+            limiter,
+        });
+        let timed = made.timed.clone().without(without.voices);
+        let levels = if mix { UNDER } else { [1.0; 2] };
         let (stream, _workshop) = played(timed, cast, place).map_err(|e| e.to_string())?;
         let writer = (writer, (begins - first) as usize);
         let told = Told::default();
-        render(stream, &made.params, writer, (made.late, &told), goes)
+        let params = (&made.params, levels);
+        render(stream, params, writer, (made.late, &told), goes)
     };
     (track, Box::new(fill))
 }
@@ -309,10 +356,11 @@ fn bars(compiled: &Compiled, first: f64) -> Vec<Bar> {
     compiled.report.bars.iter().filter_map(bar).collect()
 }
 
-/// All of `stream` but its first `skipped` frames through the game's mixer, until the track is full or it `goes` on no more.
+/// All of `stream` but its first `skipped` frames through the game's mixer, at a level before its limiter and one after,
+/// until the track is full or it `goes` on no more.
 fn render(
     stream: Music,
-    params: &MixParams,
+    (params, [before, after]): (&MixParams, [f32; 2]),
     (mut writer, mut skipped): (Writer, usize),
     (late, told): (u64, &Told),
     goes: impl Fn(&Writer) -> bool,
@@ -320,7 +368,7 @@ fn render(
     let given = Given::default();
     let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(RATE, 2).ok_or("no mixer at that rate")?;
     mixer.command(Command::Levels {
-        master: 1.0,
+        master: before,
         buses: [1.0; BUSES],
     });
     mixer.command(Command::Mix(*params));
@@ -337,6 +385,10 @@ fn render(
     let mut waits = late + 1;
     while !writer.full() && goes(&writer) {
         mixer.process(block.as_flattened_mut());
+        block
+            .as_flattened_mut()
+            .iter_mut()
+            .for_each(|x| *x *= after);
         let left = skipped.min(BLOCK);
         skipped -= left;
         writer.write(&block[left..]);

@@ -1,9 +1,9 @@
-//! Some voices of a piece muted: it is played again without them ([`again`]), from the cursor on, by the same engine
-//! and through the same hall and mixer. What sounds goes on until that is there; then the head goes over to it at the
-//! same moment. With nothing muted the piece's own track is heard.
+//! Some voices of a piece muted, or a stage of all of them left out: it is played again so ([`again`]), from the cursor
+//! on, by the same engine and through the same hall and mixer. What sounds goes on until that is there; then the head goes
+//! over to it at the same moment. With nothing left out the piece's own track is heard.
 
 use super::App;
-use crate::piece::again;
+use crate::piece::{Without, again};
 use crate::trace::Made;
 use crate::track::Track;
 use std::collections::BTreeSet;
@@ -23,7 +23,7 @@ const LONG: f64 = 20.0;
 
 /// The piece without some of its voices.
 pub(super) struct Run {
-    pub muted: BTreeSet<u16>,
+    pub without: Without,
     pub track: Arc<Track>,
     /// Up to which frame it is to be made: it ends with this.
     until: Arc<AtomicUsize>,
@@ -31,11 +31,11 @@ pub(super) struct Run {
 }
 
 impl Run {
-    fn new(made: &Arc<Made>, muted: &BTreeSet<u16>, from: f64, whole: &Track) -> Run {
+    fn new(made: &Arc<Made>, without: &Without, from: f64, whole: &Track) -> Run {
         let from = (from.max(0.0) * f64::from(whole.rate)) as usize;
         let until = Arc::new(AtomicUsize::new(from + 1));
         let place = (from, whole.len());
-        let (track, fill) = again(made, muted.clone(), place, Arc::downgrade(&until));
+        let (track, fill) = again(made, without.clone(), place, Arc::downgrade(&until));
         let trouble = Arc::<OnceLock<String>>::default();
         let told = Arc::clone(&trouble);
         std::thread::spawn(move || {
@@ -45,7 +45,7 @@ impl Run {
             }
         });
         Run {
-            muted: muted.clone(),
+            without: without.clone(),
             track,
             until,
             trouble,
@@ -73,6 +73,8 @@ impl Run {
 #[derive(Default)]
 pub(super) struct Muting {
     pub muted: BTreeSet<u16>,
+    /// The stages that are left out ([`crate::piece::STAGES`]).
+    pub stages: [bool; 4],
     /// The one that all others were muted for, and what was muted before.
     alone: Option<(u16, BTreeSet<u16>)>,
     /// What is heard, and what is to be.
@@ -85,6 +87,14 @@ impl Muting {
     pub fn shown(&self) -> Option<(&Run, bool)> {
         let next = self.next.as_ref().map(|run| (run, false));
         next.or(self.now.as_ref().map(|run| (run, true)))
+    }
+
+    /// All that is not to be heard.
+    pub fn without(&self) -> Without {
+        Without {
+            voices: self.muted.clone(),
+            stages: self.stages,
+        }
     }
 
     pub fn mute(&mut self, channel: u16) {
@@ -128,17 +138,17 @@ impl App {
         };
         let (desk, muting) = (&open.desk, &mut self.muting);
         desk.clear();
-        if muting.muted.is_empty() {
+        let without = muting.without();
+        if without == Without::default() {
             desk.wanted.other.store(false, Release);
             made.waits.store(false, Relaxed);
             (muting.now, muting.next) = (None, None);
             open.muted.clear();
             return;
         }
-        let muted = &muting.muted;
         let own = |run: &Option<Run>| {
             let run = run.as_ref();
-            run.is_some_and(|run| run.muted == *muted && run.has(at))
+            run.is_some_and(|run| run.without == without && run.has(at))
         };
         if own(&muting.now) {
             muting.next = None;
@@ -149,14 +159,14 @@ impl App {
                 _ => at,
             };
             let whole = &open.entries[0].track;
-            muting.next = Some(Run::new(&made, muted, from - 0.1, whole));
+            muting.next = Some(Run::new(&made, &without, from - 0.1, whole));
         }
         if (muting.next.as_ref()).is_some_and(|run| run.there(at, THERE)) {
             muting.now = muting.next.take();
             if let Some(run) = &muting.now {
                 desk.hand(&run.track);
                 desk.wanted.other.store(true, Release);
-                open.muted = made.names(&run.muted);
+                open.muted = made.names(&run.without);
             }
         }
         for run in [&muting.now, &muting.next].into_iter().flatten() {

@@ -7,7 +7,6 @@ use eframe::egui::epaint::Shape;
 use eframe::egui::{
     CursorIcon, Event, FullOutput, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2,
 };
-use std::collections::BTreeSet;
 
 /// All that the window writes.
 fn written(app: &mut App, ctx: &Context, events: Vec<Event>) -> String {
@@ -757,7 +756,10 @@ fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
 fn a_trace_that_broke_off_is_told_of() {
     let mut tracing = trace::Tracing::default();
     let (tell, told) = std::sync::mpsc::channel();
-    (tracing.open, tracing.making) = (true, Some(((0, [1.0, 2.0], true, BTreeSet::new()), told)));
+    (tracing.open, tracing.making) = (
+        true,
+        Some(((0, [1.0, 2.0], true, Default::default()), told)),
+    );
     tracing.take();
     assert!(tracing.waits(), "it is still being made");
     drop(tell);
@@ -901,10 +903,11 @@ fn a_voice_of_a_piece_is_brought_into_focus() {
     let alone = app.focus.expect("a voice");
     assert!(app.muting.is_alone(alone) && !app.muting.muted.contains(&alone));
     let but = format!("all but {}", name(&app));
-    assert_eq!(made.names(&app.muting.muted), [but]);
+    assert_eq!(made.names(&app.muting.without()), [but]);
     app.act(Act::Mute(true));
     assert!(app.muting.muted.is_empty());
     app.act(Act::Mute(false));
+    app.act(Act::Stage(1));
     let heard = |app: &App| app.muting.shown().is_some_and(|(_, heard)| heard);
     while !heard(&app) {
         written(&mut app, &ctx, Vec::new());
@@ -919,8 +922,15 @@ fn a_voice_of_a_piece_is_brought_into_focus() {
             open.desk.wanted.other.load(Relaxed),
         )
     };
-    assert_eq!(marked(&app), (vec![name(&app).to_string()], true));
+    assert_eq!(
+        marked(&app),
+        (
+            vec![name(&app).to_string(), "the voice's noise".into()],
+            true
+        )
+    );
     app.act(Act::Unmute);
+    app.act(Act::Stage(1));
     written(&mut app, &ctx, Vec::new());
     app.chosen = None;
     app.mark(Kind::Click, true, 2.0);
@@ -1042,6 +1052,75 @@ fn what_is_muted_by_the_pointer_is_not_heard_any_more() {
     click(&mut app, &ctx, all);
     written(&mut app, &ctx, Vec::new());
     assert!(app.muting.muted.is_empty() && !desk.wanted.other.load(Relaxed));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The pointer on each of the window's other buttons, by what stands on it, and on the rows of its lists.
+#[test]
+fn each_button_does_what_it_says() {
+    let dir = empty("buttons");
+    let paths = files(&dir, &["one.wav", "two.wav"]);
+    let ctx = Context::default();
+    dress(&ctx);
+    let mut request = Request::files(paths, true);
+    let sections = ["0.1-0.2:first", "0.3-0.4:second"];
+    request.sections = sections.map(|one| one.parse().expect("a section")).into();
+    let opened = |request| {
+        let mut app = App::new(request, dir.join("marks"), false);
+        while app.opening.is_some() {
+            written(&mut app, &ctx, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        written(&mut app, &ctx, Vec::new());
+        app
+    };
+    let on = |app: &mut App, name: &str| {
+        let all = texts(app, &ctx, Vec::new());
+        let own = all.into_iter().find(|(_, text)| text.contains(name));
+        let (pos, _) = own.unwrap_or_else(|| panic!("no {name}"));
+        click(app, &ctx, pos + vec2(3.0, 5.0));
+    };
+    let mut app = opened(request);
+    on(&mut app, "▶ Play");
+    assert!(app.playing());
+    on(&mut app, "Pause");
+    assert!(!app.playing());
+    on(&mut app, "Speed 1");
+    let speed = |app: &App| {
+        app.session
+            .as_ref()
+            .expect("it is open")
+            .desk
+            .wanted
+            .speed
+            .get()
+    };
+    assert!(speed(&app) < 1.0);
+    on(&mut app, "Equally loud");
+    assert!(app.evened);
+    on(&mut app, "2 second");
+    assert_eq!(app.section, Some(1));
+    on(&mut app, "whistle");
+    let marks = |app: &App| app.session.as_ref().expect("it is open").marks.all().len();
+    assert_eq!(marks(&app), 1);
+    on(&mut app, "let go");
+    assert!(app.stretch.is_none() && app.chosen.is_none());
+    // In the list it stands after its key's name.
+    let all = places(&mut app, &ctx, "whistle");
+    click(&mut app, &ctx, all[0]);
+    assert_eq!(app.chosen, Some(0));
+    on(&mut app, "Tell the names");
+    assert!(!app.session.as_ref().expect("it is open").marks.hidden());
+
+    let mut app = opened(Request::piece("siegfried_horn_call".into()));
+    on(&mut app, "Made of");
+    assert!(app.tracing.open);
+    for (k, (name, _)) in piece::STAGES.into_iter().enumerate() {
+        for off in [true, false] {
+            on(&mut app, name);
+            assert_eq!(app.muting.stages[k], off, "{name}");
+        }
+    }
     let _ = std::fs::remove_dir_all(dir);
 }
 

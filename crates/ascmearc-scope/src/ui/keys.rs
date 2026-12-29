@@ -31,6 +31,8 @@ pub enum Act {
     /// Mutes that voice, or all others, and back.
     Mute(bool),
     Unmute,
+    /// Leaves a stage out for all voices, and back.
+    Stage(usize),
     /// By this much closer.
     Zoom(f64),
     /// The stretch that is chosen, and the whole.
