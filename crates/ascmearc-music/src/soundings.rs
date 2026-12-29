@@ -85,6 +85,18 @@ impl Reach {
     }
 }
 
+/// All that a stream sounds with, up to one of its samples ([`MusicStream::soundings`](crate::MusicStream::soundings)).
+#[derive(Debug, Default)]
+#[non_exhaustive]
+pub struct Soundings {
+    /// The breaths of its networks, each player's by itself.
+    pub sung: Vec<Sounding>,
+    /// The breaths that nobody could begin, once for each player, by the stream's sample of their beginning.
+    pub unsung: Vec<(i64, Breath)>,
+    /// The notes of its synthesiser.
+    pub struck: Vec<Struck>,
+}
+
 /// A note of the synthesiser in a stream.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
@@ -142,12 +154,9 @@ impl Coming {
 
 impl Chorus {
     /// The breaths that begin before the stream's sample `to`, of a chorus that has played nothing yet.
-    pub(crate) fn soundings<B: AsRef<[u8]>>(
-        mut self,
-        timed: &TimedScore<B>,
-        to: u64,
-    ) -> Vec<Sounding> {
+    pub(crate) fn soundings<B: AsRef<[u8]>>(mut self, timed: &TimedScore<B>, to: u64) -> Soundings {
         let mut out = Vec::new();
+        self.unsung = Some(Vec::new());
         // Not all at once: each has a studio of its own until it is taken out.
         for to in (0..=to as i64).step_by(self.rate as usize) {
             self.meet(timed, to);
@@ -165,7 +174,13 @@ impl Chorus {
         }
         // It meets them ahead of their time.
         out.retain(|sounding| sounding.at < to as i64);
-        out
+        let mut unsung = self.unsung.unwrap_or_default();
+        unsung.retain(|(at, _)| *at < to as i64);
+        Soundings {
+            sung: out,
+            unsung,
+            struck: Vec::new(),
+        }
     }
 }
 

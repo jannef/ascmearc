@@ -20,6 +20,7 @@ mod trace;
 mod track;
 mod ui;
 mod wav;
+mod words;
 
 use eframe::egui::{Key, Modifiers, ViewportBuilder};
 use marks::Source;

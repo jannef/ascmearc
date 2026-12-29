@@ -54,8 +54,9 @@ fn a_breath_made_again_is_the_one_that_was_heard() {
     let all = all.lock().unwrap().clone();
 
     let (fresh, _) = told(None);
-    let (soundings, struck) = fresh.soundings(13 * 8000);
-    assert!(struck.is_empty());
+    let all_of = fresh.soundings(13 * 8000);
+    assert!(all_of.struck.is_empty() && all_of.unsung.is_empty());
+    let soundings = all_of.sung;
     assert_eq!((soundings.len(), all.len()), (5, 5));
     for sounding in &soundings {
         assert_eq!(all[&sounding.id()], again(sounding).0);
@@ -71,6 +72,17 @@ fn a_breath_made_again_is_the_one_that_was_heard() {
         let whole = |(origin, seed, player): &SoundingId| all[&(origin + opening, *seed, *player)];
         assert!(some.len() >= 3 && some.iter().all(|(id, hash)| whole(id) == *hash));
     }
+}
+
+/// It is told of, and not left out.
+#[test]
+fn a_breath_that_nobody_can_begin_is_among_them() {
+    let timed = super::super::tests::timed(SEVERAL, SECOND);
+    let chorus = Chorus::new(&timed, cast(someone()), None);
+    let mut chorus = chorus.unwrap().unwrap();
+    chorus.cast.artists = Default::default();
+    let all = chorus.soundings(&timed, 13 * 8000);
+    assert_eq!((all.sung.len(), all.unsung.len()), (0, 5));
 }
 
 /// How far before `at` and after it `sound` differs, if what it is made of differs there; `own` gives the place of one

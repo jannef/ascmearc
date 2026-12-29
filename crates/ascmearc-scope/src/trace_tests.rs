@@ -46,18 +46,19 @@ fn a_trace_tells_the_way_of_what_is_heard() {
     // Moved against what is heard by a sample either way it fits less.
     let stream = MusicStream::new(made.timed.clone()).expect("it streams");
     let stream = stream.sung_by(made.cast.clone()).expect("it is sung");
-    let again = made.all_again(stream.soundings(2 * 48_000).0);
+    let again = Made::all_again(stream.soundings(2 * 48_000).sung, |one| made.again(one));
     let [horn] = &again[..] else {
         panic!("{} breaths", again.len());
     };
-    assert_eq!(horn.same, Some(true));
+    let remade = horn.made.as_ref().expect("it is made again");
+    assert_eq!(remade.same, Some(true));
     let [begins, _] = made.sounds(horn);
     let fits = |moved: i64| -> f64 {
         let frames = 96_000..105_600i64;
         let each = frames.map(|at| {
             let own = (at as f64 / 48_000.0 - begins) * f64::from(RATE);
             let (k, part) = (own as usize, own.fract() as f32);
-            let sample = horn.sound[k] * (1.0 - part) + horn.sound[k + 1] * part;
+            let sample = remade.sound[k] * (1.0 - part) + remade.sound[k + 1] * part;
             f64::from(sample) * f64::from(track.frame(at + moved)[0])
         });
         each.sum()
@@ -83,4 +84,34 @@ fn the_limiters_gain_is_known_where_it_was() {
     assert_eq!(told.turned_down(0, 960), 0.0);
     assert!((told.turned_down(1000, 1001) + 6.02).abs() < 0.01);
     assert_eq!(told.turned_down(1440, 9000), 0.0);
+}
+
+/// None that sounds is left out: one that can't be made again, or whose work panics, says so in its place.
+#[test]
+fn what_cannot_be_made_again_is_told_of() {
+    let piece = piece::open("siegfried_horn_call").expect("it opens");
+    let made = piece.made;
+    let stream = MusicStream::new(made.timed.clone()).expect("it streams");
+    let stream = stream.sung_by(made.cast.clone()).expect("it is sung");
+    let all = stream.soundings(20 * 48_000);
+    assert!(all.sung.len() >= 2 && all.unsung.is_empty());
+    let (count, dies) = (all.sung.len(), all.sung[1].id());
+    let again = Made::all_again(all.sung, |one| match one.id() == dies {
+        true => panic!("as a test"),
+        false => Err("no reason".into()),
+    });
+    assert_eq!(again.len(), count);
+    let networks = made.timed.networks().expect("it has them");
+    for (k, one) in again.iter().enumerate() {
+        let ends = made.sounds(one);
+        assert!(ends[0] < ends[1]);
+        let loud = made.loud(one, ends);
+        let source = made.breath(&networks, loud, std::slice::from_ref(one), ends);
+        let why = ["no reason", "the work on it broke off"][usize::from(k == 1)];
+        let last = source.rows.last().expect("a row");
+        assert!(source.trouble() && last.says.ends_with(why), "{last}");
+        assert!(source.rows.len() > 1 && !source.title.contains("inf"));
+    }
+    let nobodys = made.unsung(0, &again[0].sounding.breath);
+    assert!(nobodys.trouble() && nobodys.rows[0].made.is_some());
 }

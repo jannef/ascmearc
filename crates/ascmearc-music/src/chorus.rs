@@ -326,6 +326,9 @@ pub(crate) struct Chorus {
     /// The breaths that were told of, by their voice and time.
     #[cfg(feature = "watched")]
     told: alloc::collections::BTreeSet<(u16, i64)>,
+    /// See [`soundings::Soundings::unsung`]; only where that is asked for.
+    #[cfg(feature = "watched")]
+    unsung: Option<Vec<(i64, Breath)>>,
     /// The samples before the loop.
     #[cfg(feature = "watched")]
     lead: u64,
@@ -391,6 +394,8 @@ impl Chorus {
             owed: 0,
             #[cfg(feature = "watched")]
             told: Default::default(),
+            #[cfg(feature = "watched")]
+            unsung: None,
             #[cfg(feature = "watched")]
             lead: origins.origin,
         };
@@ -791,6 +796,10 @@ impl Chorus {
             let origin = if turned { origin } else { self.origin };
             for player in self.cast.section.seated(breath.players) {
                 let coming = self.begin(timed, (origin, index), &breath, player);
+                #[cfg(feature = "watched")]
+                if let (None, Some(unsung)) = (&coming, &mut self.unsung) {
+                    unsung.push((origin as i64 + breath.at, breath.clone()));
+                }
                 self.coming.extend(coming);
             }
             self.next[usize::from(turned)] += 1;

@@ -733,6 +733,13 @@ impl App {
                     }
                 });
             });
+            let made = |open: &Session| open.entries[self.track()].made.is_some();
+            if self.session.as_ref().is_some_and(made) {
+                let button = Button::new("Made of… (I)").selected(self.tracing.open);
+                if ui.add(button).clicked() {
+                    act = Some(Act::Trace);
+                }
+            }
             if self.session.is_some() && self.opening.is_some() {
                 ui.label("Opening…");
             }

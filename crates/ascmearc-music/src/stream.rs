@@ -32,9 +32,6 @@
 //!   [`Band`](crate::band::Band) of threads, when the stream is rendered ahead of the audio
 //!   thread). The same bits either way.
 
-#[cfg(feature = "watched")]
-use alloc::vec::Vec;
-
 use ascmearc_synth::place::Placer;
 use ascmearc_synth::{Crew, Hall, InTurn, Player};
 
@@ -221,11 +218,14 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// Every breath of its networks that begins before its sample `to`, each player's by itself, and every note of the
     /// synthesiser that sounds before it: of a stream that has rendered nothing yet.
     #[cfg(feature = "watched")]
-    pub fn soundings(self, to: u64) -> (Vec<crate::Sounding>, Vec<crate::Struck>) {
+    pub fn soundings(self, to: u64) -> crate::soundings::Soundings {
         let to = to / u64::from(self.timed.rate_divisor());
         let struck = crate::soundings::struck(&self.timed, self.opening, 0..to as i64);
-        let sung = (self.chorus).map_or(Vec::new(), |chorus| chorus.soundings(&self.timed, to));
-        (sung, struck)
+        let sung = self.chorus.map(|chorus| chorus.soundings(&self.timed, to));
+        crate::soundings::Soundings {
+            struck,
+            ..sung.unwrap_or_default()
+        }
     }
 
     /// Whether its frames carry the hall's rears: four samples a frame, else two.

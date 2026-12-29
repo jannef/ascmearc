@@ -4,6 +4,7 @@
 
 use crate::trace::{Made, Told};
 use crate::track::{Fill, Frame, Track, Writer};
+use crate::words::words;
 use ascmearc_audio::{Command, Layout, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
 use ascmearc_music::{Band, MusicStream, Quality, TimedScore, Workshop};
@@ -207,6 +208,7 @@ pub fn open(id: &str) -> Result<Piece, String> {
     let (track, writer) = Track::new(RATE, frames as usize);
     let bars = bars(&compiled, first);
     let made = Arc::new(Made {
+        words: words(&abc, &compiled),
         path: format!("assets/music/{id}.abc"),
         abc,
         compiled,

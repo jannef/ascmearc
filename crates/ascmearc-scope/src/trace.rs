@@ -10,15 +10,19 @@ mod stages;
 mod text;
 
 use crate::track::Track;
+use crate::words::Syllable;
 use ascmearc_music::sing::{Performance, Rehearsal, Seen, Studio, Take};
-use ascmearc_music::soundings::{SoundingId, UNHEARD, hashed};
+use ascmearc_music::soundings::{SoundingId, Soundings, UNHEARD, hashed};
 use ascmearc_music::{Cast, MusicStream, Playback, Sounding, TimedScore};
 use ascmearc_neural::RATE;
 use ascmearc_score::report::Compiled;
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, PoisonError};
 
+/// The stage of what could not be traced.
+const TROUBLE: &str = "trouble";
 /// Frames of the track that the mixer's limiter is remembered by: 10 ms.
 const CELL: usize = 480;
 /// Seconds that a cursor's moment is long.
@@ -78,6 +82,7 @@ pub struct Made {
     pub path: String,
     pub abc: String,
     pub compiled: Compiled,
+    pub words: Vec<Syllable>,
     pub playback: Playback,
     pub timed: TimedScore<Arc<[u8]>>,
     pub cast: Cast,
@@ -104,7 +109,16 @@ pub struct Row {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Source {
     pub title: String,
+    /// It is a singer's.
+    pub sings: bool,
     pub rows: Vec<Row>,
+}
+
+impl Source {
+    /// Whether something of it could not be told.
+    pub fn trouble(&self) -> bool {
+        self.rows.iter().any(|row| row.stage == TROUBLE)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -113,9 +127,13 @@ pub struct Trace {
     pub sources: Vec<Source>,
 }
 
-/// A breath made again.
+/// A breath made again, or why it wasn't.
 struct Again {
     sounding: Sounding,
+    made: Result<Remade, String>,
+}
+
+struct Remade {
     /// When its sound begins, in seconds of its line.
     first: f32,
     performance: Performance,
@@ -140,56 +158,77 @@ impl Made {
         (second * self.device() - self.late as f64) / f64::from(self.timed.rate_divisor())
     }
 
-    /// The track's seconds from which to which a breath sounds.
+    /// The track's seconds from which to which a breath sounds, or as its line has it.
     fn sounds(&self, again: &Again) -> [f64; 2] {
-        let begins = self.second(again.sounding.at as f64) + f64::from(again.first);
-        [begins, begins + again.sound.len() as f64 / f64::from(RATE)]
+        let beat = self.second(again.sounding.at as f64);
+        match &again.made {
+            Ok(made) => {
+                let begins = beat + f64::from(made.first);
+                [begins, begins + made.sound.len() as f64 / f64::from(RATE)]
+            }
+            Err(_) => {
+                let line = &again.sounding.line;
+                let first = line.notes.iter().map(|note| note.on);
+                let first = first.chain(line.consonants.iter().map(|(held, _)| held.at));
+                [first.fold(0.0, f32::min), line.end].map(|at| beat + f64::from(at))
+            }
+        }
     }
 
-    fn again(&self, sounding: Sounding) -> Option<Again> {
-        let artist = self.cast.artist(&sounding.artist)?;
-        let mut rehearsal = Rehearsal::new(artist, &sounding.line)?;
+    fn again(&self, sounding: &Sounding) -> Result<Remade, String> {
+        let artist = self.cast.artist(&sounding.artist);
+        let artist = artist.ok_or("its artist is not there")?;
+        let rehearsal = Rehearsal::new(artist, &sounding.line);
+        let mut rehearsal = rehearsal.ok_or("its line does not fit its performer")?;
         while rehearsal.go_on(artist) {}
-        let performance = rehearsal.performance()?;
-        let mut take = Take::new(artist, &sounding.line, &performance)?.seen();
+        let performance = rehearsal.performance().ok_or("it has no performance")?;
+        let take = Take::new(artist, &sounding.line, &performance);
+        let mut take = take.ok_or("nothing sounds in its performance")?.seen();
         let first = take.first();
         let (mut studio, mut sound) = (Studio::new(artist), Vec::new());
         while take.go_on(artist, &mut studio, &mut sound) {}
         let told = self.told.sounds.lock();
         let told = told.unwrap_or_else(PoisonError::into_inner);
         let told = told.get(&sounding.id()).copied();
-        Some(Again {
-            sounding,
+        Ok(Remade {
             first,
             performance,
-            seen: take.stages()?,
+            seen: take.stages().ok_or("its stages kept nothing")?,
             same: told.map(|told| told == hashed(UNHEARD, &sound)),
             sound,
         })
     }
 
-    /// Several at once: an orchestra has many.
-    fn all_again(&self, sung: Vec<Sounding>) -> Vec<Again> {
+    /// Every one of `sung`, by `again`, several at once: an orchestra has many.
+    fn all_again(
+        sung: Vec<Sounding>,
+        again: impl Fn(&Sounding) -> Result<Remade, String> + Sync,
+    ) -> Vec<Again> {
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
-        let sung: Vec<_> = (sung.into_iter())
-            .map(|one| Mutex::new(Some(one)))
+        // What nobody comes to is told of too.
+        let made: Vec<_> = (sung.iter())
+            .map(|_| Mutex::new(Err("the work on it broke off".to_string())))
             .collect();
         let next = AtomicUsize::new(0);
         let work = || {
-            let mut own = Vec::new();
-            while let Some(one) = sung.get(next.fetch_add(1, Relaxed)) {
-                let one = one.lock().unwrap_or_else(PoisonError::into_inner).take();
-                own.extend(one.and_then(|one| self.again(one)));
+            loop {
+                let k = next.fetch_add(1, Relaxed);
+                let (Some(one), Some(place)) = (sung.get(k), made.get(k)) else {
+                    return;
+                };
+                if let Ok(one) = catch_unwind(AssertUnwindSafe(|| again(one))) {
+                    *place.lock().unwrap_or_else(PoisonError::into_inner) = one;
+                }
             }
-            own
         };
-        let mut all: Vec<Again> = std::thread::scope(|scope| {
-            let hands: Vec<_> = (0..threads).map(|_| scope.spawn(work)).collect();
-            let made = hands.into_iter().filter_map(|hand| hand.join().ok());
-            made.flatten().collect()
+        std::thread::scope(|scope| {
+            (0..threads).for_each(|_| drop(scope.spawn(work)));
         });
-        all.sort_by_key(|again| again.sounding.id());
-        all
+        let made = made.into_iter();
+        let made = made.map(|made| made.into_inner().unwrap_or_else(PoisonError::into_inner));
+        let all = sung.into_iter().zip(made);
+        all.map(|(sounding, made)| Again { sounding, made })
+            .collect()
     }
 
     /// Whether the `track` is there up to where every breath that sounds in these seconds was played to its end, or
@@ -209,12 +248,17 @@ impl Made {
         let stream = MusicStream::new(self.timed.clone()).map_err(trouble)?;
         let stream = stream.sung_by(self.cast.clone()).map_err(trouble)?;
         let until = self.sample(to + AROUND).max(0.0) as u64;
-        let (mut sung, struck) = stream.soundings(until * u64::from(self.timed.rate_divisor()));
+        let Soundings {
+            mut sung,
+            unsung,
+            struck,
+            ..
+        } = stream.soundings(until * u64::from(self.timed.rate_divisor()));
         sung.retain(|sounding| {
             let ends = self.second(sounding.at as f64) + f64::from(sounding.line.end);
             from < ends + AROUND
         });
-        let mut again = self.all_again(sung);
+        let mut again = Self::all_again(sung, |sounding| self.again(sounding));
         again.retain(|again| {
             let [begins, ends] = self.sounds(again);
             let seats = again.sounding.seats(&self.timed, again.sounding.at);
@@ -239,14 +283,20 @@ impl Made {
         let breaths = breaths.map(|(loud, all)| self.breath(&networks, *loud, all, [from, to]));
 
         let [a, b] = [from, to].map(|at| self.sample(at) as i64);
+        let unsung =
+            (unsung.iter()).filter(|(at, breath)| *at < b && a < at + breath.length as i64);
+        let unsung = unsung.map(|(at, breath)| self.unsung(*at, breath));
         let struck = (struck.iter()).filter(|note| note.at < b && a < note.at + note.life as i64);
-        let mut sources: Vec<_> = breaths
-            .chain(struck.map(|note| self.struck(note)))
-            .collect();
-        let count = match sources.len() {
+        let struck = struck.map(|note| self.struck(note));
+        let mut sources: Vec<_> = breaths.chain(unsung).chain(struck).collect();
+        let mut count = match sources.len() {
             1 => "1 source".into(),
             n => format!("{n} sources"),
         };
+        match sources.iter().filter(|source| source.trouble()).count() {
+            0 => {}
+            n => count += &format!(", {n} OF THEM NOT TRACED"),
+        }
         sources.push(self.shared(track, [from, to]));
         Ok(Trace {
             title: format!("{} at {}: {count}", self.path, text::range([from, to])),

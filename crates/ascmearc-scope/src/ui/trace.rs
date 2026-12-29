@@ -8,17 +8,20 @@ use eframe::egui::{
     CollapsingHeader, Frame, Label, Margin, Painter, Panel, RichText, ScrollArea, Sense, Ui,
 };
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 /// A track, some of its seconds, and whether they were there.
 type Asked = (usize, [f64; 2], bool);
+
+/// What is said when its thread is gone and has told nothing.
+pub(super) const BROKE: &str = "The trace broke off. The terminal says why; a bug of the scope.";
 
 #[derive(Default)]
 pub(super) struct Tracing {
     pub open: bool,
     /// The one that is being made.
-    making: Option<(Asked, Receiver<Result<Trace, String>>)>,
-    made: Option<(Asked, Result<Trace, String>)>,
+    pub making: Option<(Asked, Receiver<Result<Trace, String>>)>,
+    pub made: Option<(Asked, Result<Trace, String>)>,
     /// The source and its row that are shown on the timeline.
     picked: Option<(usize, usize)>,
     /// Whether to copy it once it is there, and what came of that.
@@ -29,6 +32,20 @@ pub(super) struct Tracing {
 impl Tracing {
     pub fn waits(&self) -> bool {
         self.open && (self.making.is_some() || self.made.is_none() || self.copy)
+    }
+
+    /// What was made, once it is there, or that it won't be.
+    pub fn take(&mut self) {
+        let Some((asked, told)) = &self.making else {
+            return;
+        };
+        let made = match told.try_recv() {
+            Ok(made) => made,
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => Err(BROKE.into()),
+        };
+        self.made = Some((*asked, made));
+        (self.making, self.picked) = (None, None);
     }
 
     pub fn copy(&mut self) {
@@ -51,12 +68,7 @@ impl App {
 
     /// Goes on with the trace, and copies what is there if it was asked for.
     fn trace(&mut self, ui: &Ui) {
-        if let Some((asked, told)) = &self.tracing.making
-            && let Ok(made) = told.try_recv()
-        {
-            self.tracing.made = Some((*asked, made));
-            (self.tracing.making, self.tracing.picked) = (None, None);
-        }
+        self.tracing.take();
         let asked = self.to_trace();
         let Some(open) = &self.session else { return };
         let known = self.tracing.made.as_ref().map(|(asked, _)| *asked);
@@ -139,8 +151,9 @@ impl App {
                 ui.set_opacity(if old { 0.4 } else { 1.0 });
                 for (n, source) in trace.sources.iter().enumerate() {
                     let title = RichText::new(&source.title).size(12.0);
-                    // The loudest, and what all pass.
-                    let first = n == 0 || n + 1 == trace.sources.len();
+                    // The loudest, who sings, what could not be told, and what all pass.
+                    let last = n + 1 == trace.sources.len();
+                    let first = n == 0 || last || source.sings || source.trouble();
                     let one = CollapsingHeader::new(title)
                         .id_salt((asked.1.map(f64::to_bits), n))
                         .default_open(first);

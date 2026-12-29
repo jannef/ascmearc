@@ -1,11 +1,12 @@
 //! What each stage of a source made in some seconds of the track.
 
 use super::text::{between, key_name, range};
-use super::{Again, Made, Row, Source};
+use super::{Again, Made, Row, Source, TROUBLE};
 use crate::track::Track;
 use crate::ui::clock;
+use crate::words::{Syllable, joined};
 use ascmearc_music::Struck;
-use ascmearc_music::networks::{Networks, Sung};
+use ascmearc_music::networks::{Breath, Networks, Sung};
 use ascmearc_music::soundings::Reach;
 use ascmearc_neural::{HOP, RATE};
 use ascmearc_score::abc::ast::Span;
@@ -38,6 +39,22 @@ fn laid(points: &[[f32; 2]], at: f32) -> f32 {
     }
 }
 
+/// How long before `from` the last of the notes was over, each from where to where, if none sounds there.
+fn past(notes: impl Iterator<Item = [i64; 2]>, from: i64) -> Option<i64> {
+    let begun = notes.filter(|[begins, _]| *begins <= from);
+    let over = begun.map(|[_, to]| to).max()?;
+    (from > over).then_some(from - over)
+}
+
+fn trouble(says: &str) -> Row {
+    Row {
+        stage: TROUBLE,
+        says: says.into(),
+        made: None,
+        heard: None,
+    }
+}
+
 impl Made {
     /// Whether a moment of the score is so many seconds into the piece.
     fn is_at(&self, at: Time, seconds: f64) -> bool {
@@ -64,15 +81,23 @@ impl Made {
         report.span(note.id)
     }
 
-    /// The syllable under the written note that begins there.
-    fn word(&self, channel: u16, seconds: f64) -> Option<String> {
-        let score = &self.compiled.score;
-        let mut words = score.words.iter().zip(&self.compiled.report.words);
-        let found = words.find(|(word, _)| {
-            score.notes[word.note as usize].channel == channel && self.is_at(word.at, seconds)
+    /// The syllable that is sung on the written note that begins there, of [`Made::words`]: its own, or one that is held.
+    fn syllable(&self, channel: u16, seconds: f64) -> Option<usize> {
+        let before = |one: &Syllable| (one.channel, one.at) <= (channel, seconds + 0.002);
+        let last = self.words.partition_point(before).checked_sub(1)?;
+        (self.words[last].channel == channel).then_some(last)
+    }
+
+    /// The seconds of the piece where the written notes of a breath begin that sound in these of the track.
+    fn begun(&self, again: &Again, [from, to]: [f64; 2]) -> Vec<f64> {
+        let (at, breath) = (again.sounding.at, &again.sounding.breath);
+        let notes = self.timed.written(breath).filter(|note| {
+            let ends = [note.leaves.min(note.from), note.to];
+            let ends = ends.map(|k| self.second((at + k) as f64));
+            ends[0] < to && from < ends[1]
         });
-        // The span is all of its line.
-        found.map(|(word, span)| format!("`{}`, in {}", word.text, self.line(*span)))
+        let begins = notes.map(|note| (breath.at + note.from) as f64);
+        begins.map(|at| at / f64::from(self.timed.rate())).collect()
     }
 
     /// The score and its line where `span` begins.
@@ -110,7 +135,10 @@ impl Made {
     pub(super) fn loud(&self, again: &Again, [from, to]: [f64; 2]) -> f64 {
         let [begins, _] = self.sounds(again);
         let sample = |at: f64| (at - begins) * f64::from(RATE);
-        let (sound, _) = part(&again.sound, sample(from), sample(to));
+        let Ok(made) = &again.made else {
+            return f64::NEG_INFINITY;
+        };
+        let (sound, _) = part(&made.sound, sample(from), sample(to));
         let middle = self.sample((from + to) / 2.0) as i64;
         let seats = again.sounding.seats(&self.timed, middle);
         let power: f64 = seats.iter().map(|[l, r, _]| l * l + r * r).sum();
@@ -144,10 +172,34 @@ impl Made {
             1 => format!("{artist} {}", which + 1),
             n => format!("{n} of {artist}"),
         };
-        let name = self.channel(sounding.breath.channel);
+        let channel = sounding.breath.channel;
+        let words = self.begun(&all[0], ends).into_iter();
+        let words: Vec<_> = words.filter_map(|at| self.syllable(channel, at)).collect();
+        let sung = match (words.first(), words.last()) {
+            (Some(from), Some(to)) => format!(", »{}«", joined(&self.words, [*from, *to])),
+            _ => String::new(),
+        };
+        let name = self.channel(channel);
+        let loud = match loud.is_finite() {
+            true => format!(", {loud:.1} dB in the mix"),
+            false => String::new(),
+        };
         Source {
-            title: format!("{name}, a breath by {who}, {loud:.1} dB in the mix"),
+            title: format!("{name}{sung}, a breath by {who}{loud}"),
+            sings: !words.is_empty(),
             rows,
+        }
+    }
+
+    /// A breath that begins at the stream's sample `at` and that nobody could begin.
+    pub(super) fn unsung(&self, at: i64, breath: &Breath) -> Source {
+        let ends = [at, at + breath.length as i64].map(|at| self.second(at as f64));
+        let mut row = trouble("no artist could begin it: it is silent");
+        row.made = Some(ends);
+        Source {
+            title: format!("{}, a breath", self.channel(breath.channel)),
+            sings: false,
+            rows: vec![row],
         }
     }
 
@@ -172,8 +224,22 @@ impl Made {
             let seconds = (breath.at + note.from) as f64 / rate;
             let span = self.written(breath.channel, seconds, note.key);
             rows.extend(span.map(|span| row("score", self.place(span), made)));
-            let word = self.word(breath.channel, seconds);
-            rows.extend(word.map(|word| row("word", word, made)));
+            if let Some(k) = self.syllable(breath.channel, seconds) {
+                let Syllable {
+                    text,
+                    ipa,
+                    line,
+                    at,
+                    ..
+                } = &self.words[k];
+                let held = if (at - seconds).abs() < 0.002 {
+                    ""
+                } else {
+                    ", held"
+                };
+                let says = format!("`{text}` {ipa}{held}, in {}", self.line(*line));
+                rows.push(row("word", says, made));
+            }
         }
         for note in &notes {
             let says = format!(
@@ -221,7 +287,14 @@ impl Made {
                     ..
                 } => {
                     let last = if last { ", after the last vowel" } else { "" };
-                    let says = format!("consonant {}, pace {pace:.2}{last}", sign(which));
+                    let written = self.timed.written(breath).map(|note| [note.from, note.to]);
+                    let past = past(written, from).map_or(String::new(), |past| {
+                        format!(
+                            ", {:.3} s past the end of the note before",
+                            past as f64 / rate
+                        )
+                    });
+                    let says = format!("consonant {}, pace {pace:.2}{last}{past}", sign(which));
                     (says, heard(from, to))
                 }
             };
@@ -236,17 +309,16 @@ impl Made {
     fn stages(&self, networks: &Networks, again: &Again, [from, to]: [f64; 2]) -> Vec<Row> {
         let sounding = &again.sounding;
         let mut rows = Vec::new();
-        let (Some(artist), Some(true)) = (self.cast.artist(&sounding.artist), again.same) else {
-            let says = match again.same {
-                None => "not all of this breath was played yet, to hold it against; ask again",
-                _ => "MADE AGAIN IT IS NOT WHAT WAS PLAYED: nothing is shown of it",
-            };
-            return vec![Row {
-                stage: "trouble",
-                says: says.into(),
-                made: None,
-                heard: None,
-            }];
+        let artist = self.cast.artist(&sounding.artist);
+        let (artist, made) = match (artist, &again.made) {
+            (_, Err(why)) => return vec![trouble(&format!("it could not be made again: {why}"))],
+            (Some(artist), Ok(made)) if made.same == Some(true) => (artist, made),
+            (_, Ok(made)) => {
+                return vec![trouble(match made.same {
+                    None => "not all of this breath was played yet, to hold it against; ask again",
+                    _ => "MADE AGAIN IT IS NOT WHAT WAS PLAYED: nothing is shown of it",
+                })];
+            }
         };
         let reach = Reach::new(artist, self.timed.rate());
         let line = &sounding.line;
@@ -256,10 +328,10 @@ impl Made {
         let second = f64::from(RATE);
         let sample = |at: f64| (at - begins) * second;
         let at = |sample: usize| begins + sample as f64 / second;
-        let (sound, [a, b]) = part(&again.sound, sample(from), sample(to) - 1.0);
+        let (sound, [a, b]) = part(&made.sound, sample(from), sample(to) - 1.0);
         let ends = [at(a), at(b + 1)];
         let about = |[before, after]: [usize; 2]| {
-            let last = (b + 1 + after).min(again.sound.len());
+            let last = (b + 1 + after).min(made.sound.len());
             Some([at(a.saturating_sub(before)), at(last)])
         };
         let whole = Some([begins, over]);
@@ -272,8 +344,8 @@ impl Made {
             });
         };
 
-        let moments = &again.performance.moments;
-        let step = |at: f64| (at - beat - f64::from(again.performance.first)) * 100.0;
+        let moments = &made.performance.moments;
+        let step = |at: f64| (at - beat - f64::from(made.performance.first)) * 100.0;
         let (steps, [m, n]) = part(moments, step(ends[0]), step(ends[1]));
         let says = format!(
             "steps {m}–{n} of {}: key {}, {} dB over the middle, bright {}",
@@ -285,13 +357,13 @@ impl Made {
         row("performer", says, whole);
 
         let frames = [a / HOP, b / HOP].map(|k| k as f64);
-        let worded = !again.seen.poses.is_empty();
+        let worded = !made.seen.poses.is_empty();
         if worded {
-            let (poses, [m, n]) = part(&again.seen.poses, frames[0], frames[1]);
+            let (poses, [m, n]) = part(&made.seen.poses, frames[0], frames[1]);
             let peak = |k: usize| between(poses.iter().map(|pose| pose.peaks[k].hertz), 0);
             let says = format!(
                 "frames {m}–{n} of {}: resonances at {}, {}, {} Hz, folds open {}, tilt {} dB, {} dB",
-                again.seen.poses.len(),
+                made.seen.poses.len(),
                 peak(0),
                 peak(1),
                 peak(2),
@@ -301,12 +373,12 @@ impl Made {
             );
             row("mouth", says, whole);
         }
-        let (wishes, [m, n]) = part(&again.seen.wishes, frames[0], frames[1]);
-        let (voice, _) = part(&again.seen.voice, a as f64, b as f64);
+        let (wishes, [m, n]) = part(&made.seen.wishes, frames[0], frames[1]);
+        let (voice, _) = part(&made.seen.voice, a as f64, b as f64);
         let says = format!(
             "frames {m}–{n} of {}: asked {} Hz, {} dB, bright {}, voiced {}, breath {} dB; made {:.1} dB; \
              turns of the pitch counted from {}",
-            again.seen.wishes.len(),
+            made.seen.wishes.len(),
             between(wishes.iter().map(|wish| wish.hertz), 1),
             between(wishes.iter().map(|wish| wish.level), 1),
             between(wishes.iter().map(|wish| wish.bright), 1),
@@ -317,7 +389,7 @@ impl Made {
         );
         row("voice", says, about(reach.voice));
 
-        let (spoken, _) = part(&again.seen.spoken, a as f64, b as f64);
+        let (spoken, _) = part(&made.seen.spoken, a as f64, b as f64);
         if worded {
             // By where it begins, for the line has no names.
             let name = |held: f32| {
@@ -350,7 +422,7 @@ impl Made {
             row("consonants", says, about(reach.words));
         }
 
-        let back = |k: usize| laid(&line.back, again.first + (a + k) as f32 / RATE as f32);
+        let back = |k: usize| laid(&line.back, made.first + (a + k) as f32 / RATE as f32);
         let gains = spoken.iter().zip(sound).enumerate();
         let gains = gains.filter(|(_, (spoken, _))| spoken.abs() > 1e-4);
         let gains = gains.map(|(k, (given, sound))| 20.0 * (sound / given).abs().log10() - back(k));
@@ -358,7 +430,7 @@ impl Made {
             down if down < -0.05 => format!("turned down by up to {:.1} dB", -down),
             _ => "let all through".into(),
         };
-        let says = format!("samples {a}–{b} of {}: {says}", again.sound.len());
+        let says = format!("samples {a}–{b} of {}: {says}", made.sound.len());
         row("limiter", says, about(reach.limiter));
         if !line.back.is_empty() {
             let laid = between((0..sound.len()).map(back), 1);
@@ -415,6 +487,7 @@ impl Made {
         };
         Source {
             title: format!("{}, a note of the synthesiser", self.channel(note.channel)),
+            sings: false,
             rows: vec![
                 row("score", place, ends(note.held)),
                 row("synth", says, ends(note.life)),
@@ -468,6 +541,7 @@ impl Made {
         });
         Source {
             title: "All together".into(),
+            sings: false,
             rows,
         }
     }

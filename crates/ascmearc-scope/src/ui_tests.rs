@@ -676,6 +676,7 @@ fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
         says.contains("A file from outside: nothing to trace."),
         "{says}"
     );
+    assert!(!says.contains("Made of"));
 
     let piece = || Request::piece("siegfried_horn_call".into());
     let hidden = Request {
@@ -688,6 +689,7 @@ fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
         says.contains("The names are hidden") && !says.contains(".abc"),
         "{says}"
     );
+    assert!(says.contains("Made of… (I)"));
     drop(hidden);
 
     let mut app = opened(piece(), &[Key::W, Key::Y]);
@@ -747,4 +749,18 @@ fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
     written(&mut app, &ctx, vec![on]);
     assert_eq!(kept(&app), None);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A trace whose thread is gone says so, and nothing waits for it.
+#[test]
+fn a_trace_that_broke_off_is_told_of() {
+    let mut tracing = trace::Tracing::default();
+    let (tell, told) = std::sync::mpsc::channel();
+    (tracing.open, tracing.making) = (true, Some(((0, [1.0, 2.0], true), told)));
+    tracing.take();
+    assert!(tracing.waits(), "it is still being made");
+    drop(tell);
+    tracing.take();
+    assert!(!tracing.waits());
+    assert!(matches!(&tracing.made, Some((_, Err(says))) if says == trace::BROKE));
 }
