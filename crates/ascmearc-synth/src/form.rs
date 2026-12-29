@@ -31,8 +31,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::check::{Error, Problem};
 use crate::sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
-    Scoop, Singer, Sound, Tremolo, Unison, Vibrato, VowelRow, Wave,
+    Apart, Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck,
+    Reverb, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, VowelRow, Wave,
 };
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -66,6 +66,8 @@ struct SoundForm {
     seed: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     root: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apart: Option<Apart>,
     #[serde(skip_serializing_if = "Option::is_none")]
     gain: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -317,6 +319,7 @@ impl SoundForm {
             reverb: self.reverb,
             lfe: self.lfe,
             root,
+            apart: self.apart,
         })
     }
 }
@@ -478,6 +481,7 @@ impl SoundForm {
             id: sound.id.clone(),
             seed: sound.seed.clone(),
             root,
+            apart: sound.apart,
             gain: unless(sound.gain, default.gain),
             variations: unless(sound.variations, default.variations),
             lfe: sound.lfe,

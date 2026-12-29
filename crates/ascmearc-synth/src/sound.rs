@@ -51,6 +51,23 @@ pub struct Sound {
     /// 127, the files' `"C-1"` to `"G9"`): a sound with one can be a **patch**, which a note plays
     /// transposed ([`crate::validate_patch`]). `None`: an effect only.
     pub root: Option<u8>,
+    /// In a patch: how its players differ, in place of the performance's own numbers.
+    pub apart: Option<Apart>,
+}
+
+/// How far the players of a patch are apart, where they are not a section that plays as one: smiths, each at an anvil
+/// of their own. A voice of one player is then one of them too, and not the patch as written, so that several such
+/// voices on one beat are not one stroke made louder. Each as [`Players`](crate::section::Players) has it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Apart {
+    /// Cents.
+    pub tuning: f64,
+    /// Seconds.
+    pub onset: f64,
+    /// dB.
+    pub level: f64,
 }
 
 /// The key number of a pitch name: a letter `A` to `G`, a `#` or a `b` if it has one, and an
@@ -151,6 +168,7 @@ impl Sound {
             reverb: None,
             lfe: None,
             root: None,
+            apart: None,
         }
     }
 

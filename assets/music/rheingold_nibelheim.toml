@@ -112,16 +112,19 @@ points = [
 ]
 
 # The anvils come in p far off, and are heard under the full orchestra all the same (64 to 71);
-# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score.
+# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score. From 72 to 79 they are
+# 2 dB up, as loud there as when the anvils of one size struck as one.
 [[score.lane]]
 voices = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]
 param = "gain"
 points = [
   { at = "64", value = 2.0 },
   { at = "68", value = 2.0 },
-  { at = "72", value = -1.5 },
-  { at = "75:3", value = -1.5 },
-  { at = "76", value = 0.0 },
+  { at = "72", value = 0.5 },
+  { at = "75:3", value = 0.5 },
+  { at = "76", value = 2.0 },
+  { at = "79:3", value = 2.0 },
+  { at = "80", value = 0.0 },
 ]
 
 # Bassoons and cellos rise from below under the violins' hammering (80 to 90).
