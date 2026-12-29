@@ -63,6 +63,9 @@ smokes over it all.
 - **Stealth, light, and sound.** What you see depends on your eyes and the light around you.
   A foe must be noticed before you see it, and you must be noticed before it sees you: keep to
   the dark, tread quietly, and listen. Footsteps and fights carry around corners.
+- **An orchestra and singers.** Wagner's *Ring*, made anew from the printed scores: most of *Das
+  Rheingold* scene after scene, sung in German, and great moments of the other operas. Nothing
+  of it is a recording. On the desktop, small neural networks sing and play it while you play.
 - **One life.** The game saves as you play, and when you die, your save is gone.
 
 ## Screenshots
@@ -132,7 +135,7 @@ Feature work changes the wiki, the spec, and the developer notes, not this file.
 To play a locked release from source, install it with `cargo install` (a tag picks the version):
 
 ```sh
-cargo install --git https://github.com/jannef/ascmearc --tag v0.29.1 --locked ascmearc-app
+cargo install --git https://github.com/jannef/ascmearc --tag v0.30.0 --locked ascmearc-app
 ```
 
 - `--locked` uses the release's `Cargo.lock`. Add `ascmearc-cli` after `ascmearc-app` for
