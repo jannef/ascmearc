@@ -104,6 +104,53 @@ fn a_key_held_marks_as_long_as_it_was_heard() {
 }
 
 #[test]
+fn sections_are_gone_through_and_say_where_something_is_marked() {
+    let dir = empty("sections");
+    let paths = files(&dir.join("in"), &["A.wav", "B.wav"]);
+    let asked = ["0.1-0.2:nur", "0.4-0.5:Zwerg", "0.7-0.9"];
+    let request = Request {
+        sections: asked.map(|one| one.parse().expect("a section")).into(),
+        ask: Some("Is the s gone?".into()),
+        ..Request::files(paths, false)
+    };
+    let mut app = App::new(request, dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let press = |app: &mut App, which| {
+        written(app, &ctx, vec![key(which, true), key(which, false)]);
+        written(app, &ctx, Vec::new())
+    };
+    let text = written(&mut app, &ctx, Vec::new());
+    assert!(
+        text.contains("Is the s gone?") && text.contains("2 Zwerg"),
+        "{text}"
+    );
+    assert_eq!(app.stretch, Some([0.1, 0.2]), "the first is chosen");
+    press(&mut app, Key::Space);
+    press(&mut app, Key::Period);
+    assert_eq!((app.stretch, app.cursor()), (Some([0.4, 0.5]), 0.4));
+    assert!(app.playing(), "it plays on in the next");
+    press(&mut app, Key::Tab);
+    let text = press(&mut app, Key::H);
+    let open = app.session.as_ref().expect("it is open");
+    let mark = &open.marks.all()[0];
+    let is = (mark.kind, &*mark.track, mark.section.as_deref());
+    assert_eq!(is, (Kind::Hiss, "B", Some("Zwerg")));
+    let signs = |sign| text.matches(sign).count();
+    assert_eq!((signs("B✓"), signs("B·"), signs("A·")), (1, 2, 3), "{text}");
+    // Back over the first to the last, and out of all.
+    press(&mut app, Key::Comma);
+    press(&mut app, Key::Comma);
+    assert_eq!(app.stretch, Some([0.7, 0.9]));
+    press(&mut app, Key::Escape);
+    assert_eq!((app.stretch, app.section), (None, None));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
     let dir = empty("dragged");
     let paths = files(&dir.join("in"), &["one.wav", "two.wav"]);

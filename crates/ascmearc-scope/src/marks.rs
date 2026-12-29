@@ -67,7 +67,7 @@ pub enum Made {
     Held,
     /// At the cursor, while nothing played.
     Placed,
-    /// Over a stretch that was dragged with the mouse.
+    /// Over the stretch that was chosen: dragged with the mouse, or a section.
     Dragged,
 }
 
@@ -130,6 +130,9 @@ pub struct Mark {
     pub source: Source,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bar: Option<String>,
+    /// The name of the section it is in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
     /// Whether the names were hidden when it was made.
@@ -138,12 +141,28 @@ pub struct Mark {
     pub removed: bool,
 }
 
+/// A stretch of all tracks that is to be listened to. It says of no fault.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Section {
+    /// Seconds.
+    pub from: f64,
+    pub to: f64,
+    pub name: String,
+    /// Whether it was made in the window, and not by who asked.
+    pub own: bool,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct File {
     /// Whether the window hides what the tracks are of: not from the moment it was asked.
     hidden: bool,
+    /// What was asked of who listens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ask: Option<String>,
     #[serde(default, rename = "track")]
     tracks: Vec<TrackRow>,
+    #[serde(default, rename = "section")]
+    sections: Vec<Section>,
     #[serde(default, rename = "mark")]
     marks: Vec<Mark>,
 }
@@ -212,10 +231,58 @@ impl Marks {
             file: File {
                 hidden,
                 tracks,
-                marks: Vec::new(),
+                ..File::default()
             },
             trouble: None,
         }
+    }
+
+    /// What is asked, and the sections given for that, in the place of those that were given before; with none those
+    /// stay. Those made in the window stay after them.
+    pub fn ask(&mut self, ask: Option<String>, mut given: Vec<Section>) {
+        self.file.ask = ask.or(self.file.ask.take());
+        if !given.is_empty() {
+            given.extend(self.file.sections.drain(..).filter(|section| section.own));
+            self.file.sections = given;
+        }
+    }
+
+    pub fn asked(&self) -> Option<&str> {
+        self.file.ask.as_deref()
+    }
+
+    pub fn sections(&self) -> &[Section] {
+        &self.file.sections
+    }
+
+    /// Keeps a stretch as a section named by its number, which it says.
+    pub fn keep(&mut self, [from, to]: [f64; 2]) -> usize {
+        let number = self.file.sections.len();
+        self.file.sections.push(Section {
+            from,
+            to,
+            name: (number + 1).to_string(),
+            own: true,
+        });
+        self.write();
+        number
+    }
+
+    /// Calls a section by another name, in its marks too.
+    pub fn rename(&mut self, number: usize, name: String) {
+        let old = std::mem::replace(&mut self.file.sections[number].name, name.clone());
+        for mark in &mut self.file.marks {
+            if mark.section.as_ref() == Some(&old) {
+                mark.section = Some(name.clone());
+            }
+        }
+        self.write();
+    }
+
+    /// Lets go of a section. What was marked in it stays.
+    pub fn drop_section(&mut self, number: usize) {
+        self.file.sections.remove(number);
+        self.write();
     }
 
     /// The names are told.

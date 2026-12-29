@@ -12,8 +12,8 @@ use crate::piece;
 use crate::session::{Request, Session};
 use crate::speaker::Speaker;
 use eframe::egui::{
-    self, Align, Button, CentralPanel, Context, Frame, Label, Layout, Margin, Panel, RawInput,
-    RichText, ScrollArea, TextEdit, Ui,
+    self, Align, Button, CentralPanel, CollapsingHeader, Context, Frame, Label, Layout, Margin,
+    Panel, RawInput, RichText, ScrollArea, TextEdit, Ui,
 };
 use keys::{Act, Pressed};
 use std::path::PathBuf;
@@ -46,6 +46,8 @@ pub struct App {
     /// The stretch that is chosen: it is played over and over until it is let go. If a mark is chosen too, it is that
     /// one's.
     stretch: Option<[f64; 2]>,
+    /// The number of the section that was chosen, as long as a stretch is.
+    section: Option<usize>,
     /// The end that stays of a stretch that is being dragged.
     anchor: Option<f64>,
     evened: bool,
@@ -72,6 +74,7 @@ impl App {
             view: [0.0, 1.0],
             follow: true,
             stretch: None,
+            section: None,
             anchor: None,
             evened: false,
             started: 0.0,
@@ -114,6 +117,7 @@ impl App {
         (self.stretch, self.anchor, self.chosen, self.held) = (None, None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
+        self.enter(0);
     }
 
     /// The moment that is heard.
@@ -135,6 +139,7 @@ impl App {
         let Some(open) = &self.session else { return };
         let to = to.clamp(0.0, open.seconds());
         self.stretch = self.stretch.filter(|[a, b]| (*a..=*b).contains(&to));
+        self.section = self.section.filter(|_| self.stretch.is_some());
         open.desk.wanted.jump(to);
         self.started = to;
         self.follow = true;
@@ -166,13 +171,8 @@ impl App {
         {
             open.desk.wanted.track.store(track, Relaxed);
             // The same stretch: with the mark that is on it there, if there is one.
-            if let Some([from, to]) = self.stretch {
-                let same = |at: f64, end: f64| (at - end).abs() < 1e-4;
-                let mut marks = open.marks.standing().map(|(number, _)| number);
-                self.chosen = marks.find(|&number| {
-                    let mark = &open.marks.all()[number];
-                    open.is_on(number, track) && same(mark.from, from) && same(mark.to, to)
-                });
+            if let Some(stretch) = self.stretch {
+                self.chosen = open.marked(track, stretch);
             }
         }
     }
@@ -251,10 +251,8 @@ impl App {
             Act::Zoom(by) => self.zoom(by, at),
             Act::Fit => {
                 let before = self.view;
-                if let Some([from, to]) = self.stretch {
-                    self.show_from(from - 0.1 * (to - from), 1.2 * (to - from));
-                }
-                if self.stretch.is_none() || self.view == before {
+                self.fit();
+                if self.view == before {
                     self.show_from(0.0, f64::INFINITY);
                 }
             }
@@ -296,6 +294,29 @@ impl App {
                 }
                 self.writes = self.chosen.map(|_| Act::Note);
             }
+            Act::NextSection(on) => {
+                let count = open.marks.sections().len();
+                let next = match (self.section, on) {
+                    (None, true) => 0,
+                    (None, false) => count.saturating_sub(1),
+                    (Some(now), true) => (now + 1) % count.max(1),
+                    (Some(now), false) => (now + count - 1) % count.max(1),
+                };
+                self.enter(next);
+            }
+            Act::Keep => {
+                if let Some(stretch) = self.stretch {
+                    self.section = Some(open.marks.keep(stretch));
+                    self.writes = Some(act);
+                }
+            }
+            Act::Remove if self.chosen.is_none() => {
+                let own = |number: &usize| open.marks.sections()[*number].own;
+                if let Some(number) = self.section.filter(own) {
+                    open.marks.drop_section(number);
+                    self.section = None;
+                }
+            }
             Act::Remove => self.change(|mark| mark.removed = true),
             Act::Restore => {
                 let last = open.marks.all().iter().rposition(|mark| mark.removed);
@@ -305,7 +326,40 @@ impl App {
                     self.choose(last);
                 }
             }
-            Act::Unselect => (self.stretch, self.chosen) = (None, None),
+            Act::Unselect => {
+                (self.stretch, self.chosen, self.section) = (None, None, None);
+            }
+        }
+    }
+
+    /// Shows the stretch, and a little about it; without one all.
+    fn fit(&mut self) {
+        match self.stretch {
+            Some([from, to]) => self.show_from(from - 0.1 * (to - from), 1.2 * (to - from)),
+            None => self.show_from(0.0, f64::INFINITY),
+        }
+    }
+
+    /// Chooses a section, if there is one of that number, with the mark on it. What plays goes on there, and a view
+    /// of the last stretch goes along.
+    fn enter(&mut self, number: usize) {
+        let view = self.view;
+        let close = self.stretch.is_some() && {
+            self.fit();
+            self.view == view
+        };
+        self.view = view;
+        let Some(open) = &self.session else { return };
+        let Some(section) = open.marks.sections().get(number) else {
+            return;
+        };
+        let ends = [section.from, section.to];
+        self.chosen = open.marked(self.track(), ends);
+        self.stretch = None;
+        self.go(ends[0]);
+        (self.stretch, self.section) = (Some(ends), Some(number));
+        if close {
+            self.fit();
         }
     }
 
@@ -322,6 +376,15 @@ impl App {
         self.go(from);
         self.stretch = (from < to).then_some([from, to]);
         self.chosen = Some(number);
+        let sections = self
+            .session
+            .as_ref()
+            .map_or(0, |open| open.marks.sections().len());
+        let on = |&section: &usize| {
+            let open = self.session.as_ref();
+            open.is_some_and(|open| open.is_section(section, [from, to]))
+        };
+        self.section = (0..sections).find(on);
     }
 
     fn change(&mut self, how: impl FnOnce(&mut crate::marks::Mark)) {
@@ -429,9 +492,14 @@ impl App {
         let frame = Frame::new()
             .fill(look::PANEL)
             .inner_margin(Margin::symmetric(10, 8));
-        Panel::top("transport")
-            .frame(frame)
-            .show(ui, |ui| self.transport(ui));
+        Panel::top("transport").frame(frame).show(ui, |ui| {
+            self.transport(ui);
+            let ask = self.session.as_ref().and_then(|open| open.marks.asked());
+            if let Some(ask) = ask {
+                ui.add_space(4.0);
+                ui.label(RichText::new(ask).size(15.0).color(look::ASK));
+            }
+        });
         Panel::bottom("kinds")
             .frame(frame)
             .show(ui, |ui| self.kinds(ui));
@@ -587,46 +655,143 @@ impl App {
     fn side(&mut self, ui: &mut Ui) {
         Panel::bottom("keys").frame(Frame::new()).show(ui, |ui| {
             ui.add_space(6.0);
-            egui::Grid::new("help").spacing([10.0, 2.0]).show(ui, |ui| {
-                for (key, does) in keys::HELP {
-                    ui.label(RichText::new(*key).size(11.0));
-                    ui.label(RichText::new(*does).size(11.0).color(look::DIM));
-                    ui.end_row();
-                }
+            // With sections there is much to show above.
+            let sections = self.session.as_ref();
+            let sections = sections.is_some_and(|open| !open.marks.sections().is_empty());
+            let keys = CollapsingHeader::new("Keys")
+                .id_salt(sections)
+                .default_open(!sections);
+            keys.show(ui, |ui| {
+                egui::Grid::new("help").spacing([10.0, 2.0]).show(ui, |ui| {
+                    for (key, does) in keys::HELP {
+                        ui.label(RichText::new(*key).size(11.0));
+                        ui.label(RichText::new(*does).size(11.0).color(look::DIM));
+                        ui.end_row();
+                    }
+                })
             });
         });
-        CentralPanel::default().frame(Frame::new()).show(ui, |ui| {
-            self.unmarked(ui);
-            self.verdicts(ui);
-            let Some(open) = &self.session else { return };
-            let mut marks: Vec<_> = (open.marks.standing())
-                .map(|(number, mark)| (number, mark.clone()))
-                .collect();
-            marks.sort_by(|a, b| a.1.from.total_cmp(&b.1.from));
-            let title = match marks.len() {
-                0 => "No marks yet".to_string(),
-                1 => "1 mark".to_string(),
-                n => format!("{n} marks"),
-            };
-            ui.label(RichText::new(title).size(14.0));
-            ui.add_space(4.0);
-            ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-                for (number, mark) in marks {
-                    self.row(ui, number, &mark);
-                }
+        let all = CentralPanel::default().frame(Frame::new());
+        all.show(ui, |ui| {
+            let all = ScrollArea::vertical().auto_shrink(false);
+            all.show(ui, |ui| {
+                self.note(ui);
+                self.sections(ui);
+                self.verdicts(ui);
+                self.marks(ui);
             });
         });
     }
 
-    /// The note of a stretch that is no mark yet: its first letter makes it one.
-    fn unmarked(&mut self, ui: &mut Ui) {
-        let Some([from, to]) = self.stretch.filter(|_| self.bare()) else {
-            return;
+    fn marks(&mut self, ui: &mut Ui) {
+        let Some(open) = &self.session else { return };
+        let mut marks: Vec<_> = (open.marks.standing())
+            .map(|(number, mark)| (number, mark.clone()))
+            .collect();
+        marks.sort_by(|a, b| a.1.from.total_cmp(&b.1.from));
+        let title = match marks.len() {
+            0 => "No marks yet".to_string(),
+            1 => "1 mark".to_string(),
+            n => format!("{n} marks"),
         };
-        ui.label(RichText::new(noted(from, to)).color(look::CURSOR));
-        let mut note = String::new();
-        if written(ui, &mut note, "Enter, or a kind's key below", false) {
-            self.act(Act::Note);
+        ui.label(RichText::new(title).size(14.0));
+        ui.add_space(4.0);
+        for (number, mark) in marks {
+            self.row(ui, number, &mark);
+        }
+    }
+
+    /// The sections, each with the tracks, lit where something is marked in it.
+    fn sections(&mut self, ui: &mut Ui) {
+        let Some(open) = &self.session else { return };
+        let sections = open.marks.sections().to_vec();
+        if sections.is_empty() {
+            return;
+        }
+        ui.label(RichText::new("Sections (, and . go through)").size(14.0));
+        let mut enter = None;
+        for (number, section) in sections.iter().enumerate() {
+            let Some(open) = &mut self.session else {
+                return;
+            };
+            let chosen = self.section == Some(number);
+            let fill = if chosen { look::LANE } else { look::PANEL };
+            let frame = Frame::new()
+                .fill(fill)
+                .inner_margin(Margin::symmetric(6, 2));
+            let row = frame.show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    let colour = if chosen { look::ASK } else { look::TEXT };
+                    let name = format!("{} {}", number + 1, section.name);
+                    ui.label(RichText::new(name).color(colour));
+                    let place = clock(section.from, 2);
+                    ui.label(RichText::new(place).size(11.0).color(look::DIM));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        for (n, entry) in open.entries.iter().enumerate().rev() {
+                            let marked = open.marks.standing().any(|(_, mark)| {
+                                mark.track == entry.row.name
+                                    && mark.section.as_ref() == Some(&section.name)
+                            });
+                            let name = match entry.row.name.chars().count() {
+                                1 => entry.row.name.clone(),
+                                _ => (n + 1).to_string(),
+                            };
+                            let (text, colour) = match marked {
+                                true => (format!("{name}✓"), look::DONE),
+                                false => (format!("{name}·"), look::DIM),
+                            };
+                            ui.label(RichText::new(text).size(11.0).color(colour));
+                        }
+                    });
+                });
+            });
+            if chosen && section.own {
+                let mut name = section.name.clone();
+                let asked = self.writes == Some(Act::Keep);
+                if asked {
+                    self.writes = None;
+                }
+                if written(ui, &mut name, "its name", asked) {
+                    open.marks.rename(number, name);
+                }
+            }
+            if row.response.interact(egui::Sense::click()).clicked() {
+                enter = Some(number);
+            }
+        }
+        ui.add_space(8.0);
+        if let Some(number) = enter {
+            self.enter(number);
+        }
+    }
+
+    /// The note on the mark that is chosen; or on a stretch that is none yet, and its first letter makes it one.
+    fn note(&mut self, ui: &mut Ui) {
+        let Some(open) = &self.session else { return };
+        let chosen = self.chosen.map(|number| &open.marks.all()[number]);
+        let (on, mut note, hint) = match (chosen, self.stretch) {
+            (Some(mark), _) => (
+                [mark.from, mark.to],
+                mark.note.clone(),
+                "N: write; Enter: done",
+            ),
+            (None, Some(stretch)) => (stretch, String::new(), "N, or a kind's key below"),
+            (None, None) => return,
+        };
+        let place = match on[0] == on[1] {
+            true => clock(on[0], 2),
+            false => format!("{} to {}", clock(on[0], 2), clock(on[1], 2)),
+        };
+        ui.label(RichText::new(format!("Note on {place}")).color(look::CURSOR));
+        let asked = self.writes == Some(Act::Note);
+        if asked {
+            self.writes = None;
+        }
+        if written(ui, &mut note, hint, asked) {
+            if self.bare() {
+                self.mark(Kind::Other, true, 0.0);
+            }
             self.change(|mark| mark.note = note);
         }
         ui.add_space(8.0);
@@ -681,34 +846,18 @@ impl App {
                 ui.label(RichText::new(mark.kind.name()).color(colour));
                 ui.label(RichText::new(place).size(11.0));
                 ui.label(RichText::new(strength).size(9.0).color(colour));
+                let section = mark.section.as_deref().unwrap_or_default();
+                ui.label(RichText::new(section).size(11.0).color(look::DIM));
             });
-            if !chosen && !mark.note.is_empty() {
+            if !mark.note.is_empty() {
                 let note = RichText::new(&mark.note).size(11.0).color(look::DIM);
                 ui.add(Label::new(note).truncate());
             }
         });
         let click = shown.response.interact(egui::Sense::click());
-        if chosen {
-            let mut note = mark.note.clone();
-            ui.label(RichText::new(noted(mark.from, mark.to)).color(look::CURSOR));
-            let asked = self.writes == Some(Act::Note);
-            if asked {
-                self.writes = None;
-            }
-            if written(ui, &mut note, "N: a note; Enter: done", asked) {
-                self.change(|mark| mark.note = note);
-            }
-        } else if click.clicked() {
+        if click.clicked() {
             self.choose(number);
         }
-    }
-}
-
-/// What a note is on.
-fn noted(from: f64, to: f64) -> String {
-    match from == to {
-        true => format!("Note on {}", clock(from, 2)),
-        false => format!("Note on {} to {}", clock(from, 2), clock(to, 2)),
     }
 }
 

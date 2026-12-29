@@ -26,11 +26,13 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use ui::App;
 
-const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidden] [--marks DIR] [--picture PNG [--keys KEY,...]]
+const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidden] [--section FROM-TO[:NAME]]... [--ask TEXT] [--marks DIR] [--picture PNG [--keys KEY,...]]
 
   FILE            a WAV, or a folder of them; on a Mac also an m4a or mp3
   --piece ID      a piece of the game, played by its engine as it stands in this checkout; from a bar with :BAR
   --hidden        call the tracks A, B, ... in an order drawn by chance, and tell nothing until asked
+  --section S     a stretch to listen to, in seconds (1.36-1.52:nur) or a piece's bars (b12-b14); the first is chosen
+  --ask TEXT      a question to who listens, at the top
   --marks DIR     keep the marks' files there, and not in the platform's data folder
   --picture PNG   open no window and make no sound: write what the window would show, after the --keys";
 
@@ -60,6 +62,8 @@ fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
                     .or(request.bar);
             }
             "--hidden" => request.hidden = true,
+            "--section" => request.sections.push(value()?.parse()?),
+            "--ask" => request.ask = Some(value()?),
             "--marks" => marks = Some(PathBuf::from(value()?)),
             "--picture" => picture = Some(PathBuf::from(value()?)),
             "--keys" => {

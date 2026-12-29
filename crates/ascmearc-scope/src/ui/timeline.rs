@@ -3,7 +3,7 @@
 
 use super::App;
 use super::look::{self, kind_colour};
-use crate::marks::Mark;
+use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
     Align2, Color32, CursorIcon, FontId, Mesh, Painter, PointerButton, Pos2, Rect, Sense, Shape,
@@ -144,7 +144,10 @@ impl App {
         let whole = whole
             .with_min_x(area.left() + GUTTER)
             .with_max_x(area.right() - GAP);
-        let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), 2.0 * RULER));
+        let sections = self.session.as_ref();
+        let sections = sections.is_some_and(|open| !open.marks.sections().is_empty());
+        let rows = if sections { 3.0 } else { 2.0 };
+        let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), rows * RULER));
         let lanes = Rect::from_min_max(
             ruler.left_bottom(),
             pos2(whole.right(), area.bottom() - GAP),
@@ -199,6 +202,7 @@ impl App {
         painter.vline(all.x(now), whole.y_range(), Stroke::new(1.0, look::CURSOR));
 
         self.ruler(&painter, view(ruler));
+        let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
         for (n, entry) in open.entries.iter().enumerate() {
             let scale = view(lane(n));
             let own = n == heard;
@@ -294,7 +298,7 @@ impl App {
             let anchor = self.anchor.unwrap_or_else(|| {
                 // An edge is taken along; else it is another stretch.
                 edge(began.x).unwrap_or_else(|| {
-                    self.chosen = None;
+                    (self.chosen, self.section) = (None, None);
                     if began.y > lanes.top() {
                         self.switch(((began.y - lanes.top()) / high) as usize);
                     }
@@ -307,6 +311,8 @@ impl App {
         } else if response.clicked() && at.y >= ruler.top() {
             if let Some(number) = under {
                 self.choose(number);
+            } else if let Some(number) = brackets.iter().position(|rect| rect.contains(at)) {
+                self.enter(number);
             } else if at.x < lanes.left() {
                 self.switch(((at.y - lanes.top()).max(0.0) / high) as usize);
             } else {
@@ -330,6 +336,49 @@ impl App {
                 self.show_from(now - 0.05 * span, span);
             }
         }
+    }
+
+    /// The sections as brackets with their numbers and names, and where each is.
+    fn brackets(&self, painter: &Painter, scale: Scale) -> Vec<Rect> {
+        let sections = self
+            .session
+            .iter()
+            .flat_map(|open| open.marks.sections())
+            .enumerate();
+        let mut taken = f32::MIN;
+        let one = |(number, section): (usize, &Section)| {
+            let shown = section.from < scale.to && scale.from < section.to;
+            if !shown {
+                return Rect::NOTHING;
+            }
+            let own = self.section == Some(number);
+            let colour = if own { look::ASK } else { look::DIM };
+            let rect = scale.stretch([section.from, section.to]);
+            let rect = rect.with_max_y(rect.bottom() - 2.0);
+            let (top, bottom) = (rect.bottom() - 4.0, rect.bottom());
+            let line = [
+                pos2(rect.left(), bottom),
+                pos2(rect.left(), top),
+                pos2(rect.right(), top),
+                pos2(rect.right(), bottom),
+            ];
+            let width = if own { 2.0 } else { 1.0 };
+            painter.add(Shape::line(line.to_vec(), Stroke::new(width, colour)));
+            // Its name if there is room after the last one's; else its number.
+            let font = FontId::proportional(11.0);
+            let text = |text: String| painter.layout_no_wrap(text, font.clone(), colour);
+            let mut name = text(format!("{} {}", number + 1, section.name));
+            let left = rect.left().max(taken + 6.0);
+            if left > rect.left() + 12.0 {
+                name = text((number + 1).to_string());
+            }
+            let at = pos2(rect.left(), top - name.size().y - 1.0);
+            let all = Rect::from_min_size(at, name.size()).union(rect);
+            taken = at.x + name.size().x;
+            painter.galley(at, name, colour);
+            all
+        };
+        sections.map(one).collect()
     }
 
     /// Dims all but the stretch that is chosen.

@@ -13,6 +13,10 @@ pub const DIM: Color32 = Color32::from_rgb(142, 152, 165);
 pub const WAVE: Color32 = Color32::from_rgb(92, 190, 219);
 pub const QUIET: Color32 = Color32::from_rgb(74, 97, 110);
 pub const CURSOR: Color32 = Color32::from_rgb(255, 122, 89);
+/// What is asked: the question, and the section that is chosen.
+pub const ASK: Color32 = Color32::from_rgb(240, 214, 150);
+/// Where something is marked.
+pub const DONE: Color32 = Color32::from_rgb(88, 208, 138);
 /// Over what is not in the stretch that is chosen.
 pub const SHADE: Color32 = Color32::from_rgba_premultiplied(8, 9, 11, 170);
 /// Over what is shown, or being marked.

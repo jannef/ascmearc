@@ -1,7 +1,7 @@
 //! What is open: the tracks, what each is of and called, and the marks on them.
 
 use crate::head::Desk;
-use crate::marks::{Kind, Made, Mark, Marks, Source, TrackRow};
+use crate::marks::{Kind, Made, Mark, Marks, Section, Source, TrackRow};
 use crate::piece::{self, Bar, bar_at};
 use crate::track::Track;
 use crate::wav;
@@ -18,6 +18,39 @@ pub struct Request {
     pub hidden: bool,
     /// The bar of the first piece to begin at.
     pub bar: Option<String>,
+    /// The sections to listen to.
+    pub sections: Vec<Asked>,
+    /// What is asked of who listens.
+    pub ask: Option<String>,
+}
+
+/// An end of a section, in seconds or as a bar line.
+#[derive(Clone, Debug, PartialEq)]
+pub enum End {
+    Second(f64),
+    Bar(String),
+}
+
+/// A section as it was asked for: its ends and its name.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Asked([End; 2], String);
+
+impl std::str::FromStr for Asked {
+    type Err = String;
+
+    /// `1.36-1.52:nur`, or `b12-b14:nur` for bars.
+    fn from_str(text: &str) -> Result<Asked, String> {
+        let trouble =
+            || format!("no section: {text}; it is FROM-TO[:NAME], as 1.36-1.52:nur or b12-b14");
+        let (ends, name) = text.split_once(':').unwrap_or((text, ""));
+        let (from, to) = ends.split_once('-').ok_or_else(trouble)?;
+        let end = |end: &str| match end.strip_prefix('b') {
+            Some(bar) => Some(End::Bar(bar.into())),
+            None => end.parse().ok().map(End::Second),
+        };
+        let ends = [end(from).ok_or_else(trouble)?, end(to).ok_or_else(trouble)?];
+        Ok(Asked(ends, name.into()))
+    }
 }
 
 impl Request {
@@ -25,7 +58,7 @@ impl Request {
         Request {
             sources: paths.into_iter().map(Source::File).collect(),
             hidden,
-            bar: None,
+            ..Request::default()
         }
     }
 
@@ -102,6 +135,11 @@ fn unfolded(source: &Source) -> Result<Vec<Source>, String> {
     }
 }
 
+/// Whether two moments are one, but for the way to the nearest sample.
+fn same(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-4
+}
+
 /// `count` numbers in an order drawn by chance.
 fn drawn(count: usize) -> Vec<usize> {
     let mut order: Vec<_> = (0..count).collect();
@@ -164,7 +202,7 @@ impl Session {
             }
         }
         let rows = entries.iter().map(|entry| entry.row.clone()).collect();
-        let marks = Marks::open(dir, rows, hide);
+        let mut marks = Marks::open(dir, rows, hide);
         // As they were called when they were marked before.
         let place = |entry: &Entry| {
             let same = |row: &TrackRow| row.source == entry.row.source;
@@ -175,13 +213,39 @@ impl Session {
             entry.row.name.clone_from(&row.name);
         }
         let desk = Desk::new(entries.iter().map(|entry| Arc::clone(&entry.track)));
-        if let Some(name) = &request.bar {
+        let bar = |name: &str| {
             let mut bars = entries.iter().flat_map(|entry| &entry.bars);
-            let bar = bars
-                .find(|bar| bar.name == *name)
-                .ok_or(format!("no bar {name}"))?;
-            desk.wanted.jump(bar.at);
+            let bar = bars.find(|bar| bar.name == name);
+            bar.map(|bar| bar.at).ok_or(format!("no bar {name}"))
+        };
+        if let Some(name) = &request.bar {
+            desk.wanted.jump(bar(name)?);
         }
+        let seconds = entries.iter().map(|entry| entry.track.seconds());
+        let seconds = seconds.fold(0.0, f64::max);
+        let mut sections = Vec::new();
+        for (number, Asked(ends, name)) in (1..).zip(&request.sections) {
+            let end = |end: &End| match end {
+                End::Second(at) => Ok(*at),
+                End::Bar(name) => bar(name),
+            };
+            let (from, to) = (end(&ends[0])?, end(&ends[1])?);
+            if !(0.0 <= from && from < to && to <= seconds) {
+                return Err(format!("no section {from}-{to}: there are {seconds} s"));
+            }
+            let name = match name.is_empty() {
+                true => number.to_string(),
+                false => name.clone(),
+            };
+            let own = false;
+            sections.push(Section {
+                from,
+                to,
+                name,
+                own,
+            });
+        }
+        marks.ask(request.ask.clone(), sections);
         Ok(Session {
             desk: Arc::new(desk),
             entries,
@@ -227,6 +291,21 @@ impl Session {
         });
     }
 
+    /// Whether `ends` are those of section `number`.
+    pub fn is_section(&self, number: usize, [from, to]: [f64; 2]) -> bool {
+        let section = &self.marks.sections()[number];
+        same(section.from, from) && same(section.to, to)
+    }
+
+    /// The mark that has just these ends on `track`.
+    pub fn marked(&self, track: usize, [from, to]: [f64; 2]) -> Option<usize> {
+        let mut marks = self.marks.standing();
+        let found = marks.find(|(number, mark)| {
+            self.is_on(*number, track) && same(mark.from, from) && same(mark.to, to)
+        });
+        found.map(|(number, _)| number)
+    }
+
     /// Marks `track` from the one end to the other, and says the mark's number.
     pub fn mark(&mut self, track: usize, kind: Kind, ends: [f64; 2], made: Made) -> usize {
         let ([from, to], [from_sample, to_sample]) = self.ends(track, ends);
@@ -243,6 +322,9 @@ impl Session {
             track: entry.row.name.clone(),
             source: entry.row.source.clone(),
             bar: bar_at(&entry.bars, from).map(str::to_string),
+            section: (self.marks.sections().iter())
+                .find(|section| (section.from..=section.to).contains(&((from + to) / 2.0)))
+                .map(|section| section.name.clone()),
             commit: entry.row.commit.clone(),
             hidden: self.marks.hidden(),
             removed: false,

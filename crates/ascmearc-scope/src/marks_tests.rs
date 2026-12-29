@@ -34,6 +34,7 @@ fn a_mark_survives_and_so_does_one_taken_away() {
         track: "B".into(),
         source: Source::File("/x/old.wav".into()),
         bar: Some("12@2".into()),
+        section: Some("2".into()),
         commit: None,
         hidden: true,
         removed: false,
@@ -43,12 +44,31 @@ fn a_mark_survives_and_so_does_one_taken_away() {
     marks.add(mark(0.1 + 0.2));
     marks.change(0, |mark| mark.removed = true);
     marks.judge("B", "reduced, not gone".into());
+    let section = |from: f64, name: &str| Section {
+        from,
+        to: from + 0.2,
+        name: name.into(),
+        own: false,
+    };
+    marks.ask(Some("Is the s gone?".into()), vec![section(1.36, "nur")]);
+    let own = marks.keep([11.0, 11.5]);
+    marks.rename(own, "zwei".into());
     assert_eq!(marks.trouble, None);
     let written = marks.all().to_vec();
     drop(marks);
 
     let turned = vec![row("A", "/x/old.wav"), row("B", "/x/new.wav")];
-    let again = Marks::open(&dir, turned.clone(), true);
+    let mut again = Marks::open(&dir, turned.clone(), true);
+    assert_eq!(again.asked(), Some("Is the s gone?"));
+    let sections = |marks: &Marks| -> Vec<String> {
+        let all = marks.sections().iter();
+        all.map(|section| section.name.clone()).collect()
+    };
+    assert_eq!(sections(&again), ["nur", "zwei"]);
+    let marked = again.all()[0].section.as_deref();
+    assert_eq!(marked, Some("zwei"), "a mark has its section's new name");
+    again.ask(None, vec![section(2.0, "Zwerg"), section(3.0, "Garn")]);
+    assert_eq!(sections(&again), ["Zwerg", "Garn", "zwei"]);
     assert_eq!(again.all(), written);
     let names = again
         .tracks()

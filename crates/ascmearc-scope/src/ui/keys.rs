@@ -29,6 +29,10 @@ pub enum Act {
     /// The next mark, or the one before.
     NextMark(bool),
     Stronger(bool),
+    /// The next section, or the one before.
+    NextSection(bool),
+    /// Keeps the stretch as a section.
+    Keep,
     /// Writes a note on the mark that is chosen, or on the stretch, which makes it a mark.
     Note,
     /// The note on a stretch; without one plays from where it was last started.
@@ -77,6 +81,11 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (SHIFT, Key::M, Act::NextMark(false)),
     (NONE, Key::Plus, Act::Stronger(true)),
     (NONE, Key::Minus, Act::Stronger(false)),
+    (NONE, Key::Period, Act::NextSection(true)),
+    (NONE, Key::PageDown, Act::NextSection(true)),
+    (NONE, Key::Comma, Act::NextSection(false)),
+    (NONE, Key::PageUp, Act::NextSection(false)),
+    (NONE, Key::A, Act::Keep),
     (NONE, Key::N, Act::Note),
     (SHIFT, Key::N, Act::Judge),
     (NONE, Key::Backspace, Act::Remove),
@@ -99,6 +108,8 @@ pub const HELP: &[(&str, &str)] = &[
         "← →",
         "1 s back, on (Shift: 0.1 s);\na stretch's start by 10 ms\n(Shift: 1 ms), Alt: its end",
     ),
+    (", .", "the section before, the next"),
+    ("A", "keep the stretch as a section"),
     ("Home End", "to the start, the end"),
     ("Tab 1–9", "the other track, same moment"),
     ("S", "slower: ¾, ½, ¼, and lower"),
