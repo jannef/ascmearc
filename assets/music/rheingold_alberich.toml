@@ -7,23 +7,11 @@
 # both violins' double notes at once.
 
 [score.piece]
-gain = -5.1            # brought to the album's -22 LUFS
+gain = -7.4            # brought to the album's -22 LUFS
 
 # HOW LOUD THEY SING is ours but for the marks of 7 to 13, 76, 103, 136, 201 and 217: the print gives their notes
 # no others. In quotation marks are its stage directions. Where they sing at once each has half of
 # her vibrato.
-
-[[score.expression]]    # he calls up to them from the depth
-word = "ours"
-at = "1"
-voices = ["Alberich"]
-gain = 0.0  # until the singers' gains are gone (#4595)
-
-[[score.expression]]    # he has climbed among them
-word = "ours"
-at = "19"
-voices = ["Alberich"]
-gain = 4.0  # until the singers' gains are gone (#4595)
 
 [[score.expression]]    # two at once
 word = "ours"
@@ -49,60 +37,6 @@ at = "21"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
 vibrato = 1.0
 
-[[score.expression]]    # "hastig": he climbs, slips, and sneezes
-word = "ours"
-at = "50"
-voices = ["Alberich"]
-gain = 6.0
-
-[[score.expression]]    # the sneeze, against the whole orchestra
-word = "ours"
-at = "57"
-voices = ["Alberich"]
-gain = 7.5
-
-[[score.expression]]    # "Mein Friedel sei": he has come near her
-word = "ours"
-at = "60"
-voices = ["Alberich"]
-gain = 0.0
-
-[[score.expression]]    # "O weh!", and up and down the rocks
-word = "ours"
-at = "67"
-voices = ["Alberich"]
-gain = 4.0
-
-[[score.expression]]    # laughing, the lower of two
-word = "ours"
-at = "76:2"
-voices = ["Flosshilde"]
-gain = 3.0
-
-[[score.expression]]    # he sings higher from here, and is heard
-word = "ours"
-at = "104"
-voices = ["Alberich"]
-gain = 8.0  # until the singers' gains are gone (#4595)
-
-[[score.expression]]    # he sings higher from here, and is heard: over the mf of 111
-word = "ours"
-at = "111"
-voices = ["Alberich"]
-gain = 8.0
-
-[[score.expression]]    # "lachend"
-word = "ours"
-at = "136:2"
-voices = ["Woglinde", "Flosshilde"]
-gain = 2.0
-
-[[score.expression]]    # "lachend", over the winds
-word = "ours"
-at = "223"
-voices = ["Woglinde", "Wellgunde"]
-gain = 2.0
-
 [[score.expression]]    # the three together, to the end
 word = "ours"
 at = "237"
@@ -113,7 +47,6 @@ vibrato = 0.5
 word = "ours"
 at = "237:3"
 voices = ["Flosshilde"]
-gain = 2.8
 vibrato = 0.5
 
 [score.loop]
@@ -400,6 +333,15 @@ points = [
   { at = "271", value = 0.0 },
 ]
 
+[[score.lane]]          # ours: the orchestra's place among the singers, until the lanes are gone (#4595)
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Hr5", "BTr", "CBT", "Pk", "Hrp", "VlS", "Vl1", "Vl2", "Vp", "Vl2b", "Br", "Br2", "Brp", "Vc",
+  "Vc2", "Vcp", "CB1", "CB2", "CBp",
+]
+param = "gain"
+points = [{ at = "1", value = 2.3 }]
+
 [[score.voice]]
 id = "Br"
 players = 12
@@ -460,28 +402,28 @@ gm = 45
 id = "Woglinde"
 words = true
 pan = -0.35
-gain = 1.0
+gain = 3.0
 gm = 52
 
 [[score.voice]]
 id = "Wellgunde"
 words = true
 pan = 0.0
-gain = 0.0
+gain = 1.5
 gm = 52
 
 [[score.voice]]
 id = "Flosshilde"
 words = true
 pan = 0.35
-gain = -1.0
+gain = 3.0
 gm = 52
 
 [[score.voice]]
 id = "Alberich"
 words = true
 pan = 0.12
-gain = -3.0  # until the singers' gains are gone (#4595)
+gain = 6.0
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone

@@ -23,7 +23,7 @@
 # for as long as the stamping lasts.
 
 [score.piece]
-gain = -5.7            # ours: with the seven it is as loud as the pieces before it
+gain = -6.8            # ours: with the seven it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -49,68 +49,68 @@ voices = [
 ]
 param = "gain"
 points = [
-  { at = "1", value = 2.3 },
-  { at = "9", value = 2.3 },
-  { at = "13", value = 5.3 },
-  { at = "33", value = 5.3 },
-  { at = "36", value = 4.8 },
-  { at = "44", value = 4.3 },
-  { at = "46", value = 2.3 },
-  { at = "53", value = 2.3 },
-  { at = "56", value = 4.3 },
-  { at = "60", value = 4.3 },
-  { at = "62", value = 0.8 },
-  { at = "63", value = -0.7 },
-  { at = "69", value = -0.7 },
-  { at = "70", value = 4.8 },
-  { at = "87", value = 3.3 },
-  { at = "88", value = 0.8 },
-  { at = "89", value = 0.8 },
-  { at = "90", value = 4.3 },
-  { at = "102", value = 5.8 },
-  { at = "103", value = 7.5 },
-  { at = "104", value = 2.8 },
-  { at = "108", value = 1.8 },
-  { at = "109", value = 0.8 },
-  { at = "113", value = 1.3 },
-  { at = "114", value = 3.3 },
-  { at = "120", value = 4.3 },
-  { at = "136", value = 4.8 },
-  { at = "137", value = 2.3 },
-  { at = "139", value = 2.3 },
-  { at = "140", value = 5.3 },
-  { at = "143", value = 5.3 },
-  { at = "144", value = 3.8 },
-  { at = "147", value = 5.3 },
-  { at = "149", value = 3.3 },
-  { at = "151", value = 5.3 },
-  { at = "156", value = 5.3 },
-  { at = "157", value = 1.8 },
-  { at = "158", value = 1.8 },
-  { at = "159", value = 5.8 },
-  { at = "164", value = 4.3 },
-  { at = "174", value = 3.8 },
-  { at = "179", value = 6.0 },
-  { at = "181", value = 6.0 },
-  { at = "183", value = 1.8 },
-  { at = "184", value = 1.8 },
-  { at = "185", value = 5.8 },
-  { at = "203", value = 6.5 },
-  { at = "204", value = 3.3 },
-  { at = "209", value = 2.3 },
-  { at = "216", value = 0.8 },
-  { at = "224", value = 0.3 },
-  { at = "226", value = 3.8 },
-  { at = "235", value = 4.3 },
-  { at = "237", value = 5.3 },
-  { at = "240", value = 3.3 },
-  { at = "241", value = 0.8 },
-  { at = "242", value = 0.3 },
-  { at = "244", value = 1.3 },
-  { at = "250", value = 3.8 },
-  { at = "254", value = 3.3 },
-  { at = "255", value = 2.3 },
-  { at = "262", value = 2.8 },
+  { at = "1", value = 3.4 },
+  { at = "9", value = 3.4 },
+  { at = "13", value = 6.4 },
+  { at = "33", value = 6.4 },
+  { at = "36", value = 5.9 },
+  { at = "44", value = 5.4 },
+  { at = "46", value = 3.4 },
+  { at = "53", value = 3.4 },
+  { at = "56", value = 5.4 },
+  { at = "60", value = 5.4 },
+  { at = "62", value = 1.9 },
+  { at = "63", value = 0.4 },
+  { at = "69", value = 0.4 },
+  { at = "70", value = 5.9 },
+  { at = "87", value = 4.4 },
+  { at = "88", value = 1.9 },
+  { at = "89", value = 1.9 },
+  { at = "90", value = 5.4 },
+  { at = "102", value = 6.9 },
+  { at = "103", value = 8.6 },
+  { at = "104", value = 3.9 },
+  { at = "108", value = 2.9 },
+  { at = "109", value = 1.9 },
+  { at = "113", value = 2.4 },
+  { at = "114", value = 4.4 },
+  { at = "120", value = 5.4 },
+  { at = "136", value = 5.9 },
+  { at = "137", value = 3.4 },
+  { at = "139", value = 3.4 },
+  { at = "140", value = 6.4 },
+  { at = "143", value = 6.4 },
+  { at = "144", value = 4.9 },
+  { at = "147", value = 6.4 },
+  { at = "149", value = 4.4 },
+  { at = "151", value = 6.4 },
+  { at = "156", value = 6.4 },
+  { at = "157", value = 2.9 },
+  { at = "158", value = 2.9 },
+  { at = "159", value = 6.9 },
+  { at = "164", value = 5.4 },
+  { at = "174", value = 4.9 },
+  { at = "179", value = 7.1 },
+  { at = "181", value = 7.1 },
+  { at = "183", value = 2.9 },
+  { at = "184", value = 2.9 },
+  { at = "185", value = 6.9 },
+  { at = "203", value = 7.6 },
+  { at = "204", value = 4.4 },
+  { at = "209", value = 3.4 },
+  { at = "216", value = 1.9 },
+  { at = "224", value = 1.4 },
+  { at = "226", value = 4.9 },
+  { at = "235", value = 5.4 },
+  { at = "237", value = 6.4 },
+  { at = "240", value = 4.4 },
+  { at = "241", value = 1.9 },
+  { at = "242", value = 1.4 },
+  { at = "244", value = 2.4 },
+  { at = "250", value = 4.9 },
+  { at = "254", value = 4.4 },
+  { at = "255", value = 3.4 },
+  { at = "262", value = 3.9 },
 ]
 
 [[score.lane]]          # ours: the orchestra steps back in the bars where one sings
@@ -228,18 +228,6 @@ points = [
 [score.loop]
 from = "1"
 rest = 2
-
-[[score.lane]]          # ours: his "Verrath" comes out too loud
-voices = ["Fasolt"]
-param = "gain"
-points = [
-  { at = "1", value = 0.0 },
-  { at = "110", value = 0.0 },
-  { at = "111", value = -3.0 },
-  { at = "112", value = -3.0 },
-  { at = "113", value = 0.0 },
-  { at = "262", value = 0.0 },
-]
 
 [[score.voice]]
 id = "Fl1"
@@ -573,68 +561,50 @@ gm = 45
 id = "Freia"
 words = true
 pan = 0.0
-gain = 6.0
+gain = 7.0
 gm = 52
 
 [[score.voice]]
 id = "Fricka"
 words = true
 pan = 0.1
-gain = 4.0
+gain = 5.0
 gm = 52
 
 [[score.voice]]
 id = "Froh"
 words = true
 pan = 0.2
-gain = 5.0
+gain = 6.0
 gm = 52
 
 [[score.voice]]
 id = "Wotan"
 words = true
 pan = -0.1
-gain = 2.2
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Donner"
 words = true
 pan = 0.3
-gain = 4.0
+gain = 5.5
 gm = 52
 
 [[score.voice]]
 id = "Fasolt"
 words = true
 pan = -0.25
-gain = 3.0
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Fafner"
 words = true
 pan = -0.35
-gain = 4.3
+gain = 4.5
 gm = 52
-
-[[score.expression]]    # "Ha, wie unrecht!", through the full strings
-word = "ours"
-at = "158"
-voices = ["Fasolt"]
-gain = 4.0
-
-[[score.expression]]    # and as before
-word = "ours"
-at = "159"
-voices = ["Fasolt"]
-gain = 0.0
-
-[[score.expression]]    # "(grob)": rough, after the soft lines of 190
-word = "ours"
-at = "204"
-voices = ["Fafner"]
-gain = 3.0
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
