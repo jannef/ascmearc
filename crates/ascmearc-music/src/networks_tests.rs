@@ -9,8 +9,8 @@ use ascmearc_score::score::{Marks, Score};
 use ascmearc_score::time::Time;
 
 use crate::bytes::{In, Out};
-use crate::networks::{NAME, Networks, Stress, Sung, Written};
-use crate::packed::{PackedPiece, PlaybackLimits, pack, pack_sung};
+use crate::networks::{NAME, Networks, Spoken, Stress, Sung, Written};
+use crate::packed::{LEAD, PackedPiece, PlaybackLimits, pack, pack_sung};
 use crate::playback::{Playback, Refusal};
 use crate::render::render;
 use crate::said::Words;
@@ -45,7 +45,6 @@ pub(crate) fn alphabet() -> Alphabet {
         spill: 0.8,
         free: 0.1,
         held: 1.5,
-        beside: -7.0,
         falls: 0.3,
         rises: 0.7,
         weak: "a".into(),
@@ -53,12 +52,8 @@ pub(crate) fn alphabet() -> Alphabet {
             (
                 "one".into(),
                 Language {
-                    gone: 0.4,
                     weak_stop: Some(WeakStop {
                         hold: 0.05,
-                        burst: 0.01,
-                        softer: 8.0,
-                        leak: -36.0,
                         hiss: 0.1,
                         all: 0.25,
                         none: 0.45,
@@ -150,8 +145,6 @@ fn a_breath_is_its_notes_and_its_sounds() {
     let timed = timed(abc, WORDS, &Playback::default().network("1", "someone"));
     let networks = timed.networks().expect("they read");
     assert_eq!(networks.names, ["someone"]);
-    let clear = |k: usize| networks.signs[k].consonant.clear[1];
-    assert_eq!([clear(0), clear(1)], [0.0, -8.0]);
     let ipa: Vec<_> = networks.signs.iter().map(|s| &*s.ipa).collect();
     assert_eq!((timed.notes(), timed.breaths()), (0, 1));
     let breath = timed.breath(0).expect("one");
@@ -395,7 +388,7 @@ fn a_performer_is_told_its_notes() {
     let times: Vec<_> = told.iter().map(|t| (t.note.on, t.note.key)).collect();
     // From the m in front of the first beat, which has half of the second there, and from where the second
     // vowel is glided to.
-    assert_eq!(times, [(-0.42, 60.0), (0.52, 64.0)]);
+    assert_eq!(times, [(-0.32, 60.0), (0.52, 64.0)]);
     assert_eq!(told[0].note.off, told[1].note.on);
     assert_eq!(told[0].loud, gains[0] + 4.0);
     let (told, gains) = of("!p!!<(!C4!<)!|!f!z4|\nw: a", 0.0);
@@ -550,7 +543,7 @@ fn a_vowel_is_on_its_beat() {
     // The networks of these tests share evenly.
     let all = of("z C E2|\nw: ma \u{2c8}tim", 0);
     let wanted = [
-        ("m", [50, 100], false, 0.0),
+        ("m", [60, 100], false, 0.0),
         ("a", [100, 150], false, 0.0),
         ("t", [150, 200], false, 1.5),
         ("i", [200, 292], true, 0.0),
@@ -590,6 +583,35 @@ fn an_er_is_one_sound() {
     assert!((words.said[3].from - 1.0).abs() < 1e-3, "on its beat");
     // The voice sings the piece's own vowel.
     assert_eq!(&*networks.signs[usize::from(words.signs[3])].ipa, "ə");
+}
+
+/// The r after its syllable's vowel is heard over a word's edge: before a vowel as an r by itself, else as the
+/// beat at the end of "-er".
+#[test]
+fn an_r_is_heard_before_the_next_words_vowel() {
+    let mut ipa = alphabet();
+    (ipa.sign[2].ipa, ipa.sign[4].ipa) = ("ə".into(), "r".into());
+    ipa.sign[4].after = Some("ɾ".into());
+    let one = Sign {
+        ipa: "ɾ".into(),
+        after: None,
+        ..ipa.sign[4].clone()
+    };
+    ipa.sign.push(one);
+    let score = score(&format!("{HEAD}C E C E z|\nw: mər a mər ma"), WORDS);
+    let play = Playback::default().network("1", "x").language("two");
+    let limits = PlaybackLimits::DEFAULT;
+    let packed = pack_sung(&score, &play, &patches(), &limits, &ipa, &Tones::default());
+    let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto);
+    let timed =
+        TimedScore::new(built.expect("it is timed").bytes().to_vec()).expect("its bytes hold");
+    let breath = timed.breath(0).expect("one");
+    assert_eq!(words_of(&timed, &breath), "m ə ɾ a m ɐ m a");
+    let networks = timed.networks().expect("they read");
+    let said = timed.words(&networks, &speech(), &breath).said;
+    let of = |ipa| ascmearc_neural::Sign::of(ipa).expect("a sign");
+    assert_eq!(said[2].sign, of("ɾ"));
+    assert_eq!(Some(said[5].sign), of("ə").with(of("ɾ").closes()));
 }
 
 /// A sign that no singer's network heard is refused, and not left out.
@@ -993,48 +1015,21 @@ fn only_a_patch_plays_louder() {
     );
 }
 
-/// What only the networks' voices are told of a hiss is in the piece as the table has it.
-#[test]
-fn a_hiss_keeps_how_it_follows_its_vowel() {
-    let mut ipa = alphabet();
-    let mut s = ipa.sign[1].clone();
-    s.ipa = "s".into();
-    s.consonant.noise = [7000.0, 0.0, -20.0, 5000.0];
-    let mut z = s.clone();
-    z.ipa = "z".into();
-    (s.follows, s.ends) = (Some([0.3, -27.0]), Some(0.045));
-    ipa.sign.extend([s, z]);
-    let score = score(&format!("{HEAD}C D|\nw: sa za\n"), WORDS);
-    let playback = Playback::default().network("1", "someone").language("one");
-    let packed = pack_sung(
-        &score,
-        &playback,
-        &patches(),
-        &PlaybackLimits::DEFAULT,
-        &ipa,
-        &Tones::default(),
-    );
-    let built = TimedScore::build(&packed.expect("it packs"), RATE, Quality::Auto).expect("timed");
-    let networks = built.networks().expect("they read");
-    for sign in &networks.signs {
-        let row = (ipa.sign.iter())
-            .find(|row| row.ipa == sign.ipa)
-            .expect("a row");
-        assert_eq!(
-            (sign.follows, sign.ends),
-            (row.follows, row.ends),
-            "{}",
-            sign.ipa
-        );
+/// A sign as a piece has it.
+fn spoken(sign: &Sign) -> Spoken {
+    Spoken {
+        ipa: sign.ipa.clone(),
+        hold: sign.hold,
+        sag: sign.sag,
+        vowel: sign.vowel,
     }
-    assert_eq!(networks.signs.len(), 3);
 }
 
 /// The first of the signs is the one the mouth relaxes to, so bytes with another there are damaged.
 #[test]
 fn a_mouth_relaxes_to_a_vowel() {
-    let [vowel, consonant] = [0, 1].map(|k| alphabet().sign[k].clone());
-    let read = |signs: Vec<Sign>| {
+    let [vowel, consonant] = [0, 1].map(|k| spoken(&alphabet().sign[k]));
+    let read = |signs: Vec<Spoken>| {
         let networks = Networks {
             signs,
             ..Networks::default()
@@ -1045,6 +1040,57 @@ fn a_mouth_relaxes_to_a_vowel() {
     };
     assert_eq!(read(vec![vowel.clone(), consonant.clone()]), Ok(()));
     assert!(read(vec![consonant, vowel]).is_err());
+}
+
+/// Vowels have beats and consonants none, by the piece and by the networks alike: a sign that is one to the table
+/// and the other to them is refused, in a file and in a packed piece.
+#[test]
+fn a_sign_is_a_vowel_to_the_networks_too() {
+    let score = score(&format!("{HEAD}C2 C z|\nw: a oa"), WORDS);
+    let play = Playback::default().network("1", "x").language("two");
+    for (row, ipa, wrong) in [(4, "o", "is a vowel"), (2, "s", "is no vowel")] {
+        let mut table = alphabet();
+        table.sign[row].ipa = ipa.into();
+        let networks = Networks {
+            signs: vec![spoken(&table.sign[0]), spoken(&table.sign[row])],
+            ..Networks::default()
+        };
+        let mut out = Out::default();
+        networks.write(&mut out);
+        let read = Networks::read(&mut In::at(&out.0, 0)).map(|_| ());
+        let why = read.expect_err("it is not as they know it").to_string();
+        assert!(why.contains(&format!("\"{ipa}\" {wrong}")), "{why}");
+        if ipa == "o" {
+            let limits = PlaybackLimits::DEFAULT;
+            let packed = pack_sung(
+                &score,
+                &play,
+                &patches(),
+                &limits,
+                &table,
+                &Tones::default(),
+            );
+            let why = packed.expect_err("nor here").to_string();
+            assert!(why.contains(&format!("\"{ipa}\" {wrong}")), "{why}");
+        }
+    }
+}
+
+/// However many consonants begin a breath after a long rest, none sounds before a stream looks for it.
+#[test]
+fn a_breath_begins_no_sooner_than_it_is_looked_for() {
+    let timed = timed(
+        "z4|z4|C4|\nw: ʃtʃtʃta",
+        WORDS,
+        &Playback::default().network("1", "x"),
+    );
+    let networks = timed.networks().expect("they read");
+    let breath = timed.breath(0).expect("one");
+    let words = timed.words(&networks, &speech(), &breath);
+    let [first, vowel] = [words.said[0], words.said[words.said.len() - 1]];
+    assert!(vowel.sign.is_vowel() && words.said.len() > 5);
+    let before = vowel.from - first.from;
+    assert!((before - (LEAD as f32 - 0.1)).abs() < 1e-3, "{before}");
 }
 
 /// What a mark is to a player, and what a performer is told for it: straight between the marks, the ends held.

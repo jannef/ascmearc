@@ -11,11 +11,16 @@ use alloc::vec::Vec;
 use ascmearc_neural::{Said, Sign, Speech};
 
 use crate::networks::{Breath, Networks, Stress, Sung, Written};
+use crate::packed::LEAD;
 use crate::timed::TimedScore;
 
 /// Seconds before a breath's first beat that its first consonants and the silence before them share: at least,
 /// however soon it follows the breath before, and at most.
 const FREE: [f64; 2] = [0.12, 1.0];
+
+/// The most of them that the consonants take: a scene that begins looks [`LEAD`] ahead, and the voice sounds a
+/// tenth of a second before its first consonant.
+const MOST: f32 = LEAD as f32 - 0.1;
 
 /// The words of a breath. None of what plays, or hums.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -140,7 +145,10 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             let after = (sounds[*first].sign, sounds[*first].strong);
             let shares = speech.share(None, &all, after, free);
             let long: f32 = shares[1..].iter().sum();
-            say(before, &shares[1..], beats[0] - f64::from(long));
+            // No sooner than the breath is looked for. In three whole pieces they took a quarter of a second at most.
+            let less = (MOST / long).min(1.0);
+            let shares: Vec<f32> = shares[1..].iter().map(|share| share * less).collect();
+            say(before, &shares, beats[0] - f64::from(long * less));
         }
         for (k, vowel) in vowels.iter().enumerate() {
             let next = vowels.get(k + 1).copied().unwrap_or(sounds.len());
@@ -216,9 +224,10 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         // An unstressed "-er" is one sound to the networks, as people sing it. The voice's vowel stays the piece's.
         let mut one: Vec<Sound> = Vec::with_capacity(sounds.len());
         for sound in sounds {
-            match one.last_mut() {
-                Some(last) if last.sign.takes(sound.sign) => last.sign = Sign::ER,
-                _ => one.push(sound),
+            let last = one.last_mut();
+            match last.and_then(|last| Some((last.sign.with(sound.sign)?, last))) {
+                Some((sign, last)) => last.sign = sign,
+                None => one.push(sound),
             }
         }
         let sounds = one;

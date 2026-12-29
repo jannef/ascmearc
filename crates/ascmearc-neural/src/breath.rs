@@ -4,6 +4,7 @@ use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::vec::Vec;
 use core::array::from_fn;
+use core::ops::Range;
 
 use crate::beside::{BESIDE, beside};
 use crate::chance::Chance;
@@ -40,6 +41,12 @@ const OPEN: [f32; 2] = [10.0, 30.0];
 /// it from more.
 const SOFTER: f32 = -7.0;
 
+/// The most dB by which the network makes a band of the voice louder than the vowel has it. In trained singers'
+/// vowels with no noise near, 99 of 100 frames stay under 5 dB low down and under 9 to 11 higher up; in their hums
+/// and voiced consonants 95 of 100 stay under 6 to 11. The network's lessons go to 26 where a hiss begins, for they
+/// take some of it for voice, and that came as a crackle.
+/// To go when the lessons no longer do.
+const LOUDER: f32 = 10.0;
 /// Frames to either side over which the network's say goes and comes at an r before a vowel, in which it has none
 /// ([`Roll`]).
 const CROSS: i32 = 4;
@@ -71,7 +78,7 @@ struct Burst {
     top: usize,
     before: [f32; NOISES],
     after: [f32; NOISES],
-    /// dB it rises by, and the seconds that takes.
+    /// dB it rises by, under [`Burst::HIGH`] or over it, whichever is more, and the seconds that takes.
     rises: f32,
     long: f32,
 }
@@ -226,8 +233,14 @@ impl Breath {
         // Another chance than the noises', which stay as they are whatever an r does.
         let mut chance = Chance(!seed);
         let mut roll = |at: &Place| {
+            // A vowel that ends with an r has its beat there.
+            let beat = if at.sign.is_vowel() {
+                Roll::beat()
+            } else {
+                i32::MAX
+            };
             Some(Roll::new(
-                [at.from, at.to],
+                [at.from.max(at.to.saturating_sub(beat)), at.to],
                 at.sign.rolls()?,
                 at.sign.is_taught(),
                 &mut chance,
@@ -448,7 +461,7 @@ impl Breath {
         // A noise is as loud beside its singer's usual loudness as the network has it, and of no vowel's colour.
         let (changes, noises) = answer.split_at(BANDS);
         let mut all = Move {
-            voice: from_fn(|band| left * exp(share * held(changes[band], -9.0, 3.0))),
+            voice: from_fn(|band| left * exp(share * held(changes[band], -9.0, LOUDER * DB))),
             noise: from_fn(|band| left * share * exp(held(noises[band], -12.0, 5.0) + usual)),
         };
         for roll in rolls {
@@ -495,22 +508,26 @@ impl Breath {
             Burst::long(place.sign).filter(|_| near)
         })?;
         let noise = |frame: usize| self.moves[frame - self.first].noise;
-        let strong = |frame: usize| {
-            let power: f32 = noise(frame)[Burst::HIGH..].iter().map(|x| x * x).sum();
-            10.0 * libm::log10f(power / (NOISES - Burst::HIGH) as f32 + 1e-12)
+        let strong_in = |frame: usize, bands: Range<usize>| {
+            let bands = &noise(frame)[bands];
+            let power: f32 = bands.iter().map(|x| x * x).sum();
+            10.0 * libm::log10f(power / bands.len() as f32 + 1e-12)
         };
+        let strong = |frame: usize| strong_in(frame, Burst::HIGH..NOISES);
         let rise = |foot: usize| {
             let tops = (foot + 1..=foot + Burst::FRAMES).map(|top| (top, strong(top)));
             let (top, most) = tops.max_by(|a, b| a.1.total_cmp(&b.1))?;
             Some((top, most - strong(foot)))
         };
         let ((top, rises), (_, next)) = (rise(foot)?, rise(foot + 1)?);
+        // What rises more under them would begin with a step.
+        let low = [top, foot].map(|frame| strong_in(frame, 0..Burst::HIGH));
         (rises >= Burst::LEAST && rises >= next).then(|| Burst {
             foot,
             top,
             before: noise(foot),
             after: noise(top),
-            rises,
+            rises: rises.max(low[0] - low[1]),
             long,
         })
     }
@@ -768,6 +785,34 @@ mod tests {
         let less = |at: i32| libm::logf(noise(&ç, at) / noise(&s, at)) / DB;
         assert!((less(110) - SOFTER).abs() < 0.01 && less(90).abs() < 0.01);
         assert!((90..110).all(|at| (less(at + 1) - less(at)).abs() < 1.0));
+    }
+
+    /// The network may ask for a voice of any strength, and gets one that is at most so much louder.
+    #[test]
+    fn a_band_of_the_voice_rises_no_more_than_peoples() {
+        let breath = breath(&said());
+        let louder = |asked: f32| {
+            let voice = breath.moved(100, &[asked * DB; ANSWERS]).voice;
+            voice.map(|x| libm::logf(x) / DB)
+        };
+        assert!(louder(26.0).iter().all(|db| (db - LOUDER).abs() < 0.01));
+        assert!(louder(6.0).iter().all(|db| (db - 6.0).abs() < 0.01));
+    }
+
+    /// One whose low bands rise more than its high ones begins as softly as they are before it.
+    #[test]
+    fn a_burst_begins_no_louder_than_before_it() {
+        let mut breath = breath(&said());
+        let moved = |frame| {
+            let [low, high] = if frame < 123 { [1e-3, 1e-2] } else { [0.1; 2] };
+            Move {
+                voice: [1.0; BANDS],
+                noise: from_fn(|band| if band < Burst::HIGH { low } else { high }),
+            }
+        };
+        breath.moves = (0..breath.frames + AHEAD).map(moved).collect();
+        let burst = breath.bursts(122).expect("a t's");
+        assert!((burst.rises - 40.0).abs() < 0.1, "{}", burst.rises);
     }
 
     /// A vowel counts as loud as it is on the mean, not at its loudest, and its singer's usual with it: a swell
@@ -1084,6 +1129,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x90ee_d0f0_6b3f_3631, "{hash:#x}");
+        assert_eq!(hash, 0xb329_bd43_7d8a_80f0, "{hash:#x}");
     }
 }

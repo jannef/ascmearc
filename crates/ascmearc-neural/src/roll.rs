@@ -44,6 +44,11 @@ pub(crate) struct Roll {
 }
 
 impl Roll {
+    /// Frames of the one beat of an r after its syllable's vowel.
+    pub(crate) fn beat() -> i32 {
+        libm::roundf(FRAMES / BEATS[ROLLS.len() - 1][0]) as i32
+    }
+
     pub(crate) fn new(
         [from, to]: [i32; 2],
         which: usize,

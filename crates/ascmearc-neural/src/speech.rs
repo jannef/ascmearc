@@ -27,9 +27,11 @@ const CONSONANTS: u8 = 19;
 /// The r of the back.
 const BACK: usize = 38;
 /// The r of the tongue's tip, the rolled one, and the one after its syllable's vowel: no sounds of the networks',
-/// which are told of the back one, and of its end where no vowel follows ([`Sign::closes`]), and always of the last's.
+/// which are told of the back one, and of its end where no vowel follows ([`Sign::closes`]).
 pub(crate) const ROLLS: [&str; 3] = ["r", "rː", "ɾ"];
 const ROLLED: u8 = SIGNS.len() as u8;
+/// [`Sign::ER`] that ends with a beat of the last of them.
+const BEATEN: u8 = ROLLED + 2 * ROLLS.len() as u8;
 /// Those that the voice does not sound in.
 const MUTE: [&str; 11] = ["f", "h", "k", "p", "s", "t", "x", "ç", "ʃ", "ʔ", "ʰ"];
 
@@ -69,8 +71,7 @@ impl Sign {
     #[must_use]
     pub fn of(ipa: &str) -> Option<Self> {
         if let Some(at) = ROLLS.iter().position(|sign| *sign == ipa) {
-            let sign = Self(ROLLED + at as u8);
-            return Some(if ipa == "ɾ" { sign.closes() } else { sign });
+            return Some(Self(ROLLED + at as u8));
         }
         let ipa = if ipa == "ɪ̯" { "e̯" } else { ipa };
         let at = SIGNS.iter().position(|sign| *sign == ipa)?;
@@ -87,23 +88,32 @@ impl Sign {
         }
     }
 
-    /// Whether `next`, an r that no vowel follows, makes with this weak vowel the one sound [`Sign::ER`].
+    /// The one sound that this weak vowel makes with `next`, an r that no vowel follows: [`Sign::ER`], with the
+    /// tongue's beat at its end if that r has one.
     #[must_use]
-    pub fn takes(self, next: Self) -> bool {
-        self.ipa() == "ə" && SIGNS[next.told()] == SIGNS[usize::from(CONSONANTS)]
+    pub fn with(self, next: Self) -> Option<Self> {
+        let one = self.ipa() == "ə" && next.told() == usize::from(CONSONANTS);
+        one.then_some(match next.rolls() {
+            Some(_) => Self(BEATEN),
+            None => Self::ER,
+        })
     }
 
     /// The sign.
     #[must_use]
     pub fn ipa(self) -> &'static str {
         match self.0.checked_sub(ROLLED) {
+            Some(_) if self.0 == BEATEN => Self::ER.ipa(),
             Some(at) => ROLLS[usize::from(at) % ROLLS.len()],
             None => SIGNS[usize::from(self.0)],
         }
     }
 
-    /// Which of [`ROLLS`] it is, if it is one.
+    /// Which of [`ROLLS`] it is or ends with, if any.
     pub(crate) fn rolls(self) -> Option<usize> {
+        if self.0 == BEATEN {
+            return Some(ROLLS.len() - 1);
+        }
         let at = self.0.checked_sub(ROLLED)?;
         Some(usize::from(at) % ROLLS.len())
     }
@@ -118,6 +128,7 @@ impl Sign {
     pub(crate) fn told(self) -> usize {
         match self.0.checked_sub(ROLLED) {
             Some(_) if !self.is_taught() => BACK,
+            Some(_) if self.0 == BEATEN => usize::from(Self::ER.0),
             Some(_) => usize::from(CONSONANTS),
             None => usize::from(self.0),
         }
@@ -131,7 +142,7 @@ impl Sign {
     /// A full vowel, which a note is sung on.
     #[must_use]
     pub fn is_vowel(self) -> bool {
-        (1..ENDS).contains(&self.0)
+        (1..ENDS).contains(&self.0) || self.0 == BEATEN
     }
 
     /// The end of a diphthong.
@@ -363,16 +374,28 @@ mod tests {
         assert_eq!(SIGNS[of("rː").closes().told()], "ɐ̯");
         assert_eq!((of("rː").closes().ipa(), of("s").closes()), ("rː", of("s")));
         assert_eq!(Sign::ER.ipa(), "ɐ");
-        let takes = |vowel, r: Sign| of(vowel).takes(r);
-        assert!(takes("ə", of("r").closes()) && takes("ə", of("ɐ̯")));
-        assert!(!takes("ə", of("r")) && !takes("ɛ", of("r").closes()) && !takes("ə", of("n")));
+        let with = |vowel, r: Sign| of(vowel).with(r);
+        assert_eq!(with("ə", of("ɐ̯")), Some(Sign::ER));
+        let beaten = with("ə", of("ɾ").closes()).unwrap();
+        assert_eq!((beaten.told(), beaten.rolls()), (Sign::ER.told(), Some(2)));
+        assert!(beaten.is_vowel() && beaten.is_taught() && beaten.is_voiced());
+        assert_eq!((beaten.ipa(), beaten.closes()), ("ɐ", beaten));
+        let apart = [
+            with("ə", of("ɾ")),
+            with("ɛ", of("r").closes()),
+            with("ə", of("n")),
+        ];
+        assert_eq!(apart, [None; 3]);
         let rolls = ["s", "r", "rː", "ɾ"].map(|ipa| (of(ipa).rolls(), of(ipa).closes().rolls()));
         let one = |k| (Some(k), Some(k));
         assert_eq!(rolls, [(None, None), one(0), one(1), one(2)]);
-        // After its syllable's vowel it is the end's, whatever follows.
-        assert_eq!((SIGNS[of("ɾ").told()], of("ɾ").closes()), ("ɐ̯", of("ɾ")));
+        // The one after its syllable's vowel too is said before the next word's as before any.
+        assert_eq!(
+            (of("ɾ").told(), SIGNS[of("ɾ").closes().told()]),
+            (BACK, "ɐ̯")
+        );
         let taught = [of("s"), of("ɾ"), of("r"), of("r").closes()].map(Sign::is_taught);
-        assert_eq!(taught, [true, true, false, true]);
+        assert_eq!(taught, [true, false, false, true]);
         assert!(of("ɐ").is_vowel() && !of("e̯").is_vowel() && !of("ɐ̯").is_end());
         assert!(of("ø̯").is_end() && of("m").is_voiced() && !of("ʔ").is_voiced());
         assert_eq!([Sign::of("θ"), Sign::of("")], [None; 2]);
