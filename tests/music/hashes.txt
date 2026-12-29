@@ -78,12 +78,12 @@ rheingold_apples high 48000 1440000 9abf476b90c21543 -21.22LUFS 0.47073382
 rheingold_apples max 48000 1440000 4f096c213bf5dbf3 -21.22LUFS 0.47073382
 
 # rheingold_ascent
-rheingold_ascent low 44100 9960899 166e0c217eebc38c -21.30LUFS 0.6221642
-rheingold_ascent low 48000 10841795 b237db5f236d284a -21.30LUFS 0.6230696
-rheingold_ascent low 96000 21683590 e01947700251c054 -21.29LUFS 0.6206434
-rheingold_ascent hall 44100 9960899 91638e4571d0ea41 -27.85LUFS 0.23414385
-rheingold_ascent hall 48000 10841795 c0dbe802ed1a8d1c -27.87LUFS 0.23616639
-rheingold_ascent hall 96000 21683590 62638f49c06e2a9e -27.86LUFS 0.23869033
+rheingold_ascent low 44100 9960899 e9e78879f1b85ed3 -21.31LUFS 0.58134943
+rheingold_ascent low 48000 10841795 b39cdb4bf53598f0 -21.31LUFS 0.58181304
+rheingold_ascent low 96000 21683590 54c00012ca931e39 -21.30LUFS 0.5836386
+rheingold_ascent hall 44100 9960899 bb2563b0d1640a3b -27.86LUFS 0.23414385
+rheingold_ascent hall 48000 10841795 cc12e0208b0463f2 -27.86LUFS 0.23616639
+rheingold_ascent hall 96000 21683590 8760b10ad4698154 -27.87LUFS 0.23869033
 rheingold_ascent medium 48000 1440000 3dc5e3928cb91827 -21.74LUFS 0.45935708
 rheingold_ascent high 48000 1440000 c0b14a1903f2b943 -21.74LUFS 0.4443198
 rheingold_ascent max 48000 1440000 ae5c527380e7c02d -21.79LUFS 0.4718698
@@ -232,12 +232,12 @@ rheingold_morning high 48000 1440000 01f1bbb948f52916 -21.07LUFS 0.38086778
 rheingold_morning max 48000 1440000 8d39a113778dae62 -21.13LUFS 0.4221459
 
 # rheingold_nibelheim
-rheingold_nibelheim low 44100 6958404 f5daeef86e2904bc -22.00LUFS 0.5241141
-rheingold_nibelheim low 48000 7573773 28c4d76646898e46 -21.99LUFS 0.5212253
-rheingold_nibelheim low 96000 15147547 ad06f4a6e67e5fe2 -21.99LUFS 0.5252291
-rheingold_nibelheim hall 44100 6958404 84695b61f5928321 -28.70LUFS 0.20904526
-rheingold_nibelheim hall 48000 7573773 d9e5275f4cc4f7ef -28.66LUFS 0.21513727
-rheingold_nibelheim hall 96000 15147547 20c5e957d5dd9845 -28.65LUFS 0.21361972
+rheingold_nibelheim low 44100 6958404 9aeed8466e5116b8 -22.14LUFS 0.50330895
+rheingold_nibelheim low 48000 7573773 b1aa46fb6b5f43f2 -22.13LUFS 0.5004365
+rheingold_nibelheim low 96000 15147547 fb9a777adbb5a37e -22.13LUFS 0.49653643
+rheingold_nibelheim hall 44100 6958404 e30b984178c4b368 -28.92LUFS 0.20904526
+rheingold_nibelheim hall 48000 7573773 bceffa52b117c57c -28.90LUFS 0.21513727
+rheingold_nibelheim hall 96000 15147547 df8a99ae3b152daf -28.91LUFS 0.21361972
 rheingold_nibelheim medium 48000 1440000 cc2ed8510c9b1e2c -20.06LUFS 0.52166235
 rheingold_nibelheim high 48000 1440000 cc2ed8510c9b1e2c -20.06LUFS 0.52166235
 rheingold_nibelheim max 48000 1440000 f34918a7f6d29e52 -20.15LUFS 0.52134234
@@ -254,15 +254,15 @@ rheingold_offer high 48000 1440000 f8bf1ee4c3caa164 -22.86LUFS 0.26309365
 rheingold_offer max 48000 1440000 ac888cf94b25c39f -22.85LUFS 0.27298695
 
 # rheingold_rainbow_bridge
-rheingold_rainbow_bridge low 44100 9366847 53713ea309410549 -22.97LUFS 0.5294798
-rheingold_rainbow_bridge low 48000 10195207 85248260ac306339 -22.97LUFS 0.52914405
-rheingold_rainbow_bridge low 96000 20390414 c7d2e203ff1ad5f1 -22.97LUFS 0.52914405
-rheingold_rainbow_bridge hall 44100 9366847 97827c521fa1d823 -29.70LUFS 0.20364653
-rheingold_rainbow_bridge hall 48000 10195207 17914991b74db027 -29.71LUFS 0.21561724
-rheingold_rainbow_bridge hall 96000 20390414 e29d7f49d36d1771 -29.71LUFS 0.21561724
-rheingold_rainbow_bridge medium 48000 1440000 c5254e072daeec84 -19.84LUFS 0.5095331
-rheingold_rainbow_bridge high 48000 1440000 c5254e072daeec84 -19.84LUFS 0.5095331
-rheingold_rainbow_bridge max 48000 1440000 22e0b3effd39f3b6 -19.83LUFS 0.48273024
+rheingold_rainbow_bridge low 44100 9366847 a50cccc9ff79b111 -22.96LUFS 0.5294798
+rheingold_rainbow_bridge low 48000 10195207 81d6db4a69363e5b -22.96LUFS 0.5422575
+rheingold_rainbow_bridge low 96000 20390414 4d9ce482e755a539 -22.96LUFS 0.5422575
+rheingold_rainbow_bridge hall 44100 9366847 01553fd9bbd979c5 -29.69LUFS 0.20364653
+rheingold_rainbow_bridge hall 48000 10195207 2f8dbdb7d16b2daa -29.70LUFS 0.21561724
+rheingold_rainbow_bridge hall 96000 20390414 da29126eef77c3f1 -29.70LUFS 0.21561724
+rheingold_rainbow_bridge medium 48000 1440000 3e66ae27d6c3114b -19.81LUFS 0.53955835
+rheingold_rainbow_bridge high 48000 1440000 3e66ae27d6c3114b -19.81LUFS 0.53955835
+rheingold_rainbow_bridge max 48000 1440000 e9824154b244f7b2 -19.80LUFS 0.545034
 
 # rheingold_ransom
 rheingold_ransom low 44100 14627071 9eada5263464fe0a -21.06LUFS 0.5126442

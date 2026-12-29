@@ -14,15 +14,16 @@
 //! [`validate_patch`](crate::validate_patch) do.
 
 use crate::sound::{
-    Breath, Curve, Echo, FORMANT_PLACES, FORMANTS, Formant, Jitter, Jump, Layer, Move, Onset, Part,
-    Partial, Pluck, Reverb, Say, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel, Wave,
+    Apart, Breath, Curve, Echo, FORMANT_PLACES, FORMANTS, Formant, Jitter, Jump, Layer, Move,
+    Onset, Part, Partial, Pluck, Reverb, Say, Scoop, Singer, Sound, Tremolo, Unison, Vibrato,
+    Vowel, Wave,
 };
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 /// The format's number, which the bytes begin with. Bump it when a sound's fields change.
-pub const KIND: u16 = 4;
+pub const KIND: u16 = 6;
 
 /// The bytes of `sounds`, in their order.
 pub fn write(sounds: &[Sound]) -> Vec<u8> {
@@ -251,6 +252,11 @@ impl Out {
         });
         self.option(sound.lfe, Self::f64);
         self.option(sound.root, Self::u8);
+        self.option(sound.apart, |out, apart| {
+            for value in [apart.tuning, apart.onset, apart.level, apart.width] {
+                out.f64(value);
+            }
+        });
     }
 
     fn layer(&mut self, layer: &Layer) {
@@ -462,6 +468,14 @@ impl In<'_> {
         })?;
         let lfe = self.option(Self::f64)?;
         let root = self.option(Self::u8)?;
+        let apart = self.option(|input| {
+            Ok(Apart {
+                tuning: input.f64()?,
+                onset: input.f64()?,
+                level: input.f64()?,
+                width: input.f64()?,
+            })
+        })?;
         Ok(Sound {
             id,
             gain,
@@ -473,6 +487,7 @@ impl In<'_> {
             reverb,
             lfe,
             root,
+            apart,
         })
     }
 

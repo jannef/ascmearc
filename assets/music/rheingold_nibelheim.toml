@@ -2,9 +2,10 @@
 # rheingold_nibelheim.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
 #
 # THE SEATS are the orchestra's of the other Wagner pieces: horns left, trumpets and trombones right, the
-# violins from the left, the low strings right. The anvils stand around it: the score has them
-# right, left and at the back of the stage, so each small size's three staves are one to the
-# right, one to the left, one in the middle, and the large ones as its staves name them.
+# violins from the left, the low strings right. The anvils stand where the print has them (note
+# 64 in the score), a staff's own as far apart as their patch says (`apart`): of each three smaller ones one is
+# right, one left and one at the back, the pairs of 4, 5 and 6 are far apart right, left and at the back, and 7, 8
+# and 9 at the back, right and left. The back is the middle here: nothing sets a voice farther off than another.
 #
 # THE LEVELS were measured part by part, each group rendered alone, bar by bar. The whole orchestra is
 # lifted over its first hush (5 to 8); the tune is lifted where it lies under its accompaniment: the
@@ -112,16 +113,19 @@ points = [
 ]
 
 # The anvils come in p far off, and are heard under the full orchestra all the same (64 to 71);
-# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score.
+# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score. From 72 to 79 they are
+# 2 dB up, as loud there as when the anvils of one size struck as one.
 [[score.lane]]
 voices = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]
 param = "gain"
 points = [
   { at = "64", value = 2.0 },
   { at = "68", value = 2.0 },
-  { at = "72", value = -1.5 },
-  { at = "75:3", value = -1.5 },
-  { at = "76", value = 0.0 },
+  { at = "72", value = 0.5 },
+  { at = "75:3", value = 0.5 },
+  { at = "76", value = 2.0 },
+  { at = "79:3", value = 2.0 },
+  { at = "80", value = 0.0 },
 ]
 
 # Bassoons and cellos rise from below under the violins' hammering (80 to 90).
@@ -276,39 +280,39 @@ gate = 1
 
 [[score.voice]]
 id = "A1"
-gain = -2.0
+gain = -2.6
 
 [[score.voice]]
 id = "A2"
-gain = -2.0
+gain = -2.6
 
 [[score.voice]]
 id = "A3"
-gain = -2.0
+gain = -2.6
 
 [[score.voice]]
 id = "A4"
-gain = 2.0
+gain = 1.9
 
 [[score.voice]]
 id = "A5"
-gain = 2.0
+gain = 1.9
 
 [[score.voice]]
 id = "A6"
-gain = 2.0
+gain = 1.9
 
 [[score.voice]]
 id = "A7"
-gain = 2.5
+gain = 3.4
 
 [[score.voice]]
 id = "A8"
-gain = 2.5
+gain = 3.4
 
 [[score.voice]]
 id = "A9"
-gain = 2.5
+gain = 3.4
 
 [[score.voice]]
 id = "Vl1"

@@ -12,6 +12,7 @@
 
 use core::fmt;
 
+use crate::section::Players;
 use crate::slot::{self, Shift};
 use crate::sound::{
     Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, PatchLimits, Pluck, Sound, Wave,
@@ -367,6 +368,12 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
     }
     if sound.lfe.is_some() {
         return not_in_patch("lfe");
+    }
+    if let Some(apart) = sound.apart {
+        in_range("apart.width", apart.width, range::REVERB_WIDTH).map_err(of_sound)?;
+    }
+    if let Err((field, value, range)) = Players::DEFAULT.of(sound).check() {
+        return Err(of_sound((field, Problem::OutOfRange { value, range })));
     }
     let count = sound.layers.len();
     if count < 1 || count > limits.layers {

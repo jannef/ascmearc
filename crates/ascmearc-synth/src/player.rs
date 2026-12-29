@@ -785,15 +785,17 @@ impl Player {
     /// and those that have ended let go: its one voice, or its section's players, in turn.
     fn admit(&mut self, note: &Start, begin: u64) {
         let players = note.players.clamp(1, section::MOST);
-        if players == 1 {
+        let sound = &self.patches[usize::from(note.patch)].sound;
+        if players == 1 && sound.apart.is_none() {
             self.admit_voice(note, begin, None);
             return;
         }
+        let numbers = self.numbers.of(sound);
         let rate = f64::from(self.rate);
         let (_, width) = self.soloists[usize::from(note.patch)];
         for k in 0..players {
-            let musician = Musician::new(&self.numbers, note.section, (k, players), width, rate);
-            let entry = Entry::new(&self.numbers, note.seed, k, rate);
+            let musician = Musician::new(&numbers, note.section, (k, players), width, rate);
+            let entry = Entry::new(&numbers, note.seed, k, rate);
             self.admit_voice(note, begin, Some((k, musician, entry)));
         }
     }

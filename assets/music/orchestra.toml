@@ -1141,70 +1141,70 @@ gm = 9
 [[voice]]
 id = "A1"
 patch = "anvil_small"
-pan = 0.5
-gain = -9.3
+pan = 0.0
+gain = -9.9
 players = 3
 gm = 9
 
 [[voice]]
 id = "A2"
 patch = "anvil_small"
-pan = -0.5
-gain = -9.3
+pan = -0.1
+gain = -9.9
 players = 3
 gm = 9
 
 [[voice]]
 id = "A3"
 patch = "anvil_small"
-pan = 0.05
-gain = -9.3
+pan = 0.1
+gain = -9.9
 players = 3
 gm = 9
 
 [[voice]]
 id = "A4"
 patch = "anvil_large"
-pan = 0.8
-gain = -5.3
+pan = 0.6
+gain = -5.4
 players = 2
 gm = 9
 
 [[voice]]
 id = "A5"
 patch = "anvil_large"
-pan = -0.8
-gain = -5.3
+pan = -0.6
+gain = -5.4
 players = 2
 gm = 9
 
 [[voice]]
 id = "A6"
 patch = "anvil_large"
-pan = -0.1
-gain = -5.3
+pan = 0.0
+gain = -5.4
 players = 2
 gm = 9
 
 [[voice]]
 id = "A7"
 patch = "anvil_great"
-pan = 0.15
-gain = -4.8
+pan = 0.0
+gain = -3.9
 gm = 9
 
 [[voice]]
 id = "A8"
 patch = "anvil_great"
 pan = 0.65
-gain = -4.8
+gain = -3.9
 gm = 9
 
 [[voice]]
 id = "A9"
 patch = "anvil_great"
 pan = -0.65
-gain = -4.8
+gain = -3.9
 gm = 9
 
 [[voice]]

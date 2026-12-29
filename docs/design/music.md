@@ -2438,7 +2438,7 @@ not as bits: the limiter delays by `lookahead`, and a sum into an empty bus turn
   `Escape`, whose `keydown` is no activation: the context stays suspended, the listeners
   stay, and the next key starts it.
 - **Updated deliberately**, as the picture goldens are: a PR that moves a hash says what
-  changed and why, and posts the WAV.
+  changed and why, and gives the figures; no sound goes into git.
 - **By ear.** `cargo xtask music` writes the WAV and joins it to the sound board of audio
   §8.4; the PR links it as audio §8.5 says. No test hears whether it is music.
 

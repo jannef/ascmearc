@@ -5,13 +5,14 @@
 //! 10 s with words and one without, and a phrase of 6 s by the performer. It
 //! prints the share of real time and the slowest block. Nothing is played.
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use ascmearc_music::sing::{Artist, Line, Mouth, Performance, Studio, Take};
 use ascmearc_music::told::Usual;
 use ascmearc_neural::{
-    Asked, Colour, Consonant, Desk, Dip, HOP, Held, Loudness, Moment, Network, Note, Peak,
-    Performer, Pose, Poser, RATE, Reach, Shape, Singer, Voice, Wish,
+    Asked, Colour, Desk, Dip, HOP, Loudness, Moment, Network, Note, Peak, Performer, Pose, Poser,
+    RATE, Reach, Said, Shape, Sign, Singer, Sizes, Speech, Voice, Wish,
 };
 
 /// Frames a block.
@@ -115,25 +116,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 /// A breath of 10 s as a singer with words has it, 40 consonants in it, and as a string player.
 fn breaths() -> Result<(), String> {
-    let made = Consonant {
-        mouth: [[2000.0, 0.5, 20.0]; 5],
-        into: 0.045,
-        out: 0.045,
-        shut: 0.012,
-        nose: Some([270.0, -1.0, 100.0]),
-        dip: [1800.0, 500.0],
-        noise: [7800.0, 0.3, -18.7, 5500.0],
-        ..Consonant::default()
-    };
-    let one = |k: u8| Held {
-        made: Consonant {
-            breath: k.is_multiple_of(4).then_some([0.0, 0.8]),
-            ..made
-        },
-        at: 0.25 * f32::from(k),
-        to: 0.25 * f32::from(k) + 0.2,
-        pace: 1.0,
-        ..Held::default()
+    // A sound each eighth of a second, a vowel and an n in turn.
+    let one = |k: usize| Said {
+        sign: Sign::of(["a", "n"][k % 2]).unwrap_or_default(),
+        from: 0.125 * k as f32,
+        to: 0.125 * (k + 1) as f32,
+        strong: k.is_multiple_of(4),
+        edges: None,
     };
     let line = |words: bool| Line {
         notes: vec![Note {
@@ -149,7 +138,7 @@ fn breaths() -> Result<(), String> {
         back: Vec::new(),
         loud: 0.0,
         vowels: vec![[1.0, 0.0, 0.0, 0.0, 0.0]],
-        consonants: (0..if words { 40 } else { 0 })
+        said: (0..if words { 80 } else { 0 })
             .map(|k| (one(k), 0.0))
             .collect(),
         end: 10.0,
@@ -193,6 +182,20 @@ fn breaths() -> Result<(), String> {
     Ok(())
 }
 
+/// How they say words, by networks of today's sizes.
+fn speech() -> Option<Speech> {
+    let network = |[inputs, nodes, layers, outputs]: [usize; 4]| {
+        let sizes = Sizes {
+            inputs,
+            nodes,
+            layers,
+            outputs,
+        };
+        Network::new(sizes, &vec![0.001; sizes.weights()]).map(Arc::new)
+    };
+    Speech::new(network([49, 48, 2, 1])?, network([90, 96, 5, 110])?, 0.0)
+}
+
 /// Someone of no meaning, of the size of today's.
 fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
     let singer = Singer::new(1.0, [0.0; 4], &[0.0; 16]);
@@ -201,7 +204,7 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
         Some(Mouth {
             poser: Poser::new(16, 128, &vec![0.001; Poser::weights(16, 128)])?.into(),
             place: vec![0.0; 16],
-            size: 1.0,
+            speech: speech()?.into(),
             clearer: [0.5, 1.0],
         })
     };

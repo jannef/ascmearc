@@ -2,7 +2,7 @@
 //! them, its cost, the tier a build chooses, and the pool that holds them.
 
 use crate::Quality;
-use crate::packed::{PackedPiece, PlaybackLimits, TIERS, players_at, weight};
+use crate::packed::{PackedPiece, PlaybackLimits, TIERS, players_at, players_of, weight};
 use crate::render::render;
 use crate::test_support::{THREE, clean, packed_with, patches};
 use crate::timed::{TimedScore, tier};
@@ -29,6 +29,16 @@ fn a_tiers_players_are_its_share_of_the_written() {
     assert_eq!(players_at(3, 100), 2);
     assert_eq!(players_at(1, 1000), 1);
     assert_eq!(players_at(32, 1000), 32);
+    // Who has a place of their own is not left out, but in the lowest tier.
+    let mut smiths = patches()[0].clone();
+    assert_eq!(players_of(&smiths, 3, 500), 2);
+    smiths.apart = Some(ascmearc_synth::Apart {
+        tuning: 25.0,
+        onset: 0.02,
+        level: 1.5,
+        width: 0.6,
+    });
+    assert_eq!([0, 250, 1000].map(|s| players_of(&smiths, 3, s)), [1, 3, 3]);
 }
 
 #[test]

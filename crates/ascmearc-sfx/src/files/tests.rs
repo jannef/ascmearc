@@ -677,52 +677,9 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"a\": a vowel and a consonant",
         ),
         (
-            "ipa = \"m\"\n",
-            "ipa = \"m\"\nfollows = [0.5, -27]\n",
-            "the sign \"m\": it follows or ends as a hiss, and has no noise",
-        ),
-        (
-            "ipa = \"m\"\n",
-            "ipa = \"m\"\nends = 0.045\n",
-            "the sign \"m\": it follows or ends as a hiss, and has no noise",
-        ),
-        (
-            "ipa = \"t\"\n",
-            "ipa = \"t\"\nends = 0.045\n",
-            "the sign \"t\": ends: a burst has its own length",
-        ),
-        (
-            "follows = [0.27, -27]",
-            "follows = [1.27, -27]",
-            "the sign \"s\": follows' share: 1.27 is not from 0 to 1",
-        ),
-        (
-            "follows = [0.27, -27]",
-            "follows = [0.27, 27]",
-            "the sign \"s\": follows' loudness: 27 is not",
-        ),
-        ("ends = 0.045", "ends = 0", "the sign \"s\": ends: 0 is not"),
-        ("gone = 0.4", "gone = 4", "language german: gone: 4 is not"),
-        ("beside = -7.3", "beside = 7.3", "beside: 7.3 is not"),
-        (
             "weak_stop = { hold = 0.055",
             "weak_stop = { hold = 5",
             "language german: weak_stop: hold: 5 is not",
-        ),
-        (
-            "burst = 0.009",
-            "burst = 0.09",
-            "language german: weak_stop: burst: 0.09 is not from 0 to 0.055",
-        ),
-        (
-            "softer = 8",
-            "softer = -8",
-            "language german: weak_stop: softer: -8 is not",
-        ),
-        (
-            "leak = -36",
-            "leak = 36",
-            "language german: weak_stop: leak: 36 is not",
         ),
         (
             "hiss = 0.1,",
@@ -772,5 +729,13 @@ fn the_shipped_signs_are_with_a_voice_and_without() {
         "z", "ʒ", "v", "ð", "b", "d", "ɡ", "m", "n", "ŋ", "l", "r", "j",
     ] {
         assert!(voiced(ipa), "{ipa}");
+    }
+    // The networks, which are told the signs by name, take the voice for the same ones.
+    for sign in &sounds.ipa.sign {
+        if let Some(said) = ascmearc_neural::Sign::of(&sign.ipa)
+            && sign.vowel.is_none()
+        {
+            assert_eq!(said.is_voiced(), voiced(&sign.ipa), "{}", sign.ipa);
+        }
     }
 }

@@ -61,7 +61,11 @@ impl Level {
         // the players' numbers are never read.
         let setup = Setup {
             patches: vec![Patch {
-                sound: sound.clone(),
+                // The patch as written, not one of its players.
+                sound: Sound {
+                    apart: None,
+                    ..sound.clone()
+                },
                 level: 0.0,
             }],
             voices: 1,

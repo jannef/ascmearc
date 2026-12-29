@@ -4,7 +4,7 @@
 use alloc::collections::BTreeMap;
 use std::sync::Mutex;
 
-use ascmearc_neural::{Colour, Desk, Dip, HOP, Held, Moment, Peak, Pose, Sieve, Wish};
+use ascmearc_neural::{Colour, Desk, Dip, HOP, Moment, Peak, Pose, Sieve, Wish};
 
 use super::super::tests::{SECOND, SEVERAL, cast, heard, someone, stream, timed};
 use super::*;
@@ -165,16 +165,17 @@ fn the_stages_of_a_sound_listen_as_far_as_is_said() {
     };
     holds("limiter", reach.limiter, moved(10_000, own, limited));
 
-    let held: Vec<Held> = line().consonants.iter().map(|(held, _)| *held).collect();
+    let said: Vec<_> = line().said.iter().map(|(said, _)| *said).collect();
+    let speech = &artist.mouth.as_ref().unwrap().speech;
     // Under a consonant, wherever in a step it is.
     for at in 22_000..22_000 + Words::STEP {
         let spoken = |more: bool| {
             let mut sound = noise(27_500, more.then_some(at));
             let poses = vec![a_pose(); 125];
-            let mut words = Words::new(&held, [0.5, 1.0], 1.0, 3, poses).unwrap();
-            let mut sieve = Sieve::new();
+            let mut words = Words::new(speech, &said, 1.0, 3, (poses, &[])).unwrap();
+            let (mut sieve, mut room) = (Sieve::new(), speech.room());
             for step in sound.as_chunks_mut::<{ Words::STEP }>().0 {
-                words.pass(step, &mut sieve);
+                words.pass(step, &mut sieve, (speech, &mut room));
             }
             sound.split_off(Words::LATE)
         };

@@ -44,7 +44,7 @@ use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
 use crate::networks::Networks;
 use crate::packed::{
-    By, GAIN, PAN, PHONE, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at,
+    By, GAIN, PAN, PHONE, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_of,
     write_hall, write_phone,
 };
 use crate::reading::Reading;
@@ -52,7 +52,7 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 13;
+pub(crate) const KIND: u16 = 14;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -1186,7 +1186,9 @@ impl Work {
         let share = piece.limits.quality[tier];
         let players = (piece.channels.iter())
             .map(|c| match c.by {
-                By::Patch(_) => players_at(c.players, share),
+                By::Patch(patch) => {
+                    players_of(&piece.patches[usize::from(patch)], c.players, share)
+                }
                 // How many of these are made is the cast's to say (`crate::Section`).
                 By::Network(_) => c.players,
             })

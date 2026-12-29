@@ -492,9 +492,9 @@ fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
     };
     let strokes = |id: &str, n: i64| -> Vec<i64> {
         let pitch = match id {
-            "A1" | "A2" | "A3" => 77,
-            "A4" | "A5" | "A6" => 65,
-            _ => 53,
+            "A1" | "A2" | "A3" => 65,
+            "A4" | "A5" | "A6" => 53,
+            _ => 41,
         };
         let notes = bar_of(id, n);
         assert!(
@@ -1379,9 +1379,9 @@ fn the_way_up_from_nibelheim_passes_the_anvils() {
         notes.map(|note| note.pitch.ratio().num()).collect()
     };
     // The anvils stand as they stood on the way down, and die away one after another.
-    assert_eq!(line("A1", 31..32), [77; 4]);
-    assert_eq!(line("A4", 31..47), [65; 13]);
-    assert_eq!(line("A9", 31..47), [53; 13]);
+    assert_eq!(line("A1", 31..32), [65; 4]);
+    assert_eq!(line("A4", 31..47), [53; 13]);
+    assert_eq!(line("A9", 31..47), [41; 13]);
     // Below them the horns' song of the Nibelungs' need, falling a third at a time.
     assert_eq!(line("Hr1", 39..41), [65, 64, 58]);
     // The ring's chain of thirds in the tubas' key, and the way out.
