@@ -425,9 +425,13 @@ impl Chorus {
                 let own = line
                     .said
                     .iter()
-                    .map(|(said, _)| (said.sign, [said.from, said.to]));
-                // Times that are none are not equal to themselves.
-                let said = (given.said.iter()).all(|said| own.clone().eq(said.iter().copied()));
+                    .map(|(said, _)| (said.sign.ipa(), [said.from, said.to]));
+                // Which r one is only the breath knows. Times that are none are not equal to themselves.
+                let given_said = |said: &Vec<(Sign, _)>| {
+                    let told = said.iter().map(|(sign, times)| (sign.ipa(), *times));
+                    own.clone().eq(told)
+                };
+                let said = given.said.iter().all(given_said);
                 // The game's own meet but for the last bit.
                 let in_order = line.said.is_sorted_by(|a, b| a.0.to <= b.0.from + 1e-3)
                     && line.said.iter().all(|(said, _)| said.from <= said.to);
@@ -1083,8 +1087,8 @@ fn line<B: AsRef<[u8]>>(
         .unwrap_or_default();
     // Only where they are the same sounds: then what comes out has those times ([`Chorus::new`]).
     let same = |given: &&[(Sign, [f32; 2])]| {
-        let own = words.said.iter().map(|said| said.sign);
-        own.eq(given.iter().map(|(sign, _)| *sign))
+        let own = words.said.iter().map(|said| said.sign.ipa());
+        own.eq(given.iter().map(|(sign, _)| sign.ipa()))
     };
     if let Some(given) = said.filter(same) {
         for (said, (_, [from, to])) in words.said.iter_mut().zip(given) {

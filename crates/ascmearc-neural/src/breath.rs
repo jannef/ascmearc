@@ -209,9 +209,9 @@ impl Breath {
     /// Samples of a [`Breath::pass`].
     pub const STEP: usize = Filter::STEP;
 
-    /// Of what is said in it, in order, in seconds from its first pose's middle on; its last sound ends at `end`. `louder` is how much louder than its singer usually it is at
-    /// each pose, in dB. `seed` is for the noises: another for each breath, and another
-    /// than its voice's, whose own noise would be the same. `None` with no poses.
+    /// Of what is said in it, in order, in seconds from its first pose's middle on; its last sound ends at `end`.
+    /// `louder` is how much louder than its singer usually it is at each pose, in dB. `seed` is for the noises:
+    /// another for each breath, and another than its voice's, whose own noise would be the same. `None` with no poses.
     ///
     /// It allocates and goes through the vowels, so it does not belong on a thread that must not wait;
     /// [`Breath::pass`] does neither.

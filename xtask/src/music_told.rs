@@ -55,19 +55,13 @@ fn names<B: AsRef<[u8]>>(score: &Score, timed: &TimedScore<B>) -> Vec<(String, u
     breaths.map(|breath| breath.channel).map(name).collect()
 }
 
-/// The signs of the sounds of a file, with their times. Which r one is, before a vowel or not, what follows tells.
+/// The signs of the sounds of a file, with their times.
 fn said(sounds: &[(String, f32, f32)]) -> Result<Vec<(Sign, [f32; 2])>, String> {
     let sign = |ipa: &str| Sign::of(ipa).ok_or_else(|| format!("nobody says \"{ipa}\""));
-    let mut said = Vec::new();
-    for (k, (ipa, from, to)) in sounds.iter().enumerate() {
-        let next = sounds.get(k + 1).map(|(ipa, ..)| sign(ipa)).transpose()?;
-        let own = match next.is_some_and(Sign::is_vowel) {
-            true => sign(ipa)?,
-            false => sign(ipa)?.closes(),
-        };
-        said.push((own, [*from, *to]));
-    }
-    Ok(said)
+    let said = sounds
+        .iter()
+        .map(|(ipa, from, to)| Ok((sign(ipa)?, [*from, *to])));
+    said.collect()
 }
 
 /// `cast` told what the file `path` says of the breaths of `timed`, the timed `score`.
