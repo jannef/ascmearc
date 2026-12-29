@@ -129,7 +129,7 @@ mod tests {
 
     #[test]
     fn a_syllable_is_as_the_score_prints_it() {
-        let made = piece::open("rheingold_loge").expect("it opens").made;
+        let made = piece::open("rheingold_loge", None).expect("it opens").made;
         let all = &made.words;
         let sung = |ipa: &str| all.iter().position(|one| one.ipa == ipa);
         let k = sung("ˈzɔrkt").expect("it is sung");

@@ -4,7 +4,7 @@
 
 use crate::staff::Text;
 use crate::trace::{Made, Told};
-use crate::track::{Fill, Frame, Track, Writer};
+use crate::track::{Fill, Frame, Track, Writer, hash};
 use crate::voices::voices;
 use crate::words::words;
 use ascmearc_audio::{Command, Layout, Mixer, Supply};
@@ -15,8 +15,8 @@ use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::report::Compiled;
-use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
+use ascmearc_sfx::files::{Folder, Sounds};
 use ascmearc_synth::Hall;
 use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -24,6 +24,8 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::Duration;
 
+/// Where the game's networks are.
+const NETWORKS: &str = "assets/music/networks";
 const RATE: u32 = 48_000;
 /// Music quality High, as the game's WAVs are.
 const QUALITY: Quality = Quality::Tier(2);
@@ -85,12 +87,17 @@ pub fn commit() -> Option<String> {
     Some(format!("{}{more}", git(&["rev-parse", "HEAD"])?))
 }
 
-fn sounds() -> Result<Sounds, String> {
+/// The game's sounds, with other `artists` if there are such.
+fn sounds(artists: Option<&str>) -> Result<Sounds, String> {
     let dir = "data/sounds";
     let files = folder(&format!("assets/{dir}"))?;
     let texts: Result<Vec<_>, String> = (files.iter())
         .filter(|(name, _)| name.ends_with(".toml"))
-        .map(|(name, path)| Ok((format!("{dir}/{name}"), read(path)?)))
+        .map(|(name, path)| {
+            let other = artists.filter(|_| name == "artists.toml");
+            let text = other.map_or_else(|| read(path), |text| Ok(text.into()))?;
+            Ok((format!("{dir}/{name}"), text))
+        })
         .collect();
     let texts = texts?;
     Sounds::load(texts.iter().map(|(path, text)| (&**path, &**text))).map_err(|e| e.to_string())
@@ -160,10 +167,12 @@ pub struct Piece {
     pub fill: Fill,
     /// For its trace.
     pub made: Arc<Made>,
+    /// Of its networks and artists, if those are not the game's own.
+    pub hash: Option<u64>,
 }
 
-/// The piece `id`.
-pub fn open(id: &str) -> Result<Piece, String> {
+/// The piece `id`, by the game's networks or by those of a folder.
+pub fn open(id: &str, networks: Option<&Path>) -> Result<Piece, String> {
     let music = checkout().join("assets/music");
     let text = |name: &str| read(&music.join(name));
     let (abc, perf) = (text(&format!("{id}.abc"))?, text(&format!("{id}.toml"))?);
@@ -176,20 +185,25 @@ pub fn open(id: &str) -> Result<Piece, String> {
         .map_err(|e| blame(&e))?;
     file.join(&compiled.score, &sources)
         .map_err(|e| blame(&e))?;
-    let (sounds, limits) = (sounds()?, MusicLimits::from_toml(&text("limits.toml")?)?);
+    let game = folder(NETWORKS)?;
+    let game: Vec<_> = game.iter().map(|(name, _)| &**name).collect();
+    let own = checkout().join(NETWORKS);
+    let folder = Folder::read(networks.unwrap_or(&own), &game)?;
+    let (sounds, limits) = (
+        sounds(folder.artists.as_deref())?,
+        MusicLimits::from_toml(&text("limits.toml")?)?,
+    );
     let packed = pack_for_game(&compiled.score, file.play.get_ref(), &sounds, &limits);
     let packed = packed.map_err(|e| blame(&e))?;
     let timed = TimedScore::build(&packed, RATE, QUALITY).map_err(|e| blame(&e))?;
     let timed = timed.shared();
 
-    let files: Result<Vec<_>, String> = (folder("assets/music/networks")?.into_iter())
-        .map(|(name, path)| Ok((name, std::fs::read(&path).map_err(|e| blame(&e))?)))
-        .collect();
-    let files = files?;
-    let files: Vec<_> = files
-        .iter()
-        .map(|(name, file)| (&**name, &**file))
-        .collect();
+    let files = folder.files();
+    let hash = networks.map(|_| {
+        let artists = folder.artists.as_deref().unwrap_or_default();
+        let bytes = files.iter().flat_map(|(_, file)| *file);
+        hash(bytes.chain(artists.as_bytes()).map(|byte| u32::from(*byte)))
+    });
     let told = Told::default();
     let cast = sounds.cast(&files, 2).map_err(|e| blame(&e))?;
     let cast = cast.told_sounds(told.teller());
@@ -249,6 +263,7 @@ pub fn open(id: &str) -> Result<Piece, String> {
         bars,
         fill: Box::new(fill),
         made,
+        hash,
     })
 }
 

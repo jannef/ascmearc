@@ -77,6 +77,11 @@ pub enum Made {
 pub enum Source {
     File(PathBuf),
     Piece(String),
+    /// A piece by the networks of a folder, and not by the game's own.
+    Taught {
+        piece: String,
+        networks: PathBuf,
+    },
 }
 
 impl Source {
@@ -88,6 +93,10 @@ impl Source {
                 .to_string_lossy()
                 .into(),
             Source::Piece(id) => id.clone(),
+            Source::Taught { piece, networks } => {
+                let folder = networks.file_name().unwrap_or_default();
+                format!("{piece} by {}", folder.to_string_lossy())
+            }
         }
     }
 }
@@ -100,7 +109,7 @@ pub struct TrackRow {
     #[serde(flatten)]
     pub source: Source,
     pub rate: u32,
-    /// Of a file's samples: another file of the same name has another.
+    /// Of a file's samples, or of the networks in a folder: others of the same name have another.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub samples_hash: Option<String>,
     /// Of a piece: the commit its engine and score were at.

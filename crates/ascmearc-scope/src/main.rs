@@ -33,10 +33,11 @@ use std::process::ExitCode;
 use std::time::Duration;
 use ui::App;
 
-const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidden] [--section FROM-TO[:NAME]]... [--lyrics ID@FROM]... [--ask TEXT] [--marks DIR] [--trace] [--picture PNG [--keys KEY,...]]
+const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR] [--networks DIR]...] [--hidden] [--section FROM-TO[:NAME]]... [--lyrics ID@FROM]... [--ask TEXT] [--marks DIR] [--trace] [--picture PNG [--keys KEY,...]]
 
   FILE            a WAV, or a folder of them; on a Mac also an m4a or mp3
   --piece ID      a piece of the game, played by its engine as it stands in this checkout; from a bar with :BAR
+  --networks DIR  that piece by the networks of a folder (as for cargo xtask music); name the piece twice to compare two
   --hidden        call the tracks A, B, ... in an order drawn by chance, and tell nothing until asked
   --section S     a stretch to listen to, in seconds (1.36-1.52:nur) or a piece's bars (b12-b14); the first is chosen
   --lyrics L      the words of a file that is cut out of a piece, by the score of this checkout: the piece, and the second or
@@ -88,6 +89,13 @@ fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
                 request.bar = Some(bar.to_string())
                     .filter(|bar| !bar.is_empty())
                     .or(request.bar);
+            }
+            "--networks" => {
+                let networks = PathBuf::from(value()?);
+                let Some(Source::Piece(piece)) = request.sources.pop() else {
+                    return Err(format!("--networks comes after a --piece\n{USAGE}"));
+                };
+                request.sources.push(Source::Taught { piece, networks });
             }
             "--hidden" => request.hidden = true,
             "--section" => request.sections.push(value()?.parse()?),

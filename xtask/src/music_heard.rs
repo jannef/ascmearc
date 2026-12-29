@@ -3,8 +3,6 @@
 //! player ([`crate::music`]).
 
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::Path;
 
 use ascmearc_assets::NETWORKS;
 use ascmearc_music::HeldDown;
@@ -12,68 +10,13 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
+use ascmearc_sfx::files::Folder;
 
-/// The file of a folder that says who sings and plays by its networks.
-const ARTISTS: &str = "artists.toml";
-
-/// The networks of a folder, in place of the game's, and who sings and plays by them where it says so.
-pub(crate) struct Folder {
-    /// Its name, which the WAV's goes on with.
-    pub name: String,
-    files: Vec<(String, Vec<u8>)>,
-    /// Its `artists.toml`, in place of the game's.
-    pub artists: Option<String>,
-}
-
-impl Folder {
-    /// Reads the folder `dir`: it holds the game's networks, each by its name, an `artists.toml` if others shall sing
-    /// than the game's own, and no other file. Whether a network fits is for the game's loader to say, as it does of
-    /// the game's own.
-    pub fn read(dir: &Path) -> Result<Folder, String> {
-        let (mut files, mut artists) = (Vec::new(), None);
-        for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
-            let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            if name == ARTISTS {
-                let text = fs::read_to_string(&path);
-                artists = Some(text.map_err(|e| format!("{}: {e}", path.display()))?);
-                continue;
-            }
-            if !NETWORKS.iter().any(|(game, _)| *game == name) {
-                return Err(format!(
-                    "{}: the game has no network of that name",
-                    path.display()
-                ));
-            }
-            let file = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            files.push((name.into_owned(), file));
-        }
-        let missing = (NETWORKS.iter()).find(|(game, _)| !files.iter().any(|(own, _)| own == game));
-        if let Some((name, _)) = missing {
-            return Err(format!("{}: there is no {name} in it", dir.display()));
-        }
-        files.sort();
-        let name = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
-        let name = name.file_name().unwrap_or_default().to_string_lossy();
-        Ok(Folder {
-            name: name.into_owned(),
-            files,
-            artists,
-        })
-    }
-
-    pub fn files(&self) -> Vec<(&str, &[u8])> {
-        (self.files.iter())
-            .map(|(name, file)| (name.as_str(), file.as_slice()))
-            .collect()
-    }
-
-    /// The names of those that are not the game's own, byte for byte.
-    pub fn others(&self) -> Vec<&str> {
-        let own = |file: &(&str, &[u8])| NETWORKS.contains(file);
-        let others = self.files().into_iter().filter(|file| !own(file));
-        others.map(|(name, _)| name).collect()
-    }
+/// The names of a folder's networks that are not the game's own, byte for byte.
+pub(crate) fn others(folder: &Folder) -> Vec<&str> {
+    let own = |file: &(&str, &[u8])| NETWORKS.contains(file);
+    let others = folder.files().into_iter().filter(|file| !own(file));
+    others.map(|(name, _)| name).collect()
 }
 
 /// `score` with the notes of the voices that sing words alone, or with those voices silent; its voices, tempo, and
