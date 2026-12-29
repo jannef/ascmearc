@@ -35,6 +35,10 @@
 #   full       dB over its middle loudness at which a voice's loudest note is asked of its players, whatever its
 #              place in the piece, and made up in the sound (none: they are asked as loud as the piece has it).
 #              4 for strings, a guess
+#   taught     dB under and over an artist's middle loudness that its performer's lessons hold, for whoever has no
+#              `dynamics`: 1 % of their held notes are softer than the first, 5 % louder than the second, for the
+#              loud end is where a voice breaks up. No piece asks for more; a test sees to it. Measured on the
+#              held notes of the recordings: 4821 of 20 singers, 1110 of two violinists
 #   dynamics   for a performer's network that was taught real dynamics: what our marks mean to it. Rows of a mark's
 #              dB in the piece, the dB over its middle that a real player gives it, and the dB that this performer
 #              is told to play that; straight from one to the next. The sound is brought back to the piece's own
@@ -78,6 +82,7 @@ calm = [[45.0, 0.5], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
 brighter = 0.85
 loud = -4.8
+taught = [-16.2, 11.9]
 clearer = [0.5, 1.0]
 
 [lessons.violins]
@@ -90,6 +95,7 @@ loud = -4.8
 swing = 5.0
 sure = true
 full = 4.0
+taught = [-17.2, 8.7]
 uneven = [0.03, 0.005]
 
 [lessons.violas]

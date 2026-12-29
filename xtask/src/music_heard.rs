@@ -1,5 +1,5 @@
 //! What `cargo xtask music --wav` plays otherwise than the game does: with other networks (`--networks`), only the
-//! voices that sing (`--voices`), or only some bars (`--bars`). Everything after it is the game's own packer and
+//! voices that sing (`--voices`) or all the others (`--orchestra`), or only some bars (`--bars`). Everything after it is the game's own packer and
 //! player ([`crate::music`]).
 
 use std::collections::BTreeSet;
@@ -8,6 +8,7 @@ use std::path::Path;
 
 use ascmearc_assets::NETWORKS;
 use ascmearc_music::HeldDown;
+use ascmearc_score::fixed::Fixed;
 use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
@@ -75,14 +76,20 @@ impl Folder {
     }
 }
 
-/// `score` with the notes of the voices that sing words, or with those of the others alone; its voices, tempo, and
+/// `score` with the notes of the voices that sing words alone, or with those voices silent; its voices, tempo, and
 /// length stay. A network performs a voice by its name and its beat alone, so each sings as it does in the whole.
+/// A patch's noise goes by its note's number, so the others keep all the notes.
 pub(crate) fn part(score: &Score, sung: bool) -> Score {
     let channel = |note: u32| score.notes[note as usize].channel;
     let singers: BTreeSet<u16> = score.words.iter().map(|word| channel(word.note)).collect();
     let mut part = score.clone();
-    part.notes
-        .retain(|note| singers.contains(&note.channel) == sung);
+    if !sung {
+        for singer in singers {
+            part.channels[usize::from(singer)].gain = Fixed::int(-120).expect("it fits");
+        }
+        return part;
+    }
+    part.notes.retain(|note| singers.contains(&note.channel));
     // A note's id is its place.
     let mut ids = vec![None; score.notes.len()];
     for (id, note) in (0..).zip(&mut part.notes) {

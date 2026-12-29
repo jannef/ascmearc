@@ -18,7 +18,8 @@
 %   What stands before it (the duet) and after it (act 1) is not transcribed, so no seam touches it.
 %   Humperdinck's ending for the concert hall is another's work, and not used.
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark). Nothing is cut or added.
+% WHAT IS OURS: the first clarinet's mf in bar 29 (the print says "abnehmend", and "meno f" to those beside it), the
+%   tempo values (the print has no metronome mark). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
 %   - sounding pitch, every voice in the strings' key signatures: three flats, three sharps from 15, one flat
@@ -770,7 +771,7 @@ z16 | z16 | (!ff!d2- (3:2:3dcd b3f a8- | a3)(B g8 f4) | % bar 20
 (3:2:3(.e2.d2.c2 e8) d2.c2 | (3:2:3(.B2.A2.G2 B8) A2.G2 | (F4 ^EFGF ^d6A2) | (c4 ^D6F2- (3:2:3F2=G2^G2 | % bar 24
 !crescendo(!A2-) (3:2:3(AGA f3c) (e3F ^d4-!crescendo)! | !diminuendo(!^d12 c4!diminuendo)!) | % bar 26
 (3:2:3(B2A2G2 B8) A2.G2 | (3:2:3(!diminuendo(!F2E2^D2 F8) E2.D2!diminuendo)! | % bar 28
-(D2- (3:2:3DCD B3F A8-) | (!diminuendo(!A3B, G8 F4 | (3:2:3E2D2C2 E8 ^D2=D2 | (3:2:3C2B,2^A,2 C8 B,2=A,2 | % bar 32
+(!mf!D2- (3:2:3DCD B3F A8-) | (!diminuendo(!A3B, G8 F4 | (3:2:3E2D2C2 E8 ^D2=D2 | (3:2:3C2B,2^A,2 C8 B,2=A,2 | % bar 32
 (3:2:3G,2F,2C,2 E,12- | E,4 ^D,12-!diminuendo)! | !p!^D,4) =D,4- D,2z2 z4 | % bar 35
 [M:6/8][K:F]z12 | % bar 36
 z12 | z12 | z12 | z12 | % bar 40
@@ -2700,8 +2701,8 @@ z12 | z12 | z12 | z12 | % bar 184
 z12 | z12 | z12 | c4 z4 z4 | % bar 192
 z12 | z12 | z12 | c4 z4 z4 | % bar 196
 z12 | z12 | z12 | c4 z4 z4 | % bar 200
-z12 | z12 | !crescendo(!c4!crescendo)! z4 z4 | z12 | % bar 204
-c4 z4 z4 | z12 | c4 z4 z4 | c4 z4 z4 | % bar 208
+z12 | z12 | !crescendo(!c4 z4 z4 | z12 | % bar 204
+c4 z4 z4 | z12 | c4 z4 z4 | c4!crescendo)! z4 z4 | % bar 208
 [M:9/8]!f!!trill!c6 c2z2z2 !crescendo(!!trill!c6!crescendo)! | !f!!trill!c6 c2z2z2 !crescendo(!!trill!c6!crescendo)! | % bar 210
 !ff!!trill!c12 !trill!c6 | !diminuendo(!!trill!c12 !trill!c6 | % bar 212
 c4z2 z4z2 z4z2 | c4z2 z4z2 z4z2 | c4!diminuendo)!z2 z4z2 z4z2 | z4z2 z4!p!cc c4cc | % bar 216
@@ -2919,7 +2920,7 @@ z4z2 z4z2 (GEB,EGA) | B2z2z2 z4z2 (GEB,EGA | B2)z2z2 z4z2 z4z2 | z18 | % bar 220
 (EB,G,B,EG c2)z2z2 z4z2 | % bar 224
 (C=A,E,A,CD E2!diminuendo)!)z2z2 z4z2 | !p![EAcec'e']4z2 z4z2 z4z2 | [FBdf]4z2 z4z2 z4z2 | % bar 227
 [EAcec'e']4z2 z4z2 z4z2 | % bar 228
-!crescendo(![EAcec'e']4!crescendo)!z2 z4z2 z4z2 | !sfz![_CE]4z2 z4z2 z4z2 | z18 | z18 | % bar 232
+!crescendo(![EAcec'e']4z2 z4z2 z4z2 | !sfz![_CE]4!crescendo)!z2 z4z2 z4z2 | z18 | z18 | % bar 232
 z18 | [M:3/4]z12 | z12 | z12 | % bar 236
 z12 | z12 | z12 | z12 | % bar 240
 z12 | z12 | z12 | z12 | % bar 244
@@ -3063,7 +3064,7 @@ z4z2 (GEB,EGA B2)z2z2 | z4z2 (GEB,EGA B2)z2z2 | z4z2 (BFDFBc) (dBFBde) | (f/g/f/
 z18 | z18 | z4z2 z4z2 (!p!!crescendo(!GEB,EGB | c2)z2z2 z4z2 (BGEGBe!crescendo)! | % bar 220
 (!f!e'6) !diminuendo(!!accent!e6- e4!diminuendo)!)z2 | z18 | z18 | z18 | % bar 224
 z18 | (3:2:3(!p!eac' bagf e2)z2z2 z4z2 | (3:2:3(cfa (3:2:3gfe dc B2)z2z2 z4z2 | (3:2:3(Acf edcB A2)z2z2 z4z2 | % bar 228
-(3:2:3(!crescendo(!EAc BAGF E2!crescendo)!)z2z2 z4z2 | (3:2:3(!sfz!EA_c BA_GF E2)z2z2 z4z2 | % bar 230
+(3:2:3(!crescendo(!EAc BAGF E2)z2z2 z4z2 | (3:2:3(!sfz!E!crescendo)!A_c BA_GF E2)z2z2 z4z2 | % bar 230
 (3:2:3(!p!DFB A_GFE D2)z2z2 z4z2 | (3:2:3(_CFA _GFE_D !pp!C2)z2z2 z4z2 | % bar 232
 (3:2:3(A,_CF E_DCB, A,2)z2z2 z4z2 | [M:3/4]z12 | z12 | z12 | % bar 236
 z12 | z12 | z12 | z12 | % bar 240

@@ -410,18 +410,18 @@ gm = 52
 id = "Alberich"
 words = true
 pan = 0.12
-gain = -1.0
+gain = 7.0  # until the singers' gains are gone (#4595)
 gm = 52
 
 [[score.expression]]    # short words, low down, against the strings
 word = "ours"
 at = "1"
 voices = ["Alberich"]
-gain = 5.5
+gain = -2.5  # until the singers' gains are gone (#4595)
 
 [[score.expression]]    # and as before
 word = "ours"
-at = "23"
+at = "33"
 voices = ["Alberich"]
 gain = 0.0
 
