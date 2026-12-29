@@ -7,11 +7,12 @@ use crate::trace::{Made, OUTSIDE, Source, Trace};
 use eframe::egui::{
     CollapsingHeader, Frame, Label, Margin, Painter, Panel, RichText, ScrollArea, Sense, Ui,
 };
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-/// A track, some of its seconds, and whether they were there.
-type Asked = (usize, [f64; 2], bool);
+/// A track, some of its seconds, whether they were there, and the voices that are muted.
+type Asked = (usize, [f64; 2], bool, BTreeSet<u16>);
 
 /// What is said when its thread is gone and has told nothing.
 pub(super) const BROKE: &str = "The trace broke off. The terminal says why; a bug of the scope.";
@@ -31,7 +32,9 @@ pub(super) struct Tracing {
 
 impl Tracing {
     pub fn waits(&self) -> bool {
-        self.open && (self.making.is_some() || self.made.is_none() || self.copy)
+        let whole = |(asked, _): &(Asked, _)| asked.2;
+        let made = self.made.as_ref().is_some_and(whole);
+        self.open && (self.making.is_some() || !made || self.copy)
     }
 
     /// What was made, once it is there, or that it won't be.
@@ -44,7 +47,7 @@ impl Tracing {
             Err(TryRecvError::Empty) => return,
             Err(TryRecvError::Disconnected) => Err(BROKE.into()),
         };
-        self.made = Some((*asked, made));
+        self.made = Some((asked.clone(), made));
         (self.making, self.picked) = (None, None);
     }
 
@@ -63,7 +66,8 @@ impl App {
             None => [self.cursor(); 2],
         };
         let there = |made: &Arc<_>| Made::ready(made, &entry.track, ends);
-        Some((self.track(), ends, entry.made.as_ref().is_none_or(there)))
+        let ready = entry.made.as_ref().is_none_or(there);
+        Some((self.track(), ends, ready, self.muting.muted.clone()))
     }
 
     /// Goes on with the trace, and copies what is there if it was asked for.
@@ -71,13 +75,13 @@ impl App {
         self.tracing.take();
         let asked = self.to_trace();
         let Some(open) = &self.session else { return };
-        let known = self.tracing.made.as_ref().map(|(asked, _)| *asked);
-        if let Some(asked) = asked.filter(|asked| Some(*asked) != known)
+        let known = self.tracing.made.as_ref().map(|(asked, _)| asked);
+        if let Some(asked) = asked.filter(|asked| Some(asked) != known)
             && self.drag.is_none()
             && self.tracing.making.is_none()
         {
             self.tracing.copied = None;
-            let (track, ends, _) = asked;
+            let (track, ends, _, muted) = asked.clone();
             let entry = &open.entries[track];
             match &entry.made {
                 // A score's name tells what is heard.
@@ -91,7 +95,8 @@ impl App {
                     let (made, track) = (Arc::clone(made), Arc::clone(&entry.track));
                     let context = ui.ctx().clone();
                     std::thread::spawn(move || {
-                        let _ = tell.send(made.trace(&track, ends));
+                        let (trace, names) = (made.trace(&track, ends), made.names(&muted));
+                        let _ = tell.send(trace.map(|trace| trace.heard_without(&muted, &names)));
                         context.request_repaint();
                     });
                     self.tracing.making = Some((asked, told));
@@ -100,7 +105,7 @@ impl App {
         }
         if self.tracing.copy
             && self.tracing.making.is_none()
-            && let Some(((track, ends, _), made)) = &self.tracing.made
+            && let Some(((track, ends, ..), made)) = &self.tracing.made
         {
             self.tracing.copy = false;
             let Ok(trace) = made else { return };

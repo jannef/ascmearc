@@ -793,6 +793,10 @@ impl Chorus {
             if begins >= until {
                 return;
             }
+            self.next[usize::from(turned)] += 1;
+            if timed.mutes(breath.channel) {
+                continue;
+            }
             let origin = if turned { origin } else { self.origin };
             for player in self.cast.section.seated(breath.players) {
                 let coming = self.begin(timed, (origin, index), &breath, player);
@@ -802,7 +806,6 @@ impl Chorus {
                 }
                 self.coming.extend(coming);
             }
-            self.next[usize::from(turned)] += 1;
         }
     }
 

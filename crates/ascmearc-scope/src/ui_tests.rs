@@ -7,6 +7,7 @@ use eframe::egui::epaint::Shape;
 use eframe::egui::{
     CursorIcon, Event, FullOutput, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2,
 };
+use std::collections::BTreeSet;
 
 /// All that the window writes.
 fn written(app: &mut App, ctx: &Context, events: Vec<Event>) -> String {
@@ -756,7 +757,7 @@ fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
 fn a_trace_that_broke_off_is_told_of() {
     let mut tracing = trace::Tracing::default();
     let (tell, told) = std::sync::mpsc::channel();
-    (tracing.open, tracing.making) = (true, Some(((0, [1.0, 2.0], true), told)));
+    (tracing.open, tracing.making) = (true, Some(((0, [1.0, 2.0], true, BTreeSet::new()), told)));
     tracing.take();
     assert!(tracing.waits(), "it is still being made");
     drop(tell);
@@ -882,12 +883,44 @@ fn a_voice_of_a_piece_is_brought_into_focus() {
     assert_eq!(name(&app), other);
     let now = place(&mut app, other).expect("it is shown");
     assert_eq!(now.y.round(), before.y.round());
+    app.act(Act::Mute(true));
+    assert_eq!(app.muting.muted.len(), made.voices.len() - 1);
     app.act(Act::NextVoice);
     let focus = made
         .voices
         .iter()
         .find(|voice| Some(voice.channel) == app.focus);
     assert!(name(&app) != other && focus.is_some_and(|voice| voice.sounds([201.0, 201.4])));
+
+    // From one alone to another, and back to what was muted before.
+    app.act(Act::Mute(true));
+    let alone = app.focus.expect("a voice");
+    assert!(app.muting.is_alone(alone) && !app.muting.muted.contains(&alone));
+    let but = format!("all but {}", name(&app));
+    assert_eq!(made.names(&app.muting.muted), [but]);
+    app.act(Act::Mute(true));
+    assert!(app.muting.muted.is_empty());
+    app.act(Act::Mute(false));
+    let heard = |app: &App| app.muting.shown().is_some_and(|(_, heard)| heard);
+    while !heard(&app) {
+        written(&mut app, &ctx, Vec::new());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    app.mark(Kind::Hiss, true, 1.0);
+    let marked = |app: &App| {
+        let open = app.session.as_ref().expect("a session");
+        let marks = open.marks.all();
+        (
+            marks[marks.len() - 1].muted.clone(),
+            open.desk.wanted.other.load(Relaxed),
+        )
+    };
+    assert_eq!(marked(&app), (vec![name(&app).to_string()], true));
+    app.act(Act::Unmute);
+    written(&mut app, &ctx, Vec::new());
+    app.chosen = None;
+    app.mark(Kind::Click, true, 2.0);
+    assert_eq!(marked(&app), (Vec::new(), false));
 
     let paths = files(&dir, &["a.wav", "b.wav"]);
     let mut app = App::new(Request::files(paths, false), dir.join("marks"), false);

@@ -6,8 +6,8 @@ use super::{App, look};
 use crate::trace::Made;
 use crate::voices::{self, Voice};
 use eframe::egui::{
-    Align2, CursorIcon, FontId, Frame, Painter, Panel, Rect, ScrollArea, Sense, Stroke, Ui, pos2,
-    vec2,
+    Align2, CursorIcon, FontId, Frame, Id, Painter, Panel, Pos2, Rect, ScrollArea, Sense, Stroke,
+    Ui, pos2, vec2,
 };
 use std::sync::Arc;
 
@@ -94,9 +94,45 @@ impl App {
                     if response.clicked() {
                         self.focus = Some(voice.channel);
                     }
+                    let at = rect.left_center() + vec2(5.0, -7.0);
+                    if let Some(only) = self.buttons(ui, voice.channel, at) {
+                        match only {
+                            true => self.muting.only(voice.channel, &made),
+                            false => self.muting.mute(voice.channel),
+                        }
+                    }
                 }
             });
         });
+    }
+
+    /// What mutes a voice, and what mutes all but that one: whether one of them was clicked, and if it was the other.
+    pub(super) fn buttons(&self, ui: &Ui, channel: u16, at: Pos2) -> Option<bool> {
+        let muted = (self.muting.muted.contains(&channel), look::CURSOR);
+        let alone = (self.muting.is_alone(channel), look::ASK);
+        let both = [
+            ("M", muted, "mute this voice, and back"),
+            ("1", alone, "only this one: mute all others, and back"),
+        ];
+        let mut clicked = None;
+        for (k, (text, (on, colour), hint)) in both.into_iter().enumerate() {
+            let rect = Rect::from_min_size(at + vec2(18.0 * k as f32, 0.0), vec2(15.0, 14.0));
+            let button = ui.interact(rect, Id::unique(("mute", channel, k)), Sense::click());
+            let button = button.on_hover_cursor(CursorIcon::PointingHand);
+            let button = button.on_hover_text(hint);
+            let (ground, letter) = match (on, button.hovered()) {
+                (true, _) => (colour, look::GROUND),
+                (_, true) => (look::QUIET, look::TEXT),
+                _ => (look::LINE, look::DIM),
+            };
+            ui.painter().rect_filled(rect, 2.0, ground);
+            let font = FontId::proportional(10.0);
+            (ui.painter()).text(rect.center(), Align2::CENTER_CENTER, text, font, letter);
+            if button.clicked() {
+                clicked = Some(k == 1);
+            }
+        }
+        clicked
     }
 
     /// The name of a voice and its notes, over the same time as the wave.
@@ -111,9 +147,11 @@ impl App {
         let sounds = voice.sounds([now, now + 0.001]);
         let room = rect.with_min_x(rect.left() + self.gutter());
         let room = room.with_max_x(rect.right() - GAP);
+        let muted = self.muting.muted.contains(&voice.channel);
         let ground = if own || lit { look::LANE } else { look::GROUND };
         painter.rect_filled(rect, 0.0, ground);
         let (name, notes) = match (own, sounds) {
+            _ if muted => (look::QUIET, look::QUIET.gamma_multiply(0.5)),
             (true, _) => (look::WAVE, look::WAVE),
             (_, true) => (look::TEXT, look::TEXT),
             _ => (look::DIM.gamma_multiply(0.7), look::QUIET),
@@ -121,7 +159,14 @@ impl App {
         let size = if own { 13.0 } else { fits(&voice.name) };
         let left = rect.left() + if own { 10.0 } else { BUTTONS };
         let names = painter.with_clip_rect(rect.with_max_x(room.left() - 6.0));
-        let at = pos2(left, rect.center().y);
+        let at = pos2(
+            left,
+            if own {
+                rect.top() + 14.0
+            } else {
+                rect.center().y
+            },
+        );
         names.text(
             at,
             Align2::LEFT_CENTER,

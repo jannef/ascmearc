@@ -38,6 +38,7 @@ fn a_mark_survives_and_so_does_one_taken_away() {
         section_number: None,
         commit: None,
         trace: Some("a\n  b `^F` | 0:01.000\n".into()),
+        muted: Vec::new(),
         hidden: true,
         removed: false,
     };
@@ -141,6 +142,7 @@ fn a_mark_is_in_the_section_that_was_chosen_or_in_the_narrowest() {
         section_number: None,
         commit: None,
         trace: None,
+        muted: Vec::new(),
         hidden: false,
         removed: false,
     };

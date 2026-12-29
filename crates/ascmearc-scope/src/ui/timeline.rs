@@ -2,7 +2,7 @@
 //! The waves are drawn from the samples that the speaker reads.
 
 use super::look::{self, kind_colour};
-use super::{App, Drag, songbook, voices};
+use super::{Act, App, Drag, songbook, voices};
 use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
@@ -242,7 +242,11 @@ impl App {
                 self.lyrics(&painter, voice, view(words), now, room);
             }
         }
+        // Under its name.
+        let at = pos2(area.left() + 10.0, ruler.bottom() + 27.0);
+        let mutes = focused.and_then(|voice| self.buttons(ui, voice.channel, at));
         let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
+        let muted = self.muting.shown();
         for (n, entry) in open.entries.iter().enumerate() {
             let scale = view(lane(n));
             let own = n == heard;
@@ -253,8 +257,17 @@ impl App {
                 &painter,
                 &entry.track,
                 (scale, loudest),
-                if own { look::WAVE } else { look::QUIET },
+                if own && muted.is_none() {
+                    look::WAVE
+                } else {
+                    look::QUIET
+                },
             );
+            // Over all voices together those that are left.
+            if let Some((run, _)) = muted {
+                let painter = painter.with_clip_rect(scale.stretch(run.ends()));
+                wave(&painter, &run.track, (scale, loudest), look::WAVE);
+            }
             if !entry.track.done() {
                 let ready = entry.track.ready() as f64 / f64::from(entry.track.rate);
                 let rest = scale.stretch([ready.max(scale.from), scale.to.max(ready)]);
@@ -402,6 +415,9 @@ impl App {
             && let Some(drag) = self.drag.take()
         {
             self.dropped(drag, (at.x - scale.x(drag.anchor)).abs() > 6.0);
+        }
+        if let Some(only) = mutes {
+            self.act(Act::Mute(only));
         }
         // It turns the page with the cursor.
         if playing && self.follow {
@@ -560,8 +576,16 @@ impl App {
             if own { look::WAVE } else { look::TEXT },
         )];
         let mut line = |text: String| lines.push((text, 11.0, look::DIM));
-        if self.voiced().is_some() {
-            line("all voices together".into());
+        if let Some(made) = self.voiced() {
+            match self.muting.shown() {
+                None => line("all voices together".into()),
+                Some((run, heard)) => {
+                    let (left, all) = (made.voices.len() - run.muted.len(), made.voices.len());
+                    let word = if heard { "heard" } else { "being made" };
+                    line(format!("{left} of {all} voices, {word}"));
+                    line("behind them, faint: all voices".into());
+                }
+            }
         }
         line(format!("key {}{}", n + 1, if own { ", heard" } else { "" }));
         if let Some(commit) = entry.row.commit.as_ref().filter(|_| !open.marks.hidden()) {
@@ -573,7 +597,8 @@ impl App {
             Some(None) => line("silent".into()),
             None => line(format!("{} % ready", 100 * ready / len)),
         }
-        if let Some(trouble) = entry.facts.trouble.get() {
+        let muted = self.muting.shown().and_then(|(run, _)| run.trouble.get());
+        if let Some(trouble) = entry.facts.trouble.get().or(muted) {
             lines.push((trouble.clone(), 11.0, look::CURSOR));
         }
         let mut at = left;

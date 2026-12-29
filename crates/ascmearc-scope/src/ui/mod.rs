@@ -3,6 +3,7 @@
 
 mod keys;
 mod look;
+mod mute;
 mod songbook;
 mod timeline;
 mod trace;
@@ -94,6 +95,7 @@ pub struct App {
     focus: Option<u16>,
     /// Whether the voices' rows were brought to where one sounds.
     scrolled: bool,
+    muting: mute::Muting,
     pieces: Vec<String>,
 }
 
@@ -125,6 +127,7 @@ impl App {
             done: None,
             focus: None,
             scrolled: false,
+            muting: mute::Muting::default(),
             pieces: piece::ids(),
         };
         if !request.sources.is_empty() {
@@ -160,7 +163,7 @@ impl App {
         self.session = Some(session);
         (self.stretch, self.drag, self.chosen, self.held) = (None, None, None, None);
         self.gone.clear();
-        self.tracing = trace::Tracing::default();
+        (self.tracing, self.muting) = Default::default();
         (self.done, self.focus, self.scrolled) = (None, None, false);
         (self.section, self.last, self.left) = (None, None, None);
         (self.evened, self.follow) = (false, true);
@@ -346,6 +349,15 @@ impl App {
             Act::Trace => self.tracing.open = !self.tracing.open,
             Act::Copy => self.tracing.copy(),
             Act::NextVoice => self.next_voice(),
+            Act::Mute(only) => {
+                if let (Some(made), Some(focus)) = (self.voiced(), self.focus) {
+                    match only {
+                        true => self.muting.only(focus, &made),
+                        false => self.muting.mute(focus),
+                    }
+                }
+            }
+            Act::Unmute => self.muting.unmute(),
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
             Act::Fit => {
@@ -607,7 +619,9 @@ impl App {
         let there = |entry: &Entry| {
             let made = entry.made.as_ref();
             let there = made.is_some_and(|made| made.ready(&entry.track, self.view));
-            there || entry.facts.loudness.get().is_some()
+            let run = self.muting.shown();
+            let muted = run.is_none_or(|(run, heard)| heard && run.there(self.view[1], 0.0));
+            muted && (there || entry.facts.loudness.get().is_some())
         };
         let open = self.session.as_ref();
         let there = open.is_none_or(|open| open.entries.iter().all(there));
@@ -626,6 +640,7 @@ impl App {
             open.even(self.evened);
         }
         self.turn();
+        self.follow_muted();
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
         let dropped: Vec<_> = (dropped.iter())
             .map(|file| file.path().to_path_buf())
@@ -661,7 +676,8 @@ impl App {
                     self.empty(ui);
                 }
             });
-        let busy = self.playing() || self.opening.is_some() || self.held.is_some();
+        let changes = self.muting.shown().is_some_and(|(_, heard)| !heard);
+        let busy = changes || self.playing() || self.opening.is_some() || self.held.is_some();
         let making = (self.session.iter().flat_map(|open| &open.entries))
             .any(|entry| entry.facts.loudness.get().is_none());
         let rest = if busy {
@@ -758,6 +774,17 @@ impl App {
                 let button = Button::new("Made of… (I)").selected(self.tracing.open);
                 if ui.add(button).clicked() {
                     act = Some(Act::Trace);
+                }
+            }
+            if let Some(made) = self.voiced() {
+                let text = match self.muting.muted.len() {
+                    0 => "Unmute all".to_string(),
+                    muted => format!("Unmute all: {muted} of {} are muted", made.voices.len()),
+                };
+                let muted = !self.muting.muted.is_empty();
+                let button = Button::new(text).selected(muted);
+                if ui.add_enabled(muted, button).clicked() {
+                    act = Some(Act::Unmute);
                 }
             }
             if self.session.is_some() && self.opening.is_some() {

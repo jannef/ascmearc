@@ -207,3 +207,46 @@ fn a_new_device_goes_on_where_the_last_one_was() {
     let _fades_in = play();
     assert_eq!(play(), frames[7 * BLOCK..8 * BLOCK]);
 }
+
+#[test]
+fn a_track_handed_over_is_heard_at_the_same_moment_and_the_old_one_comes_back() {
+    let [own, one, other] = [1, 2, 3].map(|seed| noise(48_000, seed));
+    let desk = desk([&own]);
+    let mut play = played(&desk);
+    let frames = |block: usize| block * BLOCK..(block + 1) * BLOCK;
+    play();
+    assert_eq!(play(), own[frames(1)]);
+    let mut block = 2;
+    for wanted in [&one, &other, &one] {
+        desk.clear();
+        desk.hand(&whole(wanted));
+        desk.wanted.other.store(true, Relaxed);
+        let _fades = play();
+        assert_eq!(play(), wanted[frames(block + 1)]);
+        block += 2;
+    }
+    desk.wanted.other.store(false, Relaxed);
+    let _fades = play();
+    assert_eq!(play(), own[frames(block + 1)]);
+    block += 2;
+
+    // One that begins later is waited for; the device that opens then has it too.
+    let (late, mut writer) = Track::from(RATE, own.len(), 20_000);
+    assert_eq!((late.begins(), late.ready()), (16_384, 16_384));
+    assert_eq!(late.span(0, 48_000), None);
+    writer.write(&one[16_384..]);
+    writer.finish();
+    assert_eq!(late.span(0, 16_500), Some(extremes(&one[16_384..16_500])));
+    desk.clear();
+    desk.hand(&late);
+    desk.wanted.other.store(true, Relaxed);
+    let _fades = play();
+    assert_eq!(play(), vec![[0.0; 2]; BLOCK]);
+    assert!(desk.shown.after.get() * f64::from(RATE) <= (block * BLOCK) as f64);
+    desk.wanted.jump(0.4);
+    let _fades = play();
+    assert_eq!(play(), one[19_200 + BLOCK..19_200 + 2 * BLOCK]);
+    let mut play = played(&desk);
+    let _fades = play();
+    assert_eq!(play(), one[19_200 + 3 * BLOCK..19_200 + 4 * BLOCK]);
+}
