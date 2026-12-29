@@ -148,6 +148,22 @@ impl App {
     }
 
     pub(super) fn timeline(&mut self, ui: &mut Ui) {
+        // Whether the hand is over the timeline or not.
+        if let Some(only) = self.lanes(ui) {
+            self.act(Act::Mute(only));
+        }
+        // It turns the page with the cursor.
+        if self.playing() && self.follow {
+            let (now, span) = (self.cursor(), self.view[1] - self.view[0]);
+            if !(self.view[0]..self.view[0] + 0.95 * span).contains(&now) {
+                self.show_from(now - 0.05 * span, span);
+            }
+        }
+    }
+
+    /// Draws it, and does what the hand does there. Of the buttons on it, which lie over it, it only says what was clicked
+    /// ([`App::buttons`]).
+    fn lanes(&mut self, ui: &mut Ui) -> Option<bool> {
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         painter.rect_filled(area, 0.0, look::GROUND);
@@ -179,9 +195,7 @@ impl App {
         let lanes = lanes.with_max_y(words.top());
         // All that the hand goes over as over the wave.
         let field = ruler.union(words);
-        let Some(open) = &self.session else {
-            return;
-        };
+        let open = self.session.as_ref()?;
         let count = open.entries.len();
         let high = lanes.height() / count as f32;
         let lane = |n: usize| {
@@ -197,7 +211,7 @@ impl App {
         let [from, to] = self.view;
         let view = |rect: Rect| Scale { from, to, rect };
         let now = self.cursor();
-        let (heard, playing) = (self.track(), self.playing());
+        let heard = self.track();
 
         // One height for all tracks, so that they can be compared.
         let spans = open
@@ -310,7 +324,7 @@ impl App {
         }
 
         // The hand.
-        let Some(at) = pointer else { return };
+        let Some(at) = pointer else { return mutes };
         let (scale, inside) = (view(lanes), lanes.contains(at));
         // The edge at `x`: its section, unless it is only of the stretch that is chosen, and the ends of that, the one
         // that stays first. The chosen one's comes first, then the nearest.
@@ -416,16 +430,7 @@ impl App {
         {
             self.dropped(drag, (at.x - scale.x(drag.anchor)).abs() > 6.0);
         }
-        if let Some(only) = mutes {
-            self.act(Act::Mute(only));
-        }
-        // It turns the page with the cursor.
-        if playing && self.follow {
-            let span = self.view[1] - self.view[0];
-            if !(self.view[0]..self.view[0] + 0.95 * span).contains(&now) {
-                self.show_from(now - 0.05 * span, span);
-            }
-        }
+        mutes
     }
 
     /// The sections as brackets with their numbers and names, and where each is.

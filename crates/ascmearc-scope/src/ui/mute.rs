@@ -7,9 +7,12 @@ use crate::piece::again;
 use crate::trace::Made;
 use crate::track::Track;
 use std::collections::BTreeSet;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering::*};
 use std::sync::{Arc, OnceLock};
 
+/// What is said when its thread is gone.
+const BROKE: &str = "It broke off. The terminal says why; a bug.";
 /// Seconds that must be there before it is heard.
 const THERE: f64 = 0.5;
 /// Seconds that it is made ahead of the cursor, and those for which the piece's own track waits.
@@ -36,7 +39,8 @@ impl Run {
         let trouble = Arc::<OnceLock<String>>::default();
         let told = Arc::clone(&trouble);
         std::thread::spawn(move || {
-            if let Err(trouble) = fill() {
+            let made = catch_unwind(AssertUnwindSafe(fill));
+            if let Err(trouble) = made.unwrap_or_else(|_| Err(BROKE.into())) {
                 let _ = told.set(trouble);
             }
         });

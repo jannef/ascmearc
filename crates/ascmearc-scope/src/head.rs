@@ -274,7 +274,7 @@ impl Head {
         f64::from(self.tracks.of(voice).rate)
     }
 
-    fn seconds(&self) -> f64 {
+    pub fn seconds(&self) -> f64 {
         self.now.at / self.rate_of(self.now)
     }
 
@@ -394,6 +394,29 @@ impl Head {
             self.desk.shown.since.set(self.seconds());
             self.desk.shown.turned.store(fade == TURNS, Release);
         }
+    }
+}
+
+#[cfg(test)]
+impl Head {
+    /// What it would read next of `track` where it is, unless it is silent or on its way from one sound to the next.
+    pub fn next_of(&self, track: &Track, frames: usize) -> Option<Vec<Frame>> {
+        let mut next = Voice {
+            gain: 1.0,
+            ..self.now
+        };
+        let one = |_| {
+            let frame = self.kernel.read(track, next.at, next.step);
+            next.at += next.step;
+            frame
+        };
+        let steady = self.old.is_none() && self.now.sounds;
+        steady.then(|| (0..frames).map(one).collect())
+    }
+
+    /// Whether it is on its way from one sound to the next.
+    pub fn fades(&self) -> bool {
+        self.old.is_some()
     }
 }
 

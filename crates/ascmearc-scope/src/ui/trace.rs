@@ -2,7 +2,7 @@
 //! on a thread of its own. A row that is clicked shows on the timeline where it is heard, and how far it listened.
 
 use super::timeline::Scale;
-use super::{App, Kind, look};
+use super::{App, Kind, What, copy, look, says};
 use crate::trace::{Made, OUTSIDE, Source, Trace};
 use eframe::egui::{
     CollapsingHeader, Frame, Label, Margin, Painter, Panel, RichText, ScrollArea, Sense, Ui,
@@ -25,9 +25,9 @@ pub(super) struct Tracing {
     pub made: Option<(Asked, Result<Trace, String>)>,
     /// The source and its row that are shown on the timeline.
     picked: Option<(usize, usize)>,
-    /// Whether to copy it once it is there, and what came of that.
+    /// Whether to copy it once it is there, and whether that was kept with a mark.
     copy: bool,
-    copied: Option<&'static str>,
+    kept: bool,
 }
 
 impl Tracing {
@@ -80,7 +80,6 @@ impl App {
             && self.drag.is_none()
             && self.tracing.making.is_none()
         {
-            self.tracing.copied = None;
             let (track, ends, _, muted) = asked.clone();
             let entry = &open.entries[track];
             match &entry.made {
@@ -110,17 +109,14 @@ impl App {
             self.tracing.copy = false;
             let Ok(trace) = made else { return };
             let text = trace.to_string();
-            ui.ctx().copy_text(text.clone());
+            copy(&mut self.copied, ui, What::Trace, text.clone());
             let mark = self.session.as_mut().and_then(|open| {
                 let number = open.commented(*track, *ends)?;
                 let keep = |mark: &mut crate::marks::Mark| mark.trace = Some(text);
                 open.marks.change(number, keep);
                 Some(())
             });
-            self.tracing.copied = Some(match mark {
-                Some(()) => "Copied, and kept with the mark in the file",
-                None => "Copied",
-            });
+            self.tracing.kept = mark.is_some();
         }
     }
 
@@ -135,6 +131,7 @@ impl App {
         let panel = Panel::bottom("trace").frame(frame).resizable(true);
         panel.default_size(240.0).show(ui, |ui| {
             ui.set_min_height(ui.available_height());
+            let says = says(&self.copied, ui, What::Trace);
             let (tracing, focus) = (&mut self.tracing, &mut self.focus);
             let title = match (&tracing.making, &tracing.made) {
                 (Some(_), _) => "Making it again…",
@@ -144,7 +141,12 @@ impl App {
             };
             ui.horizontal(|ui| {
                 ui.label(RichText::new(title).size(13.0).color(look::ASK));
-                let hint = tracing.copied.unwrap_or("Y: copy; I: close");
+                let kept = match tracing.kept {
+                    true => "; it is kept with the mark in the file",
+                    false => "",
+                };
+                let says = says.map(|says| says + kept);
+                let hint = says.unwrap_or("Y: copy; I: close".into());
                 ui.label(RichText::new(hint).size(11.0).color(look::DIM));
             });
             let Some((asked, Ok(trace))) = &tracing.made else {

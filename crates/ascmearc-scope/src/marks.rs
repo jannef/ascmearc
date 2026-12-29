@@ -193,8 +193,6 @@ pub struct Marks {
     held: Option<fs::File>,
     /// What went wrong when it was last written.
     pub trouble: Option<String>,
-    /// How many times it was written.
-    pub writes: u64,
 }
 
 /// The folder for them.
@@ -244,7 +242,6 @@ impl Marks {
                 file,
                 held: Some(held),
                 trouble: None,
-                writes: 0,
             });
         }
         Ok(Marks {
@@ -256,7 +253,6 @@ impl Marks {
                 ..File::default()
             },
             trouble: None,
-            writes: 0,
         })
     }
 
@@ -459,7 +455,6 @@ impl Marks {
             Ok(())
         };
         self.trouble = write().err();
-        self.writes += 1;
     }
 }
 
