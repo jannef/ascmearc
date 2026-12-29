@@ -59,6 +59,7 @@ pub(crate) fn artist(words: bool) -> Artist {
         higher: 0.0,
         full: None,
         dynamics: None,
+        most: [16.0, 23.0],
         highest: 127.0,
         uneven: [0.0; 2],
         gain: 0.0,
@@ -465,4 +466,30 @@ fn one_who_is_told_real_dynamics_has_room_for_two_numbers() {
     assert!(told(Vec::new()).fits());
     assert!(!told(vec![0.0]).fits());
     assert!(!told(vec![0.0; 2]).fits());
+}
+
+/// A low fortissimo as real brass has it, 12 dB over the middle and its peaks 16 dB over that, once in 12 ms: a
+/// limiter with the room that brass has leaves it alone. The gain comes and goes within 10 ms, so one that held the peaks
+/// would bend every cycle.
+#[test]
+fn a_real_players_loudest_is_not_held() {
+    let plain = artist(false);
+    let player = Artist {
+        most: [22.0, 37.0],
+        ..artist(false)
+    };
+    // A `level` lies 53 dB over the samples' mean square.
+    let height = |db: f32| libm::powf(10.0, (plain.usual[0][0] - 53.0 + db) / 20.0);
+    let cycle = |k: usize| match k % 529 {
+        0..10 => height(28.0),
+        _ => 0.7 * height(12.0),
+    };
+    let sound: Vec<f32> = (0..RATE as usize).map(cycle).collect();
+    let left_alone = |artist: &Artist| {
+        let mut limited = sound.clone();
+        artist.limiter().unwrap().limit(&mut limited);
+        limited[Limiter::LATE..] == sound[..sound.len() - Limiter::LATE]
+    };
+    assert!(left_alone(&player));
+    assert!(!left_alone(&plain));
 }
