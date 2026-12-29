@@ -685,7 +685,7 @@ impl<'a> Layer<'a> {
             let hissed = i > 0 && self.ipa.sign[sounds[i - 1].0].kind() == Kind::Hiss;
             let bare = bare && i + 1 == sounds.len();
             // One with a voice under it is weak as it is, and a glottal stop has no burst.
-            let hard = sign.consonant.burst > 0.0 && sign.consonant.mouth[0][2] >= 40.0;
+            let hard = sign.consonant.burst > 0.0 && !sign.consonant.voiced();
             if !hard || !(hissed || bare) {
                 continue;
             }
