@@ -654,6 +654,8 @@ fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>)
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::{ContentFiles, Share, refusals, singers, up_to_date, without};
     use crate::workspace_root;
 
@@ -737,6 +739,56 @@ mod tests {
             let found = refusals(&abc, sung);
             assert_eq!(found, Vec::<String>::new(), "{}", piece.display());
         }
+    }
+
+    /// Each voice's words, printed and in signs, their syllables joined: the hyphens are the printed line's.
+    fn sung_words(abc: &str) -> Vec<(String, String)> {
+        let syllables = |line: &str| -> Vec<String> {
+            let tokens = line.split_whitespace();
+            let tokens = tokens.filter(|t| !matches!(*t, "|" | "_" | "*"));
+            tokens.map(String::from).collect()
+        };
+        let (mut open, mut whole) = (BTreeMap::<&str, (String, String)>::new(), Vec::new());
+        let (mut voice, mut lines) = ("", abc.lines());
+        while let Some(line) = lines.next() {
+            if let Some(printed) = line.strip_prefix("w:") {
+                let signs = lines.next().and_then(|l| l.strip_prefix("w:"));
+                let (printed, signs) = (syllables(printed), syllables(signs.expect("signs")));
+                assert_eq!(printed.len(), signs.len(), "{printed:?} {signs:?}");
+                for (a, b) in printed.iter().zip(&signs) {
+                    let word = open.entry(voice).or_default();
+                    (word.0, word.1) = (format!("{}{a}", word.0), format!("{}{b}", word.1));
+                    if !a.ends_with('-') {
+                        whole.extend(open.remove(voice));
+                    }
+                }
+            } else if let Some((_, after)) = line.split_once("V:") {
+                voice = after.split([']', ' ']).next().unwrap_or("");
+            }
+        }
+        whole
+    }
+
+    /// The networks are told each syllable's stress. A word of two syllables or more has one `ˈ`, and a lesser stress
+    /// in it is `ˌ`; a word of one syllable has it by its place in the line.
+    #[test]
+    fn a_longer_word_has_one_main_stress() {
+        let wrong = |abc: &str| -> Vec<String> {
+            let words = sung_words(abc).into_iter();
+            let words = words.filter(|(w, s)| w.contains('-') && s.matches('ˈ').count() != 1);
+            words.map(|(w, s)| format!("{w} {s}")).collect()
+        };
+        // A word goes on in its voice's next line.
+        let abc = "[V:A] cd|\nw: Wa- ga|\nw: ˈva- ɡa|\n[V:B] c|\nw: Wo-|\nw: vo-|\n\
+                   [V:A] c|\nw: du|\nw: du|\n[V:B] c|\nw: ge|\nw: ɡə|\n";
+        assert_eq!(wrong(&abc.replace('|', " |")), ["Wo-ge vo-ɡə"]);
+        let mut words = 0;
+        for piece in crate::abc_oracle::abc_files(&workspace_root().join("assets/music")).unwrap() {
+            let abc = std::fs::read_to_string(&piece).unwrap();
+            words += sung_words(&abc).len();
+            assert_eq!(wrong(&abc), Vec::<String>::new(), "{}", piece.display());
+        }
+        assert!(words > 5000, "{words}");
     }
 
     #[test]

@@ -71,13 +71,15 @@ lines of words (`w:`, `i:`) are not compared; ` #` starts a remark. A voice a sy
 
 Under each line of a singer's music stand two `w:` lines: the words as printed, then the same syllables in the phonetic
 alphabet, in the stage German of the works' time (the tongue-tip r, the clear l, "-ig" as `ɪç`). The last is what is
-sung. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`, `rheingold_gold.abc`, `rheingold_morning.abc`,
-`rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`, `rheingold_apples.abc`, `rheingold_nibelheim.abc`,
-`rheingold_tarnhelm.abc`, `rheingold_mime.abc`, `rheingold_hoard.abc`, `rheingold_boast.abc`, `rheingold_serpent.abc`,
-`rheingold_ransom.abc`, `rheingold_ring.abc`, `rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their
-singers in them. Where there are no networks an instrument plays each singer's line, each breath one slurred note: a
-clarinet the Rhinemaidens' and Loge's, an oboe Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone
-Wotan's, a bass trumpet Donner's, a bassoon Alberich's and Fasolt's, and a contrabass trombone Fafner's.
+sung. In a piece's own lines `ˈ` stands before a stressed syllable, once in every word of two or more, and `ˌ` before a
+half stressed one: the networks are told both. `rheingold_rhinemaidens.abc`, `rheingold_alberich.abc`,
+`rheingold_gold.abc`, `rheingold_morning.abc`, `rheingold_giants.abc`, `rheingold_loge.abc`, `rheingold_offer.abc`,
+`rheingold_apples.abc`, `rheingold_nibelheim.abc`, `rheingold_tarnhelm.abc`, `rheingold_mime.abc`,
+`rheingold_hoard.abc`, `rheingold_boast.abc`, `rheingold_serpent.abc`, `rheingold_ransom.abc`, `rheingold_ring.abc`,
+`rheingold_rainbow_bridge.abc` and `rheingold_valhalla.abc` have their singers in them. Where there are no networks an
+instrument plays each singer's line, each breath one slurred note: a clarinet the Rhinemaidens' and Loge's, an oboe
+Freia's, a cor anglais Fricka's and Mime's, a horn Froh's, a trombone Wotan's, a bass trumpet Donner's, a bassoon
+Alberich's and Fasolt's, and a contrabass trombone Fafner's.
 Those of a piece that is played without them have a file of their own, `sung/ID.abc`, that the game does not
 load: a voice a singer, with the bars, meters, and `Q:` fields of `ID.abc`. `sung/fixture.abc` shows the form.
 What is our own reading and not the print's stands apart: breaths as `!breath!`, named in the file's header,
