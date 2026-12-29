@@ -16,12 +16,10 @@ held = 1.5
 falls = 0.3
 rises = 0.7
 clear = [0, -8, -14, -20, -18]
-beside = -7.3
 weak = "ə"
 
 [language.german]
-gone = 0.4
-weak_stop = { hold = 0.05, burst = 0.01, softer = 8, leak = -36, hiss = 0.1, all = 0.25, none = 0.45 }
+weak_stop = { hold = 0.05, hiss = 0.1, all = 0.25, none = 0.45 }
 
 [[sign]]
 ipa = "a"

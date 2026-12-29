@@ -504,8 +504,8 @@ fn a_performers_notes_are_as_the_voice_meets_them() {
     near(told[1].note.on, beat(1) - 0.3 * long(3));
     near(told[2].note.on, beat(2) - 0.7 * long(5));
     assert_eq!(told[0].note.off, told[1].note.on);
-    let end = written[2].to as f32 / RATE as f32;
-    near(words.end().expect("one"), end);
+    let end = words.end().expect("one");
+    assert!(end > written[2].to as f32 / RATE as f32 + 0.05);
     near(told[2].note.off, end - 0.02);
     // One with no voice shuts it off.
     let (told, _, words, _) = of("C z3|\nw: at");
@@ -521,7 +521,7 @@ fn words_of(timed: &TimedScore<Vec<u8>>, breath: &crate::networks::Breath) -> St
 }
 
 /// Each vowel is on its note's beat and shares the time to the next one's with what is said between; the
-/// first consonants have the rest before them, and the last are over when the note is.
+/// first consonants have the rest before them, and the last vowel and its own go on into the rest after them.
 #[test]
 fn a_vowel_is_on_its_beat() {
     let of = |abc: &str, k: u32| {
@@ -546,8 +546,8 @@ fn a_vowel_is_on_its_beat() {
         ("m", [60, 100], false, 0.0),
         ("a", [100, 150], false, 0.0),
         ("t", [150, 200], false, 1.5),
-        ("i", [200, 292], true, 0.0),
-        ("m", [292, 384], false, 0.0),
+        ("i", [200, 297], true, 0.0),
+        ("m", [297, 394], false, 0.0),
     ];
     assert_eq!(all, wanted);
     // A note that a syllable goes on over is the vowel's.
