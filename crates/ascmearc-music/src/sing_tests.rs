@@ -1,6 +1,6 @@
 //! A breath on small networks of no meaning.
 
-use ascmearc_neural::{Shape, Sign, Sizes, Speech};
+use ascmearc_neural::{Shape, Sign, Speech};
 
 use super::*;
 
@@ -14,19 +14,8 @@ fn made_up(count: usize) -> Vec<f32> {
     (0..count).map(|_| next()).collect()
 }
 
-/// Networks that share a time evenly, and add noise to all that is said.
 pub(crate) fn speech() -> Speech {
-    let network = |inputs, outputs| {
-        let sizes = Sizes {
-            inputs,
-            nodes: 4,
-            layers: 1,
-            outputs,
-        };
-        let network = Network::new(sizes, &vec![0.0; sizes.weights()]);
-        network.unwrap().into()
-    };
-    Speech::new(network(49, 1), network(90, 110), 0.5).unwrap()
+    Speech::blank(0.5).unwrap()
 }
 
 pub(crate) fn artist(words: bool) -> Artist {

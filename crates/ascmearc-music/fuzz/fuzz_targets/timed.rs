@@ -5,21 +5,12 @@
 
 #![no_main]
 
-use ascmearc_neural::{Network, Sizes, Speech};
+use ascmearc_neural::Speech;
 use ascmearc_music::{MusicStream, Quality, TimedScore, timed_size};
 use libfuzzer_sys::fuzz_target;
 
 /// Rates from the ends of the range and the usual ones.
 const RATES: [u32; 8] = [8_000, 11_025, 44_100, 48_000, 96_000, 192_000, 384_000, 768_000];
-
-/// Networks that share every time evenly.
-fn speech() -> Speech {
-    let network = |inputs, outputs| {
-        let sizes = Sizes { inputs, nodes: 1, layers: 0, outputs };
-        Network::new(sizes, &vec![0.0; sizes.weights()]).expect("a network").into()
-    };
-    Speech::new(network(49, 1), network(81, 110), 0.5).expect("they fit")
-}
 
 fuzz_target!(|bytes: &[u8]| {
     let Some((&pick, packed)) = bytes.split_first() else {
@@ -31,7 +22,7 @@ fuzz_target!(|bytes: &[u8]| {
         return;
     };
     assert_eq!(Some(timed.bytes().len()), timed_size(packed).ok());
-    let speech = speech();
+    let speech = Speech::blank(0.5).expect("its networks fit");
     let again = TimedScore::new(timed.bytes().to_vec()).expect("a built score reads back");
     for breath in (0..again.breaths()).filter_map(|k| again.breath(k)) {
         let networks = again.networks().expect("they read back");

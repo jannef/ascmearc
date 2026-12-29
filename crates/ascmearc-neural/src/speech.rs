@@ -2,8 +2,9 @@
 //!
 //! One shares the time from one vowel to the next among the sounds between them and the vowel
 //! ([`Speech::share`]). The other moves the mouth through them: over the vowels that a voice sings through, it
-//! gives by frequency how the voice changes and how strong its noise is beside the singer's usual loudness, 200 times a second. Both know the
-//! sounds by the same list, [`SIGNS`]. [`crate::Breath`] lays what comes of it on the voice.
+//! gives by frequency how the voice changes and how strong its noise is beside the singer's usual loudness, 200
+//! times a second. Both know the sounds by the same list, [`SIGNS`]. [`crate::Breath`] lays what comes of it on
+//! the voice.
 
 use alloc::sync::Arc;
 use alloc::vec;
@@ -11,7 +12,7 @@ use alloc::vec::Vec;
 
 use crate::beside::BESIDE;
 use crate::curves::exp;
-use crate::network::{Hearing, MOST_FRAMES, Network, Room};
+use crate::network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 
 /// The sounds that the networks know, by the phonetic alphabet: silence, the vowels, the ends of diphthongs,
 /// the consonants.
@@ -198,6 +199,23 @@ impl Speech {
         })
     }
 
+    /// For tests: networks of the right sizes that learned nothing. They share a time evenly, and add noise to all
+    /// that is said.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn blank(varied: f32) -> Option<Self> {
+        let network = |inputs, outputs| {
+            let sizes = Sizes {
+                inputs,
+                nodes: 1,
+                layers: 0,
+                outputs,
+            };
+            Network::new(sizes, &vec![0.0; sizes.weights()]).map(Arc::new)
+        };
+        Self::new(network(ASKED, 1)?, network(TOLD, ANSWERS)?, varied)
+    }
+
     /// Room for a [`crate::Breath`]'s work: one for each thread.
     #[must_use]
     pub fn room(&self) -> Room {
@@ -299,7 +317,6 @@ pub(crate) fn loud(shape: &[f32; BANDS]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::network::Sizes;
     use crate::test_support::made_up;
 
     fn network(inputs: usize, outputs: usize) -> Arc<Network> {
