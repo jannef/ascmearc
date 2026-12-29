@@ -15,6 +15,7 @@ use core::ops::Range;
 use crate::chance::Chance;
 use crate::colour::{SLOW, Tint};
 use crate::curves::{exp, sin_cos, tanh};
+use crate::folds::{self, Wander, deep};
 use crate::tone::Tone;
 use crate::transform::{BINS, SIZE, Transform};
 
@@ -74,6 +75,8 @@ pub(crate) struct Mouth {
     window: Vec<f32>,
     /// The window again, over the sum of the squares of all that lie over a sample.
     lap: Vec<f32>,
+    /// Whether the breath's noise swells with the folds ([`crate::folds`]), whatever the network says of it.
+    pub(crate) beats: bool,
 }
 
 impl Mouth {
@@ -90,6 +93,7 @@ impl Mouth {
             air: shares(&hertz, NOISE, f64::from(size)),
             window,
             lap,
+            beats: false,
             hertz: table(&|hertz| hertz),
         }
     }
@@ -195,6 +199,7 @@ pub(crate) struct Sound {
     /// Turns of the folds, under 1.
     phase: f64,
     chance: Chance,
+    wander: Wander,
     /// The partials' plain sum and the breath, unfiltered; the newest sample last.
     tone: Vec<f32>,
     air: Vec<f32>,
@@ -219,6 +224,7 @@ impl Sound {
             levels: [SILENT; 2 * NEAR + 1],
             count: 0,
             phase: 0.0,
+            wander: Wander::new(Chance(!chance.0)),
             chance,
             tone: vec![0.0; KEPT],
             air: vec![0.0; KEPT],
@@ -244,7 +250,7 @@ impl Sound {
         self.tone.copy_within(HOP.., 0);
         self.air.copy_within(HOP.., 0);
         if self.count > 0 {
-            self.excite();
+            self.excite(mouth.beats);
         }
         self.count += 1;
         if self.count > LATE - SLOW {
@@ -258,8 +264,8 @@ impl Sound {
         self.out[SPAN - HOP..].fill(0.0);
     }
 
-    /// The partials and the breath between the last two frames.
-    fn excite(&mut self) {
+    /// The partials and the breath between the last two frames; whether that `beats`: [`Mouth::beats`].
+    fn excite(&mut self, beats: bool) {
         let [.., a, b] = &self.frames;
         // From −½ to ½, where a small phase keeps all its digits: the sum below divides by its sine.
         let (mut phase, mut hertz) = ([0.0_f32; HOP], [0.0_f32; HOP]);
@@ -284,6 +290,7 @@ impl Sound {
         let (p, q) = (puff(a), puff(b));
         let mut noise = [0.0; HOP];
         noise.iter_mut().for_each(|n| *n = self.chance.normal());
+        let depth = deep(b.hertz, self.wander.next(b.hertz * (HOP as f32 / HZ)));
         let air = &mut self.air[KEPT - HOP..];
         for (i, ((air, noise), phase)) in air.iter_mut().zip(&noise).zip(&phase).enumerate() {
             let share = i as f32 * (1.0 / HOP as f32);
@@ -291,7 +298,12 @@ impl Sound {
             let (s, c) = sin_cos(*phase);
             let swell =
                 1.0 + at(0) * c + at(1) * s + at(2) * (c * c - s * s) + at(3) * (2.0 * s * c);
-            *air = noise * WHITE * if swell < 0.0 { 0.0 } else { swell };
+            let swell = if beats {
+                folds::swell(*phase, depth)
+            } else {
+                swell.max(0.0)
+            };
+            *air = noise * WHITE * swell;
         }
     }
 

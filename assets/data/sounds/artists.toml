@@ -21,6 +21,8 @@
 #   speed      how fast the noises that move may, in hertz, as in the lessons (none: 0, as fast as they can)
 #   steady     whether a held note's tone is evened over 0.15 s to either side, for a voice's network whose tone
 #              shakes there (none: false)
+#   beating    whether the noise of the breath swells with the folds, as measured in people, for a voice's network
+#              that was taught by strengths alone and leaves it even: a hiss beside the voice (none: false)
 #   breath     low notes, of which the lessons had few: [key, dB on the breath] from there down, and from there up
 #   calm       the same, [key, how much of the moving chance]
 #   manner     what the performer's network is told of every note, 1 for what holds. Six say what is sung: ah,
@@ -87,6 +89,7 @@ turns = [0.3, 0.5]
 
 [lessons.singers]
 rest = [0.4488, -0.4167, 0.2091, -0.2852]
+beating = true
 breath = [[46.0, -9.0], [54.0, 0.0]]
 calm = [[45.0, 0.5], [52.0, 1.0]]
 manner = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]

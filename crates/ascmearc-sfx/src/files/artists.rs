@@ -75,6 +75,8 @@ struct Lessons {
     speed: f32,
     #[serde(default)]
     steady: bool,
+    #[serde(default)]
+    beating: bool,
     loud: f64,
     #[serde(default)]
     swing: f32,
@@ -285,13 +287,16 @@ impl Sounds {
                 }),
                 None => None,
             };
-            let singer = Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed);
+            let mut singer = Singer::new(row.size, lessons.rest, &row.voice).slowed(lessons.speed);
+            if lessons.steady {
+                singer = singer.calmed();
+            }
+            if lessons.beating {
+                singer = singer.beating();
+            }
             let artist = Artist {
                 voice: network(&mut voices, (voice, "voice"), files, Network::read)?,
-                singer: match lessons.steady {
-                    true => singer.calmed(),
-                    false => singer,
-                },
+                singer,
                 performer: network(
                     &mut performers,
                     (performer, "performer"),

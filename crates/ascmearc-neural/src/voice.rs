@@ -126,6 +126,14 @@ impl Singer {
         self
     }
 
+    /// With a breath whose noise swells with the folds as people's does, for a network that does not say so: one
+    /// that was taught by the strengths of its sound hears no difference (`folds.rs`).
+    #[must_use]
+    pub fn beating(mut self) -> Self {
+        self.mouth.beats = true;
+        self
+    }
+
     /// With the chance that moves no faster than so many hertz, for a network that was taught so: each of its
     /// noises is the mean of its draws under a bell, half as strong at that speed as one that holds still.
     /// What is slowed is weaker, and is left so. With 0 nothing is slowed.

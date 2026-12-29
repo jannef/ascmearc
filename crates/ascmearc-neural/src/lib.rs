@@ -56,6 +56,7 @@ mod colour;
 pub mod curves;
 mod file;
 mod filter;
+mod folds;
 mod limiter;
 mod network;
 mod performer;
