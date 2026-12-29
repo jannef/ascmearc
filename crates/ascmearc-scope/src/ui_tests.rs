@@ -2,11 +2,12 @@ use super::*;
 use crate::marks::tests::empty;
 use crate::session::tests::files;
 use eframe::egui::epaint::Shape;
-use eframe::egui::{Event, Key, Modifiers};
+use eframe::egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 
 /// All that the window writes.
 fn written(app: &mut App, ctx: &Context, events: Vec<Event>) -> String {
     let mut input = RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 810.0))),
         events,
         ..RawInput::default()
     };
@@ -91,5 +92,50 @@ fn a_key_held_marks_as_long_as_it_was_heard() {
         ends.push([mark.from_sample, mark.to_sample]);
     }
     assert_eq!(ends, [[12_000, 12_000], [12_000, 31_200]]);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
+    let dir = empty("dragged");
+    let paths = files(&dir.join("in"), &["one.wav", "two.wav"]);
+    let mut app = App::new(Request::files(paths, false), dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let hand = |app: &mut App, x: f32, down: Option<bool>| {
+        // Low in the window: on the second lane.
+        let pos = pos2(x, 600.0);
+        let mut events = vec![Event::PointerMoved(pos)];
+        events.extend(down.map(|pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }));
+        written(app, &ctx, events);
+        app.cursor()
+    };
+    hand(&mut app, 400.0, None);
+    hand(&mut app, 400.0, Some(true));
+    let from = hand(&mut app, 400.0, Some(false));
+    hand(&mut app, 400.0, Some(true));
+    hand(&mut app, 500.0, None);
+    hand(&mut app, 700.0, None);
+    hand(&mut app, 700.0, Some(false));
+    let [start, end] = app.stretch.expect("a stretch");
+    app.mark(Kind::TooStrong, true, 0.0);
+    hand(&mut app, 700.0, Some(true));
+    let to = hand(&mut app, 700.0, Some(false));
+    assert!(0.0 < from && from < to, "a click goes to its place");
+    // The cursor stands on a sample.
+    assert!((start - from).abs() < 1e-4 && (end - to).abs() < 1e-4);
+    let open = app.session.as_ref().expect("it is open");
+    let mark = &open.marks.all()[0];
+    assert_eq!((mark.track.as_str(), mark.made), ("two", Made::Dragged));
+    assert_eq!(mark.from_sample, (start * 48_000.0).round() as u64);
+    assert_eq!(app.track(), 1);
     let _ = std::fs::remove_dir_all(dir);
 }
