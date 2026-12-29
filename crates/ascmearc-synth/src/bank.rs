@@ -22,7 +22,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 /// The format's number, which the bytes begin with. Bump it when a sound's fields change.
-pub const KIND: u16 = 3;
+pub const KIND: u16 = 4;
 
 /// The bytes of `sounds`, in their order.
 pub fn write(sounds: &[Sound]) -> Vec<u8> {
@@ -272,6 +272,7 @@ impl Out {
         for value in [layer.at, layer.attack, layer.hold, layer.decay] {
             self.f64(value);
         }
+        self.bool(layer.struck);
         self.u8(layer.curve as u8);
         self.option(layer.tremolo, |out, tremolo| {
             out.f64(tremolo.depth);
@@ -509,6 +510,7 @@ impl In<'_> {
         })?;
         let repeat = self.option(Self::f64)?;
         let (at, attack, hold, decay) = (self.f64()?, self.f64()?, self.f64()?, self.f64()?);
+        let struck = self.bool()?;
         let curve = match self.u8()? {
             0 => Curve::Exp,
             1 => Curve::Linear,
@@ -532,6 +534,7 @@ impl In<'_> {
             attack,
             hold,
             decay,
+            struck,
             curve,
             tremolo,
             level: self.f64()?,
