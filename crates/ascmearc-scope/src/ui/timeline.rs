@@ -2,7 +2,7 @@
 //! The waves are drawn from the samples that the speaker reads.
 
 use super::look::{self, kind_colour};
-use super::{App, Drag};
+use super::{App, Drag, voices};
 use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
@@ -13,8 +13,8 @@ use eframe::egui::{
 const OVERVIEW: f32 = 40.0;
 const RULER: f32 = 22.0;
 /// Where the lanes' names stand.
-const GUTTER: f32 = 150.0;
-const GAP: f32 = 6.0;
+pub const GUTTER: f32 = 150.0;
+pub const GAP: f32 = 6.0;
 /// The least that is shown, in seconds.
 const CLOSEST: f64 = 0.002;
 
@@ -27,7 +27,11 @@ pub(super) struct Scale {
 }
 
 impl Scale {
-    fn x(self, at: f64) -> f32 {
+    pub fn over([from, to]: [f64; 2], rect: Rect) -> Scale {
+        Scale { from, to, rect }
+    }
+
+    pub fn x(self, at: f64) -> f32 {
         let part = (at - self.from) / (self.to - self.from);
         self.rect.left() + part as f32 * self.rect.width()
     }
@@ -149,8 +153,15 @@ impl App {
             sections.is_some_and(|open| open.marks.sections().iter().any(|one| !one.removed));
         let rows = if sections { 3.0 } else { 2.0 };
         let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), rows * RULER));
+        let made = self.voiced();
+        let focused = made.as_deref().and_then(|made| self.focused(made));
+        let voice = if focused.is_some() {
+            voices::FOCUSED
+        } else {
+            0.0
+        };
         let lanes = Rect::from_min_max(
-            ruler.left_bottom(),
+            ruler.left_bottom() + vec2(0.0, voice),
             pos2(whole.right(), area.bottom() - GAP),
         );
         let Some(open) = &self.session else {
@@ -203,6 +214,10 @@ impl App {
         painter.vline(all.x(now), whole.y_range(), Stroke::new(1.0, look::CURSOR));
 
         self.ruler(&painter, view(ruler));
+        if let Some(voice) = focused {
+            let rect = Rect::from_x_y_ranges(area.x_range(), ruler.bottom()..=lanes.top() - GAP);
+            self.voice(&painter, voice, (rect, now), false);
+        }
         let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
         for (n, entry) in open.entries.iter().enumerate() {
             let scale = view(lane(n));

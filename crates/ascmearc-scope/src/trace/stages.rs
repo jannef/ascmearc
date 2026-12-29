@@ -186,7 +186,7 @@ impl Made {
         };
         Source {
             title: format!("{name}{sung}, a breath by {who}{loud}"),
-            sings: !words.is_empty(),
+            channel: Some(channel),
             rows,
         }
     }
@@ -198,7 +198,7 @@ impl Made {
         row.made = Some(ends);
         Source {
             title: format!("{}, a breath", self.channel(breath.channel)),
-            sings: false,
+            channel: Some(breath.channel),
             rows: vec![row],
         }
     }
@@ -487,7 +487,7 @@ impl Made {
         };
         Source {
             title: format!("{}, a note of the synthesiser", self.channel(note.channel)),
-            sings: false,
+            channel: Some(note.channel),
             rows: vec![
                 row("score", place, ends(note.held)),
                 row("synth", says, ends(note.life)),
@@ -541,7 +541,7 @@ impl Made {
         });
         Source {
             title: "All together".into(),
-            sings: false,
+            channel: None,
             rows,
         }
     }

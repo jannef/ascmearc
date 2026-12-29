@@ -56,7 +56,7 @@ pub fn draw(mut app: App, keys: &[(Key, Modifiers)], to: &Path) -> Result<(), St
         output.textures_delta.clear();
         ctx.tessellate(output.shapes, output.pixels_per_point)
     };
-    while app.waits() {
+    while app.opens() {
         frame(&mut app, Vec::new());
         std::thread::sleep(Duration::from_millis(20));
     }

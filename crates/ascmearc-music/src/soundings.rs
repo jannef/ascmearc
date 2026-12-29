@@ -85,6 +85,9 @@ impl Reach {
     }
 }
 
+/// The breaths and the notes that are written, by [`MusicStream::written`](crate::MusicStream::written).
+pub type Laid = (Vec<(i64, Breath)>, Vec<Struck>);
+
 /// All that a stream sounds with, up to one of its samples ([`MusicStream::soundings`](crate::MusicStream::soundings)).
 #[derive(Debug, Default)]
 #[non_exhaustive]
@@ -184,18 +187,31 @@ impl Chorus {
     }
 }
 
+/// Where each pass begins of a stream whose first beat is `opening` samples in, up to `end`, and whether it is a later one.
+fn passes<B: AsRef<[u8]>>(timed: &TimedScore<B>, opening: u64, end: i64) -> Vec<(i64, bool)> {
+    let origins = timed.origins();
+    let (mut origin, mut carry) = (origins.origin, origins.carry);
+    let mut out = Vec::from([((origin + opening) as i64, false)]);
+    while timed.looped() {
+        (origin, carry) = origins.turn(origin, carry);
+        let start = (origin + opening) as i64;
+        if start >= end {
+            break;
+        }
+        out.push((start, true));
+    }
+    out
+}
+
 /// The notes of the synthesiser that sound in `span` of a stream whose first beat is `opening` samples in.
 pub(crate) fn struck<B: AsRef<[u8]>>(
     timed: &TimedScore<B>,
     opening: u64,
     span: Range<i64>,
 ) -> Vec<Struck> {
-    let origins = timed.origins();
-    let (mut origin, mut carry) = (origins.origin, origins.carry);
     let mut out = Vec::new();
-    let mut from = 0;
-    loop {
-        let start = (origin + opening) as i64;
+    for (start, later) in passes(timed, opening, span.end) {
+        let from = if later { timed.body() } else { 0 };
         for k in from..timed.notes() {
             let (note, life) = (timed.note(k), timed.life(k));
             let at = start + note.at;
@@ -213,13 +229,23 @@ pub(crate) fn struck<B: AsRef<[u8]>>(
                 });
             }
         }
-        (origin, carry) = origins.turn(origin, carry);
-        from = timed.body();
-        if !timed.looped() || (origin + opening) as i64 >= span.end {
-            break;
-        }
     }
     out
+}
+
+/// The breaths that begin before the sample `end` of such a stream, each by where it begins, as they are written.
+pub(crate) fn breaths<B: AsRef<[u8]>>(
+    timed: &TimedScore<B>,
+    opening: u64,
+    end: i64,
+) -> Vec<(i64, Breath)> {
+    let of = |(start, later): (i64, bool)| {
+        let from = if later { timed.breaths_body() } else { 0 };
+        let all = (from..timed.breaths()).filter_map(|k| timed.breath(k));
+        all.map(move |breath| (start + breath.at, breath))
+    };
+    let all = passes(timed, opening, end).into_iter().flat_map(of);
+    all.filter(|(at, _)| *at < end).collect()
 }
 
 #[cfg(test)]
