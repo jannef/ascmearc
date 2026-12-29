@@ -112,7 +112,11 @@ impl App {
         let alone = (self.muting.is_alone(channel), look::ASK);
         let both = [
             ("M", muted, "mute this voice, and back"),
-            ("1", alone, "only this one: mute all others, and back"),
+            (
+                "1",
+                alone,
+                "only this one, and back; it may be a little louder, for the mix's limiter hears it alone",
+            ),
         ];
         let mut clicked = None;
         for (k, (text, (on, colour), hint)) in both.into_iter().enumerate() {
