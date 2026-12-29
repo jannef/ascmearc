@@ -5,7 +5,7 @@
 # It loops whole: bars 62 and 63 are a turn of ours.
 
 [score.piece]
-gain = -10.2            # brought to the album's -22 LUFS
+gain = -8.7            # brought to the album's -22 LUFS
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -43,78 +43,6 @@ step = "1/4"
 # HOW LOUD THEY SING is the voices' gain below, and the ff of 20: the print gives no other.
 
 # The performer begins a breath's quick notes too softly, 6 to 9 dB under its held one; the next cues lift them.
-
-[[score.expression]]    # "Zu"
-word = "ours"
-at = "6:4+1/2"
-voices = ["Donner"]
-gain = 6.0
-
-[[score.expression]]    # the other quick ones
-word = "ours"
-at = "7:1"
-voices = ["Donner"]
-gain = 3.0
-
-[[score.expression]]    # the held one
-word = "ours"
-at = "7:2"
-voices = ["Donner"]
-gain = 0.0
-
-[[score.expression]]    # "Ihr"
-word = "ours"
-at = "7:4+1/2"
-voices = ["Donner"]
-gain = 6.0
-
-[[score.expression]]    # the other quick ones
-word = "ours"
-at = "8:1"
-voices = ["Donner"]
-gain = 3.0
-
-[[score.expression]]    # the held one
-word = "ours"
-at = "8:2"
-voices = ["Donner"]
-gain = 0.0
-
-[[score.expression]]    # "Dunstig Ge-"
-word = "ours"
-at = "17"
-voices = ["Donner"]
-gain = 6.0
-
-[[score.expression]]    # the held one
-word = "ours"
-at = "17:2"
-voices = ["Donner"]
-gain = 0.0
-
-[[score.expression]]    # "Schwebend Ge-"
-word = "ours"
-at = "18"
-voices = ["Donner"]
-gain = 6.0
-
-[[score.expression]]    # the held one
-word = "ours"
-at = "18:2"
-voices = ["Donner"]
-gain = 0.0
-
-[[score.expression]]    # Froh's highest note, held back
-word = "ours"
-at = "59"
-voices = ["Froh"]
-gain = -3.0
-
-[[score.expression]]    # as before
-word = "ours"
-at = "60"
-voices = ["Froh"]
-gain = 0.0
 
 [[score.lane]]          # the orchestra steps back under who sings
 voices = [
@@ -282,6 +210,15 @@ points = [
   { at = "35:4", value = 5.0 },
   { at = "36", value = 0.0 },
 ]
+
+[[score.lane]]          # ours: the orchestra's place among the singers, until the lanes are gone (#4595)
+voices = [
+  "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "Cl1", "Cl23", "BCl", "Fg1", "Fg23", "Hr12", "Hr34", "Tr", "Po", "TT", "BT",
+  "Pk", "PkR", "Ham", "H1", "H2", "H3", "H4", "H5", "H6", "V1a", "V1b", "V1c", "V1d", "V1h", "V2a", "V2b", "V2c",
+  "V2d", "V2h", "Vaa", "Vab", "Vac", "Vad", "Vah", "Vca", "Vcb", "Vcc", "Vcd", "Vch", "CB", "Vct", "CBt",
+]
+param = "gain"
+points = [{ at = "1", value = -1.5 }]
 
 [[score.voice]]
 id = "Pic"
@@ -582,14 +519,14 @@ gm = 43
 id = "Donner"
 words = true
 pan = -0.1
-gain = 6.0
+gain = 5.5
 gm = 52
 
 [[score.voice]]
 id = "Froh"
 words = true
 pan = 0.2
-gain = 8.0
+gain = 6.0
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
@@ -839,7 +776,7 @@ louder = 20.0           # the thunder's short notes (README.toml)
 id = "Donner"
 network = "donner"
 patch = "bass_trumpet"
-louder = 4.0
+louder = 2.5
 
 [[play.voice]]
 id = "Froh"

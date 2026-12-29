@@ -396,52 +396,22 @@ gm = 43
 id = "Loge"
 words = true
 pan = 0.05
-gain = 4.7
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Wotan"
 words = true
 pan = -0.1
-gain = 3.4
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Alberich"
 words = true
 pan = 0.12
-gain = 7.0  # until the singers' gains are gone (#4595)
+gain = 6.0
 gm = 52
-
-[[score.expression]]    # short words, low down, against the strings
-word = "ours"
-at = "1"
-voices = ["Alberich"]
-gain = -2.5  # until the singers' gains are gone (#4595)
-
-[[score.expression]]    # and as before
-word = "ours"
-at = "33"
-voices = ["Alberich"]
-gain = 0.0
-
-[[score.expression]]    # the slow song, over the soft horns
-word = "ours"
-at = "156"
-voices = ["Alberich"]
-gain = -3.0
-
-[[score.expression]]    # and as before
-word = "ours"
-at = "169"
-voices = ["Alberich"]
-gain = 0.0
-
-[[score.expression]]    # his last cry, against the whole orchestra
-word = "ours"
-at = "196"
-voices = ["Alberich"]
-gain = 3.0
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
