@@ -2,6 +2,7 @@
 //! game's networks through its player, its hall, and its mixer, ahead of the ear on threads of its own. Its samples are those
 //! of `cargo xtask music PIECE.abc --wav --quality high`.
 
+use crate::staff::Text;
 use crate::trace::{Made, Told};
 use crate::track::{Fill, Frame, Track, Writer};
 use crate::voices::voices;
@@ -211,6 +212,7 @@ pub fn open(id: &str) -> Result<Piece, String> {
     let laid = stream.written(frames);
     let mut made = Made {
         words: words(&abc, &compiled),
+        text: Text::new(&abc, &compiled),
         voices: Vec::new(),
         path: format!("assets/music/{id}.abc"),
         abc,

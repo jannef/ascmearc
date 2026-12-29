@@ -17,6 +17,7 @@ mod picture;
 mod piece;
 mod session;
 mod speaker;
+mod staff;
 mod trace;
 mod track;
 mod ui;
