@@ -45,8 +45,13 @@ const SOFTER: f32 = -7.0;
 /// vowels with no noise near, 99 of 100 frames stay under 5 dB low down and under 9 to 11 higher up; in their hums
 /// and voiced consonants 95 of 100 stay under 6 to 11. The network's lessons go to 26 where a hiss begins, for they
 /// take some of it for voice, and that came as a crackle.
-/// To go when the lessons no longer do.
+/// A rule by hand; to go when the lessons no longer do.
 const LOUDER: f32 = 10.0;
+/// Voiced sounds that have a noise. In the others the network's is left out: its lessons took the room's echo for one.
+/// A rule by hand; to go with a network taught without the echo.
+const BUZZES: [&str; 8] = ["z", "v", "ʒ", "j", "b", "d", "ɡ", "ð"];
+/// Frames to either side over which that noise goes and comes.
+const HUSH: i32 = 2;
 /// Frames to either side over which the network's say goes and comes at an r before a vowel, in which it has none
 /// ([`Roll`]).
 const CROSS: i32 = 4;
@@ -447,25 +452,29 @@ impl Breath {
         let closed = ((frame - to.to) as f32 - OPEN[1]).max(0.0) / FRAMES;
         let opened = smooth(2.0 - 2.0 * (from.from - frame) as f32 / OPEN[0]);
         let left = opened * exp(-CLOSES * closed * DB);
+        let is = |at: i32, such: fn(Sign) -> bool| {
+            let next = self.said.partition_point(|place| place.to <= at);
+            let place = self.said.get(next);
+            place.is_some_and(|place| place.from <= at && such(place.sign))
+        };
         // The share of the frames around this one in which such a sound is said.
         let share_of = |such: fn(Sign) -> bool| {
-            let said = |at: &i32| {
-                let at = (*at).clamp(0, self.frames as i32 - 1);
-                let next = self.said.partition_point(|place| place.to <= at);
-                let place = self.said.get(next);
-                place.is_some_and(|place| place.from <= at && such(place.sign))
-            };
+            let said = |at: &i32| is((*at).clamp(0, self.frames as i32 - 1), such);
             let all = frame - CROSS..=frame + CROSS;
             all.filter(said).count() as f32 / (2 * CROSS + 1) as f32
         };
         let rolls = self.rolls.iter().filter(|r| r.is_near(frame as f32));
         let share = 1.0 - share_of(|sign| !sign.is_taught());
         let usual = self.usual + share_of(|sign| sign.ipa() == "ç") * SOFTER * DB;
+        // Before and after its sounds a breath's noise is the network's.
+        let pure = |at: &i32| is(*at, |s| s.is_voiced() && !BUZZES.contains(&s.ipa()));
+        let hushed = (frame - HUSH..=frame + HUSH).filter(pure).count();
+        let heard = left * share * (1.0 - hushed as f32 / (2 * HUSH + 1) as f32);
         // A noise is as loud beside its singer's usual loudness as the network has it, and of no vowel's colour.
         let (changes, noises) = answer.split_at(BANDS);
         let mut all = Move {
             voice: from_fn(|band| left * exp(share * held(changes[band], -9.0, LOUDER * DB))),
-            noise: from_fn(|band| left * share * exp(held(noises[band], -12.0, 5.0) + usual)),
+            noise: from_fn(|band| heard * exp(held(noises[band], -12.0, 5.0) + usual)),
         };
         for roll in rolls {
             let pose = self.pose(frame as f32 / FRAMES);
@@ -790,6 +799,26 @@ mod tests {
         let less = |at: i32| libm::logf(noise(&ç, at) / noise(&s, at)) / DB;
         assert!((less(110) - SOFTER).abs() < 0.01 && less(90).abs() < 0.01);
         assert!((90..110).all(|at| (less(at + 1) - less(at)).abs() < 1.0));
+    }
+
+    /// Its noise comes back within a few frames of one.
+    #[test]
+    fn a_hum_has_no_noise_and_a_buzz_has() {
+        let noise = |ipa: &str| {
+            let mut said = said();
+            said[2].sign = Sign::of(ipa).unwrap();
+            breath(&said).moved(110, &[0.0; ANSWERS]).noise
+        };
+        assert!(
+            ["m", "l", "a"]
+                .iter()
+                .all(|ipa| noise(ipa) == [0.0; NOISES])
+        );
+        assert!(
+            ["z", "b", "s"]
+                .iter()
+                .all(|ipa| noise(ipa).iter().all(|x| *x > 0.0))
+        );
     }
 
     /// The network may ask for a voice of any strength, and gets one that is at most so much louder.
