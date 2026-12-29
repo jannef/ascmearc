@@ -68,6 +68,8 @@ pub struct Apart {
     pub onset: f64,
     /// dB.
     pub level: f64,
+    /// The width they stand across, of which each has its seat: 0 to 1 on both sides of their voice's pan.
+    pub width: f64,
 }
 
 /// The key number of a pitch name: a letter `A` to `G`, a `#` or a `b` if it has one, and an

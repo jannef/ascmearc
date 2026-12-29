@@ -2,9 +2,10 @@
 # rheingold_nibelheim.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
 #
 # THE SEATS are the orchestra's of the other Wagner pieces: horns left, trumpets and trombones right, the
-# violins from the left, the low strings right. The anvils stand around it: the score has them
-# right, left and at the back of the stage, so each small size's three staves are one to the
-# right, one to the left, one in the middle, and the large ones as its staves name them.
+# violins from the left, the low strings right. The anvils stand where the print has them (note
+# 64 in the score), a staff's own as far apart as their patch says (`apart`): of each three smaller ones one is
+# right, one left and one at the back, the pairs of 4, 5 and 6 are far apart right, left and at the back, and 7, 8
+# and 9 at the back, right and left. The back is the middle here: nothing sets a voice farther off than another.
 #
 # THE LEVELS were measured part by part, each group rendered alone, bar by bar. The whole orchestra is
 # lifted over its first hush (5 to 8); the tune is lifted where it lies under its accompaniment: the
@@ -330,61 +331,61 @@ gm = 47
 [[score.voice]]
 id = "A1"
 players = 3
-pan = 0.5
-gain = -2.0
+pan = 0.0
+gain = -2.6
 gm = 9
 
 [[score.voice]]
 id = "A2"
 players = 3
-pan = -0.5
-gain = -2.0
+pan = -0.1
+gain = -2.6
 gm = 9
 
 [[score.voice]]
 id = "A3"
 players = 3
-pan = 0.05
-gain = -2.0
+pan = 0.1
+gain = -2.6
 gm = 9
 
 [[score.voice]]
 id = "A4"
 players = 2
-pan = 0.8
-gain = 2.0
+pan = 0.6
+gain = 1.9
 gm = 9
 
 [[score.voice]]
 id = "A5"
 players = 2
-pan = -0.8
-gain = 2.0
+pan = -0.6
+gain = 1.9
 gm = 9
 
 [[score.voice]]
 id = "A6"
 players = 2
-pan = -0.1
-gain = 2.0
+pan = 0.0
+gain = 1.9
 gm = 9
 
 [[score.voice]]
 id = "A7"
-pan = 0.15
-gain = 2.5
+pan = 0.0
+gain = 3.4
 gm = 9
 
 [[score.voice]]
 id = "A8"
 pan = 0.65
-gain = 2.5
+gain = 3.4
 gm = 9
 
 [[score.voice]]
 id = "A9"
 pan = -0.65
-gain = 2.5
+gain = 3.4
 gm = 9
 
 [[score.voice]]

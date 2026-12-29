@@ -111,8 +111,12 @@ pub fn soloist(patch: &Sound) -> Sound {
     sound
 }
 
-/// A section's width: its patch's widest `unison.spread`, the width its copies would have had.
+/// A section's width: its patch's own for players who are `apart`, or its widest `unison.spread`, the width its
+/// copies would have had.
 pub fn width(patch: &Sound) -> f64 {
+    if let Some(apart) = patch.apart {
+        return apart.width;
+    }
     (patch.layers.iter())
         .filter_map(|layer| layer.unison.map(|unison| unison.spread))
         .fold(0.0, f64::max)

@@ -64,6 +64,17 @@ pub fn players_at(written: u16, share: u16) -> u16 {
     u16::try_from(n.clamp(2, u32::from(written))).unwrap_or(written)
 }
 
+/// The players of `patch` in a section of `written` at a tier's `share`: [`players_at`], but where each has a place of
+/// their own ([`Sound::apart`]) none of them can be left out, and all play at any share above 0.
+pub(crate) fn players_of(patch: &Sound, written: u16, share: u16) -> u16 {
+    let share = if patch.apart.is_some() && share > 0 {
+        1000
+    } else {
+        share
+    };
+    players_at(written, share)
+}
+
 /// What a note of `patch` played by `players` weighs against the budget, in thousandths of the
 /// planning voice: its one voice's [`cost()`], or each player's (`cost::player`).
 pub fn weight(patch: &Sound, players: u16) -> u64 {
@@ -81,14 +92,14 @@ fn weights_of<'a, S: Borrow<Sound>>(
     channel: &Channel,
     share: u16,
 ) -> impl Iterator<Item = u64> + use<'a, S> {
-    let players = players_at(channel.players, share);
+    let written = channel.players;
     let id = match channel.by {
         By::Patch(patch) => Some(&patches[usize::from(patch)].borrow().id),
         By::Network(_) => None,
     };
     let all = patches.iter().map(Borrow::borrow);
     all.filter(move |patch| Some(&patch.id) == id)
-        .map(move |patch| weight(patch, players))
+        .map(move |patch| weight(patch, players_of(patch, written, share)))
 }
 
 /// One, in 16.16 fixed point.
