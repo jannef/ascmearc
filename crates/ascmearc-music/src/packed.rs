@@ -67,7 +67,7 @@ pub fn players_at(written: u16, share: u16) -> u16 {
 /// What a note of `patch` played by `players` weighs against the budget, in thousandths of the
 /// planning voice: its one voice's [`cost()`], or each player's (`cost::player`).
 pub fn weight(patch: &Sound, players: u16) -> u64 {
-    if players <= 1 {
+    if players <= 1 && patch.apart.is_none() {
         u64::from(cost(patch))
     } else {
         u64::from(players) * u64::from(cost::player(patch))

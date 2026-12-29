@@ -15,7 +15,8 @@
 //! - **The section is as loud as one voice**: each player is `1 / √n` in power, as unison copies
 //!   are, so every quality tier plays at one level.
 //!
-//! The numbers are the caller's ([`Players`]). Every draw is a pure function of the seeds, so a
+//! The numbers are the caller's ([`Players`]), but a patch may have some of its own ([`Sound::apart`]),
+//! and then its voices of one player are played by a player too. Every draw is a pure function of the seeds, so a
 //! section plays the same bits wherever the blocks are cut and on every machine, and a pass of a
 //! loop is the pass before it (the drift is a function of the time since the pass's origin).
 
@@ -60,6 +61,19 @@ impl Players {
         level: 1.0,
         bright: 3.0,
     };
+
+    /// These numbers for the players of `patch`: with its own in their place, if it has any.
+    pub(crate) fn of(self, patch: &Sound) -> Players {
+        match patch.apart {
+            None => self,
+            Some(apart) => Players {
+                tuning: apart.tuning,
+                onset: apart.onset,
+                level: apart.level,
+                ..self
+            },
+        }
+    }
 
     /// Each field with its range, for whoever reads them from a file.
     pub fn fields(&self) -> [(&'static str, f64, Range); 8] {

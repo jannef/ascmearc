@@ -198,10 +198,10 @@ pub use note::{tail_samples, tail_seconds, tail_us};
 pub use phone::{Phone, VOICELESS};
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables, pan_gains};
 pub use sound::{
-    Breath, Curve, Echo, FORMANTS, Formant, Formants, Glottis, Growl, Jitter, Join, Jump, Layer,
-    Life, Limits, MAX_PARTIALS, Move, Onset, Part, Partial, PatchLimits, Pluck, Register, Reverb,
-    Say, Scoop, Singer, Sound, Swing, Tract, Tremolo, Unison, Vibrato, Vowel, VowelRow, Wander,
-    Wave,
+    Apart, Breath, Curve, Echo, FORMANTS, Formant, Formants, Glottis, Growl, Jitter, Join, Jump,
+    Layer, Life, Limits, MAX_PARTIALS, Move, Onset, Part, Partial, PatchLimits, Pluck, Register,
+    Reverb, Say, Scoop, Singer, Sound, Swing, Tract, Tremolo, Unison, Vibrato, Vowel, VowelRow,
+    Wander, Wave,
 };
 pub use space::Hall;
 pub use voice::{Measured, Rendering, Voice, render, render_muffled, render_unlevelled};
