@@ -7,6 +7,7 @@ use crate::trace::Made as Recipe;
 use crate::track::Track;
 use crate::wav;
 use ascmearc_synth::loudness::integrated;
+use std::collections::BTreeMap;
 use std::hash::{BuildHasher, RandomState};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -21,6 +22,8 @@ pub struct Request {
     pub bar: Option<String>,
     /// The sections to listen to.
     pub sections: Vec<Asked>,
+    /// What the files are cut out of: one for all, or one for each.
+    pub lyrics: Vec<Cut>,
     /// What is asked of who listens.
     pub ask: Option<String>,
     /// What who asked knows this time by.
@@ -32,6 +35,31 @@ pub struct Request {
 pub enum End {
     Second(f64),
     Bar(String),
+}
+
+impl End {
+    /// `201.5`, or `b141`.
+    fn read(text: &str) -> Option<End> {
+        match text.strip_prefix('b') {
+            Some(bar) => Some(End::Bar(bar.into())),
+            None => text.parse().ok().map(End::Second),
+        }
+    }
+}
+
+/// What a file is cut out of: a piece's id, and where in it the file begins.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Cut(String, End);
+
+impl std::str::FromStr for Cut {
+    type Err = String;
+
+    /// `rheingold_loge@201.5`, or `rheingold_loge@b141`.
+    fn from_str(text: &str) -> Result<Cut, String> {
+        let cut = text.split_once('@');
+        let cut = cut.and_then(|(id, at)| Some(Cut(id.into(), End::read(at)?)));
+        cut.ok_or_else(|| format!("no words: {text}; it is ID@FROM, as rheingold_loge@201.5"))
+    }
 }
 
 /// A section as it was asked for: its ends and its name.
@@ -47,11 +75,8 @@ impl std::str::FromStr for Asked {
             || format!("no section: {text}; it is FROM-TO[:NAME], as 1.36-1.52:nur or b12-b14");
         let (ends, name) = text.split_once(':').unwrap_or((text, ""));
         let (from, to) = ends.split_once('-').ok_or_else(trouble)?;
-        let end = |end: &str| match end.strip_prefix('b') {
-            Some(bar) => Some(End::Bar(bar.into())),
-            None => end.parse().ok().map(End::Second),
-        };
-        let ends = [end(from).ok_or_else(trouble)?, end(to).ok_or_else(trouble)?];
+        let end = |end| End::read(end).ok_or_else(trouble);
+        let ends = [end(from)?, end(to)?];
         Ok(Asked(ends, name.into()))
     }
 }
@@ -90,6 +115,8 @@ pub struct Entry {
     pub facts: Arc<Facts>,
     /// What it was made from, of a piece.
     pub made: Option<Arc<Recipe>>,
+    /// The piece that a file is cut out of, for its words, and the second of it where the file begins.
+    pub cut: Option<(Arc<Recipe>, f64)>,
 }
 
 #[derive(Debug)]
@@ -157,6 +184,37 @@ fn drawn(count: usize) -> Vec<usize> {
     order
 }
 
+/// Tells the files among `entries`, as they were asked for, what they are cut out of.
+fn cut(entries: &mut [Entry], lyrics: &[Cut]) -> Result<(), String> {
+    let files = entries.iter_mut().filter(|entry| entry.made.is_none());
+    let files: Vec<_> = files.collect();
+    if ![0, 1, files.len()].contains(&lyrics.len()) {
+        let (all, files) = (lyrics.len(), files.len());
+        return Err(format!("{all} times --lyrics for {files} files"));
+    }
+    let mut pieces = BTreeMap::new();
+    // One goes on for all.
+    for (entry, Cut(id, from)) in files.into_iter().zip(lyrics.iter().cycle()) {
+        if !pieces.contains_key(id) {
+            let piece = piece::open(id)?;
+            pieces.insert(id, (piece.made, piece.bars));
+        }
+        let (made, bars) = &pieces[id];
+        entry.cut = Some((Arc::clone(made), second(from, bars)?));
+    }
+    Ok(())
+}
+
+/// The second that `end` is, with these `bars`.
+fn second<'a>(end: &End, bars: impl IntoIterator<Item = &'a Bar>) -> Result<f64, String> {
+    let name = match end {
+        End::Second(at) => return Ok(*at),
+        End::Bar(name) => name,
+    };
+    let bar = bars.into_iter().find(|bar| bar.name == *name);
+    bar.map(|bar| bar.at).ok_or(format!("no bar {name}"))
+}
+
 impl Session {
     /// Opens what is asked for, with its marks in `dir`. Files are read whole here; a piece plays on by itself.
     pub fn open(request: &Request, dir: &Path) -> Result<Session, String> {
@@ -197,8 +255,10 @@ impl Session {
                 bars,
                 facts,
                 made,
+                cut: None,
             });
         }
+        cut(&mut entries, &request.lyrics)?;
         if entries.is_empty() {
             return Err("nothing to open".into());
         }
@@ -223,23 +283,15 @@ impl Session {
             entry.row.name.clone_from(&row.name);
         }
         let desk = Desk::new(entries.iter().map(|entry| Arc::clone(&entry.track)));
-        let bar = |name: &str| {
-            let mut bars = entries.iter().flat_map(|entry| &entry.bars);
-            let bar = bars.find(|bar| bar.name == name);
-            bar.map(|bar| bar.at).ok_or(format!("no bar {name}"))
-        };
+        let bars = || entries.iter().flat_map(|entry| &entry.bars);
         if let Some(name) = &request.bar {
-            desk.wanted.jump(bar(name)?);
+            desk.wanted.jump(second(&End::Bar(name.clone()), bars())?);
         }
         let seconds = entries.iter().map(|entry| entry.track.seconds());
         let seconds = seconds.fold(0.0, f64::max);
         let mut sections = Vec::new();
         for (number, Asked(ends, name)) in (1..).zip(&request.sections) {
-            let end = |end: &End| match end {
-                End::Second(at) => Ok(*at),
-                End::Bar(name) => bar(name),
-            };
-            let (from, to) = (end(&ends[0])?, end(&ends[1])?);
+            let (from, to) = (second(&ends[0], bars())?, second(&ends[1], bars())?);
             if !(0.0 <= from && from < to && to <= seconds) {
                 return Err(format!("no section {from}-{to}: there are {seconds} s"));
             }

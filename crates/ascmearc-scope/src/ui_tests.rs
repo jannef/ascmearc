@@ -1124,6 +1124,46 @@ fn each_button_does_what_it_says() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Files that are cut out of a piece have its words, one line of them, and with hidden names nothing of the piece's.
+#[test]
+fn a_file_cut_out_of_a_piece_has_its_words() {
+    let dir = empty("words");
+    let paths = files(&dir.join("in"), &["rough.wav", "smooth.wav"]);
+    let ctx = Context::default();
+    dress(&ctx);
+    let opened = |lyrics: &[&str]| {
+        let mut request = Request::files(paths.clone(), true);
+        let lyrics = lyrics.iter().map(|one| one.parse().expect("a cut"));
+        request.lyrics = lyrics.collect();
+        let mut app = App::new(request, dir.join("marks"), false);
+        while app.opens() {
+            written(&mut app, &ctx, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        app
+    };
+    // "Nur besorgt" begins at 3:20.0; the files are 1 s long.
+    for from in ["rheingold_loge@199.9", "rheingold_loge@b140"] {
+        let mut app = opened(&[from]);
+        assert_eq!(app.trouble, None);
+        let text = written(&mut app, &ctx, Vec::new());
+        assert!(text.contains("words, by the score"), "{text}");
+        assert!(
+            !text.contains("rheingold") && !text.contains("Loge"),
+            "{text}"
+        );
+        assert_eq!(from.contains("199"), text.contains("besorgt"), "{text}");
+    }
+    let mut app = opened(&[
+        "rheingold_loge@199.9",
+        "rheingold_loge@0",
+        "rheingold_loge@1",
+    ]);
+    let text = written(&mut app, &ctx, Vec::new());
+    assert!(text.contains("3 times --lyrics for 2 files"), "{text}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Each press copies, and is seen to.
 #[test]
 fn what_is_copied_is_said_at_each_press() {

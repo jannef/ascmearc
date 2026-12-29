@@ -165,14 +165,22 @@ pub fn voices(made: &Made, (breaths, struck): &Laid) -> Vec<Voice> {
 
 /// Who is looked at first in these seconds: who sings, else the loudest as it is written; the piece's first if all rest.
 pub fn first(all: &[Voice], ends: [f64; 2]) -> Option<u16> {
+    let singers = all.iter().filter(|voice| voice.sings);
+    let voice = loudest(singers, ends).or_else(|| loudest(all, ends));
+    voice.or(all.first()).map(|voice| voice.channel)
+}
+
+/// The loudest of `all` in these seconds, as it is written.
+pub fn loudest<'a>(all: impl IntoIterator<Item = &'a Voice>, ends: [f64; 2]) -> Option<&'a Voice> {
     let loud = |voice: &Voice| {
         let loud = voice.within(ends).map(|note| note.loud);
-        loud.reduce(f64::max).map(|loud| (voice.sings, loud))
+        loud.reduce(f64::max)
     };
-    let sounding = all.iter().filter_map(|voice| Some((voice, loud(voice)?)));
-    let most = sounding.max_by(|(_, a), (_, b)| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-    let voice = most.map(|(voice, _)| voice).or(all.first());
-    voice.map(|voice| voice.channel)
+    let sounding = all
+        .into_iter()
+        .filter_map(|voice| Some((voice, loud(voice)?)));
+    let most = sounding.max_by(|(_, a), (_, b)| a.total_cmp(b));
+    most.map(|(voice, _)| voice)
 }
 
 /// The next voice after `now` that sounds in these seconds, round and round.

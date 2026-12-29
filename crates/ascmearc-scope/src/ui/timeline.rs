@@ -190,6 +190,9 @@ impl App {
             ruler.left_bottom() + vec2(0.0, voice),
             pos2(whole.right(), area.bottom() - GAP),
         );
+        // A file's words are those of the one that is heard.
+        let cut = (self.session.as_ref()).and_then(|open| open.entries[self.track()].cut.clone());
+        let room = room.or(cut.as_ref().map(|_| songbook::Room::WORDS));
         let under = room.map_or(0.0, songbook::Room::under);
         let words = lanes.with_min_y(lanes.bottom() - under);
         let lanes = lanes.with_max_y(words.top());
@@ -252,9 +255,12 @@ impl App {
                 }
                 false => self.voice(&painter, voice, (rect, now), false),
             }
-            if let Some(room) = room.filter(|room| room.words) {
-                self.lyrics(&painter, voice, view(words), now, room);
+            if let (Some(room), Some(made)) = (room.filter(|room| room.words), &made) {
+                self.lyrics(&painter, made, voice, view(words), now, room);
             }
+        }
+        if let Some((piece, from)) = &cut {
+            self.of_cut(&painter, (piece, *from), view(words), now);
         }
         // Under its name.
         let at = pos2(area.left() + 10.0, ruler.bottom() + 27.0);
