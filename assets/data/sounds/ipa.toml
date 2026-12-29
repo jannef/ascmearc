@@ -1,6 +1,10 @@
 # The signs of the phonetic alphabet that sung words are written in (a score's w: lines), for every
 # singer alike. Only what is sung has a row.
 #
+# quick: seconds from one vowel to the next at least, by the consonants between them: up to one, two, and more;
+#   and how late a vowel may come after its beat. Stage recordings, some 60 quick notes read by eye with neither
+#   the words nor the written lengths shown: notes written some 110 (0-2) and 130 ms long are sung so long, in
+#   the middle case; the lateness is the upper quarter's with three consonants or more.
 # share: the most of a note the consonants after it may take.
 # least: past it all but the stops shrink to this share of their length first, then all alike.
 # glide: seconds from a vowel to one that follows with no consonant between.
@@ -96,6 +100,7 @@
 #   r's formants, the other times, and the other losses: set by hand
 
 
+quick = { least = [0.12, 0.16, 0.22], late = 0.13 }
 share = 0.65
 least = 0.8
 glide = 0.09

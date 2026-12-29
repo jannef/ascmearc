@@ -1,10 +1,11 @@
 //! The words of a breath as a singer says them ([`TimedScore::words`]): how long each sound takes, by the
 //! network that learned it from people ([`Speech::share`]).
 //!
-//! **The vowel is on the beat.** From one vowel's beat to the next that vowel shares the time with all that is
-//! said between them; the consonants that begin a breath come before its first beat, out of the rest that is
-//! there; and the last vowel and what follows it share its note and as much of the rest after it as the piece's last
-//! consonants reach into. The piece tells which sounds there are and on which notes, and nothing of their lengths.
+//! **The vowel is on the beat**, or where [`Quick`](crate::quick::Quick) has moved it, and its note with it. From
+//! one vowel's beat to the next that vowel shares the time with all that is said between them; the consonants that
+//! begin a breath come before its first beat, out of the rest that is there; and the last vowel and what follows it
+//! share its note and as much of the rest after it as the piece's last consonants reach into. The piece tells which
+//! sounds there are and on which notes, and nothing of their lengths.
 
 use alloc::vec::Vec;
 
