@@ -904,11 +904,12 @@ impl Chorus {
         {
             let line = making.line();
             let over = line.course.iter().map(|[_, db]| *db);
+            let told = line.dynamics.iter().copied().reduce(f32::max);
             tell(HeldDown {
                 artist: making.name().into(),
                 channel: coming.breath.channel,
                 at: (coming.breath.at + self.lead as i64) as f64 / f64::from(self.rate),
-                asked: line.loud + over.fold(0.0, f32::max),
+                asked: line.loud + told.unwrap_or(0.0) + over.fold(0.0, f32::max),
                 off: held.off,
                 seconds: held.samples as f32 / RATE as f32,
             });
