@@ -51,6 +51,8 @@
 #   sag       for the networks' voices: semitones the pitch sags while the mouth is shut or narrow, the
 #             air's push on the folds being less
 #   rolled    the sign it is sung as before a full vowel, at a breath's beginning and after a consonant
+#   after     the sign it is sung as after its syllable's vowel ("der", "dort")
+#   melts     the vowel that the weak vowel and it become before another consonant of their syllable ("Göttern")
 #   follows   for the networks' voices: [how many dB the hiss grows with each dB of the vowel beside it, the
 #             loudness of that vowel, in dB of a full wave, at which it is as loud as without this]. Without it: 1 dB with each dB
 #   ends      for the networks' voices: seconds a hiss takes to fall, where it is not the breath's last. Without it:
@@ -224,7 +226,16 @@ consonant = { mouth = [[230, 0, 14], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0
 ipa = "r"
 hold = 0.11
 rolled = "rː"
+after = "ɾ"
+melts = "ɐ"
 consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [25, 15, 0.2, 0.43] }
+
+# One beat, as wide and as deep as the r's, at a breath's end too, where it is `last` times as long: see `after`
+# above.
+[[sign]]
+ipa = "ɾ"
+hold = 0.07
+consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [14, 15, 0.2, 0.24] }
 
 # Rolled: see `rolled` above. Where a word begins with it after a vowel write rː: notes do not tell where
 # words part.
