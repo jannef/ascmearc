@@ -159,7 +159,7 @@ layers with a `root`.
   hundredth of a cent (`tests/percussion.rs`). The example `nibelheim_anvils` is a bar of the
   dotted smithing rhythm on the three sizes, one layer a stroke. The pieces' patches
   (`assets/data/sounds/music.toml`) differ by more than the octave: the larger, the more modes, the longer their
-  ring, a blow of the block below the note, and a duller knock. Their players are `apart`: three anvils that begin
+  ring, and the duller the knock. Their players are `apart`: three anvils that begin
   on one sample are one stroke, 9.5 dB louder, not three smiths.
 - **Timpani**: a sine bank of the kettledrum's near-harmonic modes (1, 1.50, 1.98, 2.44, 2.94,
   3.43, which the air in the kettle pulls into a pitch), the quickly damped (0,1) mode under them
