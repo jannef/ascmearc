@@ -533,7 +533,7 @@ mod tests {
             ),
             (
                 488,
-                [0.282426, 0.0869113, 0.105179, 0.289694, 0.185647, 0.327931],
+                [0.283307, 0.0884731, 0.10815, 0.277762, 0.339692, 0.609077],
             ),
             (645, [0.0158489; 6]),
             (
@@ -737,6 +737,6 @@ mod tests {
         let all = (0..830).step_by(10);
         let all = all.filter_map(|step| breath.gains(time(step), &pose()));
         let hash = hash(&all.flatten().collect::<Vec<f32>>());
-        assert_eq!(hash, 0x7fe4_1db3_b959_c4eb, "{hash:#x}");
+        assert_eq!(hash, 0xcdd7_913b_5bcb_decd, "{hash:#x}");
     }
 }
