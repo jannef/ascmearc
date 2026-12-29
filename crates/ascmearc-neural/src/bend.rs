@@ -20,6 +20,9 @@ const MOVED: usize = 5;
 /// dB under which a mouth that is nearly shut lets no resonance but the first fall while the
 /// consonant only comes: its mouth is as clear as this.
 const CLEAR: [f32; MOVED] = [0.0, -8.0, -14.0, -20.0, -18.0];
+/// The share of a beat's dB that the voice's top loses, over the consonant's own resonances: trained singers' beats
+/// are 9 dB deep from 6 to 12 kHz, and 11 to 15 below.
+const TOP: f32 = 0.55;
 /// The most a consonant may lift a frequency, 15 dB: over a trough of the simple mouth the voice
 /// need have none.
 const MOST: f32 = 5.623_413;
@@ -301,7 +304,7 @@ impl Bends {
             let clear = bent.clear * (CLEAR[k] - peaks[k].level).max(0.0);
             peaks[k].level += clear - lost[k] - beaten;
         }
-        peaks[MOVED].level -= lost[MOVED - 1] + beaten;
+        peaks[MOVED].level -= lost[MOVED - 1] + TOP * beaten;
         bent
     }
 }
