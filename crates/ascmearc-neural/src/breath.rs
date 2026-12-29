@@ -508,7 +508,8 @@ mod tests {
     #[test]
     fn a_hiss_beats_with_the_voice() {
         // The two sides of what makes one voiced.
-        let [soft, hard] = [39.0, 41.0].map(|db| {
+        let edge = crate::bend::VOICELESS;
+        let [soft, hard] = [edge - 1.0, edge].map(|db| {
             let mut z = consonants()[2];
             z.made.mouth[0][2] = db;
             let breath = Breath::new(&[z], [0.0, END], 1.0, 1, poses()).unwrap();

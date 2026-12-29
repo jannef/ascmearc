@@ -25,6 +25,8 @@ const CLEAR: [f32; MOVED] = [0.0, -8.0, -14.0, -20.0, -18.0];
 const MOST: f32 = 5.623_413;
 /// dB from which on a loss is a closure or a hiss: no hum, l, r, or glide.
 const SHUT: f32 = 25.0;
+/// dB of the first resonance's loss from which on there is no voice under a consonant.
+pub const VOICELESS: f32 = 30.0;
 
 /// How a consonant is made, by the mouth of the singer the signs' table was written for.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -88,8 +90,8 @@ impl Consonant {
     }
 
     /// Whether there is a voice under it: its first resonance is let through, as a z's and a b's is.
-    pub(crate) fn voiced(&self) -> bool {
-        self.mouth[0][2] < 40.0
+    pub fn voiced(&self) -> bool {
+        self.mouth[0][2] < VOICELESS
     }
 
     /// Whether it hisses all through, as a burst does not.

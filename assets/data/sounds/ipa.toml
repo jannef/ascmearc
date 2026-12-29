@@ -34,7 +34,8 @@
 #             others, Interspeech 2025).
 #   mouth     the five formants, each [place in Hz, lean, dB it loses]. The place is where the formant
 #             points, the lean the share of the vowel's own it keeps: the locus equation's slope k
-#             and its intercept c as the place c / (1 - k).
+#             and its intercept c as the place c / (1 - k). From 30 dB of loss on the first there is no
+#             voice under it.
 #   into, out seconds the mouth takes to its place and from it
 #   shut      seconds the losses take to come and to go
 #   nose      its resonance, [Hz, dB against the vowel's first formant, Hz of width]
