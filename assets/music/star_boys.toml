@@ -1,0 +1,128 @@
+[score.piece]
+gain = -7.8
+
+[[score.tempo.ramp]]
+from = "46"
+to = "48"
+bpm = 80
+step = "1/8"
+
+[[score.expression]]
+word = "plain"
+at = "1"
+voices = ["Tn", "Lt", "Md"]
+vibrato = 0.1
+
+[[score.expression]]
+word = "plain"
+at = "1"
+voices = ["Hd"]
+vibrato = 0.35
+
+[[score.voice]]
+id = "Tn"
+pan = -0.28
+gain = 0.0
+words = true
+
+[[score.voice]]
+id = "Lt"
+pan = 0.3
+gain = -1.0
+words = true
+
+[[score.voice]]
+id = "Md"
+pan = 0.1
+gain = -1.0
+words = true
+
+[[score.voice]]
+id = "Hd"
+pan = -0.08
+gain = -0.5
+words = true
+
+[[score.voice]]
+id = "Fg"
+pan = 0.35
+gain = -3.5
+
+[[score.voice]]
+id = "Hn"
+pan = -0.5
+gain = -5.0
+
+[[score.voice]]
+id = "Hp"
+pan = -0.45
+gain = 2.0
+
+[[score.voice]]
+id = "Vc"
+pan = 0.4
+gain = -5.0
+players = 6
+
+[[score.voice]]
+id = "CB"
+pan = 0.5
+gain = -3.0
+players = 4
+
+[[score.voice]]
+id = "Pk"
+pan = -0.2
+gain = 0.0
+
+[play]
+language = "german"
+hall = true
+
+[[play.voice]]
+id = "Tn"
+network = "froh"
+patch = "horn"
+
+[[play.voice]]
+id = "Lt"
+network = "loge"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Md"
+network = "fasolt"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hd"
+network = "wotan"
+patch = "trombone"
+
+[[play.voice]]
+id = "Fg"
+network = "bassoons"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hn"
+network = "horns"
+patch = "horn"
+
+[[play.voice]]
+id = "Hp"
+patch = "harp"
+
+[[play.voice]]
+id = "Vc"
+network = "cellos"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+network = "basses"
+patch = "basses"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"

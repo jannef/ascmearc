@@ -73,7 +73,15 @@ impl Sign {
         if let Some(at) = ROLLS.iter().position(|sign| *sign == ipa) {
             return Some(Self(ROLLED + at as u8));
         }
-        let ipa = if ipa == "ɪ̯" { "e̯" } else { ipa };
+        let ipa = match ipa {
+            "ɪ̯" => "e̯",
+            "θ" => "f",
+            "ð" | "w" => "v",
+            "æ" => "ɛ",
+            "ə̯" => "ø̯",
+            "ɑ" => "a",
+            _ => ipa,
+        };
         let at = SIGNS.iter().position(|sign| *sign == ipa)?;
         (at > 0).then_some(Self(at as u8))
     }
