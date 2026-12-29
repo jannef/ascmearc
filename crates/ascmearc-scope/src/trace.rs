@@ -199,7 +199,7 @@ impl Made {
             Err(_) => {
                 let line = &again.sounding.line;
                 let first = line.notes.iter().map(|note| note.on);
-                let first = first.chain(line.consonants.iter().map(|(held, _)| held.at));
+                let first = first.chain(line.said.iter().map(|(said, _)| said.from));
                 [first.fold(0.0, f32::min), line.end].map(|at| beat + f64::from(at))
             }
         }

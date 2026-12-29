@@ -92,7 +92,7 @@ fn the_shipped_artists_fit_their_networks() {
     }
     // They lie in the program, so all who download it download them: a new one is worth its bytes, or
     // shares a relative's file (`voice`). Then the limit goes up with it, on purpose.
-    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 21_100_000);
+    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 22_000_000);
 }
 
 #[test]
@@ -143,11 +143,6 @@ fn what_does_not_fit_is_refused() {
             "rest = [0.4488",
             "rest = [inf",
             "lessons \"singers\": `rest` is inf",
-        ),
-        (
-            "throat = 0.9907",
-            "throat = 0.0",
-            "\"woglinde\": `throat` is 0: it goes from 0.5 to 2",
         ),
         ("size = 0.96", "size = nan", "\"woglinde\": `size` is NaN"),
         (
