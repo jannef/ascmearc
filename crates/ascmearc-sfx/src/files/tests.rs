@@ -637,9 +637,9 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"ʰ\": the breath's dB: 15 is not from -100 to 0",
         ),
         (
-            "beats = [25, 11",
-            "beats = [25, -11",
-            "the sign \"r\": the beats' dB: -11 is not from 0 to 100",
+            "beats = [25, 15",
+            "beats = [25, -15",
+            "the sign \"r\": the beats' dB: -15 is not from 0 to 100",
         ),
         (
             "burst = 0.022",
