@@ -3,6 +3,8 @@
 
 use super::tests::{Files, insert, load, shipped_files};
 use super::*;
+use crate::files::music::Orchestra;
+use ascmearc_score::perform::file::Spanned;
 
 const FILE: &str = "data/sounds/artists.toml";
 
@@ -176,21 +178,24 @@ fn what_does_not_fit_is_refused() {
 /// would play by the patch, and nothing else would say so.
 #[test]
 fn no_voice_forgets_its_network() {
-    let mut voices = Vec::new();
-    for ((_, path), text) in ["music", "music/sung"]
-        .iter()
+    let files: Vec<_> = (["music", "music/sung"].iter())
         .flat_map(|d| shipped_files(d))
-    {
-        if path.ends_with(".toml") {
-            let piece: toml::Table = text.parse().expect("toml");
-            let play = piece.get("play").and_then(|play| play.get("voice"));
-            for voice in play
-                .and_then(|voices| voices.as_array())
-                .into_iter()
-                .flatten()
-            {
-                let word = |key| voice.get(key).and_then(|v| v.as_str()).map(String::from);
-                voices.push((word("patch"), word("network"), format!("{path}: {voice}")));
+        .filter(|((_, path), _)| path.ends_with(".toml"))
+        .collect();
+    let orchestra = files
+        .iter()
+        .find(|((_, path), _)| path.ends_with("orchestra.toml"));
+    let orchestra = Orchestra::read(&orchestra.expect("an orchestra").1).expect("orchestra.toml");
+    let mut voices = Vec::new();
+    for ((_, path), text) in &files {
+        let table: toml::Table = text.parse().expect("toml");
+        if table.contains_key("play") {
+            let piece = orchestra.perform(text).expect("a performance");
+            let own = piece.play.get_ref().voice.iter().map(|v| v.get_ref());
+            for voice in own.chain(&piece.known) {
+                let word = |w: &Option<Spanned<String>>| w.as_ref().map(|w| w.get_ref().clone());
+                let told = format!("{path}: {}", voice.id.get_ref());
+                voices.push((word(&voice.patch), word(&voice.network), told));
             }
         }
     }

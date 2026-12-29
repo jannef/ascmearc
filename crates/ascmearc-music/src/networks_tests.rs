@@ -12,6 +12,7 @@ use crate::bytes::{In, Out};
 use crate::networks::{NAME, Networks, Spoken, Stress, Sung, Written};
 use crate::packed::{LEAD, PackedPiece, PlaybackLimits, pack, pack_sung};
 use crate::playback::{Playback, Refusal};
+use crate::quick::Quick;
 use crate::render::render;
 use crate::said::Words;
 use crate::sing::tests::speech;
@@ -37,6 +38,7 @@ pub(crate) fn alphabet() -> Alphabet {
         ..Sign::default()
     };
     Alphabet {
+        quick: Quick::default(),
         share: 0.5,
         least: 0.8,
         glide: 0.06,

@@ -10,6 +10,7 @@
 #   limits.toml     what a piece may ask for ([limits]); required once there is a piece
 #   defaults.toml   what a mark of the score means: the tables below with every field given;
 #                   required once there is a piece. A piece's file may restate any field
+#   orchestra.toml  who plays and sings each voice, the same in every piece (its own header says how)
 #   cues.toml       which piece plays where (its own header says how); optional: with no cue
 #                   nothing plays
 #   seams.toml      where one piece runs on into another (its own header says how); optional
@@ -30,8 +31,9 @@
 #
 # A piece's file has two halves, each a table of its own: [score], how the score is played,
 # and [play], what plays it. The two name the score's voices by their ids, and the loader joins
-# them: every voice of the score has a [[score.voice]] and a [[play.voice]], and every entry
-# names a voice of the score.
+# them. A voice stands in orchestra.toml; one that doesn't has a [[score.voice]] and a [[play.voice]]
+# here. An entry for a voice that does says only what differs in this piece, and none is to be added
+# (docs/dev/music.md "The orchestra"). Every entry names a voice of the score.
 #   [score.piece]          optional
 #     tune                 the X: number in the .abc; may be left out when there is one tune
 #     gain                 dB, a trim of the whole piece (-24 to 12; default 0)
@@ -42,7 +44,7 @@
 #     from, to             positions; `from` before `to`, no two ramps overlap
 #     bpm                  the tempo it ends on, and holds after, exact
 #     step                 whole notes, exact; must divide the ramp's span
-#   [[score.voice]]        one for each voice (V:) of the score, by its id, and every voice has one
+#   [[score.voice]]        a voice (V:) of the score, by its id; what isn't said is as in orchestra.toml
 #     id                   the score's voice id
 #     pan                  -1 left to 1 right (default 0)
 #     gain                 dB (-60 to 12; default 0)
@@ -90,7 +92,7 @@
 #                          (data/sounds/mix.toml [music.hall]); default false
 #     language             the language of its words, a [language] of data/sounds/ipa.toml; a piece with words
 #                          names one
-#   [[play.voice]]         one for each voice (V:) of the score, by its id, and every voice has one
+#   [[play.voice]]         a voice (V:) of the score, by its id; what isn't said is as in orchestra.toml
 #     id                   the score's voice id
 #     patch                a sound of category "music" (data/sounds/), with a root
 #     network              who sings or plays it, an artist of data/sounds/artists.toml. Its `patch` then

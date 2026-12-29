@@ -152,7 +152,8 @@ use crate::fixed::Fixed;
 use crate::time::Time;
 
 /// A piece's performance (the module's "The format"): read from its file (`toml`, behind the `serde` feature),
-/// or built in code ([`Performance::voice`]). It needs a `[[voice]]` for each voice of the score.
+/// or built in code ([`Performance::voice`]). It needs a `[[voice]]` for each voice of the score
+/// that is not among [`Performance::known`].
 #[derive(Clone, Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -165,6 +166,10 @@ pub struct Performance {
     /// `[[voice]]`: one for each voice of the score.
     #[cfg_attr(feature = "serde", serde(default))]
     pub voice: Vec<Spanned<VoiceEntry>>,
+    /// Voices a program knows whatever the piece: the one of its id is that of a voice of the score that has no
+    /// `[[voice]]`. The score need not have them. A file does not say it.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub known: Vec<VoiceEntry>,
     /// `[[lane]]`: the automation of voices' gain and pan.
     #[cfg_attr(feature = "serde", serde(default))]
     pub lane: Vec<Spanned<LaneEntry>>,

@@ -5,6 +5,8 @@
 # notes: `KEY:SECONDS=SYLLABLE`, `z` a rest, `^` a fermata, which doubles what is written before it
 # told: when the performer meets each note, when it leaves it, its key
 
+# The lessons' layout has every vowel on its beat.
+quick = { least = [0, 0, 0], late = 0 }
 share = 0.5
 least = 0.8
 glide = 0.06

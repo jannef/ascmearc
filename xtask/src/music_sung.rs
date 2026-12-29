@@ -47,7 +47,6 @@ use ascmearc_score::fixed::Fixed;
 use ascmearc_score::perform::file::{Defaults, Performance};
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::time::{TempoMap, Time};
-use ascmearc_sfx::files::music::PerformanceFile;
 
 use crate::{target_dir, workspace_root};
 
@@ -143,7 +142,7 @@ fn scores(
     let (line, words) = timeline(sung)?;
     let (piece, _) = timeline(abc).map_err(|e| format!("the piece: {e}"))?;
     agree(&line, &piece)?;
-    let file: PerformanceFile = toml::from_str(performance).map_err(|e| e.to_string())?;
+    let file = (crate::music::orchestra()?.perform(performance)).map_err(|e| e.to_string())?;
     let numbers: Defaults = toml::from_str(defaults).map_err(|e| e.to_string())?;
     let sources = Sources::new(abc, performance, defaults);
     let compiled = compile_piece(&sources, file.score.get_ref(), &numbers, &Limits::DEFAULT)

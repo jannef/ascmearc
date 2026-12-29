@@ -5,13 +5,16 @@ use std::collections::BTreeMap;
 
 use ascmearc_score::expand::Limits;
 use ascmearc_score::fixed::Fixed;
-use ascmearc_score::perform::file::{Defaults, Performance};
+use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::score::{Note, NoteParam, Score};
 use ascmearc_score::time::Time;
 use serde::Deserialize;
 
+use super::Orchestra;
+
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
+const ORCHESTRA: &str = include_str!("../../../../../assets/music/orchestra.toml");
 const ARTISTS: &str = include_str!("../../../../../assets/data/sounds/artists.toml");
 
 /// Of `artists.toml`, what is asked of whom.
@@ -34,25 +37,6 @@ struct Lessons {
 struct Artist {
     id: String,
     lessons: String,
-}
-
-/// A piece's file.
-#[derive(Deserialize)]
-struct Piece {
-    score: Performance,
-    play: Play,
-}
-
-#[derive(Deserialize)]
-struct Play {
-    #[serde(default)]
-    voice: Vec<Voice>,
-}
-
-#[derive(Deserialize)]
-struct Voice {
-    id: String,
-    network: Option<String>,
 }
 
 fn db(x: Fixed) -> f64 {
@@ -86,6 +70,7 @@ fn levels(score: &Score, note: &Note) -> Vec<(Time, f64)> {
 fn nobody_is_asked_for_a_loudness_they_were_not_taught() {
     let artists: Artists = toml::from_str(ARTISTS).expect("the artists");
     let defaults: Defaults = toml::from_str(DEFAULTS).expect("the defaults");
+    let orchestra = Orchestra::read(ORCHESTRA).expect("the orchestra");
     let (mut asked, mut wrong) = (0, Vec::new());
     let music = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/music");
     for entry in std::fs::read_dir(music).expect("assets/music") {
@@ -96,20 +81,21 @@ fn nobody_is_asked_for_a_loudness_they_were_not_taught() {
         let name = path.file_stem().expect("a name").to_string_lossy();
         let abc = std::fs::read_to_string(&path).expect("the score reads");
         let file = std::fs::read_to_string(path.with_extension("toml")).expect("its file reads");
-        let piece: Piece = toml::from_str(&file).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let piece = (orchestra.perform(&file)).unwrap_or_else(|e| panic!("{name}: {e}"));
         let compiled = compile_piece(
             &Sources::new(&abc, &file, DEFAULTS),
-            &piece.score,
+            piece.score.get_ref(),
             &defaults,
             &Limits::DEFAULT,
         )
         .unwrap_or_else(|e| panic!("{name}: {}", e.first()));
         let score = &compiled.score;
         for (channel, own) in score.channels.iter().enumerate() {
-            let voice = piece.play.voice.iter().find(|voice| voice.id == own.id);
+            let voice = piece.plays(&own.id);
             let Some(network) = voice.and_then(|voice| voice.network.as_ref()) else {
                 continue;
             };
+            let network = network.get_ref();
             let artist = artists.artist.iter().find(|artist| artist.id == *network);
             let lessons = &artists.lessons[&artist.expect("an artist").lessons];
             if lessons.dynamics.is_some() {
