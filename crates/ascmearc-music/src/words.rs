@@ -770,6 +770,11 @@ impl<'a> Layer<'a> {
     fn phone(&mut self, singer: Option<&'a Singer>, sign: usize) -> Result<u32, Error> {
         let Some(singer) = singer else {
             let known = self.signed.iter().position(|&s| s == sign);
+            let ipa = &self.ipa.sign[sign].ipa;
+            if ascmearc_neural::Sign::of(ipa).is_none() {
+                let why = format!("no network of a voice has learned to say \"{ipa}\"");
+                return Err(Error::invalid(why));
+            }
             return Ok(known.unwrap_or_else(|| {
                 let mut row = self.ipa.sign[sign].clone();
                 row.rolled = None;

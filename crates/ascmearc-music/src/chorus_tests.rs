@@ -92,7 +92,7 @@ fn loud(out: &[f32], from: f64, to: f64) -> f32 {
     (part.iter().map(|x| x * x).sum::<f32>() / part.len() as f32).sqrt()
 }
 
-/// Two breaths, from 1 s to 2 s and from 3 s to 4 s.
+/// Two breaths, from 1 s to 2 s and from 3 s to 4 s, the second with an m in half of the second before.
 const TWO: &str = "z C z E|\nw: a ma\n";
 
 #[test]
@@ -101,7 +101,7 @@ fn a_breath_sounds_where_it_is_written() {
     let out = heard(&mut stream, 5.0, 480);
     assert!(out.iter().all(|x| x.is_finite()));
     let there = loud(&out, 1.2, 1.8).min(loud(&out, 3.2, 3.8));
-    let silent = [(0.0, 0.7), (2.4, 2.7), (4.5, 5.0)].map(|(a, b)| loud(&out, a, b));
+    let silent = [(0.0, 0.7), (2.2, 2.4), (4.5, 5.0)].map(|(a, b)| loud(&out, a, b));
     assert!(there > 1e-3, "{there}");
     assert!(
         silent.iter().all(|x| *x < there / 100.0),
@@ -156,16 +156,18 @@ fn a_piece_begins_with_its_first_breath() {
         assert!(differs.is_none(), "{abc}: from {differs:?} on");
         before.push(opening);
     }
-    // A voice comes 0.2 s before its note, and before its first word, which the score lets begin no earlier than
-    // the piece; 0.1 s later it asks for as much less, and 1 s later for nothing.
+    // A voice comes 0.2 s before its note, and before its first word, which has here half of the 0.12 s that the
+    // first consonants have at least; 0.1 s later it asks for as much less, and 1 s later for nothing.
     let [word, soon, plays, late] = before[..] else {
         panic!("four")
     };
     assert!(
-        word == plays && plays.abs_diff(HZ as usize / 5) <= 1 && late == 0,
+        word.abs_diff(plays + HZ as usize * 6 / 100) <= 1
+            && plays.abs_diff(HZ as usize / 5) <= 1
+            && late == 0,
         "{before:?}"
     );
-    assert!(soon.abs_diff(word - HZ as usize / 10) <= 1, "{before:?}");
+    assert!(soon.abs_diff(plays - HZ as usize / 10) <= 1, "{before:?}");
 }
 
 #[test]
@@ -273,8 +275,11 @@ fn what_nobody_can_sing_is_refused() {
     );
 }
 
+/// What a breath says, and when.
+type Sounds = Vec<(Sign, [f32; 2])>;
+
 /// A piece given what its own artists perform is the same samples, at any rate and in any blocks; given another
-/// performance of one breath, that breath alone is another.
+/// performance of one breath, or other times, that breath alone is another.
 #[test]
 fn a_given_performance_goes_the_way_of_its_own() {
     for rate in [HZ, 11_025] {
@@ -285,7 +290,7 @@ fn a_given_performance_goes_the_way_of_its_own() {
             pack_sung(&score, &playback, &patches(), &limits, &alphabet(), &tones).unwrap()
         };
         let timed = || TimedScore::build(&bytes, rate, Quality::Auto).unwrap();
-        let of = |given: BTreeMap<u32, Performance>, block: usize| {
+        let of = |given: BTreeMap<u32, Given>, block: usize| {
             let stream = MusicStream::new(timed()).unwrap();
             let mut stream = stream.sung_by(cast(someone()).given(given)).unwrap();
             let mut out = vec![0.0; 2 * 5 * rate as usize];
@@ -295,29 +300,76 @@ fn a_given_performance_goes_the_way_of_its_own() {
             out
         };
         let own = of(BTreeMap::new(), 480);
-        let mut given = cast(someone()).performs(&timed()).unwrap();
+        let given = cast(someone()).performs(&timed()).unwrap();
         assert_eq!(given.keys().copied().collect::<Vec<_>>(), [0, 1]);
         for block in [1, 64, 481] {
             assert!(of(given.clone(), block) == own, "{rate} in {block}");
         }
-        for moment in &mut given.get_mut(&1).unwrap().moments {
-            moment.key += 1.0;
+        assert_eq!(given[&1].said.as_ref().unwrap().len(), 2, "an m and an a");
+        let change = |change: fn(&mut Performance, &mut Sounds)| {
+            let mut given = given.clone();
+            let one = given.get_mut(&1).unwrap();
+            change(
+                one.performance.as_mut().unwrap(),
+                one.said.as_mut().unwrap(),
+            );
+            given
+        };
+        let higher = change(|sung, _| sung.moments.iter_mut().for_each(|m| m.key += 1.0));
+        let longer = change(|_, said| {
+            (said[0].1[1], said[1].1[0]) = (said[0].1[1] + 0.05, said[1].1[0] + 0.05)
+        });
+        // The times alone: how it is performed is worked out from them.
+        let mut alone = longer.clone();
+        alone.get_mut(&1).unwrap().performance = None;
+        for other in [higher, longer, alone] {
+            let differs = own.iter().zip(&of(other, 480)).position(|(a, b)| a != b);
+            let second = differs.expect("it is another") / 2 / rate as usize;
+            assert_eq!(
+                second, 2,
+                "the second breath begins shortly before 3 s, or its m"
+            );
         }
-        let other = of(given.clone(), 480);
-        let differs = own.iter().zip(&other).position(|(a, b)| a != b);
-        let second = differs.expect("it is higher") / 2 / rate as usize;
-        assert_eq!(
-            second, 2,
-            "the second breath begins shortly before 3 s, or its m"
-        );
         // What cannot be sung is refused, and not left out.
-        given.get_mut(&1).unwrap().moments.clear();
-        let nobodys = BTreeMap::from([(2, given[&0].clone())]);
-        for wrong in [given, nobodys] {
+        for wrong in [
+            BTreeMap::from([(2, given[&0].clone())]),
+            change(|sung, _| sung.moments.clear()),
+            change(|_, said| said.truncate(1)),
+            change(|_, said| said.reverse()),
+            change(|_, said| said[0].1[0] = f32::NAN),
+            change(|_, said| said[0].1[1] = 9.0),
+        ] {
             let stream = MusicStream::new(timed()).unwrap();
             assert!(stream.sung_by(cast(someone()).given(wrong)).is_err());
         }
     }
+}
+
+/// A breath that was given a performance sounds when that says, though the game's own would begin at another time.
+#[test]
+fn a_given_performance_begins_when_it_says() {
+    let timed = timed(TWO, "");
+    let mut given = cast(someone()).performs(&timed).unwrap();
+    let own = given[&1].performance.as_ref().unwrap().first;
+    given
+        .get_mut(&1)
+        .unwrap()
+        .performance
+        .as_mut()
+        .unwrap()
+        .first = own - 0.07;
+    let mut chorus = Chorus::new(&timed, cast(someone()).given(given), None)
+        .expect("it is sung")
+        .expect("there are breaths");
+    chorus.meet(&timed, 5 * i64::from(HZ));
+    let second = chorus
+        .coming
+        .iter()
+        .find(|coming| coming.at > 0)
+        .expect("met");
+    let making = second.making.as_ref().expect("to be sung");
+    let first = f64::from(making.first.expect("performed"));
+    assert_eq!(second.first, chorus.resampler.steps(first));
 }
 
 /// Plays all of a piece, and calls `look` before each block with the chorus, what it had to do at once,
@@ -342,7 +394,8 @@ fn what_is_kept_is_not_performed_again() {
     let mut later = 0;
     watched(&timed, 12, |chorus, _, _| {
         for coming in chorus.coming.iter().filter(|c| c.origin > 0) {
-            assert!(coming.first.is_some());
+            let making = coming.making.as_ref();
+            assert!(making.is_none_or(|making| making.first.is_some()));
             later += 1;
         }
     });
@@ -405,8 +458,17 @@ fn a_performer_with_room_is_told_the_marks() {
     let networks = timed.networks().expect("they read");
     let breath = timed.breath(0).expect("one");
     let mut artist = artist(true);
-    let of =
-        |artist: &Artist| line(&timed, (&networks, &[]), &breath, (artist, artist.zero), 1).manner;
+    let of = |artist: &Artist| {
+        line(
+            &timed,
+            (&networks, &[]),
+            &breath,
+            (artist, artist.zero),
+            1,
+            None,
+        )
+        .manner
+    };
     assert_eq!(of(&artist), [0.0; 4]);
     artist.manner = vec![0.5];
     let [first, second] = of(&artist)
@@ -488,7 +550,9 @@ fn the_next_stream_performs_only_what_is_new() {
         let mut chorus = chorus.expect("there are breaths");
         chorus.put((3 * u64::from(HZ) / 2, 0, 0), false);
         chorus.meet(&timed, 3 * i64::from(HZ) / 2 + 1);
-        let performed = chorus.coming.iter().filter(|c| c.first.is_some()).count();
+        let performed = (chorus.coming.iter())
+            .filter(|c| c.making.as_ref().is_some_and(|m| m.first.is_some()))
+            .count();
         let out = played(&timed, &mut chorus, 40, |_, _| {});
         (performed, chorus.begun, out)
     };
@@ -642,6 +706,7 @@ pub(crate) fn someone_making() -> Box<Making> {
         &breath,
         (&artist, artist.zero),
         breath.seed,
+        None,
     );
     let artists = Arc::new(someone());
     Box::new(Making::new(&artists, ("someone", 0), line, None).expect("it can be sung"))
@@ -1071,7 +1136,7 @@ fn what_is_late_waits_for_what_is_not() {
 #[test]
 fn the_late_one_that_is_nearly_there_comes_first() {
     let (timed, mut chorus) = late_beside_one_in_time();
-    chorus.coming[0].first = Some(chorus.resampler.steps(22.0));
+    chorus.coming[0].first = chorus.resampler.steps(22.0);
     assert_eq!(chorus.next_late(), Some(0));
     let given = Arc::default();
     chorus.hands = Some(Box::new(Noted {
@@ -1224,7 +1289,7 @@ fn copies_are_heard_late() {
     let mut chorus = chorus.expect("there are breaths");
     chorus.meet(&timed, 1);
     let coming = &mut chorus.coming[0];
-    (coming.at, coming.first, coming.making, coming.done) = (0, Some(0), None, true);
+    (coming.at, coming.first, coming.making, coming.done) = (0, 0, None, true);
     // Low enough to pass the stream's rate, and short: 10 ms from 50 ms on.
     let of = |k: usize| libm::sinf(k as f32 * core::f32::consts::PI / 441.0);
     coming.sound = vec![0.0; 2205];
@@ -1342,7 +1407,14 @@ fn a_piece_is_played_by_real_dynamics() {
     let timed = timed("!p!C !f!E|\nw: a a\n", "");
     let networks = timed.networks().unwrap();
     let breath = timed.breath(0).unwrap();
-    let line = line(&timed, (&networks, &[]), &breath, (&player, player.zero), 1);
+    let line = line(
+        &timed,
+        (&networks, &[]),
+        &breath,
+        (&player, player.zero),
+        1,
+        None,
+    );
     assert_eq!(
         (line.dynamics.len(), line.back.len(), line.loud),
         (2, 2, 0.0)

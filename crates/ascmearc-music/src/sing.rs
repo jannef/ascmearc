@@ -13,8 +13,8 @@ use core::array::from_fn;
 
 use ascmearc_neural::curves::{exp, sin_cos, smooth};
 use ascmearc_neural::{
-    Asked, Breath, Colour, Desk, HOP, Held, Limiter, Loudness, Moment, Network, Note, Performer,
-    Phrase, Pose, Poser, Posing, RATE, Sieve, Singer, Tone, VOWELS, Voice, Wish,
+    Asked, Breath, Colour, Desk, HOP, Limiter, Loudness, Moment, Network, Note, Performer, Phrase,
+    Pose, Poser, Posing, RATE, Room, Said, Sieve, Singer, Speech, Tone, VOWELS, Voice, Wish,
 };
 
 use crate::told::{Dynamics, MARKS, Usual};
@@ -46,15 +46,16 @@ const DRAWN: usize = 4;
 const POSED: usize = 96;
 const SECOND: f32 = RATE as f32;
 
-/// What sings the words of a breath: the mouth's network, and what is done with its poses.
+/// What sings the words of a breath: the mouth's network, what is done with its poses, and how people say
+/// words.
 #[derive(Debug)]
 pub struct Mouth {
     /// The mouth's network, which artists may share.
     pub poser: Arc<Poser>,
     /// Where the artist stands among the singers of its lessons.
     pub place: Vec<f32>,
-    /// How many times as short as the consonants' table has it the artist's throat is.
-    pub size: f32,
+    /// How the words are said, which all artists may share.
+    pub speech: Arc<Speech>,
     /// How far a vowel goes to that mouth's: one that the voice has learned, and one between a front
     /// and a back one ([`Colour::share`]).
     pub clearer: [f32; 2],
@@ -140,7 +141,7 @@ impl Artist {
             back: Vec::new(),
             loud: 0.0,
             vowels: Vec::new(),
-            consonants: Vec::new(),
+            said: Vec::new(),
             end: 0.2,
             seed: 0,
         };
@@ -199,8 +200,8 @@ pub struct Line {
     /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
     /// to 0.6 s after its end; the last goes on. With none all of it is an ah, as an instrument's is.
     pub vowels: Vec<[f32; VOWELS]>,
-    /// The consonants, in order, and the semitones that the pitch sags under each.
-    pub consonants: Vec<(Held, f32)>,
+    /// The sounds of its words, in order, and the semitones that the pitch sags under each.
+    pub said: Vec<(Said, f32)>,
     /// When the last sound ends.
     pub end: f32,
     /// For all that is drawn by chance: another for each breath and for each of those who sing it, or
@@ -235,13 +236,14 @@ impl Line {
     /// When its sound begins that is performed from `first` on: before its first consonant too, for the voice
     /// to come.
     fn sounds(&self, first: f32) -> f32 {
-        let starts = self.consonants.iter().map(|(held, _)| held.at);
+        let starts = self.said.iter().map(|(said, _)| said.from);
         starts.fold(first, f32::min) - BEFORE
     }
 
-    /// When its sound begins ([`Take::first`]), before it is performed; `None` where it has no note.
-    pub(crate) fn first(&self) -> Option<f32> {
-        Some(self.sounds(self.performed()?))
+    /// When its sound begins ([`Take::first`]), as it is performed or before it is; `None` where it has no note.
+    pub(crate) fn first(&self, performance: Option<&Performance>) -> Option<f32> {
+        let first = performance.map(|performance| performance.first);
+        Some(self.sounds(first.or(self.performed())?))
     }
 }
 
@@ -304,15 +306,18 @@ impl Rehearsal {
 pub struct Studio {
     desk: Desk,
     sieve: Sieve,
+    /// For the words' network.
+    room: Option<Room>,
 }
 
 impl Studio {
-    /// For an artist, and all whose voice's network is as large.
+    /// For an artist, and all whose networks are as large.
     #[must_use]
     pub fn new(artist: &Artist) -> Self {
         Self {
             desk: Desk::new(&artist.voice),
             sieve: Sieve::new(),
+            room: artist.mouth.as_ref().map(|mouth| mouth.speech.room()),
         }
     }
 }
@@ -326,9 +331,9 @@ impl Studio {
 #[derive(Debug)]
 pub struct Take {
     first: f32,
-    /// What the words need of the line, in seconds from `first`: its consonants, when its last note
+    /// What the words need of the line, in seconds from `first`: its sounds, when its last note
     /// begins, and its end.
-    held: Vec<Held>,
+    said: Vec<Said>,
     ends: [f32; 2],
     seed: u64,
     wishes: Vec<Wish>,
@@ -358,9 +363,9 @@ impl Take {
     #[must_use]
     pub fn new(artist: &Artist, line: &Line, performance: &Performance) -> Option<Self> {
         let sizes = artist.voice.sizes();
-        let whole = |(held, _): &(Held, f32)| held.at.is_finite() && held.to.is_finite();
+        let whole = |(said, _): &(Said, f32)| said.from.is_finite() && said.to.is_finite();
         let fits = artist.singer.sizes(sizes.nodes, sizes.layers) == sizes;
-        if !fits || !line.consonants.iter().all(whole) {
+        if !fits || !line.said.iter().all(whole) {
             return None;
         }
         let first = line.sounds(performance.first);
@@ -369,17 +374,17 @@ impl Take {
             Some(mouth) => Some(mouth.poser.begin(&wishes, &mouth.place)?),
             None => None,
         };
-        let from = |(held, _): &(Held, f32)| Held {
-            at: held.at - first,
-            to: held.to - first,
-            ..*held
+        let from = |(said, _): &(Said, f32)| Said {
+            from: said.from - first,
+            to: said.to - first,
+            ..*said
         };
         let words = if posing.is_some() { Breath::LATE } else { 0 };
         let tones = line.toned(first, wishes.len());
         let voice = || Voice::new(&artist.voice, wishes.len(), line.seed).toned(tones.clone());
         Some(Self {
             first,
-            held: line.consonants.iter().map(from).collect(),
+            said: line.said.iter().map(from).collect(),
             ends: [line.notes.last()?.on - first, line.end - first],
             seed: line.seed,
             limiter: Limiter::new(artist.usual[0][0], MOST[0], MOST[1])?,
@@ -467,9 +472,10 @@ impl Take {
         self.raw.extend(after(&mut self.late[0], &block));
         let whole = self.raw.len() - self.raw.len() % Breath::STEP;
         let (steps, _) = self.raw[..whole].as_chunks_mut::<{ Breath::STEP }>();
-        if let Some(breath) = &mut self.breath {
+        let words = self.breath.as_mut().zip(studio.room.as_mut());
+        if let (Some((breath, room)), Some(mouth)) = (words, &artist.mouth) {
             for step in steps {
-                breath.pass(step, &mut studio.sieve);
+                breath.pass(step, &mut studio.sieve, (&mouth.speech, room));
             }
         }
         self.limiter.limit(&mut self.raw[..whole]);
@@ -505,7 +511,7 @@ impl Take {
         }
     }
 
-    /// The mouth's poses are known: with them the vowels get clearer, and the consonants are bent.
+    /// The mouth's poses are known: with them the vowels get clearer, and the words are said.
     fn speak(&mut self, artist: &Artist, mouth: &Mouth, poses: Vec<Pose>) {
         let [learned, mixed] = mouth.clearer;
         let each = poses.iter().zip(&self.wishes);
@@ -515,15 +521,20 @@ impl Take {
                 share: Colour::share(&wish.vowels, learned, mixed),
             })
             .collect();
+        let louder = |wish: &Wish| {
+            let each = wish.vowels.iter().zip(&artist.usual);
+            wish.level - each.map(|(share, usual)| share * usual[0]).sum::<f32>()
+        };
+        let louder: Vec<f32> = self.wishes.iter().map(louder).collect();
         let voice = Voice::new(&artist.voice, colours.len(), self.seed);
         self.voice = Some(voice.coloured(colours).toned(self.tones.clone()));
         // Another row of chance than the voice's two.
         self.breath = Breath::new(
-            &self.held,
+            &mouth.speech,
+            &self.said,
             self.ends,
-            mouth.size,
             self.seed ^ (1 << 63),
-            poses,
+            (poses, &louder),
         );
     }
 }
@@ -630,15 +641,15 @@ fn played(level: f32, t: f32, [on, off]: [f32; 2]) -> Option<f32> {
 }
 
 impl Line {
-    /// How far the pitch sags under the consonants, in semitones.
+    /// How far the pitch sags under the sounds, in semitones.
     fn sag(&self, t: f32) -> f32 {
-        let one = |(held, deep): &(Held, f32)| {
+        let one = |(said, deep): &(Said, f32)| {
             // One of no length has no middle to sag in.
-            let far = ((t - held.at) / (held.to - held.at).max(1e-6)).clamp(0.0, 1.0);
+            let far = ((t - said.from) / (said.to - said.from).max(1e-6)).clamp(0.0, 1.0);
             let (sin, _) = sin_cos(0.5 * far);
             deep * sin * sin
         };
-        self.consonants.iter().map(one).sum()
+        self.said.iter().map(one).sum()
     }
 }
 

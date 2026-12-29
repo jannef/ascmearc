@@ -48,6 +48,9 @@ pub struct Networks {
     pub signs: Vec<Sign>,
     /// [`Alphabet::beside`](crate::words::Alphabet::beside).
     pub beside: f64,
+    /// Where in the consonants' time the pitch leaves for a lower note, and for a higher one
+    /// ([`Alphabet::falls`](crate::words::Alphabet::falls)).
+    pub turns: [f64; 2],
     /// How the piece's language says its consonants.
     pub language: Language,
     /// The tones its notes have, each the filters of one instrument ([`crate::tones`]).
@@ -81,6 +84,7 @@ impl Networks {
         }
         if !self.signs.is_empty() {
             out.f64(self.beside);
+            self.turns.into_iter().for_each(|x| out.f64(x));
             out.f64(self.language.gone);
             out.u8(u8::from(self.language.weak_stop.is_some()));
             let mut rule = self.language.weak_stop.unwrap_or_default();
@@ -140,12 +144,21 @@ impl Networks {
                 .map_err(|why| Error::damaged(format!("the sign \"{}\": {why}", sign.ipa)))?;
             out.signs.push(sign);
         }
+        let strange = |sign: &&Sign| ascmearc_neural::Sign::of(&sign.ipa).is_none();
+        if let Some(sign) = out.signs.iter().find(strange) {
+            let why = format!("the sign \"{}\", which no voice says", sign.ipa);
+            return Err(Error::damaged(why));
+        }
         if !out.signs.is_empty() {
             if out.signs[0].vowel.is_none() {
                 return Err(Error::damaged("the mouth relaxes to a consonant"));
             }
             out.beside = input.f64()?;
             within("beside", out.beside, -200.0..=0.0).map_err(Error::damaged)?;
+            out.turns = [input.f64()?, input.f64()?];
+            for turn in out.turns {
+                within("turns", turn, 0.0..=1.0).map_err(Error::damaged)?;
+            }
             out.language.gone = input.f64()?;
             let weak = input.u8()? != 0;
             let mut rule = WeakStop::default();

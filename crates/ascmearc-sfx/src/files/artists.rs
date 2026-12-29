@@ -12,7 +12,7 @@ use ascmearc_music::section::TAIL;
 use ascmearc_music::sing::{APART, Artist, Mouth};
 use ascmearc_music::told::{Dynamics, Usual};
 use ascmearc_music::{Artists, Cast, Section};
-use ascmearc_neural::{Fault, Network, Performer, Poser, Singer};
+use ascmearc_neural::{Fault, Network, Performer, Poser, Singer, Speech};
 use serde::Deserialize;
 
 use super::load::ARTISTS;
@@ -84,6 +84,8 @@ struct Lessons {
     dynamics: Option<[[f64; 3]; 5]>,
     #[serde(default)]
     uneven: [f32; 2],
+    #[serde(default)]
+    varied: f32,
     /// With it they sing words.
     clearer: Option<[f32; 2]>,
 }
@@ -98,8 +100,6 @@ struct Row {
     #[serde(default)]
     mouth: Vec<f32>,
     size: f32,
-    #[serde(default = "one")]
-    throat: f32,
     usual: [[f32; 2]; 5],
     breath: f32,
     apart: f64,
@@ -108,10 +108,6 @@ struct Row {
     #[serde(default = "last")]
     highest: f32,
     gain: f64,
-}
-
-fn one() -> f32 {
-    1.0
 }
 
 fn last() -> f32 {
@@ -155,6 +151,7 @@ impl Lessons {
             return Err("`full` and `dynamics` both say how loud it is asked".into());
         }
         all("uneven", &self.uneven, (0.0, 0.05))?;
+        all("varied", &[self.varied], (0.0, 1.0))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
 }
@@ -165,7 +162,6 @@ impl Row {
         all("performer", &self.performer, (-10.0, 10.0))?;
         all("mouth", &self.mouth, (-10.0, 10.0))?;
         all("size", &[self.size], (0.5, 2.0))?;
-        all("throat", &[self.throat], (0.5, 2.0))?;
         all("usual", self.usual.as_flattened(), (-100.0, 100.0))?;
         all("breath", &[self.breath], (-60.0, 60.0))?;
         within("apart", self.apart, (0.0, APART))?;
@@ -254,6 +250,8 @@ impl Sounds {
 
     fn artists(&self, files: &[(&str, &[u8])]) -> Result<Artists, Refused> {
         let (mut voices, mut performers, mut mouths) = Default::default();
+        let (mut lengths, mut moves) = Default::default();
+        let mut speeches = Read::<Speech>::new();
         let mut all = Artists::new();
         for row in &self.artists.artist {
             let from = row.lessons.as_str();
@@ -266,7 +264,21 @@ impl Sounds {
                 Some(clearer) => Some(Mouth {
                     poser: network(&mut mouths, (from, "mouth"), files, Poser::read)?,
                     place: row.mouth.clone(),
-                    size: row.throat,
+                    speech: match speeches.get(from) {
+                        Some(speech) => Arc::clone(speech),
+                        None => {
+                            let lengths =
+                                network(&mut lengths, (from, "lengths"), files, Network::read)?;
+                            let moves = network(&mut moves, (from, "moves"), files, Network::read)?;
+                            let speech = Speech::new(lengths, moves, lessons.varied).ok_or_else(|| {
+                                let why = "the networks of its words are of other sizes than those of any";
+                                Refused::new(ARTISTS, format!("lessons \"{from}\": {why}"))
+                            })?;
+                            let speech = Arc::new(speech);
+                            speeches.insert(from.to_string(), Arc::clone(&speech));
+                            speech
+                        }
+                    },
                     clearer,
                 }),
                 None => None,
