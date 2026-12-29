@@ -1,6 +1,7 @@
 //! Section players (`section.rs`): a note played by `players` voices.
 
 use super::*;
+use crate::Apart;
 use crate::section::{Entry, MOST, Musician, Players, share_db, soloist, width};
 
 /// A note of [`wide`]'s or [`narrow`]'s patch played by `players`, from its pass's `origin`.
@@ -200,6 +201,39 @@ fn a_player_is_the_patch_as_one_instrument() {
     assert_eq!(width(&sine()), 0.0);
     assert_eq!(share_db(1), 0.0);
     assert!((share_db(16) + 12.041).abs() < 0.001);
+}
+
+/// Three voices of one player each on one beat against one of them, in dB.
+fn three_against_one(patch: &Sound) -> f64 {
+    let rate = 48000;
+    let loud = |voices: u64| {
+        let mut player = player(core::slice::from_ref(patch), 32, rate);
+        for section in 0..voices {
+            let start = Start {
+                section,
+                ..note(93.0, 48000)
+            };
+            player.start(&start, 0);
+        }
+        let mut out = vec![0.0_f32; 96000];
+        player.render(&Lists::default(), &mut out);
+        out.iter().map(|x| f64::from(x * x)).sum::<f64>()
+    };
+    10.0 * (loud(3) / loud(1)).log10()
+}
+
+#[test]
+fn voices_of_one_player_are_one_louder_but_of_a_patch_whose_players_are_apart() {
+    let mut patch = sine();
+    let in_step = three_against_one(&patch);
+    assert!((in_step - 9.54).abs() < 0.01, "{in_step}");
+    patch.apart = Some(Apart {
+        tuning: 25.0,
+        onset: 0.04,
+        level: 0.0,
+    });
+    let apart = three_against_one(&patch);
+    assert!((apart - 4.77).abs() < 1.0, "{apart}");
 }
 
 #[test]
