@@ -67,7 +67,7 @@ pub enum Made {
     Held,
     /// At the cursor, while nothing played.
     Placed,
-    /// Over a stretch that was dragged with the mouse.
+    /// Over the stretch that was chosen: dragged with the mouse, or a section.
     Dragged,
 }
 
@@ -130,6 +130,12 @@ pub struct Mark {
     pub source: Source,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bar: Option<String>,
+    /// The name of the section it is in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<String>,
+    /// Its number in the window's list, from 1: two may have one name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section_number: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
     /// Whether the names were hidden when it was made.
@@ -138,12 +144,33 @@ pub struct Mark {
     pub removed: bool,
 }
 
+/// A stretch of all tracks that is to be listened to. It says of no fault.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Section {
+    /// Seconds.
+    pub from: f64,
+    pub to: f64,
+    pub name: String,
+    /// Whether it was made in the window, and not by who asked.
+    pub own: bool,
+    /// The ends that were asked for, if they were moved since.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first: Option<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub removed: bool,
+}
+
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct File {
     /// Whether the window hides what the tracks are of: not from the moment it was asked.
     hidden: bool,
+    /// What was asked of who listens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ask: Option<String>,
     #[serde(default, rename = "track")]
     tracks: Vec<TrackRow>,
+    #[serde(default, rename = "section")]
+    sections: Vec<Section>,
     #[serde(default, rename = "mark")]
     marks: Vec<Mark>,
 }
@@ -214,10 +241,115 @@ impl Marks {
             file: File {
                 hidden,
                 tracks,
-                marks: Vec::new(),
+                ..File::default()
             },
             trouble: None,
         })
+    }
+
+    /// What is asked, and the sections given for that, in the place of those that were given before; with none those
+    /// stay. Those made in the window stay after them; one that is asked for again is as it was left.
+    pub fn ask(&mut self, ask: Option<String>, mut given: Vec<Section>) {
+        self.file.ask = ask.or(self.file.ask.take());
+        if !given.is_empty() {
+            for new in &mut given {
+                let first = |old: &Section| old.first.unwrap_or([old.from, old.to]);
+                let same =
+                    |old: &&Section| old.name == new.name && first(old) == [new.from, new.to];
+                if let Some(old) = self.file.sections.iter().find(same) {
+                    *new = old.clone();
+                }
+            }
+            let before = std::mem::take(&mut self.file.sections);
+            given.extend(before.iter().filter(|section| section.own).cloned());
+            self.file.sections = given;
+            // Each mark goes with its section, or keeps the name alone of one that is gone.
+            for mark in &mut self.file.marks {
+                let old = mark
+                    .section_number
+                    .and_then(|number| before.get(number.checked_sub(1)?));
+                let now = |old| self.file.sections.iter().position(|section| section == old);
+                mark.section_number = old.and_then(now).map(|number| number + 1);
+            }
+        }
+        // The first files had no numbers, and the name of any section around the mark.
+        for number in 0..self.file.marks.len() {
+            let mark = &self.file.marks[number];
+            let mut names = self.file.sections.iter().map(|section| &section.name);
+            if mark.section_number.is_none()
+                && names.any(|name| Some(name) == mark.section.as_ref())
+            {
+                let section = self.around([mark.from, mark.to]);
+                self.put(number, section);
+            }
+        }
+    }
+
+    /// The narrowest section that the middle of these ends is in.
+    pub fn around(&self, [from, to]: [f64; 2]) -> Option<usize> {
+        let middle = (from + to) / 2.0;
+        let all = self.file.sections.iter().enumerate();
+        let around = all.filter(|(_, one)| !one.removed && (one.from..=one.to).contains(&middle));
+        let wide = |(_, one): &(usize, &Section)| one.to - one.from;
+        around
+            .min_by(|a, b| wide(a).total_cmp(&wide(b)))
+            .map(|(number, _)| number)
+    }
+
+    fn put(&mut self, mark: usize, section: Option<usize>) {
+        let mark = &mut self.file.marks[mark];
+        mark.section = section.map(|number| self.file.sections[number].name.clone());
+        mark.section_number = section.map(|number| number + 1);
+    }
+
+    pub fn asked(&self) -> Option<&str> {
+        self.file.ask.as_deref()
+    }
+
+    pub fn sections(&self) -> &[Section] {
+        &self.file.sections
+    }
+
+    /// Keeps a stretch as a section named by its number, which it says.
+    pub fn keep(&mut self, [from, to]: [f64; 2]) -> usize {
+        let number = self.file.sections.len();
+        self.file.sections.push(Section {
+            from,
+            to,
+            name: (number + 1).to_string(),
+            own: true,
+            first: None,
+            removed: false,
+        });
+        self.write();
+        number
+    }
+
+    /// Calls a section by another name, in its marks too.
+    pub fn rename(&mut self, number: usize, name: String) {
+        self.file.sections[number].name.clone_from(&name);
+        for mark in &mut self.file.marks {
+            if mark.section_number == Some(number + 1) {
+                mark.section = Some(name.clone());
+            }
+        }
+        self.write();
+    }
+
+    /// Moves the ends of a section. Those of one that was asked for are kept beside.
+    pub fn place(&mut self, number: usize, ends: [f64; 2]) {
+        let section = &mut self.file.sections[number];
+        if !section.own {
+            section.first.get_or_insert([section.from, section.to]);
+        }
+        [section.from, section.to] = ends;
+        self.write();
+    }
+
+    /// Takes a section away or brings it back. What was marked in it stays.
+    pub fn remove(&mut self, number: usize, removed: bool) {
+        self.file.sections[number].removed = removed;
+        self.write();
     }
 
     /// The names are told.
@@ -259,11 +391,13 @@ impl Marks {
             .filter(|(_, mark)| !mark.removed)
     }
 
-    /// Adds one, and says its number.
-    pub fn add(&mut self, mark: Mark) -> usize {
+    /// Adds one, in that section, and says its number.
+    pub fn add(&mut self, mark: Mark, section: Option<usize>) -> usize {
         self.file.marks.push(mark);
+        let number = self.file.marks.len() - 1;
+        self.put(number, section);
         self.write();
-        self.file.marks.len() - 1
+        number
     }
 
     pub fn change(&mut self, number: usize, how: impl FnOnce(&mut Mark)) {

@@ -1,6 +1,6 @@
 //! The window's colours and its font.
 
-use crate::marks::Kind;
+use crate::marks::{Kind, Section};
 use eframe::egui::{Color32, Context, FontData, FontDefinitions, FontFamily, Visuals};
 use std::sync::Arc;
 
@@ -13,8 +13,12 @@ pub const DIM: Color32 = Color32::from_rgb(142, 152, 165);
 pub const WAVE: Color32 = Color32::from_rgb(92, 190, 219);
 pub const QUIET: Color32 = Color32::from_rgb(74, 97, 110);
 pub const CURSOR: Color32 = Color32::from_rgb(255, 122, 89);
+/// What is asked: the question, and the section that is chosen.
+pub const ASK: Color32 = Color32::from_rgb(240, 214, 150);
+/// Where something is marked.
+pub const DONE: Color32 = Color32::from_rgb(88, 208, 138);
 /// Over what is not in the stretch that is chosen.
-pub const SHADE: Color32 = Color32::from_rgba_premultiplied(8, 9, 11, 170);
+pub const SHADE: Color32 = Color32::from_rgba_premultiplied(5, 6, 7, 90);
 /// Over what is shown, or being marked.
 pub const VEIL: Color32 = Color32::from_rgba_premultiplied(30, 32, 36, 30);
 /// Over what is not made yet.
@@ -33,6 +37,23 @@ pub fn kind_colour(kind: Kind) -> Color32 {
         Kind::Distant => Color32::from_rgb(122, 162, 255),
         Kind::Good => Color32::from_rgb(88, 208, 138),
         Kind::Other => Color32::from_rgb(190, 196, 205),
+    }
+}
+
+/// A track's letter; of one with a longer name the key that has it heard.
+pub fn short(number: usize, name: &str) -> String {
+    match name.chars().count() {
+        1 => name.to_string(),
+        _ => (number + 1).to_string(),
+    }
+}
+
+/// A section's number, and its name if it is another.
+pub fn titled(number: usize, section: &Section) -> String {
+    let number = (number + 1).to_string();
+    match number == section.name {
+        true => number,
+        false => format!("{number} {}", section.name),
     }
 }
 

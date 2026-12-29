@@ -99,16 +99,16 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
 ## The scope: `cargo scope`
 
 `cargo scope FILE...` opens a window to listen to WAV files or a folder of them (on a Mac m4a and mp3 too), switch
-between them at the same moment, repeat a stretch, and mark faults; its keys are listed in it. **It opens a window
-and sounds**: it is for the owner. All that is marked is saved at once.
+between them at the same moment, repeat a stretch, and mark faults. **It opens a window and sounds**: for the owner.
 
 - `--piece ID[:BAR]`: a piece of `assets/music/` played by the engine as this checkout has it, its samples
   those of `cargo xtask music PIECE.abc --wav --quality high`; from a bar (`12`, `12@2`).
+- `--section FROM-TO[:NAME]`, as often as wanted: a stretch to hear, in seconds (`1.36-1.52:nur`) or a piece's
+  bars (`b12-b14`). `--ask TEXT`: the question, at the top. Both are in the marks' file, and each mark's section.
 - `--hidden`: the tracks are A, B, ... in an order drawn by chance, and the window tells no name until it is asked.
-- `--marks DIR`: where the marks' files go; else `scope-marks` in the platform's data folder (on a Mac
-  `~/Library/Application Support/ascmearc`): a TOML file for each set of tracks, with their real names.
-- `--picture PNG [--keys KEY,...]`: what the window would show after those keys (egui's names, `Shift+` before one),
-  with no window and no sound.
+- `--marks DIR`: for the marks' files, a TOML for each set of tracks with their real names; else `scope-marks` in the
+  platform's data folder (on a Mac `~/Library/Application Support/ascmearc`).
+- `--picture PNG [--keys KEY,...]`: what the window would show after those keys, with no window and no sound.
 
 ## The game: `ascmearc`
 

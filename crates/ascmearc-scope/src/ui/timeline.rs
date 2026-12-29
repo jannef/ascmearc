@@ -1,9 +1,9 @@
 //! The timeline: the whole at the top, a ruler with the piece's bars, and a lane for each track, all on one time.
 //! The waves are drawn from the samples that the speaker reads.
 
-use super::App;
 use super::look::{self, kind_colour};
-use crate::marks::Mark;
+use super::{App, Drag};
+use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
     Align2, Color32, CursorIcon, FontId, Mesh, Painter, PointerButton, Pos2, Rect, Sense, Shape,
@@ -144,7 +144,11 @@ impl App {
         let whole = whole
             .with_min_x(area.left() + GUTTER)
             .with_max_x(area.right() - GAP);
-        let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), 2.0 * RULER));
+        let sections = self.session.as_ref();
+        let sections =
+            sections.is_some_and(|open| open.marks.sections().iter().any(|one| !one.removed));
+        let rows = if sections { 3.0 } else { 2.0 };
+        let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), rows * RULER));
         let lanes = Rect::from_min_max(
             ruler.left_bottom(),
             pos2(whole.right(), area.bottom() - GAP),
@@ -187,7 +191,7 @@ impl App {
             let colour = kind_colour(mark.kind).gamma_multiply(0.7);
             painter.rect_filled(all.stretch([mark.from, mark.to]), 0.0, colour);
         }
-        self.shade(&painter, all);
+        self.stretches(&painter, all);
         let shown = all.stretch(self.view);
         painter.rect(
             shown,
@@ -199,6 +203,7 @@ impl App {
         painter.vline(all.x(now), whole.y_range(), Stroke::new(1.0, look::CURSOR));
 
         self.ruler(&painter, view(ruler));
+        let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
         for (n, entry) in open.entries.iter().enumerate() {
             let scale = view(lane(n));
             let own = n == heard;
@@ -221,9 +226,10 @@ impl App {
                     painter.text(at, Align2::LEFT_TOP, "still being made", font, look::DIM);
                 }
             }
-            self.shade(&painter, scale);
+            self.stretches(&painter, scale);
             self.name(&painter, n, lane(n));
         }
+        self.frame(&painter, view(lanes.with_max_y(lanes.bottom() - GAP)));
         // The nearest mark under the pointer, by what is drawn of it.
         let pointer = response.interact_pointer_pos().or(response.hover_pos());
         let (mut under, mut tags) = (None, Vec::new());
@@ -253,22 +259,41 @@ impl App {
         // The hand.
         let Some(at) = pointer else { return };
         let (scale, inside) = (view(lanes), lanes.contains(at));
-        // The other end of the stretch whose edge is at `x`.
-        let stretch = self.stretch;
+        // The edge at `x`: its section, unless it is only of the stretch that is chosen, and the ends of that, the one
+        // that stays first. The chosen one's comes first, then the nearest.
+        let sections = open.marks.sections().iter().enumerate();
+        let sections = sections.filter(|(_, section)| !section.removed);
+        let sections = sections.map(|(number, one)| (Some(number), [one.from, one.to]));
+        let own = self.stretch.map(|stretch| (self.section, stretch));
+        let every: Vec<_> = own.into_iter().chain(sections).collect();
         let edge = |x: f32| {
-            let near = |end: f64| (scale.x(end) - x).abs() < 5.0;
-            let [from, to] = stretch?;
-            near(to).then_some(from).or(near(from).then_some(to))
-        };
-        if inside {
-            let icon = if under.is_some() {
-                CursorIcon::PointingHand
-            } else if edge(at.x).is_some() {
-                CursorIcon::ResizeHorizontal
-            } else {
-                CursorIcon::Text
+            let near = |end: f64| Some((scale.x(end) - x).abs()).filter(|far| *far < 5.0);
+            let ends = |&(number, [from, to]): &(Option<usize>, [f64; 2])| {
+                let to_end = near(to).map(|far| (far, number, [from, to]));
+                let to_start = near(from).map(|far| (far, number, [to, from]));
+                to_end
+                    .into_iter()
+                    .chain(to_start)
+                    .min_by(|a, b| a.0.total_cmp(&b.0))
             };
-            ui.ctx().set_cursor_icon(icon);
+            let own = every.first().filter(|_| own.is_some()).and_then(ends);
+            own.or_else(|| {
+                let near = every.iter().filter_map(ends);
+                near.min_by(|a, b| a.0.total_cmp(&b.0))
+            })
+        };
+        let bracket = brackets.iter().position(|rect| rect.contains(at));
+        let icon = match self.drag {
+            Some(Drag { edge: true, .. }) => CursorIcon::ResizeHorizontal,
+            Some(_) => CursorIcon::Crosshair,
+            None if whole.contains(at) => CursorIcon::Grab,
+            None if !lanes.union(ruler).contains(at) => CursorIcon::Default,
+            None if edge(at.x).is_some() => CursorIcon::ResizeHorizontal,
+            None if under.is_some() || bracket.is_some() => CursorIcon::PointingHand,
+            None => CursorIcon::Crosshair,
+        };
+        ui.ctx().set_cursor_icon(icon);
+        if inside {
             let (wheel, pinch) =
                 ui.input(|input| (input.smooth_scroll_delta(), input.zoom_delta()));
             if wheel.x != 0.0 {
@@ -290,38 +315,53 @@ impl App {
             let span = self.view[1] - self.view[0];
             self.follow = false;
             self.show_from(all.at(at.x) - span / 2.0, span);
-        } else if response.dragged_by(PointerButton::Primary) && began.y >= ruler.top() {
-            let anchor = self.anchor.unwrap_or_else(|| {
-                // An edge is taken along; else it is another stretch.
-                edge(began.x).unwrap_or_else(|| {
-                    self.chosen = None;
-                    if began.y > lanes.top() {
-                        self.switch(((began.y - lanes.top()) / high) as usize);
+        } else if response.dragged_by(PointerButton::Primary)
+            && lanes.union(ruler).contains(began)
+            // A slow click that shook is none.
+            && (self.drag.is_some() || (at.x - began.x).abs() > 6.0)
+        {
+            let drag = self.drag.unwrap_or_else(|| {
+                let before = (self.stretch, self.section, self.chosen);
+                let taken = edge(began.x);
+                let anchor = match taken {
+                    Some((_, _, [stays, _])) => stays,
+                    None => scale.at(began.x).clamp(0.0, seconds),
+                };
+                match taken {
+                    Some((_, number, _)) if number == self.section => {}
+                    Some((_, number, [a, b])) => {
+                        self.section = number;
+                        self.last = number.or(self.last);
+                        let open = self.session.as_ref();
+                        self.chosen =
+                            open.and_then(|open| open.marked(heard, [a.min(b), a.max(b)]));
                     }
-                    scale.at(began.x).clamp(0.0, seconds)
-                })
+                    None => (self.chosen, self.section) = (None, None),
+                }
+                Drag {
+                    anchor,
+                    edge: taken.is_some(),
+                    before,
+                }
             });
-            self.anchor = Some(anchor);
+            self.drag = Some(drag);
             let to = scale.at(at.x).clamp(0.0, seconds);
-            self.stretch = Some([anchor.min(to), anchor.max(to)]);
+            self.stretch = Some([drag.anchor.min(to), drag.anchor.max(to)]);
         } else if response.clicked() && at.y >= ruler.top() {
             if let Some(number) = under {
                 self.choose(number);
+            } else if let Some(number) = bracket {
+                self.enter(number);
             } else if at.x < lanes.left() {
                 self.switch(((at.y - lanes.top()).max(0.0) / high) as usize);
             } else {
-                if at.y > lanes.top() {
-                    self.switch(((at.y - lanes.top()) / high) as usize);
-                }
                 self.go(scale.at(at.x));
-                self.chosen = self.chosen.filter(|_| self.stretch.is_some());
             }
         }
         if response.drag_stopped()
-            && self.anchor.take().is_some()
-            && let Some(stretch) = self.stretch
+            && let Some(drag) = self.drag.take()
         {
-            self.lock(stretch);
+            self.dropped(drag, (at.x - scale.x(drag.anchor)).abs() > 6.0);
         }
         // It turns the page with the cursor.
         if playing && self.follow {
@@ -332,20 +372,87 @@ impl App {
         }
     }
 
-    /// Dims all but the stretch that is chosen.
-    fn shade(&self, painter: &Painter, scale: Scale) {
+    /// The sections as brackets with their numbers and names, and where each is.
+    fn brackets(&self, painter: &Painter, scale: Scale) -> Vec<Rect> {
+        let sections = self
+            .session
+            .iter()
+            .flat_map(|open| open.marks.sections())
+            .enumerate();
+        let mut taken = f32::MIN;
+        let one = |(number, section): (usize, &Section)| {
+            // The one that is being dragged is where the hand is.
+            let own = self.section == Some(number);
+            let [from, to] = match self.stretch.filter(|_| own) {
+                Some(stretch) => stretch,
+                None => [section.from, section.to],
+            };
+            if section.removed || from >= scale.to || scale.from >= to {
+                return Rect::NOTHING;
+            }
+            let colour = if own { look::ASK } else { look::DIM };
+            let rect = scale.stretch([from, to]);
+            let rect = rect.with_max_y(rect.bottom() - 2.0);
+            let (top, bottom) = (rect.bottom() - 4.0, rect.bottom());
+            let line = [
+                pos2(rect.left(), bottom),
+                pos2(rect.left(), top),
+                pos2(rect.right(), top),
+                pos2(rect.right(), bottom),
+            ];
+            let width = if own { 2.0 } else { 1.0 };
+            painter.add(Shape::line(line.to_vec(), Stroke::new(width, colour)));
+            // Its name if there is room after the last one's; else its number.
+            let font = FontId::proportional(11.0);
+            let text = |text: String| painter.layout_no_wrap(text, font.clone(), colour);
+            let mut name = text(look::titled(number, section));
+            let left = rect.left().max(taken + 6.0);
+            if left > rect.left() + 12.0 {
+                name = text((number + 1).to_string());
+            }
+            let at = pos2(rect.left(), top - name.size().y - 1.0);
+            let all = Rect::from_min_size(at, name.size()).union(rect);
+            taken = at.x + name.size().x;
+            painter.galley(at, name, colour);
+            all
+        };
+        sections.map(one).collect()
+    }
+
+    /// The sections, quietly, and the one that is chosen in its own light, the rest a little dimmed.
+    fn stretches(&self, painter: &Painter, scale: Scale) {
+        let sections = self.session.iter().flat_map(|open| open.marks.sections());
+        for section in sections.filter(|section| !section.removed) {
+            for at in [section.from, section.to] {
+                if (scale.from..=scale.to).contains(&at) {
+                    let line = Stroke::new(1.0, look::ASK.gamma_multiply(0.35));
+                    painter.vline(scale.x(at), scale.rect.y_range(), line);
+                }
+            }
+        }
         let Some([from, to]) = self.stretch else {
             return;
         };
-        let [left, right] = [from, to].map(|at| scale.rect.x_range().clamp(scale.x(at)));
-        let edges = [scale.rect.with_max_x(left), scale.rect.with_min_x(right)];
-        for rest in edges {
+        let across = scale.rect.x_range();
+        let [left, right] = [from, to].map(|at| across.clamp(scale.x(at)));
+        for rest in [scale.rect.with_max_x(left), scale.rect.with_min_x(right)] {
             painter.rect_filled(rest, 0.0, look::SHADE);
         }
-        for (at, x) in [(from, left), (to, right)] {
-            if (scale.from..=scale.to).contains(&at) {
-                painter.vline(x, scale.rect.y_range(), Stroke::new(1.0, look::TEXT));
-            }
+        painter.rect_filled(
+            scale.stretch([from, to]),
+            0.0,
+            look::ASK.gamma_multiply(0.10),
+        );
+    }
+
+    /// The frame of the one that is chosen, over all tracks.
+    fn frame(&self, painter: &Painter, scale: Scale) {
+        if let Some(stretch) = self
+            .stretch
+            .filter(|[from, to]| *from < scale.to && scale.from < *to)
+        {
+            let line = Stroke::new(2.0, look::ASK);
+            painter.rect_stroke(scale.stretch(stretch), 0.0, line, StrokeKind::Middle);
         }
     }
 

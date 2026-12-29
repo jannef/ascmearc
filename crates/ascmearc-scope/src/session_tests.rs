@@ -31,7 +31,7 @@ fn hidden_tracks_are_letters_and_their_marks_know_better() {
     let marks = dir.join("marks");
     let mut open = Session::open(&Request::files(paths, true), &marks).expect("it opens");
     assert_eq!([open.title(0), open.title(1)], ["A", "B"]);
-    let number = open.mark(1, Kind::Hiss, [0.5, 0.75], Made::Dragged);
+    let number = open.mark(1, Kind::Hiss, [0.5, 0.75], Made::Dragged, None);
     let mark = open.marks.all()[number].clone();
     assert_eq!((mark.from_sample, mark.to_sample), (24_000, 36_000));
     assert_eq!(
@@ -46,6 +46,33 @@ fn hidden_tracks_are_letters_and_their_marks_know_better() {
     open.marks.tell();
     let real = open.entries[0].row.source.name();
     assert_eq!(open.title(0), format!("A: {real}"));
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_stretch_moved_by_less_than_can_be_told_moves_its_marks_once() {
+    let dir = empty("small");
+    let paths = files(&dir.join("in"), &["a.wav", "b.wav"]);
+    let mut open =
+        Session::open(&Request::files(paths, false), &dir.join("marks")).expect("it opens");
+    let old = [0.25, 0.5];
+    for (track, kind) in [(0, Kind::Hiss), (0, Kind::Other), (1, Kind::Click)] {
+        open.mark(track, kind, old, Made::Dragged, None);
+    }
+    open.mark(0, Kind::Click, [0.25, 0.75], Made::Dragged, None);
+    let samples = |open: &Session| -> Vec<_> {
+        let marks = open.marks.all().iter();
+        marks
+            .map(|mark| [mark.from_sample, mark.to_sample])
+            .collect()
+    };
+    open.reshape(old, [0.25, 0.50005]);
+    let moved = [12_000, 24_002];
+    assert_eq!(samples(&open), [moved, moved, moved, [12_000, 36_000]]);
+    // Nor by nothing at all.
+    let now = [0.25, open.marks.all()[0].to];
+    open.reshape(now, now);
+    assert_eq!(samples(&open), [moved, moved, moved, [12_000, 36_000]]);
     let _ = fs::remove_dir_all(dir);
 }
 

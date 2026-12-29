@@ -18,8 +18,8 @@ pub enum Act {
     Start,
     End,
     Slower,
-    /// The next track, at the same moment.
-    Other,
+    /// The next track, or the one before, at the same moment.
+    Other(bool),
     Track(usize),
     Even,
     /// By this much closer.
@@ -29,11 +29,15 @@ pub enum Act {
     /// The next mark, or the one before.
     NextMark(bool),
     Stronger(bool),
-    /// Writes a note on the mark that is chosen, or on the stretch, which makes it a mark.
+    /// The next section, or the one before.
+    NextSection(bool),
+    /// Writes the section's name.
+    Name,
+    /// Writes on what is chosen: the section on the track that is heard, a mark by itself, or else the whole track.
     Note,
-    /// The note on a stretch; without one plays from where it was last started.
+    /// The same on a stretch; without one plays from where it was last started.
     Enter,
-    /// The note on a stretch; without one what is said of the whole track that is heard.
+    /// Writes on the section or on the whole track, though a mark by itself is chosen.
     Judge,
     Remove,
     Restore,
@@ -68,7 +72,8 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::Home, Act::Start),
     (NONE, Key::End, Act::End),
     (NONE, Key::S, Act::Slower),
-    (NONE, Key::Tab, Act::Other),
+    (NONE, Key::Tab, Act::Other(true)),
+    (SHIFT, Key::Tab, Act::Other(false)),
     (NONE, Key::E, Act::Even),
     (NONE, Key::ArrowUp, Act::Zoom(1.5)),
     (NONE, Key::ArrowDown, Act::Zoom(1.0 / 1.5)),
@@ -77,6 +82,11 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (SHIFT, Key::M, Act::NextMark(false)),
     (NONE, Key::Plus, Act::Stronger(true)),
     (NONE, Key::Minus, Act::Stronger(false)),
+    (NONE, Key::Period, Act::NextSection(true)),
+    (NONE, Key::PageDown, Act::NextSection(true)),
+    (NONE, Key::Comma, Act::NextSection(false)),
+    (NONE, Key::PageUp, Act::NextSection(false)),
+    (NONE, Key::A, Act::Name),
     (NONE, Key::N, Act::Note),
     (SHIFT, Key::N, Act::Judge),
     (NONE, Key::Backspace, Act::Remove),
@@ -91,27 +101,40 @@ pub const HELP: &[(&str, &str)] = &[
         "Space",
         "play, pause; a stretch: over\nand over from its beginning",
     ),
-    (
-        "Enter",
-        "a stretch: a note on it;\nelse from the last start",
-    ),
+    ("Enter", "a section: write on it;\nelse from the last start"),
     (
         "← →",
         "1 s back, on (Shift: 0.1 s);\na stretch's start by 10 ms\n(Shift: 1 ms), Alt: its end",
     ),
+    (", .", "the section before, the next"),
+    ("A", "a name for your section"),
     ("Home End", "to the start, the end"),
-    ("Tab 1–9", "the other track, same moment"),
+    (
+        "Tab 1–9",
+        "the next track, same moment;\nits line to write on too",
+    ),
     ("S", "slower: ¾, ½, ¼, and lower"),
     ("E", "tracks equally loud"),
     ("↑ ↓ F", "closer, wider; stretch or all"),
     ("M", "next mark (Shift: before)"),
     ("+ −", "stronger, weaker"),
-    ("N", "a note on the stretch or mark"),
-    ("Shift+N", "a verdict on the track"),
-    ("Backspace R", "remove, restore"),
-    ("Mouse", "click: go; drag: a stretch,\nor one of its edges"),
+    (
+        "N",
+        "write on the section or mark;\nwith none, on the whole file",
+    ),
+    (
+        "Backspace R",
+        "take the mark or section away,\nbring it back",
+    ),
+    (
+        "Mouse",
+        "click: go there; drag: a section,\nor any section's edge",
+    ),
     ("Wheel", "closer; sideways: along"),
-    ("Esc", "let the stretch, the mark go"),
+    (
+        "Esc",
+        "let the stretch, the mark go;\nonce more: back to it",
+    ),
 ];
 
 /// A key event: an action, or a kind of mark whose key went down or up.
