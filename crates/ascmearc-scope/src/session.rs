@@ -237,12 +237,13 @@ impl Session {
                 true => number.to_string(),
                 false => name.clone(),
             };
-            let own = false;
             sections.push(Section {
                 from,
                 to,
                 name,
-                own,
+                own: false,
+                first: None,
+                removed: false,
             });
         }
         marks.ask(request.ask.clone(), sections);
@@ -281,8 +282,16 @@ impl Session {
         self.marks.all()[number].track == self.entries[track].row.name
     }
 
-    /// Moves the ends of mark `number`, which is on `track`.
-    pub fn reshape(&mut self, number: usize, track: usize, ends: [f64; 2]) {
+    /// Moves the ends of every mark that has just the `old` ones, on whichever track.
+    pub fn reshape(&mut self, old: [f64; 2], ends: [f64; 2]) {
+        for track in 0..self.entries.len() {
+            while let Some(number) = self.marked(track, old).filter(|_| old != ends) {
+                self.move_mark(number, track, ends);
+            }
+        }
+    }
+
+    fn move_mark(&mut self, number: usize, track: usize, ends: [f64; 2]) {
         let ([from, to], samples) = self.ends(track, ends);
         let bar = bar_at(&self.entries[track].bars, from).map(str::to_string);
         self.marks.change(number, |mark| {
@@ -294,7 +303,7 @@ impl Session {
     /// Whether `ends` are those of section `number`.
     pub fn is_section(&self, number: usize, [from, to]: [f64; 2]) -> bool {
         let section = &self.marks.sections()[number];
-        same(section.from, from) && same(section.to, to)
+        !section.removed && same(section.from, from) && same(section.to, to)
     }
 
     /// The mark that has just these ends on `track`.
@@ -323,6 +332,7 @@ impl Session {
             source: entry.row.source.clone(),
             bar: bar_at(&entry.bars, from).map(str::to_string),
             section: (self.marks.sections().iter())
+                .filter(|section| !section.removed)
                 .find(|section| (section.from..=section.to).contains(&((from + to) / 2.0)))
                 .map(|section| section.name.clone()),
             commit: entry.row.commit.clone(),

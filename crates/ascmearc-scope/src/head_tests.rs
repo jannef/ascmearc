@@ -121,6 +121,39 @@ fn a_loop_turns_on_its_samples() {
     desk.wanted.turn[1].set(0.022);
     play();
     assert!(desk.shown.after.get() < 0.022);
+    // From behind it goes on, and from before it until it comes there.
+    desk.wanted.jump(0.1);
+    for _ in 0..4 {
+        play();
+    }
+    let at = (desk.shown.after.get() * f64::from(RATE)).round() as usize;
+    assert!(at > 22 * BLOCK, "{at}");
+    assert_eq!(play(), frames[at..at + BLOCK]);
+    desk.wanted.jump(0.005);
+    for _ in 0..20 {
+        play();
+    }
+    let at = desk.shown.after.get();
+    assert!((0.02..0.022).contains(&at), "{at}");
+}
+
+#[test]
+fn a_loop_past_the_end_of_a_shorter_track_turns_there() {
+    let (one, two) = (noise(9_600, 1), noise(7 * BLOCK + 100, 2));
+    // Its end in the middle of a block, and at a block's.
+    for shorter in [&two[..], &two[..7 * BLOCK]] {
+        let desk = desk([&one, shorter]);
+        desk.wanted.turn[1].set(0.05);
+        desk.wanted.turn[0].set(0.02);
+        desk.wanted.track.store(1, Relaxed);
+        desk.wanted.jump(0.02);
+        let mut play = played(&desk);
+        for _ in 0..40 {
+            play();
+            assert!(desk.wanted.playing.load(Relaxed));
+            assert!(desk.shown.after.get() >= 0.02);
+        }
+    }
 }
 
 #[test]

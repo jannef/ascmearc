@@ -1,6 +1,6 @@
 //! The window's colours and its font.
 
-use crate::marks::Kind;
+use crate::marks::{Kind, Section};
 use eframe::egui::{Color32, Context, FontData, FontDefinitions, FontFamily, Visuals};
 use std::sync::Arc;
 
@@ -18,7 +18,7 @@ pub const ASK: Color32 = Color32::from_rgb(240, 214, 150);
 /// Where something is marked.
 pub const DONE: Color32 = Color32::from_rgb(88, 208, 138);
 /// Over what is not in the stretch that is chosen.
-pub const SHADE: Color32 = Color32::from_rgba_premultiplied(8, 9, 11, 170);
+pub const SHADE: Color32 = Color32::from_rgba_premultiplied(5, 6, 7, 90);
 /// Over what is shown, or being marked.
 pub const VEIL: Color32 = Color32::from_rgba_premultiplied(30, 32, 36, 30);
 /// Over what is not made yet.
@@ -37,6 +37,15 @@ pub fn kind_colour(kind: Kind) -> Color32 {
         Kind::Distant => Color32::from_rgb(122, 162, 255),
         Kind::Good => Color32::from_rgb(88, 208, 138),
         Kind::Other => Color32::from_rgb(190, 196, 205),
+    }
+}
+
+/// A section's number, and its name if it is another.
+pub fn titled(number: usize, section: &Section) -> String {
+    let number = (number + 1).to_string();
+    match number == section.name {
+        true => number,
+        false => format!("{number} {}", section.name),
     }
 }
 

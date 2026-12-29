@@ -49,6 +49,8 @@ fn a_mark_survives_and_so_does_one_taken_away() {
         to: from + 0.2,
         name: name.into(),
         own: false,
+        first: None,
+        removed: false,
     };
     marks.ask(Some("Is the s gone?".into()), vec![section(1.36, "nur")]);
     let own = marks.keep([11.0, 11.5]);
@@ -67,8 +69,11 @@ fn a_mark_survives_and_so_does_one_taken_away() {
     assert_eq!(sections(&again), ["nur", "zwei"]);
     let marked = again.all()[0].section.as_deref();
     assert_eq!(marked, Some("zwei"), "a mark has its section's new name");
-    again.ask(None, vec![section(2.0, "Zwerg"), section(3.0, "Garn")]);
-    assert_eq!(sections(&again), ["Zwerg", "Garn", "zwei"]);
+    again.place(0, [1.3, 1.5]);
+    again.ask(None, vec![section(2.0, "Zwerg"), section(1.36, "nur")]);
+    assert_eq!(sections(&again), ["Zwerg", "nur", "zwei"]);
+    let moved = &again.sections()[1];
+    assert_eq!((moved.from, moved.first), (1.3, Some([1.36, 1.36 + 0.2])));
     assert_eq!(again.all(), written);
     let names = again
         .tracks()

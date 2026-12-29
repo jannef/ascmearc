@@ -150,6 +150,11 @@ pub struct Section {
     pub name: String,
     /// Whether it was made in the window, and not by who asked.
     pub own: bool,
+    /// The ends that were asked for, if they were moved since.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first: Option<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub removed: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -238,10 +243,18 @@ impl Marks {
     }
 
     /// What is asked, and the sections given for that, in the place of those that were given before; with none those
-    /// stay. Those made in the window stay after them.
+    /// stay. Those made in the window stay after them; one that is asked for again is as it was left.
     pub fn ask(&mut self, ask: Option<String>, mut given: Vec<Section>) {
         self.file.ask = ask.or(self.file.ask.take());
         if !given.is_empty() {
+            for new in &mut given {
+                let first = |old: &Section| old.first.unwrap_or([old.from, old.to]);
+                let same =
+                    |old: &&Section| old.name == new.name && first(old) == [new.from, new.to];
+                if let Some(old) = self.file.sections.iter().find(same) {
+                    *new = old.clone();
+                }
+            }
             given.extend(self.file.sections.drain(..).filter(|section| section.own));
             self.file.sections = given;
         }
@@ -263,6 +276,8 @@ impl Marks {
             to,
             name: (number + 1).to_string(),
             own: true,
+            first: None,
+            removed: false,
         });
         self.write();
         number
@@ -279,18 +294,19 @@ impl Marks {
         self.write();
     }
 
-    /// Moves the ends of a section that was made in the window; the others stay.
+    /// Moves the ends of a section. Those of one that was asked for are kept beside.
     pub fn place(&mut self, number: usize, ends: [f64; 2]) {
         let section = &mut self.file.sections[number];
-        if section.own {
-            [section.from, section.to] = ends;
-            self.write();
+        if !section.own {
+            section.first.get_or_insert([section.from, section.to]);
         }
+        [section.from, section.to] = ends;
+        self.write();
     }
 
-    /// Lets go of a section. What was marked in it stays.
-    pub fn drop_section(&mut self, number: usize) {
-        self.file.sections.remove(number);
+    /// Takes a section away or brings it back. What was marked in it stays.
+    pub fn remove(&mut self, number: usize, removed: bool) {
+        self.file.sections[number].removed = removed;
         self.write();
     }
 

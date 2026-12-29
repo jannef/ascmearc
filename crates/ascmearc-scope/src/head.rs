@@ -47,7 +47,8 @@ pub struct Wanted {
     pub speed: Number,
     /// Where to go, and how many times it was asked.
     jump: (Number, AtomicU32),
-    /// Turns to the first from the second and all after it, if the first is before the second.
+    /// Turns from the second to the first, if that is before it. What is played from elsewhere goes on until it comes
+    /// there.
     pub turn: [Number; 2],
     /// Each track's.
     pub gains: Box<[Number]>,
@@ -182,6 +183,8 @@ pub struct Head {
     now: Voice,
     /// What it fades from, the frames left of that, and all of them.
     old: Option<(Voice, [u32; 2])>,
+    /// Whether it was in the stretch that repeats since it last jumped: at that one's end it turns.
+    inside: bool,
 }
 
 impl Head {
@@ -198,6 +201,7 @@ impl Head {
                 sounds: false,
             },
             old: None,
+            inside: false,
             rate: f64::from(rate),
             kernel: Kernel::new(),
             desk,
@@ -212,9 +216,21 @@ impl Head {
         self.now.at / self.rate_of(self.now)
     }
 
-    /// What is to sound from the next frame on, as the window has it.
-    fn next(&self) -> Voice {
-        let (desk, now) = (&self.desk, self.now);
+    /// The stretch that repeats, in frames of `track`: to that one's end at most.
+    fn turn(&self, track: usize) -> Option<[f64; 2]> {
+        let (track, turn) = (&self.desk.tracks[track], &self.desk.wanted.turn);
+        let [start, end] = [0, 1].map(|end| turn[end].get() * f64::from(track.rate));
+        let end = match track.done() {
+            true => end.min(track.ready() as f64),
+            false => end,
+        };
+        let start = start.round();
+        (start < end).then_some([start, end])
+    }
+
+    /// What is to sound from the next frame on, as the window has it, and in how many seconds.
+    fn next(&mut self) -> (Voice, f64) {
+        let (desk, now) = (Arc::clone(&self.desk), self.now);
         let wanted = &desk.wanted;
         let track = wanted.track.load(Relaxed).min(desk.tracks.len() - 1);
         let own = f64::from(desk.tracks[track].rate);
@@ -225,12 +241,22 @@ impl Head {
         let jumps = wanted.jump.1.load(Acquire);
         if jumps != desk.shown.jumps.swap(jumps, Relaxed) {
             at = (wanted.jump.0.get() * own).round().max(0.0);
+            self.inside = false;
         }
         let step = own / self.rate * wanted.speed.get();
         let gain = wanted.gains[track].get() as f32;
         // At its own speed it is read at its own samples.
         if step == 1.0 {
             at = at.round();
+        }
+        let mut fade = FADE;
+        let turn = self.turn(track);
+        self.inside &= turn.is_some();
+        if let Some([start, end]) = turn {
+            self.inside |= (start..end).contains(&at);
+            if self.inside && at >= end {
+                (at, fade) = (start, TURNS);
+            }
         }
         let (ready, done) = (desk.tracks[track].ready() as f64, desk.tracks[track].done());
         let mut sounds = wanted.playing.load(Relaxed);
@@ -245,13 +271,14 @@ impl Head {
             let ahead = if now.sounds { 4.0 * FADE } else { AGAIN };
             sounds = at + ahead * own < ready;
         }
-        Voice {
+        let voice = Voice {
             track,
             at,
             step,
             gain,
             sounds,
-        }
+        };
+        (voice, fade)
     }
 
     /// The next frame of `voice`, which goes on by one.
@@ -288,21 +315,26 @@ impl Stream for Head {
         let desk = Arc::clone(&self.desk);
         // One fade at a time: what is wanted meanwhile waits those few milliseconds.
         if self.old.is_none() {
-            let next = self.next();
+            let (next, fade) = self.next();
             if next != self.now {
-                self.go(next, FADE);
+                self.go(next, fade);
             }
         }
         let shown = &desk.shown;
         shown.before.set(self.seconds());
-        let turn = [0, 1].map(|end| desk.wanted.turn[end].get());
+        let turn = self.turn(self.now.track);
         for out in out.as_chunks_mut::<2>().0 {
-            if self.old.is_none() && self.now.sounds && turn[0] < turn[1] {
-                let own = self.rate_of(self.now);
-                if self.now.at >= turn[1] * own {
-                    let at = (turn[0] * own).round();
-                    self.go(Voice { at, ..self.now }, TURNS);
-                    shown.before.set(turn[0]);
+            if let Some([start, end]) = turn
+                && self.now.sounds
+            {
+                self.inside |= (start..end).contains(&self.now.at);
+                if self.inside && self.now.at >= end && self.old.is_none() {
+                    let voice = Voice {
+                        at: start,
+                        ..self.now
+                    };
+                    self.go(voice, TURNS);
+                    shown.before.set(self.seconds());
                 }
             }
             let mut frame = Head::read(&desk, &self.kernel, &mut self.now);

@@ -31,8 +31,8 @@ pub enum Act {
     Stronger(bool),
     /// The next section, or the one before.
     NextSection(bool),
-    /// Keeps the stretch as a section.
-    Keep,
+    /// Writes the section's name.
+    Name,
     /// Writes a note on the mark that is chosen, or on the stretch, which makes it a mark.
     Note,
     /// The note on a stretch; without one plays from where it was last started.
@@ -86,7 +86,7 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::PageDown, Act::NextSection(true)),
     (NONE, Key::Comma, Act::NextSection(false)),
     (NONE, Key::PageUp, Act::NextSection(false)),
-    (NONE, Key::A, Act::Keep),
+    (NONE, Key::A, Act::Name),
     (NONE, Key::N, Act::Note),
     (SHIFT, Key::N, Act::Judge),
     (NONE, Key::Backspace, Act::Remove),
@@ -110,7 +110,7 @@ pub const HELP: &[(&str, &str)] = &[
         "1 s back, on (Shift: 0.1 s);\na stretch's start by 10 ms\n(Shift: 1 ms), Alt: its end",
     ),
     (", .", "the section before, the next"),
-    ("A", "keep the stretch as a section"),
+    ("A", "a name for your section"),
     ("Home End", "to the start, the end"),
     (
         "Tab 1–9",
@@ -123,8 +123,14 @@ pub const HELP: &[(&str, &str)] = &[
     ("+ −", "stronger, weaker"),
     ("N", "a note on the stretch or mark"),
     ("Shift+N", "a verdict on the track"),
-    ("Backspace R", "remove, restore"),
-    ("Mouse", "click: go; drag: a stretch,\nor one of its edges"),
+    (
+        "Backspace R",
+        "take the mark or section away,\nbring it back",
+    ),
+    (
+        "Mouse",
+        "click: go there; drag: a section,\nor any section's edge",
+    ),
     ("Wheel", "closer; sideways: along"),
     (
         "Esc",

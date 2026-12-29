@@ -2,7 +2,9 @@ use super::*;
 use crate::marks::tests::empty;
 use crate::session::tests::files;
 use eframe::egui::epaint::Shape;
-use eframe::egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
+use eframe::egui::{
+    CursorIcon, Event, FullOutput, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2,
+};
 
 /// All that the window writes.
 fn written(app: &mut App, ctx: &Context, events: Vec<Event>) -> String {
@@ -12,16 +14,9 @@ fn written(app: &mut App, ctx: &Context, events: Vec<Event>) -> String {
 
 /// The same, and where each begins.
 fn texts(app: &mut App, ctx: &Context, events: Vec<Event>) -> Vec<(Pos2, String)> {
-    let mut input = RawInput {
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 810.0))),
-        events,
-        ..RawInput::default()
-    };
-    app.keys(ctx, &mut input);
     let mut out = Vec::new();
-    let mut output = ctx.run_ui(input, |ui| app.show(ui));
-    output.textures_delta.clear();
-    let mut shapes: Vec<Shape> = output.shapes.into_iter().map(|shape| shape.shape).collect();
+    let shapes = drawn(app, ctx, events).shapes.into_iter();
+    let mut shapes: Vec<Shape> = shapes.map(|shape| shape.shape).collect();
     while let Some(shape) = shapes.pop() {
         match shape {
             Shape::Vec(more) => shapes.extend(more),
@@ -30,6 +25,43 @@ fn texts(app: &mut App, ctx: &Context, events: Vec<Event>) -> Vec<(Pos2, String)
         }
     }
     out
+}
+
+fn drawn(app: &mut App, ctx: &Context, events: Vec<Event>) -> FullOutput {
+    let mut input = RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 810.0))),
+        events,
+        ..RawInput::default()
+    };
+    app.keys(ctx, &mut input);
+    let mut output = ctx.run_ui(input, |ui| app.show(ui));
+    output.textures_delta.clear();
+    output
+}
+
+/// Moves the pointer to `x` low in the window, over the second lane, and presses or lets go of its button there. Says
+/// what the pointer looks like.
+fn hand(app: &mut App, ctx: &Context, x: f32, down: Option<bool>) -> CursorIcon {
+    let pos = pos2(x, 600.0);
+    let mut events = vec![Event::PointerMoved(pos)];
+    events.extend(down.map(|pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    }));
+    drawn(app, ctx, events).platform_output.cursor_icon
+}
+
+/// Drags from `from` to `to`, and says what the pointer looked like over the first and on the way.
+fn drag(app: &mut App, ctx: &Context, from: f32, to: f32) -> [CursorIcon; 2] {
+    let over = hand(app, ctx, from, None);
+    hand(app, ctx, from, Some(true));
+    hand(app, ctx, to, None);
+    let way = hand(app, ctx, to, None);
+    hand(app, ctx, to, Some(false));
+    drawn(app, ctx, Vec::new());
+    [over, way]
 }
 
 fn key(key: Key, pressed: bool) -> Event {
@@ -162,46 +194,6 @@ fn sections_are_gone_through_and_say_where_something_is_marked() {
     press(&mut app, Key::Comma);
     assert_eq!(app.stretch, Some([0.4, 0.5]));
 
-    // The mouse moves no given section and lets none go: neither a click nor a drag, from its edge or elsewhere.
-    let given = |app: &App| {
-        let open = app.session.as_ref().expect("it is open");
-        open.marks.sections().to_vec()
-    };
-    let before = given(&app);
-    let drag = |app: &mut App, from: f32, to: f32| {
-        for (x, down) in [
-            (from, Some(true)),
-            (to, None),
-            (to, None),
-            (to, Some(false)),
-        ] {
-            let pos = pos2(x, 600.0);
-            let mut events = vec![Event::PointerMoved(pos)];
-            events.extend(down.map(|pressed| Event::PointerButton {
-                pos,
-                button: PointerButton::Primary,
-                pressed,
-                modifiers: Modifiers::NONE,
-            }));
-            written(app, &ctx, events);
-        }
-        written(app, &ctx, Vec::new());
-    };
-    drag(&mut app, 1000.0, 1000.0);
-    assert_eq!((app.stretch, app.section), (Some([0.4, 0.5]), Some(1)));
-    let edge = 150.0 + 0.5 * (1120.0 - 6.0 - 150.0);
-    drag(&mut app, edge, edge + 100.0);
-    let [from, to] = app.stretch.expect("another stretch");
-    assert!((from - 0.5).abs() < 0.01 && to > 0.59, "{from} to {to}");
-    assert_eq!((app.section, given(&app)), (None, before.clone()));
-    // Kept, it is the listener's own, and its edge goes along.
-    press(&mut app, Key::A);
-    press(&mut app, Key::Enter);
-    drag(&mut app, edge, edge - 100.0);
-    let mut after = given(&app);
-    let own = after.pop().expect("a section");
-    assert!(own.own && own.from < 0.45 && own.to == to, "{own:?}");
-    assert_eq!(after, before);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -310,18 +302,10 @@ fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
         written(&mut app, &ctx, Vec::new());
     }
     let hand = |app: &mut App, x: f32, down: Option<bool>| {
-        // Low in the window: on the second lane.
-        let pos = pos2(x, 600.0);
-        let mut events = vec![Event::PointerMoved(pos)];
-        events.extend(down.map(|pressed| Event::PointerButton {
-            pos,
-            button: PointerButton::Primary,
-            pressed,
-            modifiers: Modifiers::NONE,
-        }));
-        written(app, &ctx, events);
+        hand(app, &ctx, x, down);
         app.cursor()
     };
+    app.switch(1);
     hand(&mut app, 400.0, None);
     hand(&mut app, 400.0, Some(true));
     let from = hand(&mut app, 400.0, Some(false));
@@ -361,7 +345,7 @@ fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
     // Space plays the stretch from its beginning, wherever the cursor was, and marking it does not let it go.
     hand(&mut app, 401.0, Some(true));
     hand(&mut app, 401.0, Some(false));
-    assert_eq!(app.stretch, Some([start, end]), "a click inside");
+    assert_eq!(app.stretch, Some([start, end]), "a click lets nothing go");
     let wanted = |app: &App| {
         let open = app.session.as_ref().expect("it is open");
         open.desk.wanted.turn.each_ref().map(|end| end.get())
@@ -398,11 +382,110 @@ fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
             false => {
                 hand(&mut app, 900.0, Some(true));
                 hand(&mut app, 900.0, Some(false));
+                assert!(app.cursor() > end, "the click went there");
             }
         }
         written(&mut app, &ctx, Vec::new());
         assert_eq!(app.stretch, stretch);
         assert_eq!(wanted(&app), stretch.unwrap_or_default());
     }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn the_mouse_goes_makes_sections_and_moves_their_edges() {
+    let dir = empty("mouse");
+    let paths = files(&dir.join("in"), &["A.wav", "B.wav"]);
+    let asked = ["0.1-0.2:nur", "0.4-0.5:Zwerg"];
+    let request = || Request {
+        sections: asked.map(|one| one.parse().expect("a section")).into(),
+        ..Request::files(paths.clone(), false)
+    };
+    let mut app = App::new(request(), dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let press = |app: &mut App, which| {
+        written(app, &ctx, vec![key(which, true), key(which, false)]);
+    };
+    let sections = |app: &App| {
+        let open = app.session.as_ref().expect("it is open");
+        let all = open.marks.sections().iter().filter(|one| !one.removed);
+        all.cloned().collect::<Vec<_>>()
+    };
+    let near = |a: f64, b: f64| (a - b).abs() < 0.01;
+    // The lanes, a second long, lie between these.
+    let x = |at: f32| 150.0 + at * (1120.0 - 6.0 - 150.0);
+    let (arrow, cross) = (CursorIcon::ResizeHorizontal, CursorIcon::Crosshair);
+    let given = sections(&app);
+
+    // A click outside goes there, and a hand that shook clicked. It plays on from there.
+    press(&mut app, Key::Space);
+    drag(&mut app, &ctx, x(0.7), x(0.7) + 3.0);
+    assert!(app.playing() && near(app.cursor(), 0.7), "{}", app.cursor());
+    assert_eq!((app.section, sections(&app)), (Some(0), given.clone()));
+    press(&mut app, Key::Space);
+
+    // A drag makes a section, chosen and in the file at once.
+    assert_eq!(drag(&mut app, &ctx, x(0.6), x(0.8)), [cross; 2]);
+    let all = sections(&app);
+    assert_eq!((all.len(), app.section), (3, Some(2)));
+    assert!(all[2].own && near(all[2].from, 0.6) && near(all[2].to, 0.8));
+    assert_eq!(app.stretch, Some([all[2].from, all[2].to]));
+
+    // An edge of any goes along, with the marks over the whole of it on both tracks.
+    app.enter(1);
+    press(&mut app, Key::H);
+    press(&mut app, Key::Tab);
+    press(&mut app, Key::W);
+    app.enter(0);
+    assert_eq!(drag(&mut app, &ctx, x(0.5), x(0.55)), [arrow; 2]);
+    let zwerg = &sections(&app)[1];
+    assert!(near(zwerg.to, 0.55) && zwerg.from == 0.4, "{zwerg:?}");
+    assert_eq!((zwerg.first, app.section), (Some([0.4, 0.5]), Some(1)));
+    let open = app.session.as_ref().expect("it is open");
+    let ends = open.marks.all().iter().map(|mark| (mark.from, mark.to));
+    let ends: Vec<_> = ends.collect();
+    let along = |&(from, to): &(f64, f64)| near(from, 0.4) && near(to, 0.55);
+    assert!(ends.len() == 2 && ends.iter().all(along), "{ends:?}");
+
+    // Where two edges are one, the chosen one's goes along.
+    drag(&mut app, &ctx, x(0.55), x(0.6));
+    for (chosen, which) in [(2, 0), (1, 1)] {
+        app.enter(chosen);
+        let before = sections(&app);
+        drag(&mut app, &ctx, x(0.6), x(0.65));
+        let after = sections(&app);
+        let ends = [[after[2].from, after[1].to], [before[2].from, before[1].to]];
+        assert!(near(ends[0][which], 0.65), "{ends:?}");
+        assert_eq!(ends[0][1 - which], ends[1][1 - which]);
+        if chosen == 2 {
+            drag(&mut app, &ctx, x(0.65), x(0.6));
+        }
+    }
+
+    // Taken away and brought back, one after the other.
+    let before = sections(&app);
+    app.enter(2);
+    press(&mut app, Key::Backspace);
+    assert_eq!((sections(&app).len(), app.stretch), (2, None));
+    app.enter(0);
+    press(&mut app, Key::Backspace);
+    assert_eq!(sections(&app).len(), 1);
+    for back in [0, 2] {
+        press(&mut app, Key::R);
+        assert_eq!(app.section, Some(back));
+    }
+    assert_eq!(sections(&app), before);
+
+    // Opened again, all is as it was left.
+    drop(app);
+    let mut app = App::new(request(), dir.join("marks"), false);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    assert_eq!(sections(&app), before);
     let _ = std::fs::remove_dir_all(dir);
 }
