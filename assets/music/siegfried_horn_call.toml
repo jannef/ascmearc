@@ -86,34 +86,9 @@ points = [
 ]
 
 [[score.voice]]
-id = "Hr"
-pan = 0.0
-gain = -2.0
-gm = 60
-
-[[score.voice]]
-id = "Tub"
-pan = 0.6
-gain = -3.0
-gm = 58
-
-[[score.voice]]
-id = "CBT"
-pan = 0.66
-gain = -3.0
-gm = 58
-
-[[score.voice]]
-id = "Vc"
-players = 12
-pan = 0.42
-gm = 42
-
-[[score.voice]]
 id = "CB"
+gain = 0.0
 players = 8
-pan = 0.65
-gm = 43
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
@@ -123,29 +98,3 @@ vibrato = 0.6
 
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
-
-[[play.voice]]
-id = "Hr"
-patch = "horn"
-network = "horns"
-louder = 2.0           # alone and mostly loud, the network's horn is 3 dB over it, and elsewhere as loud
-
-[[play.voice]]
-id = "Tub"
-patch = "tuba"
-network = "tubas"
-
-[[play.voice]]
-id = "CBT"
-patch = "tuba"
-network = "tubas"
-
-[[play.voice]]
-id = "Vc"
-patch = "cellos"
-network = "cellos"
-
-[[play.voice]]
-id = "CB"
-patch = "basses"
-network = "basses"

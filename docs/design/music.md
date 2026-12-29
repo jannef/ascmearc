@@ -230,6 +230,7 @@ assets/music/
   README.toml              this document's tables of the performance file, as the sounds' README
   limits.toml              what a piece may ask for (§9.4)
   defaults.toml            the performance every piece starts from: dynamics, gates, ornaments (§6.2)
+  orchestra.toml           who plays and sings each voice, the same in every piece (#4595)
   cues.toml                which piece plays where (§12.1)
   rheingold_vorspiel.abc   the score
   rheingold_vorspiel.toml  its performance: the same stem
@@ -244,8 +245,8 @@ assets/data/sounds/mix.toml     gains a `[music]` table (§10.5, §11.3)
   in that folder the walker takes `.abc` beside `.toml` (`content/walk.rs` takes only `.toml`
   today: M4a changes it, for that folder alone). A mod replaces a file whole, as everywhere
   (`docs/dev/mods.md`).
-- The loader pairs the files by stem, the four named above (`README.toml`, `limits.toml`,
-  `defaults.toml`, `cues.toml`) apart. A `.toml` with no `.abc` (or the reverse) fails the
+- The loader pairs the files by stem, those named above (`README.toml`, `limits.toml`,
+  `defaults.toml`, `orchestra.toml`, `cues.toml`) apart. A `.toml` with no `.abc` (or the reverse) fails the
   load, naming the one that is alone. A piece's id is its stem. `README.md` is not content:
   the walker takes `.abc` and `.toml` only.
 
@@ -572,7 +573,8 @@ those, and nothing the score already says.
 ### 6.1 The file
 
 The game's file has since been split into two halves, `[score]` and `[play]`, each its own crate's types
-(#2529; docs/dev/music.md "The performance file"); the sketch below is the design's one table.
+(#2529; docs/dev/music.md "The performance file"), and its voices stand in one `orchestra.toml` for all pieces
+(#4595; docs/dev/music.md "The orchestra"); the sketch below is the design's one table.
 
 ```toml
 # assets/music/rheingold_vorspiel.toml

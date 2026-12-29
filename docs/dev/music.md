@@ -323,19 +323,19 @@ loaded; any other (a mod's, an edit) is compiled at load. The checks that read e
 at load either way. An error fails the build with the load's message. Off by default: it builds
 the loader and the crates below it a second time, for the host.
 
+### The orchestra
+
+`assets/music/orchestra.toml` says once, for every piece, who plays or sings a voice of a score, by its `V:` id: patch,
+network, seat, balance, players. An id means one thing in all pieces; a score with a voice the file doesn't know names
+it itself (`Orchestra::perform`, `crates/ascmearc-sfx/src/files/music/orchestra.rs`). How loud a passage is stands in
+the score, never here. A piece may still say where it differs; those entries are to go (#4595): add none.
+
 ### The performance file
 
-A piece's `.toml` has two halves, each read by its own crate's types (#2529): `[score]`, the
-score crate's `Performance`, and `[play]`, the music crate's `Playback` (`hall`, and a patch and
-`voices` per voice). The layout and the join are the game's (`PerformanceFile`); the crates'
-contract is their types and checks. Who checks what:
-
-| Check | Where |
-|---|---|
-| the score's own fields, and a `[[score.voice]]` for each voice | `ascmearc-score` |
-| every `[[play.voice]]` names a voice of the score once, and each has one | `ascmearc-sfx`, the join |
-| each voice's patch, its voices, the hall | `ascmearc-music`, `pack` |
-| game policy: `channels`, the pool, the sizes | `ascmearc-sfx`, the loader |
+A piece's `.toml` has two halves, each read and checked by its own crate's types (#2529): `[score]`, the score crate's
+`Performance`, and `[play]`, the music crate's `Playback`. `ascmearc-sfx` joins them (`PerformanceFile`): an entry in
+either names a voice of the score, once, and each voice is in the orchestra or in both halves. The loader holds the
+game's own policy: `channels`, the pool, the sizes.
 
 ### The check
 

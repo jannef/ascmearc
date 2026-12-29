@@ -21,6 +21,7 @@ pub mod cues;
 mod file;
 mod limits;
 mod load;
+mod orchestra;
 #[cfg(test)]
 mod pieces_tests;
 #[cfg(test)]
@@ -40,6 +41,7 @@ pub use cues::{Cue, Performer, Place};
 pub use file::PerformanceFile;
 pub use limits::MusicLimits;
 pub use load::{pack_for_game, prepack};
+pub use orchestra::Orchestra;
 
 /// A piece as it loaded: its id (the files' stem) and its packed bytes, what crosses to the
 /// audio side (`ascmearc_music::pack`).
@@ -70,7 +72,7 @@ pub struct MusicPiece {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Prepacked {
     /// The hash (64-bit FNV-1a) of every text the piece was packed from: its score and
-    /// performance, `music/defaults.toml` and `music/limits.toml`, and every file of the sounds'
+    /// performance, `music/defaults.toml`, `music/limits.toml` and `music/orchestra.toml`, and every file of the sounds'
     /// table (its patches and the mix).
     pub key: u64,
     /// The piece as its load makes it.

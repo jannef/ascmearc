@@ -1,5 +1,5 @@
 //! Loading `music/` (docs/design/music.md §3.2, §9.4): the scores and their performance files,
-//! paired by stem, with `limits.toml` and `defaults.toml` beside them. Each piece is compiled
+//! paired by stem, with `limits.toml`, `defaults.toml`, and `orchestra.toml` beside them. Each piece is compiled
 //! from its file's `[score]` (the score crate's `compile_piece`), its `[play]` joined to the
 //! score by the voices' ids (`file.rs`), packed (`ascmearc_music::pack`, which finds each
 //! voice's patch among the sounds and counts its voices) with the mix's `[music]` numbers and
@@ -17,7 +17,7 @@
 use super::super::{Refused, Sounds, TextHash};
 use super::file::PerformanceFile;
 use super::seams::{self, Link, SeamForm};
-use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
+use super::{MusicLimits, MusicPiece, Orchestra, Pieces, Prepacked, cues, voices};
 use ascmearc_music::{PackedPiece, Playback, PlaybackLimits, Refusal, pack_sung};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
@@ -34,10 +34,11 @@ const DIR: &str = "music/";
 pub(super) const LIMITS: &str = "music/limits.toml";
 pub(super) const DEFAULTS: &str = "music/defaults.toml";
 pub(super) const CUES: &str = "music/cues.toml";
+const ORCHESTRA: &str = "music/orchestra.toml";
 const SEAMS: &str = "music/seams.toml";
 /// The stems that name the folder's own files, never a piece: `README.toml` (for authors,
 /// never read), `cues.toml` (which piece plays where, design §12.1), and the others above.
-const NOT_PIECES: [&str; 5] = ["README", "cues", "defaults", "limits", "seams"];
+const NOT_PIECES: [&str; 6] = ["README", "cues", "defaults", "limits", "orchestra", "seams"];
 
 /// A piece's two files, as found.
 #[derive(Default)]
@@ -80,6 +81,7 @@ fn load_packed<'a>(
     let (mut limits, mut defaults, mut cue_file) = (None, None, None);
     let mut limits_text = "";
     let (mut seams, mut seams_text) = (Vec::new(), "");
+    let (mut orchestra, mut orchestra_text) = (Orchestra::default(), "");
     let mut pairs: BTreeMap<&str, Pair> = BTreeMap::new();
     for (path, text) in files {
         let name = path.strip_prefix(DIR).unwrap_or(path);
@@ -106,6 +108,10 @@ fn load_packed<'a>(
             ("seams", false) => {
                 seams = seams::read(text).map_err(blame(path))?;
                 seams_text = text;
+            }
+            ("orchestra", false) => {
+                orchestra = Orchestra::read(text).map_err(toml_error(path))?;
+                orchestra_text = text;
             }
             // Not read: `README.toml` is for authors.
             ("README", false) => {}
@@ -159,10 +165,11 @@ fn load_packed<'a>(
         ));
     };
     let parsed: Defaults = toml::from_str(defaults_text).map_err(toml_error(defaults_path))?;
-    // The texts every piece is packed from: the sounds' table, and the music's two files.
+    // The texts every piece is packed from: the sounds' table, and the music's three files.
     let mut shared = sounds.texts.clone();
     shared.feed(LIMITS).feed(limits_text);
     shared.feed(defaults_path).feed(defaults_text);
+    shared.feed(ORCHESTRA).feed(orchestra_text);
     let mut pieces: BTreeMap<&str, Piece> = BTreeMap::new();
     for (id, pair) in pairs {
         let piece = match (pair.score, pair.performance) {
@@ -171,6 +178,7 @@ fn load_packed<'a>(
                 score,
                 performance,
                 defaults: (defaults_path, defaults_text),
+                orchestra: &orchestra,
             },
             (Some((path, _)), None) => {
                 return Err(Refused::new(
@@ -418,6 +426,7 @@ struct Piece<'a> {
     score: (&'a str, &'a str),
     performance: (&'a str, &'a str),
     defaults: (&'a str, &'a str),
+    orchestra: &'a Orchestra,
 }
 
 impl Piece<'_> {
@@ -435,7 +444,7 @@ impl Piece<'_> {
         onward: bool,
     ) -> Result<(PerformanceFile, Compiled), Refused> {
         let (path, text) = self.performance;
-        let file: PerformanceFile = toml::from_str(text).map_err(toml_error(path))?;
+        let mut file = (self.orchestra.perform(text)).map_err(toml_error(path))?;
         let sources = self.sources();
         let mut bounds = Limits::DEFAULT;
         bounds.bars = limits.bars;

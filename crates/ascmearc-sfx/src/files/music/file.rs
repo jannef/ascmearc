@@ -5,7 +5,7 @@
 //! may sound at once, the hall). Each half is read by its own crate's types, unknown fields
 //! refused, every value with its place; the two are joined here by the voices' ids.
 
-use ascmearc_music::Playback;
+use ascmearc_music::{PlayVoice, Playback};
 use ascmearc_score::Diagnostic;
 use ascmearc_score::perform::Sources;
 use ascmearc_score::perform::file::{Performance, Spanned};
@@ -20,14 +20,23 @@ pub struct PerformanceFile {
     pub score: Spanned<Performance>,
     /// `[play]`: what the player needs besides the score, the music crate's.
     pub play: Spanned<Playback>,
+    /// How the orchestra plays its voices ([`super::Orchestra::perform`]), for those the piece's own file does not name.
+    #[serde(skip)]
+    pub(in crate::files) known: Vec<PlayVoice>,
 }
 
 impl PerformanceFile {
+    /// How the voice `id` is played: by its own `[[play.voice]]`, or as the orchestra has it.
+    pub fn plays(&self, id: &str) -> Option<&PlayVoice> {
+        let own = self.play.get_ref().voice.iter().map(|v| v.get_ref());
+        own.chain(&self.known).find(|v| v.id.get_ref() == id)
+    }
+
     /// The halves joined by the voices' ids, against `score` (compiled from `[score]`): every
     /// `[[play.voice]]` names a voice of the score, once, and every voice of the score has
-    /// one. Each refusal is placed at the reference: an entry at its `id`, a voice with none at
+    /// one, or is the orchestra's and is given it here. Each refusal is placed at the reference: an entry at its `id`, a voice with none at
     /// its `[[score.voice]]`'s `id` (the compile has matched one to every voice).
-    pub fn join(&self, score: &Score, sources: &Sources<'_>) -> Result<(), Diagnostic> {
+    pub fn join(&mut self, score: &Score, sources: &Sources<'_>) -> Result<(), Diagnostic> {
         let play = &self.play.get_ref().voice;
         for (k, entry) in play.iter().enumerate() {
             let id = &entry.get_ref().id;
@@ -53,6 +62,11 @@ impl PerformanceFile {
             if self.play.get_ref().find(&channel.id).is_some() {
                 continue;
             }
+            if let Some(known) = self.known.iter().find(|v| *v.id.get_ref() == channel.id) {
+                let known = Spanned::new(0..0, known.clone());
+                self.play.get_mut().voice.push(known);
+                continue;
+            }
             let at = (self.score.get_ref().voice.iter())
                 .map(|v| &v.get_ref().id)
                 .find(|id| *id.get_ref() == channel.id)
@@ -60,7 +74,8 @@ impl PerformanceFile {
             return Err(sources.performance_error(
                 at,
                 format!(
-                    "voice \"{}\" has no [[play.voice]]: give each voice of the score one",
+                    "voice \"{}\" has no [[play.voice]], and orchestra.toml does not know it: give each voice of the \
+                     score one",
                     channel.id
                 ),
             ));

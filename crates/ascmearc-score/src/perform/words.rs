@@ -17,9 +17,7 @@ pub(crate) fn sing(
     built: &mut Built,
 ) -> Result<(), Fault> {
     for (c, voice) in timeline.voices.iter().enumerate() {
-        let sung = (perf.voice.iter())
-            .map(|v| v.get_ref())
-            .find(|v| *v.id.get_ref() == voice.id && v.words);
+        let sung = perf.entry(&voice.id).filter(|v| v.words);
         let Some(entry) = sung else { continue };
         if !voice.items.iter().any(|item| item.syllable.is_some()) {
             let message = format!("voice \"{}\" sings words, and no w: line has any", voice.id);

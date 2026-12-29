@@ -201,6 +201,12 @@ impl Fault {
 }
 
 impl Performance {
+    /// What it says of the score's voice `id`: its `[[voice]]`, or the one it is known by.
+    pub(crate) fn entry(&self, id: &str) -> Option<&file::VoiceEntry> {
+        let own = self.voice.iter().map(|v| v.get_ref());
+        own.chain(&self.known).find(|v| v.id.get_ref() == id)
+    }
+
     /// The performance of a piece that runs on into another instead of looping: what it does from
     /// `[loop].turn` on for the turn's sake is left out. With no `turn`, the same.
     #[must_use]
@@ -301,31 +307,17 @@ fn perform_faults(
         Some(g) => settings::PIECE_GAIN.check(g, Origin::Performance, "[piece].gain")?,
         None => Fixed::ZERO,
     };
-    let gates: Vec<Option<Share>> = perf
-        .voice
-        .iter()
+    // In the score's order.
+    let voice_gates = (timeline.voices.iter())
         .map(|v| {
-            let voice = v.get_ref();
+            let voice = perf.entry(&v.id).expect("checked by channels()");
             // Who sings holds a note as long as it is written.
             let own = voice.words.then(|| Share::new(Time::WHOLE)).flatten();
             let gate = voice.gate.as_ref();
             let gate = gate.map(|g| settings::check_gate(g, Origin::Performance, "[[voice]].gate"));
             Ok(gate.transpose()?.or(own))
         })
-        .collect::<Result<_, _>>()?;
-    // The voice entries in the score's order.
-    let voice_gates: Vec<Option<Share>> = timeline
-        .voices
-        .iter()
-        .map(|v| {
-            let k = perf
-                .voice
-                .iter()
-                .position(|e| *e.get_ref().id.get_ref() == v.id)
-                .expect("checked by channels()");
-            gates[k]
-        })
-        .collect();
+        .collect::<Result<Vec<Option<Share>>, Fault>>()?;
     let mut expressions = notes::expressions(timeline, perf)?;
     let mut built = notes::build(timeline, &settings, &voice_gates, &mut expressions, limits)?;
     words::sing(timeline, perf, &mut built)?;
@@ -418,11 +410,7 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
     }
     let mut out = Vec::new();
     for v in &timeline.voices {
-        let Some(entry) = perf
-            .voice
-            .iter()
-            .find(|e| *e.get_ref().id.get_ref() == v.id)
-        else {
+        let Some(e) = perf.entry(&v.id) else {
             return Err(Fault::score(
                 v.span,
                 "7",
@@ -433,7 +421,6 @@ fn channels(timeline: &Timeline, perf: &Performance) -> Result<Vec<Channel>, Fau
                 ),
             ));
         };
-        let e = entry.get_ref();
         let check = |x: Option<&file::Spanned<Fixed>>, range: settings::Range, what: &str| {
             x.map(|x| range.check(x, Origin::Performance, what))
                 .transpose()
