@@ -203,13 +203,13 @@ gain = 4.0
 gm = 57
 
 [[score.voice]]
-id = "PosB"
+id = "Pos34"
 pan = 0.54
 gain = 4.0
 gm = 57
 
 [[score.voice]]
-id = "Pk"
+id = "PkR"
 pan = 0.04
 gain = 3.0
 gm = 47
@@ -409,12 +409,12 @@ patch = "trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "PosB"
+id = "Pos34"
 patch = "trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "Pk"
+id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]

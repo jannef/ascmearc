@@ -159,7 +159,7 @@ V:TrC name="Trumpet 3"
 V:BTr name="Bass trumpet"
 V:PosA name="Trombones, first staff"
 V:PosC name="Trombone 3"
-V:PosB name="Trombone 4"
+V:CBP name="Trombone 4"
 V:Hrf1R name="First harps, right hand"
 V:Hrf1L name="First harps, left hand"
 V:Hrf2R name="Second harps, right hand"
@@ -744,7 +744,7 @@ z8 | [K:Cm]z8 | z8 | z8 | % bar 53
 (!pp!G,,4 !<(!_G,,4!<)! | !pp!F,,8-) | F,,z z2 z4 | z8 | % bar 69
 z8 | z8 | !pp!E,4- E,z z2 | z8 |] % bar 73
 %
-[V:PosB] % Trombone 4
+[V:CBP] % Trombone 4
 z8 | z8 | z8 | z8 | % bar 1
 z8 | z8 | z8 | z8 | % bar 5
 z8 | z8 | z8 | z8 | % bar 9

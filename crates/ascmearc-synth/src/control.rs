@@ -275,8 +275,10 @@ pub(crate) struct Envelope {
     /// The layer's level as a linear gain.
     level: f64,
     /// A note's envelope: the fall starts here, when the note's length has passed, from wherever
-    /// the rise had got to. `None`: a sound's, whose fall starts after its `hold`.
+    /// the rise had got to. `None`: a sound's, or a `struck` layer's, whose fall starts after its `hold`.
     release: Option<f64>,
+    /// The layer's `struck`: no end of a note moves its fall.
+    struck: bool,
 }
 
 impl Envelope {
@@ -292,13 +294,14 @@ impl Envelope {
             tremolo: layer.tremolo,
             level: libm::pow(10.0, layer.level / 20.0),
             release: None,
+            struck: layer.struck,
         }
     }
 
     /// A note's envelope: the layer's `hold` is replaced by "until `release` seconds into the
     /// layer", and the fall starts there from the gain the rise reached (a note shorter than
     /// the attack falls from short of full). A `release` at or before the layer's start leaves
-    /// it silent.
+    /// it silent. A `struck` layer's is its own, as in a sound.
     pub(crate) fn note(layer: &Layer, release: f64) -> Envelope {
         let mut envelope = Envelope::new(layer);
         envelope.release_at(release);
@@ -309,7 +312,7 @@ impl Envelope {
     /// it was: the note is let go early, and falls from where it is.
     pub(crate) fn release_at(&mut self, release: f64) {
         let release = release.max(0.0);
-        if self.release.is_none_or(|before| release < before) {
+        if !self.struck && self.release.is_none_or(|before| release < before) {
             self.release = Some(release);
             self.length = release + self.decay;
         }

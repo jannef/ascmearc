@@ -12,6 +12,7 @@
 
 use core::fmt;
 
+use crate::section::Players;
 use crate::slot::{self, Shift};
 use crate::sound::{
     Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, PatchLimits, Pluck, Sound, Wave,
@@ -338,7 +339,7 @@ pub fn validate(sound: &Sound, limits: &Limits) -> Result<(), Error> {
 }
 
 /// Checks a sound as a **patch**, which notes play: every field [`validate`] checks but the layers'
-/// `hold` and the sound's whole length, which a note's own length replaces; and the patch's own
+/// `hold` (but a `struck` one's) and the sound's whole length, which a note's own length replaces; and the patch's own
 /// rules: a `root`, one variation and no `jitter`, at most `limits.layers` layers, and dry and
 /// unplaced (no layer `pan`, no `echo`, no `reverb`, no `lfe`: the player places a note). A layer's
 /// `unison.spread` is a patch's own stereo image (`lanes.rs`). A layer's jumps may fall anywhere
@@ -368,6 +369,12 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
     if sound.lfe.is_some() {
         return not_in_patch("lfe");
     }
+    if let Some(apart) = sound.apart {
+        in_range("apart.width", apart.width, range::REVERB_WIDTH).map_err(of_sound)?;
+    }
+    if let Err((field, value, range)) = Players::DEFAULT.of(sound).check() {
+        return Err(of_sound((field, Problem::OutOfRange { value, range })));
+    }
     let count = sound.layers.len();
     if count < 1 || count > limits.layers {
         let problem = Problem::Count {
@@ -388,7 +395,9 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
         }
         // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
         let mut layer = slot::scaled(written, &Shift::NONE);
-        layer.hold = range::HOLD.max;
+        if !layer.struck {
+            layer.hold = range::HOLD.max;
+        }
         layer.singer = written.singer.clone();
         check_layer(&layer, &written.jumps, 1.0).map_err(at)?;
         check_partials(written, 1.0).map_err(at)?;

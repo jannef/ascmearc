@@ -27,7 +27,7 @@ ascmearc-icon.workspace = true
 ascmearc-floors = { workspace = true, features = ["serde"] }
 ascmearc-lang.workspace = true
 # `cargo xtask music --wav` renders a piece; `cargo xtask fuzz timed` seeds its target.
-ascmearc-music.workspace = true
+ascmearc-music = { workspace = true, features = ["watched"] }
 ascmearc-neural.workspace = true
 # `cargo xtask music`: pieces compiled, dumped, and exported to MIDI, from their performance
 # files (`serde`).

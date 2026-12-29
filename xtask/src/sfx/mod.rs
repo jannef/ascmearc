@@ -251,7 +251,17 @@ fn game_form(table: &toml::Table) -> bool {
 
 /// The game's own sounds, as they ship.
 pub(crate) fn shipped() -> Result<Sounds, String> {
-    Sounds::load(ascmearc_assets::files().table("sounds")).map_err(|e| e.to_string())
+    shipped_with(None)
+}
+
+/// The same with other `artists` than its own `artists.toml`, if any are given.
+pub(crate) fn shipped_with(artists: Option<&str>) -> Result<Sounds, String> {
+    let files = ascmearc_assets::files();
+    let files = files.table("sounds").map(|(path, text)| match artists {
+        Some(artists) if path.ends_with("/artists.toml") => (path, artists),
+        _ => (path, text),
+    });
+    Sounds::load(files).map_err(|e| e.to_string())
 }
 
 /// The stream of a piece timed at `quality`, sung and played by the artists of `sounds` where it names networks,

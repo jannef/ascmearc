@@ -22,7 +22,7 @@
 #    1  Vc CB1        the figure: the lanes and gains below
 #   62  Vc CB         "immer ff": nothing, the ff of 61 holds
 #   86  strings       "pizz.": the one chord has voices of its own (Vl1p to CBp) on a plucked patch
-#  100  Pk1 Vc CB     "immer abnehmend": the score's !diminuendo(!
+#  100  Pk1R Vc CB     "immer abnehmend": the score's !diminuendo(!
 
 [score.piece]
 gain = -12.2           # brought to about -22 LUFS
@@ -117,7 +117,7 @@ points = [
 
 # The roll under the dying figure.
 [[score.lane]]
-voices = ["Pk1", "Pk2"]
+voices = ["Pk1R", "Pk2R"]
 param = "gain"
 points = [
   { at = "97", value = 0.0 },
@@ -329,14 +329,14 @@ gain = 2.0
 gm = 58
 
 [[score.voice]]
-id = "Pk1"
+id = "Pk1R"
 pan = 0.04
 gain = 3.0
 gate = 1
 gm = 47
 
 [[score.voice]]
-id = "Pk2"
+id = "Pk2R"
 pan = -0.04
 gain = 3.0
 gate = 1
@@ -589,11 +589,11 @@ patch = "tuba"
 network = "tubas"
 
 [[play.voice]]
-id = "Pk1"
+id = "Pk1R"
 patch = "timpani_roll"
 
 [[play.voice]]
-id = "Pk2"
+id = "Pk2R"
 patch = "timpani_roll"
 
 [[play.voice]]

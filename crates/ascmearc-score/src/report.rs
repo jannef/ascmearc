@@ -50,6 +50,9 @@ pub struct Report {
     pub bars: Vec<Bar>,
     /// The written note each note of [`Score::notes`] came from, indexed by its [`NoteId`].
     pub spans: Vec<Span>,
+    /// Of a voice that sings its words, whose notes are one a breath: each written note, by its channel
+    /// and its onset.
+    pub sung: Vec<(u16, Time, Span)>,
     /// The `w:` line each of [`Score::words`] came from.
     pub words: Vec<Span>,
     /// The performance's expressions, for the dump: each word beside what it was turned into.

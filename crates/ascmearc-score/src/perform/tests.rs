@@ -367,6 +367,47 @@ fn a_hairpin_with_no_mark_at_its_end_moves_by_the_default() {
     );
 }
 
+/// The gains of `music`'s notes, quarters in C.
+fn gains(music: &str) -> Vec<Fixed> {
+    let score = format!("%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n{music}|\n");
+    let s = piece(&score, ONE_VOICE);
+    s.notes.iter().map(|n| n.gain).collect()
+}
+
+#[test]
+fn a_hairpin_with_no_mark_at_its_end_is_its_phrases_own() {
+    let (mf, up, p) = (db(-60), db(0), db(-130));
+    // To the next rest the level it reached holds, after it the last mark's.
+    assert_eq!(
+        gains("!mf!!<(!C!<)! D z2|E !<(!C!<)! D z|z D z2"),
+        [mf, up, mf, mf, up, mf]
+    );
+    // A quarter's rest between two figures ends nothing.
+    assert_eq!(gains("!mf!!<(!C!<)! z D z"), [mf, up]);
+    // A rest under the hairpin is not one after it, and a mark after the rest holds.
+    assert_eq!(gains("!mf!!<(!C z D!<)! E"), [mf, db(-20), up]);
+    assert_eq!(gains("!mf!!<(!C!<)! D z2|!p!E z3"), [mf, up, p]);
+    // One that began before the rest goes on from where the first came to.
+    assert_eq!(gains("!mf!!<(!C!<)! !>(!D z E!>)!")[1], up);
+    // Over the rest a swell goes on into the fall that begins there, but not into another swell.
+    assert_eq!(gains("!mf!!<(!C!<)! z2 !>(!D!>)!|E z3"), [mf, up, mf]);
+    assert_eq!(gains("!mf!!<(!C!<)! z2 !<(!D!<)!|E z3"), [mf, mf, up]);
+    // The other layer still sounds: there is no rest.
+    assert_eq!(gains("!mf!!<(!C!<)! z2 D & c4")[2], up);
+}
+
+#[test]
+fn a_hairpin_goes_past_no_mark() {
+    let (ff, fff, pp, ppp) = (db(-10), db(0), db(-180), db(-251));
+    assert_eq!(gains("!ff!!<(!C!<)! D E F"), [ff, fff, fff, fff]);
+    assert_eq!(
+        gains("!pp!!>(!C!>)! !>(!D!>)! E F"),
+        [pp, db(-240), ppp, ppp]
+    );
+    // The fall after a swell that the loudest mark cut short ends where the swell began.
+    assert_eq!(gains("!ff!!<(!C!<)! !>(!D!>)! E F"), [ff, fff, ff, ff]);
+}
+
 #[test]
 fn a_mark_after_a_hairpin_that_lies_the_other_way_is_sudden() {
     // A swell, then p: D and E swell by the default step, and F is p again. So it is before a

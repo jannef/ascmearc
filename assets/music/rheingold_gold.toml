@@ -14,7 +14,7 @@
 # 50 for the one bar at 158, and 96 for "Sehr schnell" (190).
 
 [score.piece]
-gain = -7.5            # to the album's loudness, and no more than 2 dB under the scene before
+gain = -8.4            # to the album's loudness, and no more than 2 dB under the scene before
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -38,134 +38,54 @@ at = "23"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
 vibrato = 0.5
 
-[[score.expression]]    # from the print's ff to f
-word = "ours"
-at = "29"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = -2.0
-
-[[score.expression]]    # they turn to him: mf
-word = "ours"
-at = "59"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = -3.8
-
 [[score.expression]]    # alone, to him
 word = "ours"
 at = "65"
 voices = ["Woglinde"]
-gain = -3.8
 vibrato = 1.0
 
 # The performer begins "Von der Was-" 8 to 13 dB under the held note; this cue lifts it.
-
-[[score.expression]]    # "Von der Was-"
-word = "ours"
-at = "65:3"
-voices = ["Woglinde"]
-gain = 2.2
-
-[[score.expression]]    # as before
-word = "ours"
-at = "66:1+2/3"
-voices = ["Woglinde"]
-gain = -3.8
 
 [[score.expression]]    # together again
 word = "ours"
 at = "70"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = -3.0
 vibrato = 0.5
-
-[[score.expression]]    # their song, over the full orchestra
-word = "ours"
-at = "76"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = 2.0
 
 [[score.expression]]    # alone, mf
 word = "ours"
 at = "82"
 voices = ["Woglinde"]
-gain = -3.8
 vibrato = 1.0
 
 [[score.expression]]    # alone, mf
 word = "ours"
 at = "86"
 voices = ["Wellgunde"]
-gain = -3.8
 vibrato = 1.0
 
 [[score.expression]]    # alone, mf
 word = "ours"
 at = "91"
 voices = ["Flosshilde"]
-gain = -3.8
 vibrato = 1.0
-
-[[score.expression]]    # the secret, softly
-word = "ours"
-at = "104"
-voices = ["Woglinde"]
-gain = -6.0
-
-[[score.expression]]    # the lustful gnome
-word = "ours"
-at = "117"
-voices = ["Woglinde"]
-gain = -5.0
-
-[[score.expression]]    # mf after the p of 97
-word = "ours"
-at = "121"
-voices = ["Flosshilde"]
-gain = 3.2
 
 [[score.expression]]    # the upper two of the three, mf
 word = "ours"
-at = "130"
+at = "130:3"
 voices = ["Woglinde", "Wellgunde"]
-gain = -3.8
 vibrato = 0.5
 
 [[score.expression]]    # the lowest of the three
 word = "ours"
-at = "130"
+at = "130:3"
 voices = ["Flosshilde"]
-gain = 3.0
 vibrato = 0.5
-
-[[score.expression]]    # "lache mit uns"
-word = "ours"
-at = "139"
-voices = ["Woglinde", "Wellgunde"]
-gain = -1.0
-
-[[score.expression]]    # the lowest of the three
-word = "ours"
-at = "139"
-voices = ["Flosshilde"]
-gain = 5.0
-
-[[score.expression]]    # the laugh, over all the winds
-word = "ours"
-at = "174"
-voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = 2.0
-
-[[score.expression]]    # he puts out the light
-word = "ours"
-at = "181"
-voices = ["Alberich"]
-gain = 2.0
 
 [[score.expression]]    # each cries for herself
 word = "ours"
 at = "194"
 voices = ["Woglinde", "Wellgunde", "Flosshilde"]
-gain = 2.0
 vibrato = 1.0
 
 [[score.lane]]          # the orchestra steps back under the three, and under the curse
@@ -219,6 +139,16 @@ points = [
   { at = "11", value = 3.0 },
   { at = "27", value = 0.0 },
 ]
+
+[[score.lane]]          # ours: the orchestra's place among the singers, until the lanes are gone (#4595)
+voices = [
+  "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
+  "Hr2", "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT", "Pk",
+  "PkR", "Tri", "Bck", "Hrp", "V1a", "V1b", "V1c", "V1d", "V2a", "V2b", "V2c", "V2d", "Vl1a", "Vl1b", "Vl2a", "Vl2b",
+  "Vp", "Br", "Br1", "Br2", "Brp", "Vc", "Vc1", "Vc2", "Vcp", "CB1", "CB2", "CBp",
+]
+param = "gain"
+points = [{ at = "1", value = 0.9 }]
 
 [score.loop]
 from = "1"
@@ -598,28 +528,28 @@ gm = 45
 id = "Woglinde"
 words = true
 pan = -0.35
-gain = 1.0
+gain = 3.0
 gm = 52
 
 [[score.voice]]
 id = "Wellgunde"
 words = true
 pan = 0.0
-gain = 0.0
+gain = 1.5
 gm = 52
 
 [[score.voice]]
 id = "Flosshilde"
 words = true
 pan = 0.35
-gain = 2.0
+gain = 3.0
 gm = 52
 
 [[score.voice]]
 id = "Alberich"
 words = true
 pan = 0.12
-gain = 2.0
+gain = 6.0
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone

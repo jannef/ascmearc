@@ -6,7 +6,7 @@ use crate::check::Error;
 use crate::finish::{BLOCK, Finish};
 use crate::loudness::Loudness;
 use crate::sound::{
-    Breath, Curve, Echo, FORMANT_PLACES, Formant, Jitter, Jump, Layer, Limits, Move, Onset,
+    Apart, Breath, Curve, Echo, FORMANT_PLACES, Formant, Jitter, Jump, Layer, Limits, Move, Onset,
     PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use crate::voice::{Rendering, Voice};
@@ -347,6 +347,7 @@ pub(crate) fn everything() -> Sound {
     let mut grit = Layer::new(Wave::LfsrShort);
     grit.freq = Some(Move::fixed(2000.0));
     grit.at = 0.01;
+    grit.struck = true;
     grit.crush_rate = Some(Move::new(8000.0, 3000.0));
     grit.crush_bits = Some(6);
     grit.drive = Some(4.0);
@@ -383,6 +384,12 @@ pub(crate) fn everything() -> Sound {
         width: 0.6,
     });
     sound.lfe = Some(-6.0);
+    sound.apart = Some(Apart {
+        tuning: 20.0,
+        onset: 0.03,
+        level: 1.5,
+        width: 0.6,
+    });
     sound
 }
 

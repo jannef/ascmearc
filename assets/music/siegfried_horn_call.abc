@@ -69,7 +69,7 @@ Q:3/8=80 "Maessig bewegt"
 I:propagate-accidentals pitch
 K:F
 V:Hr name="Horn on the stage"   % in F, sounds a fifth lower than written
-V:BT name="Bass tuba"   % "1 gewoehnliche Basstuba (in C)", at pitch
+V:Tub name="Bass tuba"   % "1 gewoehnliche Basstuba (in C)", at pitch
 V:CBT name="Contrabass tuba"   % at pitch
 V:Vc name="Cellos"
 V:CB name="Contrabasses"   % sound an octave lower than written
@@ -90,7 +90,7 @@ C2!>)! z z2 !ff!C | F F,3/2 A,/ C3/2 F/ A | B A G c3- | c6- | % bar 45
 c2 z !p!F c3/2 A/ | !crescendo(!F G A B A G | c B A c B A | d c B d c B | % bar 49
 e d c e d c!crescendo)! | !ff!f3 z3 | z6 | z6 | z6 |] % bar 53
 %
-[V:BT] % Bass tuba
+[V:Tub] % Bass tuba
 z6 | z6 | z6 | z6 | % bar 1
 z6 | z6 | z6 | z6 | % bar 5
 z6 | z6 | z6 | z6 | % bar 9

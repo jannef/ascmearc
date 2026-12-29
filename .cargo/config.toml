@@ -6,3 +6,5 @@ dev = "run --package ascmearc-app --features showcase --"
 dev-cli = "run --package ascmearc-cli --features showcase --"
 # The game in a terminal (docs/dev/cli.md, "The terminal client").
 dev-tui = "run --package ascmearc-tui --features showcase --"
+# The window to listen to music and mark its faults (docs/dev/cli.md, "The scope").
+scope = "run --package ascmearc-scope --"

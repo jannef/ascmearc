@@ -2775,7 +2775,7 @@ z8 | z8 | z8 | z8 | % bar 140
 z8 | !mf!=A,,,4- !f!A,,,4 | ^F,,,8 | !p!=B,,,4 ^B,,,4 | % bar 144
 !crescendo(!^C,,4 D,,4!crescendo)! | % bar 145
 !mf!!wedge!E,,z z2 !wedge!E,,z z2 | !wedge!E,,z z2 !wedge!=A,,,z z2 | !wedge!B,,,z z2 !diminuendo(!!wedge!=B,,,!diminuendo)!z z2 | % bar 148
-!p!C,,z z2 B,,,z z2 | !p!=A,,,z z2 z4 | !crescendo(!G,,,!crescendo)!z z2 !sfz!^F,,,z z2 | % bar 151
+!p!C,,z z2 B,,,z z2 | !p!=A,,,z z2 z4 | !crescendo(!G,,,z z2 !sfz!^F,,,!crescendo)!z z2 | % bar 151
 z8 | % bar 152
 z8 | z8 | z8 | z8 | % bar 156
 z8 | z8 | (6:4:6!p!E,,/E,,/E,,/E,,/E,,/E,,/ E,,z (6:4:6D,,/D,,/D,,/D,,/D,,/D,,/ D,,z | (6:4:6C,,/C,,/C,,/C,,/C,,/C,,/ C,,z (6:4:6=A,,,/A,,,/A,,,/A,,,/A,,,/A,,,/ A,,,z | % bar 160

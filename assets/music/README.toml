@@ -66,7 +66,8 @@
 #     word                 as printed: for the reader and the dump, never shown to the player
 #     at                   a position; it holds until each voice's next dynamic mark or expression
 #     voices               a list of voice ids
-#     gain                 dB added to those voices' notes (-60 to 12); optional
+#     gain                 dB added to those voices' notes (-60 to 12); optional. It is the mix's: who sings or
+#                          plays is told the score's marks alone, so a way of playing is a mark in the .abc
 #     gate                 their gate, exact (above 0, to 1); optional
 #     vibrato              how much of its own vibrato an artist (data/sounds/artists.toml) has, 0 to 1; less
 #                          where several sing together. It holds past marks, until each voice's next expression

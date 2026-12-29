@@ -50,7 +50,7 @@
 %    22  Vl             "(alle mit Daempfer.)"; 27 "(weich)" (soft), the bassoons too
 %    23  Vc             "(gedaempft.)" (muted), "(4)" three times, and "(8)" at the lower staff
 %    33  Vl             "(ruhig.)" (calm)
-%    49  TT             "(m. einem grossen Trommel-Schlaegel.)" (with a large drumstick)
+%    49  Tam            "(m. einem grossen Trommel-Schlaegel.)" (with a large drumstick)
 %    56  Br             "(trem.)", 66 all the strings; Vc "(6)" and "(6)"
 %    65  Vl Br Vc       "(ohne Daempfer.)"
 %
@@ -106,7 +106,7 @@ V:Pos3 name="Trombone 3"
 V:CBP name="Contrabass trombone"
 V:CBT name="Contrabass tuba"
 V:PkR name="Timpani, rolls"
-V:TT name="Tam-tam"
+V:Tam name="Tam-tam"
 V:Vl1 name="Violins 1"
 V:Vp name="Violins 1, plucked"
 V:Vl2 name="Violins 2"
@@ -767,7 +767,7 @@ z8 | z8 | z8 | z8 | % bar 60
 !trill!G,,8 | z8 | z8 | z8 | % bar 68
 [K:Eb]z8 | z8 | z8 | z8 | % bar 72
 z8 |] % bar 73
-[V:TT] % Tam-tam
+[V:Tam] % Tam-tam
 z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12

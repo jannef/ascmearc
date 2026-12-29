@@ -51,7 +51,7 @@
 %     dotted quarter, written as triplets. 151 to 163 violins and violas in 9/8 thirty-seconds: nine
 %     notes in the time of eight
 %   - trills are written out in thirty-seconds with their after-notes; tremolo strokes too. The
-%     timpani are two voices, Pk the strokes and PkR the rolls, !trill!; the three bassoons are one
+%     timpani are two voices, PkD the strokes and PkR the rolls, !trill!; the three bassoons are one
 %   - "cresc." and "dim." are hairpins up to the next mark; "piu p" is the next softer mark, "piu f"
 %     f (never more than the ff that follows), "molto cresc." a hairpin
 %   - fp is !accent!!p!, the accents > and ^ are !accent!, "ten." is !tenuto!
@@ -101,7 +101,7 @@
 %   - 24 harp 6: B2 on the third beat in the first edition: C flat 3, as the study score and the chord
 %   - 29 Tr3: no natural in either print: G natural, as violins 2 and violas all through the bar
 %   - 35 BCl: E3 and E2 (written) in both, a choice for an instrument without the low note: E2
-%   - 69 Pk: tuned "F u. G" in the study score, F and C a page on: the notes are F, then C
+%   - 69 PkD: tuned "F u. G" in the study score, F and C a page on: the notes are F, then C
 %   - 48 Vc: an ink blot on the chord in the study score: C2 and C3
 %   - 73 TT: mf in the study score, p in the first edition, as the bass tubas in both: p
 %   - 73 Tr1: no dot, Fl1 a quarter for a half: the bar needs both
@@ -170,14 +170,14 @@ V:TT1 name="Tenor tuba 1"
 V:TT2 name="Tenor tuba 2"
 V:BT name="Bass tubas 1-2"
 V:CT name="Contrabass tuba"
-V:Pk name="Timpani, struck"
+V:PkD name="Timpani, struck"
 V:PkR name="Timpani, rolls"
-V:H1 name="Harp 1"
-V:H2 name="Harp 2"
-V:H3 name="Harp 3"
-V:H4 name="Harp 4"
-V:H5 name="Harp 5"
-V:H6 name="Harp 6"
+V:Hd1 name="Harp 1"
+V:Hd2 name="Harp 2"
+V:Hd3 name="Harp 3"
+V:Hd4 name="Harp 4"
+V:Hd5 name="Harp 5"
+V:Hd6 name="Harp 6"
 V:H7 name="Harp on the stage"
 V:V1a name="Violins 1, first half"
 V:V1b name="Violins 1, second half"
@@ -1189,7 +1189,7 @@ z12 | z12 | (!ff!F,,,4 A,,,6D,,2 | F,,3A,, D,4 A,,4) | % bar 156
 (F,,4 D,,4 A,,,3C,, | D,,4 A,,,4 F,,,3G,,,) | (A,,,4 D,,6F,,2 | A,,3D, F,4 D,4) | % bar 160
 (A,,4 F,,4 D,,3E,, | F,,4 D,,4 A,,,4 | D,,4) z4 z4 | D,,4 z4 z4 | % bar 164
 !fermata!D,,12 |] % bar 165
-[V:Pk] % Timpani, struck
+[V:PkD] % Timpani, struck
 z12 | z12 | z12 | z12 | % bar 4
 z12 | z12 | z12 | z12 | % bar 8
 z12 | z12 | z12 | z12 | % bar 12
@@ -1275,7 +1275,7 @@ z12 | z12 | z12 | z12 | % bar 148
 !trill!D,8 z4 | !trill!D,8 z4 | !trill!D,8 z4 | !trill!D,8 z4 | % bar 160
 !trill!D,8 z4 | !trill!D,8 z4 | !trill!D,12 | !trill!D,12 | % bar 164
 !trill!D,12 |] % bar 165
-[V:H1] % Harp 1
+[V:Hd1] % Harp 1
 (3:2:3!p!d'f'd'(3:2:3afd (3:2:3AFD(3:2:3A,F,A, (3:2:3DFA(3:2:3dfa & !arpeggio![D,A,DF]2z10 | (3:2:3d'g'd'(3:2:3bgd (3:2:3AFD(3:2:3CEA (3:2:3DFA(3:2:3dfa | (3:2:3d'f'd'(3:2:3afd (3:2:3AFD(3:2:3A,F,A, (3:2:3DFA(3:2:3dfa & !arpeggio![D,A,DF]2z10 | (3:2:3d'g'd'(3:2:3bgd (3:2:3AFD(3:2:3CEA (3:2:3DFA(3:2:3dfa | % bar 4
 (3:2:3d'f'd'(3:2:3afe (3:2:3cAE(3:2:3FDA, (3:2:3DFA(3:2:3dfa & [D,A,DF]2z10 | (3:2:3d'f'd'(3:2:3afe (3:2:3cAE(3:2:3FDA, (3:2:3DFA(3:2:3dfa & [D,A,DF]2z10 | (3:2:3d'g'd'(3:2:3bgf (3:2:3dAF(3:2:3GDB, (3:2:3DGB(3:2:3dgb & [D,G,B,D]2z10 | (3:2:3d'g'd'(3:2:3bgf (3:2:3dAF(3:2:3GDB, (3:2:3DGB(3:2:3dgb & [D,G,B,D]2z10 | % bar 8
 (3:2:3!crescendo(!=d'f'd'(3:2:3bfe (3:2:3c=AE(3:2:3F=DB, (3:2:3DFB(3:2:3=dfb & [F,B,=DF]2z10 | (3:2:3=d'f'd'(3:2:3bfe (3:2:3c=AE(3:2:3F=DB, (3:2:3DFB(3:2:3=dfb!crescendo)! & [F,B,=DF]2z10 | (3:2:3!mf!c'f'c'(3:2:3=afc (3:2:3=AFC(3:2:3=A,F,A, (3:2:3CFA(3:2:3cfa & [F,=A,CF]2z10 | (3:2:3=d'f'd'(3:2:3bfc (3:2:3=AFC(3:2:3=G=EC (3:2:3=A,CF(3:2:3!diminuendo(!Acf & [F,B,=DF]2z10 | % bar 12
@@ -1318,7 +1318,7 @@ z12 | z12 | z12 | z12 | % bar 140
 (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] | (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] | (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] | (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] | % bar 160
 (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] | (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] | (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] | (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] (3:2:3[F,f'][A,d'][Da](3:2:3[Ff][Ad][Ff] (3:2:3[Da][Ff][Ad](3:2:3[Ff][Da][A,d'] | % bar 164
 [F,f']4 z2z2 z2z2 |] % bar 165
-[V:H2] % Harp 2
+[V:Hd2] % Harp 2
 (3:2:3!p!faf(3:2:3dAF (3:2:3DA,F,(3:2:3D,A,,D, (3:2:3F,A,D(3:2:3FAd & [A,,F,A,D]2z10 | (3:2:3gbg(3:2:3dBF (3:2:3DA,F,(3:2:3E,A,C (3:2:3F,A,D(3:2:3FAd | (3:2:3faf(3:2:3dAF (3:2:3DA,F,(3:2:3D,A,,D, (3:2:3F,A,D(3:2:3FAd & [A,,F,A,D]2z10 | (3:2:3gbg(3:2:3dBF (3:2:3DA,F,(3:2:3E,A,C (3:2:3F,A,D(3:2:3FAd | % bar 4
 (3:2:3faf(3:2:3dAG (3:2:3ECA,(3:2:3DA,F, (3:2:3F,A,D(3:2:3FAd & [A,,F,A,D]2z10 | (3:2:3faf(3:2:3dAG (3:2:3ECA,(3:2:3DA,F, (3:2:3F,A,D(3:2:3FAd & [A,,F,A,D]2z10 | (3:2:3gbg(3:2:3dBA (3:2:3FDA,(3:2:3B,G,D, (3:2:3G,B,D(3:2:3GBd & [G,,D,G,B,]2z10 | (3:2:3gbg(3:2:3dBA (3:2:3FDA,(3:2:3B,G,D, (3:2:3G,B,D(3:2:3GBd & [G,,D,G,B,]2z10 | % bar 8
 (3:2:3!crescendo(!fbf(3:2:3=dB=A (3:2:3FC=A,(3:2:3B,F,=D, (3:2:3F,B,=D(3:2:3FBd & [B,,=D,F,B,]2z10 | (3:2:3fbf(3:2:3=dB=A (3:2:3FC=A,(3:2:3B,F,=D, (3:2:3F,B,=D(3:2:3FBd!crescendo)! & [B,,=D,F,B,]2z10 | (3:2:3!mf!f=af(3:2:3c=AF (3:2:3C=A,F,(3:2:3C,=A,,C, (3:2:3F,A,C(3:2:3FAc & [=A,,F,=A,C]2z10 | (3:2:3fbf(3:2:3=dBF (3:2:3=A,F,C,(3:2:3C=G,=E, (3:2:3C,F,A,(3:2:3!diminuendo(!CF=A & [B,,F,B,=D]2z10 | % bar 12
@@ -1361,7 +1361,7 @@ z12 | z12 | !p!!crescendo(![A,,D,F,A,DF]2z2 z2(3:2:3A,F,D, (3:2:3DA,F,(3:2:3FDA,
 (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] | (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] | (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] | (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] | % bar 160
 (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] | (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] | (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] | (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] (3:2:3[D,d'][F,a][A,f](3:2:3[Dd][FA][Dd] (3:2:3[A,f][Dd][FA](3:2:3[Dd][A,f][F,a] | % bar 164
 [D,d']4 z2z2 z2z2 |] % bar 165
-[V:H3] % Harp 3
+[V:Hd3] % Harp 3
 (3:2:3!p!AdA(3:2:3FDA, (3:2:3F,D,A,,(3:2:3F,,D,,F,, (3:2:3A,,D,F,(3:2:3A,DF & [D,,A,,D,F,]2z10 | (3:2:3BdB(3:2:3GEA, (3:2:3F,D,A,,(3:2:3A,E,C, (3:2:3A,,D,F,(3:2:3A,DF | (3:2:3AdA(3:2:3FDA, (3:2:3F,D,A,,(3:2:3F,,D,,F,, (3:2:3A,,D,F,(3:2:3A,DF & [D,,A,,D,F,]2z10 | (3:2:3BdB(3:2:3GEA, (3:2:3F,D,A,,(3:2:3A,E,C, (3:2:3A,,D,F,(3:2:3A,DF | % bar 4
 (3:2:3AdA(3:2:3FDC (3:2:3A,E,C,(3:2:3A,F,D, (3:2:3A,,D,F,(3:2:3A,DF & [D,,A,,D,F,]2z10 | (3:2:3AdA(3:2:3FDC (3:2:3A,E,C,(3:2:3A,F,D, (3:2:3A,,D,F,(3:2:3A,DF & [D,,A,,D,F,]2z10 | (3:2:3BdB(3:2:3GDD (3:2:3A,F,D,(3:2:3DB,G, (3:2:3B,,D,G,(3:2:3B,DG & [D,,B,,D,G,]2z10 | (3:2:3BdB(3:2:3GDD (3:2:3A,F,D,(3:2:3DB,G, (3:2:3B,,D,G,(3:2:3B,DG & [D,,B,,D,G,]2z10 | % bar 8
 (3:2:3!crescendo(!B=dB(3:2:3F=DC (3:2:3=A,F,C,(3:2:3DB,F, (3:2:3B,,=D,F,(3:2:3B,DF & [F,,B,,=D,F,]2z10 | (3:2:3B=dB(3:2:3F=DC (3:2:3=A,F,C,(3:2:3DB,F, (3:2:3B,,=D,F,(3:2:3B,DF!crescendo)! & [F,,B,,=D,F,]2z10 | (3:2:3!mf!=AcA(3:2:3FC=A, (3:2:3F,C,=A,,(3:2:3F,C,F, (3:2:3A,,C,F,(3:2:3A,CF & [F,,C,F,=A,]2z10 | (3:2:3B=dB(3:2:3F=D=A, (3:2:3F,C,=A,,(3:2:3=E,C,=G,, (3:2:3F,,A,,C,(3:2:3!diminuendo(!F,A,C & [B,,=D,F,B,]2z10 | % bar 12
@@ -1404,7 +1404,7 @@ z12 | z12 | z12 | z12 | % bar 144
 (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] | (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] | (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] | (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] | % bar 160
 (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] | (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] | (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] | (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] (3:2:3[A,,a][D,f][F,d](3:2:3[A,A][DF][A,A] (3:2:3[F,d][A,A][DF](3:2:3[A,A][F,d][D,f] | % bar 164
 [A,,a]4 z2z2 z2z2 |] % bar 165
-[V:H4] % Harp 4
+[V:Hd4] % Harp 4
 (3:2:3!p!DA,D(3:2:3FAd (3:2:3fad'(3:2:3f'a'f' (3:2:3d'af(3:2:3dAF & [Adfa]2z10 | (3:2:3DB,D(3:2:3GBd (3:2:3fad'(3:2:3e'c'a (3:2:3d'af(3:2:3dAF | (3:2:3DA,D(3:2:3FAd (3:2:3fad'(3:2:3f'a'f' (3:2:3d'af(3:2:3dAF & [Adfa]2z10 | (3:2:3DB,D(3:2:3GBd (3:2:3fad'(3:2:3e'c'a (3:2:3d'af(3:2:3dAF | % bar 4
 (3:2:3DA,D(3:2:3FAc (3:2:3eac'(3:2:3dfa (3:2:3d'af(3:2:3dAF & [Adfa]2z10 | (3:2:3DA,D(3:2:3FAc (3:2:3eac'(3:2:3dfa (3:2:3d'af(3:2:3dAF & [Adfa]2z10 | (3:2:3DB,D(3:2:3GBd (3:2:3fad'(3:2:3dgb (3:2:3d'bg(3:2:3dBG & [Bdgb]2z10 | (3:2:3DB,D(3:2:3GBd (3:2:3fad'(3:2:3dgb (3:2:3d'bg(3:2:3dBG & [Bdgb]2z10 | % bar 8
 (3:2:3!crescendo(!=DB,D(3:2:3FBc (3:2:3f=ac'(3:2:3=dfb (3:2:3=d'bf(3:2:3dBF & [B=dfb]2z10 | (3:2:3=DB,D(3:2:3FBc (3:2:3f=ac'(3:2:3=dfb (3:2:3=d'bf(3:2:3dBF!crescendo)! & [B=dfb]2z10 | (3:2:3!mf!C=A,C(3:2:3F=Ac (3:2:3f=ac'(3:2:3f'=a'f' (3:2:3c'af(3:2:3cAF & [=Acf=a]2z10 | (3:2:3=DB,D(3:2:3FBc (3:2:3f=ac'(3:2:3=e=gc' (3:2:3afc(3:2:3!diminuendo(!=AFC & [B=dfb]2z10 | % bar 12
@@ -1447,7 +1447,7 @@ z12 | z12 | !p!!crescendo(![A,,,A,,A,DFA]2z2 z2(3:2:3A,,D,F, (3:2:3A,DF(3:2:3Adf
 (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] | (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] | (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] | (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] | % bar 160
 (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] | (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] | (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] | (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] (3:2:3[Fd][Df][A,a](3:2:3[F,d'][D,f'][F,d'] (3:2:3[A,a][F,d'][D,f'](3:2:3[F,d'][A,a][Df] | % bar 164
 [Fd]4 z2z2 z2z2 |] % bar 165
-[V:H5] % Harp 5
+[V:Hd5] % Harp 5
 (3:2:3!p!F,D,F,(3:2:3A,DF (3:2:3Adf(3:2:3ad'a (3:2:3fdA(3:2:3FDA, & [FAdf]2z10 | (3:2:3G,D,G,(3:2:3B,DF (3:2:3Adf(3:2:3Ace (3:2:3fdA(3:2:3FDA, | (3:2:3F,D,F,(3:2:3A,DF (3:2:3Adf(3:2:3ad'a (3:2:3fdA(3:2:3FDA, & [FAdf]2z10 | (3:2:3G,D,G,(3:2:3B,DF (3:2:3Adf(3:2:3Ace (3:2:3fdA(3:2:3FDA, | % bar 4
 (3:2:3F,D,F,(3:2:3A,DE (3:2:3Ace(3:2:3FAd (3:2:3fdA(3:2:3FDA, & [FAdf]2z10 | (3:2:3F,D,F,(3:2:3A,DE (3:2:3Ace(3:2:3FAd (3:2:3fdA(3:2:3FDA, & [FAdf]2z10 | (3:2:3G,D,G,(3:2:3B,DF (3:2:3Adf(3:2:3GBd (3:2:3gdB(3:2:3GDB, & [GBdg]2z10 | (3:2:3G,D,G,(3:2:3B,DF (3:2:3Adf(3:2:3GBd (3:2:3gdB(3:2:3GDB, & [GBdg]2z10 | % bar 8
 (3:2:3!crescendo(!F,=D,F,(3:2:3B,=DF (3:2:3=Acf(3:2:3FB=d (3:2:3fdB(3:2:3FDB, & [FB=df]2z10 | (3:2:3F,=D,F,(3:2:3B,=DF (3:2:3=Acf(3:2:3FB=d (3:2:3fdB(3:2:3FDB,!crescendo)! & [FB=df]2z10 | (3:2:3!mf!F,C,F,(3:2:3=A,CF (3:2:3=Acf(3:2:3=ac'a (3:2:3fcA(3:2:3FCA, & [F=Acf]2z10 | (3:2:3F,=D,F,(3:2:3B,=DF (3:2:3=Acf(3:2:3=Gc=e (3:2:3cAF(3:2:3!diminuendo(!=A,F,C, & [FB=df]2z10 | % bar 12
@@ -1490,7 +1490,7 @@ z12 | z12 | z12 | z12 | % bar 148
 (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] | (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] | (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] | (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] | % bar 160
 (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] | (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] | (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] | (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] (3:2:3[DA][A,d][F,f](3:2:3[D,a][A,,d'][D,a] (3:2:3[F,f][D,a][A,,d'](3:2:3[D,a][F,f][A,d] | % bar 164
 [DA]4 z2z2 z2z2 |] % bar 165
-[V:H6] % Harp 6
+[V:Hd6] % Harp 6
 (3:2:3!p!A,,F,,A,,(3:2:3D,F,A, (3:2:3DFA(3:2:3dfd (3:2:3AFD(3:2:3A,F,D, & [DFAd]2z10 | (3:2:3B,,G,,B,,(3:2:3D,G,A, (3:2:3DFA(3:2:3CA,E, (3:2:3AFD(3:2:3A,F,D, | (3:2:3A,,F,,A,,(3:2:3D,F,A, (3:2:3DFA(3:2:3dfd (3:2:3AFD(3:2:3A,F,D, & [DFAd]2z10 | (3:2:3B,,G,,B,,(3:2:3D,G,A, (3:2:3DFA(3:2:3CA,E, (3:2:3AFD(3:2:3A,F,D, | % bar 4
 (3:2:3A,,F,,A,,(3:2:3D,F,A, (3:2:3CEA(3:2:3A,DF (3:2:3AFD(3:2:3A,F,D, & [DFAd]2z10 | (3:2:3A,,F,,A,,(3:2:3D,F,A, (3:2:3CEA(3:2:3A,DF (3:2:3AFD(3:2:3A,F,D, & [DFAd]2z10 | (3:2:3B,,G,,B,,(3:2:3D,G,A, (3:2:3DFA(3:2:3B,DG (3:2:3BGD(3:2:3B,G,D, & [DGBd]2z10 | (3:2:3B,,G,,B,,(3:2:3D,G,A, (3:2:3DFA(3:2:3B,DG (3:2:3BGD(3:2:3B,G,D, & [DGBd]2z10 | % bar 8
 (3:2:3!crescendo(!B,,F,,B,,(3:2:3=D,F,=A, (3:2:3CF=A(3:2:3B,=DF (3:2:3BFD(3:2:3B,F,D, & [=DFB=d]2z10 | (3:2:3B,,F,,B,,(3:2:3=D,F,=A, (3:2:3CF=A(3:2:3B,=DF (3:2:3BFD(3:2:3B,F,D,!crescendo)! & [=DFB=d]2z10 | (3:2:3!mf!=A,,F,,A,,(3:2:3C,F,=A, (3:2:3CF=A(3:2:3cfc (3:2:3AFC(3:2:3A,F,C, & [CF=Ac]2z10 | (3:2:3B,,F,,B,,(3:2:3=D,F,=A, (3:2:3CF=A(3:2:3C=E=G (3:2:3FCA,(3:2:3!diminuendo(!F,C,=A,, & [=DFB=d]2z10 | % bar 12
@@ -2139,7 +2139,7 @@ z12 |] % bar 165
 [V:Froh] % Froh
 D8 z4 | z12 | z12 | z12 | % bar 4
 w: Pfad! | | | |
-w: pfat | | | |
+w: ˈpfat | | | |
 z12 | z12 | z12 | z12 | % bar 8
 z12 | z12 | z12 | z12 | % bar 12
 z12 | z12 | z12 | z12 | % bar 16
@@ -2187,54 +2187,54 @@ z12 | z12 | z12 | z12 | % bar 8
 z12 | z12 | z12 | z12 | % bar 12
 z12 | z12 | B,6 B,2 B,4 | B,3 B, A,6 F,2 | % bar 16
 w: | | A- bend- lich | strahlt der Son- ne |
-w: | | ʔa- bənt- lɪç | ʃtralt der zɔ- nə |
+w: | | ˈʔa- bənt- lɪç | ˈʃtralt der ˈzɔ- nə |
 A,2 G,2 z4 z2 B,2 | B,8 B,2 B,2 | D12 | D4 D4 A,2 A,2 | % bar 20
 w: Au- ge; in | präch- ti- ger | Gluth | prangt glän- zend die |
-w: ʔao̯- ɡə ʔɪn | prɛç- tɪ- ɡər | ɡlut | praŋt ɡlɛn- tsənt di |
+w: ˈʔao̯- ɡə ʔɪn | ˈprɛç- tɪ- ɡər | ˈɡlut | ˈpraŋt ˈɡlɛn- tsənt di |
 B,8 z4 | z12 | z8 A,2 A,2 | A,3 _C C6 B,2 | % bar 24
 w: Burg. | | In des | Mor- gens Schei- ne |
-w: bʊrk | | ʔɪn dɛs | mɔr- ɡəns ʃae̯- nə |
+w: ˈbʊrk | | ʔɪn dɛs | ˈmɔr- ɡəns ˈʃae̯- nə |
 A,4 E,6 E,2 | E,3 C, E,6 E,2 | E,3 A, E,6 z2 | A,8- A,2 E,2 | % bar 28
 w: mu- thig er- | schim- mernd lag sie | her- ren- los, | hehr _ ver- |
-w: mu- tɪç ɛr- | ʃɪ- mərnt lak zi | hɛ- rən- los | her _ fɛr- |
+w: ˈmu- tɪç ɛr- | ˈʃɪ- mərnt ˈlak zi | ˈhɛ- rən- ˌlos | ˈher _ fɛr- |
 C4 B,4 z2 E,2 | A,4 z8 | z8 _F,4 | _F,8 D,2 D,2 | % bar 32
 w: lo- ckend vor | mir. | Von | Mor- gen bis |
-w: lɔ- kənt for | mir | fɔn | mɔr- ɡən bɪs |
+w: ˈlɔ- kənt for | mir | fɔn | ˈmɔr- ɡən bɪs |
 A,4 _F,4 z2 F,2 | _F,8 D,4 | =G,8 B,4 | B,8 D,4 | % bar 36
 w: A- bend, in | Müh' und | Angst, nicht | won- nig |
-w: ʔa- bənt ʔɪn | my ʊnt | ʔaŋst nɪçt | vɔ- nɪç |
+w: ˈʔa- bənt ʔɪn | ˈmy ʊnt | ˈʔaŋst nɪçt | ˈvɔ- nɪç |
 =E,8 E,2 =G,2 | =G,8 B,,4 | z12 | z4 z2 A,2 A,3 A, | % bar 40
 w: ward sie ge- | won- nen! | | Es naht die |
-w: vart zi ɡə- | vɔ- nən | | ʔɛs nat di |
+w: vart zi ɡə- | ˈvɔ- nən | | ʔɛs ˈnat di |
 =B,,12 | z4 z2 F,2 F,3 F, | A,12 | (3:2:3A,2=G,2F,2 =D6 C2 | % bar 44
 w: Nacht: | vor ih- rem | Neid | bie- te sie Ber- gung |
-w: naxt | for i- rəm | nae̯t | bi- tə zi bɛr- ɡʊŋ |
+w: ˈnaxt | for ˈʔi- rəm | ˈnae̯t | ˈbi- tə zi ˈbɛr- ɡʊŋ |
 =B,12 | z12 | [M:4/4]z16 | z16 | % bar 48
 w: nun. | | | |
 w: nun | | | |
 % bar 49: (Wie von einem grossen Gedanken ergriffen, sehr entschlossen.)
 F8 F,4 A,2 F,2 | C8 z8 | =E4 =A,2 =B,2 C6 B,2 | =A,8 z8 | % bar 52
 w: So grüss' ich die | Burg, | si- cher vor Bang' und | Grau'n! |
-w: zo ɡrys ɪç di | bʊrk | zɪ- çər for baŋ ʊnt | ɡrao̯n |
+w: zo ˈɡrys ɪç di | ˈbʊrk | ˈzɪ- çər for ˈbaŋ ʊnt | ˈɡrao̯n |
 % bar 55: (Er wendet sich feierlich zu Fricka.)
 z16 | z16 | [M:3/4]C6 =G,2 G,4 | =E,6 z2 C4 | % bar 56
 w: | | Fol- ge mir, | Frau! In |
-w: | | fɔl- ɡə mir | frao̯ ʔɪn |
+w: | | ˈfɔl- ɡə mir | ˈfrao̯ ʔɪn |
 D12- | D4 B,8 | A,12- | A,4 E,4 z2 F,2 | % bar 60
 w: Wal- | _ hall | woh- | _ ne mit |
-w: val- | _ hal | vo- | _ nə mɪt |
+w: ˈval- | _ ˌhal | ˈvo- | _ nə mɪt |
 D,4 z8 | z12 | z12 | z12 | % bar 64
 w: mir. | | | |
 w: mir | | | |
 z8 A,4 | A,8 A,2 A,2 | D8 D,4 | D,8 D,3 D, | % bar 68
 w: Was | mäch- tig der | Furcht mein | Muth mir er- |
-w: vas | mɛç- tɪç der | fʊrçt mae̯n | mut mir ɛr- |
+w: vas | ˈmɛç- tɪç der | ˈfʊrçt mae̯n | ˈmut mir ɛr- |
 F,6 z2 F,4 | F,8 F,3 F, | =A,8 z4 | B,8 =A,2 =G,2 | % bar 72
 w: fand, wenn | sie- gend es | lebt, | leg' es den |
-w: fant vɛn | zi- ɡənt ɛs | lept | lek ɛs den |
+w: ˈfant vɛn | ˈzi- ɡənt ɛs | ˈlept | ˈlek ɛs den |
 C8 C,4 | F,4 z8 | z12 | z12 | % bar 76
 w: Sinn dir | dar. | | |
-w: zɪn dir | dar | | |
+w: ˈzɪn dir | ˈdar | | |
 z12 | z12 | z12 | z12 | % bar 80
 z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
@@ -2244,14 +2244,14 @@ z12 | z12 | z12 | z12 | % bar 100
 % bar 101: (im Begriff den Fuss auf die Brücke zu setzen, hält an, und wendet sich um.)
 z2 E,2 E,8- | E,2 B,,2 E,2 E, F, =G,4 | z12 | z12 | % bar 104
 w: Welch' Kla- | _ gen dringt zu mir her? | | |
-w: vɛlç kla- | _ ɡən drɪŋt tsu mir her | | |
+w: vɛlç ˈkla- | _ ɡən ˈdrɪŋt tsu mir ˈher | | |
 z12 | z12 | z3 D D3 D (3:2:3D2D,2z2 | z12 | % bar 108
 w: | | Ver- wünsch- te Nick- er! | |
-w: | | fɛr- vʏnʃ- tə nɪ- kər | |
+w: | | fɛr- ˈvʏnʃ- tə ˈnɪ- kər | |
 % bar 110: (zu Loge.)
 z12 | z4 E3 D (3:2:3C2B,2A,2 | D4 z8 | z12 | % bar 112
 w: | Weh- re ih- rem Ge- | neck! | |
-w: | ve- rə i- rəm ɡə- | nɛk | |
+w: | ˈve- rə ˈʔi- rəm ɡə- | ˈnɛk | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
@@ -2284,10 +2284,10 @@ z16 | z16 | [M:3/4]z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
 z12 | z4 z2 A2 A2 A A | e2 d2 z8 | d4 d2 A2 A2 A A | % bar 64
 w: | Was deu- tet der | Na- me? | Nie, dünkt mich, hört' ich ihn |
-w: | vas dɔø̯- tət der | na- mə | ni dʏŋkt mɪç hørt ɪç in |
+w: | vas ˈdɔø̯- tət der | ˈna- mə | ˈni ˈdʏŋkt mɪç ˈhørt ɪç in |
 d2 A2 z8 | z12 | z12 | z12 | % bar 68
 w: nen- nen. | | | |
-w: nɛ- nən | | | |
+w: ˈnɛ- nən | | | |
 z12 | z12 | z12 | z12 | % bar 72
 z12 | z12 | z12 | z12 | % bar 76
 z12 | z12 | z12 | z12 | % bar 80
@@ -2335,19 +2335,19 @@ z12 | z12 | z12 | z12 | % bar 72
 % bar 75: (im Vordergrunde verharrend und den Göttern nachblickend.)
 z12 | z12 | z2 B, B, =D3 B, (3:2:3B,2C2D2 | =G,4 z4 z2 ^G, G, | % bar 76
 w: | | Ih- rem En- de ei- len sie | zu, die so |
-w: | | ʔi- rəm ʔɛn- də ʔae̯- lən zi | tsu di zo |
+w: | | ˈʔi- rəm ˈʔɛn- də ˈʔae̯- lən zi | tsu di zo |
 =A,2 B, =B, C2 F, =G, A,2 F, z | z8 z2 B,2 | (3:2:3D3B,B,2 z2 =G,2 (3:2:3G,2A,2B,2 | B,2 =E,2 z4 z2 B,2 | % bar 80
 w: stark im Be- ste- hen sich wäh- nen. | Fast | schäm' ich mich, mit ih- nen zu | schaf- fen; zur |
-w: ʃtark ɪm bə- ʃte- ən zɪç vɛ- nən | fast | ʃɛm ɪç mɪç mɪt i- nən tsu | ʃa- fən tsʊr |
+w: ˈʃtark ɪm bə- ˈʃte- ən zɪç ˈvɛ- nən | fast | ˈʃɛm ɪç mɪç mɪt ˈʔi- nən tsu | ˈʃa- fən tsur |
 (3:2:3B,3=A,B,2 E4 A,2 z A, | (3:2:3B,3=A,B,2 E4 A,2 z2 | B,3 B, (3:2:3E3B,E2 G2 z C | E3 C C2 =A, A, C2 C C | % bar 84
 w: le- cken- den Lo- he mich | wie- der zu wan- deln, | spür' ich lo- cken- de Lust: sie | auf- zu- zeh- ren, die einst mich ge- |
-w: lɛ- kən- dən lo- ə mɪç | vi- dər tsu van- dəln | ʃpyr ɪç lɔ- kən- də lʊst zi | ʔao̯f- tsu- tse- rən di ʔae̯nst mɪç ɡə- |
+w: ˈlɛ- kən- dən ˈlo- ə mɪç | ˈvi- dər tsu ˈvan- dəln | ˈʃpyr ɪç ˈlɔ- kən- də ˈlʊst zi | ˈʔao̯f- tsu- ˌtse- rən di ˈʔae̯nst mɪç ɡə- |
 D2 z2 C2 C C D3 D | C2 C C D2 z D (3:2:3=D3DD2 | (3:2:3E3EE2 =E2 =E,2 z2 =G,2 | ^C2 z2 (3:2:3B,3=A,=G,2 =D2 z2 | % bar 88
 w: zähmt, statt mit den Blin- den | blöd zu ver- geh'n, und wä- ren es | gött- lich- ste Göt- ter! Nicht | dumm dünk- te mich das? |
-w: tsɛmt ʃtat mɪt den blɪn- dən | bløt tsu fɛr- ɡen ʔʊnt vɛ- rən ɛs | ɡœt- lɪç- stə ɡœ- tər nɪçt | dʊm dʏŋk- tə mɪç das |
+w: ˈtsɛmt ʃtat mɪt den ˈblɪn- dən | ˈbløt tsu fɛr- ˈɡen ʔʊnt ˈvɛ- rən ɛs | ˈɡœt- lɪç- stə ˈɡœ- tər nɪçt | ˈdʊm ˈdʏŋk- tə mɪç das |
 z3 _G, _C2 G,2 G, E, z2 | z3 E A,2 B, =C E,2 z2 | z12 | z12 | % bar 92
 w: Be- den- ken will ich's: | wer weiss, was ich thu'? | | |
-w: bə- dɛŋ- kən vɪl ɪçs | ver vae̯s vas ɪç tʰu | | |
+w: bə- ˈdɛŋ- kən vɪl ɪçs | ver ˈvae̯s vas ɪç ˈtʰu | | |
 z12 | z12 | z12 | z12 | % bar 96
 z12 | z12 | z12 | z12 | % bar 100
 % bar 104: (späht in das Thal hinab.)
@@ -2356,20 +2356,20 @@ w: | | | Des |
 w: | | | dɛs |
 E,6 A,2 C2 B, A, | A,6 E, A, C3 A, | D4 z8 | z12 | % bar 108
 w: Rhei- nes Kin- der be- | kla- gen des Gol- des | Raub. | |
-w: rae̯- nəs kʰɪn- dər bə- | kla- ɡən dɛs ɡɔl- dəs | rao̯p | |
+w: ˈrae̯- nəs ˈkʰɪn- dər bə- | ˈkla- ɡən dɛs ˈɡɔl- dəs | ˈrao̯p | |
 % bar 111: (in das Thal hinab rufend.)
 z12 | z12 | z8 D2 A, D | F2 D z z2 A,2 A,2 F, A, | % bar 112
 w: | | Ihr da im | Was- ser! was weint ihr her- |
-w: | | ʔir da ɪm | va- sər vas vae̯nt ir hɛr- |
+w: | | ʔir ˈda ɪm | ˈva- sər vas ˈvae̯nt ir hɛr- |
 ({A,}F4) z8 | =D2 z B, B,4 D2 F2 | E4 z8 | E8 E4 | % bar 116
 w: auf? | Hört, was Wo- tan euch | wünscht! | Glänzt nicht |
-w: ao̯f | hørt vas vo- tan ɔø̯ç | vʏnʃt | ɡlɛntst nɪçt |
+w: ˈʔao̯f | ˈhørt vas ˈvo- tan ɔø̯ç | ˈvʏnʃt | ˈɡlɛntst nɪçt |
 E8 (D2E2) | G8 F2 E2 | D6 z2 D3 D | G3 D D6 D2 | % bar 120
 w: mehr euch _ | Mäd- chen das | Gold, in der | Göt- ter neu- em |
-w: mer ɔø̯ç _ | mɛt- çən das | ɡɔlt ʔɪn der | ɡœ- tər nɔø̯- əm |
+w: ˈmer ɔø̯ç _ | ˈmɛt- çən das | ˈɡɔlt ʔɪn der | ˈɡœ- tər ˈnɔø̯- əm |
 D8 A,4 | F8 D4 | F4 E4 z2 A,2 | D2 z2 z8 | % bar 124
 w: Glan- ze, | sonn't euch | se- lig fort- | an! |
-w: ɡlan- tsə | zɔnt ɔø̯ç | ze- lɪç fɔrt- | an |
+w: ˈɡlan- tsə | ˈzɔnt ɔø̯ç | ˈze- lɪç fɔrt- | ˈʔan |
 z12 | z12 | z12 | z12 | % bar 128
 z12 | z12 | z12 | z12 | % bar 132
 z12 | z12 | z12 | z12 | % bar 136
@@ -2408,37 +2408,37 @@ z12 | z12 | z12 | z12 | % bar 92
 % bar 95: (in der Tiefe des Thales, unsichtbar.)
 z12 | z12 | f8 (3:2:2e4z2 | f8 (3:2:2e4z2 | % bar 96
 w: | | Rhein- gold! | Rhein- gold! |
-w: | | rae̯n- ɡɔlt | rae̯n- ɡɔlt |
+w: | | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
 (f4 a4- (3:2:3a2=g2f2) | (e4- (3:2:2e4)z2 (c4 | (3:2:3e3dc2 e8) | ((3:2:3e3dc2 ((3:2:2f2e4-) (3:2:2e4c2 | % bar 100
 w: rei- _ _ _ nes | Gold! _ wie | lau- ter und hell | leuch- te- test hold _ _ du |
-w: rae̯- _ _ _ nəs | ɡɔlt _ vi | lao̯- tər ʊnt hɛl | lɔø̯ç- tə- təst hɔlt _ _ du |
+w: ˈrae̯- _ _ _ nəs | ˈɡɔlt _ vi | ˈlao̯- tər ʊnt ˈhɛl | ˈlɔø̯ç- tə- təst ˈhɔlt _ _ du |
 B8) z4 | z8 (3:2:2z4(=B2 | (3:2:2c4f2 f4 (3:2:2e4)z2 | ((3:2:2c4_f2 f4 (3:2:2e4)z2 | % bar 104
 w: uns! | Um | dich, du kla- res, | wir nun kla- gen: |
-w: ʊns | ʔʊm | dɪç du kla- rəs | vir nun kla- ɡən |
+w: ʊns | ʔʊm | dɪç du ˈkla- rəs | vir nun ˈkla- ɡən |
 ((3:2:3e2c3B A4) z4 | ((3:2:3f2e3d c4) (3:2:2z4A2 | a8 ((3:2:2=g4f2) | (e4- (3:2:3e2c2d2 e4- | % bar 108
 w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei- _ _ _ _ |
-w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt ʔo | ɡept ʊns das | rae̯- _ _ _ _ |
+w: ˈɡept ʊns das ˈɡɔlt | ˈɡept ʊns das ˈɡɔlt ʔo | ˈɡept ʊns das | ˈrae̯- _ _ _ _ |
 (3:2:3e2d2c2 d4) (3:2:2c4B2 | (3:2:2A4z2 z8 | z12 | z12 | % bar 112
 w: _ _ _ _ ne zu- | rück! | | |
-w: _ _ _ _ nə tsu- | rʏk | | |
+w: _ _ _ _ nə tsu- | ˈrʏk | | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
 z12 | !f!g8 (3:2:2G4z2 | !f!g8 (3:2:2G4z2 | !ff!(g4 _c'4- (3:2:3c'2g2)e2 | % bar 128
 w: | Rhein- gold! | Rhein- gold! | rei- _ _ _ nes |
-w: | rae̯n- ɡɔlt | rae̯n- ɡɔlt | rae̯- _ _ _ nəs |
+w: | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt | ˈrae̯- _ _ _ nəs |
 (d4- (3:2:3d2)z2z2 (d4 | (3:2:3f3de2 f4- (3:2:3f4c)(d | (3:2:3f3de2 ((3:2:2g2f4-) (3:2:2f4d2 | c8) z4 | % bar 132
 w: Gold! _ O | leuch- te- te noch _ in der | Tie- fe dein laut'- _ _ rer | Tand! |
-w: ɡɔlt _ ʔo | lɔø̯ç- tə- tə nɔx _ ɪn der | tʰi- fə dae̯n lao̯t- _ _ rər | tʰant |
+w: ˈɡɔlt _ ʔo | ˈlɔø̯ç- tə- tə nɔx _ ɪn der | ˈtʰi- fə dae̯n ˈlao̯t- _ _ rər | ˈtʰant |
 z12 | !p!(d4- (3:2:3d2!crescendo(!e2f2!crescendo)! g4- | !diminuendo(!g4 f4 e4-!diminuendo)! | e4 d4- (3:2:2d4c2 | % bar 136
 w: | Trau- _ lich und treu | _ ist's nur | _ in _ der |
-w: | trao̯- _ lɪç ʊnt trɔø̯ | _ ɪsts nur | _ ɪn _ der |
+w: | ˈtrao̯- _ lɪç ʊnt ˈtrɔø̯ | _ ɪsts nur | _ ɪn _ der |
 c8 (3:2:2B4)z2 | !f!g8 (3:2:2z4G2 | !f!g8 z4 | !ff!(3:2:3d2__B2d2 g4 (3:2:2d4e2 | % bar 140
 w: Tie- fe: | falsch und | feig | ist was dort O- ben sich |
-w: tʰi- fə | falʃ ʔʊnt | fae̯k | ʔɪst vas dɔrt ʔo- bən zɪç |
+w: ˈtʰi- fə | ˈfalʃ ʔʊnt | ˈfae̯k | ʔɪst vas dɔrt ˈʔo- bən zɪç |
 a12- | a12- | a4 z8 | z12 | % bar 144
 w: freut! | _ | _ | |
-w: frɔø̯t | _ | _ | |
+w: ˈfrɔø̯t | _ | _ | |
 z12 | z12 | z12 | z12 | % bar 148
 z12 | z12 | z12 | z12 | % bar 152
 z12 | z12 | z12 | z12 | % bar 156
@@ -2472,37 +2472,37 @@ z12 | z12 | z12 | z12 | % bar 92
 % bar 95: (in der Tiefe des Thales, unsichtbar.)
 z12 | z12 | =B8 (3:2:2c4z2 | =B8 (3:2:2c4z2 | % bar 96
 w: | | Rhein- gold! | Rhein- gold! |
-w: | | rae̯n- ɡɔlt | rae̯n- ɡɔlt |
+w: | | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
 (d4 f4- (3:2:3f2e2d2) | (c4- (3:2:2c4)z2 (A4 | (3:2:3c3BA2 c8) | ((3:2:3c3BA2 ((3:2:2d2c4-) (3:2:2c4A2 | % bar 100
 w: rei- _ _ _ nes | Gold! _ wie | lau- ter und hell | leuch- te- test hold _ _ du |
-w: rae̯- _ _ _ nəs | ɡɔlt _ vi | lao̯- tər ʊnt hɛl | lɔø̯ç- tə- təst hɔlt _ _ du |
+w: ˈrae̯- _ _ _ nəs | ˈɡɔlt _ vi | ˈlao̯- tər ʊnt ˈhɛl | ˈlɔø̯ç- tə- təst ˈhɔlt _ _ du |
 =G8) z4 | z8 (3:2:2z4(=G2 | (3:2:2A4=B2 B4 (3:2:2c4)z2 | ((3:2:2A4=B2 B4 (3:2:2c4)z2 | % bar 104
 w: uns! | Um | dich, du kla- res, | wir nun kla- gen: |
-w: ʊns | ʔʊm | dɪç du kla- rəs | vir nun kla- ɡən |
+w: ʊns | ʔʊm | dɪç du ˈkla- rəs | vir nun ˈkla- ɡən |
 ((3:2:3c2A3E E4) z4 | ((3:2:3d2A3A A4) (3:2:2z4A2 | f8 ((3:2:2e4d2) | (c4- (3:2:3c2A2B2 c4- | % bar 108
 w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei- _ _ _ _ |
-w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt ʔo | ɡept ʊns das | rae̯- _ _ _ _ |
+w: ˈɡept ʊns das ˈɡɔlt | ˈɡept ʊns das ˈɡɔlt ʔo | ˈɡept ʊns das | ˈrae̯- _ _ _ _ |
 (3:2:3c2B2A2 =G4) (3:2:2G4G2 | (3:2:2A4z2 z8 | z12 | z12 | % bar 112
 w: _ _ _ _ ne zu- | rück! | | |
-w: _ _ _ _ nə tsu- | rʏk | | |
+w: _ _ _ _ nə tsu- | ˈrʏk | | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
 z12 | !f!__e8 (3:2:2d4z2 | !f!__e8 (3:2:2d4z2 | !ff!(e4 g4- (3:2:3g2e2)_c2 | % bar 128
 w: | Rhein- gold! | Rhein- gold! | rei- _ _ _ nes |
-w: | rae̯n- ɡɔlt | rae̯n- ɡɔlt | rae̯- _ _ _ nəs |
+w: | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt | ˈrae̯- _ _ _ nəs |
 (B4- (3:2:3B2)z2z2 (B4 | (3:2:3d3Bc2 d4- (3:2:3d4=A)(B | (3:2:3d3Bc2 ((3:2:2e2d4-) (3:2:2d4B2 | =A8) z4 | % bar 132
 w: Gold! _ O | leuch- te- te noch _ in der | Tie- fe dein laut'- _ _ rer | Tand! |
-w: ɡɔlt _ ʔo | lɔø̯ç- tə- tə nɔx _ ɪn der | tʰi- fə dae̯n lao̯t- _ _ rər | tʰant |
+w: ˈɡɔlt _ ʔo | ˈlɔø̯ç- tə- tə nɔx _ ɪn der | ˈtʰi- fə dae̯n ˈlao̯t- _ _ rər | ˈtʰant |
 z12 | !p!(F4- (3:2:3F2!crescendo(!G2A2!crescendo)! B4- | !diminuendo(!B4 A4 G4-!diminuendo)! | G4 F4- (3:2:2F4A2 | % bar 136
 w: | Trau- _ lich und treu | _ ist's nur | _ in _ der |
-w: | trao̯- _ lɪç ʊnt trɔø̯ | _ ɪsts nur | _ ɪn _ der |
+w: | ˈtrao̯- _ lɪç ʊnt ˈtrɔø̯ | _ ɪsts nur | _ ɪn _ der |
 A8 (3:2:2G4)z2 | !f!__e8 (3:2:2z4d2 | !f!__e8 z4 | !ff!(3:2:3__B2G2B2 d4 (3:2:2B4d2 | % bar 140
 w: Tie- fe: | falsch und | feig | ist was dort O- ben sich |
-w: tʰi- fə | falʃ ʔʊnt | fae̯k | ʔɪst vas dɔrt ʔo- bən zɪç |
+w: ˈtʰi- fə | ˈfalʃ ʔʊnt | ˈfae̯k | ʔɪst vas dɔrt ˈʔo- bən zɪç |
 A12- | A12- | A4 z8 | z12 | % bar 144
 w: freut! | _ | _ | |
-w: frɔø̯t | _ | _ | |
+w: ˈfrɔø̯t | _ | _ | |
 z12 | z12 | z12 | z12 | % bar 148
 z12 | z12 | z12 | z12 | % bar 152
 z12 | z12 | z12 | z12 | % bar 156
@@ -2536,37 +2536,37 @@ z12 | z12 | z12 | z12 | % bar 92
 % bar 95: (in der Tiefe des Thales, unsichtbar.)
 z12 | z12 | =G8 (3:2:2A4z2 | =G8 (3:2:2A4z2 | % bar 96
 w: | | Rhein- gold! | Rhein- gold! |
-w: | | rae̯n- ɡɔlt | rae̯n- ɡɔlt |
+w: | | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt |
 A8- (3:2:2A4A2 | (A4- (3:2:2A4)z2 (A4 | E8- (3:2:3E3cA2 | E4) (E4- (3:2:3E3cA2 | % bar 100
 w: rei- _ nes | Gold! _ wie | lau- _ ter und | hell leuch- _ te- test |
-w: rae̯- _ nəs | ɡɔlt _ vi | lao̯- _ tər ʊnt | hɛl lɔø̯ç- _ tə- təst |
+w: ˈrae̯- _ nəs | ˈɡɔlt _ vi | ˈlao̯- _ tər ʊnt | ˈhɛl ˈlɔø̯ç- _ tə- təst |
 E8) z4 | z8 (3:2:2z4(E2 | (3:2:2A4=G2 G4 (3:2:2A4)z2 | ((3:2:2A4=G2 G4 (3:2:2A4)z2 | % bar 104
 w: du! | Um | dich, du kla- res, | wir nun kla- gen: |
-w: du | ʔʊm | dɪç du kla- rəs | vir nun kla- ɡən |
+w: du | ʔʊm | dɪç du ˈkla- rəs | vir nun ˈkla- ɡən |
 ((3:2:3A2E3D C4) z4 | ((3:2:3A2=G3F E4) (3:2:2z4A2 | A8 ((3:2:2A4A2) | (A8- (3:2:2A4=G2 | % bar 108
 w: gebt uns das Gold, | gebt uns das Gold! O | gebt uns das | rei- _ _ |
-w: ɡept ʊns das ɡɔlt | ɡept ʊns das ɡɔlt ʔo | ɡept ʊns das | rae̯- _ _ |
+w: ˈɡept ʊns das ˈɡɔlt | ˈɡept ʊns das ˈɡɔlt ʔo | ˈɡept ʊns das | ˈrae̯- _ _ |
 F8) (3:2:2E4D2 | (3:2:2C4z2 z8 | z12 | z12 | % bar 112
 w: _ ne zu- | rück! | | |
-w: _ nə tsu- | rʏk | | |
+w: _ nə tsu- | ˈrʏk | | |
 z12 | z12 | z12 | z12 | % bar 116
 z12 | z12 | z12 | z12 | % bar 120
 z12 | z12 | z12 | z12 | % bar 124
 z12 | !f!_c8 (3:2:2B4z2 | !f!_c8 (3:2:2B4z2 | !ff!(_c4 e4- (3:2:3e2c2)G2 | % bar 128
 w: | Rhein- gold! | Rhein- gold! | rei- _ _ _ nes |
-w: | rae̯n- ɡɔlt | rae̯n- ɡɔlt | rae̯- _ _ _ nəs |
+w: | ˈrae̯n- ɡɔlt | ˈrae̯n- ɡɔlt | ˈrae̯- _ _ _ nəs |
 (G4- (3:2:3G2)z2z2 G4 | (F4- (3:2:3F3dB2) (3:2:3F2F2F2 | (F4- (3:2:3F3dB2 (3:2:2F4F2 | F8) z4 | % bar 132
 w: Gold! _ O | leuch- _ te- te noch in der | Tie- _ fe dein laut'- rer | Tand! |
-w: ɡɔlt _ ʔo | lɔø̯ç- _ tə- tə nɔx ɪn der | tʰi- _ fə dae̯n lao̯t- rər | tʰant |
+w: ˈɡɔlt _ ʔo | ˈlɔø̯ç- _ tə- tə nɔx ɪn der | ˈtʰi- _ fə dae̯n ˈlao̯t- rər | ˈtʰant |
 z12 | !p!(D8 (3:2:2D4D2) | (D8 D4 | D4 D4 D4 | % bar 136
 w: | Trau- lich und | treu ist's | nur in der |
-w: | trao̯- lɪç ʊnt | trɔø̯ ɪsts | nur ɪn der |
+w: | ˈtrao̯- lɪç ʊnt | ˈtrɔø̯ ɪsts | nur ɪn der |
 G,8 (3:2:2G4)z2 | !f!_c8 (3:2:2z4B2 | !f!_c8 z4 | !ff!(3:2:3G2D2G2 __B4 (3:2:2G4B2 | % bar 140
 w: Tie- fe: | falsch und | feig | ist was dort O- ben sich |
-w: tʰi- fə | falʃ ʔʊnt | fae̯k | ʔɪst vas dɔrt ʔo- bən zɪç |
+w: ˈtʰi- fə | ˈfalʃ ʔʊnt | ˈfae̯k | ʔɪst vas dɔrt ˈʔo- bən zɪç |
 A12- | A12- | A4 z8 | z12 | % bar 144
 w: freut! | _ | _ | |
-w: frɔø̯t | _ | _ | |
+w: ˈfrɔø̯t | _ | _ | |
 z12 | z12 | z12 | z12 | % bar 148
 z12 | z12 | z12 | z12 | % bar 152
 z12 | z12 | z12 | z12 | % bar 156

@@ -46,7 +46,7 @@ use alloc::vec::Vec;
 use core::borrow::Borrow;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 14;
+pub(crate) const KIND: u16 = 15;
 
 /// The music quality tiers: each plays a section's written players at a share of
 /// [`PlaybackLimits::quality`]. The last is Max, which plays them all and is never held to the
@@ -64,10 +64,21 @@ pub fn players_at(written: u16, share: u16) -> u16 {
     u16::try_from(n.clamp(2, u32::from(written))).unwrap_or(written)
 }
 
+/// The players of `patch` in a section of `written` at a tier's `share`: [`players_at`], but where each has a place of
+/// their own ([`Sound::apart`]) none of them can be left out, and all play at any share above 0.
+pub(crate) fn players_of(patch: &Sound, written: u16, share: u16) -> u16 {
+    let share = if patch.apart.is_some() && share > 0 {
+        1000
+    } else {
+        share
+    };
+    players_at(written, share)
+}
+
 /// What a note of `patch` played by `players` weighs against the budget, in thousandths of the
 /// planning voice: its one voice's [`cost()`], or each player's (`cost::player`).
 pub fn weight(patch: &Sound, players: u16) -> u64 {
-    if players <= 1 {
+    if players <= 1 && patch.apart.is_none() {
         u64::from(cost(patch))
     } else {
         u64::from(players) * u64::from(cost::player(patch))
@@ -81,14 +92,14 @@ fn weights_of<'a, S: Borrow<Sound>>(
     channel: &Channel,
     share: u16,
 ) -> impl Iterator<Item = u64> + use<'a, S> {
-    let players = players_at(channel.players, share);
+    let written = channel.players;
     let id = match channel.by {
         By::Patch(patch) => Some(&patches[usize::from(patch)].borrow().id),
         By::Network(_) => None,
     };
     let all = patches.iter().map(Borrow::borrow);
     all.filter(move |patch| Some(&patch.id) == id)
-        .map(move |patch| weight(patch, players))
+        .map(move |patch| weight(patch, players_of(patch, written, share)))
 }
 
 /// One, in 16.16 fixed point.
@@ -264,8 +275,6 @@ pub enum RampParam {
     Mix,
     /// The time from where the voice leaves for a written note to the note's beat.
     Leaves,
-    /// Of a consonant from and to the same places: how much of a weak stop it is, 0 to 1.
-    Weak,
     /// How it is played: the bits of its [`Marks`], and its syllable's
     /// [`Stress`](crate::networks::Stress), 0 to 2.
     Marks,
@@ -279,8 +288,7 @@ impl RampParam {
     /// Its byte, the one encoding of both records, a packed piece's and a timed score's: 0 the
     /// gain, 1 the pitch, 2 the pan, 3 a vowel, 4 a consonant, in the order of the player's
     /// [`Param`](ascmearc_synth::player::Param); 5 a last consonant, 6 a written note, 7 its marks,
-    /// 8 the mix, 9 where the voice leaves for it, 10 how weak a stop is, 11 what is
-    /// left of a vibrato, 12 a tone. Which a record may hold
+    /// 8 the mix, 9 where the voice leaves for it, 10 what is left of a vibrato, 11 a tone. Which a record may hold
     /// (a note ramp no pan, a lane no pitch) is its reader's check.
     pub(crate) fn byte(self) -> u8 {
         match self {
@@ -294,13 +302,12 @@ impl RampParam {
             RampParam::Marks => 7,
             RampParam::Mix => 8,
             RampParam::Leaves => 9,
-            RampParam::Weak => 10,
-            RampParam::Vibrato => 11,
-            RampParam::Tone => 12,
+            RampParam::Vibrato => 10,
+            RampParam::Tone => 11,
         }
     }
 
-    /// [`RampParam::byte`] read back; `None` past 12.
+    /// [`RampParam::byte`] read back; `None` past 11.
     pub(crate) fn of_byte(byte: u8) -> Option<RampParam> {
         match byte {
             0 => Some(RampParam::Gain),
@@ -313,9 +320,8 @@ impl RampParam {
             7 => Some(RampParam::Marks),
             8 => Some(RampParam::Mix),
             9 => Some(RampParam::Leaves),
-            10 => Some(RampParam::Weak),
-            11 => Some(RampParam::Vibrato),
-            12 => Some(RampParam::Tone),
+            10 => Some(RampParam::Vibrato),
+            11 => Some(RampParam::Tone),
             _ => None,
         }
     }
@@ -333,7 +339,6 @@ impl RampParam {
             | RampParam::Written
             | RampParam::Marks
             | RampParam::Leaves
-            | RampParam::Weak
             | RampParam::Vibrato
             | RampParam::Tone
             | RampParam::Mix => {
@@ -361,7 +366,6 @@ impl RampParam {
             | RampParam::Written
             | RampParam::Marks
             | RampParam::Leaves
-            | RampParam::Weak
             | RampParam::Vibrato
             | RampParam::Tone
             | RampParam::Mix => None,
@@ -376,7 +380,6 @@ impl RampParam {
             RampParam::Vowel | RampParam::Consonant => self.of_note(signs),
             RampParam::Last => RampParam::Consonant.of_note(signs),
             RampParam::Leaves => Some([(0, 0); 2]),
-            RampParam::Weak => Some([(0, 0), (0, ONE)]),
             RampParam::Vibrato => Some([(0, ONE), (0, 0)]),
             RampParam::Tone => Some([(0, (tones as i64 - 1) * ONE), (0, 0)]),
             RampParam::Written => Some([(-PITCH.1, PITCH.1), GAIN]),
@@ -388,10 +391,10 @@ impl RampParam {
 
     /// Whether it is of the words or a written note: a place in time, which no turn of the tempo cuts.
     pub(crate) fn sung(self) -> bool {
-        use RampParam::{Consonant, Last, Leaves, Marks, Tone, Vibrato, Vowel, Weak, Written};
+        use RampParam::{Consonant, Last, Leaves, Marks, Tone, Vibrato, Vowel, Written};
         matches!(
             self,
-            Vowel | Consonant | Last | Written | Marks | Vibrato | Tone | Leaves | Weak
+            Vowel | Consonant | Last | Written | Marks | Vibrato | Tone | Leaves
         )
     }
 }
@@ -607,7 +610,7 @@ pub fn pack_sung(
         sung = words::lay(score, &mouths, ipa, &language)?;
         networks.signs.clone_from(&sung.signs);
         if !networks.signs.is_empty() {
-            (networks.beside, networks.language) = (ipa.beside, language);
+            networks.turns = [ipa.falls, ipa.rises];
         }
         (&sung.score, &*sung.phones, &*sung.sounds, &sung.ends)
     };

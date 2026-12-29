@@ -66,13 +66,13 @@
 %     bassoons and the cellos in unison
 %   - 65 Fl1: goes down to C where the other flute stays high, as printed
 %   - 55 Fl2: its "cres." has no dynamic to grow from: p, as the other flute has
-%   - 58 Pk: the f printed at the end of the roll stands on the stroke it leads to, in 59
+%   - 58 PkR: the f printed at the end of the roll stands on the stroke it leads to, in 59
 %   - 75-76: BCl goes up an octave in the middle of its scale, where its clef changes from treble to
 %     bass. In the bass clef it sounds a minor third lower than written, here as in 1-8, 48 and
 %     55-56, where bassoon and third clarinet play the same notes
 %   - 70 EH: the A of the last beat is in a smudge
 %   - wedges are missing in some staves where the staff in unison has them (27 HrC HrD, 31 and 37
-%     HrA, 34 BTr, 43 HrA HrB, 59-60 HrB HrC, 62 and 73 PosB): as printed
+%     HrA, 34 BTr, 43 HrA HrB, 59-60 HrB HrC, 62 and 73 Pos34): as printed
 %   - 50 Cl1 has p where the others have fp, 51 Ob3 Cl1 Cl2 Cl3 p where the others have f: as printed
 %   - a former owner's pencil and ink marks (65, 66, 74) are not the print's
 %
@@ -118,8 +118,8 @@ V:Tr2 name="Trumpets, second staff"
 V:Tr3 name="Trumpet 3"
 V:BTr name="Bass trumpet"
 V:PosA name="Trombones 1-2"
-V:PosB name="Trombones 3-4"
-V:Pk name="Timpani"
+V:Pos34 name="Trombones 3-4"
+V:PkR name="Timpani"
 V:Bck name="Cymbals"
 V:Helm name="Helmwige"
 V:Gerh name="Gerhilde"
@@ -659,7 +659,7 @@ z9 | z8!ff!F, | [K:B]!accent!B,3/2!wedge!F,/!wedge!B, D3 B,3 | !accent!D3/2!wedg
 !accent!G,3/2!wedge!E,/!wedge!G, C3 F,3 | !accent!B,3/2!wedge!F,/!wedge!B, D3- Dz!ff!F, | !accent!G,3/2!wedge!E,/!wedge!G, B,3- B,zF, | !accent!G,3/2!wedge!E,/!wedge!G, B,3- B,z!wedge!F, | % bar 72
 !accent!G,3/2!wedge!E,/!wedge!G, C3 F,3 | !accent!B,3/2!wedge!F,/!wedge!B, !wedge!D3/2!wedge!B,/!wedge!D !wedge!F3/2!wedge!D/!wedge!F | !ff![DF]6- [DF]3- | [DF]6- [DF]3- | % bar 76
 [DF]z8 | z9 |] % bar 78
-[V:PosB] % Trombones 3-4
+[V:Pos34] % Trombones 3-4
 z |
 z9 | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8
@@ -681,7 +681,7 @@ z9 | z8!ff!F,, | !accent!G,,3/2!wedge!E,,/!wedge!G,, B,,3- B,,z2 | z8F,, | % bar
 !accent!G,,3/2!wedge!E,,/!wedge!G,, C,3 F,,3 | !accent!B,,3/2!wedge!F,,/!wedge!B,, D,3- D,z!ff!F,, | !accent!G,,3/2!wedge!E,,/!wedge!G,, B,,3- B,,z2 | z8!wedge!F,, | % bar 72
 !accent!G,,3/2E,,/G,, C,3 F,,3 | !accent!B,,3/2!wedge!F,,/!wedge!B,, !wedge!D,3/2!wedge!B,,/!wedge!D, !wedge!F,3/2!wedge!D,/!wedge!F, | !ff!B,6- B,3- | B,6- B,3- | % bar 76
 B,z8 | z9 |] % bar 78
-[V:Pk] % Timpani
+[V:PkR] % Timpani
 z |
 z9 | z9 | z9 | z9 | % bar 4
 z9 | z9 | z9 | z9 | % bar 8

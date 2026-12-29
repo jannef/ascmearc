@@ -35,10 +35,10 @@
 %   - Sounding pitch as printed: Wolf's estampie on treble and bass staves, his saltarello in the
 %     alto clef (middle C on the middle line; the dance lies between G3 and G4), Rockstro's rota in
 %     the treble clef and the pes in the bass clef, one flat.
-%   - The estampie: Wolf's right hand is the voice Hi, his left hand Lo; heads on one stem are
+%   - The estampie: Wolf's right hand is the voice PorH, his left hand PorL; heads on one stem are
 %     chords. His short zigzag over a note (the tablature's ornament sign) is !pralltriller!, at
 %     bars 1, 4, 5, 7, 13, 22, 25, 50, 63 and 68. Bars where a staff is empty in the print are rests
-%     here (Hi 41-43, 47, 53, 59; Lo 25-34); his long notes at the end, longas, are whole notes.
+%     here (PorH 41-43, 47, 53, 59; PorL 25-34); his long notes at the end, longas, are whole notes.
 %     His bracketed and dashed bar lines (the manuscript's layout) are plain bar lines. He prints
 %     no opening repeat sign: the first ending's repeat goes back to bar 1.
 %   - The saltarello: one melodic line, four partes, each repeated with a first and a second
@@ -49,8 +49,8 @@
 %     Secunda, Tertia and Quarta are printed "terza, quarta, quinta pars" in the manuscript (his
 %     footnote): only the names differ.
 %   - The rota: Rockstro's Cantus I, the whole tune once (his bars 1-48; the three other cantus
-%     sing the same tune four bars apart), is the voice Hi; his Bassus I and II, the two voices of
-%     the pes, are Lo and Pes. His dotted bar line at bar 17 marks the manuscript's sign for each
+%     sing the same tune four bars apart), is the voice PorH; his Bassus I and II, the two voices of
+%     the pes, are PorL and Pes. His dotted bar line at bar 17 marks the manuscript's sign for each
 %     next singer's entry and repeats nothing: a plain bar line here. His bar 40 has the note his
 %     footnote defends against Burney and Hawkins (A, not G): A.
 %   - Ours: the bar of rest after the estampie (72) and after the saltarello (121), the joins
@@ -77,10 +77,10 @@ L:1/8
 Q:1/2=92
 I:propagate-accidentals pitch
 K:C
-V:Hi name="Upper"
-V:Lo name="Lower" clef=bass
+V:PorH name="Upper"
+V:PorL name="Lower" clef=bass
 V:Pes name="Pes II" clef=bass
-V:Hi
+V:PorH
 % The Robertsbridge estampie: Retrove, primus punctus
 !pralltriller!E8- | E8 | z8 | !pralltriller!E4 z4 | % bar 4
 !pralltriller!E4 z4 | E2 D2 E2 C2 | !pralltriller!D8- | D8- | % bar 8
@@ -125,7 +125,7 @@ f8 e4 | d8 e4 | f12 | z12 | % bar 157
 c12 | d12 | c12 | B8 A4 | % bar 161
 F8 A4 | B8 G4 | A12 | B8 c4 | % bar 165
 A8 c4 | G8 E4 | F12 | z12 |] % bar 169
-V:Lo
+V:PorL
 % The Robertsbridge estampie: Retrove, primus punctus
 z8 | z8 | A,8 | z4 A,4 | % bar 4
 z4 A,4 | A,2 G,2 A,2 F,2 | G,8 | B,8- | % bar 8

@@ -13,8 +13,8 @@ use core::array::from_fn;
 
 use ascmearc_neural::curves::{exp, sin_cos, smooth};
 use ascmearc_neural::{
-    Asked, Breath, Colour, Desk, HOP, Held, Limiter, Loudness, Moment, Network, Note, Performer,
-    Phrase, Pose, Poser, Posing, RATE, Sieve, Singer, Tone, VOWELS, Voice, Wish,
+    Asked, Breath, Colour, Desk, HOP, Limiter, Loudness, Moment, Network, Note, Performer, Phrase,
+    Pose, Poser, Posing, RATE, Room, Said, Sieve, Singer, Speech, Tone, VOWELS, Voice, Wish,
 };
 
 use crate::told::{Dynamics, MARKS, Usual};
@@ -35,8 +35,6 @@ const STEEP: f32 = 300.0;
 const PLAYS: [f32; 3] = [0.05, 0.15, 0.08];
 /// dB from which it rises.
 const RISES: f32 = 24.0;
-/// dB over the artist's middle loudness: the most for the mean of 0.1 s, and for a sample.
-const MOST: [f32; 2] = [16.0, 23.0];
 /// The vowel of what has no words.
 const AH: [f32; VOWELS] = [1.0, 0.0, 0.0, 0.0, 0.0];
 /// Frames of the voice in one piece of work, steps of the performer, and steps of the mouth's
@@ -46,15 +44,16 @@ const DRAWN: usize = 4;
 const POSED: usize = 96;
 const SECOND: f32 = RATE as f32;
 
-/// What sings the words of a breath: the mouth's network, and what is done with its poses.
+/// What sings the words of a breath: the mouth's network, what is done with its poses, and how people say
+/// words.
 #[derive(Debug)]
 pub struct Mouth {
     /// The mouth's network, which artists may share.
     pub poser: Arc<Poser>,
     /// Where the artist stands among the singers of its lessons.
     pub place: Vec<f32>,
-    /// How many times as short as the consonants' table has it the artist's throat is.
-    pub size: f32,
+    /// How the words are said, which all artists may share.
+    pub speech: Arc<Speech>,
     /// How far a vowel goes to that mouth's: one that the voice has learned, and one between a front
     /// and a back one ([`Colour::share`]).
     pub clearer: [f32; 2],
@@ -107,6 +106,9 @@ pub struct Artist {
     /// What the piece's marks mean to a performer that was taught real dynamics; `manner` is then followed by
     /// two numbers ([`Dynamics::told`]).
     pub dynamics: Option<Dynamics>,
+    /// How far its sound may go over its middle loudness, in dB: the mean of 0.1 s, and a sample. What
+    /// is louder is turned down, so it is the most that real ones do.
+    pub most: [f32; 2],
     /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
     /// artist of its name.
     pub highest: f32,
@@ -122,6 +124,12 @@ pub struct Artist {
 pub const APART: f64 = 0.15;
 
 impl Artist {
+    /// The last guard of its voice.
+    fn limiter(&self) -> Option<Limiter> {
+        let [mean, sample] = self.most;
+        Limiter::new(self.usual[0][0], mean, sample)
+    }
+
     /// Whether its numbers are finite and fit its networks: what does not fit sings nothing.
     #[must_use]
     pub fn fits(&self) -> bool {
@@ -140,7 +148,7 @@ impl Artist {
             back: Vec::new(),
             loud: 0.0,
             vowels: Vec::new(),
-            consonants: Vec::new(),
+            said: Vec::new(),
             end: 0.2,
             seed: 0,
         };
@@ -199,8 +207,8 @@ pub struct Line {
     /// The vowels' shares for each [`HOP`] samples of [`RATE`] from the breath's beginning on, best up
     /// to 0.6 s after its end; the last goes on. With none all of it is an ah, as an instrument's is.
     pub vowels: Vec<[f32; VOWELS]>,
-    /// The consonants, in order, and the semitones that the pitch sags under each.
-    pub consonants: Vec<(Held, f32)>,
+    /// The sounds of its words, in order, and the semitones that the pitch sags under each.
+    pub said: Vec<(Said, f32)>,
     /// When the last sound ends.
     pub end: f32,
     /// For all that is drawn by chance: another for each breath and for each of those who sing it, or
@@ -235,13 +243,14 @@ impl Line {
     /// When its sound begins that is performed from `first` on: before its first consonant too, for the voice
     /// to come.
     fn sounds(&self, first: f32) -> f32 {
-        let starts = self.consonants.iter().map(|(held, _)| held.at);
+        let starts = self.said.iter().map(|(said, _)| said.from);
         starts.fold(first, f32::min) - BEFORE
     }
 
-    /// When its sound begins ([`Take::first`]), before it is performed; `None` where it has no note.
-    pub(crate) fn first(&self) -> Option<f32> {
-        Some(self.sounds(self.performed()?))
+    /// When its sound begins ([`Take::first`]), as it is performed or before it is; `None` where it has no note.
+    pub(crate) fn first(&self, performance: Option<&Performance>) -> Option<f32> {
+        let first = performance.map(|performance| performance.first);
+        Some(self.sounds(first.or(self.performed())?))
     }
 }
 
@@ -304,17 +313,52 @@ impl Rehearsal {
 pub struct Studio {
     desk: Desk,
     sieve: Sieve,
+    /// For the words' network.
+    room: Option<Room>,
+    /// What the sound is made without.
+    #[cfg(feature = "watched")]
+    pub off: Off,
+}
+
+/// Stages that a sound can be made without, to hear what each does to it. All else of it stays as it was.
+#[cfg(feature = "watched")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Off {
+    /// The noises of the consonants.
+    pub consonants: bool,
+    /// The noise in the voice's own sound.
+    pub breath: bool,
+    /// The limiter after the voice.
+    pub limiter: bool,
 }
 
 impl Studio {
-    /// For an artist, and all whose voice's network is as large.
+    /// For an artist, and all whose networks are as large.
     #[must_use]
     pub fn new(artist: &Artist) -> Self {
         Self {
             desk: Desk::new(&artist.voice),
             sieve: Sieve::new(),
+            room: artist.mouth.as_ref().map(|mouth| mouth.speech.room()),
+            #[cfg(feature = "watched")]
+            off: Off::default(),
         }
     }
+}
+
+/// What the stages of a [`Take`] made on the way, all from its first sample on.
+#[cfg(feature = "watched")]
+#[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
+pub struct Seen {
+    /// What the voice was asked for, one for each [`HOP`] samples.
+    pub wishes: Vec<Wish>,
+    /// The mouth in each of these, for words.
+    pub poses: Vec<Pose>,
+    /// The voice's own sound.
+    pub voice: Vec<f32>,
+    /// The same with its consonants and its air: what the limiter is given.
+    pub spoken: Vec<f32>,
 }
 
 /// A line on its way to its sound.
@@ -326,10 +370,9 @@ impl Studio {
 #[derive(Debug)]
 pub struct Take {
     first: f32,
-    /// What the words need of the line, in seconds from `first`: its consonants, when its last note
-    /// begins, and its end.
-    held: Vec<Held>,
-    ends: [f32; 2],
+    /// What the words need of the line, in seconds from `first`: its sounds, and its end.
+    said: Vec<Said>,
+    end: f32,
     seed: u64,
     wishes: Vec<Wish>,
     /// The tone of each, or with no tone at all none.
@@ -350,6 +393,8 @@ pub struct Take {
     /// [`Line::back`], and the samples that it was laid on.
     back: Vec<[f32; 2]>,
     laid: usize,
+    #[cfg(feature = "watched")]
+    seen: Option<Seen>,
 }
 
 impl Take {
@@ -358,9 +403,9 @@ impl Take {
     #[must_use]
     pub fn new(artist: &Artist, line: &Line, performance: &Performance) -> Option<Self> {
         let sizes = artist.voice.sizes();
-        let whole = |(held, _): &(Held, f32)| held.at.is_finite() && held.to.is_finite();
+        let whole = |(said, _): &(Said, f32)| said.from.is_finite() && said.to.is_finite();
         let fits = artist.singer.sizes(sizes.nodes, sizes.layers) == sizes;
-        if !fits || !line.consonants.iter().all(whole) {
+        if !fits || !line.said.iter().all(whole) {
             return None;
         }
         let first = line.sounds(performance.first);
@@ -369,20 +414,20 @@ impl Take {
             Some(mouth) => Some(mouth.poser.begin(&wishes, &mouth.place)?),
             None => None,
         };
-        let from = |(held, _): &(Held, f32)| Held {
-            at: held.at - first,
-            to: held.to - first,
-            ..*held
+        let from = |(said, _): &(Said, f32)| Said {
+            from: said.from - first,
+            to: said.to - first,
+            ..*said
         };
         let words = if posing.is_some() { Breath::LATE } else { 0 };
         let tones = line.toned(first, wishes.len());
         let voice = || Voice::new(&artist.voice, wishes.len(), line.seed).toned(tones.clone());
         Some(Self {
             first,
-            held: line.consonants.iter().map(from).collect(),
-            ends: [line.notes.last()?.on - first, line.end - first],
+            said: line.said.iter().map(from).collect(),
+            end: line.end - first,
             seed: line.seed,
-            limiter: Limiter::new(artist.usual[0][0], MOST[0], MOST[1])?,
+            limiter: artist.limiter()?,
             voice: posing.is_none().then(voice),
             raw: Vec::new(),
             late: [
@@ -397,6 +442,8 @@ impl Take {
             posing,
             breath: None,
             heard: 0,
+            #[cfg(feature = "watched")]
+            seen: None,
         })
     }
 
@@ -415,7 +462,7 @@ impl Take {
         if !behind || gone >= self.wishes.len() || artist.mouth.is_some() {
             return false;
         }
-        let Some(limiter) = Limiter::new(artist.usual[0][0], MOST[0], MOST[1]) else {
+        let Some(limiter) = artist.limiter() else {
             return false;
         };
         self.wishes.drain(..gone);
@@ -430,6 +477,33 @@ impl Take {
         self.raw.clear();
         self.heard = 0;
         true
+    }
+
+    /// The same take, which keeps what its stages make.
+    #[cfg(feature = "watched")]
+    #[must_use]
+    pub fn seen(mut self) -> Self {
+        self.seen = Some(Seen {
+            wishes: self.wishes.clone(),
+            ..Seen::default()
+        });
+        self
+    }
+
+    /// What its stages made, if it kept it.
+    #[cfg(feature = "watched")]
+    pub fn stages(self) -> Option<Seen> {
+        let mut seen = self.seen?;
+        if self.breath.is_some() {
+            seen.spoken.drain(..Breath::LATE.min(seen.spoken.len()));
+        }
+        Some(seen)
+    }
+
+    /// What its limiter has turned down so far.
+    #[cfg(feature = "watched")]
+    pub(crate) fn held(&self) -> ascmearc_neural::Down {
+        self.limiter.held()
     }
 
     /// Goes on by one piece of work, lays the samples that are done behind those in `sound`, at
@@ -453,19 +527,39 @@ impl Take {
         };
         // After the last frame the voice is silent, whatever it is asked for.
         let last = self.wishes.len() - 1;
-        let wishes: [Wish; FRAMES] = from_fn(|k| self.wishes[(self.heard + k).min(last)]);
+        #[cfg_attr(not(feature = "watched"), expect(unused_mut))]
+        let mut wishes: [Wish; FRAMES] = from_fn(|k| self.wishes[(self.heard + k).min(last)]);
+        #[cfg(feature = "watched")]
+        {
+            if studio.off.breath {
+                wishes.iter_mut().for_each(|wish| wish.breath = -60.0);
+            }
+            if let Some(breath) = &mut self.breath {
+                breath.silent = studio.off.consonants;
+            }
+            if studio.off.limiter && self.heard == 0 {
+                // One that nothing reaches: the sound comes as late as ever.
+                self.limiter = Limiter::new(0.0, 200.0, 200.0).expect("they are finite");
+            }
+        }
         self.heard += FRAMES;
         let mut block = [0.0; FRAMES * HOP];
         let desk = &mut studio.desk;
         voice.sing(&artist.voice, &artist.singer, &wishes, &mut block, desk);
-        self.raw.extend(after(&mut self.late[0], &block));
+        let new = after(&mut self.late[0], &block);
+        #[cfg(feature = "watched")]
+        (self.seen.iter_mut()).for_each(|seen| seen.voice.extend(new));
+        self.raw.extend(new);
         let whole = self.raw.len() - self.raw.len() % Breath::STEP;
         let (steps, _) = self.raw[..whole].as_chunks_mut::<{ Breath::STEP }>();
-        if let Some(breath) = &mut self.breath {
+        let words = self.breath.as_mut().zip(studio.room.as_mut());
+        if let (Some((breath, room)), Some(mouth)) = (words, &artist.mouth) {
             for step in steps {
-                breath.pass(step, &mut studio.sieve);
+                breath.pass(step, &mut studio.sieve, (&mouth.speech, room));
             }
         }
+        #[cfg(feature = "watched")]
+        (self.seen.iter_mut()).for_each(|seen| seen.spoken.extend(&self.raw[..whole]));
         self.limiter.limit(&mut self.raw[..whole]);
         let done = after(&mut self.late[1], &self.raw[..whole]);
         let done = &done[..done.len().min(self.left)];
@@ -499,8 +593,10 @@ impl Take {
         }
     }
 
-    /// The mouth's poses are known: with them the vowels get clearer, and the consonants are bent.
+    /// The mouth's poses are known: with them the vowels get clearer, and the words are said.
     fn speak(&mut self, artist: &Artist, mouth: &Mouth, poses: Vec<Pose>) {
+        #[cfg(feature = "watched")]
+        (self.seen.iter_mut()).for_each(|seen| seen.poses.clone_from(&poses));
         let [learned, mixed] = mouth.clearer;
         let each = poses.iter().zip(&self.wishes);
         let colours: Vec<Colour> = each
@@ -509,15 +605,20 @@ impl Take {
                 share: Colour::share(&wish.vowels, learned, mixed),
             })
             .collect();
+        let louder = |wish: &Wish| {
+            let each = wish.vowels.iter().zip(&artist.usual);
+            wish.level - each.map(|(share, usual)| share * usual[0]).sum::<f32>()
+        };
+        let louder: Vec<f32> = self.wishes.iter().map(louder).collect();
         let voice = Voice::new(&artist.voice, colours.len(), self.seed);
         self.voice = Some(voice.coloured(colours).toned(self.tones.clone()));
         // Another row of chance than the voice's two.
         self.breath = Breath::new(
-            &self.held,
-            self.ends,
-            mouth.size,
+            &mouth.speech,
+            &self.said,
+            self.end,
             self.seed ^ (1 << 63),
-            poses,
+            (poses, &louder),
         );
     }
 }
@@ -624,15 +725,15 @@ fn played(level: f32, t: f32, [on, off]: [f32; 2]) -> Option<f32> {
 }
 
 impl Line {
-    /// How far the pitch sags under the consonants, in semitones.
+    /// How far the pitch sags under the sounds, in semitones.
     fn sag(&self, t: f32) -> f32 {
-        let one = |(held, deep): &(Held, f32)| {
+        let one = |(said, deep): &(Said, f32)| {
             // One of no length has no middle to sag in.
-            let far = ((t - held.at) / (held.to - held.at).max(1e-6)).clamp(0.0, 1.0);
+            let far = ((t - said.from) / (said.to - said.from).max(1e-6)).clamp(0.0, 1.0);
             let (sin, _) = sin_cos(0.5 * far);
             deep * sin * sin
         };
-        self.consonants.iter().map(one).sum()
+        self.said.iter().map(one).sum()
     }
 }
 

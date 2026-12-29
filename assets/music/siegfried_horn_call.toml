@@ -76,7 +76,7 @@ gain = -1.5
 gate = 1
 
 [[score.lane]]          # the tubas under the horn's last run: 6 dB under it
-voices = ["BT", "CBT"]
+voices = ["Tub", "CBT"]
 param = "gain"
 points = [
   { at = "43:6", value = 0.0 },
@@ -92,7 +92,7 @@ gain = -2.0
 gm = 60
 
 [[score.voice]]
-id = "BT"
+id = "Tub"
 pan = 0.6
 gain = -3.0
 gm = 58
@@ -131,7 +131,7 @@ network = "horns"
 louder = 2.0           # alone and mostly loud, the network's horn is 3 dB over it, and elsewhere as loud
 
 [[play.voice]]
-id = "BT"
+id = "Tub"
 patch = "tuba"
 network = "tubas"
 

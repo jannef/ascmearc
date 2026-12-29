@@ -10,13 +10,14 @@
 //! - **Held.** A layer's `hold` is replaced by "until the note's length has passed": the
 //!   envelope rises over `attack`, holds, and from the note's end falls over `decay` from
 //!   wherever it was (`control.rs`, `Envelope::note`). A move with no `over` runs for the
-//!   note's length.
+//!   note's length. A `struck` layer (a hammer's click) is not held: it is as in a sound, whatever
+//!   the note's length.
 //! - **Expressed.** Its gain, its pan, and the ratio are the player's: a note voice makes one
 //!   lane at the patch's own scale, or two (left and right) for a patch whose unison copies
 //!   are spread (`lanes.rs`), each lane at the scale a centred copy has in it. So is its
 //!   dynamic, the note's own gain in dB, which only a layer's `bright` reads (`brass.rs`).
 //!
-//! Its life is the note's length and its **tail**: the longest layer's `decay` and [`TAIL`],
+//! Its life is the note's length and its **tail**: the longest layer's `decay` (a `struck` one's end) and [`TAIL`],
 //! rounded up to a whole sample. The tail's fade is the sound's raised cosine, so the first and the
 //! last sample of a note are exactly zero. A note started at an **age** (a piece resumed) begins
 //! its life there: what is a formula of the time (the envelope, the pitch, the ramps) is exact; a
@@ -55,7 +56,8 @@ pub(crate) struct NoteVoice<const N: usize = 1> {
     end: f64,
 }
 
-/// The tail of a note of `patch` in seconds: its longest layer's `decay` and [`TAIL`].
+/// The tail of a note of `patch` in seconds: its longest layer's `decay` and [`TAIL`]. A `struck` layer may
+/// outlast its note by all of its length.
 pub fn tail_seconds(patch: &Sound) -> f64 {
     longest_decay(patch) + TAIL
 }
@@ -97,7 +99,13 @@ fn longest_decay(patch: &Sound) -> f64 {
     patch
         .layers
         .iter()
-        .map(|layer| layer.decay)
+        .map(|layer| {
+            if layer.struck {
+                layer.end()
+            } else {
+                layer.decay
+            }
+        })
         .fold(0.0, f64::max)
 }
 

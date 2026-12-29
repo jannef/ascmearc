@@ -26,9 +26,8 @@ pub(crate) fn run(check: bool) -> Result<(), String> {
     let tmp_dir = tmp.parent().ok_or("no parent directory")?;
     std::fs::create_dir_all(tmp_dir)
         .map_err(|e| format!("cannot create {}: {e}", tmp_dir.display()))?;
-    // `--workspace` scans every member, including xtask; its dependencies (image, serde,
-    // serde_json, toml, ascmearc-simulation) are a subset of the game's, so the shipped set is unchanged. If
-    // xtask ever gains a dependency the game lacks, it would be listed here too: keep that in mind.
+    // `--workspace` scans every member, also those that no release has: `ascmearc-scope`'s window library is listed
+    // beside what the game ships. xtask's dependencies are a subset of the game's.
     crate::run(
         Command::new(env!("CARGO"))
             .current_dir(&root)

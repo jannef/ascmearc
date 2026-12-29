@@ -62,7 +62,8 @@ default = []
 # The test world (`assets/campaigns/showcase/`), embedded only with this feature: off by default,
 # so a plain build is a release build; `cargo dev`, the tests, and xtask turn it on
 # (docs/dev/campaign.md, "The test world in release builds").
-showcase = ["ascmearc-assets/showcase"]
+# With it the log says where a limiter holds a singer or player down, for that is our fault.
+showcase = ["ascmearc-assets/showcase", "ascmearc-music/watched"]
 # Embeds JuliaMono cut down at build time to the characters the game uses in place of the whole
 # font: about 3.1 MB less. `cargo xtask web` turns it on (docs/dev/rendering.md, "The font").
 font-subset = ["ascmearc-assets/font-subset"]

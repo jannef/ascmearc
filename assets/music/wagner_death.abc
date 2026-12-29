@@ -48,7 +48,7 @@
 %
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %     1  Vc               the eighth is the end of a note held over from the scene before
-%    12  Pk2              "(lange)" (long) and a fermata over the roll, a fermata over the last rest
+%    12  Pk2R             "(lange)" (long) and a fermata over the roll, a fermata over the last rest
 %    16  Br Vc CB         bowed tremolo (three strokes) on every note; also Br Vc in 19
 %    17  Fl1              "fp" (written !accent!!p!)
 %    17  Vl1 Vl2          "poco f" (written !mf!); also 19
@@ -106,8 +106,8 @@ V:Pos1 name="Trombone 1"
 V:Pos2 name="Trombone 2"
 V:Pos3 name="Trombone 3"
 V:CBP name="Contrabass trombone"
-V:Pk1 name="Timpani, first pair"
-V:Pk2 name="Timpani, second pair"
+V:Pk1R name="Timpani, first pair"
+V:Pk2R name="Timpani, second pair"
 V:Hf1 name="Harps, first system"   % both staves of the system
 V:Hf2 name="Harps, second system"   % both staves of the system
 V:Vl1 name="Violins 1"
@@ -284,7 +284,7 @@ z8 | z8 | z8 | [M:12/8][K:Db] !mf!!>(!(D,,3 C,,3 B,,,3 A,,,3)!>)! | % bar 13
 !p!G,,,3-(2:3:2G,,,z z6 | z12 | [M:4/4] z8 | !p!!crescendo(!D,,8 | % bar 17
 D,,7 D,,!crescendo)! | !ff!!fermata!!diminuendo(!D,,8!diminuendo)! | z8 |] % bar 21
 %
-[V:Pk1] % Timpani, first pair
+[V:Pk1R] % Timpani, first pair
 z8 | !pp!_D,2 z (3:2:3_D,/_D,/_D,/ _D,2 z (3:2:3_D,/_D,/_D,/ | _D,2 z2 _D,2 z2 | _D,2 z2 z4 | % bar 1
 _D,2 z2 z4 | _D,2 z (3:2:3_D,/_D,/_D,/ _D,2 z (3:2:3_D,/_D,/_D,/ | _D,2 z2 _D,2 z _D, | _D,2 z2 _D,2 z2 | % bar 5
 _D,2 z2 z4 | z8 | z8 | !fermata!z8 | % bar 9
@@ -292,7 +292,7 @@ z8 | z8 | !pp!!>(!!trill!_A,,8!>)! | [M:12/8][K:Db] !mf!!>(!!trill!D,12!>)! | % 
 !p!!trill!D,12 | !pp!!trill!D,12 | [M:4/4] !trill!!<(!D,4- !<)!!>(!D,4 !>)! | !p!!crescendo(!!trill!D,8 | % bar 17
 !trill!D,8!crescendo)! | !ff!!fermata!!diminuendo(!!trill!D,8!diminuendo)! | z8 |] % bar 21
 %
-[V:Pk2] % Timpani, second pair
+[V:Pk2R] % Timpani, second pair
 z8 | z8 | z8 | z8 | % bar 1
 z8 | z8 | z8 | z8 | % bar 5
 z8 | z8 | z8 | !pp!!trill!_G,,4 _G,, z z2 | % bar 9

@@ -44,6 +44,9 @@ pub(crate) struct Making {
     pub(crate) now: Option<f32>,
     /// That the sound begins anew at `first`, and what was taken out before is another's.
     pub(crate) skipped: bool,
+    /// What its limiter turned down, once all of its sound is there.
+    #[cfg(feature = "watched")]
+    pub(crate) held: Option<ascmearc_neural::Down>,
     /// That its next work fails.
     #[cfg(test)]
     pub(crate) fails: bool,
@@ -80,14 +83,29 @@ impl Making {
             sound: Vec::new(),
             now: None,
             skipped: false,
+            #[cfg(feature = "watched")]
+            held: None,
             #[cfg(test)]
             fails: false,
         })
     }
 
-    #[cfg(test)]
+    /// The same without some of its stages.
+    #[cfg(feature = "watched")]
+    pub(crate) fn without(mut self, off: crate::sing::Off) -> Self {
+        self.studio.off = off;
+        self
+    }
+
+    #[cfg(any(test, feature = "watched"))]
     pub(crate) fn line(&self) -> &Line {
         &self.line
+    }
+
+    /// Its artist's name, and which of that name.
+    #[cfg(feature = "watched")]
+    pub(crate) fn artist(&self) -> (String, usize) {
+        (self.name.clone(), self.which)
     }
 
     pub(crate) fn done(&self) -> bool {
@@ -133,6 +151,10 @@ impl Making {
                     self.sound.clear();
                 }
                 if !take.go_on(artist, &mut self.studio, &mut self.sound) {
+                    #[cfg(feature = "watched")]
+                    {
+                        self.held = Some(take.held()).filter(|held| held.samples > 0);
+                    }
                     self.stage = Stage::Done;
                 }
             }
