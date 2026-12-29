@@ -287,7 +287,13 @@ impl Session {
     /// Moves the ends of every mark that has just the `old` ones, on whichever track.
     pub fn reshape(&mut self, old: [f64; 2], ends: [f64; 2]) {
         for track in 0..self.entries.len() {
-            while let Some(number) = self.marked(track, old).filter(|_| old != ends) {
+            // All first: after a small move a mark is still where it was, but for the way to the nearest sample.
+            let marks = self.marks.standing();
+            let there = marks.filter(|(number, mark)| {
+                self.is_on(*number, track) && same(mark.from, old[0]) && same(mark.to, old[1])
+            });
+            let there: Vec<_> = there.map(|(number, _)| number).collect();
+            for number in there {
                 self.move_mark(number, track, ends);
             }
         }
