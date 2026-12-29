@@ -68,7 +68,7 @@ pub(crate) fn artist(words: bool) -> Artist {
 }
 
 /// Two notes on an ah, with an s of a fifth of a second between them.
-fn line() -> Line {
+pub(crate) fn line() -> Line {
     let made = Consonant {
         mouth: [[2000.0, 0.5, 20.0]; 5],
         into: 0.04,
@@ -114,7 +114,7 @@ fn even(key: f32) -> Performance {
     }
 }
 
-fn rehearsed(artist: &Artist, line: &Line) -> Performance {
+pub(crate) fn rehearsed(artist: &Artist, line: &Line) -> Performance {
     let mut rehearsal = Rehearsal::new(artist, line).unwrap();
     while rehearsal.go_on(artist) {}
     rehearsal.performance().unwrap()

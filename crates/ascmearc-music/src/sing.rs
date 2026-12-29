@@ -324,6 +324,21 @@ impl Studio {
     }
 }
 
+/// What the stages of a [`Take`] made on the way, all from its first sample on.
+#[cfg(feature = "watched")]
+#[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
+pub struct Seen {
+    /// What the voice was asked for, one for each [`HOP`] samples.
+    pub wishes: Vec<Wish>,
+    /// The mouth in each of these, for words.
+    pub poses: Vec<Pose>,
+    /// The voice's own sound.
+    pub voice: Vec<f32>,
+    /// The same with its consonants and its air: what the limiter is given.
+    pub spoken: Vec<f32>,
+}
+
 /// A line on its way to its sound.
 ///
 /// Of one with words nothing sounds until the mouth of all of it is known, so it must begin ahead of
@@ -357,6 +372,8 @@ pub struct Take {
     /// [`Line::back`], and the samples that it was laid on.
     back: Vec<[f32; 2]>,
     laid: usize,
+    #[cfg(feature = "watched")]
+    seen: Option<Seen>,
 }
 
 impl Take {
@@ -404,6 +421,8 @@ impl Take {
             posing,
             breath: None,
             heard: 0,
+            #[cfg(feature = "watched")]
+            seen: None,
         })
     }
 
@@ -439,6 +458,27 @@ impl Take {
         true
     }
 
+    /// The same take, which keeps what its stages make.
+    #[cfg(feature = "watched")]
+    #[must_use]
+    pub fn seen(mut self) -> Self {
+        self.seen = Some(Seen {
+            wishes: self.wishes.clone(),
+            ..Seen::default()
+        });
+        self
+    }
+
+    /// What its stages made, if it kept it.
+    #[cfg(feature = "watched")]
+    pub fn stages(self) -> Option<Seen> {
+        let mut seen = self.seen?;
+        if self.breath.is_some() {
+            seen.spoken.drain(..Breath::LATE.min(seen.spoken.len()));
+        }
+        Some(seen)
+    }
+
     /// What its limiter has turned down so far.
     #[cfg(feature = "watched")]
     pub(crate) fn held(&self) -> ascmearc_neural::Down {
@@ -471,7 +511,10 @@ impl Take {
         let mut block = [0.0; FRAMES * HOP];
         let desk = &mut studio.desk;
         voice.sing(&artist.voice, &artist.singer, &wishes, &mut block, desk);
-        self.raw.extend(after(&mut self.late[0], &block));
+        let new = after(&mut self.late[0], &block);
+        #[cfg(feature = "watched")]
+        (self.seen.iter_mut()).for_each(|seen| seen.voice.extend(new));
+        self.raw.extend(new);
         let whole = self.raw.len() - self.raw.len() % Breath::STEP;
         let (steps, _) = self.raw[..whole].as_chunks_mut::<{ Breath::STEP }>();
         if let Some(breath) = &mut self.breath {
@@ -479,6 +522,8 @@ impl Take {
                 breath.pass(step, &mut studio.sieve);
             }
         }
+        #[cfg(feature = "watched")]
+        (self.seen.iter_mut()).for_each(|seen| seen.spoken.extend(&self.raw[..whole]));
         self.limiter.limit(&mut self.raw[..whole]);
         let done = after(&mut self.late[1], &self.raw[..whole]);
         let done = &done[..done.len().min(self.left)];
@@ -514,6 +559,8 @@ impl Take {
 
     /// The mouth's poses are known: with them the vowels get clearer, and the consonants are bent.
     fn speak(&mut self, artist: &Artist, mouth: &Mouth, poses: Vec<Pose>) {
+        #[cfg(feature = "watched")]
+        (self.seen.iter_mut()).for_each(|seen| seen.poses.clone_from(&poses));
         let [learned, mixed] = mouth.clearer;
         let each = poses.iter().zip(&self.wishes);
         let colours: Vec<Colour> = each

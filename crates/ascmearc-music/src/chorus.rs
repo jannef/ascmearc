@@ -45,6 +45,10 @@ use crate::sing::{AFTER, Artist, Line, Performance, Rehearsal, Take};
 use crate::timed::TimedScore;
 use crate::told::{Usual, loud, marks};
 
+#[cfg(feature = "watched")]
+#[path = "soundings.rs"]
+pub mod soundings;
+
 /// The artists of a program, by the names that its pieces have for them ([`Networks::names`]). Under one
 /// name there may be several, for a voice of more than one player: the players take them in turn.
 pub type Artists = BTreeMap<String, Vec<Artist>>;
@@ -68,6 +72,9 @@ pub struct Cast {
     given: Arc<BTreeMap<u32, Performance>>,
     #[cfg(feature = "watched")]
     watch: Option<Watch>,
+    /// See [`Cast::told_sounds`].
+    #[cfg(feature = "watched")]
+    sounds: Option<Sounds>,
 }
 
 /// A breath that its artist's limiter held down: more was asked of it than it can sing or play.
@@ -111,6 +118,17 @@ impl core::fmt::Debug for Watch {
     }
 }
 
+#[cfg(feature = "watched")]
+#[derive(Clone)]
+struct Sounds(Arc<dyn Fn(soundings::SoundingId, u64) + Send + Sync>);
+
+#[cfg(feature = "watched")]
+impl core::fmt::Debug for Sounds {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("Sounds")
+    }
+}
+
 impl Cast {
     /// A cast that has performed nothing yet.
     pub fn new(artists: Artists, section: Section) -> Self {
@@ -123,6 +141,8 @@ impl Cast {
             given: Arc::default(),
             #[cfg(feature = "watched")]
             watch: None,
+            #[cfg(feature = "watched")]
+            sounds: None,
         }
     }
 
@@ -258,6 +278,9 @@ struct Coming {
     /// than 1 only for one that is late, or was.
     share: f64,
     rises: f64,
+    /// [`soundings::hashed`] of the sound that was made so far.
+    #[cfg(feature = "watched")]
+    hash: u64,
 }
 
 /// The networks' voices of a piece that is playing.
@@ -869,6 +892,8 @@ impl Chorus {
             sound: Vec::new(),
             share: 1.0,
             rises: 0.0,
+            #[cfg(feature = "watched")]
+            hash: soundings::UNHEARD,
         })
     }
 
@@ -889,6 +914,10 @@ impl Chorus {
             coming.sound.clear();
             coming.first = None;
         }
+        #[cfg(feature = "watched")]
+        if self.cast.sounds.is_some() {
+            coming.hash = soundings::hashed(coming.hash, &making.sound);
+        }
         coming.sound.append(&mut making.sound);
         if let Some(performance) = making.performance.take() {
             self.cast.kept.keep(coming.key, performance);
@@ -899,6 +928,10 @@ impl Chorus {
         }
         coming.done = making.done();
         #[cfg(feature = "watched")]
+        if let Some(Sounds(tell)) = self.cast.sounds.as_ref().filter(|_| coming.done) {
+            tell(coming.id(), coming.hash);
+        }
+        #[cfg(feature = "watched")]
         if let (Some(held), Some(Watch(tell))) = (making.held.take(), &self.cast.watch)
             && (self.told).insert((coming.breath.channel, coming.breath.at))
         {
@@ -906,7 +939,7 @@ impl Chorus {
             let over = line.course.iter().map(|[_, db]| *db);
             let told = line.dynamics.iter().copied().reduce(f32::max);
             tell(HeldDown {
-                artist: making.name().into(),
+                artist: making.artist().0,
                 channel: coming.breath.channel,
                 at: (coming.breath.at + self.lead as i64) as f64 / f64::from(self.rate),
                 asked: line.loud + told.unwrap_or(0.0) + over.fold(0.0, f32::max),
@@ -1140,6 +1173,28 @@ impl Coming {
         self.heard = heard;
     }
 
+    /// The two sides' strengths of a player or copy at a sample of the stream, and how late it is.
+    fn sides<B: AsRef<[u8]>>(
+        &self,
+        timed: &TimedScore<B>,
+        (seat, copy): (f64, Option<&Copy>),
+        at: i64,
+        mono: bool,
+    ) -> [f64; 3] {
+        let curve = |range: &Range<u32>| value(range, at - self.origin, |k| timed.curve(k));
+        let moved = mixed(&self.mixes, at - self.at, self.glide);
+        let db = self.gain + self.breath.mix + moved + curve(&self.breath.gain);
+        let pan = if mono {
+            0.0
+        } else {
+            (curve(&self.breath.pan) + seat).clamp(-1.0, 1.0)
+        };
+        let (left, right) = pan_gains(pan);
+        let strength = libm::exp(db * (core::f64::consts::LN_10 / 20.0));
+        let late = copy.map_or(0.0, |copy| copy.late(at - self.at, timed.rate()));
+        [left * strength, right * strength, late]
+    }
+
     /// Adds one player or copy from its seat: `sound` at a sample of the stream, so many samples late.
     fn lay<B: AsRef<[u8]>>(
         &self,
@@ -1150,21 +1205,7 @@ impl Coming {
         out: &mut [f32],
         mono: bool,
     ) {
-        // The two sides' strengths at a sample of the stream, and how late a copy is.
-        let sides = |at: i64| {
-            let curve = |range: &Range<u32>| value(range, at - self.origin, |k| timed.curve(k));
-            let moved = mixed(&self.mixes, at - self.at, self.glide);
-            let db = self.gain + self.breath.mix + moved + curve(&self.breath.gain);
-            let pan = if mono {
-                0.0
-            } else {
-                (curve(&self.breath.pan) + seat).clamp(-1.0, 1.0)
-            };
-            let (left, right) = pan_gains(pan);
-            let strength = libm::exp(db * (core::f64::consts::LN_10 / 20.0));
-            let late = copy.map_or(0.0, |copy| copy.late(at - self.at, timed.rate()));
-            [left * strength, right * strength, late]
-        };
+        let sides = |at: i64| self.sides(timed, (seat, copy), at, mono);
         let grid = GRID as i64;
         let mut now = [0.0; 3];
         let mut next = None;

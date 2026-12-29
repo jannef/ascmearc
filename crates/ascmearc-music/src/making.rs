@@ -95,9 +95,10 @@ impl Making {
         &self.line
     }
 
+    /// Its artist's name, and which of that name.
     #[cfg(feature = "watched")]
-    pub(crate) fn name(&self) -> &str {
-        &self.name
+    pub(crate) fn artist(&self) -> (String, usize) {
+        (self.name.clone(), self.which)
     }
 
     pub(crate) fn done(&self) -> bool {

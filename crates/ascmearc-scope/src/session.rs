@@ -3,6 +3,7 @@
 use crate::head::Desk;
 use crate::marks::{Kind, Made, Mark, Marks, Section, Source, TrackRow};
 use crate::piece::{self, Bar, bar_at};
+use crate::trace::Made as Recipe;
 use crate::track::Track;
 use crate::wav;
 use ascmearc_synth::loudness::integrated;
@@ -85,6 +86,8 @@ pub struct Entry {
     pub track: Arc<Track>,
     pub bars: Vec<Bar>,
     pub facts: Arc<Facts>,
+    /// What it was made from, of a piece.
+    pub made: Option<Arc<Recipe>>,
 }
 
 #[derive(Debug)]
@@ -164,7 +167,7 @@ impl Session {
                 commit: None,
                 verdict: String::new(),
             };
-            let (track, bars, facts) = match source {
+            let (track, bars, facts, made) = match source {
                 Source::File(path) => {
                     let path = path
                         .canonicalize()
@@ -174,13 +177,13 @@ impl Session {
                     row.source = Source::File(path);
                     row.samples_hash = Some(format!("{:016x}", track.hash()));
                     let facts = fill(&track, || Ok(()));
-                    (track, Vec::new(), facts)
+                    (track, Vec::new(), facts, None)
                 }
                 Source::Piece(id) => {
-                    let (track, bars, play) = piece::open(id)?;
+                    let piece = piece::open(id)?;
                     row.commit = piece::commit();
-                    let facts = fill(&track, play);
-                    (track, bars, facts)
+                    let facts = fill(&piece.track, piece.fill);
+                    (piece.track, piece.bars, facts, Some(piece.made))
                 }
             };
             row.rate = track.rate;
@@ -189,6 +192,7 @@ impl Session {
                 track,
                 bars,
                 facts,
+                made,
             });
         }
         if entries.is_empty() {
@@ -305,6 +309,8 @@ impl Session {
         self.marks.change(number, |mark| {
             (mark.from, mark.to, mark.bar) = (from, to, bar);
             [mark.from_sample, mark.to_sample] = samples;
+            // That was of the old ends.
+            mark.trace = None;
         });
     }
 
@@ -361,6 +367,7 @@ impl Session {
             section: None,
             section_number: None,
             commit: entry.row.commit.clone(),
+            trace: None,
             hidden: self.marks.hidden(),
             removed: false,
         };

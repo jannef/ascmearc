@@ -37,6 +37,7 @@ fn a_mark_survives_and_so_does_one_taken_away() {
         section: None,
         section_number: None,
         commit: None,
+        trace: Some("a\n  b `^F` | 0:01.000\n".into()),
         hidden: true,
         removed: false,
     };
@@ -139,6 +140,7 @@ fn a_mark_is_in_the_section_that_was_chosen_or_in_the_narrowest() {
         section: section.map(str::to_string),
         section_number: None,
         commit: None,
+        trace: None,
         hidden: false,
         removed: false,
     };

@@ -20,9 +20,9 @@ const CLOSEST: f64 = 0.002;
 
 /// A stretch of time over a stretch of the window.
 #[derive(Clone, Copy)]
-struct Scale {
-    from: f64,
-    to: f64,
+pub(super) struct Scale {
+    pub from: f64,
+    pub to: f64,
     rect: Rect,
 }
 
@@ -38,7 +38,7 @@ impl Scale {
     }
 
     /// The part of the window from `from` to `to`, a pixel wide at least.
-    fn stretch(self, [from, to]: [f64; 2]) -> Rect {
+    pub fn stretch(self, [from, to]: [f64; 2]) -> Rect {
         let (left, right) = (self.x(from), self.x(to));
         let across = left..=right.max(left + 1.0);
         Rect::from_x_y_ranges(across, self.rect.y_range()).intersect(self.rect)
@@ -227,6 +227,7 @@ impl App {
                 }
             }
             self.stretches(&painter, scale);
+            self.traced(&painter, scale, n);
             self.name(&painter, n, lane(n));
         }
         self.frame(&painter, view(lanes.with_max_y(lanes.bottom() - GAP)));

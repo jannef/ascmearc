@@ -1,0 +1,86 @@
+use super::*;
+use crate::piece;
+
+/// The horn call: one player, all the way from its score to the mix, and at the very samples where it is heard.
+#[test]
+fn a_trace_tells_the_way_of_what_is_heard() {
+    let piece = piece::open("siegfried_horn_call").expect("it opens");
+    let (track, made) = (piece.track, piece.made);
+    assert!(
+        made.trace(&track, [2.0, 2.2]).is_err(),
+        "nothing is made yet"
+    );
+    let fill = std::thread::spawn(piece.fill);
+    fill.join().expect("no panic").expect("it is made");
+
+    let trace = made.trace(&track, [2.0, 2.2]).expect("it is there");
+    let [horn, all] = &trace.sources[..] else {
+        panic!("{trace}");
+    };
+    let stages = |source: &Source| source.rows.iter().map(|row| row.stage).collect::<Vec<_>>();
+    let way = [
+        "score",
+        "note",
+        "performer",
+        "voice",
+        "limiter",
+        "loudness",
+        "resampler",
+        "seat",
+    ];
+    assert_eq!(stages(horn), way);
+    assert_eq!(stages(all), ["hall", "limiter", "mix"]);
+    for row in &horn.rows {
+        let [from, to] = row.made.expect("a range");
+        assert!(from < 2.2 && 2.0 < to, "{row}");
+        if let Some([a, b]) = row.heard {
+            assert!(a <= from && to <= b, "{row}");
+        }
+    }
+    // The A of the call's third bar, as it stands there.
+    let (at, says) = made.abc.lines().enumerate().nth(77).expect("the line");
+    let place = format!("`A`, assets/music/siegfried_horn_call.abc:{}:81–81", at + 1);
+    assert_eq!(horn.rows[0].says, place);
+    assert_eq!(says.chars().nth(80), Some('A'));
+
+    // Moved against what is heard by a sample either way it fits less.
+    let stream = MusicStream::new(made.timed.clone()).expect("it streams");
+    let stream = stream.sung_by(made.cast.clone()).expect("it is sung");
+    let again = made.all_again(stream.soundings(2 * 48_000).0);
+    let [horn] = &again[..] else {
+        panic!("{} breaths", again.len());
+    };
+    assert_eq!(horn.same, Some(true));
+    let [begins, _] = made.sounds(horn);
+    let fits = |moved: i64| -> f64 {
+        let frames = 96_000..105_600i64;
+        let each = frames.map(|at| {
+            let own = (at as f64 / 48_000.0 - begins) * f64::from(RATE);
+            let (k, part) = (own as usize, own.fract() as f32);
+            let sample = horn.sound[k] * (1.0 - part) + horn.sound[k + 1] * part;
+            f64::from(sample) * f64::from(track.frame(at + moved)[0])
+        });
+        each.sum()
+    };
+    let best = (-40..=40).max_by(|a, b| fits(*a).total_cmp(&fits(*b)));
+    assert_eq!(best, Some(0));
+
+    // Another score, or other networks, would be told.
+    let mut sounds = made.told.sounds.lock().expect("no panic");
+    sounds.values_mut().for_each(|hash| *hash ^= 1);
+    drop(sounds);
+    let other = made.trace(&track, [2.0, 2.2]).expect("it is there");
+    assert_eq!(stages(&other.sources[0]), ["score", "note", "trouble"]);
+    assert!(other.to_string().contains("NOT WHAT WAS PLAYED"), "{other}");
+}
+
+#[test]
+fn the_limiters_gain_is_known_where_it_was() {
+    let told = Told::default();
+    let gains = |from: usize| (from..from + 700).map(|k| if k == 1000 { 0.5 } else { 1.0 });
+    told.limited(gains(0));
+    told.limited(gains(700));
+    assert_eq!(told.turned_down(0, 960), 0.0);
+    assert!((told.turned_down(1000, 1001) + 6.02).abs() < 0.01);
+    assert_eq!(told.turned_down(1440, 9000), 0.0);
+}

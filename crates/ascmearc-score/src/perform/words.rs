@@ -43,6 +43,8 @@ fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault>
     let (mut mine, mut kept): (Vec<_>, Vec<_>) =
         notes.partition(|(n, _)| usize::from(n.channel) == c);
     mine.sort_by_key(|(n, _)| n.onset);
+    let written = mine.iter().map(|(n, span)| (n.channel, n.onset, *span));
+    built.sung.extend(written);
     let others = kept.len();
     let mut ramps = Vec::new();
     let mixed = mine.iter().any(|(n, _)| n.mix != mine[0].0.mix);
