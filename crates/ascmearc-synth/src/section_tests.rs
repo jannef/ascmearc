@@ -199,6 +199,14 @@ fn a_player_is_the_patch_as_one_instrument() {
     assert!(!note::stereo(&one));
     assert_eq!(width(&patch), 0.7);
     assert_eq!(width(&sine()), 0.0);
+    let mut smiths = patch.clone();
+    smiths.apart = Some(Apart {
+        tuning: 0.0,
+        onset: 0.0,
+        level: 0.0,
+        width: 0.4,
+    });
+    assert_eq!(width(&smiths), 0.4);
     assert_eq!(share_db(1), 0.0);
     assert!((share_db(16) + 12.041).abs() < 0.001);
 }
@@ -231,6 +239,7 @@ fn voices_of_one_player_are_one_louder_but_of_a_patch_whose_players_are_apart() 
         tuning: 25.0,
         onset: 0.04,
         level: 0.0,
+        width: 0.0,
     });
     let apart = three_against_one(&patch);
     assert!((apart - 4.77).abs() < 1.0, "{apart}");

@@ -274,48 +274,48 @@ gm = 80
 [[score.voice]]
 id = "A1"
 players = 3
-pan = 0.5
+pan = 0.0
 gain = -9.3
 gm = 9
 
 [[score.voice]]
 id = "A2"
 players = 3
-pan = -0.5
+pan = -0.1
 gain = -9.3
 gm = 9
 
 [[score.voice]]
 id = "A3"
 players = 3
-pan = 0.05
+pan = 0.1
 gain = -9.3
 gm = 9
 
 [[score.voice]]
 id = "A4"
 players = 2
-pan = 0.8
+pan = 0.6
 gain = -5.3
 gm = 9
 
 [[score.voice]]
 id = "A5"
 players = 2
-pan = -0.8
+pan = -0.6
 gain = -5.3
 gm = 9
 
 [[score.voice]]
 id = "A6"
 players = 2
-pan = -0.1
+pan = 0.0
 gain = -5.3
 gm = 9
 
 [[score.voice]]
 id = "A7"
-pan = 0.15
+pan = 0.0
 gain = -4.8
 gm = 9
 

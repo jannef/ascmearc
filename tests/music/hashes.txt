@@ -78,12 +78,12 @@ rheingold_apples high 48000 1440000 9abf476b90c21543 -21.22LUFS 0.47073382
 rheingold_apples max 48000 1440000 4f096c213bf5dbf3 -21.22LUFS 0.47073382
 
 # rheingold_ascent
-rheingold_ascent low 44100 9960899 17dae0aa808d1233 -21.31LUFS 0.5925848
-rheingold_ascent low 48000 10841795 e5b752a63a0c76af -21.31LUFS 0.5919972
-rheingold_ascent low 96000 21683590 27a8f5dfb6987156 -21.31LUFS 0.59318215
-rheingold_ascent hall 44100 9960899 917c551e5bc2c2dd -27.85LUFS 0.23414385
-rheingold_ascent hall 48000 10841795 69e9e85920bf6ea9 -27.86LUFS 0.23616639
-rheingold_ascent hall 96000 21683590 c7b18f3c7c6f4a87 -27.86LUFS 0.23869033
+rheingold_ascent low 44100 9960899 2c930d5bbe0253c3 -21.31LUFS 0.5924459
+rheingold_ascent low 48000 10841795 0aac7c80618190ad -21.31LUFS 0.5918234
+rheingold_ascent low 96000 21683590 ea47f2e953e5f678 -21.31LUFS 0.5930088
+rheingold_ascent hall 44100 9960899 75bd558a2bbfc83c -27.86LUFS 0.23414385
+rheingold_ascent hall 48000 10841795 b701f76ae4b6f616 -27.87LUFS 0.23616639
+rheingold_ascent hall 96000 21683590 1871305b74d5a206 -27.87LUFS 0.23869033
 rheingold_ascent medium 48000 1440000 3dc5e3928cb91827 -21.74LUFS 0.45935708
 rheingold_ascent high 48000 1440000 c0b14a1903f2b943 -21.74LUFS 0.4443198
 rheingold_ascent max 48000 1440000 ae5c527380e7c02d -21.79LUFS 0.4718698
@@ -232,12 +232,12 @@ rheingold_morning high 48000 1440000 01f1bbb948f52916 -21.07LUFS 0.38086778
 rheingold_morning max 48000 1440000 8d39a113778dae62 -21.13LUFS 0.4221459
 
 # rheingold_nibelheim
-rheingold_nibelheim low 44100 6958404 34cd6f04ee1e46cb -22.15LUFS 0.4838715
-rheingold_nibelheim low 48000 7573773 09167116a58f0be9 -22.15LUFS 0.48373404
-rheingold_nibelheim low 96000 15147547 27b19fd2766cbd76 -22.15LUFS 0.4834726
-rheingold_nibelheim hall 44100 6958404 c1d0778b6ad8f2e8 -29.02LUFS 0.20904526
-rheingold_nibelheim hall 48000 7573773 5a2fe8e226aa2bb2 -29.01LUFS 0.21513727
-rheingold_nibelheim hall 96000 15147547 6c0d853d21de4eb5 -29.02LUFS 0.21361972
+rheingold_nibelheim low 44100 6958404 0b0418a69158724c -22.15LUFS 0.4838715
+rheingold_nibelheim low 48000 7573773 f3d279b68dffb846 -22.15LUFS 0.48373404
+rheingold_nibelheim low 96000 15147547 74118ad54515d1e8 -22.14LUFS 0.4834726
+rheingold_nibelheim hall 44100 6958404 853023a902431fde -28.99LUFS 0.20904526
+rheingold_nibelheim hall 48000 7573773 4e2353eb3f0c8e55 -28.98LUFS 0.21513727
+rheingold_nibelheim hall 96000 15147547 6332ac8738ea7ae7 -28.98LUFS 0.21361972
 rheingold_nibelheim medium 48000 1440000 cc2ed8510c9b1e2c -20.06LUFS 0.52166235
 rheingold_nibelheim high 48000 1440000 cc2ed8510c9b1e2c -20.06LUFS 0.52166235
 rheingold_nibelheim max 48000 1440000 f34918a7f6d29e52 -20.15LUFS 0.52134234

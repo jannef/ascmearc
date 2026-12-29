@@ -23,7 +23,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 /// The format's number, which the bytes begin with. Bump it when a sound's fields change.
-pub const KIND: u16 = 5;
+pub const KIND: u16 = 6;
 
 /// The bytes of `sounds`, in their order.
 pub fn write(sounds: &[Sound]) -> Vec<u8> {
@@ -253,7 +253,7 @@ impl Out {
         self.option(sound.lfe, Self::f64);
         self.option(sound.root, Self::u8);
         self.option(sound.apart, |out, apart| {
-            for value in [apart.tuning, apart.onset, apart.level] {
+            for value in [apart.tuning, apart.onset, apart.level, apart.width] {
                 out.f64(value);
             }
         });
@@ -473,6 +473,7 @@ impl In<'_> {
                 tuning: input.f64()?,
                 onset: input.f64()?,
                 level: input.f64()?,
+                width: input.f64()?,
             })
         })?;
         Ok(Sound {

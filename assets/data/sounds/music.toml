@@ -570,7 +570,7 @@ id = "anvil_small"
 category = "music"
 root = "F5"
 spatial = false
-apart = { tuning = 25, onset = 0.02, level = 1.5 }
+apart = { tuning = 25, onset = 0.02, level = 1.5, width = 0.6 }
 
 [[sound.layer]]
 wave = "sine"
@@ -601,7 +601,7 @@ id = "anvil_large"
 category = "music"
 root = "F4"
 spatial = false
-apart = { tuning = 25, onset = 0.03, level = 1.5 }
+apart = { tuning = 25, onset = 0.03, level = 1.5, width = 0.3 }
 
 [[sound.layer]]
 wave = "sine"
@@ -638,7 +638,7 @@ id = "anvil_great"
 category = "music"
 root = "F3"
 spatial = false
-apart = { tuning = 25, onset = 0.04, level = 1.5 }
+apart = { tuning = 25, onset = 0.04, level = 1.5, width = 0 }
 
 [[sound.layer]]
 wave = "sine"

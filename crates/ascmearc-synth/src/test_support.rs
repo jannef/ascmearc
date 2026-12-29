@@ -388,6 +388,7 @@ pub(crate) fn everything() -> Sound {
         tuning: 20.0,
         onset: 0.03,
         level: 1.5,
+        width: 0.6,
     });
     sound
 }
