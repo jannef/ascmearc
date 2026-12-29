@@ -152,7 +152,56 @@ fn sections_are_gone_through_and_say_where_something_is_marked() {
     press(&mut app, Key::Comma);
     assert_eq!(app.stretch, Some([0.7, 0.9]));
     press(&mut app, Key::Escape);
+    let text = written(&mut app, &ctx, Vec::new());
+    assert!(text.contains("Whole file. Esc: back to 3"), "{text}");
     assert_eq!((app.stretch, app.section), (None, None));
+    press(&mut app, Key::Escape);
+    assert_eq!((app.stretch, app.section), (Some([0.7, 0.9]), Some(2)));
+    // From the last one on, though it was let go.
+    press(&mut app, Key::Escape);
+    press(&mut app, Key::Comma);
+    assert_eq!(app.stretch, Some([0.4, 0.5]));
+
+    // The mouse moves no given section and lets none go: neither a click nor a drag, from its edge or elsewhere.
+    let given = |app: &App| {
+        let open = app.session.as_ref().expect("it is open");
+        open.marks.sections().to_vec()
+    };
+    let before = given(&app);
+    let drag = |app: &mut App, from: f32, to: f32| {
+        for (x, down) in [
+            (from, Some(true)),
+            (to, None),
+            (to, None),
+            (to, Some(false)),
+        ] {
+            let pos = pos2(x, 600.0);
+            let mut events = vec![Event::PointerMoved(pos)];
+            events.extend(down.map(|pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }));
+            written(app, &ctx, events);
+        }
+        written(app, &ctx, Vec::new());
+    };
+    drag(&mut app, 1000.0, 1000.0);
+    assert_eq!((app.stretch, app.section), (Some([0.4, 0.5]), Some(1)));
+    let edge = 150.0 + 0.5 * (1120.0 - 6.0 - 150.0);
+    drag(&mut app, edge, edge + 100.0);
+    let [from, to] = app.stretch.expect("another stretch");
+    assert!((from - 0.5).abs() < 0.01 && to > 0.59, "{from} to {to}");
+    assert_eq!((app.section, given(&app)), (None, before.clone()));
+    // Kept, it is the listener's own, and its edge goes along.
+    press(&mut app, Key::A);
+    press(&mut app, Key::Enter);
+    drag(&mut app, edge, edge - 100.0);
+    let mut after = given(&app);
+    let own = after.pop().expect("a section");
+    assert!(own.own && own.from < 0.45 && own.to == to, "{own:?}");
+    assert_eq!(after, before);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -338,10 +387,22 @@ fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
         assert_eq!((open.marks.all().len(), app.chosen), (marks, chosen));
         assert_eq!(app.stretch, Some([from, end]));
     }
-    // A click outside lets it go.
-    hand(&mut app, 900.0, Some(true));
-    hand(&mut app, 900.0, Some(false));
-    written(&mut app, &ctx, Vec::new());
-    assert_eq!((app.stretch, wanted(&app)), (None, [0.0; 2]));
+    // A click outside leaves it, Esc lets it go, and Esc again brings it back.
+    for (lets_go, stretch) in [
+        (false, Some([from, end])),
+        (true, None),
+        (true, Some([from, end])),
+    ] {
+        match lets_go {
+            true => _ = written(&mut app, &ctx, vec![key(Key::Escape, true)]),
+            false => {
+                hand(&mut app, 900.0, Some(true));
+                hand(&mut app, 900.0, Some(false));
+            }
+        }
+        written(&mut app, &ctx, Vec::new());
+        assert_eq!(app.stretch, stretch);
+        assert_eq!(wanted(&app), stretch.unwrap_or_default());
+    }
     let _ = std::fs::remove_dir_all(dir);
 }

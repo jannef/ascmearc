@@ -126,7 +126,10 @@ pub const HELP: &[(&str, &str)] = &[
     ("Backspace R", "remove, restore"),
     ("Mouse", "click: go; drag: a stretch,\nor one of its edges"),
     ("Wheel", "closer; sideways: along"),
-    ("Esc", "let the stretch, the mark go"),
+    (
+        "Esc",
+        "let the stretch, the mark go;\nonce more: back to it",
+    ),
 ];
 
 /// A key event: an action, or a kind of mark whose key went down or up.

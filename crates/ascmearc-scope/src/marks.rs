@@ -279,6 +279,15 @@ impl Marks {
         self.write();
     }
 
+    /// Moves the ends of a section that was made in the window; the others stay.
+    pub fn place(&mut self, number: usize, ends: [f64; 2]) {
+        let section = &mut self.file.sections[number];
+        if section.own {
+            [section.from, section.to] = ends;
+            self.write();
+        }
+    }
+
     /// Lets go of a section. What was marked in it stays.
     pub fn drop_section(&mut self, number: usize) {
         self.file.sections.remove(number);

@@ -258,7 +258,7 @@ impl App {
         let Some(at) = pointer else { return };
         let (scale, inside) = (view(lanes), lanes.contains(at));
         // The other end of the stretch whose edge is at `x`.
-        let stretch = self.stretch;
+        let stretch = self.stretch.filter(|_| !self.fixed());
         let edge = |x: f32| {
             let near = |end: f64| (scale.x(end) - x).abs() < 5.0;
             let [from, to] = stretch?;
@@ -294,7 +294,11 @@ impl App {
             let span = self.view[1] - self.view[0];
             self.follow = false;
             self.show_from(all.at(at.x) - span / 2.0, span);
-        } else if response.dragged_by(PointerButton::Primary) && began.y >= ruler.top() {
+        } else if response.dragged_by(PointerButton::Primary)
+            && lanes.union(ruler).contains(began)
+            // A slow click that shook is none.
+            && (self.anchor.is_some() || (at.x - began.x).abs() > 6.0)
+        {
             let anchor = self.anchor.unwrap_or_else(|| {
                 // An edge is taken along; else it is another stretch.
                 edge(began.x).unwrap_or_else(|| {
@@ -319,8 +323,11 @@ impl App {
                 if at.y > lanes.top() {
                     self.switch(((at.y - lanes.top()) / high) as usize);
                 }
-                self.go(scale.at(at.x));
-                self.chosen = self.chosen.filter(|_| self.stretch.is_some());
+                let to = scale.at(at.x);
+                if self.stretch.is_none_or(|[a, b]| (a..=b).contains(&to)) {
+                    self.go(to);
+                    self.chosen = self.chosen.filter(|_| self.stretch.is_some());
+                }
             }
         }
         if response.drag_stopped()

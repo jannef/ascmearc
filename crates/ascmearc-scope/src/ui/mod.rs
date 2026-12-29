@@ -7,7 +7,7 @@ mod timeline;
 
 pub use look::dress;
 
-use crate::marks::{Kind, Made};
+use crate::marks::{Kind, Made, Section};
 use crate::piece;
 use crate::session::{Request, Session};
 use crate::speaker::Speaker;
@@ -48,6 +48,9 @@ pub struct App {
     stretch: Option<[f64; 2]>,
     /// The number of the section that was chosen, as long as a stretch is.
     section: Option<usize>,
+    /// The section that was chosen last, and the stretch that was let go last.
+    last: Option<usize>,
+    left: Option<[f64; 2]>,
     /// The end that stays of a stretch that is being dragged.
     anchor: Option<f64>,
     evened: bool,
@@ -77,6 +80,8 @@ impl App {
             follow: true,
             stretch: None,
             section: None,
+            last: None,
+            left: None,
             anchor: None,
             evened: false,
             started: 0.0,
@@ -118,6 +123,7 @@ impl App {
         self.started = session.desk.heard(0.0);
         self.session = Some(session);
         (self.stretch, self.anchor, self.chosen, self.held) = (None, None, None, None);
+        (self.section, self.last, self.left) = (None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
         self.enter(0);
@@ -141,8 +147,8 @@ impl App {
     fn go(&mut self, to: f64) {
         let Some(open) = &self.session else { return };
         let to = to.clamp(0.0, open.seconds());
-        self.stretch = self.stretch.filter(|[a, b]| (*a..=*b).contains(&to));
-        self.section = self.section.filter(|_| self.stretch.is_some());
+        // Nothing but Esc lets a stretch go.
+        let to = self.stretch.map_or(to, |[a, b]| to.clamp(a, b));
         open.desk.wanted.jump(to);
         self.started = to;
         self.follow = true;
@@ -188,13 +194,27 @@ impl App {
             return;
         };
         let ends = [from, to.max(from + LEAST)];
-        if let Some(number) = self.chosen.filter(|&number| open.is_on(number, track)) {
+        let own = |number: &usize| {
+            let mark = &open.marks.all()[*number];
+            mark.from < mark.to && open.is_on(*number, track)
+        };
+        if let Some(number) = self.chosen.filter(own) {
             open.reshape(number, track, ends);
+        }
+        if let Some(number) = self.section {
+            open.marks.place(number, ends);
         }
         self.stretch = Some(ends);
         if playing && !(from..to).contains(&self.cursor()) {
             self.go(from);
         }
+    }
+
+    /// Whether the stretch is a section that was given: its edges stay.
+    fn fixed(&self) -> bool {
+        let sections = self.session.as_ref().map(|open| open.marks.sections());
+        let section = self.section.and_then(|number| sections?.get(number));
+        section.is_some_and(|section| !section.own)
     }
 
     /// Whether a stretch is chosen that is no mark on the track that is heard.
@@ -234,7 +254,9 @@ impl App {
             Act::Move { on, small, end } => {
                 let by = if small { 0.001 } else { 0.01 } * if on { 1.0 } else { -1.0 };
                 let whole = open.seconds();
+                let fixed = self.fixed();
                 match self.stretch {
+                    Some(_) if fixed => self.go(at + by),
                     None => self.go(at + 100.0 * by),
                     Some([from, to]) if end => {
                         self.lock([from, (to + by).clamp(from + LEAST, whole)]);
@@ -303,7 +325,7 @@ impl App {
             }
             Act::NextSection(on) => {
                 let count = open.marks.sections().len();
-                let next = match (self.section, on) {
+                let next = match (self.section.or(self.last), on) {
                     (None, true) => 0,
                     (None, false) => count.saturating_sub(1),
                     (Some(now), true) => (now + 1) % count.max(1),
@@ -314,6 +336,7 @@ impl App {
             Act::Keep => {
                 if let Some(stretch) = self.stretch {
                     self.section = Some(open.marks.keep(stretch));
+                    self.last = self.section;
                     self.writes = Some(act);
                 }
             }
@@ -321,7 +344,7 @@ impl App {
                 let own = |number: &usize| open.marks.sections()[*number].own;
                 if let Some(number) = self.section.filter(own) {
                     open.marks.drop_section(number);
-                    self.section = None;
+                    (self.section, self.last) = (None, None);
                 }
             }
             Act::Remove => self.change(|mark| mark.removed = true),
@@ -333,8 +356,14 @@ impl App {
                     self.choose(last);
                 }
             }
-            Act::Unselect => {
+            Act::Unselect if self.stretch.is_some() || self.chosen.is_some() => {
+                self.left = self.stretch.or(self.left);
                 (self.stretch, self.chosen, self.section) = (None, None, None);
+            }
+            Act::Unselect => {
+                if let Some(stretch) = self.left {
+                    self.take_up(stretch);
+                }
             }
         }
     }
@@ -360,14 +389,23 @@ impl App {
         let Some(section) = open.marks.sections().get(number) else {
             return;
         };
-        let ends = [section.from, section.to];
-        self.chosen = open.marked(self.track(), ends);
-        self.stretch = None;
-        self.go(ends[0]);
-        (self.stretch, self.section) = (Some(ends), Some(number));
+        self.take_up([section.from, section.to]);
+        (self.section, self.last) = (Some(number), Some(number));
         if close {
             self.fit();
         }
+    }
+
+    /// Chooses the stretch between `ends`, with the mark and the section that are there, and goes to its beginning.
+    fn take_up(&mut self, ends: [f64; 2]) {
+        let track = self.track();
+        let Some(open) = &self.session else { return };
+        let mut sections = 0..open.marks.sections().len();
+        self.section = sections.find(|&section| open.is_section(section, ends));
+        self.last = self.section.or(self.last);
+        self.chosen = open.marked(track, ends);
+        self.stretch = Some(ends);
+        self.go(ends[0]);
     }
 
     /// Chooses a mark and its stretch, and goes there on its track.
@@ -379,19 +417,16 @@ impl App {
             open.entries.iter().position(|e| e.row.name == mark.track),
         );
         self.switch(on.unwrap_or(0));
-        self.stretch = None;
-        self.go(from);
-        self.stretch = (from < to).then_some([from, to]);
+        if from < to {
+            self.take_up([from, to]);
+        } else {
+            // A point in the stretch leaves it as it is.
+            let inside = |[a, b]: &[f64; 2]| (*a..=*b).contains(&from);
+            self.stretch = self.stretch.filter(inside);
+            self.section = self.section.filter(|_| self.stretch.is_some());
+            self.go(from);
+        }
         self.chosen = Some(number);
-        let sections = self
-            .session
-            .as_ref()
-            .map_or(0, |open| open.marks.sections().len());
-        let on = |&section: &usize| {
-            let open = self.session.as_ref();
-            open.is_some_and(|open| open.is_section(section, [from, to]))
-        };
-        self.section = (0..sections).find(on);
     }
 
     fn change(&mut self, how: impl FnOnce(&mut crate::marks::Mark)) {
@@ -564,6 +599,16 @@ impl App {
             let bar = piece::bar_at(bars, at).map(|bar| format!("bar {bar}"));
             (speed, seconds, bar, open.entries.len(), open.marks.hidden())
         });
+        let left = self.left.map(|[from, to]| {
+            let open = self.session.as_ref();
+            let sections = open.map_or(&[][..], |open| open.marks.sections());
+            let own = |section: &&Section| [section.from, section.to] == [from, to];
+            let name = match sections.iter().find(own) {
+                Some(section) => section.name.clone(),
+                None => format!("{} to {}", clock(from, 2), clock(to, 2)),
+            };
+            format!("Whole file. Esc: back to {name}")
+        });
         let mut act = None;
         let mut chosen = None;
         ui.horizontal(|ui| {
@@ -591,6 +636,8 @@ impl App {
                 if let Some([from, to]) = self.stretch {
                     let long = format!("Repeats {:.0} ms: let go", 1000.0 * (to - from));
                     button(ui, &long, true, Act::Unselect);
+                } else if let Some(name) = &left {
+                    button(ui, name, false, Act::Unselect);
                 }
                 if count > 1 {
                     button(ui, "Equally loud", self.evened, Act::Even);
