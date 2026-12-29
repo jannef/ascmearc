@@ -327,11 +327,20 @@ impl Session {
         (written.map(|(number, _)| number)).or_else(|| self.marked(track, ends))
     }
 
-    /// Marks `track` from the one end to the other, and says the mark's number.
-    pub fn mark(&mut self, track: usize, kind: Kind, ends: [f64; 2], made: Made) -> usize {
+    /// Marks `track` from the one end to the other, in the `section` that is chosen or else in the narrowest around it,
+    /// and says the mark's number.
+    pub fn mark(
+        &mut self,
+        track: usize,
+        kind: Kind,
+        ends: [f64; 2],
+        made: Made,
+        section: Option<usize>,
+    ) -> usize {
         let ([from, to], [from_sample, to_sample]) = self.ends(track, ends);
         let entry = &self.entries[track];
-        self.marks.add(Mark {
+        let section = section.or_else(|| self.marks.around([from, to]));
+        let mark = Mark {
             kind,
             from,
             to,
@@ -343,14 +352,13 @@ impl Session {
             track: entry.row.name.clone(),
             source: entry.row.source.clone(),
             bar: bar_at(&entry.bars, from).map(str::to_string),
-            section: (self.marks.sections().iter())
-                .filter(|section| !section.removed)
-                .find(|section| (section.from..=section.to).contains(&((from + to) / 2.0)))
-                .map(|section| section.name.clone()),
+            section: None,
+            section_number: None,
             commit: entry.row.commit.clone(),
             hidden: self.marks.hidden(),
             removed: false,
-        })
+        };
+        self.marks.add(mark, section)
     }
 
     /// Has every track sound as loud as the quietest, or as it is. A track that is not all there yet stays as it is.

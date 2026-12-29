@@ -133,6 +133,9 @@ pub struct Mark {
     /// The name of the section it is in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
+    /// Its number in the window's list, from 1: two may have one name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section_number: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
     /// Whether the names were hidden when it was made.
@@ -257,9 +260,46 @@ impl Marks {
                     *new = old.clone();
                 }
             }
-            given.extend(self.file.sections.drain(..).filter(|section| section.own));
+            let before = std::mem::take(&mut self.file.sections);
+            given.extend(before.iter().filter(|section| section.own).cloned());
             self.file.sections = given;
+            // Each mark goes with its section, or keeps the name alone of one that is gone.
+            for mark in &mut self.file.marks {
+                let old = mark
+                    .section_number
+                    .and_then(|number| before.get(number.checked_sub(1)?));
+                let now = |old| self.file.sections.iter().position(|section| section == old);
+                mark.section_number = old.and_then(now).map(|number| number + 1);
+            }
         }
+        // The first files had no numbers, and the name of any section around the mark.
+        for number in 0..self.file.marks.len() {
+            let mark = &self.file.marks[number];
+            let mut names = self.file.sections.iter().map(|section| &section.name);
+            if mark.section_number.is_none()
+                && names.any(|name| Some(name) == mark.section.as_ref())
+            {
+                let section = self.around([mark.from, mark.to]);
+                self.put(number, section);
+            }
+        }
+    }
+
+    /// The narrowest section that the middle of these ends is in.
+    pub fn around(&self, [from, to]: [f64; 2]) -> Option<usize> {
+        let middle = (from + to) / 2.0;
+        let all = self.file.sections.iter().enumerate();
+        let around = all.filter(|(_, one)| !one.removed && (one.from..=one.to).contains(&middle));
+        let wide = |(_, one): &(usize, &Section)| one.to - one.from;
+        around
+            .min_by(|a, b| wide(a).total_cmp(&wide(b)))
+            .map(|(number, _)| number)
+    }
+
+    fn put(&mut self, mark: usize, section: Option<usize>) {
+        let mark = &mut self.file.marks[mark];
+        mark.section = section.map(|number| self.file.sections[number].name.clone());
+        mark.section_number = section.map(|number| number + 1);
     }
 
     pub fn asked(&self) -> Option<&str> {
@@ -287,9 +327,9 @@ impl Marks {
 
     /// Calls a section by another name, in its marks too.
     pub fn rename(&mut self, number: usize, name: String) {
-        let old = std::mem::replace(&mut self.file.sections[number].name, name.clone());
+        self.file.sections[number].name.clone_from(&name);
         for mark in &mut self.file.marks {
-            if mark.section.as_ref() == Some(&old) {
+            if mark.section_number == Some(number + 1) {
                 mark.section = Some(name.clone());
             }
         }
@@ -351,11 +391,13 @@ impl Marks {
             .filter(|(_, mark)| !mark.removed)
     }
 
-    /// Adds one, and says its number.
-    pub fn add(&mut self, mark: Mark) -> usize {
+    /// Adds one, in that section, and says its number.
+    pub fn add(&mut self, mark: Mark, section: Option<usize>) -> usize {
         self.file.marks.push(mark);
+        let number = self.file.marks.len() - 1;
+        self.put(number, section);
         self.write();
-        self.file.marks.len() - 1
+        number
     }
 
     pub fn change(&mut self, number: usize, how: impl FnOnce(&mut Mark)) {

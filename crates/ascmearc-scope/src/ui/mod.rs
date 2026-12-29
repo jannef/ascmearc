@@ -537,7 +537,7 @@ impl App {
             open.marks.change(number, |mark| mark.kind = kind);
             return;
         }
-        self.chosen = Some(open.mark(track, kind, ends, made));
+        self.chosen = Some(open.mark(track, kind, ends, made, self.section));
     }
 
     /// Takes the window's keys out of `input`, unless somebody writes: egui has its own use for some.
@@ -873,7 +873,7 @@ impl App {
                             for (n, entry) in open.entries.iter().enumerate().rev() {
                                 let marked = open.marks.standing().any(|(_, mark)| {
                                     mark.track == entry.row.name
-                                        && mark.section.as_ref() == Some(&section.name)
+                                        && mark.section_number == Some(number + 1)
                                 });
                                 let name = match entry.row.name.chars().count() {
                                     1 => entry.row.name.clone(),
@@ -975,7 +975,7 @@ impl App {
                 let Some((ends, _)) = stretch else {
                     return open.marks.judge(&name, text);
                 };
-                let new = || open.mark(n, Kind::Other, ends, Made::Dragged);
+                let new = || open.mark(n, Kind::Other, ends, Made::Dragged, self.section);
                 self.chosen = Some(mark.unwrap_or_else(new));
                 self.change(|mark| mark.note = text);
             });

@@ -31,7 +31,7 @@ fn hidden_tracks_are_letters_and_their_marks_know_better() {
     let marks = dir.join("marks");
     let mut open = Session::open(&Request::files(paths, true), &marks).expect("it opens");
     assert_eq!([open.title(0), open.title(1)], ["A", "B"]);
-    let number = open.mark(1, Kind::Hiss, [0.5, 0.75], Made::Dragged);
+    let number = open.mark(1, Kind::Hiss, [0.5, 0.75], Made::Dragged, None);
     let mark = open.marks.all()[number].clone();
     assert_eq!((mark.from_sample, mark.to_sample), (24_000, 36_000));
     assert_eq!(
