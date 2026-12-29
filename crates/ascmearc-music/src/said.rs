@@ -3,8 +3,8 @@
 //!
 //! **The vowel is on the beat.** From one vowel's beat to the next that vowel shares the time with all that is
 //! said between them; the consonants that begin a breath come before its first beat, out of the rest that is
-//! there; and the last ones are over when the last note is. The piece tells which sounds there are and on which
-//! notes, and nothing of their lengths.
+//! there; and the last vowel and what follows it share its note and as much of the rest after it as the piece's last
+//! consonants reach into. The piece tells which sounds there are and on which notes, and nothing of their lengths.
 
 use alloc::vec::Vec;
 
@@ -93,9 +93,14 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     pub fn words(&self, networks: &Networks, speech: &Speech, breath: &Breath) -> Words {
         let rate = f64::from(self.rate());
         let written: Vec<Written> = self.written(breath).collect();
-        let Some(end) = written.last().map(|note| note.to as f64 / rate) else {
+        let Some(end) = written.last().map(|note| note.to) else {
             return Words::default();
         };
+        let last = self.sounds(breath).filter_map(|sound| match sound {
+            Sung::Consonant { to, last, .. } => last.then_some(to),
+            Sung::Vowel { .. } => None,
+        });
+        let end = last.fold(end, i64::max) as f64 / rate;
         let (mut sounds, places) = self.order(networks, breath);
         let vowels: Vec<usize> = (0..sounds.len())
             .filter(|k| sounds[*k].sign.is_vowel())
