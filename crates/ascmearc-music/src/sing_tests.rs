@@ -468,8 +468,8 @@ fn one_who_is_told_real_dynamics_has_room_for_two_numbers() {
     assert!(!told(vec![0.0; 2]).fits());
 }
 
-/// A trombone's fortissimo as real ones have it, 12 dB over the middle and its peaks 16 dB over that, once in
-/// 12 ms: its player's limiter leaves it alone. The gain comes and goes within 10 ms, so one that held the peaks
+/// A low fortissimo as real brass has it, 12 dB over the middle and its peaks 16 dB over that, once in 12 ms: a
+/// limiter with the room that brass has leaves it alone. The gain comes and goes within 10 ms, so one that held the peaks
 /// would bend every cycle.
 #[test]
 fn a_real_players_loudest_is_not_held() {

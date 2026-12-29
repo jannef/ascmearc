@@ -246,7 +246,9 @@ calm = [[45.0, 1.0], [52.0, 1.0]]
 manner = [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]
 brighter = 1.0
 loud = -4.8
-most = [22.0, 37.0]
+# Real ones need 22 and 37. It stays lower until the voice network's bursts at a change of note are mended: some
+# 60 ms, up to 23 dB over what is asked, which this holds down.
+most = [16.0, 23.0]
 dynamics = [[-13.0, -9.5, -8.8], [-10.5, -7.0, -5.8], [-4.8, 0.0, 3.3], [-1.0, 10.5, 13.7], [2.0, 13.0, 15.5]]
 
 [lessons.piccolo]
