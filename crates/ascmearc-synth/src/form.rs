@@ -135,6 +135,8 @@ struct LayerForm {
     #[serde(skip_serializing_if = "Option::is_none")]
     decay: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    struck: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     curve: Option<Curve>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tremolo: Option<TremoloForm>,
@@ -257,6 +259,7 @@ impl LayerForm {
             attack: self.attack.unwrap_or(default.attack),
             hold: self.hold.unwrap_or(default.hold),
             decay: self.decay.unwrap_or(default.decay),
+            struck: self.struck.unwrap_or(default.struck),
             curve: self.curve.unwrap_or(default.curve),
             tremolo: self.tremolo.map(|tremolo| Tremolo {
                 depth: tremolo.depth,
@@ -434,6 +437,7 @@ impl LayerForm {
             attack: unless(layer.attack, default.attack),
             hold: unless(layer.hold, default.hold),
             decay: unless(layer.decay, default.decay),
+            struck: unless(layer.struck, default.struck),
             curve: unless(layer.curve, default.curve),
             tremolo: layer.tremolo.map(|tremolo| TremoloForm {
                 depth: tremolo.depth,
