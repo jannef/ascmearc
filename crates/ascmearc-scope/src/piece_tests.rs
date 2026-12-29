@@ -5,7 +5,7 @@ const ALL: [bool; 4] = [false; 4];
 /// The horn call, from its middle: what was there before is in the hall alone.
 #[test]
 fn a_piece_played_again_from_the_middle_is_the_same_and_without_its_voice_silent() {
-    let piece = open("siegfried_horn_call").expect("it opens");
+    let piece = open("siegfried_horn_call", None).expect("it opens");
     let (own, made) = (piece.track, piece.made);
     (piece.fill)().expect("it is made");
     let made_again = |voices: BTreeSet<u16>, stages: [bool; 4], from: usize| {

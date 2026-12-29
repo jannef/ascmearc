@@ -1,6 +1,6 @@
 use super::*;
 use crate::head::Head;
-use crate::marks::tests::empty;
+use crate::marks::{Source, tests::empty};
 use crate::session::tests::files;
 use ascmearc_engine::Stream;
 use eframe::egui::epaint::Shape;
@@ -908,7 +908,7 @@ fn a_voice_of_a_piece_is_brought_into_focus() {
     assert!(app.muting.muted.is_empty());
     app.act(Act::Mute(false));
     app.act(Act::Stage(1));
-    let heard = |app: &App| app.muting.shown().is_some_and(|(_, heard)| heard);
+    let heard = |app: &App| app.muting.shown(0).is_some_and(|(_, heard)| heard);
     while !heard(&app) {
         written(&mut app, &ctx, Vec::new());
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -1008,7 +1008,7 @@ fn what_is_muted_by_the_pointer_is_not_heard_any_more() {
         while turns < 3 {
             written(app, &ctx, Vec::new());
             assert!(begun.elapsed().as_secs() < 100, "nothing is heard");
-            let track = app.muting.shown().filter(|(_, heard)| *heard);
+            let track = app.muting.shown(0).filter(|(_, heard)| *heard);
             let track = track.map(|(run, _)| Arc::clone(&run.track));
             assert!(app.muting.muted.len() == all);
             while (frames as f64) < begun.elapsed().as_secs_f64() * 44_100.0 {
@@ -1052,6 +1052,102 @@ fn what_is_muted_by_the_pointer_is_not_heard_any_more() {
     click(&mut app, &ctx, all);
     written(&mut app, &ctx, Vec::new());
     assert!(app.muting.muted.is_empty() && !desk.wanted.other.load(Relaxed));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The same piece by the game's networks and by those of a folder, with hidden names: its voices are there, nothing tells
+/// which is which, and with some muted the other is heard at once, without them too.
+#[test]
+fn two_trainings_are_heard_side_by_side() {
+    let dir = empty("side-by-side");
+    let ctx = Context::default();
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    let networks = dir.join("new_training");
+    std::fs::create_dir_all(&networks).expect("a folder");
+    for file in std::fs::read_dir(assets.join("music/networks")).expect("the networks") {
+        let file = file.expect("a network");
+        std::fs::copy(file.path(), networks.join(file.file_name())).expect("a copy");
+    }
+    let artists = assets.join("data/sounds/artists.toml");
+    let artists = std::fs::read_to_string(artists).expect("the artists");
+    let others = artists.replace("usual = [[2", "usual = [[1");
+    assert!(others != artists);
+    std::fs::write(networks.join("artists.toml"), others).expect("other artists");
+
+    let mut request = Request::piece("rheingold_loge".into());
+    let piece = "rheingold_loge".into();
+    request.sources.push(Source::Taught { piece, networks });
+    request.hidden = true;
+    request.sections = vec!["b140-b142:besorgt".parse().expect("a section")];
+    let opened = |request: &Request| {
+        let mut app = App::new(request.clone(), dir.join("marks"), false);
+        while app.opening.is_some() {
+            written(&mut app, &ctx, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(app.trouble, None);
+        app
+    };
+    let mut app = opened(&request);
+    let mut text = written(&mut app, &ctx, Vec::new());
+    assert!(
+        text.contains("Loge") && text.contains("Tell the names"),
+        "{text}"
+    );
+    let desk = Arc::clone(&app.session.as_ref().expect("a session").desk);
+    let mut head = Head::new(Arc::clone(&desk), 48_000);
+    app.act(Act::Mute(true));
+    let runs = |app: &App| {
+        let run = |track| app.muting.shown(track).filter(|(_, heard)| *heard);
+        let track = |track| run(track).map(|(run, _)| Arc::clone(&run.track));
+        Some([track(0)?, track(1)?])
+    };
+    let begun = std::time::Instant::now();
+    let runs = loop {
+        text += &written(&mut app, &ctx, Vec::new());
+        match runs(&app) {
+            Some(runs) => break runs,
+            None => std::thread::sleep(std::time::Duration::from_millis(5)),
+        }
+        assert!(begun.elapsed().as_secs() < 100, "nothing is made");
+    };
+    app.act(Act::Play);
+    let mut played = [Vec::new(), Vec::new()];
+    for (n, played) in played.iter_mut().enumerate() {
+        app.act(Act::Track(n));
+        // No frame of the window between: it is heard at once.
+        app.go(app.stretch.expect("a stretch")[0]);
+        let mut out = [[0.0; 2]; 64];
+        for _ in 0..150 {
+            let next = head.next_of(&runs[n], 64);
+            head.render(out.as_flattened_mut());
+            if let Some(next) = next.filter(|_| !head.fades()) {
+                assert_eq!(next, out);
+                played.extend(out);
+            }
+        }
+        text += &written(&mut app, &ctx, Vec::new());
+    }
+    let [game, other] = &played;
+    assert!(game.len() > 5_000 && game != other);
+    assert!(!text.contains("training") && !text.contains("rheingold"));
+
+    // What was marked comes back with the same networks, by the names, and not with others.
+    app.mark(Kind::Hiss, true, 1.0);
+    app.act(Act::Track(0));
+    app.mark(Kind::Good, true, 1.0);
+    let names = |app: &App| {
+        let open = app.session.as_ref().expect("a session");
+        let mut names = [0, 1].map(|n| open.entries[n].row.source.name());
+        names.sort();
+        (names, open.marks.all().len())
+    };
+    let both = ["rheingold_loge", "rheingold_loge by new_training"].map(String::from);
+    assert_eq!(names(&app), (both.clone(), 2));
+    drop(app);
+    assert_eq!(names(&opened(&request)), (both.clone(), 2));
+    std::fs::write(dir.join("new_training/artists.toml"), artists).expect("the game's artists");
+    assert_eq!(names(&opened(&request)), (both, 0));
     let _ = std::fs::remove_dir_all(dir);
 }
 

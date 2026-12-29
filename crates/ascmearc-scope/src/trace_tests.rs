@@ -4,7 +4,7 @@ use crate::piece;
 /// The horn call: one player, all the way from its score to the mix, and at the very samples where it is heard.
 #[test]
 fn a_trace_tells_the_way_of_what_is_heard() {
-    let piece = piece::open("siegfried_horn_call").expect("it opens");
+    let piece = piece::open("siegfried_horn_call", None).expect("it opens");
     let (track, made) = (piece.track, piece.made);
     assert!(
         made.trace(&track, [2.0, 2.2]).is_err(),
@@ -89,7 +89,7 @@ fn the_limiters_gain_is_known_where_it_was() {
 /// None that sounds is left out: one that can't be made again, or whose work panics, says so in its place.
 #[test]
 fn what_cannot_be_made_again_is_told_of() {
-    let piece = piece::open("siegfried_horn_call").expect("it opens");
+    let piece = piece::open("siegfried_horn_call", None).expect("it opens");
     let made = piece.made;
     let stream = MusicStream::new(made.timed.clone()).expect("it streams");
     let stream = stream.sung_by(made.cast.clone()).expect("it is sung");

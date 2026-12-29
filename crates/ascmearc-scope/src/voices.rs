@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn who_sings_is_looked_at_first_and_the_next_that_sounds_is_next() {
-        let made = piece::open("rheingold_loge").expect("it opens").made;
+        let made = piece::open("rheingold_loge", None).expect("it opens").made;
         let all = &made.voices;
         let voice = |channel: u16| all.iter().find(|voice| voice.channel == channel);
         // In "besorgt".
@@ -225,7 +225,7 @@ mod tests {
     /// "Für dich nur besorgt": the r is laid before the note's end, the k and t after it.
     #[test]
     fn a_singer_has_the_words_and_the_sounds_where_they_are_laid() {
-        let made = piece::open("rheingold_loge").expect("it opens").made;
+        let made = piece::open("rheingold_loge", None).expect("it opens").made;
         let loge = made.voices.iter().find(|voice| voice.name == "Loge");
         let loge = loge.expect("he sings");
         let ends = [198.9, 201.4];

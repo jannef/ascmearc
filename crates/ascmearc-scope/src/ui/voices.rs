@@ -28,14 +28,15 @@ fn fits(name: &str) -> f32 {
 }
 
 impl App {
-    /// The piece whose voices are shown: only where it is alone, and its names are told.
+    /// The piece whose voices are shown, as the track that is heard has it: only where every track is of that one. Alone it
+    /// has none while its name is hidden.
     pub(super) fn voiced(&self) -> Option<Arc<Made>> {
         let open = self.session.as_ref()?;
-        let [entry] = &open.entries[..] else {
-            return None;
-        };
-        let made = entry.made.as_ref().filter(|_| !open.marks.hidden())?;
-        Some(Arc::clone(made))
+        let made = open.entries.get(self.track())?.made.as_ref()?;
+        let mut mades = open.entries.iter().map(|entry| entry.made.as_ref());
+        let same = mades.all(|one| one.is_some_and(|one| one.path == made.path));
+        let told = open.entries.len() > 1 || !open.marks.hidden();
+        (same && told).then(|| Arc::clone(made))
     }
 
     /// The seconds that are looked at: the stretch that is chosen, or the cursor's.

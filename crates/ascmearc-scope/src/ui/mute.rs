@@ -1,5 +1,5 @@
 //! Some voices of a piece muted, or a stage of all of them left out: it is played again so ([`again`]), from the cursor
-//! on, by the same engine and through the same hall and mixer. What sounds goes on until that is there; then the head goes
+//! on, by the same engine and through the same hall and mixer, for each track where the piece is there more than once. What sounds goes on until that is there; then the head goes
 //! over to it at the same moment. With nothing left out the piece's own track is heard.
 
 use super::App;
@@ -77,16 +77,25 @@ pub(super) struct Muting {
     pub stages: [bool; 4],
     /// The one that all others were muted for, and what was muted before.
     alone: Option<(u16, BTreeSet<u16>)>,
-    /// What is heard, and what is to be.
+    /// For each track of the piece.
+    sides: Vec<Side>,
+    /// What the head was given last.
+    handed: Option<Arc<Track>>,
+}
+
+/// What is heard in place of a track, and what is to be.
+#[derive(Default)]
+struct Side {
     now: Option<Run>,
     next: Option<Run>,
 }
 
 impl Muting {
-    /// What is played with just the voices that are wanted, and whether it is heard yet.
-    pub fn shown(&self) -> Option<(&Run, bool)> {
-        let next = self.next.as_ref().map(|run| (run, false));
-        next.or(self.now.as_ref().map(|run| (run, true)))
+    /// What is played in place of `track` with just the voices that are wanted, and whether it is heard yet, or would be.
+    pub fn shown(&self, track: usize) -> Option<(&Run, bool)> {
+        let Side { now, next } = self.sides.get(track)?;
+        let next = next.as_ref().map(|run| (run, false));
+        next.or(now.as_ref().map(|run| (run, true)))
     }
 
     /// All that is not to be heard.
@@ -130,19 +139,22 @@ impl Muting {
 }
 
 impl App {
-    /// Has made and heard what is wanted.
+    /// Has made and heard what is wanted. The other tracks have it made too, once it is there for the one that is heard:
+    /// going over to them is then the same moment of the same voices.
     pub(super) fn follow_muted(&mut self) {
-        let (made, at) = (self.voiced(), self.cursor());
-        let (Some(open), Some(made)) = (&mut self.session, made) else {
+        let (piece, at, heard) = (self.voiced(), self.cursor(), self.track());
+        let (Some(open), Some(_)) = (&mut self.session, piece) else {
             return;
         };
         let (desk, muting) = (&open.desk, &mut self.muting);
         desk.clear();
         let without = muting.without();
+        let mades = open.entries.iter().filter_map(|entry| entry.made.as_ref());
         if without == Without::default() {
             desk.wanted.other.store(false, Release);
-            made.waits.store(false, Relaxed);
-            (muting.now, muting.next) = (None, None);
+            mades.for_each(|made| made.waits.store(false, Relaxed));
+            muting.sides.clear();
+            muting.handed = None;
             open.muted.clear();
             return;
         }
@@ -150,30 +162,45 @@ impl App {
             let run = run.as_ref();
             run.is_some_and(|run| run.without == without && run.has(at))
         };
-        if own(&muting.now) {
-            muting.next = None;
-        } else if !own(&muting.next) {
-            // A stretch from its beginning, for it comes again.
-            let from = match self.stretch {
-                Some([from, to]) if (from..to).contains(&at) && at - from < LONG => from,
-                _ => at,
-            };
-            let whole = &open.entries[0].track;
-            muting.next = Some(Run::new(&made, &without, from - 0.1, whole));
-        }
-        if (muting.next.as_ref()).is_some_and(|run| run.there(at, THERE)) {
-            muting.now = muting.next.take();
-            if let Some(run) = &muting.now {
-                desk.hand(&run.track);
-                desk.wanted.other.store(true, Release);
-                open.muted = made.names(&run.without);
+        // A stretch from its beginning, for it comes again.
+        let from = match self.stretch {
+            Some([from, to]) if (from..to).contains(&at) && at - from < LONG => from,
+            _ => at,
+        };
+        let count = open.entries.len();
+        muting.sides.resize_with(count, Side::default);
+        let (mut busy, mut hurry) = (false, false);
+        for n in (heard..count).chain(0..heard) {
+            let entry = &open.entries[n];
+            let Some(made) = &entry.made else { continue };
+            let side = &mut muting.sides[n];
+            if own(&side.now) {
+                side.next = None;
+            } else if !own(&side.next) {
+                let new = || Run::new(made, &without, from - 0.1, &entry.track);
+                side.next = (!busy).then(new);
             }
+            if (side.next.as_ref()).is_some_and(|run| run.there(at, THERE)) {
+                side.now = side.next.take();
+            }
+            for run in [&side.now, &side.next].into_iter().flatten() {
+                let until = (at + AHEAD) * f64::from(run.track.rate);
+                run.until.store(until as usize, Relaxed);
+            }
+            busy |= side.next.is_some();
+            hurry |= !own(&side.now) || side.now.as_ref().is_some_and(|run| !run.there(at, FIRST));
         }
-        for run in [&muting.now, &muting.next].into_iter().flatten() {
-            let until = (at + AHEAD) * f64::from(run.track.rate);
-            run.until.store(until as usize, Relaxed);
+        let run = muting.sides[heard].now.as_ref();
+        if let Some(run) = run
+            && !(muting.handed.as_ref()).is_some_and(|last| Arc::ptr_eq(last, &run.track))
+        {
+            desk.hand(&run.track);
+            muting.handed = Some(Arc::clone(&run.track));
         }
-        let hurry = muting.shown().is_some_and(|(run, _)| !run.there(at, FIRST));
-        made.waits.store(hurry, Relaxed);
+        desk.wanted.other.store(run.is_some(), Release);
+        let made = open.entries[heard].made.as_ref();
+        let names = made.zip(run).map(|(made, run)| made.names(&run.without));
+        open.muted = names.unwrap_or_default();
+        mades.for_each(|made| made.waits.store(hurry, Relaxed));
     }
 }

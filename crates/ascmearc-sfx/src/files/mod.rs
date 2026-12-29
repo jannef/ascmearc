@@ -11,6 +11,7 @@
 //!
 //! - `load.rs`: the files, which is which, the synthesiser's checks with the file blamed.
 //! - `artists.rs`: `artists.toml`, who sings and plays by networks.
+//! - `folder.rs`: a folder of networks in place of the game's, for development.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
 //! - `mix.rs`: `mix.toml`, every number in a range in the code.
 //! - `map.rs`: `map.toml`, the event map: which happening plays which sound.
@@ -25,6 +26,7 @@ mod artists;
 mod artists_tests;
 #[cfg(test)]
 mod finish_tests;
+mod folder;
 mod limits;
 mod load;
 mod map;
@@ -40,6 +42,7 @@ use ascmearc_music::{Alphabet, Tones};
 use ascmearc_synth::Sound;
 use std::collections::BTreeMap;
 
+pub use folder::Folder;
 pub use limits::SoundLimits;
 pub use map::{Entry, Happening, Key, Rule, Selector, SoundMap, Trigger, UiAct};
 pub use mix::{

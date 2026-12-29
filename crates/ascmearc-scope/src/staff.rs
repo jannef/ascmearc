@@ -225,7 +225,7 @@ mod tests {
     /// "besorgt" comes after the three sharps are gone.
     #[test]
     fn a_key_is_in_force_from_where_it_is_written() {
-        let made = piece::open("rheingold_loge").expect("it opens").made;
+        let made = piece::open("rheingold_loge", None).expect("it opens").made;
         let loge = made.voices.iter().find(|voice| voice.name == "Loge");
         let channel = loge.expect("he sings").channel;
         let sorgt = made.words.iter().find(|one| one.ipa == "ˈzɔrkt");

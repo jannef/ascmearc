@@ -137,10 +137,14 @@ impl Track {
     pub fn hash(&self) -> u64 {
         let chunks = self.chunks.iter().map_while(OnceLock::get);
         let samples = chunks.flat_map(|chunk| chunk.frames.iter().flatten());
-        samples.fold(0xcbf2_9ce4_8422_2325, |hash, sample| {
-            (hash ^ u64::from(sample.to_bits())).wrapping_mul(0x0100_0000_01b3)
-        })
+        hash(samples.map(|sample| sample.to_bits()))
     }
+}
+
+pub fn hash(parts: impl Iterator<Item = u32>) -> u64 {
+    parts.fold(0xcbf2_9ce4_8422_2325, |hash, part| {
+        (hash ^ u64::from(part)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 /// The one end that a track grows at.
