@@ -23,6 +23,9 @@ mod positions_tests;
 use super::callback::Callback;
 use super::mix::RATES;
 use super::system::{Config, Default, Listed, OnError, System, block_frames, nearest};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{
     BufferSize, ErrorKind, FromSample, SampleFormat, SizedSample, StreamConfig,
@@ -36,6 +39,8 @@ pub struct Cpal {
     chosen: Option<(cpal::Device, SupportedStreamConfig)>,
     /// A stream with the chosen block could not be built: the backend's own block from now on.
     own_block: bool,
+    /// See [`Cpal::telling`].
+    delay: Option<Arc<AtomicU64>>,
 }
 
 impl std::fmt::Debug for Cpal {
@@ -53,6 +58,16 @@ impl Cpal {
             host: cpal::default_host(),
             chosen: None,
             own_block: false,
+            delay: None,
+        }
+    }
+
+    /// One that writes into `delay`, at each block, the nanoseconds until the block is heard as the device
+    /// reckons them: for who shows what is heard.
+    pub fn telling(delay: Arc<AtomicU64>) -> Cpal {
+        Cpal {
+            delay: Some(delay),
+            ..Cpal::new()
         }
     }
 }
@@ -157,16 +172,19 @@ impl System for Cpal {
             sample_rate: config.rate,
             buffer_size,
         };
+        let delay = self.delay.clone();
         let built = match supported.sample_format() {
-            SampleFormat::F32 => build::<f32>(&device, stream_config, callback, error),
-            SampleFormat::F64 => build::<f64>(&device, stream_config, callback, error),
-            SampleFormat::I8 => build::<i8>(&device, stream_config, callback, error),
-            SampleFormat::I16 => build::<i16>(&device, stream_config, callback, error),
-            SampleFormat::I24 => build::<cpal::I24>(&device, stream_config, callback, error),
-            SampleFormat::I32 => build::<i32>(&device, stream_config, callback, error),
-            SampleFormat::U8 => build::<u8>(&device, stream_config, callback, error),
-            SampleFormat::U16 => build::<u16>(&device, stream_config, callback, error),
-            SampleFormat::U32 => build::<u32>(&device, stream_config, callback, error),
+            SampleFormat::F32 => build::<f32>(&device, stream_config, (callback, delay), error),
+            SampleFormat::F64 => build::<f64>(&device, stream_config, (callback, delay), error),
+            SampleFormat::I8 => build::<i8>(&device, stream_config, (callback, delay), error),
+            SampleFormat::I16 => build::<i16>(&device, stream_config, (callback, delay), error),
+            SampleFormat::I24 => {
+                build::<cpal::I24>(&device, stream_config, (callback, delay), error)
+            }
+            SampleFormat::I32 => build::<i32>(&device, stream_config, (callback, delay), error),
+            SampleFormat::U8 => build::<u8>(&device, stream_config, (callback, delay), error),
+            SampleFormat::U16 => build::<u16>(&device, stream_config, (callback, delay), error),
+            SampleFormat::U32 => build::<u32>(&device, stream_config, (callback, delay), error),
             other => return Err(format!("the output's sample format {other} is not played")),
         };
         let stream = built.map_err(|error| {
@@ -186,7 +204,7 @@ impl System for Cpal {
 fn build<T: SizedSample + FromSample<f32> + Send + 'static>(
     device: &cpal::Device,
     config: StreamConfig,
-    mut callback: Callback,
+    (mut callback, delay): (Callback, Option<Arc<AtomicU64>>),
     mut error: OnError,
 ) -> Result<cpal::Stream, cpal::Error> {
     let on_error = move |problem: cpal::Error| {
@@ -194,18 +212,31 @@ fn build<T: SizedSample + FromSample<f32> + Send + 'static>(
             error();
         }
     };
+    let tell = move |info: &cpal::OutputCallbackInfo| {
+        if let Some(delay) = &delay {
+            let at = info.timestamp();
+            let until = at.playback.duration_since(at.callback);
+            delay.store(until.as_nanos() as u64, Ordering::Relaxed);
+        }
+    };
     if T::FORMAT == SampleFormat::F32 {
         // The mixer's own samples: no scratch, no conversion.
         device.build_output_stream::<f32, _, _>(
             config,
-            move |data: &mut [f32], _| callback.fill(data),
+            move |data: &mut [f32], info| {
+                tell(info);
+                callback.fill(data);
+            },
             on_error,
             None,
         )
     } else {
         device.build_output_stream::<T, _, _>(
             config,
-            move |data: &mut [T], _| callback.fill_with(data, T::from_sample),
+            move |data: &mut [T], info| {
+                tell(info);
+                callback.fill_with(data, T::from_sample);
+            },
             on_error,
             None,
         )

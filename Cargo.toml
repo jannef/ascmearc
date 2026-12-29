@@ -17,6 +17,7 @@ members = [
   "crates/ascmearc-pump",
   "crates/ascmearc-render",
   "crates/ascmearc-score",
+  "crates/ascmearc-scope",
   "crates/ascmearc-sfx",
   "crates/ascmearc-synth",
   "crates/ascmearc-tui",

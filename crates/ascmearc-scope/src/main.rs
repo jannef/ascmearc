@@ -1,0 +1,103 @@
+// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
+// Licensed under the GNU General Public License, version 3 only, with additional terms under
+// its section 7(b): see LICENSE and NOTICE in this crate's directory.
+//! `cargo scope`: a window to listen to finished sound, compare tracks at the same moment, and mark the faults where
+//! they are heard. For development only. It edits and masters nothing.
+//!
+//! The core knows only [`track`]s: samples at a rate, and how many of them are there. [`wav`] fills one from a file,
+//! and [`piece`] from the game's own engine, which works ahead of the ear. The [`head`] reads them on the audio thread,
+//! inside the game's own output ([`speaker`]), and the window ([`ui`]) draws the same samples. The [`marks`] go into a
+//! text file after each change. A [`session`] is all of it that is open.
+
+mod head;
+mod marks;
+mod picture;
+mod piece;
+mod session;
+mod speaker;
+mod track;
+mod ui;
+mod wav;
+
+use eframe::egui::{Key, Modifiers, ViewportBuilder};
+use marks::Source;
+use session::Request;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use ui::App;
+
+const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidden] [--section FROM-TO[:NAME]]... [--ask TEXT] [--marks DIR] [--picture PNG [--keys KEY,...]]
+
+  FILE            a WAV, or a folder of them; on a Mac also an m4a or mp3
+  --piece ID      a piece of the game, played by its engine as it stands in this checkout; from a bar with :BAR
+  --hidden        call the tracks A, B, ... in an order drawn by chance, and tell nothing until asked
+  --section S     a stretch to listen to, in seconds (1.36-1.52:nur) or a piece's bars (b12-b14); the first is chosen
+  --ask TEXT      a question to who listens, at the top
+  --marks DIR     keep the marks' files there, and not in the platform's data folder
+  --picture PNG   open no window and make no sound: write what the window would show, after the --keys";
+
+fn main() -> ExitCode {
+    match run(std::env::args().skip(1)) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(trouble) => {
+            eprintln!("{trouble}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
+    let mut request = Request::default();
+    let (mut marks, mut picture, mut keys) = (None, None, Vec::new());
+    let mut args = args.peekable();
+    while let Some(arg) = args.next() {
+        let mut value = || args.next().ok_or(format!("{arg} takes a value\n{USAGE}"));
+        match arg.as_str() {
+            "--piece" => {
+                let value = value()?;
+                let (id, bar) = value.split_once(':').unwrap_or((&value, ""));
+                request.sources.push(Source::Piece(id.into()));
+                request.bar = Some(bar.to_string())
+                    .filter(|bar| !bar.is_empty())
+                    .or(request.bar);
+            }
+            "--hidden" => request.hidden = true,
+            "--section" => request.sections.push(value()?.parse()?),
+            "--ask" => request.ask = Some(value()?),
+            "--marks" => marks = Some(PathBuf::from(value()?)),
+            "--picture" => picture = Some(PathBuf::from(value()?)),
+            "--keys" => {
+                for name in value()?.split(',') {
+                    let (name, with) = match name.strip_prefix("Shift+") {
+                        Some(name) => (name, Modifiers::SHIFT),
+                        None => (name, Modifiers::NONE),
+                    };
+                    let key = Key::from_name(name).ok_or(format!("no key {name}\n{USAGE}"))?;
+                    keys.push((key, with));
+                }
+            }
+            "--help" | "-h" => {
+                println!("{USAGE}");
+                return Ok(());
+            }
+            flag if flag.starts_with('-') => return Err(format!("unknown {flag}\n{USAGE}")),
+            file => request.sources.push(Source::File(file.into())),
+        }
+    }
+    let marks = marks.map_or_else(marks::folder, Ok)?;
+    if let Some(to) = picture {
+        return picture::draw(App::new(request, marks, false), &keys, &to);
+    }
+    let window = ViewportBuilder::default()
+        .with_inner_size([1440.0, 810.0])
+        .with_drag_and_drop(true);
+    let options = eframe::NativeOptions {
+        viewport: window,
+        ..Default::default()
+    };
+    let make = |made: &eframe::CreationContext<'_>| {
+        ui::dress(&made.egui_ctx);
+        Ok(Box::new(App::new(request, marks, true)) as Box<dyn eframe::App>)
+    };
+    eframe::run_native("Ascmearc scope", options, Box::new(make)).map_err(|e| e.to_string())
+}

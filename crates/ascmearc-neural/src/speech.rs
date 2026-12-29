@@ -26,9 +26,9 @@ const ENDS: u8 = 16;
 const CONSONANTS: u8 = 19;
 /// The r of the back.
 const BACK: usize = 38;
-/// The r of the tongue's tip, and the rolled one: no sounds of the networks', which are told of the back one,
-/// and of its end where no vowel follows ([`Sign::closes`]).
-const ROLLS: [&str; 2] = ["r", "rː"];
+/// The r of the tongue's tip, the rolled one, and the one after its syllable's vowel: no sounds of the networks',
+/// which are told of the back one, and of its end where no vowel follows ([`Sign::closes`]), and always of the last's.
+pub(crate) const ROLLS: [&str; 3] = ["r", "rː", "ɾ"];
 const ROLLED: u8 = SIGNS.len() as u8;
 /// Those that the voice does not sound in.
 const MUTE: [&str; 11] = ["f", "h", "k", "p", "s", "t", "x", "ç", "ʃ", "ʔ", "ʰ"];
@@ -69,7 +69,8 @@ impl Sign {
     #[must_use]
     pub fn of(ipa: &str) -> Option<Self> {
         if let Some(at) = ROLLS.iter().position(|sign| *sign == ipa) {
-            return Some(Self(ROLLED + at as u8));
+            let sign = Self(ROLLED + at as u8);
+            return Some(if ipa == "ɾ" { sign.closes() } else { sign });
         }
         let ipa = if ipa == "ɪ̯" { "e̯" } else { ipa };
         let at = SIGNS.iter().position(|sign| *sign == ipa)?;
@@ -102,11 +103,10 @@ impl Sign {
         }
     }
 
-    /// Whether it is an r, and if so whether a rolled one.
-    #[must_use]
-    pub fn rolls(self) -> Option<bool> {
+    /// Which of [`ROLLS`] it is, if it is one.
+    pub(crate) fn rolls(self) -> Option<usize> {
         let at = self.0.checked_sub(ROLLED)?;
-        Some(usize::from(at) % ROLLS.len() == 1)
+        Some(usize::from(at) % ROLLS.len())
     }
 
     /// Which of [`SIGNS`] the networks are told.
@@ -361,8 +361,11 @@ mod tests {
         let takes = |vowel, r: Sign| of(vowel).takes(r);
         assert!(takes("ə", of("r").closes()) && takes("ə", of("ɐ̯")));
         assert!(!takes("ə", of("r")) && !takes("ɛ", of("r").closes()) && !takes("ə", of("n")));
-        let rolls = ["s", "r", "rː"].map(|ipa| of(ipa).closes().rolls());
-        assert_eq!(rolls, [None, Some(false), Some(true)]);
+        let rolls = ["s", "r", "rː", "ɾ"].map(|ipa| (of(ipa).rolls(), of(ipa).closes().rolls()));
+        let one = |k| (Some(k), Some(k));
+        assert_eq!(rolls, [(None, None), one(0), one(1), one(2)]);
+        // After its syllable's vowel it is the end's, whatever follows.
+        assert_eq!((SIGNS[of("ɾ").told()], of("ɾ").closes()), ("ɐ̯", of("ɾ")));
         assert!(of("ɐ").is_vowel() && !of("e̯").is_vowel() && !of("ɐ̯").is_end());
         assert!(of("ø̯").is_end() && of("m").is_voiced() && !of("ʔ").is_voiced());
         assert_eq!([Sign::of("θ"), Sign::of("")], [None; 2]);
