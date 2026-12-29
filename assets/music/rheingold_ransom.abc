@@ -15,7 +15,8 @@
 % BOUNDS: straight on from rheingold_ascent.abc, from the double bar in the first system of page 217, "Vierte Scene", to
 %   the double bar in the first system of page 228, before "Maessig." and Alberich's "Gezahlt hab' ich".
 %
-% WHAT IS OURS: the tempo values (the print has no metronome mark; its words are in Q:), and the loop: the turn from 131
+% WHAT IS OURS: the p of the third trumpet and the bass trumpet in bar 65 (the print gives it to the trombones under
+%   them), the tempo values (the print has no metronome mark; its words are in Q:), and the loop: the turn from 131
 %   back to 1, with two seconds of rest (rheingold_ransom.toml). Nothing is cut or added.
 %
 % HOW THE PRINT IS WRITTEN DOWN HERE:
@@ -922,7 +923,7 @@ z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
 [M:3/4][K:Db]z6 | (!pp!F2 D3B, | =G,3B,2C | !crescendo(!D6-!crescendo)!) | % bar 64
-!accent!Dz z2 z2 | !accent!Dz z2 z2 | z6 | z6 | % bar 68
+!p!!accent!Dz z2 z2 | !accent!Dz z2 z2 | z6 | z6 | % bar 68
 !pp!F6- | F2 z2 z2 | z6 | z6 | % bar 72
 z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80
@@ -956,7 +957,7 @@ z8 | z8 | z8 | z8 | % bar 52
 z8 | z8 | z8 | z8 | % bar 56
 z8 | z8 | z8 | z8 | % bar 60
 [M:3/4][K:Db]z6 | (!pp!D2 B,3=G, | =E,3=G,2A, | !crescendo(!B,6-!crescendo)!) | % bar 64
-!accent!B,z z2 z2 | !accent!B,z z2 z2 | (!p!F,6- | F,4 =G,2 | % bar 68
+!p!!accent!B,z z2 z2 | !accent!B,z z2 z2 | (!p!F,6- | F,4 =G,2 | % bar 68
 !pp!=A,6- | =A,2) z2 z2 | z6 | z6 | % bar 72
 z6 | z6 | z6 | z6 | % bar 76
 z6 | z6 | z6 | z6 | % bar 80

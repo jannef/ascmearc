@@ -670,7 +670,7 @@ numbers, tuned by ear in M4b.
 | | `start` | `"mf"` | before any mark: the standard's default |
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |
-| | `hairpin` | 4 dB | a hairpin with no mark at its far end moves this far, and so does one before a mark that lies the other way (a crescendo, then a sudden *p*). One between two marks joins them |
+| | `hairpin` | 4 dB | a hairpin with no mark at its far end moves this far, never past the loudest mark or the softest, and after the voice's next rest longer than a quarter its last mark holds again, unless a hairpin the other way begins there; so it is with one before a mark that lies the other way (a crescendo, then a sudden *p*). One between two marks joins them |
 | `[gate]` | `default` | 23/25 | the share of a note's written length that sounds. Exact, as every gate is (§6.1) |
 | | `slur` | 1 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
 | | `tenuto` | 1 | |
