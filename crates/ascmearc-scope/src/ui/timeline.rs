@@ -2,7 +2,7 @@
 //! The waves are drawn from the samples that the speaker reads.
 
 use super::look::{self, kind_colour};
-use super::{App, Drag, voices};
+use super::{App, Drag, songbook, voices};
 use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
@@ -24,7 +24,7 @@ const CLOSEST: f64 = 0.002;
 pub(super) struct Scale {
     pub from: f64,
     pub to: f64,
-    rect: Rect,
+    pub rect: Rect,
 }
 
 impl Scale {
@@ -163,15 +163,22 @@ impl App {
         let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), rows * RULER));
         let made = self.voiced();
         let focused = made.as_deref().and_then(|made| self.focused(made));
-        let voice = if focused.is_some() {
-            voices::FOCUSED
-        } else {
-            0.0
+        let room = focused.map(|voice| self.legible(voice, whole.width()));
+        let staff = room.is_some_and(|room| room.staff);
+        let voice = match focused {
+            Some(_) if staff => songbook::STAFF,
+            Some(_) => voices::FOCUSED,
+            None => 0.0,
         };
         let lanes = Rect::from_min_max(
             ruler.left_bottom() + vec2(0.0, voice),
             pos2(whole.right(), area.bottom() - GAP),
         );
+        let under = room.map_or(0.0, songbook::Room::under);
+        let words = lanes.with_min_y(lanes.bottom() - under);
+        let lanes = lanes.with_max_y(words.top());
+        // All that the hand goes over as over the wave.
+        let field = ruler.union(words);
         let Some(open) = &self.session else {
             return;
         };
@@ -224,7 +231,16 @@ impl App {
         self.ruler(&painter, view(ruler));
         if let Some(voice) = focused {
             let rect = Rect::from_x_y_ranges(area.x_range(), ruler.bottom()..=lanes.top() - GAP);
-            self.voice(&painter, voice, (rect, now), false);
+            match staff {
+                true => {
+                    let rect = rect.with_min_x(lanes.left()).with_max_x(lanes.right());
+                    self.staff(&painter, voice, view(rect), now);
+                }
+                false => self.voice(&painter, voice, (rect, now), false),
+            }
+            if let Some(room) = room.filter(|room| room.words) {
+                self.lyrics(&painter, voice, view(words), now, room);
+            }
         }
         let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
         for (n, entry) in open.entries.iter().enumerate() {
@@ -276,7 +292,7 @@ impl App {
         }
         if (self.view[0]..=self.view[1]).contains(&now) {
             let x = view(lanes).x(now);
-            let down = ruler.top()..=lanes.bottom();
+            let down = field.y_range();
             painter.vline(x, down, Stroke::new(1.5, look::CURSOR));
         }
 
@@ -311,7 +327,7 @@ impl App {
             Some(Drag { edge: true, .. }) => CursorIcon::ResizeHorizontal,
             Some(_) => CursorIcon::Crosshair,
             None if whole.contains(at) => CursorIcon::Grab,
-            None if !lanes.union(ruler).contains(at) => CursorIcon::Default,
+            None if !field.contains(at) => CursorIcon::Default,
             None if edge(at.x).is_some() => CursorIcon::ResizeHorizontal,
             None if under.is_some() || bracket.is_some() => CursorIcon::PointingHand,
             None => CursorIcon::Crosshair,
@@ -340,7 +356,7 @@ impl App {
             self.follow = false;
             self.show_from(all.at(at.x) - span / 2.0, span);
         } else if response.dragged_by(PointerButton::Primary)
-            && lanes.union(ruler).contains(began)
+            && field.contains(began)
             // A slow click that shook is none.
             && (self.drag.is_some() || (at.x - began.x).abs() > 6.0)
         {

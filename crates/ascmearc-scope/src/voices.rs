@@ -1,8 +1,11 @@
 //! The voices of a piece as they are written: who sings or plays which notes when. All of it is there as soon as the
 //! piece is open, before any of it is made.
 
+use crate::staff::Head;
 use crate::trace::Made;
+use ascmearc_music::networks::Sung;
 use ascmearc_music::soundings::Laid;
+use ascmearc_score::expand::Signature;
 
 /// A written note.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -13,6 +16,21 @@ pub struct Note {
     pub key: f64,
     /// dB, as it is written and as its voice is set.
     pub loud: f64,
+    /// How it is written, and under which key.
+    pub head: Head,
+    pub signature: Signature,
+    /// The syllable that begins on it, among the piece's words.
+    pub word: Option<usize>,
+}
+
+/// A sound of the words, where it is laid.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sound {
+    /// The seconds of the track: a vowel's are up to the next one, with the consonants over it.
+    pub ends: [f64; 2],
+    /// In the phonetic alphabet.
+    pub name: String,
+    pub vowel: bool,
 }
 
 /// One of the score's voices: a singer, or an instrument or its section.
@@ -24,6 +42,10 @@ pub struct Voice {
     pub sings: bool,
     /// By where they begin.
     pub notes: Vec<Note>,
+    /// Of a singer, by where they begin.
+    pub sounds: Vec<Sound>,
+    /// Its staff's lowest line and its clef ([`Text::clef`](crate::staff::Text::clef)).
+    pub clef: (i32, &'static str),
     /// Its lowest key and its highest.
     pub keys: [f64; 2],
     /// The seconds that its longest note is held.
@@ -54,35 +76,89 @@ pub fn voices(made: &Made, (breaths, struck): &Laid) -> Vec<Voice> {
             name: one.name.clone(),
             sings: made.words.iter().any(|word| word.channel == channel),
             notes: Vec::new(),
+            sounds: Vec::new(),
+            clef: (0, ""),
             keys: [f64::INFINITY, f64::NEG_INFINITY],
             longest: 0.0,
         })
         .collect();
-    let mut note = |channel: u16, ends: [i64; 2], key: f64, loud| {
+    let rate = f64::from(made.timed.rate());
+    // `seconds` into the piece it is written.
+    let mut note = |channel: u16, ends: [i64; 2], seconds: f64, key: f64, loud| {
         if let Some(voice) = all.get_mut(usize::from(channel)) {
             let ends = ends.map(|at| made.second(at as f64));
             voice.keys = [voice.keys[0].min(key), voice.keys[1].max(key)];
             voice.longest = voice.longest.max(ends[1] - ends[0]);
-            voice.notes.push(Note { ends, key, loud });
+            let span = made.text.note(channel, seconds, key);
+            let signature = span.map_or([0; 7], |span| made.text.signature(channel, span));
+            let text = span.and_then(|s| made.abc.get(s.start as usize..s.end as usize));
+            let word = made.syllable(channel, seconds);
+            voice.notes.push(Note {
+                ends,
+                key,
+                loud,
+                head: Head::new(text.unwrap_or_default(), signature, key),
+                signature,
+                word: word.filter(|k| (made.words[*k].at - seconds).abs() < 0.002),
+            });
         }
     };
     for (at, breath) in breaths {
         for one in made.timed.written(breath) {
             let ends = [at + one.from, at + one.to];
-            note(breath.channel, ends, one.key, one.gain + breath.mix);
+            let seconds = (breath.at + one.from) as f64 / rate;
+            note(
+                breath.channel,
+                ends,
+                seconds,
+                one.key,
+                one.gain + breath.mix,
+            );
         }
     }
     for one in struck {
         note(
             one.channel,
             [one.at, one.at + one.held as i64],
+            (one.at - one.origin) as f64 / rate,
             one.key,
             one.gain,
         );
     }
+    let signs = made.timed.networks().map(|networks| networks.signs);
+    let signs = signs.unwrap_or_default();
+    let name = |sign: u16| {
+        let sign = signs.get(usize::from(sign));
+        sign.map_or("?".into(), |sign| sign.ipa.to_string())
+    };
+    for (at, breath) in breaths {
+        let mut sounds: Vec<_> = (made.timed.sounds(breath))
+            .map(|sound| match sound {
+                Sung::Vowel { from, comes, .. } => (from, breath.length as i64, comes, true),
+                Sung::Consonant { from, to, sign, .. } => (from, to, sign, false),
+            })
+            .collect();
+        sounds.sort_by_key(|sound| sound.0);
+        // A vowel stays until the next one.
+        let mut until = breath.length as i64;
+        for sound in sounds.iter_mut().rev().filter(|sound| sound.3) {
+            sound.1 = std::mem::replace(&mut until, sound.0);
+        }
+        let own = sounds.into_iter().map(|(from, to, sign, vowel)| Sound {
+            ends: [from, to].map(|k| made.second((at + k) as f64)),
+            name: name(sign),
+            vowel,
+        });
+        if let Some(voice) = all.get_mut(usize::from(breath.channel)) {
+            voice.sounds.extend(own);
+        }
+    }
     all.retain(|voice| !voice.notes.is_empty());
     for voice in &mut all {
         voice.notes.sort_by(|a, b| a.ends[0].total_cmp(&b.ends[0]));
+        let mut keys: Vec<_> = voice.notes.iter().map(|note| note.key).collect();
+        keys.sort_by(f64::total_cmp);
+        voice.clef = made.text.clef(voice.channel, keys[keys.len() / 2]);
     }
     all
 }
@@ -136,5 +212,33 @@ mod tests {
         let at = (0..900).map(f64::from).find(rests).expect("they rest");
         let instrument = first(all, [at, at + 0.1]).and_then(voice);
         assert!(instrument.is_some_and(|voice| !voice.sings));
+    }
+
+    /// "Für dich nur besorgt": the r, k and t are laid after the note's end.
+    #[test]
+    fn a_singer_has_the_words_and_the_sounds_where_they_are_laid() {
+        let made = piece::open("rheingold_loge").expect("it opens").made;
+        let loge = made.voices.iter().find(|voice| voice.name == "Loge");
+        let loge = loge.expect("he sings");
+        let ends = [198.9, 201.4];
+        let words = loge.within(ends).filter_map(|note| note.word);
+        let words: Vec<_> = words.map(|word| &*made.words[word].text).collect();
+        assert_eq!(words, ["Für", "dich", "nur", "be-", "sorgt,"]);
+        let sounds = loge.sounds.iter();
+        let sounds = sounds.filter(|one| 200.5 < one.ends[0] && one.ends[0] < 201.8);
+        let sounds: Vec<_> = sounds.map(|one| (&*one.name, one.vowel)).collect();
+        assert_eq!(
+            sounds,
+            [
+                ("z", false),
+                ("ɔ", true),
+                ("ɾ", false),
+                ("k", false),
+                ("t", false)
+            ]
+        );
+        assert!(loge.sounds.iter().all(|one| one.ends[0] < one.ends[1]));
+        let plays = made.voices.iter().filter(|voice| !voice.sings);
+        assert!(plays.clone().count() > 40 && plays.clone().all(|voice| voice.sounds.is_empty()));
     }
 }

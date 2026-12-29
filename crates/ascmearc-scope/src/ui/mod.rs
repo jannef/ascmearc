@@ -3,6 +3,7 @@
 
 mod keys;
 mod look;
+mod songbook;
 mod timeline;
 mod trace;
 mod voices;

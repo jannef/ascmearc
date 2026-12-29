@@ -9,6 +9,7 @@
 mod stages;
 mod text;
 
+use crate::staff::Text;
 use crate::track::Track;
 use crate::voices::Voice;
 use crate::words::Syllable;
@@ -84,6 +85,7 @@ pub struct Made {
     pub abc: String,
     pub compiled: Compiled,
     pub words: Vec<Syllable>,
+    pub text: Text,
     pub voices: Vec<Voice>,
     pub playback: Playback,
     pub timed: TimedScore<Arc<[u8]>>,
