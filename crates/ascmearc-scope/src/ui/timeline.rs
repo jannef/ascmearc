@@ -585,10 +585,15 @@ impl App {
             match self.muting.shown() {
                 None => line("all voices together".into()),
                 Some((run, heard)) => {
-                    let (left, all) = (made.voices.len() - run.muted.len(), made.voices.len());
+                    let all = made.voices.len();
+                    let left = all - run.without.voices.len();
                     let word = if heard { "heard" } else { "being made" };
                     line(format!("{left} of {all} voices, {word}"));
-                    line("behind them, faint: all voices".into());
+                    let off = run.without.stages.iter().filter(|off| **off).count();
+                    if off > 0 {
+                        line(format!("without {off} of the stages"));
+                    }
+                    line("behind them, faint: the whole".into());
                 }
             }
         }

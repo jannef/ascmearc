@@ -137,6 +137,13 @@ impl Cast {
         self.sounds = Some(super::Sounds(Arc::new(tell)));
         self
     }
+
+    /// The same, each of whose sounds is made without some stages.
+    #[must_use]
+    pub fn without(mut self, off: crate::sing::Off) -> Self {
+        self.off = off;
+        self
+    }
 }
 
 /// `hash`, and the bits of these samples after it (FNV-1a); it begins with [`UNHEARD`].

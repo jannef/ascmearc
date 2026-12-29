@@ -141,7 +141,7 @@ pub struct Mark {
     /// What it was made of, as it was asked for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trace: Option<String>,
-    /// The voices of a piece that were muted when it was made.
+    /// What a piece was heard without when it was made: voices that were muted, and stages.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub muted: Vec<String>,
     /// Whether the names were hidden when it was made.

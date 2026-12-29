@@ -3,16 +3,16 @@
 
 use super::timeline::Scale;
 use super::{App, Kind, What, copy, look, says};
+use crate::piece::Without;
 use crate::trace::{Made, OUTSIDE, Source, Trace};
 use eframe::egui::{
     CollapsingHeader, Frame, Label, Margin, Painter, Panel, RichText, ScrollArea, Sense, Ui,
 };
-use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-/// A track, some of its seconds, whether they were there, and the voices that are muted.
-type Asked = (usize, [f64; 2], bool, BTreeSet<u16>);
+/// A track, some of its seconds, whether they were there, and what it is heard without.
+type Asked = (usize, [f64; 2], bool, Without);
 
 /// What is said when its thread is gone and has told nothing.
 pub(super) const BROKE: &str = "The trace broke off. The terminal says why; a bug of the scope.";
@@ -67,7 +67,7 @@ impl App {
         };
         let there = |made: &Arc<_>| Made::ready(made, &entry.track, ends);
         let ready = entry.made.as_ref().is_none_or(there);
-        Some((self.track(), ends, ready, self.muting.muted.clone()))
+        Some((self.track(), ends, ready, self.muting.without()))
     }
 
     /// Goes on with the trace, and copies what is there if it was asked for.
@@ -80,7 +80,7 @@ impl App {
             && self.drag.is_none()
             && self.tracing.making.is_none()
         {
-            let (track, ends, _, muted) = asked.clone();
+            let (track, ends, _, without) = asked.clone();
             let entry = &open.entries[track];
             match &entry.made {
                 // A score's name tells what is heard.
@@ -94,8 +94,8 @@ impl App {
                     let (made, track) = (Arc::clone(made), Arc::clone(&entry.track));
                     let context = ui.ctx().clone();
                     std::thread::spawn(move || {
-                        let (trace, names) = (made.trace(&track, ends), made.names(&muted));
-                        let _ = tell.send(trace.map(|trace| trace.heard_without(&muted, &names)));
+                        let (trace, names) = (made.trace(&track, ends), made.names(&without));
+                        let _ = tell.send(trace.map(|trace| trace.heard_without(&without, &names)));
                         context.request_repaint();
                     });
                     self.tracing.making = Some((asked, told));

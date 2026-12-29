@@ -46,6 +46,8 @@ pub struct Breath {
     /// When the folds have parted, and the strength of the air that leaves then.
     parts: f32,
     leaves: f32,
+    /// That its noises are left out, though they are made: for who asks what they do to a sound.
+    pub silent: bool,
 }
 
 impl Breath {
@@ -97,6 +99,7 @@ impl Breath {
             phase: 0.0,
             parts,
             leaves: 1.0,
+            silent: false,
         };
         // How strong the mouth lets the air through while most of it leaves.
         let (mut flow, mut through) = (1e-12, 1e-12);
@@ -151,7 +154,9 @@ impl Breath {
             let h = h * exp(pose.gain * DB) * (WHITE * 0.816_496_6);
             let gains = self.bends.air(t, &pose, h, out);
             self.air.pass(&mut air, Some(&gains), sieve);
-            sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
+            if !self.silent {
+                sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
+            }
         }
 
         for (i, sound) in sound.iter_mut().enumerate() {
@@ -170,7 +175,8 @@ impl Breath {
                 if t >= hiss.held.at && t < hiss.held.to + 0.06 {
                     // Where the folds beat under it, on its hiss too.
                     let share = if hiss.voiced && shut { 0.5 } else { 1.0 };
-                    *sound += share * hiss.next(t, self.chance.normal());
+                    let hiss = share * hiss.next(t, self.chance.normal());
+                    *sound += if self.silent { 0.0 } else { hiss };
                 }
             }
         }
