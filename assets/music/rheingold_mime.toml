@@ -22,7 +22,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 [[score.lane]]          # ours
 voices = [
   "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
-  "Hr2", "Hr3", "Hr4", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "Pk", "Bk", "Vl1", "Vl2", "Vl2b", "Vp",
+  "Hr2", "Hr3", "Hr4", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "PkR", "Bk", "Vl1", "Vl2", "Vl2b", "Vp",
   "V2p", "Br1", "Br2", "Brp", "Vc1", "Vc2", "Vc3", "Vcp", "Vcq", "CB1", "CB2", "CBp",
 ]
 param = "gain"
@@ -56,7 +56,7 @@ points = [
 [[score.lane]]          # ours: the orchestra steps back in the bars where one sings
 voices = [
   "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
-  "Hr2", "Hr3", "Hr4", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "Pk", "Bk", "Vl1", "Vl2", "Vl2b", "Vp",
+  "Hr2", "Hr3", "Hr4", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "PkR", "Bk", "Vl1", "Vl2", "Vl2b", "Vp",
   "V2p", "Br1", "Br2", "Brp", "Vc1", "Vc2", "Vc3", "Vcp", "Vcq", "CB1", "CB2", "CBp",
 ]
 param = "gain"
@@ -272,7 +272,7 @@ gain = -3.0
 gm = 58
 
 [[score.voice]]
-id = "Pk"
+id = "PkR"
 pan = 0.04
 gain = -3.0
 gm = 47
@@ -567,7 +567,7 @@ patch = "tuba"
 network = "tubas"
 
 [[play.voice]]
-id = "Pk"
+id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]

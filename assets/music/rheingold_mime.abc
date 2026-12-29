@@ -130,7 +130,7 @@ V:CBP name="Contrabass trombone"
 V:BTb1 name="Bass tuba 1"
 V:BTb2 name="Bass tuba 2"
 V:CBT name="Contrabass tuba"
-V:Pk name="Timpani"
+V:PkR name="Timpani"
 V:Bk name="Cymbals"
 V:Vl1 name="Violins 1"
 V:Vl2 name="Violins 2"
@@ -1552,7 +1552,7 @@ z6 | z6 | z6 | z6 | % bar 176
 z6 | z6 | z6 | z6 | % bar 180
 z6 | z6 | z6 | z6 | % bar 184
 z6 | z6 |] % bar 186
-[V:Pk] % Timpani
+[V:PkR] % Timpani
 !pp!!trill!B,,8 | !trill!B,,8 | !trill!B,,8 | % bar 3
 [M:3/4]z6 | % bar 4
 z6 | z6 | [M:4/4]z8 | z8 | % bar 8

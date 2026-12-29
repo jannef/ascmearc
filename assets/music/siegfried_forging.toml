@@ -115,7 +115,7 @@ points = [
 ]
 
 [[score.lane]]          # the plucked verses: the song stays well over them
-voices = ["Sgf"]
+voices = ["SgfT"]
 param = "gain"
 points = [
   { at = "14:4", value = 0.0 },
@@ -237,7 +237,7 @@ gain = -3.0
 gm = 57
 
 [[score.voice]]
-id = "PosB"
+id = "Pos3"
 pan = 0.54
 gain = -3.0
 gm = 57
@@ -255,13 +255,13 @@ gain = -3.0
 gm = 58
 
 [[score.voice]]
-id = "Pk"
+id = "PkR"
 pan = 0.04
 gain = -4.0
 gm = 47
 
 [[score.voice]]
-id = "Ham"
+id = "SHam"
 pan = -0.06
 gain = -2.0
 gm = 9
@@ -286,7 +286,7 @@ pan = 0.2
 gm = 41
 
 [[score.voice]]
-id = "Sgf"
+id = "SgfT"
 pan = 0.0
 gain = 5.0
 gm = 56
@@ -403,7 +403,7 @@ patch = "trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "PosB"
+id = "Pos3"
 patch = "trombone"
 network = "trombones"
 
@@ -418,11 +418,11 @@ patch = "tuba"
 network = "tubas"
 
 [[play.voice]]
-id = "Pk"
+id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]
-id = "Ham"
+id = "SHam"
 patch = "anvil"
 
 [[play.voice]]
@@ -441,7 +441,7 @@ patch = "violas"
 network = "violas"
 
 [[play.voice]]
-id = "Sgf"
+id = "SgfT"
 patch = "bass_trumpet"
 network = "trombones"
 

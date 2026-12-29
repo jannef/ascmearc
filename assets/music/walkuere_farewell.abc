@@ -110,7 +110,7 @@ V:BTr name="Bass trumpet"
 V:Pos1 name="Trombone 1"
 V:Pos2 name="Trombone 2"
 V:Pos3 name="Trombone 3"
-V:Pos4 name="Contrabass trombone"
+V:CBP name="Contrabass trombone"
 V:Tub name="Contrabass tuba"
 V:Pk name="Timpani, struck"
 V:PkR name="Timpani, rolls"
@@ -705,7 +705,7 @@ z16 | z16 | z16 | z16 | % bar 80
 z16 | z16 | z16 | z16 | % bar 84
 z16 | z16 | z16 | z8 !pp!!crescendo(!^E,8-!crescendo)! | % bar 88
 !pp!^E,16 | z16 | z16 |] % bar 91
-[V:Pos4] % Contrabass trombone
+[V:CBP] % Contrabass trombone
 !pp!!crescendo(!E,,16-!crescendo)! | !f!!diminuendo(!E,,16!diminuendo)! | !p!!crescendo(!A,,16- | A,,12-!crescendo)! !f!A,,2z2 | % bar 4
 !p!!crescendo(!A,,16-!crescendo)! | !ff!!diminuendo(!A,,16!diminuendo)! | !p!!crescendo(!G,,16- | G,,12-!crescendo)! !f!G,,2z2 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12
