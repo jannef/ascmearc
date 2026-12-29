@@ -613,3 +613,38 @@ fn each_section_has_a_line_of_its_own_for_each_track() {
     assert_eq!(open.marks.tracks()[0].verdict, "");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn long_names_leave_the_timeline_its_room() {
+    let dir = empty("long");
+    let paths = files(
+        &dir.join("in"),
+        &["a_file_with_quite_a_long_name.wav", "B.wav"],
+    );
+    let name = "a_section_with_a_name_longer_than_the_list_is_wide";
+    let request = Request {
+        sections: vec![format!("0.1-0.2:{name}").parse().expect("a section")],
+        ..Request::files(paths, false)
+    };
+    let mut app = App::new(request, dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    // Where the lanes end: what is written on them is cut off there.
+    let end = |app: &mut App| {
+        let shapes = drawn(app, &ctx, Vec::new()).shapes;
+        let mut lane = shapes.iter().filter(|shape| match &shape.shape {
+            Shape::Text(text) => text.galley.text() == "key 1, heard",
+            _ => false,
+        });
+        lane.next().expect("the lane's name").clip_rect.right()
+    };
+    for pressed in [true, false] {
+        written(&mut app, &ctx, vec![key(Key::V, pressed)]);
+    }
+    let ends = [(); 3].map(|()| end(&mut app));
+    assert!(ends.iter().all(|end| *end <= 1440.0 - 320.0), "{ends:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}

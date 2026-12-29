@@ -865,26 +865,26 @@ impl App {
                 let row = frame.show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
-                        let colour = if chosen { look::ASK } else { look::TEXT };
-                        ui.label(RichText::new(look::titled(number, section)).color(colour));
-                        let place = clock(section.from, 2);
-                        ui.label(RichText::new(place).size(11.0).color(look::DIM));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             for (n, entry) in open.entries.iter().enumerate().rev() {
                                 let marked = open.marks.standing().any(|(_, mark)| {
                                     mark.track == entry.row.name
                                         && mark.section_number == Some(number + 1)
                                 });
-                                let name = match entry.row.name.chars().count() {
-                                    1 => entry.row.name.clone(),
-                                    _ => (n + 1).to_string(),
-                                };
+                                let name = look::short(n, &entry.row.name);
                                 let (text, colour) = match marked {
                                     true => (format!("{name}✓"), look::DONE),
                                     false => (format!("{name}·"), look::DIM),
                                 };
                                 ui.label(RichText::new(text).size(11.0).color(colour));
                             }
+                            let place = clock(section.from, 2);
+                            ui.label(RichText::new(place).size(11.0).color(look::DIM));
+                            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                                let colour = if chosen { look::ASK } else { look::TEXT };
+                                let title = RichText::new(look::titled(number, section));
+                                ui.add(Label::new(title.color(colour)).truncate());
+                            });
                         });
                     });
                 });
@@ -951,7 +951,7 @@ impl App {
         for (n, (name, mark, mut text)) in rows.into_iter().enumerate() {
             ui.horizontal(|ui| {
                 let colour = if n == heard { look::WAVE } else { look::DIM };
-                ui.label(RichText::new(&name).color(colour));
+                ui.label(RichText::new(look::short(n, &name)).color(colour));
                 let asked = n == heard && self.writes == Some(Act::Judge);
                 if asked {
                     self.writes = None;
@@ -998,14 +998,20 @@ impl App {
             .inner_margin(Margin::symmetric(6, 3));
         let shown = frame.show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let colour = look::kind_colour(mark.kind);
-                ui.label(RichText::new(&mark.track).size(11.0).color(look::DIM));
+                let entries = self.session.iter().flat_map(|open| &open.entries);
+                let track = entries
+                    .map(|entry| &entry.row.name)
+                    .position(|n| *n == mark.track);
+                let track = look::short(track.unwrap_or(0), &mark.track);
+                ui.label(RichText::new(track).size(11.0).color(look::DIM));
                 ui.label(RichText::new(mark.kind.name()).color(colour));
                 ui.label(RichText::new(place).size(11.0));
                 ui.label(RichText::new(strength).size(9.0).color(colour));
                 let section = mark.section.as_deref().unwrap_or_default();
-                ui.label(RichText::new(section).size(11.0).color(look::DIM));
+                let section = RichText::new(section).size(11.0).color(look::DIM);
+                ui.add(Label::new(section).truncate());
             });
             if !mark.note.is_empty() && !writes {
                 let note = RichText::new(&mark.note).size(11.0).color(look::DIM);

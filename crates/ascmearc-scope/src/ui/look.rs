@@ -40,6 +40,14 @@ pub fn kind_colour(kind: Kind) -> Color32 {
     }
 }
 
+/// A track's letter; of one with a longer name the key that has it heard.
+pub fn short(number: usize, name: &str) -> String {
+    match name.chars().count() {
+        1 => name.to_string(),
+        _ => (number + 1).to_string(),
+    }
+}
+
 /// A section's number, and its name if it is another.
 pub fn titled(number: usize, section: &Section) -> String {
     let number = (number + 1).to_string();
