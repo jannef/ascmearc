@@ -133,7 +133,7 @@ V:CBP name="Contrabass trombone"
 V:BTb1 name="Bass tuba 1"
 V:BTb2 name="Bass tuba 2"
 V:CBT name="Contrabass tuba"
-V:Pk name="Timpani"
+V:PkR name="Timpani"
 V:A1 name="Three smaller anvils, first"
 V:A2 name="Three smaller anvils, second"
 V:A3 name="Three smaller anvils, third"
@@ -832,7 +832,7 @@ z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
-[V:Pk] % Timpani
+[V:PkR] % Timpani
 z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12

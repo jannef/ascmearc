@@ -224,7 +224,7 @@ points = [
 
 # The brass chords under Wotan's song, and under the horn's and the English horn's farewell (54)
 [[score.lane]]
-voices = ["Pos1", "Pos2", "Pos3", "Pos4", "Tub"]
+voices = ["Pos1", "Pos2", "Pos3", "CBP", "Tub"]
 param = "gain"
 points = [
   { at = "25", value = 0.0 },
@@ -436,7 +436,7 @@ gain = -1.0
 gm = 57
 
 [[score.voice]]
-id = "Pos4"
+id = "CBP"
 pan = 0.52
 gain = -1.0
 gm = 57
@@ -689,7 +689,7 @@ patch = "trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "Pos4"
+id = "CBP"
 patch = "contrabass_trombone"
 network = "trombones"
 

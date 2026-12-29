@@ -56,7 +56,7 @@ points = [
 [[score.lane]]
 voices = [
   "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fg1", "Fg2", "Fg3", "Hr1", "Hr2",
-  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "Pk", "A1", "A2", "A3", "A4",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "PkR", "A1", "A2", "A3", "A4",
   "A5", "A6", "A7", "A8", "A9", "Vl1", "Vl2", "Br", "VcA", "VcB", "VcC", "CB1", "CB2", "CBp",
 ]
 param = "gain"
@@ -149,7 +149,7 @@ points = [
 [[score.lane]]          # ours: the orchestra's place among the singers, until the lanes are gone (#4595)
 voices = [
   "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fg1", "Fg2", "Fg3", "Hr1", "Hr2",
-  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "Pk", "A1", "A2", "A3", "A4",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "PkR", "A1", "A2", "A3", "A4",
   "A5", "A6", "A7", "A8", "A9", "Vl1", "Vl2", "Br", "VcA", "VcB", "VcC", "CB1", "CB2", "CBp",
 ]
 param = "gain"
@@ -318,7 +318,7 @@ gain = 0.0
 gm = 58
 
 [[score.voice]]
-id = "Pk"
+id = "PkR"
 pan = 0.04
 gain = 3.0
 gate = 1
@@ -620,7 +620,7 @@ patch = "tuba"
 network = "tubas"
 
 [[play.voice]]
-id = "Pk"
+id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]

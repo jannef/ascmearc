@@ -161,7 +161,7 @@ V:Hag name="Hagen's song (bass trumpet)"
 V:Pos1 name="Trombone 1"
 V:Pos2 name="Trombone 2"
 V:Pos3 name="Trombone 3"
-V:Pos4 name="Trombone 4"
+V:CBP name="Trombone 4"
 V:ChT1 name="The vassals, first tenors (trombone)"
 V:ChT2 name="The vassals, second tenors (trombone)"
 V:ChB1 name="The vassals, first basses (trombone)"
@@ -1174,7 +1174,7 @@ G,2A,2 =A,2B,2 | =A,2_A,2 G,2A,2 | =A,2B,2 A,2_A,2 | (3:2:3G,2A,2B,2 (3:2:3C2D2E
 (3:2:3F2E2D2 (3:2:3C2_C2B,2 | A,6E,2 | A,6E,2 | A,6E,2 | % bar 117
 A,2z2 !ff!G,4- | G,8- | G,2z2 !ff!^F,,4- | [M:3/4][K:C]^F,,2z2 z4 z4 | % bar 121
 z12 |] % bar 122
-[V:Pos4] % Trombone 4
+[V:CBP] % Trombone 4
 z12 | z12 | z12 | z12 | z12 | % bar 5
 z12 | z12 | z12 | z12 | % bar 9
 z12 | z12 | z12 | z12 | % bar 13

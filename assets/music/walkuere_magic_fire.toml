@@ -117,7 +117,7 @@ points = [
 ]
 
 [[score.lane]]
-voices = ["Fg", "Fg3", "PosA", "PosB", "CPos", "Tub"]
+voices = ["Fg", "Fg3", "PosA", "Pos3", "CPos", "Tub"]
 param = "gain"
 points = [
   { at = "62:4", value = 0.0 },
@@ -269,7 +269,7 @@ gain = 4.0
 gm = 57
 
 [[score.voice]]
-id = "PosB"
+id = "Pos3"
 pan = 0.5
 gain = 4.0
 gm = 57
@@ -519,7 +519,7 @@ patch = "trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "PosB"
+id = "Pos3"
 patch = "trombone"
 network = "trombones"
 

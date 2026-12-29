@@ -245,7 +245,7 @@ gain = 1.0
 gm = 47
 
 [[score.voice]]
-id = "TT"
+id = "Tam"
 pan = 0.16
 gain = -4.0
 gm = 48
@@ -575,7 +575,7 @@ id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]
-id = "TT"
+id = "Tam"
 patch = "tam_tam"
 
 [[play.voice]]
