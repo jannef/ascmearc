@@ -94,17 +94,19 @@ pub struct Session {
     pub marks: Marks,
 }
 
-/// Fills a track on a thread of its own, and then looks at the whole.
+/// Fills a track on a thread of its own, and then looks at the whole. It holds the track only then: `by` stops once
+/// nobody else does.
 fn fill(
     track: &Arc<Track>,
     by: impl FnOnce() -> Result<(), String> + Send + 'static,
 ) -> Arc<Facts> {
     let facts = Arc::<Facts>::default();
-    let (track, known) = (Arc::clone(track), Arc::clone(&facts));
+    let (track, known) = (Arc::downgrade(track), Arc::clone(&facts));
     std::thread::spawn(move || {
         if let Err(trouble) = by() {
             let _ = known.trouble.set(trouble);
         }
+        let Some(track) = track.upgrade() else { return };
         let [left, right] = track.channels();
         let _ = known.loudness.set(integrated(&[&left, &right], track.rate));
     });
@@ -202,7 +204,7 @@ impl Session {
             }
         }
         let rows = entries.iter().map(|entry| entry.row.clone()).collect();
-        let mut marks = Marks::open(dir, rows, hide);
+        let mut marks = Marks::open(dir, rows, hide)?;
         // As they were called when they were marked before.
         let place = |entry: &Entry| {
             let same = |row: &TrackRow| row.source == entry.row.source;

@@ -190,6 +190,9 @@ impl App {
             }
             self.started = open.desk.heard(0.0);
             self.follow = true;
+        } else {
+            // What the device has yet to sound is not heard any more.
+            open.desk.wanted.jump(at);
         }
         open.desk.wanted.playing.store(on, Relaxed);
     }

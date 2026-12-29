@@ -177,6 +177,8 @@ struct File {
 pub struct Marks {
     pub path: PathBuf,
     file: File,
+    /// The file as it was last read or written, locked: no other window writes over it.
+    held: Option<fs::File>,
     /// What went wrong when it was last written.
     pub trouble: Option<String>,
 }
@@ -190,8 +192,8 @@ pub fn folder() -> Result<PathBuf, String> {
 impl Marks {
     /// Those of `tracks`: the newest file in `dir` of the same ones, whatever their order and names then, or a new one,
     /// which is not written before there is something to keep. Those made while the names were known are not for `hidden` tracks:
-    /// the old names would tell.
-    pub fn open(dir: &Path, tracks: Vec<TrackRow>, hidden: bool) -> Marks {
+    /// the old names would tell. No two windows have the same.
+    pub fn open(dir: &Path, tracks: Vec<TrackRow>, hidden: bool) -> Result<Marks, String> {
         let same = |file: &File| {
             let of = |row: &TrackRow| {
                 let TrackRow {
@@ -219,27 +221,27 @@ impl Marks {
         };
         if let Some((path, mut file)) = paths.into_iter().rev().find_map(read) {
             file.hidden = hidden;
-            return Marks {
+            let held = fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            if let Err(fs::TryLockError::WouldBlock) = held.try_lock() {
+                return Err("these tracks are open in a window already".into());
+            }
+            return Ok(Marks {
                 path,
                 file,
+                held: Some(held),
                 trouble: None,
-            };
+            });
         }
-        let stem = stamp(SystemTime::now());
-        let names = (1..).map(|n| match n {
-            1 => dir.join(format!("{stem}.toml")),
-            _ => dir.join(format!("{stem}-{n}.toml")),
-        });
-        let path = names.into_iter().find(|path| !path.exists());
-        Marks {
-            path: path.unwrap_or_default(),
+        Ok(Marks {
+            path: free(dir),
+            held: None,
             file: File {
                 hidden,
                 tracks,
                 ..File::default()
             },
             trouble: None,
-        }
+        })
     }
 
     /// What is asked, and the sections given for that, in the place of those that were given before; with none those
@@ -364,16 +366,37 @@ impl Marks {
     }
 
     fn write(&mut self) {
-        let write = || -> Result<(), String> {
+        if self.held.is_none()
+            && let Some(dir) = self.path.parent()
+        {
+            // Another window may have taken the name meanwhile.
+            self.path = free(dir);
+        }
+        let mut write = || -> Result<(), String> {
             let dir = self.path.parent().ok_or("no folder")?;
             fs::create_dir_all(dir).map_err(|e| e.to_string())?;
             let text = toml::to_string(&self.file).map_err(|e| e.to_string())?;
             let new = self.path.with_extension("new");
             fs::write(&new, text).map_err(|e| e.to_string())?;
-            fs::rename(&new, &self.path).map_err(|e| e.to_string())
+            let file = fs::File::open(&new).map_err(|e| e.to_string())?;
+            // A disk that knows no locks still keeps the marks.
+            let _ = file.try_lock();
+            fs::rename(&new, &self.path).map_err(|e| e.to_string())?;
+            self.held = Some(file);
+            Ok(())
         };
         self.trouble = write().err();
     }
+}
+
+/// A name for a new file in `dir`.
+fn free(dir: &Path) -> PathBuf {
+    let stem = stamp(SystemTime::now());
+    let mut names = (1..).map(|n| match n {
+        1 => dir.join(format!("{stem}.toml")),
+        _ => dir.join(format!("{stem}-{n}.toml")),
+    });
+    names.find(|path| !path.exists()).unwrap_or_default()
 }
 
 /// A moment as a file's name: `2026-12-29-0714`, in universal time.

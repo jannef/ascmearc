@@ -39,7 +39,7 @@ fn a_mark_survives_and_so_does_one_taken_away() {
         hidden: true,
         removed: false,
     };
-    let mut marks = Marks::open(&dir, tracks.clone(), true);
+    let mut marks = Marks::open(&dir, tracks.clone(), true).expect("it opens");
     marks.add(mark(11.02));
     marks.add(mark(0.1 + 0.2));
     marks.change(0, |mark| mark.removed = true);
@@ -60,7 +60,7 @@ fn a_mark_survives_and_so_does_one_taken_away() {
     drop(marks);
 
     let turned = vec![row("A", "/x/old.wav"), row("B", "/x/new.wav")];
-    let mut again = Marks::open(&dir, turned.clone(), true);
+    let mut again = Marks::open(&dir, turned.clone(), true).expect("it opens");
     assert_eq!(again.asked(), Some("Is the s gone?"));
     let sections = |marks: &Marks| -> Vec<String> {
         let all = marks.sections().iter();
@@ -84,17 +84,30 @@ fn a_mark_survives_and_so_does_one_taken_away() {
         ("B", &tracks[1].source, "reduced, not gone"),
     ];
     assert!(names.eq(was), "each is called what it was called");
-    let known = Marks::open(&dir, turned, false);
+    for hidden in [true, false] {
+        let trouble = Marks::open(&dir, turned.clone(), hidden).expect_err("the other has it");
+        assert!(trouble.contains("open in a window already"), "{trouble}");
+    }
+    let path = again.path.clone();
+    drop(again);
+    let known = Marks::open(&dir, turned, false).expect("it opens");
     assert_eq!(known.all(), written, "the names may be told of these");
 
     let mut other = tracks;
     other[1].samples_hash = Some("ff00".into());
-    let other = Marks::open(&dir, other, true);
+    let mut second = Marks::open(&dir, other.clone(), true).expect("it opens");
+    let mut other = Marks::open(&dir, other, true).expect("nothing is marked in the second");
     assert!(
         other.all().is_empty(),
         "another file of the same name is another track"
     );
-    assert_ne!(other.path, again.path);
+    // Both were opened before either wrote.
+    second.add(mark(1.0));
+    other.add(mark(2.0));
+    let mut paths = [path, second.path.clone(), other.path.clone()];
+    paths.sort();
+    assert!(paths.iter().all(|path| path.exists()));
+    assert!(paths[0] != paths[1] && paths[1] != paths[2], "{paths:?}");
     let _ = fs::remove_dir_all(dir);
 }
 

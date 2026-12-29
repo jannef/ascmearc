@@ -1,6 +1,8 @@
 use super::*;
+use crate::head::Head;
 use crate::marks::tests::empty;
 use crate::session::tests::files;
+use ascmearc_engine::Stream;
 use eframe::egui::epaint::Shape;
 use eframe::egui::{
     CursorIcon, Event, FullOutput, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2,
@@ -487,5 +489,45 @@ fn the_mouse_goes_makes_sections_and_moves_their_edges() {
         written(&mut app, &ctx, Vec::new());
     }
     assert_eq!(sections(&app), before);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_stretch_stays_in_the_track_and_a_pause_where_it_was_heard() {
+    let dir = empty("end");
+    let paths = files(&dir.join("in"), &["one.wav"]);
+    let mut app = App::new(Request::files(paths, false), dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    // The track is a second long.
+    app.lock([1.0, 1.0]);
+    for end in [true, false] {
+        for on in [true, false, true] {
+            app.act(Act::Move {
+                on,
+                small: false,
+                end,
+            });
+            let [from, to] = app.stretch.expect("a stretch");
+            assert!(0.0 < from && from + 0.9 * LEAST < to && to <= 1.0);
+        }
+    }
+    app.stretch = None;
+    app.go(0.2);
+    app.play(true);
+    let desk = Arc::clone(&app.session.as_ref().expect("it is open").desk);
+    let mut head = Head::new(desk, 48_000);
+    // The device has asked for much, and sounded little of it.
+    let mut block = vec![0.0; 2 * 24_000];
+    head.render(&mut block);
+    let heard = app.cursor();
+    assert!(heard < 0.6, "{heard}");
+    app.play(false);
+    head.render(&mut block);
+    let still = app.cursor();
+    assert!(still < 0.65 && app.cursor() == still, "{still}");
     let _ = std::fs::remove_dir_all(dir);
 }
