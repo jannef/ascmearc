@@ -20,6 +20,9 @@ use crate::networks::{Breath, Networks, Sung, Swell, Written};
 use crate::timed::TimedScore;
 use crate::words::Sign;
 
+// A sign is voiced for the synthesiser and for the networks alike.
+const _: () = assert!(ascmearc_synth::VOICELESS == ascmearc_neural::VOICELESS as f64);
+
 /// How many numbers say how loud a note is meant ([`marks`]).
 pub const MARKS: usize = 8;
 /// Seconds from which a note is long: only such a one is said to swing.
@@ -270,7 +273,7 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         let all = self.consonants(networks, breath);
         let held = || all.iter().map(|(held, _)| held);
         // One whose mouth is shut with no voice, or whose folds stand open, has none.
-        let voiced = |made: &Consonant| made.mouth[0][2] < 40.0 && made.breath.is_none();
+        let voiced = |made: &Consonant| made.voiced() && made.breath.is_none();
         let before = held().filter(|h| h.at < beat).rev();
         let first = before.take_while(|h| voiced(&h.made)).last();
         if let (Some(first), Some(time)) = (first, times.first_mut()) {

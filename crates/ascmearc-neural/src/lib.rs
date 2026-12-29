@@ -68,7 +68,7 @@ mod tract;
 mod transform;
 mod voice;
 
-pub use bend::{Consonant, Held};
+pub use bend::{Consonant, Held, VOICELESS};
 pub use breath::Breath;
 pub use chance::Chance;
 pub use colour::Colour;

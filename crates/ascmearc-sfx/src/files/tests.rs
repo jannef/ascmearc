@@ -754,3 +754,23 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
     }
     load(&files(&[("data/sounds/ipa.toml", shipped)])).expect("the shipped signs load");
 }
+
+#[test]
+fn the_shipped_signs_are_with_a_voice_and_without() {
+    let shipped = include_str!("../../../../assets/data/sounds/ipa.toml");
+    let sounds =
+        load(&files(&[("data/sounds/ipa.toml", shipped)])).expect("the shipped signs load");
+    let voiced = |ipa: &str| {
+        let mut signs = sounds.ipa.sign.iter();
+        let sign = signs.find(|sign| sign.ipa == ipa);
+        sign.expect(ipa).consonant.voiced()
+    };
+    for ipa in ["s", "ʃ", "ç", "x", "f", "θ", "p", "t", "k", "ʔ"] {
+        assert!(!voiced(ipa), "{ipa}");
+    }
+    for ipa in [
+        "z", "ʒ", "v", "ð", "b", "d", "ɡ", "m", "n", "ŋ", "l", "r", "j",
+    ] {
+        assert!(voiced(ipa), "{ipa}");
+    }
+}

@@ -82,9 +82,11 @@ impl Breath {
             } else {
                 0.0
             };
-        let hisses = consonants.iter().filter(|held| held.made.noise[3] > 0.0);
+        let hisses = (0..consonants.len()).filter(|k| consonants[*k].made.noise[3] > 0.0);
         let mut breath = Self {
-            hisses: hisses.map(|held| Hiss::new(*held, size, &poses)).collect(),
+            hisses: hisses
+                .map(|k| Hiss::among(consonants, k, size, &poses))
+                .collect(),
             bends,
             poses,
             step: 0,
@@ -208,11 +210,34 @@ struct Hiss {
     voiced: bool,
     strength: f32,
     band: Resonance,
+    /// Of one that is no burst the seconds it takes to come and to go, and the share of its going that is left as it
+    /// ends.
+    sides: [f32; 3],
     /// What the band remembers: it is passed twice.
     past: [[f32; 2]; 2],
 }
 
 impl Hiss {
+    /// That of a consonant among a breath's. Where two meet, each is half there: the one is still going as the
+    /// other comes.
+    fn among(consonants: &[Held], k: usize, size: f32, poses: &[Pose]) -> Self {
+        let mut hiss = Self::new(consonants[k], size, poses);
+        if consonants[k].made.hisses() {
+            let meet = |a: usize, b: usize| {
+                let pair = consonants.get(a).zip(consonants.get(b));
+                pair.is_some_and(|(a, b)| a.made.hisses() && b.made.hisses() && a.meets(b))
+            };
+            let [rise, fall, _] = hiss.sides;
+            hiss.held.at -= if k > 0 && meet(k - 1, k) {
+                rise / 2.0
+            } else {
+                0.0
+            };
+            hiss.held.to += if meet(k, k + 1) { fall / 2.0 } else { 0.0 };
+        }
+        hiss
+    }
+
     fn new(held: Held, size: f32, poses: &[Pose]) -> Self {
         let [place, lean, db, width] = held.made.noise;
         let Held { at, to, .. } = held;
@@ -243,9 +268,16 @@ impl Hiss {
         band.add(1.0, true, &grid.tangents, &mut re, &mut im);
         let powers = re.iter().zip(&im).map(|(re, im)| re * re + im * im);
         let twice = libm::sqrtf(powers.map(|power| power * power).sum::<f32>() / GAINS as f32);
+        let long = to - at;
+        let (fall, still) = if held.last.is_some() {
+            (0.1, 0.3)
+        } else {
+            (held.made.ends.unwrap_or(0.025), 0.0)
+        };
         Self {
+            sides: [(long / 3.0).min(0.035), fall.min(long / 2.0), still],
             held,
-            voiced: held.made.mouth[0][2] < 40.0,
+            voiced: held.made.voiced(),
             strength: exp(self::held(db - soft + beside, -200.0, 40.0) * DB) / twice,
             band,
             past: [[0.0; 2]; 2],
@@ -255,12 +287,7 @@ impl Hiss {
     /// How much of it there is: soon there, and level; or a burst as it lets go.
     fn swell(&self, t: f32) -> f32 {
         let Held {
-            made,
-            at,
-            to,
-            pace,
-            last,
-            ..
+            made, at, to, pace, ..
         } = self.held;
         let left = to - t;
         if made.burst > 0.0 {
@@ -269,14 +296,8 @@ impl Hiss {
             let early = ((left - burst / 3.0) / RISES).max(0.0);
             return exp(-60.0 * early * early * DB) * smooth(left / burst + 2.0 / 3.0);
         }
-        let long = to - at;
-        let (fall, still) = if last.is_some() {
-            (0.1, 0.3)
-        } else {
-            (made.ends.unwrap_or(0.025), 0.0)
-        };
-        let rise = (long / 3.0).min(0.035);
-        smooth((t - at) / rise) * smooth(left / fall.min(long / 2.0) + still)
+        let [rise, fall, still] = self.sides;
+        smooth((t - at) / rise) * smooth(left / fall + still)
     }
 
     /// The next sample, of white noise.
@@ -467,11 +488,28 @@ mod tests {
         }
     }
 
+    #[test]
+    fn two_hisses_that_meet_are_each_half_there() {
+        let s = |at, to| Held {
+            at,
+            to,
+            pace: 1.0,
+            ..consonants()[1]
+        };
+        let swells = |held: [Held; 2]| {
+            [0, 1].map(|k| Hiss::among(&held, k, 1.0, &poses()).swell(held[0].to))
+        };
+        let near = |x: f32| (x - 0.5).abs() < 1e-3;
+        assert!(swells([s(0.3, 0.4), s(0.4, 0.5)]).into_iter().all(near));
+        assert_eq!(swells([s(0.3, 0.4), s(0.41, 0.5)]), [0.0; 2]);
+    }
+
     /// A z's hiss is whole while the voice's folds are open and halved while they are shut, counted from its first sample.
     #[test]
     fn a_hiss_beats_with_the_voice() {
         // The two sides of what makes one voiced.
-        let [soft, hard] = [39.0, 41.0].map(|db| {
+        let edge = crate::bend::VOICELESS;
+        let [soft, hard] = [edge - 1.0, edge].map(|db| {
             let mut z = consonants()[2];
             z.made.mouth[0][2] = db;
             let breath = Breath::new(&[z], [0.0, END], 1.0, 1, poses()).unwrap();
