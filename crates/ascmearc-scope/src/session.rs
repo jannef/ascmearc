@@ -23,6 +23,8 @@ pub struct Request {
     pub sections: Vec<Asked>,
     /// What is asked of who listens.
     pub ask: Option<String>,
+    /// What who asked knows this time by.
+    pub key: Option<String>,
 }
 
 /// An end of a section, in seconds or as a bar line.
@@ -253,6 +255,7 @@ impl Session {
             });
         }
         marks.ask(request.ask.clone(), sections);
+        marks.name(request.key.clone());
         Ok(Session {
             desk: Arc::new(desk),
             entries,
