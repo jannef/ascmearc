@@ -823,5 +823,18 @@ fn what_was_done_is_copied_until_more_is_said() {
     written(&mut app, &ctx, vec![up]);
     assert!(written(&mut app, &ctx, Vec::new()).contains(ready));
     assert!(click(&mut app, ready).is_some_and(|text| text.contains("Marks: 1,")));
+
+    // What stands in a field counts without Enter: it was kept as it was typed.
+    app.act(Act::Judge);
+    drawn(&mut app, &ctx, Vec::new());
+    drawn(&mut app, &ctx, vec![Event::Text("no t".into())]);
+    let copied = click(&mut app, ready).expect("it is copied");
+    assert!(
+        copied.contains("Whole file: a note on A; NOTHING on B"),
+        "{copied}"
+    );
+    let file = &app.session.as_ref().expect("it is open").marks.path;
+    let file = std::fs::read_to_string(file).expect("it is written");
+    assert!(file.contains("verdict = \"no t\""), "{file}");
     let _ = std::fs::remove_dir_all(dir);
 }
