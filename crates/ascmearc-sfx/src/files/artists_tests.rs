@@ -92,7 +92,7 @@ fn the_shipped_artists_fit_their_networks() {
     }
     // They lie in the program, so all who download it download them: a new one is worth its bytes, or
     // shares a relative's file (`voice`). Then the limit goes up with it, on purpose.
-    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 21_000_000);
+    assert!(networks.iter().map(|(_, bytes)| bytes.len()).sum::<usize>() < 21_100_000);
 }
 
 #[test]
