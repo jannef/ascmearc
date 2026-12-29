@@ -1,0 +1,328 @@
+//! What the speaker reads the tracks with: a [`Stream`] in the game's mixer, on the audio thread. The window says what
+//! it wants by a few atomic numbers ([`Wanted`]) and the head follows at the next block; it says back where it is
+//! ([`Shown`]). It never waits, locks, or allocates.
+//!
+//! - **At a track's own speed and rate its samples go out as they are**, to the bit (but for the gain, if loudness is
+//!   evened). Else each new sample is a sum of the old ones about it, under a windowed sinc: slower is also lower, as
+//!   a tape is, and adds no fault of its own.
+//! - **Nothing it does clicks**: a jump, another track, another speed, a loop's turn, a stop, and a start each fade from
+//!   the one to the other in [`FADE`] seconds.
+
+use crate::track::{Frame, Track};
+use ascmearc_engine::{Mark, Stream};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::*};
+use std::time::Instant;
+
+/// Seconds from one sound to the next.
+const FADE: f64 = 0.005;
+/// Seconds that must be there before a track that ran dry goes on.
+const AGAIN: f64 = 0.25;
+/// Zeros of the sinc to either side.
+const ZEROS: usize = 16;
+/// Weights kept between two of them.
+const FINE: usize = 512;
+
+/// A number of `f64`, whole.
+#[derive(Debug, Default)]
+pub struct Number(AtomicU64);
+
+impl Number {
+    pub fn get(&self) -> f64 {
+        f64::from_bits(self.0.load(Acquire))
+    }
+
+    pub fn set(&self, to: f64) {
+        self.0.store(to.to_bits(), Release);
+    }
+}
+
+/// What the window wants. Times are in seconds: the tracks may have different rates.
+#[derive(Debug)]
+pub struct Wanted {
+    pub playing: AtomicBool,
+    pub track: AtomicUsize,
+    pub speed: Number,
+    /// Where to go, and how many times it was asked.
+    jump: (Number, AtomicU32),
+    /// Turns from the second to the first, if that is before it.
+    pub turn: [Number; 2],
+    /// Each track's.
+    pub gains: Box<[Number]>,
+}
+
+impl Wanted {
+    pub fn jump(&self, to: f64) {
+        self.jump.0.set(to);
+        self.jump.1.fetch_add(1, Release);
+    }
+}
+
+/// Where the head is.
+#[derive(Debug, Default)]
+pub struct Shown {
+    /// Whether it sounds.
+    sounds: AtomicBool,
+    /// Where it was before its last block and after it, and where the run began that this is of.
+    before: Number,
+    after: Number,
+    since: Number,
+    /// When that block was made, in seconds from [`Desk::begun`].
+    when: Number,
+    /// The jumps it has made of [`Wanted::jump`].
+    jumps: AtomicU32,
+}
+
+/// What the window and the head share.
+#[derive(Debug)]
+pub struct Desk {
+    pub tracks: Box<[Arc<Track>]>,
+    pub wanted: Wanted,
+    pub shown: Shown,
+    begun: Instant,
+}
+
+impl Desk {
+    pub fn new(tracks: impl IntoIterator<Item = Arc<Track>>) -> Desk {
+        let tracks: Box<[_]> = tracks.into_iter().collect();
+        let one = || {
+            let number = Number::default();
+            number.set(1.0);
+            number
+        };
+        Desk {
+            wanted: Wanted {
+                playing: AtomicBool::new(false),
+                track: AtomicUsize::new(0),
+                speed: one(),
+                jump: Default::default(),
+                turn: Default::default(),
+                gains: tracks.iter().map(|_| one()).collect(),
+            },
+            tracks,
+            shown: Shown::default(),
+            begun: Instant::now(),
+        }
+    }
+
+    /// The moment that is heard now, where a block is heard `delay` seconds after it was asked for.
+    pub fn heard(&self, delay: f64) -> f64 {
+        let shown = &self.shown;
+        let (to, jumps) = &self.wanted.jump;
+        if shown.jumps.load(Acquire) != jumps.load(Acquire) {
+            return to.get();
+        }
+        if !shown.sounds.load(Acquire) {
+            return shown.after.get();
+        }
+        let past = self.begun.elapsed().as_secs_f64() - shown.when.get() - delay;
+        let at = shown.before.get() + past * self.wanted.speed.get();
+        let since = shown.since.get();
+        at.clamp(since, shown.after.get().max(since))
+    }
+}
+
+/// The sinc's weights by the distance from its middle.
+struct Kernel(Box<[f32]>);
+
+impl Kernel {
+    fn new() -> Kernel {
+        let weight = |i: usize| {
+            let x = i as f64 / FINE as f64;
+            let window = 0.5 + 0.5 * (std::f64::consts::PI * x / ZEROS as f64).cos();
+            let angle = std::f64::consts::PI * x;
+            (if i == 0 { 1.0 } else { angle.sin() / angle } * window) as f32
+        };
+        Kernel((0..=ZEROS * FINE + 1).map(weight).collect())
+    }
+
+    /// `track` between two of its frames, at `at`, for steps of `step` frames.
+    fn read(&self, track: &Track, at: f64, step: f64) -> Frame {
+        // Larger steps leave out what the new rate has no room for.
+        let narrow = (1.0 / step).min(1.0);
+        let half = ZEROS as f64 / narrow;
+        let mut sum = [0.0; 2];
+        for old in (at - half).ceil() as i64..=(at + half).floor() as i64 {
+            let away = (old as f64 - at).abs() * narrow * FINE as f64;
+            let (place, rest) = (away as usize, away.fract() as f32);
+            let (a, b) = (self.0[place], self.0[place + 1]);
+            let weight = (a + (b - a) * rest) * narrow as f32;
+            let frame = track.frame(old);
+            sum = [sum[0] + weight * frame[0], sum[1] + weight * frame[1]];
+        }
+        sum
+    }
+}
+
+/// One sound: a track read from a place on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Voice {
+    track: usize,
+    /// In the track's frames.
+    at: f64,
+    /// Its frames for each of the device's.
+    step: f64,
+    gain: f32,
+    sounds: bool,
+}
+
+pub struct Head {
+    desk: Arc<Desk>,
+    rate: f64,
+    kernel: Kernel,
+    now: Voice,
+    /// What it fades from, and the frames left of that.
+    old: Option<(Voice, u32)>,
+    fade: u32,
+}
+
+impl Head {
+    /// One for a device at `rate`, where the last one was.
+    pub fn new(desk: Arc<Desk>, rate: u32) -> Head {
+        let track = desk.wanted.track.load(Relaxed);
+        let own = f64::from(desk.tracks[track].rate);
+        Head {
+            now: Voice {
+                track,
+                at: (desk.shown.after.get() * own).round(),
+                step: own / f64::from(rate),
+                gain: 1.0,
+                sounds: false,
+            },
+            old: None,
+            rate: f64::from(rate),
+            kernel: Kernel::new(),
+            fade: ((FADE * f64::from(rate)) as u32).max(1),
+            desk,
+        }
+    }
+
+    fn rate_of(&self, voice: Voice) -> f64 {
+        f64::from(self.desk.tracks[voice.track].rate)
+    }
+
+    fn seconds(&self) -> f64 {
+        self.now.at / self.rate_of(self.now)
+    }
+
+    /// What is to sound from the next frame on, as the window has it.
+    fn next(&self) -> Voice {
+        let (desk, now) = (&self.desk, self.now);
+        let wanted = &desk.wanted;
+        let track = wanted.track.load(Relaxed).min(desk.tracks.len() - 1);
+        let own = f64::from(desk.tracks[track].rate);
+        let mut at = match track == now.track {
+            true => now.at,
+            false => now.at * own / self.rate_of(now),
+        };
+        let jumps = wanted.jump.1.load(Acquire);
+        if jumps != desk.shown.jumps.swap(jumps, Relaxed) {
+            at = (wanted.jump.0.get() * own).round().max(0.0);
+        }
+        let step = own / self.rate * wanted.speed.get();
+        let gain = wanted.gains[track].get() as f32;
+        // At its own speed it is read at its own samples.
+        if step == 1.0 {
+            at = at.round();
+        }
+        let (ready, done) = (desk.tracks[track].ready() as f64, desk.tracks[track].done());
+        let mut sounds = wanted.playing.load(Relaxed);
+        if done && at >= ready {
+            at = ready;
+            // It stops at its end, unless it was sent on just now.
+            if sounds && jumps == wanted.jump.1.load(Acquire) {
+                wanted.playing.store(false, Relaxed);
+            }
+            sounds = false;
+        } else if sounds && !done {
+            let ahead = if now.sounds { 4.0 * FADE } else { AGAIN };
+            sounds = at + ahead * own < ready;
+        }
+        Voice {
+            track,
+            at,
+            step,
+            gain,
+            sounds,
+        }
+    }
+
+    /// The next frame of `voice`, which goes on by one.
+    fn read(desk: &Desk, kernel: &Kernel, voice: &mut Voice) -> Frame {
+        if !voice.sounds {
+            return [0.0; 2];
+        }
+        let track = &desk.tracks[voice.track];
+        let frame = match voice.step == 1.0 && voice.at.fract() == 0.0 {
+            true => track.frame(voice.at as i64),
+            false => kernel.read(track, voice.at, voice.step),
+        };
+        voice.at += voice.step;
+        match voice.gain == 1.0 {
+            true => frame,
+            false => frame.map(|x| x * voice.gain),
+        }
+    }
+
+    /// Fades from what sounds to `voice`.
+    fn go(&mut self, voice: Voice) {
+        let (was, at) = (self.now, self.seconds());
+        self.old = Some((was, self.fade));
+        self.now = voice;
+        if !was.sounds || (self.seconds() - at).abs() * self.rate > 1.0 {
+            self.desk.shown.since.set(self.seconds());
+        }
+    }
+}
+
+impl Stream for Head {
+    fn render(&mut self, out: &mut [f32]) -> bool {
+        let desk = Arc::clone(&self.desk);
+        // One fade at a time: what is wanted meanwhile waits those few milliseconds.
+        if self.old.is_none() {
+            let next = self.next();
+            if next != self.now {
+                self.go(next);
+            }
+        }
+        let shown = &desk.shown;
+        shown.before.set(self.seconds());
+        let turn = [0, 1].map(|end| desk.wanted.turn[end].get());
+        for out in out.as_chunks_mut::<2>().0 {
+            if self.old.is_none() && self.now.sounds && turn[0] < turn[1] {
+                let own = self.rate_of(self.now);
+                if self.now.at >= turn[1] * own && self.now.at - self.now.step < turn[1] * own {
+                    let at = (turn[0] * own).round();
+                    self.go(Voice { at, ..self.now });
+                    shown.before.set(turn[0]);
+                }
+            }
+            let mut frame = Head::read(&desk, &self.kernel, &mut self.now);
+            if let Some((old, left)) = &mut self.old {
+                let part = *left as f32 / self.fade as f32;
+                let was = Head::read(&desk, &self.kernel, old);
+                frame = [0, 1].map(|side| frame[side] + (was[side] - frame[side]) * part);
+                *left -= 1;
+                if *left == 0 {
+                    self.old = None;
+                }
+            }
+            *out = frame;
+        }
+        shown.after.set(self.seconds());
+        shown.when.set(desk.begun.elapsed().as_secs_f64());
+        shown.sounds.store(self.now.sounds, Release);
+        true
+    }
+
+    fn set(&mut self, _: u16, _: f32) {}
+
+    /// The desk knows where it was.
+    fn mark(&self) -> Mark {
+        Mark([0; 2])
+    }
+}
+
+#[cfg(test)]
+#[path = "head_tests.rs"]
+mod tests;

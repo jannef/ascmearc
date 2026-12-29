@@ -1,0 +1,82 @@
+use super::*;
+use std::time::Duration;
+
+fn row(name: &str, file: &str) -> TrackRow {
+    TrackRow {
+        name: name.into(),
+        source: Source::File(file.into()),
+        rate: 48_000,
+        samples_hash: Some("00ff".into()),
+        commit: None,
+        verdict: String::new(),
+    }
+}
+
+pub(crate) fn empty(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("ascmearc-scope-{}-{name}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn a_mark_survives_and_so_does_one_taken_away() {
+    let dir = empty("survives");
+    let tracks = vec![row("A", "/x/new.wav"), row("B", "/x/old.wav")];
+    let mark = |from: f64| Mark {
+        kind: Kind::VolumeJump,
+        from,
+        to: from + 0.4,
+        from_sample: 1,
+        to_sample: 2,
+        strength: 3,
+        note: "\"rrr\" is\n= harsh".into(),
+        made: Made::Held,
+        track: "B".into(),
+        source: Source::File("/x/old.wav".into()),
+        bar: Some("12@2".into()),
+        commit: None,
+        hidden: true,
+        removed: false,
+    };
+    let mut marks = Marks::open(&dir, tracks.clone(), true);
+    marks.add(mark(11.02));
+    marks.add(mark(0.1 + 0.2));
+    marks.change(0, |mark| mark.removed = true);
+    marks.judge("B", "reduced, not gone".into());
+    assert_eq!(marks.trouble, None);
+    let written = marks.all().to_vec();
+    drop(marks);
+
+    let turned = vec![row("A", "/x/old.wav"), row("B", "/x/new.wav")];
+    let again = Marks::open(&dir, turned.clone(), true);
+    assert_eq!(again.all(), written);
+    let names = again
+        .tracks()
+        .iter()
+        .map(|row| (&*row.name, &row.source, &*row.verdict));
+    let was = [
+        ("A", &tracks[0].source, ""),
+        ("B", &tracks[1].source, "reduced, not gone"),
+    ];
+    assert!(names.eq(was), "each is called what it was called");
+    let known = Marks::open(&dir, turned, false);
+    assert_eq!(known.all(), written, "the names may be told of these");
+
+    let mut other = tracks;
+    other[1].samples_hash = Some("ff00".into());
+    let other = Marks::open(&dir, other, true);
+    assert!(
+        other.all().is_empty(),
+        "another file of the same name is another track"
+    );
+    assert_ne!(other.path, again.path);
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_file_is_named_by_its_moment() {
+    let at = |seconds| stamp(UNIX_EPOCH + Duration::from_secs(seconds));
+    assert_eq!(at(0), "1970-01-01-0000");
+    assert_eq!(at(951_825_599), "2000-02-29-1159");
+    assert_eq!(at(1_798_761_599), "2026-12-31-2359");
+}
