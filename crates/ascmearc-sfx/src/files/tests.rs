@@ -637,9 +637,9 @@ fn a_sign_out_of_its_range_is_refused_by_its_name() {
             "the sign \"ʰ\": the breath's dB: 15 is not from -100 to 0",
         ),
         (
-            "beats = [25, 15",
-            "beats = [25, -15",
-            "the sign \"r\": the beats' dB: -15 is not from 0 to 100",
+            "beats = [25, 11",
+            "beats = [25, -11",
+            "the sign \"r\": the beats' dB: -11 is not from 0 to 100",
         ),
         (
             "burst = 0.022",
@@ -772,5 +772,13 @@ fn the_shipped_signs_are_with_a_voice_and_without() {
         "z", "ʒ", "v", "ð", "b", "d", "ɡ", "m", "n", "ŋ", "l", "r", "j",
     ] {
         assert!(voiced(ipa), "{ipa}");
+    }
+    // The networks, which are told the signs by name, take the voice for the same ones.
+    for sign in &sounds.ipa.sign {
+        if let Some(said) = ascmearc_neural::Sign::of(&sign.ipa)
+            && sign.vowel.is_none()
+        {
+            assert_eq!(said.is_voiced(), voiced(&sign.ipa), "{}", sign.ipa);
+        }
     }
 }

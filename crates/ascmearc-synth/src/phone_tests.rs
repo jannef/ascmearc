@@ -89,8 +89,8 @@ fn alone(phone: Phone, hold: f64, pace: f64) -> Words {
     )
 }
 
-/// The rolled r beats a whole number of times, some 25 a second; a short one beats less, and shuts
-/// less.
+/// The rolled r beats a whole number of times, some 25 a second; a short one beats less, but
+/// as deep.
 #[test]
 fn a_rolled_r_beats_as_often_as_it_has_time_for() {
     let phone = Phone {
@@ -100,8 +100,8 @@ fn a_rolled_r_beats_as_often_as_it_has_time_for() {
     };
     for (hold, pace, beats, depth) in [
         (0.13, 1.0, 3, 15.0),
-        (0.09, 0.5, 2, 7.5),
-        (0.01, 0.1, 1, 1.5),
+        (0.09, 0.5, 2, 15.0),
+        (0.01, 0.1, 1, 15.0),
         // A last one is longer, and shuts no more.
         (0.13, 2.0, 3, 15.0),
     ] {

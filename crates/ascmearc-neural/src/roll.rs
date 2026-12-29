@@ -22,9 +22,13 @@ const MOUTH: [[f32; 4]; 5] = [
     [5000.0, 1.0, 8.0, -18.0],
 ];
 /// The tongue's beats, of an r and of a rolled one: so many a second, their dB, and the share of each that is shut.
-const BEATS: [[f32; 3]; 2] = [[25.0, 15.0, 0.43], [27.0, 11.0, 0.75]];
-/// The share by which they differ.
-const UNEVEN: f32 = 0.2;
+const BEATS: [[f32; 3]; 2] = [[25.0, 11.0, 0.9], [27.0, 11.0, 0.9]];
+/// The shares by which one r differs from the next, and its beats from each other: no beat is over 19.5 dB, trained
+/// singers' deepest tenth.
+const UNEVEN: [f32; 2] = [0.45, 0.225];
+/// The share of a beat's dB that the voice's top loses: trained singers' beats are 9 dB deep from 6 to 12 kHz, and
+/// 11 to 15 below.
+const TOP: f32 = 0.55;
 /// The most of them.
 const MOST: usize = 16;
 
@@ -40,11 +44,13 @@ pub(crate) struct Roll {
 
 impl Roll {
     pub(crate) fn new([from, to]: [i32; 2], rolled: bool, chance: &mut Chance) -> Self {
+        let mut one = |uneven: f32| 1.0 + uneven * (2.0 * chance.even() - 1.0);
+        let all = one(UNEVEN[0]);
         Self {
             from: from as f32,
             to: to as f32,
             rolled,
-            beats: from_fn(|_| 1.0 + UNEVEN * (2.0 * chance.even() - 1.0)),
+            beats: from_fn(|_| all * one(UNEVEN[1])),
         }
     }
 
@@ -62,6 +68,9 @@ impl Roll {
         for (peak, [place, keeps, loss, clear]) in bent.peaks.iter_mut().zip(MOUTH) {
             peak.hertz += near * (1.0 - keeps) * (place - peak.hertz);
             peak.level += near * ((clear - peak.level).max(0.0) - loss) - beaten;
+        }
+        for peak in &mut bent.peaks[MOUTH.len()..] {
+            peak.level -= TOP * beaten;
         }
         // The first resonance does not fall under the pitch, unless the vowel's does.
         let least = pose.hertz.min(pose.peaks[0].hertz);
@@ -97,7 +106,7 @@ mod tests {
         for (long, rolled, wanted) in [(3, false, 1), (22, false, 2), (23, true, 3)] {
             let roll = Roll::new([100, 100 + long], rolled, &mut Chance(1));
             let all: Vec<f32> = (900..1300).map(|k| roll.beaten(k as f32 / 10.0)).collect();
-            let least = 0.7 * BEATS[usize::from(rolled)][1];
+            let least = 0.25 * BEATS[usize::from(rolled)][1];
             let dips = all.windows(2).filter(|w| w[0] < least && w[1] >= least);
             assert_eq!(dips.count(), wanted, "{long}");
             assert_eq!(all[99], 0.0);
