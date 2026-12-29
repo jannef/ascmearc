@@ -1,0 +1,166 @@
+//! The keys, fixed: one table, which the window lists and obeys.
+
+use crate::marks::Kind;
+use eframe::egui::{Event, Key, Modifiers};
+
+/// What a key or a button does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Act {
+    Play,
+    /// Plays from where it was last started.
+    Again,
+    /// Moves on or back, or in small steps; with a stretch chosen, that one's beginning, or its end.
+    Move {
+        on: bool,
+        small: bool,
+        end: bool,
+    },
+    Start,
+    End,
+    Slower,
+    /// The next track, at the same moment.
+    Other,
+    Track(usize),
+    Even,
+    /// By this much closer.
+    Zoom(f64),
+    /// The stretch that is chosen, and the whole.
+    Fit,
+    /// The next mark, or the one before.
+    NextMark(bool),
+    Stronger(bool),
+    /// Writes a note on the mark that is chosen, or on the stretch, which makes it a mark.
+    Note,
+    /// The note on a stretch; without one plays from where it was last started.
+    Enter,
+    /// The note on a stretch; without one what is said of the whole track that is heard.
+    Judge,
+    Remove,
+    Restore,
+    Unselect,
+}
+
+/// The key of a kind of mark.
+pub fn key(kind: Kind) -> Key {
+    match kind {
+        Kind::Click => Key::C,
+        Kind::Crackle => Key::K,
+        Kind::Whistle => Key::W,
+        Kind::Hiss => Key::H,
+        Kind::TooStrong => Key::T,
+        Kind::HarshStart => Key::B,
+        Kind::VolumeJump => Key::V,
+        Kind::Hurried => Key::U,
+        Kind::Distant => Key::D,
+        Kind::Good => Key::G,
+        Kind::Other => Key::O,
+    }
+}
+
+const NONE: Modifiers = Modifiers::NONE;
+const SHIFT: Modifiers = Modifiers::SHIFT;
+
+/// Each key, and what it does.
+const KEYS: &[(Modifiers, Key, Act)] = &[
+    (NONE, Key::Space, Act::Play),
+    (SHIFT, Key::Space, Act::Again),
+    (NONE, Key::Enter, Act::Enter),
+    (NONE, Key::Home, Act::Start),
+    (NONE, Key::End, Act::End),
+    (NONE, Key::S, Act::Slower),
+    (NONE, Key::Tab, Act::Other),
+    (NONE, Key::E, Act::Even),
+    (NONE, Key::ArrowUp, Act::Zoom(1.5)),
+    (NONE, Key::ArrowDown, Act::Zoom(1.0 / 1.5)),
+    (NONE, Key::F, Act::Fit),
+    (NONE, Key::M, Act::NextMark(true)),
+    (SHIFT, Key::M, Act::NextMark(false)),
+    (NONE, Key::Plus, Act::Stronger(true)),
+    (NONE, Key::Minus, Act::Stronger(false)),
+    (NONE, Key::N, Act::Note),
+    (SHIFT, Key::N, Act::Judge),
+    (NONE, Key::Backspace, Act::Remove),
+    (NONE, Key::Delete, Act::Remove),
+    (NONE, Key::R, Act::Restore),
+    (NONE, Key::Escape, Act::Unselect),
+];
+
+/// What the window says of them.
+pub const HELP: &[(&str, &str)] = &[
+    (
+        "Space",
+        "play, pause; a stretch: over\nand over from its beginning",
+    ),
+    (
+        "Enter",
+        "a stretch: a note on it;\nelse from the last start",
+    ),
+    (
+        "← →",
+        "1 s back, on (Shift: 0.1 s);\na stretch's start by 10 ms\n(Shift: 1 ms), Alt: its end",
+    ),
+    ("Home End", "to the start, the end"),
+    ("Tab 1–9", "the other track, same moment"),
+    ("S", "slower: ¾, ½, ¼, and lower"),
+    ("E", "tracks equally loud"),
+    ("↑ ↓ F", "closer, wider; stretch or all"),
+    ("M", "next mark (Shift: before)"),
+    ("+ −", "stronger, weaker"),
+    ("N", "a note on the stretch or mark"),
+    ("Shift+N", "a verdict on the track"),
+    ("Backspace R", "remove, restore"),
+    ("Mouse", "click: go; drag: a stretch,\nor one of its edges"),
+    ("Wheel", "closer; sideways: along"),
+    ("Esc", "let the stretch, the mark go"),
+];
+
+/// A key event: an action, or a kind of mark whose key went down or up.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pressed {
+    Act(Act),
+    Mark(Kind, bool),
+}
+
+/// What `event` asks for.
+pub fn read(event: &Event) -> Option<Pressed> {
+    let &Event::Key {
+        key: which,
+        pressed,
+        repeat,
+        modifiers,
+        ..
+    } = event
+    else {
+        return None;
+    };
+    if modifiers.command || modifiers.ctrl {
+        return None;
+    }
+    if let Key::ArrowLeft | Key::ArrowRight = which {
+        let (on, small, end) = (which == Key::ArrowRight, modifiers.shift, modifiers.alt);
+        return pressed.then_some(Pressed::Act(Act::Move { on, small, end }));
+    }
+    if modifiers.alt {
+        return None;
+    }
+    if let Some(kind) = Kind::ALL.into_iter().find(|&kind| key(kind) == which) {
+        return (!repeat).then_some(Pressed::Mark(kind, pressed));
+    }
+    if !pressed {
+        return None;
+    }
+    let digit = which
+        .name()
+        .parse::<usize>()
+        .ok()
+        .and_then(|n| n.checked_sub(1));
+    if let Some(track) = digit {
+        return Some(Pressed::Act(Act::Track(track)));
+    }
+    // The signs of a keyboard may need Shift.
+    let sign = matches!(which, Key::Plus | Key::Minus);
+    let found = KEYS
+        .iter()
+        .find(|(with, key, _)| *key == which && (sign || with.shift == modifiers.shift));
+    found.map(|&(_, _, act)| Pressed::Act(act))
+}
