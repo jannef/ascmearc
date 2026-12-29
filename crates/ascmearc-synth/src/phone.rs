@@ -20,6 +20,10 @@ use crate::noise::Rng;
 use crate::singer::{GRID, hump};
 use crate::sound::{FORMANTS, Formants};
 
+/// The dB of the first formant's loss from which on there is no voice under a consonant. The signs' own lie well to either
+/// side: 15 at most under a v or a b, 40 and more under an s or a t.
+pub const VOICELESS: f64 = 30.0;
+
 /// One sound of the phonetic alphabet, as a mouth of size 1 makes it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
@@ -75,7 +79,7 @@ impl Phone {
 
     /// Whether the folds sound under it, as under a b or an m; under an h they do not.
     pub fn voiced(&self) -> bool {
-        self.mouth[0][2] < 40.0 && self.breath[1] < 0.5
+        self.mouth[0][2] < VOICELESS && self.breath[1] < 0.5
     }
 
     /// Whether a mouth can make it, as a vowel or as a consonant, or which number is out of its range.
@@ -365,7 +369,7 @@ impl Words {
             0.0
         };
         self.noise.set(hertz, hertz / width, gain, rate);
-        self.voiced = lost[0] < 40.0;
+        self.voiced = lost[0] < VOICELESS;
         lost[FORMANTS - 1] + beaten
     }
 

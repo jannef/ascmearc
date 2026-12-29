@@ -25,6 +25,8 @@ const CLEAR: [f32; MOVED] = [0.0, -8.0, -14.0, -20.0, -18.0];
 const MOST: f32 = 5.623_413;
 /// dB from which on a loss is a closure or a hiss: no hum, l, r, or glide.
 const SHUT: f32 = 25.0;
+/// dB of the first resonance's loss from which on there is no voice under a consonant.
+pub const VOICELESS: f32 = 30.0;
 
 /// How a consonant is made, by the mouth of the singer the signs' table was written for.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -86,9 +88,40 @@ impl Consonant {
     pub fn shuts(&self) -> bool {
         self.mouth[2][2] >= SHUT || self.breath.is_some()
     }
+
+    /// Whether there is a voice under it: its first resonance is let through, as a z's and a b's is.
+    pub fn voiced(&self) -> bool {
+        self.mouth[0][2] < VOICELESS
+    }
+
+    /// Whether it hisses all through, as a burst does not.
+    pub(crate) fn hisses(&self) -> bool {
+        self.noise[3] > 0.0 && self.burst <= 0.0
+    }
 }
 
+/// Seconds the loss of one that shuts takes to come, and to go.
+const LOSS: [f32; 2] = [0.055, 0.025];
+/// The share of its coming that is over as such a consonant begins.
+const BEGUN: f32 = 0.27;
+
 impl Held {
+    /// Whether another begins where this one ends.
+    pub(crate) fn meets(&self, next: &Self) -> bool {
+        (next.at - self.to).abs() < 1e-3
+    }
+
+    /// When its loss lets go: as it ends, or, between two that shut and have no voice, once the other's has
+    /// come: the folds do not close between them.
+    fn until(&self, next: Option<&Self>) -> f32 {
+        let mute = |held: &Self| held.made.shuts() && !held.made.voiced();
+        let next = next.filter(|next| self.meets(next) && mute(self) && mute(next));
+        next.map_or(self.to, |next| {
+            let comes = (1.0 - BEGUN) * LOSS[0] * next.pace.clamp(1e-3, 1.0);
+            self.to + comes.min(0.5 * (next.to - next.at)).max(0.0)
+        })
+    }
+
     /// How near the mouth is to its place. It begins to come no earlier than `after`, and does not
     /// let go where it `stays`.
     fn near(&self, t: f32, after: f32, stays: bool) -> f32 {
@@ -106,20 +139,20 @@ impl Held {
 
     /// How much of its loss there is. As sung, the voice is 3 dB down 25 ms before the lips or the
     /// tongue have closed, some 15 as the consonant begins, and gone 30 ms in; it comes back
-    /// quicker.
-    fn gone(&self, t: f32, stays: bool) -> f32 {
-        let (close, open) = if self.made.shuts() {
-            (0.055, 0.025)
+    /// quicker. It lets go at `until`, or not at all where it `stays`.
+    fn gone(&self, t: f32, until: f32, stays: bool) -> f32 {
+        let [close, open] = if self.made.shuts() {
+            LOSS
         } else {
             let both = (2.0 * self.made.shut).max(0.03);
-            (both, both)
+            [both, both]
         };
         let pace = self.pace.clamp(1e-3, 1.0);
-        let came = smooth((t - self.at) / (close * pace) + 0.27);
+        let came = smooth((t - self.at) / (close * pace) + BEGUN);
         if stays {
             return came;
         }
-        came.min(smooth((self.to - t) / (open * pace) + 0.4))
+        came.min(smooth((until - t) / (open * pace) + 0.4))
     }
 
     /// How many beats of the tongue there are.
@@ -223,7 +256,7 @@ impl Bends {
         let one = |held: &Held| {
             let [db, share] = held.made.breath?;
             Some(
-                held.gone(t, false)
+                held.gone(t, held.to, false)
                     * self::held(share, 0.0, 1.0)
                     * exp(self::held(db, -200.0, 40.0) * DB),
             )
@@ -265,7 +298,8 @@ impl Bends {
             // The voice takes 0.1 s to fade after the breath's last sound. Of one that hums the mouth
             // stays as it is until then, or "Bangen" ends in an ə.
             let stays = k + 1 == self.held.len() && held.last.is_some() && !held.made.shuts();
-            let (come, gone) = (held.near(t, after, stays), held.gone(t, stays));
+            let until = held.until(self.held.get(k + 1).map(|(next, _)| next));
+            let (come, gone) = (held.near(t, after, stays), held.gone(t, until, stays));
             after = held.at;
             bent.clear = bent.clear.max(come);
             for (k, [place, lean, loss]) in held.made.mouth.iter().enumerate() {
@@ -613,6 +647,26 @@ mod tests {
         let clear = |held: &[Held], t| bends(held).bent(t, &pose()).pose.peaks[1].hertz;
         assert!(clear(&[second], 0.975) > 1260.0);
         assert_eq!(clear(&[first, second], 0.975), 1250.0);
+    }
+
+    #[test]
+    fn between_two_that_shut_there_is_no_voice() {
+        let most = |second: Held| {
+            let bends = Bends::new(&[on(T, 0.5, 0.6, 1.0), second], 9.0, 1.0, 1);
+            let gains = (440..560).filter_map(|step| {
+                let t = time(step);
+                let shut = t > 0.55 && t < second.to - 0.03;
+                shut.then(|| bends.gains(t, &pose()).unwrap()[15])
+            });
+            gains.fold(0.0, f32::max)
+        };
+        // An l lets it back, and so does a t that waits, or a d.
+        let mut d = T;
+        d.mouth[0][2] = 10.0;
+        assert!(most(on(d, 0.6, 0.7, 1.0)) > 0.01);
+        assert!(most(on(T, 0.6, 0.7, 1.0)) < 0.01);
+        let [l, late] = [most(on(L, 0.6, 0.7, 1.0)), most(on(T, 0.65, 0.75, 1.0))];
+        assert!(l > 0.03 && late > 0.1, "{l} {late}");
     }
 
     #[test]
