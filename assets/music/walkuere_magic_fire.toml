@@ -149,259 +149,134 @@ points = [
 ]
 
 [[score.voice]]
-id = "Pic1"
-pan = -0.02
-gain = -5.0
-gm = 72
-
-[[score.voice]]
-id = "Pic2"
-pan = 0.02
-gain = -5.0
-gm = 72
-
-[[score.voice]]
 id = "Fl1"
 pan = -0.14
 gain = 1.0
-gm = 73
 
 [[score.voice]]
 id = "Fl2"
 pan = -0.1
 gain = 1.0
-gm = 73
 
 [[score.voice]]
 id = "Ob1"
-pan = 0.06
 gain = -1.0
-gm = 68
 
 [[score.voice]]
 id = "Ob2"
 pan = 0.1
 gain = -2.0
-gm = 68
 
 [[score.voice]]
 id = "Ob3"
 pan = 0.14
 gain = -2.0
-gm = 68
 
 [[score.voice]]
 id = "EH"
 pan = 0.18
 gain = 0.0
-gm = 69
 
 [[score.voice]]
 id = "Cl1"
 pan = -0.1
 gain = 0.0
-gm = 71
 
 [[score.voice]]
 id = "Cl2"
 pan = -0.14
 gain = -1.0
-gm = 71
 
 [[score.voice]]
 id = "Cl3"
-pan = -0.18
 gain = -1.0
-gm = 71
 
 [[score.voice]]
 id = "BCl"
 pan = -0.22
 gain = 0.0
-gm = 71
 
 [[score.voice]]
 id = "Fg"
 pan = 0.14
-gain = -3.0
-gm = 70
-
-[[score.voice]]
-id = "Fg3"
-pan = 0.2
-gain = -3.0
-gm = 70
-
-[[score.voice]]
-id = "HrA"
-pan = -0.58
-gain = -3.0
-gm = 60
-
-[[score.voice]]
-id = "HrB"
-pan = -0.5
-gain = -3.0
-gm = 60
 
 [[score.voice]]
 id = "HrC"
 pan = -0.4
 gain = 4.0
-gm = 60
 
 [[score.voice]]
 id = "Tr"
-pan = 0.2
 gain = 3.0
-gm = 56
 
 [[score.voice]]
 id = "BTr"
-pan = 0.36
 gain = 3.0
-gm = 56
-
-[[score.voice]]
-id = "PosA"
-pan = 0.44
-gain = 4.0
-gm = 57
 
 [[score.voice]]
 id = "Pos3"
 pan = 0.5
 gain = 4.0
-gm = 57
-
-[[score.voice]]
-id = "CPos"
-pan = 0.56
-gain = 4.0
-gm = 57
 
 [[score.voice]]
 id = "Tub"
-pan = 0.6
 gain = 2.0
-gm = 58
 
 [[score.voice]]
 id = "Pk"
-pan = 0.04
 gain = 4.0
-gm = 47
-
-[[score.voice]]
-id = "Trg"
-pan = -0.04
-gain = -8.0
-gm = 80
 
 [[score.voice]]
 id = "Bck"
 pan = 0.1
 gain = 0.0
-gm = 49
 
 [[score.voice]]
 id = "Gl"
 pan = -0.3
 gain = 4.0
-gm = 9
-
-[[score.voice]]
-id = "HaR"
-pan = -0.72
-gain = -5.0
-gm = 46
-
-[[score.voice]]
-id = "HaL"
-pan = -0.7
-gain = -5.0
-gm = 46
-
-[[score.voice]]
-id = "HbR"
-pan = -0.6
-gain = -5.0
-gm = 46
-
-[[score.voice]]
-id = "HbL"
-pan = -0.58
-gain = -5.0
-gm = 46
-
-[[score.voice]]
-id = "WT"
-pan = 0.0
-gain = 3.0
-gm = 56
 
 [[score.voice]]
 id = "V1a"
-players = 4
-pan = -0.65
 gain = -3.0
-gm = 40
 
 [[score.voice]]
 id = "V1b"
-players = 4
 pan = -0.58
 gain = -4.0
-gm = 40
 
 [[score.voice]]
 id = "V2a"
-players = 4
 pan = -0.38
 gain = -4.0
-gm = 40
 
 [[score.voice]]
 id = "V2b"
-players = 4
-pan = -0.3
 gain = -4.0
-gm = 40
 
 [[score.voice]]
 id = "BrA"
-players = 3
-pan = 0.18
 gain = 1.0
-gm = 41
+players = 3
 
 [[score.voice]]
 id = "BrB"
-players = 3
-pan = 0.24
 gain = 1.0
-gm = 41
+players = 3
 
 [[score.voice]]
 id = "VcA"
-players = 4
-pan = 0.4
 gain = 2.0
-gm = 42
 
 [[score.voice]]
 id = "VcB"
-players = 4
-pan = 0.46
 gain = 2.0
-gm = 42
+players = 4
 
 [[score.voice]]
 id = "CB"
-players = 6
-pan = 0.65
 gain = 2.0
-gm = 43
+players = 6
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
 word = "ours"
@@ -417,200 +292,3 @@ tone = "muted"
 
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
-
-[[play.voice]]
-id = "Pic1"
-patch = "piccolo"
-network = "piccolos"
-
-[[play.voice]]
-id = "Pic2"
-patch = "piccolo"
-network = "piccolos"
-
-[[play.voice]]
-id = "Fl1"
-patch = "flute"
-network = "flutes"
-
-[[play.voice]]
-id = "Fl2"
-patch = "flute"
-network = "flutes"
-
-[[play.voice]]
-id = "Ob1"
-patch = "oboe"
-network = "oboes"
-
-[[play.voice]]
-id = "Ob2"
-patch = "oboe"
-network = "oboes"
-
-[[play.voice]]
-id = "Ob3"
-patch = "oboe"
-network = "oboes"
-
-[[play.voice]]
-id = "EH"
-patch = "cor_anglais"
-network = "cors_anglais"
-
-[[play.voice]]
-id = "Cl1"
-patch = "clarinet"
-network = "clarinets"
-
-[[play.voice]]
-id = "Cl2"
-patch = "clarinet"
-network = "clarinets"
-
-[[play.voice]]
-id = "Cl3"
-patch = "clarinet"
-network = "clarinets"
-
-[[play.voice]]
-id = "BCl"
-patch = "bass_clarinet"
-network = "bass_clarinets"
-
-[[play.voice]]
-id = "Fg"
-patch = "bassoon"
-network = "bassoons"
-
-[[play.voice]]
-id = "Fg3"
-patch = "bassoon"
-network = "bassoons"
-
-[[play.voice]]
-id = "HrA"
-patch = "horn"
-network = "horns"
-
-[[play.voice]]
-id = "HrB"
-patch = "horn"
-network = "horns"
-
-[[play.voice]]
-id = "HrC"
-patch = "horn"
-network = "horns"
-
-[[play.voice]]
-id = "Tr"
-patch = "trumpet"
-network = "trumpets"
-
-[[play.voice]]
-id = "BTr"
-patch = "bass_trumpet"
-network = "trombones"
-
-[[play.voice]]
-id = "PosA"
-patch = "trombone"
-network = "trombones"
-
-[[play.voice]]
-id = "Pos3"
-patch = "trombone"
-network = "trombones"
-
-[[play.voice]]
-id = "CPos"
-patch = "contrabass_trombone"
-network = "trombones"
-
-[[play.voice]]
-id = "Tub"
-patch = "tuba"
-network = "tubas"
-
-[[play.voice]]
-id = "Pk"
-patch = "timpani"
-
-[[play.voice]]
-id = "Trg"
-patch = "triangle"
-
-[[play.voice]]
-id = "Bck"
-patch = "cymbals"
-
-[[play.voice]]
-id = "Gl"
-patch = "glockenspiel"
-
-[[play.voice]]
-id = "HaR"
-patch = "harp"
-
-[[play.voice]]
-id = "HaL"
-patch = "harp"
-
-[[play.voice]]
-id = "HbR"
-patch = "harp"
-
-[[play.voice]]
-id = "HbL"
-patch = "harp"
-
-[[play.voice]]
-id = "WT"
-patch = "bass_trumpet"
-network = "trombones"
-
-[[play.voice]]
-id = "V1a"
-patch = "violins"
-network = "violins"
-
-[[play.voice]]
-id = "V1b"
-patch = "violins"
-network = "violins"
-
-[[play.voice]]
-id = "V2a"
-patch = "violins"
-network = "violins"
-
-[[play.voice]]
-id = "V2b"
-patch = "violins"
-network = "violins"
-
-[[play.voice]]
-id = "BrA"
-patch = "violas"
-network = "violas"
-
-[[play.voice]]
-id = "BrB"
-patch = "violas"
-network = "violas"
-
-[[play.voice]]
-id = "VcA"
-patch = "cellos"
-network = "cellos"
-
-[[play.voice]]
-id = "VcB"
-patch = "cellos"
-network = "cellos"
-
-[[play.voice]]
-id = "CB"
-patch = "basses"
-network = "basses"

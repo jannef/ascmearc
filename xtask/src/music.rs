@@ -44,7 +44,7 @@ use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
-use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
+use ascmearc_sfx::files::music::{MusicLimits, Orchestra, pack_for_game};
 use ascmearc_sfx::files::{Folder, Sounds};
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, Part, Singer, Vowel, Wave};
@@ -276,6 +276,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let defaults_text = read(&music.join("defaults.toml"))?;
     let defaults: Defaults =
         toml::from_str(&defaults_text).map_err(|e| format!("defaults.toml: {e}"))?;
+    let orchestra = orchestra()?;
     let out_dir = target_dir()?.join("music");
     let mut failed = Vec::new();
     for piece in &pieces {
@@ -291,8 +292,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
         } else {
             plain(&abc).map_err(|e| format!("{}: {e}", piece.display()))?
         };
-        let file: PerformanceFile =
-            toml::from_str(&perf_text).map_err(|e| format!("{}: {e}", perf_path.display()))?;
+        let mut file =
+            (orchestra.perform(&perf_text)).map_err(|e| format!("{}: {e}", perf_path.display()))?;
         let sources = Sources::new(&abc, &perf_text, &defaults_text);
         let compiled =
             match compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT) {
@@ -632,7 +633,7 @@ pub(crate) fn seed_pieces() -> Result<Vec<Vec<u8>>, String> {
     patches.push(singer);
     let mut out = Vec::new();
     for (abc, perf_text) in pieces {
-        let file: PerformanceFile = toml::from_str(&perf_text).map_err(|e| e.to_string())?;
+        let file = (Orchestra::default().perform(&perf_text)).map_err(|e| e.to_string())?;
         let sources = Sources::new(&abc, &perf_text, &defaults_text);
         let score = compile_piece(&sources, file.score.get_ref(), &defaults, &Limits::DEFAULT)
             .map_err(|e| e.first().to_string())?
@@ -657,6 +658,12 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Who plays and sings in the pieces.
+pub(crate) fn orchestra() -> Result<Orchestra, String> {
+    let text = read(&workspace_root().join("assets/music/orchestra.toml"))?;
+    Orchestra::read(&text).map_err(|e| format!("orchestra.toml: {e}"))
+}
+
 /// `piece` as it is performed.
 pub(crate) fn performed(piece: &Path) -> Result<Compiled, String> {
     let abc = read(piece)?;
@@ -666,8 +673,7 @@ pub(crate) fn performed(piece: &Path) -> Result<Compiled, String> {
     } else {
         plain(&abc)?
     };
-    let file: PerformanceFile =
-        toml::from_str(&perf).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file = (orchestra()?.perform(&perf)).map_err(|e| format!("{}: {e}", path.display()))?;
     let defaults = read(&workspace_root().join("assets/music/defaults.toml"))?;
     let sources = Sources::new(&abc, &perf, &defaults);
     let defaults: Defaults =
@@ -896,7 +902,10 @@ mod tests {
         let limits = *crate::sfx::shipped_music().expect("pieces").limits();
         let compiled = performed(&piece).expect("it compiles");
         let perf = read(&piece.with_extension("toml")).expect("its performance");
-        let file: PerformanceFile = toml::from_str(&perf).expect("it reads");
+        let mut file = (orchestra().expect("the orchestra").perform(&perf)).expect("it reads");
+        let sources = Sources::new("", &perf, "");
+        file.join(&compiled.score, &sources)
+            .expect("each voice is played");
         let [from, to] = music_heard::seconds(&compiled, "1-8").expect("bars");
         let alone = |score: &Score| {
             let packed =

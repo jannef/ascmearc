@@ -36,6 +36,7 @@
 //! Auto times it at on each device rate. The synthesiser and the music crate are built at full speed
 //! in a dev build too (Cargo.toml), so CI needs no release build for it.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::fs;
 use std::sync::OnceLock;
@@ -50,7 +51,7 @@ use ascmearc_score::abc::ast::{
 };
 use ascmearc_score::abc::{is_standard_decoration, parse};
 use ascmearc_score::expand::{Limits, expand, tunes};
-use ascmearc_sfx::files::music::PerformanceFile;
+use ascmearc_sfx::files::music::Orchestra;
 use ascmearc_simulation::content::{Content, ContentFiles};
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
@@ -150,6 +151,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>, share: Share) -> Result
     let mut most = 0;
     let mut hashes = String::new();
     let mut looped = Vec::new();
+    let orchestra = crate::music::orchestra()?;
     for piece in music.all() {
         // A programme's scenes are its pieces, each here by itself too.
         if piece.id.contains('+') {
@@ -159,7 +161,7 @@ pub(crate) fn check(bless: bool, threads: Option<usize>, share: Share) -> Result
         let abc = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let performance = path.with_extension("toml");
         let (sung, silent) = (fs::read_to_string(&performance).map_err(|e| e.to_string()))
-            .and_then(|text| singers(&text))
+            .and_then(|text| singers(&orchestra, &text, &abc))
             .map_err(|e| format!("{}: {e}", performance.display()))?;
         for id in silent {
             failures.push(format!(
@@ -484,16 +486,21 @@ fn line(out: &[f32], rate: u32, frames: u64) -> String {
     format!("{rate} {frames} {:016x} {loudness} {peak}", hash(out))
 }
 
-/// Whether any voice of the performance `text` sings its words, and the ids of those that do and have no
-/// `patch`: nothing would play their tunes where there are no networks.
-fn singers(text: &str) -> Result<(bool, Vec<String>), String> {
-    let file: PerformanceFile = toml::from_str(text).map_err(|e| e.to_string())?;
-    let sing = (file.score.get_ref().voice.iter()).filter(|v| v.get_ref().words);
-    let ids: Vec<&String> = sing.map(|v| v.get_ref().id.get_ref()).collect();
-    let play = file.play.get_ref();
-    let lost = |id: &str| (play.find(id)).is_some_and(|k| play.voice[k].get_ref().patch.is_none());
-    let silent = ids.iter().filter(|id| lost(id)).map(|id| (*id).clone());
-    Ok((!ids.is_empty(), silent.collect()))
+/// Whether any voice of the score `abc` sings its words, performed as `text` says by the `orchestra`, and the ids of
+/// those that do and have no `patch`: nothing would play their tunes where there are no networks.
+fn singers(orchestra: &Orchestra, text: &str, abc: &str) -> Result<(bool, Vec<String>), String> {
+    let file = orchestra.perform(text).map_err(|e| e.to_string())?;
+    let score = file.score.get_ref();
+    let voices = score.voice.iter().map(|v| v.get_ref()).chain(&score.known);
+    let words: BTreeSet<&String> = voices.filter(|v| v.words).map(|v| v.id.get_ref()).collect();
+    let ids: BTreeSet<String> = (abc.lines().filter_map(|line| line.strip_prefix("V:")))
+        .filter_map(|field| field.split_whitespace().next())
+        .map(String::from)
+        .filter(|id| words.contains(id))
+        .collect();
+    let lost = |id: &String| file.plays(id).is_some_and(|voice| voice.patch.is_none());
+    let silent = ids.iter().filter(|id| lost(id)).cloned().collect();
+    Ok((!ids.is_empty(), silent))
 }
 
 /// What `abc` holds that a built-in score may not (§3.4), each `line: what, and where it
@@ -731,10 +738,11 @@ mod tests {
         let music = crate::workspace_root().join("assets/music");
         let pieces = crate::abc_oracle::abc_files(&music).unwrap();
         assert!(!pieces.is_empty());
+        let orchestra = crate::music::orchestra().unwrap();
         for piece in pieces {
             let abc = std::fs::read_to_string(&piece).unwrap();
             let performance = std::fs::read_to_string(piece.with_extension("toml")).unwrap();
-            let (sung, silent) = singers(&performance).unwrap();
+            let (sung, silent) = singers(&orchestra, &performance, &abc).unwrap();
             assert_eq!(silent, Vec::<String>::new(), "{}", piece.display());
             let found = refusals(&abc, sung);
             assert_eq!(found, Vec::<String>::new(), "{}", piece.display());
@@ -866,11 +874,18 @@ mod tests {
         };
         let (network, patch) = ("network = \"x\"", "patch = \"clarinet\"");
         let one = voice("C", network);
-        assert_eq!(singers(&one), Ok((false, vec![])), "it does not sing");
+        let abc = "V:A\nC|\nV:B\nC|\nV:C\nC|\n";
+        let singers = |text: &str, abc: &str| singers(&super::Orchestra::default(), text, abc);
+        assert_eq!(singers(&one, abc), Ok((false, vec![])), "it does not sing");
         let both = voice("B", &format!("{network}\n{patch}"));
-        assert_eq!(singers(&format!("{one}{both}")), Ok((true, vec![])));
+        assert_eq!(singers(&format!("{one}{both}"), abc), Ok((true, vec![])));
         let all = format!("{one}{both}{}", voice("A", network));
-        assert_eq!(singers(&all), Ok((true, vec!["A".into()])));
+        assert_eq!(singers(&all, abc), Ok((true, vec!["A".into()])));
+        assert_eq!(
+            singers(&all, "V:C\nC|\n"),
+            Ok((false, vec![])),
+            "none of them is in it"
+        );
     }
 
     #[test]

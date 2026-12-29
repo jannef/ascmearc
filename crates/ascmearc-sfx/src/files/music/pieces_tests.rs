@@ -3,6 +3,7 @@
 //! themselves is here, beside the loader's tests (`tests.rs`, which loads every piece the way
 //! the game does: parse, expand, compile, pack, the voices' join, the budget).
 
+use super::Orchestra;
 use crate::files::tests::shipped_files;
 use ascmearc_music::voices::{cost, count};
 use ascmearc_score::abc::parse;
@@ -15,6 +16,7 @@ use ascmearc_score::score::{NoteParam, Score};
 use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
+const ORCHESTRA: &str = include_str!("../../../../../assets/music/orchestra.toml");
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
 const MAIDENS: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.abc");
 const MAIDENS_FILE: &str = include_str!("../../../../../assets/music/rheingold_rhinemaidens.toml");
@@ -105,23 +107,13 @@ fn piece(abc: &str, perf: &str) -> Score {
     compiled(abc, perf).score
 }
 
-/// A piece of the game's: its file's `[score]` half, the score's performance (the loader reads
-/// the file whole, with its `[play]`).
+/// A piece of the game's, as its orchestra plays it.
 fn game_piece(abc: &str, file: &str) -> Score {
-    #[derive(serde::Deserialize)]
-    struct GameFile {
-        score: Performance,
-        #[serde(rename = "play")]
-        _play: toml::Table,
-    }
-    let f: GameFile = toml::from_str(file).expect("the game's file is toml");
+    let orchestra = Orchestra::read(ORCHESTRA).expect("the orchestra is toml");
+    let f = orchestra.perform(file).expect("the game's file is toml");
     let d: Defaults = toml::from_str(DEFAULTS).expect("the defaults are toml");
-    match compile_piece(
-        &Sources::new(abc, file, DEFAULTS),
-        &f.score,
-        &d,
-        &Limits::DEFAULT,
-    ) {
+    let sources = Sources::new(abc, file, DEFAULTS);
+    match compile_piece(&sources, f.score.get_ref(), &d, &Limits::DEFAULT) {
         Ok(c) => c.score,
         Err(e) => panic!("{}", e.first()),
     }

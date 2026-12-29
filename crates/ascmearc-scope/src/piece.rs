@@ -15,7 +15,7 @@ use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::report::Compiled;
-use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
+use ascmearc_sfx::files::music::{MusicLimits, Orchestra, pack_for_game};
 use ascmearc_sfx::files::{Folder, Sounds};
 use ascmearc_synth::Hall;
 use std::collections::{BTreeSet, VecDeque};
@@ -180,7 +180,8 @@ pub fn open(id: &str, networks: Option<&Path>) -> Result<Piece, String> {
     let blame = |error: &dyn std::fmt::Display| format!("{id}: {error}");
     let sources = Sources::new(&abc, &perf, &defaults);
     let numbers: Defaults = toml::from_str(&defaults).map_err(|e| blame(&e))?;
-    let file: PerformanceFile = toml::from_str(&perf).map_err(|e| blame(&e))?;
+    let orchestra = Orchestra::read(&text("orchestra.toml")?).map_err(|e| blame(&e))?;
+    let mut file = orchestra.perform(&perf).map_err(|e| blame(&e))?;
     let compiled = compile_piece(&sources, file.score.get_ref(), &numbers, &Limits::DEFAULT)
         .map_err(|e| blame(&e))?;
     file.join(&compiled.score, &sources)

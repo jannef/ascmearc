@@ -23,36 +23,6 @@ gain = 0.3            # a small organ, a little under the orchestra's pieces (ab
 from = "1@1"
 rest = 2
 
-[[score.voice]]
-id = "PorH"
-pan = -0.08
-gain = 0.0
-gm = 20
-
-[[score.voice]]
-id = "PorL"
-pan = 0.06
-gain = -4.0
-gm = 20
-
-[[score.voice]]
-id = "Pes"
-pan = 0.1
-gain = -4.0
-gm = 20
-
 # Which patch plays each voice of the score (a sound of category "music", data/sounds/), by
 # its id.
 [play]
-
-[[play.voice]]
-id = "PorH"
-patch = "portative"
-
-[[play.voice]]
-id = "PorL"
-patch = "portative"
-
-[[play.voice]]
-id = "Pes"
-patch = "portative"
