@@ -13,7 +13,7 @@
 # A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -5.4            # ours: with the singers it is as loud as the pieces before it
+gain = -4.9            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -27,37 +27,37 @@ voices = [
 ]
 param = "gain"
 points = [
-  { at = "1", value = 3.0 },
-  { at = "3", value = 7.5 },
-  { at = "9", value = 7.0 },
-  { at = "11", value = 6.0 },
-  { at = "13", value = 5.0 },
-  { at = "15", value = 3.0 },
-  { at = "27", value = 4.0 },
-  { at = "40", value = 5.0 },
-  { at = "41", value = 3.0 },
-  { at = "46", value = 3.0 },
-  { at = "51", value = 6.5 },
-  { at = "60", value = 5.0 },
-  { at = "62", value = 6.5 },
-  { at = "64", value = 3.0 },
-  { at = "68", value = 3.0 },
-  { at = "70", value = 9.5 },
-  { at = "81", value = 9.5 },
-  { at = "84", value = 7.0 },
-  { at = "92", value = 5.0 },
-  { at = "96", value = 3.0 },
-  { at = "100", value = 2.0 },
-  { at = "106", value = 0.0 },
-  { at = "108", value = -2.0 },
-  { at = "110", value = -4.0 },
-  { at = "116", value = -5.0 },
-  { at = "120", value = -4.0 },
-  { at = "122", value = 0.0 },
-  { at = "124", value = 3.0 },
-  { at = "127", value = 6.5 },
-  { at = "129", value = 8.5 },
-  { at = "131", value = 9.5 },
+  { at = "1", value = 2.5 },
+  { at = "3", value = 7.0 },
+  { at = "9", value = 6.5 },
+  { at = "11", value = 5.5 },
+  { at = "13", value = 4.5 },
+  { at = "15", value = 2.5 },
+  { at = "27", value = 3.5 },
+  { at = "40", value = 4.5 },
+  { at = "41", value = 2.5 },
+  { at = "46", value = 2.5 },
+  { at = "51", value = 6.0 },
+  { at = "60", value = 4.5 },
+  { at = "62", value = 6.0 },
+  { at = "64", value = 2.5 },
+  { at = "68", value = 2.5 },
+  { at = "70", value = 9.0 },
+  { at = "81", value = 9.0 },
+  { at = "84", value = 6.5 },
+  { at = "92", value = 4.5 },
+  { at = "96", value = 2.5 },
+  { at = "100", value = 1.5 },
+  { at = "106", value = -0.5 },
+  { at = "108", value = -2.5 },
+  { at = "110", value = -4.5 },
+  { at = "116", value = -5.5 },
+  { at = "120", value = -4.5 },
+  { at = "122", value = -0.5 },
+  { at = "124", value = 2.5 },
+  { at = "127", value = 6.0 },
+  { at = "129", value = 8.0 },
+  { at = "131", value = 9.0 },
 ]
 
 [[score.lane]]          # ours: the orchestra steps back in the bars where one sings
@@ -424,21 +424,21 @@ gm = 45
 id = "Loge"
 words = true
 pan = 0.05
-gain = 2.0
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Wotan"
 words = true
 pan = -0.1
-gain = 4.4
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Alberich"
 words = true
 pan = 0.12
-gain = 8.0
+gain = 6.0
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
