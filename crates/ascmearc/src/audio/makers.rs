@@ -296,6 +296,11 @@ impl StreamMaker for MusicMaker {
             true => Some(self.cast(quality)?),
             false => None,
         };
+        #[cfg(feature = "showcase")]
+        let cast = cast.map(|(cast, workshop)| {
+            let tell = move |held| tracing::warn!("music piece {piece}: {held}");
+            (cast.watched(tell), workshop)
+        });
         let instead = (Arc::clone(&self.instead), patched);
         match self.band.as_ref().filter(|_| threads > 1) {
             Some(band) => stream((reel, relief), mark, cast, instead, band.limited(threads)),

@@ -74,6 +74,8 @@ pub use chance::Chance;
 pub use colour::Colour;
 pub use file::Fault;
 pub use filter::Sieve;
+#[cfg(feature = "watched")]
+pub use limiter::Down;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Loudness, Moment, Note, Performer, Phrase, Reach, Shape};

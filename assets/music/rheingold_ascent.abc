@@ -2178,8 +2178,8 @@ z8 | z8 | z8 | z8 | % bar 80
 !p!C,,2 z2 z4 | z8 | !p!C,,2 z2 z4 | z8 | % bar 84
 z8 | z8 | z8 | z8 | % bar 88
 [M:6/4]z6 !p![G,,,G,,]2 z2 z2 | z6 !p![G,,,G,,]2 z2 z2 | !crescendo(![G,,,G,,]2 z2 z2 [G,,,G,,]2 z2 z2 | % bar 91
-[G,,,G,,]2 z2 z2 [G,,,G,,]2!crescendo)! z2 z2 | % bar 92
-[G,,,G,,]2 z2 z2 z6 | z12 | z12 | z12 | % bar 96
+[G,,,G,,]2 z2 z2 [G,,,G,,]2 z2 z2 | % bar 92
+[G,,,G,,]2!crescendo)! z2 z2 z6 | z12 | z12 | z12 | % bar 96
 z12 | z12 | z12 | z12 | % bar 100
 z12 | z12 | z12 | z12 | % bar 104
 [M:4/4]z8 | z8 | z8 | z8 | % bar 108

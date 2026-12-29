@@ -1360,3 +1360,32 @@ fn a_piece_is_played_by_real_dynamics() {
             .is_ok()
     );
 }
+
+/// Several who are all held down, all the time: one line for each breath.
+#[cfg(feature = "watched")]
+#[test]
+fn a_breath_that_is_held_down_is_told_of_once() {
+    use alloc::sync::Arc;
+    use std::sync::Mutex;
+
+    let mut low = artist(true);
+    low.usual[0][0] -= 100.0;
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let tell = Arc::clone(&told);
+    let cast = cast(Artists::from([("someone".into(), vec![low])]))
+        .watched(move |held| tell.lock().unwrap().push(held));
+    let stream = (stream(TWO, "players = 8\n").sung_by(cast)).expect("it is sung");
+    heard(&mut { stream }, 5.0, 480);
+    let told = told.lock().unwrap();
+    let [first, second] = &told[..] else {
+        panic!("{told:?}");
+    };
+    assert!(
+        (first.at - 1.0).abs() < 0.2 && (second.at - 3.0).abs() < 0.2,
+        "{told:?}"
+    );
+    for held in [first, second] {
+        assert_eq!((&*held.artist, held.channel), ("someone", 0));
+        assert!(held.off > 3.0 && held.seconds > 0.1, "{held}");
+    }
+}

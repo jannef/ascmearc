@@ -323,6 +323,14 @@ impl Settings {
             .position(|d| *d == name)
             .map(|k| self.levels[k])
     }
+
+    /// The softest mark's level, and the loudest's.
+    pub(crate) fn range(&self) -> (Fixed, Fixed) {
+        let levels = self.levels.iter().copied();
+        levels.fold((self.start, self.start), |(low, high), l| {
+            (low.min(l), high.max(l))
+        })
+    }
 }
 
 /// One of two words, named in the message: `false` for the first.
