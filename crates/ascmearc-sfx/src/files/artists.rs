@@ -82,6 +82,7 @@ struct Lessons {
     /// Whoever writes music for them keeps within it; the networks do not hear of it.
     taught: Option<[f64; 2]>,
     dynamics: Option<[[f64; 3]; 5]>,
+    most: [f32; 2],
     #[serde(default)]
     uneven: [f32; 2],
     #[serde(default)]
@@ -150,6 +151,7 @@ impl Lessons {
         if self.dynamics.is_some() && self.full.is_some() {
             return Err("`full` and `dynamics` both say how loud it is asked".into());
         }
+        all("most", &self.most, (0.0, 60.0))?;
         all("uneven", &self.uneven, (0.0, 0.05))?;
         all("varied", &[self.varied], (0.0, 1.0))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
@@ -311,6 +313,7 @@ impl Sounds {
                 higher: row.higher,
                 full: lessons.full,
                 dynamics: lessons.dynamics.map(Dynamics),
+                most: lessons.most,
                 highest: row.highest,
                 uneven: lessons.uneven,
                 gain: row.gain,

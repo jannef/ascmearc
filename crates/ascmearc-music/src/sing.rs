@@ -35,8 +35,6 @@ const STEEP: f32 = 300.0;
 const PLAYS: [f32; 3] = [0.05, 0.15, 0.08];
 /// dB from which it rises.
 const RISES: f32 = 24.0;
-/// dB over the artist's middle loudness: the most for the mean of 0.1 s, and for a sample.
-const MOST: [f32; 2] = [16.0, 23.0];
 /// The vowel of what has no words.
 const AH: [f32; VOWELS] = [1.0, 0.0, 0.0, 0.0, 0.0];
 /// Frames of the voice in one piece of work, steps of the performer, and steps of the mouth's
@@ -108,6 +106,9 @@ pub struct Artist {
     /// What the piece's marks mean to a performer that was taught real dynamics; `manner` is then followed by
     /// two numbers ([`Dynamics::told`]).
     pub dynamics: Option<Dynamics>,
+    /// How far its sound may go over its middle loudness, in dB: the mean of 0.1 s, and a sample. What
+    /// is louder is turned down, so it is the most that real ones do.
+    pub most: [f32; 2],
     /// The highest key of its lessons. Who had no higher one leaves a breath that has one to another
     /// artist of its name.
     pub highest: f32,
@@ -123,6 +124,12 @@ pub struct Artist {
 pub const APART: f64 = 0.15;
 
 impl Artist {
+    /// The last guard of its voice.
+    fn limiter(&self) -> Option<Limiter> {
+        let [mean, sample] = self.most;
+        Limiter::new(self.usual[0][0], mean, sample)
+    }
+
     /// Whether its numbers are finite and fit its networks: what does not fit sings nothing.
     #[must_use]
     pub fn fits(&self) -> bool {
@@ -387,7 +394,7 @@ impl Take {
             said: line.said.iter().map(from).collect(),
             ends: [line.notes.last()?.on - first, line.end - first],
             seed: line.seed,
-            limiter: Limiter::new(artist.usual[0][0], MOST[0], MOST[1])?,
+            limiter: artist.limiter()?,
             voice: posing.is_none().then(voice),
             raw: Vec::new(),
             late: [
@@ -420,7 +427,7 @@ impl Take {
         if !behind || gone >= self.wishes.len() || artist.mouth.is_some() {
             return false;
         }
-        let Some(limiter) = Limiter::new(artist.usual[0][0], MOST[0], MOST[1]) else {
+        let Some(limiter) = artist.limiter() else {
             return false;
         };
         self.wishes.drain(..gone);

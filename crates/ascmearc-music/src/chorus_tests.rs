@@ -1461,3 +1461,31 @@ fn a_breath_that_is_held_down_is_told_of_once() {
         assert!(held.off > 3.0 && held.seconds > 0.1, "{held}");
     }
 }
+
+/// One who plays by real dynamics is held down: it is told of what the mark means to it, not of 0 dB.
+#[cfg(feature = "watched")]
+#[test]
+fn what_a_player_held_down_was_asked_for_counts_its_real_dynamics() {
+    use alloc::sync::Arc;
+    use std::sync::Mutex;
+
+    let mut low = Artist {
+        dynamics: Some(crate::told::Dynamics(
+            [-13.0, -10.0, -5.0, -1.0, 2.0].map(|mark| [mark, 11.0, 12.0]),
+        )),
+        manner: Vec::new(),
+        ..artist(false)
+    };
+    low.usual[0][0] -= 100.0;
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let tell = Arc::clone(&told);
+    let cast = cast(Artists::from([("someone".into(), vec![low])]))
+        .watched(move |held| tell.lock().unwrap().push(held));
+    let stream = (stream("C E|\nw: a a\n", "").sung_by(cast)).expect("it is played");
+    heard(&mut { stream }, 3.0, 480);
+    let told = told.lock().unwrap();
+    assert!(
+        told.first().is_some_and(|held| held.asked == 12.0),
+        "{told:?}"
+    );
+}

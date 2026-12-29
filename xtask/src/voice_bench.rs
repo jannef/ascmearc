@@ -231,6 +231,7 @@ fn artist(nodes: usize, words: bool) -> Result<Artist, String> {
         higher: 0.0,
         full: None,
         dynamics: None,
+        most: [16.0, 23.0],
         highest: 127.0,
         uneven: [0.0; 2],
         gain: 0.0,

@@ -50,7 +50,8 @@ impl Limiter {
 
     /// For a singer whose notes' middle loudness is the [`level`](crate::Wish::level) `middle`. A wrong
     /// one mutes the voice or lets all through. The mean of 0.1 s may lie `loud` dB over it and a sample `peak`; 16
-    /// and 23 are a little less than the most of real singers.
+    /// and 23 are a little less than the most of real singers. A real trombone's samples go to 37, and a `peak`
+    /// under what is usual bends every cycle that is longer than the gain's 10 ms.
     ///
     /// `None` when one of them is not finite.
     #[must_use]
