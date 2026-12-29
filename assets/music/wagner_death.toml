@@ -16,7 +16,7 @@
 #
 # THE PERFORMANCE NOTES of the score's header, each read here (design §3.4):
 #    1  Vc               the note held over from the scene before: nothing to play differently
-#   12  Pk2              "(lange)": the [[expression]] below, the roll fully joined into its
+#   12  Pk2R             "(lange)": the [[expression]] below, the roll fully joined into its
 #                        fermata (the fermatas are the score's)
 #   16  Br Vc CB         bowed tremolo: NOT PLAYED as tremolo. A channel has one patch for the
 #                        whole piece, and these voices play bowed notes elsewhere, so the
@@ -46,7 +46,7 @@ rest = 3
 [[score.expression]]
 word = "(lange)"
 at = "12"
-voices = ["Pk2"]
+voices = ["Pk2R"]
 gate = 1
 
 [[score.lane]]          # the Walkuere bars are printed p and pp against the close's ff: lifted 4 dB, as a
@@ -59,7 +59,7 @@ points = [
 ]
 
 [[score.lane]]          # the timpani's strokes, alone between the tubas' phrases
-voices = ["Pk1"]
+voices = ["Pk1R"]
 param = "gain"
 points = [
   { at = "2:4", value = 0.0 },
@@ -73,7 +73,7 @@ points = [
 ]
 
 [[score.lane]]
-voices = ["Pic", "Fl1", "Fl23", "Ob", "EH", "Cl", "BCl", "Fag", "HrA", "HrB", "TrA", "TrB", "BTr", "TTb1", "TTb2", "BTb", "CBT", "Pos1", "Pos2", "Pos3", "CBP", "Pk1", "Pk2"]
+voices = ["Pic", "Fl1", "Fl23", "Ob", "EH", "Cl", "BCl", "Fag", "HrA", "HrB", "TrA", "TrB", "BTr", "TTb1", "TTb2", "BTb", "CBT", "Pos1", "Pos2", "Pos3", "CBP", "Pk1R", "Pk2R"]
 param = "gain"
 points = [
   { at = "22", value = 0.0 },
@@ -207,13 +207,13 @@ gain = -3.0
 gm = 57
 
 [[score.voice]]
-id = "Pk1"
+id = "Pk1R"
 pan = -0.04
 gain = -4.0
 gm = 47
 
 [[score.voice]]
-id = "Pk2"
+id = "Pk2R"
 pan = 0.04
 gain = -4.0
 gm = 47
@@ -378,11 +378,11 @@ patch = "contrabass_trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "Pk1"
+id = "Pk1R"
 patch = "timpani_roll"
 
 [[play.voice]]
-id = "Pk2"
+id = "Pk2R"
 patch = "timpani_roll"
 
 [[play.voice]]

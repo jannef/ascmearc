@@ -71,7 +71,7 @@
 %    62  Vl2 Vc CB      "pizz."; 63 Vc CB "(Bog.)" (bow); 63 Vl1 "pizz."; 88 CB "(pizz.)", 90 "(Bog.)", 93 "pizz."
 %    65  Vc CB          "zus." (together); 84 CB "(4)" and "(4)"
 %    68  all            "Etwas langsamer." (somewhat slower); the trumpets "(Etwas gedehnt.)" (somewhat broadened)
-%    70  Bk             "(mit Paukenschlaegeln)"; so TT at 73
+%    70  Bk             "(mit Paukenschlaegeln)"; so Tam at 73
 %    76  all            "Wieder schnell." (fast again)
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
@@ -139,7 +139,7 @@ V:Pk name="Timpani"
 V:PkR name="Timpani, rolls"
 V:Bk name="Cymbals"
 V:BkR name="Cymbals, rolls"
-V:TT name="Tam-tam"
+V:Tam name="Tam-tam"
 V:Vl1 name="Violins 1"
 V:Vl2 name="Violins 2"
 V:Vp name="Violins 1, plucked"
@@ -1287,7 +1287,7 @@ z6 | z6 | z6 | z6 | % bar 88
 z6 | z6 | z6 | z6 | % bar 92
 z6 | z6 | z6 | z6 | % bar 96
 z6 | z6 | z6 |] % bar 99
-[V:TT] % Tam-tam
+[V:Tam] % Tam-tam
 z6 | z6 | z6 | z6 | % bar 4
 z6 | % bar 5
 z6 | z6 | z6 | % bar 8

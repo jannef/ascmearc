@@ -165,6 +165,9 @@ layers with a `root`.
   there before; the modes are the bank's.
 - **Bass drum**: unchanged vocabulary, and enough: a sine falling from 72 to 46 Hz in 180 ms,
   a low brown noise's thump, a short noise for the beater. No partials.
+- **What is only struck** says so: `struck = true` on a layer. A note's length holds a layer at full, and partials
+  fall under that by themselves; a noise has nothing that does, so a hammer's click would hiss to the note's end. A
+  struck layer falls by its own `hold` and `decay`: the anvils' clicks, the cymbals' hiss. A roll's noise is held.
 - **Snare and the small drums** are noise through filters with a pitched layer, as the
   sound effects already make them; nothing was missing.
 

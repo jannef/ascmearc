@@ -149,6 +149,39 @@ fn a_short_note_falls_from_where_its_rise_reached() {
     assert!((0.2..0.3).contains(&share), "{share}");
 }
 
+/// A hammer's click is over after its own length: a longer note does not hold it, a shorter one or one let go does not
+/// cut it, and with nothing else in it the note is then silent.
+#[test]
+fn a_struck_layer_falls_by_itself_however_long_the_note() {
+    let mut patch = sine();
+    let own = 0.0625;
+    patch.layers = vec![Layer {
+        attack: 0.0005,
+        hold: 0.03125,
+        decay: own - 0.03125 - 0.0005,
+        struck: true,
+        lowpass: Some(Move::new(9000.0, 3000.0)),
+        ..Layer::new(Wave::White)
+    }];
+    let rate = 48000;
+    let end = (own * f64::from(rate)) as usize;
+    let long = note(&patch, rate, 48000, 0, 60_000);
+    let peak = |samples: &[f64]| samples.iter().fold(0.0_f64, |peak, x| peak.max(x.abs()));
+    assert!(peak(&long[..end / 2]) > 0.1);
+    // What the filters still ring by is far under it.
+    let after = peak(&long[end + 480..]);
+    assert!(after < 1e-3, "{after}");
+    let short = note(&patch, rate, 480, 0, 60_000);
+    assert_eq!(short[..end], long[..end]);
+    let mut released = NoteVoice::new(&patch, rate, 3, (48000, 0), &Vary::NONE, &mut []);
+    for (index, sample) in long[..end].iter().enumerate() {
+        if index == 480 {
+            released.release();
+        }
+        assert_eq!(released.next(1.0, &mut []), *sample, "sample {index}");
+    }
+}
+
 #[test]
 fn a_released_note_falls_from_now() {
     let patch = sine();

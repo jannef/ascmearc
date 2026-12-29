@@ -549,9 +549,11 @@ impl Hand {
         let part = parts[chosen.unwrap_or(parts.len() - 1)];
         let [first, second, third] =
             from_fn(|c| chance.normal() * exp(part[4 + c].clamp(-6.0, 4.0)));
-        let second = second - part[7] * first;
-        let third = third - part[8] * first - part[9] * second;
-        [part[1] + first, part[2] + second, part[3] + third]
+        // As in the lessons, each hangs on the plain noise before it: the brightness on `second`, not on
+        // the loudness made from it.
+        let louder = second - part[7] * first;
+        let brighter = third - part[8] * first - part[9] * second;
+        [part[1] + first, part[2] + louder, part[3] + brighter]
     }
 }
 
@@ -953,6 +955,36 @@ mod tests {
         assert_eq!(phrase.sung().unwrap().len(), 150);
     }
 
+    /// The lessons' own reading of a move, which finds the plain noise in it, finds what was drawn.
+    #[test]
+    fn a_move_hangs_together_as_in_the_lessons() {
+        let shape = Shape { parts: 1, ..SHAPE };
+        let score = Score {
+            rows: Vec::new(),
+            place: Vec::new(),
+            keys: Vec::new(),
+        };
+        let mut hand = Hand::new(shape, &score, Chance(5));
+        let (middle, scale, cross) = ([0.25, -0.5, 1.0], [0.5, -0.25, 0.125], [0.5, -0.75, 1.5]);
+        hand.out = [&[0.0][..], &middle, &scale, &cross].concat();
+        let mut chance = Chance(5);
+        for _ in 0..20 {
+            let step = hand.pick();
+            let error: [f32; 3] = from_fn(|c| step[c] - middle[c]);
+            let first = error[0];
+            let second = error[1] + cross[0] * first;
+            let third = error[2] + cross[1] * first + cross[2] * second;
+            let _which = chance.even();
+            for (found, scale) in [first, second, third].into_iter().zip(scale) {
+                let drawn = chance.normal();
+                assert!(
+                    (found * exp(-scale) - drawn).abs() < 1e-4,
+                    "{found}, {drawn}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn the_same_bits_everywhere_however_it_is_cut_up() {
         let all = |steps| -> Vec<f32> {
@@ -963,7 +995,7 @@ mod tests {
         let all_at_once = all(usize::MAX);
         assert!(all(1) == all_at_once && all(7) == all_at_once);
         let hash = hash(&all_at_once);
-        assert_eq!(hash, 0xd1d6_1de5_78fa_4327, "{hash:#x}");
+        assert_eq!(hash, 0xa756_790c_7035_b509, "{hash:#x}");
     }
 
     /// SHAPE's performer with wider bounds, and its last layer told its distance with weights of
@@ -1016,7 +1048,7 @@ mod tests {
             .flat_map(|x| [x.key, x.level, x.bright])
             .collect();
         let hash = hash(&numbers);
-        assert_eq!(hash, 0x1691_5508_d207_a4ec, "{hash:#x}");
+        assert_eq!(hash, 0xfd53_cb73_ca67_5d51, "{hash:#x}");
     }
 
     /// Whoever is sure plays the same whatever the seed.

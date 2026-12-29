@@ -76,9 +76,9 @@
 %    12  strings        "(Bog.)" (bowed); CB "nur 4" (only 4), 13 "(alle)" (all); 35 CB "(nur 4)"; 38 and 41 "pizz."
 %    40  Br             "(6)"; 42 "(alle)"; 43 "(Bog.)"; 46 strings "(Bog.)"
 %    54  CB             "(4)" and "(4)"; 55 "(alle)"; 57 "(nur 4)"
-%    58  Vl1 Vl2        "1e u. 2e Viol. zusam." (first and second together); Bk TT "m. Paukenschl." (with a drumstick)
+%    58  Vl1 Vl2        "1e u. 2e Viol. zusam." (first and second together); Bk Tam "m. Paukenschl." (with a drumstick)
 %    61  all            "Etwas gedehnt." (somewhat drawn out)
-%    90  TT             "immer pp" (always pp)
+%    90  Tam            "immer pp" (always pp)
 %    98  CB             "(4) (Bog.)" and "(4) pizz."; 106 "(4)" and "(4)"
 %   126  CB             "pizz."; 130 Vc "pizz."
 %
@@ -145,7 +145,7 @@ V:Pk name="Timpani"
 V:PkR name="Timpani, rolls"
 V:Bk name="Cymbals"
 V:BkR name="Cymbals, rolls"
-V:TT name="Tam-tam"
+V:Tam name="Tam-tam"
 V:Vl1 name="Violins 1"
 V:Vl2 name="Violins 2"
 V:Vl2b name="Violins 2, second half"
@@ -1433,7 +1433,7 @@ C,2 z2 z2 | z6 | z6 | !ff!!trill!C,6 | % bar 116
 !trill!C,6!diminuendo)! | !p!C,2 z2 z2 | z6 | z6 | % bar 124
 z6 | z6 | z6 | z6 | % bar 128
 z6 | z6 | z6 |] % bar 131
-[V:TT] % Tam-tam
+[V:Tam] % Tam-tam
 z8 | z8 | z8 | z8 | % bar 4
 z8 | z8 | z8 | z8 | % bar 8
 z8 | z8 | z8 | z8 | % bar 12

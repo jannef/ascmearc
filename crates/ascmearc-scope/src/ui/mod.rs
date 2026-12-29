@@ -255,6 +255,8 @@ impl App {
                 Some(stretch) => open.marked(track, stretch),
                 None => self.chosen.filter(|&number| open.is_on(number, track)),
             };
+            // At once: what is heard is never the one track without voices by the other's name.
+            self.follow_muted();
         }
     }
 
@@ -645,15 +647,17 @@ impl App {
 
     /// Whether something of what is shown is still being opened, made, or looked at.
     pub fn waits(&self) -> bool {
-        let there = |entry: &Entry| {
+        let there = |(n, entry): (usize, &Entry)| {
             let made = entry.made.as_ref();
             let there = made.is_some_and(|made| made.ready(&entry.track, self.view));
-            let run = self.muting.shown();
-            let muted = run.is_none_or(|(run, heard)| heard && run.there(self.view[1], 0.0));
+            let run = self.muting.shown(n);
+            // It is made no more than some time ahead.
+            let seen = self.view[1].min(self.cursor() + 0.5 * mute::AHEAD);
+            let muted = run.is_none_or(|(run, heard)| heard && run.there(seen, 0.0));
             muted && (there || entry.facts.loudness.get().is_some())
         };
         let open = self.session.as_ref();
-        let there = open.is_none_or(|open| open.entries.iter().all(there));
+        let there = open.is_none_or(|open| open.entries.iter().enumerate().all(there));
         self.opens() || !there || open.is_some() && self.tracing.waits()
     }
 
@@ -705,7 +709,10 @@ impl App {
                     self.empty(ui);
                 }
             });
-        let changes = self.muting.shown().is_some_and(|(_, heard)| !heard);
+        let changes = self
+            .muting
+            .shown(self.track())
+            .is_some_and(|(_, heard)| !heard);
         let busy = changes || self.playing() || self.opening.is_some() || self.held.is_some();
         let making = (self.session.iter().flat_map(|open| &open.entries))
             .any(|entry| entry.facts.loudness.get().is_none());
@@ -805,10 +812,10 @@ impl App {
                     act = Some(Act::Trace);
                 }
             }
-            if let Some(made) = self.voiced() {
+            if self.voiced().is_some() {
                 let text = match self.muting.muted.len() {
                     0 => "Unmute all".to_string(),
-                    muted => format!("Unmute all: {muted} of {} are muted", made.voices.len()),
+                    muted => format!("Unmute all {muted}"),
                 };
                 let muted = !self.muting.muted.is_empty();
                 let button = Button::new(text).selected(muted);

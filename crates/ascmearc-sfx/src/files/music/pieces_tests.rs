@@ -236,13 +236,13 @@ fn siegfrieds_horn_calls_alone_until_the_tubas_wake_an_octave_apart() {
             "{at:?}: {pitch}"
         );
     }
-    for (upper, lower) in [("BT", "CBT"), ("Vc", "CB")] {
+    for (upper, lower) in [("Tub", "CBT"), ("Vc", "CB")] {
         let upper = line(upper);
         assert!(upper[0].0 >= wakes);
         let octave_down: Vec<_> = upper.iter().map(|n| (n.0, n.1, n.2 - 12)).collect();
         assert_eq!(line(lower), octave_down);
     }
-    assert_eq!(line("BT")[0].0, wakes);
+    assert_eq!(line("Tub")[0].0, wakes);
 }
 
 /// The print's hammer: one note in three strengths, from the first beat until the last stroke in bar
@@ -260,7 +260,7 @@ fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
             .map(|n| (n.onset, n.length, n.pitch.ratio().num(), n.gain))
             .collect()
     };
-    let hammer = line("Ham");
+    let hammer = line("SHam");
     assert!(hammer.iter().all(|n| n.2 == 77));
     assert_eq!(hammer[0].0, bar(1));
     let last = hammer.last().expect("strokes").0;
@@ -270,7 +270,7 @@ fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
     strengths.dedup();
     assert_eq!(strengths, [db(-80), db(-48), db(-10)]);
 
-    let roll: Vec<_> = line("Pk").into_iter().filter(|n| n.0 >= bar(84)).collect();
+    let roll: Vec<_> = line("PkR").into_iter().filter(|n| n.0 >= bar(84)).collect();
     assert_eq!(roll.len(), 1);
     let from_84 = |id: &str| -> Vec<(Time, i64)> {
         let notes = line(id).into_iter().filter(|n| n.0 >= bar(84));
@@ -347,7 +347,7 @@ fn the_ride_of_the_valkyries_has_one_theme_in_minor_and_then_in_major() {
     assert_eq!(pitches(&major), [59, 54, 59, 63, 59, 63, 59, 63, 66, 63]);
     assert_eq!(line("PosA", 59, 60), major);
     let octave_down: Vec<_> = major.iter().map(|n| (n.0, n.1 - 12)).collect();
-    assert_eq!(line("PosB", 59, 60), octave_down);
+    assert_eq!(line("Pos34", 59, 60), octave_down);
 
     assert_eq!(line("Fag", 6, 44), line("Vc", 6, 44));
     assert_eq!(line("Fag", 60, 73), line("Vc", 60, 73));
@@ -1299,7 +1299,7 @@ fn alberich_scatters_the_nibelungs_with_the_ring() {
     let obey = sung(&s, "Alberich", from, bar(76));
     assert_eq!(obey, [58, 58, 58, 58, 61, 58, 65]);
     // The tam-tam's roll is one note, from there on.
-    assert_eq!(line("TT", 73..100).len(), 1);
+    assert_eq!(line("Tam", 73..100).len(), 1);
 }
 
 #[test]

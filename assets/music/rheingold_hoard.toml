@@ -24,7 +24,7 @@ trill = { step = 64, from = "main" }     # a roll is one held note
 voices = [
   "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
   "Hr2", "Hr3", "Hr4", "Tr1", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT",
-  "Pk", "PkR", "Bk", "BkR", "TT", "Vl1", "Vl2", "Vp", "V2p", "Br1", "Br2", "Vc1", "Vc2", "Vcp", "CB1", "CB2", "CBp",
+  "Pk", "PkR", "Bk", "BkR", "Tam", "Vl1", "Vl2", "Vp", "V2p", "Br1", "Br2", "Vc1", "Vc2", "Vcp", "CB1", "CB2", "CBp",
 ]
 param = "gain"
 points = [
@@ -60,7 +60,7 @@ points = [
 voices = [
   "Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fag1", "Fag2", "Fag3", "Hr1",
   "Hr2", "Hr3", "Hr4", "Tr1", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "TTb1", "TTb2", "BTb1", "BTb2", "CBT",
-  "Pk", "PkR", "Bk", "BkR", "TT", "Vl1", "Vl2", "Vp", "V2p", "Br1", "Br2", "Vc1", "Vc2", "Vcp", "CB1", "CB2", "CBp",
+  "Pk", "PkR", "Bk", "BkR", "Tam", "Vl1", "Vl2", "Vp", "V2p", "Br1", "Br2", "Vc1", "Vc2", "Vcp", "CB1", "CB2", "CBp",
 ]
 param = "gain"
 points = [
@@ -293,7 +293,7 @@ gain = -4.0
 gm = 49
 
 [[score.voice]]
-id = "TT"
+id = "Tam"
 pan = 0.16
 gain = -4.0
 gm = 48
@@ -604,7 +604,7 @@ id = "BkR"
 patch = "cymbals_roll"
 
 [[play.voice]]
-id = "TT"
+id = "Tam"
 patch = "tam_tam"
 
 [[play.voice]]

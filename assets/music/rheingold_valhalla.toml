@@ -60,8 +60,8 @@ vibrato = 0.5
 [[score.lane]]          # the orchestra steps back under who sings
 voices = [
   "Pic", "Fl1", "Fl23", "Ob1", "Ob23", "EH", "Cl1", "Cl23", "BCl", "Fg", "HrA", "HrB", "Tr1", "Tr2",
-  "Tr3", "BTr", "Po12", "Po3", "CP", "TT1", "TT2", "BT", "CT", "Pk", "PkR", "H1", "H2", "H3", "H4",
-  "H5", "H6", "H7", "V1a", "V1b", "V2a", "V2b", "BrA", "BrB", "VcA", "VcB", "CB", "Vp", "Bp", "Cp",
+  "Tr3", "BTr", "Po12", "Po3", "CP", "TT1", "TT2", "BT", "CT", "PkD", "PkR", "Hd1", "Hd2", "Hd3", "Hd4",
+  "Hd5", "Hd6", "H7", "V1a", "V1b", "V2a", "V2b", "BrA", "BrB", "VcA", "VcB", "CB", "Vp", "Bp", "Cp",
   "Kp",
 ]
 param = "gain"
@@ -486,7 +486,7 @@ gain = 2.0
 gm = 58
 
 [[score.voice]]
-id = "Pk"
+id = "PkD"
 pan = 0.04
 gain = 0.0
 gm = 47
@@ -498,37 +498,37 @@ gain = -2.0
 gm = 47
 
 [[score.voice]]
-id = "H1"
+id = "Hd1"
 pan = -0.72
 gain = -5.0
 gm = 46
 
 [[score.voice]]
-id = "H2"
+id = "Hd2"
 pan = -0.69
 gain = -5.0
 gm = 46
 
 [[score.voice]]
-id = "H3"
+id = "Hd3"
 pan = -0.66
 gain = -5.0
 gm = 46
 
 [[score.voice]]
-id = "H4"
+id = "Hd4"
 pan = -0.64
 gain = -5.0
 gm = 46
 
 [[score.voice]]
-id = "H5"
+id = "Hd5"
 pan = -0.61
 gain = -5.0
 gm = 46
 
 [[score.voice]]
-id = "H6"
+id = "Hd6"
 pan = -0.58
 gain = -5.0
 gm = 46
@@ -796,7 +796,7 @@ patch = "tuba"
 network = "tubas"
 
 [[play.voice]]
-id = "Pk"
+id = "PkD"
 patch = "timpani_damped"
 
 [[play.voice]]
@@ -804,27 +804,27 @@ id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]
-id = "H1"
+id = "Hd1"
 patch = "harp_dry"
 
 [[play.voice]]
-id = "H2"
+id = "Hd2"
 patch = "harp_dry"
 
 [[play.voice]]
-id = "H3"
+id = "Hd3"
 patch = "harp_dry"
 
 [[play.voice]]
-id = "H4"
+id = "Hd4"
 patch = "harp_dry"
 
 [[play.voice]]
-id = "H5"
+id = "Hd5"
 patch = "harp_dry"
 
 [[play.voice]]
-id = "H6"
+id = "Hd6"
 patch = "harp_dry"
 
 [[play.voice]]

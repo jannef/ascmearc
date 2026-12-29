@@ -59,8 +59,8 @@
 %    84  strings       tremolo, to the end: the strokes named above
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
-%   - 8 Vl2, 68 Sgf, 50 and elsewhere: a stemless blot or head beside the notes is no note
-%   - 28 Sgf: the half note seems to have two dots; one fills the bar
+%   - 8 Vl2, 68 SgfT, 50 and elsewhere: a stemless blot or head beside the notes is no note
+%   - 28 SgfT: the half note seems to have two dots; one fills the bar
 %   - 45 Br (fifth sixteenth pair's C) and 46 Vl2 (the D before G): no natural is printed after the
 %     sharp in the same bar; natural, as the same figure has it a step higher in 46 and 47
 %   - 72 ObA ClA FagA: no accidental before the seventh eighth; it keeps the sharp the bar's run
@@ -78,8 +78,8 @@
 % three times its size: a second bassoon, two horn chords, an English horn tie and the unisons at
 % the start of 83 were put right. An aid that finds note heads in the image agreed on the rest, or
 % its difference was looked up. The exported MIDI was compared note by note with the reading.
-%   A second reader, without these notes: Sgf, Ham, Vc and CB whole, and 575 bars of the other voices,
-% from every page. Put right: Sgf 84 (A3, not D4) and the winds' and brass's tie from 81 into 82.
+%   A second reader, without these notes: SgfT, SHam, Vc and CB whole, and 575 bars of the other voices,
+% from every page. Put right: SgfT 84 (A3, not D4) and the winds' and brass's tie from 81 into 82.
 X:1
 T:Siegfrieds Schmiedelied
 C:Richard Wagner (1813-1883)
@@ -108,15 +108,15 @@ V:TrB name="Trumpet 3"
 V:BTr name="Bass trumpet"
 V:Pos name="Trombones, first staff"
 V:PosM name="Trombone 2"
-V:PosB name="Trombone 3"
+V:Pos3 name="Trombone 3"
 V:CBP name="Contrabass trombone"
 V:CBT name="Contrabass tuba"
-V:Pk name="Timpani"
-V:Ham name="Siegfried's hammer"
+V:PkR name="Timpani"
+V:SHam name="Siegfried's hammer"
 V:Vl1 name="First violins"
 V:Vl2 name="Second violins"
 V:Br name="Violas"
-V:Sgf name="Siegfried's melody, played"
+V:SgfT name="Siegfried's melody, played"
 V:Vc name="Cellos"
 V:CB name="Double basses"
 %
@@ -570,7 +570,7 @@ z8 | z8 | z8 | z8 | % bar 81
 z8 | z8 | z8 | z8 | % bar 85
 z8 | z8 |] % bar 89
 %
-[V:PosB] % Trombone 3
+[V:Pos3] % Trombone 3
 z8 | z8 | z8 | z8 | % bar 1
 z8 | z8 | z8 | z8 | % bar 5
 z8 | z8 | z8 | z8 | % bar 9
@@ -645,7 +645,7 @@ z8 | z8 | z8 | z8 | % bar 77
 z8 | z8 | z8 | z8 | % bar 85
 z8 | z8 |] % bar 89
 %
-[V:Pk] % Timpani
+[V:PkR] % Timpani
 z8 | z8 | z8 | z8 | % bar 1
 z8 | z8 | z8 | z8 | % bar 5
 z8 | z8 | z8 | z8 | % bar 9
@@ -670,7 +670,7 @@ A,,2 z6 | !p!!trill!D,8 | !trill!D,8 | z8 | % bar 77
 z8 | z8 | z8 | z8 | % bar 85
 z8 | z8 |] % bar 89
 %
-[V:Ham] % Siegfried's hammer
+[V:SHam] % Siegfried's hammer
 !ff!f2 z6 | f2 z6 | f2 z6 | f2 !mf!f2 f2 f2 | % bar 1
 !ff!f2 z6 | f2 z6 | f2 z6 | f2 !mf!f2 f2 f2 | % bar 5
 f2 f2 f2 f2 | !ff!f2 z4 !mf!f2 | !ff!f2 z4 !mf!f2 | !ff!f2 !mf!f2 f2 f2 | % bar 9
@@ -770,7 +770,7 @@ F, z z6 | z8 | !p!!crescendo(!(C,4- (6:4:6C,/D,/E,/F,/G,/A,/ (6:4:6B,/C/D/E/F/G/
 ^C/C/=C/C/ =B,/B,/_B,/B,/ A,/A,/_A,/A,/ G,/G,/^F/F/ | F/F/E/E/ _E/E/D/D/ _D/D/C/C/ =B,/B,/_B,/B,/ | A,/A,/_A,/A,/ G,/G,/^F,/F,/ =F,/F,/E,/E,/ _E,/E,/D,/D,/ | !diminuendo(!A,/A,/_A,/A,/ G,/G,/^F,/F,/ =F,/F,/E,/E,/ _E,/E,/D,/D,/ | % bar 85
 A,/A,/^G,/G,/ =G,/G,/^F,/F,/ A,/A,/^G,/G,/ =G,/G,/F,/F,/ | A,/A,/^G,/G,/ =G,/G,/^F,/F,/ G,/G,/G,/G,/ F,/F,/F,/!diminuendo)!F,/ |] % bar 89
 %
-[V:Sgf] % Siegfried's melody, played
+[V:SgfT] % Siegfried's melody, played
 z8 | z8 | z6 z!f!C | F2 zA, F2 zG | % bar 1
 C2 z6 | z8 | z8 | G2 EE G2 CC | % bar 5
 F2 D2 F4 | z2 zB, D2 zG | C2 zB, D2 zG | C2 z6 | % bar 9

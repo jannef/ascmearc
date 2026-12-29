@@ -24,13 +24,13 @@ from = "1@1"
 rest = 2
 
 [[score.voice]]
-id = "Hi"
+id = "PorH"
 pan = -0.08
 gain = 0.0
 gm = 20
 
 [[score.voice]]
-id = "Lo"
+id = "PorL"
 pan = 0.06
 gain = -4.0
 gm = 20
@@ -46,11 +46,11 @@ gm = 20
 [play]
 
 [[play.voice]]
-id = "Hi"
+id = "PorH"
 patch = "portative"
 
 [[play.voice]]
-id = "Lo"
+id = "PorL"
 patch = "portative"
 
 [[play.voice]]

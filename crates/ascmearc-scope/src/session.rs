@@ -196,7 +196,7 @@ fn cut(entries: &mut [Entry], lyrics: &[Cut]) -> Result<(), String> {
     // One goes on for all.
     for (entry, Cut(id, from)) in files.into_iter().zip(lyrics.iter().cycle()) {
         if !pieces.contains_key(id) {
-            let piece = piece::open(id)?;
+            let piece = piece::open(id, None)?;
             pieces.insert(id, (piece.made, piece.bars));
         }
         let (made, bars) = &pieces[id];
@@ -241,8 +241,16 @@ impl Session {
                     let facts = fill(&track, || Ok(()));
                     (track, Vec::new(), facts, None)
                 }
-                Source::Piece(id) => {
-                    let piece = piece::open(id)?;
+                Source::Piece(_) | Source::Taught { .. } => {
+                    if let Source::Taught { networks, .. } = &mut row.source {
+                        let blame = |e| format!("{}: {e}", networks.display());
+                        *networks = networks.canonicalize().map_err(blame)?;
+                    }
+                    let piece = match &row.source {
+                        Source::Taught { piece, networks } => piece::open(piece, Some(networks)),
+                        _ => piece::open(&row.name, None),
+                    }?;
+                    row.samples_hash = piece.hash.map(|hash| format!("{hash:016x}"));
                     row.commit = piece::commit();
                     let facts = fill(&piece.track, piece.fill);
                     (piece.track, piece.bars, facts, Some(piece.made))
@@ -257,6 +265,16 @@ impl Session {
                 made,
                 cut: None,
             });
+        }
+        // The marks go by the names.
+        for n in 1..entries.len() {
+            let (before, own) = entries.split_at_mut(n);
+            let name = &mut own[0].row.name;
+            let same = |entry: &&Entry| entry.row.source.name() == *name;
+            match before.iter().filter(same).count() {
+                0 => {}
+                same => *name += &format!(" ({})", same + 1),
+            }
         }
         cut(&mut entries, &request.lyrics)?;
         if entries.is_empty() {

@@ -266,8 +266,8 @@ impl App {
         let at = pos2(area.left() + 10.0, ruler.bottom() + 27.0);
         let mutes = focused.and_then(|voice| self.buttons(ui, voice.channel, at));
         let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
-        let muted = self.muting.shown();
         for (n, entry) in open.entries.iter().enumerate() {
+            let muted = self.muting.shown(n);
             let scale = view(lane(n));
             let own = n == heard;
             painter.rect_filled(scale.rect, 2.0, if own { look::LANE } else { look::GROUND });
@@ -286,7 +286,8 @@ impl App {
             // Over all voices together those that are left.
             if let Some((run, _)) = muted {
                 let painter = painter.with_clip_rect(scale.stretch(run.ends()));
-                wave(&painter, &run.track, (scale, loudest), look::WAVE);
+                let colour = if own { look::WAVE } else { look::DIM };
+                wave(&painter, &run.track, (scale, loudest), colour);
             }
             if !entry.track.done() {
                 let ready = entry.track.ready() as f64 / f64::from(entry.track.rate);
@@ -588,12 +589,16 @@ impl App {
         )];
         let mut line = |text: String| lines.push((text, 11.0, look::DIM));
         if let Some(made) = self.voiced() {
-            match self.muting.shown() {
+            match self.muting.shown(n) {
                 None => line("all voices together".into()),
                 Some((run, heard)) => {
                     let all = made.voices.len();
                     let left = all - run.without.voices.len();
-                    let word = if heard { "heard" } else { "being made" };
+                    let word = match heard {
+                        true if own => "heard",
+                        true => "ready",
+                        false => "being made",
+                    };
                     line(format!("{left} of {all} voices, {word}"));
                     let off = run.without.stages.iter().filter(|off| **off).count();
                     if off > 0 {
@@ -613,7 +618,7 @@ impl App {
             Some(None) => line("silent".into()),
             None => line(format!("{} % ready", 100 * ready / len)),
         }
-        let muted = self.muting.shown().and_then(|(run, _)| run.trouble.get());
+        let muted = self.muting.shown(n).and_then(|(run, _)| run.trouble.get());
         if let Some(trouble) = entry.facts.trouble.get().or(muted) {
             lines.push((trouble.clone(), 11.0, look::CURSOR));
         }

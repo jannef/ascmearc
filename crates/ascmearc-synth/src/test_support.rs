@@ -347,6 +347,7 @@ pub(crate) fn everything() -> Sound {
     let mut grit = Layer::new(Wave::LfsrShort);
     grit.freq = Some(Move::fixed(2000.0));
     grit.at = 0.01;
+    grit.struck = true;
     grit.crush_rate = Some(Move::new(8000.0, 3000.0));
     grit.crush_bits = Some(6);
     grit.drive = Some(4.0);

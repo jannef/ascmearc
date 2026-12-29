@@ -44,14 +44,14 @@ use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
-use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
+use ascmearc_sfx::files::{Folder, Sounds};
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, Part, Singer, Vowel, Wave};
 use ascmearc_synth::{Hall, Sound};
 
 use crate::music_check::Share;
-use crate::music_heard::{self, Folder};
+use crate::music_heard;
 use crate::music_told;
 use crate::{target_dir, workspace_root};
 
@@ -113,8 +113,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--networks" => {
                 let dir = words.next();
                 let dir = dir.ok_or_else(|| format!("{USAGE}: --networks takes a folder"))?;
-                let folder = Folder::read(Path::new(dir))?;
-                match &folder.others()[..] {
+                let game: Vec<_> = NETWORKS.iter().map(|(name, _)| *name).collect();
+                let folder = Folder::read(Path::new(dir), &game)?;
+                match &music_heard::others(&folder)[..] {
                     [] => println!("{dir}: every network is the game's own"),
                     others => println!("{dir}: not the game's own: {}", others.join(", ")),
                 }
