@@ -33,8 +33,13 @@ const BEHIND: f32 = (Filter::LATE + STEP - Filter::MIDDLE) as f32;
 /// Frames that the mouth's network takes at a time.
 const SOME: usize = 16;
 /// Frames before the first sound and after the last in which the mouth is as the network has it. Before them it
-/// is shut; after them it closes ([`CLOSES`]), until it is [`SHUT`].
+/// is shut, and opens in the first half of them; after them it closes ([`CLOSES`]), until it is [`SHUT`].
 const OPEN: [f32; 2] = [10.0, 30.0];
+/// dB by which a ç is softer than the network has it. It learned ç from one singer, whose is louder than his s and
+/// 8 dB over the middle of 27 German readers'; theirs is 4 to 6 dB under their s. To go with a network that learned
+/// it from more.
+const SOFTER: f32 = -7.0;
+
 /// Frames to either side over which the network's say goes and comes at an r before a vowel, in which it has none
 /// ([`Roll`]).
 const CROSS: i32 = 4;
@@ -424,24 +429,27 @@ impl Breath {
             };
         }
         let closed = ((frame - to.to) as f32 - OPEN[1]).max(0.0) / FRAMES;
-        let left = exp(-CLOSES * closed * DB);
-        let rolled = |at: i32| {
-            let at = at.clamp(0, self.frames as i32 - 1);
-            let place = self
-                .said
-                .get(self.said.partition_point(|place| place.to <= at));
-            place.is_some_and(|place| place.from <= at && !place.sign.is_taught())
+        let opened = smooth(2.0 - 2.0 * (from.from - frame) as f32 / OPEN[0]);
+        let left = opened * exp(-CLOSES * closed * DB);
+        // The share of the frames around this one in which such a sound is said.
+        let share_of = |such: fn(Sign) -> bool| {
+            let said = |at: &i32| {
+                let at = (*at).clamp(0, self.frames as i32 - 1);
+                let next = self.said.partition_point(|place| place.to <= at);
+                let place = self.said.get(next);
+                place.is_some_and(|place| place.from <= at && such(place.sign))
+            };
+            let all = frame - CROSS..=frame + CROSS;
+            all.filter(said).count() as f32 / (2 * CROSS + 1) as f32
         };
-        let own = (frame - CROSS..=frame + CROSS)
-            .filter(|at| rolled(*at))
-            .count();
         let rolls = self.rolls.iter().filter(|r| r.is_near(frame as f32));
-        let share = 1.0 - own as f32 / (2 * CROSS + 1) as f32;
+        let share = 1.0 - share_of(|sign| !sign.is_taught());
+        let usual = self.usual + share_of(|sign| sign.ipa() == "ç") * SOFTER * DB;
         // A noise is as loud beside its singer's usual loudness as the network has it, and of no vowel's colour.
         let (changes, noises) = answer.split_at(BANDS);
         let mut all = Move {
             voice: from_fn(|band| left * exp(share * held(changes[band], -9.0, 3.0))),
-            noise: from_fn(|band| left * share * exp(held(noises[band], -12.0, 5.0) + self.usual)),
+            noise: from_fn(|band| left * share * exp(held(noises[band], -12.0, 5.0) + usual)),
         };
         for roll in rolls {
             let pose = self.pose(frame as f32 / FRAMES);
@@ -745,6 +753,21 @@ mod tests {
         assert!((noise(&soft) / noise(&loud) - 1.0).abs() < 1e-3);
         let told = |breath: &Breath| breath.told(110)[AROUND - 1];
         assert!((told(&loud) - told(&soft) - 12.0 * DB).abs() < 1e-3);
+    }
+
+    /// It comes to that without a step.
+    #[test]
+    fn a_noise_learned_too_loud_is_softer() {
+        let with = |ipa: &str| {
+            let mut said = said();
+            said[2].sign = Sign::of(ipa).unwrap();
+            breath(&said)
+        };
+        let (s, ç) = (with("s"), with("ç"));
+        let noise = |breath: &Breath, at: i32| breath.moved(at, &[0.0; ANSWERS]).noise[20];
+        let less = |at: i32| libm::logf(noise(&ç, at) / noise(&s, at)) / DB;
+        assert!((less(110) - SOFTER).abs() < 0.01 && less(90).abs() < 0.01);
+        assert!((90..110).all(|at| (less(at + 1) - less(at)).abs() < 1.0));
     }
 
     /// A vowel counts as loud as it is on the mean, not at its loudest, and its singer's usual with it: a swell
@@ -1061,6 +1084,6 @@ mod tests {
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x6dc6_ab9b_4ad3_b5dc, "{hash:#x}");
+        assert_eq!(hash, 0x90ee_d0f0_6b3f_3631, "{hash:#x}");
     }
 }
