@@ -64,11 +64,11 @@ or its load is over about 24.
 
 ## Watching running agents (the integrator)
 
-The owner should never be the one to notice a stuck agent (owner, 2026-12-03). At every PR sweep,
-and whenever an agent runs unusually long (past about 45 minutes for a feature),
+The owner should never be the one to notice a stuck agent (owner, 2026-12-03). At every PR sweep
+(every two hours while agents run, none while nothing does), and whenever an agent runs unusually long (past about 45 minutes for a feature),
 the integrator:
 
-- lists the agents, every sweep without exception: one whose report has been acted on is stopped
+- lists the agents: one whose report has been acted on is stopped
   (TaskStop), even when it shows as completed but still holds a shell;
 - looks at the background loops (`ps -eo pid,ppid,etime,command`, the parents of `sleep`): a loop
   that can never end (a `pgrep -f` that matches itself, a wait on a file nothing writes or a PID
@@ -82,6 +82,20 @@ the integrator:
 
 What was unstuck goes in the sweep's report. The build slots get their daily check too (`rules.md`
 "Build slots": `slot.sh status` and `trim` on each machine, stale locks cleared).
+
+## What coordinating costs (the integrator)
+
+Coordinating 0.30.0's sound was the largest single part of its tokens (22 %, some of it for other
+work): about 2,900 reports in four days, each answered with the whole conversation read again,
+243,000 tokens a step (the owner, 2026-12-29: "a little excessive"). So:
+
+- an agent gets one whole job and reports once (`rules.md` "Always"); say so in the brief when a
+  resumed agent has the old habit;
+- CI, the merge check, and the merge are one background command that ends once, not three to look at;
+- what doesn't depend on each other goes into one step, and nothing is polled;
+- what the next conversation needs is written down when it is decided, so that the owner can shorten
+  this one between jobs: `/clear` between kinds of work, after a short handover file; `/compact`
+  within one, at about 200,000 tokens.
 
 ## Weekly review (the integrator, every Monday)
 

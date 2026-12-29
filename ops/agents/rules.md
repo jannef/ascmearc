@@ -321,8 +321,8 @@ part can be wrong.
    independent computation where you can. Style nits are out of scope.
 3. **Read, and let CI be the check**: a review takes minutes. Never re-run what CI runs, and never
    let a green PR wait for a build slot. Before the merge, run only what a named finding needs to be
-   confirmed or its fix tested. Report only findings that survive, most severe first; "No
-   findings." is valid.
+   confirmed or its fix tested. Report every finding that survives, most severe first, and never
+   to a number asked for; "No findings." is valid.
 4. Fix simple, clear findings yourself (the owner, 2026-12-01): small, local, verified, with a
    test where one fits; all of them in one push, listed under "Fixed in <sha>". A finding that
    needs a design decision, a larger change, or the owner's call goes to the integrator.
@@ -351,6 +351,42 @@ contradictions with the spec, open choices that block building, slices that are 
 are ordered wrong, simpler ways through existing systems, new talents and whether their pitch
 holds. Post one comment headed `## Design review` with the findings ranked, each with a suggested
 change; change nothing in the document.
+
+## Sound (anyone who makes, teaches, or judges it)
+
+What 0.30.0's orchestra and singers taught us (2026-12-24 to 12-29). The parts are in
+`docs/dev/audio.md` and `docs/dev/music.md`.
+
+- **The print first**: notes, seats, tempi, and marks are the score's, and our own ideas come after
+  it. A deviation is named in the PR. No easier condition (a slower tempo, a softer passage) hides
+  a fault (#4629).
+- **Mend the cause**: the lesson, the patch, or the line that makes the fault, never a filter, a
+  fade, or a pick of the best of several goes over the finished sound. A fault in a network is
+  first looked for in what it was taught. A hand rule over a network is named as one, with what
+  will remove it (#4597).
+- **Each version compared comes from a clean tree of its own**: `cargo xtask music` reads the
+  scores from the disk and has the patches in its binary, so one tree mixes two versions. Its commit
+  is written beside the file, and one number that must differ is checked before anybody listens. When
+  the ear contradicts a label, check the label first (#4629).
+- **Judge the whole mix**, in the hall, as the game plays it; a single stroke or a voice alone finds
+  causes only. The centre of a spectrum is brightness, never a pitch, and "deeper" is said only of
+  what was measured in the mix.
+- **Counts find places and guard what is good; the ear decides.** A count that improves proves
+  nothing about a fault nobody counts. Heard, measured, and guessed are told apart, and a verdict
+  covers only the seconds that were heard.
+- **A listening for the owner** is one `cargo scope --hidden` command with its sections and one
+  question, and it says what changed only after the answer. Only where the measures differ clearly or
+  can't decide, a few at a time, and another passage each time. "No difference" is an answer.
+  Clicks are never accepted; a harmless wrong consonant may wait.
+- **Before every teaching** somebody who wrote none of it reviews the lessons, the teaching, and
+  the exam, and clears them; one change at a time against the same plain lesson, two seeds. A run
+  records its commit and its data. Unknown input stops it, and every finding becomes a test (#4585).
+- **Material**: read a site's `robots.txt` whole before opening any page of it; a site that bars us
+  is not opened. Lawful access, no terms against us, no account or agreement in the owner's name.
+  A source is named only where its licence asks for it (the third-party notices), never in a
+  branch, issue, PR, or commit; no recording, scan, or WAV goes into git.
+- After a merge that changes the sound's data or formats, the integrator rebuilds the scope the
+  owner uses: an old one can't open the new pieces.
 
 ## Performance PRs (anyone who builds, reviews, or merges one)
 
@@ -427,8 +463,15 @@ the integrator merges by hand, as that section says. Whoever merges looks at `ma
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
 - **End your own background commands** (merge watchers, test runs, polls) and release your slots
   before your report; a reviewer whose PR merged has nothing left running.
-- Report briefly: decisions you made that the input left open, anything you were unsure of or
-  could not verify. Then stop.
+- **Report once**, when the job is done or you are truly stuck: no progress reports, no "started",
+  no "CI is running". Each report makes the integrator read its whole conversation again; that was
+  two thirds of what coordinating 0.30.0 cost (the owner, 2026-12-29). Briefly, 15 lines at most:
+  decisions you made that the input left open, anything you were unsure of or could not verify, and
+  what you know, apart from what you think.
+- **A known fault with a known cause is mended now**, in a small PR, not kept for a larger one
+  (the owner, 2026-12-28).
+- **Your own scripts end within about a minute**: independent parts run side by side, within the
+  slot's job count. No check is left out for it.
 
 ## Local agents only
 
