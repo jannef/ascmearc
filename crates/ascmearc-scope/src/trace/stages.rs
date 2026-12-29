@@ -138,7 +138,7 @@ impl Made {
                     heard: None,
                 });
             }
-            rows.extend(self.stages(networks, again, ends));
+            rows.extend(self.stages(again, ends));
         }
         let (artist, which) = &sounding.artist;
         let who = match all.len() {
@@ -279,7 +279,7 @@ impl Made {
     }
 
     /// What each stage made of a breath, for one of those who sing it.
-    fn stages(&self, networks: &Networks, again: &Again, [from, to]: [f64; 2]) -> Vec<Row> {
+    fn stages(&self, again: &Again, [from, to]: [f64; 2]) -> Vec<Row> {
         let sounding = &again.sounding;
         let mut rows = Vec::new();
         let artist = self.cast.artist(&sounding.artist);
@@ -364,25 +364,12 @@ impl Made {
 
         let (spoken, _) = part(&made.seen.spoken, a as f64, b as f64);
         if worded {
-            // By where it begins, for the line has no names.
-            let name = |held: f32| {
-                let each = self.timed.sounds(&sounding.breath);
-                let away = |from: i64| {
-                    (from as f64 / f64::from(self.timed.rate()) - f64::from(held)).abs()
-                };
-                let near = each.filter_map(|sound| match sound {
-                    Sung::Consonant { from, sign, .. } => Some((away(from), sign)),
-                    Sung::Vowel { .. } => None,
-                });
-                let (_, sign) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
-                Some(&*networks.signs.get(usize::from(sign))?.ipa)
-            };
-            let held = line.consonants.iter().filter_map(|(held, sag)| {
-                let own = [held.at, held.to].map(|at| beat + f64::from(at));
+            let held = line.said.iter().filter_map(|(said, sag)| {
+                let own = [said.from, said.to].map(|at| beat + f64::from(at));
                 // A hiss goes on for a little.
-                (own[0] < ends[1] && ends[0] < own[1] + 0.06).then(|| {
-                    let name = name(held.at).unwrap_or("?");
-                    format!("{name} at {}, the pitch sags {sag:.2}", range(own))
+                (!said.sign.is_vowel() && own[0] < ends[1] && ends[0] < own[1] + 0.06).then(|| {
+                    let ipa = said.sign.ipa();
+                    format!("{ipa} at {}, the pitch sags {sag:.2}", range(own))
                 })
             });
             let held: Vec<_> = held.collect();
@@ -391,7 +378,7 @@ impl Made {
                 false => held.join("; "),
             };
             let [before, after] = [voice, spoken].map(level);
-            let says = format!("{what}; {before:.1} dB in, {after:.1} dB out with hiss and air");
+            let says = format!("{what}; {before:.1} dB in, {after:.1} dB out with their noise");
             row("consonants", says, about(reach.words));
         }
 
