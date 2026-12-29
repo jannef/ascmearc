@@ -141,6 +141,9 @@ pub struct Mark {
     /// What it was made of, as it was asked for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trace: Option<String>,
+    /// The voices of a piece that were muted when it was made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub muted: Vec<String>,
     /// Whether the names were hidden when it was made.
     pub hidden: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -190,8 +193,6 @@ pub struct Marks {
     held: Option<fs::File>,
     /// What went wrong when it was last written.
     pub trouble: Option<String>,
-    /// How many times it was written.
-    pub writes: u64,
 }
 
 /// The folder for them.
@@ -241,7 +242,6 @@ impl Marks {
                 file,
                 held: Some(held),
                 trouble: None,
-                writes: 0,
             });
         }
         Ok(Marks {
@@ -253,7 +253,6 @@ impl Marks {
                 ..File::default()
             },
             trouble: None,
-            writes: 0,
         })
     }
 
@@ -456,7 +455,6 @@ impl Marks {
             Ok(())
         };
         self.trouble = write().err();
-        self.writes += 1;
     }
 }
 

@@ -74,6 +74,12 @@ pub fn report(open: &mut Session) -> String {
         "Marks: {}, {outside} of them in no section",
         marks.len()
     ));
+    let muted = marks.iter().filter(|mark| !mark.muted.is_empty()).count();
+    if muted > 0 {
+        lines.push(format!(
+            "Made while voices were MUTED: {muted} of the marks"
+        ));
+    }
     lines.join("\n")
 }
 

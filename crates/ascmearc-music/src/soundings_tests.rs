@@ -6,8 +6,9 @@ use std::sync::Mutex;
 
 use ascmearc_neural::{Colour, Desk, Dip, HOP, Held, Moment, Peak, Pose, Sieve, Wish};
 
-use super::super::tests::{SECOND, SEVERAL, cast, heard, someone, stream};
+use super::super::tests::{SECOND, SEVERAL, cast, heard, someone, stream, timed};
 use super::*;
+use crate::MusicStream;
 use crate::sing::tests::{artist, line, rehearsed};
 use crate::sing::{Rehearsal, Studio, Take};
 
@@ -265,4 +266,30 @@ fn the_performer_listens_to_all_of_its_breath() {
     let differs = (first.iter().zip(&other)).position(|(a, b)| level(a) != level(b));
     let at = differs.expect("something moved") as f32 / 100.0;
     assert!(at < begins, "{at} s, and the note begins at {begins} s");
+}
+
+/// Each voice by itself, and together they are the whole, from the middle too.
+#[test]
+fn a_voice_muted_leaves_the_others_as_they_were() {
+    let made = |muted: &[u16], from: Option<f64>| {
+        let timed = timed(SEVERAL, SECOND).without(muted.iter().copied().collect());
+        let mut stream = MusicStream::new(timed)
+            .unwrap()
+            .sung_by(cast(someone()))
+            .unwrap();
+        if let Some(from) = from {
+            let mut before = super::super::tests::stream(SEVERAL, SECOND);
+            heard(&mut before, from, 480);
+            stream.reset_at(before.mark()).unwrap();
+        }
+        heard(&mut stream, 6.0, 480)
+    };
+    for from in [None, Some(1.5)] {
+        let [whole, one, two] = [&[][..], &[1], &[0]].map(|muted| made(muted, from));
+        assert!(one != whole && two != whole && one.iter().any(|x| *x != 0.0));
+        let sum = one.iter().zip(&two).map(|(a, b)| a + b);
+        let apart = sum.zip(&whole).map(|(sum, whole)| (sum - whole).abs());
+        assert!(apart.fold(0.0, f32::max) < 1e-6);
+        assert!(made(&[0, 1], from).iter().all(|x| *x == 0.0));
+    }
 }

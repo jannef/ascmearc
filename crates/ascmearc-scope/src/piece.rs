@@ -9,7 +9,7 @@ use crate::voices::voices;
 use crate::words::words;
 use ascmearc_audio::{Command, Layout, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
-use ascmearc_music::{Band, MusicStream, Quality, TimedScore, Workshop};
+use ascmearc_music::{Band, Cast, Mark as Place, MusicStream, Part, Quality, TimedScore, Workshop};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
 use ascmearc_score::perform::{Sources, compile_piece};
@@ -17,15 +17,19 @@ use ascmearc_score::report::Compiled;
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
 use ascmearc_synth::Hall;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::time::Duration;
 
 const RATE: u32 = 48_000;
 /// Music quality High, as the game's WAVs are.
 const QUALITY: Quality = Quality::Tier(2);
 /// Frames made at once.
 const BLOCK: usize = 512;
+/// Seconds that a piece is played for before what is wanted of it: the hall is full of it by then.
+const BEFORE: u64 = 2;
 
 /// A bar line: where it is heard, in seconds of the track, and its name (`12`, `12@2` on its second pass).
 #[derive(Clone, Debug, PartialEq)]
@@ -177,9 +181,6 @@ pub fn open(id: &str) -> Result<Piece, String> {
     let timed = TimedScore::build(&packed, RATE, QUALITY).map_err(|e| blame(&e))?;
     let timed = timed.shared();
 
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let band = Band::new(cores.min(4));
-    let stream = MusicStream::with_crew(timed.clone(), None, band).map_err(|e| blame(&e))?;
     let files: Result<Vec<_>, String> = (folder("assets/music/networks")?.into_iter())
         .map(|(name, path)| Ok((name, std::fs::read(&path).map_err(|e| blame(&e))?)))
         .collect();
@@ -191,10 +192,7 @@ pub fn open(id: &str) -> Result<Piece, String> {
     let told = Told::default();
     let cast = sounds.cast(&files, 2).map_err(|e| blame(&e))?;
     let cast = cast.told_sounds(told.teller());
-    let workshop = Workshop::new(cores.saturating_sub(2).max(1), || {});
-    let stream = stream
-        .sung_with(cast.clone(), &workshop)
-        .map_err(|e| blame(&e))?;
+    let (stream, workshop) = played(timed.clone(), cast.clone(), None).map_err(|e| blame(&e))?;
 
     let params = params(&sounds);
     let hold = u64::from(timed.rate_divisor());
@@ -221,14 +219,23 @@ pub fn open(id: &str) -> Result<Piece, String> {
         timed,
         cast,
         late,
-        release: params.limiter_release,
+        params,
+        opening: stream.opening(),
+        waits: Arc::default(),
         told: told.clone(),
     };
     made.voices = voices(&made, &laid);
     let made = Arc::new(made);
+    let waits = Arc::clone(&made.waits);
+    let goes = move |writer: &Writer| {
+        while waits.load(Relaxed) && !writer.abandoned() {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        !writer.abandoned()
+    };
     let fill = move || {
         let _workshop = workshop;
-        render(stream, &params, writer, (late, &told))
+        render(stream, &params, (writer, 0), (late, &told), goes)
     };
     Ok(Piece {
         track,
@@ -236,6 +243,58 @@ pub fn open(id: &str) -> Result<Piece, String> {
         fill: Box::new(fill),
         made,
     })
+}
+
+/// A stream of `timed` from its start or from `place`, and those who make its breaths.
+fn played(
+    timed: TimedScore<Arc<[u8]>>,
+    cast: Cast,
+    place: Option<Place>,
+) -> Result<(Music, Workshop), ascmearc_music::Error> {
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let stream = MusicStream::with_crew(timed, place, Band::new(cores.min(4)))?;
+    let workshop = Workshop::new(cores.saturating_sub(2).max(1), || {});
+    Ok((stream.sung_with(cast, &workshop)?, workshop))
+}
+
+/// The piece played again without the `muted` voices, on the time of its own track of `frames`, from a little before
+/// frame `from` on. It is made up to frame `until`, waits there until that is further on, and ends once nobody has that.
+pub fn again(
+    made: &Arc<Made>,
+    muted: BTreeSet<u16>,
+    (from, frames): (usize, usize),
+    until: Weak<AtomicUsize>,
+) -> (Arc<Track>, Fill) {
+    let (track, writer) = Track::from(RATE, frames, from);
+    let (made, begins) = (Arc::clone(made), track.begins() as u64);
+    let hold = u64::from(made.timed.rate_divisor());
+    // The stream's first frame, on the track's time.
+    let first = begins.saturating_sub(BEFORE * u64::from(RATE) + made.late) / hold;
+    let place = first.checked_sub(made.opening).filter(|place| *place > 0);
+    let first = place.map_or(0, |_| first * hold);
+    let place = place.map(|frames| Place {
+        part: Part::First,
+        frames,
+        rate: made.timed.rate(),
+    });
+    let goes = move |writer: &Writer| loop {
+        match until.upgrade() {
+            None => return false,
+            Some(until) if writer.at() < until.load(Relaxed) => return true,
+            Some(_) => {}
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    let fill = move || {
+        // What is told of it is not of the piece's own track.
+        let cast = made.cast.clone().told_sounds(|_, _| {});
+        let timed = made.timed.clone().without(muted);
+        let (stream, _workshop) = played(timed, cast, place).map_err(|e| e.to_string())?;
+        let writer = (writer, (begins - first) as usize);
+        let told = Told::default();
+        render(stream, &made.params, writer, (made.late, &told), goes)
+    };
+    (track, Box::new(fill))
 }
 
 fn bars(compiled: &Compiled, first: f64) -> Vec<Bar> {
@@ -250,12 +309,13 @@ fn bars(compiled: &Compiled, first: f64) -> Vec<Bar> {
     compiled.report.bars.iter().filter_map(bar).collect()
 }
 
-/// All of `stream` through the game's mixer, until the track is full or nobody has it.
+/// All of `stream` but its first `skipped` frames through the game's mixer, until the track is full or it `goes` on no more.
 fn render(
     stream: Music,
     params: &MixParams,
-    mut writer: Writer,
+    (mut writer, mut skipped): (Writer, usize),
     (late, told): (u64, &Told),
+    goes: impl Fn(&Writer) -> bool,
 ) -> Result<(), String> {
     let given = Given::default();
     let mut mixer: Mixer<Arc<[f32]>> = Mixer::new(RATE, 2).ok_or("no mixer at that rate")?;
@@ -275,9 +335,11 @@ fn render(
     (mixer.supply(start)).map_err(|_| "the mixer refused the stream")?;
     let mut block: [Frame; BLOCK] = [[0.0; 2]; BLOCK];
     let mut waits = late + 1;
-    while !writer.full() && !writer.abandoned() {
+    while !writer.full() && goes(&writer) {
         mixer.process(block.as_flattened_mut());
-        writer.write(&block);
+        let left = skipped.min(BLOCK);
+        skipped -= left;
+        writer.write(&block[left..]);
         let mut given = given.lock().unwrap_or_else(PoisonError::into_inner);
         let gains = block.iter().map(|out| {
             // Silence while the first is on its way.
@@ -292,3 +354,7 @@ fn render(
     writer.finish();
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "piece_tests.rs"]
+mod tests;

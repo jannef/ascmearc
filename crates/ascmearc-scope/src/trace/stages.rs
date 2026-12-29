@@ -492,7 +492,7 @@ impl Made {
             },
             made: Some([from, to]),
             heard: Some([
-                (from - f64::from(self.release)).max(0.0),
+                (from - f64::from(self.params.limiter_release)).max(0.0),
                 to + self.late as f64 / rate,
             ]),
         });

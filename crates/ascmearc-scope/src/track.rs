@@ -29,6 +29,8 @@ pub struct Track {
     chunks: Box<[OnceLock<Chunk>]>,
     /// Its frames, as whoever makes it said before.
     expected: usize,
+    /// Its first frame that is made: those before stay silent.
+    begins: usize,
     ready: AtomicUsize,
     done: AtomicBool,
 }
@@ -44,23 +46,34 @@ const NONE: [f32; 2] = [f32::INFINITY, f32::NEG_INFINITY];
 impl Track {
     /// An empty track that will have `expected` frames, and its writer.
     pub fn new(rate: u32, expected: usize) -> (Arc<Track>, Writer) {
+        Track::from(rate, expected, 0)
+    }
+
+    /// One whose first frames are not made: up to `begins` at the most, to a whole chunk.
+    pub fn from(rate: u32, expected: usize, begins: usize) -> (Arc<Track>, Writer) {
+        let chunk = begins.min(expected) / CHUNK;
         let chunks = (0..expected.div_ceil(CHUNK)).map(|_| OnceLock::new());
         let track = Arc::new(Track {
             rate,
             chunks: chunks.collect(),
             expected,
-            ready: AtomicUsize::new(0),
+            begins: chunk * CHUNK,
+            ready: AtomicUsize::new(chunk * CHUNK),
             done: AtomicBool::new(false),
         });
         let writer = Writer {
             track: Arc::clone(&track),
             part: Vec::with_capacity(CHUNK),
-            chunk: 0,
+            chunk,
         };
         (track, writer)
     }
 
-    /// Frames that can be read.
+    pub fn begins(&self) -> usize {
+        self.begins
+    }
+
+    /// Up to which frame it can be read.
     pub fn ready(&self) -> usize {
         self.ready.load(Ordering::Acquire)
     }
@@ -93,6 +106,7 @@ impl Track {
     /// The lowest and the highest sample from frame `from` to before `to`, of what is ready.
     pub fn span(&self, from: usize, to: usize) -> Option<[f32; 2]> {
         let to = to.min(self.ready());
+        let from = from.max(self.begins);
         let (mut at, mut found) = (from, NONE);
         while at < to {
             let chunk = self.chunks[at / CHUNK].get()?;
@@ -156,9 +170,14 @@ impl Writer {
         Arc::strong_count(&self.track) == 1
     }
 
+    /// The frame that comes next.
+    pub fn at(&self) -> usize {
+        self.chunk * CHUNK + self.part.len()
+    }
+
     /// Whether it has all the frames that were said.
     pub fn full(&self) -> bool {
-        self.chunk * CHUNK + self.part.len() >= self.track.expected
+        self.at() >= self.track.expected
     }
 
     fn put(&mut self) {

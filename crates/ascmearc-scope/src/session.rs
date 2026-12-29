@@ -97,6 +97,8 @@ pub struct Session {
     pub entries: Vec<Entry>,
     pub desk: Arc<Desk>,
     pub marks: Marks,
+    /// The voices of a piece that are left out of what is heard.
+    pub muted: Vec<String>,
 }
 
 /// Fills a track on a thread of its own, and then looks at the whole. It holds the track only then: `by` stops once
@@ -260,6 +262,7 @@ impl Session {
             desk: Arc::new(desk),
             entries,
             marks,
+            muted: Vec::new(),
         })
     }
 
@@ -371,6 +374,7 @@ impl Session {
             section_number: None,
             commit: entry.row.commit.clone(),
             trace: None,
+            muted: self.muted.clone(),
             hidden: self.marks.hidden(),
             removed: false,
         };
