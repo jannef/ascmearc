@@ -53,7 +53,7 @@ gain = 1.0
 [[score.expression]]
 word = "piu f"
 at = "35"
-voices = ["Pos3", "Pos4"]
+voices = ["Pos3", "CBP"]
 gain = 1.0
 
 [[score.expression]]
@@ -113,7 +113,7 @@ gain = 1.0
 [[score.expression]]
 word = "piu f"
 at = "118:2"
-voices = ["Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "Fg1", "Fg2", "Fg3", "Tr1", "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "Pos4", "CBT", "PkR"]
+voices = ["Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "Fg1", "Fg2", "Fg3", "Tr1", "Tr2", "Tr3", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "CBT", "PkR"]
 gain = 1.0
 
 [[score.expression]]
@@ -261,7 +261,7 @@ points = [
 
 # The trombones' tune, answered from bar to bar
 [[score.lane]]
-voices = ["Pos1", "Pos2", "Pos3", "Pos4"]
+voices = ["Pos1", "Pos2", "Pos3", "CBP"]
 param = "gain"
 points = [
   { at = "88:2", value = 0.0 },
@@ -468,7 +468,7 @@ gain = -1.0
 gm = 57
 
 [[score.voice]]
-id = "Pos4"
+id = "CBP"
 pan = 0.56
 gain = -1.0
 gm = 57
@@ -730,7 +730,7 @@ patch = "trombone"
 network = "trombones"
 
 [[play.voice]]
-id = "Pos4"
+id = "CBP"
 patch = "contrabass_trombone"
 network = "trombones"
 

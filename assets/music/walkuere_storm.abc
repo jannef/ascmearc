@@ -52,7 +52,7 @@
 %     1  Vc CB1        the storm's figure: the tune
 %    62  Vc CB         "immer ff" (still ff)
 %    86  strings       "pizz." (plucked): the voices Vl1p to CBp
-%   100  Pk1 Vc CB     "immer abnehmend"
+%   100  Pk1R Vc CB     "immer abnehmend"
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
 %   - an arc over two equal notes and nothing else is a tie; equal notes with no arc are struck again
@@ -124,8 +124,8 @@ V:TTb2 name="Tenor tuba 2"
 V:BTb1 name="Bass tuba 1"
 V:BTb2 name="Bass tuba 2"
 V:CBT name="Contrabass tuba"
-V:Pk1 name="Timpani 1"
-V:Pk2 name="Timpani 2"
+V:Pk1R name="Timpani 1"
+V:Pk2R name="Timpani 2"
 V:Vl1 name="Violins 1"
 V:Vl2 name="Violins 2"
 V:Br name="Violas"
@@ -1171,7 +1171,7 @@ z24 | z24 | z24 | z24 | % bar 112
 z24 | z24 | z24 | z24 | % bar 116
 z24 | z24 | z24 | z24 | % bar 120
 z24 |] % bar 121
-[V:Pk1] % Timpani 1
+[V:Pk1R] % Timpani 1
 z24 | z24 | z24 | z24 | % bar 4
 z24 | z24 | z24 | z24 | % bar 8
 z24 | z24 | z24 | z24 | % bar 12
@@ -1203,7 +1203,7 @@ z24 | !mf!!trill!A,,24 | !trill!A,,24 | !diminuendo(!!trill!A,,24 | % bar 100
 !trill!A,,24 | !pp!!trill!A,,24 | !trill!A,,24 | !trill!A,,24 | % bar 116
 !trill!A,,24 | !ppp!!trill!A,,24 | !trill!A,,24 | !trill!A,,24 | % bar 120
 !trill!A,,24 |] % bar 121
-[V:Pk2] % Timpani 2
+[V:Pk2R] % Timpani 2
 z24 | z24 | z24 | z24 | % bar 4
 z24 | z24 | z24 | z24 | % bar 8
 z24 | z24 | z24 | z24 | % bar 12
