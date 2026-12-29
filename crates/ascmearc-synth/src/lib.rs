@@ -195,7 +195,7 @@ pub use form::File;
 pub use level::Level;
 pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds, tail_us};
-pub use phone::Phone;
+pub use phone::{Phone, VOICELESS};
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables, pan_gains};
 pub use sound::{
     Breath, Curve, Echo, FORMANTS, Formant, Formants, Glottis, Growl, Jitter, Join, Jump, Layer,
