@@ -12,8 +12,8 @@ use crate::piece;
 use crate::session::{Request, Session};
 use crate::speaker::Speaker;
 use eframe::egui::{
-    self, Align, Button, CentralPanel, CollapsingHeader, Context, Frame, Label, Layout, Margin,
-    Panel, RawInput, RichText, ScrollArea, TextEdit, Ui,
+    self, Align, Button, CentralPanel, CollapsingHeader, Context, Event, Frame, Key, Label, Layout,
+    Margin, Panel, RawInput, Response, RichText, ScrollArea, TextEdit, Ui,
 };
 use keys::{Act, Pressed};
 use std::path::PathBuf;
@@ -59,6 +59,8 @@ pub struct App {
     chosen: Option<usize>,
     /// The field that is to have the keys: a mark's note, or a track's verdict.
     writes: Option<Act>,
+    /// The field that has them.
+    writing: Option<Act>,
     pieces: Vec<String>,
 }
 
@@ -81,6 +83,7 @@ impl App {
             held: None,
             chosen: None,
             writes: None,
+            writing: None,
             pieces: piece::ids(),
         };
         if !request.sources.is_empty() {
@@ -170,10 +173,11 @@ impl App {
             && track < open.entries.len()
         {
             open.desk.wanted.track.store(track, Relaxed);
-            // The same stretch: with the mark that is on it there, if there is one.
-            if let Some(stretch) = self.stretch {
-                self.chosen = open.marked(track, stretch);
-            }
+            // What is chosen is always on the track that is heard: the same stretch has its own mark there, or none.
+            self.chosen = match self.stretch {
+                Some(stretch) => open.marked(track, stretch),
+                None => self.chosen.filter(|&number| open.is_on(number, track)),
+            };
         }
     }
 
@@ -245,7 +249,10 @@ impl App {
                 let now = SPEEDS.iter().position(|&s| s == speed.get());
                 speed.set(SPEEDS[(now.unwrap_or(0) + 1) % SPEEDS.len()]);
             }
-            Act::Other => self.switch((self.track() + 1) % count),
+            Act::Other(on) => {
+                let by = if on { 1 } else { count - 1 };
+                self.switch((self.track() + by) % count);
+            }
             Act::Track(track) => self.switch(track),
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
@@ -436,6 +443,17 @@ impl App {
     /// Takes the window's keys out of `input`, unless somebody writes: egui has its own use for some.
     pub fn keys(&mut self, ctx: &Context, input: &mut RawInput) {
         if ctx.egui_wants_keyboard_input() {
+            // Whoever writes takes the field along to the other track. egui's own walk is another.
+            input.events.retain(|event| {
+                let Event::Key { key: Key::Tab, .. } = event else {
+                    return true;
+                };
+                if let Some(Pressed::Act(act)) = keys::read(event) {
+                    self.act(act);
+                    self.writes = self.writing;
+                }
+                false
+            });
             return;
         }
         let time = input.time.unwrap_or_else(|| ctx.input(|input| input.time));
@@ -653,6 +671,7 @@ impl App {
     }
 
     fn side(&mut self, ui: &mut Ui) {
+        self.writing = None;
         Panel::bottom("keys").frame(Frame::new()).show(ui, |ui| {
             ui.add_space(6.0);
             // With sections there is much to show above.
@@ -752,7 +771,11 @@ impl App {
                 if asked {
                     self.writes = None;
                 }
-                if written(ui, &mut name, "its name", asked) {
+                let field = written(ui, &mut name, "its name", asked);
+                if field.has_focus() {
+                    self.writing = Some(Act::Keep);
+                }
+                if field.changed() {
                     open.marks.rename(number, name);
                 }
             }
@@ -788,7 +811,11 @@ impl App {
         if asked {
             self.writes = None;
         }
-        if written(ui, &mut note, hint, asked) {
+        let field = written(ui, &mut note, hint, asked);
+        if field.has_focus() {
+            self.writing = Some(Act::Note);
+        }
+        if field.changed() {
             if self.bare() {
                 self.mark(Kind::Other, true, 0.0);
             }
@@ -799,7 +826,7 @@ impl App {
 
     /// A line for each track, on the whole of it.
     fn verdicts(&mut self, ui: &mut Ui) {
-        let heard = self.track();
+        let (heard, mut clicked) = (self.track(), None);
         let Some(open) = &mut self.session else {
             return;
         };
@@ -818,12 +845,23 @@ impl App {
                 if asked {
                     self.writes = None;
                 }
-                if written(ui, &mut verdict, hint, asked) {
+                let field = written(ui, &mut verdict, hint, asked);
+                if field.has_focus() {
+                    self.writing = Some(Act::Judge);
+                }
+                if field.gained_focus() {
+                    clicked = Some(n);
+                }
+                if field.changed() {
                     open.marks.judge(&row.name, verdict);
                 }
             });
         }
         ui.add_space(8.0);
+        // Whose verdict is written is heard.
+        if let Some(track) = clicked.filter(|&track| track != self.track()) {
+            self.switch(track);
+        }
     }
 
     /// A mark in the list; the chosen one with its note, to be written.
@@ -861,17 +899,17 @@ impl App {
     }
 }
 
-/// A field for a line or more, which takes the keys when `asked` and gives them back at Enter. Whether it was changed.
-fn written(ui: &mut Ui, text: &mut String, hint: &str, asked: bool) -> bool {
+/// A field for a line or more, which takes the keys when `asked` and gives them back at Enter.
+fn written(ui: &mut Ui, text: &mut String, hint: &str, asked: bool) -> Response {
     let field = TextEdit::multiline(text).hint_text(hint).return_key(None);
     let field = ui.add(field.desired_rows(1).desired_width(f32::INFINITY));
     if asked {
         field.request_focus();
     }
-    if field.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
+    if field.has_focus() && ui.input(|input| input.key_pressed(Key::Enter)) {
         field.surrender_focus();
     }
-    field.changed()
+    field
 }
 
 impl eframe::App for App {

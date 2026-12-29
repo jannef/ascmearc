@@ -6,20 +6,26 @@ use eframe::egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2}
 
 /// All that the window writes.
 fn written(app: &mut App, ctx: &Context, events: Vec<Event>) -> String {
+    let texts = texts(app, ctx, events).into_iter();
+    texts.fold(String::new(), |all, (_, text)| all + &text + "\n")
+}
+
+/// The same, and where each begins.
+fn texts(app: &mut App, ctx: &Context, events: Vec<Event>) -> Vec<(Pos2, String)> {
     let mut input = RawInput {
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 810.0))),
         events,
         ..RawInput::default()
     };
     app.keys(ctx, &mut input);
-    let mut out = String::new();
+    let mut out = Vec::new();
     let mut output = ctx.run_ui(input, |ui| app.show(ui));
     output.textures_delta.clear();
     let mut shapes: Vec<Shape> = output.shapes.into_iter().map(|shape| shape.shape).collect();
     while let Some(shape) = shapes.pop() {
         match shape {
             Shape::Vec(more) => shapes.extend(more),
-            Shape::Text(text) => out = out + text.galley.text() + "\n",
+            Shape::Text(text) => out.push((text.pos, text.galley.text().into())),
             _ => {}
         }
     }
@@ -147,6 +153,100 @@ fn sections_are_gone_through_and_say_where_something_is_marked() {
     assert_eq!(app.stretch, Some([0.7, 0.9]));
     press(&mut app, Key::Escape);
     assert_eq!((app.stretch, app.section), (None, None));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn whoever_writes_hears_the_track_it_is_of() {
+    let dir = empty("writes");
+    let paths = files(&dir.join("in"), &["A.wav", "B.wav", "C.wav"]);
+    let request = Request {
+        sections: vec!["0.1-0.2:nur".parse().expect("a section")],
+        ..Request::files(paths, false)
+    };
+    let mut app = App::new(request, dir.join("marks"), false);
+    let ctx = Context::default();
+    dress(&ctx);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let shifted = |which, modifiers| Event::Key {
+        key: which,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers,
+    };
+    let press = |app: &mut App, which, with| {
+        written(app, &ctx, vec![shifted(which, with)]);
+        written(app, &ctx, Vec::new());
+    };
+    let write = |app: &mut App, text: &str| {
+        written(app, &ctx, vec![Event::Text(text.into())]);
+    };
+    let (none, shift) = (Modifiers::NONE, Modifiers::SHIFT);
+    // A word on the section in each track, and back to the second for one more.
+    press(&mut app, Key::N, none);
+    for (track, text) in ["one", "two", "three"].into_iter().enumerate() {
+        assert_eq!(app.track(), track);
+        write(&mut app, text);
+        press(&mut app, Key::Tab, none);
+    }
+    press(&mut app, Key::Tab, shift);
+    press(&mut app, Key::Tab, shift);
+    assert_eq!(app.track(), 1);
+    write(&mut app, "!");
+    let notes = |app: &App| -> Vec<[String; 2]> {
+        let open = app.session.as_ref().expect("it is open");
+        let marks = open.marks.all().iter();
+        marks
+            .map(|mark| [mark.track.clone(), mark.note.clone()])
+            .collect()
+    };
+    assert_eq!(notes(&app), [["A", "one"], ["B", "two!"], ["C", "three"]]);
+    // Enter gives the keys back.
+    press(&mut app, Key::Enter, none);
+    press(&mut app, Key::Escape, none);
+    assert_eq!(app.stretch, None);
+
+    // The verdicts likewise, and a click into one's field has that one heard.
+    press(&mut app, Key::N, shift);
+    write(&mut app, "good");
+    press(&mut app, Key::Tab, none);
+    assert_eq!(app.track(), 2);
+    write(&mut app, "better");
+    let all = texts(&mut app, &ctx, Vec::new());
+    let titled = |text: &str| {
+        all.iter()
+            .find(|(_, own)| own == text)
+            .expect("it is there")
+            .0
+    };
+    let title = titled("Verdict on the whole of");
+    let below = |(at, own): &&(Pos2, String)| own == "A" && at.x < title.x + 20.0 && at.y > title.y;
+    let first = all.iter().filter(below).filter(|(at, _)| at.x >= title.x);
+    let first = first.map(|(at, _)| *at).min_by(|a, b| a.y.total_cmp(&b.y));
+    let pos = first.expect("the first track's line") + vec2(80.0, 6.0);
+    for pressed in [true, false] {
+        let button = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: none,
+        };
+        written(&mut app, &ctx, vec![Event::PointerMoved(pos), button]);
+    }
+    written(&mut app, &ctx, Vec::new());
+    assert_eq!(app.track(), 0);
+    write(&mut app, "worst");
+    let open = app.session.as_ref().expect("it is open");
+    let verdicts: Vec<_> = open
+        .marks
+        .tracks()
+        .iter()
+        .map(|row| &*row.verdict)
+        .collect();
+    assert_eq!(verdicts, ["worst", "good", "better"]);
     let _ = std::fs::remove_dir_all(dir);
 }
 

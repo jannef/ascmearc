@@ -18,8 +18,8 @@ pub enum Act {
     Start,
     End,
     Slower,
-    /// The next track, at the same moment.
-    Other,
+    /// The next track, or the one before, at the same moment.
+    Other(bool),
     Track(usize),
     Even,
     /// By this much closer.
@@ -72,7 +72,8 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::Home, Act::Start),
     (NONE, Key::End, Act::End),
     (NONE, Key::S, Act::Slower),
-    (NONE, Key::Tab, Act::Other),
+    (NONE, Key::Tab, Act::Other(true)),
+    (SHIFT, Key::Tab, Act::Other(false)),
     (NONE, Key::E, Act::Even),
     (NONE, Key::ArrowUp, Act::Zoom(1.5)),
     (NONE, Key::ArrowDown, Act::Zoom(1.0 / 1.5)),
@@ -111,7 +112,10 @@ pub const HELP: &[(&str, &str)] = &[
     (", .", "the section before, the next"),
     ("A", "keep the stretch as a section"),
     ("Home End", "to the start, the end"),
-    ("Tab 1–9", "the other track, same moment"),
+    (
+        "Tab 1–9",
+        "the next track, same moment;\nits note or verdict too",
+    ),
     ("S", "slower: ¾, ½, ¼, and lower"),
     ("E", "tracks equally loud"),
     ("↑ ↓ F", "closer, wider; stretch or all"),
