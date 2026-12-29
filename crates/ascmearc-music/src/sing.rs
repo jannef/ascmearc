@@ -338,10 +338,9 @@ impl Studio {
 #[derive(Debug)]
 pub struct Take {
     first: f32,
-    /// What the words need of the line, in seconds from `first`: its sounds, when its last note
-    /// begins, and its end.
+    /// What the words need of the line, in seconds from `first`: its sounds, and its end.
     said: Vec<Said>,
-    ends: [f32; 2],
+    end: f32,
     seed: u64,
     wishes: Vec<Wish>,
     /// The tone of each, or with no tone at all none.
@@ -392,7 +391,7 @@ impl Take {
         Some(Self {
             first,
             said: line.said.iter().map(from).collect(),
-            ends: [line.notes.last()?.on - first, line.end - first],
+            end: line.end - first,
             seed: line.seed,
             limiter: artist.limiter()?,
             voice: posing.is_none().then(voice),
@@ -539,7 +538,7 @@ impl Take {
         self.breath = Breath::new(
             &mouth.speech,
             &self.said,
-            self.ends,
+            self.end,
             self.seed ^ (1 << 63),
             (poses, &louder),
         );

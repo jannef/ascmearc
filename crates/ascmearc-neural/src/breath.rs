@@ -1,5 +1,4 @@
-//! A breath with its words: what the mouth does to a voice that sings the vowels through, the noises it
-//! makes, and the air that leaves at the end.
+//! A breath with its words: what the mouth does to a voice that sings the vowels through, and the noises it makes.
 
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
@@ -17,13 +16,13 @@ use crate::sound::{DB, HOP, RATE};
 use crate::speech::{
     ANSWERS, AROUND, BANDS, DRAWN, FRAMES, NOISES, Place, Said, Sign, Speech, TOLD, loud, told,
 };
-use crate::tract::{Bands, Grid, MEL, partials, power};
+use crate::tract::{Bands, Grid, MEL};
 use crate::voice::held;
 
 /// Samples of a filter's reach, in steps: so long a noise that has stopped still sounds.
 const REACH: usize = 2 * (GAINS - 1) / STEP + 2;
-/// dB of the air that leaves at a breath's end against its last vowel, and dB a second it falls.
-const LEAVES: [f32; 2] = [-20.0, 230.0];
+/// dB a second by which the mouth closes after the last sound.
+const CLOSES: f32 = 230.0;
 const GAINS: usize = Filter::GAINS;
 const STEP: usize = Filter::STEP;
 /// Makes of a breath's seed that of what is drawn for its sounds.
@@ -34,9 +33,10 @@ const BEHIND: f32 = (Filter::LATE + STEP - Filter::MIDDLE) as f32;
 /// Frames that the mouth's network takes at a time.
 const SOME: usize = 16;
 /// Frames before the first sound and after the last in which the mouth is as the network has it. Before them it
-/// is shut; after them it closes, as fast as the air that leaves falls ([`LEAVES`]), until it is [`SHUT`].
+/// is shut; after them it closes ([`CLOSES`]), until it is [`SHUT`].
 const OPEN: [f32; 2] = [10.0, 30.0];
-/// Frames to either side over which the network's say goes and comes at an r, in which it has none ([`Roll`]).
+/// Frames to either side over which the network's say goes and comes at an r before a vowel, in which it has none
+/// ([`Roll`]).
 const CROSS: i32 = 4;
 /// Frames of the network's answers that are there from the one that sounds on: as many as show a [`Burst`].
 const AHEAD: usize = Burst::EARLY + Burst::FRAMES + 2;
@@ -152,9 +152,8 @@ pub struct Breath {
     /// Steps for which the air still sounds.
     airy: usize,
     chance: Chance,
-    /// When its last sound ends, and the strength of the air that leaves then.
+    /// When its last sound ends.
     end: f32,
-    leaves: f32,
 }
 
 /// Where a frequency of a filter lies: its lower band, the share of the next, and what a noise is there.
@@ -191,8 +190,7 @@ impl Breath {
     /// Samples of a [`Breath::pass`].
     pub const STEP: usize = Filter::STEP;
 
-    /// Of what is said in it, in order, in seconds from its first pose's middle on; its last note begins at
-    /// `last`, and its last sound ends at `end`. `louder` is how much louder than its singer usually it is at
+    /// Of what is said in it, in order, in seconds from its first pose's middle on; its last sound ends at `end`. `louder` is how much louder than its singer usually it is at
     /// each pose, in dB. `seed` is for the noises: another for each breath, and another
     /// than its voice's, whose own noise would be the same. `None` with no poses.
     ///
@@ -202,7 +200,7 @@ impl Breath {
     pub fn new(
         speech: &Speech,
         said: &[Said],
-        [last, end]: [f32; 2],
+        end: f32,
         seed: u64,
         (poses, louder): (Vec<Pose>, &[f32]),
     ) -> Option<Self> {
@@ -222,8 +220,14 @@ impl Breath {
         let said: Vec<Place> = said.collect();
         // Another chance than the noises', which stay as they are whatever an r does.
         let mut chance = Chance(!seed);
-        let mut roll =
-            |at: &Place| Some(Roll::new([at.from, at.to], at.sign.rolls()?, &mut chance));
+        let mut roll = |at: &Place| {
+            Some(Roll::new(
+                [at.from, at.to],
+                at.sign.rolls()?,
+                at.sign.is_taught(),
+                &mut chance,
+            ))
+        };
         // And another than either.
         let mut chance = Chance(seed ^ DRAWS);
         let drawn = (0..=said.len()).map(|_| from_fn(|_| drawn(&mut chance, speech.varied)));
@@ -251,25 +255,11 @@ impl Breath {
             airy: 0,
             chance: Chance(seed),
             end,
-            leaves: 1.0,
         };
         breath.under = breath.vowels();
         breath.usual = breath.usually(louder);
         let hertz = |frame: i32| breath.pose(frame as f32 / FRAMES).hertz;
         breath.around = beside(&breath.said, breath.frames, hertz);
-        // How strong the mouth lets the air through while most of it leaves.
-        let (mut flow, mut through) = (1e-12, 1e-12);
-        for step in -7..29 {
-            let t = end + (step * STEP as i32) as f32 / SECOND;
-            let (out, pose) = (breath.leaving(t), breath.pose(t));
-            let strong = out * strength(&breath.open(&pose));
-            flow += out * out;
-            through += strong * strong;
-        }
-        // Of the shortest note its first frame.
-        let until = (end - 0.1).max(last + 1.5 * HOP as f32 / SECOND);
-        let vowel = exp((loudest(&breath.poses, last, until) + LEAVES[0]) * DB);
-        breath.leaves = held(vowel * libm::sqrtf(flow / through), 0.0, 1e3);
         Some(breath)
     }
 
@@ -280,20 +270,6 @@ impl Breath {
         let k = (at as usize).min(last);
         let share = (at - k as f32).min(1.0);
         self.poses[k].towards(&self.poses[(k + 1).min(last)], share)
-    }
-
-    /// The air that leaves, at a time.
-    fn leaving(&self, t: f32) -> f32 {
-        let gone = t - self.end;
-        self.leaves * smooth(gone / 0.05 + 0.8) * exp(-LEAVES[1] * gone.max(0.0) * DB)
-    }
-
-    /// The strength by frequency of an even breath through the mouth.
-    fn open(&self, pose: &Pose) -> [f32; GAINS] {
-        let mut all = [0.0; GAINS];
-        power(pose, 0.0, &self.grid, &mut all);
-        self.grid.rest(pose, &mut all);
-        all.map(|power| held(libm::sqrtf(power), 0.0, 1e3))
     }
 
     /// Moments of a sound that says what lies under the others: the middle third of a vowel, the last one of a
@@ -448,13 +424,13 @@ impl Breath {
             };
         }
         let closed = ((frame - to.to) as f32 - OPEN[1]).max(0.0) / FRAMES;
-        let left = exp(-LEAVES[1] * closed * DB);
+        let left = exp(-CLOSES * closed * DB);
         let rolled = |at: i32| {
             let at = at.clamp(0, self.frames as i32 - 1);
             let place = self
                 .said
                 .get(self.said.partition_point(|place| place.to <= at));
-            place.is_some_and(|place| place.from <= at && place.sign.rolls().is_some())
+            place.is_some_and(|place| place.from <= at && !place.sign.is_taught())
         };
         let own = (frame - CROSS..=frame + CROSS)
             .filter(|at| rolled(*at))
@@ -553,7 +529,6 @@ impl Breath {
         let voice = between(&a.voice, &b.voice, share);
         let mut gains: [f32; GAINS] = from_fn(|k| self.bins[k].of(&voice));
         let pose = self.pose(t);
-        let bent = gains;
         if soft > 0.0 {
             let folds = [pose.tilt + 12.0 * soft, pose.tilt].map(|tilt| self.grid.fold(tilt));
             for (k, gain) in gains.iter_mut().enumerate() {
@@ -563,9 +538,7 @@ impl Breath {
         let nothing = still && soft == 0.0;
         self.voice.pass(sound, (!nothing).then_some(&gains), sieve);
 
-        let out = self.leaving(t);
-        let out = if out > 1e-7 { out } else { 0.0 };
-        if out > 0.0 || !still {
+        if !still {
             self.airy = REACH;
         }
         if self.airy > 0 {
@@ -578,17 +551,8 @@ impl Breath {
                 }
             }
             let now = between(&a.noise, &b.noise, share);
-            let gains = |noise: &[f32; NOISES]| {
-                let mut gains = from_fn(|k| self.bins[k].of(noise) * self.bins[k].falls);
-                if out > 0.0 {
-                    // The air goes through the mouth as it stands.
-                    let open = self.open(&pose);
-                    for (k, gain) in gains.iter_mut().enumerate() {
-                        let left = out * open[k] * bent[k];
-                        *gain = libm::sqrtf(*gain * *gain + left * left);
-                    }
-                }
-                gains
+            let gains = |noise: &[f32; NOISES]| -> [f32; GAINS] {
+                from_fn(|k| self.bins[k].of(noise) * self.bins[k].falls)
             };
             let old = self.burst.filter(|burst| frame >= burst.foot);
             let old = gains(&old.map_or(now, |burst| burst.before));
@@ -641,32 +605,6 @@ fn drawn(chance: &mut Chance, varied: f32) -> [f32; DRAWN] {
 /// From `a` on to `b`.
 fn between<const N: usize>(a: &[f32; N], b: &[f32; N], share: f32) -> [f32; N] {
     from_fn(|band| a[band] + (b[band] - a[band]) * share)
-}
-
-/// How strong white noise of strength 1 is through a filter.
-fn strength(gains: &[f32; GAINS]) -> f32 {
-    libm::sqrtf(gains.iter().map(|gain| gain * gain).sum::<f32>() / GAINS as f32)
-}
-
-/// The middle one of the vowel's loudnesses between two times, in dB.
-fn loudest(poses: &[Pose], from: f32, to: f32) -> f32 {
-    let frame = |t: f32| held(t * (SECOND / HOP as f32), 0.0, 1e6) as usize;
-    let (from, to) = (frame(from) + 1, (frame(to) + 1).min(poses.len()));
-    let loud = |pose: &Pose| {
-        let all: f32 = partials(pose, pose.hertz).iter().sum();
-        let pulse = 5.0 * pose.open;
-        pose.gain + 10.0 * libm::log10f((all * pulse * pulse / 2.0).max(1e-20))
-    };
-    let mut all: Vec<f32> = poses
-        .get(from..to)
-        .unwrap_or(&[])
-        .iter()
-        .map(loud)
-        .collect();
-    all.sort_unstable_by(f32::total_cmp);
-    let middle = all.len().saturating_sub(1) / 2;
-    all.get(middle)
-        .map_or(-200.0, |loud| held(*loud, -200.0, 60.0))
 }
 
 #[cfg(test)]
@@ -776,7 +714,7 @@ mod tests {
     }
 
     fn breath(said: &[Said]) -> Breath {
-        Breath::new(&speech(), said, [0.65, END], 1, (poses(), &[])).unwrap()
+        Breath::new(&speech(), said, END, 1, (poses(), &[])).unwrap()
     }
 
     /// With nothing said the voice stays as it is.
@@ -800,7 +738,7 @@ mod tests {
             let mut poses = poses();
             poses.iter_mut().for_each(|pose| pose.gain += by);
             let louder = vec![by; poses.len()];
-            Breath::new(&speech(), &said(), [0.65, END], 1, (poses, &louder)).unwrap()
+            Breath::new(&speech(), &said(), END, 1, (poses, &louder)).unwrap()
         };
         let (soft, loud) = (louder(0.0), louder(12.0));
         let noise = |breath: &Breath| breath.moved(110, &[0.0; ANSWERS]).noise[20];
@@ -821,7 +759,7 @@ mod tests {
                 .collect();
             let all = poses.iter_mut().zip(&louder);
             all.for_each(|(pose, by)| pose.gain = gain + by);
-            Breath::new(&speech(), &said(), [0.65, END], 1, (poses, &louder)).unwrap()
+            Breath::new(&speech(), &said(), END, 1, (poses, &louder)).unwrap()
         };
         let (still, moved) = (swells(0.0), swells(6.0));
         assert!((still.usual - moved.usual).abs() < 0.1 * DB);
@@ -882,8 +820,8 @@ mod tests {
                 ..poses()[0]
             };
             let poses = (0..long).map(pose).collect();
-            let ends = [0.0, self.said.last().unwrap().to];
-            Breath::new(&speech(), &self.said, ends, 1, (poses, &[])).unwrap()
+            let end = self.said.last().unwrap().to;
+            Breath::new(&speech(), &self.said, end, 1, (poses, &[])).unwrap()
         }
     }
 
@@ -981,7 +919,7 @@ mod tests {
         let hears = hears.ahead() as i32;
         assert!(hears > 60);
         let last = said()[0];
-        let breath = Breath::new(&speech(), &[last], [0.1, last.to], 1, (poses(), &[])).unwrap();
+        let breath = Breath::new(&speech(), &[last], last.to, 1, (poses(), &[])).unwrap();
         let end = breath.said[0].to;
         let until = end + SHUT + hears;
         assert!(until < breath.frames as i32, "too short a breath to tell");
@@ -1002,7 +940,7 @@ mod tests {
     #[test]
     fn chance_is_a_sounds() {
         let told = |much: f32| {
-            let breath = Breath::new(&varied(much), &said(), [0.65, END], 1, (poses(), &[]));
+            let breath = Breath::new(&varied(much), &said(), END, 1, (poses(), &[]));
             let breath = breath.unwrap();
             move |frame: i32| -> [f32; DRAWN] { from_fn(|k| breath.told(frame)[TOLD - DRAWN + k]) }
         };
@@ -1098,19 +1036,6 @@ mod tests {
         }
     }
 
-    /// The air that leaves is 20 dB under the last vowel, and gone soon after.
-    #[test]
-    fn a_breath_ends_in_air() {
-        let sound = passed(breath(&[]), &vec![0.0; POSES * HOP]);
-        let loud = |from: f32, to: f32| {
-            let part = &sound[(from * SECOND) as usize..(to * SECOND) as usize];
-            10.0 * (part.iter().map(|x| x * x).sum::<f32>() / part.len() as f32).log10()
-        };
-        let vowel = loudest(&poses(), 0.65, END - 0.1);
-        assert!((loud(END, END + 0.01) - vowel + 20.0).abs() < 4.0);
-        assert!(loud(END + 0.1, END + 0.12) < vowel - 40.0);
-    }
-
     #[test]
     fn whatever_the_numbers_it_can_be_heard() {
         let voice = made_up(POSES * HOP, 3);
@@ -1121,22 +1046,21 @@ mod tests {
             mouths[100].gain = x;
             let (speech, good) = (speech(), said());
             let given = [
-                Breath::new(&speech, &wrong, [0.65, END], 1, (poses(), &[])),
-                Breath::new(&speech, &good, [x, END], 1, (poses(), &[])),
-                Breath::new(&speech, &good, [0.65, x], 1, (poses(), &[])),
-                Breath::new(&speech, &good, [0.65, END], 1, (mouths, &[])),
+                Breath::new(&speech, &wrong, END, 1, (poses(), &[])),
+                Breath::new(&speech, &good, x, 1, (poses(), &[])),
+                Breath::new(&speech, &good, END, 1, (mouths, &[])),
             ];
             for (k, breath) in given.into_iter().enumerate() {
                 let sound = passed(breath.unwrap(), &voice);
                 assert!(sound.iter().all(|x| x.is_finite()), "{x}, {k}");
             }
         }
-        assert!(Breath::new(&speech(), &said(), [0.65, END], 1, (Vec::new(), &[])).is_none());
+        assert!(Breath::new(&speech(), &said(), END, 1, (Vec::new(), &[])).is_none());
     }
 
     #[test]
     fn the_same_bits_everywhere() {
         let hash = hash(&passed(breath(&said()), &made_up(POSES * HOP, 3)));
-        assert_eq!(hash, 0x86eb_bc98_0f69_86a6, "{hash:#x}");
+        assert_eq!(hash, 0x6dc6_ab9b_4ad3_b5dc, "{hash:#x}");
     }
 }

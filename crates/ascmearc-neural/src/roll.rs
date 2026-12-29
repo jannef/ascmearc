@@ -1,5 +1,6 @@
 //! The r of the tongue's tip. The lessons' speakers say theirs at the back, so the mouth's network has none to
-//! give: its place and its beats are numbers, until sung lessons teach it.
+//! give: its place and its beats are numbers, until sung lessons teach it. Where no vowel follows it, the mouth is
+//! the network's, and only the beats are laid on that.
 
 use core::array::from_fn;
 
@@ -36,16 +37,24 @@ pub(crate) struct Roll {
     to: f32,
     /// Which of [`ROLLS`] it is.
     which: usize,
+    /// Whether the mouth's network moves the mouth to it ([`Sign::is_taught`](crate::Sign)).
+    taught: bool,
     /// How deep each beat is beside the mean.
     beats: [f32; MOST],
 }
 
 impl Roll {
-    pub(crate) fn new([from, to]: [i32; 2], which: usize, chance: &mut Chance) -> Self {
+    pub(crate) fn new(
+        [from, to]: [i32; 2],
+        which: usize,
+        taught: bool,
+        chance: &mut Chance,
+    ) -> Self {
         Self {
             from: from as f32,
             to: to as f32,
             which,
+            taught,
             beats: from_fn(|_| 1.0 + UNEVEN * (2.0 * chance.even() - 1.0)),
         }
     }
@@ -58,7 +67,11 @@ impl Roll {
     /// What it does to a voice whose mouth would stand in `pose`, as strengths by band.
     pub(crate) fn bent(&self, frame: f32, pose: &Pose, bands: &Bands) -> [f32; BANDS] {
         let away = (self.from - frame).max(frame - self.to).max(0.0);
-        let near = smooth(1.0 - away / COMES);
+        let near = if self.taught {
+            0.0
+        } else {
+            smooth(1.0 - away / COMES)
+        };
         let beaten = self.beaten(frame);
         let mut bent = *pose;
         for (peak, [place, keeps, loss, clear]) in bent.peaks.iter_mut().zip(MOUTH) {
@@ -97,7 +110,7 @@ mod tests {
     #[test]
     fn the_tongue_beats() {
         for (long, which, wanted) in [(3, 0, 1), (22, 0, 2), (23, 1, 3), (12, 2, 1), (40, 2, 1)] {
-            let roll = Roll::new([100, 100 + long], which, &mut Chance(1));
+            let roll = Roll::new([100, 100 + long], which, false, &mut Chance(1));
             let all: Vec<f32> = (900..1300).map(|k| roll.beaten(k as f32 / 10.0)).collect();
             let least = 0.7 * BEATS[which][1];
             let dips = all.windows(2).filter(|w| w[0] < least && w[1] >= least);

@@ -80,11 +80,10 @@ impl Sign {
     /// The same where no vowel follows: speakers' r is nearly a vowel there.
     #[must_use]
     pub fn closes(self) -> Self {
-        let rolls = ROLLS.len() as u8;
-        if (ROLLED..ROLLED + rolls).contains(&self.0) {
-            Self(self.0 + rolls)
-        } else {
+        if self.is_taught() {
             self
+        } else {
+            Self(self.0 + ROLLS.len() as u8)
         }
     }
 
@@ -109,10 +108,16 @@ impl Sign {
         Some(usize::from(at) % ROLLS.len())
     }
 
+    /// Whether the networks know how the mouth says it: all but an r before a vowel, which they know from the back
+    /// alone. Of one that no vowel follows only the tongue's beat is not theirs.
+    pub(crate) fn is_taught(self) -> bool {
+        !(ROLLED..ROLLED + ROLLS.len() as u8).contains(&self.0)
+    }
+
     /// Which of [`SIGNS`] the networks are told.
     pub(crate) fn told(self) -> usize {
         match self.0.checked_sub(ROLLED) {
-            Some(at) if usize::from(at) < ROLLS.len() => BACK,
+            Some(_) if !self.is_taught() => BACK,
             Some(_) => usize::from(CONSONANTS),
             None => usize::from(self.0),
         }
@@ -366,6 +371,8 @@ mod tests {
         assert_eq!(rolls, [(None, None), one(0), one(1), one(2)]);
         // After its syllable's vowel it is the end's, whatever follows.
         assert_eq!((SIGNS[of("ɾ").told()], of("ɾ").closes()), ("ɐ̯", of("ɾ")));
+        let taught = [of("s"), of("ɾ"), of("r"), of("r").closes()].map(Sign::is_taught);
+        assert_eq!(taught, [true, true, false, true]);
         assert!(of("ɐ").is_vowel() && !of("e̯").is_vowel() && !of("ɐ̯").is_end());
         assert!(of("ø̯").is_end() && of("m").is_voiced() && !of("ʔ").is_voiced());
         assert_eq!([Sign::of("θ"), Sign::of("")], [None; 2]);
