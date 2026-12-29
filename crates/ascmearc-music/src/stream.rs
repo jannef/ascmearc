@@ -215,6 +215,18 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
         at
     }
 
+    /// What is written of it up to its sample `to`: the breaths of its networks, each by where it begins, and the notes
+    /// of its synthesiser. Nothing is made for it.
+    #[cfg(feature = "watched")]
+    pub fn written(&self, to: u64) -> crate::soundings::Laid {
+        let to = (to / u64::from(self.timed.rate_divisor())) as i64;
+        let breaths = crate::soundings::breaths(&self.timed, self.opening, to);
+        (
+            breaths,
+            crate::soundings::struck(&self.timed, self.opening, 0..to),
+        )
+    }
+
     /// Every breath of its networks that begins before its sample `to`, each player's by itself, and every note of the
     /// synthesiser that sounds before it: of a stream that has rendered nothing yet.
     #[cfg(feature = "watched")]

@@ -20,6 +20,7 @@ mod speaker;
 mod trace;
 mod track;
 mod ui;
+mod voices;
 mod wav;
 mod words;
 

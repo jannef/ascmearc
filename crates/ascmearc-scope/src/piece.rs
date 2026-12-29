@@ -4,6 +4,7 @@
 
 use crate::trace::{Made, Told};
 use crate::track::{Fill, Frame, Track, Writer};
+use crate::voices::voices;
 use crate::words::words;
 use ascmearc_audio::{Command, Layout, Mixer, Supply};
 use ascmearc_engine::{BUS_MUSIC, BUSES, Mark, MixParams, RenderAhead, Stream};
@@ -207,8 +208,10 @@ pub fn open(id: &str) -> Result<Piece, String> {
     let first = (stream.opening() * hold + late) as f64 / f64::from(RATE);
     let (track, writer) = Track::new(RATE, frames as usize);
     let bars = bars(&compiled, first);
-    let made = Arc::new(Made {
+    let laid = stream.written(frames);
+    let mut made = Made {
         words: words(&abc, &compiled),
+        voices: Vec::new(),
         path: format!("assets/music/{id}.abc"),
         abc,
         compiled,
@@ -218,7 +221,9 @@ pub fn open(id: &str) -> Result<Piece, String> {
         late,
         release: params.limiter_release,
         told: told.clone(),
-    });
+    };
+    made.voices = voices(&made, &laid);
+    let made = Arc::new(made);
     let fill = move || {
         let _workshop = workshop;
         render(stream, &params, writer, (late, &told))

@@ -3,7 +3,7 @@
 
 use super::timeline::Scale;
 use super::{App, Kind, look};
-use crate::trace::{Made, OUTSIDE, Trace};
+use crate::trace::{Made, OUTSIDE, Source, Trace};
 use eframe::egui::{
     CollapsingHeader, Frame, Label, Margin, Painter, Panel, RichText, ScrollArea, Sense, Ui,
 };
@@ -128,9 +128,9 @@ impl App {
             .fill(look::PANEL)
             .inner_margin(Margin::symmetric(10, 6));
         let panel = Panel::bottom("trace").frame(frame).resizable(true);
-        panel.default_size(300.0).show(ui, |ui| {
+        panel.default_size(240.0).show(ui, |ui| {
             ui.set_min_height(ui.available_height());
-            let tracing = &mut self.tracing;
+            let (tracing, focus) = (&mut self.tracing, &mut self.focus);
             let title = match (&tracing.making, &tracing.made) {
                 (Some(_), _) => "Making it again…",
                 (None, Some((_, Ok(trace)))) => &trace.title,
@@ -149,15 +149,18 @@ impl App {
             let all = ScrollArea::both().auto_shrink(false);
             all.show(ui, |ui| {
                 ui.set_opacity(if old { 0.4 } else { 1.0 });
-                for (n, source) in trace.sources.iter().enumerate() {
+                // The voice in focus first, then as they are: the loudest first, and at the end what all pass.
+                let mut all: Vec<_> = trace.sources.iter().enumerate().collect();
+                let mut picked = *focus;
+                let own = |source: &Source| source.channel.is_some() && source.channel == *focus;
+                all.sort_by_key(|(_, source)| !own(source));
+                for (n, source) in all {
                     let title = RichText::new(&source.title).size(12.0);
-                    // The loudest, who sings, what could not be told, and what all pass.
-                    let last = n + 1 == trace.sources.len();
-                    let first = n == 0 || last || source.sings || source.trouble();
+                    let open = own(source) || source.channel.is_none() || source.trouble();
                     let one = CollapsingHeader::new(title)
-                        .id_salt((asked.1.map(f64::to_bits), n))
-                        .default_open(first);
-                    one.show(ui, |ui| {
+                        .id_salt((asked.1.map(f64::to_bits), n, *focus))
+                        .default_open(open);
+                    let shown = one.show(ui, |ui| {
                         for (k, row) in source.rows.iter().enumerate() {
                             let picked = tracing.picked == Some((n, k));
                             let colour = if picked { look::ASK } else { look::TEXT };
@@ -168,7 +171,11 @@ impl App {
                             }
                         }
                     });
+                    if shown.header_response.clicked() {
+                        picked = source.channel.or(picked);
+                    }
                 }
+                *focus = picked;
             });
         });
     }

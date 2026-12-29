@@ -10,6 +10,7 @@ mod stages;
 mod text;
 
 use crate::track::Track;
+use crate::voices::Voice;
 use crate::words::Syllable;
 use ascmearc_music::sing::{Performance, Rehearsal, Seen, Studio, Take};
 use ascmearc_music::soundings::{SoundingId, Soundings, UNHEARD, hashed};
@@ -83,6 +84,7 @@ pub struct Made {
     pub abc: String,
     pub compiled: Compiled,
     pub words: Vec<Syllable>,
+    pub voices: Vec<Voice>,
     pub playback: Playback,
     pub timed: TimedScore<Arc<[u8]>>,
     pub cast: Cast,
@@ -109,8 +111,8 @@ pub struct Row {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Source {
     pub title: String,
-    /// It is a singer's.
-    pub sings: bool,
+    /// Its voice's number among the score's.
+    pub channel: Option<u16>,
     pub rows: Vec<Row>,
 }
 
@@ -149,7 +151,7 @@ impl Made {
     }
 
     /// The track's second at which the stream's sample `at` is heard.
-    fn second(&self, at: f64) -> f64 {
+    pub fn second(&self, at: f64) -> f64 {
         (at * f64::from(self.timed.rate_divisor()) + self.late as f64) / self.device()
     }
 
