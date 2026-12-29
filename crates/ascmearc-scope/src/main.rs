@@ -10,6 +10,7 @@
 //! text file after each change. A [`session`] is all of it that is open, and a [`trace`] says what a moment of a piece was
 //! made of.
 
+mod done;
 mod head;
 mod marks;
 mod picture;
@@ -37,6 +38,7 @@ const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidde
   --hidden        call the tracks A, B, ... in an order drawn by chance, and tell nothing until asked
   --section S     a stretch to listen to, in seconds (1.36-1.52:nur) or a piece's bars (b12-b14); the first is chosen
   --ask TEXT      a question to who listens, at the top
+  --key TEXT      what you know this listening by; the button at the top right copies it with what was marked
   --marks DIR     keep the marks' files there, and not in the platform's data folder
   --trace         open no window and make no sound: write what each --section of a piece was made of
   --picture PNG   open no window and make no sound: write what the window would show, after the --keys";
@@ -86,6 +88,14 @@ fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
             "--hidden" => request.hidden = true,
             "--section" => request.sections.push(value()?.parse()?),
             "--ask" => request.ask = Some(value()?),
+            "--key" => {
+                let key = value()?;
+                let plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+                if key.is_empty() || !key.chars().all(plain) {
+                    return Err(format!("a key has letters, digits, - and _ alone: {key}"));
+                }
+                request.key = Some(key);
+            }
             "--trace" => traced = true,
             "--marks" => marks = Some(PathBuf::from(value()?)),
             "--picture" => picture = Some(PathBuf::from(value()?)),

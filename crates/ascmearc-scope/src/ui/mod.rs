@@ -9,6 +9,7 @@ mod trace;
 pub use look::dress;
 pub use timeline::clock;
 
+use crate::done;
 use crate::marks::{Kind, Made, Section};
 use crate::piece;
 use crate::session::{Request, Session};
@@ -85,6 +86,8 @@ pub struct App {
     /// The field that has them.
     writing: Option<Act>,
     tracing: trace::Tracing,
+    /// How often the marks were written when what was done was copied.
+    done: Option<u64>,
     pieces: Vec<String>,
 }
 
@@ -113,6 +116,7 @@ impl App {
             writes: None,
             writing: None,
             tracing: trace::Tracing::default(),
+            done: None,
             pieces: piece::ids(),
         };
         if !request.sources.is_empty() {
@@ -148,7 +152,7 @@ impl App {
         self.session = Some(session);
         (self.stretch, self.drag, self.chosen, self.held) = (None, None, None, None);
         self.gone.clear();
-        self.tracing = trace::Tracing::default();
+        (self.tracing, self.done) = (trace::Tracing::default(), None);
         (self.section, self.last, self.left) = (None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
@@ -747,6 +751,20 @@ impl App {
                 ui.label(RichText::new(trouble).color(look::CURSOR));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if let Some(open) = &mut self.session {
+                    let copied = self.done == Some(open.marks.writes);
+                    let text = match copied {
+                        true => "Copied: paste it to Claude",
+                        false => "Done: copy for Claude",
+                    };
+                    if ui.add(Button::new(text).selected(copied)).clicked() {
+                        ui.ctx().copy_text(done::report(open));
+                        self.done = Some(open.marks.writes);
+                    }
+                    if let Some(key) = open.marks.key() {
+                        ui.label(RichText::new(key).size(11.0).color(look::DIM));
+                    }
+                }
                 let line = self.speaker.as_ref().map_or("", |speaker| &speaker.line);
                 ui.label(RichText::new(line).size(11.0).color(look::DIM));
             });

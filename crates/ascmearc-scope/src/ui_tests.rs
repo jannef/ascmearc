@@ -764,3 +764,64 @@ fn a_trace_that_broke_off_is_told_of() {
     assert!(!tracing.waits());
     assert!(matches!(&tracing.made, Some((_, Err(says))) if says == trace::BROKE));
 }
+
+/// What was done is copied, and once more is said is asked for again.
+#[test]
+fn what_was_done_is_copied_until_more_is_said() {
+    let dir = empty("copied");
+    let paths = files(&dir, &["old_way.wav", "new_way.wav"]);
+    let mut request = Request::files(paths, true);
+    request.key = Some("besorgt-3".into());
+    let ctx = Context::default();
+    let mut app = App::new(request, dir.join("marks"), false);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let click = |app: &mut App, on: &str| {
+        let all = texts(app, &ctx, Vec::new());
+        let place = all
+            .iter()
+            .find(|(_, text)| text == on)
+            .expect("it is shown")
+            .0;
+        let pos = place + vec2(4.0, 4.0);
+        let button = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        drawn(app, &ctx, vec![Event::PointerMoved(pos), button(true)]);
+        let commands = drawn(app, &ctx, vec![button(false)])
+            .platform_output
+            .commands;
+        commands.into_iter().find_map(|command| match command {
+            egui::OutputCommand::CopyText(text) => Some(text),
+            _ => None,
+        })
+    };
+    let (ready, copied) = ("Done: copy for Claude", "Copied: paste it to Claude");
+    let text = click(&mut app, ready).expect("it is copied");
+    assert!(text.starts_with("Done listening, key besorgt-3.") && !text.contains("_way"));
+    let says = written(&mut app, &ctx, Vec::new());
+    assert!(says.contains(copied) && says.contains("besorgt-3"));
+    let mark = Event::Key {
+        key: Key::H,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    written(&mut app, &ctx, vec![mark]);
+    let up = Event::Key {
+        key: Key::H,
+        physical_key: None,
+        pressed: false,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    written(&mut app, &ctx, vec![up]);
+    assert!(written(&mut app, &ctx, Vec::new()).contains(ready));
+    assert!(click(&mut app, ready).is_some_and(|text| text.contains("Marks: 1,")));
+    let _ = std::fs::remove_dir_all(dir);
+}

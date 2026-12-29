@@ -170,6 +170,9 @@ struct File {
     /// What was asked of who listens.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ask: Option<String>,
+    /// What who asked knows it by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key: Option<String>,
     #[serde(default, rename = "track")]
     tracks: Vec<TrackRow>,
     #[serde(default, rename = "section")]
@@ -187,6 +190,8 @@ pub struct Marks {
     held: Option<fs::File>,
     /// What went wrong when it was last written.
     pub trouble: Option<String>,
+    /// How many times it was written.
+    pub writes: u64,
 }
 
 /// The folder for them.
@@ -236,6 +241,7 @@ impl Marks {
                 file,
                 held: Some(held),
                 trouble: None,
+                writes: 0,
             });
         }
         Ok(Marks {
@@ -247,6 +253,7 @@ impl Marks {
                 ..File::default()
             },
             trouble: None,
+            writes: 0,
         })
     }
 
@@ -303,6 +310,24 @@ impl Marks {
         let mark = &mut self.file.marks[mark];
         mark.section = section.map(|number| self.file.sections[number].name.clone());
         mark.section_number = section.map(|number| number + 1);
+    }
+
+    /// The key of this time; one from before was of another.
+    pub fn name(&mut self, key: Option<String>) {
+        self.file.key = key;
+    }
+
+    pub fn key(&self) -> Option<&str> {
+        self.file.key.as_deref()
+    }
+
+    /// Writes the file, and says what is in it.
+    pub fn save(&mut self) -> Result<Vec<u8>, String> {
+        self.write();
+        match &self.trouble {
+            Some(trouble) => Err(trouble.clone()),
+            None => fs::read(&self.path).map_err(|e| e.to_string()),
+        }
     }
 
     pub fn asked(&self) -> Option<&str> {
@@ -431,6 +456,7 @@ impl Marks {
             Ok(())
         };
         self.trouble = write().err();
+        self.writes += 1;
     }
 }
 
