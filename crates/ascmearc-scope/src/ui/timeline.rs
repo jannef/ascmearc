@@ -2,7 +2,7 @@
 //! The waves are drawn from the samples that the speaker reads.
 
 use super::look::{self, kind_colour};
-use super::{App, Drag};
+use super::{App, Drag, songbook, voices};
 use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
@@ -12,9 +12,10 @@ use eframe::egui::{
 
 const OVERVIEW: f32 = 40.0;
 const RULER: f32 = 22.0;
-/// Where the lanes' names stand.
+/// Where the lanes' names stand, and the longer ones of a piece's voices.
 const GUTTER: f32 = 150.0;
-const GAP: f32 = 6.0;
+pub const VOICES: f32 = 240.0;
+pub const GAP: f32 = 6.0;
 /// The least that is shown, in seconds.
 const CLOSEST: f64 = 0.002;
 
@@ -23,11 +24,15 @@ const CLOSEST: f64 = 0.002;
 pub(super) struct Scale {
     pub from: f64,
     pub to: f64,
-    rect: Rect,
+    pub rect: Rect,
 }
 
 impl Scale {
-    fn x(self, at: f64) -> f32 {
+    pub fn over([from, to]: [f64; 2], rect: Rect) -> Scale {
+        Scale { from, to, rect }
+    }
+
+    pub fn x(self, at: f64) -> f32 {
         let part = (at - self.from) / (self.to - self.from);
         self.rect.left() + part as f32 * self.rect.width()
     }
@@ -115,6 +120,13 @@ fn step(span: f64, width: f32) -> f64 {
 }
 
 impl App {
+    pub(super) fn gutter(&self) -> f32 {
+        match self.voiced() {
+            Some(_) => VOICES,
+            None => GUTTER,
+        }
+    }
+
     /// The view held to the session, and its time at least [`CLOSEST`].
     pub(super) fn show_from(&mut self, from: f64, span: f64) {
         let whole = self
@@ -142,17 +154,31 @@ impl App {
         let whole =
             Rect::from_min_size(area.min, vec2(area.width(), OVERVIEW)).shrink2(vec2(0.0, 2.0));
         let whole = whole
-            .with_min_x(area.left() + GUTTER)
+            .with_min_x(area.left() + self.gutter())
             .with_max_x(area.right() - GAP);
         let sections = self.session.as_ref();
         let sections =
             sections.is_some_and(|open| open.marks.sections().iter().any(|one| !one.removed));
         let rows = if sections { 3.0 } else { 2.0 };
         let ruler = Rect::from_min_size(whole.left_bottom(), vec2(whole.width(), rows * RULER));
+        let made = self.voiced();
+        let focused = made.as_deref().and_then(|made| self.focused(made));
+        let room = focused.map(|voice| self.legible(voice, whole.width()));
+        let staff = room.is_some_and(|room| room.staff);
+        let voice = match focused {
+            Some(_) if staff => songbook::STAFF,
+            Some(_) => voices::FOCUSED,
+            None => 0.0,
+        };
         let lanes = Rect::from_min_max(
-            ruler.left_bottom(),
+            ruler.left_bottom() + vec2(0.0, voice),
             pos2(whole.right(), area.bottom() - GAP),
         );
+        let under = room.map_or(0.0, songbook::Room::under);
+        let words = lanes.with_min_y(lanes.bottom() - under);
+        let lanes = lanes.with_max_y(words.top());
+        // All that the hand goes over as over the wave.
+        let field = ruler.union(words);
         let Some(open) = &self.session else {
             return;
         };
@@ -203,6 +229,19 @@ impl App {
         painter.vline(all.x(now), whole.y_range(), Stroke::new(1.0, look::CURSOR));
 
         self.ruler(&painter, view(ruler));
+        if let Some(voice) = focused {
+            let rect = Rect::from_x_y_ranges(area.x_range(), ruler.bottom()..=lanes.top() - GAP);
+            match staff {
+                true => {
+                    let rect = rect.with_min_x(lanes.left()).with_max_x(lanes.right());
+                    self.staff(&painter, voice, view(rect), now);
+                }
+                false => self.voice(&painter, voice, (rect, now), false),
+            }
+            if let Some(room) = room.filter(|room| room.words) {
+                self.lyrics(&painter, voice, view(words), now, room);
+            }
+        }
         let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
         for (n, entry) in open.entries.iter().enumerate() {
             let scale = view(lane(n));
@@ -253,7 +292,7 @@ impl App {
         }
         if (self.view[0]..=self.view[1]).contains(&now) {
             let x = view(lanes).x(now);
-            let down = ruler.top()..=lanes.bottom();
+            let down = field.y_range();
             painter.vline(x, down, Stroke::new(1.5, look::CURSOR));
         }
 
@@ -288,7 +327,7 @@ impl App {
             Some(Drag { edge: true, .. }) => CursorIcon::ResizeHorizontal,
             Some(_) => CursorIcon::Crosshair,
             None if whole.contains(at) => CursorIcon::Grab,
-            None if !lanes.union(ruler).contains(at) => CursorIcon::Default,
+            None if !field.contains(at) => CursorIcon::Default,
             None if edge(at.x).is_some() => CursorIcon::ResizeHorizontal,
             None if under.is_some() || bracket.is_some() => CursorIcon::PointingHand,
             None => CursorIcon::Crosshair,
@@ -317,7 +356,7 @@ impl App {
             self.follow = false;
             self.show_from(all.at(at.x) - span / 2.0, span);
         } else if response.dragged_by(PointerButton::Primary)
-            && lanes.union(ruler).contains(began)
+            && field.contains(began)
             // A slow click that shook is none.
             && (self.drag.is_some() || (at.x - began.x).abs() > 6.0)
         {
@@ -514,13 +553,16 @@ impl App {
         let Some(open) = &self.session else { return };
         let entry = &open.entries[n];
         let own = n == self.track();
-        let left = pos2(lane.left() - GUTTER + 10.0, lane.top() + 6.0);
+        let left = pos2(lane.left() - self.gutter() + 10.0, lane.top() + 6.0);
         let mut lines = vec![(
             open.title(n),
             14.0,
             if own { look::WAVE } else { look::TEXT },
         )];
         let mut line = |text: String| lines.push((text, 11.0, look::DIM));
+        if self.voiced().is_some() {
+            line("all voices together".into());
+        }
         line(format!("key {}{}", n + 1, if own { ", heard" } else { "" }));
         if let Some(commit) = entry.row.commit.as_ref().filter(|_| !open.marks.hidden()) {
             line(format!("commit {}", &commit[..commit.len().min(9)]));
@@ -537,7 +579,7 @@ impl App {
         let mut at = left;
         for (text, size, colour) in lines {
             let font = FontId::proportional(size);
-            let text = painter.layout(text, font, colour, GUTTER - 16.0);
+            let text = painter.layout(text, font, colour, self.gutter() - 16.0);
             let high = text.size().y;
             painter.galley(at, text, colour);
             at.y += high + 3.0;

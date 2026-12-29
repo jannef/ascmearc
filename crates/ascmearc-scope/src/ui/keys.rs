@@ -26,6 +26,8 @@ pub enum Act {
     Trace,
     /// Copies that, and keeps it with the mark.
     Copy,
+    /// The next voice of a piece that sounds here.
+    NextVoice,
     /// By this much closer.
     Zoom(f64),
     /// The stretch that is chosen, and the whole.
@@ -81,6 +83,7 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::E, Act::Even),
     (NONE, Key::I, Act::Trace),
     (NONE, Key::Y, Act::Copy),
+    (NONE, Key::P, Act::NextVoice),
     (NONE, Key::ArrowUp, Act::Zoom(1.5)),
     (NONE, Key::ArrowDown, Act::Zoom(1.0 / 1.5)),
     (NONE, Key::F, Act::Fit),
@@ -123,6 +126,10 @@ pub const HELP: &[(&str, &str)] = &[
     ("E", "tracks equally loud"),
     ("I", "of a piece: what it was made of"),
     ("Y", "copy that, and keep it\nwith the mark here"),
+    (
+        "P",
+        "of a piece: the next voice\nthat sounds here, in focus",
+    ),
     ("↑ ↓ F", "closer, wider; stretch or all"),
     ("M", "next mark (Shift: before)"),
     ("+ −", "stronger, weaker"),

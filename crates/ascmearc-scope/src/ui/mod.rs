@@ -3,8 +3,10 @@
 
 mod keys;
 mod look;
+mod songbook;
 mod timeline;
 mod trace;
+mod voices;
 
 pub use look::dress;
 pub use timeline::clock;
@@ -12,7 +14,7 @@ pub use timeline::clock;
 use crate::done;
 use crate::marks::{Kind, Made, Section};
 use crate::piece;
-use crate::session::{Request, Session};
+use crate::session::{Entry, Request, Session};
 use crate::speaker::Speaker;
 use eframe::egui::{
     self, Align, Button, CentralPanel, CollapsingHeader, Context, Event, Frame, Key, Label, Layout,
@@ -88,6 +90,10 @@ pub struct App {
     tracing: trace::Tracing,
     /// How often the marks were written when what was done was copied.
     done: Option<u64>,
+    /// Of a piece the voice that is looked at, by its number among the score's.
+    focus: Option<u16>,
+    /// Whether the voices' rows were brought to where one sounds.
+    scrolled: bool,
     pieces: Vec<String>,
 }
 
@@ -117,6 +123,8 @@ impl App {
             writing: None,
             tracing: trace::Tracing::default(),
             done: None,
+            focus: None,
+            scrolled: false,
             pieces: piece::ids(),
         };
         if !request.sources.is_empty() {
@@ -152,7 +160,8 @@ impl App {
         self.session = Some(session);
         (self.stretch, self.drag, self.chosen, self.held) = (None, None, None, None);
         self.gone.clear();
-        (self.tracing, self.done) = (trace::Tracing::default(), None);
+        self.tracing = trace::Tracing::default();
+        (self.done, self.focus, self.scrolled) = (None, None, false);
         (self.section, self.last, self.left) = (None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
@@ -336,6 +345,7 @@ impl App {
             Act::Track(track) => self.switch(track),
             Act::Trace => self.tracing.open = !self.tracing.open,
             Act::Copy => self.tracing.copy(),
+            Act::NextVoice => self.next_voice(),
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
             Act::Fit => {
@@ -588,15 +598,20 @@ impl App {
         }
     }
 
-    /// Whether something is still being opened or looked at.
+    pub fn opens(&self) -> bool {
+        self.opening.is_some()
+    }
+
+    /// Whether something of what is shown is still being opened, made, or looked at.
     pub fn waits(&self) -> bool {
-        let facts = |open: &Session| {
-            open.entries
-                .iter()
-                .all(|e| e.facts.loudness.get().is_some())
+        let there = |entry: &Entry| {
+            let made = entry.made.as_ref();
+            let there = made.is_some_and(|made| made.ready(&entry.track, self.view));
+            there || entry.facts.loudness.get().is_some()
         };
-        let opens = self.opening.is_some() || !self.session.as_ref().is_none_or(facts);
-        opens || self.session.is_some() && self.tracing.waits()
+        let open = self.session.as_ref();
+        let there = open.is_none_or(|open| open.entries.iter().all(there));
+        self.opens() || !there || open.is_some() && self.tracing.waits()
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
@@ -639,6 +654,7 @@ impl App {
             .frame(Frame::new().fill(look::GROUND))
             .show(ui, |ui| {
                 self.trace_panel(ui);
+                self.voices_panel(ui);
                 if self.session.is_some() {
                     self.timeline(ui);
                 } else {

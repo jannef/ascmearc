@@ -10,8 +10,6 @@ use ascmearc_music::networks::{Breath, Networks, Sung};
 use ascmearc_music::soundings::Reach;
 use ascmearc_neural::{HOP, RATE};
 use ascmearc_score::abc::ast::Span;
-use ascmearc_score::score::Note;
-use ascmearc_score::time::Time;
 use ascmearc_synth::Hall;
 
 /// What `all` has from `from` to `to`, at least one of them, and the numbers of the first and the last.
@@ -56,33 +54,8 @@ fn trouble(says: &str) -> Row {
 }
 
 impl Made {
-    /// Whether a moment of the score is so many seconds into the piece.
-    fn is_at(&self, at: Time, seconds: f64) -> bool {
-        let at = self.compiled.score.tempo.seconds_at(at);
-        at.is_some_and(|at| (at.num() as f64 / at.den() as f64 - seconds).abs() < 0.002)
-    }
-
-    /// The written note of a voice that begins so many seconds into the piece.
-    fn written(&self, channel: u16, seconds: f64, key: f64) -> Option<Span> {
-        let report = &self.compiled.report;
-        let mut sung = report.sung.iter();
-        let sung = sung.find(|(c, at, _)| *c == channel && self.is_at(*at, seconds));
-        if let Some((.., span)) = sung {
-            return Some(*span);
-        }
-        let notes = self.compiled.score.notes.iter();
-        let mine = notes.filter(|n| n.channel == channel && self.is_at(n.onset, seconds));
-        // Of a chord the one of this key.
-        let away = |note: &&Note| {
-            let pitch = note.pitch.ratio();
-            (pitch.num() as f64 / pitch.den() as f64 - key).abs()
-        };
-        let note = mine.min_by(|a, b| away(a).total_cmp(&away(b)))?;
-        report.span(note.id)
-    }
-
     /// The syllable that is sung on the written note that begins there, of [`Made::words`]: its own, or one that is held.
-    fn syllable(&self, channel: u16, seconds: f64) -> Option<usize> {
+    pub fn syllable(&self, channel: u16, seconds: f64) -> Option<usize> {
         let before = |one: &Syllable| (one.channel, one.at) <= (channel, seconds + 0.002);
         let last = self.words.partition_point(before).checked_sub(1)?;
         (self.words[last].channel == channel).then_some(last)
@@ -186,7 +159,7 @@ impl Made {
         };
         Source {
             title: format!("{name}{sung}, a breath by {who}{loud}"),
-            sings: !words.is_empty(),
+            channel: Some(channel),
             rows,
         }
     }
@@ -198,7 +171,7 @@ impl Made {
         row.made = Some(ends);
         Source {
             title: format!("{}, a breath", self.channel(breath.channel)),
-            sings: false,
+            channel: Some(breath.channel),
             rows: vec![row],
         }
     }
@@ -222,7 +195,7 @@ impl Made {
         for note in &notes {
             let made = heard(note.from, note.to);
             let seconds = (breath.at + note.from) as f64 / rate;
-            let span = self.written(breath.channel, seconds, note.key);
+            let span = self.text.note(breath.channel, seconds, note.key);
             rows.extend(span.map(|span| row("score", self.place(span), made)));
             if let Some(k) = self.syllable(breath.channel, seconds) {
                 let Syllable {
@@ -457,7 +430,7 @@ impl Made {
             Some([note.at, to].map(|at| self.second(at as f64)))
         };
         let seconds = (note.at - note.origin) as f64 / f64::from(self.timed.rate());
-        let span = self.written(note.channel, seconds, note.key);
+        let span = self.text.note(note.channel, seconds, note.key);
         let place = span.map_or("?".into(), |span| self.place(span));
         let says = format!(
             "patch {}: {} (key {:.2}), {:+.1} dB, held and then to its end",
@@ -474,7 +447,7 @@ impl Made {
         };
         Source {
             title: format!("{}, a note of the synthesiser", self.channel(note.channel)),
-            sings: false,
+            channel: Some(note.channel),
             rows: vec![
                 row("score", place, ends(note.held)),
                 row("synth", says, ends(note.life)),
@@ -528,7 +501,7 @@ impl Made {
         });
         Source {
             title: "All together".into(),
-            sings: false,
+            channel: None,
             rows,
         }
     }

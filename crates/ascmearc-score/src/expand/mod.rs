@@ -22,6 +22,7 @@ pub(crate) mod proptests;
 #[cfg(test)]
 mod tests;
 
+pub use key::{Signature, signature};
 pub use timeline::{
     Bar, ChordNote, Grace, GraceNote, Item, Mark, Pitch, TempoMark, Timeline, TimelineVoice,
 };

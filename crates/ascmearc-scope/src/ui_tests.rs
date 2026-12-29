@@ -838,3 +838,62 @@ fn what_was_done_is_copied_until_more_is_said() {
     assert!(file.contains("verdict = \"no t\""), "{file}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Of a piece each voice has its row: a click brings one into focus, over the wave, and so does the key. Files have none.
+#[test]
+fn a_voice_of_a_piece_is_brought_into_focus() {
+    let dir = empty("voices");
+    let ctx = Context::default();
+    let mut request = Request::piece("rheingold_loge".into());
+    request.sections = vec!["201-201.4".parse().expect("a section")];
+    let mut app = App::new(request, dir.join("marks"), false);
+    while app.opening.is_some() {
+        written(&mut app, &ctx, Vec::new());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let made = app.voiced().expect("a piece");
+    let name = |app: &App| {
+        let mut all = made.voices.iter();
+        let own = all.find(|voice| Some(voice.channel) == app.focus);
+        own.map_or("", |voice| &voice.name)
+    };
+    let place = |app: &mut App, name: &str| {
+        let all = texts(app, &ctx, Vec::new());
+        all.iter().find(|(_, text)| text == name).map(|one| one.0)
+    };
+    written(&mut app, &ctx, Vec::new());
+    assert_eq!(name(&app), "Loge");
+    let before = place(&mut app, "Loge").expect("it is shown");
+    // The rows begin where one sounds.
+    let mut all = made.voices.iter();
+    let other = all.find(|voice| !voice.sings && voice.sounds([201.0, 201.4]));
+    let other = &other.expect("an instrument").name;
+    let pos = place(&mut app, other).expect("it has a row") + vec2(4.0, 4.0);
+    assert!(before.y < pos.y);
+    for pressed in [true, false] {
+        let button = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        written(&mut app, &ctx, vec![Event::PointerMoved(pos), button]);
+    }
+    assert_eq!(name(&app), other);
+    let now = place(&mut app, other).expect("it is shown");
+    assert_eq!(now.y.round(), before.y.round());
+    app.act(Act::NextVoice);
+    let focus = made
+        .voices
+        .iter()
+        .find(|voice| Some(voice.channel) == app.focus);
+    assert!(name(&app) != other && focus.is_some_and(|voice| voice.sounds([201.0, 201.4])));
+
+    let paths = files(&dir, &["a.wav", "b.wav"]);
+    let mut app = App::new(Request::files(paths, false), dir.join("marks"), false);
+    while app.opening.is_some() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    assert!(app.voiced().is_none());
+    let _ = std::fs::remove_dir_all(dir);
+}

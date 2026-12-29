@@ -54,9 +54,22 @@ fn a_breath_made_again_is_the_one_that_was_heard() {
     let all = all.lock().unwrap().clone();
 
     let (fresh, _) = told(None);
+    let (breaths, struck) = fresh.written(13 * 8000);
     let all_of = fresh.soundings(13 * 8000);
     assert!(all_of.struck.is_empty() && all_of.unsung.is_empty());
     let soundings = all_of.sung;
+    // What is written is that, before anybody sings it.
+    let theirs: Vec<_> = breaths.iter().map(|(at, one)| (*at, one.seed)).collect();
+    let mut asked: Vec<_> = (soundings.iter())
+        .map(|one| (one.at, one.breath.seed))
+        .collect();
+    asked.dedup_by_key(|one| one.1);
+    assert!(struck.is_empty());
+    let seeds = |all: &[(i64, u64)]| all.iter().map(|one| one.1).collect::<Vec<_>>();
+    assert_eq!(seeds(&theirs), seeds(&asked));
+    // Each is moved a little against its beat.
+    let near = |(a, b): (&(i64, u64), &(i64, u64))| (a.0 - b.0).abs() < 800;
+    assert!(theirs.iter().zip(&asked).all(near));
     assert_eq!((soundings.len(), all.len()), (5, 5));
     for sounding in &soundings {
         assert_eq!(all[&sounding.id()], again(sounding).0);
