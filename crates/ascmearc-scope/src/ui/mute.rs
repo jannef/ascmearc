@@ -1,6 +1,7 @@
 //! Some voices of a piece muted, or a stage of all of them left out: it is played again so ([`again`]), from the cursor
-//! on, by the same engine and through the same hall and mixer, for each track where the piece is there more than once. What sounds goes on until that is there; then the head goes
-//! over to it at the same moment. With nothing left out the piece's own track is heard.
+//! on, by the same engine and through the same hall and mixer; where the piece is there more than once, for each of its
+//! tracks. What sounds goes on until that is there; then the head goes over to it at the same moment. With nothing left
+//! out the piece's own track is heard.
 
 use super::App;
 use crate::piece::{Without, again};
@@ -16,7 +17,7 @@ const BROKE: &str = "It broke off. The terminal says why; a bug.";
 /// Seconds that must be there before it is heard.
 const THERE: f64 = 0.5;
 /// Seconds that it is made ahead of the cursor, and those for which the piece's own track waits.
-const AHEAD: f64 = 120.0;
+pub(super) const AHEAD: f64 = 120.0;
 const FIRST: f64 = 10.0;
 /// Seconds of a stretch that are made from its beginning, though the cursor is further on.
 const LONG: f64 = 20.0;

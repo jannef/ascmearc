@@ -100,12 +100,12 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
 
 `cargo scope FILE...` opens a window to listen to WAV files or a folder of them (on a Mac m4a and mp3 too), switch
 between them at the same moment, repeat a stretch, and mark faults. **It opens a window and sounds**: for the owner.
-- `--piece ID[:BAR]`: a piece of `assets/music/` played by the engine as this checkout has it, its samples
-  those of `cargo xtask music PIECE.abc --wav --quality high`; from a bar (`12`, `12@2`).
+
+- `--piece ID[:BAR]`: a piece of `assets/music/` as `cargo xtask music PIECE.abc --wav --quality high` has it, from a
+  bar (`12`, `12@2`). `--networks DIR` after it: by a folder's networks, as there; name the piece twice for a pair.
 - `--section FROM-TO[:NAME]`, as often as wanted: a stretch to hear, in seconds (`1.36-1.52:nur`) or a piece's
   bars (`b12-b14`). `--ask TEXT`: the question, at the top. `--key TEXT`: your name for this listening, told by
   "Done: copy for Claude" with what has no word yet. All are in the marks' file, and each mark's section.
-- `--piece ID --networks DIR`: by a folder's networks (as `music --networks`); with the piece named twice, two of them.
 - `--hidden`: tracks A, B, ... in an order by chance, named once asked. `--lyrics ID@FROM`: words for a cut of a piece.
 - `--marks DIR`: where the marks' files go, else `scope-marks` in the data folder. With no window and no sound:
   `--picture PNG [--keys KEY,...]`, what the window then shows; `--trace`, what a piece's sections were made of.

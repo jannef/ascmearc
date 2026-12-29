@@ -594,7 +594,11 @@ impl App {
                 Some((run, heard)) => {
                     let all = made.voices.len();
                     let left = all - run.without.voices.len();
-                    let word = if heard { "heard" } else { "being made" };
+                    let word = match heard {
+                        true if own => "heard",
+                        true => "ready",
+                        false => "being made",
+                    };
                     line(format!("{left} of {all} voices, {word}"));
                     let off = run.without.stages.iter().filter(|off| **off).count();
                     if off > 0 {

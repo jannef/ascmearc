@@ -651,7 +651,9 @@ impl App {
             let made = entry.made.as_ref();
             let there = made.is_some_and(|made| made.ready(&entry.track, self.view));
             let run = self.muting.shown(n);
-            let muted = run.is_none_or(|(run, heard)| heard && run.there(self.view[1], 0.0));
+            // It is made no more than some time ahead.
+            let seen = self.view[1].min(self.cursor() + 0.5 * mute::AHEAD);
+            let muted = run.is_none_or(|(run, heard)| heard && run.there(seen, 0.0));
             muted && (there || entry.facts.loudness.get().is_some())
         };
         let open = self.session.as_ref();
@@ -810,10 +812,10 @@ impl App {
                     act = Some(Act::Trace);
                 }
             }
-            if let Some(made) = self.voiced() {
+            if self.voiced().is_some() {
                 let text = match self.muting.muted.len() {
                     0 => "Unmute all".to_string(),
-                    muted => format!("Unmute all: {muted} of {} are muted", made.voices.len()),
+                    muted => format!("Unmute all {muted}"),
                 };
                 let muted = !self.muting.muted.is_empty();
                 let button = Button::new(text).selected(muted);

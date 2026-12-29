@@ -1047,7 +1047,7 @@ fn what_is_muted_by_the_pointer_is_not_heard_any_more() {
     click(&mut app, &ctx, row + only);
     assert!(app.muting.muted.contains(&loge) && !app.muting.is_alone(loge));
     heard(&mut app, count - 1);
-    let all = format!("Unmute all: {} of {count} are muted", count - 1);
+    let all = format!("Unmute all {}", count - 1);
     let all = places(&mut app, &ctx, &all)[0];
     click(&mut app, &ctx, all);
     written(&mut app, &ctx, Vec::new());
