@@ -187,6 +187,7 @@ impl App {
             let colour = kind_colour(mark.kind).gamma_multiply(0.7);
             painter.rect_filled(all.stretch([mark.from, mark.to]), 0.0, colour);
         }
+        self.shade(&painter, all);
         let shown = all.stretch(self.view);
         painter.rect(
             shown,
@@ -220,21 +221,7 @@ impl App {
                     painter.text(at, Align2::LEFT_TOP, "still being made", font, look::DIM);
                 }
             }
-            if own && let Some(stretch) = self.stretch {
-                let rect = scale.stretch(stretch);
-                let edge = if self.looped {
-                    look::CURSOR
-                } else {
-                    look::TEXT
-                };
-                painter.rect(
-                    rect,
-                    0.0,
-                    look::VEIL,
-                    Stroke::new(1.0, edge),
-                    StrokeKind::Inside,
-                );
-            }
+            self.shade(&painter, scale);
             self.name(&painter, n, lane(n));
         }
         // The nearest mark under the pointer, by what is drawn of it.
@@ -266,9 +253,18 @@ impl App {
         // The hand.
         let Some(at) = pointer else { return };
         let (scale, inside) = (view(lanes), lanes.contains(at));
+        // The other end of the stretch whose edge is at `x`.
+        let stretch = self.stretch;
+        let edge = |x: f32| {
+            let near = |end: f64| (scale.x(end) - x).abs() < 5.0;
+            let [from, to] = stretch?;
+            near(to).then_some(from).or(near(from).then_some(to))
+        };
         if inside {
             let icon = if under.is_some() {
                 CursorIcon::PointingHand
+            } else if edge(at.x).is_some() {
+                CursorIcon::ResizeHorizontal
             } else {
                 CursorIcon::Text
             };
@@ -295,31 +291,60 @@ impl App {
             self.follow = false;
             self.show_from(all.at(at.x) - span / 2.0, span);
         } else if response.dragged_by(PointerButton::Primary) && began.y >= ruler.top() {
-            let ends = [began.x, at.x].map(|x| scale.at(x).clamp(0.0, seconds));
-            let ends = [ends[0].min(ends[1]), ends[0].max(ends[1])];
-            self.stretch = Some(ends);
-            if began.y > lanes.top() {
-                self.switch(((began.y - lanes.top()) / high) as usize);
-            }
+            let anchor = self.anchor.unwrap_or_else(|| {
+                // An edge is taken along; else it is another stretch.
+                edge(began.x).unwrap_or_else(|| {
+                    self.chosen = None;
+                    if began.y > lanes.top() {
+                        self.switch(((began.y - lanes.top()) / high) as usize);
+                    }
+                    scale.at(began.x).clamp(0.0, seconds)
+                })
+            });
+            self.anchor = Some(anchor);
+            let to = scale.at(at.x).clamp(0.0, seconds);
+            self.stretch = Some([anchor.min(to), anchor.max(to)]);
         } else if response.clicked() && at.y >= ruler.top() {
             if let Some(number) = under {
-                self.chosen = Some(number);
+                self.choose(number);
             } else if at.x < lanes.left() {
                 self.switch(((at.y - lanes.top()).max(0.0) / high) as usize);
             } else {
                 if at.y > lanes.top() {
                     self.switch(((at.y - lanes.top()) / high) as usize);
                 }
-                self.stretch = None;
-                self.chosen = None;
                 self.go(scale.at(at.x));
+                self.chosen = self.chosen.filter(|_| self.stretch.is_some());
             }
+        }
+        if response.drag_stopped()
+            && self.anchor.take().is_some()
+            && let Some(stretch) = self.stretch
+        {
+            self.lock(stretch);
         }
         // It turns the page with the cursor.
         if playing && self.follow {
             let span = self.view[1] - self.view[0];
             if !(self.view[0]..self.view[0] + 0.95 * span).contains(&now) {
                 self.show_from(now - 0.05 * span, span);
+            }
+        }
+    }
+
+    /// Dims all but the stretch that is chosen.
+    fn shade(&self, painter: &Painter, scale: Scale) {
+        let Some([from, to]) = self.stretch else {
+            return;
+        };
+        let [left, right] = [from, to].map(|at| scale.rect.x_range().clamp(scale.x(at)));
+        let edges = [scale.rect.with_max_x(left), scale.rect.with_min_x(right)];
+        for rest in edges {
+            painter.rect_filled(rest, 0.0, look::SHADE);
+        }
+        for (at, x) in [(from, left), (to, right)] {
+            if (scale.from..=scale.to).contains(&at) {
+                painter.vline(x, scale.rect.y_range(), Stroke::new(1.0, look::TEXT));
             }
         }
     }

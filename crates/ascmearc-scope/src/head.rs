@@ -6,7 +6,8 @@
 //!   evened). Else each new sample is a sum of the old ones about it, under a windowed sinc: slower is also lower, as
 //!   a tape is, and adds no fault of its own.
 //! - **Nothing it does clicks**: a jump, another track, another speed, a loop's turn, a stop, and a start each fade from
-//!   the one to the other in [`FADE`] seconds.
+//!   the one to the other in [`FADE`] seconds, a loop's turn in [`TURNS`]: of a stretch as short as 50 ms all but
+//!   those is heard as it is.
 
 use crate::track::{Frame, Track};
 use ascmearc_engine::{Mark, Stream};
@@ -16,6 +17,7 @@ use std::time::Instant;
 
 /// Seconds from one sound to the next.
 const FADE: f64 = 0.005;
+const TURNS: f64 = 0.002;
 /// Seconds that must be there before a track that ran dry goes on.
 const AGAIN: f64 = 0.25;
 /// Zeros of the sinc to either side.
@@ -45,7 +47,7 @@ pub struct Wanted {
     pub speed: Number,
     /// Where to go, and how many times it was asked.
     jump: (Number, AtomicU32),
-    /// Turns from the second to the first, if that is before it.
+    /// Turns to the first from the second and all after it, if the first is before the second.
     pub turn: [Number; 2],
     /// Each track's.
     pub gains: Box<[Number]>,
@@ -67,6 +69,8 @@ pub struct Shown {
     before: Number,
     after: Number,
     since: Number,
+    /// Whether that run began by a loop's turn.
+    turned: AtomicBool,
     /// When that block was made, in seconds from [`Desk::begun`].
     when: Number,
     /// The jumps it has made of [`Wanted::jump`].
@@ -118,6 +122,11 @@ impl Desk {
         let past = self.begun.elapsed().as_secs_f64() - shown.when.get() - delay;
         let at = shown.before.get() + past * self.wanted.speed.get();
         let since = shown.since.get();
+        // What is heard may be some turns behind what is made.
+        let [start, end] = [0, 1].map(|end| self.wanted.turn[end].get());
+        if shown.turned.load(Acquire) && at < since && start < end {
+            return end - (since - at).rem_euclid(end - start);
+        }
         at.clamp(since, shown.after.get().max(since))
     }
 }
@@ -171,9 +180,8 @@ pub struct Head {
     rate: f64,
     kernel: Kernel,
     now: Voice,
-    /// What it fades from, and the frames left of that.
-    old: Option<(Voice, u32)>,
-    fade: u32,
+    /// What it fades from, the frames left of that, and all of them.
+    old: Option<(Voice, [u32; 2])>,
 }
 
 impl Head {
@@ -192,7 +200,6 @@ impl Head {
             old: None,
             rate: f64::from(rate),
             kernel: Kernel::new(),
-            fade: ((FADE * f64::from(rate)) as u32).max(1),
             desk,
         }
     }
@@ -264,13 +271,14 @@ impl Head {
         }
     }
 
-    /// Fades from what sounds to `voice`.
-    fn go(&mut self, voice: Voice) {
+    /// Fades from what sounds to `voice`, in so many seconds.
+    fn go(&mut self, voice: Voice, fade: f64) {
         let (was, at) = (self.now, self.seconds());
-        self.old = Some((was, self.fade));
+        self.old = Some((was, [((fade * self.rate) as u32).max(1); 2]));
         self.now = voice;
         if !was.sounds || (self.seconds() - at).abs() * self.rate > 1.0 {
             self.desk.shown.since.set(self.seconds());
+            self.desk.shown.turned.store(fade == TURNS, Release);
         }
     }
 }
@@ -282,7 +290,7 @@ impl Stream for Head {
         if self.old.is_none() {
             let next = self.next();
             if next != self.now {
-                self.go(next);
+                self.go(next, FADE);
             }
         }
         let shown = &desk.shown;
@@ -291,15 +299,15 @@ impl Stream for Head {
         for out in out.as_chunks_mut::<2>().0 {
             if self.old.is_none() && self.now.sounds && turn[0] < turn[1] {
                 let own = self.rate_of(self.now);
-                if self.now.at >= turn[1] * own && self.now.at - self.now.step < turn[1] * own {
+                if self.now.at >= turn[1] * own {
                     let at = (turn[0] * own).round();
-                    self.go(Voice { at, ..self.now });
+                    self.go(Voice { at, ..self.now }, TURNS);
                     shown.before.set(turn[0]);
                 }
             }
             let mut frame = Head::read(&desk, &self.kernel, &mut self.now);
-            if let Some((old, left)) = &mut self.old {
-                let part = *left as f32 / self.fade as f32;
+            if let Some((old, [left, all])) = &mut self.old {
+                let part = *left as f32 / *all as f32;
                 let was = Head::read(&desk, &self.kernel, old);
                 frame = [0, 1].map(|side| frame[side] + (was[side] - frame[side]) * part);
                 *left -= 1;

@@ -9,11 +9,14 @@ pub enum Act {
     Play,
     /// Plays from where it was last started.
     Again,
-    /// Moves by so many seconds.
-    Step(f64),
+    /// Moves on or back, or in small steps; with a stretch chosen, that one's beginning, or its end.
+    Move {
+        on: bool,
+        small: bool,
+        end: bool,
+    },
     Start,
     End,
-    Loop,
     Slower,
     /// The next track, at the same moment.
     Other,
@@ -21,13 +24,16 @@ pub enum Act {
     Even,
     /// By this much closer.
     Zoom(f64),
-    /// The stretch that is chosen, or the whole.
+    /// The stretch that is chosen, and the whole.
     Fit,
     /// The next mark, or the one before.
     NextMark(bool),
     Stronger(bool),
+    /// Writes a note on the mark that is chosen, or on the stretch, which makes it a mark.
     Note,
-    /// Writes what is said of the whole track that is heard.
+    /// The note on a stretch; without one plays from where it was last started.
+    Enter,
+    /// The note on a stretch; without one what is said of the whole track that is heard.
     Judge,
     Remove,
     Restore,
@@ -58,14 +64,9 @@ const SHIFT: Modifiers = Modifiers::SHIFT;
 const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::Space, Act::Play),
     (SHIFT, Key::Space, Act::Again),
-    (NONE, Key::Enter, Act::Again),
-    (NONE, Key::ArrowLeft, Act::Step(-1.0)),
-    (NONE, Key::ArrowRight, Act::Step(1.0)),
-    (SHIFT, Key::ArrowLeft, Act::Step(-0.1)),
-    (SHIFT, Key::ArrowRight, Act::Step(0.1)),
+    (NONE, Key::Enter, Act::Enter),
     (NONE, Key::Home, Act::Start),
     (NONE, Key::End, Act::End),
-    (NONE, Key::L, Act::Loop),
     (NONE, Key::S, Act::Slower),
     (NONE, Key::Tab, Act::Other),
     (NONE, Key::E, Act::Even),
@@ -86,23 +87,31 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
 
 /// What the window says of them.
 pub const HELP: &[(&str, &str)] = &[
-    ("Space", "play, pause"),
-    ("Enter", "again from the last start"),
-    ("← →", "1 s back, on (Shift: 0.1 s)"),
+    (
+        "Space",
+        "play, pause; a stretch: over\nand over from its beginning",
+    ),
+    (
+        "Enter",
+        "a stretch: a note on it;\nelse from the last start",
+    ),
+    (
+        "← →",
+        "1 s back, on (Shift: 0.1 s);\na stretch's start by 10 ms\n(Shift: 1 ms), Alt: its end",
+    ),
     ("Home End", "to the start, the end"),
     ("Tab 1–9", "the other track, same moment"),
-    ("L", "loop the stretch you dragged"),
     ("S", "slower: ¾, ½, ¼, and lower"),
     ("E", "tracks equally loud"),
-    ("↑ ↓ F", "closer, wider, fit"),
+    ("↑ ↓ F", "closer, wider; stretch or all"),
     ("M", "next mark (Shift: before)"),
     ("+ −", "stronger, weaker"),
-    ("N", "a note on the mark"),
-    ("Shift+N", "a word on the track"),
+    ("N", "a note on the stretch or mark"),
+    ("Shift+N", "a verdict on the track"),
     ("Backspace R", "remove, restore"),
-    ("Mouse", "click: go; drag: a stretch"),
+    ("Mouse", "click: go; drag: a stretch,\nor one of its edges"),
     ("Wheel", "closer; sideways: along"),
-    ("Esc", "choose nothing"),
+    ("Esc", "let the stretch, the mark go"),
 ];
 
 /// A key event: an action, or a kind of mark whose key went down or up.
@@ -124,7 +133,14 @@ pub fn read(event: &Event) -> Option<Pressed> {
     else {
         return None;
     };
-    if modifiers.command || modifiers.ctrl || modifiers.alt {
+    if modifiers.command || modifiers.ctrl {
+        return None;
+    }
+    if let Key::ArrowLeft | Key::ArrowRight = which {
+        let (on, small, end) = (which == Key::ArrowRight, modifiers.shift, modifiers.alt);
+        return pressed.then_some(Pressed::Act(Act::Move { on, small, end }));
+    }
+    if modifiers.alt {
         return None;
     }
     if let Some(kind) = Kind::ALL.into_iter().find(|&kind| key(kind) == which) {

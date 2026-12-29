@@ -109,8 +109,18 @@ fn a_loop_turns_on_its_samples() {
     for _ in 0..11 {
         play();
     }
-    // 0.05 s is ten blocks: the eleventh fades to 0.02 s.
+    // 0.05 s is ten blocks: the eleventh began at 0.02 s, and after 2 ms nothing but that is heard.
     assert_eq!(play(), frames[5 * BLOCK..6 * BLOCK]);
+    for _ in 0..4 {
+        play();
+    }
+    let turn = play();
+    assert_eq!(turn[96..], frames[4 * BLOCK + 96..5 * BLOCK]);
+    // Its end drawn in over the head takes it back too.
+    play();
+    desk.wanted.turn[1].set(0.022);
+    play();
+    assert!(desk.shown.after.get() < 0.022);
 }
 
 #[test]

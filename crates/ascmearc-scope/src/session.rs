@@ -205,15 +205,36 @@ impl Session {
         all.fold(0.0, f64::max)
     }
 
-    /// Marks `track` from `from` to `to`, and says the mark's number.
-    pub fn mark(&mut self, track: usize, kind: Kind, [from, to]: [f64; 2], made: Made) -> usize {
+    /// `ends` in seconds at a track's nearest samples, and those.
+    fn ends(&self, track: usize, ends: [f64; 2]) -> ([f64; 2], [u64; 2]) {
+        let rate = f64::from(self.entries[track].track.rate);
+        let samples = ends.map(|at| (at * rate).round() as u64);
+        (samples.map(|at| at as f64 / rate), samples)
+    }
+
+    /// Whether mark `number` is on `track`.
+    pub fn is_on(&self, number: usize, track: usize) -> bool {
+        self.marks.all()[number].track == self.entries[track].row.name
+    }
+
+    /// Moves the ends of mark `number`, which is on `track`.
+    pub fn reshape(&mut self, number: usize, track: usize, ends: [f64; 2]) {
+        let ([from, to], samples) = self.ends(track, ends);
+        let bar = bar_at(&self.entries[track].bars, from).map(str::to_string);
+        self.marks.change(number, |mark| {
+            (mark.from, mark.to, mark.bar) = (from, to, bar);
+            [mark.from_sample, mark.to_sample] = samples;
+        });
+    }
+
+    /// Marks `track` from the one end to the other, and says the mark's number.
+    pub fn mark(&mut self, track: usize, kind: Kind, ends: [f64; 2], made: Made) -> usize {
+        let ([from, to], [from_sample, to_sample]) = self.ends(track, ends);
         let entry = &self.entries[track];
-        let rate = f64::from(entry.track.rate);
-        let [from_sample, to_sample] = [from, to].map(|at| (at * rate).round() as u64);
         self.marks.add(Mark {
             kind,
-            from: from_sample as f64 / rate,
-            to: to_sample as f64 / rate,
+            from,
+            to,
             from_sample,
             to_sample,
             strength: 2,

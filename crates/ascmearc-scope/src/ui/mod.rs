@@ -27,6 +27,8 @@ use timeline::clock;
 const SPEEDS: [f64; 5] = [1.0, 0.75, 0.5, 0.25, 0.125];
 /// Seconds that a key is held down for a stretch and not a point.
 const HELD: f64 = 0.25;
+/// Seconds of the shortest stretch.
+const LEAST: f64 = 0.005;
 
 pub struct App {
     session: Option<Session>,
@@ -41,9 +43,11 @@ pub struct App {
     /// The seconds that the timeline shows.
     view: [f64; 2],
     follow: bool,
-    /// The stretch that is chosen.
+    /// The stretch that is chosen: it is played over and over until it is let go. If a mark is chosen too, it is that
+    /// one's.
     stretch: Option<[f64; 2]>,
-    looped: bool,
+    /// The end that stays of a stretch that is being dragged.
+    anchor: Option<f64>,
     evened: bool,
     /// Where it was last started.
     started: f64,
@@ -68,7 +72,7 @@ impl App {
             view: [0.0, 1.0],
             follow: true,
             stretch: None,
-            looped: false,
+            anchor: None,
             evened: false,
             started: 0.0,
             held: None,
@@ -107,7 +111,7 @@ impl App {
         }
         self.started = session.desk.heard(0.0);
         self.session = Some(session);
-        (self.stretch, self.looped, self.chosen, self.held) = (None, false, None, None);
+        (self.stretch, self.anchor, self.chosen, self.held) = (None, None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
     }
@@ -130,6 +134,7 @@ impl App {
     fn go(&mut self, to: f64) {
         let Some(open) = &self.session else { return };
         let to = to.clamp(0.0, open.seconds());
+        self.stretch = self.stretch.filter(|[a, b]| (*a..=*b).contains(&to));
         open.desk.wanted.jump(to);
         self.started = to;
         self.follow = true;
@@ -143,8 +148,10 @@ impl App {
         let at = self.cursor();
         let Some(open) = &self.session else { return };
         if on {
+            if let Some([from, _]) = self.stretch {
+                open.desk.wanted.jump(from);
             // From the beginning again, once it is at its end.
-            if at + 0.01 >= open.entries[self.track()].track.seconds() {
+            } else if at + 0.01 >= open.entries[self.track()].track.seconds() {
                 open.desk.wanted.jump(0.0);
             }
             self.started = open.desk.heard(0.0);
@@ -158,14 +165,48 @@ impl App {
             && track < open.entries.len()
         {
             open.desk.wanted.track.store(track, Relaxed);
+            // The same stretch: with the mark that is on it there, if there is one.
+            if let Some([from, to]) = self.stretch {
+                let same = |at: f64, end: f64| (at - end).abs() < 1e-4;
+                let mut marks = open.marks.standing().map(|(number, _)| number);
+                self.chosen = marks.find(|&number| {
+                    let mark = &open.marks.all()[number];
+                    open.is_on(number, track) && same(mark.from, from) && same(mark.to, to)
+                });
+            }
         }
     }
 
-    /// Loops the stretch, or goes on past its end.
+    /// Chooses the stretch between two moments, and has a mark's ends there if that is chosen.
+    fn lock(&mut self, [from, to]: [f64; 2]) {
+        let (track, playing) = (self.track(), self.playing());
+        let Some(open) = &mut self.session else {
+            return;
+        };
+        let ends = [from, to.max(from + LEAST)];
+        if let Some(number) = self.chosen.filter(|&number| open.is_on(number, track)) {
+            open.reshape(number, track, ends);
+        }
+        self.stretch = Some(ends);
+        if playing && !(from..to).contains(&self.cursor()) {
+            self.go(from);
+        }
+    }
+
+    /// Whether a stretch is chosen that is no mark on the track that is heard.
+    fn bare(&self) -> bool {
+        let track = self.track();
+        let on = |open: &Session| self.chosen.is_some_and(|number| open.is_on(number, track));
+        self.stretch.is_some() && !self.session.as_ref().is_some_and(on)
+    }
+
+    /// Has the head turn at the end of the stretch, once that is chosen.
     fn turn(&mut self) {
-        self.looped &= self.stretch.is_some();
         let Some(open) = &self.session else { return };
-        let ends = self.stretch.filter(|_| self.looped).unwrap_or([0.0; 2]);
+        let ends = self
+            .stretch
+            .filter(|_| self.anchor.is_none())
+            .unwrap_or([0.0; 2]);
         let turn = &open.desk.wanted.turn;
         if [turn[0].get(), turn[1].get()] != ends {
             // The end first: a beginning behind the old one is no loop meanwhile.
@@ -186,16 +227,19 @@ impl App {
                 self.go(self.started);
                 self.play(true);
             }
-            Act::Step(by) => self.go(at + by),
-            Act::Start => self.go(0.0),
-            Act::End => self.go(f64::INFINITY),
-            Act::Loop => {
-                self.looped = !self.looped;
-                if let Some([from, _]) = self.stretch.filter(|_| self.looped) {
-                    self.go(from);
-                    self.play(true);
+            Act::Move { on, small, end } => {
+                let by = if small { 0.001 } else { 0.01 } * if on { 1.0 } else { -1.0 };
+                let whole = open.seconds();
+                match self.stretch {
+                    None => self.go(at + 100.0 * by),
+                    Some([from, to]) if end => {
+                        self.lock([from, (to + by).clamp(from + LEAST, whole)]);
+                    }
+                    Some([from, to]) => self.lock([(from + by).clamp(0.0, to - LEAST), to]),
                 }
             }
+            Act::Start => self.go(0.0),
+            Act::End => self.go(f64::INFINITY),
             Act::Slower => {
                 let speed = &open.desk.wanted.speed;
                 let now = SPEEDS.iter().position(|&s| s == speed.get());
@@ -205,10 +249,15 @@ impl App {
             Act::Track(track) => self.switch(track),
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
-            Act::Fit => match self.stretch {
-                Some([from, to]) => self.show_from(from - 0.1 * (to - from), 1.2 * (to - from)),
-                None => self.show_from(0.0, f64::INFINITY),
-            },
+            Act::Fit => {
+                let before = self.view;
+                if let Some([from, to]) = self.stretch {
+                    self.show_from(from - 0.1 * (to - from), 1.2 * (to - from));
+                }
+                if self.stretch.is_none() || self.view == before {
+                    self.show_from(0.0, f64::INFINITY);
+                }
+            }
             Act::NextMark(on) => {
                 let from = self
                     .chosen
@@ -239,30 +288,39 @@ impl App {
                 };
                 mark.strength = strength.clamp(1, 3);
             }),
-            Act::Note => self.writes = self.chosen.map(|_| act),
-            Act::Judge => self.writes = Some(act),
+            Act::Judge if self.stretch.is_none() => self.writes = Some(act),
+            Act::Enter if self.stretch.is_none() => self.act(Act::Again),
+            Act::Note | Act::Judge | Act::Enter => {
+                if self.bare() {
+                    self.mark(Kind::Other, true, 0.0);
+                }
+                self.writes = self.chosen.map(|_| Act::Note);
+            }
             Act::Remove => self.change(|mark| mark.removed = true),
             Act::Restore => {
                 let last = open.marks.all().iter().rposition(|mark| mark.removed);
-                if last.is_some() {
-                    self.chosen = last;
+                if let Some(last) = last {
+                    self.chosen = Some(last);
                     self.change(|mark| mark.removed = false);
+                    self.choose(last);
                 }
             }
             Act::Unselect => (self.stretch, self.chosen) = (None, None),
         }
     }
 
-    /// Chooses a mark, and goes there on its track.
+    /// Chooses a mark and its stretch, and goes there on its track.
     fn choose(&mut self, number: usize) {
         let Some(open) = &self.session else { return };
         let mark = &open.marks.all()[number];
-        let (from, on) = (
-            mark.from,
+        let ([from, to], on) = (
+            [mark.from, mark.to],
             open.entries.iter().position(|e| e.row.name == mark.track),
         );
         self.switch(on.unwrap_or(0));
+        self.stretch = None;
         self.go(from);
+        self.stretch = (from < to).then_some([from, to]);
         self.chosen = Some(number);
     }
 
@@ -296,13 +354,20 @@ impl App {
                 return;
             }
         };
+        // A stretch that has a note but no kind yet gets this one.
+        let bare = self.bare();
         let Some(open) = &mut self.session else {
             return;
         };
-        self.chosen = Some(open.mark(track, kind, ends, made));
-        if !self.looped {
-            self.stretch = None;
+        let other = |number: &usize| open.marks.all()[*number].kind == Kind::Other;
+        if made == Made::Dragged
+            && !bare
+            && let Some(number) = self.chosen.filter(other)
+        {
+            open.marks.change(number, |mark| mark.kind = kind);
+            return;
         }
+        self.chosen = Some(open.mark(track, kind, ends, made));
     }
 
     /// Takes the window's keys out of `input`, unless somebody writes: egui has its own use for some.
@@ -319,7 +384,13 @@ impl App {
         });
         for pressed in pressed {
             match pressed {
-                Pressed::Act(act) => self.act(act),
+                Pressed::Act(act) => {
+                    // N right after a kind's key, or before that is up again, is of the new mark.
+                    if let Some((kind, ..)) = self.held {
+                        self.mark(kind, false, time);
+                    }
+                    self.act(act);
+                }
                 Pressed::Mark(kind, down) => self.mark(kind, down, time),
             }
         }
@@ -364,7 +435,7 @@ impl App {
         Panel::bottom("kinds")
             .frame(frame)
             .show(ui, |ui| self.kinds(ui));
-        let side = Panel::right("marks").frame(frame).exact_size(300.0);
+        let side = Panel::right("marks").frame(frame).exact_size(320.0);
         side.show(ui, |ui| self.side(ui));
         CentralPanel::default()
             .frame(Frame::new().fill(look::GROUND))
@@ -431,7 +502,10 @@ impl App {
                         .color(look::DIM),
                 );
                 button(ui, &format!("Speed {speed}"), speed != 1.0, Act::Slower);
-                button(ui, "Loop", self.looped, Act::Loop);
+                if let Some([from, to]) = self.stretch {
+                    let long = format!("Repeats {:.0} ms: let go", 1000.0 * (to - from));
+                    button(ui, &long, true, Act::Unselect);
+                }
                 if count > 1 {
                     button(ui, "Equally loud", self.evened, Act::Even);
                 }
@@ -500,11 +574,8 @@ impl App {
             if ui.button("Copy the path").clicked() {
                 ui.ctx().copy_text(path.clone());
             }
-            let written = match open.marks.all() {
-                [] => "The marks will be in",
-                _ => "The marks are in",
-            };
-            ui.label(RichText::new(written).size(11.0).color(look::DIM));
+            let saved = "All you mark and write is saved by itself, at once, in";
+            ui.label(RichText::new(saved).size(11.0).color(look::DIM));
             ui.label(RichText::new(path).size(11.0));
             if let Some(trouble) = &open.marks.trouble {
                 let text = format!("They could not be written: {trouble}");
@@ -525,6 +596,7 @@ impl App {
             });
         });
         CentralPanel::default().frame(Frame::new()).show(ui, |ui| {
+            self.unmarked(ui);
             self.verdicts(ui);
             let Some(open) = &self.session else { return };
             let mut marks: Vec<_> = (open.marks.standing())
@@ -546,22 +618,34 @@ impl App {
         });
     }
 
+    /// The note of a stretch that is no mark yet: its first letter makes it one.
+    fn unmarked(&mut self, ui: &mut Ui) {
+        let Some([from, to]) = self.stretch.filter(|_| self.bare()) else {
+            return;
+        };
+        ui.label(RichText::new(noted(from, to)).color(look::CURSOR));
+        let mut note = String::new();
+        if written(ui, &mut note, "Enter, or a kind's key below", false) {
+            self.act(Act::Note);
+            self.change(|mark| mark.note = note);
+        }
+        ui.add_space(8.0);
+    }
+
     /// A line for each track, on the whole of it.
     fn verdicts(&mut self, ui: &mut Ui) {
         let heard = self.track();
         let Some(open) = &mut self.session else {
             return;
         };
-        ui.label(RichText::new("On the whole").size(14.0));
+        ui.label(RichText::new("Verdict on the whole of").size(14.0));
         for (n, row) in open.marks.tracks().to_vec().into_iter().enumerate() {
             let mut verdict = row.verdict;
             ui.horizontal(|ui| {
                 let colour = if n == heard { look::WAVE } else { look::DIM };
-                if open.entries.len() > 1 {
-                    ui.label(RichText::new(&row.name).color(colour));
-                }
-                let hint = if n == heard {
-                    "Shift+N: a word on it"
+                ui.label(RichText::new(&row.name).color(colour));
+                let hint = if n == heard && self.stretch.is_none() {
+                    "Shift+N"
                 } else {
                     ""
                 };
@@ -606,6 +690,7 @@ impl App {
         let click = shown.response.interact(egui::Sense::click());
         if chosen {
             let mut note = mark.note.clone();
+            ui.label(RichText::new(noted(mark.from, mark.to)).color(look::CURSOR));
             let asked = self.writes == Some(Act::Note);
             if asked {
                 self.writes = None;
@@ -616,6 +701,14 @@ impl App {
         } else if click.clicked() {
             self.choose(number);
         }
+    }
+}
+
+/// What a note is on.
+fn noted(from: f64, to: f64) -> String {
+    match from == to {
+        true => format!("Note on {}", clock(from, 2)),
+        false => format!("Note on {} to {}", clock(from, 2), clock(to, 2)),
     }
 }
 

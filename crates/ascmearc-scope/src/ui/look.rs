@@ -13,7 +13,9 @@ pub const DIM: Color32 = Color32::from_rgb(142, 152, 165);
 pub const WAVE: Color32 = Color32::from_rgb(92, 190, 219);
 pub const QUIET: Color32 = Color32::from_rgb(74, 97, 110);
 pub const CURSOR: Color32 = Color32::from_rgb(255, 122, 89);
-/// Over what is chosen.
+/// Over what is not in the stretch that is chosen.
+pub const SHADE: Color32 = Color32::from_rgba_premultiplied(8, 9, 11, 170);
+/// Over what is shown, or being marked.
 pub const VEIL: Color32 = Color32::from_rgba_premultiplied(30, 32, 36, 30);
 /// Over what is not made yet.
 pub const UNMADE: Color32 = Color32::from_rgb(22, 24, 29);

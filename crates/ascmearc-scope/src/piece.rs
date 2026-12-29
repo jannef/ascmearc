@@ -1,6 +1,6 @@
 //! A track from the game's own engine: a piece of `assets/music/`, as it stands in this checkout, sung and played by the
 //! game's networks through its player, its hall, and its mixer, ahead of the ear on threads of its own. Its samples are those
-//! of `cargo xtask music PIECE.abc --wav`.
+//! of `cargo xtask music PIECE.abc --wav --quality high`.
 
 use crate::track::{Fill, Frame, Track, Writer};
 use ascmearc_audio::{Command, Mixer, Supply};

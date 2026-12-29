@@ -92,6 +92,14 @@ fn a_key_held_marks_as_long_as_it_was_heard() {
         ends.push([mark.from_sample, mark.to_sample]);
     }
     assert_eq!(ends, [[12_000, 12_000], [12_000, 31_200]]);
+    // A note begun before the key is up again is the new mark's, and its letters are no marks.
+    written(&mut app, &ctx, vec![key(Key::T, true), key(Key::N, true)]);
+    let letter = Event::Text("s".into());
+    written(&mut app, &ctx, vec![key(Key::S, true), letter]);
+    let open = app.session.as_ref().expect("it is open");
+    let last = open.marks.all().last().map(|mark| (mark.kind, &*mark.note));
+    assert_eq!(last, Some((Kind::TooStrong, "s")));
+    assert!(app.playing() && open.marks.all().len() == 3);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -126,7 +134,24 @@ fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
     hand(&mut app, 700.0, None);
     hand(&mut app, 700.0, Some(false));
     let [start, end] = app.stretch.expect("a stretch");
-    app.mark(Kind::TooStrong, true, 0.0);
+    // A text now is the stretch's and not the whole track's; the kind may come later.
+    let shift = |pressed| Event::Key {
+        key: Key::N,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Modifiers::SHIFT,
+    };
+    written(&mut app, &ctx, vec![shift(true), shift(false)]);
+    written(&mut app, &ctx, vec![Event::Text("on this section".into())]);
+    written(&mut app, &ctx, vec![key(Key::Enter, true)]);
+    written(&mut app, &ctx, vec![key(Key::T, true), key(Key::T, false)]);
+    let open = app.session.as_ref().expect("it is open");
+    let [mark] = open.marks.all() else {
+        panic!("{:?}", open.marks.all());
+    };
+    let is = (mark.kind, &*mark.note);
+    assert_eq!(is, (Kind::TooStrong, "on this section"));
     hand(&mut app, 700.0, Some(true));
     let to = hand(&mut app, 700.0, Some(false));
     assert!(0.0 < from && from < to, "a click goes to its place");
@@ -137,5 +162,39 @@ fn a_stretch_dragged_on_a_lane_is_marked_on_that_track() {
     assert_eq!((mark.track.as_str(), mark.made), ("two", Made::Dragged));
     assert_eq!(mark.from_sample, (start * 48_000.0).round() as u64);
     assert_eq!(app.track(), 1);
+    // Space plays the stretch from its beginning, wherever the cursor was, and marking it does not let it go.
+    hand(&mut app, 401.0, Some(true));
+    hand(&mut app, 401.0, Some(false));
+    assert_eq!(app.stretch, Some([start, end]), "a click inside");
+    let wanted = |app: &App| {
+        let open = app.session.as_ref().expect("it is open");
+        open.desk.wanted.turn.each_ref().map(|end| end.get())
+    };
+    written(&mut app, &ctx, vec![key(Key::Space, true)]);
+    assert!(app.playing() && (app.cursor() - start).abs() < 1e-9);
+    assert_eq!(wanted(&app), [start, end]);
+    // The arrows move its edges, and the mark's with them.
+    written(&mut app, &ctx, vec![key(Key::ArrowRight, true)]);
+    let from = start + 0.01;
+    assert_eq!(wanted(&app), [from, end]);
+    let open = app.session.as_ref().expect("it is open");
+    let moved = open.marks.all()[0].from_sample;
+    assert_eq!(moved, (from * 48_000.0).round() as u64);
+    // The other track has the stretch, and not the mark: a kind marks it there too.
+    for (which, marks, chosen) in [
+        (Key::Tab, 1, None),
+        (Key::T, 2, Some(1)),
+        (Key::Tab, 2, Some(0)),
+    ] {
+        written(&mut app, &ctx, vec![key(which, true), key(which, false)]);
+        let open = app.session.as_ref().expect("it is open");
+        assert_eq!((open.marks.all().len(), app.chosen), (marks, chosen));
+        assert_eq!(app.stretch, Some([from, end]));
+    }
+    // A click outside lets it go.
+    hand(&mut app, 900.0, Some(true));
+    hand(&mut app, 900.0, Some(false));
+    written(&mut app, &ctx, Vec::new());
+    assert_eq!((app.stretch, wanted(&app)), (None, [0.0; 2]));
     let _ = std::fs::remove_dir_all(dir);
 }
