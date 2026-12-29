@@ -64,3 +64,21 @@ fn a_pair_that_is_hidden_already_keeps_its_letters() {
     }
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn a_track_that_nobody_has_any_more_is_not_made_on() {
+    let (track, mut writer) = Track::new(48_000, 1 << 30);
+    let (tell, told) = std::sync::mpsc::channel();
+    fill(&track, move || {
+        while !writer.abandoned() {
+            writer.write(&[[0.0; 2]]);
+            std::thread::yield_now();
+        }
+        tell.send(()).map_err(|e| e.to_string())
+    });
+    let wait = std::time::Duration::from_millis(50);
+    assert!(told.recv_timeout(wait).is_err(), "it is being made");
+    drop(track);
+    let wait = std::time::Duration::from_secs(20);
+    assert!(told.recv_timeout(wait).is_ok(), "nobody has it");
+}

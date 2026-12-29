@@ -156,6 +156,9 @@ impl App {
             }
             self.started = open.desk.heard(0.0);
             self.follow = true;
+        } else {
+            // What the device has yet to sound is not heard any more.
+            open.desk.wanted.jump(at);
         }
         open.desk.wanted.playing.store(on, Relaxed);
     }
@@ -183,12 +186,14 @@ impl App {
         let Some(open) = &mut self.session else {
             return;
         };
-        let ends = [from, to.max(from + LEAST)];
+        let whole = open.seconds();
+        let from = from.clamp(0.0, (whole - LEAST).max(0.0));
+        let ends = [from, to.max(from + LEAST).min(whole)];
         if let Some(number) = self.chosen.filter(|&number| open.is_on(number, track)) {
             open.reshape(number, track, ends);
         }
         self.stretch = Some(ends);
-        if playing && !(from..to).contains(&self.cursor()) {
+        if playing && !(from..ends[1]).contains(&self.cursor()) {
             self.go(from);
         }
     }
@@ -229,13 +234,12 @@ impl App {
             }
             Act::Move { on, small, end } => {
                 let by = if small { 0.001 } else { 0.01 } * if on { 1.0 } else { -1.0 };
-                let whole = open.seconds();
                 match self.stretch {
                     None => self.go(at + 100.0 * by),
                     Some([from, to]) if end => {
-                        self.lock([from, (to + by).clamp(from + LEAST, whole)]);
+                        self.lock([from, (to + by).max(from + LEAST)]);
                     }
-                    Some([from, to]) => self.lock([(from + by).clamp(0.0, to - LEAST), to]),
+                    Some([from, to]) => self.lock([(from + by).min(to - LEAST), to]),
                 }
             }
             Act::Start => self.go(0.0),
