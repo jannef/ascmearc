@@ -1,7 +1,7 @@
 //! The voices of a piece, a row for each, as a mixing program has its tracks: one is in focus and stands over the wave,
 //! the others under it in the score's order. A click on one brings it into focus.
 
-use super::timeline::{GAP, GUTTER, Scale};
+use super::timeline::{GAP, Scale, VOICES};
 use super::{App, look};
 use crate::trace::Made;
 use crate::voices::{self, Voice};
@@ -19,6 +19,13 @@ pub const FOCUSED: f32 = 58.0;
 const WAVE: f32 = 320.0;
 /// Before a name: the room for what mutes its voice.
 const BUTTONS: f32 = 44.0;
+
+/// The size at which a name has room, 8 at least: then the end of a very long one is cut, where no two of a piece differ.
+fn fits(name: &str) -> f32 {
+    // A letter is 0.6 of its size wide.
+    let room = VOICES - BUTTONS - 6.0;
+    (room / (0.6 * name.chars().count() as f32)).clamp(8.0, 11.0)
+}
 
 impl App {
     /// The piece whose voices are shown: only where it is alone, and its names are told.
@@ -102,7 +109,7 @@ impl App {
     ) {
         let own = self.focus == Some(voice.channel);
         let sounds = voice.sounds([now, now + 0.001]);
-        let room = rect.with_min_x(rect.left() + GUTTER);
+        let room = rect.with_min_x(rect.left() + self.gutter());
         let room = room.with_max_x(rect.right() - GAP);
         let ground = if own || lit { look::LANE } else { look::GROUND };
         painter.rect_filled(rect, 0.0, ground);
@@ -111,12 +118,7 @@ impl App {
             (_, true) => (look::TEXT, look::TEXT),
             _ => (look::DIM.gamma_multiply(0.7), look::QUIET),
         };
-        // A long name is written smaller; all of it stands under the hand.
-        let size = match voice.name.chars().count() {
-            _ if own => 13.0,
-            0..16 => 11.0,
-            _ => 9.0,
-        };
+        let size = if own { 13.0 } else { fits(&voice.name) };
         let left = rect.left() + if own { 10.0 } else { BUTTONS };
         let names = painter.with_clip_rect(rect.with_max_x(room.left() - 6.0));
         let at = pos2(left, rect.center().y);
@@ -152,5 +154,32 @@ impl App {
             let line = Stroke::new(1.0, look::CURSOR.gamma_multiply(0.7));
             painter.vline(scale.x(now), rect.y_range(), line);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    /// Of every piece, in what of them has room.
+    #[test]
+    fn no_two_voices_of_a_piece_look_the_same() {
+        let letters = ((VOICES - BUTTONS - 6.0) / (0.6 * fits(&"x".repeat(99)))) as usize;
+        let mut count = 0;
+        for id in crate::piece::ids() {
+            let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/music");
+            let abc = std::fs::read_to_string(format!("{path}/{id}.abc")).expect("a score");
+            let names = abc.lines().filter(|line| line.starts_with("V:"));
+            let names = names.filter_map(|line| line.split_once("name=\"")?.1.split_once('"'));
+            let names: Vec<_> = names.map(|(name, _)| name).collect();
+            let seen = names
+                .iter()
+                .map(|name| name.chars().take(letters).collect());
+            let seen: BTreeSet<String> = seen.collect();
+            assert_eq!(seen.len(), names.len(), "{id}: {names:?}");
+            count += names.len();
+        }
+        assert!(count > 500, "{count}");
     }
 }

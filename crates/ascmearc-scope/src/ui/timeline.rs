@@ -12,8 +12,9 @@ use eframe::egui::{
 
 const OVERVIEW: f32 = 40.0;
 const RULER: f32 = 22.0;
-/// Where the lanes' names stand.
-pub const GUTTER: f32 = 150.0;
+/// Where the lanes' names stand, and the longer ones of a piece's voices.
+const GUTTER: f32 = 150.0;
+pub const VOICES: f32 = 240.0;
 pub const GAP: f32 = 6.0;
 /// The least that is shown, in seconds.
 const CLOSEST: f64 = 0.002;
@@ -119,6 +120,13 @@ fn step(span: f64, width: f32) -> f64 {
 }
 
 impl App {
+    pub(super) fn gutter(&self) -> f32 {
+        match self.voiced() {
+            Some(_) => VOICES,
+            None => GUTTER,
+        }
+    }
+
     /// The view held to the session, and its time at least [`CLOSEST`].
     pub(super) fn show_from(&mut self, from: f64, span: f64) {
         let whole = self
@@ -146,7 +154,7 @@ impl App {
         let whole =
             Rect::from_min_size(area.min, vec2(area.width(), OVERVIEW)).shrink2(vec2(0.0, 2.0));
         let whole = whole
-            .with_min_x(area.left() + GUTTER)
+            .with_min_x(area.left() + self.gutter())
             .with_max_x(area.right() - GAP);
         let sections = self.session.as_ref();
         let sections =
@@ -529,13 +537,16 @@ impl App {
         let Some(open) = &self.session else { return };
         let entry = &open.entries[n];
         let own = n == self.track();
-        let left = pos2(lane.left() - GUTTER + 10.0, lane.top() + 6.0);
+        let left = pos2(lane.left() - self.gutter() + 10.0, lane.top() + 6.0);
         let mut lines = vec![(
             open.title(n),
             14.0,
             if own { look::WAVE } else { look::TEXT },
         )];
         let mut line = |text: String| lines.push((text, 11.0, look::DIM));
+        if self.voiced().is_some() {
+            line("all voices together".into());
+        }
         line(format!("key {}{}", n + 1, if own { ", heard" } else { "" }));
         if let Some(commit) = entry.row.commit.as_ref().filter(|_| !open.marks.hidden()) {
             line(format!("commit {}", &commit[..commit.len().min(9)]));
@@ -552,7 +563,7 @@ impl App {
         let mut at = left;
         for (text, size, colour) in lines {
             let font = FontId::proportional(size);
-            let text = painter.layout(text, font, colour, GUTTER - 16.0);
+            let text = painter.layout(text, font, colour, self.gutter() - 16.0);
             let high = text.size().y;
             painter.galley(at, text, colour);
             at.y += high + 3.0;
