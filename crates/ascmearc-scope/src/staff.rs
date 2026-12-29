@@ -97,7 +97,7 @@ impl Text {
             });
             own.into_iter().chain(inside)
         });
-        // Before a voice is named it is of all.
+        // Before a voice is named it is of all; in every score of the game the header's `K:` comes before the `V:` lines.
         let mut own = 0..ids.len();
         for field in header.chain(body) {
             let properties = match &field.value {

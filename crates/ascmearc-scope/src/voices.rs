@@ -214,7 +214,7 @@ mod tests {
         assert!(instrument.is_some_and(|voice| !voice.sings));
     }
 
-    /// "Für dich nur besorgt": the r, k and t are laid after the note's end.
+    /// "Für dich nur besorgt": the r is laid before the note's end, the k and t after it.
     #[test]
     fn a_singer_has_the_words_and_the_sounds_where_they_are_laid() {
         let made = piece::open("rheingold_loge").expect("it opens").made;
