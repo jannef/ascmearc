@@ -176,6 +176,12 @@ pub struct Sign {
     /// The sign it is sung as before a full vowel, at a breath's beginning and after a consonant.
     #[cfg_attr(feature = "serde", serde(default))]
     pub rolled: Option<String>,
+    /// The sign it is sung as after its syllable's vowel.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub after: Option<String>,
+    /// The vowel that a weak vowel and it become before another consonant of their syllable.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub melts: Option<String>,
     /// A hiss of a network's voice: how many dB it grows with each dB of the vowel beside it, and the
     /// loudness of that vowel, in dB of a full wave, at which it is as loud as without this. `None`: 1 dB with
     /// each dB.
@@ -285,8 +291,8 @@ impl Mix {
 }
 
 /// A syllable read: its signs, and which of them is its vowel.
-struct Syllable {
-    signs: Vec<usize>,
+pub(crate) struct Syllable {
+    pub(crate) signs: Vec<usize>,
     vowel: usize,
 }
 
@@ -342,6 +348,19 @@ impl Alphabet {
                     ));
                 }
             }
+            for (name, other, vowel) in
+                [("after", &sign.after, false), ("melts", &sign.melts, true)]
+            {
+                let Some(other) = other else { continue };
+                let fits = |k: usize| {
+                    self.sign[k].vowel.is_some() == vowel && self.sign[k].hold.gt(&0.0) != vowel
+                };
+                if sign.vowel.is_some() || !self.named(other).is_some_and(fits) {
+                    return Err(format!(
+                        "the sign \"{ipa}\": {name}: \"{other}\" is none it can become"
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -359,17 +378,38 @@ impl Alphabet {
         one.vowel.is_none() && two.vowel.is_none() && alike && place(one) == place(two)
     }
 
+    /// The sign written `ipa`.
+    fn named(&self, ipa: &str) -> Option<usize> {
+        self.sign.iter().position(|sign| sign.ipa == ipa)
+    }
+
+    /// A syllable's consonants after its vowel, as they are sung there.
+    fn end(&self, syllable: &mut Syllable) {
+        let Syllable { signs, vowel } = syllable;
+        let other = |name: &Option<String>| name.as_ref().and_then(|name| self.named(name));
+        if let [weak, melting, _, ..] = signs[*vowel..]
+            && self.sign[weak].ipa == self.weak
+            && let Some(open) = other(&self.sign[melting].melts)
+        {
+            signs[*vowel] = open;
+            signs.remove(*vowel + 1);
+        }
+        for sign in &mut signs[*vowel + 1..] {
+            *sign = other(&self.sign[*sign].after).unwrap_or(*sign);
+        }
+    }
+
     /// The sign `sound` is sung as where it rolls, before the vowel `before`.
     fn rolled(&self, sound: usize, before: usize) -> usize {
         let name = self.sign[sound].rolled.as_ref();
-        let long = name.and_then(|name| self.sign.iter().position(|sign| sign.ipa == *name));
+        let long = name.and_then(|name| self.named(name));
         long.filter(|_| self.sign[before].ipa != self.weak)
             .unwrap_or(sound)
     }
 
     /// `text` read, the longest sign first; the marks of stress and length say nothing to the synth,
     /// where the notes do. The error names the sign.
-    fn read(&self, text: &str) -> Result<Syllable, String> {
+    pub(crate) fn read(&self, text: &str) -> Result<Syllable, String> {
         let mut signs = Vec::new();
         let mut rest = text;
         while let Some(first) = rest.chars().next() {
@@ -392,7 +432,11 @@ impl Alphabet {
         let full = |&k: &usize| self.sign[k].vowel.is_some() && self.sign[k].hold == 0.0;
         let mut vowels = (0..signs.len()).filter(|&k| full(&signs[k]));
         match (vowels.next(), vowels.next()) {
-            (Some(vowel), None) => Ok(Syllable { signs, vowel }),
+            (Some(vowel), None) => {
+                let mut syllable = Syllable { signs, vowel };
+                self.end(&mut syllable);
+                Ok(syllable)
+            }
             (None, _) => Err(format!("\"{text}\": a syllable with no vowel")),
             _ => Err(format!("\"{text}\": a syllable with two vowels")),
         }
@@ -685,7 +729,7 @@ impl<'a> Layer<'a> {
             let hissed = i > 0 && self.ipa.sign[sounds[i - 1].0].kind() == Kind::Hiss;
             let bare = bare && i + 1 == sounds.len();
             // One with a voice under it is weak as it is, and a glottal stop has no burst.
-            let hard = sign.consonant.burst > 0.0 && sign.consonant.mouth[0][2] >= 40.0;
+            let hard = sign.consonant.burst > 0.0 && !sign.consonant.voiced();
             if !hard || !(hissed || bare) {
                 continue;
             }
@@ -772,7 +816,7 @@ impl<'a> Layer<'a> {
             let known = self.signed.iter().position(|&s| s == sign);
             return Ok(known.unwrap_or_else(|| {
                 let mut row = self.ipa.sign[sign].clone();
-                row.rolled = None;
+                (row.rolled, row.after, row.melts) = (None, None, None);
                 if row.vowel.is_none() {
                     row.consonant.clear = self.ipa.clear;
                 }

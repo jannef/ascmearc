@@ -1111,7 +1111,7 @@ z12 | z12 | z12 | (3!p!F3FF2 (3F2D2E2 (3F3FF2 | % bar 80
 z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | !p!!>(!(_B3_E DA_A_D!>)! CGF=B, _B,=F=E=A,) | !p!(^G,/^B,/G,/B,/G,/B,/G,/B,/ G,/B,/G,/B,/G,/B,/G,/B,/ !<(!G,/B,/G,/B,/G,/B,/G,/B,/ G,/B,/G,/B,/G,/B,/G,/B,/)!<)! | !p!^C2z2 z12 | % bar 12
-!p!(d_bad ^c^g=g=c !<(!=Bf=f_B Ae_e_A | Gd_e_B AF=F_A G)!<)!z3 z4 | !crescendo(!(_ec'b=e _e_bad _d_agc =Bf=f_B)!crescendo)! | !f!(Ae=fc B^G=G_B A^F=F_A GE^D^F) | % bar 16
+!p!(d_bad ^c^g=g=c !<(!=Bf=f_B Ae_e_A | Gd_e_B AF=F_A G)z3 z4 | (_ec'b=e _e_bad _d_agc =Bf=f_B)!<)! | !f!(Ae=fc B^G=G_B A^F=F_A GE^D^F) | % bar 16
 (=FE_ED _D_B,A,C) !diminuendo(!(=E_E=D_D CG^F=B, | _B,)!diminuendo)!z3 z12 | [M:3/4][K:Gm]z12 | z12 | % bar 20
 z12 | z12 | z12 | z12 | % bar 24
 z12 | z12 | z12 | z12 | % bar 28
@@ -1161,7 +1161,7 @@ z12 | z12 | z12 | (3!p!F,3F,F,2 (3F,2D,2E,2 (3F,3F,F,2 | % bar 80
 !p!(^G,,A,,^A,,B,, ^B,,^C,D,^D, E,^E,F,=G, ^G,=A,^A,=B,) | !crescendo(!(^B,^CD^D E^EFG ^G=GF=F =ED=DC) | (CB,^A,=A, ^G,=G,F,=F, E,^D,=D,^C, =C,B,,_B,,A,,)!crescendo)! | !diminuendo(!(^G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/)!diminuendo)! | % bar 4
 !p!^G,,/^^F,,/G,,/F,,/G,,/F,,/G,,/F,,/ G,,/F,,/G,,/F,,/G,,/F,,/G,,/F,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ _B,,/A,,/B,,/A,,/B,,/A,,/B,,/A,,/ | ^A,,/B,,/A,,/B,,/A,,/B,,/A,,/B,,/ A,,/B,,/A,,/B,,/A,,/B,,/A,,/B,,/ !crescendo(!C,/B,,/C,/B,,/C,/B,,/C,/B,,/ ^B,,/^C,/B,,/C,/B,,/C,/B,,/C,/ | D,/^C,/D,/C,/D,/C,/D,/C,/ ^B,,/C,/B,,/C,/B,,/C,/B,,/C,/ D,/C,/D,/C,/D,/C,/D,/C,/ B,,/C,/B,,/C,/B,,/C,/B,,/C,/ | ^^C,/^D,/C,/D,/C,/D,/C,/D,/ E,/D,/E,/D,/E,/D,/E,/D,/ E,/=F,/E,/F,/E,/F,/E,/F,/ ^F,/^E,/F,/E,/F,/E,/F,/E,/!crescendo)! | % bar 8
 !p!(F,/G,/F,/G,/F,/G,/F,/G,/ F,/G,/F,/G,/F,/G,/F,/G,/ !<(!F,/G,/F,/G,/F,/G,/F,/G,/ F,/G,/F,/G,/F,/G,/F,/G,/)!<)! | !p!!>(!(_E2_B,G, F,A,^C^E,!>)! =E,G,=B,^D, =D,=F,A,C,) | !p!(^B,,/^D,/B,,/D,/B,,/D,/B,,/D,/ B,,/D,/B,,/D,/B,,/D,/B,,/D,/ !<(!B,,/D,/B,,/D,/B,,/D,/B,,/D,/ B,,/D,/B,,/D,/B,,/D,/B,,/D,/)!<)! | !p!!>(!(E,2A,^C ^B,^D=D=B, ^A,C=C=A,!>)! ^G,B,_B,=G, | % bar 12
-F,2)z2 z4 !p!(F^D=D=F !<(!E^C=C_E | D2)!<)!z2 z4 (GE^DF =F=D^CE | _E2)z2 z4 !crescendo(!(^G^E=E=G F^D=D=F | E2)!crescendo)!z2 z12 | % bar 16
+F,2)z2 z4 !p!(F^D=D=F !<(!E^C=C_E | D2)z2 z4 (GE^DF =F=D^CE | _E2)z2 z4 (^G^E=E=G F^D=D=F | E2)!<)!z2 z12 | % bar 16
 z8 !f!(^G,=G,F,=F, E,G,B,F, | =F,E,_E,D, _D,_B,,A,,C, !diminuendo(!=E,_E,=D,_D, C,G,^F,=B,,!diminuendo)! | [M:3/4][K:Gm]!p!B,,2)z2 z8 | z12 | % bar 20
 !p!(A,,=E,,F,,B,, =B,,^F,,G,,C, !crescendo(!^C,^G,,A,,D, | E,B,,=B,,=E, F,C,_D,_G, =G,=D,_E,_A,!crescendo)! | !f!A,=E,F,B,) z8 | z12 | % bar 24
 !p!(=E,^C,D,F, !crescendo(!^F,^D,E,G, _A,=F,^F,=A, | B,G,^G,=B, CA,_B,_D!crescendo)! !f!=D=B,CE) | z12 | z12 | % bar 28

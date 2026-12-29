@@ -14,7 +14,7 @@
 # A second lane takes the orchestra down in the bars where one sings, until the singer stands some 4 dB over it.
 
 [score.piece]
-gain = -6.4            # ours: with the singers it is as loud as the pieces before it
+gain = -5.6            # ours: with the singers it is as loud as the pieces before it
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -27,30 +27,30 @@ voices = [
 ]
 param = "gain"
 points = [
-  { at = "1", value = 6.0 },
-  { at = "12", value = 6.0 },
-  { at = "13", value = 8.0 },
-  { at = "33", value = 8.0 },
-  { at = "35", value = 6.0 },
-  { at = "86", value = 6.0 },
-  { at = "88", value = 2.0 },
-  { at = "95", value = 2.0 },
-  { at = "96", value = 8.0 },
-  { at = "111", value = 8.0 },
-  { at = "114", value = 6.0 },
-  { at = "127", value = 6.0 },
-  { at = "131", value = 2.0 },
-  { at = "134", value = 1.0 },
-  { at = "136", value = 4.0 },
-  { at = "137", value = 8.0 },
-  { at = "146", value = 8.0 },
-  { at = "150", value = 6.0 },
-  { at = "158", value = 6.0 },
-  { at = "161", value = 3.0 },
-  { at = "167", value = 3.0 },
-  { at = "169", value = 1.5 },
-  { at = "171", value = 1.5 },
-  { at = "173", value = 6.0 },
+  { at = "1", value = 5.2 },
+  { at = "12", value = 5.2 },
+  { at = "13", value = 7.2 },
+  { at = "33", value = 7.2 },
+  { at = "35", value = 5.2 },
+  { at = "86", value = 5.2 },
+  { at = "88", value = 1.2 },
+  { at = "95", value = 1.2 },
+  { at = "96", value = 7.2 },
+  { at = "111", value = 7.2 },
+  { at = "114", value = 5.2 },
+  { at = "127", value = 5.2 },
+  { at = "131", value = 1.2 },
+  { at = "134", value = 0.2 },
+  { at = "136", value = 3.2 },
+  { at = "137", value = 7.2 },
+  { at = "146", value = 7.2 },
+  { at = "150", value = 5.2 },
+  { at = "158", value = 5.2 },
+  { at = "161", value = 2.2 },
+  { at = "167", value = 2.2 },
+  { at = "169", value = 0.7 },
+  { at = "171", value = 0.7 },
+  { at = "173", value = 5.2 },
 ]
 
 [[score.lane]]          # ours: the orchestra steps back in the bars where one sings
@@ -390,21 +390,21 @@ gm = 45
 id = "Mime"
 words = true
 pan = -0.05
-gain = 4.5
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Loge"
 words = true
 pan = 0.05
-gain = 5.5
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Wotan"
 words = true
 pan = -0.1
-gain = 5.7
+gain = 4.0
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
@@ -658,7 +658,7 @@ louder = 4.0
 id = "Loge"
 network = "loge"
 patch = "clarinet"
-louder = 2.0
+louder = 5.0
 
 [[play.voice]]
 id = "Wotan"

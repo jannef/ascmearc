@@ -303,6 +303,36 @@ fn an_r_rolls_where_singers_roll_it() {
     }
 }
 
+/// After a vowel it is its own short sign, and a weak vowel before it and another consonant takes it in.
+#[test]
+fn an_r_after_a_vowel_is_another_sign() {
+    let mut table = alphabet();
+    let at = |ipa: &str| table.sign.iter().position(|sign| sign.ipa == ipa);
+    let (r, weak) = (at("r").expect("an r"), at("ə").expect("a weak vowel"));
+    for (like, ipa) in [(r, "ɾ"), (weak, "ɐ")] {
+        let mut sign = table.sign[like].clone();
+        (sign.ipa, sign.rolled) = (ipa.into(), None);
+        table.sign.push(sign);
+    }
+    (table.sign[r].after, table.sign[r].melts) = (Some("ɾ".into()), Some("ɐ".into()));
+    table.check().expect("a sound table");
+    let read = |text: &str| {
+        let signs = table.read(text).expect("it reads").signs;
+        let signs = signs.iter().map(|&k| table.sign[k].ipa.as_str());
+        signs.collect::<String>()
+    };
+    let cases = [
+        ("ra", "ra"),
+        ("ar", "aɾ"),
+        ("art", "aɾt"),
+        ("mər", "məɾ"),
+        ("mərt", "mɐt"),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(read(text), expected, "{text}");
+    }
+}
+
 /// With no rest before it, a breath's first consonant pushes into its own note.
 #[test]
 fn with_no_room_before_it_a_consonant_pushes_into_its_note() {

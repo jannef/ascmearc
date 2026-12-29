@@ -30,6 +30,18 @@ pub struct Limiter {
     /// The last [`SPAN`] leasts, and their sum.
     leasts: VecDeque<f32>,
     sum: f64,
+    #[cfg(feature = "watched")]
+    held: Down,
+}
+
+/// What a [`Limiter`] has turned down so far.
+#[cfg(feature = "watched")]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Down {
+    /// The most, in dB.
+    pub off: f32,
+    /// Samples that were turned down by 0.1 dB or more.
+    pub samples: usize,
 }
 
 impl Limiter {
@@ -38,7 +50,8 @@ impl Limiter {
 
     /// For a singer whose notes' middle loudness is the [`level`](crate::Wish::level) `middle`. A wrong
     /// one mutes the voice or lets all through. The mean of 0.1 s may lie `loud` dB over it and a sample `peak`; 16
-    /// and 23 are a little less than the most of real singers.
+    /// and 23 are a little less than the most of real singers. A real trombone's samples go to 37, and a `peak`
+    /// under what is usual bends every cycle that is longer than the gain's 10 ms.
     ///
     /// `None` when one of them is not finite.
     #[must_use]
@@ -55,6 +68,8 @@ impl Limiter {
             gains: VecDeque::with_capacity(SPAN + 1),
             leasts: core::iter::repeat_n(1.0, SPAN).collect(),
             sum: SPAN as f64,
+            #[cfg(feature = "watched")]
+            held: Down::default(),
         })
     }
 
@@ -96,7 +111,26 @@ impl Limiter {
         let last = self.leasts.pop_front().unwrap_or(1.0);
         self.leasts.push_back(least);
         self.sum += f64::from(least) - f64::from(last);
-        self.samples[ABOUT - 2 * NEAR] * (self.sum / SPAN as f64) as f32
+        let gain = (self.sum / SPAN as f64) as f32;
+        #[cfg(feature = "watched")]
+        self.watch(gain);
+        self.samples[ABOUT - 2 * NEAR] * gain
+    }
+
+    #[cfg(feature = "watched")]
+    fn watch(&mut self, gain: f32) {
+        // 0.1 dB, and far more than the rounding in the sum.
+        if gain < 0.988_55 {
+            self.held.off = self.held.off.max(-20.0 * libm::log10f(gain));
+            self.held.samples += 1;
+        }
+    }
+
+    /// What it has turned down so far.
+    #[cfg(feature = "watched")]
+    #[must_use]
+    pub fn held(&self) -> Down {
+        self.held
     }
 }
 
@@ -151,6 +185,22 @@ mod tests {
         assert_eq!(held[..RATE as usize / 4], given[..RATE as usize / 4]);
         let end = 5 * RATE as usize / 2;
         assert_eq!(held[end..], given[end..]);
+    }
+
+    #[cfg(feature = "watched")]
+    #[test]
+    fn it_says_what_it_has_held_down() {
+        let held = |over| {
+            let mut limiter = Limiter::new(OVER - 40.0, 16.0, 23.0).unwrap();
+            limiter.limit(&mut sound(over));
+            limiter.held()
+        };
+        assert_eq!(held(15.0), Down::default());
+        // A second that is 14 dB over what is allowed.
+        let Down { off, samples } = held(30.0);
+        assert!((13.5..14.8).contains(&off), "{off} dB");
+        let seconds = samples as f32 / RATE as f32;
+        assert!((0.95..1.15).contains(&seconds), "{seconds} s");
     }
 
     #[test]

@@ -68,12 +68,14 @@ mod tract;
 mod transform;
 mod voice;
 
-pub use bend::{Consonant, Held};
+pub use bend::{Consonant, Held, VOICELESS};
 pub use breath::Breath;
 pub use chance::Chance;
 pub use colour::Colour;
 pub use file::Fault;
 pub use filter::Sieve;
+#[cfg(feature = "watched")]
+pub use limiter::Down;
 pub use limiter::Limiter;
 pub use network::{Hearing, MOST_FRAMES, Network, Room, Sizes};
 pub use performer::{Asked, Loudness, Moment, Note, Performer, Phrase, Reach, Shape};

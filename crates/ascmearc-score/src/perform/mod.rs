@@ -341,6 +341,7 @@ fn perform_faults(
         looped.as_ref(),
     )?;
     let tones = core::mem::take(&mut built.tones);
+    let sung = core::mem::take(&mut built.sung);
     let (notes, note_ramps, words, marks, spans) = notes::order(built);
     let (words, word_spans) = words.into_iter().unzip();
     let score = Score {
@@ -360,6 +361,7 @@ fn perform_faults(
         tune,
         bars: timeline.bars.clone(),
         spans,
+        sung,
         words: word_spans,
         expressions: expressions
             .iter()

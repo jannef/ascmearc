@@ -79,7 +79,10 @@ struct Lessons {
     #[serde(default)]
     swing: f32,
     full: Option<f64>,
+    /// Whoever writes music for them keeps within it; the networks do not hear of it.
+    taught: Option<[f64; 2]>,
     dynamics: Option<[[f64; 3]; 5]>,
+    most: [f32; 2],
     #[serde(default)]
     uneven: [f32; 2],
     /// With it they sing words.
@@ -135,6 +138,10 @@ impl Lessons {
         within("loud", self.loud, (-100.0, 100.0))?;
         all("swing", &[self.swing], (0.0, 40.0))?;
         within("full", self.full.unwrap_or_default(), (-20.0, 20.0))?;
+        if let Some([soft, loud]) = self.taught {
+            within("taught", soft, (-60.0, 0.0))?;
+            within("taught", loud, (0.0, 60.0))?;
+        }
         for (k, row) in self.dynamics.iter().flatten().enumerate() {
             (row.iter()).try_for_each(|&db| within("dynamics", db, (-40.0, 40.0)))?;
             let before = k
@@ -148,6 +155,7 @@ impl Lessons {
         if self.dynamics.is_some() && self.full.is_some() {
             return Err("`full` and `dynamics` both say how loud it is asked".into());
         }
+        all("most", &self.most, (0.0, 60.0))?;
         all("uneven", &self.uneven, (0.0, 0.05))?;
         all("clearer", &self.clearer.unwrap_or_default(), (0.0, 1.0))
     }
@@ -293,6 +301,7 @@ impl Sounds {
                 higher: row.higher,
                 full: lessons.full,
                 dynamics: lessons.dynamics.map(Dynamics),
+                most: lessons.most,
                 highest: row.highest,
                 uneven: lessons.uneven,
                 gain: row.gain,

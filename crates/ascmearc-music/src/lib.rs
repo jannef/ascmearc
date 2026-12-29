@@ -207,6 +207,10 @@ mod words_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
+#[cfg(feature = "watched")]
+pub use chorus::HeldDown;
+#[cfg(feature = "watched")]
+pub use chorus::soundings::{self, Sounding, SoundingId, Struck};
 pub use chorus::{Artists, Cast};
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};

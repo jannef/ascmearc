@@ -59,12 +59,14 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   references are updated deliberately, never to pass (`golden.md`).
 - `abc-oracle [--check]`: abcjs's notes for the ABC corpus and the pieces (needs Node.js; run when
   the corpus or the pin changes; `music.md`).
-- `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry] [--patches] [--quality Q] [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B]] [--sheet]` (the WAV is what
+- `music [PIECE.abc...] [--midi] [--dump] [--wav [--dry] [--patches] [--quality Q] [--networks DIR] [--told FILE] [--tell] [--voices | --orchestra] [--bars A-B]] [--sheet]` (the WAV is what
   the game in its window plays in stereo, its networks' singers and players too and its hall folded in, at High with
   no `--quality`; `--patches`: as the web and a slow machine play it; `--dry`: the front alone;
   `--networks DIR`: with that folder's networks, a copy of `assets/music/networks/` with some of its files replaced,
   one missing or unfit refused, and sung by the artists of an `artists.toml` in it, if there is one; `--told FILE`: its voices perform as the file says, `--tell` writes such a file of what they
   perform by themselves (`xtask/src/music_told.rs`); `--voices`: only the voices that sing words, before the hall and the mixer;
+  `--orchestra`: likewise all the others (with the same `--bars`, the two add up to the `--dry` piece);
+  `--wav` warns of each breath that a voice's limiter holds down, with its bar, as `cargo dev` does in its log;
   `--bars A-B`: from bar A to the end of bar B, as the whole has them; its line ends with
   `once through N frames`), `--check [--bless | --share K/N]` (the golden hashes and the loudness, always of the patches; a share: of some of the pieces, for CI's machines; `--sung`: some bars of the networks alone, in seconds, and with `--bless` written anew), `PIECE.abc --against READING` (proofread it against a second reading of the print:
   `xtask/src/music_compare.rs`; a folder of typed pages: as it is played, `xtask/src/music_pages.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
@@ -93,6 +95,20 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   rows in `xtask/src/bench.rs` and `docs/perf.md`.
 - `voice-bench [NODES]` (with `cargo run --release -p xtask --`): what a voice of `ascmearc-neural`
   costs on one thread, on weights of no meaning (`xtask/src/voice_bench.rs`).
+
+## The scope: `cargo scope`
+
+`cargo scope FILE...` opens a window to listen to WAV files or a folder of them (on a Mac m4a and mp3 too), switch
+between them at the same moment, repeat a stretch, and mark faults. **It opens a window and sounds**: for the owner.
+
+- `--piece ID[:BAR]`: a piece of `assets/music/` as `cargo xtask music PIECE.abc --wav --quality high` has it, from a
+  bar (`12`, `12@2`). `--networks DIR` after it: by a folder's networks, as there; name the piece twice for a pair.
+- `--section FROM-TO[:NAME]`, as often as wanted: a stretch to hear, in seconds (`1.36-1.52:nur`) or a piece's
+  bars (`b12-b14`). `--ask TEXT`: the question, at the top. `--key TEXT`: your name for this listening, told by
+  "Done: copy for Claude" with what has no word yet. All are in the marks' file, and each mark's section.
+- `--hidden`: tracks A, B, ... in an order by chance, named once asked. `--lyrics ID@FROM`: words for a cut of a piece.
+- `--marks DIR`: where the marks' files go, else `scope-marks` in the data folder. With no window and no sound:
+  `--picture PNG [--keys KEY,...]`, what the window then shows; `--trace`, what a piece's sections were made of.
 
 ## The game: `ascmearc`
 
