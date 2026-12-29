@@ -17,7 +17,13 @@ gain = -5.1            # brought to the album's -22 LUFS
 word = "ours"
 at = "1"
 voices = ["Alberich"]
-gain = 4.0
+gain = 0.0  # until the singers' gains are gone (#4595)
+
+[[score.expression]]    # he has climbed among them
+word = "ours"
+at = "19"
+voices = ["Alberich"]
+gain = 4.0  # until the singers' gains are gone (#4595)
 
 [[score.expression]]    # two at once
 word = "ours"
@@ -72,6 +78,12 @@ word = "ours"
 at = "76:2"
 voices = ["Flosshilde"]
 gain = 3.0
+
+[[score.expression]]    # he sings higher from here, and is heard
+word = "ours"
+at = "104"
+voices = ["Alberich"]
+gain = 8.0  # until the singers' gains are gone (#4595)
 
 [[score.expression]]    # he sings higher from here, and is heard: over the mf of 111
 word = "ours"
@@ -469,7 +481,7 @@ gm = 52
 id = "Alberich"
 words = true
 pan = 0.12
-gain = -7.0
+gain = -3.0  # until the singers' gains are gone (#4595)
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
