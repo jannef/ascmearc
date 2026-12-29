@@ -133,6 +133,8 @@ impl Networks {
                 hold,
                 sag,
                 rolled: None,
+                after: None,
+                melts: None,
                 vowel: vowel.then_some(mix),
                 consonant,
             };
