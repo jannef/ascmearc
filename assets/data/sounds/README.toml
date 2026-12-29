@@ -35,6 +35,12 @@
 #                own (music.toml; docs/design/music.md §9.1). A patch has a `root`, is mono and
 #                dry, and has one variation and no jitter; its hold and length are its notes'
 #   root         a patch's: the note it is written at, a pitch name ("A4", "F#3", "Bb-1")
+#   apart        { tuning, onset, level, width }: a patch's players are no section that plays as one,
+#                but each has an instrument and a place of their own, as smiths at their anvils: up to so
+#                many cents (0 to 25), seconds late (0 to 0.05) and dB (0 to 6) in place of
+#                [music.players]', across so much of the pan on both sides of their voice's (0 to 1).
+#                All of them play, but in the lowest quality; a voice of one player differs so too, and
+#                several such voices are not one, louder
 #   priority     who gives way when voices or a turn's room run out (0 to 9; default 5)
 #   instances    the most of it sounding at once (1 to 8; default 2)
 #   cooldown     seconds between two starts of it (0 to 10; default 0.05)
@@ -82,6 +88,8 @@
 #   attack       seconds of a straight rise from silence (0.0005 to 2; default 0.002)
 #   hold         seconds at full (0 to 4; default 0)
 #   decay        seconds of the fall to silence (0.002 to 4; default 0.1)
+#   struck       true: a blow in a patch, as a hammer's click or a cymbal's hiss. It falls by its own
+#                hold and decay, where a note's length holds every other layer (default false)
 #   curve        "exp" (default) or "linear": the fall's shape
 #   tremolo      { depth, rate }: share (0 to 1), Hz (0.5 to 60)
 #   level        dB, the layer against the others (-40 to 0; default 0)

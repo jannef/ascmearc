@@ -166,7 +166,7 @@ width are one because the patches, the seats and the hall are.
 | Two lane points at one position | a step |
 | A note's gate | the shortest of its articulations; else `[gate].slur` under a slur that goes on; else an expression's; else its voice's; else `[gate].default` |
 | A breath | cuts `[gate].breath` from each note ending where the marked item starts, unless the gate cut more; a cut that leaves nothing is refused |
-| A hairpin | from its first item's onset to its last's end; its target the voice's next dynamic up to its end, else `[dynamics].hairpin`, as for one whose next note has a dynamic that lies the other way (a crescendo, then a sudden `p`). In a row without a dynamic they add up: 12 dB from the last one warns. A note that starts under it takes the level at its onset; only a note **held across** it gets a gain ramp. Hairpins of a voice may not overlap |
+| A hairpin | from its first item's onset to its last's end; its target the voice's next dynamic up to its end, else `[dynamics].hairpin`, as for one whose next note has a dynamic that lies the other way (a crescendo, then a sudden `p`). With no dynamic to reach it is its phrase's own: after the voice's next rest longer than a quarter the last dynamic holds again, unless a hairpin the other way begins there, and it goes past neither the loudest mark nor the softest; one the other way right after it ends where it began. In a row without a rest or a dynamic they add up: 12 dB from the last one warns. A note that starts under it takes the level at its onset; only a note **held across** it gets a gain ramp. Hairpins of a voice may not overlap |
 | Words | of two `w:` lines under one line of music the last is sung, the others are printed |
 | A dynamic | the voice's from its onset; `sfz` and an accent on their note only |
 | An expression | holds to the voice's next dynamic or expression. Its gain is laid on the finished sound: a network is told the score's marks, hairpins, and accents alone (the score owns loudness) |
@@ -346,7 +346,7 @@ where there are no networks, a voice that never sounds, a warning, missing prove
 rule, a device rate with no rate in the budget, a piece off "The album"'s targets, or a golden hash that
 moved. The hashes (`tests/music/hashes.txt`: each piece on its patches, at every tier and three rates) stand beside
 loudness and peak, so a changed one has a readable reason; macOS and Linux must agree. `sung.txt` holds some bars of
-the networks, to the bit on Linux only (`--sung`: these alone). `--bless` writes both, deliberately: a PR that moves one says why and posts the WAV.
+the networks, to the bit on Linux only (`--sung`: these alone). `--bless` writes both, deliberately: a PR that moves one says why and gives the figures; no sound goes into git.
 
 ## The title's music, and the death screen's
 

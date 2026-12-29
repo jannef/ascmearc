@@ -17,6 +17,7 @@ members = [
   "crates/ascmearc-pump",
   "crates/ascmearc-render",
   "crates/ascmearc-score",
+  "crates/ascmearc-scope",
   "crates/ascmearc-sfx",
   "crates/ascmearc-synth",
   "crates/ascmearc-tui",
@@ -50,7 +51,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.29.1"
+version = "0.30.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false

@@ -302,7 +302,7 @@ fn a_seam_is_in_one_language() {
     let sounds = shipped_files("data/sounds");
     let both = |first: &str, second: &str| {
         let mut files = programme("leave = \"end\"\nenter = \"1\"\n");
-        for (path, more) in [("vowels", ""), ("ipa", "\n[language.other]\ngone = 1\n")] {
+        for (path, more) in [("vowels", ""), ("ipa", "\n[language.other]\n")] {
             let path = format!("data/sounds/{path}.toml");
             let text = &sounds[&(false, path.clone())];
             insert(&mut files, &path, &format!("{text}{more}"));

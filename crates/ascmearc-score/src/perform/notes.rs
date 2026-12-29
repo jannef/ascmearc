@@ -122,6 +122,8 @@ pub(crate) struct Built {
     pub notes: Vec<Note>,
     /// The written note each of `notes` came from, by index.
     pub spans: Vec<Span>,
+    /// [`Report::sung`](crate::report::Report::sung).
+    pub sung: Vec<(u16, Time, Span)>,
     /// The most notes the piece may perform, graces and ornament steps included
     /// ([`Limits::notes`]).
     pub limit: u32,
@@ -248,6 +250,7 @@ pub(crate) fn build(
     let mut built = Built {
         notes: Vec::new(),
         spans: Vec::new(),
+        sung: Vec::new(),
         limit: limits.notes,
         ramps: Vec::new(),
         words: Vec::new(),
@@ -270,7 +273,7 @@ pub(crate) fn build(
         }
         marks.sort_by_key(|m| (m.0, m.1, m.2));
         let hairpins = hairpins(items)?;
-        let level = level(s, &marks, &hairpins)?;
+        let level = level(s, &marks, &hairpins, &sounding(items))?;
         astray(s, &voice.id, &marks, &hairpins, &level, &mut built.astray);
         let windows = expression_windows(c, exprs, &marks, timeline.length);
         let vibratos = starts(c, exprs, |e| e.vibrato.is_some());
@@ -650,11 +653,42 @@ fn unclosed(span: Span, up: bool) -> Fault {
     )
 }
 
-/// The voice's level: its marks, then its hairpins in order.
+/// Where notes of `items` sound as written, in time order.
+fn sounding(items: &[Item]) -> Vec<(Time, Time)> {
+    let notes = |item: &Item| {
+        let at = item.at;
+        let lengths = item.notes.iter().map(|n| n.length);
+        let end = lengths.max().and_then(|length| at.checked_add(length));
+        end.map(|end| (at, end))
+    };
+    let mut all: Vec<(Time, Time)> = items.iter().filter_map(notes).collect();
+    all.sort();
+    all
+}
+
+/// Where the first note after the voice's next rest from `t` on that is longer than a quarter begins. A shorter one
+/// ends no phrase: broken figures have it between them, and one crescendo over them all.
+fn after_rest(sounding: &[(Time, Time)], t: Time) -> Option<Time> {
+    let short = Time::new(1, 4).expect("a quarter");
+    let mut to = t;
+    for &(on, end) in sounding {
+        if on.checked_sub(to).is_some_and(|rest| rest > short) {
+            return Some(on);
+        }
+        to = to.max(end);
+    }
+    None
+}
+
+/// The voice's level: its marks, then its hairpins in order. A hairpin with no mark to reach goes its step,
+/// but never past the loudest mark or the softest, and is its phrase's own: after the voice's next long rest its last
+/// mark holds again, unless a hairpin the other way begins there. One that follows another the other way ends where that
+/// one began.
 fn level(
     s: &Settings,
     marks: &[(Time, u32, usize, Fixed)],
     hairpins: &[Hairpin],
+    sounding: &[(Time, Time)],
 ) -> Result<Level, Fault> {
     let mut level = Level {
         start: s.start,
@@ -669,17 +703,46 @@ fn level(
             ramp: false,
         });
     }
-    for h in hairpins {
+    let (softest, loudest) = s.range();
+    // The hairpin before, if it had no mark to reach: its way, and the levels it began and ended at.
+    let mut before: Option<(Time, bool, Fixed, Fixed)> = None;
+    for (k, h) in hairpins.iter().enumerate() {
         let l0 = level.at(h.from);
+        let arch = before.take().filter(|&(from, up, _, end)| {
+            up != h.up && end == l0 && !marks.iter().any(|m| m.0 > from && m.0 <= h.from)
+        });
         let (to, l1) = match h.target(marks, l0) {
             Some(t) => t,
             None => {
-                let l1 = if h.up {
-                    l0.checked_add(s.hairpin)
+                let l1 = if let Some((_, _, start, _)) = arch {
+                    Some(start)
+                } else if h.up {
+                    l0.checked_add(s.hairpin).map(|l| l.min(loudest.max(l0)))
                 } else {
-                    l0.checked_sub(s.hairpin)
+                    l0.checked_sub(s.hairpin).map(|l| l.max(softest.min(l0)))
                 };
-                (h.to, l1.ok_or_else(|| overflow(h.span))?)
+                // A swell goes on over the rest into the fall that begins there, and a fall into the swell.
+                let next = hairpins.get(k + 1);
+                let goes_on = |back: Time| {
+                    next.is_some_and(|n| n.from < back || (n.from == back && n.up != h.up))
+                };
+                let back = after_rest(sounding, h.to)
+                    .filter(|back| !goes_on(*back))
+                    .filter(|back| !marks.iter().any(|m| m.0 > h.from && m.0 <= *back));
+                if let Some(from) = back {
+                    let last = marks.iter().rfind(|m| m.0 <= h.from);
+                    let last = last.map_or(s.start, |m| m.3);
+                    level.insert(Piece {
+                        from,
+                        to: from,
+                        start: last,
+                        end: last,
+                        ramp: false,
+                    });
+                }
+                let l1 = l1.ok_or_else(|| overflow(h.span))?;
+                before = Some((h.from, h.up, l0, l1));
+                (h.to, l1)
             }
         };
         level.insert(Piece {
@@ -696,8 +759,8 @@ fn level(
 /// Warns of the hairpins of a voice whose level goes where nobody means it to: one with a mark under it on
 /// the other side of where it began, one that leaves the voice [`FAR`] or more from its last mark,
 /// and one that starts past the mark it leads to. A hairpin with no mark to reach moves the level
-/// a step, which holds, so a figure the print repeats sinks further each time unless its mark is
-/// said again.
+/// a step, which holds to the next long rest, so a figure that the print repeats without one sinks further each time
+/// unless its mark is said again.
 fn astray(
     s: &Settings,
     voice: &str,

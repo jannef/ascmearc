@@ -157,7 +157,10 @@ layers with a `root`.
   highest a ping gone in hundredths of a second, and a 12 ms click of noise for the hammer. Each
   size is the same bank on F4, F5, or F6; the ratio-1 partial is the anvil's written F, to a
   hundredth of a cent (`tests/percussion.rs`). The example `nibelheim_anvils` is a bar of the
-  dotted smithing rhythm on the three sizes, one layer a stroke.
+  dotted smithing rhythm on the three sizes, one layer a stroke. The pieces' patches
+  (`assets/data/sounds/music.toml`) differ by more than the octave: the larger, the more weight at the note and
+  below it, the less ring over 1 kHz, and the duller the knock. Their players are `apart`: three anvils that begin
+  on one sample are one stroke, 9.5 dB louder, not three smiths.
 - **Timpani**: a sine bank of the kettledrum's near-harmonic modes (1, 1.50, 1.98, 2.44, 2.94,
   3.43, which the air in the kettle pulls into a pitch), the quickly damped (0,1) mode under them
   at 0.62, a `freq` move settling the pitch from a little sharp over 150 ms as the struck head
@@ -165,6 +168,9 @@ layers with a `root`.
   there before; the modes are the bank's.
 - **Bass drum**: unchanged vocabulary, and enough: a sine falling from 72 to 46 Hz in 180 ms,
   a low brown noise's thump, a short noise for the beater. No partials.
+- **What is only struck** says so: `struck = true` on a layer. A note's length holds a layer at full, and partials
+  fall under that by themselves; a noise has nothing that does, so a hammer's click would hiss to the note's end. A
+  struck layer falls by its own `hold` and `decay`: the anvils' clicks, the cymbals' hiss. A roll's noise is held.
 - **Snare and the small drums** are noise through filters with a pitched layer, as the
   sound effects already make them; nothing was missing.
 

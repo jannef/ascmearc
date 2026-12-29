@@ -29,12 +29,12 @@ pub(crate) fn alteration(accidental: Accidental) -> i32 {
     }
 }
 
-/// What a key signature does to each letter, in every octave: semitones, by `letter_index`.
-pub(crate) type Signature = [i32; 7];
+/// What a key signature does to each letter, C to B, in every octave: semitones.
+pub type Signature = [i32; 7];
 
 /// The signature of a key field, or `None` when it writes none (`K:` with only a clef), which
 /// keeps the key in force.
-pub(crate) fn signature(key: &Key) -> Option<Signature> {
+pub fn signature(key: &Key) -> Option<Signature> {
     match &key.signature {
         KeySignature::Empty => None,
         KeySignature::None | KeySignature::HighlandNoSignature => Some([0; 7]),

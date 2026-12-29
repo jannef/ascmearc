@@ -15,6 +15,8 @@
 //!   each voice's against its `[[play.voice]].voices`; the check is `ascmearc_music::fit`),
 //!   placed at the note.
 
+#[cfg(test)]
+mod asked_tests;
 pub mod cues;
 mod file;
 mod limits;

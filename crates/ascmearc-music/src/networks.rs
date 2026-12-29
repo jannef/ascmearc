@@ -12,9 +12,9 @@
 //! - its sounds ([`Sung`]), if it has words: which of the piece's signs is sung when. A breath begins
 //!   as early as its first consonants need, and lasts as long as its last do.
 //!
-//! The signs ([`Networks::signs`]) are the rows of the table of the phonetic alphabet that the piece
-//! uses, as the table has them: a consonant's numbers are not moved into any singer's mouth, and a
-//! vowel is shares of ah, ooh, oh, eh, and ee, by name and in this order.
+//! The signs ([`Networks::signs`]) are of the rows of the table of the phonetic alphabet that the piece
+//! uses what a network's voice reads: a consonant's sag, and a vowel as shares of ah, ooh, oh, eh, and ee, by name
+//! and in this order.
 
 use core::ops::Range;
 
@@ -22,21 +22,56 @@ use alloc::borrow::ToOwned;
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
+use ascmearc_neural::Sign;
 use ascmearc_score::fixed::Fixed;
 use ascmearc_score::score::{Marks, Note, NoteParam, NoteRamp, Score};
 use ascmearc_score::time::Time;
+use ascmearc_synth::Formant;
 use ascmearc_synth::phone::within;
-use ascmearc_synth::{Formant, Phone};
 
 use crate::Error;
 use crate::bytes::{In, Out};
-use crate::packed::{ONE, Ramp, RampParam, write_phone};
+use crate::packed::{ONE, Ramp, RampParam};
 use crate::timed::TimedScore;
 use crate::tones;
-use crate::words::{Language, Mix, Sign, WeakStop};
+use crate::words::Mix;
 
 /// The most letters (bytes) of a network's name.
 pub const NAME: usize = 64;
+
+/// A sign as a network's voice is told it: how long it is and how the mouth moves is the networks' own.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Spoken {
+    /// As written, its marks with it.
+    pub ipa: String,
+    /// Seconds a consonant is held in the table, by which its sag is told; 0 for a full vowel.
+    pub hold: f64,
+    /// Semitones the pitch sags under a consonant.
+    pub sag: f64,
+    /// A vowel's place among the singer's own.
+    pub vowel: Option<Mix>,
+}
+
+impl Spoken {
+    /// The networks know it, and as the table does: a vowel to both or to neither.
+    pub(crate) fn check(&self) -> Result<(), String> {
+        let ipa = &self.ipa;
+        let known = Sign::of(ipa)
+            .ok_or_else(|| format!("no network of a voice has learned to say \"{ipa}\""))?;
+        match (known.is_vowel() || known.is_end(), &self.vowel) {
+            (true, None) => {
+                return Err(format!("\"{ipa}\" is a vowel to the networks of voices"));
+            }
+            (false, Some(_)) => {
+                return Err(format!("\"{ipa}\" is no vowel to the networks of voices"));
+            }
+            (_, Some(mix)) => mix.check()?,
+            (_, None) => {}
+        }
+        within("hold", self.hold, 0.0..=1.0)?;
+        within("sag", self.sag, 0.0..=12.0)
+    }
+}
 
 /// The networks a piece names, and the signs of their words.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -45,11 +80,10 @@ pub struct Networks {
     pub names: Vec<String>,
     /// Each once: the vowel a mouth relaxes to ([`Alphabet::weak`](crate::words::Alphabet::weak)),
     /// then in the order of their first use. None without words.
-    pub signs: Vec<Sign>,
-    /// [`Alphabet::beside`](crate::words::Alphabet::beside).
-    pub beside: f64,
-    /// How the piece's language says its consonants.
-    pub language: Language,
+    pub signs: Vec<Spoken>,
+    /// Where in the consonants' time the pitch leaves for a lower note, and for a higher one
+    /// ([`Alphabet::falls`](crate::words::Alphabet::falls)).
+    pub turns: [f64; 2],
     /// The tones its notes have, each the filters of one instrument ([`crate::tones`]).
     pub tones: Vec<Vec<Formant>>,
 }
@@ -72,19 +106,9 @@ impl Networks {
             [mix.ah, mix.ooh, mix.oh, mix.eh, mix.ee]
                 .into_iter()
                 .for_each(|share| out.f64(share));
-            write_phone(out, sign.consonant);
-            // What a sign lacks: a hiss grows as its vowel does, and none ends in no time.
-            let [share, middle] = sign.follows.unwrap_or([1.0, 0.0]);
-            [share, middle, sign.ends.unwrap_or(0.0)]
-                .into_iter()
-                .for_each(|x| out.f64(x));
         }
         if !self.signs.is_empty() {
-            out.f64(self.beside);
-            out.f64(self.language.gone);
-            out.u8(u8::from(self.language.weak_stop.is_some()));
-            let mut rule = self.language.weak_stop.unwrap_or_default();
-            rule.numbers().into_iter().for_each(|x| out.f64(*x));
+            self.turns.into_iter().for_each(|x| out.f64(x));
         }
         out.len(self.tones.len());
         for bells in &self.tones {
@@ -120,21 +144,11 @@ impl Networks {
                 eh: input.f64()?,
                 ee: input.f64()?,
             };
-            let mut consonant = Phone::default();
-            for x in consonant.numbers() {
-                *x = input.f64()?;
-            }
-            let follows = [input.f64()?, input.f64()?];
-            let ends = input.f64()?;
-            let sign = Sign {
-                follows: (follows != [1.0, 0.0]).then_some(follows),
-                ends: (ends != 0.0).then_some(ends),
+            let sign = Spoken {
                 ipa,
                 hold,
                 sag,
-                rolled: None,
                 vowel: vowel.then_some(mix),
-                consonant,
             };
             (sign.check())
                 .map_err(|why| Error::damaged(format!("the sign \"{}\": {why}", sign.ipa)))?;
@@ -144,16 +158,10 @@ impl Networks {
             if out.signs[0].vowel.is_none() {
                 return Err(Error::damaged("the mouth relaxes to a consonant"));
             }
-            out.beside = input.f64()?;
-            within("beside", out.beside, -200.0..=0.0).map_err(Error::damaged)?;
-            out.language.gone = input.f64()?;
-            let weak = input.u8()? != 0;
-            let mut rule = WeakStop::default();
-            for x in rule.numbers() {
-                *x = input.f64()?;
+            out.turns = [input.f64()?, input.f64()?];
+            for turn in out.turns {
+                within("turns", turn, 0.0..=1.0).map_err(Error::damaged)?;
             }
-            out.language.weak_stop = weak.then_some(rule);
-            out.language.check().map_err(Error::damaged)?;
         }
         for _ in 0..input.count(4)? {
             let mut bells = Vec::new();
@@ -421,9 +429,6 @@ pub enum Sung {
         pace: f64,
         /// Whether it comes after the breath's last vowel.
         last: bool,
-        /// How much of a weak stop it is ([`Language::weak_stop`]), 0 to 1: as short as that
-        /// already.
-        weak: f64,
     },
 }
 
@@ -529,10 +534,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     /// `breath`'s sounds, by where they begin; none without words.
     pub fn sounds<'a>(&'a self, breath: &Breath) -> impl Iterator<Item = Sung> + 'a {
         let lines = breath.lines.clone().map(|k| self.line(k));
-        let mut weak = lines
-            .clone()
-            .filter(|(p, _)| *p == Some(RampParam::Weak))
-            .peekable();
         lines.filter_map(move |(param, line)| {
             let (from, to) = (line.from, line.to);
             match param? {
@@ -548,9 +549,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
                     sign: line.start as u16,
                     pace: line.end,
                     last: param == RampParam::Last,
-                    weak: weak
-                        .next_if(|(_, w)| w.from == from)
-                        .map_or(0.0, |(_, w)| w.end),
                 }),
                 _ => None,
             }

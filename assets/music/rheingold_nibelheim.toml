@@ -2,9 +2,10 @@
 # rheingold_nibelheim.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
 #
 # THE SEATS are the orchestra's of the other Wagner pieces: horns left, trumpets and trombones right, the
-# violins from the left, the low strings right. The anvils stand around it: the score has them
-# right, left and at the back of the stage, so each small size's three staves are one to the
-# right, one to the left, one in the middle, and the large ones as its staves name them.
+# violins from the left, the low strings right. The anvils stand where the print has them (note
+# 64 in the score), a staff's own as far apart as their patch says (`apart`): of each three smaller ones one is
+# right, one left and one at the back, the pairs of 4, 5 and 6 are far apart right, left and at the back, and 7, 8
+# and 9 at the back, right and left. The back is the middle here: nothing sets a voice farther off than another.
 #
 # THE LEVELS were measured part by part, each group rendered alone, bar by bar. The whole orchestra is
 # lifted over its first hush (5 to 8); the tune is lifted where it lies under its accompaniment: the
@@ -27,7 +28,7 @@
 #   84  A1-A9         "(immer schwaecher)": the diminuendo from 80 runs on, in the score itself
 
 [score.piece]
-gain = -12.0
+gain = -6.8
 
 [score.ornament]
 trill = { step = 64, from = "main" }     # a roll is one held note
@@ -56,7 +57,7 @@ points = [
 [[score.lane]]
 voices = [
   "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fg1", "Fg2", "Fg3", "Hr1", "Hr2",
-  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "Pk", "A1", "A2", "A3", "A4",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "PkR", "A1", "A2", "A3", "A4",
   "A5", "A6", "A7", "A8", "A9", "Vl1", "Vl2", "Br", "VcA", "VcB", "VcC", "CB1", "CB2", "CBp",
 ]
 param = "gain"
@@ -112,16 +113,19 @@ points = [
 ]
 
 # The anvils come in p far off, and are heard under the full orchestra all the same (64 to 71);
-# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score.
+# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score. From 72 to 79 they are
+# 2 dB up, as loud there as when the anvils of one size struck as one.
 [[score.lane]]
 voices = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]
 param = "gain"
 points = [
   { at = "64", value = 2.0 },
   { at = "68", value = 2.0 },
-  { at = "72", value = -1.5 },
-  { at = "75:3", value = -1.5 },
-  { at = "76", value = 0.0 },
+  { at = "72", value = 0.5 },
+  { at = "75:3", value = 0.5 },
+  { at = "76", value = 2.0 },
+  { at = "79:3", value = 2.0 },
+  { at = "80", value = 0.0 },
 ]
 
 # Bassoons and cellos rise from below under the violins' hammering (80 to 90).
@@ -145,6 +149,15 @@ points = [
   { at = "95:3", value = 4.0 },
   { at = "96:3", value = 0.0 },
 ]
+
+[[score.lane]]          # ours: the orchestra's place among the singers, until the lanes are gone (#4595)
+voices = [
+  "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3", "BCl", "Fg1", "Fg2", "Fg3", "Hr1", "Hr2",
+  "Hr3", "Hr4", "Tr1", "BTr", "Pos1", "Pos2", "Pos3", "CBP", "BTb1", "BTb2", "CBT", "PkR", "A1", "A2", "A3", "A4",
+  "A5", "A6", "A7", "A8", "A9", "Vl1", "Vl2", "Br", "VcA", "VcB", "VcC", "CB1", "CB2", "CBp",
+]
+param = "gain"
+points = [{ at = "1", value = -5.2 }]
 
 [[score.voice]]
 id = "Fl1"
@@ -309,7 +322,7 @@ gain = 0.0
 gm = 58
 
 [[score.voice]]
-id = "Pk"
+id = "PkR"
 pan = 0.04
 gain = 3.0
 gate = 1
@@ -318,61 +331,61 @@ gm = 47
 [[score.voice]]
 id = "A1"
 players = 3
-pan = 0.5
-gain = -2.0
+pan = 0.0
+gain = -2.6
 gm = 9
 
 [[score.voice]]
 id = "A2"
 players = 3
-pan = -0.5
-gain = -2.0
+pan = -0.1
+gain = -2.6
 gm = 9
 
 [[score.voice]]
 id = "A3"
 players = 3
-pan = 0.05
-gain = -2.0
+pan = 0.1
+gain = -2.6
 gm = 9
 
 [[score.voice]]
 id = "A4"
 players = 2
-pan = 0.8
-gain = 2.0
+pan = 0.6
+gain = 1.9
 gm = 9
 
 [[score.voice]]
 id = "A5"
 players = 2
-pan = -0.8
-gain = 2.0
+pan = -0.6
+gain = 1.9
 gm = 9
 
 [[score.voice]]
 id = "A6"
 players = 2
-pan = -0.1
-gain = 2.0
+pan = 0.0
+gain = 1.9
 gm = 9
 
 [[score.voice]]
 id = "A7"
-pan = 0.15
-gain = 2.5
+pan = 0.0
+gain = 3.4
 gm = 9
 
 [[score.voice]]
 id = "A8"
 pan = 0.65
-gain = 2.5
+gain = 3.4
 gm = 9
 
 [[score.voice]]
 id = "A9"
 pan = -0.65
-gain = 2.5
+gain = 3.4
 gm = 9
 
 [[score.voice]]
@@ -441,28 +454,28 @@ gm = 45
 id = "Fricka"
 words = true
 pan = 0.1
-gain = 12.0
+gain = 5.0
 gm = 52
 
 [[score.voice]]
 id = "Froh"
 words = true
 pan = 0.2
-gain = 8.5
+gain = 6.0
 gm = 52
 
 [[score.voice]]
 id = "Wotan"
 words = true
 pan = -0.1
-gain = 9.2
+gain = 4.0
 gm = 52
 
 [[score.voice]]
 id = "Donner"
 words = true
 pan = 0.3
-gain = 9.0
+gain = 5.5
 gm = 52
 
 [[score.expression]]    # ours: where many play together each has less of a vibrato than alone
@@ -611,7 +624,7 @@ patch = "tuba"
 network = "tubas"
 
 [[play.voice]]
-id = "Pk"
+id = "PkR"
 patch = "timpani_roll"
 
 [[play.voice]]

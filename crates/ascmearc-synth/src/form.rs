@@ -31,8 +31,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::check::{Error, Problem};
 use crate::sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
-    Scoop, Singer, Sound, Tremolo, Unison, Vibrato, VowelRow, Wave,
+    Apart, Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck,
+    Reverb, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, VowelRow, Wave,
 };
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -66,6 +66,8 @@ struct SoundForm {
     seed: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     root: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    apart: Option<Apart>,
     #[serde(skip_serializing_if = "Option::is_none")]
     gain: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -134,6 +136,8 @@ struct LayerForm {
     hold: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     decay: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    struck: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     curve: Option<Curve>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -257,6 +261,7 @@ impl LayerForm {
             attack: self.attack.unwrap_or(default.attack),
             hold: self.hold.unwrap_or(default.hold),
             decay: self.decay.unwrap_or(default.decay),
+            struck: self.struck.unwrap_or(default.struck),
             curve: self.curve.unwrap_or(default.curve),
             tremolo: self.tremolo.map(|tremolo| Tremolo {
                 depth: tremolo.depth,
@@ -314,6 +319,7 @@ impl SoundForm {
             reverb: self.reverb,
             lfe: self.lfe,
             root,
+            apart: self.apart,
         })
     }
 }
@@ -434,6 +440,7 @@ impl LayerForm {
             attack: unless(layer.attack, default.attack),
             hold: unless(layer.hold, default.hold),
             decay: unless(layer.decay, default.decay),
+            struck: unless(layer.struck, default.struck),
             curve: unless(layer.curve, default.curve),
             tremolo: layer.tremolo.map(|tremolo| TremoloForm {
                 depth: tremolo.depth,
@@ -474,6 +481,7 @@ impl SoundForm {
             id: sound.id.clone(),
             seed: sound.seed.clone(),
             root,
+            apart: sound.apart,
             gain: unless(sound.gain, default.gain),
             variations: unless(sound.variations, default.variations),
             lfe: sound.lfe,

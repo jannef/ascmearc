@@ -23,7 +23,8 @@
 //!
 //! To hear networks before they ship, `--networks DIR` plays with those of a folder that holds all of the
 //! game's by their names, some of them others: the game's loader reads them. `--voices` writes the voices that
-//! sing words, alone, as the player gives them before the mixer and the hall (so it is `--dry`). `--bars A-B`
+//! sing words, alone, as the player gives them before the mixer and the hall (so it is `--dry`), and `--orchestra`
+//! all the others: over the same `--bars` the two add up to the piece's own `--dry`. `--bars A-B`
 //! writes the bars from A to the end of B: the piece is played from its beginning, so they are what the whole has
 //! there. `--told FILE` tells the networks' voices of one piece how to perform, and `--tell` writes what they
 //! perform by themselves as such a file, beside the WAV ([`crate::music_told`]). The file's name goes on with each of these ([`crate::music_heard`]).
@@ -43,20 +44,20 @@ use ascmearc_score::report::Compiled;
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
-use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::{MusicLimits, PerformanceFile, pack_for_game};
+use ascmearc_sfx::files::{Folder, Sounds};
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, Part, Singer, Vowel, Wave};
 use ascmearc_synth::{Hall, Sound};
 
 use crate::music_check::Share;
-use crate::music_heard::{self, Folder};
+use crate::music_heard;
 use crate::music_told;
 use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--dry] [--patches] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N | --sung [--bless]] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... [--networks DIR] [--told FILE] [--tell] [--voices | --orchestra] [--bars A-B] | PIECE.abc --against READING_OR_PAGES | --check [--bless | --threads N | --share K/N | --sung [--bless]] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// What `--wav` plays at with no `--quality`.
@@ -74,7 +75,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut asked = None;
     let mut seconds = None;
     let mut sheets = Sheets::default();
-    let (mut networks, mut voices, mut stretch) = (None, false, None);
+    let (mut networks, mut voices, mut stretch) = (None, None, None);
     let (mut told, mut tell) = (None, false);
     let (mut check, mut bless) = (false, false);
     let mut threads = None;
@@ -112,8 +113,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--networks" => {
                 let dir = words.next();
                 let dir = dir.ok_or_else(|| format!("{USAGE}: --networks takes a folder"))?;
-                let folder = Folder::read(Path::new(dir))?;
-                match &folder.others()[..] {
+                let game: Vec<_> = NETWORKS.iter().map(|(name, _)| *name).collect();
+                let folder = Folder::read(Path::new(dir), &game)?;
+                match &music_heard::others(&folder)[..] {
                     [] => println!("{dir}: every network is the game's own"),
                     others => println!("{dir}: not the game's own: {}", others.join(", ")),
                 }
@@ -128,7 +130,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 told = Some(PathBuf::from(file));
             }
             "--tell" => tell = true,
-            "--voices" => voices = true,
+            "--voices" => voices = Some(true),
+            "--orchestra" => voices = Some(false),
             "--bars" => {
                 let asked = words.next();
                 stretch = Some(asked.ok_or_else(|| format!("{USAGE}: --bars takes A-B"))?);
@@ -167,14 +170,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
     if (dry || patches) && (wav.is_none() || surround || bench || against.is_some()) {
         return Err(format!("{USAGE}: --dry and --patches go with --wav"));
     }
-    if (networks.is_some() || voices || stretch.is_some())
+    if (networks.is_some() || voices.is_some() || stretch.is_some())
         && (wav.is_none() || surround || bench || against.is_some())
     {
         return Err(format!(
-            "{USAGE}: --networks, --voices, and --bars go with --wav"
+            "{USAGE}: --networks, --voices, --orchestra, and --bars go with --wav"
         ));
     }
-    if patches && (networks.is_some() || voices) {
+    if patches && (networks.is_some() || voices.is_some()) {
         return Err(format!(
             "{USAGE}: --patches has no networks, and nobody who sings"
         ));
@@ -327,7 +330,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             let what = what.map(|name| name.to_string_lossy());
             let mores = [
                 what.as_deref(),
-                voices.then_some("voices"),
+                voices.map(|sung| if sung { "voices" } else { "orchestra" }),
                 folder,
                 stretch.map(String::as_str),
             ];
@@ -341,8 +344,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             let by_patches = play.by_patches().filter(|_| patches);
             let play = by_patches.as_ref().unwrap_or(play);
             let made = || {
-                let sung = voices.then(|| music_heard::part(score, true));
-                if sung.as_ref().is_some_and(|sung| sung.notes.is_empty()) {
+                let part = voices.map(|sung| music_heard::part(score, sung));
+                if voices == Some(true) && part.as_ref().is_some_and(|part| part.notes.is_empty()) {
                     return Err("nobody sings words in it".to_string());
                 }
                 let span = stretch.map(|bars| music_heard::seconds(&compiled, bars));
@@ -351,12 +354,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
                     quality: asked.unwrap_or(HIGH),
                     seconds,
                     span: span.transpose()?,
-                    dry: dry || voices,
+                    dry: dry || voices.is_some(),
                 };
                 let networks = networks.as_ref();
-                let score = sung.as_ref().unwrap_or(score);
+                let score = part.as_ref().unwrap_or(score);
                 render_wav(
-                    score,
+                    (&compiled, score),
                     play,
                     (sounds, limits, networks),
                     (told.as_deref(), tell),
@@ -439,7 +442,7 @@ fn write(path: &Path, bytes: impl AsRef<[u8]>) -> Result<(), String> {
 /// to `path` as a two-channel float WAV. Its voices are told what the first of `told` says, and what they perform
 /// by themselves is written beside it if the second does. A line of what was made.
 fn render_wav(
-    score: &Score,
+    (compiled, score): (&Compiled, &Score),
     play: &Playback,
     (sounds, limits, networks): (&Sounds, &MusicLimits, Option<&Folder>),
     (told, tell): (Option<&Path>, bool),
@@ -460,7 +463,8 @@ fn render_wav(
         return Err("no network sings or plays in it".into());
     }
     let networks = networks.map_or_else(|| NETWORKS.to_vec(), Folder::files);
-    let stream = if told.is_some() || tell {
+    let mut stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
+    if timed.breaths() > 0 {
         let mut cast = crate::sfx::cast(sounds, &networks, quality)?;
         if tell {
             let path = path.with_extension("told.toml");
@@ -469,11 +473,8 @@ fn render_wav(
         if let Some(file) = told {
             cast = music_told::told(file, score, &timed, cast)?;
         }
-        let stream = MusicStream::new(timed.clone()).map_err(|e| e.to_string())?;
-        crate::sfx::sung(stream, cast)?
-    } else {
-        crate::sfx::stream(timed.clone(), sounds, &networks, quality)?
-    };
+        stream = crate::sfx::sung(stream, cast.watched(music_heard::held_down(compiled)))?;
+    }
     let params = crate::music_surround::params(sounds);
     let hold = u64::from(timed.rate_divisor());
     let late = (f64::from(params.limiter_lookahead) * f64::from(rate)).ceil() as u64;
@@ -912,12 +913,11 @@ mod tests {
         };
         let part = |sung| alone(&music_heard::part(&compiled.score, sung));
         let (all, voices, others) = (alone(&compiled.score), part(true), part(false));
-        let written = made(
-            &piece,
-            &["--quality", "low", "--voices", "--bars", "1-8"],
-            "-low-voices-1-8",
-        );
-        assert!(samples(&written) == voices, "`--voices` writes them");
+        for (what, part) in [("voices", &voices), ("orchestra", &others)] {
+            let flags = ["--quality", "low", &format!("--{what}"), "--bars", "1-8"];
+            let written = made(&piece, &flags, &format!("-low-{what}-1-8"));
+            assert!(samples(&written) == *part, "`--{what}` writes them");
+        }
         let power = |x: &[f32]| x.iter().map(|x| f64::from(x * x)).sum::<f64>();
         assert!(
             power(&voices) > 0.01 * power(&all) && power(&others) > 0.0,

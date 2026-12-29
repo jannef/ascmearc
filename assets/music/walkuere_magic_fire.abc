@@ -127,7 +127,7 @@ V:HrC name="Horns 5-8"
 V:Tr name="Trumpets"
 V:BTr name="Bass trumpet"
 V:PosA name="Trombones 1-2"
-V:PosB name="Trombone 3"
+V:Pos3 name="Trombone 3"
 V:CPos name="Contrabass trombone"
 V:Tub name="Contrabass tuba"
 V:Pk name="Timpani"
@@ -653,7 +653,7 @@ E,8 .B,,4 .B,,4 | E,7)(!crescendo(!D, E,7)C, | % bar 30
 F,8 .C,4 .C,4) | F,7(^E, F,7)(D, | % bar 34
 F,4 D,4 ^E,7^^F, | G,2)!crescendo)!z2 z4 z8 | % bar 36
 z16 | z16 | % bar 38
-z16 | (G,,4 B,,4 =D,4 ^D,4) | % bar 40
+z16 | (!ff!G,,4 B,,4 =D,4 ^D,4) | % bar 40
 (!diminuendo(!E,4 =G,4 ^A,4 B,4 | =C4)!diminuendo)! z4 z8 | % bar 42
 z16 | (!p!E,,12 B,,4 | % bar 44
 E,,12 B,,4) | (E,,12 B,,4 | % bar 46
@@ -1029,7 +1029,7 @@ z16 | z16 | % bar 76
 ([G,B,]14[G,B,]2 | [G,B,]16) | % bar 82
 ([E,G,]14[G,B,]2) | [G,B,]16 | % bar 84
 !ppp![G,B,]16 | [G,B,]16 |] % bar 86
-[V:PosB] % Trombone 3
+[V:Pos3] % Trombone 3
 (!f!D8- D2)!wedge!=C2 !wedge!_B,3A, | !wedge!G,4 !wedge!=F,4 !wedge!_E,4 !wedge!D,4 | % bar 2
 !wedge!=C,4 !wedge!_B,,4 !wedge!A,,4 !wedge!G,,4 | z16 | % bar 4
 z16 | z16 | % bar 6

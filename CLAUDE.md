@@ -38,6 +38,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | The libraries without `std` | `cargo xtask no-std` (`--install` adds the `thumbv7em-none-eabihf` target; `docs/dev/releases.md`) |
 | Player wiki tables | `cargo xtask wiki`, `--build`, `--check-links` (`docs/dev/wiki.md`) |
 | Render sounds | `cargo xtask sfx [ID...]` (WAVs into `target/sfx/`; `--sheet`, `--board`, `--check`, `--map`, `--from PATH`; `docs/dev/cli.md`) |
+| Listen to finished sound, mark its faults, trace what made them | `cargo scope FILE...`, `--piece ID`, `--hidden` (a window on the desktop, for the owner; `--picture PNG` and `--trace` open none; `docs/dev/cli.md`) |
 | Golden screenshots | `cargo xtask golden` (a local tool, not in CI; authoritative on Linux with lavapipe only), `--local`, `--update` (`docs/dev/golden.md`) |
 | Benchmarks, web and window smoke tests, the engine's web host, fuzzing the ABC parser | `docs/dev/cli.md` |
 
@@ -79,6 +80,7 @@ crates/ascmearc        the client, a library on the engine's seam alone (input, 
 crates/ascmearc-app    the game: the client on the engine's host (window or canvas, wgpu, the sound device), its binary `ascmearc`
 crates/ascmearc-tui    the game in a terminal: the client on a host of character cells (crossterm), no window, no GPU (docs/dev/client.md "The terminal host")
 crates/workspace-hack no code: pins features so every member shares one ascmearc-simulation build (docs/dev/merging.md)
+crates/ascmearc-scope  a developer's window on finished sound: listen, compare tracks, mark faults, trace what made them (its crate docs); in no release
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...), the icon's numbers
 ```

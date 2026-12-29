@@ -5,6 +5,7 @@
 
 #![no_main]
 
+use ascmearc_neural::Speech;
 use ascmearc_music::{MusicStream, Quality, TimedScore, timed_size};
 use libfuzzer_sys::fuzz_target;
 
@@ -21,6 +22,7 @@ fuzz_target!(|bytes: &[u8]| {
         return;
     };
     assert_eq!(Some(timed.bytes().len()), timed_size(packed).ok());
+    let speech = Speech::blank(0.5).expect("its networks fit");
     let again = TimedScore::new(timed.bytes().to_vec()).expect("a built score reads back");
     for breath in (0..again.breaths()).filter_map(|k| again.breath(k)) {
         let networks = again.networks().expect("they read back");
@@ -28,12 +30,12 @@ fuzz_target!(|bytes: &[u8]| {
         assert!(again.written(&breath).all(|n| n.key.is_finite() && n.gain.is_finite()));
         let mut moves = again.swells(&breath).chain(again.mixes(&breath));
         assert!(moves.all(|s| s.start.is_finite() && s.end.is_finite()));
-        let told = again.told(&networks, &breath, Default::default());
+        let words = again.words(&networks, &speech, &breath);
+        assert!(words.said.iter().all(|s| s.from <= s.to));
+        let told = again.told(&networks, &words, &breath, Default::default());
         assert!(told.iter().all(|t| t.loud.is_finite()));
-        let vowels = again.vowels(&networks, &breath, 50);
+        let vowels = again.vowels(&networks, &words, 50);
         assert!(vowels.iter().flatten().all(|x| (0.0..=1.1).contains(x)));
-        let held = again.consonants(&networks, &breath);
-        assert!(held.iter().all(|(h, _)| h.at <= h.to));
         assert!(again.sounds(&breath).count() < again.bytes().len());
     }
     let mut stream = MusicStream::new(again).expect("a built score plays");

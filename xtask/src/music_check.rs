@@ -654,6 +654,8 @@ fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>)
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::{ContentFiles, Share, refusals, singers, up_to_date, without};
     use crate::workspace_root;
 
@@ -737,6 +739,121 @@ mod tests {
             let found = refusals(&abc, sung);
             assert_eq!(found, Vec::<String>::new(), "{}", piece.display());
         }
+    }
+
+    /// Each voice's syllables, printed and in signs. The hyphens are the printed line's.
+    fn syllables(abc: &str) -> BTreeMap<&str, Vec<(&str, &str)>> {
+        let of = |line| -> Vec<&str> {
+            let tokens = str::split_whitespace(line);
+            tokens.filter(|t| !matches!(*t, "|" | "_" | "*")).collect()
+        };
+        let mut voices = BTreeMap::<&str, Vec<(&str, &str)>>::new();
+        let (mut voice, mut lines) = ("", abc.lines());
+        while let Some(line) = lines.next() {
+            if let Some(printed) = line.strip_prefix("w:") {
+                let signs = lines.next().and_then(|l| l.strip_prefix("w:"));
+                let (printed, signs) = (of(printed), of(signs.expect("signs")));
+                assert_eq!(printed.len(), signs.len(), "{printed:?} {signs:?}");
+                let both = printed.into_iter().zip(signs);
+                voices.entry(voice).or_default().extend(both);
+            } else if let Some((_, after)) = line.split_once("V:") {
+                voice = after.split([']', ' ']).next().unwrap_or("");
+            }
+        }
+        voices
+    }
+
+    /// Each voice's words, their syllables joined.
+    fn sung_words(abc: &str) -> Vec<(String, String)> {
+        let voices = syllables(abc).into_values();
+        let words = voices.flat_map(|syllables| {
+            let words = syllables.split_inclusive(|(printed, _)| !printed.ends_with('-'));
+            // One may go on in the next piece.
+            let words =
+                words.filter(|w| w.last().is_some_and(|(printed, _)| !printed.ends_with('-')));
+            words.map(|w| w.iter().copied().unzip()).collect::<Vec<_>>()
+        });
+        words.collect()
+    }
+
+    /// The networks are told each syllable's stress. A word of two syllables or more has one `ˈ`, and a lesser stress
+    /// in it is `ˌ`; a word of one syllable has it by its place in the line.
+    #[test]
+    fn a_longer_word_has_one_main_stress() {
+        let wrong = |abc: &str| -> Vec<String> {
+            let words = sung_words(abc).into_iter();
+            let words = words.filter(|(w, s)| w.contains('-') && s.matches('ˈ').count() != 1);
+            words.map(|(w, s)| format!("{w} {s}")).collect()
+        };
+        // A word goes on in its voice's next line.
+        let abc = "[V:A] cd|\nw: Wa- ga|\nw: ˈva- ɡa|\n[V:B] c|\nw: Wo-|\nw: vo-|\n\
+                   [V:A] c|\nw: du|\nw: du|\n[V:B] c|\nw: ge|\nw: ɡə|\n";
+        assert_eq!(wrong(&abc.replace('|', " |")), ["Wo-ge vo-ɡə"]);
+        let mut words = 0;
+        for piece in crate::abc_oracle::abc_files(&workspace_root().join("assets/music")).unwrap() {
+            let abc = std::fs::read_to_string(&piece).unwrap();
+            words += sung_words(&abc).len();
+            assert_eq!(wrong(&abc), Vec::<String>::new(), "{}", piece.display());
+        }
+        assert!(words > 5000, "{words}");
+    }
+
+    /// Whether `signs` is right about the stop that a vowel is begun with, in a syllable that `begins` a word, or a
+    /// breath too.
+    fn stop_is_right(signs: &str, begins_word: bool, begins_breath: bool) -> bool {
+        let bare = signs.trim_start_matches(['ˈ', 'ˌ']);
+        let sound = bare.trim_start_matches('ʔ');
+        let vowel = sound.starts_with(|c| "aeiouyøœɐɑəɛɪɔʊʏ".contains(c));
+        let stressed = bare.len() < signs.len();
+        (sound.len() < bare.len()) == (vowel && (stressed || begins_word && begins_breath))
+    }
+
+    /// A stressed syllable that begins with a vowel is begun with a stop, `ʔ`, and so is a word that begins a breath
+    /// with one. A small word runs on from the word before it.
+    #[test]
+    fn a_vowel_is_begun_with_a_stop_where_it_is_stressed_or_begins_a_breath() {
+        for (signs, word, breath, right) in [
+            ("ˈʔalt", true, false, true),
+            ("ˌal", false, false, false),
+            ("ʔʊnt", true, true, true),
+            ("ʊnt", true, true, false),
+            ("ʔʊnt", true, false, false),
+            ("ən", false, true, true),
+            ("ˈʔvi", true, true, false),
+        ] {
+            assert_eq!(stop_is_right(signs, word, breath), right, "{signs}");
+        }
+        let (mut wrong, mut stops) = (Vec::new(), 0);
+        for piece in crate::abc_oracle::abc_files(&workspace_root().join("assets/music")).unwrap() {
+            let abc = std::fs::read_to_string(&piece).unwrap();
+            let score = crate::music::performed(&piece).unwrap().score;
+            for (voice, written) in syllables(&abc) {
+                let channel = score.channels.iter().position(|c| c.id == voice);
+                let channel = channel.expect("its voice") as u16;
+                // A breath is one note of the score.
+                let breaths = score.notes.iter().filter(|note| note.channel == channel);
+                let sung = breaths.flat_map(|note| {
+                    let words = score.words_of(note.id).iter().enumerate();
+                    words.map(|(k, word)| (k == 0, word.text.as_str()))
+                });
+                let sung: Vec<_> = sung.collect();
+                assert_eq!(sung.len(), written.len(), "{voice} of {}", piece.display());
+                let mut begins_word = true;
+                for (k, ((begins_breath, text), (printed, signs))) in
+                    sung.into_iter().zip(written).enumerate()
+                {
+                    assert_eq!(text, signs.trim_end_matches('-'));
+                    stops += usize::from(signs.contains('ʔ'));
+                    if !stop_is_right(signs, begins_word, begins_breath) {
+                        let piece = piece.file_stem().unwrap().to_string_lossy();
+                        wrong.push(format!("{piece} {voice} {k} {printed} {signs}"));
+                    }
+                    begins_word = !printed.ends_with('-');
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        assert!(stops > 400, "{stops}");
     }
 
     #[test]

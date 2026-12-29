@@ -159,6 +159,7 @@ pub mod playback;
 mod reading;
 mod render;
 mod resample;
+pub mod said;
 pub mod scenes;
 pub mod section;
 pub mod sing;
@@ -207,7 +208,11 @@ mod words_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
-pub use chorus::{Artists, Cast};
+#[cfg(feature = "watched")]
+pub use chorus::HeldDown;
+#[cfg(feature = "watched")]
+pub use chorus::soundings::{self, Sounding, SoundingId, Struck};
+pub use chorus::{Artists, Cast, Given};
 pub use cursor::{Mark, Part};
 pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
 pub use playback::{PlayVoice, Playback, Refusal, Scene, fit};

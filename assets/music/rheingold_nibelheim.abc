@@ -36,8 +36,7 @@
 %     in E flat (a minor third lower), bass trumpet in E flat (a major sixth higher), double basses an
 %     octave higher
 %   - the anvils: nine staves, F4 for three smaller anvils each (1 to 3), F3 for two larger ones each (4
-%     to 6), F2 for one very large one each (7 to 9). They stand here an octave higher, F5, F4 and F3, as
-%     Siegfried's hammer does in siegfried_forging.abc
+%     to 6), F2 for one very large one each (7 to 9), at the pitches written
 %   - the meter is 4/4, from 19 on 3/4 with the quarter kept. The parts the print gives 12/8 and 9/8
 %     are triplets here
 %   - one voice a player. Cellos in one part are VcA, in three VcA, VcB, VcC. The double basses are two
@@ -133,7 +132,7 @@ V:CBP name="Contrabass trombone"
 V:BTb1 name="Bass tuba 1"
 V:BTb2 name="Bass tuba 2"
 V:CBT name="Contrabass tuba"
-V:Pk name="Timpani"
+V:PkR name="Timpani"
 V:A1 name="Three smaller anvils, first"
 V:A2 name="Three smaller anvils, second"
 V:A3 name="Three smaller anvils, third"
@@ -832,7 +831,7 @@ z12 | z12 | z12 | z12 | % bar 84
 z12 | z12 | z12 | z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
-[V:Pk] % Timpani
+[V:PkR] % Timpani
 z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | z16 | z16 | z16 | % bar 12
@@ -873,14 +872,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | (3!p!f3ff2 f2z2 z4 | % bar 64
-(3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3!crescendo(!f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | % bar 68
-(3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3f3ff2 f2!crescendo)!z2 z4 | (3!f!f3ff2 !ff!f2z2 z4 | % bar 72
-(3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3!ff!f3ff2 (3f2f2f2 (3f3ff2 | % bar 76
-(3f3ff2 (3f2f2f2 (3f3ff2 | (3f3ff2 (3f2f2f2 (3f3ff2 | (3f3ff2 (3f2f2f2 (3f3ff2 | (3!diminuendo(!f3ff2 f2z2 z4 | % bar 80
-(3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | % bar 84
-(3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | (3f3ff2 f2z2 z4 | f2z2 z8 | % bar 88
-f2!diminuendo)!z2 z8 | !pp!f2z2 z8 | f2z2 z8 | z12 | % bar 92
+z12 | z12 | z12 | (3!p!F3FF2 F2z2 z4 | % bar 64
+(3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3!crescendo(!F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | % bar 68
+(3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3F3FF2 F2!crescendo)!z2 z4 | (3!f!F3FF2 !ff!F2z2 z4 | % bar 72
+(3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3!ff!F3FF2 (3F2F2F2 (3F3FF2 | % bar 76
+(3F3FF2 (3F2F2F2 (3F3FF2 | (3F3FF2 (3F2F2F2 (3F3FF2 | (3F3FF2 (3F2F2F2 (3F3FF2 | (3!diminuendo(!F3FF2 F2z2 z4 | % bar 80
+(3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | % bar 84
+(3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | (3F3FF2 F2z2 z4 | F2z2 z8 | % bar 88
+F2!diminuendo)!z2 z8 | !pp!F2z2 z8 | F2z2 z8 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A2] % Three smaller anvils, second
 z16 | z16 | z16 | z16 | % bar 4
@@ -898,14 +897,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z4 (3!p!f2f2f2 f2z2 | % bar 64
-z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 (3!crescendo(!f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | % bar 68
-z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2!crescendo)!z2 | z4 (3!ff!f2f2f2 f2z2 | % bar 72
-z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | (3!ff!f3ff2 (3f2f2f2 (3f3ff2 | % bar 76
-(3f3ff2 (3f2f2f2 (3f3ff2 | (3f3ff2 (3f2f2f2 (3f3ff2 | (3f3ff2 (3f2f2f2 (3f3ff2 | z4 (3!diminuendo(!f2f2f2 f2z2 | % bar 80
-z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | % bar 84
-z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 (3f2f2f2 f2z2 | z4 f2z2 z4 | % bar 88
-z4 f2!diminuendo)!z2 z4 | z4 !pp!f2z2 z4 | z4 f2z2 z4 | z12 | % bar 92
+z12 | z12 | z12 | z4 (3!p!F2F2F2 F2z2 | % bar 64
+z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 (3!crescendo(!F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | % bar 68
+z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2!crescendo)!z2 | z4 (3!ff!F2F2F2 F2z2 | % bar 72
+z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | (3!ff!F3FF2 (3F2F2F2 (3F3FF2 | % bar 76
+(3F3FF2 (3F2F2F2 (3F3FF2 | (3F3FF2 (3F2F2F2 (3F3FF2 | (3F3FF2 (3F2F2F2 (3F3FF2 | z4 (3!diminuendo(!F2F2F2 F2z2 | % bar 80
+z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | % bar 84
+z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 (3F2F2F2 F2z2 | z4 F2z2 z4 | % bar 88
+z4 F2!diminuendo)!z2 z4 | z4 !pp!F2z2 z4 | z4 F2z2 z4 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A3] % Three smaller anvils, third
 z16 | z16 | z16 | z16 | % bar 4
@@ -923,14 +922,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z8 (3!p!f3ff2 | % bar 64
-f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | f2z2 z4 (3!crescendo(!f3ff2 | f2z2 z4 (3f3ff2 | % bar 68
-f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2!crescendo)! | !f!f2z2 z4 (3!ff!f3ff2 | % bar 72
-f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | (3!ff!f3ff2 (3f2f2f2 (3f3ff2 | % bar 76
-(3f3ff2 (3f2f2f2 (3f3ff2 | (3f3ff2 (3f2f2f2 (3f3ff2 | (3f3ff2 (3f2f2f2 (3f3ff2 | f2z2 z4 (3!diminuendo(!f3ff2 | % bar 80
-f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | % bar 84
-f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | f2z2 z4 (3f3ff2 | z8 f2z2 | % bar 88
-z8 f2!diminuendo)!z2 | z8 !pp!f2z2 | z8 f2z2 | z12 | % bar 92
+z12 | z12 | z12 | z8 (3!p!F3FF2 | % bar 64
+F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | F2z2 z4 (3!crescendo(!F3FF2 | F2z2 z4 (3F3FF2 | % bar 68
+F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2!crescendo)! | !f!F2z2 z4 (3!ff!F3FF2 | % bar 72
+F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | (3!ff!F3FF2 (3F2F2F2 (3F3FF2 | % bar 76
+(3F3FF2 (3F2F2F2 (3F3FF2 | (3F3FF2 (3F2F2F2 (3F3FF2 | (3F3FF2 (3F2F2F2 (3F3FF2 | F2z2 z4 (3!diminuendo(!F3FF2 | % bar 80
+F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | % bar 84
+F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | F2z2 z4 (3F3FF2 | z8 F2z2 | % bar 88
+z8 F2!diminuendo)!z2 | z8 !pp!F2z2 | z8 F2z2 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A4] % Two larger anvils, right
 z16 | z16 | z16 | z16 | % bar 4
@@ -948,13 +947,13 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z2!p!F2 z8 | % bar 64
-z2F2 z8 | z2F2 z8 | z2!crescendo(!F2 z8 | z2F2 z8 | % bar 68
-z2F2 z8 | z2F2 z8 | z2F2 z8 | z2F2!crescendo)! z8 | % bar 72
-z2!ff!F2 z8 | z2F2 z8 | z2F2 z8 | z2!ff!F2 z2F2 z2F2 | % bar 76
-z2F2 z2F2 z2F2 | z2F2 z2F2 z2F2 | z2F2 z2F2 z2F2 | z2!diminuendo(!F2 z8 | % bar 80
-z2F2 z8 | z2F2 z8 | z2F2 z8 | z2F2 z8 | % bar 84
-z2F2 z8 | z2F2 z8 | z2F2 z8 | z2F2!diminuendo)! z8 | % bar 88
+z12 | z12 | z12 | z2!p!F,2 z8 | % bar 64
+z2F,2 z8 | z2F,2 z8 | z2!crescendo(!F,2 z8 | z2F,2 z8 | % bar 68
+z2F,2 z8 | z2F,2 z8 | z2F,2 z8 | z2F,2!crescendo)! z8 | % bar 72
+z2!ff!F,2 z8 | z2F,2 z8 | z2F,2 z8 | z2!ff!F,2 z2F,2 z2F,2 | % bar 76
+z2F,2 z2F,2 z2F,2 | z2F,2 z2F,2 z2F,2 | z2F,2 z2F,2 z2F,2 | z2!diminuendo(!F,2 z8 | % bar 80
+z2F,2 z8 | z2F,2 z8 | z2F,2 z8 | z2F,2 z8 | % bar 84
+z2F,2 z8 | z2F,2 z8 | z2F,2 z8 | z2F,2!diminuendo)! z8 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A5] % Two larger anvils, left
@@ -973,14 +972,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z4 z2!p!F2 z4 | % bar 64
-z4 z2F2 z4 | z4 z2F2 z4 | z4 z2!crescendo(!F2 z4 | z4 z2F2 z4 | % bar 68
-z4 z2F2 z4 | z4 z2F2 z4 | z4 z2F2!crescendo)! z4 | z4 z2!ff!F2 z4 | % bar 72
-z4 z2F2 z4 | z4 z2F2 z4 | z4 z2F2 z4 | z2!ff!F2 z2F2 z2F2 | % bar 76
-z2F2 z2F2 z2F2 | z2F2 z2F2 z2F2 | z2F2 z2F2 z2F2 | z4 z2!diminuendo(!F2 z4 | % bar 80
-z4 z2F2 z4 | z4 z2F2 z4 | z4 z2F2 z4 | z4 z2F2 z4 | % bar 84
-z4 z2F2 z4 | z4 z2F2 z4 | z4 z2F2!diminuendo)! z4 | z12 | % bar 88
-z4 z2!pp!F2 z4 | z12 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z4 z2!p!F,2 z4 | % bar 64
+z4 z2F,2 z4 | z4 z2F,2 z4 | z4 z2!crescendo(!F,2 z4 | z4 z2F,2 z4 | % bar 68
+z4 z2F,2 z4 | z4 z2F,2 z4 | z4 z2F,2!crescendo)! z4 | z4 z2!ff!F,2 z4 | % bar 72
+z4 z2F,2 z4 | z4 z2F,2 z4 | z4 z2F,2 z4 | z2!ff!F,2 z2F,2 z2F,2 | % bar 76
+z2F,2 z2F,2 z2F,2 | z2F,2 z2F,2 z2F,2 | z2F,2 z2F,2 z2F,2 | z4 z2!diminuendo(!F,2 z4 | % bar 80
+z4 z2F,2 z4 | z4 z2F,2 z4 | z4 z2F,2 z4 | z4 z2F,2 z4 | % bar 84
+z4 z2F,2 z4 | z4 z2F,2 z4 | z4 z2F,2!diminuendo)! z4 | z12 | % bar 88
+z4 z2!pp!F,2 z4 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A6] % Two larger anvils, behind
 z16 | z16 | z16 | z16 | % bar 4
@@ -998,14 +997,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z8 z2!p!F2 | % bar 64
-z8 z2F2 | z8 z2F2 | z8 z2!crescendo(!F2 | z8 z2F2 | % bar 68
-z8 z2F2 | z8 z2F2 | z8 z2F2!crescendo)! | z8 z2!ff!F2 | % bar 72
-z8 z2F2 | z8 z2F2 | z8 z2F2 | z2!ff!F2 z2F2 z2F2 | % bar 76
-z2F2 z2F2 z2F2 | z2F2 z2F2 z2F2 | z2F2 z2F2 z2F2 | z8 z2!diminuendo(!F2 | % bar 80
-z8 z2F2 | z8 z2F2 | z8 z2F2 | z8 z2F2 | % bar 84
-z8 z2F2 | z8 z2F2 | z8 z2F2!diminuendo)! | z12 | % bar 88
-z12 | z8 z2!pp!F2 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z8 z2!p!F,2 | % bar 64
+z8 z2F,2 | z8 z2F,2 | z8 z2!crescendo(!F,2 | z8 z2F,2 | % bar 68
+z8 z2F,2 | z8 z2F,2 | z8 z2F,2!crescendo)! | z8 z2!ff!F,2 | % bar 72
+z8 z2F,2 | z8 z2F,2 | z8 z2F,2 | z2!ff!F,2 z2F,2 z2F,2 | % bar 76
+z2F,2 z2F,2 z2F,2 | z2F,2 z2F,2 z2F,2 | z2F,2 z2F,2 z2F,2 | z8 z2!diminuendo(!F,2 | % bar 80
+z8 z2F,2 | z8 z2F,2 | z8 z2F,2 | z8 z2F,2 | % bar 84
+z8 z2F,2 | z8 z2F,2 | z8 z2F,2!diminuendo)! | z12 | % bar 88
+z12 | z8 z2!pp!F,2 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A7] % Very large anvil, behind
 z16 | z16 | z16 | z16 | % bar 4
@@ -1023,13 +1022,13 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | !p!F,4 z8 | % bar 64
-F,4 z8 | F,4 z8 | !crescendo(!F,4 z8 | F,4 z8 | % bar 68
-F,4 z8 | F,4 z8 | F,4!crescendo)! z8 | !f!F,4 z8 | % bar 72
-!ff!F,4 z8 | F,4 z8 | F,4 z8 | !ff!F,4 F,4 F,4 | % bar 76
-F,4 F,4 F,4 | F,4 F,4 F,4 | F,4 F,4 F,4 | !diminuendo(!F,4 z8 | % bar 80
-F,4 z8 | F,4 z8 | F,4 z8 | F,4 z8 | % bar 84
-F,4 z8 | F,4 z8 | F,4!diminuendo)! z8 | !pp!F,4 z8 | % bar 88
+z12 | z12 | z12 | !p!F,,4 z8 | % bar 64
+F,,4 z8 | F,,4 z8 | !crescendo(!F,,4 z8 | F,,4 z8 | % bar 68
+F,,4 z8 | F,,4 z8 | F,,4!crescendo)! z8 | !f!F,,4 z8 | % bar 72
+!ff!F,,4 z8 | F,,4 z8 | F,,4 z8 | !ff!F,,4 F,,4 F,,4 | % bar 76
+F,,4 F,,4 F,,4 | F,,4 F,,4 F,,4 | F,,4 F,,4 F,,4 | !diminuendo(!F,,4 z8 | % bar 80
+F,,4 z8 | F,,4 z8 | F,,4 z8 | F,,4 z8 | % bar 84
+F,,4 z8 | F,,4 z8 | F,,4!diminuendo)! z8 | !pp!F,,4 z8 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A8] % Very large anvil, right
@@ -1048,14 +1047,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z4 !p!F,4 z4 | % bar 64
-z4 F,4 z4 | z4 F,4 z4 | z4 !crescendo(!F,4 z4 | z4 F,4 z4 | % bar 68
-z4 F,4 z4 | z4 F,4 z4 | z4 F,4!crescendo)! z4 | z4 !ff!F,4 z4 | % bar 72
-z4 F,4 z4 | z4 F,4 z4 | z4 F,4 z4 | !ff!F,4 F,4 F,4 | % bar 76
-F,4 F,4 F,4 | F,4 F,4 F,4 | F,4 F,4 F,4 | z4 !diminuendo(!F,4 z4 | % bar 80
-z4 F,4 z4 | z4 F,4 z4 | z4 F,4 z4 | z4 F,4 z4 | % bar 84
-z4 F,4 z4 | z4 F,4 z4 | z4 F,4!diminuendo)! z4 | z12 | % bar 88
-z4 !pp!F,4 z4 | z12 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z4 !p!F,,4 z4 | % bar 64
+z4 F,,4 z4 | z4 F,,4 z4 | z4 !crescendo(!F,,4 z4 | z4 F,,4 z4 | % bar 68
+z4 F,,4 z4 | z4 F,,4 z4 | z4 F,,4!crescendo)! z4 | z4 !ff!F,,4 z4 | % bar 72
+z4 F,,4 z4 | z4 F,,4 z4 | z4 F,,4 z4 | !ff!F,,4 F,,4 F,,4 | % bar 76
+F,,4 F,,4 F,,4 | F,,4 F,,4 F,,4 | F,,4 F,,4 F,,4 | z4 !diminuendo(!F,,4 z4 | % bar 80
+z4 F,,4 z4 | z4 F,,4 z4 | z4 F,,4 z4 | z4 F,,4 z4 | % bar 84
+z4 F,,4 z4 | z4 F,,4 z4 | z4 F,,4!diminuendo)! z4 | z12 | % bar 88
+z4 !pp!F,,4 z4 | z12 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:A9] % Very large anvil, left
 z16 | z16 | z16 | z16 | % bar 4
@@ -1073,14 +1072,14 @@ z12 | z12 | z12 | z12 | % bar 48
 z12 | z12 | z12 | z12 | % bar 52
 z12 | z12 | z12 | z12 | % bar 56
 z12 | z12 | z12 | z12 | % bar 60
-z12 | z12 | z12 | z8 !p!F,4 | % bar 64
-z8 F,4 | z8 F,4 | z8 !crescendo(!F,4 | z8 F,4 | % bar 68
-z8 F,4 | z8 F,4 | z8 F,4!crescendo)! | z8 !ff!F,4 | % bar 72
-z8 F,4 | z8 F,4 | z8 F,4 | !ff!F,4 F,4 F,4 | % bar 76
-F,4 F,4 F,4 | F,4 F,4 F,4 | F,4 F,4 F,4 | z8 !diminuendo(!F,4 | % bar 80
-z8 F,4 | z8 F,4 | z8 F,4 | z8 F,4 | % bar 84
-z8 F,4 | z8 F,4 | z8 F,4!diminuendo)! | z12 | % bar 88
-z12 | z8 !pp!F,4 | z12 | z12 | % bar 92
+z12 | z12 | z12 | z8 !p!F,,4 | % bar 64
+z8 F,,4 | z8 F,,4 | z8 !crescendo(!F,,4 | z8 F,,4 | % bar 68
+z8 F,,4 | z8 F,,4 | z8 F,,4!crescendo)! | z8 !ff!F,,4 | % bar 72
+z8 F,,4 | z8 F,,4 | z8 F,,4 | !ff!F,,4 F,,4 F,,4 | % bar 76
+F,,4 F,,4 F,,4 | F,,4 F,,4 F,,4 | F,,4 F,,4 F,,4 | z8 !diminuendo(!F,,4 | % bar 80
+z8 F,,4 | z8 F,,4 | z8 F,,4 | z8 F,,4 | % bar 84
+z8 F,,4 | z8 F,,4 | z8 F,,4!diminuendo)! | z12 | % bar 88
+z12 | z8 !pp!F,,4 | z12 | z12 | % bar 92
 z12 | z12 | z12 | z12 |] % bar 96
 [V:Vl1] % Violins 1
 z16 | z16 | z16 | z16 | % bar 4
@@ -1111,7 +1110,7 @@ z12 | z12 | z12 | (3!p!F3FF2 (3F2D2E2 (3F3FF2 | % bar 80
 z16 | z16 | z16 | z16 | % bar 4
 z16 | z16 | z16 | z16 | % bar 8
 z16 | !p!!>(!(_B3_E DA_A_D!>)! CGF=B, _B,=F=E=A,) | !p!(^G,/^B,/G,/B,/G,/B,/G,/B,/ G,/B,/G,/B,/G,/B,/G,/B,/ !<(!G,/B,/G,/B,/G,/B,/G,/B,/ G,/B,/G,/B,/G,/B,/G,/B,/)!<)! | !p!^C2z2 z12 | % bar 12
-!p!(d_bad ^c^g=g=c !<(!=Bf=f_B Ae_e_A | Gd_e_B AF=F_A G)!<)!z3 z4 | !crescendo(!(_ec'b=e _e_bad _d_agc =Bf=f_B)!crescendo)! | !f!(Ae=fc B^G=G_B A^F=F_A GE^D^F) | % bar 16
+!p!(d_bad ^c^g=g=c !<(!=Bf=f_B Ae_e_A | Gd_e_B AF=F_A G)z3 z4 | (_ec'b=e _e_bad _d_agc =Bf=f_B)!<)! | !f!(Ae=fc B^G=G_B A^F=F_A GE^D^F) | % bar 16
 (=FE_ED _D_B,A,C) !diminuendo(!(=E_E=D_D CG^F=B, | _B,)!diminuendo)!z3 z12 | [M:3/4][K:Gm]z12 | z12 | % bar 20
 z12 | z12 | z12 | z12 | % bar 24
 z12 | z12 | z12 | z12 | % bar 28
@@ -1161,7 +1160,7 @@ z12 | z12 | z12 | (3!p!F,3F,F,2 (3F,2D,2E,2 (3F,3F,F,2 | % bar 80
 !p!(^G,,A,,^A,,B,, ^B,,^C,D,^D, E,^E,F,=G, ^G,=A,^A,=B,) | !crescendo(!(^B,^CD^D E^EFG ^G=GF=F =ED=DC) | (CB,^A,=A, ^G,=G,F,=F, E,^D,=D,^C, =C,B,,_B,,A,,)!crescendo)! | !diminuendo(!(^G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/)!diminuendo)! | % bar 4
 !p!^G,,/^^F,,/G,,/F,,/G,,/F,,/G,,/F,,/ G,,/F,,/G,,/F,,/G,,/F,,/G,,/F,,/ G,,/A,,/G,,/A,,/G,,/A,,/G,,/A,,/ _B,,/A,,/B,,/A,,/B,,/A,,/B,,/A,,/ | ^A,,/B,,/A,,/B,,/A,,/B,,/A,,/B,,/ A,,/B,,/A,,/B,,/A,,/B,,/A,,/B,,/ !crescendo(!C,/B,,/C,/B,,/C,/B,,/C,/B,,/ ^B,,/^C,/B,,/C,/B,,/C,/B,,/C,/ | D,/^C,/D,/C,/D,/C,/D,/C,/ ^B,,/C,/B,,/C,/B,,/C,/B,,/C,/ D,/C,/D,/C,/D,/C,/D,/C,/ B,,/C,/B,,/C,/B,,/C,/B,,/C,/ | ^^C,/^D,/C,/D,/C,/D,/C,/D,/ E,/D,/E,/D,/E,/D,/E,/D,/ E,/=F,/E,/F,/E,/F,/E,/F,/ ^F,/^E,/F,/E,/F,/E,/F,/E,/!crescendo)! | % bar 8
 !p!(F,/G,/F,/G,/F,/G,/F,/G,/ F,/G,/F,/G,/F,/G,/F,/G,/ !<(!F,/G,/F,/G,/F,/G,/F,/G,/ F,/G,/F,/G,/F,/G,/F,/G,/)!<)! | !p!!>(!(_E2_B,G, F,A,^C^E,!>)! =E,G,=B,^D, =D,=F,A,C,) | !p!(^B,,/^D,/B,,/D,/B,,/D,/B,,/D,/ B,,/D,/B,,/D,/B,,/D,/B,,/D,/ !<(!B,,/D,/B,,/D,/B,,/D,/B,,/D,/ B,,/D,/B,,/D,/B,,/D,/B,,/D,/)!<)! | !p!!>(!(E,2A,^C ^B,^D=D=B, ^A,C=C=A,!>)! ^G,B,_B,=G, | % bar 12
-F,2)z2 z4 !p!(F^D=D=F !<(!E^C=C_E | D2)!<)!z2 z4 (GE^DF =F=D^CE | _E2)z2 z4 !crescendo(!(^G^E=E=G F^D=D=F | E2)!crescendo)!z2 z12 | % bar 16
+F,2)z2 z4 !p!(F^D=D=F !<(!E^C=C_E | D2)z2 z4 (GE^DF =F=D^CE | _E2)z2 z4 (^G^E=E=G F^D=D=F | E2)!<)!z2 z12 | % bar 16
 z8 !f!(^G,=G,F,=F, E,G,B,F, | =F,E,_E,D, _D,_B,,A,,C, !diminuendo(!=E,_E,=D,_D, C,G,^F,=B,,!diminuendo)! | [M:3/4][K:Gm]!p!B,,2)z2 z8 | z12 | % bar 20
 !p!(A,,=E,,F,,B,, =B,,^F,,G,,C, !crescendo(!^C,^G,,A,,D, | E,B,,=B,,=E, F,C,_D,_G, =G,=D,_E,_A,!crescendo)! | !f!A,=E,F,B,) z8 | z12 | % bar 24
 !p!(=E,^C,D,F, !crescendo(!^F,^D,E,G, _A,=F,^F,=A, | B,G,^G,=B, CA,_B,_D!crescendo)! !f!=D=B,CE) | z12 | z12 | % bar 28
