@@ -177,7 +177,7 @@ impl<const N: usize> LayerVoice<N> {
             vibrato.rate *= vary.vibrato_rate;
             vibrato.depth *= vary.vibrato_depth;
         }
-        if layer.repeat.is_none() {
+        if layer.repeat.is_none() && !layer.struck {
             for value in [
                 &mut layer.freq,
                 &mut layer.duty,

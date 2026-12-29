@@ -100,6 +100,7 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         attack: layer.attack * shift.time,
         hold: layer.hold * shift.time,
         decay: layer.decay * shift.time,
+        struck: layer.struck,
         curve: layer.curve,
         tremolo: layer.tremolo,
         level: layer.level,

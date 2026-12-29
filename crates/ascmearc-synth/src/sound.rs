@@ -238,6 +238,9 @@ pub struct Layer {
     pub hold: f64,
     /// The fall to silence, in seconds.
     pub decay: f64,
+    /// In a patch: a blow, not a held sound. A note's length holds every other layer at full; this one falls by its own
+    /// `hold` and `decay`, however long or short the note is. A sound's layer always does.
+    pub struck: bool,
     /// The fall's shape.
     pub curve: Curve,
     /// The gain dips.
@@ -1075,6 +1078,7 @@ impl Layer {
             attack: 0.002,
             hold: 0.0,
             decay: 0.1,
+            struck: false,
             curve: Curve::Exp,
             tremolo: None,
             level: 0.0,
