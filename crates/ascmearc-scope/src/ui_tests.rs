@@ -756,7 +756,10 @@ fn a_moment_of_a_piece_is_traced_and_kept_with_its_mark() {
 fn a_trace_that_broke_off_is_told_of() {
     let mut tracing = trace::Tracing::default();
     let (tell, told) = std::sync::mpsc::channel();
-    (tracing.open, tracing.making) = (true, Some(((0, [1.0, 2.0], true), told)));
+    (tracing.open, tracing.making) = (
+        true,
+        Some(((0, [1.0, 2.0], true, Default::default()), told)),
+    );
     tracing.take();
     assert!(tracing.waits(), "it is still being made");
     drop(tell);
@@ -765,9 +768,9 @@ fn a_trace_that_broke_off_is_told_of() {
     assert!(matches!(&tracing.made, Some((_, Err(says))) if says == trace::BROKE));
 }
 
-/// What was done is copied, and once more is said is asked for again.
+/// What was done is copied as it stands then.
 #[test]
-fn what_was_done_is_copied_until_more_is_said() {
+fn what_was_done_is_copied() {
     let dir = empty("copied");
     let paths = files(&dir, &["old_way.wav", "new_way.wav"]);
     let mut request = Request::files(paths, true);
@@ -821,6 +824,10 @@ fn what_was_done_is_copied_until_more_is_said() {
         modifiers: Modifiers::NONE,
     };
     written(&mut app, &ctx, vec![up]);
+    // The answer to the press is gone after some seconds.
+    for _ in 0..250 {
+        drawn(&mut app, &ctx, Vec::new());
+    }
     assert!(written(&mut app, &ctx, Vec::new()).contains(ready));
     assert!(click(&mut app, ready).is_some_and(|text| text.contains("Marks: 1,")));
 
@@ -828,7 +835,7 @@ fn what_was_done_is_copied_until_more_is_said() {
     app.act(Act::Judge);
     drawn(&mut app, &ctx, Vec::new());
     drawn(&mut app, &ctx, vec![Event::Text("no t".into())]);
-    let copied = click(&mut app, ready).expect("it is copied");
+    let copied = click(&mut app, copied).expect("it is copied");
     assert!(
         copied.contains("Whole file: a note on A; NOTHING on B"),
         "{copied}"
@@ -882,12 +889,52 @@ fn a_voice_of_a_piece_is_brought_into_focus() {
     assert_eq!(name(&app), other);
     let now = place(&mut app, other).expect("it is shown");
     assert_eq!(now.y.round(), before.y.round());
+    app.act(Act::Mute(true));
+    assert_eq!(app.muting.muted.len(), made.voices.len() - 1);
     app.act(Act::NextVoice);
     let focus = made
         .voices
         .iter()
         .find(|voice| Some(voice.channel) == app.focus);
     assert!(name(&app) != other && focus.is_some_and(|voice| voice.sounds([201.0, 201.4])));
+
+    // From one alone to another, and back to what was muted before.
+    app.act(Act::Mute(true));
+    let alone = app.focus.expect("a voice");
+    assert!(app.muting.is_alone(alone) && !app.muting.muted.contains(&alone));
+    let but = format!("all but {}", name(&app));
+    assert_eq!(made.names(&app.muting.without()), [but]);
+    app.act(Act::Mute(true));
+    assert!(app.muting.muted.is_empty());
+    app.act(Act::Mute(false));
+    app.act(Act::Stage(1));
+    let heard = |app: &App| app.muting.shown().is_some_and(|(_, heard)| heard);
+    while !heard(&app) {
+        written(&mut app, &ctx, Vec::new());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    app.mark(Kind::Hiss, true, 1.0);
+    let marked = |app: &App| {
+        let open = app.session.as_ref().expect("a session");
+        let marks = open.marks.all();
+        (
+            marks[marks.len() - 1].muted.clone(),
+            open.desk.wanted.other.load(Relaxed),
+        )
+    };
+    assert_eq!(
+        marked(&app),
+        (
+            vec![name(&app).to_string(), "the voice's noise".into()],
+            true
+        )
+    );
+    app.act(Act::Unmute);
+    app.act(Act::Stage(1));
+    written(&mut app, &ctx, Vec::new());
+    app.chosen = None;
+    app.mark(Kind::Click, true, 2.0);
+    assert_eq!(marked(&app), (Vec::new(), false));
 
     let paths = files(&dir, &["a.wav", "b.wav"]);
     let mut app = App::new(Request::files(paths, false), dir.join("marks"), false);
@@ -896,4 +943,283 @@ fn a_voice_of_a_piece_is_brought_into_focus() {
     }
     assert!(app.voiced().is_none());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Where a text stands, each time it is there, from the top.
+fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {
+    let all = texts(app, ctx, Vec::new()).into_iter();
+    let own = all.filter(|(_, one)| one == text);
+    let mut own: Vec<_> = own.map(|(pos, _)| pos + vec2(3.0, 5.0)).collect();
+    own.sort_by(|a, b| a.y.total_cmp(&b.y));
+    own
+}
+
+/// A click by the pointer, which comes there first, and what it copied.
+fn click(app: &mut App, ctx: &Context, pos: Pos2) -> Option<String> {
+    let button = |pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    let frames = [Event::PointerMoved(pos), button(true), button(false)];
+    let mut commands = (frames.into_iter())
+        .flat_map(|event| drawn(app, ctx, vec![event]).platform_output.commands)
+        .collect::<Vec<_>>()
+        .into_iter();
+    commands.find_map(|command| match command {
+        egui::OutputCommand::CopyText(text) => Some(text),
+        _ => None,
+    })
+}
+
+/// The pointer on M, on 1, and on "Unmute all", at the voice in focus and in a row, while a stretch of some bars repeats on
+/// a device of another rate than the piece's: what comes out then is what was made without the muted voices.
+#[test]
+fn what_is_muted_by_the_pointer_is_not_heard_any_more() {
+    let dir = empty("mutes");
+    let ctx = Context::default();
+    dress(&ctx);
+    let mut request = Request::piece("rheingold_loge".into());
+    request.sections = vec!["b140-b142:besorgt".parse().expect("a section")];
+    let mut app = App::new(request, dir.join("marks"), false);
+    while app.opening.is_some() {
+        written(&mut app, &ctx, Vec::new());
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    written(&mut app, &ctx, Vec::new());
+    let made = app.voiced().expect("a piece");
+    let desk = Arc::clone(&app.session.as_ref().expect("a session").desk);
+    let mut head = Head::new(Arc::clone(&desk), 44_100);
+    let long = |ends: [f64; 2]| ends[1] - ends[0];
+    // Shorter, to go round some times.
+    let from = app.stretch.expect("a stretch")[0];
+    app.lock([from, from + 0.7]);
+    assert!(
+        app.stretch
+            .is_some_and(|ends| (long(ends) - 0.7).abs() < 1e-6)
+    );
+    app.act(Act::Play);
+
+    let (begun, mut frames) = (std::time::Instant::now(), 0);
+    let mut heard = |app: &mut App, all: usize| {
+        // Until what is wanted is heard, and then through the stretch twice.
+        let (mut same, mut turns) = (0, 0);
+        while turns < 3 {
+            written(app, &ctx, Vec::new());
+            assert!(begun.elapsed().as_secs() < 100, "nothing is heard");
+            let track = app.muting.shown().filter(|(_, heard)| *heard);
+            let track = track.map(|(run, _)| Arc::clone(&run.track));
+            assert!(app.muting.muted.len() == all);
+            while (frames as f64) < begun.elapsed().as_secs_f64() * 44_100.0 {
+                let mut out = [[0.0; 2]; 64];
+                let before = head.seconds();
+                let next = track.as_ref().and_then(|track| head.next_of(track, 64));
+                head.render(out.as_flattened_mut());
+                frames += 64;
+                turns += usize::from(track.is_some() && head.seconds() < before);
+                if let Some(next) = next.filter(|_| !head.fades()) {
+                    assert_eq!(next, out);
+                    same += out.iter().filter(|out| out[0].abs() > 1e-4).count();
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(same > 10_000, "{same}");
+    };
+    let count = made.voices.len();
+    let [focus, row] = [0, 1].map(|n| places(&mut app, &ctx, "M")[n]);
+    let only = vec2(18.0, 0.0);
+    let loge = app.focus.expect("a voice");
+    assert!(app.muting.muted.is_empty());
+    click(&mut app, &ctx, focus);
+    assert!(app.muting.muted.contains(&loge));
+    heard(&mut app, 1);
+    click(&mut app, &ctx, focus + only);
+    assert!(app.muting.is_alone(loge) && !app.muting.muted.contains(&loge));
+    heard(&mut app, count - 1);
+    // A second time, and what was muted before is so again.
+    click(&mut app, &ctx, focus + only);
+    assert!(app.muting.muted.contains(&loge));
+    heard(&mut app, 1);
+    click(&mut app, &ctx, row);
+    heard(&mut app, 2);
+    click(&mut app, &ctx, row + only);
+    assert!(app.muting.muted.contains(&loge) && !app.muting.is_alone(loge));
+    heard(&mut app, count - 1);
+    let all = format!("Unmute all: {} of {count} are muted", count - 1);
+    let all = places(&mut app, &ctx, &all)[0];
+    click(&mut app, &ctx, all);
+    written(&mut app, &ctx, Vec::new());
+    assert!(app.muting.muted.is_empty() && !desk.wanted.other.load(Relaxed));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The pointer on each of the window's other buttons, by what stands on it, and on the rows of its lists.
+#[test]
+fn each_button_does_what_it_says() {
+    let dir = empty("buttons");
+    let paths = files(&dir, &["one.wav", "two.wav"]);
+    let ctx = Context::default();
+    dress(&ctx);
+    let mut request = Request::files(paths, true);
+    let sections = ["0.1-0.2:first", "0.3-0.4:second"];
+    request.sections = sections.map(|one| one.parse().expect("a section")).into();
+    let opened = |request| {
+        let mut app = App::new(request, dir.join("marks"), false);
+        while app.opening.is_some() {
+            written(&mut app, &ctx, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        written(&mut app, &ctx, Vec::new());
+        app
+    };
+    let on = |app: &mut App, name: &str| {
+        let all = texts(app, &ctx, Vec::new());
+        let own = all.into_iter().find(|(_, text)| text.contains(name));
+        let (pos, _) = own.unwrap_or_else(|| panic!("no {name}"));
+        click(app, &ctx, pos + vec2(3.0, 5.0));
+    };
+    let mut app = opened(request);
+    on(&mut app, "▶ Play");
+    assert!(app.playing());
+    on(&mut app, "Pause");
+    assert!(!app.playing());
+    on(&mut app, "Speed 1");
+    let speed = |app: &App| {
+        app.session
+            .as_ref()
+            .expect("it is open")
+            .desk
+            .wanted
+            .speed
+            .get()
+    };
+    assert!(speed(&app) < 1.0);
+    on(&mut app, "Equally loud");
+    assert!(app.evened);
+    on(&mut app, "2 second");
+    assert_eq!(app.section, Some(1));
+    on(&mut app, "whistle");
+    let marks = |app: &App| app.session.as_ref().expect("it is open").marks.all().len();
+    assert_eq!(marks(&app), 1);
+    on(&mut app, "let go");
+    assert!(app.stretch.is_none() && app.chosen.is_none());
+    // In the list it stands after its key's name.
+    let all = places(&mut app, &ctx, "whistle");
+    click(&mut app, &ctx, all[0]);
+    assert_eq!(app.chosen, Some(0));
+    on(&mut app, "Tell the names");
+    assert!(!app.session.as_ref().expect("it is open").marks.hidden());
+
+    let mut app = opened(Request::piece("siegfried_horn_call".into()));
+    on(&mut app, "Made of");
+    assert!(app.tracing.open);
+    for (k, (name, _)) in piece::STAGES.into_iter().enumerate() {
+        for off in [true, false] {
+            on(&mut app, name);
+            assert_eq!(app.muting.stages[k], off, "{name}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Files that are cut out of a piece have its words, one line of them, and with hidden names nothing of the piece's.
+#[test]
+fn a_file_cut_out_of_a_piece_has_its_words() {
+    let dir = empty("words");
+    let paths = files(&dir.join("in"), &["rough.wav", "smooth.wav"]);
+    let ctx = Context::default();
+    dress(&ctx);
+    let opened = |lyrics: &[&str]| {
+        let mut request = Request::files(paths.clone(), true);
+        let lyrics = lyrics.iter().map(|one| one.parse().expect("a cut"));
+        request.lyrics = lyrics.collect();
+        let mut app = App::new(request, dir.join("marks"), false);
+        while app.opens() {
+            written(&mut app, &ctx, Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        app
+    };
+    // "Nur besorgt" begins at 3:20.0; the files are 1 s long.
+    for from in ["rheingold_loge@199.9", "rheingold_loge@b140"] {
+        let mut app = opened(&[from]);
+        assert_eq!(app.trouble, None);
+        let text = written(&mut app, &ctx, Vec::new());
+        assert!(text.contains("words, by the score"), "{text}");
+        assert!(
+            !text.contains("rheingold") && !text.contains("Loge"),
+            "{text}"
+        );
+        assert_eq!(from.contains("199"), text.contains("besorgt"), "{text}");
+    }
+    let mut app = opened(&[
+        "rheingold_loge@199.9",
+        "rheingold_loge@0",
+        "rheingold_loge@1",
+    ]);
+    let text = written(&mut app, &ctx, Vec::new());
+    assert!(text.contains("3 times --lyrics for 2 files"), "{text}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Each press copies, and is seen to.
+#[test]
+fn what_is_copied_is_said_at_each_press() {
+    let dir = empty("pressed");
+    let paths = files(&dir, &["one.wav"]);
+    let ctx = Context::default();
+    let mut app = App::new(Request::files(paths, false), dir.join("marks"), false);
+    while app.waits() {
+        written(&mut app, &ctx, Vec::new());
+    }
+    let path = app.session.as_ref().expect("it is open").marks.path.clone();
+    let path = path.display().to_string();
+    let done = ": paste it to Claude";
+    for (name, more) in [("Done: copy for Claude", done), ("Copy the path", "")] {
+        let pos = places(&mut app, &ctx, name)[0];
+        for says in ["Copied", "Copied, 2 times", "Copied, 3 times"] {
+            let copied = click(&mut app, &ctx, pos).expect("it is copied");
+            assert!(copied.contains(&path), "{copied}");
+            assert_eq!(places(&mut app, &ctx, &format!("{says}{more}")).len(), 1);
+        }
+        // Some seconds later it is as before.
+        for _ in 0..250 {
+            drawn(&mut app, &ctx, Vec::new());
+        }
+        assert_eq!(places(&mut app, &ctx, name).len(), 1);
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// What the window copies is in the Mac's own clipboard, for every program. To be run by hand: for a moment it has another's
+/// clipboard, which it gives back, and it leaves one alone that has no text.
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "it uses the clipboard of who works here"]
+fn the_window_copies_to_the_systems_clipboard() {
+    use egui_winit::winit::raw_window_handle::DisplayHandle;
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let paste = || {
+        let out = Command::new("pbpaste").output().expect("it runs");
+        String::from_utf8(out.stdout).expect("a text")
+    };
+    let before = paste();
+    assert!(!before.is_empty(), "no text is in it, but maybe a picture");
+    let (ctx, root) = (Context::default(), egui::ViewportId::ROOT);
+    let target = DisplayHandle::appkit();
+    let mut window = egui_winit::State::new(ctx, root, &target, None, None, None);
+    let text = format!("ascmearc-scope {}", std::process::id());
+    window.set_clipboard_text(text.clone());
+    let there = paste();
+    let mut back = Command::new("pbcopy");
+    let mut back = back.stdin(Stdio::piped()).spawn().expect("it runs");
+    let mut into = back.stdin.take().expect("its input");
+    into.write_all(before.as_bytes()).expect("it is written");
+    drop(into);
+    back.wait().expect("it ends");
+    assert_eq!(there, text);
+    assert!(paste() == before, "it was not given back");
 }

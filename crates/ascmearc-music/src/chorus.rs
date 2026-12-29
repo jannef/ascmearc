@@ -75,6 +75,8 @@ pub struct Cast {
     /// See [`Cast::told_sounds`].
     #[cfg(feature = "watched")]
     sounds: Option<Sounds>,
+    #[cfg(feature = "watched")]
+    pub(crate) off: crate::sing::Off,
 }
 
 /// A breath that its artist's limiter held down: more was asked of it than it can sing or play.
@@ -153,6 +155,8 @@ impl Cast {
             watch: None,
             #[cfg(feature = "watched")]
             sounds: None,
+            #[cfg(feature = "watched")]
+            off: Default::default(),
         }
     }
 
@@ -825,6 +829,10 @@ impl Chorus {
             if begins >= until {
                 return;
             }
+            self.next[usize::from(turned)] += 1;
+            if timed.mutes(breath.channel) {
+                continue;
+            }
             let origin = if turned { origin } else { self.origin };
             for player in self.cast.section.seated(breath.players) {
                 let coming = self.begin(timed, (origin, index), &breath, player);
@@ -834,7 +842,6 @@ impl Chorus {
                 }
                 self.coming.extend(coming);
             }
-            self.next[usize::from(turned)] += 1;
         }
     }
 
@@ -914,6 +921,8 @@ impl Chorus {
         };
         let performed = given.or(kept.as_deref());
         let making = Making::new(&self.cast.artists, who, line, performed)?;
+        #[cfg(feature = "watched")]
+        let making = making.without(self.cast.off);
         self.begun += 1;
         Some(Coming {
             serial: self.begun,

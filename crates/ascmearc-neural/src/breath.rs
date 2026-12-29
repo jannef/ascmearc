@@ -166,6 +166,8 @@ pub struct Breath {
     chance: Chance,
     /// When its last sound ends.
     end: f32,
+    /// That its noises are left out, though they are made: for who asks what they do to a sound.
+    pub silent: bool,
 }
 
 /// Where a frequency of a filter lies: its lower band, the share of the next, and what a noise is there.
@@ -273,6 +275,7 @@ impl Breath {
             airy: 0,
             chance: Chance(seed),
             end,
+            silent: false,
         };
         breath.under = breath.vowels();
         breath.usual = breath.usually(louder);
@@ -603,7 +606,9 @@ impl Breath {
                     self.burst = None;
                 }
             }
-            sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
+            if !self.silent {
+                sound.iter_mut().zip(&air).for_each(|(s, a)| *s += a);
+            }
         }
     }
 }

@@ -315,6 +315,21 @@ pub struct Studio {
     sieve: Sieve,
     /// For the words' network.
     room: Option<Room>,
+    /// What the sound is made without.
+    #[cfg(feature = "watched")]
+    pub off: Off,
+}
+
+/// Stages that a sound can be made without, to hear what each does to it. All else of it stays as it was.
+#[cfg(feature = "watched")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Off {
+    /// The noises of the consonants.
+    pub consonants: bool,
+    /// The noise in the voice's own sound.
+    pub breath: bool,
+    /// The limiter after the voice.
+    pub limiter: bool,
 }
 
 impl Studio {
@@ -325,6 +340,8 @@ impl Studio {
             desk: Desk::new(&artist.voice),
             sieve: Sieve::new(),
             room: artist.mouth.as_ref().map(|mouth| mouth.speech.room()),
+            #[cfg(feature = "watched")]
+            off: Off::default(),
         }
     }
 }
@@ -510,7 +527,21 @@ impl Take {
         };
         // After the last frame the voice is silent, whatever it is asked for.
         let last = self.wishes.len() - 1;
-        let wishes: [Wish; FRAMES] = from_fn(|k| self.wishes[(self.heard + k).min(last)]);
+        #[cfg_attr(not(feature = "watched"), expect(unused_mut))]
+        let mut wishes: [Wish; FRAMES] = from_fn(|k| self.wishes[(self.heard + k).min(last)]);
+        #[cfg(feature = "watched")]
+        {
+            if studio.off.breath {
+                wishes.iter_mut().for_each(|wish| wish.breath = -60.0);
+            }
+            if let Some(breath) = &mut self.breath {
+                breath.silent = studio.off.consonants;
+            }
+            if studio.off.limiter && self.heard == 0 {
+                // One that nothing reaches: the sound comes as late as ever.
+                self.limiter = Limiter::new(0.0, 200.0, 200.0).expect("they are finite");
+            }
+        }
         self.heard += FRAMES;
         let mut block = [0.0; FRAMES * HOP];
         let desk = &mut studio.desk;

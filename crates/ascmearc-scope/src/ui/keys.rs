@@ -28,6 +28,11 @@ pub enum Act {
     Copy,
     /// The next voice of a piece that sounds here.
     NextVoice,
+    /// Mutes that voice, or all others, and back.
+    Mute(bool),
+    Unmute,
+    /// Leaves a stage out for all voices, and back.
+    Stage(usize),
     /// By this much closer.
     Zoom(f64),
     /// The stretch that is chosen, and the whole.
@@ -84,6 +89,8 @@ const KEYS: &[(Modifiers, Key, Act)] = &[
     (NONE, Key::I, Act::Trace),
     (NONE, Key::Y, Act::Copy),
     (NONE, Key::P, Act::NextVoice),
+    (NONE, Key::Q, Act::Mute(false)),
+    (SHIFT, Key::Q, Act::Mute(true)),
     (NONE, Key::ArrowUp, Act::Zoom(1.5)),
     (NONE, Key::ArrowDown, Act::Zoom(1.0 / 1.5)),
     (NONE, Key::F, Act::Fit),
@@ -130,6 +137,7 @@ pub const HELP: &[(&str, &str)] = &[
         "P",
         "of a piece: the next voice\nthat sounds here, in focus",
     ),
+    ("Q", "mute that voice, and back\n(Shift: all but that one)"),
     ("↑ ↓ F", "closer, wider; stretch or all"),
     ("M", "next mark (Shift: before)"),
     ("+ −", "stronger, weaker"),

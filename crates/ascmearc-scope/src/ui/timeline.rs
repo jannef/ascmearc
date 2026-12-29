@@ -2,7 +2,7 @@
 //! The waves are drawn from the samples that the speaker reads.
 
 use super::look::{self, kind_colour};
-use super::{App, Drag, songbook, voices};
+use super::{Act, App, Drag, songbook, voices};
 use crate::marks::{Mark, Section};
 use crate::track::Track;
 use eframe::egui::{
@@ -148,6 +148,22 @@ impl App {
     }
 
     pub(super) fn timeline(&mut self, ui: &mut Ui) {
+        // Whether the hand is over the timeline or not.
+        if let Some(only) = self.lanes(ui) {
+            self.act(Act::Mute(only));
+        }
+        // It turns the page with the cursor.
+        if self.playing() && self.follow {
+            let (now, span) = (self.cursor(), self.view[1] - self.view[0]);
+            if !(self.view[0]..self.view[0] + 0.95 * span).contains(&now) {
+                self.show_from(now - 0.05 * span, span);
+            }
+        }
+    }
+
+    /// Draws it, and does what the hand does there. Of the buttons on it, which lie over it, it only says what was clicked
+    /// ([`App::buttons`]).
+    fn lanes(&mut self, ui: &mut Ui) -> Option<bool> {
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         painter.rect_filled(area, 0.0, look::GROUND);
@@ -174,14 +190,15 @@ impl App {
             ruler.left_bottom() + vec2(0.0, voice),
             pos2(whole.right(), area.bottom() - GAP),
         );
+        // A file's words are those of the one that is heard.
+        let cut = (self.session.as_ref()).and_then(|open| open.entries[self.track()].cut.clone());
+        let room = room.or(cut.as_ref().map(|_| songbook::Room::WORDS));
         let under = room.map_or(0.0, songbook::Room::under);
         let words = lanes.with_min_y(lanes.bottom() - under);
         let lanes = lanes.with_max_y(words.top());
         // All that the hand goes over as over the wave.
         let field = ruler.union(words);
-        let Some(open) = &self.session else {
-            return;
-        };
+        let open = self.session.as_ref()?;
         let count = open.entries.len();
         let high = lanes.height() / count as f32;
         let lane = |n: usize| {
@@ -197,7 +214,7 @@ impl App {
         let [from, to] = self.view;
         let view = |rect: Rect| Scale { from, to, rect };
         let now = self.cursor();
-        let (heard, playing) = (self.track(), self.playing());
+        let heard = self.track();
 
         // One height for all tracks, so that they can be compared.
         let spans = open
@@ -238,11 +255,18 @@ impl App {
                 }
                 false => self.voice(&painter, voice, (rect, now), false),
             }
-            if let Some(room) = room.filter(|room| room.words) {
-                self.lyrics(&painter, voice, view(words), now, room);
+            if let (Some(room), Some(made)) = (room.filter(|room| room.words), &made) {
+                self.lyrics(&painter, made, voice, view(words), now, room);
             }
         }
+        if let Some((piece, from)) = &cut {
+            self.of_cut(&painter, (piece, *from), view(words), now);
+        }
+        // Under its name.
+        let at = pos2(area.left() + 10.0, ruler.bottom() + 27.0);
+        let mutes = focused.and_then(|voice| self.buttons(ui, voice.channel, at));
         let brackets = self.brackets(&painter, view(ruler.with_min_y(ruler.top() + 2.0 * RULER)));
+        let muted = self.muting.shown();
         for (n, entry) in open.entries.iter().enumerate() {
             let scale = view(lane(n));
             let own = n == heard;
@@ -253,8 +277,17 @@ impl App {
                 &painter,
                 &entry.track,
                 (scale, loudest),
-                if own { look::WAVE } else { look::QUIET },
+                if own && muted.is_none() {
+                    look::WAVE
+                } else {
+                    look::QUIET
+                },
             );
+            // Over all voices together those that are left.
+            if let Some((run, _)) = muted {
+                let painter = painter.with_clip_rect(scale.stretch(run.ends()));
+                wave(&painter, &run.track, (scale, loudest), look::WAVE);
+            }
             if !entry.track.done() {
                 let ready = entry.track.ready() as f64 / f64::from(entry.track.rate);
                 let rest = scale.stretch([ready.max(scale.from), scale.to.max(ready)]);
@@ -297,7 +330,7 @@ impl App {
         }
 
         // The hand.
-        let Some(at) = pointer else { return };
+        let Some(at) = pointer else { return mutes };
         let (scale, inside) = (view(lanes), lanes.contains(at));
         // The edge at `x`: its section, unless it is only of the stretch that is chosen, and the ends of that, the one
         // that stays first. The chosen one's comes first, then the nearest.
@@ -403,13 +436,7 @@ impl App {
         {
             self.dropped(drag, (at.x - scale.x(drag.anchor)).abs() > 6.0);
         }
-        // It turns the page with the cursor.
-        if playing && self.follow {
-            let span = self.view[1] - self.view[0];
-            if !(self.view[0]..self.view[0] + 0.95 * span).contains(&now) {
-                self.show_from(now - 0.05 * span, span);
-            }
-        }
+        mutes
     }
 
     /// The sections as brackets with their numbers and names, and where each is.
@@ -560,8 +587,21 @@ impl App {
             if own { look::WAVE } else { look::TEXT },
         )];
         let mut line = |text: String| lines.push((text, 11.0, look::DIM));
-        if self.voiced().is_some() {
-            line("all voices together".into());
+        if let Some(made) = self.voiced() {
+            match self.muting.shown() {
+                None => line("all voices together".into()),
+                Some((run, heard)) => {
+                    let all = made.voices.len();
+                    let left = all - run.without.voices.len();
+                    let word = if heard { "heard" } else { "being made" };
+                    line(format!("{left} of {all} voices, {word}"));
+                    let off = run.without.stages.iter().filter(|off| **off).count();
+                    if off > 0 {
+                        line(format!("without {off} of the stages"));
+                    }
+                    line("behind them, faint: the whole".into());
+                }
+            }
         }
         line(format!("key {}{}", n + 1, if own { ", heard" } else { "" }));
         if let Some(commit) = entry.row.commit.as_ref().filter(|_| !open.marks.hidden()) {
@@ -573,7 +613,8 @@ impl App {
             Some(None) => line("silent".into()),
             None => line(format!("{} % ready", 100 * ready / len)),
         }
-        if let Some(trouble) = entry.facts.trouble.get() {
+        let muted = self.muting.shown().and_then(|(run, _)| run.trouble.get());
+        if let Some(trouble) = entry.facts.trouble.get().or(muted) {
             lines.push((trouble.clone(), 11.0, look::CURSOR));
         }
         let mut at = left;

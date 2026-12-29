@@ -3,6 +3,7 @@
 
 mod keys;
 mod look;
+mod mute;
 mod songbook;
 mod timeline;
 mod trace;
@@ -88,13 +89,42 @@ pub struct App {
     /// The field that has them.
     writing: Option<Act>,
     tracing: trace::Tracing,
-    /// How often the marks were written when what was done was copied.
-    done: Option<u64>,
+    copied: Option<Copied>,
     /// Of a piece the voice that is looked at, by its number among the score's.
     focus: Option<u16>,
     /// Whether the voices' rows were brought to where one sounds.
     scrolled: bool,
+    muting: mute::Muting,
     pieces: Vec<String>,
+}
+
+/// What can be copied.
+#[derive(Clone, Copy, PartialEq)]
+enum What {
+    Done,
+    Path,
+    Trace,
+}
+
+/// What was copied last, when, in the window's seconds, and how many times one after the other.
+struct Copied(What, f64, u32);
+
+/// Copies `text` to the system's clipboard, at each press anew.
+fn copy(copied: &mut Option<Copied>, ui: &Ui, what: What, text: String) {
+    ui.ctx().copy_text(text);
+    let before = says(copied, ui, what).and(copied.as_ref());
+    let times = before.map_or(1, |Copied(_, _, times)| times + 1);
+    *copied = Some(Copied(what, ui.input(|input| input.time), times));
+}
+
+/// The answer to a press, for some seconds.
+fn says(copied: &Option<Copied>, ui: &Ui, what: What) -> Option<String> {
+    let Copied(of, at, times) = copied.as_ref()?;
+    let new = *of == what && ui.input(|input| input.time) < at + 4.0;
+    new.then(|| match times {
+        1 => "Copied".into(),
+        _ => format!("Copied, {times} times"),
+    })
 }
 
 impl App {
@@ -122,9 +152,10 @@ impl App {
             writes: None,
             writing: None,
             tracing: trace::Tracing::default(),
-            done: None,
+            copied: None,
             focus: None,
             scrolled: false,
+            muting: mute::Muting::default(),
             pieces: piece::ids(),
         };
         if !request.sources.is_empty() {
@@ -160,8 +191,8 @@ impl App {
         self.session = Some(session);
         (self.stretch, self.drag, self.chosen, self.held) = (None, None, None, None);
         self.gone.clear();
-        self.tracing = trace::Tracing::default();
-        (self.done, self.focus, self.scrolled) = (None, None, false);
+        (self.tracing, self.muting) = Default::default();
+        (self.copied, self.focus, self.scrolled) = (None, None, false);
         (self.section, self.last, self.left) = (None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
@@ -346,6 +377,16 @@ impl App {
             Act::Trace => self.tracing.open = !self.tracing.open,
             Act::Copy => self.tracing.copy(),
             Act::NextVoice => self.next_voice(),
+            Act::Mute(only) => {
+                if let (Some(made), Some(focus)) = (self.voiced(), self.focus) {
+                    match only {
+                        true => self.muting.only(focus, &made),
+                        false => self.muting.mute(focus),
+                    }
+                }
+            }
+            Act::Unmute => self.muting.unmute(),
+            Act::Stage(k) => self.muting.stages[k] ^= true,
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
             Act::Fit => {
@@ -607,7 +648,9 @@ impl App {
         let there = |entry: &Entry| {
             let made = entry.made.as_ref();
             let there = made.is_some_and(|made| made.ready(&entry.track, self.view));
-            there || entry.facts.loudness.get().is_some()
+            let run = self.muting.shown();
+            let muted = run.is_none_or(|(run, heard)| heard && run.there(self.view[1], 0.0));
+            muted && (there || entry.facts.loudness.get().is_some())
         };
         let open = self.session.as_ref();
         let there = open.is_none_or(|open| open.entries.iter().all(there));
@@ -626,6 +669,7 @@ impl App {
             open.even(self.evened);
         }
         self.turn();
+        self.follow_muted();
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
         let dropped: Vec<_> = (dropped.iter())
             .map(|file| file.path().to_path_buf())
@@ -661,7 +705,8 @@ impl App {
                     self.empty(ui);
                 }
             });
-        let busy = self.playing() || self.opening.is_some() || self.held.is_some();
+        let changes = self.muting.shown().is_some_and(|(_, heard)| !heard);
+        let busy = changes || self.playing() || self.opening.is_some() || self.held.is_some();
         let making = (self.session.iter().flat_map(|open| &open.entries))
             .any(|entry| entry.facts.loudness.get().is_none());
         let rest = if busy {
@@ -760,6 +805,17 @@ impl App {
                     act = Some(Act::Trace);
                 }
             }
+            if let Some(made) = self.voiced() {
+                let text = match self.muting.muted.len() {
+                    0 => "Unmute all".to_string(),
+                    muted => format!("Unmute all: {muted} of {} are muted", made.voices.len()),
+                };
+                let muted = !self.muting.muted.is_empty();
+                let button = Button::new(text).selected(muted);
+                if ui.add_enabled(muted, button).clicked() {
+                    act = Some(Act::Unmute);
+                }
+            }
             if self.session.is_some() && self.opening.is_some() {
                 ui.label("Opening…");
             }
@@ -768,14 +824,12 @@ impl App {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if let Some(open) = &mut self.session {
-                    let copied = self.done == Some(open.marks.writes);
-                    let text = match copied {
-                        true => "Copied: paste it to Claude",
-                        false => "Done: copy for Claude",
-                    };
+                    let says = says(&self.copied, ui, What::Done);
+                    let copied = says.is_some();
+                    let text = says.map(|says| says + ": paste it to Claude");
+                    let text = text.unwrap_or("Done: copy for Claude".into());
                     if ui.add(Button::new(text).selected(copied)).clicked() {
-                        ui.ctx().copy_text(done::report(open));
-                        self.done = Some(open.marks.writes);
+                        copy(&mut self.copied, ui, What::Done, done::report(open));
                     }
                     if let Some(key) = open.marks.key() {
                         ui.label(RichText::new(key).size(11.0).color(look::DIM));
@@ -785,6 +839,18 @@ impl App {
                 ui.label(RichText::new(line).size(11.0).color(look::DIM));
             });
         });
+        if self.voiced().is_some() {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Without:").size(11.0).color(look::DIM));
+                for (k, (name, hint)) in piece::STAGES.into_iter().enumerate() {
+                    let button = Button::new(RichText::new(name).size(12.0));
+                    let button = ui.add(button.selected(self.muting.stages[k]));
+                    if button.on_hover_text(hint).clicked() {
+                        act = Some(Act::Stage(k));
+                    }
+                }
+            });
+        }
         if let Some(act) = act {
             self.act(act);
         }
@@ -819,8 +885,9 @@ impl App {
         let Some(open) = &self.session else { return };
         ui.horizontal(|ui| {
             let path = open.marks.path.display().to_string();
-            if ui.button("Copy the path").clicked() {
-                ui.ctx().copy_text(path.clone());
+            let says = says(&self.copied, ui, What::Path);
+            if ui.button(says.unwrap_or("Copy the path".into())).clicked() {
+                copy(&mut self.copied, ui, What::Path, path.clone());
             }
             let saved = "All you mark and write is saved by itself, at once, in";
             ui.label(RichText::new(saved).size(11.0).color(look::DIM));

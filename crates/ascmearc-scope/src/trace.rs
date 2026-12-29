@@ -9,10 +9,12 @@
 mod stages;
 mod text;
 
+use crate::piece::{STAGES, Without};
 use crate::staff::Text;
 use crate::track::Track;
 use crate::voices::Voice;
 use crate::words::Syllable;
+use ascmearc_engine::MixParams;
 use ascmearc_music::sing::{Performance, Rehearsal, Seen, Studio, Take};
 use ascmearc_music::soundings::{SoundingId, Soundings, UNHEARD, hashed};
 use ascmearc_music::{Cast, MusicStream, Playback, Sounding, TimedScore};
@@ -20,7 +22,7 @@ use ascmearc_neural::RATE;
 use ascmearc_score::report::Compiled;
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// The stage of what could not be traced.
@@ -92,8 +94,12 @@ pub struct Made {
     pub cast: Cast,
     /// Frames that the mixer's limiter looks ahead, by which all is heard later.
     pub late: u64,
-    /// Seconds in which that lets go.
-    pub release: f32,
+    /// The mixer's numbers.
+    pub params: MixParams,
+    /// The stream's samples before its first beat.
+    pub opening: u64,
+    /// Whether its track is to wait: something else is wanted sooner.
+    pub waits: Arc<AtomicBool>,
     pub told: Told,
 }
 
@@ -160,6 +166,26 @@ impl Made {
     /// The stream's sample that is heard at a second of the track.
     fn sample(&self, second: f64) -> f64 {
         (second * self.device() - self.late as f64) / f64::from(self.timed.rate_divisor())
+    }
+
+    /// The names of voices and stages left out; where the voices are most, of the others: "all but Loge".
+    pub fn names(&self, without: &Without) -> Vec<String> {
+        let muted = &without.voices;
+        let all = self.voices.iter();
+        let (out, left): (Vec<_>, Vec<_>) = all.partition(|voice| muted.contains(&voice.channel));
+        let names = |all: &[&Voice]| {
+            all.iter()
+                .map(|voice| voice.name.clone())
+                .collect::<Vec<_>>()
+        };
+        let mut all = match out.len() <= left.len() || left.is_empty() {
+            true => names(&out),
+            false => vec![format!("all but {}", names(&left).join(", "))],
+        };
+        let stages = STAGES.iter().zip(without.stages);
+        let stages = stages.filter(|(_, off)| *off);
+        all.extend(stages.map(|((name, _), _)| format!("the {name}")));
+        all
     }
 
     /// The track's seconds from which to which a breath sounds, or as its line has it.
@@ -306,6 +332,25 @@ impl Made {
             title: format!("{} at {}: {count}", self.path, text::range([from, to])),
             sources,
         })
+    }
+}
+
+impl Trace {
+    /// The same for who heard the piece without some of it, called `names`: that is still told of.
+    pub fn heard_without(mut self, without: &Without, names: &[String]) -> Trace {
+        let muted = &without.voices;
+        if names.is_empty() {
+            return self;
+        }
+        self.title += &format!("; HEARD WITHOUT {}", names.join(", "));
+        for source in &mut self.sources {
+            match source.channel {
+                Some(channel) if muted.contains(&channel) => source.title += " (MUTED, not heard)",
+                Some(_) => {}
+                None => source.title += ", with what was left out: not what was heard",
+            }
+        }
+        self
     }
 }
 

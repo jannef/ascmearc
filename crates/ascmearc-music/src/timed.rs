@@ -339,6 +339,8 @@ struct Layout {
 pub struct TimedScore<B: AsRef<[u8]>> {
     bytes: B,
     layout: Layout,
+    #[cfg(feature = "watched")]
+    muted: alloc::sync::Arc<alloc::collections::BTreeSet<u16>>,
 }
 
 /// A note's record.
@@ -429,7 +431,12 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     /// every index a record holds against its table. A damaged one is refused.
     pub fn new(bytes: B) -> Result<TimedScore<B>, Error> {
         let layout = layout(bytes.as_ref())?;
-        let timed = TimedScore { bytes, layout };
+        let timed = TimedScore {
+            bytes,
+            layout,
+            #[cfg(feature = "watched")]
+            muted: Default::default(),
+        };
         timed.check()?;
         Ok(timed)
     }
@@ -772,6 +779,22 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         n.length + self.channel(n.channel).tail
     }
 
+    /// The same piece without these voices, by their channels: the others sound as they do with them, to the bit.
+    #[cfg(feature = "watched")]
+    #[must_use]
+    pub fn without(mut self, muted: alloc::collections::BTreeSet<u16>) -> Self {
+        self.muted = alloc::sync::Arc::new(muted);
+        self
+    }
+
+    /// Whether a voice is left out.
+    pub(crate) fn mutes(&self, _channel: u16) -> bool {
+        #[cfg(feature = "watched")]
+        return self.muted.contains(&_channel);
+        #[cfg(not(feature = "watched"))]
+        false
+    }
+
     /// Each patch's level, in dB.
     pub fn levels(&self) -> impl Iterator<Item = f64> + '_ {
         (0..self.layout.patches)
@@ -860,6 +883,8 @@ impl TimedScore<Vec<u8>> {
         TimedScore {
             bytes: alloc::sync::Arc::from(self.bytes),
             layout: self.layout,
+            #[cfg(feature = "watched")]
+            muted: self.muted,
         }
     }
 
@@ -1431,6 +1456,8 @@ impl Work {
         Ok(TimedScore {
             bytes: self.bytes,
             layout,
+            #[cfg(feature = "watched")]
+            muted: Default::default(),
         })
     }
 }

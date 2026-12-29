@@ -115,7 +115,7 @@ impl Cursor {
                 break;
             }
             let life = i128::from(timed.life(cursor.note));
-            if begin + life > i128::from(place) {
+            if begin + life > i128::from(place) && !timed.mutes(timed.note(cursor.note).channel) {
                 let age = (i128::from(place) - begin) as u64;
                 player.start(&timed.start(cursor.note, cursor.origin, age), 0);
             }
@@ -167,7 +167,9 @@ impl Cursor {
                 let begin = self.sample(timed);
                 if begin < end {
                     let offset = (begin - i128::from(self.position)).max(0) as u32;
-                    player.start(&timed.start(self.note, self.origin, 0), offset);
+                    if !timed.mutes(timed.note(self.note).channel) {
+                        player.start(&timed.start(self.note, self.origin, 0), offset);
+                    }
                     self.note += 1;
                     continue;
                 }
