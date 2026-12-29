@@ -122,6 +122,8 @@ pub(crate) struct Built {
     pub notes: Vec<Note>,
     /// The written note each of `notes` came from, by index.
     pub spans: Vec<Span>,
+    /// [`Report::sung`](crate::report::Report::sung).
+    pub sung: Vec<(u16, Time, Span)>,
     /// The most notes the piece may perform, graces and ornament steps included
     /// ([`Limits::notes`]).
     pub limit: u32,
@@ -248,6 +250,7 @@ pub(crate) fn build(
     let mut built = Built {
         notes: Vec::new(),
         spans: Vec::new(),
+        sung: Vec::new(),
         limit: limits.notes,
         ramps: Vec::new(),
         words: Vec::new(),

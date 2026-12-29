@@ -29,7 +29,8 @@ default = ["std"]
 # The standard library: the band's threads (`band`) need it; without it the crate is
 # `#![no_std]` and needs only `alloc`.
 std = ["ascmearc-neural/std", "ascmearc-score/std", "ascmearc-synth/std", "serde?/std"]
-# Tells whoever asks where a limiter held a breath down (`Cast::watched`): for development builds, which log it.
+# Tells whoever asks where a limiter held a breath down (`Cast::watched`), and what each breath is made of
+# (`soundings`): for development builds and tools.
 watched = ["ascmearc-neural/watched"]
 serde = ["dep:serde", "ascmearc-score/serde", "ascmearc-synth/serde"]
 

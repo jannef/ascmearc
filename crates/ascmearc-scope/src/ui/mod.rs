@@ -4,8 +4,10 @@
 mod keys;
 mod look;
 mod timeline;
+mod trace;
 
 pub use look::dress;
+pub use timeline::clock;
 
 use crate::marks::{Kind, Made, Section};
 use crate::piece;
@@ -21,7 +23,6 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
-use timeline::clock;
 
 /// The speeds that the key goes through.
 const SPEEDS: [f64; 5] = [1.0, 0.75, 0.5, 0.25, 0.125];
@@ -83,6 +84,7 @@ pub struct App {
     writes: Option<Act>,
     /// The field that has them.
     writing: Option<Act>,
+    tracing: trace::Tracing,
     pieces: Vec<String>,
 }
 
@@ -110,6 +112,7 @@ impl App {
             chosen: None,
             writes: None,
             writing: None,
+            tracing: trace::Tracing::default(),
             pieces: piece::ids(),
         };
         if !request.sources.is_empty() {
@@ -145,6 +148,7 @@ impl App {
         self.session = Some(session);
         (self.stretch, self.drag, self.chosen, self.held) = (None, None, None, None);
         self.gone.clear();
+        self.tracing = trace::Tracing::default();
         (self.section, self.last, self.left) = (None, None, None);
         (self.evened, self.follow) = (false, true);
         self.show_from(0.0, f64::INFINITY);
@@ -326,6 +330,8 @@ impl App {
                 self.switch((self.track() + by) % count);
             }
             Act::Track(track) => self.switch(track),
+            Act::Trace => self.tracing.open = !self.tracing.open,
+            Act::Copy => self.tracing.copy(),
             Act::Even => self.evened = !self.evened,
             Act::Zoom(by) => self.zoom(by, at),
             Act::Fit => {
@@ -585,7 +591,8 @@ impl App {
                 .iter()
                 .all(|e| e.facts.loudness.get().is_some())
         };
-        self.opening.is_some() || !self.session.as_ref().is_none_or(facts)
+        let opens = self.opening.is_some() || !self.session.as_ref().is_none_or(facts);
+        opens || self.session.is_some() && self.tracing.waits()
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
@@ -627,6 +634,7 @@ impl App {
         CentralPanel::default()
             .frame(Frame::new().fill(look::GROUND))
             .show(ui, |ui| {
+                self.trace_panel(ui);
                 if self.session.is_some() {
                     self.timeline(ui);
                 } else {
@@ -725,6 +733,13 @@ impl App {
                     }
                 });
             });
+            let made = |open: &Session| open.entries[self.track()].made.is_some();
+            if self.session.as_ref().is_some_and(made) {
+                let button = Button::new("Made of… (I)").selected(self.tracing.open);
+                if ui.add(button).clicked() {
+                    act = Some(Act::Trace);
+                }
+            }
             if self.session.is_some() && self.opening.is_some() {
                 ui.label("Opening…");
             }

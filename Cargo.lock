@@ -384,6 +384,7 @@ dependencies = [
  "ascmearc-audio",
  "ascmearc-engine",
  "ascmearc-music",
+ "ascmearc-neural",
  "ascmearc-score",
  "ascmearc-sfx",
  "ascmearc-synth",

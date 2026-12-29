@@ -13,7 +13,10 @@ repository.workspace = true
 # The speaker is the game's own output, and a piece is played by the game's own player and mixer.
 ascmearc-audio.workspace = true
 ascmearc-engine.workspace = true
-ascmearc-music.workspace = true
+# `watched`: the trace asks what each breath was made of.
+ascmearc-music = { workspace = true, features = ["watched"] }
+# How the networks count time.
+ascmearc-neural.workspace = true
 ascmearc-score = { workspace = true, features = ["serde"] }
 ascmearc-sfx = { workspace = true, features = ["serde"] }
 ascmearc-synth = { workspace = true, features = ["serde"] }

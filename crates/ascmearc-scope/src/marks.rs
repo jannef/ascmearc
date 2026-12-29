@@ -138,6 +138,9 @@ pub struct Mark {
     pub section_number: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<String>,
+    /// What it was made of, as it was asked for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<String>,
     /// Whether the names were hidden when it was made.
     pub hidden: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
