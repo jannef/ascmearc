@@ -4,7 +4,8 @@
 
 use super::timeline::Scale;
 use super::{App, look};
-use crate::voices::{Note, Voice};
+use crate::trace::Made;
+use crate::voices::{Note, Voice, loudest};
 use eframe::egui::{Align2, Color32, FontId, Painter, Rect, Stroke, pos2, vec2};
 
 /// How high the staff is with the room about it, and a line of words.
@@ -27,6 +28,12 @@ pub(super) struct Room {
 }
 
 impl Room {
+    /// For whole words alone.
+    pub const WORDS: Room = Room {
+        staff: false,
+        words: true,
+    };
+
     /// How high it is under the wave.
     pub fn under(self) -> f32 {
         LINE * f32::from(u8::from(self.words) + u8::from(self.words && self.staff))
@@ -164,10 +171,34 @@ impl App {
         }
     }
 
+    /// The words of a file that is cut out of a piece from its second `from` on: those of who sings loudest there. They are
+    /// dim, for they are where the score has them, and not where they are heard to be.
+    pub(super) fn of_cut(
+        &self,
+        painter: &Painter,
+        (made, from): (&Made, f64),
+        mut scale: Scale,
+        now: f64,
+    ) {
+        painter.rect_filled(scale.rect, 0.0, look::LANE);
+        let left = scale.rect.left_center() - vec2(6.0, 0.0);
+        let (font, whose) = (FontId::proportional(10.0), "words, by the score");
+        painter.text(left, Align2::RIGHT_CENTER, whose, font, look::DIM);
+        (scale.from, scale.to) = (scale.from + from, scale.to + from);
+        let singers = made.voices.iter().filter(|voice| voice.sings);
+        let Some(voice) = loudest(singers, [scale.from, scale.to]) else {
+            return;
+        };
+        let mut dim = painter.clone();
+        dim.set_opacity(0.6);
+        self.lyrics(&dim, made, voice, scale, now + from, Room::WORDS);
+    }
+
     /// The words of a singer as they are printed, each under its note, and with `room` for it each sound where it is laid.
     pub(super) fn lyrics(
         &self,
         painter: &Painter,
+        made: &Made,
         voice: &Voice,
         scale: Scale,
         now: f64,
@@ -175,7 +206,6 @@ impl App {
     ) {
         let rect = scale.rect;
         painter.rect_filled(rect, 0.0, look::LANE);
-        let Some(made) = self.voiced() else { return };
         let painter = &painter.with_clip_rect(rect);
         self.at_bars(painter, scale, look::LINE.gamma_multiply(0.6));
         let middle = rect.top() + LINE / 2.0;

@@ -33,12 +33,14 @@ use std::process::ExitCode;
 use std::time::Duration;
 use ui::App;
 
-const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidden] [--section FROM-TO[:NAME]]... [--ask TEXT] [--marks DIR] [--trace] [--picture PNG [--keys KEY,...]]
+const USAGE: &str = "usage: cargo scope [FILE... | --piece ID[:BAR]...] [--hidden] [--section FROM-TO[:NAME]]... [--lyrics ID@FROM]... [--ask TEXT] [--marks DIR] [--trace] [--picture PNG [--keys KEY,...]]
 
   FILE            a WAV, or a folder of them; on a Mac also an m4a or mp3
   --piece ID      a piece of the game, played by its engine as it stands in this checkout; from a bar with :BAR
   --hidden        call the tracks A, B, ... in an order drawn by chance, and tell nothing until asked
   --section S     a stretch to listen to, in seconds (1.36-1.52:nur) or a piece's bars (b12-b14); the first is chosen
+  --lyrics L      the words of a file that is cut out of a piece, by the score of this checkout: the piece, and the second or
+                  the bar where the file begins (rheingold_loge@201.5 or @b141); once for all files, or once for each
   --ask TEXT      a question to who listens, at the top
   --key TEXT      what you know this listening by; the button at the top right copies it with what was marked
   --marks DIR     keep the marks' files there, and not in the platform's data folder
@@ -89,6 +91,7 @@ fn run(args: impl Iterator<Item = String>) -> Result<(), String> {
             }
             "--hidden" => request.hidden = true,
             "--section" => request.sections.push(value()?.parse()?),
+            "--lyrics" => request.lyrics.push(value()?.parse()?),
             "--ask" => request.ask = Some(value()?),
             "--key" => {
                 let key = value()?;
