@@ -263,7 +263,7 @@ fn resistances_add_up_across_what_one_wears_known_or_not() {
     let sum = own[0] + own[1] + 30;
     assert_eq!(resists(vec![cloak, coat, amulet]), sum);
     let harm = Damage::new(100, Some(cold));
-    assert_eq!(w.resisted(player, harm), 100 - sum);
+    assert_eq!(w.resistances_of(player).meets(harm).harm, 100 - sum);
 }
 
 /// Every way harm reaches a creature takes its share by the whole total, above 100 and below
@@ -329,7 +329,11 @@ fn every_way_of_harm_counts_the_whole_resistance() {
 fn a_creature_resists_by_its_type() {
     let w = world();
     let (salamander, frostling) = (actor_of(&w, "salamander"), actor_of(&w, "frostling"));
-    let taken = |id, by| w.resisted(id, Damage::new(10, Some(kind(by))));
+    let taken = |id, by| {
+        w.resistances_of(id)
+            .meets(Damage::new(10, Some(kind(by))))
+            .harm
+    };
     assert_eq!(taken(salamander, "fire"), 0);
     assert_eq!(
         (taken(frostling, "fire"), taken(frostling, "cold")),

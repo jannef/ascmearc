@@ -26,13 +26,14 @@
 //!   [`World::teleport_away`], stat marks, a [`Drain`] (`times` over, each its
 //!   own draw and check), stat damage that mends (`miscast_stat_damage`), a summon beside the
 //!   caster, harm through [`World::taken_or_absorbed`] and [`World::hurt`], the mana
-//!   refunded, the spell again (already paid, at the cell it was aimed at, whoever stands there now:
-//!   [`Cast::echo`]), a swap of places (a creature's never with the player), a boon on someone near, a thunderclap's sound of the entry's loudness on the
-//!   caster's cell ([`World::sound_at`]), a zone around the caster (`zone.rs`; none on the
-//!   overworld), the spell's value lost or the spell forgotten (`forget.rs`), and a Pit opened
-//!   beside the caster with a gate at its mouth (`pit.rs`; the gate alone where refused). "Near" is
-//!   within `near` cells (`data/miscast.toml`) in a clear line ([`World::clear_shot`]), in actor-id
-//!   order. A death of the player by their own miscast is [`Cause::Miscast`].
+//!   refunded, the spell again (already paid, at the cell it was aimed at, whoever stands there
+//!   now: [`Cast::echo`]), a swap of places (a creature's never with the player), a boon on someone
+//!   near, a thunderclap's sound of the entry's loudness on the caster's cell
+//!   ([`World::sound_at`]), a zone around the caster (`zone.rs`; none on the overworld), the
+//!   spell's value lost or the spell forgotten (`forget.rs`), and a Pit opened beside the caster
+//!   with a gate at its mouth (`pit.rs`; the gate alone where refused). "Near" is within `near`
+//!   cells (`data/miscast.toml`) in a clear line ([`World::clear_shot`]), in actor-id order. A
+//!   death of the player by their own miscast is [`Cause::Miscast`].
 //! - **Protected entries** ([`crate::content::MiscastRules::protects`], those ending below
 //!   `safe_below`): their harm takes the caster to 1 hit point at the least, nothing at 1; the
 //!   loader keeps every effect that could kill or cost for good off them.

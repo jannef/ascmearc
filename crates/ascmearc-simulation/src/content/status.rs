@@ -684,8 +684,7 @@ pub struct StatusDef {
     /// unique item's Vision power does (`Actor::eyes`).
     pub vision: Option<Ref<VisionProfile>>,
     /// What it makes its sufferer resist while it lasts, in percent per damage type (a potion's
-    /// Fire-proof: `{ fire = 50 }`), counted with what it wears (`Actor::resistances`): gear-like,
-    /// never immunity.
+    /// Fire-proof: `{ fire = 50 }`), counted with what it wears (`Actor::resistances`).
     #[serde(default, deserialize_with = "by_kind")]
     pub resist: Vec<(DamageTypeId, i32)>,
     /// How a creature's rider of it is resisted when the rider names no check.

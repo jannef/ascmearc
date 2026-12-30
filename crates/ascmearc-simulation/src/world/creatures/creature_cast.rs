@@ -16,8 +16,8 @@
 //!    a mending buff on itself so hurt; and harm at such a friend that absorbs it (necrotic, an
 //!    undead);
 //! 2. `strengthen` or `guard`: a buff it does not have yet, on itself;
-//! 3. `melee`, `ranged`, or `hinder`: harm at the hostile it fights that does not absorb it, or a hex it is not under yet
-//!    and whose type is not immune to it, in reach.
+//! 3. `melee`, `ranged`, or `hinder`: harm at the hostile it fights that does not absorb it, or a
+//!    hex it is not under yet and whose type is not immune to it, in reach.
 //!
 //! It casts whenever one goes, not by the chance of a weapon's or a class's abilities
 //! (`technique.rs`): those vary a fighter's blows, but spells are how a caster fights, and it is
@@ -188,10 +188,13 @@ impl World {
             // heals an undead.
             SpellPurpose::Heal if me.is(Trait::Undead) => None,
             SpellPurpose::Heal => self.wounded_friend(id, |a| !a.is(Trait::Undead)),
-            // Harm that heals who absorbs it, at a hurt friend beside it.
+            // Harm that heals who absorbs it and lays nothing on it (Flay bleeds), at a hurt friend
+            // beside it.
             SpellPurpose::Damage if !harms_an_area(def) => {
                 let friend = self.wounded_friend(id, |a| {
-                    a.id != id && a.resistances(&self.content).absorbs(def.damage_type)
+                    def.effect.laid().is_none()
+                        && a.id != id
+                        && a.resistances(&self.content).absorbs(def.damage_type)
                 });
                 if let Some(friend) = friend {
                     return Some((Moment::Hurt, friend));
@@ -251,8 +254,8 @@ impl World {
             .map(|reach| reach.clamp(1, range.max(1)))
     }
 
-    /// Whether aiming `def` at `target` would do anything: a damage spell unless it heals it; a hex only
-    /// at one without its status whose type is not immune to it; Web at one a web could catch
+    /// Whether aiming `def` at `target` would do anything: a damage spell unless it heals it; a hex
+    /// only at one without its status whose type is not immune to it; Web at one a web could catch
     /// (`world/levels/web.rs`).
     fn worth_aiming(&self, def: &SpellData, target: ActorId) -> bool {
         if def.kind != SpellPurpose::Hex {

@@ -1034,11 +1034,11 @@ pub struct CreatureDef {
     /// Rules only (the wiki states it).
     pub sneak: u32,
     /// Gameplay: what it resists, in percent per damage type, negative
-    /// a vulnerability; added to every other source (`damage::Resistances`). The player learns it by play, or in words by Knowledge
-    /// (`world/skills/knowledge.rs`).
+    /// a vulnerability; added to every other source (`damage::Resistances`). The player learns it
+    /// by play, or in words by Knowledge (`world/skills/knowledge.rs`).
     pub resist: Vec<(DamageTypeId, i32)>,
-    /// Gameplay: the damage types it is immune to (its `immune` ids that name one): nothing of them hurts it,
-    /// whatever its resistances add up to. Known to the player as resistances are.
+    /// Gameplay: the damage types it is immune to (its `immune` ids that name one): nothing of them
+    /// hurts it, whatever its resistances add up to. Known to the player as resistances are.
     pub immune_kinds: Vec<DamageTypeId>,
     /// Gameplay: its acid, eating at a foe's gear (`world/combat/corrode.rs`).
     pub corrodes: Option<Corrodes>,

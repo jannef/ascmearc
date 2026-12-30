@@ -27,10 +27,15 @@ fn undead_kobold(new: &str, more: &str) -> String {
 fn world(seed: u64) -> World {
     let casts = "combat = \"caster\"\nrange = 5\nspells = [\"mend\", \"spark\"]";
     let withers = "combat = \"caster\"\nrange = 5\nspells = [\"cause_wounds\"]";
+    let flays = "combat = \"caster\"\nrange = 5\nspells = [\"flay\"]";
     let hall = (pond_hall())
         .file(
             "data/creatures/wight_withers.toml",
             &undead_kobold("wight_withers", withers),
+        )
+        .file(
+            "data/creatures/wight_flays.toml",
+            &undead_kobold("wight_flays", flays),
         )
         .file(
             "data/creatures/kobold_wight.toml",
@@ -99,6 +104,16 @@ fn a_healing_touch_that_lands_on_an_undead_sears_it() {
 fn a_healing_touch_that_misses_an_undead_does_nothing() {
     let (_, before, after) = touched_skeleton(Rolled::Miss);
     assert_eq!(after, before);
+}
+
+#[test]
+fn nothing_is_said_to_sear_an_undead_that_fire_does_not_burn() {
+    let mut w = world(3);
+    let skull = put(&mut w, "burning_skull", (1, 0), 1000);
+    let me = w.state.player;
+    w.heal_by_magic((me, skull), 10, &mut Vec::new());
+    assert_eq!(w.state.actors[&skull].hp, 1000);
+    assert_eq!(times_said_part(&w, "sears"), 0);
 }
 
 #[test]
@@ -303,4 +318,21 @@ fn a_creature_casts_necrotic_harm_at_no_undead_but_a_hurt_friend() {
     assert_eq!(chose(&mut w), None, "a friend unhurt");
     w.state.actors.get_mut(&friend).expect("there").hp = 1;
     assert_eq!(chose(&mut w), Some((withers, friend)), "a friend hurt");
+}
+
+/// What Flay lays, bleeding, would be the friend's too.
+#[test]
+fn a_creature_flays_no_hurt_undead_friend() {
+    let mut w = world(3);
+    let caster = put(&mut w, "wight_flays", (8, 0), 30);
+    let friend = put(&mut w, "kobold_wight", (9, 0), 30);
+    for id in [caster, friend] {
+        let actor = w.state.actors.get_mut(&id).expect("there");
+        actor.rare_mut().faction_override = None;
+        actor.mana = 20;
+    }
+    w.state.actors.get_mut(&friend).expect("there").hp = 1;
+    let (me, here) = (w.state.player, w.player_pos());
+    let aimed = w.creature_spell(caster, me, here).map(|(_, at)| at);
+    assert_ne!(aimed, Some(friend));
 }

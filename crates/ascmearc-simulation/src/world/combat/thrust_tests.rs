@@ -145,6 +145,16 @@ fn the_thrust_deals_half_the_damage_at_least_one() {
 }
 
 #[test]
+fn the_thrust_heals_who_absorbs_it_by_half_too() {
+    let absorbed = Blow {
+        strike: Strike::Absorbed,
+        heals: 9,
+        ..Blow::missed(None)
+    };
+    assert_eq!(World::thrust_share(absorbed, Some(50)).heals, 4);
+}
+
+#[test]
 fn only_its_melee_blows_carry_the_thrust() {
     let w = armed("#######\n#@ab..#\n#######", 1);
     let me = w.state.player();
