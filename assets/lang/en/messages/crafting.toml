@@ -404,9 +404,3 @@ other = "{n:bare} crystals"
 by = "what.number"
 one = "Its body turns to glass: where it fell lies {what:a}."
 other = "Its body turns to glass: where it fell lie {what:a}."
-
-# `n`: as `holds_all_it_can`'s.
-[would_not_hold_so_much]
-by = "n.number"
-one = "It would not hold so much."
-other = "They would not hold so much."

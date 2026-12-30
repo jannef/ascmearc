@@ -171,9 +171,7 @@ fn stores() -> World {
     magic_sword(&mut w, &["sharp"], false, true); // 1
     magic_sword(&mut w, &["sharp", "of_the_bear"], false, true); // 2
     gives(&mut w, "long_sword", 1); // 3
-    worked_as(&mut w, Quality::Marvellous);
     magic_sword(&mut w, &["sharp"], false, true); // 4
-    worked_as(&mut w, Quality::Marvellous);
     magic_sword(&mut w, &["of_the_bear"], false, true); // 5
     for colour in COLOURS {
         let object = crystal_object(&w.content, colour);
@@ -212,7 +210,7 @@ fn a_work_binds_only_what_its_crystals_hold_and_no_seal_shuts() {
         ("kindle", 0, &["red"], &shut, 1),
         ("quicken", 1, &["red"], &[], 1),
         ("recast", 2, &["blue"], &[], 2),
-        ("ennoble", 4, &["red"], &[], 1),
+        ("ennoble", 4, &["red"], &[], 2),
         ("imbue", 3, &["red", "blue", "white"], &[], 3),
         ("imbue", 3, &["red", "blue", "blue"], &["mana"], 3),
     ] {
@@ -237,7 +235,9 @@ fn a_work_binds_only_what_its_crystals_hold_and_no_seal_shuts() {
         };
         let picks = picks(&w, item, colours, shut);
         let bound = tempted(&w, recipe, &picks, open, strays);
-        assert_eq!(bound.len(), binds, "{recipe} {colours:?}");
+        // A rare's count is drawn: `binds` is the fewest.
+        let most = binds + usize::from(matches!(recipe, "ennoble" | "imbue"));
+        assert!((binds..=most).contains(&bound.len()), "{recipe} {colours:?}");
         assert!(bound.iter().all(allowed), "{recipe} {colours:?}: {bound:?}");
     }
 }
@@ -597,24 +597,24 @@ fn a_row_says_what_its_work_lacks() {
         assert_eq!(lacks(w), wanted);
     };
     let (room, crystal_, nothing) = (Some("room"), Some("crystal"), Some("nothing"));
-    // The steel sword holds two: no rare can be made of it.
     let mut w = laid_out();
-    assert_lacks(&w, [room, room, None, None, None, None]);
+    assert_lacks(&w, [None, crystal_, None, None, None, None]);
     let content = w.content.clone();
     crate::world::fixtures::outcome::remove_stacks(w.player_mut(), &[3], &content);
-    assert_lacks(&w, [room, room, crystal_, crystal_, crystal_, None]);
-    // A Masterwork sword holds four, but two crystals are not Imbue's three.
-    gives(&mut w, "long_sword", 1);
-    worked_as(&mut w, Quality::Masterwork);
+    assert_lacks(
+        &w,
+        [crystal_, crystal_, crystal_, crystal_, crystal_, None],
+    );
+    // Two crystals are not Imbue's three.
     crystal(&mut w, "red");
     crystal(&mut w, "blue");
     assert_eq!(lacks(&w)[1].1.as_deref(), crystal_);
     crystal(&mut w, "blue");
     assert_eq!(lacks(&w)[1].1, None);
-    // A sword of two affixes has no room; nothing plain, nothing to kindle.
+    // A magic sword of two affixes has no room but as a rare; nothing plain, nothing to kindle.
     let mut w = world(1);
     magic_sword(&mut w, &["sharp", "of_the_bear"], false, true);
-    assert_lacks(&w, [room, nothing, nothing, room, crystal_, None]);
+    assert_lacks(&w, [crystal_, nothing, nothing, room, crystal_, None]);
     trained(&mut w, "enchanting", Some(5));
     assert_eq!(lacks(&w)[3].1.as_deref(), Some("skill"));
 }
@@ -632,9 +632,7 @@ fn every_refusal_takes_no_time() {
     apply(&mut w, "equip:left_ring:f");
     let ruby = w.content.object_id("heart_crystal").expect("heart-crystal");
     w.edit_player().inventory.push(Stack::one(ruby), &content); // g
-    gives(&mut w, "long_sword", 1); // h
-    worked_as(&mut w, Quality::Masterwork);
-    gives(&mut w, "lantern", 1); // i
+    gives(&mut w, "lantern", 1); // h
     for (picks, line) in [
         ("craft:kindle", "You must choose the item."),
         ("craft:kindle:a", "You must choose the crystal."),
@@ -661,19 +659,17 @@ fn every_refusal_takes_no_time() {
             "It is rare: unbind it, then imbue it anew.",
         ),
         ("craft:imbue:a,b", "You must choose the crystals."),
-        ("craft:imbue:a,b,b,b", "It would not hold so much."),
         ("craft:imbue:d,b,b,b", "There is magic in it already."),
         ("craft:ennoble:a,b", "There is no magic in it."),
-        ("craft:ennoble:d,b", "It would not hold so much."),
         (
             "craft:ennoble:e,b",
             "It is rare already: only a heart-crystal's Quicken adds to it.",
         ),
-        // A Masterwork sword holds four; one red crystal is not three.
-        ("craft:imbue:h,b,b,b", "You do not carry so many crystals."),
-        ("craft:imbue:h,b,g,g", "That is no crystal."),
+        // One red crystal is not three.
+        ("craft:imbue:a,b,b,b", "You do not carry so many crystals."),
+        ("craft:imbue:a,b,g,g", "That is no crystal."),
         // A lantern is no base item.
-        ("craft:kindle:i,b", "No magic can be bound in that."),
+        ("craft:kindle:h,b", "No magic can be bound in that."),
     ] {
         refuses(&mut w, picks, line);
     }
@@ -845,13 +841,11 @@ fn a_failed_recast_leaves_the_affixes_and_spends_the_crystal() {
     assert_eq!(w.state.player().inventory.len(), 1);
 }
 
-/// A Marvellous long sword (a: it holds three) and a red, a blue, and a white crystal, imbued as
-/// a made check: the world after.
-fn imbued_marvellous() -> World {
+/// A plain long sword (a) and a red, a blue, and a white crystal, imbued as a made check: the
+/// world after.
+fn imbued() -> World {
     let mut w = world(1);
     gives(&mut w, "long_sword", 1);
-    worked_as(&mut w, Quality::Marvellous);
-    assert_eq!(capacity(&w.state.player().inventory[0], &w.content), 3);
     crystal(&mut w, "red");
     crystal(&mut w, "blue");
     crystal(&mut w, "white");
@@ -860,15 +854,16 @@ fn imbued_marvellous() -> World {
     w
 }
 
-/// A Marvellous steel sword holds three: always three affixes, a rare, identified, at the
-/// reach's level, and the crystals spent.
+/// A rare of a count a found one has, identified, at the reach's level, and the crystals spent.
 #[test]
-fn imbue_makes_a_plain_item_rare_within_its_capacity() {
-    let w = imbued_marvellous();
+fn imbue_makes_a_plain_item_rare() {
+    let w = imbued();
     let magic = checked(&w, 0);
     assert_eq!(magic.rarity, Rarity::Rare);
     assert!(magic.identified);
-    assert_eq!(magic.affixes.len(), 3, "{:?}", magic.affixes);
+    let counts = &w.content.affixes().rare_counts;
+    let found = |&(n, _): &(u8, u32)| usize::from(n) == magic.affixes.len();
+    assert!(counts.iter().any(found), "{:?}", magic.affixes);
     assert_eq!(magic.level, reach(&w.content, w.state.player()));
     assert_eq!(
         w.state.player().inventory.len(),
@@ -879,20 +874,19 @@ fn imbue_makes_a_plain_item_rare_within_its_capacity() {
 
 #[test]
 fn imbue_says_the_items_new_name() {
-    let w = imbued_marvellous();
+    let w = imbued();
     let name = checked(&w, 0).name.expect("a name");
     let line =
-        format!("The Marvellous long sword drinks the three crystals and wakes as the {name}.");
+        format!("The long sword drinks the three crystals and wakes as the {name}.");
     assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 
-/// A Masterwork sword (a: it holds four) and four red crystals in one stack (b), imbued as a
+/// A plain sword (a) and four red crystals in one stack (b), imbued as a
 /// made check with the three picked from it, the count of affixes drawn rigged to `count`.
 fn imbued_from_one_stack(count: u8) -> World {
     let mut w = world(1);
     let content = w.content.clone();
     gives(&mut w, "long_sword", 1);
-    worked_as(&mut w, Quality::Masterwork);
     crystal(&mut w, "red");
     w.edit_player()
         .inventory
@@ -920,9 +914,9 @@ fn three_crystals_of_one_stack_give_affixes_of_its_colour_and_three_are_spent() 
     );
 }
 
-/// The count of affixes is the one drawn, within the capacity: a Masterwork sword holds four.
+/// The count of affixes is the one drawn, whatever the sword is made of.
 #[test]
-fn imbue_rolls_the_count_drawn_up_to_the_capacity() {
+fn imbue_rolls_the_count_drawn() {
     assert_eq!(checked(&imbued_from_one_stack(3), 0).affixes.len(), 3);
     assert_eq!(checked(&imbued_from_one_stack(4), 0).affixes.len(), 4);
 }
@@ -953,72 +947,66 @@ fn a_failed_imbue_spends_all_three_crystals() {
     assert_eq!(pack_names(&w), ["a warped long sword"], "{:?}", texts(&w));
 }
 
-/// A Marvellous magic long sword of Sharp (a) and a red crystal (b), ennobled as a made check,
-/// its even draw of the kinds with room rigged to the `index`th.
-fn ennobled(index: usize) -> (World, String) {
+/// A magic long sword of `had` (a) and a red crystal (b), ennobled as a made check, a rare's count
+/// drawn rigged to `count` and the first even draw of the kinds with room to the `index`th.
+fn ennobled(had: &[&str], count: u8, index: usize) -> (World, String) {
     let mut w = world(1);
-    magic_sword(&mut w, &["sharp"], false, true);
-    worked_as(&mut w, Quality::Marvellous);
+    magic_sword(&mut w, had, false, true);
     crystal(&mut w, "red");
     let thing = format!("The {}", w.lore().title(&w.state.player().inventory[0]));
-    rig(&mut w, "enchant/affixes/player", |r| r.index(2) == index);
+    let counts = w.content.affixes().rare_counts.clone();
+    rig(&mut w, "enchant/affixes/player", |r| {
+        pick_weighted(r, &counts) == Some(&count) && r.index(2) == index
+    });
     enchant_out(&mut w, "ennoble", &[Some(0), Some(1)], EnchantBand::Made);
     (w, thing)
 }
 
+/// Its own affixes stay, and those a rare's count lacks are rolled, all of the crystal's colour.
 #[test]
-fn ennoble_makes_a_magic_item_rare_with_one_affix_more_of_the_crystals_colour() {
-    let (w, _) = ennobled(0);
-    let magic = checked(&w, 0);
-    assert_eq!(magic.rarity, Rarity::Rare);
-    assert_eq!(magic.affixes.len(), 2);
-    let k = kinds(&w, &magic);
-    assert!(k.windows(2).all(|p| p[0] <= p[1]), "{k:?}");
-    let added = (magic.affixes.iter())
-        .find(|a| a.id != "sharp")
-        .expect("added");
-    assert!(families(&w, "red").contains(&category(&w, added)));
+fn ennoble_makes_a_magic_item_rare_with_the_affixes_a_rare_lacks() {
+    for (had, count) in [
+        (&["sharp"][..], 3),
+        (&["sharp"], 4),
+        (&["sharp", "of_the_bear"], 3),
+        (&["sharp", "of_the_bear"], 4),
+    ] {
+        let (w, _) = ennobled(had, count, 0);
+        let magic = checked(&w, 0);
+        assert_eq!(magic.rarity, Rarity::Rare);
+        assert_eq!(magic.affixes.len(), usize::from(count), "{had:?}");
+        let k = kinds(&w, &magic);
+        assert!(k.windows(2).all(|p| p[0] <= p[1]), "{k:?}");
+        let (kept, added): (Vec<_>, Vec<_>) =
+            (magic.affixes.iter()).partition(|a| had.contains(&a.id.as_str()));
+        assert_eq!(kept.len(), had.len(), "{had:?} stay: {magic:?}");
+        let red = families(&w, "red");
+        assert!(added.iter().all(|a| red.contains(&category(&w, a))));
+    }
 }
 
 #[test]
 fn ennoble_names_the_item_and_says_so() {
-    let (w, thing) = ennobled(0);
+    let (w, thing) = ennobled(&["sharp"], 3, 0);
     let name = checked(&w, 0).name.expect("a name");
     let line = format!("{thing} takes the red crystal's glow and wakes as the {name}.");
     assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 
-/// Both kinds have room on a magic item: the even draw names the kind added.
+/// Both kinds have room on a magic item of one each: the even draw names the kind added.
 #[test]
 fn ennoble_adds_the_kind_its_even_draw_names() {
     let added = |index| {
-        let (w, _) = ennobled(index);
+        let had = ["sharp", "of_the_bear"];
+        let (w, _) = ennobled(&had, 3, index);
         let magic = checked(&w, 0);
         let a = (magic.affixes.iter())
-            .find(|a| a.id != "sharp")
+            .find(|a| !had.contains(&a.id.as_str()))
             .expect("added");
         w.content.affixes().get(&a.id).expect("an affix").kind
     };
     assert_eq!(added(0), AffixKind::Prefix);
     assert_eq!(added(1), AffixKind::Suffix);
-}
-
-/// A Fine sword holds two, too few for a rare; a Marvellous one of two affixes takes a third.
-#[test]
-fn ennoble_asks_room_for_one_affix_more() {
-    let mut w = world(1);
-    magic_sword(&mut w, &["sharp", "of_the_bear"], false, true);
-    worked_as(&mut w, Quality::Fine);
-    crystal(&mut w, "red");
-    refuses(&mut w, "craft:ennoble:a,b", "It would not hold so much.");
-    let content = w.content.clone();
-    w.edit_player().inventory.change(0, &content, |stack| {
-        let worked = Quality::Marvellous.worked(content.object(stack.object));
-        stack.set_worked(worked.expect("arms"));
-    });
-    let before = w.state.time;
-    apply(&mut w, "craft:ennoble:a,b");
-    assert_eq!(w.state.time.since(before).as_seconds(), 5400);
 }
 
 /// A warp on a stack of arrows warps one of them, set apart, and the rest are as they

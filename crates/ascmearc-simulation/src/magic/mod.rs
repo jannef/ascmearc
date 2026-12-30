@@ -2,8 +2,8 @@
 //! suffixes (`data/affixes.toml`, [`crate::content::Affixes`]).
 //!
 //! - **Rarity**: a *normal* item has no affixes; a *magic* item a prefix, a suffix, or one of
-//!   each (most have one); a *rare* item up to three prefixes and three suffixes (usually three
-//!   or four affixes in all) and a generated two-word name ("Grim Bite").
+//!   each (most have one); a *rare* item three or four affixes, at most two
+//!   prefixes and two suffixes (`[rare]`), and a generated two-word name ("Grim Bite").
 //! - **Instances**: a magic or rare item records what it rolled ([`Magic`]): its rarity, its item
 //!   level, each affix by id with its tier and rolled value, its name, and whether the player has
 //!   identified it. Enchanting may reroll, add, or remove affixes later. A stack carries its
@@ -20,11 +20,8 @@
 //!   allows, its weight) are local; the rest (stats, hit points, Defence, regeneration, speed,
 //!   carrying, stealth, light) global.
 //! - **Loot** ([`loot`]): the item level is the floor's danger (`Content::item_level`); rarity is a weighted draw.
-//! - **Capacity** ([`capacity()`]): an item holds 1 to 6 affixes by its make (its quality, its
-//!   main material's `binding`, a set gem, jewellery); every item made is trimmed to it as the
-//!   last step of its making, loot and hand-made items alike (docs/dev/items.md).
+//!   The rarity alone limits how many affixes an item holds.
 
-pub mod capacity;
 pub mod describe;
 pub mod drop_pool;
 pub mod finder;
@@ -37,7 +34,6 @@ pub mod scars;
 pub mod worked;
 
 pub use crate::content::{AffixKind, Effect, ItemKind, Rarity};
-pub use capacity::capacity;
 pub use loot::{LootCell, LootGrade};
 pub use mods::Mods;
 pub use numbers::Numbers;

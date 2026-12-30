@@ -73,7 +73,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             }
             let load = world.actor_load(a.id).expect("the actor exists");
             let carried: Vec<String> = (a.inventory.iter())
-                .map(|s| s.describe_truth(content) + &s.holds_text(content).unwrap_or_default())
+                .map(|s| s.describe_truth(content))
                 .collect();
             let carried = if carried.is_empty() {
                 "nothing".to_string()

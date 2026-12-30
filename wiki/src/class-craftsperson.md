@@ -90,6 +90,5 @@ Brakka's mark." Its name does not change.
   damaged is worth half of that.
 - **The patron** pays for that higher worth: a marked piece fetches half again what the same
   piece unmarked does ([The patron](patron.md#delivering)).
-- **Enchantments:** a marked piece can bear **one more** ([Capacity](magic-items.md#capacity)).
 
 The mark stays for good: tempering, damage, and mending never take it away.

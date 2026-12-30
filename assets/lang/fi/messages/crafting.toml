@@ -335,7 +335,6 @@ work_stopped = { text = "{leave:Bare}.", of = "8808f6" }
 # `came`: what came; `leave`: as `work_stopped`'s.
 work_stopped_came = { text = "{came:bare}; {leave:bare}.", of = "243aa0" }
 work_the = { text = "{what:nom}", of = "0e1e3f" }
-would_not_hold_so_much = { by = "n.number", one = "Siihen ei mahtuisi niin paljon.", other = "Niihin ei mahtuisi niin paljon.", of = "1e73a2" }
 you_hammer_damage_out = { text = "Takot vauriot pois.", of = "573abf" }
 you_make = { text = "Teet {what:counted_acc}.", of = "024e31" }
 # `what`: what was saved: a stack, a list of two or three, or a count of objects, a total object.

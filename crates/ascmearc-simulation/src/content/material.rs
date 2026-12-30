@@ -94,11 +94,6 @@ pub struct MaterialDef {
     /// works it (steel 0, the default; tin −3, adamantium +8).
     #[serde(default)]
     pub work: i32,
-    /// How well it holds magic: a term of the affix capacity of
-    /// an item whose main part is of it ([`crate::magic::capacity()`]), −2 to +2; steel 0, the
-    /// default; silver −2, mithril +2.
-    #[serde(default)]
-    pub binding: i8,
     /// How it withstands each kind of item damage, in percent (`world/combat/item_damage.rs`):
     /// `resists = { acid = 20, rust = 10, fire = 95 }`, every kind given. One without withstands
     /// nothing.
@@ -290,7 +285,7 @@ impl MaterialDef {
     /// weight divides by its base material's, [`crate::variant::weight`]); a `rarity` or `gear`
     /// only with a `group` (only grouped materials are drawn for another item's); and a gem
     /// with no `group` (a part's material is never a gem: gems are set, [`super::gem`]); a
-    /// `binding` of −2 to +2; a `shine` of 0 to 1; `facets` of at least 1.
+    /// `shine` of 0 to 1; `facets` of at least 1.
     pub(super) fn check(&self) -> Result<(), String> {
         if self.weight == 0 {
             return Err(format!(
@@ -315,12 +310,6 @@ impl MaterialDef {
         }
         if self.facets == 0 {
             return Err(format!("material `{}`: `facets` is at least 1", self.id));
-        }
-        if !(-2..=2).contains(&self.binding) {
-            return Err(format!(
-                "material `{}`: `binding` is -2 to 2, not {}",
-                self.id, self.binding
-            ));
         }
         if self.gem.is_some() && !self.precious {
             return Err(format!(

@@ -103,9 +103,6 @@ fn joined(items: Vec<Arg>, join: MessageId) -> Option<Arg> {
 pub struct Appraisal {
     /// What each gem in it is worth.
     pub gems: bool,
-    /// How many enchantments it can bear (docs/dev/items.md): for a character trained in
-    /// Appraise.
-    pub capacity: bool,
 }
 
 /// [`lines`] for a player with an eye for worth: each gem's worth after its line (`Pommel: small
@@ -126,15 +123,6 @@ pub(crate) fn appraised_for(
 ) -> Vec<Line> {
     let content = lore.content;
     let mut out = lines_named(stack, content, lore.names_phrase(stack), maker);
-    if appraisal.capacity
-        && let Some(said) = capacity_line(stack, content)
-    {
-        // After the affixes, before a unique's power and lore.
-        let at = (out.iter())
-            .rposition(|l| !matches!(l.kind, LineKind::Power | LineKind::Lore))
-            .map_or(out.len(), |i| i + 1);
-        out.insert(at, said);
-    }
     out.extend(grimoire_lines(stack, lore, user));
     out.extend(wand_lines(stack, lore, user));
     out.extend(rod_lines(stack, lore));
@@ -157,25 +145,6 @@ pub(crate) fn appraised_for(
     out
 }
 
-/// How many enchantments `stack` can bear, in words (docs/dev/items.md), for a base item
-/// (one with a `kind`): what it can bear while it is plain or its magic unidentified (`It can
-/// bear two enchantments.`), else what it bears against that (`It bears one enchantment and
-/// could bear one more.`, `It bears all it can.`, `It bears more than its make should hold.`).
-fn capacity_line(stack: &Stack, content: &Content) -> Option<Line> {
-    content.object(stack.object).kind?;
-    let room = usize::from(super::capacity(stack, content));
-    let said = match stack.known_magic().map(|m| m.affixes.len()) {
-        None => Msg::new(msg::describe::CAPACITY_CAN).role("room", enchantments(room)),
-        // A unique holds what its table sets, past its make's capacity too.
-        Some(n) if n > room && !stack.is_unique() => msg::describe::CAPACITY_OVER.into(),
-        Some(n) if n > room => msg::describe::CAPACITY_ALL.into(),
-        Some(n) if n == room => msg::describe::CAPACITY_ALL.into(),
-        Some(n) => (Msg::new(msg::describe::CAPACITY_MORE).role("has", enchantments(n)))
-            .role("n", num(room - n)),
-    };
-    Some(line(LineKind::Stat, said))
-}
-
 /// Whose mark `stack` bears (Maker's mark, the craftsperson's): "It bears Brakka's mark.", the
 /// maker being the player (no one else makes marked work); "It bears its maker's mark." where
 /// no name is known. `None` for an unmarked item.
@@ -186,11 +155,6 @@ fn mark_line(stack: &Stack, maker: Option<&str>) -> Option<Line> {
         None => msg::describe::MARK_UNKNOWN.into(),
     };
     Some(line(LineKind::Stat, said))
-}
-
-/// `n` enchantments in words: "one enchantment", "two enchantments".
-fn enchantments(n: usize) -> Msg {
-    Msg::new(msg::describe::ENCHANTMENTS).role("n", num(n))
 }
 
 /// What a grimoire teaches: its spell and level, then

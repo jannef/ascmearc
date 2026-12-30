@@ -31,10 +31,6 @@ Every other material is measured against steel:
 - **armour**: how much of an armour's [Protection](combat.md#protection) an armour of it keeps.
 - **shield**: how much of a shield's [Defence](combat.md#defence) a shield of it gives.
 - **worth**.
-- **binding**: how well it holds magic. It is added to the number of
-  [enchantments](magic-items.md#capacity) an item made of it can bear: silver −2, the soft
-  metals and knapped stone −1, gold, ivory, jade, amber, silk, and adamantium +1, mithril and
-  the dragon stuff +2.
 
 A material with no weapon figures cannot be a weapon's working part, so there is no leather
 sword. One with no armour figure cannot be armour, so there is no flint mail.
@@ -224,8 +220,7 @@ At item level 40, about one long sword in 23 is mithril, and one in 57 is adaman
   sword's 1d9 is 2d9+1. It swings up to 15% slower than a steel one (a long sword 13%, its grip
   being leather). Armour and helmets of it have twice steel's Protection, and a shield of it
   twice its Defence, but they weigh and hinder half as much again. It is never damaged by
-  anything (see [Protected items](#protected-items)). It holds less magic than mithril, though
-  (binding +1).
+  anything (see [Protected items](#protected-items)).
 
 Neither is a precious metal, and acid runs off both. An [anvil](altars-forges-springs.md#forges)
 works them as it does steel. Items placed by hand in the world's made places are always what

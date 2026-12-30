@@ -13,7 +13,7 @@ magic crystals: see [Enchanting](enchanting.md).
 |---|---|---|---|
 | Normal | none | "long sword" | white |
 | Magic | a [prefix](affixes.md#prefixes), a [suffix](affixes.md#suffixes), or one of each (most have one) | "Sharp long sword of the Bear" | blue |
-| Rare | three to six affixes (most often three), at most three prefixes and three suffixes, fewer if the item cannot bear them ([Capacity](#capacity)) | "Grim Bite, long sword" | yellow |
+| Rare | three or four affixes, at most two prefixes and two suffixes | "Grim Bite, long sword" | yellow |
 | Unique | set by hand, any number | "Widowmaker, stiletto" | golden orange |
 
 The color is the color of the item's name, in your pack, on the equipment screen, and in its
@@ -24,62 +24,17 @@ How often loot is normal, magic, or rare, and how many affixes magic and rare it
 
 {{#include generated/magic-rarity.md}}
 
-A rare item has at most three prefixes and three
-suffixes; the split is random. Each split the count allows is equally
-likely:
+A rare item of four affixes always has two prefixes and two suffixes. One of three has two of the
+one and one of the other, either way as likely.
 
-- three affixes: none to three prefixes, a quarter each;
-- four affixes: one, two, or three prefixes, a third each;
-- five affixes: two or three prefixes, a half each;
-- six affixes: always three and three.
-
-## Capacity
-
-Every item can bear only so many **enchantments** (affixes, [prefixes](affixes.md#prefixes) and
-[suffixes](affixes.md#suffixes) together): one to six. It is the sum of:
-
-- **2** for any item;
-- **+1** for a ring or an amulet (they are made to carry a charm);
-- **−1** for a stack of [ammunition](ammunition.md#magic-ammunition): arrows, bolts, and stones
-  hold one less than anything else;
-- nothing more for a Fine item, **+1** for a Marvellous one, **+2** for a Masterwork one (see
-  [Forges](altars-forges-springs.md#forges) and [Crafting](crafting.md#how-well-it-comes-out));
-  a damaged item counts as plain, and stays so once mended until it is made finer again;
-- its main material's **binding**, −2 to +2 (the [materials table](materials.md) lists it:
-  silver −2, tin and flint −1, steel and iron 0, gold and adamantium +1, mithril and dragonbone
-  +2);
-- **+1** for a [gem](gems.md) set in it, **+2** for a flawless one;
-- **+1** for a craftsperson's [maker's mark](class-craftsperson.md#makers-mark).
-
-It is never less than one or more than six. Some examples:
-
-| Item | Can bear |
-|---|---:|
-| a steel long sword | 2 |
-| a Fine steel long sword | 2 |
-| a steel long sword with a ruby pommel | 3 |
-| a Marvellous bronze scimitar | 3 |
-| an iron ring | 3 |
-| a gold ring | 4 |
-| a gold ring set with an emerald | 5 |
-| a silver ring | 1 |
-| a Fine mithril long sword with a sapphire pommel | 5 |
-| a Masterwork adamantium plate armour | 5 |
-| a Masterwork great sword with a flawless diamond pommel | 6 |
-| a stack of arrows | 1 |
-| a stack of Masterwork arrows | 3 |
-
-**Every item is made to fit.** Loot, what creatures carry, and the game's own named items never
-hold more than they can bear. A find that rolls more loses the extra, one at a time: one from
-whichever of its prefixes or suffixes it has more of, picked at random, a suffix when they are
-even. A rare that loses some stays rare and keeps its name, so a rare on a plain steel sword has
-just two affixes. The rares with more are rings and amulets, gem-set and finer items, and the
-precious materials.
+The rarity alone sets how many affixes an item can hold. What it is made of, how well it is made,
+and the gems set in it make no difference, and a stack of [ammunition](ammunition.md#magic-ammunition)
+holds as many as a sword. At a low [item level](#finding-them) a few kinds of item have too few
+affixes to roll, and a rare one of them can have fewer than three.
 
 ### Better-made finds
 
-The higher a find's [item level](#finding-them), the better made it is, so it can bear more.
-From item level 3 on, every weapon, missile weapon, shield, and piece of armour you
+The higher a find's [item level](#finding-them), the better made it is. From item level 3 on, every weapon, missile weapon, shield, and piece of armour you
 find (on the floor, in a chest or a hoard, in a den or a room) may be **Fine**, **Marvellous**, or
 **Masterwork**, never damaged. What creatures carry gets the same chances on top of its
 [own](creature-gear.md). A stack of [ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition)
@@ -89,32 +44,9 @@ also set with a [gem](gems.md) more often, for the kinds of item that ever are:
 
 {{#include generated/gear-item-level.md}}
 
-The [materials](materials.md#how-often-each-material-is-found) that hold magic best come only at
-higher item levels and grow more common from there: dragonbone and dragonscale from item level
-16, mithril from 20, adamantium (a fighting metal, which holds less) from 30; gold a little more
-at every level.
-
-How it works out for what you find:
-
-| Item level | Rares that keep three affixes or more | Rares that keep all they rolled |
-|---:|---:|---:|
-| 1 | 10 % | 6 % |
-| 8 | 18 % | 11 % |
-| 16 | 32 % | 20 % |
-| 24 | 45 % | 29 % |
-| 32 | 52 % | 34 % |
-| 40 | 58 % | 39 % |
-
-At a low item level, nearly nine finds in ten can bear two enchantments, so most rares keep two
-affixes. A magic item (one or two affixes) almost always fits: about nine in ten lose nothing, at
-any item level.
-
-Only a damaged Fine, Marvellous, or Masterwork item can bear less than it holds. It keeps all its
-magic, which works as before.
-
-The game tells you what an item can bear only if you are trained in
-[Appraise](skills.md#skill-appraise): its description then says "It can bear two
-enchantments.", or how many more it could bear.
+The finest [materials](materials.md#how-often-each-material-is-found) come only at higher item
+levels and grow more common from there: dragonbone and dragonscale from item level 16, mithril
+from 20, adamantium from 30; gold a little more at every level.
 
 ## Finding them
 
@@ -155,10 +87,10 @@ itself, before anything else about it is decided. Not every place does:
 {{#include generated/loot-higher.md}}
 
 The item level decides which base items can turn up and which **tiers** of each affix. Low tiers
-are found from the start, and the strongest only at the highest item levels, which the most
-dangerous places give. An item rolls any tier its level reaches, each as likely: a find of item
-level 40 or more can roll the weakest tier of an affix or its best. The exact rule is under the
-rarity tables above.
+are found from the start, and higher ones at higher item levels. An item rolls any tier its level
+reaches, each as likely, but never one above the fourth, on a find, a shop's ware, or an
+[enchanted](enchanting.md) item alike. An affix's fourth tier comes at item level 12 at the
+earliest and 36 at the latest. The exact rule is under the rarity tables above.
 
 ### Every place items come from
 
@@ -349,7 +281,7 @@ and [item level](affixes.md#base-items) are set by hand. Its name is shown in go
 also has a **power**, a rule of its own that no affix gives.
 
 A unique follows none of the rules for affixes. It may have any number of them, of any value,
-on any item, however few its make could hold: a value above an affix's highest
+on any item: a value above an affix's highest
 [tier](affixes.md), dice no tier gives (the Grandmother's 6d6, Gār's 2d6), a penalty (her −2 to
 [Dodge](combat.md#defence), which lowers your Defence against every attack), or an affix on a
 kind of item it never rolls on (High Toby, a bow, has +2 damage; the Radiant, a hammer, has +2
