@@ -153,6 +153,20 @@ pub fn arms(content: &Content, stack: &Stack) -> bool {
     })
 }
 
+/// Whether an improvement would better `stack`, or mend it: arms or armour with an aspect to
+/// better, no unique, and not at its last improvement.
+pub(crate) fn improvable(content: &Content, stack: &Stack) -> bool {
+    !stack.is_unique()
+        && arms(content, stack)
+        && !aspects(content.object(stack.object)).is_empty()
+        && !finished(content, stack)
+}
+
+/// Whether `stack` has all the improvements it can take.
+pub(crate) fn finished(content: &Content, stack: &Stack) -> bool {
+    (stack.worked()).is_some_and(|w| w.finished(content.temper().most))
+}
+
 /// Whether base item `def` is ammunition that takes a make (`kind = "ammo"`: arrows, bolts,
 /// sling stones; not the brittle or flaming ones, which have no kind). A stack of it is Fine,
 /// Marvellous, or Masterwork as found or as fletched, never by an anvil or a knife ([`arms`]

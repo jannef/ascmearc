@@ -60,15 +60,13 @@ use crate::content::{ActionKind, Content, ItemHarm, MaterialId, Offer, RecipeDef
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::magic::Worked;
-use crate::magic::worked::proof;
-use crate::magic::worked::{ammunition, arms, aspects};
+use crate::magic::worked::{ammunition, arms, aspects, finished, improvable, proof};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::combat::item_damage::Harmed;
-use crate::world::items::loot::Identified;
 use crate::world::{Actor, World};
 
 /// What an attempt is made with: a hammer at an anvil on metal, or a knife on wood.
@@ -194,13 +192,13 @@ pub fn whittleable(content: &Content, stack: &Stack) -> bool {
 
 /// Whether an anvil accepts `stack` now: [`temperable`], and not at its last improvement.
 pub fn workable(content: &Content, stack: &Stack) -> bool {
-    temperable(content, stack) && !finished(content, stack)
+    temperable(content, stack) && improvable(content, stack)
 }
 
 /// Whether a knife accepts `stack` now: arms of wood with something to better, and not at its
 /// last improvement.
 pub fn workable_wood(content: &Content, stack: &Stack) -> bool {
-    whittleable(content, stack) && !finished(content, stack)
+    whittleable(content, stack) && improvable(content, stack)
 }
 
 /// What `actor` lacks to whittle: a knife carried.
@@ -217,11 +215,6 @@ fn main_material(content: &Content, stack: &Stack) -> Option<MaterialId> {
 /// The recipe of `craft`, which an attempt begins only with ([`World::trained_for`]).
 fn recipe_of(content: &Content, craft: Craft) -> &RecipeDef {
     (content.recipes().of_use(craft.uses())).expect("an attempt begins only with its recipe")
-}
-
-/// Whether `stack` has all the improvements it can take.
-fn finished(content: &Content, stack: &Stack) -> bool {
-    (stack.worked()).is_some_and(|w| w.finished(content.temper().most))
 }
 
 /// An attempt under way: what it is made with and the stack worked.
@@ -351,15 +344,7 @@ impl World {
         worked.attempted();
         let at = self.set_apart(work.item);
         if self.work_out(craft, at, worked, made) {
-            match self.identify(at) {
-                // Learning what it is said its name; else its name is what is new.
-                Identified::Now(_) | Identified::NoSuchItem => {}
-                Identified::Known => {
-                    let stack = &self.state.player().inventory[at];
-                    let name = self.lore().phrase(stack);
-                    self.say(Msg::new(msg::crafting::MADE_MARVELLOUS).role("what", name));
-                }
-            }
+            self.say_reworked(at);
         }
         if self.trains(craft.used()) {
             self.train(craft.used());
@@ -426,37 +411,8 @@ impl World {
             self.say(line);
             return survived;
         }
-        let line = if worked.damaged {
-            worked.repair();
-            mended
-        } else {
-            let object = self.state.player().inventory[at].object;
-            let among = aspects(self.content.object(object));
-            let i = draw!(self, "temper/aspect/player").index(among.len());
-            worked.improve(among[i]);
-            good
-        };
-        self.say(line);
-        self.player_mut()
-            .edit(&content)
-            .inventory
-            .change(at, &content, |s| s.set_worked(worked));
+        self.say(if worked.damaged { mended } else { good });
+        self.better(at, worked);
         true
-    }
-
-    /// The stack at `item`, one of it set apart at the end of the pack when there are several:
-    /// the position of the one to work.
-    pub(super) fn set_apart(&mut self, item: usize) -> usize {
-        let content = self.content.clone();
-        let mut player = self.player_mut().edit(&content);
-        let pack = &mut player.inventory;
-        match pack.get(item) {
-            Some(stack) if stack.count > 1 => {
-                let one = stack.single();
-                pack.change(item, &content, |s| s.count -= 1);
-                pack.push(one, &content)
-            }
-            _ => item,
-        }
     }
 }
