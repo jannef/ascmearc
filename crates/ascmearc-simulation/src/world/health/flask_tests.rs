@@ -319,6 +319,22 @@ fn a_thrown_healing_potion_sears_an_undead_and_is_an_attack_on_it() {
 }
 
 #[test]
+fn a_healing_draught_that_sears_cures_nothing() {
+    let dice = "1d1".parse().expect("dice");
+    let cures = ["antidote".to_owned()];
+    for (letter, left) in [('s', Some(2)), ('D', None)] {
+        let (mut w, them, ..) = healed(letter, "bystander");
+        let poisoned = w.content.status_id("poisoned").expect("poisoned");
+        let content = w.content.clone();
+        let effects = &mut w.edit_actor(them).expect("there").effects;
+        effects.add(poisoned, content.status(poisoned), 2, None);
+        let by = w.state.player;
+        w.healing_draught((by, them), None, (&dice, &cures), &mut Vec::new());
+        assert_eq!(severity(&w, them, "poisoned"), left, "{letter}");
+    }
+}
+
+#[test]
 fn refused_throws_take_no_time_and_keep_the_flask() {
     let mut w = world(
         "##########################\n#@.......................#\n##########################\n",

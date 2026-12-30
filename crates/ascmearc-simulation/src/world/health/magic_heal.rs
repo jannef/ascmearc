@@ -58,15 +58,14 @@ impl World {
                 false => (back.max(0), Harm::Healing),
             };
             // One immune to fire takes nothing, and nothing is said.
-            if harm <= 0 {
-                return 0;
+            if harm > 0 {
+                if id == self.state.player {
+                    self.say(msg::health::HEALING_WOUNDS_YOU);
+                } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
+                    self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
+                }
+                self.hurt(id, harm, of, events);
             }
-            if id == self.state.player {
-                self.say(msg::health::HEALING_WOUNDS_YOU);
-            } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
-                self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
-            }
-            self.hurt(id, harm, of, events);
             if by == self.state.player {
                 self.provoke(id);
             }

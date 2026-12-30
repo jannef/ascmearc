@@ -253,7 +253,8 @@ impl World {
 
     /// A healing potion's `dice` and `cures` do their work on actor `id`, who drank it or whom
     /// `by` threw it at (`flask.rs`): a heal by magic (`magic_heal.rs`), so bleeding stops too and
-    /// an undead is seared. Whether the player saw it work on the creature they see as `seen`.
+    /// an undead is seared, and cured of nothing. Whether the player saw it work on the creature
+    /// they see as `seen`.
     pub(super) fn healing_draught(
         &mut self,
         (by, id): (ActorId, ActorId),
@@ -263,17 +264,22 @@ impl World {
     ) -> bool {
         let key = self.state.actors.key(id);
         let points = dice.roll(&mut draw!(self, "potion/heal/{key}")).max(0);
-        let wounds = self.healing_wounds(id);
+        let hp = |w: &Self| w.state.actors.get(&id).map(|a| a.hp);
+        let (wounds, before) = (self.healing_wounds(id), hp(self));
         let healed = self.heal_by_magic((by, id), points, events) > 0;
-        if id == self.state.player && !wounds {
+        if wounds {
+            return seen.is_some() && hp(self) != before;
+        }
+        if id == self.state.player {
             self.say(if healed {
                 msg::health::WOUNDS_CLOSE_YOU
             } else {
                 msg::health::FEEL_HEALTHY
             });
         }
-        let shown = seen.is_some() && (healed || wounds);
-        if let Some(who) = seen.filter(|_| healed) {
+        let better = seen.filter(|_| healed);
+        let shown = better.is_some();
+        if let Some(who) = better {
             self.say(Msg::new(msg::creatures::LOOKS_BETTER).role("who", who));
         }
         self.draught_cures(id, cures, events) || shown
