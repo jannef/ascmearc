@@ -21,7 +21,14 @@ fn a_plain_stack_keeps_every_affix_a_rare_rolls() {
     for &(count, weight) in &affixes.rare_counts {
         let mut rng = crate::test_support::drawing("full", &[(rare, 0), (total, from)]);
         let spec = Spec::new(Origin::Kit, 12).grade(LootGrade::Rare);
-        let made = make(&CONTENT, &spec, object("arrow"), 12, &Finder::NONE, &mut rng);
+        let made = make(
+            &CONTENT,
+            &spec,
+            object("arrow"),
+            12,
+            &Finder::NONE,
+            &mut rng,
+        );
         assert!(made.worked().is_none(), "no make: {made:?}");
         let held = made.magic().expect("rare").affixes.len();
         assert_eq!((held, made.count), (usize::from(count), 12));
