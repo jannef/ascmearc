@@ -102,7 +102,7 @@ fn by_group(content: &Content, head: &str, row: impl Fn(&mut String, &SkillDef))
 /// Whether `effect` is given only to those trained in its skill at all
 /// (`Skills::trains_effect`: noticing in passing, identifying, disarming, picking, stealing, treating,
 /// foraging): to the untrained, a magic item's bonus to the skill gives none of it.
-pub(super) fn gated_effect(effect: Effect) -> bool {
+fn gated_effect(effect: Effect) -> bool {
     matches!(
         effect,
         Effect::Spot
@@ -128,12 +128,6 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
             | Effect::MaxMana
             | Effect::Swim
     )
-}
-
-/// Whether everything `skill` gives is for those trained in it only (a skill suffix of it helps
-/// them only).
-pub(super) fn gated(skill: &ascmearc_simulation::content::SkillDef) -> bool {
-    !skill.benefits.is_empty() && skill.benefits.iter().all(|b| gated_effect(b.effect))
 }
 
 /// What an effect does, in words.

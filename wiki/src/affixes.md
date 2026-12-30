@@ -33,7 +33,7 @@ Prefixes are mostly offensive, or give flat [Defence](combat.md#defence) and lif
 ## Suffixes
 
 Suffixes are mostly [stats](stats.md), [speed](turns.md#speed), [criticals](combat.md#criticals),
-utility, and [skills](skills.md).
+and utility.
 
 - **Proof**: *of Proof* (from item level 4, on anything but ammunition, rarer than most) makes its
   item [proof against all harm](materials.md#protected-items): acid, rust, fire, a failed attempt
@@ -66,29 +66,8 @@ utility, and [skills](skills.md).
 - *Of Hunger* is a [curse](magic-items.md#cursed-items): hunger comes faster, and once worn the
   item will not come off.
 
-The skill suffixes raise one [skill](skills.md) each:
-
-| Suffix | Skill |
-|---|---|
-| of Seeking | [Search](skills.md#skill-search) |
-| of the Eagle | [Spot](skills.md#skill-spot) |
-| of the Stag | [Athletics](skills.md#skill-athletics) |
-| of the Healer | [Heal](skills.md#skill-heal) |
-| of the Picklock | [Open lock](skills.md#skill-open-lock) |
-| of Disarming | [Disable device](skills.md#skill-disable-device) |
-| of Appraisal | [Appraise](skills.md#skill-appraise) |
-| of Haggling | [Negotiation](skills.md#skill-negotiation) |
-| of the Scholar | [Decipher script](skills.md#skill-decipher-script) |
-| of the Cutpurse | [Steal](skills.md#skill-steal) |
-
-*Of Shadows*, *of the Hare*, *of the Fox*, *of the Wanderer*, and *of Balance* raise skills too.
-
-[Spot](skills.md#skill-spot), [Open lock](skills.md#skill-open-lock), [Disable
-device](skills.md#skill-disable-device), [Heal](skills.md#skill-heal),
-[Steal](skills.md#skill-steal), and [Appraise](skills.md#skill-appraise) give nothing at all to
-those not trained in them (they are marked **trained only** on the Skills page). Their suffixes
-help only those trained in them: an untrained wearer still cannot notice, pick, disarm, treat,
-or steal.
+No prefix or suffix you find, buy, or make raises a [skill](skills.md); only some
+[unique items](magic-items.md#unique-items) do.
 
 {{#include generated/magic-suffixes.md}}
 

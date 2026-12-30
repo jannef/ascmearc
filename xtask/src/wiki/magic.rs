@@ -189,8 +189,8 @@ fn affix_table(content: &Content, kind: AffixKind) -> String {
     out
 }
 
-/// What affix `a` does, in words, without its value: its effect's words, the skill it adds to,
-/// or the resource it changes; a curse's hindrance.
+/// What affix `a` does, in words, without its value: its effect's words, or the
+/// resource it changes; a curse's hindrance.
 fn effect_text(content: &Content, a: &AffixDef) -> String {
     if a.cursed {
         let words = match a.effect {
@@ -216,17 +216,12 @@ fn effect_text(content: &Content, a: &AffixDef) -> String {
         let against = content.plural(&ascmearc_simulation::content::spoken(tag));
         return format!("to hit and damage against {against}");
     }
-    match (a.skill, a.damage_type) {
-        (Some(id), _) if super::skills::gated(content.skill(id)) => format!(
-            "{} (a skill), for those trained in it",
-            content.skill(id).name
-        ),
-        (Some(id), _) => format!("{} (a skill)", content.skill(id).name),
-        (_, Some(kind)) if a.effect == ItemEffect::Elemental => {
+    match a.damage_type {
+        Some(kind) if a.effect == ItemEffect::Elemental => {
             format!("adds dice of {} damage", content.damage_type(kind).name)
         }
-        (_, Some(kind)) => format!("{} resistance", content.damage_type(kind).name),
-        (None, None) => effect_words(content, a.effect),
+        Some(kind) => format!("{} resistance", content.damage_type(kind).name),
+        None => effect_words(content, a.effect),
     }
 }
 

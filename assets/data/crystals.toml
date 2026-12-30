@@ -47,7 +47,7 @@ nature = "the grave and the shadow"
 tags = ["undead", "skeleton", "spirit", "demon", "devil", "yugoloth", "fiend", "cultist", "hag"]
 families = [
     "necrotic_damage", "necrotic_resistance", "poison_damage", "critical_chance",
-    "critical_multiplier", "mana_on_kill", "stamina_on_kill", "stealth", "steal",
+    "critical_multiplier", "mana_on_kill", "stamina_on_kill", "stealth",
     "spell_critical", "bane",
 ]
 
@@ -62,7 +62,7 @@ families = [
     "mana", "mana_regeneration", "mana_cost", "spell_power", "spell_to_hit", "spell_reach",
     "spell_duration", "spell_armour", "spell_critical", "wand_rungs", "intelligence", "willpower",
     "cold_damage", "cold_resistance", "electricity_damage", "electricity_resistance", "deflection",
-    "inspiration", "decipher_script",
+    "inspiration",
 ]
 
 [[colour]]
@@ -74,7 +74,7 @@ tags = ["priest", "earth", "construct", "duergar"]
 families = [
     "armour", "protection", "shield", "parry", "deflection", "natural_armour", "max_dexterity",
     "durability", "proof", "weight", "light", "force_resistance", "necrotic_resistance", "disease",
-    "heal", "life", "life_regeneration", "willpower", "presence", "spell_armour",
+    "life", "life_regeneration", "willpower", "presence", "spell_armour",
 ]
 
 # Never `mana`, `mana_regeneration`, or `mana_cost`.
@@ -102,8 +102,8 @@ tags = ["vermin", "marsh-thing", "eyeless", "kobold", "goblin", "archer"]
 families = [
     "poison_damage", "poison_resistance", "acid_damage", "acid_resistance", "dexterity", "dodge",
     "movement_speed", "attack_speed", "range", "max_dexterity", "natural_armour", "weight",
-    "stealth", "steal", "open_lock", "disable_device", "traps", "dodging", "balance",
-    "athletics", "survival", "search", "spot", "listen", "hunger", "disease", "potions",
+    "stealth", "traps",
+    "hunger", "disease", "potions",
 ]
 
 [[colour]]
@@ -113,9 +113,9 @@ object = "crystal_gold"
 nature = "the craft and the fortune"
 tags = ["fey", "summoner"]
 families = [
-    "negotiation", "appraise", "presence", "inspiration", "decipher_script", "digging",
-    "durability", "proof", "carrying", "kick", "accuracy", "potions", "wand_rungs", "open_lock",
-    "disable_device", "traps", "search", "spot", "hunger",
+    "presence", "inspiration", "digging",
+    "durability", "proof", "carrying", "kick", "accuracy", "potions", "wand_rungs",
+    "traps", "hunger",
 ]
 
 # The families in words, by category id.
@@ -129,20 +129,11 @@ word = "acid"
 category = "acid_resistance"
 word = "the ward against acid"
 [[family]]
-category = "appraise"
-word = "the appraising eye"
-[[family]]
 category = "armour"
 word = "armour"
 [[family]]
-category = "athletics"
-word = "the leap and the climb"
-[[family]]
 category = "attack_speed"
 word = "the quick blow"
-[[family]]
-category = "balance"
-word = "balance"
 [[family]]
 category = "bane"
 word = "the bane of a kind"
@@ -162,9 +153,6 @@ word = "the critical"
 category = "critical_multiplier"
 word = "the brutal blow"
 [[family]]
-category = "decipher_script"
-word = "old writing"
-[[family]]
 category = "deflection"
 word = "the turning of missiles"
 [[family]]
@@ -174,17 +162,11 @@ word = "dexterity"
 category = "digging"
 word = "digging"
 [[family]]
-category = "disable_device"
-word = "disarming"
-[[family]]
 category = "disease"
 word = "the ward against disease"
 [[family]]
 category = "dodge"
 word = "the dodge"
-[[family]]
-category = "dodging"
-word = "the sidestep"
 [[family]]
 category = "draw"
 word = "the steady draw"
@@ -210,9 +192,6 @@ word = "the ward against fire"
 category = "force_resistance"
 word = "the ward against force"
 [[family]]
-category = "heal"
-word = "the leech"
-[[family]]
 category = "hunger"
 word = "hunger"
 [[family]]
@@ -233,9 +212,6 @@ word = "mending"
 [[family]]
 category = "light"
 word = "light"
-[[family]]
-category = "listen"
-word = "listening"
 [[family]]
 category = "mana"
 word = "mana"
@@ -263,12 +239,6 @@ word = "withering"
 [[family]]
 category = "necrotic_resistance"
 word = "the ward against withering"
-[[family]]
-category = "negotiation"
-word = "haggling"
-[[family]]
-category = "open_lock"
-word = "lockpicking"
 [[family]]
 category = "parry"
 word = "the parry"
@@ -300,9 +270,6 @@ word = "rage"
 category = "range"
 word = "reach"
 [[family]]
-category = "search"
-word = "searching"
-[[family]]
 category = "shield"
 word = "the shield"
 [[family]]
@@ -324,9 +291,6 @@ word = "far casting"
 category = "spell_to_hit"
 word = "the aimed spell"
 [[family]]
-category = "spot"
-word = "keen sight"
-[[family]]
 category = "stamina"
 word = "stamina"
 [[family]]
@@ -339,17 +303,11 @@ word = "stamina from the slain"
 category = "stamina_pace"
 word = "breath"
 [[family]]
-category = "steal"
-word = "the light finger"
-[[family]]
 category = "stealth"
 word = "stealth"
 [[family]]
 category = "strength"
 word = "strength"
-[[family]]
-category = "survival"
-word = "the wild"
 [[family]]
 category = "toughness"
 word = "toughness"

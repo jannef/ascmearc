@@ -80,7 +80,7 @@
 #           breaks, armour, shield, or max_dex on what has none) does not roll on it
 #           Ammunition takes only what betters a shot: to_hit, damage, extra_damage, elemental,
 #           threat, crit, durability, bane (the loader refuses the rest on `ammo`)
-#   weight  how often it rolls among those that may (default 100)
+#   weight  how often it rolls among those that may (default 100); 0: never, the uniques' alone
 #           A bane entry makes one affix per kind of creature (../rules/foes.toml), the kind put
 #           in for `{tag}` in its `id` and `name` (`of_{tag}_bane`, "of {tag}-bane"), its `weight`
 #           the whole family's, shared evenly (of_bane.toml)
@@ -110,9 +110,7 @@
 #
 # Suffixes: mostly utility and stats, speed, criticals, and regeneration.
 #
-# Skill suffixes: `effect = "skill"` with the `skill` (an id in skills/)
-# whose value it raises for what the skill gives, trained or not (untrained, from 0).
-# The skills whose benefit is gated on being trained at all (Spot, Open lock, Disable device,
-# Heal, Steal, Survival's foraging: `Skills::trains_effect`) give the untrained nothing, so their
-# suffixes (of the Eagle, of the Picklock, of Disarming, of the Healer, of the Cutpurse) help those
-# trained in them only. A skill whose benefit nothing reads gets no suffix until something does.
+# Skill suffixes: `effect = "skill"` with the `skill` (an id in skills/) whose value it raises for
+# what the skill gives, trained or not (untrained, from 0; nothing for a skill whose benefit is
+# gated on being trained: `Skills::trains_effect`). Only uniques have them: each has `weight = 0`,
+# and no found, made, or sold item raises a skill (the owner, #4637).
