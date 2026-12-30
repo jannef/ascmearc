@@ -17,7 +17,6 @@
 //! The results are drawn from one stream (`read/rework`), each as its work draws it.
 
 use crate::action::{Event, ReadTarget};
-use crate::content::Content;
 use crate::item_list::ItemList;
 use crate::lang::Msg;
 use crate::magic::rework::{self, MagicWork, Rework, Within, heightened, level_of};
@@ -26,7 +25,7 @@ use crate::magic::{Rolled, Worked, describe};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
-use crate::world::{ActorId, Identified, Quests, Spent, World, untakeable_in};
+use crate::world::{ActorId, Identified, Spent, World};
 use serde::{Deserialize, Serialize};
 
 /// The rolls made for one result before the rest are left unmade: an item with little left to
@@ -43,19 +42,6 @@ pub struct Offered {
     pub made: Vec<Stack>,
 }
 
-/// Whether `work` fits `stack`, carried by a player of `level` in place `place` with `quests`:
-/// the rules' answer and perception's (`item_list.rs`).
-pub(crate) fn fits(
-    content: &Content,
-    quests: &Quests,
-    (place, level): (&str, u8),
-    stack: &Stack,
-    work: Rework,
-) -> bool {
-    let level = level_of(stack, content.item_level(place, level));
-    !untakeable_in(quests, stack) && rework::takes(content, stack, work, level)
-}
-
 impl World {
     /// Where the player's reading of `item`, a scroll of `work`, goes with `target` named, or why
     /// it is refused (module docs).
@@ -69,20 +55,16 @@ impl World {
         if self.lore().label(me.inventory[item].object).is_some() {
             return Ok(ReadTarget::Cell(me.pos));
         }
-        if self
-            .perception()
-            .item_choices(ItemList::Rework(work))
-            .is_empty()
-        {
+        let choices = self.perception().item_choices(ItemList::Rework(work));
+        if choices.is_empty() {
             return Err(msg::magic::NOTHING_TO_REWORK.into());
         }
         let Some(ReadTarget::Item(on)) = target else {
             return Err(msg::magic::READ_IT_ON_WHAT.into());
         };
         let stack = (me.inventory.get(on)).ok_or(msg::magic::CARRY_NO_SUCH_THING)?;
-        self.may_use_up(on)?;
-        let place = (self.state.current_level.as_str(), me.own_level);
-        if !fits(&self.content, &self.state.quests, place, stack, work) {
+        self.not_for_quest(stack)?;
+        if !choices.contains(&on) {
             let what = self.lore().phrase(&stack.single());
             return Err(Msg::new(msg::magic::WOULD_NOT_CHANGE).role("what", what));
         }
@@ -153,10 +135,8 @@ impl World {
     /// What `work` may make of inventory stack `on`, the results shown (module docs).
     fn results(&mut self, work: MagicWork, on: usize) -> Vec<Stack> {
         let content = self.content.clone();
-        let me = self.state.player();
-        let place = content.item_level(&self.state.current_level, me.own_level);
-        let stack = me.inventory[on].clone();
-        let within = Within::level(level_of(&stack, place));
+        let stack = self.state.player().inventory[on].clone();
+        let within = Within::level(level_of(&stack, self.state.here().item_level));
         let mut rng = draw!(self, "read/rework");
         let mut made: Vec<Stack> = Vec::new();
         for _ in 0..content.tuning().read.reworks_shown {

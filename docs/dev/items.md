@@ -50,7 +50,8 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
   creature's hurl: the spell's effect at its rung with nobody's stats, where it broke.
 - **Every scroll is a real spell** (#592) but the scroll of restoration and the six that work on
   an item (`world/magic/rework.rs`; which items a work fits and what it rolls is
-  `magic/rework.rs`'s, for enchanting too); a scroll teaches nothing (its grimoire does). A read refused takes no time and keeps the scroll.
+  `magic/rework.rs`'s, for enchanting too); a scroll teaches nothing (its grimoire does). A read
+  refused takes no time and keeps the scroll.
 - `World::read_scroll` reads for whoever reads, once nothing refuses it: the check (Decipher)
   stands there. A grimoire is never labelled.
 - Writing scrolls (`world/magic/scribe.rs`) is open to anyone who knows the spell, with no talent

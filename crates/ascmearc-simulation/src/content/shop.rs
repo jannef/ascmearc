@@ -335,9 +335,10 @@ impl Shops {
     }
 
     /// What a shop of kind `kind` draws its goods made at item level `level` from
-    /// ([`Shops::stocks`]), each weighed by its `sold`, else its loot `frequency` (100 for what is never loot: a
-    /// low tier's spell scroll lies there more often), by object id (the string): the same draw
-    /// lays out the same goods however the object files are ordered (docs/dev/content.md).
+    /// ([`Shops::stocks`]), each weighed by its `sold`, else its loot `frequency` (100 for what is
+    /// never loot: a low tier's spell scroll lies there more often), by object id (the string): the
+    /// same draw lays out the same goods however the object files are ordered
+    /// (docs/dev/content.md).
     ///
     /// A base item (one with a `kind`) comes only once `level` reaches its own `level`, as
     /// loot's. Any other good (a potion, a scroll, a wand) comes once `level`
@@ -397,8 +398,9 @@ impl Shops {
     }
 
     /// One stack of `object` as a shop of kind `kind` lays it out, made at item level `level`:
-    /// a spell scroll may be its grimoire, a stackable object comes in a bundle (one with a `sold` alone), and anything
-    /// that may be magic draws its magic (and an ornament) as loot of that level does
+    /// a spell scroll may be its grimoire, a stackable object comes in a bundle (one with a `sold`
+    /// alone), and anything that may be magic draws its magic (and an ornament) as loot of that
+    /// level does
     /// ([`crate::magic::loot::make`]). It stays of its base material (spec/06-content.md). A loose
     /// gem is one gem as a purse of that level finds it ([`crate::gem::loose`]).
     pub fn lay_out(

@@ -2,20 +2,27 @@
 //! keep the scroll, and an unknown one's first reading.
 
 use super::rework::Offered;
+use crate::chunk::Chunk;
 use crate::content::{AffixKind, Rarity};
+use crate::item_list::ItemList;
 use crate::magic::Affix;
 use crate::magic::rework::kinds_of;
 use crate::magic::worked::Quality;
 use crate::object::Stack;
+use crate::test_support::walk::middle;
 use crate::test_support::{
-    act, affixed, enchanted, gives, gives_stack, last, object, refuses, replays_and_saves, scene,
-    times_said,
+    act, affixed, chunked_world_of, enchanted, gives, gives_stack, last, object, put_in, refuses,
+    replays_and_saves, scene, times_said,
 };
 use crate::world::*;
 
 /// A reader of four scrolls of `kind` (a), known, with `stack` (b).
 fn reader(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
-    let mut w = unknown(kind, stack);
+    known_to(unknown(kind, stack), kind)
+}
+
+/// `w`, whose reader knows the scroll of `kind`.
+fn known_to(mut w: World, kind: &str) -> World {
     let scroll = object(&w, &format!("scroll_of_{kind}"));
     w.learn_scroll(scroll);
     w
@@ -23,7 +30,12 @@ fn reader(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
 
 /// [`reader`], the scrolls still under their label.
 fn unknown(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
-    let mut w = (scene("####\n#@.#\n####\n").without_decipher().at_peace()).world();
+    let w = (scene("####\n#@.#\n####\n").without_decipher().at_peace()).world();
+    carrying(w, kind, stack)
+}
+
+/// `w`, its player carrying four scrolls of `kind` (a) and `stack` (b).
+fn carrying(mut w: World, kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
     gives(&mut w, &format!("scroll_of_{kind}"), 4);
     let stack = stack(&w.content);
     gives_stack(&mut w, stack);
@@ -247,6 +259,92 @@ fn a_known_scroll_is_refused_on_what_it_would_not_change() {
     );
     assert_eq!(stack(&w, 0).count, 4);
     assert_eq!(w.state.offered, None);
+}
+
+/// On a chunked level the magic is rolled at the item level of the place the reader stands in, not
+/// at the level's own.
+#[test]
+fn results_are_rolled_at_the_item_level_of_the_place_in_a_chunk() {
+    let floor = "grundleas:7";
+    let chunk = Chunk::new(3, 3);
+    let mut level = chunked_world_of(&[(chunk, floor)]);
+    level.anchor = Some(chunk);
+    let mut w = put_in(reader("kindling", plain), level, middle(chunk));
+    w.look_again();
+    let place = w.content.item_level(floor, 0);
+    assert!(place > w.content.item_level(&w.state.current_level, 0));
+    act(&mut w, "read:a:b");
+    for made in &offered(&w).made {
+        assert_eq!(made.magic().expect("magic").level, place);
+    }
+}
+
+/// The weapon one is wed to is worked in the hand that holds it: it need not come off.
+#[test]
+fn a_weapon_wed_to_its_wielder_is_worked() {
+    let mut w = reader("tempering", plain);
+    act(&mut w, "equip:main_hand:b");
+    act(&mut w, "gift:wed_to_the_blade");
+    assert!(w.wed_to(1), "the premise");
+    assert!(act(&mut w, "read:a:b").took_turn, "{}", last(&w));
+    assert_eq!(stack(&w, 1).worked().map(|x| x.improvements()), Some(1));
+}
+
+/// None of the six works on a unique, or on what a quest asks for, though it be of a kind they
+/// work on.
+#[test]
+fn uniques_and_a_quests_objects_are_refused() {
+    let quests = scene("####\n#@.#\n####\n")
+        .without_decipher()
+        .at_peace()
+        .in_campaign("showcase")
+        .edit("quests", "target = \"apple\"", "target = \"long_sword\"")
+        .world();
+    let magic: &[(&str, i32)] = &[("sharp", 1)];
+    for (kind, had) in [
+        ("tempering", &[][..]),
+        ("kindling", &[]),
+        ("recasting", magic),
+        ("ennobling", magic),
+        ("quickening", magic),
+        ("heightening", magic),
+    ] {
+        let sword = |c: &Content| match had {
+            [] => plain(c),
+            had => known(c, had),
+        };
+        let mut w = known_to(carrying(quests.clone(), kind, sword), kind);
+        assert!(w.untakeable(stack(&w, 1)), "the premise");
+        let nothing = "You carry nothing this scroll would change.";
+        refuses(&mut w, "read:a:b", nothing);
+        // With something it would change beside it, the refusal says why.
+        let other = |c: &Content| match had {
+            [] => one(c, "dagger"),
+            had => {
+                let mut dagger = affixed(c, "dagger", had);
+                dagger.identify();
+                dagger
+            }
+        };
+        let dagger = other(&w.content);
+        gives_stack(&mut w, dagger);
+        let choices = |w: &World| {
+            let read = w.content.object(stack(w, 0).object).read.as_ref();
+            let work = read.and_then(|r| r.rework()).expect("a work");
+            w.perception().item_choices(ItemList::Rework(work))
+        };
+        assert_eq!(choices(&w), [2], "{kind}");
+        act(&mut w, "read:a:b");
+        assert!(last(&w).ends_with("for a quest."), "{kind}: {}", last(&w));
+        assert_eq!(stack(&w, 0).count, 4, "{kind}: kept");
+
+        let mut w = reader(kind, |c| {
+            let mut unique = c.unique("widowmaker").expect("a unique").stack.clone();
+            unique.identify();
+            unique
+        });
+        refuses(&mut w, "read:a:b", nothing);
+    }
 }
 
 /// An unknown one makes itself known, takes its time, and is kept; what it fits is asked for next,

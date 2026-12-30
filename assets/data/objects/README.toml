@@ -170,8 +170,9 @@
 #              may roll
 #   level      the lowest item level (a floor's danger) loot holds it at; default 1
 #   frequency  how often loot holds it, relative to the rest; default 100, 0 never
-#   sold       how often a shop draws it, relative to its other goods, where that is not by
-#              `frequency`: it lies there alone, never in a bundle, and no quest's roll asks for it
+#   sold       how often a shop draws it, relative to its other goods (1 to 100, most goods'
+#              weight), where that is not by `frequency`: it lies there alone, never
+#              in a bundle, and no quest's roll asks for it
 # Things without a kind are never magic, and never loot but for scrolls (below).
 #
 # Digging (ready a tool in the Tool slot, then use it with `U`):
