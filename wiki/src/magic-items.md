@@ -30,7 +30,8 @@ one and one of the other, either way as likely.
 The rarity alone sets how many affixes an item can hold. What it is made of, how well it is made,
 and the gems set in it make no difference, and a stack of [ammunition](ammunition.md#magic-ammunition)
 holds as many as a sword. At a low [item level](#finding-them) a few kinds of item have too few
-affixes to roll, and a rare one of them can have fewer than three.
+affixes to roll, and a rare one of them can have fewer than three. A [pick-axe](digging.md) never
+has more than three at any item level, and sometimes only two: few affixes fit it.
 
 ### Better-made finds
 
