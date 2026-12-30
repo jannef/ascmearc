@@ -5,9 +5,9 @@
 //! **When** a creature breathes ([`World::breathes_at`], asked in `ai.rs::fight` after a
 //! summoning and a throw): its cooldown status is off and the hostile it sees stands in the cone it would breathe at
 //! it (within its `length`, in its line of sight), with a clear line between them (no opaque
-//! cell and nobody in the way, as a shot's), and it does not absorb the breath. Deciding draws nothing. Otherwise it fights as a
-//! melee creature: it closes in and strikes with its natural attacks (`natural.rs`), so it
-//! never stands off doing nothing.
+//! cell and nobody in the way, as a shot's), and it does not absorb the breath. Deciding draws
+//! nothing. Otherwise it fights as a melee creature: it closes in and strikes with its natural
+//! attacks (`natural.rs`), so it never stands off doing nothing.
 //!
 //! **What** ([`World::breathe`]), whoever breathes: it is heard (a body's as far as a howl, a
 //! gift's as a spell), and strikes through the spells' shared code: a cone

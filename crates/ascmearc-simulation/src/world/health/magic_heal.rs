@@ -44,11 +44,6 @@ impl World {
             return 0;
         }
         if self.healing_wounds(id) {
-            if id == self.state.player {
-                self.say(msg::health::HEALING_WOUNDS_YOU);
-            } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
-                self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
-            }
             let (harm, of) = match self.has_trait(id, Trait::Undead) {
                 true => {
                     let sears = Damage::new(back, self.content.damage_type_id("fire"));
@@ -61,6 +56,15 @@ impl World {
                 }
                 false => (back.max(0), Harm::Healing),
             };
+            // One immune to fire takes nothing, and nothing is said.
+            if harm <= 0 {
+                return 0;
+            }
+            if id == self.state.player {
+                self.say(msg::health::HEALING_WOUNDS_YOU);
+            } else if let Some(who) = self.seen_phrase(&self.state.actors[&id]) {
+                self.say(Msg::new(msg::health::HEALING_SEARS).role("who", who));
+            }
             self.hurt(id, harm, of, events);
             return 0;
         }
@@ -97,8 +101,8 @@ impl World {
         events.push(Event::Told { line, at });
     }
 
-    /// Whether healing by magic wounds actor `id` (the undead, and Inside out): who tells of a heal says nothing
-    /// of closing wounds then, and [`World::heal_by_magic`] tells what it does.
+    /// Whether healing by magic wounds actor `id` (the undead, and Inside out): who tells of a heal
+    /// says nothing of closing wounds then, and [`World::heal_by_magic`] tells what it does.
     pub(in crate::world) fn healing_wounds(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| {
             a.is(Trait::Undead) || a.talent_mods(&self.content).vigour.mended_by.is_some()

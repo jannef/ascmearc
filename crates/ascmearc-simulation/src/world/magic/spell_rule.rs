@@ -40,7 +40,8 @@ fn blink_reach(def: &SpellData) -> i32 {
 
 impl World {
     /// `by`'s single-target spell `def` took `harm` hit points: its `leech` share, rounded down,
-    /// comes back to `by` by magic ([`World::heal_by_magic`]), never past their maximum.
+    /// comes back to `by` by magic ([`World::heal_by_magic`]), never past their maximum. One who
+    /// absorbs its kind (the undead) is fed by the harm itself ([`World::absorbed`]), not seared.
     pub(super) fn leech(
         &mut self,
         by: ActorId,
@@ -54,6 +55,9 @@ impl World {
         let back = harm * i32::from(percent) / 100;
         if back <= 0 || self.state.death.is_some() {
             return;
+        }
+        if self.resistances_of(by).absorbs(def.damage_type) {
+            return self.absorbed(by, back, events);
         }
         if self.heal_by_magic((by, by), back, events) > 0 && by == self.state.player {
             self.say(msg::magic::TAKES_MENDS_YOU);

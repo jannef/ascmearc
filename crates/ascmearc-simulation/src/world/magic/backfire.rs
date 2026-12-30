@@ -21,7 +21,8 @@
 //!   harm**, force dice by the spell's difficulty (`data/miscast.toml`'s `backfire`, and
 //!   `backfire_full` when `full`: Fireball's 4d6 and 6d6), through
 //!   [`World::taken_or_absorbed`] and [`World::hurt`]. Backfire entries are never
-//!   protected (the loader's whitelist), so it may kill, and the miscast puts the death down to the spell.
+//!   protected (the loader's whitelist), so it may kill, and the miscast puts the death down to the
+//!   spell.
 //!
 //! Draws, on the gameplay stream: the heal's roll; a summon's count, then one draw per creature;
 //! the fallback harm's dice. Picking the nearest hostile draws nothing.

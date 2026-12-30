@@ -224,8 +224,8 @@ pub(in crate::world) enum Harm {
     Drowning,
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
     Fire,
-    /// Healing magic turned on the one it heals (Inside out, an undead's own): no one killed, and no one earns
-    /// anything.
+    /// Healing magic turned on the one it heals (Inside out, an undead's own): no one killed, and
+    /// no one earns anything.
     Healing,
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
     /// that does not kill; a protected miscast).
@@ -581,10 +581,12 @@ pub(in crate::world) fn attack_message(
             msg::combat::HIT
         })
         .role("verb", hit.clone()),
-        Strike::Absorbed => struck(msg::combat::ABSORBS),
+        Strike::Absorbed if both_seen => struck(msg::combat::ABSORBS),
         Strike::Soaked if both_seen => off(guard.soak.as_ref(), word("armour")),
         Strike::Resisted if both_seen => struck(msg::combat::DOES_NO_HARM),
-        Strike::Soaked | Strike::Resisted => ends(msg::combat::HIT_NO_HARM).role("verb", hit),
+        Strike::Soaked | Strike::Resisted | Strike::Absorbed => {
+            ends(msg::combat::HIT_NO_HARM).role("verb", hit)
+        }
         Strike::Missed { by } => match by.filter(|_| both_seen) {
             None => ends(msg::combat::MISSES),
             Some(Category::Dexterity | Category::Dodge) => struck(msg::combat::DODGES),
@@ -709,12 +711,6 @@ impl World {
             target.defence = target.defence.plus(Category::Parry, -parry);
         }
         target
-    }
-
-    /// What actor `id` takes of `damage`.
-    #[cfg(test)]
-    pub(crate) fn resisted(&self, id: ActorId, damage: Damage) -> i32 {
-        self.resistances_of(id).meets(damage).harm
     }
 
     /// What actor `id` takes of `damage` that is no blow (a blast, a bolt, a fall, the plunge

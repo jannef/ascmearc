@@ -220,7 +220,7 @@ fn of_the_deep_shrinks_the_cold_that_reaches_the_kraken_born() {
     let cold = Damage::new(8, BUILTIN.damage_type_id("cold"));
     let taken = |sign| {
         let w = born("showcase", sign);
-        w.resisted(w.state.player, cold)
+        w.resistances_of(w.state.player).meets(cold).harm
     };
     assert_eq!(taken(None), 8);
     assert!(taken(Some(("wood", "kraken"))) < 8);

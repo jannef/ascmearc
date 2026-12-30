@@ -336,8 +336,8 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What the player resists, in words only: each kind they resist,
-    /// are vulnerable to, are immune to, or absorb, in damage type order; never a percentage, and never
-    /// a creature's.
+    /// are vulnerable to, are immune to, or absorb, in damage type order; never a percentage, and
+    /// never a creature's.
     pub fn own_resistances(&self) -> Vec<(DamageTypeId, crate::damage::ResistanceWord)> {
         (self.player.resistances(self.content).words()).collect()
     }
