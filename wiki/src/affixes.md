@@ -8,6 +8,10 @@ A [magic item](magic-items.md) is a base item with a prefix, a suffix, or both. 
 
 ## Prefixes
 
+The tables of prefixes and suffixes give every tier by its Roman numeral, then the
+[item level](#base-items) it is found from and the value it rolls. Several tiers in a
+row may give the same (*Keen*, *Brutal*, *of Thrift*): the next step up is then several tiers away.
+
 Prefixes are mostly offensive, or give flat [Defence](combat.md#defence) and life.
 
 - *Flaming*, *Freezing*, *Venomous*, *Shocking*, *Corrosive*, and *Withering* add dice of

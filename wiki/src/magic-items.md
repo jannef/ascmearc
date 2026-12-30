@@ -89,7 +89,8 @@ itself, before anything else about it is decided. Not every place does:
 The item level decides which base items can turn up and which **tiers** of each affix. Low tiers
 are found from the start, and higher ones at higher item levels. An item rolls any tier its level
 reaches, each as likely, but never one above the fourth, on a find, a shop's ware, or an
-[enchanted](enchanting.md) item alike. An affix's fourth tier comes at item level 12 at the
+[enchanted](enchanting.md) item alike. The description of an item you have identified writes each
+affix with its tier in Roman numerals ("Nimble II", "Evasion I"). An affix's fourth tier comes at item level 12 at the
 earliest and 36 at the latest. The exact rule is under the rarity tables above.
 
 ### Every place items come from
@@ -286,8 +287,7 @@ on any item: a value above an affix's highest
 [Dodge](combat.md#defence), which lowers your Defence against every attack), or an affix on a
 kind of item it never rolls on (High Toby, a bow, has +2 damage; the Radiant, a hammer, has +2
 Protection and +2 Dodge). An affix with nothing to change on its item does nothing (Smoulder's
-Steady eases a bow's draw, and a crossbow has none). The table below marks such an affix "set"
-where the others name their tier. No random item, shop's ware, or enchantment ever gets one of
+Steady eases a bow's draw, and a crossbow has none). A unique's affixes have no tier. No random item, shop's ware, or enchantment ever gets one of
 these.
 
 It is found unidentified like any magic item, but its rarity shows ("a stiletto (unique)"). Its

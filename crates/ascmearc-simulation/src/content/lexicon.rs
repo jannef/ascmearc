@@ -8,7 +8,7 @@
 //! | `creature:<id>` | its `name` and `plural`; proper when the name starts upper-case |
 //! | `object:<id>` | its `name` and `plural`; `written`, `written_plural`, and `material` (the main material its name is written for) for an item made of its own parts |
 //! | `disease:<id>` | its `name` as written, with its own article if it has one ("the shakes"); a plural noun (`many`) as its data says |
-//! | `affix:<id>` | its `name` ("Sharp", "of the Bear") |
+//! | `affix:<id>` | its `name` ("Sharp", "of the Bear"); its `label`, "Bear" |
 //! | `material:<id>` | its `name`; a gem's `plural` |
 //! | `part:<id>` | its `name`, its `adjective` ("pommelled") |
 //! | `gem_size:<id>`, `gem_cut:<id>` | the size's and the cut's `name` |
@@ -81,7 +81,13 @@ impl Lexicon for Content {
                         .proper(crate::content::is_proper(&def.name)),
                 )
             }
-            "affix" => Some(LexWord::new(&self.affixes().get(key)?.name)),
+            // A suffix alone, as a label, goes without its "of" ("Evasion", "Bear", "Orc-bane").
+            "affix" => {
+                let name = &self.affixes().get(key)?.name;
+                let own = name.strip_prefix("of ").unwrap_or(name);
+                let own = own.strip_prefix("the ").unwrap_or(own);
+                Some(LexWord::new(name).form("label", crate::text::capitalized(own)))
+            }
             "disease" => {
                 let def = self.disease(self.disease_id(key)?);
                 Some(LexWord::new(&def.name).many(def.many))

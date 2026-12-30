@@ -167,8 +167,12 @@ fn affix_table(content: &Content, kind: AffixKind) -> String {
             }
             None => (a.name.clone(), a.weight.to_string()),
         };
-        let tiers: Vec<String> = (a.tiers.iter())
-            .map(|t| format!("{}: {}", t.level, tier_value(a, t, content)))
+        let tiers: Vec<String> = (1..)
+            .zip(&a.tiers)
+            .map(|(n, t)| {
+                let value = tier_value(a, t, content);
+                format!("{} ({}: {value})", describe::numeral(n), t.level)
+            })
             .collect();
         let effect = match a.tag {
             Some(_) => "to hit and damage against one kind of creature ([Banes](#banes))".into(),
