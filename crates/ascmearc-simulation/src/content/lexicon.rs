@@ -459,7 +459,7 @@ mod tests {
         for (id, base) in [
             ("creature:kobold", "kobold"),
             ("object:long_sword", "long sword"),
-            ("affix:of_appraisal", "of Appraisal"),
+            ("affix:of_the_bear", "of the Bear"),
             ("material:ruby", "ruby"),
             ("label:scroll", "scroll labelled {label}"),
             ("word:flames", "flames"),

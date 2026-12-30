@@ -7,7 +7,7 @@
 //! the first whose families hold its category ([`Crystals::colour_of_affix`]).
 //!
 //! The loader refuses: no colour, a colour twice, an unknown or non-stacking object, an object
-//! two colours share, a malformed tag, **a category of some affix in no colour** (it could never be
+//! two colours share, a malformed tag, **a category of some affix that rolls in no colour** (it could never be
 //! enchanted), a `[[family]]` word missing for a category or given twice, an unknown rare
 //! material, a chance above 100, and no mana or no marks for `[consume]`.
 //!
@@ -175,6 +175,7 @@ impl super::table::Rules for Crystals {
             return Err("at least one [[colour]]".into());
         }
         let categories: Vec<&str> = (content.affixes().all().iter())
+            .filter(|a| a.weight > 0)
             .map(|a| a.category.as_str())
             .collect();
         let mut colours: Table<CrystalColour> = Table::default();
