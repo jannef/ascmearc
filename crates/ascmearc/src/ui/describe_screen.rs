@@ -285,12 +285,12 @@ mod tests {
         assert!(has(&sword, "Damage 1d9; criticals on 20–24, ×2 damage"));
         assert!(has(&sword, "Slashing or piercing damage"));
         assert!(!has(&sword, "Item level"), "the item level stays hidden");
-        assert!(has(&sword, "Prefix  Sharp: +2 damage"), "{sword:#?}");
-        assert!(has(&sword, "Suffix  of the Bear: +2 to Strength"));
+        assert!(has(&sword, "Prefix  Sharp II: +2 damage"), "{sword:#?}");
+        assert!(has(&sword, "Suffix  Bear II: +2 to Strength"));
         let helm = text(&DescribeScreen::new(&view, 2));
         assert!(has(&helm, "[ Dread Visage"));
         assert!(has(&helm, "Rare Masterwork iron helm · iron · 1.5 kg"));
-        assert!(has(&helm, "Radiant: glows"));
+        assert!(has(&helm, "Radiant II: glows"));
         let bow = text(&DescribeScreen::new(&view, 1));
         assert!(has(&bow, "} Marvellous short bow"), "{bow:#?}");
         assert!(has(&bow, "Unidentified"));
