@@ -234,6 +234,10 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
         }
     }
     let mut causes: Vec<String> = causes.into_iter().map(String::from).collect();
+    if let Some(kind) = def.damage_type.filter(|_| def.harm_gives > 0) {
+        let kind = super::util::damage_link(content, kind.id());
+        causes.push(format!("every hit that does {kind} damage"));
+    }
     causes.extend(attacks);
     let brought = brought_by(content, status).map(|r| format!("holding {r}"));
     let sickness = (content.hunger().sickness.as_deref()).and_then(|s| content.status_id(s));

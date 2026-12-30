@@ -1,8 +1,8 @@
 //! Damage types in the world: a blow does the kind that is better
 //! against its target and is said with its verb, Protection stands by kind and never against an
 //! element, resistances add up across what a creature is and wears, added damage rides along
-//! unsoaked, only cuts and stabs bleed, poison meets its resistance as a dose, the plunge is
-//! cold, spells and traps are typed, and fights with resistances replay.
+//! unsoaked, only cuts and stabs bleed, poison damage poisons and its resistance works on that, the
+//! plunge is cold, spells and traps are typed, and fights with resistances replay.
 
 use crate::action::Event;
 use crate::combat::{Blow, Strike};
@@ -12,6 +12,7 @@ use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::test_support::{
     CONTENT, Rolled, enchanted, outfit, replays_and_saves, rig, rig_blow, run, said, scene,
+    severity,
 };
 use crate::world::*;
 
@@ -293,29 +294,21 @@ fn every_way_of_harm_counts_the_whole_resistance() {
         w.ignite(Some(kind("fire")), &[at]);
         w.fire_turn_start(id, &mut Vec::new());
     };
-    let status = |w: &mut World, id: ActorId| {
-        let poisoned = CONTENT.status_id("poisoned").expect("poisoned");
-        w.afflict(id, poisoned, 3, None, &mut Vec::new());
-    };
     type Way<'a> = &'a dyn Fn(&mut World, ActorId);
-    let ways: [(&str, Way); 4] = [
+    let ways: [(&str, Way); 3] = [
         ("a blow", &blow),
         ("a spell", &spell),
         ("burning ground", &fire),
-        ("a status", &status),
     ];
     for (name, harm) in ways {
         let taken = |percent: i32| {
-            let resist = format!("resist = {{ fire = {percent}, poison = {percent} }}");
+            let resist = format!("resist = {{ fire = {percent} }}");
             let was = "resist = { cold = 50, poison = 50, slashing = 50, fire = -50 }";
             let mut w = world_of(&CREATURES.replace(was, &resist));
             let id = actor_of(&w, "frostling");
             let hp = w.state.actors[&id].hp;
             harm(&mut w, id);
-            let actor = &w.state.actors[&id];
-            let poisoned = CONTENT.status_id("poisoned").expect("poisoned");
-            let degrees = (actor.effects.get(poisoned)).map_or(0, |e| i32::from(e.severity));
-            hp - actor.hp + degrees
+            hp - w.state.actors[&id].hp
         };
         let plain = taken(0);
         assert!(plain > 0, "{name}");
@@ -434,38 +427,101 @@ fn only_cuts_and_stabs_bleed() {
     );
 }
 
+/// The world with a frostling of a thousand hit points that resists `percent` of poison.
+fn poisonable(percent: i32) -> (World, ActorId) {
+    let was = "resist = { cold = 50, poison = 50, slashing = 50, fire = -50 }";
+    let mut w = world_of(&CREATURES.replace(was, &format!("resist = {{ poison = {percent} }}")));
+    let id = actor_of(&w, "frostling");
+    w.state.actors.get_mut(&id).expect("there").hp = 1000;
+    (w, id)
+}
+
+/// Its degrees of Poisoned.
+fn poisoned(w: &World, id: ActorId) -> u16 {
+    severity(w, id, "poisoned").unwrap_or(0)
+}
+
 #[test]
-fn poison_meets_its_resistance_as_a_dose() {
-    let mut w = world();
-    let poisoned = CONTENT.status_id("poisoned").expect("poisoned");
-    let (salamander, frostling) = (actor_of(&w, "salamander"), actor_of(&w, "frostling"));
-    let mut events = Vec::new();
-    w.afflict(salamander, poisoned, 5, None, &mut events);
-    assert!(w.state.actors[&salamander].effects.is_empty(), "immune");
-    w.afflict(frostling, poisoned, 5, None, &mut events);
-    let dose = w.state.actors[&frostling].effects.get(poisoned);
-    assert_eq!(dose.map(|e| e.severity), Some(3), "5 at 50 %: 2.5, half up");
-    // A single degree at 50 % still lands; at 75 % it does not.
-    let mut w = world();
-    let frostling = actor_of(&w, "frostling");
-    w.afflict(frostling, poisoned, 1, None, &mut events);
-    assert_eq!(
-        w.state.actors[&frostling]
-            .effects
-            .get(poisoned)
-            .map(|e| e.severity),
-        Some(1)
-    );
-    // The player is not immune to anything by nature, so bad food still sickens them.
-    let player = w.state.player;
-    w.afflict(player, poisoned, 2, None, &mut events);
-    assert_eq!(
-        w.state.actors[&player]
-            .effects
-            .get(poisoned)
-            .map(|e| e.severity),
-        Some(2)
-    );
+fn every_hit_that_does_poison_damage_gives_a_degree_of_poisoned() {
+    let blow = |w: &mut World, id: ActorId| {
+        wear(w, [magic("dagger", "venomous", 4, 4, false)]);
+        let player = w.state.player;
+        rig_blow(w, (player, id), Rolled::Hit);
+        w.attack(player, id, &mut Vec::new());
+    };
+    let from = |w: &World, id: ActorId| (w.state.actors[&id].pos, false);
+    let venom = || Damage::new(4, Some(kind("poison")));
+    let spell = |w: &mut World, id: ActorId| {
+        let by = crate::world::magic::spell::Caster::Actor(w.state.player);
+        w.spell_hurts(by, id, from(w, id), venom(), &mut Vec::new());
+    };
+    let trap = |w: &mut World, id: ActorId| {
+        let trap = crate::content::TrapId(0);
+        w.trap_hurts(trap, id, from(w, id), venom(), &mut Vec::new());
+    };
+    let place = |w: &mut World, id: ActorId| w.place_hurts(id, venom(), &mut Vec::new());
+    type Way<'a> = &'a dyn Fn(&mut World, ActorId);
+    let ways: [(&str, Way); 4] = [
+        ("a blow", &blow),
+        ("a spell", &spell),
+        ("a trap", &trap),
+        ("a place", &place),
+    ];
+    for (name, harm) in ways {
+        let (mut w, id) = poisonable(0);
+        harm(&mut w, id);
+        assert_eq!(poisoned(&w, id), 1, "{name}");
+        harm(&mut w, id);
+        assert_eq!(poisoned(&w, id), 2, "{name}, again");
+        // None where the poison took no hit point: resisted, or a shield's to take.
+        let (mut w, id) = poisonable(100);
+        harm(&mut w, id);
+        assert_eq!(poisoned(&w, id), 0, "{name}, immune");
+        let (mut w, id) = poisonable(0);
+        let later = w.state.time + crate::time::Duration::seconds(60);
+        w.grant_shield(id, 1000, later);
+        harm(&mut w, id);
+        assert_eq!(poisoned(&w, id), 0, "{name}, shielded");
+    }
+}
+
+#[test]
+fn a_resistance_keeps_degrees_of_poison_from_taking() {
+    let status = CONTENT.status_id("poisoned").expect("poisoned");
+    for (percent, few, most) in [(50, 30, 70), (75, 10, 40), (-50, 130, 170), (100, 0, 0)] {
+        let (mut w, id) = poisonable(percent);
+        let taken: u16 = (0..100)
+            .map(|_| {
+                w.edit_actor(id).expect("there").effects.remove(status);
+                w.afflict(id, status, 1, None, &mut Vec::new());
+                poisoned(&w, id)
+            })
+            .sum();
+        assert!((few..=most).contains(&taken), "{percent} %: {taken} of 100");
+    }
+}
+
+/// Four degrees of poison: the hit points they cost, to a fraction of one, and the seconds they
+/// last.
+#[test]
+fn a_resistance_lessens_poison_and_sheds_it_sooner() {
+    let status = CONTENT.status_id("poisoned").expect("poisoned");
+    for (percent, cost, lasts) in [(0, 10, 120), (50, 3, 80), (-50, 22, 180), (100, 0, 1)] {
+        let (mut w, id) = poisonable(percent);
+        let def = CONTENT.status(status);
+        let mut frostling = w.edit_actor(id).expect("there");
+        frostling.hp_base = 1000;
+        frostling.effects.add(status, def, 4, None);
+        drop(frostling);
+        w.state.actors.get_mut(&id).expect("there").hp = 1000;
+        let start = w.state.time;
+        w.pass_time([id].into_iter(), start, lasts - 1, &mut Vec::new());
+        assert!(poisoned(&w, id) > 0, "{percent} %");
+        let start = start + crate::time::Duration::seconds(lasts - 1);
+        w.pass_time([id].into_iter(), start, 1, &mut Vec::new());
+        assert_eq!(poisoned(&w, id), 0, "{percent} %");
+        assert_eq!(1000 - w.state.actors[&id].hp, cost, "{percent} %");
+    }
 }
 
 #[test]

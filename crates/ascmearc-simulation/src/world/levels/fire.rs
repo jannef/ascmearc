@@ -468,8 +468,9 @@ impl World {
         if taken <= 0 {
             return;
         }
-        if !self.hurt(id, taken, Harm::Fire, events) {
-            self.wounded(id, &Blow::plain(taken, damage.kind), None, events);
+        let blow = Blow::plain(taken, damage.kind);
+        if !self.hurt_by(id, &blow, Harm::Fire, events) {
+            self.wounded(id, &blow, None, events);
         }
     }
 

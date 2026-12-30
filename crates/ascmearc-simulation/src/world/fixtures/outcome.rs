@@ -205,13 +205,14 @@ impl World {
         }
         if let Some(burn) = effect.burn {
             let taken = self.harm_taken(burn, events);
-            self.hurt(me, taken, Harm::Spared, events);
+            self.hurt_by(me, &Blow::plain(taken, burn.kind), Harm::Spared, events);
             done = true;
         }
         if let Some(smite) = effect.smite {
             let taken = self.harm_taken(smite, events);
-            if taken > 0 && !self.hurt(me, taken, Harm::Place, events) {
-                self.wounded(me, &Blow::plain(taken, smite.kind), None, events);
+            let blow = Blow::plain(taken, smite.kind);
+            if taken > 0 && !self.hurt_by(me, &blow, Harm::Place, events) {
+                self.wounded(me, &blow, None, events);
             }
             done = true;
         }
@@ -536,8 +537,9 @@ impl World {
         if taken <= 0 {
             return;
         }
-        if !self.hurt(target, taken, Harm::Place, events) {
-            self.wounded(target, &Blow::plain(taken, damage.kind), None, events);
+        let blow = Blow::plain(taken, damage.kind);
+        if !self.hurt_by(target, &blow, Harm::Place, events) {
+            self.wounded(target, &blow, None, events);
         }
     }
 }

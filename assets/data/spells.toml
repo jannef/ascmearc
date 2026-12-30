@@ -79,7 +79,8 @@ grip_at = 10    # the hindrance (before any ease) from which spells are cast in 
 # scroll, or a wand. It
 # is magic's alone: a weapon's blow never reads it. It spares no one. A type without an entry does
 # nothing beyond damage. Each key optional.
-#   words = "numbs"         the rule as the player reads it after the roll (`2d6 cold, numbs`)
+#   words = "numbs"         the rule as the player reads it after the roll (`2d6 cold, numbs`);
+#                           poison poisons by any harm, a spell's or not (Poisoned's `harm_gives`)
 #   rider = { status, severity, chance }   laid on every creature the spell harms, `chance` in
 #            percent (default 100: certain), one draw a creature from the gameplay stream
 #   ends = ["burning"]      statuses it ends on every creature it harms
@@ -114,7 +115,7 @@ grip_at = 10    # the hindrance (before any ease) from which spells are cast in 
 fire = { words = "burns one in four", rider = { status = "burning", severity = 1, chance = 25 }, heat = true, fire = { light = "arrow_fire", burns = 60 }, flash = "fire_flash" }
 cold = { words = "numbs", rider = { status = "sluggish", severity = 1 }, ends = ["burning"], frost = 100, douses = true }
 force = { words = "shoves on a big hit", shove = true, shatter = true, doors = true }
-poison = { words = "poisons", rider = { status = "poisoned", severity = 1 } }
+poison = { words = "poisons" }
 necrotic = { words = "bites the wounded", bite = { below_percent = 50, percent = 150 } }
 acid = { words = "keeps eating", rider = { status = "corroded", severity = 1 }, corrodes = true }
 electricity = { words = "may arc, conducts", arc = { chance = 25 }, conducts = { reach = 60 }, flash = "lightning_flash" }

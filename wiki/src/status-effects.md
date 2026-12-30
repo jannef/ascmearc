@@ -147,15 +147,27 @@ takes less. Look mode names it. It never eats armour.
 
 ## Poisoned
 
-Some creatures' attacks carry poison. Now and then a
+Every hit that does [poison](damage-types.md#damage-poison) damage poisons you one degree, and
+each further hit adds one, up to ten: a venomous weapon or arrow, a spell, a breath, a trap. There
+is no check to resist it. A hit whose poison took no hit point leaves none. Your own venomous
+weapons do the same to your foes.
+
+Some creatures' attacks carry poison besides. Now and then a
 [barrow spider](creatures.md#creature-barrow-spider)'s bite leaves you sick: "You feel sick." So does bad food: [rotten food](food.md#food-spoils)
 (a [corpse](food.md#corpses) too) that stays down, or the flesh of some creatures (see
 [Food and corpses](food.md)).
 
-Poison works slowly. It costs a hit point every couple of minutes, faster the stronger it is, and
-your hit points come back only half as fast.
+Poison costs a hit point every 30 seconds (5 turns) for each degree: at ten degrees, two hit
+points a turn. It wears off a degree every 30 seconds, and your hit points come back only half as
+fast meanwhile.
 
-**Strong poison** (a few doses at once) also makes you weaker and clumsier. Your
+**[Poison resistance](damage-types.md#armour-and-resistance)** does three things. Each degree has
+that chance not to take. The poison costs you that share less. And it wears off that much faster:
+at 50 %, in two thirds of the time. At 100 % you are immune, and rid of any poison you have. A
+vulnerability works the other way: at −50 % each degree has one chance in two of bringing a second,
+the poison costs half as much again, and it lasts half as long again.
+
+**Strong poison** (four degrees or more) also makes you weaker and clumsier. Your
 [Strength](stats.md#stat-strength) and [Dexterity](stats.md#stat-dexterity) count one less in
 everything they do, from [hitting](combat.md#hitting) and [Defence](combat.md#defence) to how much
 you can [carry](burden.md#how-much-you-can-carry). The [character screen](the-screen.md#character)

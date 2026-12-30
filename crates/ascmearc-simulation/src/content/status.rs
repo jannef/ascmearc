@@ -631,9 +631,13 @@ pub struct StatusDef {
     pub follows: Option<Ref<StatusDef>>,
     /// The blows that cause it, if any.
     pub wound: Option<Wound>,
-    /// The kind of damage it is (poison): a resistance to it shrinks
-    /// every dose, immunity refuses it. `None`: nothing resists it (bleeding).
+    /// The kind of damage it is (poison): a resistance to it keeps degrees of a dose from
+    /// taking, lessens its ticks, and eases it faster, and immunity refuses it
+    /// ([`crate::damage::Pace`]). `None`: nothing resists it (bleeding).
     pub damage_type: Option<Ref<DamageTypeDef>>,
+    /// The degrees of it that every hit doing harm of its `damage_type` gives (Poisoned, 1).
+    #[serde(default)]
+    pub harm_gives: u16,
     /// The means that cure it (`clear_head`): [`crate::World`]'s cure takes one of these.
     #[serde(default)]
     pub cured_by: Vec<String>,

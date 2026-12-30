@@ -184,7 +184,11 @@ fn a_failed_try_leaves_the_poison() {
 fn poison_tried_again_after(made: bool) {
     let mut w = poisoned_after_a_try(made);
     assert_eq!(heal_in_menu(&w), Some(None));
-    let before = severity(&w, w.state.player, "poisoned").expect("still poisoned");
+    // Poisoned afresh, so the time of two tries eases nothing by itself.
+    let (me, before) = (w.state.player, 3);
+    let poisoned = w.content().status_id("poisoned").expect("poisoned");
+    w.edit_player().effects.remove(poisoned);
+    afflict(&mut w, me, "poisoned", before);
     rig_try(&mut w, 8 + i32::from(before), true);
     let out = w.apply(&"heal:poisoned".parse().expect("action"));
     assert!(out.took_turn && !out.elapsed.is_zero());

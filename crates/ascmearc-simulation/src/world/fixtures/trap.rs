@@ -341,7 +341,7 @@ impl World {
         self.spill(u32::from(trap.0), target, source, blow, 0);
         let by = self.blow.rigger.filter(|&rigger| rigger != target);
         let harm = by.map_or(Harm::Trap(trap), Harm::Actor);
-        if !self.hurt(target, blow.damage, harm, events) {
+        if !self.hurt_by(target, &blow, harm, events) {
             self.wounded(target, &blow, by, events);
         }
     }

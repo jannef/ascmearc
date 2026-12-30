@@ -7,6 +7,8 @@
 //!   `on_hit` effect of the attack (a giant rat's bite may poison, or expose its target to filth
 //!   fever: `world/health/disease.rs`), each with one draw of the gameplay stream for its chance (none
 //!   at 100 %). Other rules call [`World::afflict`].
+//!   Every hit that took a hit point by a status's own damage type may give it too (poison,
+//!   Poisoned: [`World::hurt_by`]).
 //! - **Time**: as the scheduler moves the clock, every actor on the current level lives through
 //!   it ([`World::pass_time`]): its effects tick (costing hit points, and mana for a status with
 //!   `mana_damage`) and ease, and it gets hit points back at its healing rate and mana at its
@@ -47,7 +49,8 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Strike};
 use crate::content::Effect as ItemEffect;
 use crate::content::data_line;
-use crate::content::{Affliction, DiseaseId, OnHit, StatusId};
+use crate::content::{Affliction, DamageTypeId, DiseaseId, OnHit, StatusId};
+use crate::damage::{self, KindSet, Pace};
 use crate::hunger::Hunger;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -75,12 +78,11 @@ struct Moment {
 impl World {
     /// Actor `id` comes to suffer `severity` degrees of status `status`, caused by `by` (if
     /// anyone): added to what it has by the status's stacking rule. A status that is a kind of
-    /// damage (poison) meets the actor's resistance to it: an immune
-    /// actor never suffers it, and a resistance takes its share off the dose (rounded to the
-    /// nearest, half up; a dose shrunk to nothing is no dose). The player is told when it
-    /// begins. A unique item the actor wears that wards off the status (Ward) refuses it, and the
-    /// player is told so. With Hunter's bond a buff on the player or their companion lands on the
-    /// other too (`bond.rs`).
+    /// damage (poison) meets the actor's resistance to it: an immune actor never suffers it, and
+    /// each degree is kept off by the resistance's chance ([`World::dose_taken`]). The player is
+    /// told when it begins. A unique item the actor wears that wards off the status (Ward) refuses
+    /// it, and the player is told so. With Hunter's bond a buff on the player or their companion
+    /// lands on the other too (`bond.rs`).
     /// The one way to give an actor a status (a type's innate statuses aside, `aura.rs`).
     pub(crate) fn afflict(
         &mut self,
@@ -140,13 +142,10 @@ impl World {
         let def = self.content.status(status);
         let severity = match def.damage_type.map(|r| r.id()) {
             None => severity,
-            Some(kind) => {
-                let percent = self.resistances_of(id).get(Some(kind));
-                match crate::damage::dose(severity, percent) {
-                    Some(dose) => dose,
-                    None => return,
-                }
-            }
+            Some(kind) => match self.dose_taken(id, (status, severity), kind) {
+                0 => return,
+                dose => dose,
+            },
         };
         // A hold lasts its turns, drawn (`hold.rs`).
         let severity = self.hold_turns(id, status, severity);
@@ -188,6 +187,74 @@ impl World {
             self.killed_at_max(id, status, events);
         } else if let Some(key) = stage {
             self.say(crate::lang::data_line(Arg::said(key)));
+        }
+    }
+
+    /// The degrees of `status` that take on actor `id`, of a dose of `severity` of damage type
+    /// `kind` ([`damage::dose`]): its draws are of the gameplay stream, none on one who resists
+    /// nothing of it or everything.
+    pub(in crate::world) fn dose_taken(
+        &mut self,
+        id: ActorId,
+        (status, severity): (StatusId, u16),
+        kind: DamageTypeId,
+    ) -> u16 {
+        let percent = self.resistances_of(id).get(Some(kind));
+        if percent == 0 {
+            return severity;
+        }
+        let who = self.state.actors.key(id);
+        let mut rng = draw!(self, "status/dose/{who}/{}", self.content.status(status).id);
+        damage::dose(severity, percent, &mut rng)
+    }
+
+    /// What actor `id` resists of the damage type of `status`, in percent (0 for one of none).
+    fn resists_status(&self, id: ActorId, status: StatusId) -> i32 {
+        (self.content.status(status).damage_type.as_ref())
+            .map_or(0, |kind| self.resistances_of(id).get(Some(kind.id())))
+    }
+
+    /// Actor `id` takes the harm of `blow` ([`World::hurt`]) and, if it lives and lost a hit
+    /// point, a degree of each status that harm of a kind the blow did gives (`harm_gives`:
+    /// poison, Poisoned), with no check. Returns whether it died. The one way harm of a damage
+    /// type is done.
+    pub(in crate::world) fn hurt_by(
+        &mut self,
+        id: ActorId,
+        blow: &Blow,
+        harm: Harm,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let hp = |w: &Self| w.state.actors.get(&id).map(|a| a.hp);
+        let before = hp(self);
+        if self.hurt(id, blow.damage, harm, events) {
+            return true;
+        }
+        if hp(self) >= before {
+            return false;
+        }
+        let by = match harm {
+            Harm::Actor(by) => Some(by),
+            _ => None,
+        };
+        self.harm_gives(id, blow.did, by, events);
+        false
+    }
+
+    /// Harm of the kinds `did` reached actor `id`: a degree of each status such harm gives.
+    pub(in crate::world) fn harm_gives(
+        &mut self,
+        id: ActorId,
+        did: KindSet,
+        by: Option<ActorId>,
+        events: &mut Vec<Event>,
+    ) {
+        let content = self.content.clone();
+        for (status, def) in content.status_ids() {
+            let did = (def.damage_type.as_ref()).is_some_and(|kind| did.has(kind.id()));
+            if def.harm_gives > 0 && did {
+                self.afflict(id, status, def.harm_gives, by, events);
+            }
         }
     }
 
@@ -463,6 +530,34 @@ impl World {
             && actor.is_whole()
     }
 
+    /// Actor `id` is rid of every status of a damage type it is immune to.
+    fn shake_off(&mut self, id: ActorId, events: &mut Vec<Event>) {
+        let Some(actor) = self.state.actors.get(&id) else {
+            return;
+        };
+        let gone: Vec<StatusId> = (actor.effects.iter())
+            .map(|e| e.status)
+            .filter(|&s| self.resists_status(id, s) >= damage::IMMUNE)
+            .collect();
+        self.end_statuses(id, &gone, events);
+    }
+
+    /// The pace of each effect of actor `id`: its status's own, by its talents, then by what it
+    /// resists of its damage type.
+    fn status_paces(&self, id: ActorId) -> Vec<(StatusId, Pace)> {
+        let Some(actor) = self.state.actors.get(&id).filter(|a| !a.effects.is_empty()) else {
+            return Vec::new();
+        };
+        let talents = actor.talent_mods(&self.content);
+        (actor.effects.iter())
+            .map(|e| {
+                let eases = (self.content.status(e.status).eases)
+                    .map(|every| talents.vigour.eases_every(e.status, every));
+                (e.status, Pace::at(eases, self.resists_status(id, e.status)))
+            })
+            .collect()
+    }
+
     /// `seconds` of game time from `start` pass for actor `id`: its effects tick and ease, it
     /// heals and gets mana back, (the player) hungers, its stat damage mends, its diseases take
     /// their turns, (the player) the dawn or their doom comes, and the food in its pack rots away,
@@ -488,6 +583,7 @@ impl World {
         }
         let mut passed = 0;
         while passed < seconds {
+            self.shake_off(id, events);
             let now = start + Duration::seconds(passed);
             let rate = self.healing_rate_at(id, now);
             let birthday = self.until_birthday_turns(id, now);
@@ -497,6 +593,7 @@ impl World {
             let dated = self.until_dawn_or_doom(id, now);
             // A hold's harm where its holder's attack names its own (`hold.rs`).
             let harms = self.hold_harms(id);
+            let paced = self.status_paces(id);
             // What never rots away from its pack (`untakeable.rs`).
             let state = &mut *self.state;
             let kept = untakeable_from(&state.quests, state.player, id);
@@ -553,25 +650,20 @@ impl World {
             // What of the talents' sum this pass reads, kept apart from the actor it changes
             // below (empty lists, so nothing is allocated, for an actor without such talents).
             let talents = actor.talent_mods(&content);
-            let vigour = crate::talent::VigourMods {
-                status_eases: talents.vigour.status_eases.clone(),
-                status_lasts: talents.vigour.status_lasts.clone(),
-                ..Default::default()
-            };
             let numb_while = (talents.martial.unstoppable.as_ref())
                 .map(|u| u.numb.clone())
                 .zip(talents.martial.rage_status(&content));
             let wrath = talents.faith.holy_wrath.map(|w| w.status);
             let mended_by = talents.vigour.mended_by;
             let mut mended = 0;
-            let eases = |e: &crate::status::Effect| {
-                let def = content.status(e.status);
-                def.eases.map(|every| vigour.eases_every(e.status, every))
+            let pace = |s: StatusId| {
+                (paced.iter().find(|&&(status, _)| status == s))
+                    .map_or(Pace::at(content.status(s).eases, 0), |&(_, pace)| pace)
             };
             for e in actor.effects.iter() {
-                let def = content.status(e.status);
-                step = (e.until_tick(def).into_iter())
-                    .chain(e.until_eases_every(eases(e)))
+                let (def, pace) = (content.status(e.status), pace(e.status));
+                step = (e.until_tick(def, pace).into_iter())
+                    .chain(e.until_eases_every(pace.eases))
                     .fold(step, u64::min);
             }
             passed += step;
@@ -605,9 +697,8 @@ impl World {
             // Only an actor with a status has one to tick (an edit makes its numbers again).
             if !actor.effects.is_empty() {
                 for e in actor.edit(&content).effects.iter_mut() {
-                    let def = content.status(e.status);
-                    let every = eases(e);
-                    let (ticks, eased) = e.advance_every(def, every, step);
+                    let (def, pace) = (content.status(e.status), pace(e.status));
+                    let (ticks, eased) = e.advance_every(def, pace, step);
                     if Some(e.status) == wrath {
                         wrath_turns += ticks;
                     }

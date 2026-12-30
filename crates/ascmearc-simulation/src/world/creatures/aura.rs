@@ -137,13 +137,10 @@ impl World {
         }
         let severity = match aura.kind {
             None => aura.severity,
-            Some(kind) => {
-                let percent = self.resistances_of(target).get(Some(kind));
-                match crate::damage::dose(aura.severity, percent) {
-                    Some(dose) => dose,
-                    None => return,
-                }
-            }
+            Some(kind) => match self.dose_taken(target, (aura.status, aura.severity), kind) {
+                0 => return,
+                dose => dose,
+            },
         };
         let player = target == self.state.player;
         let had =

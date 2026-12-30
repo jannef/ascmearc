@@ -62,7 +62,7 @@ fn elemental_ward_takes_its_share_off_the_chosen_element_only() {
 }
 
 #[test]
-fn a_ward_against_poison_shrinks_poisons_damage_and_its_doses() {
+fn a_ward_against_poison_lessens_its_damage_and_keeps_degrees_off() {
     // A poison-typed burst (the witch's blight) does poison damage and poisons: the ward
     // meets both, the damage through the resistance, the dose through `afflict`.
     let mut w = world();
@@ -73,9 +73,13 @@ fn a_ward_against_poison_shrinks_poisons_damage_and_its_doses() {
     give(&mut w, "elemental_ward", Some("poison"));
     assert_eq!(taken(&w, poison), 5, "25 %, rounded half up");
     let mut events = Vec::new();
-    w.afflict(me, poisoned, 4, None, &mut events);
-    let severity = w.state.player().effects.get(poisoned).map(|e| e.severity);
-    assert_eq!(severity, Some(3), "a quarter off the dose");
+    let mut taken = 0;
+    for _ in 0..100 {
+        w.edit_player().effects.remove(poisoned);
+        w.afflict(me, poisoned, 1, None, &mut events);
+        taken += u32::from(w.state.player().effects.has(poisoned));
+    }
+    assert!((60..=90).contains(&taken), "a quarter kept off: {taken}");
 }
 
 #[test]
