@@ -376,7 +376,10 @@ mod tests {
     fn the_shortcuts_are_fixed_and_shown_beside_their_options() {
         assert_eq!(
             DialogScreen::new(quit()).rows(),
-            ["Quit  (y)", "Stay  (n, Esc)"]
+            [
+                ("Quit  (y)".into(), vec![]),
+                ("Stay  (n, Esc)".into(), vec![])
+            ]
         );
         let mut s = DialogScreen::new(quit());
         assert_eq!(s.handle(&key("x")), ScreenAction::Stay);

@@ -16,7 +16,7 @@ use crate::world::*;
 /// A reader of two scrolls of `kind` (a), known, with `stack` (b).
 fn reader(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
     let mut w = unknown(kind, stack);
-    let scroll = object(&w.content, &format!("scroll_of_{kind}"));
+    let scroll = object(&w, &format!("scroll_of_{kind}"));
     w.learn_scroll(scroll);
     w
 }
@@ -31,8 +31,13 @@ fn unknown(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
     w
 }
 
+/// One `base`, plain.
+fn one(content: &Content, base: &str) -> Stack {
+    Stack::one(content.object_id(base).expect("a base"))
+}
+
 fn plain(content: &Content) -> Stack {
-    Stack::one(object(content, "long_sword"))
+    one(content, "long_sword")
 }
 
 /// A long sword with `affixes`, known.
@@ -60,7 +65,7 @@ fn shape(w: &World, stack: &Stack) -> [usize; 2] {
 #[test]
 fn tempering_improves_an_item_to_masterwork_and_no_further() {
     for base in ["long_sword", "short_bow", "leather_armour"] {
-        let mut w = reader("tempering", |c| Stack::one(object(c, base)));
+        let mut w = reader("tempering", |c| one(c, base));
         gives(&mut w, "scroll_of_tempering", 2);
         for n in 1..=3 {
             assert!(act(&mut w, "read:a:b").took_turn, "{base}");
@@ -149,9 +154,7 @@ fn quickening_fills_a_rare_to_four() {
         sword.identify();
         sword
     };
-    let mut w = reader("quickening", |c| {
-        rare(c, &["sharp", "keen", "of_the_bear"])
-    });
+    let mut w = reader("quickening", |c| rare(c, &["sharp", "keen", "of_the_bear"]));
     act(&mut w, "read:a:b");
     act(&mut w, "keep:1");
     assert_eq!(shape(&w, stack(&w, 1)), [2, 2]);
@@ -182,10 +185,18 @@ fn heightening_raises_one_affix_past_the_tiers_a_roll_gives() {
     assert!(act(&mut w, "read:a:b").took_turn, "nothing to pick");
     let after = &stack(&w, 1).magic().expect("magic").affixes[0];
     assert_eq!(after.tier, before.tier + 1);
-    let tier = w.content.affixes().get("sharp").and_then(|d| d.tier(after.tier));
+    let tier = w
+        .content
+        .affixes()
+        .get("sharp")
+        .and_then(|d| d.tier(after.tier));
     assert!(after.value >= before.value && tier.is_some_and(|t| t.holds(after.value)));
     let numeral = crate::magic::describe::numeral(after.tier);
-    assert!(last(&w).contains(&format!("Sharp {numeral}")), "{}", last(&w));
+    assert!(
+        last(&w).contains(&format!("Sharp {numeral}")),
+        "{}",
+        last(&w)
+    );
 }
 
 /// An affix at its last tier, or a curse, is never drawn: with no other the item is refused.
@@ -230,7 +241,11 @@ fn a_known_scroll_is_refused_on_what_it_would_not_change() {
         "Read it on what? Name a stack you carry: `read:a:b`.",
     );
     assert!(!act(&mut w, "read:a:c").took_turn);
-    assert!(last(&w).starts_with("The scroll would not change"), "{}", last(&w));
+    assert!(
+        last(&w).starts_with("The scroll would not change"),
+        "{}",
+        last(&w)
+    );
     assert_eq!(stack(&w, 0).count, 2);
     assert_eq!(w.state.offered, None);
 }

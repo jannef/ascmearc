@@ -68,7 +68,7 @@ use crate::content::{
     AffixKind, Content, EnchantKind, ItemHarm, ObjectDef, Rarity, RecipeDef, RecipeId, RecipeUse,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
-use crate::magic::loot::{pick_weighted, rare_name, rare_split, roll_affix_within, rolls_within};
+use crate::magic::loot::{rare_count, rare_name, rare_split, roll_affix_within, rolls_within};
 use crate::magic::rework::{self, FULL, MagicWork, Within, fresh, place};
 use crate::magic::{Affix, name};
 use crate::msg;
@@ -154,7 +154,10 @@ pub(super) fn refusal(
             (_, magic) => (magic.is_none()).then_some(msg::crafting::NO_MAGIC_IN_IT),
         }),
     };
-    let unknown = [msg::crafting::NO_MAGIC_BOUND, msg::crafting::MUST_KNOW_FIRST];
+    let unknown = [
+        msg::crafting::NO_MAGIC_BOUND,
+        msg::crafting::MUST_KNOW_FIRST,
+    ];
     match why {
         Some(why) if unknown.contains(&why) => Some(why),
         _ if player.equipment().holds(at) => Some(msg::crafting::TAKE_IT_OFF_FIRST),

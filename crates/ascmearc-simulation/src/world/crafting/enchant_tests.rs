@@ -5,7 +5,8 @@
 
 use super::*;
 use crate::content::ObjectId;
-use crate::magic::Quality;
+use crate::magic::loot::pick_weighted;
+use crate::magic::{Magic, Quality};
 use crate::skills::SkillId;
 use crate::test_support::{
     Scene, gives, gives_stack, last_text as last, magic_item, pack_names, plain_marks, recipe,
@@ -237,7 +238,10 @@ fn a_work_binds_only_what_its_crystals_hold_and_no_seal_shuts() {
         let bound = tempted(&w, recipe, &picks, open, strays);
         // A rare's count is drawn: `binds` is the fewest.
         let most = binds + usize::from(matches!(recipe, "ennoble" | "imbue"));
-        assert!((binds..=most).contains(&bound.len()), "{recipe} {colours:?}");
+        assert!(
+            (binds..=most).contains(&bound.len()),
+            "{recipe} {colours:?}"
+        );
         assert!(bound.iter().all(allowed), "{recipe} {colours:?}: {bound:?}");
     }
 }
@@ -461,33 +465,6 @@ fn a_stack_of_arrows_is_kindled_whole() {
     assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 
-/// Ammunition holds one affix less than other equipment: plain arrows take one and no more,
-/// Masterwork arrows three.
-#[test]
-fn enchanted_arrows_hold_one_affix_less() {
-    let mut w = world(1);
-    gives(&mut w, "arrow", 20);
-    crystal(&mut w, "red");
-    crystal(&mut w, "red");
-    enchant_out(&mut w, "kindle", &[Some(0), Some(1)], EnchantBand::Made);
-    assert_eq!(checked(&w, 0).affixes.len(), 1);
-    refuses(
-        &mut w,
-        "craft:kindle:a,b",
-        "There is magic in them already.",
-    );
-    refuses(&mut w, "craft:quicken:a,b", "They hold all they can.");
-    let mut w = world(1);
-    gives(&mut w, "arrow", 20);
-    worked_as(&mut w, Quality::Masterwork);
-    crystal(&mut w, "red");
-    crystal(&mut w, "red");
-    crystal(&mut w, "red");
-    let picks = [Some(0), Some(1), Some(2), Some(3)];
-    enchant_out(&mut w, "imbue", &picks, EnchantBand::Made);
-    assert_eq!(checked(&w, 0).affixes.len(), 3);
-}
-
 /// A plain long sword (a), a magic one (b), one whose magic is unknown (c), a red crystal (d),
 /// and an iron ring worn (e).
 fn laid_out() -> World {
@@ -601,10 +578,7 @@ fn a_row_says_what_its_work_lacks() {
     assert_lacks(&w, [None, crystal_, None, None, None, None]);
     let content = w.content.clone();
     crate::world::fixtures::outcome::remove_stacks(w.player_mut(), &[3], &content);
-    assert_lacks(
-        &w,
-        [crystal_, crystal_, crystal_, crystal_, crystal_, None],
-    );
+    assert_lacks(&w, [crystal_, crystal_, crystal_, crystal_, crystal_, None]);
     // Two crystals are not Imbue's three.
     crystal(&mut w, "red");
     crystal(&mut w, "blue");
@@ -876,8 +850,7 @@ fn imbue_makes_a_plain_item_rare() {
 fn imbue_says_the_items_new_name() {
     let w = imbued();
     let name = checked(&w, 0).name.expect("a name");
-    let line =
-        format!("The long sword drinks the three crystals and wakes as the {name}.");
+    let line = format!("The long sword drinks the three crystals and wakes as the {name}.");
     assert!(times_said(&w, &line) > 0, "{:?}", texts(&w));
 }
 

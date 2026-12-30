@@ -379,9 +379,8 @@ reply = "Bills three deep, an' most of 'em older than you. There's always a job 
 # Ceolred, Eadric's apprentice: stands in the smithy beside the fire (levels/ceaptun.toml's `P`,
 # `npc = "ceolred"`; a villager, not a keeper). A young Cēaptūn commoner in Cockney, he recites what
 # Eadric has drilled into him about the materials, in words and never in numbers (the wiki has the
-# table): hard or soft, light or heavy, what holds an edge, what rusts, what takes a spell well or
-# badly (a material's `binding`), what is hard to work (its `work`). One line per notable material;
-# no topics, no service.
+# table): hard or soft, light or heavy, what holds an edge, what rusts, what is hard to work (its
+# `work`). One line per notable material; no topics, no service.
 [[dialogue]]
 npc = "ceolred"
 name = "Ceolred"
@@ -399,28 +398,28 @@ lines = [
     "Tin's no use for a sword. Mix it wiv copper an' you've bronze.",
     "Pewter's soft an' easy 'andled. Mugs an' plates, not blades.",
     "Zinc an' cadmium? Soft, an' nasty to work. Nobody forges wiv 'em.",
-    "Lead's 'eavy as sin an' dull as a spoon. Won't 'old a spell neiver.",
-    "Silver's soft, but it 'urts the dead. Spits spells out, though.",
-    "Gold's soft an' 'eavy. It likes a spell, mind.",
-    "Electrum's gold an' silver together. 'Eavy, soft, fond of magic.",
+    "Lead's 'eavy as sin an' dull as a spoon.",
+    "Silver's soft, but it 'urts the dead.",
+    "Gold's soft an' 'eavy.",
+    "Electrum's gold an' silver together. 'Eavy an' soft.",
     "Aluminium's light as a feather an' don't rust. Bit soft, tho'.",
     "Duralumin's the light stuff made 'arder. Rare, an' nice to wear.",
     "Chromium's 'ard an' shiny an' don't rust. Fiddly to work, mind.",
     "Nicrosil's 'ard as steel an' shrugs off acid. Awkward on the anvil.",
-    "Bendalloy's 'eavy, soft, an' stubborn. Spells don't stick to it.",
-    "Mithril's light as linen, 'ard as steel. Takes a spell like a dream.",
+    "Bendalloy's 'eavy, soft, an' stubborn.",
+    "Mithril's light as linen, 'ard as steel.",
     "Adamantium? Nuffin' cuts it, nuffin' burns it. Murder to work.",
-    "Dragonbone's light, tough, an' murder to work. Magic loves it, though.",
-    "Dragonscale turns fire, acid, an' most else. A spell sinks right in.",
-    "Ironwood's a wood that finks it's a metal. 'Ard to carve, keeps magic.",
+    "Dragonbone's light, tough, an' murder to work.",
+    "Dragonscale turns fire, acid, an' most else.",
+    "Ironwood's a wood that finks it's a metal. 'Ard to carve, mind.",
     "Wood's light an' soft. Good for a bow or a 'aft, no good for a wall.",
     "'Ardwood's tougher than plain wood. Still burns, mind.",
     "Leather's light an' supple. Boil it an' it goes 'ard, see.",
     "Bone's light an' brittle. Horn's much the same, 'arder to shape.",
-    "Ivory's pretty, an' it likes a spell. Elephants ain't so keen.",
-    "Stone's 'eavy an' dull, an' it won't 'old a spell. Flint chips, mind.",
-    "Obsidian cuts keen, but it's glass, an' glass breaks. No spells.",
-    "Jade's 'ard an' pretty an' a bit friendly to magic. Dwarves like it.",
+    "Ivory's pretty. Elephants ain't so keen.",
+    "Stone's 'eavy an' dull. Flint chips, mind.",
+    "Obsidian cuts keen, but it's glass, an' glass breaks.",
+    "Jade's 'ard an' pretty. Dwarves like it.",
     "Silk's the lightest cloth. Wool's warm. Neiver stops a blade.",
     "Gems? Ask the gnomes. Rubies an' sapphires are 'ard to cut, I 'ear.",
 ]

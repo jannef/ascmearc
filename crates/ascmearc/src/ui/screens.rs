@@ -527,9 +527,7 @@ impl Screen {
             ScreenName::Story => Screen::Story(StoryScreen::page(view)),
             ScreenName::Messages => Screen::Messages(MessagesScreen::new(view, content)),
             ScreenName::Drop => Screen::Objects(ObjectScreen::dropping(view)),
-            ScreenName::Identify => {
-                objects(ObjectList::read_on(view, item.unwrap_or(0)))
-            }
+            ScreenName::Identify => objects(ObjectList::read_on(view, item.unwrap_or(0))),
             ScreenName::Abilities => Screen::Abilities(AbilitiesScreen::new(view, beneath.ability)),
             ScreenName::Scribe => Screen::Scribe(ScribeScreen::new(view)),
             ScreenName::Rig => Screen::Rig(RigScreen::new(view)),

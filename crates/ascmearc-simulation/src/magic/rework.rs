@@ -255,12 +255,7 @@ pub(crate) fn level_of(stack: &Stack, place: u8) -> u8 {
 }
 
 /// New magic, known.
-pub(crate) fn fresh(
-    rarity: Rarity,
-    level: u8,
-    affixes: Vec<Affix>,
-    name: Option<Ident>,
-) -> Magic {
+pub(crate) fn fresh(rarity: Rarity, level: u8, affixes: Vec<Affix>, name: Option<Ident>) -> Magic {
     Magic {
         rarity,
         level,

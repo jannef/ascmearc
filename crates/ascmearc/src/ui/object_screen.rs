@@ -633,12 +633,10 @@ impl ObjectScreen {
             (
                 ObjectList::Identify(IdentifyBy::Scroll(scroll)) | ObjectList::Rework(scroll, _),
                 item,
-            ) => {
-                ScreenAction::Act(Action::Read {
-                    item: scroll,
-                    target: Some(ReadTarget::Item(item.position())),
-                })
-            }
+            ) => ScreenAction::Act(Action::Read {
+                item: scroll,
+                target: Some(ReadTarget::Item(item.position())),
+            }),
             (ObjectList::Identify(IdentifyBy::Spell(_)), item) => match &self.cast {
                 Some(spell) => ScreenAction::Act(Action::CastOn(spell.clone(), item.position())),
                 None => ScreenAction::Stay,

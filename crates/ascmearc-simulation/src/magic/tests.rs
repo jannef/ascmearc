@@ -118,9 +118,10 @@ fn check_made(c: &Content, stack: &Stack, level: u8) {
         "a category twice: {magic:?}"
     );
     for r in rolled {
-        let tier = r.def.tier(r.tier).expect("a tier");
-        assert!(tier.level <= level, "{} tier {}", r.def.id, r.tier);
-        assert!(r.tier <= c.affixes().rolled_tiers, "{} tier {}", r.def.id, r.tier);
+        let n = r.tier.expect("rolled");
+        let tier = r.def.tier(n).expect("a tier");
+        assert!(tier.level <= level, "{} tier {}", r.def.id, n);
+        assert!(n <= c.affixes().rolled_tiers, "{} tier {}", r.def.id, n);
         assert!((tier.min..=tier.max).contains(&r.value), "{}", r.def.id);
         assert!(may_roll(c, r.def, def.kind.expect("a kind"), def));
     }
@@ -357,7 +358,11 @@ fn a_description_names_each_affix_with_its_tier() {
         let (shown, key) = (c.shown_chain(language), &crate::lang::written_key);
         crate::lang::render_entry(&shown.chain(), &entry, c.lexicon(), key)
     };
-    let mut boots = identified(affixed(&c, "leather_boots", &[("nimble", 1), ("of_evasion", 1)]));
+    let mut boots = identified(affixed(
+        &c,
+        "leather_boots",
+        &[("nimble", 1), ("of_evasion", 1)],
+    ));
     boots.magic_mut().expect("magic").affixes[0].tier = 2;
     let unique = identified(c.unique("silverstrike").expect("a unique").stack.clone());
     for (stack, id, english, finnish) in [

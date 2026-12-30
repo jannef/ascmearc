@@ -8,6 +8,7 @@ expression: shown
 
 
 
+
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ [ Dread Visage (being worn)                                  │
@@ -16,11 +17,9 @@ expression: shown
                   │                                                              │
                   │ Worn: head                                                   │
                   │ Protection 1                                                 │
-                  │ Adds to every attack: +1 to hit                              │
                   │ Dv +0, Pv 4                                                  │
                   │                                                              │
                   │ Prefix  Hale: +6 to maximum hit points                       │
-                  │ Prefix  Accurate: +1 to hit with every attack                │
                   │ Prefix  Radiant: glows                                       │
                   │ Suffix  of the Owl: +1 to Intelligence                       │
                   │                                                              │

@@ -58,8 +58,9 @@ fn rework_text(content: &Content, work: Rework) -> String {
             "Rolls a magic item's affixes anew, as many and of the same kinds".into()
         }
         Rework::Magic(MagicWork::Ennoble) => {
-            let counts: Vec<String> =
-                (affixes.rare_counts.iter()).map(|(n, _)| n.to_string()).collect();
+            let counts: Vec<String> = (affixes.rare_counts.iter())
+                .map(|(n, _)| n.to_string())
+                .collect();
             format!(
                 "Makes a magic item rare: it keeps its affixes and gains more, to {} in all",
                 counts.join(" or ")
@@ -134,7 +135,10 @@ pub(super) fn scrolls(content: &Content) -> String {
                 )
             }
             Reading::Rework(work) => (
-                format!("{} ([how](#scrolls-that-change-an-item))", rework_text(content, *work)),
+                format!(
+                    "{} ([how](#scrolls-that-change-an-item))",
+                    rework_text(content, *work)
+                ),
                 "—".to_string(),
                 "an item you carry".to_string(),
                 sound_text(None),

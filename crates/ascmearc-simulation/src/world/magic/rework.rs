@@ -69,7 +69,11 @@ impl World {
         if self.lore().label(me.inventory[item].object).is_some() {
             return Ok(ReadTarget::Cell(me.pos));
         }
-        if self.perception().item_choices(ItemList::Rework(work)).is_empty() {
+        if self
+            .perception()
+            .item_choices(ItemList::Rework(work))
+            .is_empty()
+        {
             return Err(msg::magic::NOTHING_TO_REWORK.into());
         }
         let Some(ReadTarget::Item(on)) = target else {
@@ -99,7 +103,11 @@ impl World {
         let Some(work) = work.filter(|_| by == self.state.player) else {
             return;
         };
-        match self.perception().item_choices(ItemList::Rework(work)).is_empty() {
+        match self
+            .perception()
+            .item_choices(ItemList::Rework(work))
+            .is_empty()
+        {
             true => self.say(msg::magic::NOTHING_TO_REWORK),
             false => events.push(Event::AsksItem { item }),
         }
@@ -194,8 +202,7 @@ impl World {
             let i = draw!(self, "temper/aspect/player").index(among.len());
             worked.improve(among[i]);
         }
-        (self.player_mut().edit(&content).inventory)
-            .change(at, &content, |s| s.set_worked(worked));
+        (self.player_mut().edit(&content).inventory).change(at, &content, |s| s.set_worked(worked));
     }
 
     /// Says what the worked item at `at` is now, and identifies it.

@@ -375,7 +375,7 @@ impl World {
 
     /// What came of an attempt `made` or failed by `craft` on the stack at `at`, one item, with
     /// `worked` its state so far (the attempt counted): whether it survived.
-    fn work_out(&mut self, craft: Craft, at: usize, mut worked: Worked, made: bool) -> bool {
+    fn work_out(&mut self, craft: Craft, at: usize, worked: Worked, made: bool) -> bool {
         let content = self.content.clone();
         let [good, bad, mended, ended, spared] = craft.lines();
         let is_proof = proof(&self.content, &self.state.player().inventory[at]);
