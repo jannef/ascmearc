@@ -259,8 +259,7 @@
 #   craft_time_percent { value }  every craft takes that percent of its time (the least held)
 #   makers_mark { worth_percent } its graded work bears its mark (Maker's mark): an item it makes
 #                                 with a `kind` is built marked, and a marked item is worth that
-#                                 percent more, the patron pays more for it, and it holds one
-#                                 enchantment more
+#                                 percent more, and the patron pays more for it
 #   patron                        a patron in town commissions graded work from its trades and
 #                                 advances the stock (Patron; ../patron.toml)
 #   fletcher { check, count_times, time_percent }   its batches of arrows and bolts (Fletcher, the

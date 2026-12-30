@@ -4,7 +4,7 @@
 
 use super::rigged::bare;
 use crate::content::RecipeId;
-use crate::magic::{Aspect, capacity};
+use crate::magic::Aspect;
 use crate::object::Stack;
 use crate::test_support::{gives, gives_pieces, last_text as said, run as apply, scene, trained};
 use crate::world::*;
@@ -116,19 +116,4 @@ fn the_wood_and_the_trim_add_to_the_margin_of_a_made_check() {
         said(&w),
         "The work goes wrong, and you save what you can of it."
     );
-}
-
-#[test]
-fn a_finer_pipe_holds_more_enchantment() {
-    let mut plain = world("halfling");
-    gives_pieces(&mut plain, "wood", 4);
-    let (_, plain) = made(&mut plain, &[Some(1), None], 0);
-    let mut best = world("halfling");
-    gives_pieces(&mut best, "ironwood", 4);
-    gives_pieces(&mut best, "ivory", 4);
-    let (word, best_pipe) = made(&mut best, &[Some(1), Some(2)], 8);
-    assert_eq!(word, Some("Masterwork"));
-    // The base 2; a Masterwork +2; ironwood's binding +1.
-    assert_eq!(capacity(&plain, &best.content), 2);
-    assert_eq!(capacity(&best_pipe, &best.content), 5);
 }

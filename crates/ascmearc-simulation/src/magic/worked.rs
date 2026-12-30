@@ -13,8 +13,7 @@
 //!
 //! A craftsperson's work may also bear their **mark** (Maker's mark, `world/crafting/craft_make.rs`):
 //! saved with the rest, never lost to damage or repair, worth more ([`Worked::value`]), and
-//! read by the patron (`world/crafting/patron.rs`) and the capacity (`super::capacity`). A plain marked
-//! item carries a `Worked` with nothing else on it.
+//! read by the patron (`world/crafting/patron.rs`). A plain marked item carries a `Worked` with nothing else on it.
 //!
 //! The numbers are read in two places: to hit, plus damage, Defence, and Protection through
 //! [`super::Mods::local`], the dice through [`Stack::attack`](crate::object::Stack::attack).
@@ -97,8 +96,7 @@ pub enum Aspect {
     /// +1 Protection.
     Protection,
     /// The make alone, no number: what a pipe (a [`ItemKind::Pipe`]) is made better in, having
-    /// nothing else to better. It counts for its name, its worth, and the affixes it may hold
-    /// (`super::capacity`).
+    /// nothing else to better. It counts for its name and its worth.
     Make,
 }
 

@@ -1,7 +1,7 @@
 //! Magic item content, rolls, and names.
 
 use super::*;
-use crate::content::{Content, ObjectId};
+use crate::content::{Affixes, Content, ObjectId};
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::test_support::{affixed, drawing, scene};
@@ -59,7 +59,7 @@ fn the_affixes_of_one_group_share_a_category() {
     }
 }
 
-/// What holds of every magic or rare find made at item level `level`, short of the trim.
+/// What holds of every magic or rare find made at item level `level`.
 fn check_made(c: &Content, stack: &Stack, level: u8) {
     let (def, magic) = (c.object(stack.object), stack.magic().expect("magic"));
     magic.check(def, c).expect("valid");
@@ -85,6 +85,7 @@ fn check_made(c: &Content, stack: &Stack, level: u8) {
     for r in rolled {
         let tier = r.def.tier(r.tier).expect("a tier");
         assert!(tier.level <= level, "{} tier {}", r.def.id, r.tier);
+        assert!(r.tier <= c.affixes().rolled_tiers, "{} tier {}", r.def.id, r.tier);
         assert!((tier.min..=tier.max).contains(&r.value), "{}", r.def.id);
         assert!(may_roll(c, r.def, def.kind.expect("a kind"), def));
     }
@@ -105,7 +106,7 @@ fn every_magic_find_keeps_the_rules_of_its_making() {
             while seen < 20 {
                 let base = loot::base(&c, &spec, &mut rng).expect("a base");
                 let none = &loot::Finder::NONE;
-                let stack = loot::make_unfinished(&c, &spec, base, 1, none, &mut rng);
+                let stack = loot::make(&c, &spec, base, 1, none, &mut rng);
                 check_made(&c, &stack, level);
                 seen += usize::from(stack.rarity() == rarity);
             }
@@ -113,12 +114,12 @@ fn every_magic_find_keeps_the_rules_of_its_making() {
     }
 }
 
-/// `object` made as floor loot of item level `level`, at least of `grade`, short of the trim,
-/// from `rng`.
+/// `object` made as floor loot of item level `level`, at least of `grade`, from
+/// `rng`.
 fn made(c: &Content, object: &str, (level, grade): (u8, LootGrade), rng: &mut Rng) -> Stack {
     let spec = loot::Spec::new(loot::Origin::Floor, level).grade(grade);
     let base = self::object(c, object);
-    loot::make_unfinished(c, &spec, base, 1, &loot::Finder::NONE, rng)
+    loot::make(c, &spec, base, 1, &loot::Finder::NONE, rng)
 }
 
 /// A magic long sword's shape (a prefix, a suffix, or one of each) is drawn by the
@@ -652,8 +653,8 @@ fn mage_wrought_never_rolls_on_clothing_or_a_pipe() {
     assert!(!may_roll(&c, a, ItemKind::Pipe, def("pipe")), "a pipe");
 }
 
-/// The flat roll: evenly among every tier the item level reaches, tier 1 to the highest; past
-/// the last tier the whole ladder.
+/// The flat roll: evenly among every tier the item level reaches, tier 1 to the highest, and
+/// none above the cap.
 #[test]
 fn tiers_roll_flat_over_every_tier_the_item_level_reaches() {
     use crate::content::Tier;
@@ -681,16 +682,13 @@ fn tiers_roll_flat_over_every_tier_the_item_level_reaches() {
             .collect(),
     };
     let a = ladder(&[1, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40]);
-    let rolled = |a: &AffixDef, level| loot::tiers_rolled(a, level);
+    let mut affixes = Affixes::default();
+    affixes.rolled_tiers = 4;
+    let rolled = |a: &AffixDef, level| loot::tiers_rolled(&affixes, a, level);
     assert_eq!(rolled(&a, 1), 0..1, "level 1: tier 1");
     assert_eq!(rolled(&a, 7), 0..2, "level 7: tiers 1 and 2");
     assert_eq!(rolled(&a, 12), 0..4, "level 12: tiers 1 to 4");
-    assert_eq!(rolled(&a, 40), 0..11, "level 40: the whole ladder");
-    assert_eq!(
-        rolled(&a, 60),
-        0..11,
-        "past the last: the whole ladder still"
-    );
+    assert_eq!(rolled(&a, 40), 0..4, "level 40: no tier above the cap");
     let gap = ladder(&[3, 12]);
     assert_eq!(rolled(&gap, 2), 0..0, "none found");
     assert_eq!(rolled(&gap, 9), 0..1, "a gap: the first");
@@ -711,14 +709,14 @@ fn loot_rolls_an_affixes_tier_evenly_from_the_first_to_the_top() {
     let total: u32 = open.iter().map(|a| a.weight).sum();
     let (mut from, mut chosen) = (0, None);
     for a in &open {
-        if loot::tiers_rolled(a, 40).len() > 1 {
+        if loot::tiers_rolled(c.affixes(), a, 40).len() > 1 {
             chosen = Some(*a);
             break;
         }
         from += a.weight;
     }
     let a = chosen.expect("a prefix of several tiers");
-    let tiers = u32::try_from(loot::tiers_rolled(a, 40).len()).expect("few");
+    let tiers = u32::try_from(loot::tiers_rolled(c.affixes(), a, 40).len()).expect("few");
     for (draw, tier) in [(0, 1), (tiers - 1, tiers)] {
         let rng = &mut crate::test_support::drawing("tier", &[(total, from), (tiers, draw)]);
         let got = loot::roll_affix(&c, rng, sword, 40, AffixKind::Prefix, &[]).expect("an affix");

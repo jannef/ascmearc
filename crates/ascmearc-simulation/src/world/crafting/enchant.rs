@@ -13,10 +13,9 @@
 //!   unique ([`refusal`]); a quest's object is refused at the start ("It will not take your
 //!   will.") ([`World::may_use_up`]). Then each kind's own: **Kindle**
 //!   a plain item; **Quicken** a magic item with one affix and room for another
-//!   (`magic::capacity`), or a rare with room, which takes a heart-crystal too; **Recast** a
-//!   magic (not rare: Unbind, then Imbue) item; **Imbue** a plain item of capacity 3 or more ("It would not
-//!   hold so much."); **Ennoble** a magic item of capacity 3 or more with room for one affix
-//!   more; **Unbind** a magic or rare item. No station, no tool: anywhere.
+//!   (one of each kind), or a rare with room (`[rare]`'s most), which takes a heart-crystal too; **Recast** a
+//!   magic (not rare: Unbind, then Imbue) item; **Imbue** a plain item;
+//!   **Ennoble** a magic item; **Unbind** a magic or rare item. No station, no tool: anywhere.
 //! - **The colour**: the crystal's colour (`data/crystals.toml`) narrows the roll to its
 //!   families, less those the seals shut ([`crate::magic::loot::roll_affix_within`]); with
 //!   nothing left to roll there the work is refused before it starts ("No more of that nature will take."). Imbue's first
@@ -41,10 +40,10 @@
 //!   Made, the roll is kept ([`enchant_band`]): Kindle draws the kind (`[magic]`'s prefix and suffix weights among the kinds that can
 //!   roll), then the affix, tier, and value; Quicken the affix of the kind the item lacks;
 //!   Recast takes every affix off and rolls as many of the same kinds, in order; Imbue draws the
-//!   count (`[rare] affixes`, held to the capacity), the split (`loot::rare_split`), each affix
+//!   count (`[rare] affixes`), the split (`loot::rare_split`), each affix
 //!   (a prefix while the split has one and the crystal can roll it, else a suffix), and the name
-//!   (`loot::rare_name`); Ennoble draws the kind evenly among those with room that can roll,
-//!   the affix, and the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. Failed
+//!   (`loot::rare_name`); Ennoble draws a rare's count, then for each affix the item lacks of it
+//!   the kind evenly among those with room that can roll and the affix, and last the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. Failed
 //!   by `warps_by` or more ([`crate::check::fumbled`]): the crystals spent and the item warped ([`ItemHarm::Enchant`], as a failed
 //!   Temper damages; of Proof, spared, and said so), one of a stack alone, set apart.
 //! - **Found again**: the picks in the pack are kept as the work begins and found again when it
@@ -70,8 +69,8 @@ use crate::content::{
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::magic::loot::{pick_weighted, rare_name, rare_split, roll_affix_within, rolls_within};
-use crate::magic::rework::{self, FULL, MagicWork, RARE_LEAST, SMALL, Within, fresh, place};
-use crate::magic::{Affix, capacity, name};
+use crate::magic::rework::{self, FULL, MagicWork, Within, fresh, place};
+use crate::magic::{Affix, name};
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::Rng;
@@ -151,7 +150,7 @@ pub(super) fn refusal(
         (Some(work), _) => rework::refusal(content, stack, work),
         (None, magic) => rework::closed(content, stack).or(match (kind, magic) {
             (EnchantKind::Imbue, Some(_)) => Some(msg::crafting::MAGIC_IN_IT_ALREADY),
-            (EnchantKind::Imbue, None) => (capacity(stack, content) < RARE_LEAST).then_some(SMALL),
+            (EnchantKind::Imbue, None) => None,
             (_, magic) => (magic.is_none()).then_some(msg::crafting::NO_MAGIC_IN_IT),
         }),
     };
@@ -178,12 +177,10 @@ pub(super) fn lack(content: &Content, player: &Actor, recipe: &RecipeDef) -> Opt
         .map(|at| refusal(content, player, at, kind))
         .collect();
     if !why.contains(&None) {
-        return Some(
-            match why.contains(&Some(FULL)) || why.contains(&Some(SMALL)) {
-                true => RecipeLack::Room,
-                false => RecipeLack::Nothing,
-            },
-        );
+        return Some(match why.contains(&Some(FULL)) {
+            true => RecipeLack::Room,
+            false => RecipeLack::Nothing,
+        });
     }
     let crystals: u32 = (player.inventory.iter())
         .filter(|s| is_crystal(content, s))
@@ -810,8 +807,7 @@ fn worked(
         return stack;
     }
     let (def, level) = (content.object(stack.object), resolved.level);
-    let room = capacity(&stack, content);
-    let affixes = imbued(content, rng, (def, level, room), &resolved.families);
+    let affixes = imbued(content, rng, (def, level), &resolved.families);
     if !affixes.is_empty() {
         let name = Some(rare_name(content, rng, def));
         stack.set_magic(Some(fresh(Rarity::Rare, level, affixes, name)));
@@ -819,19 +815,16 @@ fn worked(
     stack
 }
 
-/// Imbue's affixes for `def` at `level` with capacity `room`, from crystals of `families` in
-/// pick order (the module docs): the count (held to the capacity), the split, then each affix,
-/// prefixes before suffixes.
+/// Imbue's affixes for `def` at `level`, from crystals of `families` in pick order (the module
+/// docs): the count, the split, then each affix, prefixes before suffixes.
 fn imbued(
     content: &Content,
     rng: &mut Rng,
-    (def, level, room): (&ObjectDef, u8, u8),
+    (def, level): (&ObjectDef, u8),
     families: &[Vec<String>],
 ) -> Vec<Affix> {
-    let counts = &content.affixes().rare_counts;
-    let count = pick_weighted(rng, counts).copied().unwrap_or(RARE_LEAST);
-    let count = count.min(room).max(1);
-    let (prefixes, suffixes) = rare_split(content, rng, i32::from(count));
+    let count = rare_count(content, rng);
+    let (prefixes, suffixes) = rare_split(content, rng, count as i32);
     let mut left = [prefixes, suffixes];
     let mut every: Vec<String> = Vec::new();
     for family in families.iter().flatten() {
@@ -841,7 +834,7 @@ fn imbued(
     }
     let slot = |k: AffixKind| usize::from(k == AffixKind::Suffix);
     let mut rolled: Vec<Affix> = Vec::new();
-    for n in 0..usize::from(count) {
+    for n in 0..count {
         let these = families.get(n).unwrap_or(&every);
         let order = match left[0] > 0 {
             true => [AffixKind::Prefix, AffixKind::Suffix],

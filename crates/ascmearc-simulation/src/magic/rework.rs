@@ -6,16 +6,19 @@
 //! - **Kindle**: a plain item made magic with one affix, a prefix or a suffix by `[magic]`'s
 //!   weights among the kinds that can roll.
 //! - **Recast**: a magic item's affixes rolled anew, as many and of the same kinds.
-//! - **Ennoble**: a magic item of capacity 3 or more made rare: one affix more, its kind drawn
-//!   evenly among those with room, and a name.
-//! - **Quicken**: one affix more, where the item has room: of the kind a magic item lacks, or of
-//!   either a rare has room for, evenly.
+//! - **Ennoble**: a magic item made rare: its affixes stay, and a rare's count is drawn and those
+//!   it lacks rolled, the kind of each drawn evenly among those with room; and a name.
+//! - **Quicken**: one affix more, where the item's rarity has room: of the kind a magic item of
+//!   one affix lacks, or of either a rare has room for, evenly.
+//! - **Heighten**: one affix of the item, drawn evenly among those that are no curse and not at
+//!   their last tier, goes up one tier, whatever the item level and past the highest tier a roll
+//!   gives ([`heightened`]).
 //!
-//! The last four ask for a base item, its magic known, and never a unique. None rolls a curse,
-//! the item takes the level it was rolled at, and its magic is known ([`rolled`]).
+//! All but Temper ask for a base item, its magic known, and never a unique. None rolls a curse,
+//! and its magic is known after; the item takes the level it was rolled at ([`rolled`]).
 
-use super::loot::{pick_weighted, rare_name, roll_affix_within, rolls_within};
-use super::{Affix, Magic, capacity, worked};
+use super::loot::{pick_weighted, rare_count, rare_name, roll_affix_within, rolls_within};
+use super::{Affix, Magic, worked};
 use crate::content::{AffixKind, Content, Rarity};
 use crate::ident::Ident;
 use crate::lang::MessageId;
@@ -37,6 +40,7 @@ pub enum MagicWork {
 pub enum Rework {
     Temper,
     Magic(MagicWork),
+    Heighten,
 }
 
 /// What a roll is held to.
@@ -64,12 +68,6 @@ impl Within<'_> {
 /// The refusal of an item with no room for one more affix.
 pub(crate) const FULL: MessageId = msg::crafting::HOLDS_ALL_IT_CAN;
 
-/// The refusal of an item whose capacity is below a rare's three affixes.
-pub(crate) const SMALL: MessageId = msg::crafting::WOULD_NOT_HOLD_SO_MUCH;
-
-/// The fewest affixes a rare holds, and so the least capacity of an item made rare.
-pub(crate) const RARE_LEAST: u8 = 3;
-
 /// The affixes of `stack`, none for a plain one.
 pub(crate) fn affixes(stack: &Stack) -> &[Affix] {
     stack.magic().map_or(&[], |m| &m.affixes)
@@ -94,20 +92,17 @@ pub(crate) fn refusal(content: &Content, stack: &Stack, work: MagicWork) -> Opti
     let Some(magic) = stack.magic() else {
         return (work != MagicWork::Kindle).then_some(msg::crafting::NO_MAGIC_IN_IT);
     };
-    let (held, room) = (magic.affixes.len(), usize::from(capacity(stack, content)));
     let rare = magic.rarity == Rarity::Rare;
     match work {
         MagicWork::Kindle => Some(msg::crafting::MAGIC_IN_IT_ALREADY),
         MagicWork::Recast => rare.then_some(msg::crafting::RARE_UNBIND_FIRST),
-        MagicWork::Ennoble if rare => Some(msg::crafting::RARE_ALREADY),
-        MagicWork::Ennoble if room < usize::from(RARE_LEAST) => Some(SMALL),
-        MagicWork::Ennoble => (held >= room).then_some(FULL),
+        MagicWork::Ennoble => rare.then_some(msg::crafting::RARE_ALREADY),
         MagicWork::Quicken => {
             let full = match rare {
                 true => with_room(content, &magic.affixes).is_empty(),
-                false => held >= 2,
+                false => lacking(content, &magic.affixes).is_none(),
             };
-            (full || held >= room).then_some(FULL)
+            full.then_some(FULL)
         }
     }
 }
@@ -120,6 +115,7 @@ pub(crate) fn takes(content: &Content, stack: &Stack, work: Rework, level: u8) -
             refusal(content, stack, work).is_none()
                 && !kinds(content, stack, work, Within::level(level)).is_empty()
         }
+        Rework::Heighten => !heightenable(content, stack).is_empty(),
     }
 }
 
@@ -154,9 +150,9 @@ pub(crate) fn kinds(
     among
 }
 
-/// `stack` after `work`, its draws in this order: the kind of affix where there is a choice, the
-/// affix, its tier, and its value (each of Recast's in turn), then a rare's name. As it was with
-/// nothing to draw ([`kinds`]).
+/// `stack` after `work`, its draws in this order: the count of a rare made of it (Ennoble's),
+/// then for each affix its kind where there is a choice, the affix, its tier, and its value, then
+/// a rare's name. As it was with nothing to draw ([`kinds`]).
 pub(crate) fn rolled(
     rng: &mut Rng,
     content: &Content,
@@ -165,6 +161,7 @@ pub(crate) fn rolled(
     within: Within<'_>,
 ) -> Stack {
     let def = content.object(stack.object);
+    let count = (work == MagicWork::Ennoble).then(|| rare_count(content, rng));
     let kinds = kinds(content, &stack, work, within);
     let roll = |rng: &mut Rng, k: AffixKind, beside: &[Affix]| {
         roll_affix_within(content, rng, def, within.level, k, beside, within.families)
@@ -183,7 +180,8 @@ pub(crate) fn rolled(
         }
         // The one kind a magic item lacks is no choice.
         MagicWork::Quicken if magic.rarity != Rarity::Rare => kinds,
-        MagicWork::Quicken | MagicWork::Ennoble => rng.pick(&kinds).copied().into_iter().collect(),
+        MagicWork::Quicken => rng.pick(&kinds).copied().into_iter().collect(),
+        MagicWork::Ennoble => Vec::new(),
         MagicWork::Recast => {
             magic.affixes = parted(&magic.affixes, within.kept).0;
             kinds
@@ -194,6 +192,16 @@ pub(crate) fn rolled(
         if let Some(affix) = roll(rng, k, &magic.affixes) {
             place(content, &mut magic.affixes, affix, k);
         }
+    }
+    while count.is_some_and(|n| magic.affixes.len() < n) {
+        let mut open = with_room(content, &magic.affixes);
+        let beside = &magic.affixes;
+        open.retain(|&k| rolls_within(content, def, within.level, k, beside, within.families));
+        let Some(&k) = rng.pick(&open) else { break };
+        let Some(affix) = roll(rng, k, beside) else {
+            break;
+        };
+        place(content, &mut magic.affixes, affix, k);
     }
     if magic.affixes.len() == before {
         return stack;
@@ -206,6 +214,44 @@ pub(crate) fn rolled(
     magic.identified = true;
     stack.set_magic(Some(magic));
     stack
+}
+
+/// The affixes of `stack` Heighten draws among, by their index on it: none on what takes no work
+/// ([`closed`]), else each that is no curse and not at its last tier.
+pub(crate) fn heightenable(content: &Content, stack: &Stack) -> Vec<usize> {
+    if closed(content, stack).is_some() {
+        return Vec::new();
+    }
+    let climbs = |a: &Affix| {
+        (content.affixes().get(&a.id)).is_some_and(|d| !d.cursed && d.tier(a.tier + 1).is_some())
+    };
+    let held = affixes(stack).iter().enumerate();
+    held.filter(|(_, a)| climbs(a)).map(|(i, _)| i).collect()
+}
+
+/// `stack` with one of its affixes a tier higher and which it is, by two draws: the affix, evenly
+/// among [`heightenable`]'s, and its value in the new tier's range, never below the old one.
+/// `None` with none to raise.
+pub(crate) fn heightened(
+    rng: &mut Rng,
+    content: &Content,
+    stack: &Stack,
+) -> Option<(Stack, usize)> {
+    let at = *rng.pick(&heightenable(content, stack))?;
+    let mut magic = stack.magic()?.clone();
+    let affix = magic.affixes.get_mut(at)?;
+    let tier = content.affixes().get(&affix.id)?.tier(affix.tier + 1)?;
+    affix.tier += 1;
+    affix.value = rng.range(tier.min.max(affix.value.min(tier.max)), tier.max);
+    let mut stack = stack.clone();
+    stack.set_magic(Some(magic));
+    Some((stack, at))
+}
+
+/// The item level a work on `stack` rolls at in a place of item level `place`: its own, where that
+/// is higher.
+pub(crate) fn level_of(stack: &Stack, place: u8) -> u8 {
+    stack.magic().map_or(place, |m| m.level.max(place))
 }
 
 /// New magic, known.

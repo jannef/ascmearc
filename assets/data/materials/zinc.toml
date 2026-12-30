@@ -14,4 +14,3 @@ rarity = { weight = 100 }
 gear = { weight = 30 }
 fit = { weapon = "odd", armour = "poor" }
 work = -3
-binding = -1

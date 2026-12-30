@@ -1,7 +1,7 @@
 //! Maker's mark (the craftsperson design §7.10): the craftsperson's at level 60, its one
 //! read in `world/crafting/craft_make.rs::make_out` (arms, armour, and jewellery made marked, whatever
 //! the grade; a kindless result never), and the mark's reads: the worth (`Worked::value`), the
-//! description's line, the capacity, and the patron's bonus. Without the talent nothing is
+//! description's line, and the patron's bonus. Without the talent nothing is
 //! marked.
 
 use super::craft_make::make_out_for_test;
@@ -106,9 +106,6 @@ fn a_masters_sword_bears_the_mark_and_is_worth_half_again() {
             (nameless.iter()).any(|l| l.english(w.content()) == "It bears its maker's mark."),
             "{nameless:?}"
         );
-        // One enchantment more.
-        let room = |s: &Stack| crate::magic::capacity(s, &w.content);
-        assert_eq!(room(&sword), room(&plain) + 1);
         // The dev dump marks it.
         assert!(sword.describe_truth(&w.content).contains("(marked)"));
     }
