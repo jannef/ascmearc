@@ -29,6 +29,15 @@ fn identified(mut stack: Stack) -> Stack {
     stack
 }
 
+/// No affix that rolls raises a skill: those that do are the uniques' alone (the owner, #4637).
+#[test]
+fn no_affix_that_rolls_raises_a_skill() {
+    let c = content();
+    for a in c.affixes().all().iter().filter(|a| a.weight > 0) {
+        assert_ne!(a.effect, Effect::Skill, "{}", a.id);
+    }
+}
+
 #[test]
 fn every_affix_rolls_on_some_base_and_every_base_has_a_prefix_and_a_suffix() {
     let c = content();

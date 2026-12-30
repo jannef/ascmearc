@@ -196,8 +196,8 @@ Rules from elsewhere in the game carry over:
 ### Categories
 
 Every affix has a category, named in the tables below, and an item never has two affixes of the
-same category. Most categories hold one effect, so an item has at most one affix of each kind of
-effect. The *stealth* category holds a family: of Stealth and of Shadows.
+same category. A category holds one effect, so an item has at most one affix of each kind of
+effect.
 
 [Damage](combat.md#damage) is split into several categories, so a weapon may carry more than one
 damage affix:

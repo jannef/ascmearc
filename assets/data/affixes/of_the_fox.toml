@@ -5,6 +5,7 @@ effect = "skill"
 category = "listen"
 skill = "listen"
 bases = ["helmet", "ring", "amulet"]
+weight = 0
 tiers = [
   { level = 1, min = 10, max = 20 },
   { level = 4, min = 12, max = 23 },
