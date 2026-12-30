@@ -9,6 +9,7 @@ expression: shown
 
 
 
+
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ " Hollow Charm                                               │
@@ -17,10 +18,9 @@ expression: shown
                   │                                                              │
                   │ Worn: neck                                                   │
                   │                                                              │
+                  │ Prefix  Hale: +6 to maximum hit points                       │
                   │ Suffix  of Sustenance: hunger comes 18% slower               │
                   │ Suffix  of Health: +2 to resist disease                      │
-                  │ Suffix  of the Alchemist: a potion is not used up 13% of the │
-                  │         time                                                 │
                   │                                                              │
                   │ Esc close                                                    │
                   └──────────────────────────────────────────────────────────────┘
