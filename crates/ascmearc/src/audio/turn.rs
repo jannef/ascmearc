@@ -215,7 +215,7 @@ impl Turn<'_> {
                             Strike::Hit { critical: true } => "critical",
                             Strike::Missed { .. } => "missed",
                             Strike::Soaked => "soaked",
-                            Strike::Resisted => "resisted",
+                            Strike::Resisted | Strike::Absorbed => "resisted",
                         };
                         attack = attack.word(Key::Strike, word);
                     }

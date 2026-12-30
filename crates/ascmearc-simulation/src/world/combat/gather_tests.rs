@@ -78,6 +78,7 @@ fn hit(damage: i32) -> Blow {
         strike: Strike::Hit { critical: false },
         damage,
         kind: None,
+        ..Blow::missed(None)
     }
 }
 

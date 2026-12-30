@@ -13,9 +13,10 @@
 //! in a unique's silence) that go from where it stands, those of the first of these its tags
 //! ([`Ability::purpose`]) name, each as likely as another:
 //! 1. `heal`: a touch on itself or a friend beside it below half its hit points (itself first), or
-//!    a mending buff on itself so hurt;
+//!    a mending buff on itself so hurt; and harm at such a friend that absorbs it (necrotic, an
+//!    undead);
 //! 2. `strengthen` or `guard`: a buff it does not have yet, on itself;
-//! 3. `melee`, `ranged`, or `hinder`: harm at the hostile it fights, or a hex it is not under yet
+//! 3. `melee`, `ranged`, or `hinder`: harm at the hostile it fights that does not absorb it, or a hex it is not under yet
 //!    and whose type is not immune to it, in reach.
 //!
 //! It casts whenever one goes, not by the chance of a weapon's or a class's abilities
@@ -183,7 +184,21 @@ impl World {
                 let (status, _) = def.effect.laid()?;
                 (!moment.too_well(me) && !me.effects.has(status)).then_some(id)
             }
-            SpellPurpose::Heal => self.wounded_friend(id),
+            // A heal harms the undead (`heal_harm.rs`): an undead caster heals no one, and no one
+            // heals an undead.
+            SpellPurpose::Heal if me.is(Trait::Undead) => None,
+            SpellPurpose::Heal => self.wounded_friend(id, |a| !a.is(Trait::Undead)),
+            // Harm that heals who absorbs it, at a hurt friend beside it.
+            SpellPurpose::Damage if !harms_an_area(def) => {
+                let friend = self.wounded_friend(id, |a| {
+                    a.id != id && a.resistances(&self.content).absorbs(def.damage_type)
+                });
+                if let Some(friend) = friend {
+                    return Some((Moment::Hurt, friend));
+                }
+                (self.worth_aiming(def, target) && self.reaches(id, def, (target, at)))
+                    .then_some(target)
+            }
             SpellPurpose::Hex | SpellPurpose::Damage => (self.worth_aiming(def, target)
                 && self.reaches(id, def, (target, at)))
             .then_some(target),
@@ -236,12 +251,12 @@ impl World {
             .map(|reach| reach.clamp(1, range.max(1)))
     }
 
-    /// Whether aiming `def` at `target` would do anything: a damage spell always; a hex only
+    /// Whether aiming `def` at `target` would do anything: a damage spell unless it heals it; a hex only
     /// at one without its status whose type is not immune to it; Web at one a web could catch
     /// (`world/levels/web.rs`).
     fn worth_aiming(&self, def: &SpellData, target: ActorId) -> bool {
         if def.kind != SpellPurpose::Hex {
-            return true;
+            return !self.resistances_of(target).absorbs(def.damage_type);
         }
         if def.effect.web {
             return self.catchable(target);
@@ -257,18 +272,12 @@ impl World {
         })
     }
 
-    /// Whom creature `id` would heal by touch: itself below half its hit points, else the
-    /// first friend beside it (lowest id) below half theirs.
-    fn wounded_friend(&self, id: ActorId) -> Option<ActorId> {
+    /// Whom creature `id` would heal by touch, of those it `heals`: itself below half its hit
+    /// points, else the first friend beside it (lowest id) below half theirs.
+    fn wounded_friend(&self, id: ActorId, heals: impl Fn(&Actor) -> bool) -> Option<ActorId> {
         let me = &self.state.actors[&id];
-        // A heal harms the undead (`heal_harm.rs`): an undead caster heals no one, and no one
-        // heals an undead.
-        if me.is(Trait::Undead) {
-            return None;
-        }
-        // Nor does it reach a hole in the world (`hole.rs`).
-        let heals = |a: &Actor| !a.is(Trait::Undead) && !a.is_hole();
-        let hurt = |a: &Actor| a.hp * 2 < a.max_hp() && heals(a);
+        // No magic reaches a hole in the world (`hole.rs`).
+        let hurt = |a: &Actor| a.hp * 2 < a.max_hp() && heals(a) && !a.is_hole();
         if hurt(me) {
             return Some(id);
         }

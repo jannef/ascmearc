@@ -27,7 +27,7 @@
 //!   is better against the target (decided before the dice, no draw), and may carry
 //!   [`Rider`]s of other kinds (a flaming arrow's fire), rolled after its own dice. After the
 //!   soak, the target's [`Resistances`] take their percentage off each kind
-//!   ([`damage::resist`]); a hit resisted to nothing is [`Strike::Resisted`].
+//!   ([`Resistances::meets`]); a hit resisted to nothing is [`Strike::Resisted`].
 //! - **Hit points**: Toughness plus what race and class (a creature: its type) give
 //!   ([`max_hp`]); one comes back every [`regen_seconds`] of game time at the normal pace
 //!   (resting and status effects change the pace, `world/health/status.rs`). A **big hit** takes
@@ -38,7 +38,7 @@
 //! to-hit, a modifier, a roll, or a penetration.
 
 use crate::content::{Benefit, DamageTypeId};
-use crate::damage::{self, Kinds, Protection, Resistances, Rider};
+use crate::damage::{Damage, Kinds, Met, Protection, Resistances, Rider};
 use crate::dice::{Dice, Roll};
 use crate::msg;
 use crate::rng::Rng;
@@ -513,22 +513,34 @@ pub enum Strike {
     Soaked,
     /// It hit, but the target resisted all of what was left: it did no harm.
     Resisted,
+    /// It hit, and the target absorbed it: it did no harm, and healed.
+    Absorbed,
 }
 
 impl Strike {
     /// Whether it landed: a hit, whether or not it was soaked or resisted to nothing.
     pub fn is_hit(self) -> bool {
-        matches!(self, Strike::Hit { .. } | Strike::Soaked | Strike::Resisted)
+        !matches!(self, Strike::Missed { .. })
+    }
+
+    /// A hit that did no harm once it had `met` its target's resistances.
+    pub fn harmless(met: Met) -> Self {
+        match met.heals {
+            0 => Strike::Resisted,
+            _ => Strike::Absorbed,
+        }
     }
 }
 
 /// An attack resolved: what came of it, the damage it does (0 for a miss or a hit soaked or
-/// resisted to nothing, else at least 1), and the kind its own dice did (what it is said with;
+/// resisted to nothing, else at least 1), the hit points the target gets back of what it absorbed,
+/// and the kind its own dice did (what it is said with;
 /// `None` for an untyped attack or a miss).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Blow {
     pub strike: Strike,
     pub damage: i32,
+    pub heals: i32,
     pub kind: Option<DamageTypeId>,
 }
 
@@ -538,6 +550,7 @@ impl Blow {
         Self {
             strike: Strike::Missed { by },
             damage: 0,
+            heals: 0,
             kind: None,
         }
     }
@@ -547,6 +560,7 @@ impl Blow {
         Self {
             strike: Strike::Hit { critical: false },
             damage,
+            heals: 0,
             kind,
         }
     }
@@ -560,7 +574,7 @@ impl Blow {
 /// order); then, on a hit against Protection (against the kind done) above the attack's
 /// penetration, one draw for the soak ([`soak`]).
 /// The kind the attack does is picked before the dice ([`Kinds::best`]), and the resistances
-/// come last ([`damage::resist`]), each kind on its own: no draws.
+/// come last ([`Resistances::meets`]), each kind on its own: no draws.
 pub fn strike(profile: &Profile, target: &Target, rng: &mut Rng) -> Blow {
     strike_with(profile, target, rng, false)
 }
@@ -623,26 +637,26 @@ pub fn strike_with(profile: &Profile, target: &Target, rng: &mut Rng, reroll_fum
         return Blow {
             strike: Strike::Soaked,
             damage: 0,
+            heals: 0,
             kind,
         };
     }
     // Then what the target resists of each kind, on its own.
-    let resisted = |kind: Option<DamageTypeId>, amount: i32| {
-        damage::resist(amount, target.resistances.get(kind))
-    };
-    let total = (riders.iter())
-        .map(|&(k, d)| resisted(Some(k), d))
-        .fold(resisted(kind, main), i32::saturating_add);
-    if total <= 0 {
-        return Blow {
-            strike: Strike::Resisted,
-            damage: 0,
-            kind,
-        };
+    let met = (target.resistances).meets(Damage::new(main, kind));
+    let (mut damage, mut heals) = (met.harm, met.heals);
+    for &(kind, rolled) in &riders {
+        let met = (target.resistances).meets(Damage::new(rolled, Some(kind)));
+        damage = damage.saturating_add(met.harm);
+        heals = heals.saturating_add(met.heals);
     }
+    let strike = match damage {
+        0 => Strike::harmless(met),
+        _ => Strike::Hit { critical },
+    };
     Blow {
-        strike: Strike::Hit { critical },
-        damage: total,
+        strike,
+        damage,
+        heals,
         kind,
     }
 }

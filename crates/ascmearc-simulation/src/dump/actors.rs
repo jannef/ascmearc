@@ -328,7 +328,9 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 .map(|(k, p)| {
                     let total = resistances.total(Some(k));
                     let id = &content.damage_type(k).id;
-                    if total <= p {
+                    if resistances.absorbs(Some(k)) {
+                        format!("{id} absorbs")
+                    } else if total <= p {
                         format!("{id} {p}")
                     } else {
                         format!("{id} {p} (of {total})")

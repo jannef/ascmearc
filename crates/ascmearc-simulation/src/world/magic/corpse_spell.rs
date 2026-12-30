@@ -100,7 +100,7 @@ impl World {
             .roll(&mut rng, cast.reroll)
             .max(0);
         let mana = (cast.def.effect.mana).map_or(0, |m| m.roll(&mut rng, 0).max(0));
-        self.heal_by_magic(self.state.player, back, events);
+        self.heal_by_magic((self.state.player, self.state.player), back, events);
         let me = self.player_mut();
         me.mana = (me.mana + mana).min(me.max_mana()).max(me.mana);
         let what = Phrase::id(format!("object:{}", self.content.object(corpse).id));

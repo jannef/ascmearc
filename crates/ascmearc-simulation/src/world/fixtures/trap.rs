@@ -288,7 +288,7 @@ impl World {
 
     /// Trap `trap` does `damage` to `target` from `source` with no roll to hit (a blast, a bolt,
     /// a fall), less what the target resists of its kind (nothing left
-    /// of it is [`Strike::Resisted`]).
+    /// of it is [`Strike::harmless`]).
     pub(in crate::world) fn trap_hurts(
         &mut self,
         trap: TrapId,
@@ -300,10 +300,11 @@ impl World {
         let Some(to) = self.state.actors.get(&target).map(|a| a.pos) else {
             return;
         };
-        let taken = self.resisted(target, damage);
-        let mut blow = Blow::plain(taken, damage.kind);
-        if damage.amount > 0 && taken <= 0 {
-            blow.strike = Strike::Resisted;
+        let met = self.resistances_of(target).meets(damage);
+        let mut blow = Blow::plain(met.harm, damage.kind);
+        blow.heals = met.heals;
+        if damage.amount > 0 && met.harm <= 0 {
+            blow.strike = Strike::harmless(met);
         }
         events.push(Event::TrapStruck {
             trap,
@@ -327,6 +328,7 @@ impl World {
         mut blow: Blow,
         events: &mut Vec<Event>,
     ) {
+        self.absorbed(target, blow.heals, events);
         if blow.damage <= 0 {
             return;
         }

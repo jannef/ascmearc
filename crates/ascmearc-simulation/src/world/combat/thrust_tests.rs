@@ -136,6 +136,7 @@ fn the_thrust_deals_half_the_damage_at_least_one() {
         strike: Strike::Hit { critical: false },
         damage,
         kind: None,
+        ..Blow::missed(None)
     };
     assert_eq!(World::thrust_share(hit(9), Some(50)).damage, 4);
     assert_eq!(World::thrust_share(hit(1), Some(50)).damage, 1);

@@ -45,6 +45,19 @@ Some creatures are immune by their nature. So is a ratfolk deep in
 [the craving](food.md#the-ratfolks-craving), to poison. Nothing lowers such an immunity, whatever
 its owner wears or suffers.
 
+### What the undead absorb
+
+The undead absorb [necrotic](#damage-necrotic) harm. It does them none and heals them instead, by as many
+hit points as it would have taken, up to their maximum. That holds for every kind of undead, for
+the raised, and for every way of harm: a spell, a trap, or a blow. A *Withering* sword still
+wounds an undead with its blade, and its withering heals it. Creatures know this, and cast no
+necrotic harm at an undead foe.
+
+"The skeleton absorbs your touch. The skeleton's wounds close." Your
+[healing spells](spell-rules.md#healing-harms-the-undead) do the opposite.
+
+### How the share comes off
+
 The share comes off each kind on its own: a flaming arrow's point and its fire are reduced
 separately. The result is rounded to the nearest point, so a 1-point hit still hurts at 50 % but
 does nothing at 75 %.
@@ -75,7 +88,7 @@ The Wyvern's **[Flame-hardened](horoscope.md#talent-flame-hardened)** and the Fi
 has 50 %. The Kraken's **[Of the deep](horoscope.md#talent-of-the-deep)** resists [cold](damage-types.md#damage-cold).
 
 The [character screen](character.md) (`@`) tells you what you resist in words only: "Resistant to
-cold", "Vulnerable to fire", "Immune to poison". Item descriptions show the numbers for what you
+cold", "Vulnerable to fire", "Immune to poison", "Absorbs necrotic". Item descriptions show the numbers for what you
 hold: "Resists cold 20%", "+15% cold resistance", "Protection 3 (+1 against slashing, −1 against
 piercing)", "Adds 1d4 fire damage".
 

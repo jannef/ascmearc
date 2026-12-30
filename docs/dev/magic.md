@@ -142,12 +142,11 @@ the wiki states it.
 - A spread (an arc or conducting) strikes each harmed creature once, with no relay through a
   line of waders, and only `spell_harms` calls it, so a reflected or a mishap's spell spreads
   nothing. An arc needs a line clear of what is opaque.
-- `immune_tags` is laid on the creature types at load, so every reader of immunity sees it and
-  no creature file names it.
 - Flashes are cleared when the player's next action begins and given back when it took no
   time.
 - **Healing harms the undead**: decided from the heal's effect, no data field. A heal on an
-  undead is the same spell as fire damage. No creature heals an undead.
+  undead is the same spell as fire damage, and any other healing magic wounds it as fire in
+  `heal_by_magic`. No creature heals an undead so.
 - A burst about its caster (`range = 0`) strikes the caster too, with the centre's full roll
   and its status.
 

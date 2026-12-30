@@ -66,6 +66,7 @@ const BLOCKED: Blow = Blow {
     },
     damage: 0,
     kind: None,
+    ..Blow::missed(None)
 };
 
 /// The spell blows `by` struck among `events`.

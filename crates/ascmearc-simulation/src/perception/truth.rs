@@ -1683,7 +1683,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What the player's Knowledge tells of a creature they see (Knowledge),
-    /// in words only: what its kind resists, is immune to, or is vulnerable to, in damage type
+    /// in words only: what its kind resists, is immune to, is vulnerable to, or absorbs, in damage type
     /// order; nothing while their Knowledge does not stand above its level, and never what it
     /// wears or what has been done to it.
     pub fn known_resistances(

@@ -97,7 +97,7 @@ impl World {
         }
         // Horn of plenty's hit points are a heal by magic (`magic_heal.rs`).
         if heal > 0 {
-            self.heal_by_magic(player, heal, events);
+            self.heal_by_magic((player, player), heal, events);
         }
         self.gift_cooldown(player, grace.cooldown, degrees, events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))

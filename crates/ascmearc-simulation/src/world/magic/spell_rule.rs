@@ -55,7 +55,7 @@ impl World {
         if back <= 0 || self.state.death.is_some() {
             return;
         }
-        if self.heal_by_magic(by, back, events) > 0 && by == self.state.player {
+        if self.heal_by_magic((by, by), back, events) > 0 && by == self.state.player {
             self.say(msg::magic::TAKES_MENDS_YOU);
         }
     }

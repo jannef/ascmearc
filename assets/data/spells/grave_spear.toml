@@ -1,5 +1,5 @@
-# Grave spear: a line of necrotic bone through everyone on it, nothing to the undead (the necrotic
-# type's `immune_tags`); a scroll's only.
+# Grave spear: a line of necrotic bone through everyone on it, healing the undead (their trait
+# `absorbs` necrotic); a scroll's only.
 [[spell]]
 id = "grave_spear"
 name = "Grave spear"

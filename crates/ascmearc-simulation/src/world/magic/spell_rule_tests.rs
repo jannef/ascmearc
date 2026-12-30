@@ -124,8 +124,10 @@ fn a_leech_gives_back_nothing_past_the_maximum() {
 }
 
 #[test]
-fn a_leech_on_the_undead_gives_nothing() {
-    assert_eq!(leeched("zombie", 1), (0, 0), "immune");
+fn a_leech_on_the_undead_gives_nothing_but_to_them() {
+    let (taken, back) = leeched("zombie", 1);
+    assert!(taken < 0, "it absorbs the harm: {taken}");
+    assert_eq!(back, 0);
 }
 
 #[test]

@@ -140,9 +140,6 @@ pub(super) fn types(content: &Content) -> String {
                     bite.percent, bite.below_percent
                 ));
             }
-            for tag in &rule.immune_tags {
-                harmed.push(format!("{tag} creatures are immune"));
-            }
             let mut cells = Vec::new();
             match rule.ice {
                 Some(BurstIce::Melts) => cells.push("melts ice".to_string()),

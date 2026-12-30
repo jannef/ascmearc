@@ -14,6 +14,8 @@
 //!   (its type, its race, gear and affixes, talents, statuses) adds up and all of it counts, with
 //!   no cap either way: at [`IMMUNE`] and over nothing of the kind is taken, at −200 three times
 //!   as much. A creature type's `immune` kinds stand apart: nothing lowers them.
+//!   A kind one absorbs (a trait's `absorbs`: the undead, necrotic) does no harm either, and
+//!   gives back what it would have taken ([`Resistances::meets`]).
 //!   [`resist`] takes the percentage off an amount, rounded to the nearest (half up), so a
 //!   1-point hit at 50 % still hurts and at 75 % does not.
 //! - [`Protection`] is a target's Pv against each kind: its base for the physical kinds, each
@@ -40,6 +42,15 @@ impl Damage {
     pub const fn new(amount: i32, kind: Option<DamageTypeId>) -> Self {
         Self { amount, kind }
     }
+}
+
+/// What came of [`Damage`] once it met its target's resistances.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Met {
+    /// The hit points it takes.
+    pub harm: i32,
+    /// The hit points it gives back instead, of a kind the target absorbs.
+    pub heals: i32,
 }
 
 /// `percent` of `whole`, rounded up: a share of someone's mana or hit points.
@@ -134,11 +145,12 @@ pub struct Rider {
 }
 
 /// A target's resistance to each kind, in percent: one total per damage type in content order,
-/// added up from every source, and the kinds it is immune to whatever that total.
+/// added up from every source, and the kinds it is immune to or absorbs whatever that total.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Resistances {
     total: Vec<i32>,
     immune: Vec<bool>,
+    absorbs: Vec<DamageTypeId>,
 }
 
 impl Resistances {
@@ -147,6 +159,7 @@ impl Resistances {
         Self {
             total: vec![0; count],
             immune: vec![false; count],
+            absorbs: Vec::new(),
         }
     }
 
@@ -172,13 +185,39 @@ impl Resistances {
         out
     }
 
-    /// The resistance to `kind`, in percent: [`IMMUNE`] for a kind it is immune to and for a total
-    /// of that or more; 0 for untyped damage and unknown kinds. What every rule reads.
+    /// These, absorbing `kinds`.
+    pub fn absorbing(mut self, kinds: impl IntoIterator<Item = DamageTypeId>) -> Self {
+        self.absorbs.extend(kinds);
+        self
+    }
+
+    /// Whether `kind` heals it.
+    pub fn absorbs(&self, kind: Option<DamageTypeId>) -> bool {
+        kind.is_some_and(|k| self.absorbs.contains(&k))
+    }
+
+    /// What `damage` does to it: the harm less what it resists, or as many hit points back for a
+    /// kind it absorbs.
+    pub fn meets(&self, damage: Damage) -> Met {
+        match self.absorbs(damage.kind) {
+            true => Met {
+                heals: resist(damage.amount, self.total(damage.kind)),
+                ..Met::default()
+            },
+            false => Met {
+                harm: resist(damage.amount, self.get(damage.kind)),
+                ..Met::default()
+            },
+        }
+    }
+
+    /// The resistance to `kind`, in percent: [`IMMUNE`] for a kind it is immune to or absorbs and
+    /// for a total of that or more; 0 for untyped damage and unknown kinds. What every rule reads.
     pub fn get(&self, kind: Option<DamageTypeId>) -> i32 {
         let Some(i) = kind.map(|k| usize::from(k.0)) else {
             return 0;
         };
-        if self.immune.get(i).copied().unwrap_or(false) {
+        if self.immune.get(i).copied().unwrap_or(false) || self.absorbs(kind) {
             return IMMUNE;
         }
         self.total(kind).min(IMMUNE)
@@ -200,6 +239,17 @@ impl Resistances {
             .filter(|(_, p)| *p != 0)
     }
 
+    /// What there is to say of each kind, in content order.
+    pub fn words(&self) -> impl Iterator<Item = (DamageTypeId, ResistanceWord)> + '_ {
+        self.iter().filter_map(|(kind, percent)| {
+            let word = match self.absorbs(Some(kind)) {
+                true => ResistanceWord::Absorbs,
+                false => ResistanceWord::of(percent)?,
+            };
+            Some((kind, word))
+        })
+    }
+
     /// Whether there is nothing to tell.
     pub fn is_empty(&self) -> bool {
         self.iter().next().is_none()
@@ -216,9 +266,19 @@ pub enum ResistanceWord {
     Resistant,
     /// [`IMMUNE`] or more: nothing of that kind hurts it.
     Immune,
+    /// It heals ([`Met::heals`]).
+    Absorbs,
 }
 
 impl ResistanceWord {
+    /// Every word, in the order they are listed in.
+    pub const LISTED: [Self; 4] = [
+        Self::Absorbs,
+        Self::Immune,
+        Self::Resistant,
+        Self::Vulnerable,
+    ];
+
     /// The word for `percent`; `None` at 0.
     pub fn of(percent: i32) -> Option<Self> {
         match percent {
@@ -235,6 +295,7 @@ impl ResistanceWord {
             ResistanceWord::Vulnerable => crate::msg::words::RESISTANCE_VULNERABLE,
             ResistanceWord::Resistant => crate::msg::words::RESISTANCE_RESISTANT,
             ResistanceWord::Immune => crate::msg::words::RESISTANCE_IMMUNE,
+            ResistanceWord::Absorbs => crate::msg::words::RESISTANCE_ABSORBS,
         }
     }
 
@@ -245,6 +306,7 @@ impl ResistanceWord {
             ResistanceWord::Vulnerable => crate::msg::words::RESISTANCE_VULNERABLE_TO,
             ResistanceWord::Resistant => crate::msg::words::RESISTANCE_RESISTANT_TO,
             ResistanceWord::Immune => crate::msg::words::RESISTANCE_IMMUNE_TO,
+            ResistanceWord::Absorbs => crate::msg::words::RESISTANCE_ABSORBS,
         }
     }
 }
@@ -394,6 +456,21 @@ mod tests {
         assert!(Resistances::sum(1, [], [(fire, 50), (fire, -50)]).is_empty());
         let unknown = Resistances::sum(1, [DamageTypeId(9)], [(DamageTypeId(9), 50)]);
         assert!(unknown.is_empty());
+    }
+
+    #[test]
+    fn what_one_absorbs_heals_by_what_it_would_have_done() {
+        let (fire, cold) = (DamageTypeId(0), DamageTypeId(1));
+        for (percent, heals) in [(0, 10), (50, 5), (-50, 15), (100, 0)] {
+            let r = Resistances::sum(2, [], [(cold, percent)]).absorbing([cold]);
+            let met = r.meets(Damage::new(10, Some(cold)));
+            assert_eq!(met, Met { harm: 0, heals }, "{percent} %");
+            let met = r.meets(Damage::new(10, Some(fire)));
+            assert_eq!(met, Met { harm: 10, heals: 0 });
+            assert_eq!(r.get(Some(cold)), IMMUNE, "no status of it takes");
+            let words: Vec<_> = r.words().collect();
+            assert_eq!(words, [(cold, ResistanceWord::Absorbs)]);
+        }
     }
 
     #[test]

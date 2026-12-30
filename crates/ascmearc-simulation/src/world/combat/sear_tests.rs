@@ -47,6 +47,7 @@ fn kill_rat(w: &mut World, kind: Option<DamageTypeId>) {
         strike: Strike::Hit { critical: true },
         damage: 30,
         kind,
+        ..Blow::missed(None)
     };
     w.bleed((player, rat(w)), from, AttackKind::Melee, blow);
 }

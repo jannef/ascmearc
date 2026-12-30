@@ -343,6 +343,7 @@ above.
 | After a sneak attack (aware), flat-footed | `sneak-attacks.md#after-a-sneak-attack`, `sneak-attacks.md#what-makes-a-sneak-attack` |
 | No vitals | `sneak-attacks.md#no-vitals` |
 | Resistance, resists, immune, vulnerable | `damage-types.md#armour-and-resistance` |
+| Absorbs (necrotic harm heals the undead) | `damage-types.md#what-the-undead-absorb` |
 | Big hit | `combat.md#damage` |
 | Stance | `stances.md#stances` (a stance: its row) |
 | Martial stance (Wind, Stone, River, Serpent stance) | `stances.md#martial-stances` (a stance: its row) |

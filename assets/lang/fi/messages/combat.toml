@@ -147,6 +147,12 @@ by = "actor.person"
 you = "Kohdistat loitsun {target:ill}."
 other = "{actor:Nom} kohdistaa loitsun {target:ill}."
 
+[absorbs]
+of = "570518"
+by = "target.person"
+you = "Imet itseesi {weapon:gen}."
+other = { by = "target.number", one = "{target:Nom} imee itseensä {weapon:gen}.", other = "{target:Nom} imevät itseensä {weapon:gen}." }
+
 [does_no_harm]
 of = "888652"
 by = "weapon.number"

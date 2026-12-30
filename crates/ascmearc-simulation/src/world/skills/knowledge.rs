@@ -75,8 +75,8 @@ impl Actor {
         let count = content.damage_types().len();
         let resist = content.born_resist(def);
         let kind = Resistances::sum(count, content.born_immune(def), resist);
-        (kind.iter())
-            .filter_map(|(kind, percent)| Some((kind, ResistanceWord::of(percent)?)))
+        (kind.absorbing(content.absorbed_by(def.traits)))
+            .words()
             .collect()
     }
 }

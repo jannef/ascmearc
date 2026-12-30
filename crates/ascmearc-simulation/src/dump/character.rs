@@ -73,23 +73,18 @@ pub(super) fn resistance_rows(view: &PerceptionView<'_>) -> Vec<String> {
     use crate::damage::ResistanceWord;
     let content = view.content();
     let own = view.own_resistances();
-    [
-        ResistanceWord::Immune,
-        ResistanceWord::Resistant,
-        ResistanceWord::Vulnerable,
-    ]
-    .into_iter()
-    .filter_map(|word| {
-        let kinds: Vec<&str> = (own.iter())
-            .filter(|(_, w)| *w == word)
-            .map(|(k, _)| content.damage_type(*k).name.as_str())
-            .collect();
-        (!kinds.is_empty()).then(|| {
-            let label = content.english_word(word.label(), "Bare");
-            format!("{label} {}", kinds.join(", "))
+    (ResistanceWord::LISTED.into_iter())
+        .filter_map(|word| {
+            let kinds: Vec<&str> = (own.iter())
+                .filter(|(_, w)| *w == word)
+                .map(|(k, _)| content.damage_type(*k).name.as_str())
+                .collect();
+            (!kinds.is_empty()).then(|| {
+                let label = content.english_word(word.label(), "Bare");
+                format!("{label} {}", kinds.join(", "))
+            })
         })
-    })
-    .collect()
+        .collect()
 }
 
 /// The player's own trained skills, one a line in skill order: `Stealth 17`.

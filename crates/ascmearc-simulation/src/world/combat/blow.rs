@@ -491,6 +491,7 @@ impl World {
             made,
             ..
         } = on;
+        self.absorbed(target, blow.heals, events);
         // Scrift's penance by blows: the wielder's prayer strain (`shrive.rs`).
         self.shriven(attacker, target, profile, blow);
         if blow.strike.is_hit() {

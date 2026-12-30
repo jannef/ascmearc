@@ -170,6 +170,7 @@ fn thin_skin_bleeds_a_degree_more_from_a_big_hit() {
             strike: Strike::Hit { critical: false },
             damage: max / 2,
             kind: slashing,
+            ..Blow::missed(None)
         };
         w.wounded(player, &blow, None, &mut Vec::new());
         let id = status(&w, "bleeding");

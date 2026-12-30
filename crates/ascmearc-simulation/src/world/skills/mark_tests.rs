@@ -150,6 +150,7 @@ fn feolagas_hit_marks_for_nothing() {
         strike: Strike::Hit { critical: false },
         damage: 1,
         kind: None,
+        ..Blow::missed(None)
     };
     let player = w.state.player;
     w.mark_struck(
@@ -198,6 +199,7 @@ fn feolagas_mark_on_an_unseen_creature_is_silent() {
         strike: Strike::Hit { critical: false },
         damage: 1,
         kind: None,
+        ..Blow::missed(None)
     };
     let player = w.state.player;
     w.mark_struck(

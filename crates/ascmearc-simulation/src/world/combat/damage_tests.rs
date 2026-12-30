@@ -408,6 +408,7 @@ fn only_cuts_and_stabs_bleed() {
         strike: Strike::Hit { critical: true },
         damage: 100,
         kind,
+        ..Blow::missed(None)
     };
     let mut events = Vec::new();
     w.wounded(
