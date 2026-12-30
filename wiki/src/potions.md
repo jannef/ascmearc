@@ -216,7 +216,11 @@ gives each flask's spell, its numbers, and its range in cells.
 - **Learning it**: if you see the cell where an unknown flask breaks, you learn what it was ("It
   was a sleeping draught."). Thrown into the dark or round a corner, it is only heard, as "a crash
   of glass" ([Hearing](hearing.md#what-makes-noise)), and you learn nothing.
-- **A potion that is no flask** spills uselessly: "The potion shatters; the draught soaks away."
+- **A healing potion** (the ones that heal when drunk) heals whoever it breaks on, friend or foe,
+  as much as it heals the drinker, and ends what it ends when drunk. It angers no one. On the
+  [undead](spell-rules.md#healing-harms-the-undead) it does the same amount of fire harm instead,
+  and that is an attack. If you see it work you learn what it was. On an empty cell it is wasted.
+- **Any other potion that is no flask** spills uselessly: "The potion shatters; the draught soaks away."
   You learn nothing from it either. It is a way to be rid of a potion you know is bad.
 - **Thrown at you**: some creatures throw flasks (the bombers on
   [Creature powers](creature-powers.md#throws)). Seeing where one breaks teaches you what it was,

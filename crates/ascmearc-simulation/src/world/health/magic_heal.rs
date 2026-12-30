@@ -33,7 +33,8 @@ use crate::world::{ActorId, World};
 impl World {
     /// Actor `id` is healed by `by`'s magic (its own, or a place's: `id`): `back` hit points, never
     /// past its maximum nor fewer than it has, then [`World::cure_by_magic`]; nothing if no magic
-    /// touches it. Returns the hit points it got back. What it does to one it wounds is said here.
+    /// touches it. Returns the hit points it got back. What it does to one it wounds is said here,
+    /// and is an attack of the player's.
     pub(in crate::world) fn heal_by_magic(
         &mut self,
         (by, id): (ActorId, ActorId),
@@ -62,6 +63,9 @@ impl World {
                 false => (back.max(0), Harm::Healing),
             };
             self.hurt(id, harm, of, events);
+            if by == self.state.player {
+                self.provoke(id);
+            }
             return 0;
         }
         let gained = self.healed(id, back);
