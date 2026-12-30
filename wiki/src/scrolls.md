@@ -245,6 +245,10 @@ You must know an item's magic before these scrolls work on it; only tempering do
 for ammunition or jewellery; the others work on a whole [stack](objects.md#piles) of arrows at once,
 while tempering works on one of a stack.
 
+You find them where you find any loot, and the scroll of heightening is the commonest: a whole game
+holds about 18, and about a dozen of the other five together. [Shops](shops.md) hardly ever
+have one, and then a single scroll. No quest asks for one.
+
 An unknown one is not wasted: reading it tells you what it is, and you keep it. Then you may read it
 again on an item of your choice.
 

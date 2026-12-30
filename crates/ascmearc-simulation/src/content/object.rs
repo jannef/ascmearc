@@ -312,6 +312,8 @@ pub(super) struct ObjectSpec {
     pub level: Option<u8>,
     /// How often loot holds it among what may be there (default 100; 0: never).
     pub frequency: Option<u32>,
+    #[serde(default)]
+    pub sold: Option<u32>,
     /// What eating it gives: its nutrition and the turns it takes.
     pub food: Option<Food>,
     /// What eating it cures (food only): means named in the statuses' and diseases' `cured_by`
@@ -456,6 +458,9 @@ pub struct ObjectDef {
     /// How often loot holds it, relative to the rest (0 for what is no loot: neither a base item,
     /// with a `kind`, nor a scroll).
     pub frequency: u32,
+    /// How often a shop draws it, one at a time, where that is not by its `frequency` in bundles:
+    /// a thing hardly ever sold, which no quest's roll asks for (`content/quest_roll.rs`).
+    pub sold: Option<u32>,
     /// What eating it gives, if it is food or a corpse.
     pub food: Option<Food>,
     /// What eating it cures: means named in the statuses' and diseases' `cured_by` (a remedy
@@ -592,6 +597,7 @@ impl ObjectDef {
             reload_cost: None,
             level: 1,
             frequency: 0,
+            sold: None,
         }
     }
 
@@ -952,6 +958,7 @@ impl ObjectSpec {
             } else {
                 0
             },
+            sold: self.sold,
             food: self.food,
             cures: self.cures,
             corpse: None,
@@ -1093,7 +1100,7 @@ impl ObjectSpec {
                     kind.id()
                 ));
             }
-        } else if (self.level.is_some() || self.frequency.is_some())
+        } else if (self.level.is_some() || self.frequency.is_some() || self.sold.is_some())
             && self.read.is_none()
             && !self.scrolls(content)
             && self.wand.is_none()
@@ -1101,7 +1108,7 @@ impl ObjectSpec {
             && self.drink.is_none()
         {
             return Err(
-                "`level` and `frequency` are for loot: base items, which have a `kind`, scrolls \
+                "`level`, `frequency`, and `sold` are for loot: base items, which have a `kind`, scrolls \
                  (`read`, or of the `scrolls` class), wands (`wand`), rods (`rod`), and potions (`drink`)"
                     .into(),
             );

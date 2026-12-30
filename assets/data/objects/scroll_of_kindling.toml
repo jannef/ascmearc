@@ -12,7 +12,8 @@ weight = 50
 value = 200
 stackable = true
 level = 4
-frequency = 20
+frequency = 60
+sold = 1
 
 [object.read]
 kind = "kindle"

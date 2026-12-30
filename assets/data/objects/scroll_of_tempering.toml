@@ -12,7 +12,8 @@ weight = 50
 value = 250
 stackable = true
 level = 4
-frequency = 20
+frequency = 75
+sold = 1
 
 [object.read]
 kind = "temper"

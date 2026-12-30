@@ -185,7 +185,7 @@ impl Rolled {
                     .collect()
             }
             Rolled::Pick(Pick::Objects { class, loot }) => (content.object_defs().iter())
-                .filter(|o| o.class == *class && (!loot || o.frequency > 0))
+                .filter(|o| o.class == *class && (!loot || o.frequency > 0 && o.sold.is_none()))
                 .map(|o| one(o.id.clone()))
                 .collect(),
             Rolled::Variants(variants) => (variants.iter().enumerate())

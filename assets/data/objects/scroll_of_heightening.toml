@@ -12,7 +12,8 @@ weight = 50
 value = 400
 stackable = true
 level = 6
-frequency = 30
+frequency = 410
+sold = 1
 
 [object.read]
 kind = "heighten"
