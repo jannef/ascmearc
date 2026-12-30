@@ -11,7 +11,8 @@ Some [spells](magic.md#the-spells) do something no other spell does. None of the
     anyone else, and it is not cast when no one there is hurt and no undead is there.
 - **Leech** gives you back half the [hit points](hit-points.md#hit-points) it takes, rounded down,
   never past your maximum. The undead [absorb necrotic harm](damage-types.md#what-the-undead-absorb), so
-  they give nothing and are healed instead.
+  they give nothing and are healed instead. An undead that casts it is healed by its share as
+  anyone is.
 - **Rebuke** reaches only the undead, yours and others'. The living in it are not touched. It is
   fire, so it [burns](status-effects.md#burning) as fire does and leaves a fire at its centre.
 - **Bramble** only catches those standing where things grow: grass, marsh, reeds, flowers, bushes,
