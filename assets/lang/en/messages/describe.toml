@@ -23,8 +23,13 @@
 a_pool = "a pool"
 # `dice`, the dice; `kind`, a damage type.
 adds = "Adds {dice:bare} {kind:bare} damage"
-# `affix`: the affix; `does`, what it does (a `does_*` message).
+# `affix`: the affix (an `affix_name` or an `affix_tier`); `does`, what it does (a `does_*`
+# message).
 affix = "{affix:bare}: {does:bare}"
+# A unique's `affix`, which has no tier: "Nimble".
+affix_name = "{affix:label}"
+# `affix`: the affix; `tier`, its tier in Roman numerals: "Evasion I".
+affix_tier = "{affix:label} {tier:bare}"
 # `noun`: the weapon's kind ("bow"), text; `ammo`, what it shoots (`object:<id>`, said
 # `plural`, or `ammunition`).
 ammo_launcher = "{noun:Bare}, readied as a missile weapon; shoots {ammo:plural}"

@@ -7,8 +7,8 @@
 //! are worth) and whether it is worn or wielded, then its base stats in words
 //! (`ascmearc_simulation::magic::describe`): how it is held or worn, its damage dice and criticals,
 //! how far it shoots or is thrown, what it needs, its Defence. A magic or rare item that is
-//! identified lists its item level and its affixes in plain language ("Sharp: +2 damage", "of
-//! Celerity: attacks faster"); one that is not says its magic is unknown. Speed is said in words;
+//! identified lists its item level and its affixes in plain language ("Sharp II: +2 damage",
+//! "Celerity I: attacks faster"); one that is not says its magic is unknown. Speed is said in words;
 //! nothing about the player's own to-hit or modifiers is shown.
 //!
 //! Read-only: Esc, Enter, or Back closes it. It is read from the perception snapshot when it
