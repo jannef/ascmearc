@@ -92,7 +92,7 @@ are found from the start, and higher ones at higher item levels. An item rolls a
 reaches, each as likely, but never one above the fourth, on a find, a shop's ware, or an
 [enchanted](enchanting.md) item alike. The description of an item you have identified writes each
 affix with its tier in Roman numerals ("Nimble II", "Evasion I"). An affix's fourth tier comes at
-item level 12 at the earliest and 36 at the latest. The exact rule is under the rarity tables above.
+item level 12 at the earliest and 40 at the latest. The exact rule is under the rarity tables above.
 
 ### Every place items come from
 
