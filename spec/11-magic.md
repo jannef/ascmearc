@@ -137,6 +137,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Unknown scroll types show a random label per run. A type is identified by reading, identify, or the starting kit. A label changes no outcome.
 - "Decipher script is how non-casters use scrolls, by a check" (the owner's rule): a known spell reads at once; every other read is a check, never a refusal, and failure keeps the scroll.
 - Scroll of identify, scroll of restoration (mends stat damage and drains), and blank scrolls to write on.
+- Six rare scrolls change an item (#4625): tempering (one improvement, or its damage mended), kindling (plain to magic), recasting (a magic item's affixes anew), ennobling (magic to rare), quickening (one affix more, where the rarity has room), heightening (one affix up a tier, the only way past the tiers a roll gives). What rolls magic shows three results, one kept. Found by danger, hardly ever sold, never written.
 - Anyone who knows a spell may write a scroll of it on a blank scroll (Scribe), if a scroll of it exists: no talent or class. It takes the spell's study time and a few casts' worth of mana, then the study check, made as a first learning's. Failure keeps the blank and spends the mana; a bad miss spoils the blank too. Never a mishap.
 
 ## Wands and rods

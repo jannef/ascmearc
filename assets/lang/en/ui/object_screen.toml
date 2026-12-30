@@ -77,6 +77,9 @@ text = "There is nothing here."
 [empty_read]
 text = "You have nothing to read."
 
+[empty_rework]
+text = "You carry nothing this scroll would change."
+
 [empty_salvage]
 text = "You carry nothing worth taking apart."
 
@@ -182,6 +185,9 @@ text = "Pick up"
 
 [title_read]
 text = "Read"
+
+[title_rework]
+text = "Read it on what?"
 
 [title_salvage]
 text = "Salvage"

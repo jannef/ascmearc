@@ -2,7 +2,8 @@
 //! of `data/spells/` through the one cast path at its own rungs, free of mana. A scroll teaches
 //! nothing: its spell's grimoire does (`grimoire.rs`). The one other kind, `cleanse`, has no
 //! spell behind it: the scroll of restoration mends the reader's stat damage and gives back what
-//! drains took (the priest design §11).
+//! drains took (the priest design §11). The rest work on an item the reader carries
+//! ([`Rework`], `magic/rework.rs`), with no spell behind them either.
 //!
 //! ```toml
 //! [object.read]
@@ -16,10 +17,15 @@
 //! kind = "cleanse"      # no spell: read on oneself
 //! mends = true          # every point of stat damage mends (default false)
 //! restores = true       # every point drains took comes back (default false)
+//!
+//! [object.read]
+//! kind = "temper"       # or "kindle", "recast", "ennoble", "quicken", "heighten": no spell,
+//!                       # read on an item (`magic/rework.rs`)
 //! ```
 
 use super::table::Ref;
 use super::{Content, ContentError, SpellData, SpellId};
+use crate::magic::rework::{MagicWork, Rework};
 use crate::talent::HungerEffect;
 use serde::Deserialize;
 
@@ -29,6 +35,27 @@ use serde::Deserialize;
 enum Kind {
     Spell,
     Cleanse,
+    Temper,
+    Kindle,
+    Recast,
+    Ennoble,
+    Quicken,
+    Heighten,
+}
+
+impl Kind {
+    /// The work on an item it is, if it is one.
+    const fn rework(self) -> Option<Rework> {
+        Some(match self {
+            Kind::Spell | Kind::Cleanse => return None,
+            Kind::Temper => Rework::Temper,
+            Kind::Kindle => Rework::Magic(MagicWork::Kindle),
+            Kind::Recast => Rework::Magic(MagicWork::Recast),
+            Kind::Ennoble => Rework::Magic(MagicWork::Ennoble),
+            Kind::Quicken => Rework::Magic(MagicWork::Quicken),
+            Kind::Heighten => Rework::Heighten,
+        })
+    }
 }
 
 /// `read` as an object's file writes it.
@@ -55,6 +82,8 @@ pub enum Reading {
     Cast(SpellScroll),
     /// No spell: it cleanses its reader (the scroll of restoration).
     Cleanse(Cleansing),
+    /// No spell: it works on an item the reader carries (the scroll of tempering).
+    Rework(Rework),
 }
 
 /// What a `cleanse` reading does to its reader (one of the two at least).
@@ -98,16 +127,24 @@ impl Reading {
             .is_some_and(|scroll| scroll.reach.is_some() || scroll.at_corpse)
     }
 
-    /// Whether it is read on a stack the reader carries (the scroll of identify).
+    /// Whether it is read on a stack the reader carries (the scroll of identify, a work's).
     pub fn on_item(&self) -> bool {
-        self.scroll().is_some_and(|scroll| scroll.on_item)
+        self.rework().is_some() || self.scroll().is_some_and(|scroll| scroll.on_item)
+    }
+
+    /// The work on an item it does, if it is one's.
+    pub fn rework(&self) -> Option<Rework> {
+        match self {
+            Reading::Rework(work) => Some(*work),
+            _ => None,
+        }
     }
 
     /// The spell scroll it is, if it is one.
     pub fn scroll(&self) -> Option<&SpellScroll> {
         match self {
             Reading::Cast(scroll) => Some(scroll),
-            Reading::Cleanse(_) => None,
+            Reading::Cleanse(_) | Reading::Rework(_) => None,
         }
     }
 
@@ -131,18 +168,21 @@ impl ReadSpec {
     }
 
     /// Resolves the spec: a `spell` reading of a spell of `data/spells/` (spells load before
-    /// objects); a `cleanse` reading with no spell or rungs, and `mends` and `restores` only on
-    /// it (neither would be read on the other kind).
+    /// objects); any other with no spell or rungs, and `mends` and `restores` only on a
+    /// `cleanse` one (neither would be read on another).
     pub(super) fn resolve(self, content: &Content) -> Result<Reading, String> {
+        if self.kind != Kind::Spell && (self.spell.is_some() || self.rungs.is_some()) {
+            return Err("`read`: only a `spell` reading has a `spell` or `rungs`".into());
+        }
         if self.kind == Kind::Cleanse {
-            if self.spell.is_some() || self.rungs.is_some() {
-                return Err("`read`: a `cleanse` reading has no `spell` or `rungs`".into());
-            }
             let (mends, restores) = (self.mends, self.restores);
             return Ok(Reading::Cleanse(Cleansing { mends, restores }));
         }
         if self.mends || self.restores {
             return Err("`read`: `mends` and `restores` belong to a `cleanse` reading".into());
+        }
+        if let Some(work) = self.kind.rework() {
+            return Ok(Reading::Rework(work));
         }
         let spell = (self.spell)
             .ok_or("`read`: a `spell` reading needs its `spell`")?

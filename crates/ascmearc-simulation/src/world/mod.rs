@@ -243,6 +243,8 @@ pub use magic::spell::cone_cells;
 pub use magic::spell_rung::CastBy;
 pub use magic::spell_words::{SpellRoll, reach_words, reroll_words, roll_words};
 pub use magic::zone::Zone;
+pub use magic::rework::Offered;
+pub(crate) use magic::rework::fits as work_fits;
 pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
 pub use people::goods::Place;
@@ -391,6 +393,9 @@ pub struct WorldState {
     pub(crate) encounter: Option<levels::encounter::Pending>,
     /// The parting the player must answer before anything else (`world/people/quarrel.rs`).
     pub(crate) parting: Option<people::quarrel::Parting>,
+    /// What a scroll made of an item, one to be kept before anything else
+    /// (`world/magic/rework.rs`).
+    pub(crate) offered: Option<magic::rework::Offered>,
     /// The endless branches' floors made (`world/levels/endless.rs`).
     pub(crate) endless: levels::endless::EndlessFloors,
     /// The Pits' records by their integers (`world/levels/pit.rs`).
@@ -966,6 +971,7 @@ impl World {
             encounters: None,
             encounter: None,
             parting: None,
+            offered: None,
             endless: Default::default(),
             pits: BTreeMap::new(),
             parties: Vec::new(),
@@ -1248,6 +1254,15 @@ impl World {
                 actor.id
             )));
         }
+        if state.offered.as_ref().is_some_and(|o| {
+            state.player().inventory.get(o.item).is_none()
+                || o.made.is_empty()
+                || !o.made.iter().all(|s| s.is_valid_for(&content))
+        }) {
+            return Err(WorldError::InconsistentState(
+                "a scroll offers what is no item of the player's".into(),
+            ));
+        }
         // Its talents summed here: the stored sum is made as the state is assembled.
         if let Some(actor) = state.actors.values().find(|a| {
             let mods = (a.rare().talents).mods(&content, &a.effects, a.slotted(&content));
@@ -1489,6 +1504,7 @@ impl World {
             snapshot: &self.perception,
             encounter: self.state.encounter.as_ref(),
             parting: self.state.parting.as_ref(),
+            offered: self.state.offered.as_ref(),
             seed: self.state.seed,
         }
     }
@@ -1917,6 +1933,7 @@ impl World {
             }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),
+            Action::Keep(n) => return self.keep_result(*n),
             Action::Chat(dir) => return self.chat(*dir, events),
             Action::Ask { dir, topic } => return self.ask(*dir, topic, events),
             Action::Steal(dir) => return self.steal(*dir),

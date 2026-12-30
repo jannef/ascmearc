@@ -1,0 +1,10 @@
+# The pick of what a scroll made of an item, asked in the one dialog
+# (`crates/ascmearc/src/ui/rework.rs`): a row per result. Ids alphabetical
+# (docs/dev/localization.md "UI text").
+
+# `what`: the item the scroll was read on, as it was.
+[text]
+text = "The words may change {what:the} in one of these ways."
+
+[title]
+text = "Keep one"

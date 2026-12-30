@@ -1,0 +1,18 @@
+# A scroll of recasting: read it (`r`) on an item you carry. A magic item's affixes are rolled anew
+# (`magic/rework.rs`). No spell is behind it, so it has no grimoire and is never scribed. Rare.
+[[object]]
+id = "scroll_of_recasting"
+name = "scroll of recasting"
+plural = "scrolls of recasting"
+glyph = "?"
+fg = "#90b0f0"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 250
+stackable = true
+level = 6
+frequency = 20
+
+[object.read]
+kind = "recast"

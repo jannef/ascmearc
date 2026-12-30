@@ -11,6 +11,7 @@ use crate::content::{
 };
 use crate::geom::Pos;
 use crate::light::{Light, Sky, Sun};
+use crate::magic::rework::Rework;
 use crate::noise::PerceivedSound;
 use crate::object::Stack;
 use crate::temperature::Temperature;
@@ -63,6 +64,8 @@ pub struct PerceptionView<'a> {
     pub(crate) trader: &'a [crate::object::Stack],
     /// The parting the player must answer, which they know (`world/people/quarrel.rs`).
     pub(crate) parting: Option<&'a crate::world::Parting>,
+    /// What a scroll made of an item, for the player to keep one of (`world/magic/rework.rs`).
+    pub(crate) offered: Option<&'a crate::world::Offered>,
     /// The run's seed, for the freshness check (`world/health/freshness.rs`), which only draws a
     /// stream of its own, and the developer's status bar segment.
     pub(crate) seed: u64,
@@ -103,6 +106,18 @@ impl<'a> PerceptionView<'a> {
     /// The pending encounter's entry id and outcome (dumps); `None` while none is pending.
     pub fn encounter_pending(&self) -> Option<(&'a str, crate::world::EncounterOutcome)> {
         self.encounter.map(|p| (p.entry.as_str(), p.outcome))
+    }
+
+    /// What a scroll made of an item the player carries, one of which they must keep.
+    pub fn offered(&self) -> Option<&'a crate::world::Offered> {
+        self.offered
+    }
+
+    /// Whether the player's reading of a scroll of `work` on `stack` would change it
+    /// (`world/magic/rework.rs`).
+    pub(crate) fn takes_work(&self, stack: &crate::object::Stack, work: Rework) -> bool {
+        let place = (self.level_id(), self.player.own_level);
+        crate::world::work_fits(self.content, self.quests, place, stack, work)
     }
 
     /// Where the player is looking from.

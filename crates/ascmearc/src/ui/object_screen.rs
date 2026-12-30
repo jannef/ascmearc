@@ -29,7 +29,9 @@
 //!
 //! The read screen (`r`) lists the scrolls and grimoires the player carries:
 //! choosing a spell scroll aims it (`ui::target`), choosing the scroll of identify replaces the
-//! list with the unidentified stacks carried, and choosing one of those reads the scroll on it.
+//! list with the unidentified stacks carried, and choosing one of those reads the scroll on it; a
+//! scroll that works on an item (tempering, kindling, ...) does the same with the stacks it would
+//! change, once the player knows it: an unknown one is read at once, and the list opens after.
 //! A grimoire whose spell the player could learn or deepen (`PerceptionView::studies`) is marked
 //! with the chance in words, and choosing it asks in the one dialog (read it, or not); any other
 //! grimoire is read at once, which says why it teaches nothing.
@@ -56,6 +58,7 @@ use ascmearc_simulation::content::{Rarity, RecipeUse, SpellId};
 use ascmearc_simulation::equipment;
 use ascmearc_simulation::item_list::ItemList;
 use ascmearc_simulation::lang::{Arg, Phrase};
+use ascmearc_simulation::magic::rework::Rework;
 use ascmearc_simulation::object::{Stack, Weight, format_weight};
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::{Action, Meal, Positions, ReadTarget};
@@ -76,6 +79,9 @@ pub enum ObjectList {
     /// The unidentified stacks in the pack: choose one to read the scroll of identify on, or to
     /// cast Identify on.
     Identify(IdentifyBy),
+    /// What the scroll at this inventory position would change, by its work: choose one to read it
+    /// on.
+    Rework(usize, Rework),
     /// The weapons and armour in the pack: choose one to temper at the anvil beside the player.
     Temper,
     /// The wooden weapons in the pack: choose one to whittle with a knife (the Whittle ability).
@@ -213,6 +219,13 @@ impl ObjectList {
                 ItemList::Identify,
                 T::VERB_IDENTIFY,
             ),
+            ObjectList::Rework(_, work) => list(
+                ScreenName::Identify,
+                T::TITLE_REWORK,
+                T::EMPTY_REWORK,
+                ItemList::Rework(work),
+                T::VERB_CHOOSE,
+            ),
             ObjectList::Temper => acts(
                 |item| Action::Temper { item },
                 list(
@@ -280,6 +293,17 @@ impl ObjectList {
                     T::VERB_GIVE,
                 ),
             ),
+        }
+    }
+
+    /// The list a scroll that is read on an item asks from: the one at inventory position
+    /// `scroll`, by its work, else a scroll of identify.
+    pub fn read_on(view: &PerceptionView<'_>, scroll: usize) -> Self {
+        let read = (view.inventory().get(scroll))
+            .and_then(|s| view.content().object(s.object).read.as_ref());
+        match read.and_then(|r| r.rework()) {
+            Some(work) => ObjectList::Rework(scroll, work),
+            None => ObjectList::Identify(IdentifyBy::Scroll(scroll)),
         }
     }
 
@@ -366,9 +390,9 @@ struct Entry {
     cursed: bool,
     /// A scroll read at a cell (a spell): choosing it to read aims it.
     aimed: bool,
-    /// The scroll of identify: choosing it to read asks what to read it on (any other scroll
-    /// not aimed, a spell on oneself, is read at once).
-    identify: bool,
+    /// The scroll of identify, or a known one that works on an item: choosing it to read asks what
+    /// to read it on (any other scroll not aimed, a spell on oneself, is read at once).
+    on_item: bool,
     /// A grimoire whose spell may be learned or deepened: what it is ("grimoire of frost"), the
     /// spell it teaches (`spell:<id>`), whether a reading would deepen a spell known (else
     /// teach it), and the chance in words, for the dialog.
@@ -484,7 +508,9 @@ impl ObjectScreen {
                     rarity: s.rarity(),
                     cursed: s.known_cursed(content),
                     aimed: reading(s).is_some_and(|r| r.aimed()),
-                    identify: reading(s).is_some_and(|r| r.on_item()),
+                    on_item: reading(s).is_some_and(|r| {
+                        r.on_item() && (r.rework().is_none() || view.lore().knows(s))
+                    }),
                     study,
                 };
                 (view.item_class(s), entry)
@@ -561,7 +587,7 @@ impl ObjectScreen {
     /// of identify on (which remembers the scroll), or read that scroll on it.
     fn pick(&mut self, item: Item) -> ScreenAction {
         let aimed = self.entries.iter().any(|e| e.item == item && e.aimed);
-        let identify = self.entries.iter().any(|e| e.item == item && e.identify);
+        let on_item = self.entries.iter().any(|e| e.item == item && e.on_item);
         let study = (self.entries.iter().find(|e| e.item == item)).and_then(|e| e.study.clone());
         match (self.list, item) {
             (ObjectList::Eat, Item::Floor(i)) => ScreenAction::Act(Action::Eat(Meal::Floor(i))),
@@ -596,7 +622,7 @@ impl ObjectScreen {
                         .cancel(ui(T::DIALOG_CANCEL), ScreenAction::Close),
                 ))
             }
-            (ObjectList::Read, item) if !identify => ScreenAction::Act(Action::Read {
+            (ObjectList::Read, item) if !on_item => ScreenAction::Act(Action::Read {
                 item: item.position(),
                 target: None,
             }),
@@ -604,7 +630,10 @@ impl ObjectScreen {
                 self.looked = Some(item.position());
                 ScreenAction::Replace(super::ScreenName::Identify)
             }
-            (ObjectList::Identify(IdentifyBy::Scroll(scroll)), item) => {
+            (
+                ObjectList::Identify(IdentifyBy::Scroll(scroll)) | ObjectList::Rework(scroll, _),
+                item,
+            ) => {
                 ScreenAction::Act(Action::Read {
                     item: scroll,
                     target: Some(ReadTarget::Item(item.position())),

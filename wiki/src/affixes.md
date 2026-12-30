@@ -72,7 +72,8 @@ No prefix or suffix you find, buy, or make raises a [skill](skills.md); only som
 {{#include generated/magic-suffixes.md}}
 
 Each tier's value is rolled once, when the item is made, anywhere within its range. An item
-remembers each affix's tier and value. No roll gives a tier above the fourth. How many affixes an
+remembers each affix's tier and value. No roll gives a tier above the fourth: only a scroll of
+[heightening](scrolls.md#scrolls-that-change-an-item) climbs higher. How many affixes an
 item holds goes by its [rarity](magic-items.md#rarity).
 
 ## Banes

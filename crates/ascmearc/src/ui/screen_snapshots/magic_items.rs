@@ -18,6 +18,19 @@ cases! {
         keys: Some("r d"),
         ..BASE
     },
+    // What a scroll of kindling may be read on, and the pick of what it made.
+    scroll_rework_list: Case {
+        name: "scroll-rework-list",
+        actions: "drop:a wish:long_sword wish:scroll_of_kindling identify",
+        keys: Some("r a"),
+        ..BASE
+    },
+    scroll_rework_results: Case {
+        name: "scroll-rework-results",
+        actions: "drop:a wish:long_sword wish:scroll_of_kindling identify",
+        keys: Some("r a a"),
+        ..BASE
+    },
     // The Decipher ability's list: the scrolls carried of a type not yet made
     // out; a wizard is trained in Decipher script.
     scroll_decipher_list: Case {

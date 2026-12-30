@@ -528,7 +528,7 @@ impl Screen {
             ScreenName::Messages => Screen::Messages(MessagesScreen::new(view, content)),
             ScreenName::Drop => Screen::Objects(ObjectScreen::dropping(view)),
             ScreenName::Identify => {
-                objects(ObjectList::Identify(IdentifyBy::Scroll(item.unwrap_or(0))))
+                objects(ObjectList::read_on(view, item.unwrap_or(0)))
             }
             ScreenName::Abilities => Screen::Abilities(AbilitiesScreen::new(view, beneath.ability)),
             ScreenName::Scribe => Screen::Scribe(ScribeScreen::new(view)),
@@ -1118,18 +1118,24 @@ pub(crate) fn converse(actions: &Queue<PlayerAction>, screens: &mut Screens) {
 }
 
 /// Opens the description screen of the stack the player's action this frame identified with the
-/// Identify spell or the scroll of identify and learned something of (`Event::Identified` of the core).
+/// Identify spell or the scroll of identify and learned something of (`Event::Identified` of the
+/// core), or the list of what a scroll just made known may be read on (`Event::AsksItem`).
 pub(crate) fn show_identified(actions: &Queue<PlayerAction>, screens: &mut Screens) {
     let Some(game) = screens.game() else { return };
     if actions.is_empty() || !screens.stack.is_empty() {
         return;
     }
     let identified = (game.last_outcome.events.iter()).find_map(|e| match e {
-        ascmearc_simulation::action::Event::Identified { item } => Some(*item),
+        ascmearc_simulation::action::Event::Identified { item } => {
+            Some((ScreenName::Describe, *item))
+        }
+        ascmearc_simulation::action::Event::AsksItem { item } => {
+            Some((ScreenName::Identify, *item))
+        }
         _ => None,
     });
-    if let Some(item) = identified {
-        screens.open_on(ScreenName::Describe, Some(item));
+    if let Some((screen, item)) = identified {
+        screens.open_on(screen, Some(item));
     }
 }
 

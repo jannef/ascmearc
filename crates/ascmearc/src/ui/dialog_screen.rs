@@ -19,7 +19,7 @@ use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::text::{dialog_screen as T, ui_with};
-use super::{ACCENT, TEXT};
+use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::settings::fixed::{self, Answer};
 use ascmearc_simulation::lang::Arg;
@@ -40,6 +40,7 @@ pub enum Role {
 /// One option of a dialog.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
+    /// What it says; lines after the first are shown beneath it, dim.
     pub label: String,
     pub role: Role,
     /// What choosing it does.
@@ -202,15 +203,21 @@ impl DialogScreen {
         .unwrap_or(ScreenAction::Stay)
     }
 
-    /// Option rows as drawn: the label, then its keys in parentheses.
-    fn rows(&self) -> Vec<String> {
+    /// Option rows as drawn: the label's first line, then its keys in parentheses, and the label's
+    /// other lines.
+    fn rows(&self) -> Vec<(String, Vec<&str>)> {
         (self.dialog.options.iter().enumerate())
-            .map(|(i, o)| match self.dialog.keys_of(i).join(", ") {
-                keys if keys.is_empty() => o.label.clone(),
-                keys => {
-                    let keys = ui_with(T::KEYS, &[("keys", Arg::text(keys))]);
-                    format!("{}  {keys}", o.label)
-                }
+            .map(|(i, o)| {
+                let mut lines = o.label.lines();
+                let label = lines.next().unwrap_or_default();
+                let row = match self.dialog.keys_of(i).join(", ") {
+                    keys if keys.is_empty() => label.to_string(),
+                    keys => {
+                        let keys = ui_with(T::KEYS, &[("keys", Arg::text(keys))]);
+                        format!("{label}  {keys}")
+                    }
+                };
+                (row, lines.collect())
             })
             .collect()
     }
@@ -231,12 +238,18 @@ impl DialogScreen {
         };
         let footer = footer.as_str();
         let width = |s: &str| s.chars().count();
-        let option_w = rows.iter().map(|r| width(r) + 2).max().unwrap_or(0);
+        let option_w = (rows.iter())
+            .flat_map(|(row, more)| {
+                std::iter::once(width(row) + 2).chain(more.iter().map(|l| width(l) + 4))
+            })
+            .max()
+            .unwrap_or(0);
         let inner = (lines.iter().map(|l| width(l)))
             .chain([option_w, width(footer), width(&self.dialog.title) + 4, 24])
             .max()
             .unwrap_or(24) as i32;
-        let h = lines.len() as i32 + rows.len() as i32 + 6;
+        let options: usize = rows.iter().map(|(_, more)| 1 + more.len()).sum();
+        let h = lines.len() as i32 + options as i32 + 6;
         let panel = Panel::new(console, &self.dialog.title, inner + 4, h);
         panel.glaze(console);
         let center = |len: usize| panel.x + (panel.w - len as i32) / 2;
@@ -244,12 +257,16 @@ impl DialogScreen {
             console.print(center(width(line)), panel.y + 2 + i as i32, line, TEXT);
         }
         let x = center(option_w);
-        let top = panel.y + 3 + lines.len() as i32;
-        for (i, row) in rows.iter().enumerate() {
+        let mut y = panel.y + 3 + lines.len() as i32;
+        for (i, (row, more)) in rows.iter().enumerate() {
             let selected = i == self.selected;
-            let y = top + i as i32;
             panel.mark(console, (x, y), selected, Some(HINTS.confirm));
             console.print(x + 2, y, row, if selected { ACCENT } else { TEXT });
+            y += 1;
+            for line in more {
+                console.print(x + 4, y, line, TEXT_DIM);
+                y += 1;
+            }
         }
         panel.footer(console, footer);
     }

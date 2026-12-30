@@ -91,6 +91,9 @@ text = "Täällä ei ole mitään."
 of = "367f88"
 text = "Sinulla ei ole mitään luettavaa."
 
+[empty_rework]
+text = "Sinulla ei ole mitään, mitä tämä käärö muuttaisi."
+
 [empty_salvage]
 of = "cf0fa8"
 text = "Sinulla ei ole mitään purkamisen arvoista."
@@ -226,6 +229,9 @@ text = "Poimi"
 [title_read]
 of = "ef2f72"
 text = "Lue"
+
+[title_rework]
+text = "Mihin luet sen?"
 
 [title_salvage]
 of = "db9ef2"

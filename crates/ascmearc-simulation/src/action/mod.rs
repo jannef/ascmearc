@@ -125,6 +125,10 @@ pub enum Action {
     /// turns hostile. Takes no time. While it pends, every other action that takes time is
     /// refused. Refused (no time) with none pending.
     Parting(crate::world::PartingChoice),
+    /// Keep result N, from 1, of what a scroll made of an item (`keep:N`;
+    /// `world/magic/rework.rs`). Takes the time of the reading. While one must be kept, every other
+    /// action that takes time is refused. Refused (no time) with none to keep or no such result.
+    Keep(u8),
     /// Chat with the creature in a direction: it answers with a line, and
     /// one that has topics opens the dialogue screen. Takes the time of `chat`; refused (no
     /// time) when the player sees no one there.
@@ -911,6 +915,11 @@ pub enum Event {
     /// of identify) and learned something of it. The screen for that stack opens (the game's
     /// description screen). Not sent for the other ways of identifying.
     Identified {
+        item: usize,
+    },
+    /// The player read inventory stack `item`, a scroll unknown until then that works on an item
+    /// (`world/magic/rework.rs`): what to read it on is asked for next (the game's item list).
+    AsksItem {
         item: usize,
     },
     /// The player chatted with a creature, or asked it about a topic, and it answered: what it said
