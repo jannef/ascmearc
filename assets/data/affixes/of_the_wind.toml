@@ -7,9 +7,14 @@ bases = ["cloak", "amulet"]
 weight = 60
 tiers = [
   { level = 2, min = 4, max = 6 },
-  { level = 10, min = 4, max = 7 },
-  { level = 18, min = 5, max = 8 },
-  { level = 26, min = 5, max = 9 },
-  { level = 34, min = 7, max = 11 },
+  { level = 4, min = 4, max = 7 },
+  { level = 8, min = 5, max = 7 },
+  { level = 12, min = 5, max = 8 },
+  { level = 16, min = 6, max = 8 },
+  { level = 20, min = 6, max = 9 },
+  { level = 24, min = 7, max = 10 },
+  { level = 28, min = 7, max = 11 },
+  { level = 32, min = 8, max = 12 },
+  { level = 36, min = 9, max = 13 },
   { level = 40, min = 10, max = 14 },
 ]

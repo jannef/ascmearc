@@ -48,7 +48,7 @@ and utility.
   types](damage-types.md)).
 - **Casters**: *of Thrift*, *of the Magus*, *of Farcasting*, *of Lingering*, *of Siphoning*, and
   *of Wands* are explained on the [Magic](magic.md) and [Mana](mana.md) pages. *Of Wands* makes the
-  [wands](wands-and-rods.md#wands) you use cast a rung or two higher.
+  [wands](wands-and-rods.md#wands) you use cast one to three rungs higher.
 - **Stamina**: *of Breath*, *of Ease*, *of the Hunt*, and *of Stillness* help
   [stamina](resources.md#resource-stamina).
 - **Class resources**: *of Fury* and *of the Muse*

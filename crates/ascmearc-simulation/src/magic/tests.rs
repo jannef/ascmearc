@@ -29,6 +29,32 @@ fn identified(mut stack: Stack) -> Stack {
     stack
 }
 
+/// The ladders several affixes climb (the owner's, #4636) are written out in each affix's file:
+/// those of one ladder roll the same values, tier by tier.
+#[test]
+fn affixes_of_one_ladder_agree() {
+    let c = content();
+    let values = |id: &str| -> Vec<(u8, i32, i32)> {
+        let tiers = &c.affixes().get(id).unwrap_or_else(|| panic!("{id}")).tiers;
+        tiers.iter().map(|t| (t.dice, t.min, t.max)).collect()
+    };
+    for ladder in [
+        "of_glass of_the_adder of_the_anvil of_the_living of_the_salamander of_the_storm of_warmth",
+        "corrosive flaming freezing shocking venomous withering",
+        "burly of_the_mule",
+        "of_the_bear of_the_lion of_the_lynx of_the_owl of_the_ox of_the_sage",
+        "keen of_slaying baleful of_ease nimble of_evasion supple of_reach of_farcasting \
+         of_lingering of_wands of_siphoning of_the_hunt of_the_muse of_stillness of_health",
+        "brutal of_ruin",
+        "accurate glinting of_precision guarding hardened reinforced sturdy shimmering of_warding \
+         oaken of_the_tortoise of_the_magus hunters steady hobnailed tireless potent",
+    ] {
+        let mut ids = ladder.split_whitespace();
+        let first = values(ids.next().expect("an affix"));
+        ids.for_each(|id| assert_eq!(values(id), first, "{id}"));
+    }
+}
+
 /// No affix that rolls raises a skill: those that do are the uniques' alone (the owner, #4637).
 #[test]
 fn no_affix_that_rolls_raises_a_skill() {
