@@ -350,7 +350,8 @@ fn a_description_tells_the_affixes_only_once_identified() {
 /// nominative; a unique's affixes, which have no tier, with none.
 #[test]
 fn a_description_names_each_affix_with_its_tier() {
-    let c = content();
+    // The one content that holds the Finnish too.
+    let c = crate::test_support::builtin();
     let said = |stack: &Stack, id: &str, language: &str| {
         let magic = stack.known_magic().expect("known");
         let rolled = magic.rolled(&c).into_iter().find(|r| r.def.id == id);

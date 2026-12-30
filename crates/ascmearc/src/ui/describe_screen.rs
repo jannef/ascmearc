@@ -300,7 +300,10 @@ mod tests {
         let view = world.perception();
         let bow = text(&DescribeScreen::new(&view, 1));
         assert!(has(&bow, "} Storm Song"), "{bow:#?}");
-        assert!(has(&bow, "Prefix  Hunter's I: +1 cell of range"), "{bow:#?}");
+        assert!(
+            has(&bow, "Prefix  Hunter's I: +1 cell of range"),
+            "{bow:#?}"
+        );
         assert!(has(&bow, "Suffix  Celerity I: attacks faster"));
         // Worn things say so; Esc closes.
         world.apply(&Action::Equip {
