@@ -797,11 +797,9 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
     };
     let lore = (spec.lore.map(|l| l.trim().to_string())).filter(|l| !l.is_empty());
     let immune = spec.immune.iter().map(|k| k.id()).collect();
-    let resists = crate::damage::MIN_RESISTANCE..crate::damage::IMMUNE;
-    if let Some(&(k, percent)) = (spec.resist.iter()).find(|(_, p)| *p == 0 || !resists.contains(p))
-    {
+    if let Some(&(k, _)) = (spec.resist.iter()).find(|(_, percent)| *percent == 0) {
         return Err(format!(
-            "resist `{}`: {percent} is not a resistance (-100 to 99, not 0; `immune` for all)",
+            "resist `{}`: 0 is no resistance",
             content.damage_type(k).id
         ));
     }

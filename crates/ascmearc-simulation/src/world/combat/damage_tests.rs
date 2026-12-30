@@ -1,14 +1,13 @@
 //! Damage types in the world: a blow does the kind that is better
 //! against its target and is said with its verb, Protection stands by kind and never against an
-//! element, resistances add up across what a creature is and wears (at most 75 counting, immunity
-//! apart), added damage rides along unsoaked, only cuts and stabs bleed, poison meets its
-//! resistance as a dose, the plunge is cold, spells and traps are typed, and fights with
-//! resistances replay.
+//! element, resistances add up across what a creature is and wears, added damage rides along
+//! unsoaked, only cuts and stabs bleed, poison meets its resistance as a dose, the plunge is
+//! cold, spells and traps are typed, and fights with resistances replay.
 
 use crate::action::Event;
 use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DamageTypeId};
-use crate::damage::{Damage, MAX_RESISTANCE, Protection, ResistanceWord};
+use crate::damage::{Damage, Protection, ResistanceWord};
 use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::test_support::{
@@ -63,9 +62,13 @@ attack = { damage = "1d2", damage_type = "cold", name = "touch", verb = "chills"
 "##;
 
 fn world() -> World {
+    world_of(CREATURES)
+}
+
+fn world_of(creatures: &str) -> World {
     // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
     let kinds = scene(MAP.trim_end()).without_decipher();
-    let kinds = kinds.file("data/creatures/salamander.toml", CREATURES);
+    let kinds = kinds.file("data/creatures/salamander.toml", creatures);
     let kinds = (kinds.legend('s', "creature = \"salamander\""))
         .legend('f', "creature = \"frostling\"")
         .start("hp = 60\ncarry = [\"scroll_of_fireball\", \"long_sword\", \"club\"]");
@@ -245,7 +248,6 @@ fn the_salamanders_fiery_lick_is_never_soaked() {
     );
 }
 
-/// What the sum comes to, its cap and immunity: `crate::damage`.
 #[test]
 fn resistances_add_up_across_what_one_wears_known_or_not() {
     let mut w = world();
@@ -259,10 +261,68 @@ fn resistances_add_up_across_what_one_wears_known_or_not() {
     let own = [&cloak, &coat].map(|piece| resists(vec![piece.clone()]));
     assert!(own[0] > 0 && own[1] > 0, "{own:?}");
     let sum = own[0] + own[1] + 30;
-    assert!(sum < MAX_RESISTANCE);
     assert_eq!(resists(vec![cloak, coat, amulet]), sum);
     let harm = Damage::new(100, Some(cold));
     assert_eq!(w.resisted(player, harm), 100 - sum);
+}
+
+/// Every way harm reaches a creature takes its share by the whole total, above 100 and below
+/// −100 too. A resistance draws nothing, so each way does the same harm before it.
+#[test]
+fn every_way_of_harm_counts_the_whole_resistance() {
+    let blow = |w: &mut World, id: ActorId| {
+        let from = actor_of(w, "salamander");
+        rig_blow(w, (from, id), Rolled::Hit);
+        w.attack(from, id, &mut Vec::new());
+    };
+    // No fireball: it may leave one burning, which ticks besides.
+    let spell = |w: &mut World, id: ActorId| {
+        let by = crate::world::magic::spell::Caster::Actor(w.state.player);
+        let at = w.state.actors[&id].pos;
+        w.spell_hurts(
+            by,
+            id,
+            (at, false),
+            Damage::new(11, Some(kind("fire"))),
+            &mut Vec::new(),
+        );
+    };
+    let fire = |w: &mut World, id: ActorId| {
+        let at = w.state.actors[&id].pos;
+        crate::test_support::lay_terrain(w, at, "dry_grass");
+        w.ignite(Some(kind("fire")), &[at]);
+        w.fire_turn_start(id, &mut Vec::new());
+    };
+    let status = |w: &mut World, id: ActorId| {
+        let poisoned = CONTENT.status_id("poisoned").expect("poisoned");
+        w.afflict(id, poisoned, 3, None, &mut Vec::new());
+    };
+    type Way<'a> = &'a dyn Fn(&mut World, ActorId);
+    let ways: [(&str, Way); 4] = [
+        ("a blow", &blow),
+        ("a spell", &spell),
+        ("burning ground", &fire),
+        ("a status", &status),
+    ];
+    for (name, harm) in ways {
+        let taken = |percent: i32| {
+            let resist = format!("resist = {{ fire = {percent}, poison = {percent} }}");
+            let was = "resist = { cold = 50, poison = 50, slashing = 50, fire = -50 }";
+            let mut w = world_of(&CREATURES.replace(was, &resist));
+            let id = actor_of(&w, "frostling");
+            let hp = w.state.actors[&id].hp;
+            harm(&mut w, id);
+            let actor = &w.state.actors[&id];
+            let poisoned = CONTENT.status_id("poisoned").expect("poisoned");
+            let degrees = (actor.effects.get(poisoned)).map_or(0, |e| i32::from(e.severity));
+            hp - actor.hp + degrees
+        };
+        let plain = taken(0);
+        assert!(plain > 0, "{name}");
+        assert_eq!(taken(-50), plain + (plain + 1) / 2, "{name} at −50 %");
+        assert_eq!(taken(-200), 3 * plain, "{name} at −200 %");
+        assert_eq!((taken(100), taken(140)), (0, 0), "{name} at 100 % and over");
+    }
 }
 
 #[test]

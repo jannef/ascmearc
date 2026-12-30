@@ -45,8 +45,8 @@
 #             natural       + natural armour (the best counts, with a creature's own)
 #             max_hp        + maximum hit points
 #             regeneration  hit points come back N% faster
-#             resistance    + N% resistance to the affix's `damage_type` (capped at 75 with
-#                           everything else worn)
+#             resistance    + N% resistance to the affix's `damage_type` (added up with
+#                           everything else, 100 being immunity)
 #             max_mana      + maximum mana
 #             mana_regeneration  mana comes back N% faster
 #             the spell hooks (the spell scaling design §7.1, docs/dev/magic.md "The cast";

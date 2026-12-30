@@ -72,9 +72,9 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 
 ### Damage types
 
-- Resistances add up from every source **uncapped**. The clamp is applied where the value is
-  used, through the one reader. Immunity comes only from a creature type's `immune` and a spell
-  type's `immune_tags`: a resistance of 100 from anything else counts as the cap.
+- Resistances add up from every source, uncapped either way; the one reader (`Resistances::get`)
+  says immune at a total of 100 or more. A creature type's `immune` and a spell type's
+  `immune_tags` stand apart: nothing lowers them.
 - Untyped on purpose: starving and choking, a disease's hit points, and every status tick.
   The poisoned status is a typed dose (immune: refused; else resisted on the severity).
 - A weapon's or a trap's damage type has no rule beyond resistance and protection. A burst

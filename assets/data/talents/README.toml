@@ -492,8 +492,8 @@
 #   stout                         Strained costs what Burdened costs others
 #   disease_immune                no disease is ever caught: no check, no infection
 #   immune { to }                 immune to `to`, a status id (../status/: it never takes) or a
-#                                 damage type id (../damage_types.toml: it does nothing, past
-#                                 every resistance's cap), as a creature's `immune`; never on a
+#                                 damage type id (../damage_types.toml: it does nothing,
+#                                 whatever lowers the resistance), as a creature's `immune`; never on a
 #                                 profane gift (the ratfolk craving's)
 #   no_penalty_to { stat }        no status lowers its score in that stat
 #   rage { resource, stages }     the active Rage: it is granted that resource (resources.toml)

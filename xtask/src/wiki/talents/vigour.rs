@@ -33,7 +33,7 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         VigourEffect::DiseaseImmune => "you never catch a disease".to_string(),
         VigourEffect::Immune { to } => match content.damage_type_id(&to) {
             Some(kind) => format!(
-                "immune to {} damage (it does nothing, past every resistance's cap)",
+                "immune to {} damage (it does nothing, whatever lowers your resistance)",
                 content.damage_type(kind).name
             ),
             None => format!(

@@ -630,10 +630,9 @@ pub fn strike_with(profile: &Profile, target: &Target, rng: &mut Rng, reroll_fum
     let resisted = |kind: Option<DamageTypeId>, amount: i32| {
         damage::resist(amount, target.resistances.get(kind))
     };
-    let total = resisted(kind, main)
-        + (riders.iter())
-            .map(|&(k, d)| resisted(Some(k), d))
-            .sum::<i32>();
+    let total = (riders.iter())
+        .map(|&(k, d)| resisted(Some(k), d))
+        .fold(resisted(kind, main), i32::saturating_add);
     if total <= 0 {
         return Blow {
             strike: Strike::Resisted,

@@ -33,8 +33,7 @@ which of these each one does:
   lets you see in the dark as [darkvision](vision.md#the-four-types) does, in each respect where it
   is better than your own sight.
 - **Resistance.** It may make you [resist](damage-types.md#armour-and-resistance) a kind of
-  damage. This counts like armour's resistance: together with what you wear it
-  never goes past 75%, and never gives immunity.
+  damage. This counts like armour's resistance, and adds to it: at 100% or more you are immune.
 
 ## From potions and songs
 

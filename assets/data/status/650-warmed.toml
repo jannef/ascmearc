@@ -1,4 +1,4 @@
-# Four resistances for half an hour (`resist`, counted as gear's: never immunity).
+# Four resistances for half an hour (`resist`, counted as gear's).
 [[status]]
 id = "warmed"
 name = "Fire-proof"
