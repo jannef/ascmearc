@@ -102,9 +102,12 @@ fn every_builtin_scroll_can_be_read() {
             assert!(!def.id.starts_with("scroll_of_"), "{}: no reading", def.id);
             continue;
         };
+        // Those that work on an item have tests of their own (`rework_tests.rs`).
+        if reading.rework().is_some() {
+            continue;
+        }
         // Under a roof, with no lock there, at the peaceful dummy, hale, leaning to no side.
         let refusal = match reading.scroll().map(|s| content.spell(s.spell)) {
-            None if reading.rework().is_some() => None,
             None => Some("nothing to restore"),
             Some(s) if s.open_sky => Some("open sky"),
             Some(s) if s.aims_lock() => Some("no lock there"),

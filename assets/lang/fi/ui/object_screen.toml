@@ -92,6 +92,7 @@ of = "367f88"
 text = "Sinulla ei ole mitään luettavaa."
 
 [empty_rework]
+of = "29fe12"
 text = "Sinulla ei ole mitään, mitä tämä käärö muuttaisi."
 
 [empty_salvage]
@@ -231,6 +232,7 @@ of = "ef2f72"
 text = "Lue"
 
 [title_rework]
+of = "016bfe"
 text = "Mihin luet sen?"
 
 [title_salvage]

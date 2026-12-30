@@ -13,7 +13,7 @@ use crate::test_support::{
 };
 use crate::world::*;
 
-/// A reader of two scrolls of `kind` (a), known, with `stack` (b).
+/// A reader of four scrolls of `kind` (a), known, with `stack` (b).
 fn reader(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
     let mut w = unknown(kind, stack);
     let scroll = object(&w, &format!("scroll_of_{kind}"));
@@ -24,7 +24,7 @@ fn reader(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
 /// [`reader`], the scrolls still under their label.
 fn unknown(kind: &str, stack: impl FnOnce(&Content) -> Stack) -> World {
     let mut w = (scene("####\n#@.#\n####\n").without_decipher().at_peace()).world();
-    gives(&mut w, &format!("scroll_of_{kind}"), 2);
+    gives(&mut w, &format!("scroll_of_{kind}"), 4);
     let stack = stack(&w.content);
     gives_stack(&mut w, stack);
     assert_eq!(w.state.player().inventory.len(), 2, "the premise");
@@ -64,9 +64,8 @@ fn shape(w: &World, stack: &Stack) -> [usize; 2] {
 /// Tempering makes one improvement, on wood as on metal, and with three an item takes no more.
 #[test]
 fn tempering_improves_an_item_to_masterwork_and_no_further() {
-    for base in ["long_sword", "short_bow", "leather_armour"] {
+    for base in ["long_sword", "short_bow", "leather_jerkin"] {
         let mut w = reader("tempering", |c| one(c, base));
-        gives(&mut w, "scroll_of_tempering", 2);
         for n in 1..=3 {
             assert!(act(&mut w, "read:a:b").took_turn, "{base}");
             assert_eq!(stack(&w, 1).worked().map(|x| x.improvements()), Some(n));
@@ -113,7 +112,7 @@ fn a_scroll_that_rolls_magic_offers_results_and_the_one_kept_replaces_the_item()
         });
         let time = w.state.time;
         assert!(!act(&mut w, "read:a:b").took_turn, "{kind}: not yet");
-        assert_eq!(stack(&w, 0).count, 1, "{kind}: spent");
+        assert_eq!(stack(&w, 0).count, 3, "{kind}: spent");
         let made = offered(&w).made.clone();
         assert_eq!(made.len(), 3, "{kind}");
         for (i, a) in made.iter().enumerate() {
@@ -246,7 +245,7 @@ fn a_known_scroll_is_refused_on_what_it_would_not_change() {
         "{}",
         last(&w)
     );
-    assert_eq!(stack(&w, 0).count, 2);
+    assert_eq!(stack(&w, 0).count, 4);
     assert_eq!(w.state.offered, None);
 }
 
@@ -258,7 +257,7 @@ fn an_unknown_scroll_makes_itself_known_and_is_kept() {
     let out = act(&mut w, "read:a:b");
     assert!(out.took_turn);
     assert!(out.events.contains(&Event::AsksItem { item: 0 }));
-    assert_eq!(stack(&w, 0).count, 2);
+    assert_eq!(stack(&w, 0).count, 4);
     assert_eq!(times_said(&w, "It is a scroll of kindling."), 1);
     assert_eq!(stack(&w, 1).magic(), None);
     let mut w = unknown("recasting", plain);
@@ -287,6 +286,10 @@ fn a_result_must_be_kept_first() {
 /// The results are the run's: a save between the reading and the pick holds them.
 #[test]
 fn the_pick_replays_and_saves() {
-    let w = reader("kindling", plain);
-    replays_and_saves(w, "read:a:b keep:3 wait");
+    let w = (scene("####\n#@.#\n####\n").without_decipher())
+        .legend('@', "objects = [\"scroll_of_kindling\", \"long_sword\"]")
+        .world();
+    let (w, _) = replays_and_saves(w, "pickup:ab read:a read:a:b keep:3 wait");
+    let made = w.state.player().inventory.stacks();
+    assert!(made.iter().any(|s| s.rarity() == Rarity::Magic), "{made:?}");
 }

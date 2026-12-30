@@ -1,7 +1,9 @@
 # Sen valinta, mitä käärö teki tavarasta (`crates/ascmearc/src/ui/rework.rs`).
 
 [text]
+of = "c3f2bc"
 text = "Sanat voivat muuttaa tavaran jollakin näistä tavoista: {what:nom}."
 
 [title]
+of = "45f8ca"
 text = "Valitse yksi"
