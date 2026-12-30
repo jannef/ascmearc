@@ -68,7 +68,9 @@ use crate::content::{
     AffixKind, Content, EnchantKind, ItemHarm, ObjectDef, Rarity, RecipeDef, RecipeId, RecipeUse,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
-use crate::magic::loot::{pick_weighted, rare_count, rare_name, rare_split, roll_affix_within, rolls_within};
+use crate::magic::loot::{
+    pick_weighted, rare_count, rare_name, rare_split, roll_affix_within, rolls_within,
+};
 use crate::magic::{Affix, Magic, name};
 use crate::msg;
 use crate::object::Stack;

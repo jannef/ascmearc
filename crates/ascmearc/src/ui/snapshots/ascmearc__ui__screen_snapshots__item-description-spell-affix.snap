@@ -5,6 +5,7 @@ expression: shown
  You see here the Rune Song, a Masterwork topaz-tipped quarterstaff.
  You pick up the Rune Song, a Masterwork topaz-tipped quarterstaff.
 
+
                   ┌─ Item ───────────────────────────────────────────────────────┐
                   │                                                              │
                   │ ) Rune Song                                                  │
@@ -21,7 +22,6 @@ expression: shown
                   │ Dv +1                                                        │
                   │                                                              │
                   │ Prefix  Potent: +3 on every spell's roll, harm or healing    │
-                  │ Prefix  Baleful: spells threaten a critical on 1 more roll   │
                   │ Prefix  Mystic: +6 to maximum mana                           │
                   │ Suffix  of the Magus: +2 to hit with spells                  │
                   │ Suffix  of Siphoning: +2 mana on a kill close by             │

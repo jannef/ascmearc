@@ -94,7 +94,12 @@ fn check_made(c: &Content, stack: &Stack, level: u8) {
     for r in rolled {
         let tier = r.def.tier(r.tier).expect("a tier");
         assert!(tier.level <= level, "{} tier {}", r.def.id, r.tier);
-        assert!(r.tier <= c.affixes().rolled_tiers, "{} tier {}", r.def.id, r.tier);
+        assert!(
+            r.tier <= c.affixes().rolled_tiers,
+            "{} tier {}",
+            r.def.id,
+            r.tier
+        );
         assert!((tier.min..=tier.max).contains(&r.value), "{}", r.def.id);
         assert!(may_roll(c, r.def, def.kind.expect("a kind"), def));
     }
