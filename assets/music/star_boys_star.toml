@@ -17,7 +17,11 @@ rest = 2
 [[score.lane]]    # ours: the singers no louder over the players than four boys are
 voices = ["Froh", "Loge", "Fasolt", "Wotan"]
 param = "gain"
-points = [{ at = "1", value = -5.3 }]
+points = [
+  { at = "1", value = -5.3 },
+  { at = "16", value = -5.3 },
+  { at = "17", value = -1.0 },    # the speeches, on a tone or two, as loud as the song
+]
 
 [[score.expression]]    # ours: boys who sing in the street, not on a stage
 word = "plain"

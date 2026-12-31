@@ -1,0 +1,34 @@
+# The King of the Sunlands sings of his crown: how our orchestra plays it (docs/dev/music.md). Who plays and
+# sings each voice stands in orchestra.toml, and which of the four boys has it in cues.toml. It has no hall:
+# they stand on a village green.
+
+[score.piece]
+gain = -7.3
+
+[score.loop]
+from = "1"
+rest = 2
+
+[[score.lane]]    # ours: the singers no louder over the players than four boys are
+voices = ["Froh", "Wotan"]
+param = "gain"
+points = [
+  { at = "1", value = -5.3 },
+  { at = "14", value = -5.3 },
+  { at = "15", value = -1.0 },    # the speeches, on a tone or two, as loud as the song
+]
+
+[[score.expression]]    # ours: boys who sing in the street, not on a stage
+word = "plain"
+at = "1"
+voices = ["Froh"]
+vibrato = 0.1
+
+[[score.expression]]
+word = "plain"
+at = "1"
+voices = ["Wotan"]
+vibrato = 0.35
+
+[play]
+language = "german"     # whose sounds the singers learned: speech.rs says what the Old English ones borrow

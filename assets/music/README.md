@@ -699,22 +699,26 @@ modern edition was consulted.
 
 ## The star boys
 
-`star_boys_greeting.abc`, `star_boys_herod.abc`, `star_boys_star.abc`, `star_boys_farewell.abc`: songs of
-*Tiernapojat*, the Finnish Christmas play of Herod and the three wise men, as the boys of Oulu sang it from house to
-house. The four boys on Holtwīc's green perform them in this order, round and round (`cues.toml` says who sings and
-plays what).
+`star_boys_greeting.abc`, `star_boys_herod.abc`, `star_boys_star.abc`, `star_boys_king.abc`, `star_boys_kneel.abc`,
+`star_boys_soldiers.abc`, `star_boys_thanks.abc`, `star_boys_farewell.abc`: *Tiernapojat*, the Finnish Christmas play
+of Herod and the three wise men, as the boys of Oulu played it from house to house. The four boys on Holtwīc's green
+perform it in this order, round and round (`cues.toml` says who sings and plays what). Each file is a song and the
+speeches that follow it, so that whichever comes first begins with a song.
 
 | What | Source |
 |---|---|
 | The words | **Ours**, in Old English, after Samuli Paulaharju (1875-1944), "Oulun 'tiernapojista'", *Kotiseutu* 1910, no. 8-9, pp. 109-114, on [Finnish Wikisource](https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D) |
-| The tunes | Traditional, handed down by singing, their makers unknown. **Read from the melody line of a booklet of 2004** that the project's owner gave, not from an old print as the rule above asks: none of the Oulu tunes from before 1929 has been found. The booklet's piano part was not used |
-| The accompaniment, tempos, and loudness | **Ours** |
+| The tunes of the greeting, Herod's ride, the star song, and the farewell | Traditional, handed down by singing, their makers unknown. **Read from the melody line of a booklet of 2004** that the project's owner gave, not from an old print as the rule above asks: none of the Oulu tunes from before 1929 has been found. The booklet's piano part was not used |
+| The tunes of the king's song, the kneeling, the soldiers' song, and the thanks | Traditional, from an old print of Sweden: Adolf Ivar Arwidsson, *Svenska fornsånger* 3, Stockholm (Norstedt) 1842, pp. 250, 515, 248-249, and 522, read from the page images of [the Internet Archive](https://archive.org/details/svenskafornsnge02forngoog). Two are from the Swedish star boys' own play, two from singing games. **They are not the tunes that the boys of Oulu sang to these words**: no print old enough has those. That each goes with its words is ours |
+| The speeches' tones, the accompaniment, tempos, and loudness | **Ours**: a speech is recited by its own singer on a tone or two |
 
 Old English has sounds that the singers never learned: `crates/ascmearc-neural/src/speech.rs` lends each the
 nearest one they know.
 
 **The parts.** The king from the south is here the King of the Sunlands (Old English
-*Sigelhearwena cyning*), a boy with a crown; nothing in the words mocks him.
+*Sigelhearwena cyning*), a boy with a crown; nothing in the words mocks him. Where the 1910 text has Herod ask why he
+is dark, ours asks why his crown shines so, and his song answers that. Herod's boast of the peoples he has fought is of
+"all my foes" here.
 
 ## `tavern_set.abc`
 

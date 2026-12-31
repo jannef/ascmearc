@@ -1,0 +1,335 @@
+%abc-2.1
+% Herod sings of the king who must kneel to him, and all four sing it again; the Knight comes back from Bethlehem.
+%
+% THE PLAY: the Finnish Christmas play of the star boys ("Tiernapojat"), as the boys of Oulu played it: Herod, the King
+%   of the Sunlands, the Knight, and the star-bearer (assets/music/README.md "The star boys"). cues.toml says who of
+%   the four sings and plays which voice.
+%
+% THE WORDS: in Old English, ours, after the play as Samuli Paulaharju wrote it down, "Oulun 'tiernapojista'",
+%   Kotiseutu 1910, no. 8-9, pp. 109-114: https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D .
+%   Under each line stand the words, then their sounds in the phonetic alphabet, which are sung.
+%
+% THE TUNE: the greeting of the star boys of Sweden, "Goder afton", handed down by singing, its maker unknown. Read
+%   from the page images of Adolf Ivar Arwidsson, "Svenska fornsånger" 3, Stockholm (P. A. Norstedt) 1842, no. 14
+%   "Trettondags Stjernan" A, p. 515: https://archive.org/details/svenskafornsnge02forngoog . Kept as printed, an
+%   octave lower: every note and its time. The line's second half is sung twice, as the play repeats its last words.
+%   The play's own tune for this song was found in no print old enough to read it from.
+%
+% WHAT IS OURS: the words, which tune they are sung to, the speeches' tones, the whole accompaniment, the tempos, and
+%   the loudness.
+%%propagate-accidentals octave
+X:1
+T:Lociath nu on thisne cyning
+C:Traditional; the Old English words and the accompaniment are our own, 2026
+S:Words after S. Paulaharju, "Oulun 'tiernapojista'", Kotiseutu 1910, pp. 109-114; the tune: Arwidsson, Svenska fornsanger 3, Stockholm 1842, p. 515
+Z:Transcribed from the page images for Ascmearc (#4632), 2026-12-31; GPL-3.0-only, as the repository
+M:6/8
+L:1/16
+Q:3/8=58
+K:F
+V:Froh name="King of the Sunlands"
+V:Loge name="Knight"
+V:Fasolt name="Star-bearer"
+V:Wotan name="Herod"
+V:Hr1 name="Horn"
+V:Hrp name="Harp"
+V:Vc1 name="Cellos"
+V:CB1 name="Basses"
+[V:Froh]
+z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z10 !f!A, G, | % bar 7
+w: Nū gē |
+w: ˈnu je |
+G,2 F,2 F, F, F,2 G,2 A,2 | % bar 8
+w: þis- ne cy- ning ge- sā- won, |
+w: ˈθɪs- nɛ ˈkʏ- nɪŋ jɛ- ˈzɑ- wɔn |
+B,2 A,2 B,2 G,4 A,2 | % bar 9
+w: hū hē sceal bid- dan |
+w: hu he ʃæə̯l ˈbɪd- dɑn |
+C2 D2 C2 A,2 B,2 C2 | % bar 10
+w: and on cnēo- wum feal- lan |
+w: ɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 11
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+C2 D2 C2 A,2 B,2 C2 | % bar 12
+w: and on cnēo- wum feal- lan |
+w: ʔɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 13
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+z12 | % bar 14
+[M:4/4][Q:1/4=104]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 |] % bar 25
+[V:Loge]
+z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z10 !f!A, G, | % bar 7
+w: Nū gē |
+w: ˈnu je |
+G,2 F,2 F, F, F,2 G,2 A,2 | % bar 8
+w: þis- ne cy- ning ge- sā- won, |
+w: ˈθɪs- nɛ ˈkʏ- nɪŋ jɛ- ˈzɑ- wɔn |
+B,2 A,2 B,2 G,4 A,2 | % bar 9
+w: hū hē sceal bid- dan |
+w: hu he ʃæə̯l ˈbɪd- dɑn |
+C2 D2 C2 A,2 B,2 C2 | % bar 10
+w: and on cnēo- wum feal- lan |
+w: ɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 11
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+C2 D2 C2 A,2 B,2 C2 | % bar 12
+w: and on cnēo- wum feal- lan |
+w: ʔɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 13
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+z12 | % bar 14
+[M:4/4]!f!G,2 G,2 G,2 G,2 A,3 G,5 | % bar 15
+w: Nū ic cōm fram Beth- le- |
+w: nu ɪç kom frɑm ˈbɛθ- lɛ- |
+G,5 z2 G,2 A,3 G,2 G,2 | % bar 16
+w: em. Þā cna- pan sind |
+w: ɛm θɑ ˈknɑ- pɑn sɪnd |
+G,2 A,3 G,2 G,5 z2 G,2 | % bar 17
+w: of- slæ- ge- ne, and |
+w: ɔf- ˈslæ- jɛ- nɛ ʔɑnd |
+G,2 A,3 G,2 A,3 G,2 A,4 | % bar 18
+w: ic fun- de þo- ne nī- |
+w: ɪç ˈfʊn- dɛ ˈθɔ- nɛ ˈni- |
+G,2 A,3 G,5 z6 | % bar 19
+w: wan cy- ning. |
+w: wɑn ˈkʏ- nɪŋ |
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 |] % bar 25
+[V:Fasolt]
+z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z10 !f!A, G, | % bar 7
+w: Nū gē |
+w: ˈnu je |
+G,2 F,2 F, F, F,2 G,2 A,2 | % bar 8
+w: þis- ne cy- ning ge- sā- won, |
+w: ˈθɪs- nɛ ˈkʏ- nɪŋ jɛ- ˈzɑ- wɔn |
+B,2 A,2 B,2 G,4 A,2 | % bar 9
+w: hū hē sceal bid- dan |
+w: hu he ʃæə̯l ˈbɪd- dɑn |
+C2 D2 C2 A,2 B,2 C2 | % bar 10
+w: and on cnēo- wum feal- lan |
+w: ɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 11
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+C2 D2 C2 A,2 B,2 C2 | % bar 12
+w: and on cnēo- wum feal- lan |
+w: ʔɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 13
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+z12 | % bar 14
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 |] % bar 25
+[V:Wotan]
+!f!z10 A, G, | % bar 1
+w: Lō- ciaþ |
+w: ˈlo- kjɑθ |
+G,2 F,2 F, F, F,2 G,2 A,2 | % bar 2
+w: nū on þis- ne cy- ning, hū |
+w: nu ɔn ˈθɪs- nɛ ˈkʏ- nɪŋ hu |
+B,2 A,2 B,2 G,4 A,2 | % bar 3
+w: hē mē sceal bid- dan |
+w: he me ʃæə̯l ˈbɪd- dɑn |
+C2 D2 C2 A,2 B,2 C2 | % bar 4
+w: and on cnēo- wum feal- lan |
+w: ɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 5
+w: be- fo- ran mē! |
+w: bɛ- ˈfɔ- rɑn me |
+C2 D2 C2 A,2 B,2 C2 | % bar 6
+w: and on cnēo- wum feal- lan |
+w: ʔɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 !f!A, G, | % bar 7
+w: be- fo- ran mē! Nū gē |
+w: bɛ- ˈfɔ- rɑn me ˈnu je |
+G,2 F,2 F, F, F,2 G,2 A,2 | % bar 8
+w: þis- ne cy- ning ge- sā- won, |
+w: ˈθɪs- nɛ ˈkʏ- nɪŋ jɛ- ˈzɑ- wɔn |
+B,2 A,2 B,2 G,4 A,2 | % bar 9
+w: hū hē sceal bid- dan |
+w: hu he ʃæə̯l ˈbɪd- dɑn |
+C2 D2 C2 A,2 B,2 C2 | % bar 10
+w: and on cnēo- wum feal- lan |
+w: ɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 11
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+C2 D2 C2 A,2 B,2 C2 | % bar 12
+w: and on cnēo- wum feal- lan |
+w: ʔɑnd ɔn ˈkneo̯- wʊm ˈfæə̯l- lɑn |
+B,2 A,2 G,2 F,4 z2 | % bar 13
+w: be- fo- ran him! |
+w: bɛ- ˈfɔ- rɑn hɪm |
+z12 | % bar 14
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+!f!C,2 C,2 C,2 C,2 F,3 C,2 F,3 | % bar 20
+w: For þǣm þe þū mīn- ne wil- |
+w: fɔr θæm θɛ θu ˈmin- nɛ ˈwɪl- |
+C,2 F,3 C,5 z2 C,2 C,2 | % bar 21
+w: lan dy- dest, ic þē |
+w: lɑn ˈdʏ- dɛst ʔɪç θe |
+F,3 C,2 C,2 F,3 C,2 C,2 F,2 | % bar 22
+w: gyl- de mid gol- de and seol- |
+w: ˈɡʏl- dɛ mɪd ˈɡɔl- dɛ ɑnd ˈseo̯l- |
+C,5 z2 C,2 F,3 C,2 F,2 | % bar 23
+w: fre, and rō- de tā- |
+w: frɛ ʔɑnd ˈro- dɛ ˈtɑ- |
+C,2 F,3 C,5 z2 C,2 F,2 | % bar 24
+w: cen set- te on þī- |
+w: kɛn ˈsɛt- tɛ ʔɔn ˈθi- |
+C,2 C,5 z9 |] % bar 25
+w: ne brēost! |
+w: nɛ breo̯st |
+[V:Hr1]
+z12 | % bar 1
+z12 | % bar 2
+z12 | % bar 3
+z12 | % bar 4
+z12 | % bar 5
+z12 | % bar 6
+z12 | % bar 7
+!mp!G,2 F,2 F, F, F,2 G,2 A,2 | % bar 8
+B,2 A,2 B,2 G,4 A,2 | % bar 9
+C2 D2 C2 A,2 B,2 C2 | % bar 10
+B,2 A,2 G,2 F,4 z2 | % bar 11
+C2 D2 C2 A,2 B,2 C2 | % bar 12
+B,2 A,2 G,2 F,4 z2 | % bar 13
+z12 | % bar 14
+[M:4/4]z16 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+z16 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 |] % bar 25
+[V:Hrp]
+!mf!F,2[CF]2[FA]2 C,2[CE]2[EG]2 | % bar 1
+F,2[CF]2[FA]2 F,2[CF]2[FA]2 | % bar 2
+B,,2[B,F]2[FB]2 C,2[CE]2[EG]2 | % bar 3
+F,2[CF]2[FA]2 F,2[CF]2[FA]2 | % bar 4
+C,2[CE]2[EG]2 F,2[CF]2[FA]2 | % bar 5
+F,2[CF]2[FA]2 F,2[CF]2[FA]2 | % bar 6
+C,2[CE]2[EG]2 F,2[CF]2[FA]2 | % bar 7
+F,2[CF]2[FA]2 F,2[CF]2[FA]2 | % bar 8
+B,,2[B,F]2[FB]2 C,2[CE]2[EG]2 | % bar 9
+F,2[CF]2[FA]2 F,2[CF]2[FA]2 | % bar 10
+C,2[CE]2[EG]2 F,2[CF]2[FA]2 | % bar 11
+F,2[CF]2[FA]2 F,2[CF]2[FA]2 | % bar 12
+C,2[CE]2[EG]2 F,2[CF]2[FA]2 | % bar 13
+!arpeggio![F,,F,CFA]12 | % bar 14
+[M:4/4]!arpeggio![F,CFA]8 z8 | % bar 15
+z16 | % bar 16
+z16 | % bar 17
+z16 | % bar 18
+z16 | % bar 19
+!arpeggio![F,CFA]8 z8 | % bar 20
+z16 | % bar 21
+z16 | % bar 22
+z16 | % bar 23
+z16 | % bar 24
+z16 |] % bar 25
+[V:Vc1]
+!p!!tenuto!C,12 | % bar 1
+!tenuto!C,12 | % bar 2
+!tenuto!D,6 !tenuto!C,6 | % bar 3
+!tenuto!C,12 | % bar 4
+!tenuto!C,12 | % bar 5
+!tenuto!C,12 | % bar 6
+!tenuto!C,12 | % bar 7
+!tenuto!C,12 | % bar 8
+!tenuto!D,6 !tenuto!C,6 | % bar 9
+!tenuto!C,12 | % bar 10
+!tenuto!C,12 | % bar 11
+!tenuto!C,12 | % bar 12
+!tenuto!C,12 | % bar 13
+!tenuto!C,12 | % bar 14
+[M:4/4]!p!!tenuto!C,16 | % bar 15
+!tenuto!C,16 | % bar 16
+!tenuto!C,16 | % bar 17
+!tenuto!C,16 | % bar 18
+!tenuto!C,16 | % bar 19
+!tenuto!C,16 | % bar 20
+!tenuto!C,16 | % bar 21
+!tenuto!C,16 | % bar 22
+!tenuto!C,16 | % bar 23
+!tenuto!C,16 | % bar 24
+!tenuto!C,16 |] % bar 25
+[V:CB1]
+!mp!!tenuto!F,,6 !tenuto!C,,6 | % bar 1
+!tenuto!F,,12 | % bar 2
+!tenuto!B,,,6 !tenuto!C,,6 | % bar 3
+!tenuto!F,,12 | % bar 4
+!tenuto!C,,6 !tenuto!F,,6 | % bar 5
+!tenuto!F,,12 | % bar 6
+!tenuto!C,,6 !tenuto!F,,6 | % bar 7
+!tenuto!F,,12 | % bar 8
+!tenuto!B,,,6 !tenuto!C,,6 | % bar 9
+!tenuto!F,,12 | % bar 10
+!tenuto!C,,6 !tenuto!F,,6 | % bar 11
+!tenuto!F,,12 | % bar 12
+!tenuto!C,,6 !tenuto!F,,6 | % bar 13
+!tenuto!F,,12 | % bar 14
+[M:4/4]!p!!tenuto!F,,16 | % bar 15
+!tenuto!F,,16 | % bar 16
+!tenuto!F,,16 | % bar 17
+!tenuto!F,,16 | % bar 18
+!tenuto!F,,16 | % bar 19
+!tenuto!F,,16 | % bar 20
+!tenuto!F,,16 | % bar 21
+!tenuto!F,,16 | % bar 22
+!tenuto!F,,16 | % bar 23
+!tenuto!F,,16 | % bar 24
+!tenuto!F,,16 |] % bar 25
