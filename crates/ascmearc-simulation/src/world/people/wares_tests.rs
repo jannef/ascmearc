@@ -56,10 +56,7 @@ fn chatting_makes_one_favoured_identified_offer() {
     let item = wares.item.clone().expect("for sale");
     let magic = item.magic().expect("magic");
     assert_eq!(magic.rarity, Rarity::Rare);
-    // Rolled with four to six, then held to what its make can bear (docs/dev/items.md).
-    let room = crate::magic::capacity(&item, &CONTENT);
-    assert!((1..=6).contains(&magic.affixes.len()), "{magic:?}");
-    assert!(magic.affixes.len() <= usize::from(room), "{magic:?}");
+    assert_eq!(magic.affixes.len(), 4, "as many as a rare holds: {magic:?}");
     assert!(magic.unique.is_none());
     // The player's level plus four, at least four.
     assert_eq!(magic.level, (w.player_level() + 4).max(4));
@@ -189,9 +186,9 @@ fn an_offer_is_checked_when_content_loads() {
     for (from, to, says) in [
         ("id = \"wares\"", "id = \"news\"", "a topic's"),
         (
-            "affixes = [[4, 50]",
-            "affixes = [[7, 50]",
-            "at most 6 affixes",
+            "affixes = [[4, 1]",
+            "affixes = [[5, 1]",
+            "at most 4 affixes",
         ),
         (
             "\"grendles_grape\"]",

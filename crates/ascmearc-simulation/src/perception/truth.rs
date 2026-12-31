@@ -619,16 +619,11 @@ impl<'a> PerceptionView<'a> {
         &self.player.inventory
     }
 
-    /// What item descriptions show the player of worth (Gem lore) and of
-    /// make (an item's capacity, to one trained in Appraise: docs/dev/items.md), by their
-    /// own abilities.
+    /// What item descriptions show the player of worth (Gem lore), by their own abilities.
     pub fn appraisal(&self) -> crate::magic::describe::Appraisal {
         let talents = self.player.talent_mods(self.content);
-        let appraise = self.content.skill_id("appraise");
-        let trained = appraise.and_then(|s| self.player.skills.value(s));
         crate::magic::describe::Appraisal {
             gems: talents.fortune.gem_worth,
-            capacity: trained.is_some_and(|v| v > 0),
         }
     }
 
@@ -645,7 +640,7 @@ impl<'a> PerceptionView<'a> {
     /// [`crate::magic::describe::appraised`] with their eye for worth, a wand whose type they
     /// know saying what it does in their hands ([`PerceptionView::wand_does`]).
     /// To one trained in its main material's profession, what they read of the item's make follows
-    /// ([`crate::magic::describe::make_lines`]), after the capacity line, before a unique's
+    /// ([`crate::magic::describe::make_lines`]), before a unique's
     /// power and lore.
     pub fn describe_item(&self, stack: &Stack) -> Vec<crate::magic::describe::Line> {
         use crate::magic::describe::{self, LineKind};

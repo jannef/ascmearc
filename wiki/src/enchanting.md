@@ -23,30 +23,25 @@ give.
 - **Quicken** adds a suffix to a magic item with only a prefix, or a prefix to one with only a
   suffix.
   - **Cost:** one crystal.
-  - **Needs:** room for one more affix on the item (its
-    [capacity](magic-items.md#capacity)).
-  - **On a rare item:** it adds one more affix of either kind, if the item has room, and takes a
-    [heart-crystal](#the-rare-materials) too.
+  - **On a rare item:** it adds one more affix to a rare of fewer than four, of a kind it has
+    fewer than two of, and takes a [heart-crystal](#the-rare-materials) too.
 - **Recast** rolls a magic item's affixes anew: as many as it had, of the same kinds (a prefix
   for its prefix, a suffix for its suffix), all of the crystal's colour. It takes one crystal.
   It does not work on a rare item: unbind it, then imbue it. With a
   soul-fetter you keep one affix you choose, and only the rest are rolled.
-- **Imbue** makes a plain item [rare](magic-items.md#rarity), with a name and three to six
-  affixes, as many as a found rare item rolls but never more than the item's
-  capacity. It takes **three crystals**, and the order you choose them
+- **Imbue** makes a plain item [rare](magic-items.md#rarity), with a name and three or
+  four affixes, as many as a found rare item rolls. It takes **three crystals**, and the order you choose them
   in matters: the first affix is of the first crystal's colour, the second of the second's, the
-  third of the third's, and any more of any of the three. The item must hold three affixes at
-  least ("It would not hold so much.").
-- **Ennoble** makes a magic item rare: one affix more, of the crystal's colour, and a name. It
-  takes one crystal, and the item must hold three affixes at least and have room for one more.
+  third of the third's, and a fourth of any of the three.
+- **Ennoble** makes a magic item rare, with a name. Its affixes stay, and it gains as many of the
+  crystal's colour as it needs to have three or four, as a found rare does. It takes one crystal.
 - **Unbind** takes every affix off a magic or rare item. It is plain again, and you get nothing
   back. It takes no crystal.
 
 Each recipe works one item you carry. You must take it off first if you wear or wield it, and
 you must know what its magic is ([identify](magic-items.md#unidentified-items) it first). A
 [unique item](magic-items.md#unique-items) or something a quest asks for cannot be enchanted. Arrows, bolts, and other [ammunition](ammunition.md) are worked a whole stack at once, for
-the same crystals as one item. A stack holds one enchantment less than other things (see
-[Capacity](magic-items.md#capacity)), so plain arrows take one, and Kindle is all they can bear. Imbue's three crystals may all come from one stack.
+the same crystals as one item. Imbue's three crystals may all come from one stack.
 
 A halfling's [pipe](pipe.md#enchanting-it) is enchanted as if it were armour, and its magic works
 while it is ready in the Tool slot. No other tool but the digging tools takes magic.
@@ -98,9 +93,9 @@ reach grows with Enchanting, from item level 1 untrained to 24 at Enchanting 110
 higher than your reach. The item takes the roll's item level.
 
 The item level sets the **highest** tier the roll can reach, not the tier you get: each affix's
-tier is drawn evenly from tier 1 up to the highest the item level reaches. So a beginner can
-only roll weak magic, and a master at 40 can roll any tier, the strongest as likely as the
-weakest. Recast is how you try again for a better one.
+tier is drawn evenly from tier 1 up to the highest the item level reaches, and never above the
+fourth. So a beginner can only roll weak magic, and a master rolls the fourth tier as often as the
+first. Recast is how you try again for a better one.
 
 ## The check
 

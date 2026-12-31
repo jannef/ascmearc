@@ -131,7 +131,7 @@ fn a_finders_rarity_turns_a_normal_find_magic() {
         r.clone().below(plain) < normal && r.below(lucky) >= normal
     });
     let spec = Spec::new(Origin::Floor, 6);
-    let make = |finder: &Finder| loot::make_unfinished(c, &spec, ring, 1, finder, &mut rng.clone());
+    let make = |finder: &Finder| loot::make(c, &spec, ring, 1, finder, &mut rng.clone());
     assert_eq!(make(&Finder::NONE).rarity(), Rarity::Normal);
     assert_ne!(make(&quality(100)).rarity(), Rarity::Normal);
 }

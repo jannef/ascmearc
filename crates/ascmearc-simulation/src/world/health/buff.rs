@@ -133,6 +133,7 @@ impl World {
             | Action::Meet { .. }
             | Action::Encounter(_)
             | Action::Parting(_)
+            | Action::Keep(_)
             | Action::Effect { .. }
             | Action::Identify(_)
             | Action::Wish { .. }

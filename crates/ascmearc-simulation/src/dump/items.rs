@@ -59,13 +59,7 @@ pub(super) fn inventory_rows(view: &PerceptionView<'_>) -> Vec<String> {
         let mark = equipment::mark(content, view.equipment(), i).map_or(String::new(), |m| {
             format!(" ({})", content.english_word(m, "bare"))
         });
-        // Last, the affixes it holds against its capacity, as they truly are
-        // (docs/dev/items.md).
-        let holds = s.holds_text(content).unwrap_or_default();
-        rows.push(format!(
-            "{} - {name}{mark} ({weight}){holds}",
-            position_text(i)
-        ));
+        rows.push(format!("{} - {name}{mark} ({weight})", position_text(i)));
     }
     let weight = view.own_weight();
     let load = view.own_load();

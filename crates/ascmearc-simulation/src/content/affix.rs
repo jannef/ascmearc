@@ -722,7 +722,7 @@ impl AffixDef {
 }
 
 /// What an item may be: normal (no affixes), magic (a prefix, a suffix, or one of each), rare
-/// (up to three of each, and a name), or unique (as a rare, made once by the data,
+/// (up to `rare.most_per_kind` of each, and a name), or unique (as a rare, made once by the data,
 /// `content/unique.rs`: never rolled, never harmed, never crafted).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -778,6 +778,9 @@ pub struct Affixes {
     /// The most prefixes, and the most suffixes, an item may have (`rare.most_per_kind`; none
     /// without the table).
     pub most_per_kind: u8,
+    /// The highest tier whatever rolls an affix may give it (`tiers.rolled`), whatever the item
+    /// level ([`crate::magic::loot::tiers_rolled`]).
+    pub rolled_tiers: u8,
     /// Of every 10,000 rare finds, how many are a unique of the drop pool instead (`rare.unique`,
     /// [`crate::magic::drop_pool`]).
     pub unique_pool: u32,
@@ -817,6 +820,7 @@ struct AffixFile {
     rarity: Option<RaritySpec>,
     magic: Option<MagicSpec>,
     rare: Option<RareSpec>,
+    tiers: Option<TiersSpec>,
     names: Option<NamesSpec>,
     #[serde(default)]
     prefix: Vec<AffixSpec>,
@@ -887,6 +891,13 @@ struct RareSpec {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct TiersSpec {
+    /// The highest tier an affix may roll.
+    rolled: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct NamesSpec {
     first: Vec<String>,
     second: BTreeMap<String, Vec<String>>,
@@ -936,6 +947,7 @@ pub(super) fn parse<'a>(
     let mut rarity_spec = Once::new("rarity");
     let mut magic_spec = Once::new("magic");
     let mut rare_spec = Once::new("rare");
+    let mut tiers_spec = Once::new("tiers");
     let mut names_spec = Once::new("names");
     let mut first_file = None;
     let mut specs = Vec::new();
@@ -946,6 +958,7 @@ pub(super) fn parse<'a>(
         rarity_spec.take(file, parsed.rarity)?;
         magic_spec.take(file, parsed.magic)?;
         rare_spec.take(file, parsed.rare)?;
+        tiers_spec.take(file, parsed.tiers)?;
         names_spec.take(file, parsed.names)?;
         specs.extend((parsed.prefix.into_iter()).map(|s| (file, AffixKind::Prefix, s)));
         specs.extend((parsed.suffix.into_iter()).map(|s| (file, AffixKind::Suffix, s)));
@@ -980,6 +993,11 @@ pub(super) fn parse<'a>(
         }
         rare_counts.push((count as u8, weight));
     }
+    let (file, tiers_spec) = tiers_spec.get(first_file)?;
+    let rolled_tiers = tiers_spec.rolled;
+    if rolled_tiers == 0 {
+        return Err(ContentError::new(file, "`tiers.rolled`: at least 1"));
+    }
     let (file, names_spec) = names_spec.get(first_file)?;
     let err = |m: String| ContentError::new(file, m);
     let mut second_names = BTreeMap::new();
@@ -994,6 +1012,7 @@ pub(super) fn parse<'a>(
         magic_affixes,
         rare_counts,
         most_per_kind,
+        rolled_tiers,
         unique_pool,
         first_names: names_spec.first,
         second_names,
@@ -1178,7 +1197,9 @@ suffix = 40
 both = 20
 [rare]
 affixes = [[3, 40], [4, 35]]
-most_per_kind = 3
+most_per_kind = 2
+[tiers]
+rolled = 4
 [names]
 first = ["Grim"]
 [names.second]
@@ -1255,6 +1276,20 @@ tool = ["Tooth"]
             err.message,
             "duplicate affix id `sharp` (also in data/affixes/a.toml)"
         );
+    }
+
+    /// What a rare and a roll may come to are bounded where they are read.
+    #[test]
+    fn settings_out_of_range_are_refused() {
+        for (from, to, says) in [
+            ("most_per_kind = 2", "most_per_kind = 0", "at least 1"),
+            ("[4, 35]", "[5, 35]", "at most 4 affixes, not 5"),
+            ("rolled = 4", "rolled = 0", "`tiers.rolled`: at least 1"),
+        ] {
+            let text = HEAD.replace(from, to);
+            let err = parse_files([("data/affixes.toml", text.as_str())]).expect_err(to);
+            assert!(err.message.contains(says), "{to}: {}", err.message);
+        }
     }
 
     #[test]

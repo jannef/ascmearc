@@ -15,7 +15,7 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
   no name or number. Dev dumps alone read `describe_truth`.
 - `Stack::is_unique`: the one test of a unique the rules read.
 - `Magic::check`: the guard for saves and level files; `item_parts::check` for own parts.
-- The others are named in their sections: loot, item damage, capacity, crafting, shops, purses.
+- The others are named in their sections: loot, item damage, crafting, shops, purses.
 
 ## Stacks and identity
 
@@ -48,8 +48,10 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
   to a status's `blocks` it is a drink. A potion's description is words, never dice.
 - A flask breaks through `World::shatter_flask`, the one path for the player's throw and a
   creature's hurl: the spell's effect at its rung with nobody's stats, where it broke.
-- **Every scroll is a real spell** (#592) but the scroll of restoration; a scroll teaches
-  nothing (its grimoire does). A read refused takes no time and keeps the scroll.
+- **Every scroll is a real spell** (#592) but the scroll of restoration and the six that work on
+  an item (`world/magic/rework.rs`; which items a work fits and what it rolls is
+  `magic/rework.rs`'s, for enchanting too); a scroll teaches nothing (its grimoire does). A read
+  refused takes no time and keeps the scroll.
 - `World::read_scroll` reads for whoever reads, once nothing refuses it: the check (Decipher)
   stands there. A grimoire is never labelled.
 - Writing scrolls (`world/magic/scribe.rs`) is open to anyone who knows the spell, with no talent
@@ -136,8 +138,13 @@ nothing; an animated thing breaks into its own pieces.
   `physical_damage`, `extra_damage`, and one per element.
 - Affixes are saved by id with their tier and value, checked strictly on load; saves are pinned
   to the version (`saves.md`), so a regraded ladder needs nothing for saves.
-- The tier roll is flat among every tier the item level reaches; loot, shops, gear, and
-  enchanting all roll through loot's pick.
+- **Rarity is the only limit on how many** (the owner, 2026-12-30, #4635): one of each kind on a
+  magic item, `[rare]`'s counts and most of a kind on a rare. Never a term for material, make,
+  gem, mark, or kind of item.
+- The tier roll is flat among every tier the item level reaches, up to `[tiers] rolled` (the
+  owner, #4635: the high tiers are earned, not found); loot, shops, gear, and enchanting all roll
+  through loot's pick, so `loot::tiers_rolled` is the one place that holds it. `Magic::check`
+  allows every tier an affix has.
 - **A new effect** is a variant of `Effect` (inserted by its group, never at the end), its
   reader in one rule, a `describe.does_*` message, and its wiki words
   (`xtask/src/wiki/magic.rs`). A shipped affix whose effect no hook reads fails the tests.
@@ -146,7 +153,7 @@ nothing; an animated thing breaks into its own pieces.
 - Pooled effects name their pool and sum by (effect, pool). On-a-kill effects fire at an
   attack's kill point (`World::siphon`), never from `dies`.
 - **Ammunition**: a stack shares one `Magic`; its pool holds only what betters a shot
-  (`Effect::betters_a_shot`), and its capacity is one less (the owner's).
+  (`Effect::betters_a_shot`).
 - **Banes**: one `[[suffix]]` entry makes the family, one affix per kind of
   `data/rules/foes.toml`; all one category, so one bane an item.
 - A pipe rolls armour's affixes but its own Protection (`ItemKind::rolls_as_armour`).
@@ -161,6 +168,8 @@ nothing; an animated thing breaks into its own pieces.
   purses").
 - The finder's fields are each read at one step; no modifier of one kind (items, coins, gems)
   changes another kind, tested exactly.
+- Finds of a higher item level are better made (the owner, 2026-11-13, #1436): the make, gems, and
+  materials.
 - **Loot follows danger, never depth** (the owner, #2067): `Content::item_level` is a floor's
   danger, so every branch floor needs a `danger`. A drop rolls at the creature's level, at least
   the floor's.
@@ -182,9 +191,8 @@ never moves one.
 
 - **A unique follows no affix rule** (the owner, 2026-11-26, #2152: "absolutely none"): its
   table is taken as written, as its design wrote it; the one check left is that each affix
-  exists. Any value, any dice, any number of a kind or category, on any base, and never trimmed
-  to its capacity, so no make, material, or gem is added for room and no affix swapped to fit a
-  rule: a unique carries one only where its story has it.
+  exists. Any value, any dice, any number of a kind or category, on any base: a unique
+  carries one only where its story has it.
 - **What only a unique sets is never rollable** (the owner, 2026-11-25, #2091; again in
   #2152): a penalty, dice no tier rolls, an affix off its bases. `Magic::check` refuses them on
   every other item, every random affix comes from `loot::pick`, and a unique's own fields and
@@ -220,20 +228,6 @@ a rule only a unique carries, read in one place (`content/unique.rs` `Power`). *
   drop. A level the pool changes depends on what the run found before.
 
 ## Enchanting
-
-### Affix capacity
-
-- `capacity` (`magic/capacity.rs`, its module docs the terms): base 2 (the owner, 2026-11-13),
-  more for jewellery, a better make, a binding material, a set gem, a maker's mark; ammunition
-  one less. `Magic::check` never reads it: a save over capacity still loads.
-- **The trim** is the very last step of making any item (`loot::finished`); creature gear's last
-  steps are all in `gear::equip`. Hand-made `[[item]]`s are trimmed at load; uniques never.
-- Only a damaged improved piece is over capacity; nothing strips it, and the recipes refuse to
-  add to it.
-- Finds of a higher item level are better made (the owner, 2026-11-13, #1436): the make, gems,
-  and materials, never the capacity rule or the trim.
-- Only a character trained in Appraise is told the capacity (`PerceptionView::appraisal`); the
-  dumps show the truth.
 
 ### Crystals
 
@@ -343,7 +337,7 @@ tests rig the natural roll at that second, never a seed searched for the outcome
 ### The craftsperson
 
 - Maker's mark: one read in `craft_make.rs`'s `make_out`, no draw; read elsewhere only through
-  the item's worth and capacity.
+  the item's worth.
 - Make do and mend never destroys anything; Master's hand eases the grade of a made check and
   never changes whether it is made; Quick hands' share is taken by `World::craft_work`.
 - Field forge never walls anyone in: a cell whose anvil would cut the level's ways is refused.

@@ -7,6 +7,7 @@
 //! leaves out only what its rules always refuse (Salvage and Make do and mend never work on what
 //! is worn or wielded).
 
+use crate::magic::rework::Rework;
 use crate::object::Stack;
 use crate::perception::PerceptionView;
 use crate::world;
@@ -35,6 +36,8 @@ pub enum ItemList {
     Cut,
     /// The scrolls carried of a type not yet identified (Decipher).
     Decipher,
+    /// What a scroll of this work would change (`world/magic/rework.rs`).
+    Rework(Rework),
     /// What fits a kept beast's neck, or, beside an escort, anything it could put on (Give).
     Give,
 }
@@ -85,6 +88,7 @@ impl PerceptionView<'_> {
             ItemList::MakeDo => world::mendable(stack) && !self.equipment().holds(i),
             ItemList::Cut => world::cuttable(content, stack),
             ItemList::Decipher => world::undeciphered(content, &self.lore(), stack),
+            ItemList::Rework(work) => self.takes_work(stack, work),
             ItemList::Give => {
                 world::fits_neck(content, stack)
                     || (self.escort_beside() && world::fits_escort(content, stack))

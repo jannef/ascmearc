@@ -243,7 +243,7 @@ impl Stack {
         }
     }
 
-    /// What it rolled, to change (the trim, [`crate::magic::capacity::trim`]).
+    /// What it rolled, to change.
     pub(crate) fn magic_mut(&mut self) -> Option<&mut Magic> {
         self.rare.as_deref_mut()?.magic.as_deref_mut()
     }
@@ -749,15 +749,6 @@ impl Stack {
         let (made, word, magic) = (self.made_phrase(content), self.worked_word(), self.magic());
         let known = (self.is_identified(), false);
         name::phrase(made, word, 1, magic, known, content).without_notes()
-    }
-
-    /// The affixes it holds against its capacity, as they truly are, for a base item (one with a
-    /// `kind`): ` (holds 1/2)` (docs/dev/items.md). For dev tools only.
-    pub(crate) fn holds_text(&self, content: &Content) -> Option<String> {
-        content.object(self.object).kind?;
-        let held = self.magic().map_or(0, |m| m.affixes.len());
-        let room = crate::magic::capacity(self, content);
-        Some(format!(" (holds {held}/{room})"))
     }
 
     /// As it truly is, identified or not: for dev tools only.

@@ -48,7 +48,7 @@ pub struct Tuning {
     /// Holding on to a weapon a blow would knock away (`world/combat/knock_away.rs`).
     pub knock_away: KnockAway,
     /// A read's price under talents (`world/magic/read.rs`).
-    pub read: Floor,
+    pub read: ReadRules,
     /// A weapon active's time under talents (`world/combat/weapon_active.rs`).
     pub weapon_active: Floor,
     /// How often a creature uses an ability in place of an attack
@@ -228,6 +228,16 @@ pub struct KnockAway {
     pub skill_per: i32,
 }
 
+/// Reading a scroll.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReadRules {
+    /// The least talents may cut a read's price to, in percent.
+    pub least_percent: i32,
+    /// The results a scroll that rolls an item's magic shows (`world/magic/rework.rs`).
+    pub reworks_shown: u8,
+}
+
 /// The least a price may be cut to, in percent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -353,6 +363,7 @@ impl super::table::Rules for Tuning {
         within("knock_away.shield", t.knock_away.shield, 0, 20)?;
         within("knock_away.skill_per", t.knock_away.skill_per, 1, 100)?;
         within("read.least_percent", t.read.least_percent, 1, 100)?;
+        within("read.reworks_shown", i32::from(t.read.reworks_shown), 1, 9)?;
         let floor = t.weapon_active.least_percent;
         within("weapon_active.least_percent", floor, 1, 100)?;
         let chance = t.creature_ability.percent;
@@ -390,6 +401,16 @@ mod tests {
                 "least_percent = 25",
                 "least_percent = 0",
                 "read.least_percent",
+            ),
+            (
+                "reworks_shown = 3",
+                "reworks_shown = 0",
+                "read.reworks_shown",
+            ),
+            (
+                "reworks_shown = 3",
+                "reworks_shown = 10",
+                "read.reworks_shown",
             ),
         ]);
     }

@@ -1,0 +1,22 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Wished for: a scroll labelled ELMARGAR (dev).
+ This is a scroll of kindling!
+
+
+
+
+
+
+
+
+
+           ┌─ Read it on what? ─────────────────────────────────────────────────────────┐
+           │                                                                            │
+           │ Melee weapons                                                              │
+           │ > a - ) a long sword (+0 hit, 1d9)                                 1.8 kg  │
+           │                                                                            │
+           │ a or Enter choose   Esc cancel                                             │
+           └────────────────────────────────────────────────────────────────────────────┘

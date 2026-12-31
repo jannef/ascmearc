@@ -329,6 +329,8 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             "text": p.text,
             "choices": p.choices.iter().map(|c| c.id()).collect::<Vec<_>>(),
         })),
+        // What a scroll made of an item, one to be kept, or null (`world/magic/rework.rs`).
+        "offered": view.offered(),
         // The overworld encounter to answer, or null.
         "encounter": view.encounter().map(|e| {
             let (entry, outcome) = view.encounter_pending().expect("pending");

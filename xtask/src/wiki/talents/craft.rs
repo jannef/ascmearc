@@ -43,8 +43,7 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
         CraftEffect::MakersMark { worth_percent } => format!(
             "the arms, armour, and jewellery you [make](crafting.md#the-recipes) bear your \
              mark, whatever their grade: each is worth {worth_percent}% more (and \
-             [your patron](patron.md) pays for that worth), and it holds one \
-             [enchantment](magic-items.md#capacity) more"
+             [your patron](patron.md) pays for that worth)"
         ),
         CraftEffect::CraftTimePercent { value } => format!(
             "every craft takes {value}% of its time: [recipes](crafting.md#the-recipes) \

@@ -28,8 +28,9 @@ pub(super) fn dialog(view: PartingView) -> Dialog {
         .required()
 }
 
-/// Opens the dialog when a parting is pending and no screen is up (the run or the screens just
-/// changed); the death screen wins.
+/// Opens the dialog when a parting is pending, or a scroll's results wait for the pick of one
+/// ([`super::rework`]), and no screen is up (the run or the screens just changed); the death screen
+/// wins.
 pub(crate) fn on_parting(screens: &mut Screens, watch: &mut [Seen; 2]) {
     let Some(game) = screens.game() else { return };
     let run_changed = watch[0].changed(game.revision());
@@ -40,7 +41,9 @@ pub(crate) fn on_parting(screens: &mut Screens, watch: &mut [Seen; 2]) {
     if game.world.run_over() || !screens.stack.is_empty() {
         return;
     }
-    if let Some(view) = game.world.perception().parting() {
-        screens.ask(dialog(view));
+    let view = game.world.perception();
+    let asked = (view.parting().map(dialog)).or_else(|| super::rework::dialog(&view));
+    if let Some(asked) = asked {
+        screens.ask(asked);
     }
 }

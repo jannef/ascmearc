@@ -131,13 +131,12 @@ pub(super) fn material_wear(content: &Content) -> String {
     out
 }
 
-/// Every material by group, then name: its `work` (added to the difficulty of working it), its
-/// `binding` (what it adds to the enchantments an item of it can bear), and the objects made of
-/// it, in part or whole.
+/// Every material by group, then name: its `work` (added to the difficulty of working it) and
+/// the objects made of it, in part or whole.
 pub(super) fn material_work(content: &Content) -> String {
     let mut out = String::from(
-        "| Material | Work | Binding | Objects made of it, in part or whole |\n\
-         |---|---:|---:|---|\n",
+        "| Material | Work | Objects made of it, in part or whole |\n\
+         |---|---:|---|\n",
     );
     // A loose gem is made of its gem, never of what its object would be without one.
     let loose = content.gems().object;
@@ -164,10 +163,9 @@ pub(super) fn material_work(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {made} |",
+            "| {} | {} | {made} |",
             capital(&m.name),
             signed(m.work),
-            signed(i32::from(m.binding)),
         );
     }
     out

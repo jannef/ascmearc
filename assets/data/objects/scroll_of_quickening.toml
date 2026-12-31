@@ -1,0 +1,19 @@
+# A scroll of quickening: read it (`r`) on an item you carry. An item with room gains an affix
+# (`magic/rework.rs`). No spell is behind it, so it has no grimoire and is never scribed. Rare.
+[[object]]
+id = "scroll_of_quickening"
+name = "scroll of quickening"
+plural = "scrolls of quickening"
+glyph = "?"
+fg = "#a0e0a0"
+class = "scrolls"
+materials = ["paper"]
+weight = 50
+value = 500
+stackable = true
+level = 8
+frequency = 40
+sold = 1
+
+[object.read]
+kind = "quicken"

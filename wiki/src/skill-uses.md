@@ -333,7 +333,7 @@ never runs out: forage as often as you like, in the same spot too.
 ## Looking things over
 
 Once your **[Appraise](skills.md#skill-appraise)** is 50 or more, **[Merchant's eye](abilities.md#ability-merchants-eye)** is in your
-[abilities menu](abilities.md). Items of Appraisal count toward the 50. Choose it, then
+[abilities menu](abilities.md). Choose it, then
 something you carry, and you look it over: it is [identified](magic-items.md#unidentified-items) just as a
 [scroll of identify](scrolls.md#scroll-of-identify) would identify it. A [scroll](scrolls.md#unknown-scrolls) or a [wand](wands-and-rods.md#wands) of a kind
 you did not know shows that kind by name from then on, and a wand's charges are known.

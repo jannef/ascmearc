@@ -217,7 +217,7 @@ fn only_a_unique_passes_the_check_with_what_its_table_set() {
 }
 
 /// A unique follows no affix rule (the owner): its table is taken as written, any value,
-/// any dice, any light, any number of one kind or category, on any base, never trimmed; the one
+/// any dice, any light, any number of one kind or category, on any base; the one
 /// check left is that each affix exists.
 #[test]
 fn a_unique_follows_no_affix_rule() {
@@ -233,7 +233,7 @@ fn a_unique_follows_no_affix_rule() {
         // An effect with nothing to change on its base (Range on a ring, a draw on a crossbow).
         ("gold_ring", "\"hunters=3\""),
         ("heavy_crossbow", "\"steady=6\""),
-        // Two of one category, and more suffixes than a rare's three.
+        // Two of one category, and more suffixes than a rare holds.
         ("gold_ring", "\"mystic=30\", \"mystic=31\""),
         (
             "gold_ring",
