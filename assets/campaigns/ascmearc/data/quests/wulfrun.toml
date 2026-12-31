@@ -55,10 +55,10 @@ to = "peran"
 reward = { xp = 600, items = ["gem:sapphire"] }
 alignment = 10
 offer = "With the drake dead the mines may dig again, and stones want cutting. The traders whisper of deep gnomes, grey folk who cut gems as nobody up here can, in a town at the bottom of the Deep Way. Carry this letter to whoever speaks for them? It proposes trade, most politely."
-accept = "Splendid. The Deep Way is Dēopgang: steps cut into the foot of Grægweall, far to the south, beyond Lindwudu. Eleven levels down, I am told. Do keep the seal unbroken."
+accept = "Splendid. The Deep Way is Dēopgang: a doorway cut into the foot of Grægweall, far to the south, beyond Lindwudu. Eleven levels down, I am told. Do keep the seal unbroken."
 reminder = "My letter, to whoever speaks for the deep gnomes, at the bottom of Dēopgang."
 done = "A letter? From up top? Well I never. Factor Wulfrun, an' a seal an' all. Trade, she says, proper polite. The moot'll want to chew on that. 'Ere, my 'ansum, for the walk down. 'Tis a fair stone, cut in Gimmwīc."
-where = "Dēopgang's steps are cut into the foot of Grægweall, far to the south, beyond Lindwudu. Gimmwīc lies at its bottom."
+where = "Dēopgang's doorway is cut into the foot of Grægweall, far to the south, beyond Lindwudu. Gimmwīc lies at its bottom."
 
 [[quest]]
 id = "gnome_reply"

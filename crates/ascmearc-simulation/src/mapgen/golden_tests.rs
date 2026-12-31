@@ -115,9 +115,9 @@ fn a_floor_of_worn_caves_is_unchanged() {
     check(
         "the worn caves",
         [
-            1445599414237399609,
-            7224086488476616544,
-            13565361512633956879,
+            2921520017266382571,
+            17918382840772056802,
+            9805458225867006783,
         ],
         |seed| {
             let at = ("ascmearc", seed);
@@ -207,9 +207,9 @@ fn the_mouth_s_terrain_is_unchanged() {
     check(
         "the mouth",
         [
-            15718254712947090486,
-            18052766483674540407,
-            5861291367272889159,
+            6152893152121304414,
+            16504263243154903128,
+            293800765043338957,
         ],
         |seed| {
             let lay = plan::Lay::of_run(&CONTENT, "ascmearc", seed).expect("a world");

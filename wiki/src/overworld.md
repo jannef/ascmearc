@@ -57,9 +57,12 @@ Some cells are **locations**: ways into other levels, such as a hall, a cave, or
 [dungeon](dungeons.md). Walking onto one tells you where it leads, and `>` enters it. You arrive on
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
 location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
-in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#the-dungeons) has no
-way in to go down: its first cave is on the land, and you arrive before its mouth and walk in. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
-([Local areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a
+in its square, with the square's clearing round it. [Lytelscræf](dungeons.md#the-dungeons) and
+[Dēopgang](dungeon-guide.md#dēopgang) have no way in to go down: their first cave or hall is on the
+land, and `>` puts you before its mouth. What the place is like, and the
+[experience](experience.md#earning-experience) for finding it, come with your first step in under the
+rock, whether you came by `>` or on foot. A town, a village, a churchyard, or a wizard's
+clearing is a square of the land itself ([Local areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a
 village, or a [steading](#steadings) you always arrive in the middle, whichever side you came from:
 on the square, by the well, or in the yard. You walk out of it into the land around, or go back up
 as from anywhere on the land ([Leaving an area](#leaving-an-area)).
@@ -362,8 +365,8 @@ the cell of the square you stood in, in 6 seconds, like taking [stairs](terrain.
 
 - any creature [hostile](creatures.md#factions) to you that you can see, however far away, or
 - any [hostile](creatures.md#factions) creature you cannot see that is within **10 steps** of you, a
-  diagonal step counting as one. Steps are counted along a way to you: round walls and rock, and
-  through doors, shut ones too. It counts awake or asleep. One with no way to you does not count,
+  diagonal step counting as one. Steps are counted along a way to you: round walls and rock, over
+  water, and through windows and doors, shut ones too. It counts awake or asleep. One with no way to you does not count,
   unless it can pass through walls: then the 10 steps are straight.
 
 Creatures that are not [hostile](creatures.md#factions), such as townsfolk, merchants, and
@@ -376,8 +379,8 @@ still burns, a creature stands where it stood, and your
 [footprints](weather.md#tracks-and-melted-patches) are still in the snow. Once you walk on to
 another map cell, the land is left behind. What was there still waits for you when you return,
 but your footprints are gone, and you come down at the edge you walked in from. In a
-[town, village, or steading](#locations) you come down in the middle both times, and at
-[Lytelscræf](dungeons.md#the-dungeons) before the cave's mouth.
+[town, village, or steading](#locations) you come down in the middle both times, and at a dungeon
+you walk into, such as [Lytelscræf](dungeons.md#the-dungeons), before its mouth.
 
 Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). Climbing up
 out of a town's cellars or a tower brings you back onto the land, on the stairs you went down.

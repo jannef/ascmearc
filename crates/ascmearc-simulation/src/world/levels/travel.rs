@@ -425,7 +425,10 @@ impl World {
         // The place the player arrives in: the level's, or on a chunked one the arrival's
         // chunk's (`place.rs`).
         let place = self.place_at(arrival).to_owned();
-        self.reach(&place);
+        let before = self.before_entrance(&place);
+        if !before {
+            self.reach(&place);
+        }
         // Floors the player was not on stay frozen: what comes, comes from now on.
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
@@ -460,7 +463,9 @@ impl World {
         self.keep_seasons(None);
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        self.arrival_lines(&place, true);
+        if !before {
+            self.arrival_lines(&place, true);
+        }
         if world_depth(to).is_some() {
             self.mark_way_into(&place);
         }

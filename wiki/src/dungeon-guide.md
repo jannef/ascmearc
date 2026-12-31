@@ -312,9 +312,11 @@ are as dangerous as the deep workings just above Fyrdelf's bottom (see the table
 
 ## Dēopgang
 
-**Dēopgang**, the deep way, goes down from the foot of Grægweall, west of the lake Grægsæ. It is
-the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 on its first floor
-to 24 on its eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
+**Dēopgang**, the deep way, goes down from the foot of Grægweall, west of the lake Grægsæ. You
+walk into it from the land: behind the mouth is a hall of cut rooms, already as dangerous as the
+first floor, and the [stairs](terrain.md#stairs) down are in it. Nobody trades there. It is
+the deepest [danger](dungeons.md#who-lives-there-and-how-many) of the march, 14 in the hall and on
+the first floor to 24 on the eleventh. Floors 1 to 4 are the deep gnomes' old cut galleries, long
 and low, where deep-gnome traders sometimes keep a [general store](shops.md); floors 5 to 11 are the wild deep:
 chambers and bent passages at first, and from the ninth floor caves full of pillars of rock. Duergar,
 drow, trolls, elementals of stone and water, and the dead of old cave-ins live there: the skeletons

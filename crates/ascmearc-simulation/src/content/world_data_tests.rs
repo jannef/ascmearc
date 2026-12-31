@@ -61,7 +61,7 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     let files = ContentFiles::builtin();
     let own = "campaigns/ascmearc/data/dungeons/heretogaburg.toml";
     let cave = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
-    let deep = "campaigns/ascmearc/data/dungeons/deopgang.toml";
+    let deep = "campaigns/ascmearc/data/dungeons/banfeld.toml";
     let other = "campaigns/ascmearc/data/dungeons/other.toml";
     let most = CHUNK - 2 * (MARGIN + CRAG);
     let wide = format!("[dungeon.entrance]\nsize = [{}, 40]", most + 1);

@@ -96,11 +96,11 @@ where = { text = "Se on Fyrdelfin kahdennellatoista, alimmalla tasolla.", of = "
 [gnome_letter]
 name = { text = "Kirje syvyyksiin", of = "cc7445" }
 offer = { text = "Nyt kun lohikäärme on kuollut, kaivoksissa voidaan jälleen kaivaa, ja kivet kaipaavat hiojaa. Kauppiaat kuiskivat syvämaahisista, harmaasta kansasta, joka hioo jalokiviä taidolla, jota kenelläkään täällä ylhäällä ei ole, kaupungissa Syvätien pohjalla. Veisittekö tämän kirjeen sille, joka puhuu heidän puolestaan? Siinä ehdotetaan kauppaa, mitä kohteliaimmin.", of = "b1afa1" }
-accept = { text = "Erinomaista. Syvätie on Dēopgang: portaat, jotka on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "a3bda4" }
+accept = { text = "Erinomaista. Syvätie on Dēopgang: oviaukko, joka on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "35e761" }
 reminder = { text = "Kirjeeni sille, joka puhuu syvämaahisten puolesta, Dēopgangin pohjalla.", of = "d8c052" }
 # Said by Peran, who is handed the letter: Karelian.
 done = { text = "Kirje? Ylhäält? No jopas. Faktori Wulfrun, ja sinetti kans. Kauppaa, se sannoo, oikein kohteliaast. Käräjät halluu märehtiä sitä. Tässä, miun kultaine, alastulost. Reilu kivi se o, Gimmwīcis hiottu.", of = "23f401" }
-where = { text = "Dēopgangin portaat on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Gimmwīc on sen pohjalla.", of = "d65082" }
+where = { text = "Dēopgangin oviaukko on hakattu Grægweallin juureen, kaukana etelässä Lindwudun takana. Gimmwīc on sen pohjalla.", of = "26fc87" }
 
 # Wat One-Eye: the Gilde's chain.
 [guild_quarry]

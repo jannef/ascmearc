@@ -38,6 +38,7 @@ use crate::content::{
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::light::Area;
 use crate::object::add_to_pile;
 use crate::rng::Rng;
 use ascmearc_floors::search::{band, walks};
@@ -175,16 +176,19 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let passable = |p: Pos| ways.passable(p);
     let mut near = Grid::new(w, h, false);
     let stairs = template.stairs.iter().map(|s| s.pos);
-    // Before an entrance's mouth the player may turn back to the map: beyond the reach of that.
-    let away = match content.is_entrance(&template.id) {
-        true => AWAY + content.tuning().quick_leave.reach as u32,
-        false => AWAY,
-    };
-    let stairs = stairs.map(|p| (p, AWAY));
-    for (stair, away) in stairs.chain(template.player_start.map(|p| (p, away))) {
-        for p in band(&walks(w, h, [stair], passable), 0, away - 1) {
+    let away = AWAY as i32 - 1;
+    for from in stairs.chain(template.player_start) {
+        for p in band(&walks(w, h, [from], passable), 0, away as u32) {
             near[p] = true;
         }
+    }
+    // Before an entrance's mouth the player may turn back to the map: beyond the reach of that,
+    // straight through the rock too, as the incorporeal come.
+    let mouth = (template.player_start).filter(|_| content.is_entrance(&template.id));
+    let reach = away + content.tuning().quick_leave.reach;
+    let around = mouth.and_then(|p| Area::around([p], reach, w, h));
+    for p in around.into_iter().flat_map(Area::cells) {
+        near[p] = true;
     }
     near
 }
