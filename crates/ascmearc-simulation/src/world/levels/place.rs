@@ -28,14 +28,32 @@ impl World {
             return;
         }
         if id == self.state.player {
-            let first = self.reach(&place);
-            self.arrival_lines(&place, first);
+            // An entrance is arrived in at its mouth ([`World::cave_step`]).
+            if !self.content.is_entrance(&place) {
+                self.arrive_in(&place);
+            }
             self.mark_way_into(&place);
         } else if self.state.actors[&id].escorting().is_none() {
             return;
         }
         // An escort comes home as the last of the two crosses.
         self.escorts_home();
+    }
+
+    /// The player walked into place `place`: the first time pays and says its own line.
+    fn arrive_in(&mut self, place: &str) {
+        let first = self.reach(place);
+        self.arrival_lines(place, first);
+    }
+
+    /// The player moved from `from` to `to` on their level: in under the rock of a branch's
+    /// entrance (`LevelState::caves`), they arrive there.
+    pub(in crate::world) fn cave_step(&mut self, from: Pos, to: Pos) {
+        let level = self.state.current();
+        if level.in_cave(to) && !level.in_cave(from) {
+            let place = level.record_at(to).id;
+            self.arrive_in(&place);
+        }
     }
 
     /// Marks the hidden location that leads to place `place`, come to on a world's level, and says

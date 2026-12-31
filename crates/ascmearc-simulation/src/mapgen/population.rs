@@ -175,8 +175,14 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let passable = |p: Pos| ways.passable(p);
     let mut near = Grid::new(w, h, false);
     let stairs = template.stairs.iter().map(|s| s.pos);
-    for stair in stairs.chain(template.player_start) {
-        for p in band(&walks(w, h, [stair], passable), 0, AWAY - 1) {
+    // Before an entrance's mouth the player may turn back to the map: beyond the reach of that.
+    let away = match content.is_entrance(&template.id) {
+        true => AWAY + content.tuning().quick_leave.reach as u32,
+        false => AWAY,
+    };
+    let stairs = stairs.map(|p| (p, AWAY));
+    for (stair, away) in stairs.chain(template.player_start.map(|p| (p, away))) {
+        for p in band(&walks(w, h, [stair], passable), 0, away - 1) {
             near[p] = true;
         }
     }

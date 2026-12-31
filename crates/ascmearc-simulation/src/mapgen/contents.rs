@@ -127,11 +127,14 @@ impl Terrain {
 
     /// The chunks it makes, counted from the top-left one, each with its cells row by row.
     pub(crate) fn chunks(&self) -> impl Iterator<Item = (Chunk, Arc<[TerrainId]>)> {
-        let made = &(self.round.as_ref())
-            .map_or(&self.template, |laid| &laid.0.template)
-            .terrain;
+        let made = &self.whole().terrain;
         chunks_of(Rect::new(0, 0, made.width(), made.height()))
             .map(|c| (c, c.cells().cells().map(|p| made[p]).collect()))
+    }
+
+    /// All that was made: the level, in the land or the rock round it.
+    pub(crate) fn whole(&self) -> &LevelTemplate {
+        (self.round.as_ref()).map_or(&self.template, |laid| &laid.0.template)
     }
 
     /// The level's id.

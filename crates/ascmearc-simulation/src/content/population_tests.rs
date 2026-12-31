@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 /// empty.
 fn unpopulated(player_level: u8) -> Vec<String> {
     let branch_floors = (CONTENT.dungeons().filter(|d| d.portal.is_none()))
-        .flat_map(|def| (1..=def.depth).map(|depth| def.level_id(depth)));
+        .flat_map(|def| def.depths().map(|depth| def.level_id(depth)));
     let levels = CONTENT.levels().map(|l| l.id.clone());
     (branch_floors.chain(levels))
         .filter(|id| {
@@ -82,7 +82,7 @@ fn the_gildes_quarry_is_met_at_some_danger_of_its_branches() {
     };
     let mut met = BTreeSet::new();
     for def in branches.iter().filter_map(|b| CONTENT.dungeon(b)) {
-        for depth in 1..=def.depth {
+        for depth in def.depths() {
             let (rule, depth, spawning) = CONTENT.spawning(&def.level_id(depth)).expect("folk");
             let own = CONTENT.candidates(&spawning.population, &BTreeSet::new());
             let own = own

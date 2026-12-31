@@ -75,8 +75,8 @@ pub struct Watercourse {
 pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
-    /// A branch's first floor, the location's way in a gate in its wall (a castle that climbs),
-    /// stamped centred: its id.
+    /// A branch's first floor, stamped centred: its id. The location's way in is a gate in its wall
+    /// (a castle that climbs), or a cave's mouth (a branch's entrance).
     Floor(&'a str),
     /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
@@ -394,6 +394,12 @@ impl Content {
                 );
                 return Err(self.dungeons.err(&def.id, m));
             };
+            let map = def.campaign.as_deref().and_then(|c| self.overworld_of(c));
+            let hides = |h: &HiddenLocation| h.to.as_deref() == Some(def.first_id().as_str());
+            if map.is_some_and(|map| map.hidden.values().any(hides)) {
+                let m = format!("`{field}` lies on a hidden location, which holds none yet");
+                return Err(self.dungeons.err(&def.id, m));
+            }
             let most = CHUNK - 2 * (MARGIN + rock);
             if place.cells.w > most || place.cells.h > most {
                 let m = format!("`{field}`: a floor on the land is at most {most} × {most}");

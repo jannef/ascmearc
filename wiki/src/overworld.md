@@ -361,9 +361,10 @@ the cell of the square you stood in, in 6 seconds, like taking [stairs](terrain.
 **unless an enemy is about**. An enemy is about if there is:
 
 - any creature [hostile](creatures.md#factions) to you that you can see, however far away, or
-- any [hostile](creatures.md#factions) creature you cannot see within **10 cells** of you, a
-  diagonal step counting as one cell. That is a square 21 cells across with you in the middle. It
-  counts awake or asleep, behind walls or not.
+- any [hostile](creatures.md#factions) creature you cannot see that is within **10 steps** of you, a
+  diagonal step counting as one. Steps are counted along a way to you: round walls and rock, and
+  through doors, shut ones too. It counts awake or asleep. One with no way to you does not count,
+  unless it can pass through walls: then the 10 steps are straight.
 
 Creatures that are not [hostile](creatures.md#factions), such as townsfolk, merchants, and
 [deer](creatures.md#creature-deer), never stop you. If an enemy is about, you are told "You cannot

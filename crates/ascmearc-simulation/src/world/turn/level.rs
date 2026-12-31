@@ -218,7 +218,15 @@ pub struct LevelState {
     pub(crate) storey: u8,
     /// The caves in the rock of the land that branches' entrances are (`mapgen/mouth.rs`): each
     /// all under a roof, its ways and its rock alike, its outermost cells left out.
-    pub(crate) caves: Vec<Area>,
+    pub(crate) caves: Vec<Cave>,
+}
+
+/// A cave in the rock of the land ([`LevelState::caves`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Cave {
+    pub(crate) area: Area,
+    /// Where `>` on the map comes down, before its mouth ([`crate::World::own_landing`]).
+    pub(crate) landing: Pos,
 }
 
 impl LevelState {
@@ -288,7 +296,12 @@ impl LevelState {
             ice,
             below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
-            caves: Vec::from_iter(content.cave_of((campaign, &template.id), size)),
+            caves: (content
+                .cave_of((campaign, &template.id), size)
+                .zip(template.player_start))
+            .map(|(area, landing)| Cave { area, landing })
+            .into_iter()
+            .collect(),
             ..Self::empty(record, terrain)
         };
         level.index_rooms();
@@ -341,6 +354,11 @@ impl LevelState {
         (self.terrain.get(p)).is_some_and(|&t| {
             crate::ground::roofed(content, (self, p), t, || self.ground_at(content, p))
         })
+    }
+
+    /// Whether the cell at `p` is in one of [`LevelState::caves`].
+    pub(crate) fn in_cave(&self, p: Pos) -> bool {
+        self.caves.iter().any(|cave| cave.area.contains(p))
     }
 
     /// Whether the cell at `p`, of place `place` of the level `on` it lies on, is one what comes to

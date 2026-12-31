@@ -131,7 +131,8 @@ fn reached(from: Pos, except: &[&str]) -> Vec<Pos> {
     seen.iter().filter(|(_, s)| **s).map(|(p, _)| p).collect()
 }
 
-/// Every way in, hidden or not, leads to the place it is named for, a branch at its entrance or first floor;
+/// Every way in, hidden or not, leads to the place it is named for, a branch at its entrance
+/// or first floor;
 /// a steading into its own square.
 #[test]
 fn every_way_in_leads_to_the_place_it_is_named_for() {

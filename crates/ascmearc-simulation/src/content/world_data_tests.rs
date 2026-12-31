@@ -99,6 +99,20 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     }
 }
 
+/// The land round a hidden entrance would show the rock of a place nobody has found.
+#[test]
+fn an_entrance_on_a_hidden_location_is_refused() {
+    let files = ContentFiles::builtin();
+    let map = "campaigns/ascmearc/levels/ascmearc.toml";
+    let branch = "campaigns/ascmearc/data/dungeons/banfeld.toml";
+    let [there, at] = [map, branch].map(|f| files.get(f).expect(f));
+    assert!(there.contains("banfeld:1"));
+    let there = there.replace("banfeld:1", "banfeld:0");
+    let own = at.replace("[dungeon.level]", "[dungeon.entrance]\n[dungeon.level]");
+    let err = edited(str::to_owned, &[(map, &there), (branch, &own)]).expect_err("hidden");
+    assert!(err.contains("lies on a hidden location"), "{err}");
+}
+
 #[test]
 fn a_world_level_121_columns_wide_is_refused() {
     let map = ".".repeat(121);

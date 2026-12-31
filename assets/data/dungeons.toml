@@ -46,7 +46,7 @@
 #              cave's mouth for its `<`, in the square of the map's location that leads to it; its
 #              danger is read as depth 1's, its temperature is the weather's, and its size leaves
 #              the land room for the rock (default none; not with `kind = "tower"`, `climbs`,
-#              `endless`, `[dungeon.portal]`, or `above`)
+#              `endless`, `[dungeon.portal]`, or `above`, nor behind a hidden location)
 #   [dungeon.endless]  instead of `depth`: floors without end, each made as it is reached and
 #              forgotten when left: `caves` (percent of floors made by `caves_level`), `caves_level`
 #              (the level fields a caves floor changes, over the template: e.g. `{ generator = {

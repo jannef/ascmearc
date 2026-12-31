@@ -226,13 +226,17 @@ impl Content {
         })
     }
 
+    /// Whether `id` is a branch's entrance, its level 0 on the land ([`DungeonDef::entrance`]).
+    pub(crate) fn is_entrance(&self, id: &str) -> bool {
+        matches!(self.branch_level(id), Some((_, 0)))
+    }
+
     /// The cave of level `id` of a run of `campaign`, if it is a branch's entrance, in the cells of
     /// the square it lies in, or of the floor alone, whichever has `size` ([`LevelState::caves`]).
     ///
     /// [`LevelState::caves`]: crate::world::LevelState::caves
     pub(crate) fn cave_of(&self, (campaign, id): (&str, &str), size: (i32, i32)) -> Option<Area> {
-        let (_, depth) = self.branch_level(id)?;
-        let place = (self.world_of(campaign)?.place(id)).filter(|_| depth == 0)?;
+        let place = (self.world_of(campaign)?.place(id)).filter(|_| self.is_entrance(id))?;
         let cells = match size == (place.cells.w, place.cells.h) {
             true => Placement::alone(size).cells,
             false => place.in_chunk().cells,

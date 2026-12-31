@@ -24,9 +24,9 @@
 //! level (checked by `Content::validate`), so it arrives on that staircase coming back up (or
 //! will, once revealed: a hidden location's stairs up count).
 //!
-//! A branch with an `entrance` (`[dungeon.entrance]`, a level's fields over the template) begins with
-//! level 0 on the land ([`crate::mapgen`]'s `mouth.rs`), walked into with no stair; its `>` leads to
-//! `id:1`, and every way into the branch to `id:0`.
+//! A branch with an `entrance` (`[dungeon.entrance]`, a level's fields over the template) begins
+//! with level 0 on the land ([`crate::mapgen`]'s `mouth.rs`), walked into with no stair; its `>`
+//! leads to `id:1`, and every way into the branch to `id:0`.
 //!
 //! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is joined to
 //! that level by a portal, one end where its first level's `<` would stand and the other on a cell
@@ -762,8 +762,8 @@ pub struct DungeonDef {
     pub name: String,
     /// A line said on arriving on its first level ([`DungeonDef::first`], `World::arrival_lines`).
     pub arrival: Option<String>,
-    /// Number of levels: `id:1` to `id:depth`, an entrance's `id:0` not counted. An endless branch has no last floor and 1 here:
-    /// its one plan, which is every floor's.
+    /// Number of levels: `id:1` to `id:depth`, an entrance's `id:0` not counted. An endless branch
+    /// has no last floor and 1 here: its one plan, which is every floor's.
     pub depth: u32,
     /// The level of another branch a portal joins to its first level, which then has no `<`
     /// (checked by `Content::validate`); `None`: its `<` leads to the way in, or where it was
@@ -799,8 +799,8 @@ pub struct DungeonDef {
     /// otherwise (a floor's own, a row's, is its plan's, [`LevelPlan::spawning`], which
     /// [`crate::content::Content::spawning`] reads); `None`: the template has no `danger`.
     pub spawning: Option<Spawning>,
-    /// One plan per depth, from [`DungeonDef::first`]; an endless branch's: its template's, then one per
-    /// `[[dungeon.levels]]` row (`rows`).
+    /// One plan per depth, from [`DungeonDef::first`]; an endless branch's: its template's, then
+    /// one per `[[dungeon.levels]]` row (`rows`).
     plans: Vec<LevelPlan>,
     /// An endless branch's rows' depths, first and last, one per plan after the template's.
     rows: Vec<(u32, u32)>,

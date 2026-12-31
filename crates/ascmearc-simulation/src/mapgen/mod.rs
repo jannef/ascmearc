@@ -855,7 +855,7 @@ fn terrain_counting(
         }
         // The floors of a tower and of a castle that climbs stand under the sky, each but the top
         // roofed by the next; an entrance on the land, its cave in the rock of its square
-        // (`ChunkRecord::cave`).
+        // (`LevelState::caves`).
         let on_land = depth == 0;
         let kind = match on_land || def.tower.is_some() || def.climbs {
             true => LevelKind::Outdoor,

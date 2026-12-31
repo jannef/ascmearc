@@ -200,6 +200,12 @@ pub const CRAG: i32 = 7;
 /// Its noise's octaves: lattice steps (rows) and weights.
 const CRAG_NOISE: &[(i32, i32)] = &[(4, 2), (2, 1)];
 
+/// How strongly it is drawn apart from its middle, so that the rock's edge goes far in and out.
+const CONTRAST: i32 = 3;
+
+/// How many cells a side of the bay before the mouth leans out for each row, on average, at most.
+const LEAN: u32 = 3;
+
 /// The top-left cell and size of all that stands on the land for the map at `at`: the map, or the
 /// rock round a branch's entrance ([`crag`]), out to the rim where a mountain stands beside the
 /// square, but not on the side of its mouth.
@@ -245,6 +251,10 @@ pub(super) fn crag(
     let (width, height) = (land.width(), land.height());
     let ragged = land.world.field("crag", width, height, CRAG_NOISE);
     let own = |p: Pos| block_holds(land.content, (map, at), p);
+    let cut = |p: Pos| {
+        let v = (ragged[p] - MAX / 2) * CONTRAST + MAX / 2;
+        v.clamp(0, MAX) * (CRAG - 1) / (MAX + 1)
+    };
     // How far `p` lies in from the box's edges, those at the rim left out.
     let inside = |p: Pos| {
         let edges = [
@@ -256,7 +266,25 @@ pub(super) fn crag(
         (edges.iter().filter(|(open, _)| *open).map(|(_, d)| *d)).min()
     };
     let (lo, hi) = (add(at, mouth.at), dims(map));
-    // The bay before the mouth, wider the farther out.
+    // The bay before the mouth: each side leans out by a draw of its own, by uneven steps, now and
+    // then a step back in.
+    let side = |sign: i32| {
+        let draw = |out: i32, n: u32| {
+            let q = Pos::new(lo.x + sign * (out + 1), lo.y);
+            land.world.hash("bay", q, n)
+        };
+        let lean = draw(CRAG + 1, LEAN + 1) as u32;
+        let step = |wide: &mut i32, out: i32| {
+            *wide = (*wide + draw(out, 2 * lean + 3) - 1).max(0);
+            Some(*wide)
+        };
+        (1..=CRAG).scan(0, step).collect::<Vec<i32>>()
+    };
+    let sides = [side(-1), side(1)];
+    let wide = |i: usize, out: i32| match out {
+        0 => 0,
+        out => *sides[i].get(out as usize - 1).unwrap_or(&0),
+    };
     let bay = |p: Pos| {
         let out = match mouth.side {
             Dir::N => at.y - p.y,
@@ -265,7 +293,7 @@ pub(super) fn crag(
             _ => p.x - (at.x + hi.0 - 1),
         };
         let off = along(mouth.side, p) - along(mouth.side, lo);
-        out >= 0 && (-BAY - out..=BAY + 1 + out).contains(&off)
+        out >= 0 && (-BAY - wide(0, out)..=BAY + 1 + wide(1, out)).contains(&off)
     };
     let boxed = Rect::new(min.x, min.y, w, h);
     let (open, rock): (Vec<Pos>, Vec<Pos>) =
@@ -274,7 +302,7 @@ pub(super) fn crag(
         land.keep_clear(p);
     }
     let rock: Vec<Pos> = (rock.into_iter())
-        .filter(|&p| inside(p).is_none_or(|d| d > ragged[p] * (CRAG - 1) / (MAX + 1)))
+        .filter(|&p| inside(p).is_none_or(|d| d > cut(p)))
         .collect();
     for &p in &rock {
         land.set(p, land.kit.void);

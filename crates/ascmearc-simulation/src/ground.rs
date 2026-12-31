@@ -78,7 +78,7 @@ pub(crate) fn roofed(
     let storey = || level.storey > 0 && def.form != Form::Air && level.record_at(p).roofed;
     def.roofed
         || storey()
-        || level.caves.iter().any(|cave| cave.contains(p))
+        || level.in_cave(p)
         || (def.on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
 }
 

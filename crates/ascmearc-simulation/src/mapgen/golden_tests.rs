@@ -42,7 +42,7 @@ fn hash(template: &LevelTemplate) -> u64 {
 
 /// The hashes of `made` for each of [`SEEDS`] against `golden`, failing with what to do.
 fn check(what: &str, golden: [u64; 3], made: impl Fn(u64) -> Result<Terrain, GenError>) {
-    let hashes = SEEDS.map(|seed| hash(made(seed).expect("made").template()));
+    let hashes = SEEDS.map(|seed| hash(made(seed).expect("made").whole()));
     assert_eq!(
         hashes, golden,
         "{what}: the generator's output changed. Bump `mapgen::MAPGEN_VERSION` and put the new \
@@ -207,9 +207,9 @@ fn the_mouth_s_terrain_is_unchanged() {
     check(
         "the mouth",
         [
-            9633452611834140570,
-            18364282203897036570,
-            7633558698387564233,
+            15718254712947090486,
+            18052766483674540407,
+            5861291367272889159,
         ],
         |seed| {
             let lay = plan::Lay::of_run(&CONTENT, "ascmearc", seed).expect("a world");

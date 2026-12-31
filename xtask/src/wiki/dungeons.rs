@@ -574,15 +574,19 @@ pub(super) fn dread_draws(content: &Content) -> String {
             }
             continue;
         }
-        let mut from = 1;
-        for depth in 1..=d.depth {
+        let mut from = d.first();
+        let floor = |n: u32| match n {
+            0 => "the entrance".to_string(),
+            n => n.to_string(),
+        };
+        for depth in d.depths() {
             let n = at(depth);
             if depth < d.depth && at(depth + 1) == n {
                 continue;
             }
             let floors = match (from, depth) {
-                (a, b) if a == b => a.to_string(),
-                (a, b) => format!("{a} to {b}"),
+                (a, b) if a == b => floor(a),
+                (a, b) => format!("{} to {b}", floor(a)),
             };
             let _ = writeln!(out, "| {name} | {floors} | {} |", one_in(n));
             from = depth + 1;

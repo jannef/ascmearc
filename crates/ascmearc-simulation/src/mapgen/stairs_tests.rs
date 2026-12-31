@@ -14,10 +14,13 @@ fn two_floors_share_the_stair_between_them() {
                 None => def.level_id(d),
             };
             let of = |d| of_floor(&CONTENT, seed, &id(d));
-            let floors: Option<Vec<Given>> = (1..=def.depth).map(of).collect();
+            let floors: Option<Vec<Given>> = def.depths().map(of).collect();
             let floors = floors.unwrap_or_else(|| panic!("{run}: no stairs"));
-            for d in 1..def.depth {
-                let (floor, next) = (&floors[d as usize - 1], &floors[d as usize]);
+            for d in def.first()..def.depth {
+                let (floor, next) = (
+                    &floors[(d - def.first()) as usize],
+                    &floors[(d + 1 - def.first()) as usize],
+                );
                 // A tower's next floor is the one above.
                 let (on, back) = match def.tower {
                     Some(_) => (&floor.up, &next.down),

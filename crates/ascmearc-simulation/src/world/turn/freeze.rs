@@ -131,6 +131,7 @@ impl World {
         if id == self.state.player && from != to {
             self.counts.perceivable += 1;
             self.shop_step(Some(from), to);
+            self.cave_step(from, to);
         }
         if crossed {
             self.stepped_in(id, to);

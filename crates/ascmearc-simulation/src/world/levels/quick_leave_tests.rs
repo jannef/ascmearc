@@ -1,5 +1,5 @@
 //! The quick leave: `<` off any stairs on the walk goes up to the map at the square under
-//! the player, unless a hostile creature is seen, or unseen within 10 cells (Chebyshev); refused,
+//! the player, unless a hostile creature is seen, or unseen within 10 steps by a way; refused,
 //! it takes no time and names nobody. The fixture is the walk's start, on open grass; dungeons, an
 //! outdoor level off the walk, and the overworld are left as they were.
 
@@ -75,18 +75,26 @@ fn a_hostile_creature_in_sight_stops_it_however_far() {
 }
 
 #[test]
-fn a_hidden_hostile_creature_within_reach_stops_it_and_one_a_cell_farther_does_not() {
+fn a_hidden_hostile_creature_within_reach_by_a_way_stops_it_and_no_other_does() {
     let (mut w, up) = field();
     let (here, reach) = (w.player_pos(), reach(&w));
-    // Walled in, in a cell two long: unseen.
+    // In a cell two long, its door shut or none: unseen.
     let wall = w.content.terrain_id("wall").expect("walls");
     let walls = (-1..=1).flat_map(|dy| (reach - 1..=reach + 2).map(move |dx| (dx, dy)));
     let walls: Vec<Pos> = (walls.filter(|&(x, y)| y != 0 || x == reach - 1 || x == reach + 2))
         .map(|(x, y)| Pos::new(here.x + x, here.y + y))
         .collect();
     w.set_terrain_on(SURFACE, walls.into_iter().map(|p| (p, wall)));
-    for (away, stops) in [(reach, true), (reach + 1, false)] {
+    let door = w.content.terrain_id("door_closed").expect("a door");
+    let rows = [
+        (reach, Some(door), true),
+        (reach + 1, Some(door), false),
+        (reach, None, false),
+    ];
+    for (away, door, stops) in rows {
         let mut w = w.clone();
+        let at = Pos::new(here.x + reach - 1, here.y);
+        w.set_terrain_on(SURFACE, door.map(|door| (at, door)));
         let kobold = kobold_at(&mut w, (away, 0), 10);
         w.perceive(&mut Vec::new());
         let at = w.state.actors[&kobold].pos;
