@@ -320,7 +320,7 @@ fn a_thrown_healing_potion_sears_an_undead_and_is_an_attack_on_it() {
 
 #[test]
 fn a_healing_draught_that_sears_cures_nothing() {
-    let dice = "1d1".parse().expect("dice");
+    let dice = "1d2".parse().expect("dice");
     let cures = ["antidote".to_owned()];
     for (letter, left) in [('s', Some(2)), ('D', None)] {
         let (mut w, them, ..) = healed(letter, "bystander");
