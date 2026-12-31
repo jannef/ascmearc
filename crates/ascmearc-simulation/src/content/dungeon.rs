@@ -448,7 +448,7 @@ pub struct Endless {
     /// Percent of floors made by the caves plan ([`DungeonDef::caves_plan`]); the rest by the
     /// template's.
     pub caves: u8,
-    /// The first floor whose danger is the top of the branch's roster: floors below it draw as
+    /// The first floor whose danger reaches the top of the branch's roster: floors below it draw as
     /// it does ([`crate::content::Content::spawning`]). Filled once everything is loaded
     /// (`Content::fill_generic`).
     pub roster_depth: u32,

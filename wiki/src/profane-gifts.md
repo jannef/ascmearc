@@ -7,7 +7,7 @@ Nothing takes a profane gift away again except another gift, and no gift is ever
 twice, even one you have lost.
 
 Every keeper's corpse gives profane gifts, from [Gnægan the Rat King](creatures.md#creature-gnaegan)
-on the tenth floor to [Nīðdraca the Hate-Wyrm](creatures.md#creature-nithdraca) on the hundredth.
+on the fifth floor to [Nīðdraca the Hate-Wyrm](creatures.md#creature-nithdraca) on the fiftieth.
 The deeper the keeper, the more gifts its meal draws, and the more of them come from the greater and dire
 tiers.
 

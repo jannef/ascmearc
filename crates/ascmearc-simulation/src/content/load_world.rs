@@ -537,7 +537,7 @@ impl Content {
         self.fill_rosters();
     }
 
-    /// How deep each endless branch's roster reaches: the first floor whose danger is the highest
+    /// How deep each endless branch's roster reaches: the first floor whose danger reaches the highest
     /// level that may be drawn there (a family's top counts), its population's or its strays'.
     pub(super) fn fill_rosters(&mut self) {
         let none = BTreeSet::new();
