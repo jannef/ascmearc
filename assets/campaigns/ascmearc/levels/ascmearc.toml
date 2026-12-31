@@ -84,18 +84,18 @@ MMMMMFFFffff:::::..."=""""""""↑↑"""""hhff=ffhhhhhMMMMMMMMMMM
 MMMMMFFFffff:f:":""""="""""""↗↗hh"""hhfff=ffhhhhhMMMMMMMMMMM
 MMMMMFFFFFffff."""""""=""""""↑↑hh""hhffff=fhhhhhhMMMMMMMMMMM
 MMMMMFFFFFffff..""""""=..."""↑↑hh"fffffhh=hhhhhhMMMMMMMMMMMM
-MMMMMFFFFFFff...""""→→b→→→→→↗↗hhhffffffh=hhhhhhhhMMMMMMMMMMM
-MMMMMFFFFFFF=→→→→→→↗→→b→→→→→↑↑hhhhfffff=hhhhhhhhfMMMMMMMMMMM
-MMMM→→→→→→→→%→→→→→→↗""=ffff.↑↑hhhhhffff=fhhhfffffMMMMMMMMMMM
-MMMM→→→→→→→→%.""""""""=ffff."↖↖hhhhffff=hhhhhhhhhhMMMMMMMMMM
-MMMMMFFFFFFF=.""""""""=""".""↑↑ffffffff=hhhhhh↙←←←←MMMMMMMMM
-MMMMMFFFFFFFF"""""""""="J""""↑↑ff↙←←←←←%←←←←←←↙←←←←MMMMMMMMM
-MMMMFFFFFFFFF"""""9"""="""....↖↖←↙←←←←←%←←←←←←hhhhMMMMMMMMMM
-MMMM""""""""""""""""""=fff""ff↑↑←hffff"=h""""""h""hMMMMMMMMM
-MMMM"""""""fff""""""""==ffffff↑↑hhfffhh=h""""""h"hhhMMMMMMMM
-MMMMMFFFFFFfEfffffFFFFF==ffff""↖↖hhhhhhhh""""""hhhhhMMMMMMMM
-MMMMMFFFFFFffffffFFFFFFf==FF""""↖↖hhhhhhh""""""hhhhh"MMMMMMM
-MMMMMMFFFFfffffffFFFFFFFf=FF""""↑↑hhhhhhhhhhhhh"hhhh"MMMMMMM
+MMMM→→↘FFFFff...""""→→b→↘→→→↗↗hhhffffffh=hhhhhhhhMMMMMMMMMMM
+MMMM→→↘↘FFFF=""""""↗→→b→↘→↗→↑↑hhhhfffff=hhhhhhhhfMMMMMMMMMMM
+MMMMMFF↘→→→→%↘"""→↗↗""=ff→↗.↑↑hhhhhffff=fhhhfffff↙←MMMMMMMMM
+MMMMMFFF→→→→%↘→→↗→↗"""=ffff."↖↖hhhhffff=hhhhhhhh↙↙←MMMMMMMMM
+MMMMMFFFFFFF=.→→↗"""""=""".""↑↑fff↙←←ff=hhhhhhh↙↙hMMMMMMMMMM
+MMMMMFFFFFFFF"""""""""="J""""↑↑ff↙↙←←↖←%←←←hh↙←↙hhMMMMMMMMMM
+MMMMFFFFFFFFF"""""9"""="""....↖↖←↙fff↖←%←←←↖←↙←hhhMMMMMMMMMM
+MMMMFFFFFFFfFf""""""""="ff""ff↑↑←hffff"=h""↖←""h""hMMMMMMMMM
+MMMMFFFFFFFffff"f"""""==ffffff↑↑hhfffhh=h""""""h"hhhMMMMMMMM
+MMMMMFFFFFFfEffff""""""==ffff""↖↖hhhhhhhh""""""hhhhhMMMMMMMM
+MMMMMFFFFFFffffffF"""FFf==FF""""↖↖hhhhhhh""""""hhhhh"MMMMMMM
+MMMMMMFFFFfffffffFFF"FFFf=FF""""↑↑hhhhhhhhhhhhh"hhhh"MMMMMMM
 MMMMMMMFFffffffffFFFFFFFF=FFF""""↖↖hhhhhhhhhhhhhhhhh""MMMMMM
 MMMMMMMMffffffffffFFFFFFF=FFFF""""↖↖hhhhfhhhhhhhhhWh"""MMMMM
 MMMMMMMMffffffffffFFFFFFF==FFFF""""↖↖h"ffhhhhhhhhhhh""hMMMMM
@@ -105,17 +105,17 @@ MMMMMMMMMfffffffffFFfffFFFFF=fFF""""↖↖h"ffhhh""""""""""MMMMM
 MMMMMMMMMMMfff"fffffffffFFFf========%%===hhh"""""""""""MMMMM
 MMMMMMMMMMMffffffffffffffFFF==fFF""""↖↖""fhh"""""""""""MMMMM
 MMMMMMMMMMMM"ffffffffffffFFFF==Fff""""↖↖"fhhf""""""""""MMMMM
-MMMMMMMMMMMMMMffffffff7ffFFFFF=fff""""↑↑ffhhh""""""""""""MMM
-MMMMMMMMMMMMMMffffffffff"FFFFF=ffF""""↑↑ffh6h"f""""hhh""MMMM
-MMMMMMMMMMMMMMfFfffffFFf"FFFF==FF""""↗↗hffhhhhhhhhhhhh"""MMM
-MMMMMMMMMMMMMMFfffffffffFFF===FFF""""↑↑ffhhhhhhhhhhhh""""MMM
-MMMMMMMMMMMMMFfffffffffFFF=="""""""""↑↑fhhhhhhhhhhh"ff"""MMM
-MMMMMMMMMMMMMFfffffFfffFFF="""""""""↗↗ffhhhhhhhhhhh"f""""MMM
-MMMMMMMMMMMMM"""""""sssssssssssssss"↑↑ffsssssssssss"""sfMMMM
-MMMMMMMMMMMMM""""""ssssssssssssss2s"↑↑ffssssssssss""""fMMMMM
-MMMMMMMMMMMMM""""sssssssfssssssssss↗↗sfssssssssssssssfMMMMMM
-MMMMMMMMMMMM""""sssssfffffssssssss↗↗ssssssssssssssssfMMMMMMM
-MMMMMMMMMMMM""""sssffffffffssssss↗↗ssssssssssssssssfMMMMMMMM
+MMMMMMMMMMMMMMffffffff7ffFFFFF=fff"ss"↑↑ffhhh""""""""""""MMM
+MMMMMMMMMMMMMMffffffffff"FFFFF=fsFssss↑↑ffh6h"f""""hhh""MMMM
+MMMMMMMMMMMMMMfFfffffFFf"FFFF==Fs"sss↗↗sffhhhhhhhhhhhh"""MMM
+MMMMMMMMMMMMMMFfffffffffFFF===sssss"s↑↑sshhhhhhhhhhhh""""MMM
+MMMMMMMMMMMMMFfffffffffFsF=="ssssss"s↑↑fssshhhhhhhh"ff"""MMM
+MMMMMMMMMMMMMFfffffFffssss=""ssssss"↗↗ffssshhhhhhhh"f""""MMM
+MMMMMMMMMMMMMFfffffFfssssssssssssss"↑↑ffsssshhhhhhh"f""fMMMM
+MMMMMMMMMMMMMFfffffffssssssssssss2s"↑↑ffssssshhhhhh"fffMMMMM
+MMMMMMMMMMMMMFFfffffssssfssssssssss↗↗sfssssssssshhhhs"MMMMMM
+MMMMMMMMMMMM"FfFfsfssfffffssssssss↗↗sssssssssssshhssfMMMMMMM
+MMMMMMMMMMMM"ff"sssffffffffssssss↗↗sssssssssssss"ssfMMMMMMMM
 MMMMMMMMMMM""""ssssffsssssfssssss↑↑sssssfssssssssssfMMMMMMMM
 MMMMMMMMMMM""""sssssssssssssssss↗↗ssssssffsssssssssfMMMMMMMM
 MMMMMMMMMMMh"""sssssssssssss"ss↗↗sssssss"fsssssssssfMMMMMMMM
@@ -123,17 +123,17 @@ MMMMMMMMMMhh"ssssssssssssssss"↗↗ssssssssssssssssfffMMMMMMMMM
 MMMMMMMMMMh""sssssssssssssssss↑↑ssssssssssssssssffhMMMMMMMMM
 MMMMMMMMM""""sssssssssssssfss↗↗ssssssssssss4ssssshhMMMMMMMMM
 MMMMMMMM""""sssssssss""ffffss↑↑sssssssssssssssssffMMMMMMMMMM
-MMMMMM"""""sssss""ss"""fffss↗↗sssssssssssssss""""MMMMMMMMMMM
-MMMMM"""""ssssssssss""""sss↗↗sssssssssssssss""""MMMMMMMMMMMM
-MMMM"""""ssssssssssssssssss↑↑ssssssssssssss"""hMMMMMMMMMMMMM
-MMMM"""""sss"sssssssssssss↗↗sssssss"sssssss""hhMMMMMMMMMMMMM
-MMMM.......sssssssssss....↑↑ssssss.............MMMMMMMMMMMMM
-MMMM......sss.ssssssss....↑↑ssssss............MMMMMMMMMMMMMM
-MMMMFFFFFFFFFffff......"""↑↑.hhhhhhhhhhhhhhhhhMMMMMMMMMMMMMM
-MMMMFFFFFFFFFfff......="""↑↑.hhffhhhhhhhhhhh"hhMM^^MMMMMMMMM
-MMMMFFFFFFFFFff.......="""↑↑.hhhf""hfhhhhhhh"hhMM^^MMMMMMMMM
-MMMMFFFFFFfffff.......="""↑↑.hhh""ffhhhhhhhh"hhMMMMMMMMMMMMM
-MMMMfFFFFFFFffff.....=."""↑↑.hhhhfffhhhhhhhhh"hMMMMMMMMMMMMM
+MMMMMMFFF""sssss""ss"""fffss↗↗sssssssssssssss"h""MMMMMMMMMMM
+MMMMMFFFF"ssssssssss""""sss↗↗ssssssssssssssh""h"MMMMMMMMMMMM
+MMMMFFFFFFfssssssssssssssss↑↑ssssssssssssssh"hhMMMMMMMMMMMMM
+MMMMFFFFFFFF"sssssssssssss↗↗sssssss"sshsshhh"hhMMMMMMMMMMMMM
+MMMMFFFFFFFF"sssssssssssss↑↑sssssss"shhhhhhh"hhMMMMMMMMMMMMM
+MMMMFFFFFFFFFfssssssssssss↑↑ssssssshhhhhhhhhhhMMMMMMMMMMMMMM
+MMMMFFFFFFFFFfssssss""""ss↑↑ssssssshhhhhhhhhhhMMMMMMMMMMMMMM
+MMMMFFFFFFFFFfss""s.."=fff↑↑ssssshhhhhhhhhhh"hhMM^^MMMMMMMMM
+MMMMFFFFFFFFFfs.ss....="ff↑↑ssssf""hfhhhhhhh"hhMM^^MMMMMMMMM
+MMMMFFFFFFfffff.......="ss↑↑.shh""ffhhhhhhhh"hhMMMMMMMMMMMMM
+MMMMfFFFFFFFffff.....=."""↑↑.shhhfffhhhhhhhhh"hMMMMMMMMMMMMM
 MMMMfFFFFF5Ffffff...=.."""↑↑.hhh"fffhhhhhhhhh"hhMMMMMMMMMMMM
 MMMMfffFFFFFffFFff..=.."""↑↑.h"""fffhhhhh30hh"hhMMMMMMMMMMMM
 MMMMfffFFFffFFFFff..=.."""↑↑.."""fff..hhhhhhhhhhMMMMMMMMMMMM
@@ -143,17 +143,17 @@ MMMMMfFFFFFFFFFFff..=....."".↖↖hh"hh...."""""hhhhMMMMMMMMMMM
 MMMMMMFFFFFFFFFfff..=....."".↑↑........"""""hhhhhhMMMMMMMMMM
 MMMMMMMFFFFFFFFFff..=......"..↖↖...."""""""wwhhhhhhMMMMMMMMM
 MMMMMMMFFFFFFFFF.f..=.........↑↑.."""""""wwwwwwhhhhhMMMMMMMM
-MMMMMMFFFFFFffFFFf..=..........↖↖."""...wwwwwwwwhhhhhMMMMMMM
-MMMMMMDFFFFFffFFFf..=...........↖↖""".S.wwwwwwwwhhhhhMMMMMMM
-MMMMMMMfFFFFFFFFFf..=............↖↖""..wwwwwwwwwhhhhMMMMMMMM
-MMMMMMMMffFFFFFFFff.=............↑↑""""wwwwwwwwwwhhhMMMMMMMM
-MMMMMMMMffFFFFFFFff.=...........wwwww""wwwwwwwwwhhhhhMMMMMMM
-MMMMMMMMMhh.........=ffffwwwwwwwwwwwwwwwwwwwwwww""".hMMMMMMM
-MMMMMMMMMMhh...fffff=ffwwwwwwwwwwwwwwwwwwwwwwwww"""".hMMMMMM
-MMMMMMMMMMhhffffffff=fwwwwwwwwwwwwwwwwwwwwwwwww"""""..hhMMMM
-MMMMMMMMMMhhffffffff=wwwwwwwwwwwwwwwwwwwwwwwww.""""...hhMMMM
-MMMMMMMMMMMhhfffffff===========wwwwwwwwwwwwwwww""""...hhMMMM
-MMMMMMMMMMMhhff...fwwwwwwwwwwww=wwwwwwwwwwwwwww"""....hhMMMM
+MMMMMMFFFFFFffFfff..=..........↖↖."""...wwwwwwwwhhhhhMMMMMMM
+MMMMMMDFFFFFfff.f...=...........↖↖""".S.wwwwwwwwhhhhhMMMMMMM
+MMMMMMMfFFFFFFf.....=..."."""....↖↖""..wwwwwwwwwhhhhMMMMMMMM
+MMMMMMMMffFFFf.""ff.=..""s"ww.""s↑↑""""wwwwwwwwwwhhhMMMMMMMM
+MMMMMMMMffFFFff"..f.="ssswwwws""wwwww""wwwwwwwwwhhhhhMMMMMMM
+MMMMMMMMMhhfFFFFf.".="s"fwws""swwwwww"."wwwwwwwwhhhhhMMMMMMM
+MMMMMMMMMMhhfFFFFf..="s"wwws"swwwwwwww"wwwwwwwwwhhhhhhMMMMMM
+MMMMMMMMMMhhfFFFff".=f"wwwww"wwwwwwwwwwwwwwwwww"hhhhhhhhMMMM
+MMMMMMMMMMhhffFff"..=wwwwwwwwwwwwwwwwwwwwwwwww."""hhhhhhMMMM
+MMMMMMMMMMMhhfff"...===========wwwwwwwwwwwwwwww"""hhh.hhMMMM
+MMMMMMMMMMMhhfff"..wwwwwwwwwwww=wwwwwwwwwwwwwww""".h..hhMMMM
 MMMMMMMMMMMhhf....wwwwwwwwwwwwww=wwwwwwwwwwwwwww".....hhMMMM
 MMMMMMMMMMMMMh....wwwwwwwwwwwwwww=wwwwwwwwwwwwww.....hhMMMMM
 MMMMMMMMMMMMMh...wwwwwwwwwwwwwwwww=hhwwwwwwwwwwwfff."hhMMMMM
@@ -225,6 +225,7 @@ MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
 "↑" = { terrain = "river", flow = "N" }
 "↗" = { terrain = "river", flow = "NE" }
 "→" = { terrain = "river", flow = "E" }
+"↘" = { terrain = "river", flow = "SE" }
 "↙" = { terrain = "river", flow = "SW" }
 "←" = { terrain = "river", flow = "W" }
 "↖" = { terrain = "river", flow = "NW" }
@@ -331,6 +332,43 @@ music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats 
 name = "Holegnwudu"
 area = [0, 19, 13, 35]
 music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+# Where two lands reach into each other, the tongues before the lands themselves: the marsh along
+# the river, and the woods and hills down the flanks.
+[[region]]
+name = "Micelfenn"
+area = [32, 52, 42, 55]
+
+[[region]]
+name = "Holegnwudu"
+area = [13, 56, 20, 59]
+music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+[[region]]
+name = "Hlāwdūn"
+area = [46, 56, 54, 57]
+
+[[region]]
+name = "Deorcholt"
+area = [0, 68, 12, 73]
+music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+[[region]]
+name = "Ascdūn"
+area = [37, 72, 59, 73]
+
+[[region]]
+name = "Micelfenn"
+area = [15, 74, 34, 78]
+
+[[region]]
+name = "Deorcholt"
+area = [0, 93, 17, 96]
+music = { pieces = ["siegfried_horn_call", "siegfried_forest_murmurs"], repeats = 1, pause = 60, silence = 600 }
+
+[[region]]
+name = "Ascdūn"
+area = [50, 86, 59, 89]
 
 # The downs, from the river east.
 [[region]]
