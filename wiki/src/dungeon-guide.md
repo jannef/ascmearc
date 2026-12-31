@@ -495,20 +495,40 @@ dark court. As you step into the mound, pipes are playing somewhere far off.
 Four more dungeons are the lairs of the criminals the [Weyfarers' Gilde](guild.md#the-wanted) wants
 dead. Each is four floors deep, of danger 6 on the first floor and 9 on the fourth. Each is hidden
 until Wat One-Eye names its criminal and marks it on your map; he never marks the other three. Only
-the map hides Brocenburg: come into its square of the wood and you have found it (see
-[Hidden locations](overworld.md#hidden-locations)). No one trades in any of them. At the bottom of each, and nowhere else, the
-criminal waits in a room of their own:
+the map hides Wyrtholm, Wulfeshol, and Brocenburg: come into the square of one and you have found it
+(see [Hidden locations](overworld.md#hidden-locations)). No one trades in any of them. At the bottom
+of each, and nowhere else, the criminal waits in a room of their own:
 
-- **Wyrtholm**, the herb islet, is the caves the water hollowed under an islet out in Micelfenn
-  (9 °C): long passages from one cave to the next.
-  **Mother Sallow** brews there among the fen's leeches, frogs, crocodiles, wisps, mud golems, and
-  marsh trolls, with footpads in her pay. Its traps are pits and alarms. Her **still-room** at the
-  bottom holds her pots, her jars of potions, and angelica root.
-- **Wulfeshol**, the wolf's hole, is a cave under Deorcholt, half of it cut square into rooms by
-  the robbers. **Black Wystan**'s footpads and their
-  archers keep watch there, with goblin bowmen he hires, and bats, centipedes, and barrow spiders
-  in the dark. Its traps are pits, arrows, and alarms. At the bottom is the **robbers' hoard**: the
-  coin of the Fennhām road with a rare thing among it, two footpads at the door, and him.
+- **Wyrtholm**, the herb islet, is an islet out in Micelfenn and the caves the water hollowed under
+  it (9 °C). **Mother Sallow** brews there among the fen's leeches, frogs, crocodiles, wisps, mud
+  golems, and marsh trolls, with footpads in her pay.
+
+  The islet is on the land: `>` on its cell brings you to a tussock in the fen west of it. Deep water
+  lies round the islet, and the tussocks are the dry way over. On it are her herb beds and a low rock
+  with a cave in it, and at night you see the fire in the cave's mouth. The cave is already the
+  dungeon, at danger 6, with 8 of the first floor's creatures in it, and you have arrived with your
+  first step under the rock. You can also go in by a crack in the north, or wade in by the stream in
+  the east. In the middle is a hollow open to the sky, with a pool in it. The stairs down are in the
+  cave south of it, and a [chest](chests.md) stands in the cave in the north-east where she dries her
+  herbs.
+
+  The floors below are long passages from one cave to the next. Their traps are pits and alarms. Her
+  **still-room** at the bottom holds her pots, her jars of potions, and angelica root.
+- **Wulfeshol**, the wolf's hole, is a cave in Deorcholt, half of it cut square into rooms by the
+  robbers. **Black Wystan**'s footpads and their archers keep watch there, with goblin bowmen he
+  hires, and bats, centipedes, and barrow spiders in the dark.
+
+  The cave is on the land: `>` on its cell brings you to the robbers' lane, in sight of the watch fire
+  in the yard before it. It is already the dungeon, at danger 6, with 10 of the first floor's
+  creatures in it, and you have arrived with your first step under the rock. Two of the 10 are
+  footpads on watch in the mouth. To get round them, take the wolf's own hole in the west, or the
+  robbers' way out in the east: a crawl from a hollow in the rock to a
+  [secret door](searching.md) into their store. The stairs down are in the cave west of the hall. A
+  [chest](chests.md) stands in the bunk room, and a locked one in the store.
+
+  The traps of the floors below are pits, arrows, and alarms. At the bottom is the **robbers'
+  hoard**: the coin of the Fennhām road with a rare thing among it, two footpads at the door, and
+  him.
 - **Bānfeld**, the bone field, is the grave passages under a barrow field on Hlāwdūn (8 °C).
   **Brother Osrick** keeps the dead he raised there: skeletons, zombies, ghouls, the drowned,
   ghosts, and the worms and spiders that feed where the dead are. Now and then a room of his is

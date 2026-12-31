@@ -1,0 +1,115 @@
+# Wulfeshol's den, the level 0 of its dungeon (`map`, data/dungeons/wulfeshol.toml): the cave in
+# Deorcholt where Black Wystan keeps his band. A hand-made outdoor level that takes its danger, folk,
+# loot, and traps from the dungeon; they keep to the cave (`ground`), and the wood round it is the
+# land's. One comes down (@) on the band's own lane, in sight of their watch fire.
+#
+# In the yard they felled are the fire, a pen for the horses, a row of stakes, and the boulders of the
+# lookout. The mouth is swept, and two footpads (Y) keep watch in it, besides the folk that are drawn.
+# Behind it is the hall. East and south of it the rock is cut square: the bunk room, the store behind
+# it, and the table room. West it is as the water left it: the cave of the stair (>) and the wolf's
+# den. The ways in are the mouth; the wolf's own hole in the west, one wide; and the way out of the
+# store that the band keeps for itself, a secret door ($) and a crawl to a hollow in the rock.
+#
+# The `>` is the cell of the `<` of the floor below: move it only to a cell four in from that
+# floor's edges (the load refuses any other).
+name = "Wulfeshol"
+kind = "outdoor"
+ground = "cave_floor"
+map = '''
+uuuuTTTTTuPuuuuTTuFFFFuFFuuuTSuTPTbuuuuTuSTTuuuggguTTuuuuuSuTuuuuTuPTuTTbubTbuuFuFFFFFubFuFuuubbTuuu
+ubuTuuTTTuuuuuPubuubFFFFFbuuTuTuTuuTbTuuTTubugggggggTuuPubuTTuTTuuuTuuuPTuuuFFFubFuFFFFFuuFFuuPuuSuu
+uuuuuTuTuuuuTuTuSTuuPuFFFuuTuuuuSuuPuTTuuPTSggggggggguSSuuSuuuuuuuTTuPuPuuPuuuuFbuFFFuFFuFFuuuuPuuuT
+buTTSuuuSuuTbuTuuPPPuubSuuuPTbuTuSTPuPuTuuuuggg@gggggTuuuuuTTSbuubTuuTPuuuTSuPTuuuuFFFFFuFuuSuSubTuu
+FuFuTbuuTPuuuuuPTTuuuubSubuSTTTuPuuuuuPuubuFggg,,ggggguuuuuuTTuuuuTPTTuuuuuuuTTSuuuuFFFPSubuuTTuSbTu
+FuuuuuuTTTuuuuSbuububuTTbuSuTbFbFuuFuFuFuFgggggg,gggggggTTugguggguuTuuSFFuTuuSuuuTuuuTuuuTuPuTSuTuuT
+uuuuuuTuTuuuuuSSSuuuPuuTSTTuuFFuFuFuuFFFFggggggg,gggggggggggggggguuuuSSuFFuuuuTubuSuuuSubuuuuuTTPuSu
+FuFuuSuuuuuuPPTTuuuTTuuPTuubuFubuFuTPTuoFogggggg,,gggggggggfffffffuTuuubuFTuuuPuuTPTTPTbuTuuTTuPbuSS
+uFuPuTPuTuPbTTTuuuSuuuTTuSTuuFbuuSuuuTogggggggggg,gggggggggfGGGGGfuTuuuuTuTuubuuuuuTTPSuuPuuuuPuTTbT
+uuSuuTPuuPuuTuuuTuuuuuuuuuTuuuFFTTbTPggQggggggggg,,ggggggggfGGGGGfguTuPTuuSbuuuTuuuuuuuTuuPuTTPuTSPu
+uPuTuuTTuuTuTTSuuuPTbSPFFFuFuuuuuuuugogggggggggggg,ggggggggfGGGGggguPuubuTPuPuuSuTPTuuuuuuuuuTTuuFFF
+SuuuuTuTbuuuuSuuuuTTuubFuFuuuTbuuTuggggggggggggggg,,gggggggfffffffggguuuSuTTuuuPuubuubTTTSuTuuFFFubF
+uuPububuPuuuuPuuPTuuubuuFuuFuSTuTuugggggggggggQgggQ,gggggggggggggggggguTuuPTTTuPTSTuubuuuuSuuuFuFFbF
+PPTuuTuSTuuuTuuubuuSuFFbubuFuuPuSuTgggggggggggggOgg,,ggggJJgggggggggggTTuuuuSbTbuuuuuPuSTPuuuuFuubFF
+bbuuuuuuTuuPTuuuuuuPuPbFuFFuuuSuuSPTggggggggggggggg,,gggggzgggggggggggguuTuuTTbTbuTubuTuTPuTTTuuTTuu
+uuuuuuuuuSuuuuuSPuTuTSuuuuuTuuuTTuPTuggggggggggQggg,,,ggggggggggggggggguTPuuTbuuTPPuuuuTTTuTTbuTPuPS
+uuuuuuuSubuuuTPuuTTuSPubuuuuuuuPuuuuSggg^ggggggg^gg,,,ggggggggggggggggSuuPPuuuuSuTSTuTuTuuSTPTuTTubu
+ubTSuuubTuuuuTuuuuuuuuSuuuuuTuuTuuSTuTf^^^fffff^^^g,,,gggfffffffgggggFuSubuTuuubTuuuFuuuuTuuuPuuuTuu
+uFuFFuuPuTuuuTuuuuuTTuuPSSuPuTuuuuuTbT^^#^TTTTT^#^^,,,gggggggggggggFFuFbuuuuuTPTuuSuuPTuTuuuuuuuPTPS
+FuuFuFFFPTuuPuuuTuTubuuubSubPTuPbTuS^^^##^^TTT^^##^.,,ggggggggP^^PuuFuuubuTuuuuuTbubFuuuuuuTTuTuubuu
+uuuubuFFuuuTuuTSuuubuuT^^^PuTPuPu^^^^#####^^T^^####...^^^^^^^^^^^^^uuPuubuuSuuTSuuuuuuuSuubuuTuuTTuu
+buTuuFuuTbuuTbuTTTTuuTP^#^^uT^^^^^#########^^^#####...############^^^^^^^^^uuuTuuPSTPSSTTuuuTSuTuPPu
+uTubuuuFuuTuuuuSPTTTuuT^##^^^^#####################...####################^^^^uuuTuPTuuSuuTuTSuuuuuu
+uuTPuFFuSTuSbPuu^^TTSuF^###########################Y.Y#######################^^^^uuTbuuuTTbSTubuTuuu
+uuTSuFbFuuuPTuu^^^^Suu^^########################......#########.qB..B..B..q#####^^uuTbuTSuTuuSTuuTPu
+uuuuuFFFuuTuPuT^##^^S^^########################..........######............######^^^SSSuPuuPuTuTuuuP
+uuPuuuuFuSTuuuu^###^.....#####################..K.........#...'...........c########^^uuuTuuTuuuuTPuu
+uSTuFFFFTuTuT^^^###....x..###################.................#...nq.....l.#########^^SuTuTuuuuPuuTu
+uTuuFuFFFbPu^^#####.......##################................###............##########^FTTTuPuuFFbFuu
+buubFFbFuuu^^###.....x....######..#######......q....i.......###..B..B..B...##########^^FuuTuFbFFuFuu
+uFuuFuFFFu^^....^^##.....#..##......##.....................###########+###############^FuFuFFuuFbbuu
+TuuFbFb^....##^^b^##########..............#####...........############.###############^^FTuuubbFuFTu
+TbPTuS..######^uu^##########...........##########......###########KK.....KC.###########^PTTuubuuuFbT
+uuPuuuT^^^####^^^^#########...>.......#############..#############K..l......###########^TTuuuTFFuuuS
+uPubuTuuu^^^^^^#############..........#############..#############..........###########^buuSuuFuFFuu
+TSuuSPuTuTuFuu^##############....x....#############'##############..........$..^#######^^TuTTuuFFFuu
+uuuPuuuuuTuuuF^^##############........#######..............#######Z.........^^F...#####^^uPuuTuuFFTu
+uuuSPTuPTPuFuuu^^^^^^^################..#####.l..........l.#######ZZ....hhh.uuu^u^.####^SuuTuuuuFbuT
+uPuuuTSPuuPFuuFF^^uuu^^#################...##....qqqq......################^^^^^^^^..^^^TuuuubuFbuuu
+PTuTTuuPTPSFuFubSuuuuT^####################.'....nnnn......####################^^^ubuuSTuuuuPuuuuuTu
+TuTuTuTuuuuuFuTPuuuubT^######################....qqqq......########^^^^#######^^ubuuubTbuuPbPuuuTuuu
+uuubPSTuuuPuTTuuuuPTuu^######################WW...........K#####^^^^uT^^##^^^^^FFuTuTuuuSuTuTPPPuuub
+PSuTPuuuTTPuPbuuuSuuTu^###^^^^^^^^^^^^#################^^^###^^^^FuFuuu^#^^uuuuuFTuuuuuPTTuuuuuPuuTF
+uuuuuuuTSuTuuTuuuuTbu^^##^^uuFFFuuuuT^^^^#^^^^#####^^^^^u^^^^^uFFuuuTuu^^^PTuFFFSSubuuuSTuuuTbuPuTbu
+uuuuPuuuuuPbuuuPTuTPuu^^^^FuuTuuuuuuPubu^^^TT^^###^^uuubPTTuFFFFFFFFuSuuTuuuuFFFSTuubSuuuPTubuSTSuTS
+TubTSuuuuTPTuuuuSuuuuuSPuuuuSTuSuubuuTuuTuSPTT^##^^uuTbTTTuuFFbPuuuSTTPuuTTbbuFSuubuuuuuuuuuuuuuTuub
+PTbuuSbTSTTSTPuubuPPuTPPbuuTbPuuTubuTSuuuPuu^^^^^^uuuubTuFFuFFTuTuuubuuPuPTuuuuuuTuTuuPSuuPbuuuTPPTu
+FuTPuuubSuTbTbTuuFbuFSuuPTPbuPuTTTuuuuTubTu^^^uuFuFuFFFFFubuPuTTuTTuuuububuFuTuTuuuTuuuSubuSbbuuuuuu
+FbFbuuSuubTTuuTuubFubFTuuSuTuTTPPSSuTubTTuuu^bFFbFFFFuubuuuTuuuuuTTTuSFuubbbuSuuuuuuPuTuPubTuuuuuuTu
+FuuTbuuuuuuuuuubuFFFuuuuuuTuSuuuuuuPuuuuuuuuuuFuFuFFFuuFbuuPPuTbTuuuuPTFFuFuuTuuTuTuuuuuuuuPTuuSuTuP
+FuuuPuuTTuuuPuubTbuTuuPuTuuuuuuuuTuuTTuuPuTubbSPTPbSbFbuuFubTPuuuuuSTuubuTuuuTuuuPuuuuuuuTSuPuubuSTS
+uuuubuuuPTuuuPuuuuuuuTbbFFSuuubuuuuuTPPuTuuSuuuuuTuSuuuSuuuFuTuSTbuuuuuuuPPuSbSuuuuuuubuuTubPuuuuTTu
+FFuuSuuuuuuuTSuubPuuuSFFuuuuTuTbuuuuTuuPuuuPuuuSbTPuPuubuTuFFFuuSuSTPuTuuuuTTSuuuPuTTTTSTuuTuuTTSTbu
+FFuTuTuuuTuuPbuPSTuubuuFFuFTTbuTuPuTPuuTTuuuuubuPuTuuubPuTSFbbuTuuuuuuuPuuSTSPTPuuuuPPTuuSTuuuuuPuuT
+FFuuTPuuTPTuTuuuTPbPbSbuFuFuuTuuSuuuTTSuSuuuSuPbSPuSuubTPuPuFuuuTuuuuuTTTuPPuuuuuuuTTuuuuTuuuTuuFuuu
+uPuTSuTuuPTuubuuuSuPuTuFFFFTuTuuPuuTuuuuuuTuuTPuuTuTuuuuuuuuFFuuTTuSuPuuSuuuuTubTTTuuuuuuubuuuuuuuuT
+uPPuuuuTuPuuSuTPbuuuuTFuFuFSuuuTTuuuuSubPSubuububuuuuuuTubPuuuPuTuuTSuPTTTuSubuTuuuuuuuuuuTPubuuuFuT
+uuuuTTuSSuuPuPuuuPPuuTbFbFuTuuuuuuSubuuuuuuPSuTuTuuuuTPSSuSTuuuSuPPuuSTTuuuTuuTuubuTbbTuTTubuSSFFFuu
+'''
+
+[legend]
+"g" = "grass"
+"G" = "tall_grass"
+"b" = "bush"
+"u" = "forest_floor"
+"T" = "tree"
+"P" = "pine"
+"S" = "spruce"
+"," = "dirt_road"
+"." = "cave_floor"
+"i" = { terrain = "brazier", ground = "cave_floor" }
+"O" = { terrain = "brazier", ground = "grass" }
+"c" = { terrain = "chest", ground = "cave_floor" }
+"C" = { terrain = "chest", ground = "cave_floor", locked = true }
+"$" = { terrain = "door_closed", ground = "cave_floor", secret = true }
+"+" = { terrain = "door_closed", ground = "cave_floor" }
+"'" = { terrain = "door_open", ground = "cave_floor" }
+"q" = { terrain = "stool", ground = "cave_floor" }
+"n" = { terrain = "table", ground = "cave_floor" }
+"h" = { terrain = "shelves", ground = "cave_floor" }
+"B" = { terrain = "bed", ground = "cave_floor" }
+"K" = { terrain = "barrel", ground = "cave_floor" }
+"Z" = { terrain = "sacks", ground = "cave_floor" }
+"W" = { terrain = "weapon_rack", ground = "cave_floor" }
+"l" = { terrain = "candles", ground = "cave_floor" }
+"x" = { terrain = "cave_floor", objects = ["bones"] }
+">" = "stairs_down"
+"#" = "granite"
+"^" = "crag"
+"f" = "fence"
+"F" = "tall_grass"
+"o" = "boulder"
+"Q" = { terrain = "stool", ground = "grass" }
+"J" = { terrain = "barrel", ground = "grass" }
+"z" = { terrain = "sacks", ground = "grass" }
+"Y" = { terrain = "cave_floor", creature = "footpad" }
+"@" = { terrain = "dirt_road", spawn = "player" }

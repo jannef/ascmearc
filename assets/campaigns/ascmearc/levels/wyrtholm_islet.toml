@@ -1,0 +1,116 @@
+# Wyrtholm's islet, the level 0 of its dungeon (`map`, data/dungeons/wyrtholm.toml): the hummock in
+# Micelfenn that Mother Sallow has gone to ground on. A hand-made outdoor level that takes its danger,
+# folk, loot, and traps from the dungeon; they keep to the cave (`ground`), and the islet and the fen
+# round it are the land's. One comes down (@) on a tussock west of it, in sight of the rock and the
+# fire in the cave's mouth.
+#
+# Deep water lies round the islet but for the tussocks in the west. On it are her herb beds, walled
+# against the wind, and a low rock with the cave under it: the first cave, where her footpads sleep;
+# the north-east one, where she sorts what she gathers, and the drying cave off it; the south one with
+# the stair (>); and in the middle the sink, open to the sky, with a pool in it. The ways in are the
+# mouth in the west, the crack in the north, and the cleft in the east by which the pool drains into
+# the fen, waded.
+#
+# The `>` is the cell of the `<` of the floor below: move it only to a cell four in from that
+# floor's edges (the load refuses any other).
+name = "Wyrtholm"
+kind = "outdoor"
+ground = "cave_floor"
+map = '''
+MMMrrrrMMMMMMrMrMrMMMrrrMMtggggMMMMMMrMrMrrMrrrMrrrMMrMggggggggggggggggggggggggg
+MsssMrMrMrMMrMMrMrMMMrrMrMgggggMMrrsMMrrMssrrssrrsssrMMggggggtggttgggtgggggggggg
+MssssMrrMMMrMMMrrrMMMrMrMrgtgggMMMrsssMMssssssssssssMMMggtggggMMrgggggggggggggtg
+rrssMMrrMrrMMMrrMMMMrMMMMMggggggrrMrrrrMssssssssssssMMggggggMMrMMrggggggtggggggg
+rMMrrMMrrrrMrMrrMMMMrrrMMsssssssssMMrMMMssssss~~~~~srMggggggMrrMMrMggtgggtggggtg
+MMrMMMrMMMgtgggMMMMMMMss~~~~~~~~~ssMMrMMssss~~~~~~~~sMgggtgMMMMMrrMMgtggtggggggg
+MMMrMMgggggggggtgMrMrs~~~~~~~~~~~~ssMMsss~~~~~~~~~~~~ssgggtrrMMsMMMrggggggggtgtg
+MrMMMggggtgggggggrrrs~~~~~~~~~~~~~~sss~~~~~~~~ssss~~~~~ssggMrMsssrrrgggggggggggg
+rMMMMMggggggtggggMMss~~~~~~sssss~~~~~~~~~~~~~ssssss~~~~~~sssMMsssMMMgggggggtggtg
+MrrMMrMggtgggggggMrs~~~~sssssssss~~~~~~~~~~ssssssrrs~~~~~~~~~ssssMrMMgggtgrMMMMg
+MMMMMrrMrMgggggggrMs~~~ssrsssssssssssssssssrssrMrssss~~~~~~~~~~sssMrMMMMMMMMrMMM
+MMMMMMMMrrrgtsgtgMMs~~srsrssrssssssrssssssrsrMrrMrrsrssssss~~~~sssssMMMMMrMMrrMM
+rMsMrMrrMMMgssssgrrs~~srrsssssrsssssrMrMMrrMMMrrMrMrrsrsssrss~~~sssssssssssssssM
+MsssMMMrMMMssssssss~~~rrrMrssssssrrMrMMrMrMMrrgFgMMrssrssrssss~~ssssssssssssssrr
+MsssMMMMrMMss~~~~~~~~srrMrrMrrMrrMrMMrrrMMMrggggggMMrrsssssss~~~sssssssssssssssM
+MsssrMrrMMrss~~~~~~~ssssrrrrMMrrMMMrrrrrggggFgggggrMrrssrrss~~~~sssssssssssssssM
+rsssrMrrrrrgss~~~sssrssssMMrrGGGGrMrrMrggggggggggggrrssrrss~~~~~sssssssssssssssr
+MMssMMrrrMMgs~~~srsssrsssMrrGGGGGGMrrrgggggggggggggMrMsssss~~~~~ssssssssssssssMM
+rsssMMMMrMgss~~~ssMrMMrsMrMGGGGGGGGMMGggggggggggbgggMMrssss~~~~~~ssssss~ssMMMrMM
+MsssMMMsssss~~~ssrrMMrMMrMrGGGGGGGGGGGggggggggggggg^^^Mrsrss~~~~~~sss~~~~sMMMrrM
+MsssMss~~~~~~~sssMrrrMMMMMGGGGGGGGGGGGgggggggggggg^^#^^^^^sss~~~~~~~~~~~~~sMMrMr
+Mssss~~g~~~~sssrrMrGGMrrMGGGGGGGGGGGGGgggg^^^^.^^^^######^^^^s~~~~~~~~~~~~~sMrrr
+MssrsgggggsrssrrMggGGGrMMGGGGGGGGGGG^^Fgg^^###.#.....#######^^ss~~~~~~~~~~~~srrr
+rsssgggg@ggsMMrMgggGGGGrGGGGGGGGGGG^^^^gg^####....a....######^^^s~~~~~sss~~~ssMr
+MMsgggggggggrrrgggGGGGGGGGGGGGGGGGG^##^^^^###...l...a...#.....#^^s~~~sssss~~ssMr
+rrssggggggMMrrMgggGGGGGGGGGGGGGGGGG^#########.............hh...#^^s~sssrrs~~sssr
+rsrs~gggggMMgMMggGGGGGGGGGGGGGGGGG^^#########...v............c.##^^ssssrss~~ssMM
+MrMs~~sgsssMMMMMgGGGGGGGGGGGGGGGGG^##.#######........v##...kl..###^^sssrs~~~sssM
+rMrs~ssrsrsssrMgMMGGGGGGGGGGGGGGG^^......##....##...#####.K...#####^^ssss~~~sssM
+MMrs~sssssssssMMMMMGGGGGGGGGGGGG^^..B.........####gg##############^^^srs~~~~sssM
+MMMs~sssssssssrMrMMGGGGGGGGGGGG........i....####ggggg############^^sssss~~~~sssM
+Msrs~ssssrsssrMrrgggggggGGGGGG..............###ggsssgg###########^Mrssss~~~~sssr
+rrss~ssssrsssrrMMgggggggggGGGG..............###gss~~sgsss########^Msrss~~~~~ssrM
+MMss~~sssrsssrrMMgggggggggGGGG^###..B...q..####ggsssggsssssssss##^rssss~~~~~ssrM
+Mrss~~~ssssrsrMrMMwwwwwwgwwwww^#####..K....#####ggggg###sssssssssssrss~~~~~sssMr
+Msss~~~~sssssMrMMMwLLgFFgLLLgw^^#########...####...###########ssssssss~~~sssssrM
+rsss~~~~sssssrMMrMwLLgFFgLLLgwG^##########..##........###########^^ss~~~~ssssrMr
+Mrss~~~~~ssssrrMrrggggggggggggG^##########.....>...n.l.##########^sss~~~~ssssrrr
+rrss~~~~~sssssMMrMwyygLLgFFFgwG^^##########............##########^sss~~~~sssssrr
+MMMrs~~~~~ssrsssMMwyygLLgFFFgwGG^^##########..q.....k..##########^ss~~~~~ssssssM
+rMrMts~~~~~ssrssrMwwwwwgwwwwwwGGG^^###########........##########^^ss~~~~~ss~sssr
+rMMtggs~~~~sssssrsMMMggggggGGGGGGG^^###########......#######^^^^^s~~~~~~~s~~sssM
+Mrggtgss~~~~ssssrrrMrggggggGGGGGGGG^^######################^^ggMss~~~~~~~ss~sssM
+MrMMgtgs~~~~sssssrsrrMgggggGGGGGGGGG^^^###################^^ggrMrs~~~~~~~ss~sssM
+MrMrrrMs~~~~~sssssrsrrrgggGGGGGGGGGGGG^^^##########^^^^^^^^GggMss~~~~~~~~ss~ssrr
+rMMrMrrss~~~~~~sssssrrMrggGGGGGGGGGGGGGg^^^^^^^^^^^^GGGG^GGGMrMrs~~~~~~~~~~~ssrM
+rMMMMMMss~~~~~~~ssrssrMrMGGGGGGGGGGGGGGgggggggggggggGGGGGGMMMMsr~~~~~~~~~~~~sssM
+MsssMMMsss~~~~~~~~sssrsMrrrGGGGGGGGGGGGggggggggggggggGGGMrMMrsrs~~~~~~~~~~~~ssrM
+rsssssMMsss~~~~~~~~sssssMMMMGGGGGGGGGGGggggggggggggggbrrrrrsrrs~~~~~~~~~~~~ssssr
+rrssssssssss~~~~~~~~sssrsMrMMrGGGGGGGGGggggggggggggggMrrrrsssrs~~~~~~~~~~~sssssM
+MMssssMMMsssss~~~~~~~ssrrrsMrrrrrMGGGGGgggggggggggggrrMrrrsrss~~~~~~~~~~~ssssssM
+rrssrMrMrMsssss~~~~~~~ssssssrssMrMrrMMrrggggggggggMrrMrMssssss~~~~~~~~~~~sMssssM
+rsrrMMrMrMrrsssss~~~~~~~sssssrssssssssrMrMMrrMrMMMMrrMrrssrs~~~~~~~~~~~~ssMssssr
+MMrMMMrMMMMrMrMrss~~~~~~~~~~sssssssrrsrsMMMrrMssssssrrMssss~~~~~~~~~~~~ssMrMssMr
+rrrrMtggtggMrMMMMss~~~~~~~~~~~~~~~~~~sssrssrrssssssssrsrrs~~~~~~~~~~~~sssrrMrsMr
+MrMrgggttggggMMrrMsss~~~~~~~~~~~~~~~~~sssrsrssssssrsssrss~~~~~~~~~~~sssrrrMMMMMr
+rrrMggggggggggtMMMrMss~~~~~~~~~~~~~~~~~~sssssss~~~ssssss~~~~sssssssMMMMMMrrMrMMM
+MrrtgggggggggggrMMrMss~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~sss~~~~ssssssMMMrMrrMrrMMrrM
+rrMgggtgtggggggrMrrMrs~~~~~~~ss~~~~~~~~~~~~~~~~~~~~~~~~~~~ssssssssMrrMMrrMMrrMrM
+MgggggggggggtgMMrrMMMss~~~~~sssss~~~~~~~~ssss~~~~~~~~~~~~sssssssssrMMMrrrMMMrMMr
+gggggtggtggggMrMrMMMrMs~~~~srMMrss~~~~~~srMrMsssss~~~~~~sMsssssssssrMMMMrMrMrMrr
+ggggggggggtggMMMMrMrMrMssssrrrMMMss~~~~sMrMMrrMMrMss~~~ssMMssssssssMMrrMMrrtgggM
+gggggggggggggMMMrMrMMMrrMsMrMMrMMrsssssrMrMMMMMMsssrMsrrMMrssssssssMrrMrrMgggggr
+gggggggggggggrrMrrMrrrMrrMMMMMMMMrrrsMMMrMMMMMMMsssrrMMMMrMssssssssMMrMrMgggggtM
+ggggggggggggrrrMrMrMMMrMMrMrrMMrMMrrMMMMMrMrMrMrMssMMMrMMMMrrsMsrssrrMMMMMggtggM
+gtgggggggMrMMrMMrMrMMrMMrrMMMrMMMMrrMrMrMMMMMrMrMMMMrMrMrMrMMrMMMrMrMrrMMMMrrMrM
+'''
+
+[legend]
+"g" = "grass"
+"G" = "tall_grass"
+"b" = "bush"
+"M" = "marsh"
+"r" = "reeds"
+"~" = "deep_water"
+"." = "cave_floor"
+"i" = { terrain = "brazier", ground = "cave_floor" }
+"c" = { terrain = "chest", ground = "cave_floor" }
+"q" = { terrain = "stool", ground = "cave_floor" }
+"n" = { terrain = "table", ground = "cave_floor" }
+"h" = { terrain = "shelves", ground = "cave_floor" }
+"B" = { terrain = "bed", ground = "cave_floor" }
+"K" = { terrain = "barrel", ground = "cave_floor" }
+"l" = { terrain = "candles", ground = "cave_floor" }
+">" = "stairs_down"
+"#" = "granite"
+"^" = "crag"
+"s" = "shallow_water"
+"t" = "dead_tree"
+"w" = "drystone_wall"
+"L" = "plough"
+"F" = "bluebells"
+"y" = "buttercups"
+"k" = { terrain = "cave_floor", objects = ["cooking_pot"] }
+"a" = { terrain = "cave_floor", objects = ["angelica_root"] }
+"v" = { terrain = "cave_floor", objects = ["bog_myrtle"] }
+"@" = { terrain = "grass", spawn = "player" }

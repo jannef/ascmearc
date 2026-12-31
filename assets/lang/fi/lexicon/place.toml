@@ -110,6 +110,8 @@
 "level.wedertorr.legend.Q" = "messinki|laatta/9*C"
 "level.wedertorr_top" = "Wedertorrin huippu/1*B"
 "level.wedertorr_top.legend.G" = "myrsky|lasi/5"
+"level.wulfeshol_den" = { word = "Wulfeshol", proper = true }
+"level.wyrtholm_islet" = { word = "Wyrtholm", proper = true }
 "scenario.ascmearc" = { word = "Ascmearc", proper = true }
 "scenario.ceaptun" = { word = "Cēaptūn", proper = true }
 "scenario.lytelscraef" = { word = "Lytelscræf", proper = true }

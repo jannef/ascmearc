@@ -29,6 +29,12 @@ stray_pool = "populations"
 # Robbers keep no shop.
 shops = { chance = 0 }
 
+# The cave on the land, drawn by hand: these, and the two on watch in its mouth.
+[dungeon.entrance]
+map = "wulfeshol_den"
+population_count = 8
+loot = [2, 4]
+
 # The bottom: the robbers' hoard.
 [[dungeon.levels]]
 from = 4

@@ -32,6 +32,12 @@ stray_pool = "populations"
 # No one trades on the islet.
 shops = { chance = 0 }
 
+# The islet on the land, drawn by hand, and the cave under its rock.
+[dungeon.entrance]
+map = "wyrtholm_islet"
+population_count = 8
+loot = [2, 3]
+
 # The bottom: her still-room.
 [[dungeon.levels]]
 from = 4
