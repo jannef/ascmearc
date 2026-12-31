@@ -1,6 +1,6 @@
 # An item's description (`magic/describe.rs`): the describe screen's lines and the wiki's, a line
 # each: what it is and its gems, its base stats, its numbers, an affix's effect (`does_*`), a
-# grimoire's, a wand's, a rod's, and a potion's lines, what it can bear, its maker's mark, and
+# grimoire's, a wand's, a rod's, and a potion's lines, its maker's mark, and
 # what one trained in its profession reads of its make (`make_*`).
 #
 # Roles: `what` is the item (a phrase, or a message of it); `n` and `v` numbers (an affix's value
@@ -24,6 +24,8 @@ a_pool = { text = "voimavara", of = "107e78" }
 adds = { text = "Lisää {dice:bare} vahinkoa ({kind:bare})", of = "3aa2af" }
 # `affix`: the affix; `does`, what it does (a `does_*` message).
 affix = { text = "{affix:bare}: {does:bare}", of = "4f3b31" }
+affix_name = { text = "{affix:Nom}", of = "46e17a" }
+affix_tier = { text = "{affix:Nom} {tier:bare}", of = "4ffd34" }
 # `noun`: the weapon's kind, text; `ammo`, what it shoots (`object:<id>`, or `ammunition`).
 ammo_launcher = { text = "{noun:Bare}, valmiina ampuma-aseena; ampuu {ammo:pl_par}", of = "8f724e" }
 # `from`: the launchers' kinds (an `and_joined`, or one).
@@ -43,12 +45,6 @@ base_count = { text = "{what:counted}", of = "4fd7e9" }
 base_rarity = { text = "{rarity:Bare} {what:bare}", of = "58a114" }
 # `n`: a chance in percent.
 breaks = { text = "Särkyy osuessaan {n:bare} %:ssa kerroista", of = "3bb5a4" }
-capacity_all = { text = "Siinä on niin monta lumousta kuin siihen mahtuu.", of = "ffee66" }
-# `room`: how many it can bear (`enchantments`).
-capacity_can = { text = "Siihen mahtuu {room:bare}.", of = "de01e1" }
-# `has`: how many it bears (`enchantments`); `n`, how many more it could.
-capacity_more = { text = "Siinä on {has:bare}, ja siihen mahtuisi vielä {n:num} lisää.", of = "9e2ca9" }
-capacity_over = { text = "Siinä on enemmän lumouksia kuin sen rakenne kestäisi.", of = "49033c" }
 # Two or more said with commas: an item's parts.
 comma_joined = { text = "{first:bare}, {rest:bare}", of = "a51d07" }
 cursed = { text = "Kirottu: kun sen on kerran pukenut ylleen tai ottanut käteensä, se ei irtoa.", of = "646958" }
@@ -315,13 +311,6 @@ of = "4cc104"
 by = "v.number"
 one = "sauvat loitsivat {v:bare} askelman korkeammalta"
 other = "sauvat loitsivat {v:bare} askelmaa korkeammalta"
-
-# `n` enchantments, in words.
-[enchantments]
-of = "57507b"
-by = "n.number"
-one = "{n:num} lumous"
-other = "{n:num} lumousta"
 
 # `n` more improvements `place` (`place_*`), in words.
 [make_improvements]

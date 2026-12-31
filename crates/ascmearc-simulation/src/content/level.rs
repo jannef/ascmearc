@@ -234,8 +234,7 @@ struct PileSpec {
 /// gem or a loose gem, `parts = [{ part = "pommel", of = "emerald", size = "small", cut = "fine"
 /// }]` (a loose gem's gem is its main part, no `part`), or made of another
 /// material, `parts = [{ of = "bronze" }]` (a variant: no size or cut), with affixes or
-/// without; of a `quality` (`"masterwork"`) or plain. Trimmed to its capacity at load like any
-/// item made ([`hand_made`]).
+/// without; of a `quality` (`"masterwork"`) or plain.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ItemSpec {
@@ -256,8 +255,8 @@ struct ItemSpec {
     level: Option<u8>,
     /// How many (ammunition), default 1.
     count: Option<u32>,
-    /// Its make, as the forge's grades give it (`"fine"`, `"marvellous"`, `"masterwork"`), so its
-    /// capacity holds its affixes (docs/dev/items.md); none: plain.
+    /// Its make, as the forge's grades give it (`"fine"`, `"marvellous"`, `"masterwork"`);
+    /// none: plain.
     quality: Option<Quality>,
 }
 
@@ -1879,19 +1878,14 @@ fn parse_item(spec: &ItemSpec, content: &Content) -> Result<Stack, String> {
         item_parts::check(def, &own, content)?;
         stack.with_parts(own)
     };
-    let [x, y] = spec.at;
-    hand_made(stack, spec.quality, &format!("{}@{x},{y}", def.id), content)
+    hand_made(stack, spec.quality, content)
 }
 
-/// A hand-made item (a level's `[[item]]`, a unique item) finished as every item made is: of
-/// `quality` if given (refused for an item with no aspect to better, a ring), then trimmed to its
-/// capacity (docs/dev/items.md) from the stream `trim/<key>` of seed 0. The shipped ones are
-/// given the make their affixes need, so the trim never fires on them (a test holds it). A
-/// unique item is never trimmed: it holds what its table sets.
+/// A hand-made item (a level's `[[item]]`, a unique item) of `quality` if given (refused for an
+/// item with no aspect to better, a ring).
 pub(super) fn hand_made(
     mut stack: Stack,
     quality: Option<Quality>,
-    key: &str,
     content: &Content,
 ) -> Result<Stack, String> {
     let def = content.object(stack.object);
@@ -1900,12 +1894,7 @@ pub(super) fn hand_made(
             .ok_or_else(|| format!("`quality`: {} have nothing to better", def.plural))?;
         stack.set_worked(worked);
     }
-    // A unique holds every affix its table sets: no trim, whatever its capacity.
-    if stack.is_unique() {
-        return Ok(stack);
-    }
-    let mut rng = crate::rng::Rng::stream(0, &format!("trim/{key}"));
-    Ok(crate::magic::loot::finished(content, &mut rng, stack))
+    Ok(stack)
 }
 
 /// What a magic or rare `[[item]]` rolled: rare with a `name`, else magic.

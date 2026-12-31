@@ -7,9 +7,14 @@ bases = ["gloves", "ring", "amulet"]
 weight = 40
 tiers = [
   { level = 3, min = 8, max = 10 },
-  { level = 10, min = 11, max = 13 },
-  { level = 17, min = 14, max = 16 },
-  { level = 24, min = 17, max = 19 },
-  { level = 31, min = 20, max = 22 },
-  { level = 38, min = 22, max = 25 },
+  { level = 4, min = 9, max = 11 },
+  { level = 8, min = 10, max = 12 },
+  { level = 12, min = 12, max = 14 },
+  { level = 16, min = 13, max = 15 },
+  { level = 20, min = 15, max = 17 },
+  { level = 24, min = 16, max = 18 },
+  { level = 28, min = 18, max = 20 },
+  { level = 32, min = 19, max = 21 },
+  { level = 36, min = 20, max = 23 },
+  { level = 40, min = 22, max = 25 },
 ]

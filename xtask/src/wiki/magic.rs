@@ -87,10 +87,11 @@ pub(super) fn magic_rarity(content: &Content) -> String {
     let _ = writeln!(
         out,
         "\nAn affix's tier is drawn evenly among those its item level reaches: every tier whose \
-         item level is at most the item's, the first as likely as the highest. An item of level \
-         40 or more can roll any tier of the ladder, the worst or the best. What a creature drops \
+         item level is at most the item's, the first as likely as the highest. No roll gives a \
+         tier above the {}th, whatever the item level. What a creature drops \
          has the creature's level as its item level, or the floor's where that is higher (up to \
-         {MAX_ITEM_LEVEL}); what lies on the floor has the floor's."
+         {MAX_ITEM_LEVEL}); what lies on the floor has the floor's.",
+        affixes.rolled_tiers
     );
     out
 }
@@ -166,8 +167,12 @@ fn affix_table(content: &Content, kind: AffixKind) -> String {
             }
             None => (a.name.clone(), a.weight.to_string()),
         };
-        let tiers: Vec<String> = (a.tiers.iter())
-            .map(|t| format!("{}: {}", t.level, tier_value(a, t, content)))
+        let tiers: Vec<String> = (1..)
+            .zip(&a.tiers)
+            .map(|(n, t)| {
+                let value = tier_value(a, t, content);
+                format!("{} ({}: {value})", describe::numeral(n), t.level)
+            })
             .collect();
         let effect = match a.tag {
             Some(_) => "to hit and damage against one kind of creature ([Banes](#banes))".into(),
@@ -184,8 +189,8 @@ fn affix_table(content: &Content, kind: AffixKind) -> String {
     out
 }
 
-/// What affix `a` does, in words, without its value: its effect's words, the skill it adds to,
-/// or the resource it changes; a curse's hindrance.
+/// What affix `a` does, in words, without its value: its effect's words, or the
+/// resource it changes; a curse's hindrance.
 fn effect_text(content: &Content, a: &AffixDef) -> String {
     if a.cursed {
         let words = match a.effect {
@@ -211,17 +216,12 @@ fn effect_text(content: &Content, a: &AffixDef) -> String {
         let against = content.plural(&ascmearc_simulation::content::spoken(tag));
         return format!("to hit and damage against {against}");
     }
-    match (a.skill, a.damage_type) {
-        (Some(id), _) if super::skills::gated(content.skill(id)) => format!(
-            "{} (a skill), for those trained in it",
-            content.skill(id).name
-        ),
-        (Some(id), _) => format!("{} (a skill)", content.skill(id).name),
-        (_, Some(kind)) if a.effect == ItemEffect::Elemental => {
+    match a.damage_type {
+        Some(kind) if a.effect == ItemEffect::Elemental => {
             format!("adds dice of {} damage", content.damage_type(kind).name)
         }
-        (_, Some(kind)) => format!("{} resistance", content.damage_type(kind).name),
-        (None, None) => effect_words(content, a.effect),
+        Some(kind) => format!("{} resistance", content.damage_type(kind).name),
+        None => effect_words(content, a.effect),
     }
 }
 

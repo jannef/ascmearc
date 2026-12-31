@@ -341,29 +341,13 @@ from = "measured 0.4 (2026-12-05, 200 seeds); a band for the scatter, a halved o
 range = [12, 28]
 from = "measured 19.4 (2026-12-05, 200 seeds); the data's one of each 20 % (`magic_affixes`)"
 
-[loot_rare_rolled_three_il8]
-range = [40, 60]
-from = "measured 50.3 (2026-12-05, 200 seeds); the data's 50 % for three (`rare_counts`)"
+[loot_rare_rolled_four_il1]
+range = [28, 47]
+from = "measured 36.7 (2026-12-30, 200 seeds); the data's 30 in 80 for four (`rare_counts`)"
 
-[loot_rare_rolled_six_il8]
-range = [2.5, 9]
-from = "measured 5.4 (2026-12-05, 200 seeds); the data's 5 % for six (`rare_counts`)"
-
-[loot_rare_kept_three_il1]
-range = [4, 19.9]
-from = "measured 10.5 (2026-12-05, 200 seeds); the old test's bound: under a fifth"
-
-[loot_rare_kept_three_il8]
-range = [8, 19.9]
-from = "measured 17.3 (2026-12-05, 200 seeds); the old test's bound: under a fifth"
-
-[loot_rare_kept_three_il32]
-range = [25.1, 70]
-from = "measured 52.5 (2026-12-05, 200 seeds); the old test's bound: over a quarter"
-
-[loot_rare_kept_three_il40]
-range = [25.1, 75]
-from = "measured 58.9 (2026-12-05, 200 seeds); the old test's bound: over a quarter"
+[loot_rare_rolled_four_il40]
+range = [28, 47]
+from = "measured 38.3 (2026-12-30, 200 seeds); the data's 30 in 80 for four (`rare_counts`)"
 
 [loot_item_level_raised]
 range = [18, 32]

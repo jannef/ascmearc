@@ -20,11 +20,11 @@ expression: shown
                   │ To hit +1, damage 1d8+1                                      │
                   │ Dv +1                                                        │
                   │                                                              │
-                  │ Prefix  Potent: +3 on every spell's roll, harm or healing    │
-                  │ Prefix  Baleful: spells threaten a critical on 1 more roll   │
-                  │ Prefix  Mystic: +6 to maximum mana                           │
-                  │ Suffix  of the Magus: +2 to hit with spells                  │
-                  │ Suffix  of Siphoning: +2 mana on a kill close by             │
+                  │ Prefix  Potent III: +2 on every spell's roll, harm or        │
+                  │         healing                                              │
+                  │ Prefix  Mystic II: +6 to maximum mana                        │
+                  │ Suffix  Magus III: +2 to hit with spells                     │
+                  │ Suffix  Siphoning II: +1 mana on a kill close by             │
                   │                                                              │
                   │ Esc close                                                    │
                   └──────────────────────────────────────────────────────────────┘

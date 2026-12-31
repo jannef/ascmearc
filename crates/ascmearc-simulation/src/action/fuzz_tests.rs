@@ -202,6 +202,7 @@ fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
             .id()
             .into(),
         "parting" => one(&["leave", "betray"], c).into(),
+        "keep" => (c % 5).to_string(),
         "levelup" => "auto".into(),
         "xp" | "drain" => (1 + c % 5000).to_string(),
         "piety" => (c as i32 % 2000).to_string(),

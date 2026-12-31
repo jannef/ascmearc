@@ -12,4 +12,3 @@ value = 400
 rarity = { weight = 40 }
 gear = { weight = 10 }
 fit = { weapon = "odd", jewellery = "poor" }
-binding = 1

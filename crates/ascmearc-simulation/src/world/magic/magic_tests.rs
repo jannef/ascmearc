@@ -490,5 +490,5 @@ fn a_levels_floor_and_its_loot_cells_give_finds_of_its_item_level() {
             .collect()
     };
     assert_eq!(laid(3, 0), BTreeSet::from([8]), "the loot cells'");
-    assert_eq!(laid(0, 60), BTreeSet::from([8]), "the floor's");
+    assert_eq!(laid(0, 250), BTreeSet::from([8]), "the floor's");
 }

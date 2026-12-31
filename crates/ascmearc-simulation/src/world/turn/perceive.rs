@@ -347,6 +347,7 @@ impl World {
             | Event::Talked(_)
             | Event::Barter { .. }
             | Event::Identified { .. }
+            | Event::AsksItem { .. }
             | Event::VoiceThrown { .. }
             | Event::Ordered { .. } => true,
             Event::ActionEnds => true,

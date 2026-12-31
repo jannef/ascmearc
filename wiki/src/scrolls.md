@@ -69,8 +69,8 @@ It always knows what it carries, and it reads for the same reasons a creature ca
 It must [make the scroll out](#making-out-a-scroll) as you must, and it tries only one it would
 make out more often than not. If it fails, it has lost its turn and still has the scroll. Beasts
 never read, nor does anyone who is [Silenced](status-list.md#status-silenced). Scrolls that call
-creatures, teleport, identify, or cure a disease are of no use to a creature, and so is the scroll
-of restoration.
+creatures, teleport, identify, or cure a disease are of no use to a creature, and so are the scroll
+of restoration and [those that change an item](#scrolls-that-change-an-item).
 
 If you see a creature read a scroll, you learn its kind: "The cultist reads a scroll labelled
 ZUNBAR. It is a scroll of fireball."
@@ -214,6 +214,43 @@ It works even with a [disease](diseases.md) still on you, though the disease may
 again. With nothing to restore, it is not read ("There is nothing to restore."), and you keep it.
 As no spell is behind it, it has no [grimoire](learning-spells.md#learning-a-spell).
 It is rare, found from [item level](affixes.md#base-items) 8, and dear (see the table above).
+
+## Scrolls that change an item
+
+Six rare scrolls change an item you carry, worn or not. They cast no spell, so they have no
+[grimoire](learning-spells.md#learning-a-spell), and nobody can [write](#writing-scrolls) one. They
+are [made out](#making-out-a-scroll) as a spell of difficulty 8.
+
+| Scroll of | Read it on | What it does |
+|---|---|---|
+| tempering | a weapon, armour, or shield of any material | makes one sure [improvement](altars-forges-springs.md#forges), up to Masterwork, or mends the damage if it is damaged |
+| kindling | a plain item | makes it [magic](magic-items.md#rarity), with one affix |
+| recasting | a magic item | rolls its affixes anew, as many and of the same kinds |
+| ennobling | a magic item | makes it rare: it keeps its affixes and gains more, to 3 or 4 in all |
+| quickening | a magic item with one affix, or a rare one with three | adds one affix |
+| heightening | a magic or rare item | raises one of its affixes, at random, by one [tier](affixes.md#prefixes) |
+
+Kindling, recasting, ennobling, and quickening show you three results, and you keep one. The scroll
+is spent as they show, and you must pick before you do anything else. An item with little left to
+roll may show fewer. They roll at the item's own [item level](affixes.md#base-items) or that of the
+place you read in, whichever is higher, and never give a [curse](magic-items.md#cursed-items).
+
+Heightening is the only way to a tier above the fourth. It works whatever the item level, up to the
+affix's last tier. It never picks a curse, and the affix's value never falls. Many low tiers give
+the same bonus, so you may need several scrolls to see a change.
+
+You must know an item's magic before these scrolls work on it; only tempering does not ask, and it
+[identifies](magic-items.md#unidentified-items) the item too. None of the six changes a
+[quest](quests.md)'s object or a [unique item](magic-items.md#unique-items). Tempering does nothing
+for ammunition or jewellery; the others work on a whole [stack](objects.md#piles) of arrows at once,
+while tempering works on one of a stack.
+
+You find them where you find any loot, and the scroll of heightening is the commonest: a whole game
+holds about 18, and about a dozen of the other five together. [Shops](shops.md) hardly ever
+have one, and then a single scroll. No quest asks for one.
+
+An unknown one is not wasted: reading it tells you what it is, and you keep it. Then you may read it
+again on an item of your choice.
 
 ## Writing scrolls
 

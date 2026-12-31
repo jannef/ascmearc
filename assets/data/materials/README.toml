@@ -76,14 +76,6 @@
 #   work      how hard it is to work (default 0, steel's): a signed modifier on the check of every
 #             salvage and recipe that works it (the profession
 #             that works it is its group's in stock.toml). Soft metals −3, adamantium +8
-#   binding   how well it holds magic, −2 to +2 (default 0, steel's): a term of the affix
-#             capacity of an item whose main part is of it (docs/dev/items.md). Silver −2;
-#             the soft metals and knapped stone −1; gold, electrum, ironwood, ivory, jade, amber,
-#             and silk +1; adamantium +1 (a fighting metal: its gift is `dice` and Protection);
-#             mithril, dragonbone, and dragonscale +2. Finds of a higher item level
-#             come of the high-binding materials more often: their `rarity` grows by
-#             `per_level` from their own `level` (mithril 20, adamantium 30, dragonbone and
-#             dragonscale 16: where the first dragon is; the item level 40 design §7)
 #   shine     presentation-only: how shiny it is, 0 (matte, the default: cloth, wool, fur,
 #             paper) to 1 (polished metal, cut gems): the painted highlights on the glyph of an
 #             item whose main part is of it (docs/dev/rendering.md "Painted highlights")

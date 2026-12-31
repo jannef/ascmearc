@@ -55,10 +55,11 @@ pub enum EnchantKind {
     Quicken,
     /// A magic item's affixes rolled anew, as many and of the same kinds.
     Recast,
-    /// A plain item made rare: three to six affixes within its capacity, one crystal's families
-    /// for each of the first three.
+    /// A plain item made rare: as many affixes as a found rare's, one crystal's families for each of
+    /// the first three.
     Imbue,
-    /// A magic item made rare: one affix more and a name.
+    /// A magic item made rare: its affixes kept, those a rare's count lacks rolled, and a
+    /// name.
     Ennoble,
     /// Every affix off: the item plain again, nothing back.
     Unbind,

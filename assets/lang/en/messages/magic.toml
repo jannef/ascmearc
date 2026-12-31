@@ -64,6 +64,9 @@ grimoire_not_aimed = "A grimoire is read, not aimed: `read:a`."
 # `spell`: a spell with a gesture, refused with every signing hand full (`free_hand.rs`).
 hands_full = "Your hands are full: {spell:Bare} needs a free hand."
 healing_flows_into = "Your healing flows into {who:the}."
+# `what`: the item a scroll of heightening was read on; `affix`, the affix that rose, with its
+# new tier (`describe.affix_tier`).
+heightened = "The words settle in {what:the}: {affix:bare}."
 hex_comes_home = "The hex comes home."
 # `status`: how the status looks ("asleep"), a `word:` phrase.
 is_status = "{who:The} {who:is} {status:bare}."
@@ -72,6 +75,8 @@ it_has_no_bones = "Its flesh has rotted, and it has no bones to rise on."
 # `what`: the wand's, the rod's, or the scroll's type, now known.
 it_is = "It is {what:a}."
 it_will_not_rise = "It will not rise for you."
+# While the results of a scroll wait for one to be kept.
+keep_one_first = "You must keep one of the results first."
 # `spell`: the spell's name ("Frost").
 know_all_of = "You know all there is of {spell:Bare}."
 know_all_of_this_spell = "You know all there is of this spell."
@@ -103,6 +108,7 @@ no_scroll_can_hold = "No scroll can hold {spell:Bare}."
 # `id`: the spell's id as typed.
 no_spell_named = "There is no spell `{id:bare}`."
 no_such_ability = "You have no such ability."
+no_such_result = "There is no such result."
 # `who`: the one the heal was for, the player ("You are not hurt.") or another.
 not_hurt = "{who:The} {who:is} not hurt."
 nothing_answers_out_here = "Nothing answers your call out here."
@@ -111,8 +117,11 @@ nothing_happens = "Nothing happens."
 nothing_left_to_make_out = "You have nothing left to make out."
 nothing_to_burst = "There is nothing there to burst."
 nothing_to_cure = "There is nothing to cure."
+nothing_to_keep = "There is no result to keep."
 nothing_to_make_out = "There is nothing there to make out."
 nothing_to_restore = "There is nothing to restore."
+# A scroll that works on an item, with none it fits.
+nothing_to_rework = "You carry nothing this scroll would change."
 nothing_to_write_on = "You have nothing to write on."
 nothing_written = "There is nothing written on it."
 nowhere_to_go = "There is nowhere to go."
@@ -191,11 +200,16 @@ untrained_decipher = "You have no training in Decipher script; you cannot make s
 # `who`: the one a rod's bolt sent away.
 vanishes = "{who:The} vanish{who:es}!"
 words_add_nothing = "The words add nothing new."
+# A scroll of tempering read on a damaged item, and on a whole one.
+words_mend = "The words sink in, and the damage closes."
 # A deepening made: the spell's free roll says its name after it.
 words_settle_deeper = "The words settle deeper."
+words_sink_in = "The words sink in without a trace."
 words_twist_away = "The words twist away from you."
 # A scribing failed (`scribe.rs`): the blank is kept.
 words_will_not_take = "The words will not take to the page."
+# `what`: the item a scroll was to be read on.
+would_not_change = "The scroll would not change {what:the}."
 wounds_close = "Your wounds close."
 # `came`: what came, a message of its own (`turn.comes_into_view`, `turn.comes_close`).
 write_broken_by = "{came:bare}; you stop writing."

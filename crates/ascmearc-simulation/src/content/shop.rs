@@ -335,9 +335,10 @@ impl Shops {
     }
 
     /// What a shop of kind `kind` draws its goods made at item level `level` from
-    /// ([`Shops::stocks`]), each weighed by its loot `frequency` (100 for what is never loot: a
-    /// low tier's spell scroll lies there more often), by object id (the string): the same draw
-    /// lays out the same goods however the object files are ordered (docs/dev/content.md).
+    /// ([`Shops::stocks`]), each weighed by its `sold`, else its loot `frequency` (100 for what is
+    /// never loot: a low tier's spell scroll lies there more often), by object id (the string): the
+    /// same draw lays out the same goods however the object files are ordered
+    /// (docs/dev/content.md).
     ///
     /// A base item (one with a `kind`) comes only once `level` reaches its own `level`, as
     /// loot's. Any other good (a potion, a scroll, a wand) comes once `level`
@@ -355,10 +356,13 @@ impl Shops {
             .collect();
         goods.sort_by(|a, b| content.object(*a).id.cmp(&content.object(*b).id));
         (goods.into_iter())
-            .map(|o| match content.object(o).frequency {
-                0 => (o, 100),
-                f => (o, f),
-            })
+            .map(
+                |o| match (content.object(o).sold, content.object(o).frequency) {
+                    (Some(sold), _) => (o, sold),
+                    (None, 0) => (o, 100),
+                    (None, f) => (o, f),
+                },
+            )
             .collect()
     }
 
@@ -394,8 +398,9 @@ impl Shops {
     }
 
     /// One stack of `object` as a shop of kind `kind` lays it out, made at item level `level`:
-    /// a spell scroll may be its grimoire, a stackable object comes in a bundle, and anything
-    /// that may be magic draws its magic (and an ornament) as loot of that level does
+    /// a spell scroll may be its grimoire, a stackable object comes in a bundle (one with a `sold`
+    /// alone), and anything that may be magic draws its magic (and an ornament) as loot of that
+    /// level does
     /// ([`crate::magic::loot::make`]). It stays of its base material (spec/06-content.md). A loose
     /// gem is one gem as a purse of that level finds it ([`crate::gem::loose`]).
     pub fn lay_out(
@@ -412,7 +417,8 @@ impl Shops {
             return gem;
         }
         let object = content.grimoire_or(rng, object);
-        let count = if content.object(object).stackable {
+        let def = content.object(object);
+        let count = if def.stackable && def.sold.is_none() {
             let (lo, hi) = self.bundle;
             rng.range(lo as i32, hi as i32) as u32
         } else {
@@ -687,6 +693,24 @@ mod tests {
     fn lays_out(shops: &Shops, shop: &str, level: u8, good: ObjectId) -> bool {
         let goods = shops.goods(&content(), shops.id(shop).expect(shop), level);
         goods.iter().any(|&(o, _)| o == good)
+    }
+
+    /// A thing with a `sold` is drawn by it, whatever its `frequency`, and lies there alone; no
+    /// quest's roll asks for it.
+    #[test]
+    fn what_is_hardly_ever_sold_is_drawn_by_its_own_weight_and_one_at_a_time() {
+        let c = content();
+        let shops = c.shops();
+        let store = shops.id("general_store").expect("a general store");
+        let scarce = c.object_id("scroll_of_heightening").expect("a scroll");
+        let sold = c.object(scarce).sold.expect("a weight");
+        assert!(sold < c.object(scarce).frequency);
+        let level = c.object(scarce).level;
+        assert!(shops.goods(&c, store, level).contains(&(scarce, sold)));
+        for seed in 0..20 {
+            let mut rng = crate::rng::Rng::stream(seed, "test");
+            assert_eq!(shops.lay_out(&c, &mut rng, scarce, level).count, 1);
+        }
     }
 
     /// As loot, with no reach above it; and none falls under a floor: a full-plate armourer still

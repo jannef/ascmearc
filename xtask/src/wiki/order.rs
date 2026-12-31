@@ -86,10 +86,11 @@ pub(super) fn materials(content: &Content) -> Vec<(MaterialId, &MaterialDef)> {
     all
 }
 
-/// The affixes of `kind`, by name ("of Balance" before "of the Bear", case ignored).
+/// The affixes of `kind` an item may roll (those of some `weight`), by name ("of Breath" before
+/// "of the Bear", case ignored).
 pub(super) fn affixes(content: &Content, kind: AffixKind) -> Vec<&AffixDef> {
     let mut all: Vec<_> = (content.affixes().all().iter())
-        .filter(|a| a.kind == kind)
+        .filter(|a| a.kind == kind && a.weight > 0)
         .collect();
     all.sort_by_cached_key(|a| a.name.to_lowercase());
     all

@@ -1,7 +1,7 @@
 # An item's description (`magic/describe.rs`): the describe screen's lines and the wiki's, a line
 # each: what it is and its gems, its base stats, its numbers, an affix's effect (`does_*`, also
 # the enchanting choice's and the wiki's), a grimoire's, a wand's, a rod's, and a potion's lines,
-# what it can bear, its maker's mark, and what one trained in its profession reads of its make (`make_*`). Ids
+# its maker's mark, and what one trained in its profession reads of its make (`make_*`). Ids
 # alphabetical (`docs/dev/localization.md` "Literal lines"), the plain ones first, then the
 # tables. A unique item's power and lore are the data's, said as literal lines.
 #
@@ -23,8 +23,13 @@
 a_pool = "a pool"
 # `dice`, the dice; `kind`, a damage type.
 adds = "Adds {dice:bare} {kind:bare} damage"
-# `affix`: the affix; `does`, what it does (a `does_*` message).
+# `affix`: the affix (an `affix_name` or an `affix_tier`); `does`, what it does (a `does_*`
+# message).
 affix = "{affix:bare}: {does:bare}"
+# A unique's `affix`, which has no tier: "Nimble".
+affix_name = "{affix:label}"
+# `affix`: the affix; `tier`, its tier in Roman numerals: "Evasion I".
+affix_tier = "{affix:label} {tier:bare}"
 # `noun`: the weapon's kind ("bow"), text; `ammo`, what it shoots (`object:<id>`, said
 # `plural`, or `ammunition`).
 ammo_launcher = "{noun:Bare}, readied as a missile weapon; shoots {ammo:plural}"
@@ -44,12 +49,6 @@ base_count = "{n:bare} {what:bare}"
 base_rarity = "{rarity:Bare} {what:bare}"
 # `n`: a chance in percent.
 breaks = "Breaks on a hit {n:bare}% of the time"
-capacity_all = "It bears all it can."
-# `room`: how many it can bear (`enchantments`).
-capacity_can = "It can bear {room:bare}."
-# `has`: how many it bears (`enchantments`); `n`, how many more it could.
-capacity_more = "It bears {has:bare} and could bear {n:num} more."
-capacity_over = "It bears more than its make should hold."
 # Two or more said with commas, as `and_joined`: an item's parts ("steel blade, leather grip").
 comma_joined = "{first:bare}, {rest:bare}"
 cursed = "Cursed: once worn or wielded, it will not come off."
@@ -313,12 +312,6 @@ other = "criticals threaten on {v:bare} more rolls"
 by = "v.number"
 one = "wands cast {v:bare} rung higher"
 other = "wands cast {v:bare} rungs higher"
-
-# `n` enchantments, in words.
-[enchantments]
-by = "n.number"
-one = "{n:num} enchantment"
-other = "{n:num} enchantments"
 
 # `n` more improvements `place` (`place_*`), in words.
 [make_improvements]
