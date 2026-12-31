@@ -6,8 +6,9 @@
 
 use super::Palette;
 use super::castle::gate::face;
-use crate::content::{Content, DungeonDef, Fill, Landscape, LevelTemplate, TerrainId};
+use crate::content::{Content, DungeonDef, Fill, Landscape, LevelTemplate, ShopPlan};
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use ascmearc_floors::Rect;
 
 /// How far to each side of the road at the mouth the land comes up to the rock.
@@ -52,41 +53,101 @@ pub(super) fn way_in(content: &Content, def: &DungeonDef) -> Option<Rect> {
     })
 }
 
-/// Opens the mouth in place of the stair the floor was made with: straight from its cell to the
-/// map's edge on `side`, two cells wide, with the end of a road before it, where the player
-/// arrives.
+/// The way the two cells of the mouth lie beside each other.
+fn along(side: Dir) -> Dir {
+    match side {
+        Dir::N | Dir::S => Dir::E,
+        _ => Dir::S,
+    }
+}
+
+/// Where a mouth is cut: its first cell at the map's edge, and the rock from there straight in to
+/// the floor, two cells wide.
+pub(super) struct Way {
+    at: Pos,
+    rock: Vec<Pos>,
+}
+
+/// Where the mouth on `side` is cut: as near its stair's own line as leads through plain rock to
+/// plain floor, not by a vault (`stamped`), a special room, or a shop, nor to a door.
+pub(super) fn way(
+    level: &LevelTemplate,
+    content: &Content,
+    (side, stamped): (Dir, &Grid<bool>),
+) -> Option<Way> {
+    let stair = level.player_start?;
+    let terrain = &level.terrain;
+    let across = |p: Pos, k: i32| {
+        let (dx, dy) = along(side).delta();
+        Pos::new(p.x + dx * k, p.y + dy * k)
+    };
+    let mut edge = stair;
+    while terrain.in_bounds(edge.step(side)) {
+        edge = edge.step(side);
+    }
+    let shop = |p: Pos| {
+        let within =
+            |s: &ShopPlan| (s.min.x..=s.max.x).contains(&p.x) && (s.min.y..=s.max.y).contains(&p.y);
+        level.shops.iter().any(within)
+    };
+    let taken = |p: Pos| {
+        stamped.get(p) == Some(&true) || shop(p) || level.rooms.iter().any(|r| r.contains(p))
+    };
+    let plain = |p: Pos| !taken(p) && !Dir::ALL.iter().any(|d| taken(p.step(*d)));
+    let def = |p: Pos| content.terrain(terrain[p]);
+    let leads = |at: Pos| {
+        let bay = [-BAY, BAY + 1].map(|k| across(at, k));
+        if !bay.into_iter().all(|p| terrain.in_bounds(p)) {
+            return None;
+        }
+        let (mut p, mut rock) = (at, Vec::new());
+        while terrain.in_bounds(p) {
+            let pair = [p, across(p, 1)];
+            if !pair.into_iter().all(plain) {
+                return None;
+            }
+            if pair.into_iter().any(|p| def(p).walkable) {
+                return Some(Way { at, rock });
+            }
+            if pair.into_iter().any(|p| def(p).is_closed_door()) {
+                return None;
+            }
+            rock.extend(pair);
+            p = p.step(side.opposite());
+        }
+        None
+    };
+    let most = terrain.width().max(terrain.height());
+    (0..most)
+        .flat_map(|k| [k, -k])
+        .find_map(|k| leads(across(edge, k)))
+}
+
+/// Opens the mouth by `way`, in place of the stair the floor was made with, with the end of a road
+/// before it, where the player arrives.
 pub(super) fn open(
     level: &mut LevelTemplate,
     (content, pal): (&Content, Palette),
-    side: Dir,
+    (side, way): (Dir, Way),
 ) -> Result<(), String> {
     let road = (content.terrain_id("dirt_road")).ok_or("a mouth needs terrain `dirt_road`")?;
     let air = content.air().ok_or("a mouth needs terrain `air`")?;
-    let from = level.player_start.ok_or("a mouth needs a way in")?;
-    level.stairs.retain(|s| s.pos != from);
-    level.terrain.set(from, pal.floor);
-    let along = match side {
-        Dir::N | Dir::S => Dir::E,
-        _ => Dir::S,
-    };
-    let walkable = |t: TerrainId| content.terrain(t).walkable;
-    let mut p = from;
-    while level.terrain.in_bounds(p.step(side)) {
-        for q in [p, p.step(along)] {
-            if !walkable(level.terrain[q]) {
-                level.terrain.set(q, pal.floor);
-                level.ground.remove(&q);
-            }
-        }
-        p = p.step(side);
+    let stair = level.player_start.ok_or("a mouth needs a way in")?;
+    level.stairs.retain(|s| s.pos != stair);
+    level.terrain.set(stair, pal.floor);
+    for p in way.rock {
+        level.terrain.set(p, pal.floor);
+        level.ground.remove(&p);
     }
     // Before it the rock stands back.
-    let (dx, dy) = along.delta();
+    let (dx, dy) = along(side).delta();
     for k in -BAY..=BAY + 1 {
         let t = if (0..=1).contains(&k) { road } else { air };
-        level.terrain.set(Pos::new(p.x + dx * k, p.y + dy * k), t);
+        level
+            .terrain
+            .set(Pos::new(way.at.x + dx * k, way.at.y + dy * k), t);
     }
-    level.player_start = Some(p);
+    level.player_start = Some(way.at);
     face(level, (content, pal));
     Ok(())
 }

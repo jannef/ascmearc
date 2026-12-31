@@ -107,7 +107,7 @@ pub(crate) use population::route_from;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 65;
+pub const MAPGEN_VERSION: u32 = 66;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -906,7 +906,18 @@ fn terrain_counting(
             (def.hidden_location(depth))
                 .is_none_or(|h| hidden::place(t, content, seed, h, &canvas.stamped))
         };
-        if connect::validate(&template, content).is_ok() && hides(&mut template) {
+        // An entrance's way out goes by the side its mouth opens to (`mouth.rs`).
+        let out = on_land.then(|| mouth::side(content, def));
+        let out = out.map(|side| {
+            (
+                side,
+                mouth::way(&template, content, (side, &canvas.stamped)),
+            )
+        });
+        if connect::validate(&template, content).is_ok()
+            && !matches!(out, Some((_, None)))
+            && hides(&mut template)
+        {
             // The first floor of a branch with `above` hides its end of the portal there where
             // its `<` would stand.
             if depth == 1
@@ -919,8 +930,8 @@ fn terrain_counting(
             if let (true, Some(site)) = (def.climbs && !last, &castle_site) {
                 castle::gate::clear_outside(&mut template, (content, pal), site);
             }
-            if on_land {
-                mouth::open(&mut template, (content, pal), mouth::side(content, def))
+            if let Some((side, Some(way))) = out {
+                mouth::open(&mut template, (content, pal), (side, way))
                     .map_err(GenError::Content)?;
             }
             // From its own stream, so a floor without them is exactly its old self.

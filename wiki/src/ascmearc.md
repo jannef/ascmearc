@@ -324,9 +324,8 @@ runs out to it from the lake's west shore. It is not hidden. It has eight floors
 on the first and 2 more on every floor, 40 on the eighth (see
 [Heretogaburg](dungeon-guide.md#heretogaburg)).
 
-West of the lake's northern end, at the foot of Grægweall beyond Deorcholt, steps cut into the
-mountain lead down into
-**[Dēopgang](dungeon-guide.md#dēopgang)**, the deepest dungeon of the march. It is not hidden. At its bottom is [Gimmwīc](#gimmwīc), the deep gnomes' town.
+West of the lake's northern end, at the foot of Grægweall beyond Deorcholt, a doorway cut into the
+mountain opens on **[Dēopgang](dungeon-guide.md#dēopgang)**, the deepest dungeon of the march. It is not hidden. At its bottom is [Gimmwīc](#gimmwīc), the deep gnomes' town.
 
 The map below shows them all anyway. A few places lead "nowhere yet": `>` there says so.
 

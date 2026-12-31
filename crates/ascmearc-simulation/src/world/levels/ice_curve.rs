@@ -35,7 +35,7 @@ use crate::temperature::Temperature;
 use crate::time::{GameTime, HOUR};
 use crate::weather::Override;
 use crate::world::World;
-use crate::world::levels::ice::Air;
+use crate::world::levels::ice::{Air, one};
 use crate::world::turn::freeze::of_chunk;
 
 /// The ice of each kind of water that freezes under the open sky at one warmth (module docs),
@@ -290,16 +290,14 @@ impl World {
             return;
         };
         let over = self.state.weather_over(&content, &record.id);
-        let o = c.origin();
-        // With no special room and no cave on the level every cell has the chunk's own air.
-        let flat = level.rooms().is_empty() && level.caves.is_empty();
-        let flat = flat.then(|| level.air_at(&content, o));
+        let of_record = (record.temperature, record.pervading);
+        let same = one(&level.airs(&content, Some(c), of_record));
         let cells = level.terrain.chunk(c).unwrap_or_default();
         let water: Vec<(Pos, TerrainId, Air)> = (cells.iter().enumerate())
             .filter(|(_, t)| content.terrain(**t).freeze.is_some())
             .map(|(i, t)| {
                 let p = c.cell(i);
-                (p, *t, flat.unwrap_or_else(|| level.air_at(&content, p)))
+                (p, *t, same.unwrap_or_else(|| level.air_at(&content, p)))
             })
             .filter(|(p, _, _)| !level.ice.contains_key(p))
             .collect();

@@ -47,12 +47,14 @@ impl World {
     }
 
     /// The player moved from `from` to `to` on their level: in under the rock of a branch's
-    /// entrance (`LevelState::caves`), they arrive there.
+    /// entrance (`LevelState::caves`), they arrive there, once: they go in and out of it at will.
     pub(in crate::world) fn cave_step(&mut self, from: Pos, to: Pos) {
         let level = self.state.current();
         if level.in_cave(to) && !level.in_cave(from) {
             let place = level.record_at(to).id;
-            self.arrive_in(&place);
+            if self.reach(&place) {
+                self.arrival_lines(&place, true);
+            }
         }
     }
 

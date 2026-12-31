@@ -147,10 +147,10 @@ pub(super) fn start(land: &Land) -> Option<Pos> {
 
 /// How hard the last attempt finds it to clear a way through `p` ([`join_banks`]): as
 /// [`clearing_cost`], and through what is laid inside (water, ruins) too, dearly; never through
-/// the rim.
+/// the rim, or the rock of a placed level (`placed.rs`), whose cells lie over the way.
 fn forced_cost(land: &Land, p: Pos) -> Option<u32> {
     match clearing_cost(land, p) {
-        None if !land.on_edge(p) => Some(30),
+        None if !land.on_edge(p) && land.get(p) != Some(land.kit.void) => Some(30),
         cost => cost,
     }
 }
