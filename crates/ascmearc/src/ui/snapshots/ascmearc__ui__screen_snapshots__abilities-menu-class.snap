@@ -15,11 +15,10 @@ expression: shown
                     │   d  Blessing V    4 mana: you have 0                    │
                     │   e  Brand V       6 mana: you have 0                    │
                     │ Make and mend                                            │
-                    │   f  Salvage       on something you carry                │
-                    │   g  Scribe        a scroll of a spell you know          │
+                    │   f  Scribe        a scroll of a spell you know          │
                     │ Deal with others                                         │
-                    │   h  Consecrate V  15 mana: you have 0                   │
-                    │   i  Prayer                                              │
+                    │   g  Consecrate V  15 mana: you have 0                   │
+                    │   h  Prayer                                              │
                     │                                                          │
                     │ Threaten a foe you see nearby: unless it keeps its       │
                     │ nerve, it flees from you a moment, longer the better you │
@@ -28,5 +27,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-i or Enter use   Esc close                             │
+                    │ a-h or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

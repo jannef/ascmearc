@@ -44,13 +44,14 @@ pub(crate) fn bled_out(content: Arc<Content>) -> World {
     world
 }
 
-/// A gnome warrior in the showcase, trained in Jewelcraft, with a cut sapphire and an uncut garnet
-/// (its secret closet's) and two swords to set them in.
+/// A gnome warrior in the showcase, trained far enough in Jewelcraft to set gems, with a cut
+/// sapphire and an uncut garnet (its secret closet's) and two swords to set them in.
 pub(crate) fn jeweller() -> World {
     let gnome = "gnome,warrior".parse().expect("a character");
-    let world = World::with_character(CONTENT.clone(), "showcase", None, Some(&gnome));
+    let world = World::with_character(CONTENT.clone(), "showcase", Some(8), Some(&gnome));
     let mut world = world.expect("a run");
-    let gems = "goto:17,18 pickup wish:long_sword:1 wish:short_sword:1";
+    let gems = "goto:17,18 pickup wish:long_sword:1 wish:short_sword:1 \
+                xp:300 advance:jewelcraft*2";
     for action in ascmearc_simulation::action::parse_actions(gems).expect("actions") {
         world.apply(&action);
     }

@@ -655,11 +655,7 @@ fn affixed(
     let mut rolled: Vec<Affix> = Vec::new();
     for (kind, count) in [(AffixKind::Prefix, prefixes), (AffixKind::Suffix, suffixes)] {
         for _ in 0..count {
-            let affix = match curses {
-                true => roll_affix(content, rng, def, level, kind, &rolled),
-                false => roll_affix_within(content, rng, def, level, kind, &rolled, None),
-            };
-            match affix {
+            match roll_affix(content, rng, def, (level, curses), kind, &rolled) {
                 Some(affix) => rolled.push(affix),
                 None => break,
             }
@@ -754,29 +750,14 @@ fn can_be_magic(content: &Content, def: &ObjectDef, level: u8) -> bool {
         || rolls_any(content, def, level, AffixKind::Suffix)
 }
 
-/// One affix of `kind` for `def` at `level` of a category none of `rolled` is of, a curse among
-/// them as loot rolls them.
-pub(crate) fn roll_affix(
-    content: &Content,
-    rng: &mut Rng,
-    def: &ObjectDef,
-    level: u8,
-    kind: AffixKind,
-    rolled: &[Affix],
-) -> Option<Affix> {
-    pick(content, rng, def, (level, kind), (rolled, None, true))
-}
-
-/// The affixes [`roll_affix_within`] draws among, as indices into the affixes with their
+/// The affixes [`roll_affix`] draws among, as indices into the affixes with their
 /// weights, by affix id (like the bases: not by the order the affix files load in).
 fn candidates(
     content: &Content,
     def: &ObjectDef,
-    level: u8,
+    (level, curses): (u8, bool),
     kind: AffixKind,
     rolled: &[Affix],
-    families: Option<&[String]>,
-    curses: bool,
 ) -> Vec<(usize, u32)> {
     let Some(item) = def.kind else {
         return Vec::new();
@@ -791,7 +772,6 @@ fn candidates(
                 && a.weight > 0
                 && a.tiers_at(level) > 0
                 && !taken.contains(&a.category.as_str())
-                && families.is_none_or(|f| f.contains(&a.category))
                 && (curses || !a.cursed)
                 && may_roll(content, a, item, def)
         })
@@ -801,43 +781,30 @@ fn candidates(
     candidates
 }
 
-/// Whether [`roll_affix_within`] has anything to draw (and so draws nothing to find out).
-pub(crate) fn rolls_within(
+/// Whether [`roll_affix`] without curses has anything to draw (and so draws nothing to find out).
+pub(crate) fn may_roll_affix(
     content: &Content,
     def: &ObjectDef,
     level: u8,
     kind: AffixKind,
     rolled: &[Affix],
-    families: Option<&[String]>,
 ) -> bool {
-    !candidates(content, def, level, kind, rolled, families, false).is_empty()
+    !candidates(content, def, (level, false), kind, rolled).is_empty()
 }
 
-/// [`roll_affix`] with the candidates narrowed to the affix categories `families` holds (`None`:
-/// every category): the affix by weight, then its tier among those `level` reaches, then its value
-/// in the tier (three draws). Never a curse.
-pub(crate) fn roll_affix_within(
+/// One affix of `kind` for `def` at `level` of a category none of `rolled` is of, a curse among
+/// them with `curses`: the affix by weight, then its tier among those `level` reaches, then its
+/// value in the tier (three draws).
+pub(crate) fn roll_affix(
     content: &Content,
     rng: &mut Rng,
     def: &ObjectDef,
-    level: u8,
+    (level, curses): (u8, bool),
     kind: AffixKind,
     rolled: &[Affix],
-    families: Option<&[String]>,
-) -> Option<Affix> {
-    pick(content, rng, def, (level, kind), (rolled, families, false))
-}
-
-/// The draws of [`roll_affix_within`], curses among the candidates with `curses`.
-fn pick(
-    content: &Content,
-    rng: &mut Rng,
-    def: &ObjectDef,
-    (level, kind): (u8, AffixKind),
-    (rolled, families, curses): (&[Affix], Option<&[String]>, bool),
 ) -> Option<Affix> {
     let affixes = content.affixes();
-    let candidates = candidates(content, def, level, kind, rolled, families, curses);
+    let candidates = candidates(content, def, (level, curses), kind, rolled);
     let a = &affixes.all()[*pick_weighted(rng, &candidates)?];
     let tier = rng.index(tiers_rolled(affixes, a, level).len());
     let t = &a.tiers[tier];

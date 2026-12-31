@@ -6,6 +6,7 @@ expression: shown
  An altar stands here.
 
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
@@ -13,10 +14,9 @@ expression: shown
                     │ Heal                                                     │
                     │   b  Mend VS            1d3 healed, 3 mana, aimed        │
                     │ Make and mend                                            │
-                    │   c  Salvage            on something you carry           │
-                    │   d  Scribe             a scroll of a spell you know     │
+                    │   c  Scribe             a scroll of a spell you know     │
                     │ Deal with others                                         │
-                    │ > e  Bede                                                │
+                    │ > d  Bede                                                │
                     │                                                          │
                     │ This is not your god's altar. To pray here is to forsake │
                     │ your god.                                                │
@@ -25,5 +25,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-e or Enter use   Esc close                             │
+                    │ a-d or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

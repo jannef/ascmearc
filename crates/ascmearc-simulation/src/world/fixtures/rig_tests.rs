@@ -57,6 +57,8 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asked: &str) 
         crate::stats::PerStat::splat(40),
     );
     w.keep_hp_within_max(w.state.player);
+    w.keep_mana_within_max(w.state.player);
+    w.keep_resources_within_max(w.state.player);
     w
 }
 

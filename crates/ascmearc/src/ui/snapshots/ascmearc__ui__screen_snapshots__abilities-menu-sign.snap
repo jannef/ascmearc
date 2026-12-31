@@ -8,6 +8,7 @@ expression: shown
 
 
 
+
                ┌─ Abilities ────────────────────────────────────────────────────────┐
                │                                                                    │
                │ Strike                                                             │
@@ -16,13 +17,10 @@ expression: shown
                │   b  Intimidate    at a place you see                              │
                │ Heal                                                               │
                │   c  Horn's grace  you are graceless                               │
-               │ Make and mend                                                      │
-               │   d  Salvage       on something you carry                          │
                │                                                                    │
                │ Rush a foe you see along the straight way and strike it as you     │
                │ come (an ability): a point of stamina, and 1, 2, 3… for the paces  │
                │ in turn. Nobody you pass gets a blow in.                           │
                │                                                                    │
-               │                                                                    │
-               │ a-d or Enter use   Esc close                                       │
+               │ a-c or Enter use   Esc close                                       │
                └────────────────────────────────────────────────────────────────────┘

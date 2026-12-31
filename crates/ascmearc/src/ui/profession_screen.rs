@@ -226,7 +226,7 @@ mod tests {
             screen.handle(&Press::typed('b')),
             ScreenAction::Open(ScreenName::CraftPick(set))
         );
-        // A ranger's arrows, with no billet carried.
+        // A ranger's arrows, with neither knife nor billet carried.
         let wood = content.skill_id("woodcraft").expect("woodcraft");
         let ranger = "human,ranger".parse().expect("a character");
         let world = World::with_character(content, "showcase", None, Some(&ranger)).expect("world");
@@ -234,7 +234,7 @@ mod tests {
         screen.fit(100, 60);
         assert_eq!(
             screen.recipes.get(0).and_then(|e| e.why.as_deref()),
-            Some("not enough wood billets")
+            Some("no knife")
         );
         assert_eq!(screen.handle(&Press::typed('a')), ScreenAction::Stay);
     }

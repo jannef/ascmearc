@@ -6,6 +6,8 @@ expression: shown
  Nothing is due.
 
 
+
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
@@ -14,16 +16,13 @@ expression: shown
                     │   c  War cry            you have not the rage for it     │
                     │ Ready yourself                                           │
                     │   d  Rage                                                │
-                    │ Make and mend                                            │
-                    │   e  Salvage            on something you carry           │
                     │ Deal with others                                         │
-                    │   f  Mutter                                              │
+                    │   e  Mutter                                              │
                     │                                                          │
                     │ Threaten a foe you see nearby: unless it keeps its       │
                     │ nerve, it flees from you a moment, longer the better you │
                     │ intimidate.                                              │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ a-f or Enter use   Esc close                             │
+                    │ a-e or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

@@ -6,6 +6,7 @@ expression: shown
  You wield a buckler.
 
 
+
                 ┌─ Abilities ─────────────────────────────────────────────────────┐
                 │                                                                 │
                 │ Hinder a foe                                                    │
@@ -16,8 +17,7 @@ expression: shown
                 │ Ready yourself                                                  │
                 │   d  Blessing V         4 mana                                  │
                 │ Make and mend                                                   │
-                │   e  Salvage            on something you carry                  │
-                │   f  Scribe             a scroll of a spell you know            │
+                │   e  Scribe             a scroll of a spell you know            │
                 │                                                                 │
                 │ The basilisk's stare: a foe nearby that sees you slows to a     │
                 │ crawl a moment; your eyes then rest two hours.                  │
@@ -25,5 +25,5 @@ expression: shown
                 │                                                                 │
                 │                                                                 │
                 │                                                                 │
-                │ a-f or Enter use   Esc close                                    │
+                │ a-e or Enter use   Esc close                                    │
                 └─────────────────────────────────────────────────────────────────┘

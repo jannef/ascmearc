@@ -3,7 +3,8 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You learn Undertow.
- Your alchem┌─ Abilities ─────────────────────────────────────────────────────────────┐
+ Your alchemy improves. (×7)
+            ┌─ Abilities ─────────────────────────────────────────────────────────────┐
             │                                                                         │
             │ From afar                                                               │
             │ > a  Flay VS             2d4 necrotic, bites the wounded, 8 mana, aimed │
@@ -20,14 +21,12 @@ expression: shown
             │   i  Call familiar VS    6 mana                                         │
             │ Make and mend                                                           │
             │   j  Alchemy…                                                           │
-            │   k  Enchanting…                                                        │
-            │   l  Salvage             on something you carry                         │
-            │   m  Scribe              a scroll of a spell you know                   │
+            │   k  Scribe              a scroll of a spell you know                   │
             │                                                                         │
             │ Open a foe you see nearby: its skin splits and it bleeds. Range 7.      │
             │                                                                         │
             │                                                                         │
             │                                                                         │
             │                                                                         │
-            │ a-m or Enter use   Esc close                                            │
+            │ a-k or Enter use   Esc close                                            │
             └─────────────────────────────────────────────────────────────────────────┘

@@ -50,7 +50,8 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
   creature's hurl: the spell's effect at its rung with nobody's stats, where it broke.
 - **Every scroll is a real spell** (#592) but the scroll of restoration and the six that work on
   an item (`world/magic/rework.rs`; which items a work fits and what it rolls is
-  `magic/rework.rs`'s); a scroll teaches nothing (its grimoire does). A read refused takes no time and keeps the scroll.
+  `magic/rework.rs`'s); a scroll teaches nothing (its grimoire does). A read
+  refused takes no time and keeps the scroll.
 - `World::read_scroll` reads for whoever reads, once nothing refuses it: the check (Decipher)
   stands there. A grimoire is never labelled.
 - Writing scrolls (`world/magic/scribe.rs`) is open to anyone who knows the spell, with no talent
@@ -263,7 +264,7 @@ identified and its type learned (#1357: the recipe names it, so making it teache
 
 ### The work driver
 
-Every long craft and Decipher goes through `World::work` (`world/crafting/work.rs`): a `Task`
+Every long craft and Decipher goes through `World::work` (`world/turn/work.rs`): a `Task`
 variant and its `Job`. **A rule for every craft goes in `work.rs` once.** The stacks are found
 again at the end (`World::worked_on`), never trusted by position. A craft draws its check as the
 work ends, so tests rig the natural roll at that second, never a seed searched for the outcome.

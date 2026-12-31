@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to Forest. Press ? for controls.
- Fugol, your hound, pads at your heel.
+ Brūn, your hound, pads at your heel.
+ Wished for: 2 effervescent colourless potions (dev).
 
 
 
@@ -12,13 +12,13 @@ expression: shown
 
 
 
-                  ┌─ Arrows: head ───────────────────────────────────────────────┐
+                  ┌─ Flaming arrows: arrows ─────────────────────────────────────┐
                   │                                                              │
-                  │ Arrows                                                       │
+                  │ Flaming arrows                                               │
                   │                                                              │
-                  │ > - - None                                                   │
-                  │   Nothing carried would do; None makes them brittle.         │
+                  │ Missiles                                                     │
+                  │ > a - 24 arrows                                              │
                   │                                                              │
                   │                                                              │
-                  │ Enter choose   - none   Esc back                             │
+                  │ a or Enter choose   Esc back                                 │
                   └──────────────────────────────────────────────────────────────┘

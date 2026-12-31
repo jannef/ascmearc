@@ -10,7 +10,7 @@ use crate::content::{
 };
 use crate::geom::Pos;
 use crate::light::{Light, Sky, Sun};
-use crate::magic::rework::Rework;
+use crate::magic::rework::{self, Rework};
 use crate::noise::PerceivedSound;
 use crate::object::Stack;
 use crate::temperature::Temperature;
@@ -105,10 +105,12 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Whether the player's reading of a scroll of `work` on `stack` would change it
+    /// where they stand: what the list offers, and what the reading allows
     /// (`world/magic/rework.rs`).
     pub(crate) fn takes_work(&self, stack: &crate::object::Stack, work: Rework) -> bool {
-        let place = (self.level_id(), self.player.own_level);
-        crate::world::work_fits(self.content, self.quests, place, stack, work)
+        let place = self.level.record_at(self.player.pos).item_level;
+        !crate::world::untakeable_in(self.quests, stack)
+            && rework::takes(self.content, stack, work, rework::level_of(stack, place))
     }
 
     /// Where the player is looking from.

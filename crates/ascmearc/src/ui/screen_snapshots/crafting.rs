@@ -9,8 +9,8 @@ use super::*;
 const GEM_CLOSET: &str = "goto:17,18 pickup";
 /// One trained in Jewelcraft by their people.
 const JEWELLER: &str = "gnome,warrior";
-/// [`GEM_CLOSET`] with a sword in the pack: ready to Set.
-const SET_READY: &str = "goto:17,18 pickup wish:long_sword:1";
+/// [`GEM_CLOSET`] with a sword in the pack and Jewelcraft enough: ready to Set.
+const SET_READY: &str = "goto:17,18 pickup wish:long_sword:1 xp:300 advance:jewelcraft*2";
 
 cases! {
     // A ranger in the Thornwood after a forage: Survival listed as its
@@ -78,7 +78,7 @@ cases! {
         name: "cut-list-after",
         seed: Some(8),
         character: Some(JEWELLER),
-        actions: "goto:17,18 pickup craft:cut:n craft:cut:m",
+        actions: "goto:17,18 pickup craft:cut:m craft:cut:l",
         screen: Some("cut"),
         ..BASE
     },

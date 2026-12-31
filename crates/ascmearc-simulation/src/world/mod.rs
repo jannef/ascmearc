@@ -229,7 +229,6 @@ pub use magic::decipher::undeciphered;
 pub use magic::learn::{Odds, UNTRAINED, study_bonus, study_odds, study_turns};
 pub use magic::miscast::entry_for as miscast_entry;
 pub use magic::rework::Offered;
-pub(crate) use magic::rework::fits as work_fits;
 pub use magic::scribe::{scribe_odds, scribe_turns};
 pub(crate) use magic::spell::burst_cells;
 pub use magic::spell::cone_cells;

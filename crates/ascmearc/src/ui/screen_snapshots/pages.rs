@@ -258,7 +258,7 @@ cases! {
     skills_screen_armoured: Case {
         name: "skills-screen-armoured",
         character: Some("human,paladin"),
-        actions: "wish:chain_mail:1 equip:body:m",
+        actions: "wish:chain_mail:1 equip:body:l",
         screen: Some("skills"),
         size: (112, 40),
         ..BASE

@@ -138,6 +138,9 @@ pub const WEAPON_NOUNS: [(&str, &str); 13] = [
 /// The most a shield's `bulk` may be, in percent.
 const MOST_BULK: u8 = 50;
 
+/// What a `sold` may be: at most the weight of most goods in a shop (`content/shop.rs`).
+const SOLD: std::ops::RangeInclusive<u32> = 1..=100;
+
 /// The weapon skill whose every weapon must be a `spell_hand` (the staves: a staff is held to
 /// cast with; the spell components design §8).
 const SPELL_HAND_SKILL: &str = "staves";
@@ -1079,8 +1082,8 @@ impl ObjectSpec {
     }
 
     /// The fields of a base item: its `kind` fits what it is (a weapon has an attack and goes in
-    /// a hand, ...), and `level` and `frequency` are for loot: things with a kind, scrolls (the
-    /// `scrolls` class, a blank one too), wands, rods, and potions.
+    /// a hand, ...), and `level`, `frequency`, and `sold` are for loot: things with a kind,
+    /// scrolls (the `scrolls` class, a blank one too), wands, rods, and potions.
     fn check_base(&self, weapon: bool, content: &Content) -> Result<(), String> {
         if let Some(kind) = self.kind {
             let fits = match kind {
@@ -1108,8 +1111,9 @@ impl ObjectSpec {
             && self.drink.is_none()
         {
             return Err(
-                "`level`, `frequency`, and `sold` are for loot: base items, which have a `kind`, scrolls \
-                 (`read`, or of the `scrolls` class), wands (`wand`), rods (`rod`), and potions (`drink`)"
+                "`level`, `frequency`, and `sold` are for loot: base items, which have a `kind`, \
+                 scrolls (`read`, or of the `scrolls` class), wands (`wand`), rods (`rod`), and \
+                 potions (`drink`)"
                     .into(),
             );
         }
@@ -1131,6 +1135,13 @@ impl ObjectSpec {
                 "`attack_cost = {cost}` must be within {} and {}",
                 COSTS.start(),
                 COSTS.end()
+            ));
+        }
+        if let Some(sold) = self.sold.filter(|s| !SOLD.contains(s)) {
+            return Err(format!(
+                "`sold = {sold}` must be {} to {}: `never` in shops.toml keeps a thing out",
+                SOLD.start(),
+                SOLD.end()
             ));
         }
         let shield = self.kind == Some(ItemKind::Shield);
@@ -1408,5 +1419,24 @@ mod tests {
         assert_eq!(said("arrow", 1), "an arrow");
         assert_eq!(said("arrow", 12), "12 arrows");
         assert_eq!(said("scroll_of_light", 2), "2 scrolls of light");
+    }
+
+    #[test]
+    fn sold_is_a_weight_from_1_to_an_ordinary_goods() {
+        let scroll = "data/objects/scroll_of_kindling.toml";
+        crate::test_support::refused(&[
+            (
+                scroll,
+                "sold = 1",
+                "sold = 0",
+                "`sold = 0` must be 1 to 100",
+            ),
+            (
+                scroll,
+                "sold = 1",
+                "sold = 101",
+                "`sold = 101` must be 1 to 100",
+            ),
+        ]);
     }
 }

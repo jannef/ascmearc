@@ -247,7 +247,7 @@ cases! {
         scenario: "shrine",
         actions: "profess:mynster move:E*9 move:N open:N move:N*3",
         screen: Some("abilities"),
-        keys: Some("Down Down Down Down"),
+        keys: Some("Down Down Down"),
         ..BASE
     },
     // An Exalted priest of the Mynster, the god tired by three quick prayers, beside the
@@ -261,7 +261,7 @@ cases! {
         actions: "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
                   piety:2000 move:W*9 move:N open:N move:N*3",
         screen: Some("abilities"),
-        keys: Some("Down Down Down Down"),
+        keys: Some("Down Down Down"),
         ..BASE
     },
     // Beside a healing spring: Drink under Heal.
@@ -353,14 +353,14 @@ cases! {
     set_on_aim: Case {
         name: "set-on-aim",
         actions: "ally:dire_warg:2",
-        keys: Some("a g"),
+        keys: Some("a f"),
         ..BASE
     },
     // Come to heel chosen from the menu: the order's words, no time.
     come_to_heel: Case {
         name: "come-to-heel",
         actions: "ally:dire_warg:2",
-        keys: Some("a e"),
+        keys: Some("a d"),
         ..BASE
     },
     // A paladin of some level: Lay on hands used (all the mana held spent), so

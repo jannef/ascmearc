@@ -2,6 +2,7 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
+
               ┌─ Choose your class (2 of 4) ─────────────────────────────────────────┐
               │                                                                      │
               │   Berserker                                                          │
@@ -16,7 +17,6 @@ expression: shown
               │   Warrior                                                            │
               │   Aristocrat                                                         │
               │   Commoner                                                           │
-              │   Craftsperson                                                       │
               │   Merchant                                                           │
               │   Random                                                             │
               │                                                                      │

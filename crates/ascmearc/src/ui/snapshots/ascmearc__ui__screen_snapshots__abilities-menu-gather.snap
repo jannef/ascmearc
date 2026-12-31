@@ -17,7 +17,6 @@ expression: shown
                     │   c  Gather             you are untrained in Herbalism   │
                     │ Make and mend                                            │
                     │   d  Rig a trap         a trap beside you                │
-                    │   e  Salvage            on something you carry           │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
@@ -25,5 +24,5 @@ expression: shown
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │ a-e or Enter use   Esc close                             │
+                    │ a-d or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

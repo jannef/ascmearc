@@ -19,7 +19,7 @@ expression: shown
             │ People                                                                   │
             │   f  Intimidate         8  ────  +1                                      │
             │ Wilds                                                                    │
-            │   g  Heal               6  ────  +1                                      │
+            │   g  Handle animal      6  ────  +1                                      │
             │ Weapons                                                                  │
             │   h  Long blades       20  ────  +1                                      │
             │   i  Spears             1  ────  1d2                                     │

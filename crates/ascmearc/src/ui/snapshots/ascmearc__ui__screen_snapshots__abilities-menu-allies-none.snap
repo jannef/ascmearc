@@ -9,19 +9,17 @@ expression: shown
 
 
 
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
                     │ > a  Transfixing stare  at a place you see               │
                     │ Make and mend                                            │
-                    │   b  Salvage            on something you carry           │
-                    │   c  Woodcraft…                                          │
+                    │   b  Woodcraft…                                          │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │                                                          │
-                    │ a-c or Enter use   Esc close                             │
+                    │ a-b or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

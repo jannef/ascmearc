@@ -75,7 +75,7 @@ cases! {
     steal_prompt: Case {
         name: "steal-prompt",
         actions: "ally:dire_warg:2",
-        keys: Some("a h"),
+        keys: Some("a g"),
         ..BASE
     },
     death_screen: Case {

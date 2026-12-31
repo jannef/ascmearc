@@ -4,6 +4,7 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
  Brūn, your hound, pads at your heel.
+
                     ┌─ Abilities ──────────────────────────────────────────────┐
                     │                                                          │
                     │ Hinder a foe                                             │
@@ -15,18 +16,16 @@ expression: shown
                     │   d  Pick lock          in a direction                   │
                     │   e  Wedge a door       in a direction                   │
                     │ Make and mend                                            │
-                    │   f  Salvage            on something you carry           │
-                    │   g  Woodcraft…                                          │
+                    │   f  Woodcraft…                                          │
                     │ Deal with others                                         │
-                    │   h  Come to heel                                        │
-                    │   i  Hold here                                           │
-                    │   j  Set on             at a place you see               │
+                    │   g  Come to heel                                        │
+                    │   h  Hold here                                           │
+                    │   i  Set on             at a place you see               │
                     │                                                          │
                     │ The basilisk's stare: a foe nearby that sees you slows   │
                     │ to a crawl a moment; your eyes then rest two hours.      │
                     │                                                          │
                     │                                                          │
                     │                                                          │
-                    │                                                          │
-                    │ a-j or Enter use   Esc close                             │
+                    │ a-i or Enter use   Esc close                             │
                     └──────────────────────────────────────────────────────────┘

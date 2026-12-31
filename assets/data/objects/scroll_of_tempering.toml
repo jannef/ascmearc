@@ -1,5 +1,6 @@
-# A scroll of tempering: read it (`r`) on an item you carry. An item gains one sure improvement, up to three on it, or its damage is mended
-# (`magic/rework.rs`). No spell is behind it, so it has no grimoire and is never scribed. Rare.
+# A scroll of tempering: read it (`r`) on an item you carry. An item gains one sure improvement, up
+# to three on it, or its damage is mended (`magic/rework.rs`). No spell is behind it, so it has no
+# grimoire and is never scribed. Rare.
 [[object]]
 id = "scroll_of_tempering"
 name = "scroll of tempering"

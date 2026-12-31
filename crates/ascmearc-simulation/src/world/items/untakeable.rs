@@ -22,6 +22,8 @@
 //! - **Using up** (the same, before any time is taken): a recipe's inputs
 //!   (`craft_make.rs::plan_making`: every recipe, brewing and fletching too), and what a rig
 //!   takes (`rig.rs::plan_rig`).
+//! - **Changing** ([`World::not_for_quest`]): the item a scroll works on, which stays the player's
+//!   and may be worn, wielded, or wed to them (`magic/rework.rs`).
 //!
 //! A plain drop is no parting: it lies there to be picked up again (a drop in deep water is
 //! refused for everything, `swim.rs`; what lies on lava stays there). Handing it in to its quest
@@ -71,17 +73,25 @@ impl World {
     /// Whether the player may part with inventory stack `item`, or keeps it for a quest (module
     /// docs).
     pub(in crate::world) fn may_use_up(&self, item: usize) -> Result<(), Msg> {
-        match self.state.player().inventory.get(item) {
-            Some(stack) if self.untakeable(stack) => {
-                let what = self.lore().phrase(stack);
-                Err(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what))
-            }
-            // Wed to it, they part with it no more than with a cursed thing worn (`curse.rs`).
-            Some(stack) if self.wed_to(item) => {
-                let what = self.lore().title_phrase(stack).owned_by(self.you());
-                Err(Msg::new(msg::items::WILL_NOT_COME_OFF).role("what", what))
-            }
-            _ => Ok(()),
+        let Some(stack) = self.state.player().inventory.get(item) else {
+            return Ok(());
+        };
+        self.not_for_quest(stack)?;
+        // Wed to it, they part with it no more than with a cursed thing worn (`curse.rs`).
+        if self.wed_to(item) {
+            let what = self.lore().title_phrase(stack).owned_by(self.you());
+            return Err(Msg::new(msg::items::WILL_NOT_COME_OFF).role("what", what));
         }
+        Ok(())
+    }
+
+    /// Whether the player may have `stack` changed, worn or wielded as it may be, or keeps it for
+    /// a quest.
+    pub(in crate::world) fn not_for_quest(&self, stack: &Stack) -> Result<(), Msg> {
+        if self.untakeable(stack) {
+            let what = self.lore().phrase(stack);
+            return Err(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what));
+        }
+        Ok(())
     }
 }

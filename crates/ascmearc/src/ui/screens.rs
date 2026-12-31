@@ -2699,7 +2699,7 @@ mod tests {
     #[test]
     fn a_professions_row_opens_its_recipes_and_a_craft_confirmed_closes_them() {
         const A: (KeyCode, &str) = (KeyCode::KeyA, "a");
-        const ROW: (KeyCode, &str) = (KeyCode::KeyC, "c");
+        const ROW: (KeyCode, &str) = (KeyCode::KeyF, "f");
         let (yes, no) = ((KeyCode::KeyY, "y"), (KeyCode::KeyN, "n"));
         let content = CONTENT.clone();
         let jewel = content.skill_id("jewelcraft").expect("jewelcraft");
@@ -3234,6 +3234,41 @@ mod tests {
         // Esc returns to the map.
         frame(&mut app, &[ESC]);
         assert!(names(&app).is_empty());
+    }
+
+    /// An unknown scroll that works on an item is read at once; made known by that, it asks what
+    /// to read it on, and the choice reads it there.
+    #[test]
+    fn a_scroll_just_made_known_opens_the_list_of_what_it_fits() {
+        // Whoever reads makes the writing out.
+        let mut files: ascmearc_simulation::content::ContentFiles = ascmearc_assets::files();
+        files.edit_table("rules/decipher", |t| t.replace("base = 9", "base = -1000"));
+        let content = Arc::new(Content::load(&files).expect("loads"));
+        let mut world =
+            ascmearc_simulation::World::new(content.clone(), "showcase", None).expect("run");
+        let carried = "drop:a wish:long_sword wish:scroll_of_kindling";
+        for action in ascmearc_simulation::action::parse_actions(carried).expect("actions") {
+            world.apply(&action);
+        }
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        app.then.extend([apply_each, Client::show_identified]);
+        let choose = (KeyCode::KeyA, "a");
+        frame(&mut app, &[(KeyCode::KeyR, "r"), choose]);
+        let Some(&Action::Read { item, target: None }) = actions(&app).last() else {
+            panic!("{:?}", actions(&app));
+        };
+        assert_eq!(names(&app), [ScreenName::Identify]);
+        frame(&mut app, &[choose]);
+        let Some(&Action::Read {
+            item: again,
+            target: Some(on),
+        }) = actions(&app).last()
+        else {
+            panic!("{:?}", actions(&app));
+        };
+        assert_eq!(again, item, "the same scroll");
+        assert!(matches!(on, ascmearc_simulation::ReadTarget::Item(on) if on != item));
+        assert!(names(&app).is_empty(), "the list closes");
     }
 
     /// The showcase beside the old hermit in the stairs nook (put there), the

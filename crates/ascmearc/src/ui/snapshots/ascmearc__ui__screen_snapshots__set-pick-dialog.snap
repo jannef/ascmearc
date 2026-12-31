@@ -1,9 +1,9 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You pick up a medium fine sapphire, an uncut tiny garnet, and 25 gold coins.
- You put away a hand axe.
+ Welcome to level 2.
+ Your jewelcraft improves. (×2)
 
 
 
@@ -11,14 +11,14 @@ expression: "render(case, content.clone())"
 
 
 
-                            ┌─ Set ────────────────────────────────────┐
-                            │                                          │
-                            │  Set a sapphire-pommelled hand axe? It   │
-                            │ uses the medium fine sapphire, and takes │
-                            │            about 20 minutes.             │
-                            │                                          │
-                            │             Set  (y)                     │
-                            │           > Not now  (n, Esc)            │
-                            │                                          │
-                            │ ↑/↓ choose  Enter select                 │
-                            └──────────────────────────────────────────┘
+                             ┌─ Set ─────────────────────────────────┐
+                             │                                       │
+                             │ Set a zircon-pommelled long sword? It │
+                             │  uses the zircon, and takes about 20  │
+                             │               minutes.                │
+                             │                                       │
+                             │            Set  (y)                   │
+                             │          > Not now  (n, Esc)          │
+                             │                                       │
+                             │ ↑/↓ choose  Enter select              │
+                             └───────────────────────────────────────┘
