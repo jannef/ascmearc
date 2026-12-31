@@ -27,7 +27,7 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::noise::Act;
-use crate::object::add_to_pile;
+use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
@@ -60,7 +60,7 @@ impl World {
         let stack = u32::try_from(count)
             .ok()
             .filter(|n| *n > 0)
-            .and_then(|n| crate::piece::make(&content, pieces.material, n));
+            .map(|n| Stack::new(pieces.object, n));
         if let Some(stack) = stack {
             let level = self.state.current_mut();
             add_to_pile(level.objects.entry(p).or_default(), &[stack], &content);

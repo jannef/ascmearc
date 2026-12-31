@@ -3,9 +3,9 @@
 # each placed by the town's legend with `npc = "..."` and known by a proper `name`: Sister Hild of
 # the Mynster (who cures and mends for gold, §6.1), Godgifu of the Gæsthūs (rumours of the march:
 # the way to each marked on the map, never a hidden place: decisions 2026-10-25, question 9, and
-# 2026-10-27), Reeve Leofric, Factor Wulfrun (who
-# identifies what the player carries for gold), Eadric the smith (the smithy's keeper, who teaches
-# Metalcraft for gold), and Wat One-Eye of the Gildhalle, the guildmaster of the Weyfarers' Gilde.
+# 2026-10-27), Reeve Leofric, Factor Wulfrun (who identifies what the player carries for gold),
+# Eadric the smith (the smithy's keeper), and Wat One-Eye of the Gildhalle, the guildmaster of the
+# Weyfarers' Gilde.
 # Their quests are in data/quests/ (§6.2).
 
 # The townsfolk: one-liners and mutters, no topics.
@@ -303,8 +303,7 @@ nothing = "You know everything you carry already. I shan't charge you for tellin
 
 # Eadric the smith, the keeper of the smithy on the square (levels/ceaptun.toml's `[[shop]]`
 # names him with `npc = "eadric"`, so he speaks these words and not the shopkeepers'). A town
-# tradesman, in Cockney. He teaches Metalcraft for gold (`train_skill`, world/people/service.rs):
-# offered only while the player is untrained in it, and cheaper with the town's goodwill.
+# tradesman, in Cockney.
 [[dialogue]]
 npc = "eadric"
 name = "Eadric"
@@ -316,7 +315,7 @@ greet_evil = [
 lines = [
     "Iron's dear since the mines shut. Every nail I make, I make from summat else.",
     "Bring me yer broken blades. Good steel's never wasted, just waitin'.",
-    "That anvil's older than me gran. Use it if yer like. Mind yer fingers.",
+    "That anvil's older than me gran. Don't touch it. Mind yer fingers.",
     "Folk fink smithin's all 'ammerin'. 'Alf of it's listenin' to the metal.",
     "Dwarves reckon they invented the forge. Let 'em. I just make the stuff.",
     "Blade that rings true when yer flick it, that's a blade worth 'avin'.",
@@ -330,26 +329,12 @@ mutter = { chance = 2, verb = "grumbles", lines = [
 [[dialogue.topic]]
 id = "forge"
 name = "The forge"
-reply = "Fire, anvil, bellows, an' a good arm. The anvil's free to anyone wiv the know-'ow: temper a blade, forge a new one from the bars there. Wivout the know-'ow, yer'll just stand there lookin' at it."
-
-[[dialogue.topic]]
-id = "smithing"
-name = "Smithing"
-reply = "Metalcraft, me old dad called it. 'Eat, 'ammer, quench, an' know when to stop. I'll learn yer the start of it, if yer like. Two fousand gold, an' worth every penny. Do the town a good turn or two an' I'll fink better of the price, mind."
+reply = "Fire, anvil, bellows, an' a good arm. I make it, I sell it, an' I buy back what yer drag out of them 'oles. The 'ammer stays wiv me."
 
 [[dialogue.topic]]
 id = "mines"
 name = "The mines"
-reply = "Iron come down from Fyrbeorg by the cartload, once. Then the diggings went quiet an' that was that. Now I melt down 'orseshoes an' pots. Somebody wants to open them shafts again, I'll buy every bar they bring up."
-
-[[dialogue.service]]
-id = "train_metalcraft"
-name = "Teach me to smith"
-price = 2000
-does = "train_skill"
-train = { skill = "metalcraft", value = 5 }
-reply = "Right. Grip the 'ammer down the 'andle, not up by the 'ead. 'Eat it till it's the colour of a sunset, then strike while it's soft. 'Ear that ring? That's it sayin' fank you. Off yer go, an' don't burn the place down."
-nothing = "You know yer way round an anvil already, guv. I ain't takin' yer money for nuffin'."
+reply = "Iron come down from Fyrbeorg by the cartload, once. Then the diggings went quiet an' that was that. Now I melt down 'orseshoes an' pots. Somebody ought to open them shafts again. It won't be me, not wiv my back."
 
 # Wat One-Eye, guildmaster of the Weyfarers' Gilde, in the Gildhalle: a commoner, in Cockney. His chain's quests are his topics, one at a time
 # (data/quests/wat.toml). He is neutral (creatures/guildmaster.toml), so he scorns no one and
@@ -379,8 +364,8 @@ reply = "Bills three deep, an' most of 'em older than you. There's always a job 
 # Ceolred, Eadric's apprentice: stands in the smithy beside the fire (levels/ceaptun.toml's `P`,
 # `npc = "ceolred"`; a villager, not a keeper). A young Cēaptūn commoner in Cockney, he recites what
 # Eadric has drilled into him about the materials, in words and never in numbers (the wiki has the
-# table): hard or soft, light or heavy, what holds an edge, what rusts, what is hard to work (its
-# `work`). One line per notable material; no topics, no service.
+# table): hard or soft, light or heavy, what holds an edge, what rusts. One
+# line per notable material; no topics, no service.
 [[dialogue]]
 npc = "ceolred"
 name = "Ceolred"

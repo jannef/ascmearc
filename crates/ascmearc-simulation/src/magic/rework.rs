@@ -1,6 +1,5 @@
 //! Working on an item already made, the rules every such work shares: which items take it, and
-//! what it rolls. Pure: the scrolls (`world/magic/rework.rs`) and enchanting
-//! (`world/crafting/enchant.rs`) apply them.
+//! what it rolls. Pure: the scrolls (`world/magic/rework.rs`) apply them.
 //!
 //! - **Temper**: one improvement, or the damage mended ([`super::worked::improvable`]).
 //! - **Kindle**: a plain item made magic with one affix, a prefix or a suffix by `[magic]`'s
@@ -66,7 +65,7 @@ impl Within<'_> {
 }
 
 /// The refusal of an item with no room for one more affix.
-pub(crate) const FULL: MessageId = msg::crafting::HOLDS_ALL_IT_CAN;
+pub(crate) const FULL: MessageId = msg::magic::HOLDS_ALL_IT_CAN;
 
 /// The affixes of `stack`, none for a plain one.
 pub(crate) fn affixes(stack: &Stack) -> &[Affix] {
@@ -76,12 +75,12 @@ pub(crate) fn affixes(stack: &Stack) -> &[Affix] {
 /// Why no magic is worked on `stack` whatever the work, if none is.
 pub(crate) fn closed(content: &Content, stack: &Stack) -> Option<MessageId> {
     if content.object(stack.object).kind.is_none() {
-        return Some(msg::crafting::NO_MAGIC_BOUND);
+        return Some(msg::magic::NO_MAGIC_BOUND);
     }
     if !stack.is_identified() {
-        return Some(msg::crafting::MUST_KNOW_FIRST);
+        return Some(msg::magic::MUST_KNOW_FIRST);
     }
-    (stack.is_unique()).then_some(msg::crafting::WILL_NOT_TAKE_YOUR_WILL)
+    (stack.is_unique()).then_some(msg::magic::WILL_NOT_TAKE_YOUR_WILL)
 }
 
 /// Why `stack` cannot take `work`, if it cannot.
@@ -90,13 +89,13 @@ pub(crate) fn refusal(content: &Content, stack: &Stack, work: MagicWork) -> Opti
         return Some(why);
     }
     let Some(magic) = stack.magic() else {
-        return (work != MagicWork::Kindle).then_some(msg::crafting::NO_MAGIC_IN_IT);
+        return (work != MagicWork::Kindle).then_some(msg::magic::NO_MAGIC_IN_IT);
     };
     let rare = magic.rarity == Rarity::Rare;
     match work {
-        MagicWork::Kindle => Some(msg::crafting::MAGIC_IN_IT_ALREADY),
-        MagicWork::Recast => rare.then_some(msg::crafting::RARE_UNBIND_FIRST),
-        MagicWork::Ennoble => rare.then_some(msg::crafting::RARE_ALREADY),
+        MagicWork::Kindle => Some(msg::magic::MAGIC_IN_IT_ALREADY),
+        MagicWork::Recast => rare.then_some(msg::magic::RARE_NOT_RECAST),
+        MagicWork::Ennoble => rare.then_some(msg::magic::RARE_ALREADY),
         MagicWork::Quicken => {
             let full = match rare {
                 true => with_room(content, &magic.affixes).is_empty(),

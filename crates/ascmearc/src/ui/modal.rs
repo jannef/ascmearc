@@ -279,7 +279,7 @@ impl ModalScreen for ProfessionScreen {
     }
 }
 
-/// The forging wizard; `--screen craft-pick` names the first recipe's.
+/// The crafting wizard; `--screen craft-pick` names the first recipe's.
 impl ModalScreen for CraftPickScreen {
     fn name(&self) -> ScreenName {
         match self.chosen() {

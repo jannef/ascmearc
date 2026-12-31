@@ -89,9 +89,8 @@ chasing you. The one in the march is **Ysella the Binder's**, in
   good, a slow circle of light turns about it, and it walks to Kerensa's Stones, the gem dealer,
   and stands in the corner by her counter. The quest is done: **1200 gold**, **4000
   [experience](experience.md)**, and an uncut sapphire.
-- While it stands bound in the town, every [Cut and Set](gem-cutting.md) and every ring or
-  amulet you [make with Jewelcraft](jewellery.md) in Gimmwīc gets **+2** to its
-  check.
+- While it stands bound in the town, every [Cut and Set](gem-cutting.md) in Gimmwīc gets
+  **+2** to its check.
 
 If you kill it before it is bound, nothing fails: a new one grows in its hollow, and it is there
 the next time you come down to that floor. Killed after it is bound, it is gone for good, and so is
@@ -161,7 +160,7 @@ rats." When it is done: "Quest updated: 5 / 5 giant rats. Return to Reeve Leofri
 
 What a quest asks you to bring or deliver can never be taken from you. A
 [thief](creature-tricks.md#thieves) picks something else from your pack, or nothing.
-[Divine wrath](prayer.md#divine-wrath) and an [altar](altars-forges-springs.md)'s curse that
+[Divine wrath](prayer.md#divine-wrath) and an [altar](altars-springs.md)'s curse that
 take your most precious thing take the next most precious instead. No harm reaches such an item
 either (see [Protected items](materials.md#protected-items)). Food a quest asks for never
 [rots](food.md#food-spoils) away, in your pack or where you dropped it, though it does go
@@ -274,7 +273,7 @@ left, and go back to the last. If all three die, nobody pays, and the quest stay
 two [skills](skills.md): [Spellcraft](skills.md#skill-spellcraft), and a skill of their own.
 Ordgar teaches [Decipher script](skills.md#skill-decipher-script) and gives a grimoire of magic
 missile. Ælfswīð teaches [Concentration](skills.md#skill-concentration) and gives a wand of
-lightning bolt. Sigeric teaches [Enchanting](skills.md#skill-enchanting) and gives Sigeric's Star,
+lightning bolt. Sigeric teaches [Appraise](skills.md#skill-appraise) and gives Sigeric's Star,
 a [unique](magic-items.md#unique-items) gold ring of his making. A skill you have not got starts at 1d4; one you already have gets 100
 [skill marks](skills.md#improving-a-skill) instead. The skills stay yours whatever happens to
 the teacher. The exact pay of each wizard is in the table above. A dead wizard's corpse

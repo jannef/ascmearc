@@ -14,7 +14,7 @@
 #             in an item's description, unless an item is made of one instead of its base
 #             item's material ("a bronze long sword")
 #   group     what construction lists name it by with the others of its kind (objects/README:
-#             `made_of`): metal, wood, bone, stone, hide, sinew, cloth, glass, resin. A material
+#             `made_of`): metal, wood, bone, stone, hide, cloth, glass, resin. A material
 #             without one (paper, wax, food, and the gems, which are set but never made into
 #             anything) is never another item's material: `made_of = ["any"]` (jewellery) is
 #             every material of a group
@@ -63,19 +63,16 @@
 #             `{ acid = 20, rust = 10, fire = 95 }` (world/combat/item_damage.rs). An item is damaged by
 #             its main part's material: acid and rust by a creature's `corrodes`
 #             (creatures/README.toml), fire by one whose `corrodes` kind is fire. Withstood,
-#             nothing happens; else the item is damaged (the smith's one state, mended by Temper
-#             or Whittle), and one damaged already is destroyed. A failed Temper or Whittle is
-#             never withstood. The scale: the noble metals, mithril, adamantium, dragonscale, and
-#             gems near 100 for all; iron and steel rust and corrode, but stand heat; copper and
-#             its alloys corrode but hardly rust; the soft metals (tin, pewter, lead, zinc,
-#             cadmium, bendalloy) melt; cloth, flesh, plant, paper, and wax nothing but rust;
-#             wood burns; stone and glass stand acid and heat
+#             nothing happens; else the item is damaged (mended by a scroll of tempering), and one
+#             damaged already is destroyed. The scale: the noble metals, mithril, adamantium,
+#             dragonscale, and gems near 100 for all; iron and steel rust and corrode, but stand
+#             heat; copper and its alloys corrode but hardly rust; the soft metals (tin, pewter,
+#             lead, zinc, cadmium, bendalloy) melt; cloth, flesh, plant, paper, and wax nothing but
+#             rust; wood burns; stone and glass stand acid and heat
 #   proof     never damaged by anything (default false): it withstands acid, rust, and heat, a
-#             failed Temper only fails to improve it, a spell's ruin spares it, and a creature's
+#             spell's ruin spares it, and a creature's
 #             gear of it is never found damaged (world/combat/item_damage.rs). Adamantium alone
-#   work      how hard it is to work (default 0, steel's): a signed modifier on the check of every
-#             salvage and recipe that works it (the profession
-#             that works it is its group's in stock.toml). Soft metals −3, adamantium +8
+#   work      how hard a gem is to cut and to set (default 0): on the check of either
 #   shine     presentation-only: how shiny it is, 0 (matte, the default: cloth, wool, fur,
 #             paper) to 1 (polished metal, cut gems): the painted highlights on the glyph of an
 #             item whose main part is of it (docs/dev/rendering.md "Painted highlights")

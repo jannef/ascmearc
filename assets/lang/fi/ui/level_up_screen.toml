@@ -32,10 +32,6 @@ text = "kansa {n:bare}"
 of = "d24fb7"
 text = "syntymämerkki {n:bare}"
 
-[affinity_trade]
-of = "a93fba"
-text = "ammatti {n:bare}"
-
 [explain]
 of = "61e85a"
 by = "marks.number"
@@ -49,10 +45,6 @@ text = "Taito nousee yhdellä: merkintöjä ei ole kertynyt."
 [title]
 of = "5b93de"
 text = "Tason nousu"
-
-[title_bonus]
-of = "e6133b"
-text = "Lisäkyky {n:bare}"
 
 [title_free]
 of = "5b74bc"

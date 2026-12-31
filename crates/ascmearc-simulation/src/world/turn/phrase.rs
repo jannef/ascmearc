@@ -134,7 +134,7 @@ impl World {
         let proper = (self.dialogue_of(actor)).and_then(|d| self.content.proper_name_phrase(d));
         let servant = (self.dialogue_of(actor)).is_some_and(|d| {
             let d = self.content.dialogue(d);
-            d.stipend.is_some() || d.partner.is_some() || d.patron.is_some()
+            d.stipend.is_some() || d.partner.is_some()
         });
         let creature = fight::creature(self.content.creature(actor.creature));
         match (keeper, proper) {

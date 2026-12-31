@@ -18,11 +18,10 @@
 //! - **Loosing and handing over** ([`World::may_use_up`]): a throw
 //!   (a throwing weapon, a flask, a weapon's thrown active), a shot
 //!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
-//!   item an enchanting, a salvage, a cut, a set, a mending, a tempering, or a whittling works
-//!   on, and an enchanting's spent ingredients.
+//!   item a cut or a set works on.
 //! - **Using up** (the same, before any time is taken): a recipe's inputs
-//!   (`craft_make.rs::plan_making`: every recipe, brewing and fletching too), what a rig takes
-//!   (`rig.rs::plan_rig`), and the field forge's ingot (`field_forge.rs::plan_field_forge`).
+//!   (`craft_make.rs::plan_making`: every recipe, brewing and fletching too), and what a rig
+//!   takes (`rig.rs::plan_rig`).
 //!
 //! A plain drop is no parting: it lies there to be picked up again (a drop in deep water is
 //! refused for everything, `swim.rs`; what lies on lava stays there). Handing it in to its quest

@@ -1,6 +1,6 @@
 //! Hidden caves (`hidden_cave.rs`): never reached from
 //! the `<` without breaking a wall and reached once the breach is broken, the breach sound, only
-//! the dead inside, the floor's own cells the same as without them, the vein that leads there, a
+//! the dead inside, the floor's own cells the same as without them, the cracks that lead there, a
 //! snapshot of a floor with a chain (in play: `world/fixtures/hidden_cave_tests.rs`).
 
 use super::tests::describe_in;
@@ -97,7 +97,7 @@ fn check(content: &Content, level: &LevelTemplate) {
                 );
             }
         }
-        assert!(!ore(level, breach), "{}: ore in the breach", level.id);
+        assert!(!cracked(level, breach), "{}: a cracked breach", level.id);
         // Broken, the breach lets the player in to every cell.
         let mut broken = level.clone();
         broken.terrain[breach] = broken.floor.expect("a floor");
@@ -177,18 +177,20 @@ fn the_floor_is_its_own_self_without_them() {
     }
 }
 
-/// Whether ore lies on `p` of `level`.
-fn ore(level: &LevelTemplate, p: Pos) -> bool {
-    HOLLOW.mining().vein_of(level.terrain[p]).is_some()
+/// Whether the wall at `p` of `level` is cracked.
+fn cracked(level: &LevelTemplate, p: Pos) -> bool {
+    Some(level.terrain[p]) == HOLLOW.terrain_id("cracked_wall")
 }
 
-/// Where a wall beside the breach faces the main cave (`vein.rs`'s `lead`: the starts of the
-/// vein that leads there), a vein starts on one of them.
+/// Where a wall beside the breach faces the main cave, the cracks start on one of them; without
+/// a hidden cave no wall is cracked.
 #[test]
-fn a_vein_leads_to_the_breach() {
+fn cracks_lead_to_the_breach() {
+    let solid = floor(&SOLID, "fixture_hollow:1", 0);
+    assert!(!solid.terrain.iter().any(|(p, _)| cracked(&solid, p)));
     let walkable = |l: &LevelTemplate, p: Pos| HOLLOW.terrain(l.terrain[p]).walkable;
     let faces = |l: &LevelTemplate, room: &SpecialRoom, p: Pos| {
-        (l.terrain[p] == HOLLOW.terrain_id("wall").expect("wall") || ore(l, p))
+        (l.terrain[p] == HOLLOW.terrain_id("wall").expect("wall") || cracked(l, p))
             && (Dir::ALL.iter().map(|d| p.step(*d))).any(|q| !room.contains(q) && walkable(l, q))
     };
     let starts = |l: &LevelTemplate, room: &SpecialRoom| -> Vec<Pos> {
@@ -203,7 +205,7 @@ fn a_vein_leads_to_the_breach() {
     for room in caves(&HOLLOW, &level) {
         let starts = starts(&level, room);
         if !starts.is_empty() {
-            assert!(starts.iter().any(|&p| ore(&level, p)), "{starts:?}");
+            assert!(starts.iter().any(|&p| cracked(&level, p)), "{starts:?}");
         }
     }
 }

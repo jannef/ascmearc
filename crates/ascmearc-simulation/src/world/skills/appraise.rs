@@ -11,12 +11,10 @@
 //! state is kept and no other stream moves, so a run that never draws hashes as before. A thing
 //! told this way may train the skill ([`Use::Appraise`]).
 //!
-//! Alchemy and Enchanting (professions §9) look the same way, each after Appraise and in
-//! that order, from the same hour's stream: a skill with the `identify_potion` benefit at the
-//! potions and flasks whose kind the player does not know, one with `identify_magic` at the
-//! magic things whose magic they do not know (arms, armour, jewellery, wands, rods: anything
-//! not known that is neither a potion nor a scroll). Each draws only when trained and with a
-//! candidate: one draw for the chance, one for which. They mark nothing until their crafts come.
+//! Alchemy looks the same way after Appraise, from the same hour's stream: a skill with the
+//! `identify_potion` benefit at the potions and flasks whose kind the player does not know. It
+//! draws only when trained and with a candidate: one draw for the chance, one for which. It marks
+//! nothing.
 
 use crate::lang::Msg;
 use crate::msg;
@@ -27,11 +25,7 @@ use crate::world::World;
 use crate::world::items::loot::Identified;
 
 /// The looks an hour may bring, in the order they draw (module docs).
-const LOOKS: [Effect; 3] = [
-    Effect::Identify,
-    Effect::IdentifyPotion,
-    Effect::IdentifyMagic,
-];
+const LOOKS: [Effect; 2] = [Effect::Identify, Effect::IdentifyPotion];
 
 impl World {
     /// `seconds` of game time from `start` pass for the player: each whole hour the clock passes
@@ -66,7 +60,6 @@ impl World {
                 let me = self.state.player();
                 let chance = match look {
                     Effect::IdentifyPotion => me.skill_effect(&content, Effect::IdentifyPotion),
-                    Effect::IdentifyMagic => me.skill_effect(&content, Effect::IdentifyMagic),
                     _ => me.skill_effect(&content, Effect::Identify),
                 };
                 let chance = chance.clamp(0, 100) as u32;
@@ -82,19 +75,15 @@ impl World {
         let mut unknown = self.unidentified();
         let inventory = &self.state.player().inventory;
         let potion = |i: &usize| self.content.object(inventory[*i].object).drink.is_some();
-        let scroll = |i: &usize| self.content.object(inventory[*i].object).read.is_some();
-        match look {
-            Effect::IdentifyPotion => unknown.retain(potion),
-            Effect::IdentifyMagic => unknown.retain(|i| !potion(i) && !scroll(i)),
-            _ => {}
+        if look == Effect::IdentifyPotion {
+            unknown.retain(potion);
         }
         unknown
     }
 
     /// The player tells inventory stack `item` for what it is by `look`: "You realise your gold
     /// ring is a gold ring of the Bear." (Appraise, which marks it), "You recognise your fizzy
-    /// red potion: a potion of healing." (Alchemy), "You read the magic bound in your gold ring:
-    /// a gold ring of the Bear." (Enchanting).
+    /// red potion: a potion of healing." (Alchemy).
     fn appraise(&mut self, item: usize, look: Effect) {
         let Some(stack) = self.state.player().inventory.get(item) else {
             return;
@@ -107,11 +96,10 @@ impl World {
         let after = self.lore().phrase(&self.state.player().inventory[item]);
         let id = match look {
             Effect::IdentifyPotion => msg::skills::RECOGNISE,
-            Effect::IdentifyMagic => msg::skills::READ_MAGIC,
             _ => msg::skills::REALISE,
         };
         self.say(Msg::new(id).role("before", before).role("after", after));
-        if !matches!(look, Effect::IdentifyPotion | Effect::IdentifyMagic) {
+        if look != Effect::IdentifyPotion {
             self.train(Use::Appraise);
         }
     }

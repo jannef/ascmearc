@@ -278,11 +278,10 @@ a service, an offer, a helper's words) is listed in `topics` and answered in `as
 - **Rumoured ways** (the owner's request, 2026-10-27): a topic's `route` is waypoints drawn by
   hand along the roads, not a computed path, so it stays the speaker's words and no map edit
   drifts it. It marks only plain terrain, so nothing hidden leaks.
-- Class helpers (the servant, the partner, the patron) are placed once a run, for a holder of the
+- Class helpers (the servant, the partner) are placed once a run, for a holder of the
   talent, and never replaced when dead.
 - The deep gnomes are no playable race: the trait `deep-gnome` binds them to the speech rule. They
-  are never called by a borrowed name from another game. Morwenna's lines tell the crystal
-  colours' families by hand: change them with `data/crystals.toml`.
+  are never called by a borrowed name from another game.
 
 ### Speech by race and station
 
@@ -292,7 +291,7 @@ register only swaps the words the renderer inserts. **Half-elves and half-orcs s
 do**; the fey are not elves by this rule. Style only: languages have no rules. A new speaker is
 written in its accent from the start, readability first:
 
-- **Cockney** (commoners); **posh** (the rich by station: means, a patron, a wizard with a tower,
+- **Cockney** (commoners); **posh** (the rich by station: means, a wizard with a tower,
   a reeve or a factor).
 - **Geordie** (dwarves, duergar; the owner, 2026-11-12): "howay", "hinny", "pet", "canny",
   "divvent", "aa", "wor", "ye knaa", "gan", "noo", "doon", "oot", "nee", "reet", "marra",
@@ -328,8 +327,7 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
 - **Kill quests by trait**: `target = "trait:goblin"` counts every type with it, by type only,
   so an override or a granted trait changes nothing; one no type of the campaign has is refused.
 - **Kinds of creature**: `data/rules/foes.toml`, the one list ("Adding a creature type").
-- **The errand** and a patron's commission are log entries with no `QuestRecord`, so nothing that
-  tallies quests sees them.
+- **The errand** is a log entry with no `QuestRecord`, so nothing that tallies quests sees it.
 - **Escort quests**: the actor existing is the guard (dead, failed; home, done); a failed quest
   counts as done for `requires`, so a dead escort closes no chain.
 - **Lure quests** (`world/people/lure.rs`): the creature travels only by the stairs' own rule and

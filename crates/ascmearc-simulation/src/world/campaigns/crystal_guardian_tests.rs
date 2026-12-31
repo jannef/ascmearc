@@ -51,6 +51,12 @@ fn guardian(world: &World) -> ActorId {
     all[0].id
 }
 
+/// The Set recipe: a gem set, checked with Jewelcraft.
+fn set(w: &World) -> &crate::content::RecipeDef {
+    let content = w.content();
+    content.recipe(content.recipes().id("set").expect("Set"))
+}
+
 /// The quest given beside Ysella: the portal is open.
 fn given() -> World {
     let mut w = quiet("gimmwic");
@@ -290,12 +296,6 @@ fn skill(w: &World, id: &str) -> crate::skills::SkillId {
     w.content().skill_id(id).expect("the skill")
 }
 
-/// The gold ring's recipe: a ring made rather than cut or set.
-fn ring(w: &World) -> &crate::content::RecipeDef {
-    let content = w.content();
-    content.recipe(content.recipes().id("gold_ring").expect("the ring"))
-}
-
 /// The quest given beside Ysella, the guardian lured onto the portal floor's `<` beside the
 /// player, unbound.
 fn lured() -> World {
@@ -340,16 +340,16 @@ fn lured_but_unbound_jewelcraft_has_no_boon() {
 fn bound_in_the_town_the_boon_is_jewelcrafts_alone() {
     let w = bound();
     boon(&w);
-    assert_eq!(w.binding_boon(skill(&w, "metalcraft")), 0);
+    assert_eq!(w.binding_boon(skill(&w, "woodcraft")), 0);
 }
 
 #[test]
-fn bound_a_rings_check_takes_the_boon() {
+fn bound_a_settings_check_takes_the_boon() {
     let unbound = given();
     let w = bound();
     assert_eq!(
-        w.craft_modifier(ring(&w)),
-        unbound.craft_modifier(ring(&unbound)) + boon(&w)
+        w.craft_modifier(set(&w)),
+        unbound.craft_modifier(set(&unbound)) + boon(&w)
     );
 }
 
@@ -361,17 +361,6 @@ fn bound_every_jewelcraft_check_takes_the_boon() {
     assert_eq!(
         w.craft_check(dex, skill(&w, "jewelcraft")),
         unbound.craft_check(dex, skill(&unbound, "jewelcraft")) + boon(&w)
-    );
-}
-
-#[test]
-fn bound_enchantings_check_takes_no_boon() {
-    let will = crate::stats::Stat::Willpower;
-    let unbound = given();
-    let w = bound();
-    assert_eq!(
-        w.craft_check(will, skill(&w, "enchanting")),
-        unbound.craft_check(will, skill(&unbound, "enchanting"))
     );
 }
 

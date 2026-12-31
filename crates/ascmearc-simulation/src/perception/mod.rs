@@ -110,8 +110,6 @@ mod below;
 mod casters;
 mod lighting;
 #[cfg(test)]
-mod make_tests;
-#[cfg(test)]
 mod near_solid_tests;
 mod own;
 mod places;

@@ -223,7 +223,7 @@ are [made out](#making-out-a-scroll) as a spell of difficulty 8.
 
 | Scroll of | Read it on | What it does |
 |---|---|---|
-| tempering | a weapon, armour, or shield of any material | makes one sure [improvement](altars-forges-springs.md#forges), up to Masterwork, or mends the damage if it is damaged |
+| tempering | a weapon, armour, or shield of any material | makes one [improvement](equipment.md#improvements), up to Masterwork, or mends the damage if it is damaged |
 | kindling | a plain item | makes it [magic](magic-items.md#rarity), with one affix |
 | recasting | a magic item | rolls its affixes anew, as many and of the same kinds |
 | ennobling | a magic item | makes it rare: it keeps its affixes and gains more, to 3 or 4 in all |

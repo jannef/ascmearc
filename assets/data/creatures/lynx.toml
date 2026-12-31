@@ -28,9 +28,3 @@ damage = "1d6"
 damage_type = "slashing"
 name = "claws"
 verb = "claws"
-
-# A pelt: fur, besides its tags' rows (material drops, data/drops/README.toml).
-[[creature.drops]]
-material = "fur"
-count = "1"
-chance = 50

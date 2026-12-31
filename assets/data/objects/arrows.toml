@@ -4,8 +4,8 @@ name = "arrow"
 glyph = "/"
 fg = "#c8a878"
 class = "missiles"
-materials = [{ part = "head", of = "iron" }, { part = "shaft", of = "wood", share = 85, made_of = ["wood"] }]
-made_of = ["metal", "bone", "stone"]
+materials = [{ part = "head", of = "hardwood" }, { part = "shaft", of = "wood", share = 85, made_of = ["wood"] }]
+made_of = ["hardwood", "metal", "bone", "stone"]
 weight = 30
 value = 1
 stackable = true

@@ -62,13 +62,13 @@ the skill's name ("Long blades: Vital strike").
   names it by your [standing](piety.md#your-standing) with your god, which decides how much a
   prayer mends: a Bede at first, an Orison and the names after it as your god thinks better of
   you (see [What it mends](prayer.md#what-it-mends)). Pray too often and your god's wrath comes
-  with the answer. On or next to an [altar](altars-forges-springs.md#praying-at-an-altar)
+  with the answer. On or next to an [altar](altars-springs.md#praying-at-an-altar)
   it prays at the altar instead; at an old altar anyone may use it, with a faith or without.
 - **Skill uses**: a [skill](skills.md) that lets you do something puts its ability in the menu
   once you are trained in it. These are **Disarm a trap**,
   **Listen at a door**, **Pick lock**, **Steal**, **Intimidate**, **Heal**, **Wedge a door**,
-  **Forage**, **Tame**, the [songs](#songs) (Music's), and the professions' rows (**Metalcraft…**, **Woodcraft…**,
-  **Jewelcraft…**). Bluff has no row: you [feint](skill-uses.md#feinting) as you attack. How each works is on [Using your skills](skill-uses.md), or on the page the
+  **Forage**, **Tame**, the [songs](#songs) (Music's), and the professions' rows (**Alchemy…**, **Jewelcraft…**,
+  **Woodcraft…**). Bluff has no row: you [feint](skill-uses.md#feinting) as you attack. How each works is on [Using your skills](skill-uses.md), or on the page the
   table's last column links.
 - **[Class abilities](classes.md#levels)** ([Step of the wind](abilities.md#ability-step-of-the-wind), [Stunning strike](abilities.md#ability-stunning-strike), [Roundhouse](abilities.md#ability-roundhouse), [Stillness](abilities.md#ability-stillness), [Quivering palm](abilities.md#ability-quivering-palm)) come
   from your [class](classes.md)'s level table. [Rage](abilities.md#ability-rage), [Lay on hands](abilities.md#ability-lay-on-hands), [Smite](abilities.md#ability-smite), and [Holy wrath](abilities.md#ability-holy-wrath) are

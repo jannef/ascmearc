@@ -671,8 +671,8 @@ fn bad_locks_are_refused() {
 
 #[test]
 fn bad_keys_and_doors_are_refused() {
-    let (steel, floor) = (
-        "pieces = { material = \"steel\", count = 2 }\n",
+    let (pieces, floor) = (
+        "pieces = { object = \"billet\", count = 2 }\n",
         "fg = \"#76767e\"\n",
     );
     let key = OBJECTS.replace("key = \"cellar\"", "key = \" \"");
@@ -682,7 +682,7 @@ fn bad_keys_and_doors_are_refused() {
         |text| scene("").file("data/terrain/zz-doors.toml", text).load(),
         &[
             (
-                terrain("sturdiness = 30\n", steel),
+                terrain("sturdiness = 30\n", pieces),
                 "only a door that breaks",
             ),
             (

@@ -1,13 +1,12 @@
 # An item's description (`magic/describe.rs`): the describe screen's lines and the wiki's, a line
 # each: what it is and its gems, its base stats, its numbers, an affix's effect (`does_*`, also
-# the enchanting choice's and the wiki's), a grimoire's, a wand's, a rod's, and a potion's lines,
-# its maker's mark, and what one trained in its profession reads of its make (`make_*`). Ids
+# the wiki's), a grimoire's, a wand's, a rod's, and a potion's lines. Ids
 # alphabetical (`docs/dev/localization.md` "Literal lines"), the plain ones first, then the
 # tables. A unique item's power and lore are the data's, said as literal lines.
 #
 # Roles: `what` is the item (a phrase, or a message of it); `n` and `v` numbers (an affix's value
 # `v`, said after a sign the template writes: "+{v:bare}"); `dice`, `critical`, `weight`, `made`,
-# `hit`, a crystal's `colour` and a family's `word`, and a part's or a weapon's name (`part`,
+# `hit`, and a part's or a weapon's name (`part`,
 # `noun`) are notation or the data's English, text until they are converted; `about` is a spell's or
 # a rod effect's description and `effect` a rod effect's name (the data's, text); `spell` a spell by
 # its name (`spell:<id>`, said `Bare` as the data writes it, "Fireball"); `kind` a damage type
@@ -134,9 +133,6 @@ grimoire_known = "You know it: reading it would deepen it."
 grimoire_known_all = "You know it fully: it has nothing more to teach."
 grimoire_teaches = "Teaches {spell:Bare}: {about:bare}"
 grimoire_unknown = "You do not know it: reading it is a study."
-hard = "hard to work"
-hard_soft = "soft and easy to work"
-hard_very = "very hard to work"
 # A weapon of another material much heavier than its base item's: slower to swing.
 heavy_in_hand = "Heavy in the hand"
 # `noun`: the weapon's kind ("long blade").
@@ -149,19 +145,6 @@ listed = "{first:bare}, {rest:bare}"
 # A weapon of another material much lighter than its base item's: quicker to swing.
 light_in_hand = "Light in the hand"
 magic_unknown = "Unidentified: what its magic does is unknown, though it works all the same."
-make_apart = "Taken apart, it would give {what:counted}."
-make_apart_batch = "Taken apart, enough of them would give {what:counted}."
-make_apart_whole = "Taken apart, all of them would give {what:counted}."
-# `place`: where it would be made good (`place_*`).
-make_damaged_mend = "It is damaged: work {place:bare} would make it good, or your own hands."
-make_finest = "It can be made no finer."
-# `material`: its main material (`material:<id>`); `hard`, how hard it is to work (`hard_*`).
-make_hard = "{material:Bare} is {hard:bare}."
-make_nothing = "Nothing in it is worth saving."
-make_protected = "It would not come apart."
-# `maker`: the maker's name.
-mark = "It bears {maker:poss} mark."
-mark_unknown = "It bears its maker's mark."
 max_dex = "Dexterity adds at most +{n:bare} to Defence while worn"
 needs_strength = "Needs Strength {n:bare} to draw"
 # `parts`: what it adds to every attack (`listed`, or one: `numbers_to_hit`, an
@@ -179,8 +162,6 @@ or_joined = "{first:bare} or {rest:bare}"
 part_made = "{material:bare} {part:bare}"
 parry = "Parry +{n:bare}"
 pierces = "Pierces armour"
-place_anvil = "at the anvil"
-place_knife = "with a knife"
 potion_blink = "Takes you elsewhere at once"
 potion_boost = "Makes you {raised:and} for a while"
 potion_boost_much = "Makes you much {raised:and} for a while"
@@ -312,12 +293,6 @@ other = "criticals threaten on {v:bare} more rolls"
 by = "v.number"
 one = "wands cast {v:bare} rung higher"
 other = "wands cast {v:bare} rungs higher"
-
-# `n` more improvements `place` (`place_*`), in words.
-[make_improvements]
-by = "n.number"
-one = "It will take {n:num} more improvement {place:bare}."
-other = "It will take {n:num} more improvements {place:bare}."
 
 [wand_charges]
 by = "n.number"

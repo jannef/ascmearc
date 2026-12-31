@@ -1227,8 +1227,7 @@ mod tests {
         }
     }
 
-    /// The commoner's skill choice is every profession but Enchanting, which binds magic and
-    /// works no trade's material: no commoner grew up an enchanter.
+    /// The commoner's skill choice is every profession.
     #[test]
     fn the_commoners_choice_is_every_trade() {
         let content = content();
@@ -1236,10 +1235,7 @@ mod tests {
             .class("commoner")
             .and_then(|c| c.skill_choice.as_ref()))
         .expect("a skill choice");
-        let enchanting = content.skill_id("enchanting");
-        let mut professions = content.recipes().professions();
-        professions.retain(|&p| Some(p) != enchanting);
-        assert_eq!(choice.skills, professions);
+        assert_eq!(choice.skills, content.recipes().professions());
     }
 
     /// A class's choice is one of its skills by an even draw, with its dice.

@@ -91,9 +91,6 @@ pub(in crate::world) struct BlowState {
     /// Whether the missile that just reached someone was caught (Diamond soul, `ascetic.rs`):
     /// its flight ends there, and it falls.
     pub caught: bool,
-    /// The creature a spell with `crystal` is striking (Soulglass, `crystal.rs`): if it dies of
-    /// the blow it leaves crystals, not a corpse.
-    pub glassing: Option<ActorId>,
     /// The thrust-through under way (Gār's, `thrust.rs`): its percent of the blow's damage,
     /// taken by the next `World::resolve`.
     pub thrusting: Option<u8>,
@@ -113,18 +110,12 @@ impl BlowState {
     pub fn at_rest(&self) -> bool {
         let Self {
             caught,
-            glassing,
             thrusting,
             sequence,
             rigger,
             chain,
         } = self;
-        !caught
-            && glassing.is_none()
-            && thrusting.is_none()
-            && sequence.is_none()
-            && rigger.is_none()
-            && *chain == 0
+        !caught && thrusting.is_none() && sequence.is_none() && rigger.is_none() && *chain == 0
     }
 }
 

@@ -253,13 +253,12 @@ cases! {
         screen: Some("skills"),
         ..BASE
     },
-    // A paladin in the forge's chain mail, which hinders casting: Battle caster, among the
+    // A paladin in chain mail, which hinders casting: Battle caster, among the
     // fighting styles, marked as the style cast in now.
     skills_screen_armoured: Case {
         name: "skills-screen-armoured",
-        scenario: "forge",
         character: Some("human,paladin"),
-        actions: "move:SW move:S pickup equip:body:m",
+        actions: "wish:chain_mail:1 equip:body:m",
         screen: Some("skills"),
         size: (112, 40),
         ..BASE

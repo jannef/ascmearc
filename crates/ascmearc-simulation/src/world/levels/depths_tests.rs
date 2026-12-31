@@ -5,9 +5,9 @@
 use super::surface::world_level;
 use crate::action::Breach;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Mined, SURFACE, StairsDir, Turn};
+use crate::content::{SURFACE, StairsDir, Turn};
 use crate::geom::{Dir, Pos};
-use crate::mapgen::{Lay, plan::Plan};
+use crate::mapgen::plan::Plan;
 use crate::test_support::walk::{cell, go, go_and_settle, middle};
 use crate::test_support::{
     CONTENT, all_of, gives, noticed, put_in, quiet, run, stairs_of, stand_at, times_said, trained,
@@ -80,36 +80,6 @@ fn a_tunnel_goes_on_from_one_rock_chunk_into_the_next() {
     }
     assert_eq!(w.player_pos(), cell(BESIDE, 1, 60));
     assert_eq!(w.state.here().id.as_str(), "rock");
-}
-
-/// The rock under a square holds what its square's danger allows, and gives it to a miner.
-#[test]
-fn deep_rock_is_mined_at_the_danger_of_the_square_above() {
-    let rules = CONTENT.mining();
-    let lay = Lay::of_run(&CONTENT, "ascmearc", 1).expect("a lay");
-    let mut veined = None;
-    for x in 0..60 {
-        let c = Chunk::new(x, 40);
-        let square = crate::content::local_area_id(Pos::new(c.x, c.y));
-        let table = rules.vein_table(CONTENT.floor_danger(&square, 1), None);
-        let ores: Vec<_> = table.iter().map(|&(i, _)| rules.finds[i].what).collect();
-        let id = CONTENT.world_square("ascmearc", (c, 4)).expect("rock");
-        let made = lay.terrain(&CONTENT, ("ascmearc", 1), &id).expect("made");
-        for (p, &t) in made.template().terrain.iter() {
-            if let Some(metal) = rules.vein_of(t) {
-                assert!(ores.contains(&Mined::Ore(metal)), "{metal:?} in {c:?}");
-                veined = Some((c, p, t));
-            }
-        }
-    }
-    let (c, p, vein) = veined.expect("a vein in sixty chunks");
-    let mut w = under(c, 4);
-    let at = cell(c, p.x, p.y);
-    assert_eq!(w.state.current().terrain.get(at), Some(&vein));
-    open(&mut w, at.step(Dir::W));
-    miner(&mut w);
-    run(&mut w, "dig:E");
-    assert_eq!(w.state.current().objects_at(at).len(), 1, "its ore");
 }
 
 /// Each depth a long stair passes keeps its cell as masonry nothing breaks: Ūtgang's three.

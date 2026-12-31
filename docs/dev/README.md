@@ -36,7 +36,7 @@ under 400 lines (`cargo xtask hygiene`); a new file adds its line here.
 - [overworld.md](overworld.md): chunks, squares, locations
 - [world.md](world.md): time, senses, fixtures, rooms, towers, graves, fire, the sky
 - [combat.md](combat.md): blows, missiles, weapon skills, wounds, surprise
-- [items.md](items.md): objects, equipment, magic items, enchanting, crafting, shops
+- [items.md](items.md): objects, equipment, magic items, crafting, shops
 - [character.md](character.md): creation, stats, statuses, progression, faith
 - [magic.md](magic.md): mana, spells, resources, prayer
 - [creatures.md](creatures.md): the AI, factions, allies, NPCs, quests, encounters

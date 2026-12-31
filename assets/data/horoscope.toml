@@ -201,7 +201,7 @@ name = "Metal"
 description = "Iron and the forge, hard and keen: strong."
 stats = { strength = 1 }
 grants = ["keen_edge"]
-affinity = { melee = 1, missile = 1, armour = 1, styles = 1, metalcraft = 1 }
+affinity = { melee = 1, missile = 1, armour = 1, styles = 1, mining = 1 }
 
 [[element]]
 id = "water"

@@ -93,9 +93,8 @@ impl World {
     }
 
     /// The player sets out to consume `meal`: a potion is drunk at once ([`World::drink_potion`]),
-    /// a magic crystal consumed at once ([`World::consume_crystal`]), food is a meal. Refused,
-    /// taking no time, when there is no such stack, or it is none of those, or it is food and
-    /// the player does not hunger.
+    /// food is a meal. Refused, taking no time, when there is no such stack, or it is none of
+    /// those, or it is food and the player does not hunger.
     pub(in crate::world) fn eat(&mut self, meal: Meal, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let stack = match meal {
@@ -116,10 +115,6 @@ impl World {
         {
             let what = self.lore().phrase(&stack);
             return self.refuse(Msg::new(msg::people::HAVE_NOT_BOUGHT).role("what", what));
-        }
-        // A magic crystal is consumed at once (`world/crafting/crystal.rs`).
-        if (content.crystals().colour_of_object(stack.object)).is_some() {
-            return self.consume_crystal(meal, &stack);
         }
         let def = content.object(stack.object);
         if def.drink.is_some() {

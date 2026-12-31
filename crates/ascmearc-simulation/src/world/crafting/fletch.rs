@@ -5,19 +5,17 @@
 //! - **A launcher ready** ([`shoots`]): a recipe with `launcher` wants a missile weapon ready
 //!   whose `launches` is the result's `ammo` (a bow for arrows, a crossbow for bolts); the row
 //!   names it by `data/fletch.toml`'s `[[makes]]` word (`launcher:<launches>`, `Content::launcher_phrase`: "a bow ready").
-//! - **The count** ([`fletch_count`], [`fletch_most`]): `data/fletch.toml`'s `count` dice (at
+//! - **The count** ([`fletch_count`]): `data/fletch.toml`'s `count` dice (at
 //!   least 1) plus one for every full `value_per_count` of the recipe's skill (Woodcraft), then
 //!   the margin's bands, then the ranger's Fletcher's `count_times`. Fletcher also adds its
-//!   `check` and cuts the time to its `time_percent` ([`fletcher_seconds`]).
-//! - **Wood where trees are** ([`wood_free`]): on ground whose landscape `data/recipes.toml`'s
+//!   `check` and cuts the time to its `time_percent` ([`seconds`]).
+//! - **Wood where trees are** ([`inputs_here`]): on ground whose landscape `data/recipes.toml`'s
 //!   `free_wood` lists (the overworld's or a local area's forest, dense forest, or swamp), a
-//!   `count = "fletch"` recipe's wood part has no step and takes no billet: the shaft is cut from
-//!   what wood there is.
+//!   `count = "fletch"` recipe takes no billet: it is cut from what wood there is.
 
-use crate::content::{Content, ObjectId, RecipeCount, RecipeDef};
-use crate::geom::Pos;
+use crate::content::{Content, ObjectId, RecipeCount, RecipeDef, RecipeInput};
 use crate::rng::Rng;
-use crate::world::{Actor, LevelState};
+use crate::world::{Actor, LevelState, World};
 
 /// Whether `actor` has a missile weapon ready that shoots `object` (its `ammo`).
 pub(super) fn shoots(actor: &Actor, content: &Content, object: ObjectId) -> bool {
@@ -41,14 +39,6 @@ pub(super) fn is_fletch(recipe: &RecipeDef) -> bool {
 pub(super) fn share(content: &Content, actor: &Actor, recipe: &RecipeDef) -> i32 {
     let rules = content.fletch();
     i32::from(actor.skill_value_of(content, recipe.skill)) / i32::from(rules.value_per_count)
-}
-
-/// The most a batch of `recipe` by `actor` can make: the dice's most and the skill's share,
-/// times Fletcher's.
-pub(super) fn fletch_most(content: &Content, actor: &Actor, recipe: &RecipeDef) -> u32 {
-    let dice = content.fletch().count.max().max(1);
-    let most = (dice + share(content, actor, recipe)) * count_times(content, actor, recipe);
-    most.max(1).unsigned_abs()
 }
 
 /// The count a batch rolls before the margin (one gameplay draw a die): `data/fletch.toml`'s
@@ -76,42 +66,38 @@ pub(super) fn fletcher_check(content: &Content, actor: &Actor, recipe: &RecipeDe
 }
 
 /// How long `actor`'s work on `recipe` takes, in seconds: its `seconds`, cut by Fletcher for a
-/// `count = "fletch"` recipe, then by Quick hands (every recipe's time, read here alone:
-/// [`super::mastery::craft_seconds`]).
-pub(super) fn fletcher_seconds(content: &Content, actor: &Actor, recipe: &RecipeDef) -> u32 {
+/// `count = "fletch"` recipe.
+pub(super) fn seconds(content: &Content, actor: &Actor, recipe: &RecipeDef) -> u32 {
     let percent = match is_fletch(recipe) {
         true => (actor.talent_mods(content).craft.fletcher).map_or(100, |f| f.time_percent),
         false => 100,
     };
-    let seconds = (recipe.seconds * percent / 100).max(1);
-    super::mastery::craft_seconds(content, actor, seconds)
+    (recipe.seconds * percent / 100).max(1)
 }
 
-/// Whether wood is free at `at` on `level` (module docs): its landscape on `data/recipes.toml`'s
-/// `free_wood`.
-pub(super) fn wood_free(content: &Content, run: (&str, u64), level: &LevelState, at: Pos) -> bool {
-    let free = &content.recipes().settings().free_wood;
-    crate::world::skills::forage::landscape_at(content, run, level, at)
-        .is_some_and(|l| free.contains(&l))
-}
-
-/// Whether part `part` of `recipe`'s result is free here for `actor` (module docs): a
-/// `count = "fletch"` recipe's part whose every worked material is wood, on wooded ground.
-pub(super) fn part_free(
+/// What `recipe` takes where `actor` stands on `level`: its inputs, none for a
+/// `count = "fletch"` recipe where wood is free (module docs).
+pub(super) fn inputs_here<'c>(
     content: &Content,
     (run, level): ((&str, u64), &LevelState),
     actor: &Actor,
-    recipe: &RecipeDef,
-    part: usize,
-) -> bool {
-    let Some(result) = recipe.result.as_ref() else {
-        return false;
-    };
-    if !is_fletch(recipe) {
-        return false;
+    recipe: &'c RecipeDef,
+) -> &'c [RecipeInput] {
+    let free = &content.recipes().settings().free_wood;
+    let wooded = is_fletch(recipe)
+        && crate::world::skills::forage::landscape_at(content, run, level, actor.pos)
+            .is_some_and(|l| free.contains(&l));
+    match wooded {
+        true => &[],
+        false => &recipe.inputs,
     }
-    let worked = super::craft::worked_materials(content, recipe, result.object, part);
-    let wood =
-        |m: &crate::content::MaterialId| content.material(*m).group.as_deref() == Some("wood");
-    !worked.is_empty() && worked.iter().all(wood) && wood_free(content, run, level, actor.pos)
+}
+
+impl World {
+    /// [`inputs_here`] for the player.
+    pub(super) fn inputs_here<'c>(&self, recipe: &'c RecipeDef) -> &'c [RecipeInput] {
+        let run = (self.state.campaign.as_str(), self.state.seed);
+        let here = (run, self.state.current());
+        inputs_here(&self.content, here, self.state.player(), recipe)
+    }
 }

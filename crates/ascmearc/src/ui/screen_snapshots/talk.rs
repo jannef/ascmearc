@@ -98,8 +98,7 @@ cases! {
         lang: Some("fi"),
         ..BASE
     },
-    // Cēaptūn's smith, Eadric, the smithy's keeper: his topics, then Metalcraft taught
-    // for 2000 gold.
+    // Cēaptūn's smith, Eadric, the smithy's keeper: his topics.
     dialogue_smith: Case {
         name: "dialogue-smith",
         scenario: "ceaptun",
@@ -125,17 +124,6 @@ cases! {
         character: Some("human,merchant"),
         actions: "goto:71,26 chat:E ask:E:invest_100 skip:24h*30 chat:E",
         screen: Some("dialogue"),
-        ..BASE
-    },
-    // A craftsperson's patron at the Gæsthūs: a commission given with its stock, then
-    // the reminder while it waits, in the message history.
-    patron_commission: Case {
-        name: "patron-commission",
-        scenario: "ceaptun",
-        character: Some("human,craftsperson"),
-        talents: Some("smith,wright,healthy,lean,wortcunner"),
-        actions: "xp:40000 levelup:auto move:NE*7 move:E*2 open:N move:N*2 move:E*4 chat:E chat:E",
-        screen: Some("messages"),
         ..BASE
     },
     quest_offer: Case {

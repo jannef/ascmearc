@@ -33,7 +33,6 @@ fn surrender(w: &mut World) {
         level: 2,
         talents: 1,
         rolls: 0,
-        bonus: 0,
         free: 0,
     });
     w.apply(&Action::Talent {

@@ -40,9 +40,6 @@ description = { text = "Paljastavat loitsut: kätketty, näkymätön ja asioiden
 [dodging]
 description = { text = "Kieriminen, syöksyminen ja kiertyminen pois vahingon tieltä.", of = "21f845" }
 
-[enchanting]
-description = { text = "Taian sitominen esineisiin ja sen lukeminen, mitä niihin on sidottu.", of = "f8d307" }
-
 [enchantment]
 description = { text = "Mieliä taivuttavat loitsut: uni, lumous ja siunaus.", of = "589010" }
 
@@ -68,7 +65,7 @@ description = { text = "Aisteja pettävät loitsut: hämärtyvä hahmo ja hiljai
 description = { text = "Toisten saaminen perääntymään katseella tai uhkauksella.", of = "54aeb5" }
 
 [jewelcraft]
-description = { text = "Jalokivien hiominen ja istuttaminen sekä kiven ja meripihkan työstäminen.", of = "fb4096" }
+description = { text = "Jalokivien hiominen ja istuttaminen.", of = "6409be" }
 
 [knowledge]
 description = { text = "Tietämys historiasta, kansoista, paikoista ja niissä elävistä olennoista. Vihollisensa tunteminen auttaa vastustamaan sen voimia ja kertoo, mikä siihen ei pure ja mitä se pelkää.", of = "c82022" }
@@ -76,11 +73,8 @@ description = { text = "Tietämys historiasta, kansoista, paikoista ja niissä e
 [listen]
 description = { text = "Sen kuuleminen, minkä muut eivät kuule: hiljaiset askeleet, kaukainen ovi.", of = "eab263" }
 
-[metalcraft]
-description = { text = "Metallin työstäminen: takominen sekä aseiden ja haarniskoiden korjaaminen.", of = "515dd5" }
-
 [mining]
-description = { text = "Malmin löytäminen kalliosta ja sen irrottaminen: kaivaminen käy helpommin.", of = "89bce4" }
+description = { text = "Kallion murtaminen ja tunnelien kaivaminen: kaivat nopeammin.", of = "03950c" }
 
 [music]
 description = { text = "Laulaminen: laulut, joita laulat, kuinka syvälle sydämeen ne kantavat ja kuinka kauan ne siellä viipyvät.", of = "9c8b8c" }
@@ -119,4 +113,4 @@ description = { text = "Pinnalla pysyminen ja eteneminen syvässä vedessä.", o
 description = { text = "Olevaa muuttavat loitsut: vauhti, orjantappurat ja vedenpinnalla kulku.", of = "fc3aa2" }
 
 [woodcraft]
-description = { text = "Puun työstäminen: veistäminen, puusepäntyö sekä jousten, nuolten ja varsijousen nuolten tekeminen.", of = "95e3aa" }
+description = { text = "Puun työstäminen: nuolten ja varsijousen nuolten tekeminen sekä ovien kiilaaminen kiinni.", of = "7bbbd6" }

@@ -29,6 +29,7 @@ no_way_there = { text = "Et tunne reittiä sinne.", of = "e08825" }
 no_way_up = { text = "Et tiedä täältä yhtään tietä ylös.", of = "f7ac13" }
 nothing_left_to_explore = { text = "Täällä ei ole enää mitään, mitä voisit tutkia.", of = "c5c0d0" }
 on_stairs_already = { text = "Olet jo {what:ade}.", of = "545a6a" }
+put_down_work = { text = "lasket työsi käsistäsi", of = "f21b6b" }
 rain_eases = { text = "Sade hellittää.", of = "ee07b4" }
 rain_grows_heavy = { text = "Sade yltyy.", of = "daef75" }
 rain_stops = { text = "Sade lakkaa.", of = "3a2e01" }
@@ -65,6 +66,11 @@ vision_dev = { text = "Näkö: {name:label}.", of = "0bff1e" }
 wall_collapses = { text = "Seinä sortuu!", of = "d8e454" }
 walls_collapse = { text = "Seinät sortuvat!", of = "72506e" }
 weather_dev = { text = "Sää: {weather:bare}, kesto {time:bare} (dev).", of = "67a8ec" }
+which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
+# `leave`: what the player does as the work is cut short (`put_down_work`, or a work's own).
+work_stopped = { text = "{leave:Bare}.", of = "8808f6" }
+# `came`: what came; `leave`: as `work_stopped`'s.
+work_stopped_came = { text = "{came:bare}; {leave:bare}.", of = "243aa0" }
 
 [fall_into_pit]
 of = "c9d078"

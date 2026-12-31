@@ -339,7 +339,6 @@ fn a_roll_is_said_and_raises_no_other_skill() {
         level: 2,
         talents: 0,
         rolls: 1,
-        bonus: 0,
         free: 0,
     });
     w.advance_skill("long_blades");

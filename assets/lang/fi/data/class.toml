@@ -15,9 +15,6 @@ description = { text = "Erämaiden soturi, joka taistelee raivon vallassa: mahta
 [commoner]
 description = { text = "Renki, työmies tai palvelija vailla nimeksikään koulutusta: tottunut kovaan työhön, ei siihen, että häntä kuunneltaisiin.", of = "2a9472" }
 
-[craftsperson]
-description = { text = "Seppä, puuseppä tai kutoja, joka tuntee ammattinsa läpikotaisin: varmat kädet, kärsivällinen mieli ja vähän sanoja.", of = "78b5de" }
-
 [druid]
 description = { text = "Vanhojen tapojen vaalija, joka puhuu metsän ja eläinten puolesta: sitkeä ja kärsivällinen, mutta kaupungeissa levoton.", of = "f68a06" }
 

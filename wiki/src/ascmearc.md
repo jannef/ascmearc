@@ -228,9 +228,8 @@ Their talk turns to their work, and their speech is their own: "my 'ansum", "dre
   Senara** [cures and mends](npcs.md#services) for gold.
 - **Kerensa's Stones**, a gem dealer, sells and buys [gems](gems.md), rings, and amulets.
   Kerensa also [identifies](npcs.md#services) what you carry.
-- **Jory's Outfitters** sells the makers' stock ([ingots](materials.md), billets, [herbs](herbs.md),
-  and essences), tools, lanterns, food, and potions.
-- **The cutting floor** has three [anvils](altars-forges-springs.md) and workbenches, free to use.
+- **Jory's Outfitters** sells billets of wood, [herbs](herbs.md), essences, tools, lanterns, food, and potions.
+- **The cutting floor** has three anvils and workbenches.
   **[Old Tregear](npcs.md#old-tregear)** works there, and teaches
   [Jewelcraft](skills.md#skill-jewelcraft) for gold.
 - **Ysella the Binder** keeps to the garden at the town's east edge, where she binds the deep's
@@ -238,8 +237,7 @@ Their talk turns to their work, and their speech is their own: "my 'ansum", "dre
   [Meyn Bew](dungeon-guide.md#meyn-bew), a pocket of the plane of earth, and asks you to lure its
   crystal guardian home. Bound, it stands in Kerensa's Stones for good, and every
   [Jewelcraft](skills.md#skill-jewelcraft) check you make in the town is a little easier:
-  [cutting and setting](gem-cutting.md) gems, [jewellery](jewellery.md), and gems you
-  [salvage](salvage.md).
+  [cutting and setting](gem-cutting.md) gems.
 
 Its stairs up lead back to Dēopgang's eleventh floor.
 

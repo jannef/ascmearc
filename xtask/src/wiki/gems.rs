@@ -20,23 +20,25 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 const DEEP: u8 = 8;
 
 /// The gems by worth (dearest first, then name): their colour, what a small one of fair cut is
-/// worth, and how often loot finds each among the gems.
+/// worth, how often loot finds each among the gems, and what its hardness adds to the difficulty of
+/// cutting or setting it.
 pub(super) fn gems(content: &Content) -> String {
-    let mut out =
-        String::from("| Gem | Colour | Worth (plain) | Found among gems |\n|---|---|---:|---:|\n");
-    let mut all: Vec<(&str, &GemDef)> = (order::materials(content).into_iter())
-        .filter_map(|(_, m)| Some((m.name.as_str(), m.gem.as_ref()?)))
+    let mut out = String::from(
+        "| Gem | Colour | Worth (plain) | Found among gems | Work |\n|---|---|---:|---:|---:|\n",
+    );
+    let mut all: Vec<(&str, &GemDef, i32)> = (order::materials(content).into_iter())
+        .filter_map(|(_, m)| Some((m.name.as_str(), m.gem.as_ref()?, m.work)))
         .collect();
     all.sort_by(|a, b| b.1.value.cmp(&a.1.value).then(a.0.cmp(b.0)));
-    let total: u32 = all.iter().map(|(_, g)| g.rarity).sum();
-    for (name, gem) in all {
+    let total: u32 = all.iter().map(|(_, g, _)| g.rarity).sum();
+    for (name, gem, work) in all {
         let found = match gem.rarity {
             0 => "never".to_string(),
             r => percent_of(r, total.max(1)),
         };
         let _ = writeln!(
             out,
-            "| {} | `{}` | {} gold | {found} |",
+            "| {} | `{}` | {} gold | {found} | {work:+} |",
             capital(name),
             gem.color,
             gem.value

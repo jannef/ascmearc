@@ -106,7 +106,6 @@ fn fine_arrows(w: &World, count: u32) -> Stack {
     let mut stack = Stack::new(w.content().object_id("sh_arrow").expect("sh_arrow"), count);
     // The test world's arrow has no aspects of its own, so the make is built by hand.
     let mut worked = Worked::default();
-    worked.attempted();
     worked.improve(crate::magic::Aspect::ToHit);
     stack.set_worked(worked);
     stack

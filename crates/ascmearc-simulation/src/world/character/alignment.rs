@@ -43,7 +43,6 @@ impl Deed {
             Deed::CravingGift => Some(shift.craving_gift),
             Deed::Consecrated => Some(shift.consecrate),
             Deed::Desecrated => Some(shift.desecrate),
-            Deed::ConsumedCrystal => Some(shift.consume_crystal),
             Deed::MadePeace => Some(shift.make_peace),
             Deed::PrayedHoly => Some(shift.prayed_good),
             Deed::PrayedDark => Some(shift.prayed_evil),
@@ -59,7 +58,6 @@ impl Deed {
             | Deed::Crafted
             | Deed::GemCut
             | Deed::GemSet
-            | Deed::Mined
             | Deed::Rigged
             | Deed::OathKill
             | Deed::TwistPassed

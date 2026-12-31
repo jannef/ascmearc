@@ -42,7 +42,6 @@ use crate::time::GameTime;
 use crate::variant;
 use crate::world::ActorKey;
 
-pub use crate::piece::break_up;
 use serde::{Deserialize, Serialize};
 
 mod rare;
@@ -60,7 +59,7 @@ use std::borrow::Cow;
 /// presentation reads them only through [`Stack::known_charges`]); a wand's rung on its spell's
 /// damage ladder (the spell scaling design §7.4, [`Stack::draw_wand_rung`]); a carried light's
 /// mode, kept with the item wherever it goes (`WorldState::carried_light`); what an anvil's work
-/// has done to it (Temper; [`Worked`]), or the make of a stack of ammunition (a worked item is
+/// has done to it ([`Worked`]), or the make of a stack of ammunition (a worked item is
 /// like no other and never stacks, but for ammunition of one make); and the scars a unique with
 /// the Scars power took from its wearers' critical hits ([`crate::magic::scars`]).
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -236,7 +235,7 @@ impl Stack {
         self.rare().magic.as_deref()
     }
 
-    /// Its magic made `magic`, or none (an enchanting recipe, `world/crafting/enchant.rs`).
+    /// Its magic made `magic`, or none (a scroll's work, `world/magic/rework.rs`).
     pub(crate) fn set_magic(&mut self, magic: Option<Magic>) {
         if magic.is_some() || self.magic().is_some() {
             self.rare_mut().magic = magic.map(Box::new);
@@ -467,8 +466,7 @@ impl Stack {
     }
 
     /// Grams: its object's weight (a loose gem: its size's; made of other materials, scaled by
-    /// them, [`variant::weight`]; a piece times its unit, [`crate::piece::unit`]), less what a
-    /// weight affix takes off, times the count.
+    /// them, [`variant::weight`]), less what a weight affix takes off, times the count.
     pub fn weight(&self, content: &Content) -> u64 {
         let def = content.object(self.object);
         let each = match self.gem(content) {
@@ -477,7 +475,7 @@ impl Stack {
                 u64::from(variant::weight(def, &self.parts(content), content))
             }
             _ => u64::from(def.weight),
-        } * u64::from(crate::piece::unit(content, def, self));
+        };
         let lighter = match self.magic() {
             Some(_) => Mods::local(self, content).get(Effect::Weight),
             None => 0,
@@ -577,21 +575,20 @@ impl Stack {
     }
 
     /// What it is worth, in gold coins: each one's value, made of its [`Stack::parts`]
-    /// ([`crate::content::ObjectDef::value_with`]: a gem by its size and cut; a piece times its
-    /// unit, [`crate::piece::unit`]), times the count.
-    /// Magic does not change it (a shop's price does: [`Stack::worth`]); an anvil's work and a
-    /// maker's mark do ([`Worked::value`]).
+    /// ([`crate::content::ObjectDef::value_with`]: a gem by its size and cut), times the
+    /// count.
+    /// Magic does not change it (a shop's price does: [`Stack::worth`]); its make does
+    /// ([`Worked::value`]).
     pub fn value(&self, content: &Content) -> u64 {
         let each = self.each_of_parts(content);
-        let mark = content.talents().mark_percent();
-        let each = self.worked().map_or(each, |w| w.value(each, mark));
+        let each = self.worked().map_or(each, |w| w.value(each));
         each * u64::from(self.count)
     }
 
-    /// What it is worth to a shop or a patron, in gold coins: each one's
-    /// value as made ([`Stack::value`]: its parts, an anvil's grade), its magic as the player
+    /// What it is worth to a shop, in gold coins: each one's
+    /// value as made ([`Stack::value`]: its parts, its grade), its magic as the player
     /// knows it added ([`crate::content::MagicWorth`]: the rarity always, the affixes once
-    /// identified), then a maker's mark's percent on top of it all, times the count. A plain item
+    /// identified), times the count. A plain item
     /// is worth its value.
     pub fn worth(&self, content: &Content) -> u64 {
         let Some(magic) = self.magic() else {
@@ -599,18 +596,14 @@ impl Stack {
         };
         let rules = content.magic_worth();
         let made = self.each_of_parts(content);
-        let made = self.worked().map_or(made, |w| w.made(made));
-        let each = rules.add(content, made, magic);
-        let mark = content.talents().mark_percent();
-        let each = self.worked().map_or(each, |w| w.with_mark(each, mark));
-        each * u64::from(self.count)
+        let made = self.worked().map_or(made, |w| w.value(made));
+        rules.add(content, made, magic) * u64::from(self.count)
     }
 
-    /// One's value by what it is made of alone: its parts, a piece times its unit.
+    /// One's value by what it is made of alone: its parts.
     fn each_of_parts(&self, content: &Content) -> u64 {
         let def = content.object(self.object);
         u64::from(def.value_with(&self.parts(content), content))
-            * u64::from(crate::piece::unit(content, def, self))
     }
 
     /// What it is called as it is made, singular and plural, without an article, a count, or
@@ -627,24 +620,12 @@ impl Stack {
     /// "gold and ruby amulet"), named from what its file writes with its own parts if it has any
     /// (its main material, and its gems and precious metals: "emerald-pommelled long sword",
     /// "bronze long sword"; [`crate::content::part::names`]), a loose gem's ("large fine emerald",
-    /// [`crate::gem::name_phrase`]), or a piece's or scrap's by its material ("piece of tin",
-    /// [`crate::piece::name_phrase`]; "tin scrap", [`crate::scrap::name_phrase`]).
+    /// [`crate::gem::name_phrase`]).
     pub fn made_phrase(&self, content: &Content) -> Phrase {
         let def = content.object(self.object);
-        if def.id == crate::piece::ID {
-            return crate::piece::name_phrase(content, def, self.parts(content)[0].material);
-        }
-        if crate::scrap::is(def) {
-            return crate::scrap::name_phrase(content, def, self.parts(content)[0].material);
-        }
         let object = Phrase::id(format!("object:{}", def.id));
         let material = |m: MaterialId| Word::id(format!("material:{}", content.material(m).id));
         if self.rare().parts.is_none() {
-            // The ore is one object for every metal: its own (iron) is said too, as another's is,
-            // where a language's word for it names no metal ("malmikimpale").
-            if content.mining().ore == self.object {
-                return object.with(Modifier::Made(material(def.material())));
-            }
             return object;
         }
         if let Some((gem, cutting)) = self.gem(content) {
@@ -763,13 +744,8 @@ impl Stack {
         }
         if let Some(worked) = self.worked() {
             let improved: Vec<&str> = worked.improved.iter().map(|a| a.id()).collect();
-            text += &if improved.is_empty() {
-                format!(" (attempts {})", worked.attempts)
-            } else {
-                format!(" (attempts {}: {})", worked.attempts, improved.join(" "))
-            };
-            if worked.marked {
-                text += " (marked)";
+            if !improved.is_empty() {
+                text += &format!(" ({})", improved.join(" "));
             }
         }
         match self.magic() {
@@ -1005,10 +981,7 @@ mod tests {
             known: true,
             carried: 9,
         };
-        let worked = Worked {
-            attempts: 1,
-            ..Worked::default()
-        };
+        let worked = Worked::default();
         let scars = Scars {
             armour: 1,
             max_hp: 0,

@@ -1,5 +1,5 @@
-//! Content's accessors for magic: spells and their rules, learning and miscasts, crystals and
-//! enchanting, rods, and spell effects.
+//! Content's accessors for magic: spells and their rules, learning and miscasts, rods, and
+//! spell effects.
 
 use super::{
     Content, DamageTypeId, EffectDef, Miscast, Mishap, SpellId, SpellRules, SpellType, StatusId,

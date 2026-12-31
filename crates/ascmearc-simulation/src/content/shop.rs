@@ -823,20 +823,10 @@ mod tests {
         assert_eq!(asked, [2, 5, 18]);
         let offered = [1, 3, 12].map(|n| shops.offer(&c, store, &arrows(n), 0, false));
         assert_eq!(offered, [0, 0, 3]);
-        // Each one traded costs at least 1, alone or in a stack, and one worth 0 as it is made
-        // sells for nothing; junk is not for sale.
-        let made =
-            |of: &str, n| crate::piece::make(&c, c.material_id(of).expect(of), n).expect("pieces");
-        assert_eq!(
-            (made("wood", 8).worth(&c), made("steel", 1).worth(&c)),
-            (0, 1)
-        );
+        // Each one traded costs at least 1, alone or in a stack; junk is not for sale.
         for (goods, favour, asked, offered) in [
             (arrows(1), MOST_FAVOUR, 1, 0),
             (arrows(12), MOST_FAVOUR, 12, 6),
-            (made("wood", 1), 0, 1, 0),
-            (made("wood", 8), 0, 8, 0),
-            (made("wood", 8), -MOST_FAVOUR, 8, 0),
             (stack("rock", 8), 0, 0, 0),
         ] {
             let prices = (

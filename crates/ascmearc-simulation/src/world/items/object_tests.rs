@@ -322,12 +322,11 @@ fn terrain_id(w: &World, p: Pos) -> String {
     w.content().terrain(t).id.clone()
 }
 
-/// Things of every kind on the floor and in the pack: with parts of their own, a gem, stock of a
-/// material, a stack.
+/// Things of every kind on the floor and in the pack: with parts of their own, a gem, a stack.
 #[test]
 fn objects_replay_and_save() {
     let things = "\"dagger\", \"arrow*5\", \"gold_amulet\", \"gem:ruby*2\", \
-                  \"piece*6\", \"piece:sinew*4\", \"essence_of_water*2\"";
+                  \"billet*6\", \"essence_of_water*2\"";
     let place = store().legend('a', &format!("objects = [{things}]"));
     let actions = "move:E move:E pickup:b move:S pickup drop:a move:N pickup drop:a move:E drop";
     let (w, loaded) = replays_and_saves(place.world(), actions);
@@ -337,12 +336,7 @@ fn objects_replay_and_save() {
         names.join("; ")
     };
     assert_eq!(named(&loaded), named(&w));
-    for thing in [
-        "gold and ruby amulet",
-        "2 rubies",
-        "6 steel ingots",
-        "4 lengths of sinew",
-    ] {
+    for thing in ["gold and ruby amulet", "2 rubies", "6 wood billets"] {
         assert!(named(&w).contains(thing), "{thing}: {}", named(&w));
     }
 }

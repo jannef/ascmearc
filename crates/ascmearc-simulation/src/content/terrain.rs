@@ -176,7 +176,7 @@ pub(super) struct TerrainSpec {
     /// Strength in this, and the broken door is gone, its cell the ground it stood on. For a
     /// statue (`statue`): a kick breaks it as digging would, with the same chance.
     pub sturdiness: Option<u8>,
-    /// For a closed door that breaks: the pieces of stock it leaves on its cell, broken.
+    /// For a closed door that breaks: what it leaves on its cell, broken.
     pub pieces: Option<PiecesSpec>,
     /// A chest: `"shut"`, `"open"`, or `"smashed"`; at most one terrain each.
     pub chest: Option<crate::chest::ChestState>,
@@ -229,9 +229,6 @@ pub(super) struct TerrainSpec {
     /// Whether it is stone (dwarves notice what is hidden on stone).
     #[serde(default)]
     pub stone: bool,
-    /// The station it serves as (a makeshift anvil works as an anvil):
-    /// a terrain id, one that works as nothing itself.
-    pub works_as: Option<Ref<TerrainDef>>,
     /// Whether things grow on it (Bramble calls them up).
     #[serde(default)]
     pub plants: bool,
@@ -321,19 +318,19 @@ pub struct BurnSpec {
     pub burning: Ref<TerrainDef>,
 }
 
-/// The `pieces` table of a breakable door as data writes it: its material by name.
+/// The `pieces` table of a breakable door as data writes it: its object by name.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct PiecesSpec {
-    pub material: Ref<super::MaterialDef>,
+    pub object: Ref<super::ObjectDef>,
     pub count: Dice,
 }
 
-/// What a closed door leaves of itself on its cell when it breaks: `count` pieces of stock of
-/// `material` (`crate::piece`; none when it rolls 0 or less).
+/// What a closed door leaves of itself on its cell when it breaks: `count` of `object`
+/// (none when it rolls 0 or less).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pieces {
-    pub material: super::MaterialId,
+    pub object: super::ObjectId,
     pub count: Dice,
 }
 
@@ -600,8 +597,7 @@ pub struct TerrainDef {
     /// is gone, its cell the ground it stood on (`World::break_door`). `None`: kicks never break
     /// it. (Digging and blasts break walls, `breaks`, never doors.)
     pub kicked_in: Option<u8>,
-    /// Gameplay: what a door that breaks leaves on its cell (`kicked_in`): pieces of its
-    /// material's stock. `None`: nothing.
+    /// Gameplay: what a door that breaks leaves on its cell (`kicked_in`). `None`: nothing.
     pub pieces: Option<Pieces>,
     /// Gameplay: a chest's terrain, and in which state; its band, lock, and
     /// contents are per-cell state (`LevelState::chests`, `locks`).
@@ -648,10 +644,6 @@ pub struct TerrainDef {
     /// Gameplay: stone, worked or not: dwarves notice the hidden features
     /// on it in passing (a secret door in a stone wall, a trap in a stone floor).
     pub stone: bool,
-    /// Gameplay: the station it serves as, its own terrain otherwise (a makeshift anvil works
-    /// as the anvil: every recipe's station test and the anvil's walk-in read it through
-    /// [`crate::content::Content::works_as`], the one read).
-    pub works_as: Option<TerrainId>,
     /// Gameplay: things grow on it: a spell with `only_terrain = "plants"`
     /// takes only those standing on it (Bramble).
     pub plants: bool,

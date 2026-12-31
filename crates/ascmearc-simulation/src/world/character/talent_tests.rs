@@ -15,7 +15,7 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 /// The built-in content without the class tables (`world/classes/class_tests.rs` has those): the
-/// warrior's bonus picks and abilities stay out of the talents' way.
+/// warrior's abilities stay out of the talents' way.
 static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     crate::content::strip_class_tables(&mut files);
@@ -81,7 +81,6 @@ fn a_third_level_asks_for_a_talent_and_refuses_everything_else_until_it_is_made(
             level: 3,
             talents: 1,
             rolls: 0,
-            bonus: 0,
             free: 0,
         })
     );
@@ -150,33 +149,6 @@ fn a_granted_talent_is_not_picked() {
     reach(&mut w, 3);
     let line = "Versatile is given, not chosen.";
     refuses(&mut w, "talent:versatile", line);
-}
-
-#[test]
-fn a_bonus_pick_is_of_its_classs_trees_only() {
-    // A craftsperson's picks at creation, of the Crafts tree, still due.
-    let mut w = (scene("###\n#@#\n###").character("human,craftsperson")).world();
-    let due = Due {
-        level: 1,
-        talents: 0,
-        rolls: 0,
-        bonus: 1,
-        free: 0,
-    };
-    w.state.progress.due = vec![due];
-    let line = "You must choose a talent of Crafts.";
-    refuses(&mut w, "talent:healthy", line);
-    // With a level's own pick due too, the talent takes that one.
-    let own = Due {
-        level: 3,
-        talents: 1,
-        bonus: 0,
-        ..due
-    };
-    w.state.progress.due.push(own);
-    run(&mut w, "talent:healthy");
-    assert_eq!(last(&w), "You learn Healthy.");
-    assert_eq!(w.state.progress.due, [due]);
 }
 
 #[test]

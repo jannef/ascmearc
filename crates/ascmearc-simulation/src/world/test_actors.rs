@@ -258,13 +258,6 @@ pub(crate) fn gives(w: &mut World, id: &str, count: u32) -> usize {
     gives_stack(w, stack)
 }
 
-/// [`gives_stack`] of `count` pieces of `material` (ingots, billets, hides).
-pub(crate) fn gives_pieces(w: &mut World, material: &str, count: u32) -> usize {
-    let id = w.content.material_id(material).expect(material);
-    let stack = crate::piece::make(&w.content, id, count).expect("pieces");
-    gives_stack(w, stack)
-}
-
 /// `id`'s weapon skills and styles are exactly `values`.
 pub(crate) fn weapon_values(w: &mut World, id: ActorId, values: &[(&str, u16)]) {
     let content = w.content().clone();
@@ -290,7 +283,7 @@ pub(crate) fn outfit(w: &mut World, id: ActorId, stacks: impl IntoIterator<Item 
     }
 }
 
-/// The player's pack, each stack as they know it ("3 steel ingots").
+/// The player's pack, each stack as they know it ("3 wood billets").
 pub(crate) fn pack_names(w: &World) -> Vec<String> {
     let pack = w.state.player().inventory.iter();
     pack.map(|s| w.lore().describe(s)).collect()

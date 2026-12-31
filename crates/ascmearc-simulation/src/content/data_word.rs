@@ -25,11 +25,8 @@
 //! | `weapon_noun:<weapon skill>` | what one weapon of the skill is called ("long blade", "mace or club"; [`super::object::weapon_noun`]) |
 //! | `weapon_role:<role>` | a weapon skill role as a talent's need says it ("melee", "missile") |
 //! | `quest_what:<quest>` | what a kill quest calls its quarry, its `what` ("bandits") |
-//! | `seal_family:<category>` | a crystal family's word (`data/crystals.toml`, "fire") |
 //! | `seal_mark:<id>` | a seal's mark, its sign's `name` (`data/seals.toml`, "hand") |
-//! | `crystal:<colour>` | a crystal colour's `name` ("ruby") |
 //! | `material_group:<group>` | a material group as the data names it ("metal") |
-//! | `stock_group:<group>` | one piece of a stock group, its group and form word ("wood billet") |
 //! | `ammo:<kind>` | an ammunition kind no object is named for, as written |
 //! | `guild_rank:<guild>.<n>` | a guild's rank `n` (from 0, the lowest), its `title` ("Tin") |
 //!
@@ -156,20 +153,8 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
             super::quest::Goal::Kill { what, .. } => what.clone()?,
             _ => return None,
         },
-        "seal_family" => {
-            let table = content.crystals();
-            table.family_word(key).unwrap_or(key).to_string()
-        }
         "seal_mark" => content.seals().mark(key)?.name.clone(),
-        "crystal" => {
-            let table = content.crystals();
-            table.colours.iter().find(|c| c.id == key)?.name.clone()
-        }
         "material_group" | "ammo" => key.to_string(),
-        "stock_group" => {
-            let name = (content.stock().group(key)).map_or("piece", |g| g.name.as_str());
-            format!("{key} {name}")
-        }
         "guild_rank" => {
             let (guild, n) = key.rsplit_once('.')?;
             let def = content.guilds().iter().find(|g| g.id == guild)?;
@@ -552,10 +537,7 @@ mod tests {
             "damage_type:fire.verb",
             "damage_type:fire.you",
             "spells:types.fire.words",
-            "recipe:gold_ring.verb",
             "recipes:profession.alchemy.verb",
-            "stock:group.metal.verb",
-            "stock:gems.verb",
             "trap:arrow.verb",
             "trap:arrow.you",
             "creature:hell_hound.attack.0.verb",

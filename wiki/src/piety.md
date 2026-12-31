@@ -2,9 +2,9 @@
 
 Your god keeps an opinion of you. Deeds your [faith](character.md#your-faith) prizes raise
 it, and deeds it hates lower it. Your [prayers](prayer.md#the-price) spend it, and
-[heresy](altars-forges-springs.md#heresy-the-other-sides-altar) at the other side's altar tears
+[heresy](altars-springs.md#heresy-the-other-sides-altar) at the other side's altar tears
 300 of it away at a time. [Worship](#worship) at your god's altar adds a little, and
-[offerings](altars-forges-springs.md#offerings) laid on it buy some. Nothing else
+[offerings](altars-springs.md#offerings) laid on it buy some. Nothing else
 moves it: time passing does not, and it never drifts back on its own. The game never shows the number: the
 [character screen](character.md#seeing-who-you-are) shows a word instead, your **standing**.
 
@@ -29,11 +29,11 @@ with the same words, so you know before you spend the turn.
 
 The Frogs Beyond keep no opinion. The Big Ones keep one, but count no deeds: a goblin of theirs
 starts Heard, and once their prayer is spent only [worship](#worship) and
-[offerings](altars-forges-springs.md#offerings) bring them back.
+[offerings](altars-springs.md#offerings) bring them back.
 
 If your god's opinion of you is gone, 0 or less, and you pray at an altar of the other side
 of a church that would have you, you leave your god for that church (see
-[Heresy](altars-forges-springs.md#heresy-the-other-sides-altar)). Its opinion of you is then
+[Heresy](altars-springs.md#heresy-the-other-sides-altar)). Its opinion of you is then
 the one that counts.
 
 ## Gifts
@@ -99,7 +99,7 @@ god you have pleased stays pleased until you do what it hates.
 
 ## Worship
 
-Pray at an [altar of your own faith](altars-forges-springs.md#an-altar-of-your-own-faith) when
+Pray at an [altar of your own faith](altars-springs.md#an-altar-of-your-own-faith) when
 nothing ails you that your god would mend, and you worship instead ("You worship."). You also
 worship there when your god has gone silent, [Unheard or Shunned](#your-standing): it mends
 nothing, but it takes your worship.
@@ -129,7 +129,7 @@ prayer with nothing to answer is still refused, and a silent god still says noth
 
 A [paladin](class-paladin.md#abilities) is Anointed: every gain in piety is 25 % more, rounded
 down. A gain of 3 or less is not raised at all. It counts for every gain: [deeds](#what-pleases-your-god),
-[kills](#kills), [worship](#worship), and [offerings](altars-forges-springs.md#offerings). Worship
+[kills](#kills), [worship](#worship), and [offerings](altars-springs.md#offerings). Worship
 still stops at its cap. A loss is never made bigger, and the [price](prayer.md#the-price) of a
 prayer is the same.
 

@@ -41,7 +41,7 @@ use crate::settings::Settings;
 pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed::{self, AimKey, GoKey};
 use crate::settings::mods::{self, Mods};
-use crate::ui::step_dialogs::{burst_dialog, rite_dialog, step_asks, treat_dialog, wrong_dialog};
+use crate::ui::step_dialogs::{burst_dialog, rite_dialog, step_dialog, treat_dialog, wrong_dialog};
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
     ScreenAction, ScreenName, Screens, foe_at, interests,
@@ -147,11 +147,11 @@ impl Held {
 type Pressed = (InputMode, Option<ScreenAction>);
 
 /// Whether `action` would ask first from where the player stands in `view`: a step or a run's
-/// first step what [`step_asks`] says, and any deed that would hurt someone peaceful. An action
+/// first step what [`step_dialog`] says, and any deed that would hurt someone peaceful. An action
 /// queued behind another in one frame was asked about from the state before
 /// (`game::apply_queued`).
 pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
-    matches!(action, Action::Move(dir) | Action::Run(dir) if step_asks(view, *dir).is_some())
+    matches!(action, Action::Move(dir) | Action::Run(dir) if step_dialog(view, *dir).is_some())
         || view.wronged(action).is_some()
 }
 
@@ -218,10 +218,6 @@ pub fn route_keys(
             }
             if let Some(volume) = Ui::volume(&settings.audio, &new_settings.audio) {
                 play.ui.write(volume);
-            }
-            // A pick in the forging wizard narrows its later steps: read before the next press.
-            if let Some(game) = play.game.as_ref().filter(|_| screens.stack.is_stale()) {
-                screens.stack.reread(&game.world.perception());
             }
             if new_settings != **settings {
                 **settings = new_settings;

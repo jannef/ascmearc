@@ -1,7 +1,7 @@
 //! Setting a gem (docs/dev/items.md "Gems at the bench"): Jewelcraft's
 //! built-in recipe Set (`data/recipes/jewelcraft/set.toml`, `use = "set"`), made by
 //! [`Action::Craft`] with two picks, the item and the gem (`craft:set:ITEM,GEM`), from its
-//! profession's screen through the forging wizard's two steps ([`steps`], [`plan`]).
+//! profession's screen through the wizard's two steps ([`steps`], [`plan`]).
 //!
 //! - **What**: an item carried, not worn or wielded, whose ornament part ([`ornament_part`]: its
 //!   object's own `ornament`, else its class's `[[ornament]]` row in `data/gems.toml`) is unset:
@@ -9,12 +9,12 @@
 //!   already); and a cut loose gem (never an uncut one).
 //! - **Time**: the recipe's `seconds`, in turns of the `craft` action ([`World::work`], as
 //!   Cut): interrupted, nothing happens to either, but the time is spent.
-//! - **The check**: Cut's: two gameplay draws (the natural roll), plus the gem's profession's stat
-//!   modifier (`data/stock.toml`: Dexterity), its talents' checks of that stat, and the recipe
+//! - **The check**: Cut's: two gameplay draws (the natural roll), plus the profession's stat
+//!   modifier (Dexterity), the talents' checks of that stat, and the recipe
 //!   skill's own [`Effect::Craft`], against the recipe's `difficulty` + the gem's `work`
 //!   ([`set_band`]). Made: the gem becomes the item's ornament part with its size
-//!   and cut, the gem spent. Failed: the item untouched, the gem chipped as salvage chips it
-//!   ([`super::salvage::chipped`]: a cut rougher while above crude, else a size smaller), lost
+//!   and cut, the gem spent. Failed: the item untouched, the gem chipped
+//!   ([`chipped`]: a cut rougher while above crude, else a size smaller), lost
 //!   with neither to lose. Failed by `set_shatters_by` or more, the gem shatters
 //!   ([`crate::check::fumbled`]).
 //! - **What a set gem does**: nothing but its worth, as a found one.
@@ -26,13 +26,11 @@
 
 use super::craft::RecipeLack;
 use super::craft_make::{
-    CraftOption, CraftPlan, CraftStep, CraftStepKind, about, counted_msg, cut_gem, own_verb,
-    the_msg, uses_msg,
+    CraftOption, CraftPlan, CraftStep, about, counted_msg, profession_stat, uses_msg,
 };
-use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::combat;
-use crate::content::{Content, Cutting, MaterialId, PartId, RecipeDef, RecipeId};
+use crate::content::{Content, Cutting, Gems, MaterialId, PartId, RecipeDef, RecipeId};
 pub use crate::gem::ornament_part;
 use crate::item_parts::{self, ItemPart};
 use crate::lang::{MessageId, Msg, Phrase};
@@ -42,6 +40,7 @@ use crate::rng::draw;
 use crate::scroll_label::Lore;
 use crate::skills::Use;
 use crate::stats::Stat;
+use crate::world::turn::work::{Begun, Job, Task, Work};
 use crate::world::{Actor, World};
 
 /// What the check comes to.
@@ -62,6 +61,26 @@ pub fn set_band(margin: i32, shatters_by: i32) -> SetBand {
     BANDS[crate::check::band(margin, &crate::check::worst(shatters_by))]
 }
 
+/// What is left of a gem cut as `cutting` when it chips: a cut rougher while above the roughest
+/// true cut, else a size smaller; `None` with neither to lose.
+pub fn chipped(gems: &Gems, cutting: Cutting) -> Option<Cutting> {
+    let cut = usize::from(cutting.cut.0);
+    let mut less = cutting;
+    if cut > 0 && !gems.cuts()[cut - 1].rough {
+        less.cut.0 -= 1;
+    } else {
+        less.size.0 = cutting.size.0.checked_sub(1)?;
+    }
+    Some(less)
+}
+
+/// The cut loose gem of `stack`, if it is one (an uncut one is never set).
+fn cut_gem(content: &Content, stack: &Stack) -> Option<(MaterialId, Cutting)> {
+    let gems = content.gems();
+    let (gem, cutting) = (stack.gem(content)).filter(|_| stack.object == gems.object)?;
+    (!gems.cut(cutting.cut).rough).then_some((gem, cutting))
+}
+
 /// Whether `stack` has a gem in its ornament part `part` already.
 fn is_set(content: &Content, stack: &Stack, part: PartId) -> bool {
     (stack.parts(content).iter())
@@ -69,7 +88,7 @@ fn is_set(content: &Content, stack: &Stack, part: PartId) -> bool {
 }
 
 /// Whether `stack` is an item the Set step offers: one with an ornament part, unset, not a loose
-/// gem, a piece of stock, or a unique (worn or wielded ones are left out by the
+/// gem or a unique (worn or wielded ones are left out by the
 /// caller).
 pub fn settable(content: &Content, stack: &Stack) -> bool {
     !stack.is_unique() && refusal(content, stack).is_none()
@@ -79,8 +98,7 @@ pub fn settable(content: &Content, stack: &Stack) -> bool {
 fn refusal(content: &Content, stack: &Stack) -> Option<MessageId> {
     let def = content.object(stack.object);
     let loose = content.gems().object == stack.object;
-    let piece = def.id == crate::piece::ID;
-    let Some(part) = ornament_part(content, def).filter(|_| !loose && !piece) else {
+    let Some(part) = ornament_part(content, def).filter(|_| !loose) else {
         return Some(msg::crafting::NO_GEM_CAN_BE_SET);
     };
     is_set(content, stack, part).then_some(msg::crafting::SET_ALREADY)
@@ -152,9 +170,6 @@ pub(super) fn steps(content: &Content, lore: Lore<'_>, player: &Actor) -> Vec<Cr
         at,
         name: lore.listed(stack),
         short,
-        takes: 1,
-        each: false,
-        enough: true,
     };
     let pack = player.inventory.iter().enumerate();
     let items = (pack.clone())
@@ -167,15 +182,13 @@ pub(super) fn steps(content: &Content, lore: Lore<'_>, player: &Actor) -> Vec<Cr
         .collect();
     vec![
         CraftStep {
-            kind: CraftStepKind::Item,
-            label: super::craft_make::step_word("item"),
-            optional: false,
+            // lang: label a fixed id, a word core names
+            label: Phrase::id("word:item"),
             options: items,
         },
         CraftStep {
-            kind: CraftStepKind::Gem,
-            label: super::craft_make::step_word("gem"),
-            optional: false,
+            // lang: label a fixed id, a word core names
+            label: Phrase::id("word:gem"),
             options: gems,
         },
     ]
@@ -190,13 +203,12 @@ pub(super) fn plan(
     picks: &[Option<usize>],
 ) -> Result<CraftPlan, Msg> {
     let (_, gem, _, _, made) = resolve(content, player, picks).map_err(Msg::from)?;
-    let gem = the_msg(lore.title_phrase(&player.inventory[gem]));
+    let gem = lore.title_phrase(&player.inventory[gem]);
     Ok(CraftPlan {
-        verb: own_verb(content, def),
+        verb: content.recipe_phrase(&def.id).into(),
         name: counted_msg(lore.phrase(&made)),
-        uses: uses_msg(vec![gem]),
-        station: None,
-        time: about(super::mastery::craft_seconds(content, player, def.seconds)),
+        uses: uses_msg(vec![Msg::new(msg::crafting::WORK_THE).role("what", gem)]),
+        time: about(def.seconds),
     })
 }
 
@@ -220,8 +232,7 @@ impl Job for Setting {
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {
-        let stack = w.state.player().inventory.get(self.gem)?;
-        stack.gem(&w.content).map(|(gem, _)| w.gem_stat(gem))
+        Some(profession_stat(&w.content, w.content.recipe(self.recipe)))
     }
 
     fn deed(&self) -> Option<crate::world::Deed> {
@@ -263,7 +274,7 @@ impl World {
             item,
             gem,
         };
-        Ok((said, self.craft_work(Task::Set(work), def.seconds)))
+        Ok((said, Work::spent(Task::Set(work), def.seconds)))
     }
 
     /// The setting of `work` is done: the check, the item and the gem after it, the mark.
@@ -320,7 +331,7 @@ impl World {
             return;
         }
         let left = (band == SetBand::Chipped)
-            .then(|| super::salvage::chipped(gems, cutting))
+            .then(|| chipped(gems, cutting))
             .flatten();
         let Some(less) = left else {
             self.say(Msg::new(msg::crafting::SHATTERS).role("gem", gem_name.clone()));

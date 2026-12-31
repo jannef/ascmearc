@@ -199,8 +199,8 @@ impl World {
     }
 
     /// The player slays creature `id`, of type `creature`, on the altar on `at`: its line, then
-    /// its death by their hand; its body is the god's, so the corpse and the body's crafting
-    /// stock it left (`material_drops.rs`, a function of the run and the actor) are taken with it.
+    /// its death by their hand; its body is the god's, so the corpse and what the body
+    /// left (`material_drops.rs`, a function of the run and the actor) are taken with it.
     fn slay_on_altar(
         &mut self,
         id: ActorId,

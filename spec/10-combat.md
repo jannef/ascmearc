@@ -100,7 +100,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Pick lock is a check that may be retried without limit. Lock difficulty is never shown.
 - Wedging shuts a door against creatures, which must kick it in.
 - Kicking breaks a door by chance against the kicker's Strength score. Kicking is loud. Kicking a creature is an unarmed attack.
-- A broken door (kicked in, blown open) is gone: its cell is the ground it stood on, and the door leaves pieces of its material there, stock for crafting (its count by chance, in data). A burnt door leaves only the ground.
+- A broken door (kicked in, blown open) is gone: its cell is the ground it stood on, and the door leaves billets of its wood there (their count by chance, in data). A burnt door leaves only the ground.
 - Creatures open locked doors only with a key.
 
 ## Chests
@@ -127,4 +127,4 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Digging needs a digging tool and the Mining skill. It goes on turn after turn and is interrupted like a rest. Work done on a wall is kept between digs.
 - Walls on a level's edge never break. No one digs up or down.
 - Blasts break every wall weaker than the blast, with no roll.
-- A wall dug through on a dungeon floor may give ore, stone, or gems to a trained miner. Veins always give their ore.
+- Digging opens ways: a wall dug through gives nothing (the owner, #4625).

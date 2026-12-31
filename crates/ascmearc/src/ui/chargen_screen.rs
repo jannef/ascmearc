@@ -1134,9 +1134,9 @@ mod tests {
             "Vision    Darkvision",
             "Scenario  Showcase, seed 1",
             // The starting skills beside the scores: the dwarf's and the warrior's.
-            "St  Strength      14    Athletics   17   Mining      10",
-            "Dx  Dexterity      9    Balance      8   Search      10",
-            "To  Toughness     17    Intimidate  10   Swim        10",
+            "St  Strength      14    Athletics   17",
+            "In  Intelligence  10    Mining      20",
+            "Pr  Presence       8    Swim        10",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
@@ -1149,7 +1149,7 @@ mod tests {
         assert!(basilisk.contains("Basilisk"), "{basilisk}");
         assert!(basilisk.contains("Alignment Good"), "{basilisk}");
         assert!(!basilisk.contains("450"), "{basilisk}");
-        for skill in ["Balance", "Intimidate", "Metalcraft", "Search"] {
+        for skill in ["Balance", "Intimidate", "Mining", "Search"] {
             assert!(text.contains(skill), "{skill:?} in\n{text}");
         }
         // More than six skills take two columns; a narrow panel lists them below the scores.

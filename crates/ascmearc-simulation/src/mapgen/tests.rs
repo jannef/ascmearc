@@ -73,11 +73,10 @@ pub(super) fn describe_in(content: &Content, level: &LevelTemplate) -> String {
 }
 
 /// The terrain as text (stairs are terrain): its glyphs, `&` for a locked door, `S` for a secret
-/// door, `V` for a vein of ore, and the plain ground of each special room as its effect's mark;
+/// door, and the plain ground of each special room as its effect's mark;
 /// no creatures, objects, traps, or lights (`mapgen::ascii` draws those). Trailing spaces are
 /// trimmed.
 fn terrain_map(level: &LevelTemplate, content: &Content) -> String {
-    let veins = content.mining();
     let mut out = String::new();
     for y in 0..level.terrain.height() {
         let row: String = (0..level.terrain.width())
@@ -93,8 +92,6 @@ fn terrain_map(level: &LevelTemplate, content: &Content) -> String {
                     '&'
                 } else if level.secrets.contains_key(&p) {
                     'S'
-                } else if veins.vein_of(t).is_some() {
-                    'V'
                 } else if let Some(room) = room {
                     content.room_effect(room.effect).mark
                 } else {

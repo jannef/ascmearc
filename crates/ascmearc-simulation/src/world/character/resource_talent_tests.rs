@@ -83,7 +83,6 @@ fn the_resource_talents_need_their_class_and_level() {
             level,
             talents: 1,
             rolls: 0,
-            bonus: 0,
             free: 0,
         });
         run(&mut w, &format!("talent:{talent}"));

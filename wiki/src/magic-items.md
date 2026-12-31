@@ -4,8 +4,8 @@ Some of what you find is magic. A magic item is a **base item** (a long sword, a
 silver ring) with **prefixes** and **suffixes** that add to what it does. Every base item,
 prefix, and suffix is listed on [Prefixes and suffixes](affixes.md).
 
-**Making your own.** Those trained in Enchanting can make a plain item magic, or add to one, with
-magic crystals: see [Enchanting](enchanting.md).
+**Making your own.** A few rare scrolls make a plain item magic, or change what a magic one does: see
+[Scrolls that change an item](scrolls.md#scrolls-that-change-an-item).
 
 ## Rarity
 
@@ -90,7 +90,7 @@ itself, before anything else about it is decided. Not every place does:
 The item level decides which base items can turn up and which **tiers** of each affix. Low tiers
 are found from the start, and higher ones at higher item levels. An item rolls any tier its level
 reaches, each as likely, but never one above the fourth, on a find, a shop's ware, or an
-[enchanted](enchanting.md) item alike. The description of an item you have identified writes each
+item a [scroll](scrolls.md#scrolls-that-change-an-item) has worked on alike. The description of an item you have identified writes each
 affix with its tier in Roman numerals ("Nimble II", "Evasion I"). An affix's fourth tier comes at
 item level 12 at the earliest and 40 at the latest. The exact rule is under the rarity tables above.
 
@@ -100,7 +100,7 @@ Every place that gives items makes them the same way. The table shows, for each,
 rarity its items have, whether your talents (such as [Treasure
 hunter](talents-mind.md#talent-treasure-hunter)) make magic and rare items likelier there, whether
 a [curse](#cursed-items) can roll on them, and whether arms and armour can come
-[Fine or better](altars-forges-springs.md#forges) by the item level. A creature's gear comes in
+[Fine or better](equipment.md#improvements) by the item level. A creature's gear comes in
 its own [condition](creature-gear.md#condition) instead. Below the table: which places can give a
 unique instead of a rare item.
 
@@ -227,7 +227,7 @@ of Sustenance. The exact values are in the [prefix and suffix tables](affixes.md
 
 **How rare.** Curses turn up only in what you find: loot, and what creatures carry and drop.
 Shops never sell a cursed item, and starting kits, heirlooms, traders' offers, and
-[enchanting](enchanting.md) never make one. About 0.4% of found magic and rare items carry a
+[scrolls](scrolls.md#scrolls-that-change-an-item) never make one. About 0.4% of found magic and rare items carry a
 curse, roughly one in 240. Each curse has a weight of 4 in its table, against 60 to 100 for most
 affixes.
 
@@ -301,9 +301,8 @@ very rarely, by a [pedlar](npcs.md#the-pedlars-offer). The rest come only from
 Nothing harms it: no [item damage](materials.md#protected-items), no spell's ruin, and no
 [chest](chests.md) smashed or blown apart.
 
-No craft changes it. It cannot be [enchanted](enchanting.md), worked at an
-[anvil](altars-forges-springs.md#forges) or [whittled](skill-uses.md#whittling), given a
-[gem](gem-cutting.md#setting-a-gem), or [taken apart](salvage.md), and no recipe uses it up.
+No craft changes it. No [scroll](scrolls.md#scrolls-that-change-an-item) works on it, it takes no
+[gem](gem-cutting.md#setting-a-gem), and no recipe uses it up.
 Those lists leave it out, and trying says "It is unique: no craft of yours will change it." (an
 enchantment says "It will not take your will.").
 
@@ -567,5 +566,5 @@ one of them: **1 in 50** rare finds is a unique of the pool in its place.
 Which uniques are in the pool, and the item level each needs: the "Carried by" column above
 ("a rare find of item level ... or more").
 
-See also: [Prefixes and suffixes](affixes.md), [Enchanting](enchanting.md), and
+See also: [Prefixes and suffixes](affixes.md), [Scrolls](scrolls.md), and
 [Equipment](equipment.md).

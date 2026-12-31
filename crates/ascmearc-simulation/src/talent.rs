@@ -564,10 +564,6 @@ impl<'a> Candidate<'a> {
             Need::Level(level) => self.level >= *level,
             Need::Race(ids) => self.race.is_some_and(|r| ids.iter().any(|id| id == r)),
             Need::NotRace(id) => self.race != Some(id.as_str()),
-            // No race (a run without a character) has no skill of its people's to lack.
-            Need::RaceLacks(skill) => (self.race)
-                .and_then(|r| content.race(r))
-                .is_none_or(|r| !r.teaches(*skill)),
             Need::Eyes(ids) => ids.iter().any(|id| self.eyes == Some(id.as_str())),
             Need::Class(id) => self.class == Some(id.as_str()),
             // Held from any source: a class's table or a gift (both are talents held).

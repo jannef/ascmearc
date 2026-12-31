@@ -143,6 +143,20 @@ pub fn uncut(content: &Content, rng: &mut Rng, level: u8) -> Option<Stack> {
     Some(Stack::one(gems.object).with_parts(vec![ItemPart::gem(content, None, gem, cutting)]))
 }
 
+/// The gems of `stack`, loose, in part order: each part's with its size and cut, a base item's
+/// the plain cut. All that is left of a thing that breaks ([`crate::content::Animated`]).
+pub fn left_of(stack: &Stack, content: &Content) -> Vec<Stack> {
+    let gems = content.gems();
+    (stack.parts(content).iter())
+        .filter(|p| content.material(p.material).gem.is_some())
+        .map(|p| {
+            let cutting = p.gem.unwrap_or(gems.plain());
+            let part = ItemPart::gem(content, None, p.material, cutting);
+            Stack::new(gems.object, stack.count).with_parts(vec![part])
+        })
+        .collect()
+}
+
 /// Whether loot sets an item of `def` at item level `level` with a gem, by its class's
 /// ornament `chance` and `more` percent besides (by the item level, `gear_condition.toml`'s
 /// `[[item_level]]`; one draw, none for a class never set), and if so the part it becomes.

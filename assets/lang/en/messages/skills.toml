@@ -87,8 +87,6 @@ picked_bare = "The fungus is picked bare."
 picked_chest = "You pick the lock and open {chest:the}."
 picked_door = "You pick the lock and open the door."
 picked_over = "This fungus has been picked over."
-# `before`: what the player carried, theirs; `after`: what it turned out to be.
-read_magic = "You read the magic bound in {before:a}: {after:a}."
 # `before`: what the player carried, theirs ("your gold ring", "your 2 potions"); `after`: what
 # it turned out to be.
 realise = "You realise {before:a} {before:is} {after:a}."

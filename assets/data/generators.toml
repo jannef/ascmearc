@@ -85,8 +85,7 @@ hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_
 
 # A worked mine read from the ore, opening up and growing lava the deeper it lies
 # (`mapgen/mines.rs`): the branch's lodes run through every floor (`mapgen/site.rs`); the haulage
-# runs from the shaft to each lode, stopes follow the lodes, and what is left of a lode stays in
-# the rock as veins.
+# runs from the shaft to each lode, and stopes follow the lodes.
 [mines]
 # How open a floor is: tight galleries and small worked chambers at 0; wide galleries, wide
 # stopes, and big natural hollows at 100. Evenly from the first mines floor to the last.
@@ -94,9 +93,9 @@ openness = [0, 100]
 # How much lava: none at 0; pools, then channels, more and wider, up to 100. By the square of the
 # way down, so it comes late and grows fast (Fyrdelf: 0, 0, 3, 7, 12, 20, 29, 39, 51, 65, 81, 100).
 lava = { from = 0, to = 100, curve = "square" }
-# How much of each lode is worked into stopes (percent of its length; the rest stays in the rock as
-# veins): more down to the middle floors, less at the bottom, where they stopped (Fyrdelf: 30, 39,
-# 48, 57, 66, 75, 77, 70, 62, 55, 48, 40).
+# How much of each lode is worked into stopes (percent of its length; the rest stays rock): more
+# down to the middle floors, less at the bottom, where they stopped (Fyrdelf: 30, 39, 48, 57, 66,
+# 75, 77, 70, 62, 55, 48, 40).
 worked = [30, 80, 40]
 # The branch's lodes, fewest and most (each in a strip of the floor of its own: a strip where none
 # fits is left without), and a lode's width in cells, fewest and most (odd).
@@ -294,7 +293,7 @@ id = "smithy"
 depth = [30, 70]
 least = 16
 count = [0, 1]
-effect = "forge"
+furniture = { terrain = "anvil", per_cells = 16, most = 2 }
 
 [[castle.roles]]
 id = "library"

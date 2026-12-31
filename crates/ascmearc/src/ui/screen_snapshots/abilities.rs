@@ -141,7 +141,7 @@ cases! {
     // what is lacking.
     rig_list: Case {
         name: "rig-list",
-        character: Some("kobold,craftsperson"),
+        character: Some("kobold,commoner"),
         run: true,
         screen: Some("rig"),
         ..BASE

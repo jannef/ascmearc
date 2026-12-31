@@ -223,16 +223,16 @@ taught = { text = "Hän lähettää sinut parvekkeelle puuskaan pitämään loit
 more = { text = "Pidät mielesi vakaampana rasituksessa.", of = "3ce3e6" }
 
 [the_wizards_quarrel.taker.sigeric]
-done = { text = "Kaksi meistä poissa, ja parempi jäi seisomaan; historia onnistuu siinä niin harvoin. Saat palkkiosi, ja se on meidän molempien arvoinen. Istu. Aloitamme loitsuista ja jatkamme luomiseen.", of = "a4386a" }
+done = { text = "Kaksi meistä poissa, ja parempi jäi seisomaan; historia onnistuu siinä niin harvoin. Saat palkkiosi, ja se on meidän molempien arvoinen. Istu. Aloitamme loitsuista ja jatkamme esineisiin, joihin ne pannaan.", of = "93b304" }
 betrayed = { text = "Miten pettymyksellistä. Luulin, että sinulla on makua. Tule sitten; katsotaan, mitä sinusta teen.", of = "e7c382" }
 
 [the_wizards_quarrel.taker.sigeric.reward.skills.spellcraft]
 taught = { text = "Sigeric näyttää sinulle loitsun tehtynä esineenä, liitos liitokselta, ja rakennuttaa sen perässään, kunnes se pysyy pystyssä.", of = "af5923" }
 more = { text = "Opit lisää loitsujen punonnasta.", of = "f541d1" }
 
-[the_wizards_quarrel.taker.sigeric.reward.skills.enchanting]
-taught = { text = "Hän asettaa käteesi tavallisen sormuksen ja opastaa sinua suostuttelemaan sen joksikin paremmaksi.", of = "6d5fdc" }
-more = { text = "Näet selvemmin, miten esineestä voi tehdä enemmän kuin se on.", of = "aca0e5" }
+[the_wizards_quarrel.taker.sigeric.reward.skills.appraise]
+taught = { text = "Hän laskee käteesi koruttoman sormuksen ja käännättää sitä, kunnes osaat sanoa, kuka sen on tehnyt ja mitä varten.", of = "cd8bee" }
+more = { text = "Näet selvemmin, mitä varten esine on tehty.", of = "ac845f" }
 
 # Ysella's lure quest (Karelian) and its binding (the narrator).
 [crystal_guardian]
@@ -251,7 +251,6 @@ words = [
 ]
 shatters = { text = "Kristallivartija hajoaa sirpaleiksi. Sen omassa onkalossa alkaa kasvaa uusi kristalli.", of = "c1b88d" }
 reforms = { text = "Jossain tässä kerroksessa kristalli soi kasvaessaan jälleen vartijaksi.", of = "f0aa80" }
-
 
 # The moot's answer: Peran gives it (Karelian); Wulfrun takes it (`done`, kirjakieli).
 [gnome_reply]

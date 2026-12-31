@@ -14,7 +14,7 @@ still goes; put it away to heal. Your
 (`a`) is everyone's: it costs no [mana](mana.md) and answers the worst thing that ails you, and
 what it can mend follows your [standing](piety.md#your-standing) with your god, not your level
 (see [What it mends](prayer.md#what-it-mends)). You start with no
-[faith](character.md#your-faith): take one up at its [altar](altars-forges-springs.md#taking-up-a-faith)
+[faith](character.md#your-faith): take one up at its [altar](altars-springs.md#taking-up-a-faith)
 first, and until then your prayer waits. Any faith open to your people will do. Your spells work from the start. Every answer costs some of your god's regard (the
 [price](prayer.md#the-price)), and a god asked too often grows wrathful. Save your mana for [Mend](magic.md#spell-mend) and, from level 3, [Cure wounds](#talent-cure-wounds) and [Blessing](#talent-blessing).
 
@@ -34,7 +34,7 @@ piety that is 38 instead of 50, and 19 instead of 25 at an altar of your own fai
 the better your god thinks of you, the more it reaches, up to everything at once (see
 [What it mends](prayer.md#what-it-mends)). A priest starts with no faith, like everyone, and
 no head start in piety: take up a faith at its altar first (see
-[Taking up a faith](altars-forges-springs.md#taking-up-a-faith)).
+[Taking up a faith](altars-springs.md#taking-up-a-faith)).
 
 Prayers too close together bring your god's wrath (the strain). A priest
 of a dark faith (the Dark, the Howl, the Weaver, and the rest; see [Your faith](character.md#your-faith)) is
@@ -54,5 +54,5 @@ its scroll or grimoire. Neither rite needs a god. Consecrate is a minute's praye
 [Cursed rooms](cursed-and-hallowed.md#cursed-rooms)); Defile lays a curse on the ground instead
 (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Beside
 an altar, either rite leaves it an old altar, no god's (see
-[The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Every use of
+[The rite at an altar](altars-springs.md#the-rite-at-an-altar)). Every use of
 Consecrate is a good deed and every use of Defile an evil one.

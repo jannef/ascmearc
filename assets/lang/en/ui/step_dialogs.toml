@@ -96,9 +96,6 @@ text = "Would you like to drink from {feature:the}?"
 [offer_pray]
 text = "Would you like to pray at {feature:the}?"
 
-[offer_temper]
-text = "Would you like to temper something at {feature:the}?"
-
 # The dialog's title: `feature`.
 [offer_title]
 text = "{feature:Bare}"

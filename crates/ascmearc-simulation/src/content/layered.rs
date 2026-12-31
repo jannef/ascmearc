@@ -294,9 +294,7 @@ impl Changes {
             (spec.regen, spec.grade_words, spec.on_eat) = (100, None, None);
             (spec.splits, spec.dies_into) = (None, None);
         }
-        if now.has(Trait::NoCorpse) {
-            spec.drops.clear();
-        }
+        if now.has(Trait::NoCorpse) {}
         Ok(())
     }
 }
@@ -380,7 +378,7 @@ impl CreatureSpec {
             alignment: _, stats: _, potential: _, base_hp: _, regen: _, level: _, xp: _,
             xp_percent: _, callings: _, class: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
-            corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
+            corrodes: _, resist: _, immune: _, on_eat: _,
             training: _, animated: _, mimic: _, family: _, rank: _, ranked: _, race: _, music: _,
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,

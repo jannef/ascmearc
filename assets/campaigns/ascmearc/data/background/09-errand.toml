@@ -107,14 +107,6 @@ when = { class = ["witch"] }
 tags = ["study"]
 
 [[line]]
-id = "no_living_hand"
-tier = "common"
-weight = 6
-text = "A goldsmith beyond the mountains showed you a drawing of the dukes' ring and swore no living hand could make its like; you went to see whether that was true."
-when = { class = ["craftsperson"] }
-tags = ["study"]
-
-[[line]]
 id = "carried_without_wanting"
 tier = "common"
 weight = 6

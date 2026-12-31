@@ -13,8 +13,6 @@ itself](ranged.md#your-quiver-fills-itself)).
 
 - **Breaking**: an arrow or a bolt that hits may break, by the chance in the table. One that
   misses never breaks. Stones and [thrown](ranged.md#shooting-and-throwing) weapons never break.
-- **Brittle arrows and bolts** are what you [fletch](skill-uses.md#fletching) with no heads. They
-  break on any hit. You cannot buy them, and they sell for nothing.
 - **Flaming arrows** never lie on the ground to be picked up. They burn where they land,
   [lighting](light.md#light-sources) the dark around them, and then they are gone (see [Ranged
   combat](ranged.md)).
@@ -24,7 +22,7 @@ itself](ranged.md#your-quiver-fills-itself)).
 ## Fine, Marvellous, and Masterwork ammunition
 
 A stack of arrows, bolts, or sling stones can be better made than plain: **Fine**,
-**Marvellous**, or **Masterwork**, like a [weapon](altars-forges-springs.md#forges). The word is
+**Marvellous**, or **Masterwork**, like a [weapon](equipment.md#improvements). The word is
 in its name: "12 Fine arrows". The whole stack is made the same way, and each grade always
 gives the same:
 
@@ -44,13 +42,12 @@ Where it comes from:
   better made, by the same chances as a weapon found there (see
   [Better-made finds](magic-items.md#better-made-finds)). What creatures carry and what shops sell is
   plain.
-- **Fletched**: a batch of arrows, bolts, or sling stones takes the grade your check earns, as a
-  forged weapon does (see [Batches](handcraft.md#batches-arrowheads-arrows-and-stones)). Brittle
-  and flaming arrows are always plain.
+- **Fletched**: a batch of arrows, bolts, or sling stones takes the grade your check earns
+  (see [How well a batch comes out](crafting.md#how-well-a-batch-comes-out)). Flaming arrows are
+  always plain.
 
 Stacks of different grades never join: Fine arrows go with Fine arrows, and plain arrows with plain
-ones. Nothing makes ammunition better later. The anvil and the knife refuse it, and the time is
-not spent: "Ammunition cannot be worked finer: its make is set when it is fletched."
+ones. Nothing makes ammunition better later: a scroll of tempering does nothing for it.
 
 ## Magic ammunition
 
@@ -67,8 +64,9 @@ and the [banes](affixes.md#banes), which strike one kind of creature harder. It 
 stat, Defence, or anything else for the one who shoots it. The tables on
 [Prefixes and suffixes](affixes.md#prefixes) say which affixes roll on ammunition.
 
-A stack holds as many affixes as any other item of its [rarity](magic-items.md#rarity). You can
-[enchant](enchanting.md#enchanting-an-item) a whole stack at once.
+A stack holds as many affixes as any other item of its [rarity](magic-items.md#rarity). A
+[scroll that changes an item](scrolls.md#scrolls-that-change-an-item) works on a whole stack at
+once.
 
-See also: [Making things by hand](handcraft.md), [Weapon skills](weapon-skills.md), and
+See also: [Crafting](crafting.md), [Weapon skills](weapon-skills.md), and
 [Fighting styles](fighting-styles.md).

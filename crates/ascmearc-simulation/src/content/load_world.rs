@@ -56,7 +56,7 @@ impl Content {
     /// Terrain (required): a file per terrain type in `data/terrain/`, in path order
     /// (`NNN-<id>.toml`: the number keeps their order, and their ids are indices in it). An error
     /// about one type names its file, one about the whole set the directory. Returns the doors'
-    /// `pieces`, which name materials: [`Content::resolve_pieces`] reads them once those load.
+    /// `pieces`, which name objects: [`Content::resolve_pieces`] reads them once those load.
     pub(super) fn load_terrain(
         &mut self,
         table: Vec<Parsed>,
@@ -181,7 +181,7 @@ impl Content {
                 opens_to: spec.opens_to.map(Ref::id),
                 closes_to: spec.closes_to.map(Ref::id),
                 kicked_in: spec.sturdiness.filter(|_| spec.opens_to.is_some()),
-                // Filled in after the materials load (`resolve_pieces`).
+                // Filled in after the objects load (`resolve_pieces`).
                 pieces: None,
                 chest: spec.chest,
                 statue: spec.sturdiness.filter(|_| spec.statue),
@@ -207,7 +207,6 @@ impl Content {
                 snow_hides: spec.snow_hides,
                 stains: spec.stains,
                 stone: spec.stone,
-                works_as: spec.works_as.map(Ref::id),
                 plants: spec.plants,
                 // Filled in once every terrain is made (`seasons`).
                 leaves: None,
@@ -248,15 +247,6 @@ impl Content {
         check_burning(&defs).map_err(err)?;
         mark_remains(&mut defs);
         super::burial::check_terrain(&defs).map_err(err)?;
-        if let Some(def) = (defs.iter()).find(|d| {
-            d.works_as
-                .is_some_and(|t| defs[usize::from(t.0)].works_as.is_some())
-        }) {
-            return Err(err(format!(
-                "terrain `{}`: `works_as` names a terrain that works as another",
-                def.id
-            )));
-        }
         let statues: Vec<&str> = (defs.iter().filter(|d| d.statue.is_some()))
             .map(|d| d.id.as_str())
             .collect();
@@ -347,9 +337,8 @@ impl Content {
         }
     }
 
-    /// The doors' `pieces` (from [`Content::load_terrain`]), after the materials and the stock:
-    /// each names a material a piece can be made of (one with a group), and a count that can
-    /// come to more than none.
+    /// The doors' `pieces` (from [`Content::load_terrain`]), after the objects:
+    /// each names an object, and a count that can come to more than none.
     pub(super) fn resolve_pieces(
         &mut self,
         pending: Vec<PendingPieces>,
@@ -359,18 +348,11 @@ impl Content {
                 let terrain = &self.terrain(id).id;
                 ContentError::new(&file, format!("terrain `{terrain}`: `pieces`: {m}"))
             };
-            let material = spec.material.id();
-            if crate::piece::make(self, material, 1).is_none() {
-                return Err(err(&format!(
-                    "no piece is made of `{}` (a material with a group)",
-                    self.material(material).id
-                )));
-            }
             if spec.count.max() < 1 {
                 return Err(err("its `count` never comes to a piece"));
             }
             self.terrain[usize::from(id.0)].pieces = Some(Pieces {
-                material,
+                object: spec.object.id(),
                 count: spec.count,
             });
         }

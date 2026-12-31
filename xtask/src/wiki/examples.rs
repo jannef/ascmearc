@@ -1,5 +1,5 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills,
+//! Skills, Mana, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills,
 //! Rage, Saving (the score), Spell types, and The overworld) are hand-written. These tests rebuild
 //! each example's character through `ascmearc-simulation`, as `ascmearc-cli dump --character ...
 //! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that
@@ -17,7 +17,7 @@ use ascmearc_simulation::combat;
 use ascmearc_simulation::content::Content;
 use ascmearc_simulation::mana;
 use ascmearc_simulation::object::format_weight;
-use ascmearc_simulation::skills::{Effect, MAX_ENCHANT_LEVEL};
+use ascmearc_simulation::skills::Effect;
 use ascmearc_simulation::stats::{self, Stat};
 use ascmearc_simulation::time::Duration;
 use ascmearc_simulation::world::World;
@@ -846,121 +846,6 @@ fn mana_an_elf_wizards_mana() {
     says(&block, "an empty pool fills in about an hour");
 }
 
-#[test]
-fn enchanting_kindling_a_long_sword() {
-    let content = content();
-    let block = example("enchanting.md", "kindling a long sword");
-    let (willpower, value) = (14, 20);
-    let rules = content.enchanting();
-    assert_eq!(rules.stat, Stat::Willpower);
-    let skill = content.skill(rules.skill.id()).id.clone();
-    says(
-        &block,
-        &format!("Willpower {willpower} and Enchanting {value}"),
-    );
-    let reach =
-        skill_gives(&content, &skill, Effect::EnchantLevel, value).clamp(1, MAX_ENCHANT_LEVEL);
-    let craft = skill_gives(&content, &skill, Effect::Craft, value);
-    let modifier = stats::modifier(willpower) + craft;
-    let recipe = |id: &str| content.recipe(content.recipes().id(id).expect("recipe"));
-    let step = i32::from(rules.level_step);
-
-    // Kindle rolls at the reach: a plain item has no item level of its own. The difficulty is
-    // the strongest tier rolled's item level, here one found from 4, at most the reach.
-    let kindle = recipe("kindle");
-    let tier = 4;
-    assert!(
-        tier <= reach,
-        "a tier of item level {tier} is beyond her reach"
-    );
-    let against = |def, level: i32| {
-        ascmearc_simulation::world::enchant_difficulty(
-            &content,
-            def,
-            u8::try_from(level).unwrap_or(0),
-        )
-    };
-    let difficulty = against(kindle, tier);
-    assert_eq!(difficulty, kindle.difficulty + tier / step);
-    says(
-        &block,
-        &format!("their reach at Enchanting {value}: **{reach}**"),
-    );
-    says(
-        &block,
-        &format!(
-            "a tier found from item level {tier}: Kindle's {}, plus {tier} ÷ {step} = {}: **{difficulty}**",
-            kindle.difficulty,
-            tier / step
-        ),
-    );
-    let first = against(kindle, 1);
-    says(
-        &block,
-        &format!("adds 1 ÷ {step} = {}: **{first}**", 1 / step),
-    );
-    says(
-        &block,
-        &format!(
-            "{} for Willpower {willpower} (modifiers), {} craft bonus from Enchanting {value}: **{}**",
-            signed(stats::modifier(willpower)),
-            signed(craft),
-            signed(modifier)
-        ),
-    );
-    let made = check::ways(modifier, difficulty);
-    says(
-        &block,
-        &format!(
-            "The dice must reach {}: **{}**",
-            difficulty - modifier,
-            pct(made)
-        ),
-    );
-    says(
-        &block,
-        &format!(
-            "For the first tier they must reach {}: **{}**",
-            first - modifier,
-            pct(check::ways(modifier, first))
-        ),
-    );
-    // Warping is failing by `warps_by` or more: her worst roll, a 2, falls short of that.
-    let worst = -check::margin(2, modifier, difficulty);
-    assert!(
-        worst < rules.warps_by,
-        "her worst roll would warp the sword"
-    );
-    says(
-        &block,
-        &format!(
-            "fails by {} or more warps the item. Their worst roll, a 2, fails by {worst}, so they never warp this sword",
-            rules.warps_by
-        ),
-    );
-
-    // Quicken on a magic sword of a higher item level rolls at the sword's.
-    let quicken = recipe("quicken");
-    assert!(
-        quicken.from <= value,
-        "she cannot quicken at Enchanting {value}"
-    );
-    let level = 6;
-    assert!(level > reach);
-    let difficulty = against(quicken, level);
-    let made = check::ways(modifier, difficulty);
-    says(
-        &block,
-        &format!(
-            "of item level {level}, above their reach, rolls at its own {level}. If its new affix comes at a tier found from item level {level}: Quicken's {} plus {}, difficulty {difficulty}, and the dice need {}, {}",
-            quicken.difficulty,
-            level / step,
-            difficulty - modifier,
-            pct(made)
-        ),
-    );
-}
-
 /// Hunger: a tall, heavy-set human's body.
 #[test]
 fn hunger_a_tall_heavy_set_human() {
@@ -1163,7 +1048,7 @@ fn piety_a_warrior_who_worships() {
 fn altars_a_dwarfs_offering() {
     use ascmearc_simulation::object::Stack;
     let content = content();
-    let block = example("altars-forges-springs.md", "a dwarf's offering");
+    let block = example("altars-springs.md", "a dwarf's offering");
     let rules = content.piety();
     let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
     let spark = rules.table(content.faiths().id("spark").expect("the Spark"));
@@ -1201,7 +1086,7 @@ fn altars_a_dwarfs_offering() {
 #[test]
 fn altars_the_howls_due() {
     let content = content();
-    let block = example("altars-forges-springs.md", "the Howl's due");
+    let block = example("altars-springs.md", "the Howl's due");
     let rules = content.piety();
     let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
     let howl = rules.table(content.faiths().id("howl").expect("the Howl"));

@@ -109,20 +109,19 @@ pub struct Appraisal {
 /// emerald, fine cut (worth 40 gold)`), as `appraisal` shows.
 /// An unidentified scroll is called by its label, as `lore` names it.
 pub fn appraised(stack: &Stack, lore: Lore<'_>, appraisal: Appraisal) -> Vec<Line> {
-    appraised_for(stack, lore, appraisal, None, None)
+    appraised_for(stack, lore, appraisal, None)
 }
 
 /// [`appraised`] as `user` would use it: a wand whose type is known says what it does in their
-/// hands ([`wand_does`]); a maker's mark is `maker`'s, the player's name ([`mark_line`]).
+/// hands ([`wand_does`]).
 pub(crate) fn appraised_for(
     stack: &Stack,
     lore: Lore<'_>,
     appraisal: Appraisal,
     user: Option<&Actor>,
-    maker: Option<&str>,
 ) -> Vec<Line> {
     let content = lore.content;
-    let mut out = lines_named(stack, content, lore.names_phrase(stack), maker);
+    let mut out = lines_named(stack, content, lore.names_phrase(stack));
     out.extend(grimoire_lines(stack, lore, user));
     out.extend(wand_lines(stack, lore, user));
     out.extend(rod_lines(stack, lore));
@@ -143,18 +142,6 @@ pub(crate) fn appraised_for(
         }
     }
     out
-}
-
-/// Whose mark `stack` bears (Maker's mark, the craftsperson's): "It bears Brakka's mark.", the
-/// maker being the player (no one else makes marked work); "It bears its maker's mark." where
-/// no name is known. `None` for an unmarked item.
-fn mark_line(stack: &Stack, maker: Option<&str>) -> Option<Line> {
-    stack.worked().filter(|w| w.marked())?;
-    let said = match maker {
-        Some(name) => Msg::new(msg::describe::MARK).role("maker", Phrase::literal(name)),
-        None => msg::describe::MARK_UNKNOWN.into(),
-    };
-    Some(line(LineKind::Stat, said))
 }
 
 /// What a grimoire teaches: its spell and level, then
@@ -392,12 +379,11 @@ fn boosted(stat: crate::stats::Stat) -> MessageId {
 /// garnet, uncut`), its base stats, and its affixes if identified (`Sharp II: +2 damage`) or a note
 /// that its magic is unknown.
 pub fn lines(stack: &Stack, content: &Content) -> Vec<Line> {
-    lines_named(stack, content, stack.made_phrase(content), None)
+    lines_named(stack, content, stack.made_phrase(content))
 }
 
-/// [`lines`] with what one of it is called (a scroll's label), and whose mark it bears, if
-/// marked.
-fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&str>) -> Vec<Line> {
+/// [`lines`] with what one of it is called (a scroll's label).
+fn lines_named(stack: &Stack, content: &Content, name: Phrase) -> Vec<Line> {
     let def = content.object(stack.object);
     let mut out = Vec::new();
     let thing: Arg = if stack.count == 1 {
@@ -459,7 +445,6 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
         let said = data_line::said(data_line::object_phrase(&def.id));
         out.push(line(LineKind::Power, said));
     }
-    out.extend(mark_line(stack, maker));
     if stack.rarity() == Rarity::Normal {
         return out;
     }
@@ -472,7 +457,7 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
         Some(magic) => {
             let kind = content.item_kind(stack).unwrap_or(ItemKind::Ring);
             for rolled in magic.rolled(content) {
-                let said = affix_line(&rolled, Some(kind), content);
+                let said = affix_line(&rolled, kind, content);
                 out.push(line(LineKind::Affix(rolled.def.kind), said));
             }
             // A unique item's power and lore: the data's words.
@@ -514,11 +499,10 @@ pub fn numeral(n: u8) -> String {
 }
 
 /// An affix's line: its name with its tier ([`affix_name`]) and what it does on an item of `kind`
-/// ([`phrase`]): "Sharp II: +2 damage"; with no kind, its name alone before the colon. The
-/// enchanting choice's too.
-pub fn affix_line(rolled: &Rolled<'_>, kind: Option<ItemKind>, content: &Content) -> Msg {
-    let does: Arg = kind.map_or_else(Arg::empty, |k| phrase(rolled, k, content).into());
-    (Msg::new(msg::describe::AFFIX).role("affix", affix_name(rolled))).role("does", does)
+/// ([`phrase`]): "Sharp II: +2 damage".
+fn affix_line(rolled: &Rolled<'_>, kind: ItemKind, content: &Content) -> Msg {
+    (Msg::new(msg::describe::AFFIX).role("affix", affix_name(rolled)))
+        .role("does", phrase(rolled, kind, content))
 }
 
 /// The creatures a bane affix is the bane of, said `plural`: `orcs`, `undead`.
@@ -901,86 +885,4 @@ fn how_held(def: &ObjectDef, content: &Content) -> Option<Msg> {
         _ if slot.fits == "ring" => msg::describe::WORN_FINGER.into(),
         _ => Msg::new(msg::describe::WORN).role("slot", place),
     })
-}
-
-/// What one trained in the profession of `stack`'s main material reads of its make (the
-/// craftsperson design §7.2), in words and never a number, as `lore` names things: what salvage
-/// would give of one (or of as many as salvage takes at once, "enough of them", a magic stack
-/// whole) if every check went well, at `percent` of each material's grams, a gem whole
-/// ("Taken apart, it would give 2 steel ingots and a small ruby."; "Nothing in it is worth
-/// saving."; "It would not come apart." for one `protected` from harm); for arms or armour an
-/// anvil or a knife betters, the improvements it will still take, or that it is damaged (never
-/// the attempts made on it, the difficulty's secret; "or your own hands", as the reader is trained
-/// in the profession of its material: Make do and mend); and how hard its main material is to work,
-/// when it is hard or soft (its `work`: +4 or more very hard, +1 to +3 hard, -2 or less soft and
-/// easy). Perception only: nothing is drawn.
-pub fn make_lines(stack: &Stack, lore: Lore<'_>, percent: u8, protected: bool) -> Vec<Line> {
-    let content = lore.content;
-    let mut out = Vec::new();
-    let worked = |s: &Stack| {
-        (s.parts(content).first())
-            .is_some_and(|p| content.stock().profession_of(content, p.material).is_some())
-    };
-    // Salvage takes as many as make a piece: "enough of them", never the number.
-    let batch = (crate::world::salvageable(content, stack))
-        .then(|| crate::piece::salvage_batch(stack, content, percent))
-        .flatten()
-        .map_or(1, |(n, _)| n);
-    let mut some = stack.clone();
-    some.count = batch;
-    let saved: Vec<Stack> = match crate::world::salvageable(content, &some) {
-        true => crate::piece::salvage(&some, content, percent)
-            .into_iter()
-            .filter(worked)
-            .collect(),
-        false => Vec::new(),
-    };
-    let apart: Msg = match () {
-        () if protected => msg::describe::MAKE_PROTECTED.into(),
-        () if saved.is_empty() => msg::describe::MAKE_NOTHING.into(),
-        () if batch == 1 => Msg::new(msg::describe::MAKE_APART)
-            .role("what", crate::world::items::stacks_arg(&saved, lore)),
-        () if stack.magic().is_some() => Msg::new(msg::describe::MAKE_APART_WHOLE)
-            .role("what", crate::world::items::stacks_arg(&saved, lore)),
-        () => Msg::new(msg::describe::MAKE_APART_BATCH)
-            .role("what", crate::world::items::stacks_arg(&saved, lore)),
-    };
-    out.push(line(LineKind::Note, apart));
-    let place = match () {
-        () if crate::world::temperable(content, stack) => Some(msg::describe::PLACE_ANVIL),
-        () if crate::world::whittleable(content, stack) => Some(msg::describe::PLACE_KNIFE),
-        () => None,
-    };
-    if let Some(place) = place {
-        let most = usize::from(content.temper().most);
-        let worked = stack.worked();
-        let said: Msg = match worked.map_or(0, |w| w.improved.len()) {
-            _ if worked.is_some_and(|w| w.damaged) => {
-                Msg::new(msg::describe::MAKE_DAMAGED_MEND).role("place", place)
-            }
-            done if done >= most => msg::describe::MAKE_FINEST.into(),
-            // `most` is at most the grades' three (`data/rules/temper.toml`).
-            done => (Msg::new(msg::describe::MAKE_IMPROVEMENTS)
-                .role("n", num((most - done).min(3))))
-            .role("place", place),
-        };
-        out.push(line(LineKind::Note, said));
-    }
-    if let Some(part) = stack.parts(content).first() {
-        let material = content.material(part.material);
-        let hard = match material.work {
-            w if w >= 4 => Some(msg::describe::HARD_VERY),
-            1..=3 => Some(msg::describe::HARD),
-            w if w <= -2 => Some(msg::describe::HARD_SOFT),
-            _ => None,
-        };
-        if let Some(hard) = hard {
-            let name = Phrase::id(format!("material:{}", material.id));
-            out.push(line(
-                LineKind::Note,
-                (Msg::new(msg::describe::MAKE_HARD).role("material", name)).role("hard", hard),
-            ));
-        }
-    }
-    out
 }

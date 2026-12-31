@@ -170,16 +170,6 @@ pub enum ScreenName {
     /// the place of the read list where that scroll was chosen (as `--screen`, the first stack's
     /// scroll).
     Identify,
-    /// Choose what to temper at a forge's anvil (the Temper ability):
-    /// the weapons and armour carried.
-    Temper,
-    /// Choose a wooden weapon to whittle with a knife (the Whittle ability).
-    Whittle,
-    /// Choose something carried to take apart for its materials (the Salvage ability).
-    Salvage,
-    /// Choose a damaged thing carried to mend in the field (the craftsperson's Make do and mend,
-    /// `world/crafting/make_do.rs`).
-    MakeDo,
     /// Choose a loose gem to cut (Jewelcraft's Cut recipe, from its profession's screen).
     Cut,
     /// Choose a scroll to make out unread (the Decipher ability): those of a
@@ -200,7 +190,7 @@ pub enum ScreenName {
     /// The stance menu (`=` in play): every stance the player knows, one that cannot be
     /// taken now greyed with why.
     Stances,
-    /// A profession's recipes (its row in the abilities menu, "Metalcraft…"): grouped by what
+    /// A profession's recipes (its row in the abilities menu, "Woodcraft…"): grouped by what
     /// they make, each with what it takes, greyed with its reason when it cannot be made now.
     #[value(skip)]
     Profession(SkillId),
@@ -208,8 +198,8 @@ pub enum ScreenName {
     /// [`ScreenName::Profession`].
     #[value(name = "profession")]
     FirstProfession,
-    /// The forging wizard of a generic recipe (its row on a profession's screen): one list for
-    /// each choice, then the dialog.
+    /// The crafting wizard of a recipe with a choice (its row on a profession's screen): one list
+    /// for each choice, then the dialog.
     #[value(skip)]
     CraftPick(RecipeId),
     /// The wizard of the first recipe with a choice (`--screen craft-pick`), as
@@ -412,7 +402,7 @@ enum Screen {
     Stances(StanceScreen),
     /// A profession's recipes.
     Profession(ProfessionScreen),
-    /// The forging wizard: a generic recipe's choices.
+    /// The crafting wizard: a generic recipe's choices.
     CraftPick(CraftPickScreen),
     Dialogue(DialogueScreen),
     Barter(BarterScreen),
@@ -424,7 +414,7 @@ enum Screen {
 
 /// What a screen opening may read off the stack: the slot selected on the equipment screen
 /// beneath, if any (the first slot if none), the carried stack looked at on a screen beneath
-/// (the first if none), the ability used last, and the recipe and picks of the forging wizard
+/// (the first if none), the ability used last, and the recipe and picks of the crafting wizard
 /// beneath (what its dialog asks about).
 #[derive(Clone, Debug, Default)]
 struct Beneath {
@@ -794,19 +784,6 @@ impl ScreenStack {
     fn refresh(&mut self, view: &PerceptionView<'_>, talk: Option<&Conversation>) {
         for screen in &mut self.screens {
             screen.modal_mut().refresh(view, talk);
-        }
-    }
-
-    /// Whether the top screen asks to read the run again after a press (the forging wizard's
-    /// later steps follow its picks: [`CraftPickScreen::reread`]).
-    pub fn is_stale(&self) -> bool {
-        matches!(self.screens.last(), Some(Screen::CraftPick(s)) if s.is_stale())
-    }
-
-    /// Reads the run again into the top screen when it asks ([`Self::is_stale`]).
-    pub fn reread(&mut self, view: &PerceptionView<'_>) {
-        if let Some(Screen::CraftPick(screen)) = self.screens.last_mut() {
-            screen.reread(view);
         }
     }
 
@@ -1524,23 +1501,18 @@ mod tests {
         let mut stacks: Vec<ScreenStack> = (ScreenName::value_variants().iter())
             .map(|name| stack_of(&[*name], false))
             .collect();
-        // Creation's talents, from a draft; the forging wizard, beside the anvil.
+        // Creation's talents, from a draft; the crafting wizard, a gem to set.
         use ScreenName::{ChargenTalents, Class, NewRun, Race, Sign};
         stacks.push(stack_of(
             &[NewRun, Race, Sign, Class, ChargenTalents],
             false,
         ));
-        let mut world =
-            ascmearc_simulation::World::new(CONTENT.clone(), "forge", None).expect("run");
-        for action in ascmearc_simulation::action::parse_actions("move:E pickup").expect("actions")
-        {
-            world.apply(&action);
-        }
-        let mut forge = ScreenStack::default();
-        let sword = CONTENT.recipes().id("short_sword");
-        let wizard = CraftPickScreen::new(&world.perception(), sword);
-        forge.screens.push(Screen::CraftPick(wizard));
-        stacks.push(forge);
+        let world = crate::test_support::jeweller();
+        let mut wizard = ScreenStack::default();
+        let set = CONTENT.recipes().id("set");
+        let screen = CraftPickScreen::new(&world.perception(), set);
+        wizard.screens.push(Screen::CraftPick(screen));
+        stacks.push(wizard);
 
         let after = |stack: &mut ScreenStack, press: Press| {
             let (mut s, mut b) = (Settings::default(), Bindings::default());
@@ -1590,10 +1562,10 @@ mod tests {
             }
         }
         assert_eq!(wrong, []);
-        let forge = stacks.last_mut().expect("the forge");
-        let before = after(forge, Press::nav(Nav::Other));
+        let wizard = stacks.last_mut().expect("the wizard");
+        let before = after(wizard, Press::nav(Nav::Other));
         assert!(
-            after(forge, Press::nav(Nav::Down)) != before,
+            after(wizard, Press::nav(Nav::Down)) != before,
             "the cursor moves"
         );
     }
@@ -1983,8 +1955,7 @@ mod tests {
             let content = CONTENT.clone();
             let mut world =
                 ascmearc_simulation::World::new(content.clone(), "quarry", None).expect("run");
-            // The pick-axe after the trades' tools (`d`).
-            let walk = format!("move:E pickup equip:tool:d {walk}");
+            let walk = format!("move:E pickup equip:tool:a {walk}");
             for action in ascmearc_simulation::action::parse_actions(&walk).expect("actions") {
                 world.apply(&action);
             }
@@ -2352,46 +2323,6 @@ mod tests {
             assert!(names(&app).is_empty(), "{scenario}");
             assert_eq!(actions(&app), std::slice::from_ref(&used), "{scenario}");
         }
-    }
-
-    /// Walking into an anvil opens Metalcraft's screen at once for one trained in it (the
-    /// forge's craftsperson), asking nothing and taking no time; a held key does not. Untrained
-    /// (a thief), it opens Temper alone, as freely.
-    #[test]
-    fn walking_into_an_anvil_opens_metalcraft_for_the_trained_and_temper_for_the_rest() {
-        let content = CONTENT.clone();
-        let metal = content.skill_id("metalcraft").expect("metalcraft");
-        let walked = |spec: Option<&str>| {
-            let spec: Option<ascmearc_simulation::character::CharacterSpec> =
-                spec.map(|s| s.parse().expect("a character"));
-            let mut world = ascmearc_simulation::World::with_character(
-                content.clone(),
-                "forge",
-                None,
-                spec.as_ref(),
-            )
-            .expect("run");
-            world.apply(&Action::Move(Dir::E));
-            app_with(
-                content.clone(),
-                Some(Game::from_world(world, "tamsin-1".into())),
-            )
-        };
-        let mut app = walked(None);
-        let mut held = key(NORTH.0, NORTH.1);
-        held.repeat = true;
-        app.client.key(held);
-        app.update();
-        assert!(names(&app).is_empty());
-        frame(&mut app, &[NORTH]);
-        assert_eq!(names(&app), [ScreenName::Profession(metal)]);
-        assert!(actions(&app).is_empty(), "no action, no time");
-        frame(&mut app, &[ESC]);
-        assert!(names(&app).is_empty());
-        let mut app = walked(Some("human,thief"));
-        frame(&mut app, &[NORTH]);
-        assert_eq!(names(&app), [ScreenName::Temper]);
-        assert!(actions(&app).is_empty(), "no action, no time");
     }
 
     #[test]
@@ -2762,70 +2693,33 @@ mod tests {
         assert_eq!(actions(&app).last(), Some(&Action::Kick(Dir::E)));
     }
 
-    #[test]
-    fn a_professions_row_opens_its_recipes_and_esc_closes_them() {
-        // The forge's craftsperson's `a` `c` is Metalcraft… (after the birth sign's stare and
-        // Bede): its screen, over the menu's place.
-        let content = CONTENT.clone();
-        let metal = content.skill_id("metalcraft").expect("metalcraft");
-        let world = ascmearc_simulation::World::new(content.clone(), "forge", None).expect("run");
-        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyC, "c")]);
-        assert_eq!(names(&app), [ScreenName::Profession(metal)]);
-        assert!(actions(&app).is_empty());
-        frame(&mut app, &[ESC]);
-        assert!(names(&app).is_empty());
-    }
-
-    /// A craft confirmed closes every crafting screen, the wizard's and the profession's
-    /// recipes beneath it, back to the map, with or without the optional pommel; declined, the
+    /// A profession's row in the abilities menu opens its recipes; a craft confirmed closes every
+    /// crafting screen, the wizard's and the recipes beneath it, back to the map; declined, the
     /// dialog closes back to the wizard's last step.
     #[test]
-    fn a_craft_confirmed_closes_the_wizard_and_the_recipes() {
-        const C: (KeyCode, &str) = (KeyCode::KeyC, "c");
-        const MINUS: (KeyCode, &str) = (KeyCode::Minus, "-");
+    fn a_professions_row_opens_its_recipes_and_a_craft_confirmed_closes_them() {
+        const A: (KeyCode, &str) = (KeyCode::KeyA, "a");
+        const ROW: (KeyCode, &str) = (KeyCode::KeyC, "c");
         let (yes, no) = ((KeyCode::KeyY, "y"), (KeyCode::KeyN, "n"));
         let content = CONTENT.clone();
-        let metal = content.skill_id("metalcraft").expect("metalcraft");
-        let dagger = content.recipes().id("dagger").expect("dagger");
-        let forge = || {
-            let mut world =
-                ascmearc_simulation::World::new(content.clone(), "forge", None).expect("run");
-            for action in
-                ascmearc_simulation::action::parse_actions("move:E pickup").expect("parses")
-            {
-                world.apply(&action);
-            }
-            let game = Game::from_world(world, "tamsin-1".into());
-            let mut app = app_with(content.clone(), Some(game));
-            frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyC, "c")]);
-            assert_eq!(names(&app), [ScreenName::Profession(metal)]);
-            // The dagger (`c`), its metal (`c`): the pommel step.
-            frame(&mut app, &[C, C]);
-            assert_eq!(
-                names(&app),
-                [ScreenName::Profession(metal), ScreenName::CraftPick(dagger)]
-            );
-            app
-        };
-        for pommel in [(KeyCode::KeyA, "a"), MINUS] {
-            let mut app = forge();
-            frame(&mut app, &[pommel]);
-            assert_eq!(names(&app).last(), Some(&ScreenName::Dialog));
-            frame(&mut app, &[no]);
-            assert_eq!(
-                names(&app),
-                [ScreenName::Profession(metal), ScreenName::CraftPick(dagger)],
-                "declined: back to the last step"
-            );
-            frame(&mut app, &[pommel, yes]);
-            assert!(names(&app).is_empty(), "{:?}", names(&app));
-            assert!(
-                matches!(actions(&app)[..], [Action::Craft { .. }]),
-                "{:?}",
-                actions(&app)
-            );
-        }
+        let jewel = content.skill_id("jewelcraft").expect("jewelcraft");
+        let set = content.recipes().id("set").expect("set");
+        let world = crate::test_support::jeweller();
+        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
+        let recipes = ScreenName::Profession(jewel);
+        frame(&mut app, &[A, ROW]);
+        assert_eq!(names(&app), [recipes]);
+        frame(&mut app, &[ESC]);
+        assert!(names(&app).is_empty());
+        frame(&mut app, &[A, ROW]);
+        // Set (`b`), the item, the gem: asked.
+        frame(&mut app, &[(KeyCode::KeyB, "b"), A, A]);
+        assert_eq!(names(&app).last(), Some(&ScreenName::Dialog));
+        frame(&mut app, &[no]);
+        assert_eq!(names(&app), [recipes, ScreenName::CraftPick(set)]);
+        frame(&mut app, &[A, yes]);
+        assert!(names(&app).is_empty(), "{:?}", names(&app));
+        assert!(matches!(actions(&app)[..], [Action::Craft { .. }]));
     }
 
     /// `play` ends in a catch-all, so the compiler does not ask for a new command's arm.
@@ -2847,20 +2741,20 @@ mod tests {
     #[test]
     fn stealing_acts_at_once_on_one_beside_and_asks_among_several() {
         let mode = |app: &App| *app.mode();
-        // The showcase's thief can steal; an ally beside is someone to rob: `a` `h` (Steal)
+        // The showcase's thief can steal; an ally beside is someone to rob: `a` `g` (Steal)
         // steals from it at once.
         let mut app = thief_after("ally:panther");
         let [one] = ways_to_creatures(&app)[..] else {
             panic!("one ally beside");
         };
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyH, "h")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyG, "g")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), InputMode::Normal);
         assert_eq!(actions(&app), [Action::Steal(one)]);
         // Two beside: it asks for a direction in the message line, and a direction steals.
         let mut app = thief_after("ally:panther:2");
         assert_eq!(ways_to_creatures(&app).len(), 2);
-        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyH, "h")]);
+        frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyG, "g")]);
         assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[EAST]);
         assert_eq!(actions(&app), [Action::Steal(Dir::E)]);
@@ -2907,10 +2801,10 @@ mod tests {
         // The quick repeat with nothing used yet opens the menu.
         frame(&mut app, &[REPEAT]);
         assert_eq!(names(&app), [ScreenName::Abilities]);
-        // Two allies beside: `a` `h` closes the menu and asks for a direction; a direction
+        // Two allies beside: `a` `g` closes the menu and asks for a direction; a direction
         // steals.
         let mut app = thief_after("ally:panther:2");
-        frame(&mut app, &[ABILITIES, (KeyCode::KeyH, "h")]);
+        frame(&mut app, &[ABILITIES, (KeyCode::KeyG, "g")]);
         assert!(names(&app).is_empty());
         assert_eq!(mode(&app), STEAL_WAY);
         frame(&mut app, &[EAST]);

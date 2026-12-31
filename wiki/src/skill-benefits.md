@@ -58,11 +58,9 @@ The passive skills help you more the higher they are:
     60 % at 100, and 80 % at 200. Survival gives 15 %, 35 %, and 50 %. Rotten food is easier to
     tell, 25 points more, and no chance is above 95 %. Eating food whose freshness you could tell
     trains Appraise now and then.
-- **[Alchemy](skills.md#skill-alchemy)** and **[Enchanting](skills.md#skill-enchanting)** look the same way, each hour, each at its own things.
-  Alchemy tells a [potion or flask](potions.md) whose kind you do not know ("You recognise your fizzy
-  scarlet potion: a flask of fire."). Enchanting tells a magic thing whose magic you do not know:
-  an unidentified weapon, armour, ring or amulet, or a [wand or rod](wands-and-rods.md). Each gives 5 % an hour at 0,
-  25 % at 100, and 40 % at 200, trained only, besides Appraise's own chance. Neither trains by it.
+- **[Alchemy](skills.md#skill-alchemy)** looks the same way, each hour, at its own things: it tells a [potion or flask](potions.md) whose kind you do not know ("You recognise your fizzy
+  scarlet potion: a flask of fire."). It gives 5 % an hour
+  at 0, 25 % at 100, and 40 % at 200, trained only, besides Appraise's own chance. It does not train by it.
 - **[Mining](skills.md#skill-mining)** lets you [dig](digging.md) at all: untrained, you cannot. It
   makes digging quicker: each turn does 25 % more work at 100 and 40 % more at 200, on top of
   what talents and a Delving tool add. [Alberich](npcs.md#alberich) in Fyrdelf teaches it for

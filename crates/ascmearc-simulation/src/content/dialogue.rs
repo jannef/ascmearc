@@ -72,7 +72,6 @@ struct DialogueSpec {
     mutter: Option<MutterSpec>,
     stipend: Option<ServantWords>,
     partner: Option<PartnerWords>,
-    patron: Option<PatronWords>,
     #[serde(default)]
     after: Vec<AfterLines>,
     economy: Option<EconomyLines>,
@@ -267,25 +266,6 @@ pub struct PartnerWords {
     pub bonus: std::collections::BTreeMap<String, i32>,
 }
 
-/// A patron's words (`[dialogue.patron]`; `world/crafting/patron.rs`): the dialogue of a
-/// craftsperson's patron, who commissions graded work. `work` is the thing asked for
-/// (`{work:a}`, "a long sword") and `gold` what is paid (`{gold:name}`); how the patron addresses
-/// the player is the dialogue's `address` ("my dear").
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PatronWords {
-    /// Said as a commission is given (`work`); the stock advanced is told after it.
-    pub offer: DialogueLine,
-    /// Said while one is open and nothing carried will do (`work`).
-    pub waiting: DialogueLine,
-    /// Said as the work is handed in and paid for (`gold`).
-    pub delivered: DialogueLine,
-    /// Said when only plain pieces of the work are carried (`work`).
-    pub plain: DialogueLine,
-    /// Said when nothing the player can make is worth commissioning.
-    pub idle: DialogueLine,
-}
-
 /// What a creature says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dialogue {
@@ -325,8 +305,6 @@ pub struct Dialogue {
     pub stipend: Option<ServantWords>,
     /// A business partner's words: the speaker invests for the player (`world/classes/invest.rs`).
     pub partner: Option<PartnerWords>,
-    /// A patron's words: the speaker commissions work from the player (`world/crafting/patron.rs`).
-    pub patron: Option<PatronWords>,
     /// The campaign whose `data/dialogue/` it is in; `None` for shared ones (the shopkeeper's)
     /// and those outside every campaign.
     pub campaign: Option<String>,
@@ -551,7 +529,6 @@ fn parse_file(
             mutter,
             stipend: spec.stipend,
             partner: spec.partner,
-            patron: spec.patron,
             campaign: campaign.clone(),
             scope: String::new(),
             file: file.to_string(),

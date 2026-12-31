@@ -76,7 +76,6 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         .for_each(|d| add("object", &d.id));
     for def in content.materials() {
         add("material", &def.id);
-        add("stock", &def.id);
     }
     for def in content.status_defs() {
         add("status", &def.id);

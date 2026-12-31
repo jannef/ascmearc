@@ -458,7 +458,7 @@ impl Content {
     /// Reads `data/drops/` and resolves every creature type's drop rows (`content/drops.rs`).
     pub(super) fn load_drops(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         self.drops = drops::parse(files.table("drops"), self)?;
-        let resolved = drops::resolve(self, &self.drops)?;
+        let resolved = drops::resolve(self, &self.drops);
         for (def, rows) in self.every_creature_mut().zip(resolved) {
             def.drops = rows;
         }

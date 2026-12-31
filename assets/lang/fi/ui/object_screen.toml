@@ -79,10 +79,6 @@ text = "Sinulla ei ole mitään tunnistamatonta."
 of = "478365"
 text = "Et kanna mitään."
 
-[empty_make_do]
-of = "8e6d4e"
-text = "Sinulla ei ole mitään vaurioitunutta korjattavaa."
-
 [empty_pick_up]
 of = "c62a82"
 text = "Täällä ei ole mitään."
@@ -95,21 +91,9 @@ text = "Sinulla ei ole mitään luettavaa."
 of = "29fe12"
 text = "Sinulla ei ole mitään, mitä tämä käärö muuttaisi."
 
-[empty_salvage]
-of = "cf0fa8"
-text = "Sinulla ei ole mitään purkamisen arvoista."
-
-[empty_temper]
-of = "ec0a4b"
-text = "Sinulla ei ole metalliasetta tai -haarniskaa työstettäväksi."
-
 [empty_throw]
 of = "b489ac"
 text = "Sinulla ei ole mitään heitettävää."
-
-[empty_whittle]
-of = "bb643a"
-text = "Sinulla ei ole puista asetta vuoltavaksi."
 
 [name_marked]
 of = "df6e6a"
@@ -163,10 +147,6 @@ text = "anna"
 of = "9fc439"
 text = "tunnista"
 
-[verb_mend]
-of = "b16cd8"
-text = "korjaa"
-
 [verb_pick_up]
 of = "85d1fd"
 text = "poimi"
@@ -174,18 +154,6 @@ text = "poimi"
 [verb_read]
 of = "492fec"
 text = "lue"
-
-[verb_salvage]
-of = "fee3c1"
-text = "pura"
-
-[verb_temper]
-of = "ded32f"
-text = "karkaise"
-
-[verb_whittle]
-of = "1c9a82"
-text = "vuole"
 
 [your_weight]
 of = "87b24c"
@@ -219,10 +187,6 @@ text = "Tunnista"
 of = "b29544"
 text = "Tavarat"
 
-[title_make_do]
-of = "1ddd84"
-text = "Paikkaa ja korjaa"
-
 [title_pick_up]
 of = "42aced"
 text = "Poimi"
@@ -235,18 +199,6 @@ text = "Lue"
 of = "016bfe"
 text = "Mihin luet sen?"
 
-[title_salvage]
-of = "db9ef2"
-text = "Pura osiin"
-
-[title_temper]
-of = "104c9b"
-text = "Karkaise"
-
 [title_throw]
 of = "8570ec"
 text = "Heitä"
-
-[title_whittle]
-of = "2bfb4a"
-text = "Vuole"

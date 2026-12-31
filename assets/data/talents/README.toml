@@ -42,9 +42,6 @@
 #                   lucky = true                         born on a lucky day
 #                   creation = true                      only at character creation (the
 #                                                        creation picks), never a level's
-#                   race_lacks = "metalcraft"            not of a race whose `skills`
-#                                                        (../races.toml) name that skill;
-#                                                        asks nothing when no race's do
 #                   not_race = "ratfolk"                 not of that race
 #                   eaten = 100                          that many sapient corpses eaten (the
 #                                                        eat law's count, ../rules/laws.toml)
@@ -244,30 +241,9 @@
 #                                 to max affixes (2: magic; more: rare) at that item level,
 #                                 identified, wielded in a free main hand, else carried (the
 #                                 stream character/fathers-sword/<character>)
-#   trade { skill, dice, tools }  handed out once, as it is taken (a Crafts trade): the skill
-#                                 trained at `dice`, then `tools`,
-#                                 kit lines as ../classes/ write them (`"piece:steel*3"`,
-#                                 `{ wield = "pick_axe" }`), each carried, worn, or wielded, their
-#                                 labelled types known (the stream
-#                                 character/trade/<character>/<skill>); the skill stays a trade
-#                                 of the holder's: an affinity with it (../skills.toml `[rolls] trade`;
-#                                 ../classes/README.toml `affinity`)
-#   waste_not { salvage, failed } salvage gives back `salvage` % of each made material's grams,
-#                                 a failed recipe `failed` % of its stock and object inputs, each
-#                                 where more than everyone's (the most held)
-#   temper_safe                   a failed Temper or Whittle damages nothing (the attempt counts)
-#   craft_time_percent { value }  every craft takes that percent of its time (the least held)
-#   makers_mark { worth_percent } its graded work bears its mark (Maker's mark): an item it makes
-#                                 with a `kind` is built marked, and a marked item is worth that
-#                                 percent more, and the patron pays more for it
-#   patron                        a patron in town commissions graded work from its trades and
-#                                 advances the stock (Patron; ../patron.toml)
 #   fletcher { check, count_times, time_percent }   its batches of arrows and bolts (Fletcher, the
 #                                 ranger's level 1): `check` more on the check, `count_times` the
-#                                 count after the margin, `time_percent` of the time, and plain at
-#                                 any Woodcraft
-#   grade_ease { value }          added to a made check's margin as its grade or cut is read,
-#                                 never to whether it is made
+#                                 count after the margin, `time_percent` of the time
 #   loot_magic_percent { value }  loot it finds and creatures drop: the weights of the rarities
 #                                 better than the least the find may be, that percent more (the
 #                                 finder's `rarity`, magic/finder.rs; where a source's row in

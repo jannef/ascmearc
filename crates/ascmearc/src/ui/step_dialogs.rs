@@ -1,31 +1,24 @@
 //! The dialogs and screens input opens before an action: what a step asks first
-//! (deep water, a known trap, a hungry journey, an offer, an anvil's screen), the
+//! (deep water, a known trap, a hungry journey, an offer), the
 //! Heal ability's choice, a deed that would hurt someone peaceful, a burst that may catch the
 //! reader, the rite on a priced altar, and leaving the campaign by an ending.
 //! `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
 use super::text::{label, step_dialogs as T, ui, ui_msg, ui_with, word};
-use crate::ui::{Aim, AimKind, Dialog, ScreenAction, ScreenName};
+use crate::ui::{Aim, AimKind, Dialog, ScreenAction};
 use ascmearc_simulation::ability::Ability;
-use ascmearc_simulation::content::{LevelKind, Offer, RecipeUse, TerrainId};
+use ascmearc_simulation::content::{LevelKind, Offer, TerrainId};
 use ascmearc_simulation::hunger::Hunger;
 use ascmearc_simulation::lang::{Arg, Phrase};
 use ascmearc_simulation::perception::{CellView, PerceptionView};
 use ascmearc_simulation::{Action, Dir};
 
-/// What a step in `dir` asks first, if anything: a dialog ([`step_dialog`]) or the screen it opens
-/// instead ([`step_screen`]).
-pub(crate) fn step_asks(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenAction> {
-    (step_dialog(view, dir).map(ScreenAction::from))
-        .or_else(|| step_screen(view, dir).map(ScreenAction::Open))
-}
-
 /// The dialog a step in `dir` asks first, if any: diving into deep water, stepping onto a known
 /// trap, setting out hungry on the overworld, an offer, or going out where an ending is offered. One dialog a step, the first that applies: the dive comes first
 /// because it always asks, and any other dialog's "go on" would step in unasked; its own "Dive in"
 /// is a plain move.
-fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
+pub(crate) fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     (deep_water_dialog(view, dir))
         .or_else(|| trap_dialog(view, dir))
         .or_else(|| hunger_dialog(view, dir))
@@ -221,32 +214,14 @@ fn offered_at(view: &PerceptionView<'_>, dir: Dir) -> Option<(TerrainId, Offer)>
     (blocks && view.actor_at(to).is_none()).then_some((terrain, offer))
 }
 
-/// The screen a step in `dir` opens instead, if any: walking into an anvil opens the profession
-/// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner);
-/// untrained, Temper's own list.
-fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
-    let (_, offer) = offered_at(view, dir)?;
-    if offer != Offer::Temper {
-        return None;
-    }
-    let skill = view.content().recipes().of_use(RecipeUse::Temper)?.skill;
-    let profession = Ability::Profession(skill);
-    let own = view.abilities().iter().any(|own| own.ability == profession);
-    Some(match own {
-        true => ScreenName::Profession(skill),
-        false => ScreenName::Temper,
-    })
-}
-
 /// The dialog a step in `dir` opens first, if it walks into a feature the player sees or remembers
 /// that offers an action (what the abilities menu reads, so
 /// a spent altar blocks as any wall does), where no one they see stands (moving there would be an
 /// attack, or stop): "Would you like to drink from the spring?", to use its ability, just as
-/// the menu does, or leave it (the safe answer, selected first, and Esc's; it takes no time). An
-/// anvil asks nothing: its Temper is a recipe of Metalcraft's ([`step_screen`]).
+/// the menu does, or leave it (the safe answer, selected first, and Esc's; it takes no time).
 fn offer_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     let (terrain, offer) = offered_at(view, dir)?;
-    let ability = Ability::offered(offer)?;
+    let ability = Ability::offered(offer);
     let (label, then) = (
         label(view.content().ability_phrase(ability)),
         ScreenAction::UseAbility(ability),
@@ -255,7 +230,6 @@ fn offer_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     let feature = [("feature", Phrase::id(format!("terrain:{id}")).into())];
     let ask = match offer {
         Offer::Pray => T::OFFER_PRAY,
-        Offer::Temper => T::OFFER_TEMPER,
         Offer::Drink => T::OFFER_DRINK,
     };
     Some(
@@ -422,28 +396,6 @@ mod tests {
             // Any other way is plain floor.
             assert!(offer_dialog(&view, Dir::S).is_none(), "{scenario}");
         }
-        // An anvil's Temper is a recipe of Metalcraft's, no ability of its own: walking into
-        // the anvil asks nothing, and opens Metalcraft's screen for the trained.
-        let world = walked_to("forge", "move:E");
-        let view = world.perception();
-        assert_eq!(offer_dialog(&view, Dir::N), None);
-        let metal = view.content().skill_id("metalcraft").expect("metalcraft");
-        assert_eq!(
-            step_screen(&view, Dir::N),
-            Some(ScreenName::Profession(metal))
-        );
-        assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
-        // Untrained, Temper's own list: anyone may temper, at a harder check.
-        let content = crate::test_support::CONTENT.clone();
-        let thief: ascmearc_simulation::character::CharacterSpec = "human,thief".parse().unwrap();
-        let mut world =
-            ascmearc_simulation::World::with_character(content, "forge", None, Some(&thief))
-                .unwrap();
-        world.apply(&Action::Move(Dir::E));
-        assert_eq!(
-            step_screen(&world.perception(), Dir::N),
-            Some(ScreenName::Temper)
-        );
     }
 
     /// An altar is stood on: a step onto one asks nothing, and Pray is in the menu beside it and

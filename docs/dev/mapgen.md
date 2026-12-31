@@ -10,7 +10,7 @@ step, as animated GIFs: [mapgen-gifs/](mapgen-gifs/README.md).
   map from `map/<level id>`, and **every later step from a stream of its own**, so adding or
   changing one step never moves what another draws, and a floor without a step's feature is
   exactly its old self. A new step gets its own label.
-- The labels: `traps/`, `secrets/`, `deep_water/`, `veins/`, `hidden_caves/`, `hidden/`,
+- The labels: `traps/`, `secrets/`, `deep_water/`, `cracks/`, `hidden_caves/`, `hidden/`,
   `outline/`, `floor_kind/`, `population/`, `vault_monsters/`, `statue-names/`, `swarm/`,
   `loot/`, `vault_chests/`, `chests/`, `treasure/`, `gear/` (each `<level id>`); `site/<branch
   id>/<n>` and `vault_phases/<branch id>` for what a branch's floors share; `courses/<id>` and
@@ -27,7 +27,7 @@ step, as animated GIFs: [mapgen-gifs/](mapgen-gifs/README.md).
 ## The generator contract
 
 - A generated level is made in two calls. `mapgen::terrain` makes its terrain (cells, features,
-  vaults and their creatures, stairs, rooms, traps, secret doors, veins) from the seed, the place,
+  vaults and their creatures, stairs, rooms, traps, secret doors) from the seed, the place,
   and a `Shape` that only floors remade on every visit read. `mapgen::contents` then draws its
   contents (loot, population, dens, hoards, chests, gear) from the `Visit` as it stands when the
   level is committed. Terrain is a pure function of the seed and the place, so a worker can make
@@ -97,7 +97,7 @@ seal-stone are never taken.
   hand-made level that carries its own `<`.
 - A generated level's hidden location is placed whether its way is revealed or not, so the cell
   is a pure function of the seed and the level.
-- A plan's `walls` replaces the palette's wall; such a floor gets no veins and no sealed room,
+- A plan's `walls` replaces the palette's wall; such a floor gets no sealed room,
   and nothing on it is dug.
 - Special-room and shop odds may vary by depth (`room_effects`, `shops` in a template or row),
   resolved once per depth at load.
@@ -202,7 +202,6 @@ One line each of what a new one must keep; the module docs list the steps.
   apart on foot; the pass draws nothing. A looped room is never locked.
 - **Deep water** (`mapgen/deep.rs`, caves only) and **shallows** (`mapgen/shallows.rs`): graded
   after validation; a square's rim is never graded.
-- **Veins** (`mapgen/vein.rs`): last of the terrain; only rock changes.
 
 ### The room graph and the seals
 
@@ -236,7 +235,7 @@ castle that `climbs` stands on the land with a gate for its stair out (`castle/g
 A tower goes **up** from a hand-made clearing to a hand-made top; `Content::fit_tower` gives every
 floor the clearing's size and footprint and fixes the stairs at load, so floors are made in any
 order. Its floors are outdoor (the sky comes with the kind) and get no vaults, special rooms,
-secret doors, locks, or veins (`world.md` "Towers").
+secret doors, or locks (`world.md` "Towers").
 
 ### Hidden caves
 

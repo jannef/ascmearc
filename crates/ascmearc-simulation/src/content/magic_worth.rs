@@ -1,8 +1,8 @@
 //! What magic adds to an item's worth (`assets/data/rules/magic_worth.toml`):
 //! a percent of the item as made by its rarity, and gold for each identified affix by
 //! the item level of its tier, a unique's by its own item level (its values are set by
-//! hand, so a regrade of the tiers never moves its price). Read by `Stack::worth` (`object.rs`), which shops and the
-//! craftsperson's patron price by.
+//! hand, so a regrade of the tiers never moves its price). Read by `Stack::worth` (`object.rs`),
+//! which shops price by.
 
 use super::{Content, Rarity};
 use crate::magic::Magic;

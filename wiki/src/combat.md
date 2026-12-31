@@ -287,7 +287,7 @@ included. If you answer no, nothing happens and no time passes. It does not ask:
   your cloud later.
 
 - **One of a town's folk:** the whole town turns on you at the first blow, and never forgives (see
-  [The town turns on you](altars-forges-springs.md#the-town-turns-on-you)).
+  [The town turns on you](altars-springs.md#the-town-turns-on-you)).
 - **Your own [ally](allies.md):** it leaves your side and turns on you. One you summoned still
   fades away when its time runs out.
 - **A [shopkeeper](shops.md#theft):** it turns on you, and its shop stops trading.

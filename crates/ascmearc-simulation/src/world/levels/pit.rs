@@ -7,8 +7,8 @@
 //!   drawn from the gameplay stream at the miscast (`rng.below(u32::MAX) + 1`, drawn again while
 //!   it is taken), and [`Pit`]: `from`, the level the mouth is on, `player_level`, the player's
 //!   as the Pit was first entered, and `sealed` (its warden is dead, below).
-//! - **The same map**: a Pit's danger follows the player's level, and picks its floors' vaults and
-//!   veins. Their terrain reads the record's `player_level` on every visit
+//! - **The same map**: a Pit's danger follows the player's level, and picks its floors'
+//!   vaults. Their terrain reads the record's `player_level` on every visit
 //!   ([`WorldState::pit_player_level`]), their contents the player's own then.
 //! - **The portal** ([`World::open_pit`]): on the caster's level, in play, the first plain free
 //!   cell around the caster ([`World::pit_mouth`]: bare ground, `crate::ground::bare`, no

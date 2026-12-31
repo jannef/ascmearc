@@ -1,9 +1,9 @@
 # The turn (`world/turn/`): what the player perceives as a turn ends (the deaths, falls, and traps
-# they see, the weather turning, a light dazzling them), resting, running, throwing their voice,
-# and the dev actions with no module of their own. Ids alphabetical (`docs/dev/localization.md`
-# "Literal lines"). What the data writes (a status's start and end lines, a disease's, a
-# resource's end, a trap's message) is said by its key in the data, not here (`docs/dev/
-# localization.md` "Lines of data").
+# they see, the weather turning, a light dazzling them), resting, running, long work cut short,
+# throwing their voice, and the dev actions with no module of their own. Ids alphabetical
+# (`docs/dev/localization.md` "Literal lines"). What the data writes (a status's start and end
+# lines, a disease's, a resource's end, a trap's message) is said by its key in the data, not here
+# (`docs/dev/ localization.md` "Lines of data").
 #
 # Roles: `who` is the creature a line is about, `what` a thing or a terrain (phrases built where
 # they are said); `came` the clause that says what stopped a long action, a message of its own
@@ -52,6 +52,7 @@ no_way_up = "You know of no way up here."
 nothing_left_to_explore = "There is nothing left here that you can explore."
 # `what`: the stairs' terrain.
 on_stairs_already = "You are on {what:the} already."
+put_down_work = "you put down your work"
 rain_eases = "The rain eases."
 rain_grows_heavy = "The rain grows heavy."
 rain_stops = "The rain stops."
@@ -97,3 +98,8 @@ wall_collapses = "The wall collapses!"
 walls_collapse = "The walls collapse!"
 # A dev action's: `weather` lower case, `time` how long it holds.
 weather_dev = "Weather: {weather:bare} for {time:bare} (dev)."
+which_way = "Which way?"
+# `leave`: what the player does as the work is cut short (`put_down_work`, or a work's own).
+work_stopped = "{leave:Bare}."
+# `came`: what came; `leave`: as `work_stopped`'s.
+work_stopped_came = "{came:bare}; {leave:bare}."

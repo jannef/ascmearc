@@ -120,9 +120,8 @@ Chests are kicked open the same way, and their locks are picked and opened as a 
 ### A broken door
 
 A door that breaks, kicked in or blown open by a spell, is gone for good. Its doorway is the floor
-it stood on, which you can walk and see through, and no one can close or lock it again. Its wood
-lies there in the doorway as [pieces](materials.md#pieces), stock ready for
-[crafting](crafting.md) with no [salvage](salvage.md) needed:
+it stood on, which you can walk and see through, and no one can close or lock it again. Some of its
+wood lies there in the doorway as billets, ready for [making arrows](skill-uses.md#fletching):
 
 {{#include generated/door-pieces.md}}
 

@@ -51,7 +51,7 @@ While you are Raging you cannot:
 - read a [scroll](scrolls.md), [make one out](scrolls.md#making-out-a-scroll), or study a
   [grimoire](learning-spells.md#learning-a-spell);
 - [eat](food.md#eating) anything, or drink a [potion](potions.md) or from a
-  [healing spring](altars-forges-springs.md#healing-springs);
+  [healing spring](altars-springs.md#healing-springs);
 - [shoot](ranged.md#shooting-and-throwing) a missile weapon or a
   [wand](wands-and-rods.md#wands), or use a [rod](wands-and-rods.md#rods);
 - cast a spell, or do anything else that spends [mana](mana.md#spending-it);

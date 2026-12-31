@@ -60,7 +60,6 @@ picked_bare = { text = "Sienestä on kerätty kaikki.", of = "adaa32" }
 picked_chest = { text = "Tiirikoit lukon ja avaat {chest:acc}.", of = "30d801" }
 picked_door = { text = "Tiirikoit lukon ja avaat oven.", of = "464c3d" }
 picked_over = { text = "Tästä sienestä on jo kerätty.", of = "e346df" }
-read_magic = { text = "Luet {before:counted_ill} sidotun taian: {after:counted_nom}.", of = "596bde" }
 realise = { text = "Tajuat, että {before:counted_nom} on {after:counted_nom}.", of = "a9d193" }
 recognise = { text = "Tunnistat, mitä {before:counted_nom} on: {after:counted_nom}.", of = "5ec551" }
 search_broken_by = { text = "{came:bare}; lopetat etsittyäsi {time:gen}.", of = "999e41" }

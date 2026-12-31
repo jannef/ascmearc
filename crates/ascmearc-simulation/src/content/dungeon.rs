@@ -79,7 +79,7 @@
 //! temperature = 9               # °C; default the dungeon default (10)
 //! key = "rusty_key"             # optional: rooms levels lock a few rooms with its lock
 //! walls = "adamant"             # optional: a wall terrain nothing breaks, in place of the
-//!                               # generators' (no veins, no sealed rooms; not beside `ores`)
+//!                               # generators' (no sealed rooms)
 //! no_teleport = true            # optional: everyone there holds the teleport anchor
 //!                               # (`world/magic/teleport.rs`);
 //!                               # default false
@@ -270,8 +270,6 @@ struct LevelSpec {
     secret_doors: Option<[u32; 2]>,
     hidden_danger_percent: Option<u16>,
     locks_danger_percent: Option<u16>,
-    /// The only ores its walls give a miner (`data/mining.toml`); none: every ore.
-    ores: Option<Vec<Ref<super::MaterialDef>>>,
     /// The wall terrain it is built with, one with no `hardness` (`"adamant"`); none: the
     /// generators' own.
     walls: Option<Ref<TerrainDef>>,
@@ -346,7 +344,6 @@ impl LevelSpec {
             secret_doors: self.secret_doors.or(under.secret_doors),
             hidden_danger_percent: self.hidden_danger_percent.or(under.hidden_danger_percent),
             locks_danger_percent: self.locks_danger_percent.or(under.locks_danger_percent),
-            ores: self.ores.clone().or_else(|| under.ores.clone()),
             walls: self.walls.or(under.walls),
             no_teleport: self.no_teleport.or(under.no_teleport),
             ground_noise: self.ground_noise.or(under.ground_noise),
@@ -705,11 +702,8 @@ pub struct LevelPlan {
     /// How much harder its locks are to pick, in percent of the floor's danger
     /// ([`DungeonDef::locks_at`]).
     pub locks_danger_percent: u16,
-    /// The only ores (metals) its walls give a miner (`world/crafting/mine.rs`;
-    /// checked against `data/mining.toml`'s ore rows); `None`: every ore of the table.
-    pub ores: Option<Vec<super::MaterialId>>,
     /// The wall terrain (an id) it is built with in place of the generators' wall, one nothing
-    /// breaks; such a floor has no veins and no sealed rooms ([`DungeonDef::check_walls`]).
+    /// breaks; such a floor has no sealed rooms ([`DungeonDef::check_walls`]).
     /// `None`: the generators' own.
     pub walls: Option<TerrainId>,
     /// Whether everyone on it holds the teleport anchor.
@@ -904,9 +898,8 @@ impl DungeonDef {
     }
 
     /// Checks every plan's `walls`: a solid, opaque
-    /// terrain nothing breaks (`breaks`, the burn), on a floor with no veins and no sealed rooms.
-    /// `ores` beside it, or a favoured sealed room, is refused; the sealed rooms are banned from
-    /// its draws, and its veins are never laid (`mapgen/vein.rs`).
+    /// terrain nothing breaks (`breaks`, the burn), on a floor with no sealed rooms. A favoured
+    /// sealed room is refused; the sealed rooms are banned from its draws.
     pub(super) fn check_walls(&mut self, content: &super::Content) -> Result<(), String> {
         let rooms = &content.room_effects;
         let effects = |keep: &dyn Fn(&RoomEffectDef) -> bool| -> Vec<RoomEffectId> {
@@ -930,9 +923,6 @@ impl DungeonDef {
                 return Err(format!(
                     "`walls = \"{id}\"`: a solid, opaque terrain nothing breaks or burns"
                 ));
-            }
-            if plan.ores.is_some() {
-                return Err("`walls` has no veins: not both `walls` and `ores`".into());
             }
             ban(plan, &sealed, rooms, "`walls` has no sealed room")?;
         }
@@ -1191,7 +1181,6 @@ impl LevelSpec {
             ("z", self.z.is_some()),
             ("secret_doors", self.secret_doors.is_some()),
             ("key", self.key.is_some()),
-            ("ores", self.ores.is_some()),
             ("walls", self.walls.is_some()),
             ("seals", self.seals.is_some()),
             ("temperature", self.temperature.is_some()),
@@ -1338,14 +1327,6 @@ impl LevelSpec {
             secret_doors,
             hidden_danger_percent: self.hidden_danger_percent.unwrap_or(0),
             locks_danger_percent: self.locks_danger_percent.unwrap_or(0),
-            // Nothing is mined in a tower: nothing breaks there.
-            ores: if at.tower {
-                Some(Vec::new())
-            } else {
-                self.ores
-                    .as_ref()
-                    .map(|v| v.iter().map(|m| m.id()).collect())
-            },
             walls: self.walls.map(Ref::id),
             no_teleport: self.no_teleport.unwrap_or(false),
             ground_noise_pct: super::level::ground_noise_pct(self.ground_noise)?,
@@ -1701,9 +1682,9 @@ mod tests {
             "a",
             4,
             "room_effects = { chance = 25, per_level = 2, favoured = { spring = 40 }, \
-             banned = [\"forge\"] }\n\
+             banned = [\"hearth\"] }\n\
              [[dungeon.levels]]\nfrom = 3\nto = 4\nroom_effects = { favoured = { altar = 30, \
-             forge = 20 }, banned = [] }\n",
+             hearth = 20 }, banned = [] }\n",
         ))
         .unwrap();
         let odds = |depth| own[0].room_odds(depth).cloned().unwrap();
@@ -1713,7 +1694,7 @@ mod tests {
                 chance: 25,
                 per_level: 2,
                 favoured: vec![(effect("spring"), 40)],
-                banned: vec![effect("forge")],
+                banned: vec![effect("hearth")],
             }
         );
         // A depth's table overrides the template's field by field; favoured in effect order.
@@ -1723,7 +1704,7 @@ mod tests {
                 chance: 25,
                 per_level: 2,
                 favoured: {
-                    let mut both = vec![(effect("forge"), 20), (effect("altar"), 30)];
+                    let mut both = vec![(effect("hearth"), 20), (effect("altar"), 30)];
                     both.sort();
                     both
                 },
@@ -1731,7 +1712,7 @@ mod tests {
             }
         );
         assert_eq!(odds(3).share(effect("altar")), Some(30));
-        assert!(odds(1).bans(effect("forge")) && !odds(1).bans(effect("spring")));
+        assert!(odds(1).bans(effect("hearth")) && !odds(1).bans(effect("spring")));
         let only_chance = resolve(&branch("a", 4, "room_effects = { chance = 40 }\n")).unwrap();
         let odds = only_chance[0].room_odds(2).unwrap();
         assert_eq!((odds.chance, odds.per_level), (40, 1));

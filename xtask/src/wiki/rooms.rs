@@ -88,7 +88,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
         if let Some(feature) = e.feature {
             let offers = match &e.offers {
                 Some((Offer::Pray, _)) => ": pray beside it (see Praying at an altar)",
-                Some((Offer::Temper, _)) => ": work metal arms or armour beside it (see Forges)",
                 Some((Offer::Drink, _)) => ": drink beside it (see Healing springs)",
                 None => "",
             };
@@ -134,7 +133,7 @@ pub(super) fn special_rooms(content: &Content) -> String {
                 .collect();
             does.push(format!(
                 "A small cave sealed in the rock, its one thin wall found by searching as a \
-                 greater treasure room's, and a vein of ore along the cave's wall leading to it. \
+                 greater treasure room's, and cracked walls leading to it. \
                  {} to {} of the dead wait inside, drawn among {} (those at or under the level's \
                  danger). {} to {} finds a pocket, magic or better in the first, rare in each \
                  further one; a chain's last pocket holds {} chest. See Digging.",

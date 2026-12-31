@@ -52,7 +52,7 @@ pub(super) fn prayer_price(content: &Content) -> String {
     );
     let _ = writeln!(
         out,
-        "| At a living [altar](altars-forges-springs.md#praying-at-an-altar) of your own faith | {own} % of the price, rounded up: {} |",
+        "| At a living [altar](altars-springs.md#praying-at-an-altar) of your own faith | {own} % of the price, rounded up: {} |",
         (i64::from(price.at(0)) * i64::from(own) + 99) / 100
     );
     out.push_str(
@@ -308,10 +308,10 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                         let time = at_normal_pace(price(cast, BASE_TURN) * i64::from(spell.casts));
                         let what = match rite {
                             SpellRite::Consecrate => format!(
-                                "a spell: {mana} [mana](mana.md#spending-it) and {time} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar))"
+                                "a spell: {mana} [mana](mana.md#spending-it) and {time} of prayer in an unholy place: its curse lifted for good (see [Special rooms](cursed-and-hallowed.md#cursed-rooms)); else at an altar, which it leaves old, no god's (see [the rite](altars-springs.md#the-rite-at-an-altar))"
                             ),
                             SpellRite::Defile => format!(
-                                "a spell: {mana} [mana](mana.md#spending-it) and {time} of a dark rite at an altar, which it leaves old, no god's (see [the rite](altars-forges-springs.md#the-rite-at-an-altar)); else on the ground, which it curses (see [Defiled ground](cursed-and-hallowed.md#defiled-ground))"
+                                "a spell: {mana} [mana](mana.md#spending-it) and {time} of a dark rite at an altar, which it leaves old, no god's (see [the rite](altars-springs.md#the-rite-at-an-altar)); else on the ground, which it curses (see [Defiled ground](cursed-and-hallowed.md#defiled-ground))"
                             ),
                         };
                         (link(Term::Spell, &spell.id, &spell.name), what)

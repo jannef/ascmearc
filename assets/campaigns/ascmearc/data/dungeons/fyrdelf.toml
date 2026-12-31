@@ -41,10 +41,7 @@ temperature = 10
 # crossbowman, and the veteran. Types of level 17 (the veteran, the orc bowman,
 # the cinder elemental) come only out of depth, at the bottom; those above (the duergar priest and
 # hulk, the ogre mage, the hobgoblin captain, the orc war chief) wait for deeper places, so no
-# bounty names what next to never comes here. The duergar's working mine: the common metals and
-# silver, not gold (that stays with Ūtgang, Ælfhām, and Hellegeat); no mithril or adamantium
-# (data/mining.toml).
-ores = ["iron", "copper", "tin", "zinc", "silver"]
+# bounty names what next to never comes here.
 # The duergar at their anvils: Siegfried's forge, a breath, and the way down to Nibelheim's eighteen.
 music = { pieces = ["siegfried_forging", "rheingold_nibelheim"], repeats = 2, pause = 20, silence = 180 }
 danger = 5

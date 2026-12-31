@@ -29,9 +29,7 @@ temperature = 8
 # the player. The barrow wave, and the vermin and kobolds that were there first; in the hill's
 # hollows an orc war band camps beside the goblins. Among the grave goods, household things that
 # will not lie still (animated objects), and blades that dance alone (the family `animated_blade`,
-# levels 5 to 20, met from the fifth floor on). Hlāwdūn's rock: the copper and tin the
-# barrow-builders' bronze came from, and iron (data/mining.toml).
-ores = ["iron", "copper", "tin"]
+# levels 5 to 20, met from the fifth floor on).
 danger = 1
 population = [
     "rat", "bat", "beetle", "kobold", "kobold+archer", "kobold+shaman", "kobold+alchemist",

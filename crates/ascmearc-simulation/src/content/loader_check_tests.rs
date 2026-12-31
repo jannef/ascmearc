@@ -101,15 +101,15 @@ fn a_missing_rules_file_or_section_is_refused_by_name() {
 #[test]
 fn a_required_id_missing_from_its_table_is_refused() {
     let mut files = ContentFiles::builtin();
-    let terrain = files.table_text("terrain");
-    let renamed = terrain.replace("id = \"makeshift_anvil\"", "id = \"field_anvil\"");
-    assert_ne!(renamed, terrain);
-    files.replace_table("terrain", &renamed);
+    // Renamed where it is defined and in the spell that shows it too.
+    for table in ["effects", "spells"] {
+        let text = files.table_text(table);
+        let renamed = text.replace("\"frost_burst\"", "\"ice_burst\"");
+        assert_ne!(renamed, text);
+        files.replace_table(table, &renamed);
+    }
     let err = load_err(&files);
-    assert!(
-        err.contains("the terrain `makeshift_anvil` is missing"),
-        "{err}"
-    );
+    assert!(err.contains("the effect `frost_burst` is missing"), "{err}");
 
     let content = builtin();
     let ids = content.ids();

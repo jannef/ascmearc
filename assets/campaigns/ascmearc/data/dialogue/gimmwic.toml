@@ -26,7 +26,7 @@ lines = [
     "Duergar diggin' at our veins again. Dig like a pig roots, they do.",
     "Every gnome cuts 'is first stone at seven. Mine were a smokestone.",
     "Steady 'and, sharp eye, an' patience. That's jewelcraft. Patience.",
-    "Anvils on the cuttin' floor is free to use. Just leave 'em tidy.",
+    "Wheel on the cuttin' floor's Tregear's. Leave 'un be, an' leave 'un tidy.",
 ]
 mutter = { chance = 2, lines = [
     "...quarter turn more on the wheel...",
@@ -67,9 +67,9 @@ greet_evil = [
     "No tricks, emmet, an' keep yer 'ands where I can see 'em.",
 ]
 lines = [
-    "Good iron, good silver, good billets. Make summat with 'em, go on.",
+    "Good picks, good lamps, good rope. Take summat down with 'ee, go on.",
     "I'll buy what 'ee've found, if it's worth the carryin'.",
-    "Gold's gold, but a good ingot's a thing waitin' to be made.",
+    "Gold's gold, but a good pick's worth more in the dark.",
     "Prices is fair. Fairer'n up top, I 'ear.",
     "Mind the step, my lover. Mind everything down 'ere, really.",
 ]
@@ -101,7 +101,7 @@ mutter = { chance = 2, lines = [
 [[dialogue.topic]]
 id = "gimmwic"
 name = "Gimmwīc"
-reply = "Gimmwīc's the deep gnomes' town, my 'ansum, an' always was. We cut it out the rock a cut at a time. The Glimmerin' for the 'urt, Kerensa for stones, Jory for stock, an' Tregear's cuttin' floor for them as wants to learn. The anvils there is free to any as works clean."
+reply = "Gimmwīc's the deep gnomes' town, my 'ansum, an' always was. We cut it out the rock a cut at a time. The Glimmerin' for the 'urt, Kerensa for stones, Jory for stock, an' Tregear's cuttin' floor for them as wants to learn."
 
 [[dialogue.topic]]
 id = "up_top"
@@ -282,7 +282,7 @@ mutter = { chance = 3, verb = "hums", lines = [
 ] }
 
 # Old Tregear, master jeweller of the cutting floor. He teaches Jewelcraft for gold
-# (`train_skill`, world/people/service.rs), as Cēaptūn's smith Eadric teaches Metalcraft: offered only
+# (`train_skill`, world/people/service.rs): offered only
 # while the player is untrained in it, and cheaper with the town's goodwill (none: Gimmwīc
 # keeps none, data/towns/gimmwic.toml).
 [[dialogue]]
@@ -298,8 +298,8 @@ lines = [
     "Sixty year on this wheel. Still learnin', my 'ansum.",
     "A stone's got a grain like wood. Find 'un, cut with 'un.",
     "Proper job's a stone that catches the light from every side.",
-    "Anvil's free. Wheel's mine. Ask first.",
-    "Rings an' amulets is easy. Settin' a stone straight, that's art.",
+    "Wheel's mine. Ask first.",
+    "Cuttin' a stone's 'alf of it. Settin' 'un straight, that's art.",
 ]
 mutter = { chance = 3, verb = "mutters", lines = [
     "Quarter turn... quarter turn... there.",
@@ -310,7 +310,7 @@ mutter = { chance = 3, verb = "mutters", lines = [
 [[dialogue.topic]]
 id = "jewelcraft"
 name = "Jewelcraft"
-reply = "Cuttin' stones, settin' 'em, makin' rings an' amulets from good metal. 'Ee need a steady 'and an' a knife an' patience, an' 'ee need teachin'. Fifteen 'undred gold, an' I'll show 'ee 'ow to 'old a stone so it don't fly off the wheel."
+reply = "Cuttin' stones, an' settin' 'em in a ring or a pommel as wants one. 'Ee need a steady 'and an' a knife an' patience, an' 'ee need teachin'. Fifteen 'undred gold, an' I'll show 'ee 'ow to 'old a stone so it don't fly off the wheel."
 
 [[dialogue.service]]
 id = "train_jewelcraft"
@@ -320,37 +320,3 @@ does = "train_skill"
 train = { skill = "jewelcraft", value = 5 }
 reply = "Right. 'Old 'un in the clamp, so. Find the grain. Small cuts, my 'ansum, small cuts, an' look after every one. There. 'Ee'll ruin a few afore 'ee make one. Everyone does."
 nothing = "'Ee can cut a stone already, emmet. I'm not teachin' 'ee twice."
-
-# Morwenna, the crystal-reader of the cutting floor: she reads the magic crystals that salvage
-# catches (docs/dev/items.md) and rotates hints of what each binds, in words, never numbers: every
-# colour's families (data/crystals.toml), the heart-crystal, the soul-fetter, and what consuming one
-# does. No topics, no services.
-[[dialogue]]
-npc = "morwenna"
-register = "cornish"
-name = "Morwenna"
-greet = "Crystals, is it? I read 'em, my 'ansum. Every colour 'olds its own."
-greet_evil = [
-    "Black crystals 'ee'll be after. I can smell the grave on 'ee.",
-    "I'll tell 'ee what a crystal binds. I won't tell 'ee twice, emmet.",
-]
-lines = [
-    "Black's the grave's. Rot an' poison in a blade, an' shadows to 'ide in.",
-    "Black likes a killin' blow, too. Strikes deep an' feeds 'ee for it.",
-    "Blue's the mind an' the frost. Mana, spells, cold an' lightnin'.",
-    "White wards 'ee. Armour, a shield arm, life, an' a light to see by.",
-    "Red's blood an' fire. Bite in a blade, a strong arm, a 'ot edge.",
-    "Green's venom an' quick feet. Poison, acid, an' clever fingers.",
-    "Gold's the maker's luck. A sharp eye, a good bargain, a sure 'and.",
-    "A crystal binds its own kind only. Red won't 'old frost, nor blue fire.",
-    "Take a charmed thing apart an' its magic runs to crystal. Quick, mind.",
-    "No need to know what a charm is to catch 'un. It goes all the same.",
-    "A 'eart-crystal makes room. One charm more on a rare than it 'ad.",
-    "A soul-fetter 'olds one charm fast while the rest is cast anew.",
-    "Crush a crystal an' drink it: mana back, a 'arder will. An' a stain.",
-]
-mutter = { chance = 2, lines = [
-    "...red for the blood, blue for the mind, black for the grave...",
-    "Proper colour, that. Proper job.",
-    "'Old 'un to the light... there. Green, an' a deep green.",
-] }

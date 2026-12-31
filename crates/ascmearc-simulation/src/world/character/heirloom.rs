@@ -25,7 +25,7 @@ use crate::item_parts::ItemPart;
 use crate::magic::loot;
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::talent::{CraftEffect, FortuneEffect};
+use crate::talent::FortuneEffect;
 use crate::world::World;
 
 impl World {
@@ -74,9 +74,6 @@ impl World {
                         loot::heirloom(&content, &mut rng, object, count, (level, quality));
                     stack.identify();
                     self.wield_heirloom(&content, stack);
-                }
-                TalentEffect::Craft(CraftEffect::Trade { skill, dice, tools }) => {
-                    self.learn_trade(&content, &spec, skill.id(), dice, &tools)
                 }
                 _ => {}
             }

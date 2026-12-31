@@ -6,7 +6,7 @@
 //!   prefixes and two suffixes (`[rare]`), and a generated two-word name ("Grim Bite").
 //! - **Instances**: a magic or rare item records what it rolled ([`Magic`]): its rarity, its item
 //!   level, each affix by id with its tier and rolled value, its name, and whether the player has
-//!   identified it. Enchanting may reroll, add, or remove affixes later. A stack carries its
+//!   identified it. Scrolls may reroll or add affixes later. A stack carries its
 //!   [`Magic`] wherever it goes (piles, inventories, missiles in flight, saves); magic stacks
 //!   join only stacks with the very same magic.
 //! - **Unidentified**: magic and rare items are found unidentified. Their rarity shows ("a long

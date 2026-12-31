@@ -1,6 +1,6 @@
 //! Item damage: one damaged state, whatever does it. Acid and rust
-//! from a creature's `corrodes` (`corrode.rs`), heat from one whose kind is fire, and a failed
-//! attempt at the anvil or with the knife (`temper.rs`) all go through [`World::harm_item`]:
+//! from a creature's `corrodes` (`corrode.rs`) and heat from one whose kind is fire all go through
+//! [`World::harm_item`]:
 //!
 //! - **Protected**: [`World::item_protected`], read by every source of item damage,
 //!   floor ruin (`ruin.rs`) too, first: a unique item, an item of the `proof` affix ("of
@@ -8,18 +8,18 @@
 //!   ([`World::quest_objects`]) are never harmed, by anything. A quest's reward is not
 //!   protected unless another quest asks for it.
 //! - **Proof**: an item whose main part's material is `proof` (adamantium; [`proof`]) is never
-//!   damaged either: it withstands every harm, a failed attempt too, drawing nothing; a spell's
+//!   damaged either: it withstands every harm, drawing nothing; a spell's
 //!   ruin spares it (`ruin.rs`), and creatures' gear of it is never found damaged
-//!   (`gear_condition.rs`). Unlike a protected item it may still be salvaged or set with a gem.
+//!   (`gear_condition.rs`). Unlike a protected item it may still be set with a gem.
 //! - **Withstood**: [`World::withstand`], the one chance every source asks, first: protected
 //!   or proof, it withstands everything, drawing nothing. Else the item's
 //!   main part's material withstands the [`ItemHarm`] by its `resists` chance in percent
-//!   (`data/materials/`): 0 never, 100 always, neither drawing; else one gameplay draw. A failed
-//!   attempt ([`ItemHarm::Work`]) is never withstood by the material. Withstood, nothing changes.
-//! - **Damaged**: else an undamaged item is damaged, the smith's state ([`Worked`]: its
-//!   improvements gone and a point worse, its word the harm's, "rusted"), and a successful
-//!   Temper or Whittle repairs it, whatever damaged it.
-//! - **Destroyed**: an item damaged already is destroyed, as a second failed temper destroys it.
+//!   (`data/materials/`): 0 never, 100 always, neither drawing; else one gameplay draw. Withstood,
+//!   nothing changes.
+//! - **Damaged**: else an undamaged item is damaged, its state ([`Worked`]) its
+//!   improvements gone and a point worse, its word the harm's ("rusted"); a scroll of tempering
+//!   mends it, whatever damaged it.
+//! - **Destroyed**: an item damaged already is destroyed.
 //!
 //! What is said is the source's.
 
@@ -116,20 +116,4 @@ pub(crate) fn quest_objects(
         .map(|(object, _)| object)
         .chain(content.quest_unique_objects())
         .collect()
-}
-
-/// Whether the player knows `stack` to be protected from item damage while the quests stand as
-/// `quests` (the item description's make lines, which read perception, not the world):
-/// [`protected`] once its magic is identified; before, a quest's object or a unique (its rarity
-/// shows), so an unknown Proof is not given away.
-pub(crate) fn protected_in(
-    content: &Content,
-    quests: &crate::world::Quests,
-    stack: &Stack,
-) -> bool {
-    let quest = quests.protected();
-    match stack.is_identified() {
-        true => protected(content, quest, stack),
-        false => stack.is_unique() || quest.contains(&stack.object),
-    }
 }

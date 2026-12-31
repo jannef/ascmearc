@@ -1,0 +1,8 @@
+[[talent]]
+id = "grave_spear"
+name = "Grave spear"
+tree = "class"
+granted = true
+description = "A spear of grave-cold bone (paid in mana), through everyone on its line."
+effects = [{ kind = "spell", spell = "grave_spear" }]
+systems = ["spells", "mana", "combat"]

@@ -69,7 +69,6 @@ doing_pray = { text = "rukoilla", of = "3990c7" }
 doing_read = { text = "lukea", of = "dfa30b" }
 doing_ready = { text = "vaihtaa sitä, mitä pidät valmiina", of = "c1032d" }
 doing_reload = { text = "ladata", of = "7cdd61" }
-doing_salvage = { text = "purkaa osiksi", of = "418516" }
 doing_scribe = { text = "kirjoittaa kääröjä", of = "49a35d" }
 doing_search = { text = "etsiä", of = "332829" }
 doing_shoot = { text = "ampua", of = "1596c4" }
@@ -79,13 +78,11 @@ doing_steal = { text = "varastaa", of = "0a9f6d" }
 doing_step = { text = "liikkua", of = "4b000c" }
 doing_study = { text = "opiskella", of = "4a0500" }
 doing_tame = { text = "kesyttää", of = "2f0cda" }
-doing_temper = { text = "karkaista", of = "f97a61" }
 doing_throw = { text = "heittää", of = "787655" }
 doing_throw_voice = { text = "heittää ääntäsi", of = "4f66ad" }
 doing_unlock = { text = "avata lukkoja", of = "875649" }
 doing_wait = { text = "odottaa", of = "2e4c29" }
 doing_wear = { text = "vaihtaa sitä, mitä pidät yllä", of = "813e67" }
-doing_whittle = { text = "vuolla", of = "bf7f67" }
 doing_wield = { text = "vaihtaa sitä, mitä pidät kädessä", of = "d1fed3" }
 health_badly_wounded = { text = "pahasti haavoittunut", of = "8190a6" }
 health_lightly_wounded = { text = "lievästi haavoittunut", of = "a3d472" }

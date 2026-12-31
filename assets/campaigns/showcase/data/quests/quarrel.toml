@@ -32,7 +32,7 @@ betrayed = "I wondered when you'd try."
 [[quest.taker]]
 npc = "maker"
 done = "Splendid. Now, allow me to teach you something worth knowing."
-reward = { gold = 30, xp = 100, skills = { spellcraft = { start = "1d4", marks = 100 }, enchanting = { start = "1d4", marks = 100 } } }
+reward = { gold = 30, xp = 100, skills = { spellcraft = { start = "1d4", marks = 100 }, appraise = { start = "1d4", marks = 100 } } }
 
 [[quest.side]]
 npc = "stormcaller"

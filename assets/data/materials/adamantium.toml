@@ -24,4 +24,3 @@ defence = 200
 value = 3000
 rarity = { weight = 10, per_level = 6, level = 30 }
 gear = { weight = 5, per_level = 2, level = 34 }
-work = 8

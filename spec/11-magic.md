@@ -74,7 +74,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Checks
 
-- A check is 2d12 plus the stat's modifier against a difficulty; unlike an attack it has no sure ends: a natural 2 or 24 decides nothing alone (#2578). A craft's worst failure (a gem shattered, an item warped, a rig sprung, a fumble object) is failing by a margin in data. A contest pits two rolls; ties go to the side making the check.
+- A check is 2d12 plus the stat's modifier against a difficulty; unlike an attack it has no sure ends: a natural 2 or 24 decides nothing alone (#2578). A craft's worst failure (a gem shattered, a rig sprung, a fumble object) is failing by a margin in data. A contest pits two rolls; ties go to the side making the check.
 - The player never sees a difficulty, a modifier, or a roll.
 - Nothing limits retrying.
 
@@ -125,7 +125,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ### Curses
 
-- A few affixes are curses (#1754): of Hunger (hunger comes faster), Leaden (a heavier piece), Plodding (slower steps), each its good twin's effect the other way and of its category, so an item is never both. They are very rare, and only on what is found (loot, creature gear): never a shop's goods, a starting kit, an heirloom, a trader's offer, or enchanting.
+- A few affixes are curses (#1754): of Hunger (hunger comes faster), Leaden (a heavier piece), Plodding (slower steps), each its good twin's effect the other way and of its category, so an item is never both. They are very rare, and only on what is found (loot, creature gear): never a shop's goods, a starting kit, an heirloom, a trader's offer, or a scroll's work.
 - A cursed item, once worn or wielded, will not come off: it cannot be taken off, swapped out, moved, dropped, sold, given, or knocked away ("Your iron ring will not come off.", no time). Everything else about it works.
 - A curse is hidden like any affix until identified; putting the item on (or trying to throw it) shows only that it is cursed, not which affix nor the rest. Known, it says "cursed" in its name and description and shows in a colour of its own; its magic adds nothing to its worth.
 - A cursed weapon is never thrown: it leaps into the main hand and binds there (what held the hand goes back to the pack), for the throw's time; with a bound thing in that hand already, the throw fails for nothing.

@@ -14,4 +14,3 @@ protection = 110
 value = 2500
 rarity = { weight = 10, per_level = 5, level = 16 }
 gear = { weight = 5, per_level = 2, level = 19 }
-work = 5

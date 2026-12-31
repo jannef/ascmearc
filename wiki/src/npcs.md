@@ -75,15 +75,6 @@ few words' time: half a normal action, 3 seconds (see
 Some people have work for you. Their [quests](quests.md) are topics too, listed first. See
 [Quests](quests.md).
 
-### Morwenna
-
-**Morwenna** reads [magic crystals](crystals.md). She is a deep gnome who stands by a brazier on
-the cutting floor of [Gimmwīc](ascmearc.md#gimmwīc), near Old Tregear. She has no topics and
-sells nothing, but each time you chat she tells you something about the crystals: what kinds of
-magic each colour holds, what the [rare materials](crystals.md#rare-materials) do, and what
-[consuming one](crystals.md#consuming-a-crystal) does to you. Chat with her a few times to hear
-them all.
-
 ## Services
 
 A few people sell a **service** for [gold](shops.md#money): a cure, a mending, an
@@ -122,9 +113,7 @@ Negotiation now and then.
   (5), as if you had just picked it up, and it grows by use like any other. It is offered only
   while you are untrained in that skill: once you have it, it is gone from the list.
   [Alberich](#alberich), deep in Fyrdelf, teaches [Mining](skills.md#skill-mining), which you need
-  to [dig](digging.md#digging) at all. [Eadric](#eadric-the-smith), the smith in Cēaptūn, teaches
-  [Metalcraft](skills.md#skill-metalcraft), which every smithing
-  [recipe](skill-uses.md#professions) needs. [Old Tregear](#old-tregear), in Gimmwīc, teaches
+  to [dig](digging.md#digging) at all. [Old Tregear](#old-tregear), in Gimmwīc, teaches
   [Jewelcraft](skills.md#skill-jewelcraft).
 - With nothing to cure, mend, identify, or free, or a skill you already have, they tell you so, and you
   keep your gold. Without
@@ -148,19 +137,14 @@ as a healer's price is). Bring a [pick-axe](digging.md#digging).
 ### Eadric the smith
 
 **Eadric** keeps the smithy on Cēaptūn's market square ([Shops](shops.md)), beside the smith's
-fire and the [anvil](altars-forges-springs.md). Besides selling arms and armour, he teaches
-[Metalcraft](skills.md#skill-metalcraft) for **2000 gold**, a little less or more by your
-[Presence](stats.md#stat-presence) and [Negotiation](skills.md#skill-negotiation), and less again
-with the town's [goodwill](#goodwill). You start it at 5. Without it you cannot temper or forge
-anything at an anvil.
+fire and the anvil. He sells arms and armour, and buys them.
 
 ### Ceolred, the smith's apprentice
 
 **Ceolred** is Eadric's apprentice. He stands beside the smith's fire in the smithy and sells
 nothing. Talk to him and he recites what his master has drilled into him about the
-[materials](materials.md): which are hard or soft, light or heavy, which hold an edge, which rust,
-and which are hard to work. He tells it in words, never numbers;
-the exact figures are in the tables on that page.
+[materials](materials.md): which are hard or soft, light or heavy, which hold an edge, and which
+rust. He tells it in words, never numbers; the exact figures are in the tables on that page.
 
 ### Old Tregear
 

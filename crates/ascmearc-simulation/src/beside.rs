@@ -63,8 +63,6 @@ pub enum Target {
     Wall,
     /// The glowing fungus (Gather).
     Fungus,
-    /// Open ground with nothing on it (Field forge, `world/crafting/field_forge.rs`).
-    Ground,
 }
 
 /// What the input does with a [`Beside`] now ([`PerceptionView::way`]).
@@ -96,7 +94,6 @@ impl Beside {
                 Ability::Spell(spell) if content.spell_of(spell).is_some_and(|s| s.aims_lock()) => {
                     Target::Lock
                 }
-                Ability::FieldForge => Target::Ground,
                 Ability::Steal => Target::Mark,
                 Ability::Tame => Target::Beast,
                 Ability::Gather => Target::Fungus,
@@ -142,9 +139,7 @@ impl PerceptionView<'_> {
         if target == Target::Fungus {
             return Some(self.gather_ways());
         }
-        if matches!(target, Target::Wall | Target::Ground)
-            && self.level_kind() == LevelKind::Overworld
-        {
+        if target == Target::Wall && self.level_kind() == LevelKind::Overworld {
             return Some(Vec::new());
         }
         let me = self.viewer();
@@ -273,13 +268,6 @@ impl PerceptionView<'_> {
             }
             Target::Foe => (self.seen_creature(p)).is_some_and(|a| self.may_strike(a)),
             Target::Fungus => false,
-            Target::Ground => {
-                self.known(p)
-                    .is_some_and(|t| crate::world::open_ground(self.content, self.level, t, p))
-                    && self.actor_at(p).is_none()
-                    && self.trap(p).is_none()
-                    && self.objects(p).is_empty()
-            }
         }
     }
 }

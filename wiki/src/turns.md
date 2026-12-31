@@ -102,7 +102,7 @@ You can walk to any place you know in one go: pick it in
 - [stairs](terrain.md#stairs) and the ways into other places;
 - [things](objects.md) lying about, but not a [shop's](shops.md) goods: the shop is one place;
 - shut [chests](chests.md) and shut [doors](doors.md);
-- [altars, springs, and anvils](altars-forges-springs.md);
+- [altars and springs](altars-springs.md);
 - people you can [talk](npcs.md#chatting) to;
 - the edges of what you know, where unexplored ground begins. One unbroken edge is one place, at
   its nearest point.

@@ -58,7 +58,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Creatures have a fixed alignment (good, neutral, evil), never shown.
 - The starting score is the race's plus the class's, nudged by the birth animal. Paladins start Good; thieves and witches Callous; the evil races Callous or Evil.
 - Deeds move the score. Moves toward the side the score already leans diminish (small deeds never make a saint); moves back count in full. Deeds draw nothing at random.
-- The deeds are data: killing by alignment, attacking a keeper, theft, paying a debt, eating kin, a profane meal, the rite (Consecrate, Defile), prayer, consuming a crystal, a quest's own alignment. A new deed is a new entry plus one hook.
+- The deeds are data: killing by alignment, attacking a keeper, theft, paying a debt, eating kin, a profane meal, the rite (Consecrate, Defile), prayer, a quest's own alignment. A new deed is a new entry plus one hook.
 - Crossing into another band says so; smaller moves are silent.
 - Good creatures scorn Evil or Wicked characters, and evil creatures scorn Good or Saintly ones: a cold greeting, but their quests are still offered. A temple serves one church: its people also greet coldly a character whose faith the other face answers (a temple of the Light, any of the dark faiths), whatever their band, and greet every church of their own face as their own. Its services and prices are the same for everyone. A good shopkeeper's prices move with the band.
 - **Alignment bars nothing but a side**: no class, talent, or ability is refused or greyed by band, and nothing remembers a drop. A power held for a side (the paladin's holy powers for the good; the rite's spells, Consecrate for the good and Defile for the evil, cast only by their side) is held by the sign of the score alone, never the faith: good at 1 or more, evil at −1 or less, neither at exactly 0; not held, it is not listed and does nothing. The owner's exception: a quest may name the bands it is offered to.
@@ -137,7 +137,7 @@ Part of the design document; the index is [`specification.md`](../specification.
   - Paper gets wet: each turn afloat, every carried stack of paper (scrolls, grimoires, letters, books) may lose one item, far likelier after a failed check; a quest's object never. Nothing keeps paper dry yet.
   - Swimming creatures (the owner: "regular monsters that have automatic success on swimming checks") go into deep water: they chase, flee, and path through it and never fail. Otherwise they are ordinary monsters, spawning and wandering on land. Every other creature, allies too, avoids deep water and is never pushed or swapped into it.
 - **Intimidate** frightens a hostile that hears and sees the player. **Bluff** feints with every melee attack: now and then the foe is Staggered; no background gives it (the owner); its use is Throw your voice (#2795 §2). Neither has a check when a thief is caught: a caught thief stays caught (the owner).
-- **Appraise** tells unknown carried things now and then, by the hour, and judges food's freshness; from 50 (`rules/tuning.toml` `[merchants_eye]`) its use, Merchant's eye, identifies a carried thing on demand, for the time of a reading (#2806). The merchant starts with it and learns it easily; the bard has it by chance. **Negotiation** sets shop prices. **Alchemy** and **Enchanting** recognise potions and magic the same way.
+- **Appraise** tells unknown carried things now and then, by the hour, and judges food's freshness; from 50 (`rules/tuning.toml` `[merchants_eye]`) its use, Merchant's eye, identifies a carried thing on demand, for the time of a reading (#2806). The merchant starts with it and learns it easily; the bard has it by chance. **Negotiation** sets shop prices. **Alchemy** recognises potions the same way.
 - **Mining**: only the trained dig. **Herbalism** finds herbs while foraging and gathers more from fungus.
 - **Heal**'s use treats the player's own bleeding, poison, or shown disease, or an ally's beside them, a quarter of a minute a try.
   - Each try is an Intelligence check. Bleeding stops when it succeeds; poison eases a degree; a disease gets a check counted toward recovery, never an outright cure.
@@ -156,27 +156,20 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Professions and crafting
 
-- A skill with recipes is a profession: Alchemy, Enchanting, Jewelcraft, Metalcraft, Woodcraft. Its row in the abilities menu opens its recipe screen.
+- Gear is found or bought, never made: no smithing, no hand-made gear or jewellery, no enchanting, no salvage (the owner, #4625). Rare scrolls change an item (`11-magic.md`).
+- A skill with recipes is a profession: Alchemy, Jewelcraft, Woodcraft. Its row in the abilities menu opens its recipe screen.
 - Recipes are known by skill value, never learned. Every recipe is its skill's (the owner): the untrained see none and may make none.
-- A recipe's profession is its directory's, not its material's: a flint knife is Woodcraft's, a steel one Metalcraft's.
 - A recipe that cannot be made now is greyed with the first reason, in words.
-- Making something takes the recipe's time (interrupted, only the time is lost), then one check: the profession's stat, its craft points, and talents, against the difficulty plus the material's work.
-- The margin grades the work (plain, Fine, Marvellous, Masterwork). Only the margin counts (no sure ends). A failure gives back part of the stock. Things without an aspect come out plain.
-- The forging wizard asks each choice in turn, then the one dialog confirms.
-- Fletching: arrows and bolts are Woodcraft recipes. The owner: "Do not require small blade in hand, just in inventory is fine." The count made scales with the margin.
-- Temper (Metalcraft) and Whittle (Woodcraft) improve an existing weapon or armour up to three times, harder each try.
-- Salvage breaks an item into its materials, anywhere, for anyone: one check per material, half the weight back. Its magic may leave crystals. The item is destroyed either way.
-- One trained in the profession of an item's main material reads its make in the item's description, in words: what salvage would give, the improvements left, how hard its stuff is to work.
+- Making something takes the recipe's time (interrupted, only the time is lost), then one check: the profession's stat, its craft points, and talents, against the difficulty. Only the margin counts (no sure ends).
+- Fletching: arrows and bolts are Woodcraft recipes, made of wood alone (the owner). The owner: "Do not require small blade in hand, just in inventory is fine." The margin scales the count made and grades the batch (plain, Fine, Marvellous, Masterwork).
 - Jewelcraft cuts gems (the margin sets the cut) and sets them into an item's ornament.
-- Enchanting works crystals into items: Kindle, Quicken, Recast, Imbue, Ennoble, Unbind, and seals that shut a family out of the roll. A crystal may also be consumed for mana.
 - Alchemy brews potions from herbs and elemental essences. The maker always knows what they made; a failure makes a murky draught.
-- Never made: candles, rope, keys, household goods, cloth.
 
 ## Talents
 
 - Talents are knacks picked as the character levels. Each talent is a typed effect read at the one place the rules already read that kind of thing, as magic items are.
 - One pick every third level. **Nothing is banked**: every other action is refused until the pick is made. A pick nothing can be spent on is dropped.
-- A chosen character also picks at creation (more for some races and classes); a craftsperson's first two creation picks are its trades.
+- A chosen character also picks at creation (more for some races and classes).
 - Heritage talents are offered only at creation and hand out their gift once.
 - Prerequisites are checked only at the pick, never again: stored scores, skill values, weapon skill values, level, race, class, eyes, sign, other talents, or any one of several. Never an alignment band.
 - Refusals are said in words ("You cannot take Dodge: you need Dexterity 13.").
@@ -187,9 +180,9 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Classes and their tables
 
-- Each class has a level table of class abilities (granted talents); its only bonus picks are at creation (the craftsperson's two trades).
+- Each class has a level table of class abilities (granted talents); its only bonus picks are at creation.
 - Class abilities are given as the level comes. Nothing is ever taken away.
-- Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a butler in town), the merchant's Invest (a stake kept with a factor in Cēaptūn that grows or shrinks weekly, `02-worlds.md`; only a merchant invests), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
+- Everyday folk (aristocrat, commoner, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a butler in town) and the merchant's Invest (a stake kept with a factor in Cēaptūn that grows or shrinks weekly, `02-worlds.md`; only a merchant invests).
 - If the town helper dies, their service is lost for good.
 - Adventurers' actives are class abilities used from the abilities menu, paid by cooldowns or by a class resource.
 - Rage is flown into from the abilities menu and cannot be ended early. Whoever can rage and loses a big share of their maximum hit points (a third, in data) to one harm by another makes a Willpower check; failed, the rage begins against their will, free and taking no time; made, they are told they mastered it, never the numbers. No check while raging or Exhausted. Design: #2994.

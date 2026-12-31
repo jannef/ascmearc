@@ -147,7 +147,7 @@ fn making_a_scroll_out_trains_intelligence() {
     let mut w = world(HASTE, Some(10), 0);
     let spent = w.start_decipher(0);
     assert_eq!(
-        crate::world::crafting::work::stat_of(&w, spent),
+        crate::world::turn::work::stat_of(&w, spent),
         Some(Stat::Intelligence)
     );
 }

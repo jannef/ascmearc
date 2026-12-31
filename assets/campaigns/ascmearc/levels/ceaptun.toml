@@ -23,7 +23,7 @@
 # on the plank floor (the [[shop]] and [[pile]] tables at the end): the general store (west;
 # everything but arms and armour: food for the road, angelica root, light, tools, potions, scrolls,
 # and cloaks; shelves on its walls and a counter) and the smithy (arms, missiles, and armour; a fire
-# and an anvil in the smith's corner, Temper works at the anvil). Their keepers are the shopkeepers
+# and an anvil in the smith's corner). Their keepers are the shopkeepers
 # of data/shops.toml, named here. Across the north road, the Gæsthūs (the inn), its door on the
 # square. The town's private houses stand out in the squares north and south of the town's, along
 # the roads (data/world.toml's `[[outskirts]]`, the campaign's vaults `ceaptun_family_house` and
@@ -131,7 +131,7 @@ departed_epitaphs = [
 # The way down to the reeve's cellars, in the south-east corner of his house: plank floor until
 # the winners outnumber the square's pedestals, then the trapdoor's stairs (the [burial] table).
 "v" = { terrain = "plank_floor", burial_stairs = "cellar_stairs" }
-# The smith's anvil, beside the Forge's fire: Temper is offered here (data/room_effects/, the forge's feature).
+# The smith's anvil, beside his fire.
 "A" = "anvil"
 "↓" = { terrain = "running_water", flow = "S" }
 # The street's bridge over the race, on the road east.
@@ -273,7 +273,7 @@ objects = ["fur_cloak"]
 
 # The smithy: arms, missiles, and armour, helms, shields, gloves, and boots. The smith's fire
 # burns in the corner beside the anvil. Its keeper is Eadric the smith, who speaks his own words
-# and teaches Metalcraft (data/dialogue/ceaptun.toml).
+# (data/dialogue/ceaptun.toml).
 [[shop]]
 kind = "smithy"
 keeper = "Eadric"
@@ -306,11 +306,6 @@ objects = ["war_hammer"]
 at = [43, 4]
 objects = ["battle_axe"]
 
-# Steel and iron ingots beside the anvil, to forge with.
-[[pile]]
-at = [36, 5]
-objects = ["piece*6"]
-
 [[pile]]
 at = [37, 5]
 objects = ["hand_axe"]
@@ -334,10 +329,6 @@ objects = ["sling"]
 [[pile]]
 at = [43, 5]
 objects = ["short_bow"]
-
-[[pile]]
-at = [36, 6]
-objects = ["piece:iron*6"]
 
 [[pile]]
 at = [37, 6]

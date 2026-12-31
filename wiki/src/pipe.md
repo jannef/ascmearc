@@ -28,32 +28,12 @@ random. From Bloated a full smoke takes about 3600 points; from a halfling's ful
 A smoke cut short counts for its share of the hour: stopped after 15 minutes, it takes a quarter
 of what a full one would, and gives marks for that much.
 
-## Making one
+## A magic pipe
 
-A halfling trained in [Woodcraft](skills.md#skill-woodcraft) can carve a pipe. No other race sees
-the recipe. You need a knife in your pack, one billet of wood for the bowl, and 10 minutes. It is
-an easy piece of work (see [How well it comes out](crafting.md#how-well-it-comes-out)).
-
-You may trim the mouthpiece with a shard of bone, horn, ivory, or dragonbone, or a lump of amber.
-Or leave it plain: then it is of the bowl's wood.
-
-Better wood and a trim make a finer pipe. Each adds points to how well the work came out (the
-margin the [grade](crafting.md#how-well-it-comes-out) is read from), once the work is made. A
-failed piece of work still fails. The table lists every wood and trim that adds points; plain
-wood and an untrimmed mouthpiece add none.
-
-{{#include generated/recipes-finer.md}}
-
-So a plain wooden pipe made by a hair is a plain pipe, and an ironwood pipe with a dragonbone
-trim made by a hair is Marvellous: it takes a check made by 8 or more to make it a Masterwork.
-Ironwood is harder to carve, though: 3 more on the work's difficulty.
-
-## Enchanting it
-
-A pipe can be [enchanted](enchanting.md#enchanting-an-item) as if it were armour. It takes
+A [scroll of kindling](scrolls.md#scrolls-that-change-an-item) can make a pipe magic. It takes
 every [prefix and suffix](affixes.md#prefixes) that body armour, a helmet, a cloak, gloves, or
 boots can take, except those that add to the armour's own Protection, which a pipe has none of.
 Its magic works while it is ready in the Tool slot.
 
-See also: [Making things by hand](handcraft.md), [Hunger](hunger.md), and
+See also: [Hunger](hunger.md), and
 [Races](races.md).

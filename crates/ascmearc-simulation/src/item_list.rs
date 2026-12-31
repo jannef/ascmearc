@@ -4,8 +4,7 @@
 //! item-list screens read their rows from here.
 //!
 //! The rules still refuse what they refuse (a worn stack, a protected one); a list
-//! leaves out only what its rules always refuse (Salvage and Make do and mend never work on what
-//! is worn or wielded).
+//! leaves out only what its rules always refuse.
 
 use crate::magic::rework::Rework;
 use crate::object::Stack;
@@ -17,21 +16,13 @@ use crate::world;
 pub enum ItemList {
     /// The throwing weapons and flasks carried (the throw list).
     Throw,
-    /// Food, potions, and magic crystals: lying here first, then carried.
+    /// Food and potions: lying here first, then carried.
     Eat,
     /// The scrolls and grimoires carried.
     Read,
     /// The stacks carried whose kind is not known (the scroll of identify, the Identify spell,
     /// Merchant's eye).
     Identify,
-    /// The metal arms and armour carried that can be made finer (Temper, at an anvil).
-    Temper,
-    /// The wooden weapons carried (Whittle).
-    Whittle,
-    /// What is carried, not worn or wielded, with a material a profession works (Salvage).
-    Salvage,
-    /// What is carried damaged, not worn or wielded (the craftsperson's Make do and mend).
-    MakeDo,
     /// The loose gems carried that may be cut (Jewelcraft's Cut).
     Cut,
     /// The scrolls carried of a type not yet identified (Decipher).
@@ -82,10 +73,6 @@ impl PerceptionView<'_> {
             ItemList::Eat => self.edible(stack),
             ItemList::Read => def.read.is_some() || def.grimoire.is_some(),
             ItemList::Identify => !self.lore().knows(stack),
-            ItemList::Temper => world::workable(content, stack),
-            ItemList::Whittle => world::workable_wood(content, stack),
-            ItemList::Salvage => world::salvageable(content, stack) && !self.equipment().holds(i),
-            ItemList::MakeDo => world::mendable(stack) && !self.equipment().holds(i),
             ItemList::Cut => world::cuttable(content, stack),
             ItemList::Decipher => world::undeciphered(content, &self.lore(), stack),
             ItemList::Rework(work) => self.takes_work(stack, work),
@@ -96,10 +83,9 @@ impl PerceptionView<'_> {
         }
     }
 
-    /// What may be consumed: food, potions (drunk from the eat list), and magic crystals
-    /// (`world/crafting/crystal.rs`).
+    /// What may be consumed: food and potions (drunk from the eat list).
     fn edible(&self, stack: &Stack) -> bool {
         let def = self.content().object(stack.object);
-        def.food.is_some() || def.drink.is_some() || self.is_crystal(stack)
+        def.food.is_some() || def.drink.is_some()
     }
 }

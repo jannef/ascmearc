@@ -879,10 +879,7 @@ impl World {
         let amount = amount * i32::from(shot.share) / 100;
         let damage = Damage::new(amount, def.damage_type);
         let start = made.len();
-        // Soulglass: a kill of this blow leaves crystals (`crystal.rs`).
-        self.blow.glassing = def.effect.crystal.then_some(target);
         let harm = self.spell_strikes(by, target, source, (damage, strike), def.shove, made);
-        self.blow.glassing = None;
         crate::world::combat::surprise::mark_caught(&mut made[start..], (by, target), caught);
         self.leech(by, def, harm, made);
         (strike, amount)

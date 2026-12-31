@@ -38,8 +38,8 @@
 #                           gloves, boots)
 #             max_dex       + to the most Dexterity may add to Defence while it is worn
 #             weight        N% lighter
-#             proof         nothing damages the item (acid, rust, fire, a spell's ruin, a failed
-#                           temper; world/combat/item_damage.rs); its tiers' values are 1
+#             proof         nothing damages the item (acid, rust, fire, a spell's ruin;
+#                           world/combat/item_damage.rs); its tiers' values are 1
 #             dodge         + Dodge (bonuses add up)
 #             deflection    + Deflection (the best counts)
 #             natural       + natural armour (the best counts, with a creature's own)
@@ -87,8 +87,8 @@
 #   cursed  true for a curse (default false): its effect works the other way (hunger
 #           faster, a heavier piece, slower steps: only `hunger`, `weight`, and `move_speed` may
 #           be cursed), it shares its good twin's category, it rolls only on what is found (loot
-#           and creature gear, never a shop's goods, a starting kit, an heirloom, a trader's
-#           offer, or enchanting), and what has one will not come off once worn
+#           and creature gear, never a shop's goods, a starting kit, an heirloom, or a trader's
+#           offer), and what has one will not come off once worn
 #   tiers   from the lowest item level (`level`, the floor's danger) each is found at, the range
 #           its value is rolled in (`min`, `max`); a light's tiers name a `light` preset instead.
 #           An extra_damage or elemental tier may name `dice`, how many dice of `min`–`max`

@@ -30,9 +30,8 @@ second talent at level 30. A kill that brings two [levels](experience.md#levels)
 picks, lowest level first. You cannot change your mind afterwards: a talent, once learned, is yours
 for good.
 
-Every class gets the same picks. Only at character creation do some classes give more: the
-[bard](class-bard.md) one more talent, and the [craftsperson](class-craftsperson.md#trades) two
-bonus picks for their trades.
+Every class gets the same picks. Only at character creation does one class give more: the
+[bard](class-bard.md) has one more talent.
 
 If there is nothing you can take (a run with no talents, or every talent you qualify for already
 learned), the pick is simply lost. A level never waits for the impossible.

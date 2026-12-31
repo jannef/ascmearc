@@ -7,9 +7,8 @@
 //!   (`local/water.rs`) covers its rim, so the shore meets the water at the border;
 //! - **the rock chunk**: a mountain's or the volcano's square (`rock:x,y,z`, its record `rock`)
 //!   is solid rock (`void`) behind a rim of its face (`wall`), so the side the land sees is a
-//!   cliff to dig into, with ore veins in the rock (`vein.rs`'s growth) at the danger of its
-//!   square, drawn from its own stream (`veins/rock:x,y,z`, never from visit order). Its record
-//!   is underground: a dungeon's kind, no sky, the fixed temperature below;
+//!   cliff to dig into. Its record is underground: a dungeon's kind, no sky, the fixed temperature
+//!   below;
 //! - **the rock of the depths** (`rock:x,y,z`, z from 2; [`deep_rock`]): the same, but with no rim,
 //!   as only more rock or a floor lies beside it. A long stair passes it in a shaft nothing breaks,
 //!   and nothing breaks a closed column's rock at all;
@@ -27,11 +26,10 @@ use super::plan::Plan;
 use super::{GenError, Palette, Terrain};
 use crate::chunk::{CHUNK, Chunk, chunks_of};
 use crate::content::{
-    AIR, Content, Fill, LevelKind, LevelTemplate, Placement, TerrainId, parse_rock, rock_id,
+    AIR, Content, Fill, LevelKind, LevelTemplate, Placement, TerrainId, parse_rock,
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use crate::rng::Rng;
 use std::collections::BTreeMap;
 
 /// The rock of a closed column.
@@ -52,8 +50,8 @@ pub(super) fn make(
     id: &str,
     (size, fall): ((i32, i32), &Fall),
 ) -> Option<Result<Terrain, GenError>> {
-    if let Some((c, 0)) = parse_rock(id) {
-        return Some(rock(content, seed, (id, c), size));
+    if let Some((_, 0)) = parse_rock(id) {
+        return Some(rock(content, seed, size));
     }
     let pos = crate::content::parse_local_area(id)?;
     let map = content.overworld_of(campaign)?;
@@ -88,27 +86,20 @@ fn water(
     ))
 }
 
-/// The rock chunk at square `c` (its key `id`): solid rock behind a rim of its face,
-/// with veins in it (module docs).
-fn rock(
-    content: &Content,
-    seed: u64,
-    (id, c): (&str, Chunk),
-    size: (i32, i32),
-) -> Result<Terrain, GenError> {
+/// The rock chunk: solid rock behind a rim of its face (module docs).
+fn rock(content: &Content, seed: u64, size: (i32, i32)) -> Result<Terrain, GenError> {
     let pal = Palette::resolve(content)?;
-    let mut terrain = faced(&pal, size, |_| false);
-    veins(content, seed, (id, c), &pal, &mut terrain);
+    let terrain = faced(&pal, size, |_| false);
     let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
     Ok(Terrain::local(seed, template, Vec::new()))
 }
 
-/// The rock of chunk `c` at depth `z` (its key `id`), with the shafts of the run's `plan` in it
+/// The rock of chunk `c` at depth `z`, with the shafts of the run's `plan` in it
 /// (module docs).
 pub(super) fn deep_rock(
     content: &Content,
     (campaign, seed): (&str, u64),
-    (id, c, z): (&str, Chunk, i32),
+    (c, z): (Chunk, i32),
     plan: &Plan,
 ) -> Result<Terrain, GenError> {
     let pal = Palette::resolve(content)?;
@@ -118,9 +109,6 @@ pub(super) fn deep_rock(
     };
     let closed = (content.world_of(campaign)).is_some_and(|w| w.places().closed.contains(&c));
     let mut terrain = Grid::new(CHUNK, CHUNK, if closed { named(CLOSED)? } else { pal.void });
-    if !closed {
-        veins(content, seed, (id, c), &pal, &mut terrain);
-    }
     let (o, shaft) = (c.origin(), named(SHAFT)?);
     for stair in plan.stairs_at(c, z) {
         terrain.set(Pos::new(stair.cell.x - o.x, stair.cell.y - o.y), shaft);
@@ -157,7 +145,7 @@ pub(super) fn round(
     for c in chunks_of(place.cells) {
         let alone = match z < 0 {
             true => open_air(content, at.1)?,
-            false => deep_rock(content, at, (&rock_id(c, z), c, z), plan)?,
+            false => deep_rock(content, at, (c, z), plan)?,
         };
         let by = c.origin();
         for (p, t) in alone.template().terrain.iter() {
@@ -192,7 +180,7 @@ pub(super) fn cut(
 /// **The pass** (§9.2, the design's O15), square `id` at `pos`: the rock chunk's rock with a
 /// way of `ground` cut through it (`local/pass.rs`: from the land's ports beside it to the rim
 /// the pass leads on through), the rock the cut bares its face; under the open sky, as the
-/// surface is, with veins in its rock from its own stream (`veins/<id>`).
+/// surface is.
 fn pass(
     content: &Content,
     (campaign, seed): (&str, u64),
@@ -208,13 +196,6 @@ fn pass(
             terrain.set(p, ground);
         }
     }
-    veins(
-        content,
-        seed,
-        (id, Chunk::new(pos.x, pos.y)),
-        &pal,
-        &mut terrain,
-    );
     // The map's place on its square (Beorggeat) lies just inside the mouth, where the pass leads
     // on (§9.6): its endings are met there, and a scenario may start there. The mouth's own cells
     // on the rim are the way out, the pass going on out of sight, which a step onto asks to leave.
@@ -257,37 +238,4 @@ fn faced(pal: &Palette, (w, h): (i32, i32), open: impl Fn(Pos) -> bool) -> Grid<
         }
     }
     terrain
-}
-
-/// Ore veins grown in the unbared rock (`void` off the rim) of `terrain`, the chunk keyed `id`
-/// at square `c`, at its square's danger, from the stream `veins/<id>` (module docs).
-fn veins(
-    content: &Content,
-    seed: u64,
-    (id, c): (&str, Chunk),
-    pal: &Palette,
-    terrain: &mut Grid<TerrainId>,
-) {
-    let (w, h) = (terrain.width(), terrain.height());
-    let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
-    let rules = content.mining();
-    if let Some(veins) = rules.veins {
-        // The danger of its square (§10.1: at depth, of the square above).
-        let square = crate::content::local_area_id(Pos::new(c.x, c.y));
-        let danger = content.floor_danger(&square, 0);
-        let table = rules.vein_table(danger, None);
-        let mut rng = Rng::veins(seed, id);
-        let solid = |t: &Grid<TerrainId>, p: Pos| !rim(p) && t.get(p) == Some(&pal.void);
-        if !table.is_empty() && rng.chance(u32::from(veins.chance)) {
-            let count = rng.range(i32::from(veins.count[0]), i32::from(veins.count[1]));
-            for _ in 0..count {
-                let starts: Vec<Pos> = (terrain.iter())
-                    .filter_map(|(p, _)| solid(terrain, p).then_some(p))
-                    .collect();
-                if !super::vein::grow(terrain, &mut rng, (rules, &table), &starts, &solid) {
-                    break;
-                }
-            }
-        }
-    }
 }

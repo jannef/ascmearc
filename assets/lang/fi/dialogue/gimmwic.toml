@@ -23,7 +23,7 @@ lines = [
     { text = "Duergarit kaivaa taas meijän suonii. Kaivaa niinku sika tonkii.", of = "34f531" },
     { text = "Maahinen hioo ensmäise kivensä seitsenvuotiaana. Miun ol savukvartsi.", of = "ddd2f4" },
     { text = "Vakaa käsi, tarkka silmä ja kärsivällisyys. Kivityö. Kärsivällisyys.", of = "886c3d" },
-    { text = "Hiomolattian alasimet o vapaat. Jätä ne vaa siistiks.", of = "592c35" },
+    { text = "Hiomolattian hiomakivi o Tregearin. Anna sen olla, ja jätä se siistiks.", of = "779213" },
 ]
 mutter = [
     { text = "...neljännes kierros viel hiomakivel...", of = "644621" },
@@ -57,9 +57,9 @@ greet_evil = [
     { text = "Ei kujeita, pinnalaine, ja pie kätes siin, mis mie ne näen.", of = "b78a69" },
 ]
 lines = [
-    { text = "Hyvää rautaa, hyvää hopeeta, hyviä harkkoja. Tee niist jotai, no.", of = "8bcab3" },
+    { text = "Hyviä hakkuja, hyviä lamppuja, hyvää köyttä. Ota jotai matkaas alas, no.", of = "3a8558" },
     { text = "Mie ostan, mitä sie oot löytänt, jos se o kantamise arvone.", of = "4aeed2" },
-    { text = "Kulta o kultaa, mut hyvä harkko o kalu, mikä oottaa tekijäänsä.", of = "8501bc" },
+    { text = "Kulta o kultaa, mut hyvä hakku o pimmees arvokkaampi.", of = "a3e176" },
     { text = "Hinnat o reilut. Reilummat ku ylhääl, kuulin.", of = "0ce816" },
     { text = "Varo askelmaa, rakkahaine. Varo kaikkee täälä alhaal, oikeestaa.", of = "05f81f" },
 ]
@@ -85,7 +85,7 @@ mutter = [
 ]
 
 [ascmearc.peran.topic]
-gimmwic = { text = "Gimmwīc o syvämaahisten kaupunki, miun kultaine, ja aina ol. Myö hakattii se kalliost isku kerrallaa. Hohde loukkaantuneil, Kerensa kivil, Jory tavaroil, ja Tregearin hiomolattia niil, ket halluu oppia. Siel alasimet o vapaat kaikil, ket tekköö siistii jälkee.", of = "625ef2" }
+gimmwic = { text = "Gimmwīc o syvämaahisten kaupunki, miun kultaine, ja aina ol. Myö hakattii se kalliost isku kerrallaa. Hohde loukkaantuneil, Kerensa kivil, Jory tavaroil, ja Tregearin hiomolattia niil, ket halluu oppia.", of = "f65af6" }
 up_top = { text = "Myö kauppaillaa Syvätietä ylös silloin tällöin, hiljaksee, kivi jauhosäkkii vastaa. Markkinakaupungin pinnalaiset ei kysy, mistä se o. Ei oo koskaa kysynt. Myö ei kerrota. Siks o pysynt ystävällisenä, näätsie.", of = "abf309" }
 deep = { text = "Duergarit idäs, kaivamas meijän suonii. Tummahaltiat nousoo alhaalt, ku ne o kiukkusii. Peikkoi ja pahempaa villeis luolis välis. Siks Syvätie kiemurtelloo niin, ja siks sen ovet piilottelloo. Varo pimmeetä, rakkahaine.", of = "6ed6a6" }
 
@@ -216,8 +216,8 @@ lines = [
     { text = "Kuuskymment vuotta tän hiomakiven äärel. Opettelen viel, miun kultaine.", of = "bdc66a" },
     { text = "Kives o syy niinku puus. Etsi se, hio sen mukkaa.", of = "de97c2" },
     { text = "Kunnon työ o kivi, mikä ottaa valon joka puolelt.", of = "cc428e" },
-    { text = "Alasin o vapaa. Hiomakivi o miun. Kysy ensin.", of = "119592" },
-    { text = "Sormukset ja amuletit o helppoi. Kiven istutus suoraa, se o taidetta.", of = "23bdf4" },
+    { text = "Hiomakivi o miun. Kysy ensin.", of = "8fe4a9" },
+    { text = "Kiven hiominen o puolet siit. Istuttaa se suoraa, se o taidetta.", of = "484bff" },
 ]
 mutter = [
     { text = "Neljännes kierros... neljännes kierros... noin.", of = "80bbaa" },
@@ -227,39 +227,11 @@ mutter = [
 mutter_verb = { text = "mutisee", of = "4e7347" }
 
 [ascmearc.tregear.topic]
-jewelcraft = { text = "Kivien hiomista, istuttamista, sormuksii ja amuletteja hyvästä metallist. Sie tarviit vakaan käe, veitsen ja kärsivällisyyttä, ja sie tarviit opetusta. Viistoist sattaa kultaa, ni mie näytän, miten kivee pietää, ettei se lennä hiomakiveltä.", of = "d7dd4d" }
+jewelcraft = { text = "Kivien hiomista ja istuttamista sormuksee tai ponteen, mikä sellast kaipaa. Sie tarviit vakaan käe, veitsen ja kärsivällisyyttä, ja sie tarviit opetusta. Viistoist sattaa kultaa, ni mie näytän, miten kivee pietää, ettei se lennä hiomakiveltä.", of = "e18640" }
 
 [ascmearc.tregear.service.train_jewelcraft]
 reply = { text = "Selvä. Pane se puristimee, näin. Etsi syy. Pieniä hiontoi, miun kultaine, pieniä hiontoi, ja katso jokaista. Kas niin. Sie pilaat muutaman, ennen ku teet yhen. Kaikki pilaa.", of = "0ca85f" }
 nothing = { text = "Sie osaat jo hioa kiven, pinnalaine. Mie en opeta siuta kahesti.", of = "d56bad" }
-
-# Morwenna, the crystal-reader.
-[ascmearc.morwenna]
-greet = { text = "Kristalleja, vai? Mie luen niitä, miun kultaine. Joka väri pittää omasa.", of = "62f401" }
-greet_evil = [
-    { text = "Mustii kristalleja sie ajat takaa. Mie haistan siust haua.", of = "345e76" },
-    { text = "Mie kerron, mitä kristalli sitoo. En kerro kahesti, pinnalaine.", of = "af7c58" },
-]
-lines = [
-    { text = "Musta o haua väri. Mätää ja myrkkyy terää, ja varjoja piiloks.", of = "393521" },
-    { text = "Musta tykkää tappoiskust kans. Iskee syvält ja ruokkii siuta siit.", of = "68b658" },
-    { text = "Sininen o mieli ja pakkane. Mana, loitsut, kylmä ja salama.", of = "defbdc" },
-    { text = "Valkone suojaa siuta. Haarniska, kilpikäsi, elämä ja valo nähä.", of = "258927" },
-    { text = "Punane o veri ja tuli. Purru terää, vahva käsi, kuuma terä.", of = "52da4e" },
-    { text = "Vihree o myrkky ja nopsat jalat. Myrkky, happo ja näppärät sormet.", of = "4f8195" },
-    { text = "Kulta o tekijän onni. Tarkka silmä, hyvä kauppa, varma käsi.", of = "b8ce24" },
-    { text = "Kristalli sitoo vaa omaa lajiaa. Punane ei pie pakkasta, sininen tulta.", of = "9d72de" },
-    { text = "Pura lumottu kalu, ni sen taika valuu kristalliks. Nopiaa, kuule.", of = "7cb791" },
-    { text = "Lumousta ei tarvii tuntea, et sen saa kiinni. Mänöö se kuitenki.", of = "115afa" },
-    { text = "Sydänkristalli tekköö tilaa. Yks lumous lissää harvinaisee ku ennen.", of = "a47d06" },
-    { text = "Sielunkahle pittää yhen lumoukse kiinni, ku muut lumotaa uuvestaa.", of = "804e96" },
-    { text = "Murskaa kristalli ja juo se: mana takasi, lujempi tahto. Ja tahra.", of = "fe7d64" },
-]
-mutter = [
-    { text = "...punane verel, sininen mielel, musta haual...", of = "6b087b" },
-    { text = "Kunnon väri, tuo. Kunnon työ.", of = "588af0" },
-    { text = "Pie sitä valoo vasten... noin. Vihree, ja syvä vihree.", of = "750b45" },
-]
 
 # The topics' and services' names: menu labels the player picks, in standard Finnish.
 [ascmearc.peran.topic_name]

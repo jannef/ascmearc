@@ -5,7 +5,7 @@ a danger, or something to use: a place to [heal](healing.md#how-fast-you-heal), 
 altar.
 
 This page lists every kind. Some have pages of their own: [Teeming dens](teeming-dens.md), full of
-sleeping creatures; [Altars, forges, and springs](altars-forges-springs.md), the rooms that
+sleeping creatures; [Altars and springs](altars-springs.md), the rooms that
 hold something to use; and [Cursed rooms](cursed-and-hallowed.md), where the dead rise.
 
 ## Finding one
@@ -27,7 +27,7 @@ A generated level has a special room one time in three, and never more than one,
 one suits it. In the rooms-and-corridors levels it is a whole room, walls and doors included, but
 never the room you arrive in. In the caverns it is a patch of the cave, well away from where you
 arrive. In a castle a room with a part to play comes first, as its own kind: its chapel is an
-altar room, its armoury an armoury, its smithy a forge. Cēaptūn's Mynster is a sanctuary.
+altar room, its armoury an armoury. Cēaptūn's Mynster is a sanctuary.
 
 ## By dungeon
 
@@ -109,13 +109,10 @@ where a dungeon favours or bans nothing. "Only" says where it can come at all.
 - **Cursed room.** The dead do not rest in it. You never find one on a new floor: only the spell
   [Defile](magic.md#spell-defile) makes one. See [Cursed rooms](cursed-and-hallowed.md).
 - **Altar room.** An altar stands in the middle of the room, hallowed, old, or unhallowed (see
-  [Altars](altars-forges-springs.md#altars)), and a faint glow rises from it; you notice it from
-  the doorway. Stand on it or beside it and you may [pray](abilities.md#ability-pray) (see [Praying at an altar](altars-forges-springs.md#praying-at-an-altar)).
+  [Altars](altars-springs.md#altars)), and a faint glow rises from it; you notice it from
+  the doorway. Stand on it or beside it and you may [pray](abilities.md#ability-pray) (see [Praying at an altar](altars-springs.md#praying-at-an-altar)).
   Only rooms of 9 floor cells or more can be one.
-- **Forge.** A cold forge with an old anvil in the middle of the room; you smell soot and cold
-  iron from the doorway. Stand beside the anvil and you may [temper](altars-forges-springs.md#forges)
-  metal arms or armour you carry. Only rooms of 9 floor cells or more can be one.
-- **Spring.** Clear water in an old stone basin. [Drink](altars-forges-springs.md#healing-springs) from
+- **Spring.** Clear water in an old stone basin. [Drink](altars-springs.md#healing-springs) from
   it, mostly to your good, until it runs dry. Only rooms of 9 floor cells or more can be one.
 - **Scriptorium.** Shelves of rotting scrolls stand in the middle of the room (shown as `≡`), and
   you may smell the dust and old vellum before you see it. Two to four [scrolls](scrolls.md) lie on

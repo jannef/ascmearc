@@ -344,7 +344,6 @@ pub(super) fn check_terrain(defs: &[TerrainDef]) -> Result<(), String> {
                 && d.opens_to.is_none()
                 && d.closes_to.is_none()
                 && d.freeze.is_none()
-                && d.works_as.is_none()
         };
         if !same || !inert(place) || !inert(grave) {
             return err(

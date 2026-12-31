@@ -4,14 +4,13 @@
 //! **Drops**: what an animated creature is made of (its household body) falls **intact** by the
 //! drop rule's chance (`[drops] intact`),
 //! drawn from `drop/<actor id>` (never the gameplay stream); else it **breaks into its parts**
-//! ([`crate::piece::break_up`]: loose gems, pieces of its grouped materials by `[drops] pieces`,
-//! its magic lost), with a line when the player sees it fall ("The candlestick breaks apart.").
-//! Anything else it carried falls as any creature's does.
+//! ([`crate::gem::left_of`]: only its gems are left), with a line when the player sees it fall
+//! ("The candlestick breaks apart."). Anything else it carried falls as any creature's does.
 
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::object::{Stack, break_up};
+use crate::object::Stack;
 use crate::rng::Rng;
 use crate::world::{Actor, World};
 
@@ -31,7 +30,7 @@ impl World {
             if stack.object != body.object || rng.chance(intact) {
                 fallen.push(stack.clone());
             } else {
-                fallen.extend(break_up(stack, &self.content, drops.pieces));
+                fallen.extend(crate::gem::left_of(stack, &self.content));
                 broken.push(stack.clone());
             }
         }

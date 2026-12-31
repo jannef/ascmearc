@@ -46,15 +46,15 @@ smokes over it all.
   hidden behind thin walls, and the dukes' castle, climbing floor by floor to its roof in the
   rain. Hand-made vaults are set into levels made anew for every run, with traps, locked and
   secret doors, seal gates that only a stone of their sign opens, special rooms, and bosses.
-- **Your character.** Thirteen races, each with its own eyes, and fifteen classes for what you
-  did before you set out, from berserker and wizard to witch, thief, and craftsperson. Your
+- **Your character.** Thirteen races, each with its own eyes, and fourteen classes for what you
+  did before you set out, from berserker and wizard to witch, thief, and merchant. Your
   birth sign and the sky you were born under, your background story, and the talents you pick
   make every character different. They are not balanced, on purpose.
 - **Grow by doing.** Experience levels, skills and weapon skills that improve with use,
   fighting styles, and spells that grow, like any skill, as you cast and study them. Anyone can
   learn to sing with Music or to tame a beast for a companion with Handle animal.
-- **Things to make.** Forge swords at an anvil, brew potions, cut and set gems, fletch arrows,
-  and enchant your gear with magic crystals.
+- **Things to make.** Brew potions, cut and set gems, fletch arrows, rig traps, and change
+  your gear with rare scrolls.
 - **People to meet.** Towns with shops, inns, temples, and a guild; folk to talk to, quests to
   take, and companions and familiars to keep at your side.
 - **Gods and altars.** Thirteen faiths, hallowed, wicked, and of no side, each with altars of

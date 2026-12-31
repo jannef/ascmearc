@@ -87,14 +87,14 @@ pub(crate) fn kind(content: &Content, stack: &Stack) -> ItemHarm {
         .first()
         .map(|p| content.material(p.material))
     else {
-        return ItemHarm::Work;
+        return ItemHarm::Wear;
     };
     let resists = material.resists();
     let kinds = content.gear_condition().kinds(material.group.as_deref());
     (kinds.iter().copied())
         .filter(|&k| resists.of(k) < 100)
         .min_by_key(|&k| resists.of(k))
-        .unwrap_or(ItemHarm::Work)
+        .unwrap_or(ItemHarm::Wear)
 }
 
 // Tests: `gear/condition_tests.rs`.

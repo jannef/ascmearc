@@ -77,7 +77,7 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
   old. They are spells the [priest](class-priest.md) and the [paladin](class-paladin.md) learn,
   and anyone can learn from a scroll; see
   [Special rooms](special-rooms.md) and
-  [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar).
+  [The rite at an altar](altars-springs.md#the-rite-at-an-altar).
 
 {{#include generated/alignment-quests.md}}
 

@@ -107,7 +107,7 @@ tier = "common"
 weight = 3
 text = "You were bound apprentice at {trade}, seven years, and served every one of them."
 when = { tags = ["smith"], age = { min = 16 } }
-effects = [{ skill = { metalcraft = "2d4+2" } }]
+effects = [{ skill = { appraise = "2d4+2" } }]
 tags = ["apprenticed"]
 
 [[line]]
@@ -117,15 +117,6 @@ weight = 3
 text = "You kept {trade} for {guardian} through your youth, and learned to haggle in three tongues and to lie in none."
 when = { tags = ["trader"], age = { min = 14 } }
 effects = [{ skill = { negotiation = "2d4" } }]
-tags = ["apprenticed"]
-
-[[line]]
-id = "the_workshop"
-tier = "common"
-weight = 5
-text = "You were taken on at a workshop as a sweeper, stayed on as a hand, and learned the trade by watching over shoulders."
-when = { class = ["craftsperson"] }
-effects = [{ skill = { metalcraft = "1d4", appraise = "1d4" } }]
 tags = ["apprenticed"]
 
 [[line]]

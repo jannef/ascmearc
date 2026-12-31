@@ -6,10 +6,10 @@
 //! - **What**: a loose gem carried ([`cuttable`]): any one below the finest cut, of any size.
 //!   Refused, taking no time: a gem of the finest cut ("It could not be finer."), anything else
 //!   ("That is no loose gem."), a protected one, and a quest's (`may_use_up`).
-//! - **Time**: the recipe's `seconds`, in turns of the `craft` action ([`World::work`], as
-//!   Temper): interrupted, nothing happens to the gem, but the time is spent.
-//! - **The check**: done, two gameplay draws (the natural roll), plus the gem's profession's stat
-//!   modifier (`data/stock.toml`: Dexterity), its talents' checks of that stat, and the recipe
+//! - **Time**: the recipe's `seconds`, in turns of the `craft` action ([`World::work`]):
+//!   interrupted, nothing happens to the gem, but the time is spent.
+//! - **The check**: done, two gameplay draws (the natural roll), plus the profession's stat
+//!   modifier (Dexterity), the talents' checks of that stat, and the recipe
 //!   skill's own [`Effect::Craft`] ([`Actor::skill_effect_of`]), against the recipe's
 //!   `difficulty` + the gem's `work`. The margin sets the cut ([`cut_band`]): below 0 failed,
 //!   then a cut higher every `cut_step` (`data/recipes.toml`) from the roughest true cut, up to
@@ -26,7 +26,7 @@
 //! [`Actor::skill_effect_of`]: crate::world::Actor::skill_effect_of
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
-use super::work::{Begun, Job, Task};
+use super::craft_make::profession_stat;
 use crate::action::Event;
 use crate::combat;
 use crate::content::{Content, CutId, Cutting, Gems, MaterialId, RecipeDef, RecipeId};
@@ -38,6 +38,7 @@ use crate::rng::draw;
 use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::World;
+use crate::world::turn::work::{Begun, Job, Task, Work};
 
 /// What the check comes to, before the gem's own state is weighed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,8 +112,7 @@ impl Job for GemWork {
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {
-        let stack = w.state.player().inventory.get(self.item)?;
-        stack.gem(&w.content).map(|(gem, _)| w.gem_stat(gem))
+        Some(profession_stat(&w.content, w.content.recipe(self.recipe)))
     }
 
     fn deed(&self) -> Option<crate::world::Deed> {
@@ -162,28 +162,16 @@ impl World {
         let said = Msg::new(msg::crafting::SET_TO_CUTTING).role("gem", name);
         Ok((
             said,
-            self.craft_work(Task::Cut(GemWork { recipe: id, item }), def.seconds),
+            Work::spent(Task::Cut(GemWork { recipe: id, item }), def.seconds),
         ))
     }
 
-    /// The stat of a check on gem `gem`: its profession's (`data/stock.toml`'s `gems`, which the
-    /// loader requires with Cut and Set).
-    pub(super) fn gem_stat(&self, gem: MaterialId) -> Stat {
-        let (_, stat) =
-            (self.profession_of(gem)).expect("the loader requires the gems' profession");
-        stat
-    }
-
     /// The modifier and the target of the player's check on gem `gem` by recipe `def`, Cut's
-    /// and Set's alike (the module docs): the gem's profession's stat
-    /// in [`Actor::craft_modifier`] with the recipe's skill, plus the binding's boon, against
+    /// and Set's alike (the module docs): [`World::craft_check`], against
     /// the recipe's `difficulty` + the gem's `work`.
-    ///
-    /// [`Actor::craft_modifier`]: crate::world::Actor::craft_modifier
     pub(super) fn gem_check(&self, def: &RecipeDef, gem: MaterialId) -> (i32, i32) {
         let content = &self.content;
-        let stat = self.gem_stat(gem);
-        let modifier = self.craft_check(stat, def.skill);
+        let modifier = self.craft_check(profession_stat(content, def), def.skill);
         (modifier, def.difficulty + content.material(gem).work)
     }
 
@@ -202,9 +190,7 @@ impl World {
         let (modifier, against) = self.gem_check(def, gem);
         let natural = combat::roll_natural(&mut draw!(self, "cut/player"));
         let settings = content.recipes().settings();
-        // Master's hand: the cut comes sooner, never the making (`mastery.rs`).
         let margin = crate::check::margin(natural, modifier, against);
-        let margin = super::mastery::graded_margin(&content, self.state.player(), margin);
         let band = cut_band(gems, settings.cut_step, settings.cut_shatters_by, margin);
         let left = cut_outcome(cutting, band);
 

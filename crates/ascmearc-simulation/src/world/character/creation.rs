@@ -43,17 +43,8 @@ pub fn pick_text(id: &str, choice: Option<&str>) -> String {
     }
 }
 
-/// The bonus picks a character of `spec` takes at creation, from its class's own trees (the
-/// craftsperson's two trades: `creation_bonus`), besides [`creation_count`]'s.
-pub fn creation_bonus(content: &Content, spec: &CharacterSpec) -> u8 {
-    (content.class(&spec.class))
-        .and_then(|c| c.creation_bonus.as_ref())
-        .map_or(0, |b| b.count)
-}
-
-/// How many talents a character of `spec` picks at creation, its bonus picks
-/// ([`creation_bonus`]) aside: everyone's, the class's more (the bard's), and the more its race's
-/// granted talents give (the humans' Versatile).
+/// How many talents a character of `spec` picks at creation: everyone's, the class's more (the
+/// bard's), and the more its race's granted talents give (the humans' Versatile).
 pub fn creation_count(content: &Content, spec: &CharacterSpec) -> u8 {
     let class = content.class(&spec.class).map_or(0, |c| c.creation_talents);
     let race = race_growth(content, spec).extra_picks_at(1);
@@ -113,10 +104,9 @@ impl World {
     }
 
     /// The creation picks still due on a drafted run ([`World::draft`]), after `picks` (each
-    /// `id` or `id:choice`) are taken: how many are left, bonus picks included, and the talents
-    /// that may fill the next, tree by tree, with the choices each may be taken for: while a
-    /// bonus pick is left, those of the class's creation trees alone (the craftsperson's trades
-    /// come first). An error (in words) when a pick of `picks` cannot be taken.
+    /// `id` or `id:choice`) are taken: how many are left, and the talents that may fill the
+    /// next, tree by tree, with the choices each may be taken for. An error (in words) when a pick
+    /// of `picks` cannot be taken.
     #[allow(clippy::type_complexity)]
     pub fn creation_offers(
         &self,
@@ -124,7 +114,7 @@ impl World {
     ) -> Result<(u8, Vec<(TalentId, Vec<Option<String>>)>), String> {
         let world = self.after_picks(picks).map_err(|why| self.english(&why))?;
         let due = world.creation_due();
-        let left = due.map_or(0, |d| d.talents + d.bonus + d.free);
+        let left = due.map_or(0, |d| d.talents + d.free);
         Ok((left, world.creation_choices()))
     }
 
@@ -139,14 +129,6 @@ impl World {
         (free, if free > 0 { talents } else { Vec::new() })
     }
 
-    /// The bonus picks of the class's creation trees still due on a drafted run after `picks`
-    /// (the craftsperson's trades left to choose; 0 for every other class).
-    pub fn creation_bonus_left(&self, picks: &[String]) -> u8 {
-        (self.after_picks(picks).ok())
-            .and_then(|w| w.creation_due())
-            .map_or(0, |d| d.bonus)
-    }
-
     /// The drafted run with `picks` taken, or why one cannot be.
     fn after_picks(&self, picks: &[String]) -> Result<Self, Msg> {
         let mut world = self.clone();
@@ -158,8 +140,7 @@ impl World {
     }
 
     /// The talents that may fill the next creation pick, with their choices: the free talent's
-    /// while a free pick is due, then the creation trees' while a bonus pick is due (any,
-    /// should none of them fit), else any tree's; none when nothing is due.
+    /// while a free pick is due, else any tree's; none when nothing is due.
     fn creation_choices(&self) -> Vec<(TalentId, Vec<Option<String>>)> {
         let Some(due) = self.creation_due() else {
             return Vec::new();
@@ -170,14 +151,7 @@ impl World {
                 return free;
             }
         }
-        let bonus = match due.bonus {
-            0 => Vec::new(),
-            _ => self.bonus_offers_at(1),
-        };
-        match bonus.is_empty() {
-            true => talent::offers(&self.content, &self.candidate()),
-            false => bonus,
-        }
+        talent::offers(&self.content, &self.candidate())
     }
 
     /// The Random picks of a drafted run ([`World::draft`]): the talents its character takes
@@ -188,7 +162,7 @@ impl World {
         world.take_random().unwrap_or_default()
     }
 
-    /// The creation picks due, if any (level 1's talent, bonus, and free picks).
+    /// The creation picks due, if any (level 1's talent and free picks).
     fn creation_due(&self) -> Option<Due> {
         (self.state.progress.due.first())
             .filter(|d| d.level == 1 && d.picks_left())
@@ -201,14 +175,12 @@ impl World {
             return;
         };
         let talents = creation_count(&self.content, spec);
-        let bonus = creation_bonus(&self.content, spec);
         let free = creation_free(&self.content, spec);
-        if talents > 0 || bonus > 0 || free > 0 {
+        if talents > 0 || free > 0 {
             let due = Due {
                 level: 1,
                 talents,
                 rolls: 0,
-                bonus,
                 free,
             };
             self.state.progress.due.insert(0, due);
@@ -227,9 +199,7 @@ impl World {
         let Some(spec) = self.state.character.as_ref().map(|c| c.spec.clone()) else {
             return Ok(());
         };
-        let count = creation_count(&self.content, &spec)
-            + creation_bonus(&self.content, &spec)
-            + creation_free(&self.content, &spec);
+        let count = creation_count(&self.content, &spec) + creation_free(&self.content, &spec);
         let taken = if spec.talents.is_empty() {
             self.take_named(scenario)?;
             let mut taken = scenario.to_vec();
@@ -253,7 +223,7 @@ impl World {
         if let Some(due) = self.creation_due() {
             return Err(WorldError::Character(format!(
                 "{} more talent(s) to pick: this character takes {count} at creation",
-                due.talents + due.bonus + due.free
+                due.talents + due.free
             )));
         }
         if let Some(character) = &mut self.state.character {

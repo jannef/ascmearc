@@ -129,13 +129,6 @@ const GUIDES: &[Guide] = &[
         plays: "A club and a few turnips. They learned one trade growing up, picked by chance.",
     },
     Guide {
-        id: "craftsperson",
-        kind: Kind::Folk,
-        role: "Everyday folk, maker",
-        difficulty: "Hard",
-        plays: "Makes, mends, and takes apart gear with two trades of their choice; a poor fighter.",
-    },
-    Guide {
         id: "merchant",
         kind: Kind::Folk,
         role: "Everyday folk",

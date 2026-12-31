@@ -97,13 +97,8 @@ impl World {
             Action::Forage => ActionKind::Forage,
             Action::Gather(_) => ActionKind::Gather,
             Action::Decipher { .. } => ActionKind::Decipher,
-            Action::Temper { .. } => ActionKind::Temper,
-            Action::Whittle { .. } => ActionKind::Whittle,
-            Action::Salvage { .. } => ActionKind::Salvage,
             Action::MerchantsEye(_) => ActionKind::Read,
-            Action::Rig { .. } | Action::BareRig | Action::MakeDo(_) | Action::FieldForge(_) => {
-                ActionKind::Craft
-            }
+            Action::Rig { .. } | Action::BareRig => ActionKind::Craft,
             Action::Give { .. } => ActionKind::Wear,
             Action::Disarm(_) => ActionKind::Disarm,
             Action::Listen(_) => ActionKind::Wait,

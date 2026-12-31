@@ -143,8 +143,7 @@ through them), then the rules that span modules.
   stay), and sheds what no longer fits.
 - Race and class skills are rolled after every other roll, so they never move a score.
 - Creation picks are taken before the story, since it reads them. Heritage talents
-  (`needs = { creation = true }`) are met only at level 1. Trades are a craftsperson's creation
-  picks alone. The story's `only` lines force the heritage talents' chapters, so nothing is paid
+  (`needs = { creation = true }`) are met only at level 1. The story's `only` lines force the heritage talents' chapters, so nothing is paid
   twice.
 - The birth signs' seasons are combat-time reads only: the status bar's Dv and Pv leave them out,
   so the game shows no number for them.
@@ -303,8 +302,7 @@ Creation and classes:
   "random". A release build's new run gets a seed no one chose.
 - The status bar has no stats segment: it is full at common window sizes.
 - Some things stay a class's own (the owner, #2804, #2805, #3101): the aristocrat's ring slots and
-  Stipend ("basically we want nothing from aristocrats generalized"), the merchant's Invest, and
-  the craftsperson's trades and Patron.
+  Stipend ("basically we want nothing from aristocrats generalized") and the merchant's Invest.
 - A row cut from a class's table leaves its level empty: nothing takes its place (the owner,
   #2794). The berserker has no table (its Rage is the Howl's gift), and the wizard gains
   nothing after level 1 (#2801).

@@ -2,14 +2,13 @@
 //! depth, a middle and a deep floor (the shallow one is `dungeons_tests.rs`'s first-level
 //! snapshot), and on every floor of a few seeds: everything reached, the stairs clear of lava, the
 //! hoard's lava its own (the lava rising with depth is the parameters' ramp); each stair on one cell
-//! of its two floors, the lodes (`site.rs`) the same on every floor, stopes, and every vein on a
-//! lode.
+//! of its two floors, the lodes (`site.rs`) the same on every floor, and stopes.
 
 use super::floors_tests::{Made, swept};
 use super::site::{FloorLode, mine_lodes};
 use super::tests::describe;
 use super::*;
-use crate::test_support::{CONTENT, rig_level, scene};
+use crate::test_support::{CONTENT, rig_level};
 
 fn level(seed: u64, depth: u32) -> LevelTemplate {
     let id = format!("fyrdelf:{depth}");
@@ -125,41 +124,3 @@ fn every_floor_has_a_stope() {
         assert!(worked, "{} seed {}", f.level.id, f.seed);
     }
 }
-
-/// With veins on every floor, every vein cell of a mines floor lies on one of its lodes (without
-/// hidden caves, whose veins lie in their own walls and lead to them: `vein.rs`).
-#[test]
-fn every_vein_lies_on_a_lode() {
-    let content = scene("")
-        .edit(
-            "mining",
-            "[veins]\nchance = 20\n",
-            "[veins]\nchance = 100\n",
-        )
-        .edit(
-            FYRDELF,
-            "hidden_caves = { chance = 35,",
-            "hidden_caves = { chance = 0,",
-        )
-        .content();
-    let rules = content.mining();
-    let veins = |l: &LevelTemplate| -> Vec<Pos> {
-        (l.terrain.iter())
-            .filter(|(_, t)| rules.vein_of(**t).is_some())
-            .map(|(p, _)| p)
-            .collect()
-    };
-    for depth in [1, 4, 6, 9, 12] {
-        let id = format!("fyrdelf:{depth}");
-        let (seed, floor) = rig_level(&content, ("ascmearc", &id), None, |_, l| {
-            !veins(l).is_empty()
-        });
-        let lode: BTreeSet<Pos> = (lodes(seed, depth).iter())
-            .flat_map(|l| l.band.iter().map(|(p, _)| *p))
-            .collect();
-        let off = veins(&floor).into_iter().find(|p| !lode.contains(p));
-        assert_eq!(off, None, "{id}");
-    }
-}
-
-const FYRDELF: &str = "campaigns/ascmearc/data/dungeons/fyrdelf.toml";

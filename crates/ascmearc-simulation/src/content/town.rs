@@ -7,8 +7,7 @@
 //! creature of the type it names, speaking the npc dialogue named for the player's
 //! race (`speech`, `default` for the races not named), placed on cell `at` of level `level` as it
 //! is made, only in a run whose character holds the class ability `talent`: an aristocrat's own
-//! servant (Stipend; `[dialogue.stipend]` words), a craftsperson's patron (Patron,
-//! `world/crafting/patron.rs`; `[dialogue.patron]` words).
+//! servant (Stipend; `[dialogue.stipend]` words).
 //!
 //! A town's `levels` are its own (Cēaptūn's market, Gimmwīc's streets): their shops are its
 //! shops, and their folk talk of its trade. Its `faction` is its folk's (its levels' legend and
@@ -52,8 +51,7 @@ pub struct TownDef {
     /// What raises its shops' restocking (see the module docs).
     #[serde(default)]
     pub restock: Option<TownRestock>,
-    /// The class helpers kept here (`world/classes/stipend.rs`): an aristocrat's servant, a
-    /// craftsperson's patron.
+    /// The class helpers kept here (`world/classes/stipend.rs`): an aristocrat's servant.
     #[serde(default, rename = "servant")]
     pub servants: Vec<TownServant>,
 }
@@ -62,13 +60,13 @@ pub struct TownDef {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownServant {
-    /// The class ability (a talent id) whose holder has them: `stipend`, `patron`.
+    /// The class ability (a talent id) whose holder has them: `stipend`.
     pub talent: String,
     /// The level it waits on (the town's own).
     pub level: String,
     /// Its cell there.
     pub at: [i32; 2],
-    /// Its creature type (`butler`, `patron`).
+    /// Its creature type (`butler`).
     #[serde(deserialize_with = "Ref::<CreatureDef>::name")]
     pub creature: String,
     /// Its npc dialogue by the player's race id; `default` for every race not named.
@@ -132,8 +130,7 @@ struct TownFile {
 
 /// Parses the towns table (`table`: its files in order). A helper's creature type
 /// must be known, its `speech` must have a `default`, and each npc it names must have a dialogue
-/// with the words its talent's effect reads: `[dialogue.stipend]` for Stipend's,
-/// `[dialogue.patron]` for Patron's.
+/// with the words its talent's effect reads: `[dialogue.stipend]` for Stipend's.
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
@@ -173,9 +170,6 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
     let stipend = effects
         .iter()
         .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Stipend)));
-    let patron = effects
-        .iter()
-        .any(|e| matches!(e, TalentEffect::Fortune(FortuneEffect::Patron)));
     if !servant.speech.contains_key("default") {
         return Err("`speech` needs a `default`".into());
     }
@@ -186,11 +180,6 @@ fn check_servant(servant: &TownServant, content: &Content) -> Result<(), String>
         if stipend && d.stipend.is_none() {
             return Err(format!(
                 "npc `{npc}` has no dialogue with `[dialogue.stipend]`"
-            ));
-        }
-        if patron && d.patron.is_none() {
-            return Err(format!(
-                "npc `{npc}` has no dialogue with `[dialogue.patron]`"
             ));
         }
     }

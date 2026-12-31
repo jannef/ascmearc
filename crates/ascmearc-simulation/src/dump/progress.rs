@@ -18,7 +18,6 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
             let parts: Vec<String> = [
                 count(due.rolls, "skill roll"),
                 count(due.talents, "talent"),
-                count(due.bonus, "bonus talent"),
                 count(due.free, "free talent"),
             ]
             .into_iter()
@@ -93,8 +92,6 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
     rows.extend(world.stipend_row());
     // The player's stake with the partner (`world/classes/invest.rs`).
     rows.extend(world.invest_row());
-    // A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
-    rows.extend(world.patron_row());
     let slain: Vec<&str> = world.quests().slain().collect();
     if !slain.is_empty() {
         rows.push(format!("slain {}", slain.join(", ")));

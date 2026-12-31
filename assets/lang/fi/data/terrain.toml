@@ -54,6 +54,9 @@ description = { text = "Pyöreä pylväs hakattua kiveä, juurestaan sileäksi k
 [counter]
 description = { text = "Pitkä tammilankuista tehty tiski, sen pinta kulunut vaaleaksi siitä, mistä kolikot ja tavarat ovat liukuneet yli.", of = "aa49b8" }
 
+[cracked_wall]
+description = { text = "Kiven halki kulkee halkeamia, ja niistä henkii kylmää ilmaa.", of = "91b076" }
+
 [crop]
 description = { text = "Vyötärön korkuista ohraa, joka kahisee tuulen käydessä sen yli.", of = "f4e603" }
 
@@ -83,9 +86,6 @@ description = { text = "Riukuveräjä nahkasaranoilla, köysilenkillä kiinni si
 
 [grave_plot]
 description = { text = "Kivireunus käännetyn maakaistaleen ympärillä, hautaa varten varattu.", of = "656bb4" }
-
-[makeshift_anvil]
-description = { text = "Kivikasan päälle asetettu metallimöhkäle: karkea alasin, mutta soi vasaran alla kyllin puhtaasti.", of = "916113" }
 
 [open_sarcophagus]
 description = { text = "Kivinen arkku, kansi nojaamassa sen kylkeen. Se on tyhjä.", of = "90b475" }
@@ -140,30 +140,6 @@ description = { text = "Kämmenen korkuista sänkeä, pelto korjattu paljaaksi."
 
 [table]
 description = { text = "Yksinkertainen pöytä hangatuista laudoista, täynnä veitsenjälkiä ja kuppien renkaita.", of = "fc592e" }
-
-[vein_adamantium]
-description = { text = "Kallion halki kulkee adamantiummalmin suoni.", of = "9f7cb3" }
-
-[vein_copper]
-description = { text = "Kallion halki kulkee kuparimalmin suoni.", of = "ca7d76" }
-
-[vein_gold]
-description = { text = "Kallion halki kulkee kultamalmin suoni.", of = "061237" }
-
-[vein_iron]
-description = { text = "Kallion halki kulkee rautamalmin suoni.", of = "69e1b7" }
-
-[vein_mithril]
-description = { text = "Kallion halki kulkee mithrilmalmin suoni.", of = "21365f" }
-
-[vein_silver]
-description = { text = "Kallion halki kulkee hopeamalmin suoni.", of = "5a8a4a" }
-
-[vein_tin]
-description = { text = "Kallion halki kulkee tinamalmin suoni.", of = "0356cc" }
-
-[vein_zinc]
-description = { text = "Kallion halki kulkee sinkkimalmin suoni.", of = "5ce1a5" }
 
 [wall_shelves]
 description = { text = "Pelkistä laudoista tehtyjä hyllyjä rautakannattimilla, täynnä purkkeja, laatikoita ja narulla sidottuja nyyttejä.", of = "54b74e" }

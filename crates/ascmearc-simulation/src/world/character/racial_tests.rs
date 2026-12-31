@@ -247,7 +247,7 @@ fn a_race_grants_a_known_talent_and_none_of_a_class_tree() {
     let row = |to, why| ("races", grants, to, why);
     refused(&[
         row("talents = [\"versatiler\"]", "unknown talent `versatiler`"),
-        row("talents = [\"patron\"]", "grants class talent `patron`"),
+        row("talents = [\"invest\"]", "grants class talent `invest`"),
     ]);
 }
 

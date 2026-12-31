@@ -63,8 +63,7 @@
 #            { good = LIGHT, evil = LIGHT } (lights.toml; a side left out keeps the terrain's)
 #   offers   what the player may do beside the feature, in the abilities menu:
 #            { pray = TABLE }, an outcome table in data/outcomes/ (Pray),
-#            { drink = TABLE } (Drink at a healing spring), or { temper = true } (Temper at an
-#            anvil); one of them
+#            or { drink = TABLE } (Drink at a healing spring)
 #   dressing pieces of a terrain (not walkable, transparent) generators stand along the room's
 #            walls: { terrain, per_cells, most }, one per `per_cells` floor cells, at least one
 #            and at most `most`, never beside a door or where it would cut the room's
@@ -87,10 +86,10 @@
 #            yet (one line for all such rooms of one effect). Never the whole level
 #   cave     a hidden cave (with `dwellers` and `sealed`, all three): never drawn for a room; its
 #            own step digs it into the rock of a caves or mines floor (generators.toml's
-#            `hidden_caves`; mapgen/hidden_cave.rs). { finds, veins, richer, fungus, crystals }:
+#            `hidden_caves`; mapgen/hidden_cave.rs). { finds, cracks, fungus, crystals }:
 #            `finds` [least, most] loot cells per pocket (magic in the first, rare further on);
-#            `veins` [least, most] ore veins in its walls, their ore drawn `richer` dangers
-#            deeper; `fungus` percent of its floor as glowing fungus; `crystals` [least, most]
-#            light crystals at dead ends. Its `treasure` lies in the last pocket of a chain only
+#            `cracks` [least, most] cells of cracked wall leading to it; `fungus` percent of its
+#            floor as glowing fungus; `crystals` [least, most] light crystals at dead ends. Its
+#            `treasure` lies in the last pocket of a chain only
 #   dwellers the dead a hidden cave holds: { count = [least, most], types = [[creature,
 #            weight], ...] }, each drawn by weight among the types at or under the floor's danger

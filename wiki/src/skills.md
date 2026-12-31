@@ -37,9 +37,8 @@ names there:
 - [Heal](skills.md#skill-heal): **[Heal](abilities.md#ability-heal)**
 - [Decipher script](skills.md#skill-decipher-script): **[Decipher](abilities.md#ability-decipher)** (see [Deciphering a scroll unread](scrolls.md#deciphering-a-scroll-unread))
 - [Survival](skills.md#skill-survival), though it is a passive skill: **[Forage](abilities.md#ability-forage)**
-- [Jewelcraft](skills.md#skill-jewelcraft): **[Jewelcraft…](abilities.md#ability-jewelcraft)**, its [profession](skill-uses.md#professions)'s recipes (Cut and Set, see [Gem cutting](gem-cutting.md); rings and amulets, see [Making jewellery](jewellery.md))
-- [Metalcraft](skills.md#skill-metalcraft): **[Metalcraft…](abilities.md#ability-metalcraft)**, its profession's recipes (Temper among them)
-- [Woodcraft](skills.md#skill-woodcraft): **[Woodcraft…](abilities.md#ability-woodcraft)**, its profession's recipes (arrows, bolts, sling stones, and Whittle among them), and **[Wedge a door](abilities.md#ability-wedge)** for those
+- [Jewelcraft](skills.md#skill-jewelcraft): **[Jewelcraft…](abilities.md#ability-jewelcraft)**, its [profession](skill-uses.md#professions)'s recipes (Cut and Set, see [Gem cutting](gem-cutting.md))
+- [Woodcraft](skills.md#skill-woodcraft): **[Woodcraft…](abilities.md#ability-woodcraft)**, its profession's recipes (arrows, bolts, sling stones, and flaming arrows), and **[Wedge a door](abilities.md#ability-wedge)** for those
   trained in it (see [Wedging a door](doors.md#wedging-a-door))
 
 The tables follow the headings of the Skills screen. The headings only sort the list: a skill
@@ -97,8 +96,8 @@ Your race's skill and the human's extra class skill add to one of these as to an
 
 A skill you never started with can still be learnt for gold, from a teacher
 ([Training](npcs.md#services)): [Alberich](npcs.md#alberich) in Fyrdelf teaches
-[Mining](skills.md#skill-mining), and [Eadric the smith](npcs.md#eadric-the-smith) in Cēaptūn
-[Metalcraft](skills.md#skill-metalcraft).
+[Mining](skills.md#skill-mining), and [Old Tregear](npcs.md#old-tregear) in Gimmwīc
+[Jewelcraft](skills.md#skill-jewelcraft).
 
 Some [creatures](creatures.md) are trained in skills too: deer listen well, and the [kobold shaman](creatures.md#creature-kobold-shaman) knows something of
 [spells](magic.md#the-spells). You never see a creature's skills in the game. They are on
@@ -174,8 +173,7 @@ Your affinity adds up from:
 
 - your [class](classes.md#affinities);
 - your [race](races.md#affinities), with the half-elf's +1 for [Spot](#skill-spot);
-- your [birth sign](horoscope.md#skills-of-the-signs), the animal and the element;
-- a craftsperson's [trade](talents-origins.md#crafts-a-craftspersons-trades), +2 for its skill.
+- your [birth sign](horoscope.md#skills-of-the-signs), the animal and the element.
 
 The sum is never counted as more than +6 or less than −4. A [spell](learning-spells.md#how-well-you-know-a-spell)
 has the affinity of its [school's skill](schools.md#school-skills). An affinity trains nothing by

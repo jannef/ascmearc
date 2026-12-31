@@ -46,13 +46,6 @@ pub(super) fn abilities(content: &Content) -> String {
                 "everyone trained in {}",
                 content.skill(content.rigs().skill).name
             ),
-            Ability::MakeDo => {
-                "everyone trained in a craft, on what that craft works".into()
-            }
-            Ability::FieldForge => format!(
-                "everyone trained in {}",
-                content.skill(content.mend().forge_skill).name
-            ),
             Ability::MerchantsEye => {
                 content.tuning().merchants_eye.map_or(String::new(), |bar| {
                     format!(
@@ -136,9 +129,6 @@ pub(super) fn abilities(content: &Content) -> String {
                  room not yet spent, where it takes a minute"
                     .into()
             }
-            Ability::Salvage => {
-                "everyone (anywhere, with nothing; see [Salvage](salvage.md))".into()
-            }
             Ability::Drink => "everyone beside a healing spring (a drink takes ten seconds)".into(),
             Ability::Gather => {
                 "everyone trained in [Herbalism](skills.md#skill-herbalism) beside the [glowing fungus](herbs.md)".into()
@@ -190,18 +180,6 @@ pub(super) fn abilities(content: &Content) -> String {
             Some(_) if a == Ability::Decipher => {
                 let minutes = content.decipher().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
-            }
-            Some(_) if a == Ability::Salvage => {
-                let minutes = content.salvage().seconds / 60;
-                (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
-            }
-            Some(_) if a == Ability::MakeDo => {
-                let minutes = content.mend().seconds / 60;
-                (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
-            }
-            Some(_) if a == Ability::FieldForge => {
-                let minutes = content.mend().forge_seconds / 60;
-                (aim(a.aim(content)), format!("{minutes} minutes"))
             }
             Some(_) if a == Ability::Forage => {
                 let minutes = content.forage().seconds / 60;
@@ -267,12 +245,7 @@ fn read_more(content: &Content, a: Ability) -> String {
             },
         ),
         Ability::Song(_) => page("Songs", "#songs"),
-        Ability::FieldForge => page(
-            "The makeshift anvil",
-            "altars-forges-springs.md#the-makeshift-anvil",
-        ),
         Ability::Rig => page("Rigging traps", "traps.md#rigging-traps"),
-        Ability::MakeDo => page("Mending in the field", "crafting.md#mending-in-the-field"),
         Ability::MerchantsEye => page("Looking things over", "skill-uses.md#looking-things-over"),
         Ability::Class(active) => class_of(content, active),
         Ability::Spell(spell) => content.spell_of(spell).map_or_else(
@@ -293,7 +266,6 @@ fn read_more(content: &Content, a: Ability) -> String {
         // A profession with a page of its own links it.
         Ability::Profession(skill) => match content.skill(skill).id.as_str() {
             "alchemy" => page("Brewing potions", "recipes-alchemy.md"),
-            "enchanting" => page("Enchanting", "enchanting.md"),
             "jewelcraft" => page("Gem cutting", "gem-cutting.md"),
             _ => page("Professions", "skill-uses.md#professions"),
         },
@@ -304,11 +276,7 @@ fn read_more(content: &Content, a: Ability) -> String {
         Ability::Resume => page("Bear shape", "polymorph.md#bear-shape"),
         Ability::ThrowVoice => page("Throwing your voice", "hearing.md#throwing-your-voice"),
         Ability::Pray => page("Prayer", "prayer.md"),
-        Ability::Salvage => page("Salvage", "salvage.md"),
-        Ability::Drink => page(
-            "Healing springs",
-            "altars-forges-springs.md#healing-springs",
-        ),
+        Ability::Drink => page("Healing springs", "altars-springs.md#healing-springs"),
         Ability::Gather => page("Gathering", "herbs.md#gathering"),
         Ability::Heel | Ability::Hold | Ability::SetOn => page("Orders", "allies.md#orders"),
         Ability::Give => page("The collar", "companions.md#the-collar"),
@@ -346,7 +314,7 @@ fn place_seconds(content: &Content, a: Ability) -> Option<u32> {
     (content.room_effects().defs().iter())
         .filter_map(|e| e.offers.as_ref())
         .find(|(o, _)| *o == offer)
-        .and_then(|(_, table)| content.outcomes().get(table.as_deref()?))
+        .and_then(|(_, table)| content.outcomes().get(table))
         .map(|t| t.seconds)
 }
 

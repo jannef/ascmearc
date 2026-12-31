@@ -8,7 +8,7 @@ stats = { intelligence = "1d3", willpower = "1d3", presence = "1d2-1" }
 alignment = -200
 skills = { heal = "2d6+10", spellcraft = "2d6+10", decipher_script = "2d6+10", alchemy = "2d6+10", conjuration = "2d4+4", concentration = "2d4+4", herbalism = "2d4+4", intimidate = "2d4+4", necromancy = "2d6+10", enchantment = "2d6+10", transmutation = "2d4+4" }
 affinity = { necromancy = 3, enchantment = 3, alchemy = 2, herbalism = 2, spellcraft = 2, decipher_script = 2, toucher = 2, transmutation = 1, conjuration = 1, concentration = 1, heal = 2, intimidate = 1, daggers = 2, staves = 2, melee = -1, heavy_armour = -3 }
-optional_skills = { bluff = { chance = 25, dice = "2d4" }, enchanting = { chance = 20, dice = "2d4" }, handle_animal = { chance = 25, dice = "2d4" }, knowledge = { chance = 20, dice = "2d4" } }
+optional_skills = { appraise = { chance = 20, dice = "2d4" }, bluff = { chance = 25, dice = "2d4" }, handle_animal = { chance = 25, dice = "2d4" }, knowledge = { chance = 20, dice = "2d4" } }
 weapon_skills = { daggers = 10, staves = 10 }
 styles = { toucher = 10 }
 # A ritual knife, a charm that may be more than it seems, herbs, and an unlabelled potion.
@@ -36,7 +36,7 @@ abilities = [
     { level = 8, talent = "flay" },
     { level = 12, talent = "cause_wounds" },
     { level = 14, talent = "grave_feast" },
-    { level = 16, talent = "soulglass" },
+    { level = 16, talent = "grave_spear" },
     { level = 18, talent = "charnel_burst" },
     { level = 24, talent = "leech" },
     { level = 28, talent = "rouse_the_dead" },

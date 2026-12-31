@@ -134,8 +134,6 @@ impl World {
         let class = character.and_then(|c| c.spec.class(&content).ok());
         let race = self.state.player().lineage(&content);
         let given = grant(&content, (class, race), self.player_mut(), level);
-        // A town helper the ability brings, in a town made already (a patron, `stipend.rs`).
-        super::stipend::place_given(&mut self.state, &content, &given);
         for &id in &given {
             // Jack of all trades: the skills it takes up, from the levels stream.
             self.take_up_skills(content.talents().get(id).effects.iter().cloned());
@@ -154,17 +152,6 @@ impl World {
                 self.action.news.extend(handed);
             }
         }
-    }
-
-    /// The trees a bonus talent pick brought by level `level` may come from: level 1's, the
-    /// creation bonus picks, the class's `creation_bonus`, in display order; `None` for any
-    /// other level (no level past creation brings one).
-    pub(crate) fn bonus_trees_at(&self, level: u8) -> Option<Vec<crate::content::TreeId>> {
-        let character = self.state.character.as_ref()?;
-        (level == 1)
-            .then(|| self.content.class(&character.spec.class))
-            .flatten()
-            .and_then(|class| class.creation_trees(self.content.talents()))
     }
 
     /// `seconds` of carrying pass for the player (Connoisseur, or the Fyrwit's Sense power,

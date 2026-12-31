@@ -149,9 +149,6 @@ description = { text = "Lähi-iskusi lyövät kovempaa: vahinkoa 1 enemmän.", o
 [breaker]
 description = { text = "Potkusi saavat vihollisen horjahtamaan: se, johon potkusi osuu, sinkoutuu ruudun taaksepäin, jos tilaa on; ja kaivat neljänneksen nopeammin.", of = "ba784e" }
 
-[brewster]
-description = { text = "Olit oluenpanijan oppipoikana: aloitat alkemiaan koulutettuna, mukanasi noidanlukkoa ja hohtosieniä juomaksi tai kahdeksi, ja keittotaitosi kasvaa niin kuin panijan.", of = "5c9e77" }
-
 [brimming]
 description = { text = "Vuodatat jokaiseen loitsuun enemmän kuin se pyytää: vahinko- ja parannusloitsusi heittävät yhden nopan enemmän ja maksavat kymmenesosan enemmän.", of = "483bee" }
 
@@ -464,9 +461,6 @@ description = { text = "Vihollinen, joka astuu viereesi, voi saada sinulta vapaa
 [gem_lore]
 description = { text = "Maahiset tuntevat kivensä: näet, mitä kukin jalokivi on arvoinen, ja löydät jalokiviä kaksi kertaa useammin.", of = "9825f6" }
 
-[gemcutter]
-description = { text = "Olit jalokivenhiojan oppipoikana: aloitat jalokivityöhön koulutettuna, mukanasi hiomaton granaatti tai zirkoni, ja hiontataitosi kasvaa niin kuin hiojan.", of = "54bc1d" }
-
 [glass_boned]
 description = { text = "Kevyet, hauraat luut: iskut osuvat kovemmin, raskaat iskut haavoittavat syvemmin, ja ansat satuttavat sinua enemmän.", of = "227dfe" }
 
@@ -496,6 +490,9 @@ description = { text = "Ime vierelläsi olevasta ruumiista se elämä, mitä sii
 
 [great_cleave]
 description = { text = "Halkaisusi jatkuu niin kauan kuin iskusi tappavat, kerran kutakin vierelläsi olevaa vihollista kohti vuorossa.", of = "e0bc6c" }
+
+[grave_spear]
+description = { text = "Haudankylmä luukeihäs (maksaa manaa) kaikkien linjallaan olevien läpi.", of = "20efdc" }
 
 [haggler]
 description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja.", of = "fe1679" }
@@ -710,9 +707,6 @@ description = { text = "Tutkit taikuutta kansasi puolesta.", of = "a1b3cc" }
 [magic_missile]
 description = { text = "Voiman tikka, joka kiemurtelee jokaisen tiellään olevan ohi ja iskee olentoon, johon tähtäät (loitsu, maksaa manaa), eikä koskaan osu ohi.", of = "26537b" }
 
-[makers_mark]
-description = { text = "Tekemäsi kantaa merkkiäsi: tekemäsi aseet, haarniskat ja korut ovat puolitoista kertaa arvokkaampia, ja mesenaattisi maksaa niistä enemmän.", of = "8a0216" }
-
 [many_eyed]
 description = { text = "Silmiä aukeaa kaikkialle ihollesi: näet ne, jotka eivät ole nähneet sinua, eikä juuri mikään jää sinulta huomaamatta, mutta kukaan ei kestä katsoa sinua, eikä kukaan väisty tieltäsi.", of = "a3e0dd" }
 
@@ -736,9 +730,6 @@ description = { text = "Hallitset kansasi ahjon, ja sen kuumuus korventaa sinua 
 
 [master_thief]
 description = { text = "Iskusi pahaa-aavistamattomiin uppoavat yhä syvemmälle ja osuvat useammin arkaan kohtaan.", of = "e6310b" }
-
-[masters_hand]
-description = { text = "Mestarin käsi: jokainen laatuaste ja jokainen hionta tulee aiemmin.", of = "baa63b" }
 
 [mauler]
 description = { text = "Purusi ja kyntesi repivät syvältä: 1d6 lisää vahinkoa.", of = "3cd804" }
@@ -854,9 +845,6 @@ description = { text = "Kätesi vapisevat: olet kömpelömpi kuin ennen.", of = 
 [paper_skinned]
 description = { text = "Ihosi on ohut kuin paperi: raskaat iskut haavoittavat sinua syvemmin, ja ansat satuttavat sinua enemmän.", of = "f6f7cc" }
 
-[patron]
-description = { text = "Varakas mesenaatti kaupungissa tilaa työtäsi: yksi hieno kappale kerrallaan, aineet etukäteen, maksu täysimääräisenä toimitettaessa.", of = "65d9b4" }
-
 [perfect_self]
 description = { text = "Ruumis ja mieli täydellisiksi tehtyinä: paljaat kätesi löytävät ratkaisevan kohdan useammin ja julmemmin, ja puhtisi palaa nopeammin.", of = "dff033" }
 
@@ -868,9 +856,6 @@ description = { text = "Hahmo, jonka vain yksi lähellä näkemäsi vihollinen n
 
 [pious]
 description = { text = "Noudatat vanhoja menoja: temppelin parannukset ja korjaukset maksavat sinulle puolet ja jättävät sinut vahvemmaksi.", of = "3851d8" }
-
-[pitman]
-description = { text = "Teit työtä kaivoksissa: aloitat louhintaan koulutettuna, mukanasi hakku, ja louhintataitosi kasvaa niin kuin kaivosmiehen.", of = "111322" }
 
 [poison_lore]
 description = { text = "Tunnet myrkyn: se jättää sinut kaksi kertaa nopeammin, ja iskusi ja loitsusi satuttavat myrkytettyä vihollista enemmän.", of = "91c580" }
@@ -910,9 +895,6 @@ description = { text = "Mikään tauti ei enää tartu sinuun.", of = "23a778" }
 
 [quick]
 description = { text = "Liikut ja toimit hieman nopeammin.", of = "8f5c4e" }
-
-[quick_hands]
-description = { text = "Kätesi tuntevat työn: jokainen käsityö puolessa ajassa.", of = "6e144c" }
 
 [quick_knit]
 description = { text = "Lihasi kasvaa nopeasti umpeen: haavasi sulkeutuvat nopeammin.", of = "315e1f" }
@@ -1094,14 +1076,8 @@ description = { text = "Isojen on vaikea osua: väistö +1 itseäsi suurempia ol
 [smite]
 description = { text = "Pyhän vihan isku yhteen suuntaan (kyky) kolmen puhtipisteen ja puolen manasi hinnalla: sitä varmempi, mitä suurempi karismasi, sitä kovempi, mitä enemmän manaa se kuluttaa, ja vielä kovempi epäpyhiä vastaan.", of = "f3102a" }
 
-[smith]
-description = { text = "Olit sepän oppipoikana: aloitat metallityöhön koulutettuna, mukanasi kolme teräsharkkoa, ja sepäntaitosi kasvaa niin kuin sepän.", of = "a04254" }
-
 [soft_footed]
 description = { text = "Paksut, äänettömät anturat: askeleesi ovat hiljaisempia.", of = "a77b6a" }
-
-[soulglass]
-description = { text = "Haudankylmä säde (maksaa manaa): siitä, minkä se tappaa, ei jää ruumista vaan kristalli sen olemuksesta.", of = "c8a2ee" }
 
 [spark]
 description = { text = "Rätisevä salama sormistasi (pikkuloitsu, maksaa manaa): se iskee ensimmäiseen tiellään olevaan olentoon.", of = "c251de" }
@@ -1111,9 +1087,6 @@ description = { text = "Olet oppinut punomaan loitsun eleet kahvan ympärille: v
 
 [spell_recall]
 description = { text = "Silloin tällöin kirjoitus ei haihdu lukemastasi käärystä, ja voit lukea sen uudestaan.", of = "3ebdeb" }
-
-[spellwright]
-description = { text = "Olit loitsusepän oppipoikana: aloitat lumoamiseen koulutettuna, mukanasi tunnistuksen käärö, ja lumoamistaitosi kasvaa niin kuin loitsusepän.", of = "135248" }
 
 [spinners_blood]
 description = { text = "Hänen myrkkynsä virtaa nyt sinussa: myrkky vaivaa sinua vähän, seitit valuvat sinusta, ja lyöt kovaa varomattomia.", of = "2c8ffa" }
@@ -1328,9 +1301,6 @@ description = { text = "Kukaan ei poistu viereltäsi rankaisematta: vihollinen, 
 [warlord]
 description = { text = "Johdat kansasi sotajoukkoa.", of = "b791c6" }
 
-[waste_not]
-description = { text = "Käsissäsi ei mene hukkaan mitään paitsi aika: purkamasi antaa enemmän takaisin, epäonnistunut työ ei menetä aineksiaan, eikä epäonnistunut karkaisu pilaa mitään.", of = "4d9445" }
-
 [water_walking]
 description = { text = "Vesi kantaa sinua hetken (loitsu, maksaa manaa): kahlaaminen ei maksa sinulle enempää kuin askel kuivalla maalla, eikä jää koskaan petä allasi.", of = "cd1418" }
 
@@ -1384,12 +1354,6 @@ description = { text = "Onni kulkee kanssasi: pahasti harhaan menevän iskun voi
 
 [withered]
 description = { text = "Lihasi on riutunut: olet hauraampi kuin ennen.", of = "aa5376" }
-
-[wortcunner]
-description = { text = "Sinulle opetettiin yrttien tietoa: aloitat yrttitietoon koulutettuna, mukanasi raunioyrttiä ja rautayrttiä, ja yrttitaitosi kasvaa niin kuin yrttitietäjän.", of = "eec5ff" }
-
-[wright]
-description = { text = "Olit puusepän oppipoikana: aloitat puutyöhön koulutettuna, mukanasi neljä puupölkkyä ja pätkä jännettä, ja puutyötaitosi kasvaa niin kuin puusepän.", of = "a1df3f" }
 
 [wyrm_blooded]
 description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaivaavat sinua kaikki vähemmän.", of = "d9166d" }

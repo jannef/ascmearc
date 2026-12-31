@@ -625,10 +625,6 @@ pub struct SpellEffect {
     pub mana: Option<Roll>,
     /// The percent of the harm it does that comes back to its caster (Leech, 1 to 100).
     pub leech: Option<u8>,
-    /// Whether a creature it kills leaves crystals of its colour in place of its corpse and its
-    /// body's crafting stock (Soulglass, `world/crafting/crystal.rs`): a
-    /// single-target `damage` spell's.
-    pub crystal: bool,
     /// A burst's targets: only creatures with one of these tags, friend or foe (Rebuke); empty:
     /// everyone.
     #[serde(deserialize_with = "super::Ref::<super::TraitDef>::names")]
@@ -1482,8 +1478,6 @@ fn check_spell_effect(
     let hexes = [SpellPurpose::Damage, SpellPurpose::Hex];
     only("leech", e.leech.is_some(), &[SpellPurpose::Damage])?;
     shaped("leech", e.leech.is_some(), &single)?;
-    only("crystal", e.crystal, &[SpellPurpose::Damage])?;
-    shaped("crystal", e.crystal, &single)?;
     only("only_tags", !e.only_tags.is_empty(), &hexes)?;
     shaped("only_tags", !e.only_tags.is_empty(), &[Shape::Burst])?;
     only(
@@ -1773,18 +1767,6 @@ damage = "2d6"
                         &format!("range = 3\nradius = 1\n{harm}effect = {{ leech = 50 }}"),
                     ),
                     "a `burst` has no `leech`",
-                ),
-                (
-                    spell(
-                        "damage",
-                        "burst",
-                        &format!("range = 3\nradius = 1\n{harm}effect = {{ crystal = true }}"),
-                    ),
-                    "a `burst` has no `crystal`",
-                ),
-                (
-                    spell("hex", "ray", "range = 3\neffect = { crystal = true }"),
-                    "a `hex` spell has no `crystal`",
                 ),
                 (
                     spell(

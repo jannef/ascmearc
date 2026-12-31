@@ -309,10 +309,9 @@ fn a_broken_door_is_gone_to_its_ground_and_leaves_its_pieces() {
     assert_eq!(events, vec![Event::DoorBroken { pos: DOOR, door }]);
     assert_eq!(terrain_at(&w, DOOR), "plank_floor");
     let count = u32::try_from(count).expect("a count");
-    let billets = crate::piece::make(w.content(), pieces.material, count);
     assert_eq!(
         w.state.current().objects_at(DOOR),
-        [billets.expect("pieces")]
+        [Stack::new(pieces.object, count)]
     );
 }
 

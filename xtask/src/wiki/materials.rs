@@ -3,7 +3,6 @@
 //! metal.
 
 use super::order;
-use super::util::stat_name;
 use super::util::{capital, percent, signed, times};
 use ascmearc_simulation::content::{
     Content, Fit, Found, MaterialDef, MaterialId, ObjectDef, PartRole, VERY_RARE,
@@ -18,14 +17,13 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("materials.md", materials),
     ("material-arms.md", material_arms),
     ("material-wear.md", material_wear),
-    ("material-work.md", material_work),
     ("material-finds.md", material_finds),
     ("material-odds.md", material_odds),
     ("material-tribes.md", material_tribes),
     ("construction.md", construction),
     ("variants.md", variants),
+    ("material-objects.md", material_objects),
     ("fighting-metals.md", fighting_metals),
-    ("pieces.md", pieces),
 ];
 
 /// Every material, by group (metals first, then by group name, then those of no group) and
@@ -131,13 +129,9 @@ pub(super) fn material_wear(content: &Content) -> String {
     out
 }
 
-/// Every material by group, then name: its `work` (added to the difficulty of working it) and
-/// the objects made of it, in part or whole.
-pub(super) fn material_work(content: &Content) -> String {
-    let mut out = String::from(
-        "| Material | Work | Objects made of it, in part or whole |\n\
-         |---|---:|---|\n",
-    );
+/// Every material by group, then name, and the objects made of it, in part or whole.
+pub(super) fn material_objects(content: &Content) -> String {
+    let mut out = String::from("| Material | Objects made of it, in part or whole |\n|---|---|\n");
     // A loose gem is made of its gem, never of what its object would be without one.
     let loose = content.gems().object;
     let all: Vec<_> = (order::objects(content).into_iter())
@@ -161,12 +155,7 @@ pub(super) fn material_work(content: &Content) -> String {
         } else {
             made.join(", ")
         };
-        let _ = writeln!(
-            out,
-            "| {} | {} | {made} |",
-            capital(&m.name),
-            signed(m.work),
-        );
+        let _ = writeln!(out, "| {} | {made} |", capital(&m.name),);
     }
     out
 }
@@ -473,40 +462,6 @@ pub(super) fn fighting_metals(content: &Content) -> String {
             let _ = write!(out, " {cell} |");
         }
         out.push('\n');
-    }
-    out
-}
-
-/// What a piece of each material with a group is called, how many pieces' worth it is (its
-/// group's `unit`), what it weighs and is worth, and the skill and stat that work it
-/// (`objects/piece.toml`, `stock.toml`: what a broken item falls to, the material stock), metals
-/// first, then by group and name.
-pub(super) fn pieces(content: &Content) -> String {
-    let mut out = String::from(
-        "| Material | Group | A piece | Unit | Weight | Worth | Worked by |\n\
-         |---|---|---|---:|---:|---:|---|\n",
-    );
-    for (id, m) in by_group(content) {
-        let (Some(group), Some(piece)) =
-            (&m.group, ascmearc_simulation::piece::make(content, id, 1))
-        else {
-            continue;
-        };
-        let worth = match piece.value(content) {
-            0 => "nothing".to_string(),
-            n => format!("{n} gold"),
-        };
-        let worked = (content.stock().profession_of(content, id)).map_or("-".to_string(), |p| {
-            format!("{} ({})", content.skill(p.skill).name, stat_name(p.stat))
-        });
-        let _ = writeln!(
-            out,
-            "| {} | {group} | {} | {} | {} | {worth} | {worked} |",
-            capital(&m.name),
-            piece.names(content).0,
-            content.stock().unit_of(content, id),
-            format_weight(piece.weight(content)),
-        );
     }
     out
 }

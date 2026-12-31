@@ -255,7 +255,7 @@ struct ItemSpec {
     level: Option<u8>,
     /// How many (ammunition), default 1.
     count: Option<u32>,
-    /// Its make, as the forge's grades give it (`"fine"`, `"marvellous"`, `"masterwork"`);
+    /// Its make (`"fine"`, `"marvellous"`, `"masterwork"`);
     /// none: plain.
     quality: Option<Quality>,
 }

@@ -1,4 +1,4 @@
-//! The dev `wish:` (`wish_dev.rs`): items, stacks, stock, gems, and corpses put in the pack, no
+//! The dev `wish:` (`wish_dev.rs`): items, stacks, gems, and corpses put in the pack, no
 //! time, refusals, and replays.
 
 use crate::test_support::{carried, last, replays_and_saves, run, world};
@@ -21,19 +21,11 @@ fn wishes_put_items_and_stacks_in_the_pack_at_no_time() {
 }
 
 #[test]
-fn wishes_name_stock_gems_and_materials_as_a_level_file_does() {
+fn wishes_name_gems_and_materials_as_a_level_file_does() {
     let mut w = world("arena");
-    run(
-        &mut w,
-        "wish:piece:iron:5 wish:gem:ruby:2 wish:dagger:bronze",
-    );
+    run(&mut w, "wish:gem:ruby:2 wish:dagger:bronze");
     let content = w.content().clone();
     let inv = &w.state().player().inventory;
-    let iron = content.material_id("iron").expect("iron");
-    let ingots = inv.iter().find(|s| content.object(s.object).id == "piece");
-    let ingots = ingots.expect("ingots");
-    assert_eq!(ingots.count, 5);
-    assert_eq!(ingots.parts(&content)[0].material, iron);
     let ruby = content.material_id("ruby").expect("ruby");
     let rubies = inv
         .iter()
@@ -83,6 +75,6 @@ fn wishes_for_what_cannot_be_placed_are_refused_with_nothing_given() {
 
 #[test]
 fn wishes_replay_and_save() {
-    let actions = "wish:arrow:12 wish:corpse:kobold wish:piece:iron:3 wait*2 drop:0";
+    let actions = "wish:arrow:12 wish:corpse:kobold wish:dagger:iron wait*2 drop:0";
     replays_and_saves(world("arena"), actions);
 }

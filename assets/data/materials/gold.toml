@@ -15,4 +15,3 @@ value = 2000
 rarity = { weight = 10, per_level = 3 }
 gear = { weight = 5 }
 fit = { weapon = "poor", armour = "poor" }
-work = -2

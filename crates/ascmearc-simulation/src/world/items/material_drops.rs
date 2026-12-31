@@ -1,21 +1,19 @@
-//! Material drops: the
-//! crafting stock a creature's body leaves where it dies, rolled from its type's resolved rows
-//! (`content/drops.rs`: its tags' and its own, its size applied) after its carried gear falls
+//! Material drops: the things a creature's body leaves where it dies, rolled from its type's
+//! resolved rows (`content/drops.rs`: its tags', its size applied) after its carried gear falls
 //! and [`World::loot_of`] rolls. Each row is its own chance draw and dice, from the stream
-//! `materials/<actor id>`: never the gameplay, loot (`drop/`), or gem
-//! streams, so a kill moves no other roll. Pieces of one material from several rows join one
-//! stack. Whoever made the kill: the body's, not a reward.
+//! `materials/<actor id>`: never the gameplay, loot (`drop/`), or gem streams, so a kill moves no
+//! other roll. One object from several rows joins one stack. Whoever made the kill: the body's,
+//! not a reward.
 
-use crate::content::{DropGoods, PER_MILLE};
+use crate::content::PER_MILLE;
 use crate::object::Stack;
-use crate::piece;
 use crate::rng::Rng;
 use crate::world::{Actor, World};
 
 impl World {
     /// What `actor`, a creature that just died leaving its body (no summoned ally, nothing
-    /// turned to stone), drops of crafting stock: each of its type's rows by its chance and
-    /// dice, one stack per kind of goods.
+    /// turned to stone), drops of material: each of its type's rows by its chance and dice,
+    /// one stack per kind of goods.
     pub(in crate::world) fn drops_of(&self, actor: &Actor) -> Vec<Stack> {
         let rows = &self.content.creature(actor.creature).drops;
         if rows.is_empty() {
@@ -33,13 +31,7 @@ impl World {
             if count == 0 {
                 continue;
             }
-            let stack = match row.goods {
-                DropGoods::Material(m) => piece::make(&self.content, m, count),
-                DropGoods::Object(o) => Some(Stack::new(o, count)),
-            };
-            let Some(stack) = stack else {
-                continue;
-            };
+            let stack = Stack::new(row.object, count);
             match out.iter_mut().find(|s| s.same_goods(&stack)) {
                 Some(same) => same.count += stack.count,
                 None => out.push(stack),

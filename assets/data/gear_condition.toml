@@ -2,8 +2,8 @@
 # item's state magic/worked.rs). Every piece of arms or armour a creature's gear table rolls (not a
 # stack of several, ammunition, rings, or what is protected: a unique, of Proof, or what a quest
 # may ask for) draws one condition: damaged (a point worse, its improvements none, its word the
-# kind's below), Fine, Marvellous, or Masterwork (one, two, or three improvements, as the Temper
-# ability makes them, capped at rules/temper.toml's `most`), or else as made. A fixed kit (a level
+# kind's below), Fine, Marvellous, or Masterwork (one, two, or three improvements, capped at
+# `most`), or else as made. A fixed kit (a level
 # file's placed gear) is never rolled and stays as made. Dropped, a piece keeps its condition.
 #
 # Finds of a higher item level are better made: from an item level on, an item-level row adds its
@@ -15,6 +15,7 @@
 # Chances are in per mille (1000 = always); each table's four add up to at most 1000.
 #
 # Fields:
+#   most           the most improvements an item bears (three: a Masterwork)
 #   [default]      the odds of a creature of no tribe below
 #     damaged      per mille damaged
 #     fine         per mille Fine
@@ -33,6 +34,8 @@
 #                  `acid` ("corroded"), `rust` ("rusted"), `fire` ("scorched"): the one its
 #                  material withstands least (a tie: the first listed), never one it always
 #                  withstands (`resists` 100). None left, or a group not listed: "damaged".
+
+most = 3
 
 [default]
 damaged = 300

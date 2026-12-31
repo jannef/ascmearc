@@ -21,7 +21,7 @@ and disease is in the second section.
   [Lay on hands](abilities.md#ability-lay-on-hands) heals with all the mana held.
 - **Catch your breath.** The [Vigour](abilities.md#ability-vigour) talent gives hit
   points back at once.
-- **Find a place that heals.** A [healing spring](altars-forges-springs.md#healing-springs) may
+- **Find a place that heals.** A [healing spring](altars-springs.md#healing-springs) may
   heal you when you drink at it, and in a [sanctuary](special-rooms.md#room-sanctuary) wounds heal
   three times as fast.
 
@@ -39,8 +39,8 @@ Magical healing is every way of getting hit points back by magic:
   a draining spell gives back to its caster;
 - a priest's prayer for [wounds](prayer.md#prayer-wounds), and a paladin's
   [Lay on hands](abilities.md#ability-lay-on-hands);
-- the healing of a [spring](altars-forges-springs.md#healing-springs) or a
-  [altar](altars-forges-springs.md#praying-at-an-altar);
+- the healing of a [spring](altars-springs.md#healing-springs) or a
+  [altar](altars-springs.md#praying-at-an-altar);
 - the hit points [Horn of plenty](horoscope.md#talent-horn-of-plenty) adds to Horn's grace;
 - rising from the ashes: the Phoenix's [Rise from the ashes](horoscope.md#talent-rise-from-ashes)
   and the profane gift [Twice-born](profane-gifts.md#talent-twice-born).

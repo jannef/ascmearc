@@ -419,10 +419,10 @@ mod tests {
     }
 
     /// The caster styles are with the fighting styles, and the one cast in now is marked:
-    /// a paladin in the forge's chain mail, which hinders casting, casts as a Battle caster.
+    /// a paladin in chain mail, which hinders casting, casts as a Battle caster.
     #[test]
     fn a_caster_style_in_use_is_marked_among_the_fighting_styles() {
-        let world = run("forge", "human,paladin", "");
+        let world = run("showcase", "human,paladin", "");
         let screen = SkillsScreen::new(&world.perception());
         let text = drawn(&screen, 80, 50);
         let at = |needle: &str| text.iter().position(|l| l.contains(needle));

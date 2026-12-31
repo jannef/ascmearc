@@ -43,19 +43,18 @@ pub(super) fn doors(content: &Content) -> String {
     out
 }
 
-/// What each door that breaks leaves on its cell: pieces of its material's stock, a count by
-/// chance between the dice's least and most.
+/// What each door that breaks leaves on its cell, a count by chance between the dice's least and
+/// most.
 pub(super) fn door_pieces(content: &Content) -> String {
     let mut out = String::from("| Door | Broken, it leaves |\n|---|---|\n");
-    let piece = content.object_id("piece").map(|id| content.object(id));
     for t in content
         .terrain_defs()
         .iter()
         .filter(|t| t.kicked_in.is_some())
     {
-        let left = match (t.pieces, piece) {
-            (Some(p), Some(piece)) => {
-                let (_, many) = ascmearc_simulation::piece::names(content, piece, p.material);
+        let left = match t.pieces {
+            Some(p) => {
+                let many = &content.object(p.object).plural;
                 let (least, most) = (p.count.min().max(0), p.count.max());
                 if least == most {
                     format!("{most} {many}")
@@ -65,7 +64,7 @@ pub(super) fn door_pieces(content: &Content) -> String {
                     format!("{least} to {most} {many}, each count as likely")
                 }
             }
-            _ => "nothing".into(),
+            None => "nothing".into(),
         };
         let _ = writeln!(out, "| {} | {left} |", capital(&t.name));
     }

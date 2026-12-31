@@ -22,7 +22,7 @@ fn a_line_reads_as_the_data_writes_it() {
     let arrow = content.trap(content.trap_id("arrow").expect("arrow"));
     let rage = content.resource(content.resource_id("rage").expect("rage"));
     let alchemy = content.skill_id("alchemy").expect("alchemy");
-    let alchemy = content.recipes().profession(alchemy).expect("its lines");
+    let alchemy = content.recipes().profession(alchemy);
     let altar = (content.room_effects().id("altar")).map(|id| content.room_effect(id));
     let altar = altar.expect("an altar room");
     let book = content.talents();

@@ -50,7 +50,7 @@ impl Vocab {
         let actives = (ClassActive::ALL.iter().map(|a| a.id()))
             .chain(TalentActive::ALL.iter().map(|a| a.id()))
             .chain(SignActive::ALL.iter().map(|a| a.id()))
-            .chain(["merchants_eye", "make_do_and_mend", "field_forge", "rig"])
+            .chain(["merchants_eye", "rig"])
             .map(String::from)
             .chain(ids(content.weapon_abilities(), |a| &a.id))
             .chain(spells.clone());
@@ -165,7 +165,7 @@ fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
         | "disarm" | "listen" | "wedge" | "gather" => d.into(),
         "run" => one(&[d, d, d, "<", ">"], c).into(),
         "fire" | "intimidate" | "mark" | "throw_voice" | "goto" | "blood" => at,
-        "pickup" | "drop" | "identify" | "decipher" | "temper" | "whittle" | "salvage" => s,
+        "pickup" | "drop" | "identify" | "decipher" => s,
         "deal" => match c % 3 {
             0 => format!("{s}:"),
             1 => format!(":{s}"),

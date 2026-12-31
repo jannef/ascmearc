@@ -3,7 +3,7 @@
 //! time, skipping steps with nothing to choose: the **skill rolls** (the Skills screen's
 //! rows, [`super::skill_rows`], but a spell at the top value, each with its value and its meter),
 //! then a **free pick** of the level's free talent (a dwarf's Sworn foe,
-//! `PerceptionView::free_talents`), then a **bonus pick** of the class's trees, then the level's
+//! `PerceptionView::free_talents`), then the level's
 //! **talent** (the talents that may be taken now, grouped by tree). Each step is the one paged list
 //! (`paged_list`); a letter, or Enter on the `>` row, is the choice's action (`advance:stealth`,
 //! `talent:hardy`), applied at once: the screen closes to apply it and opens again on what is left,
@@ -50,8 +50,6 @@ enum Step {
     Rolls,
     /// A free pick, of the level's free talent (a dwarf's Sworn foe).
     Free,
-    /// A bonus pick, of the class's trees.
-    Bonus,
     /// The level's talent pick.
     Talent,
 }
@@ -110,7 +108,6 @@ impl LevelUpScreen {
         screen.step = match () {
             () if due.rolls > 0 && skills => Step::Rolls,
             () if due.free > 0 => Step::Free,
-            () if due.bonus > 0 => Step::Bonus,
             () => Step::Talent,
         };
         let count = |n: u8| [("n", Arg::Number(i64::from(n)))];
@@ -123,9 +120,6 @@ impl LevelUpScreen {
         }
         if due.free > 0 {
             parts.push(ui_with(T::TITLE_FREE, &count(due.free)));
-        }
-        if due.bonus > 0 {
-            parts.push(ui_with(T::TITLE_BONUS, &count(due.bonus)));
         }
         if due.talents > 0 {
             parts.push(ui_with(T::TITLE_TALENT, &count(due.talents)));
@@ -155,7 +149,7 @@ impl LevelUpScreen {
         };
         screen.left = match screen.step {
             Step::Rolls => ui_with(T::LEFT_ROLLS, &count(due.rolls)),
-            Step::Free | Step::Bonus | Step::Talent => ui(T::LEFT_TALENT),
+            Step::Free | Step::Talent => ui(T::LEFT_TALENT),
         };
         if screen.step == Step::Rolls {
             screen.sources = roll_sources(view.roll_count());
@@ -163,14 +157,10 @@ impl LevelUpScreen {
         let book = content.talents();
         screen.entries = match screen.step {
             Step::Rolls => PagedList::nested(rolls(view)),
-            Step::Free | Step::Bonus | Step::Talent => {
-                let trees = (screen.step == Step::Bonus)
-                    .then(|| view.bonus_trees())
-                    .flatten();
+            Step::Free | Step::Talent => {
                 let free = (screen.step == Step::Free).then(|| view.free_talents());
                 let items = (view.talents().into_iter())
                     .filter(|t| !t.openings.is_empty())
-                    .filter(|t| trees.as_ref().is_none_or(|trees| trees.contains(&t.tree)))
                     .filter(|t| free.as_ref().is_none_or(|free| free.contains(&t.id)))
                     .map(|t| {
                         let def = book.get(t.id);
@@ -430,7 +420,6 @@ fn explain_affinity(affinity: &Affinity) -> Option<String> {
         (T::AFFINITY_CLASS, affinity.class),
         (T::AFFINITY_RACE, affinity.race),
         (T::AFFINITY_SIGN, affinity.sign),
-        (T::AFFINITY_TRADE, affinity.trade),
     ]
     .into_iter()
     .filter(|&(_, n)| n != 0)

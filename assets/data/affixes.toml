@@ -41,7 +41,7 @@ most_per_kind = 2
 # data/uniques/). docs/dev/items.md "The drop pool".
 unique = 200
 
-# The highest tier whatever rolls an affix may give it: loot, wares, rewards, and enchanting. The item
+# The highest tier whatever rolls an affix may give it: loot, wares, rewards, and scrolls. The item
 # level decides which of the tiers up to it are reached (each tier's `level`).
 [tiers]
 rolled = 4

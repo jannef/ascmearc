@@ -33,7 +33,7 @@ pub(crate) fn make(content: &Content, rng: &mut Rng, level: u8, stack: &mut Stac
     if graded_ammunition(content, stack) {
         let improved = odds.of(rng.below(PER_MILLE)).unwrap_or(0);
         let def = content.object(stack.object);
-        if let Some(worked) = ammunition_make(def, improved, content.temper().most) {
+        if let Some(worked) = ammunition_make(def, improved, content.gear_condition().most) {
             stack.set_worked(worked);
         }
         return;
@@ -52,17 +52,16 @@ pub(crate) fn graded_ammunition(content: &Content, stack: &Stack) -> bool {
     stack.worked().is_none() && ammunition(content.object(stack.object))
 }
 
-/// `stack` given `improved` improvements (at most `rules/temper.toml`'s `most`), each one attempt,
-/// in aspects drawn as the anvil draws them; nothing for none.
+/// `stack` given `improved` improvements (at most `gear_condition.toml`'s `most`), in
+/// aspects drawn as a scroll of tempering draws them; nothing for none.
 pub(crate) fn improve(content: &Content, rng: &mut Rng, improved: u8, stack: &mut Stack) {
     let among = aspects(content.object(stack.object));
-    let most = improved.min(content.temper().most);
+    let most = improved.min(content.gear_condition().most);
     if most == 0 {
         return;
     }
     let mut worked = Worked::default();
     for _ in 0..most {
-        worked.attempted();
         worked.improve(among[rng.index(among.len())]);
     }
     stack.set_worked(worked);

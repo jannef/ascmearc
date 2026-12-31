@@ -39,7 +39,7 @@ impl Lay {
     ) -> Result<Terrain, GenError> {
         let place = (content.world_of(at.0)).and_then(|w| w.place(id));
         match (parse_rock(id), place) {
-            (Some((c, z)), _) if z != 0 => fill::deep_rock(content, at, (id, c, z), &self.plan),
+            (Some((c, z)), _) if z != 0 => fill::deep_rock(content, at, (c, z), &self.plan),
             (_, Some(place)) if place.z != 0 => self.place(content, at, (id, place)),
             _ if id == AIR => fill::open_air(content, at.1),
             _ => {

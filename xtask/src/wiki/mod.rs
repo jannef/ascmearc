@@ -27,17 +27,14 @@ mod chests;
 mod class_guide;
 mod combat;
 mod companions;
-mod crafting;
 mod craving;
 mod creatures;
-mod crystals;
 mod damage;
 mod dialogue;
 mod digging;
 mod doors;
 mod drops;
 mod dungeons;
-mod enchanting;
 mod encounters;
 mod ending;
 #[cfg(test)]
@@ -64,7 +61,6 @@ mod magic;
 mod mana;
 mod materials;
 mod mimics;
-mod mining;
 mod miscast;
 mod moons;
 mod oaths;
@@ -95,7 +91,6 @@ mod stats;
 mod surprise;
 mod swimming;
 mod talents;
-mod temper;
 mod temperature;
 mod templates;
 mod terrain;
@@ -191,17 +186,14 @@ const TOPICS: &[&[(&str, Table)]] = &[
     class_guide::TABLES,
     combat::TABLES,
     companions::TABLES,
-    crafting::TABLES,
     craving::TABLES,
     creatures::TABLES,
-    crystals::TABLES,
     damage::TABLES,
     dialogue::TABLES,
     digging::TABLES,
     doors::TABLES,
     drops::TABLES,
     dungeons::TABLES,
-    enchanting::TABLES,
     encounters::TABLES,
     ending::TABLES,
     experience::TABLES,
@@ -225,7 +217,6 @@ const TOPICS: &[&[(&str, Table)]] = &[
     mana::TABLES,
     materials::TABLES,
     mimics::TABLES,
-    mining::TABLES,
     miscast::TABLES,
     moons::TABLES,
     oaths::TABLES,
@@ -255,7 +246,6 @@ const TOPICS: &[&[(&str, Table)]] = &[
     surprise::TABLES,
     swimming::TABLES,
     talents::TABLES,
-    temper::TABLES,
     temperature::TABLES,
     templates::TABLES,
     terrain::TABLES,

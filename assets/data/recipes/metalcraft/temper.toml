@@ -1,7 +1,0 @@
-# Temper: a metal weapon or armour made finer at an anvil, by one trained
-# in Metalcraft.
-# The Temper list and `world/crafting/temper.rs`'s rules, unchanged (data/rules/temper.toml).
-[[recipe]]
-id = "temper"
-use = "temper"
-station = "anvil"

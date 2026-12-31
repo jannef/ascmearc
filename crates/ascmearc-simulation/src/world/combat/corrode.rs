@@ -55,7 +55,7 @@ pub(super) struct Lines {
     pub(super) once: &'static str,
 }
 
-/// The lines of harm `kind` (never [`ItemHarm::Work`], refused at load for a creature).
+/// The lines of harm `kind` (never [`ItemHarm::Wear`], refused at load for a creature).
 pub(super) const fn lines(kind: ItemHarm) -> Lines {
     match kind {
         ItemHarm::Rust => Lines {
@@ -72,7 +72,7 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
             withstood: msg::combat::HEAT_LEAVES_UNMARKED,
             once: "heat_leaves_unmarked",
         },
-        ItemHarm::Acid | ItemHarm::Work | ItemHarm::Enchant => Lines {
+        ItemHarm::Acid | ItemHarm::Wear => Lines {
             worn: msg::combat::ACID_EATS_AT,
             struck: msg::combat::COMES_AWAY_PITTED,
             gone: msg::combat::ACID_EATS_AWAY,

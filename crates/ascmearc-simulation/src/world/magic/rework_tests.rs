@@ -84,7 +84,7 @@ fn tempering_mends_a_damaged_item() {
     let mut w = reader("tempering", |c| {
         let mut sword = plain(c);
         let mut worked = Quality::Fine.worked(c.object(sword.object)).expect("arms");
-        worked.damage(crate::content::ItemHarm::Work);
+        worked.damage(crate::content::ItemHarm::Wear);
         sword.set_worked(worked);
         sword
     });

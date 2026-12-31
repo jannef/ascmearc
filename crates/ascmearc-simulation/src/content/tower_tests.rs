@@ -33,7 +33,6 @@ fn a_tower_refuses_what_belongs_to_a_dungeon() {
         ("size", "size = [48, 20]"),
         ("secret_doors", "secret_doors = [1, 2]"),
         ("key", "key = \"rusty_key\""),
-        ("ores", "ores = []"),
         ("temperature", "temperature = 9"),
     ] {
         no(generator, &format!("{generator}{line}\n"), field);

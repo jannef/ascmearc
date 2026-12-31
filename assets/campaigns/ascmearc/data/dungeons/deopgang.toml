@@ -35,11 +35,6 @@ chests = { chance = 40, count = [1, 2] }
 # cave-ins, and the deep's lurkers (the basilisk, the black pudding, the rust monster that eats
 # metal, the invisible stalker). Nothing from the surface (no bats, kobolds, wolves, or orcs'
 # raiders), and nothing above level 27: the stone troll comes only out of depth, at the bottom.
-# Gems lie thick in the deep's rock: the walls give only silver and gold for ore, so a miner's finds
-# that are not stone are more often uncut gems (data/mining.toml: with the common ores left out, the
-# gem row weighs more than three times as much among the rest); no mithril or adamantium (they start
-# at danger 60 and 80).
-ores = ["silver", "gold"]
 danger = 14
 population = [
     "rust_monster", "duergar+master_smith", "earth_elemental", "troll", "knocker",

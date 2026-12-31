@@ -1,23 +1,17 @@
-# Material drops (content/drops.rs, world/items/material_drops.rs): the crafting stock a creature's body leaves where
-# it dies, after what it carried falls and its `loot` rolls. One file per creature trait, named by
-# the trait (`beast.toml`); a trait with nothing bodily to take (spirit, demon, fey, caster, ...) has
-# no file. The loader refuses a file whose trait no file of traits/ declares (a typo would drop
-# nothing); a trait only a campaign's creatures have has its file in that campaign's data/drops/
-# (outlaw).
+# Material drops (content/drops.rs, world/items/material_drops.rs): the herbs and essences a
+# creature's body leaves where it dies, after what it carried falls and its `loot` rolls. One file
+# per creature trait, named by the trait (`fire.toml`); a trait with nothing bodily to take has no
+# file. The loader refuses a file whose trait no file of traits/ declares (a typo would drop
+# nothing); a trait only a campaign's creatures have has its file in that campaign's data/drops/.
 #
-#   bodiless  true: the rows apply to a creature that leaves no corpse too (the skeleton's bone,
-#             an elemental's essence); default false: only to one with `corpse` true
+#   bodiless  true: the rows apply to a creature that leaves no corpse too (an elemental's
+#             essence); default false: only to one with `corpse` true
 #   [[drop]]  a row, each its own chance draw and dice:
-#     material  stock of this material, `count` pieces (piece.rs; a material with a `group`,
-#               never a gem: gems come by the gems' own chance)
-#     object    or this object, `count` of it (`essence_of_fire`, `henbane`); one of the two
+#     object    the object (`essence_of_fire`, `henbane`)
 #     count     how many, as dice ("1d2", "1"); a roll below 1 gives nothing
 #     chance    the chance in percent, 1 to 100
 #
-# Which rows apply: every file of every trait the creature's type has (a union, in path order), then
-# its own `[[creature.drops]]` rows (the same shape; creatures/README.toml); its file's
-# `drops_from_tags = false` switches its traits' rows off, and an animated object takes none (it
-# breaks into its own pieces). Each chance is scaled by its size's `drops` (sizes.toml: a small
-# body rolls at half). Pieces of one material from several rows join one stack. No cap; the
-# player's kills and everyone else's alike. Nothing drops from a body turned to stone, nor from
-# a summoned ally (which leaves nothing).
+# Which rows apply: every file of every trait the creature's type has (a union, in path order); an
+# animated object takes none. Each chance is scaled by its size's `drops` (sizes.toml: a small
+# body rolls at half). No cap; the player's kills and everyone else's alike. Nothing
+# drops from a body turned to stone, nor from a summoned ally (which leaves nothing).

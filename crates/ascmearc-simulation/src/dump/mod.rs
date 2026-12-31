@@ -471,7 +471,6 @@ mod tests {
         for row in [
             "Transfixing stare (hinder): a cell",
             "Rig a trap (craft): a rig and a direction",
-            "Salvage (craft): an item you carry",
         ] {
             assert!(rows.contains(&row.to_string()), "{row}: {rows:#?}");
         }

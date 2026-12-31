@@ -89,9 +89,6 @@ pub struct Shifts {
     /// Every use of Defile (ground cursed, an altar made old).
     #[serde(default)]
     pub desecrate: i32,
-    /// Consuming a magic crystal, a crystal.
-    #[serde(default)]
-    pub consume_crystal: i32,
     /// Peace made: a thinking creature holding its hand under the player's Parley (the
     /// Friþwebbe), an overworld party talked past, or a beast tamed.
     #[serde(default)]
@@ -215,7 +212,6 @@ impl super::table::Rules for AlignmentRules {
             s.craving_gift,
             s.consecrate,
             s.desecrate,
-            s.consume_crystal,
             s.make_peace,
         ];
         if amounts.iter().any(|a| a.abs() > MAX) {

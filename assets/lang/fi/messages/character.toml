@@ -37,8 +37,6 @@ catch_vigour = { text = "Uusi tarmo täyttää sinut.", of = "285130" }
 # `who`: the creature the player's grip caught.
 caught_in_grip = { text = "{who:Nom} jää otteeseesi.", of = "1cf7a4" }
 choose_talent_first = { text = "Sinun on ensin valittava kyky.", of = "0f436c" }
-# `trees`: the talent trees a bonus pick may be of, a list of names.
-choose_talent_of = { text = "Sinun on valittava kyky puusta {trees:or}.", of = "5ac645" }
 # What a talent with a choice is chosen for, said as a refusal's `choice` (nominative).
 choice_element = { text = "elementti", of = "2a4a73" }
 choice_school = { text = "taikuuden koulukunta tai elementti", of = "80a95e" }

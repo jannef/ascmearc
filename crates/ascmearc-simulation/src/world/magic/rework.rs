@@ -212,7 +212,7 @@ impl World {
             Identified::Now(_) | Identified::NoSuchItem => {}
             Identified::Known => {
                 let name = self.lore().phrase(&self.state.player().inventory[at]);
-                self.say(Msg::new(msg::crafting::MADE_MARVELLOUS).role("what", name));
+                self.say(Msg::new(msg::magic::MADE_MARVELLOUS).role("what", name));
             }
         }
     }

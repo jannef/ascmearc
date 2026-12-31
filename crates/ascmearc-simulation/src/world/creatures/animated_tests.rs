@@ -1,6 +1,6 @@
 //! Animated objects in play: a household thing made of its
 //! body (placed by a legend, or composed from its own stream), what it shows, its immunities,
-//! stealing refused, the drop rule with Salvager, Unbinder, saves, and replays.
+//! stealing refused, the drop rule, saves, and replays.
 
 use crate::geom::Dir;
 use crate::test_support::{
@@ -176,74 +176,37 @@ fn the_body_falls_whole_by_the_drop_rule_or_not_at_all() {
     assert!(!last(&w).contains("breaks apart"), "nothing broke");
 }
 
+/// A broken body leaves nothing but its gems, loose; the player is told of each they see break,
+/// first, with the death, before what the kill taught them.
 #[test]
-fn a_broken_body_falls_as_the_parts_it_is_made_of() {
-    // No corpse, no loot: its pieces only, and a line for each the player sees break.
+fn a_broken_body_leaves_only_its_gems() {
     let mut w = hall(0);
     let content = w.content().clone();
-    for p in [Pos::new(2, 2), Pos::new(4, 2), Pos::new(6, 2)] {
-        let body = w.state.actors[&actor_at(&w, p.x, p.y)].inventory[0].clone();
-        let before = w.messages().len();
-        let pile = kill_at(&mut w, p);
-        assert!(!pile.is_empty(), "its pieces fall");
-        assert_eq!(pile, crate::object::break_up(&body, &content, 50));
-        // Said first, with the death, before what the kill taught the player.
-        let (name, _) = body.names(&content);
-        let log = w.messages();
-        let said = log.get(before).expect("a line");
-        assert_eq!(said.text, format!("The {name} breaks apart."));
-    }
-    // The candlestick of silver: a silver ingot, worth real coin.
-    let silver = content.material_id("silver").expect("silver");
-    let mut w = hall(0);
-    let pile = kill_at(&mut w, Pos::new(2, 2));
-    assert_eq!(pile.len(), 1);
-    assert_eq!(pile[0].parts(&content)[0].material, silver);
-    assert_eq!(pile[0].describe(&content), "a silver ingot");
-    assert!(pile[0].value(&content) > 0);
-}
-
-#[test]
-fn a_gem_falls_loose_and_paper_falls_as_nothing() {
-    let mut w = hall(0);
-    let content = w.content().clone();
-    let gems = content.gems();
     let ruby = content.material_id("ruby").expect("ruby");
-    let silver = crate::item_parts::ItemPart::material(
-        &content,
-        None,
-        content.material_id("silver").expect("silver"),
-    );
-    let set = crate::item_parts::ItemPart::gem(&content, None, ruby, gems.plain());
-    // The candlestick set with a ruby (an added part, as an ornament is): a loose ruby too.
+    let set = crate::item_parts::ItemPart::gem(&content, None, ruby, content.gems().plain());
     let set = crate::item_parts::ItemPart {
         part: Some("pommel".into()),
         ..set
     };
     let candlestick = actor_at(&w, 2, 2);
     let mut edit = w.edit_actor(candlestick).expect("it");
-    let pack = &mut edit.inventory;
-    pack.change(0, &content, |body| {
-        *body = crate::object::Stack::one(body.object).with_parts(vec![silver, set]);
+    edit.inventory.change(0, &content, |body| {
+        *body = crate::object::Stack::one(body.object).with_parts(vec![set]);
     });
-    assert!(pack[0].is_valid_for(&content));
     drop(edit);
-    let pile = kill_at(&mut w, Pos::new(2, 2));
-    let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
-    assert_eq!(names, ["a silver ingot", "a ruby"]);
-    // A book is paper with a leather trim: the leather falls, nothing of the paper.
-    let book = content.object_id("book").expect("a book");
-    let teapot = actor_at(&w, 4, 2);
-    let mut w2 = hall(0);
-    let actor = w2.state.actors.get_mut(&teapot).expect("it");
-    actor.edit(&content).creature = content.creature_id("animated_book").expect("the type");
-    actor
-        .edit(&content)
-        .inventory
-        .set_stacks(vec![crate::object::Stack::one(book)], &content);
-    let pile = kill_at(&mut w2, Pos::new(4, 2));
-    let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
-    assert_eq!(names, ["a leather hide"]);
+    for (p, left) in [(Pos::new(2, 2), &["a ruby"][..]), (Pos::new(4, 2), &[])] {
+        let body = w.state.actors[&actor_at(&w, p.x, p.y)].inventory[0].clone();
+        let before = w.messages().len();
+        let pile = kill_at(&mut w, p);
+        let names: Vec<String> = pile.iter().map(|s| s.describe(&content)).collect();
+        assert_eq!(names, left);
+        let log = w.messages();
+        let said = log.get(before).expect("a line");
+        assert_eq!(
+            said.text,
+            format!("The {} breaks apart.", body.names(&content).0)
+        );
+    }
 }
 
 #[test]

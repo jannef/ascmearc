@@ -1,7 +1,7 @@
 //! A generated level made in two parts (docs/design/continuous-world.md §3.2):
 //!
 //! - its **terrain** ([`Terrain`], [`super::terrain`]): the cells, features, stamped vaults and
-//!   their creatures, stairs, rooms, traps, secrets, and veins, from the seed and the place
+//!   their creatures, stairs, rooms, traps, and secrets, from the seed and the place
 //!   alone, so a worker may make it ahead and a store may make it again. Of the run it reads
 //!   only a [`Shape`]: what a floor remade on every visit asks (a Pit's, an endless branch's,
 //!   which stay outside any world); every other level is the same for any shape.
@@ -24,7 +24,7 @@ use ascmearc_floors::Rect;
 use std::sync::Arc;
 
 /// What of the run a level's terrain reads: the player's level, where a player-scaled danger
-/// picks its vaults and veins (for a Pit's floor, as the Pit was first entered:
+/// picks its vaults (for a Pit's floor, as the Pit was first entered:
 /// `world/levels/pit.rs`), and whether the floor's layer boss is slain (no lair; a sealed Pit's
 /// hall without its warden). [`Shape::default`] for a level made ahead of the run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

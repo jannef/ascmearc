@@ -119,6 +119,8 @@ pub struct TribeOdds {
 /// The condition tables of creature gear.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GearConditions {
+    /// The most improvements an item bears.
+    pub most: u8,
     /// The odds of a creature of no listed tribe.
     pub default: Odds,
     /// The tribes, in file order: a creature takes the first whose tag it has.
@@ -159,6 +161,7 @@ impl GearConditions {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct File {
+    most: u8,
     default: Odds,
     #[serde(default)]
     tribe: Vec<TribeOdds>,
@@ -233,6 +236,7 @@ impl GearConditions {
             }
         }
         Ok(Self {
+            most: parsed.most,
             default: parsed.default,
             tribes,
             kinds: parsed.kinds.into_iter().collect(),
@@ -269,7 +273,7 @@ mod tests {
 
     #[test]
     fn item_level_rows_rise_and_add_to_the_odds() {
-        let text = "[default]\ndamaged = 900\nfine = 40\nmarvellous = 0\nmasterwork = 0\n\
+        let text = "most = 3\n[default]\ndamaged = 900\nfine = 40\nmarvellous = 0\nmasterwork = 0\n\
                     [[item_level]]\nlevel = 4\nfine = 60\nornament = 2\n\
                     [[item_level]]\nlevel = 8\nfine = 100\nmarvellous = 50\n";
         let rules = GearConditions::read(text, &Default::default()).expect("parses");

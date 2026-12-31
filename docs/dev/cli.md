@@ -128,7 +128,7 @@ starts. Default `showcase` with the test world, else the first campaign's start.
   `grundleas`, `rat_king`, `seal_puzzle`, `utgang`, `drake`.
 - The test world: `showcase`, `depths`, `far_seal`, `courtyard`, `winter`, `world`, `forest`,
   `arena`, `quarry`, `traps`, `tower_climb`, `castle`, `summoners`, `thieves`, `tower`,
-  `quarrel`, `chests`, `hellegeat`, `shrine`, `mausoleum`, `forge`, `spring`, `glow`, `vast`,
+  `quarrel`, `chests`, `hellegeat`, `shrine`, `mausoleum`, `spring`, `glow`, `vast`,
   `walk`.
 
 ### The run and the character
@@ -167,9 +167,9 @@ those that open by themselves (death, level-up, the end) have none.
 - Over a run: `pause`, `help`, `inventory`, `equipment`, `equip-item`, `describe`, `character`,
   `skills`, `weapon-skills`, `magic`, `quests`, `talents`, `story`, `messages`, `abilities`,
   `stances`.
-- Item lists: `pick-up`, `drop`, `throw`, `eat`, `read`, `identify`, `decipher`, `temper`,
-  `whittle`, `salvage`, `make-do`, `cut`, `give`, `scribe`, `rig`; `profession` (the first
-  profession's recipes), `craft-pick` (the first wizard; its steps by `--keys`).
+- Item lists: `pick-up`, `drop`, `throw`, `eat`, `read`, `identify`, `decipher`, `cut`,
+  `give`, `scribe`, `rig`; `profession` (the first profession's recipes), `craft-pick` (the first
+  recipe that asks for a pick; its steps by `--keys`).
 - `barter` over a run that stands where a keeper trades; `dialogue` over a run whose last action was talk with topics (a replay ending in `chat:SE`).
 - Over the main menu, or the pause menu when a run is named: `settings` (open a page with
   `--keys 3`), `files`, `controls`, `dialog` (the quit dialog).
@@ -231,7 +231,7 @@ No window, no engine. `replay --create` records the `--mod`s given; `replay --ve
 - `dump --lang CODE` says the logged words in that language; English by default, so snapshots
   are English.
 - `gen` prints ground truth: `*` a light, `&` a locked door, `S` a secret door, `^` a trap, `⊟` a
-  chest, `V` an ore vein, a special room's floor by its letter; a `voronoi` floor's room
+  chest, a special room's floor by its letter; a `voronoi` floor's room
   graph, a floor's seal gates (`seal N:`), and a local area's ports (`port SIDE KIND at OFFSET`). `--edge`
   replaces the ports of the sides it names (`SIDE:KIND@OFFSET`, a stream's width after `x`).
 
@@ -328,7 +328,7 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
   keeper beside the player: letters of the pack, then of the goods (the dump's `shop.goods`), each a
   whole stack's one or `b=5` for five; either side may be empty (`deal:b,c=5:a`).
 - `equip:SLOT:LETTER`, `remove:SLOT`.
-- `eat:LETTER`, `eat:floor:LETTER` (potions and crystals too).
+- `eat:LETTER`, `eat:floor:LETTER` (potions too).
 - `read:LETTER`, `read:LETTER:X,Y` (an aimed scroll), `read:LETTER:LETTER` (on a stack); a grimoire
   is studied or deepened.
 - `decipher:LETTER`, `scribe:SPELL` (`items.md`); `give:LETTER[:DIR]` (a collar on a kept beast).
@@ -346,17 +346,16 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 ### Crafting
 
-- `craft:ID[:POS,...]`: a recipe with its steps' picks by position, `-` a skipped optional step
-  (`craft:dagger:a,-`, `craft:cut:k`, `craft:set:a,k`, `craft:kindle:a,k,4,17`; `items.md`).
-- `temper:LETTER`, `whittle:LETTER`, `salvage:LETTER` (`items.md`); `rig:ID:DIR` (a trap,
-  `world.md`).
+- `craft:ID[:POS,...]`: a recipe with its steps' picks by position (`craft:cut:k`,
+  `craft:set:a,k`; `items.md`).
+- `rig:ID:DIR`: a trap (`world.md`).
 
 ### Abilities and spells: `use:ID`
 
 `use:ID` uses an ability of the abilities menu by id: a talent's, racial, birth sign, class,
 weapon, or profession active, or a known spell (anything else). Aimed ones take `:DIR` (upper
 case: a lower-case letter is a stack) or `:X,Y`, item ones `:LETTER`: `use:rage`, `use:smite:E`,
-`use:volley:12,5`, `use:identify:c`, `use:make_do_and_mend:c`, `use:resume_shape`.
+`use:volley:12,5`, `use:identify:c`, `use:resume_shape`.
 
 ### Talk and allies
 

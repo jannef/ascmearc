@@ -1,14 +1,9 @@
 [[skill]]
 id = "mining"
 name = "Mining"
-description = "Finding ore in the rock and breaking it out: digging comes easier."
+description = "Breaking rock and digging tunnels: digging goes faster."
 kind = "rules"
 # Digging (professions §9): percent more work each turn of digging does, added to what talents and a
-# Delving tool add: 25 at 100, 40 at 200. And ore (data/mining.toml): only the trained break
-# anything out of a wall they dig through, and the `craft` points are added to that check (+8 at
-# 100, +12 at 200, a profession's curve). Marked by every wall dug through.
+# Delving tool add: 25 at 100, 40 at 200. Marked by every wall dug through.
 mark = [{ on = "dug", chance = 300 }]
-benefit = [
-    { effect = "dig", curve = [[0, 0], [100, 25], [200, 40]] },
-    { effect = "craft", curve = [[0, 0], [100, 8], [200, 12]] },
-]
+benefit = [{ effect = "dig", curve = [[0, 0], [100, 25], [200, 40]] }]

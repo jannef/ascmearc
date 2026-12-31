@@ -52,12 +52,6 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
                 rules.fee_in, rules.fee_out, rules.base, rules.dice, rules.per_quest
             )
         }
-        FortuneEffect::Patron => format!(
-            "a patron in town commissions Fine (or better) arms and armour from your trades, \
-             advances the stock, and pays {} % of the piece's worth (see \
-             [the patron](patron.md))",
-            content.patron().pays
-        ),
         FortuneEffect::StartingGold {
             percent,
             at_least,

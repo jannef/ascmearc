@@ -56,14 +56,11 @@ Each question links to the place that answers it. New to the game? Start with
 
 ## Making things
 
-- ...make a sword? [Forging a weapon](forging.md#forging-a-weapon)
 - ...make arrows? [Fletching](skill-uses.md#fletching)
 - ...brew a potion? [How a brew goes](recipes-alchemy.md#how-a-brew-goes)
-- ...enchant an item? [Enchanting an item](enchanting.md#enchanting-an-item)
-- ...get magic crystals? [Magic crystals](crystals.md)
+- ...make an item better? [Scrolls that change an item](scrolls.md#scrolls-that-change-an-item)
 - ...cut a gem? [Gem cutting](gem-cutting.md)
-- ...take an item apart for its materials? [Salvage](salvage.md)
-- ...dig through a wall, or mine ore? [Digging](digging.md#digging) and [Mining](mining.md)
+- ...dig through a wall? [Digging](digging.md#digging)
 
 ## Out in the world
 
@@ -72,7 +69,7 @@ Each question links to the place that answers it. New to the game? Start with
 - ...travel across the map? [Travel](overworld.md#travel)
 - ...find a hidden dungeon? [Hidden locations](overworld.md#hidden-locations)
 - ...lift a room's curse? [Cursed rooms](cursed-and-hallowed.md#cursed-rooms)
-- ...pray at an altar? [Praying at an altar](altars-forges-springs.md#praying-at-an-altar)
+- ...pray at an altar? [Praying at an altar](altars-springs.md#praying-at-an-altar)
 
 See also: [Your first run](first-run.md), [Controls](controls.md), and
 [What's in the game](features.md).

@@ -158,7 +158,7 @@ places.
 
 Whether a creature opens doors and carries a light, its chance to drop a
 [magic or rare](magic-items.md#rarity) item where it dies, besides what it carried (see
-[Magic items](magic-items.md)), the colour of [crystal](crystals.md) its nature is, and the
+[Magic items](magic-items.md)), and the
 [gear](creature-gear.md) it may have. A dropped item's [item level](affixes.md#base-items) is the
 creature's level, or the floor's if that is higher.
 

@@ -46,7 +46,7 @@
 //! 5. **each affix**, prefixes first: one draw among those that may roll on the item (its kind
 //!    in the affix's `bases`, something for the effect to change, a tier at the item level, and
 //!    a `category` the item has no affix of yet; a curse, only for a row that `curses`:
-//!    what is found, never a shop's goods, a kit, an heirloom, a trader's offer, or enchanting),
+//!    what is found, never a shop's goods, a kit, an heirloom, or a trader's offer),
 //!    weighted by their `weight`; one draw for the tier, evenly among all those the item level
 //!    reaches ([`tiers_rolled`]: tier 1 to the highest whose level is at most the item level, and
 //!    never above `tiers.rolled`; the flat roll);
@@ -813,10 +813,9 @@ pub(crate) fn rolls_within(
     !candidates(content, def, level, kind, rolled, families, false).is_empty()
 }
 
-/// [`roll_affix`] with the candidates narrowed to the affix categories `families` holds (a
-/// crystal's colour, `None`: every category): the affix by weight,
-/// then its tier among those `level` reaches, then its value in the tier (three draws). Never a
-/// curse: enchanting makes none.
+/// [`roll_affix`] with the candidates narrowed to the affix categories `families` holds (`None`:
+/// every category): the affix by weight, then its tier among those `level` reaches, then its value
+/// in the tier (three draws). Never a curse.
 pub(crate) fn roll_affix_within(
     content: &Content,
     rng: &mut Rng,

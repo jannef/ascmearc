@@ -15,7 +15,7 @@ fn fixture() -> std::sync::Arc<Content> {
 
 /// What only a unique carries never rolls (the owner: "do not let new unique specific
 /// affixes bleed into a rollable pool"). Every random affix, loot's, a vault's, a shop's,
-/// enchanting's and its recast's, is drawn by `loot::pick` among those that [`may_roll`], at a
+/// a scroll's, is drawn by `loot::pick` among those that [`may_roll`], at a
 /// value within a tier.
 #[test]
 fn what_only_a_unique_sets_never_rolls() {

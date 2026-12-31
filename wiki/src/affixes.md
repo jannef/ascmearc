@@ -1,6 +1,6 @@
 # Prefixes and suffixes
 
-A [magic item](magic-items.md) is a base item with a prefix, a suffix, or both. This page lists the base items and every prefix and suffix, and says how an item's name is put together. To put them on an item yourself, see [Enchanting](enchanting.md).
+A [magic item](magic-items.md) is a base item with a prefix, a suffix, or both. This page lists the base items and every prefix and suffix, and says how an item's name is put together. To put them on an item yourself, read a [scroll that changes an item](scrolls.md#scrolls-that-change-an-item).
 
 ## Base items
 
@@ -36,8 +36,8 @@ Suffixes are mostly [stats](stats.md), [speed](turns.md#speed), [criticals](comb
 and utility.
 
 - **Proof**: *of Proof* (from item level 4, on anything but ammunition, rarer than most) makes its
-  item [proof against all harm](materials.md#protected-items): acid, rust, fire, a failed attempt
-  at an anvil, and a spell's ruin never touch it, whether or not you have identified it.
+  item [proof against all harm](materials.md#protected-items): acid, rust, fire,
+  and a spell's ruin never touch it, whether or not you have identified it.
 
 - **Resistance**: *of the Salamander*, *of Warmth*, *of the Adder*, *of the Storm*, *of Glass*,
   *of the Anvil*, and *of the Living* [resist](damage-types.md#armour-and-resistance)
@@ -115,5 +115,4 @@ emerald-pommelled bronze long sword of the Bear".
 
 {{#include generated/magic-names.md}}
 
-See also: [Magic items](magic-items.md), [Enchanting](enchanting.md), and
-[Magic crystals](crystals.md).
+See also: [Magic items](magic-items.md) and [Scrolls](scrolls.md).

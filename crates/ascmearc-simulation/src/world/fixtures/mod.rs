@@ -3,6 +3,7 @@
 mod boons;
 mod chest;
 pub(in crate::world) mod curse;
+pub(in crate::world) mod dig;
 mod door;
 pub(in crate::world) mod drink;
 pub(in crate::world) mod feature;
@@ -12,6 +13,7 @@ mod hoard;
 mod knock;
 pub(in crate::world) mod outcome;
 pub(in crate::world) mod pray;
+pub(in crate::world) mod rig;
 pub(in crate::world) mod rooms;
 pub(in crate::world) mod seal;
 mod trap;
@@ -24,6 +26,7 @@ cfg_if! {
         mod chest_tests;
         mod chest_trap_tests;
         mod curse_tests;
+        mod dig_tests;
         mod door_tests;
         mod door_trap_tests;
         mod feature_tests;
@@ -32,6 +35,7 @@ cfg_if! {
         mod hoard_tests;
         mod knock_tests;
         mod outcome_tests;
+        mod rig_tests;
         mod room_tests;
         mod seal_run_tests;
         mod seal_tests;

@@ -1,11 +1,11 @@
-//! Rigs (`assets/data/rigs.toml`: "Rigging traps"; the craftsperson design
-//! §7.6): the traps one trained in the file's skill (Disable device) rigs on a cell beside them,
-//! what each takes, how long it takes, and how often the trap it places goes off.
+//! Rigs (`assets/data/rigs.toml`: "Rigging traps"): the traps one trained in the file's skill
+//! (Disable device) rigs on a cell beside them, what each takes, how long it takes, and how often
+//! the trap it places goes off.
 //!
-//! The rule itself lives in `world/crafting/rig.rs`.
+//! The rule itself lives in `world/fixtures/rig.rs`.
 
 use super::table::{Ref, Table};
-use super::{Content, SkillDef, TrapDef, TrapId};
+use super::{Content, ObjectDef, ObjectId, SkillDef, TrapDef, TrapId};
 use crate::skills::{Effect, SkillId, Use};
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -66,8 +66,8 @@ pub struct RigDef {
 pub enum RigTakes {
     /// Ammunition of `kind` (objects' `ammo`): up to `most` of one stack, spent, a charge each.
     Ammo { kind: String, most: u16 },
-    /// One piece of stock of material group `group`, spent; the trap has `charges`.
-    Stock { group: String, charges: u16 },
+    /// One `object`, spent; the trap has `charges`.
+    Object { object: ObjectId, charges: u16 },
     /// A digging tool ready in the Tool slot, kept; the trap has `charges`.
     DigTool { charges: u16 },
 }
@@ -120,7 +120,7 @@ struct RigSpec {
     #[serde(default)]
     most: Option<u16>,
     #[serde(default)]
-    stock: Option<String>,
+    object: Option<Ref<ObjectDef>>,
     #[serde(default)]
     dig_tool: bool,
     #[serde(default)]
@@ -176,7 +176,7 @@ impl RigSpec {
             Some(_) => Err(format!("rig `{id}`: `{field}` must be 1 to 100")),
             None => Err(format!("rig `{id}` needs `{field}`")),
         };
-        let takes = match (self.ammo, self.stock, self.dig_tool) {
+        let takes = match (self.ammo, self.object, self.dig_tool) {
             (Some(kind), None, false) => {
                 if self.charges.is_some() {
                     return Err(format!(
@@ -191,21 +191,16 @@ impl RigSpec {
                     most: count(self.most, "most")?,
                 }
             }
-            (None, Some(group), false) => {
-                if content.stock().group(&group).is_none() {
-                    return Err(format!("rig `{id}`: no stock group `{group}`"));
-                }
-                RigTakes::Stock {
-                    group,
-                    charges: count(self.charges, "charges")?,
-                }
-            }
+            (None, Some(object), false) => RigTakes::Object {
+                object: object.id(),
+                charges: count(self.charges, "charges")?,
+            },
             (None, None, true) => RigTakes::DigTool {
                 charges: count(self.charges, "charges")?,
             },
             _ => {
                 return Err(format!(
-                    "rig `{id}` takes exactly one of `ammo`, `stock`, and `dig_tool`"
+                    "rig `{id}` takes exactly one of `ammo`, `object`, and `dig_tool`"
                 ));
             }
         };
@@ -253,17 +248,13 @@ mod tests {
                 (format!("{pit}dig_tool = true\n"), "needs `charges`"),
                 (format!("{pit}dig_tool = true\ncharges = 0\n"), "1 to 100"),
                 (
-                    format!("{pit}dig_tool = true\nstock = \"wood\"\n"),
+                    format!("{pit}dig_tool = true\nobject = \"billet\"\n"),
                     "exactly one",
                 ),
                 (format!("{pit}ammo = \"pebble\"\nmost = 2\n"), "no object"),
                 (
                     format!("{pit}ammo = \"arrow\"\nmost = 2\ncharges = 2\n"),
                     "no `charges`",
-                ),
-                (
-                    format!("{pit}stock = \"nothing\"\ncharges = 2\n"),
-                    "no stock group",
                 ),
                 (
                     format!("{pit}dig_tool = true\ncharges = 1\nmost = 2\n"),

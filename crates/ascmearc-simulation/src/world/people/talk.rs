@@ -328,10 +328,6 @@ impl World {
         if let Some(spent) = self.partner_chat(id, dialogue, events) {
             return spent;
         }
-        // A craftsperson's patron commissions work, or takes it and pays (`patron.rs`).
-        if let Some(spent) = self.patron_chat(id, dialogue, events) {
-            return spent;
-        }
         let talk = self.state.actors[&id].rare().talk;
         let line = self.opening(id, dialogue);
         self.answer(id, line, None, events);
