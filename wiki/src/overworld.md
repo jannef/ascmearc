@@ -58,9 +58,10 @@ Some cells are **locations**: ways into other levels, such as a hall, a cave, or
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
 location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
 in its square, with the square's clearing round it. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
-([Local areas](#local-areas)): `>` on its cell takes you down onto the land there, and you walk
-out of it into the land around, or go back up as from anywhere on the land
-([Leaving an area](#leaving-an-area)).
+([Local areas](#local-areas)): `>` on its cell takes you down onto the land there. In a town, a
+village, or a [steading](#steadings) you always arrive in the middle, whichever side you came from:
+on the square, by the well, or in the yard. You walk out of it into the land around, or go back up
+as from anywhere on the land ([Leaving an area](#leaving-an-area)).
 
 ### Hidden locations
 
@@ -168,7 +169,8 @@ every square you set foot in.
   wild beasts leave you be unless you fall on them, and they are the kinds a ranger may keep as a
   [companion](companions.md#companions).
 - You arrive on the side you walked onto the cell from (on the road if you came along one), or in a
-  clearing in the middle if you did not walk there.
+  clearing in the middle if you did not walk there. In a [town, village, or steading](#locations) you
+  always arrive in the middle.
 - Press `<` to go back up to the map, at the cell of the square you are in
   ([Leaving an area](#leaving-an-area)).
 - Inside, a step is a pace again, not a journey: 6 seconds on open ground. By day the
@@ -371,7 +373,8 @@ down on the very cell you left, with everything as it was: a [fire](fire.md#how-
 still burns, a creature stands where it stood, and your
 [footprints](weather.md#tracks-and-melted-patches) are still in the snow. Once you walk on to
 another map cell, the land is left behind. What was there still waits for you when you return,
-but your footprints are gone, and you come down at the edge you walked in from.
+but your footprints are gone, and you come down at the edge you walked in from. In a
+[town, village, or steading](#locations) you come down in the middle both times.
 
 Underground and on the overworld itself, `<` still needs [stairs](terrain.md#stairs). Climbing up
 out of a town's cellars or a tower brings you back onto the land, on the stairs you went down.

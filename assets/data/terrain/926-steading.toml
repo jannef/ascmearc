@@ -12,5 +12,6 @@ bg = "#1c1a0c"
 stairs = "down"
 glow = 0.15
 walk_percent = 100
+settlement = true
 local = "grass"
 landscape = "road"

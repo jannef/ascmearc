@@ -8,3 +8,4 @@ bg = "#24170a"
 stairs = "down"
 glow = 0.3
 walk_percent = 100
+settlement = true
