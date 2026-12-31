@@ -42,14 +42,14 @@ Mssss~~g~~~~sssrrMrGGMrrMGGGGGGGGGGGGGgggg^^^^.^^^^######^^^^s~~~~~~~~~~~~~sMrrr
 MssrsgggggsrssrrMggGGGrMMGGGGGGGGGGG^^Fgg^^###.#.....#######^^ss~~~~~~~~~~~~srrr
 rsssgggg@ggsMMrMgggGGGGrGGGGGGGGGGG^^^^gg^####....a....######^^^s~~~~~sss~~~ssMr
 MMsgggggggggrrrgggGGGGGGGGGGGGGGGGG^##^^^^###...l...a...#.....#^^s~~~sssss~~ssMr
-rrssggggggMMrrMgggGGGGGGGGGGGGGGGGG^#########.............hh...#^^s~sssrrs~~sssr
+rrssggggggMMrrMgggGGGGGGGGGGGGGGGGG^#########.............ZZ...#^^s~sssrrs~~sssr
 rsrs~gggggMMgMMggGGGGGGGGGGGGGGGGG^^#########...v............c.##^^ssssrss~~ssMM
 MrMs~~sgsssMMMMMgGGGGGGGGGGGGGGGGG^##.#######........v##...kl..###^^sssrs~~~sssM
 rMrs~ssrsrsssrMgMMGGGGGGGGGGGGGGG^^......##....##...#####.K...#####^^ssss~~~sssM
 MMrs~sssssssssMMMMMGGGGGGGGGGGGG^^..B.........####gg##############^^^srs~~~~sssM
-MMMs~sssssssssrMrMMGGGGGGGGGGGG........i....####ggggg############^^sssss~~~~sssM
-Msrs~ssssrsssrMrrgggggggGGGGGG..............###ggsssgg###########^Mrssss~~~~sssr
-rrss~ssssrsssrrMMgggggggggGGGG..............###gss~~sgsss########^Msrss~~~~~ssrM
+MMMs~sssssssssrMrMMGGGGGGGGGGGGG............####ggggg############^^sssss~~~~sssM
+Msrs~ssssrsssrMrrgggggggGGGGGGGG....i.......###ggsssgg###########^Mrssss~~~~sssr
+rrss~ssssrsssrrMMgggggggggGGGGG.............###gss~~sgsss########^Msrss~~~~~ssrM
 MMss~~sssrsssrrMMgggggggggGGGG^###..B...q..####ggsssggsssssssss##^rssss~~~~~ssrM
 Mrss~~~ssssrsrMrMMwwwwwwgwwwww^#####..K....#####ggggg###sssssssssssrss~~~~~sssMr
 Msss~~~~sssssMrMMMwLLgFFgLLLgw^^#########...####...###########ssssssss~~~sssssrM
@@ -97,7 +97,7 @@ gtgggggggMrMMrMMrMrMMrMMrrMMMrMMMMrrMrMrMMMMMrMrMMMMrMrMrMrMMrMMMrMrMrrMMMMrrMrM
 "c" = { terrain = "chest", ground = "cave_floor" }
 "q" = { terrain = "stool", ground = "cave_floor" }
 "n" = { terrain = "table", ground = "cave_floor" }
-"h" = { terrain = "shelves", ground = "cave_floor" }
+"Z" = { terrain = "sacks", ground = "cave_floor" }
 "B" = { terrain = "bed", ground = "cave_floor" }
 "K" = { terrain = "barrel", ground = "cave_floor" }
 "l" = { terrain = "candles", ground = "cave_floor" }

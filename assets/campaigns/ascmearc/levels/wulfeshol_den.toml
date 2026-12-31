@@ -47,15 +47,15 @@ uSTuFFFFTuTuT^^^###....x..###################.................#...nq.....l.#####
 uTuuFuFFFbPu^^#####.......##################................###............##########^FTTTuPuuFFbFuu
 buubFFbFuuu^^###.....x....######..#######......q....i.......###..B..B..B...##########^^FuuTuFbFFuFuu
 uFuuFuFFFu^^....^^##.....#..##......##.....................###########+###############^FuFuFFuuFbbuu
-TuuFbFb^....##^^b^##########..............#####...........############.###############^^FTuuubbFuFTu
+TuuFbFu^....##^^b^##########..............#####...........############.###############^^FTuuubbFuFTu
 TbPTuS..######^uu^##########...........##########......###########KK.....KC.###########^PTTuubuuuFbT
 uuPuuuT^^^####^^^^#########...>.......#############..#############K..l......###########^TTuuuTFFuuuS
 uPubuTuuu^^^^^^#############..........#############..#############..........###########^buuSuuFuFFuu
 TSuuSPuTuTuFuu^##############....x....#############'##############..........$..^#######^^TuTTuuFFFuu
 uuuPuuuuuTuuuF^^##############........#######..............#######Z.........^^F...#####^^uPuuTuuFFTu
-uuuSPTuPTPuFuuu^^^^^^^################..#####.l..........l.#######ZZ....hhh.uuu^u^.####^SuuTuuuuFbuT
+uuuSPTuPTPuFuuu^^^^^^^################..#####.l..........l.#######ZZ....KZK.^^u^u^.####^SuuTuuuuFbuT
 uPuuuTSPuuPFuuFF^^uuu^^#################...##....qqqq......################^^^^^^^^..^^^TuuuubuFbuuu
-PTuTTuuPTPSFuFubSuuuuT^####################.'....nnnn......####################^^^ubuuSTuuuuPuuuuuTu
+PTuTTuuPTPSFuFubSuuuuT^####################.'....nnnn......####################^^^uuuuSTuuuuPuuuuuTu
 TuTuTuTuuuuuFuTPuuuubT^######################....qqqq......########^^^^#######^^ubuuubTbuuPbPuuuTuuu
 uuubPSTuuuPuTTuuuuPTuu^######################WW...........K#####^^^^uT^^##^^^^^FFuTuTuuuSuTuTPPPuuub
 PSuTPuuuTTPuPbuuuSuuTu^###^^^^^^^^^^^^#################^^^###^^^^FuFuuu^#^^uuuuuFTuuuuuPTTuuuuuPuuTF
@@ -95,7 +95,6 @@ uuuuTTuSSuuPuPuuuPPuuTbFbFuTuuuuuuSubuuuuuuPSuTuTuuuuTPSSuSTuuuSuPPuuSTTuuuTuuTu
 "'" = { terrain = "door_open", ground = "cave_floor" }
 "q" = { terrain = "stool", ground = "cave_floor" }
 "n" = { terrain = "table", ground = "cave_floor" }
-"h" = { terrain = "shelves", ground = "cave_floor" }
 "B" = { terrain = "bed", ground = "cave_floor" }
 "K" = { terrain = "barrel", ground = "cave_floor" }
 "Z" = { terrain = "sacks", ground = "cave_floor" }
