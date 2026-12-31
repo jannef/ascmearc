@@ -17,6 +17,7 @@
 //! network's breath that is not there yet comes in late, as at a beginning.
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeSet;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
@@ -77,6 +78,8 @@ pub struct Reel {
     timed: Vec<(usize, Timed)>,
     build: Option<(usize, TimedBuilder<Arc<[u8]>>)>,
     budgets: u32,
+    /// The channels left out of each scene ([`Reel::part`]); none said, none left out.
+    muted: Arc<[BTreeSet<u16>]>,
 }
 
 /// The clone has what is timed, and not what is being timed.
@@ -86,6 +89,7 @@ impl Clone for Reel {
             packed: Arc::clone(&self.packed),
             timed: self.timed.clone(),
             build: None,
+            muted: Arc::clone(&self.muted),
             ..*self
         }
     }
@@ -107,7 +111,22 @@ impl Reel {
             timed: Vec::new(),
             build: None,
             budgets: most,
+            muted: Arc::new([]),
         })
+    }
+
+    /// The same with only the voices that are `part`'s by `shares`, a part for every channel of every scene. The
+    /// parts of a piece, played side by side from one beat, are the piece: each voice sounds as it does in the whole.
+    #[must_use]
+    pub fn part(&self, shares: &[Vec<u8>], part: u8) -> Self {
+        let others = |scene: &Vec<u8>| {
+            let channels = (0..).zip(scene).filter(|&(_, &whose)| whose != part);
+            channels.map(|(channel, _)| channel).collect()
+        };
+        Self {
+            muted: shares.iter().map(others).collect(),
+            ..self.clone()
+        }
     }
 
     /// How many scenes there are.
@@ -156,7 +175,9 @@ impl Reel {
     pub fn take(&mut self, scene: usize) -> Result<Timed, Error> {
         while !self.step(scene)? {}
         let timed = self.timed(scene).cloned();
-        timed.ok_or_else(|| Error::invalid("no such scene"))
+        let timed = timed.ok_or_else(|| Error::invalid("no such scene"))?;
+        let muted = self.muted.get(scene).cloned();
+        Ok(timed.without(muted.unwrap_or_default()))
     }
 }
 
@@ -172,6 +193,7 @@ struct Settings {
     mono: Option<bool>,
     pan: Option<f64>,
     muffle: Option<f64>,
+    level: Option<f64>,
 }
 
 /// A programme sounding: see the module's documentation.
@@ -282,6 +304,12 @@ impl<C: Crew<Timed>> Scenes<C> {
         self.all().for_each(|stream| stream.set_muffle(corner));
     }
 
+    /// See [`MusicStream::set_level`].
+    pub fn set_level(&mut self, level: f64) {
+        self.settings.level = Some(level);
+        self.all().for_each(|stream| stream.set_level(level));
+    }
+
     /// How many scenes are timed, and whether the next one is ready.
     #[cfg(test)]
     pub(crate) fn held(&self) -> (usize, bool) {
@@ -346,10 +374,16 @@ impl<C: Crew<Timed>> Scenes<C> {
             // What is not there yet is late, and nothing else waits for it.
             next.ready(0, true);
         }
-        let Settings { mono, pan, muffle } = self.settings;
+        let Settings {
+            mono,
+            pan,
+            muffle,
+            level,
+        } = self.settings;
         mono.into_iter().for_each(|mono| next.set_mono(mono));
         pan.into_iter().for_each(|pan| next.set_pan(pan));
         (muffle.into_iter()).for_each(|corner| next.set_muffle(corner));
+        (level.into_iter()).for_each(|level| next.set_level(level));
         self.before.push(core::mem::replace(&mut self.now, next));
         self.scene = after;
         Ok(())

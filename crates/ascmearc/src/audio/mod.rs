@@ -138,7 +138,7 @@ impl Sound {
             border: levels::Border::default(),
             bosses: bosses::Bosses::default(),
             levels: BTreeMap::new(),
-            music: music::Music::default(),
+            music: music::Music::new(crate::ui::new_run_screen::fresh_seed()),
             stage: Stage::default(),
         }
     }
@@ -275,7 +275,7 @@ impl Sound {
                 settings,
                 content,
                 place: self.place,
-                placed: self.placed,
+                placed: self.placed.as_ref(),
                 border: &self.border,
                 bosses: &self.bosses,
                 open: self.open,

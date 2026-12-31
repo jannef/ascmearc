@@ -5,12 +5,12 @@
 //! run in Cēaptūn: played exactly while perception hears the organist, and stopped when he
 //! falls asleep at the organ.
 
-use super::music::Placed;
+use super::music::{Music, Placed, Spot};
 use super::*;
 use crate::client::watch::Tracked;
-use crate::frontend::StreamCommand;
+use crate::frontend::{StreamCommand, of_part};
 use crate::test_support::GAME;
-use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
+use ascmearc_sfx::music::{LEVEL, MONO, MUFFLE, PAN};
 use ascmearc_simulation::noise::Volume;
 use ascmearc_simulation::{Action, Dir};
 
@@ -35,13 +35,18 @@ fn in_a_run(content: &GameContent) -> Sound {
     sound
 }
 
+const SPOT: Spot = Spot {
+    offset: (3, 1),
+    volume: Volume::Loud,
+    seen: true,
+};
+
 /// The organ three cells right of the player and one down, in sight, the level begun at 0.
 fn beside(content: &GameContent) -> Placed {
     Placed {
         piece: tavern(content),
-        offset: (3, 1),
-        volume: Volume::Loud,
-        seen: true,
+        troupe: false,
+        spots: vec![Some(SPOT)],
         since: 0.0,
     }
 }
@@ -105,8 +110,11 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
     // Out of sight behind the door, heard clearly: the volume's gain over the glide, and its
     // muffle; the pan as it was.
     sound.placed = Some(Placed {
-        volume: Volume::Clear,
-        seen: false,
+        spots: vec![Some(Spot {
+            volume: Volume::Clear,
+            seen: false,
+            ..SPOT
+        })],
         ..beside(&content)
     });
     let clear = world::heard(&mix.heard, Volume::Clear);
@@ -368,4 +376,142 @@ fn a_performer_no_cue_names_is_silent() {
     }
     assert_eq!(game.world.perception().played().len(), 1);
     assert_eq!(super::music::heard(&game, &content.2, 0.0), None);
+}
+
+/// A sound in a run whose troupes' draws come from `seed`, and the first troupe of the content all in sight, the
+/// second of them a cell further right.
+fn troupe(content: &GameContent, seed: u64) -> (Sound, Placed) {
+    let mut sound = in_a_run(content);
+    sound.music = Music::new(seed);
+    frame(&mut sound, content, &AudioSettings::default());
+    let pieces = &content.2;
+    let mut all = 0..pieces.all().len();
+    let piece = all.find(|&k| !pieces.troupe(&pieces.all()[k]).is_empty());
+    let piece = piece.expect("a troupe's piece");
+    let further = Spot {
+        offset: (4, 1),
+        ..SPOT
+    };
+    let mut spots = vec![Some(SPOT); pieces.troupe(&pieces.all()[piece]).len()];
+    spots[1] = Some(further);
+    let placed = Placed {
+        piece: piece as u32,
+        troupe: true,
+        spots,
+        since: 0.0,
+    };
+    (sound, placed)
+}
+
+/// The scene and the seconds into it where these commands begin slot 1's piece.
+fn begins(streams: &[StreamCommand]) -> Option<(usize, f64)> {
+    let mark = streams.iter().find_map(|command| match command {
+        StreamCommand::Play { slot: 1, at, .. } => *at,
+        _ => None,
+    })?;
+    let (scene, mark) = ascmearc_sfx::music::scene_mark(mark.0).expect("a mark");
+    Some((scene, mark.frames as f64 / f64::from(mark.rate)))
+}
+
+#[test]
+fn a_troupe_begins_at_a_scene_drawn_by_chance_and_goes_round_to_it() {
+    let content = GAME.clone();
+    let settings = AudioSettings::default();
+    let remember = content.1.mix().music.levels.remember;
+    let mut drawn = std::collections::BTreeSet::new();
+    for seed in 0..40 {
+        let (mut sound, placed) = troupe(&content, seed);
+        let scenes = &content.2.all()[placed.piece as usize].scenes;
+        assert!(scenes.len() > 1);
+        let round: u64 = scenes.iter().map(|scene| scene.length).sum();
+        sound.placed = Some(placed.clone());
+        let (first, into) = begins(&frame(&mut sound, &content, &settings)).expect("it plays");
+        assert_eq!(into, 0.0, "at its beginning");
+        drawn.insert(first);
+        // Heard for one round of the programme, and left and met again at once: it is back where it began.
+        let whole = (round as f64 / 1000.0 / f64::from(FRAME)).ceil() as u64;
+        for _ in 0..whole {
+            assert_eq!(begins(&frame(&mut sound, &content, &settings)), None);
+        }
+        sound.placed = None;
+        frame(&mut sound, &content, &settings);
+        sound.placed = Some(placed.clone());
+        let (scene, into) = begins(&frame(&mut sound, &content, &settings)).expect("again");
+        assert_eq!(scene, first);
+        assert!(into < 4.0 * f64::from(FRAME), "{into}");
+        // Long out of hearing: they begin a scene anew.
+        sound.placed = None;
+        sound.frame(&settings, &content, &[], remember as f32 + 1.0, false);
+        sound.placed = Some(placed);
+        let (_, into) = begins(&frame(&mut sound, &content, &settings)).expect("anew");
+        assert_eq!(into, 0.0);
+    }
+    let scenes = content.2.performers().iter().find(|p| !p.voices.is_empty());
+    let piece = content.2.get(&scenes.expect("a troupe").piece);
+    assert_eq!(
+        drawn.len(),
+        piece.expect("its piece").scenes.len(),
+        "{drawn:?}"
+    );
+}
+
+#[test]
+fn each_of_a_troupe_is_heard_from_their_place_and_one_who_is_gone_is_silent() {
+    let content = GAME.clone();
+    let settings = AudioSettings::default();
+    let (mut sound, placed) = troupe(&content, 0);
+    sound.placed = Some(placed.clone());
+    let streams = frame(&mut sound, &content, &settings);
+    let told = |streams: &[StreamCommand], of: u16| {
+        streams.iter().find_map(|command| match *command {
+            StreamCommand::Set {
+                slot: 1,
+                control,
+                value,
+            } if control == of => Some(value),
+            _ => None,
+        })
+    };
+    let mix = content.1.mix();
+    let away = |cells: f64| Some(linear(-cells * mix.place.distance_db));
+    assert_eq!(told(&streams, of_part(0, LEVEL)), away(3.0));
+    assert_eq!(told(&streams, of_part(1, LEVEL)), away(4.0));
+    assert!(told(&streams, of_part(1, PAN)) > told(&streams, of_part(0, PAN)));
+    assert_eq!(told(&streams, MONO), Some(1.0), "each is one place");
+    // The first is killed: his part alone falls silent, and nothing begins anew.
+    let mut left = placed;
+    left.spots[0] = None;
+    sound.placed = Some(left.clone());
+    let silenced = StreamCommand::Set {
+        slot: 1,
+        control: of_part(0, LEVEL),
+        value: 0.0,
+    };
+    assert_eq!(frame(&mut sound, &content, &settings), [silenced]);
+    assert!(frame(&mut sound, &content, &settings).is_empty());
+}
+
+#[test]
+fn two_draws_leave_the_run_as_it_is() {
+    let content = GAME.clone();
+    let settings = AudioSettings::default();
+    let actions =
+        ascmearc_simulation::action::parse_actions("move:S*9 move:SW*3 wait*3").expect("actions");
+    let run = |seed: u64| {
+        let world =
+            ascmearc_simulation::World::new(content.0.clone(), "holtwic", None).expect("a run");
+        let mut run = Tracked::new(crate::game::Game::from_world(world, "pip-1".into()));
+        let mut sound = in_a_run(&content);
+        sound.music = Music::new(seed);
+        let mut begun = None;
+        for action in &actions {
+            run.apply(action);
+            sound.turn(Some(&run), &content, false);
+            begun = begun.or(begins(&frame(&mut sound, &content, &settings)));
+        }
+        (begun.expect("they are heard").0, run.world.state_hash())
+    };
+    let (first, state) = run(0);
+    let other = (1..40).map(run).find(|&(scene, _)| scene != first);
+    assert_eq!(other.expect("another scene").1, state);
 }

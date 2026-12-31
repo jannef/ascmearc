@@ -660,15 +660,18 @@ fn a_score_made_in_code_packs_and_plays() {
 
 #[test]
 fn a_request_is_read_back() {
-    let read = |packed: &[u8], sung: Option<&[u8]>| {
-        let bytes = request(Quality::Tier(2), packed, sung);
+    let read = |packed: &[u8], sung: Option<&[u8]>, shares: &[Vec<u8>]| {
+        let bytes = request(Quality::Tier(2), packed, sung, shares);
         let read = requested(&bytes).expect("it reads");
         assert_eq!(read.quality, Quality::Tier(2));
         assert_eq!((read.packed, read.sung), (packed, sung));
-        assert!((0..5 + packed.len()).all(|cut| requested(&bytes[..cut]).is_err()));
+        assert_eq!(read.shares, shares);
+        let whole = bytes.len() - sung.map_or(0, <[u8]>::len);
+        assert!((0..whole).all(|cut| requested(&bytes[..cut]).is_err()));
+        read.parts()
     };
-    read(b"piece", None);
-    read(b"piece", Some(b"sung"));
-    read(b"", Some(b"sung"));
+    assert_eq!(read(b"piece", None, &[]), 0);
+    assert_eq!(read(b"piece", Some(b"sung"), &[]), 0);
+    assert_eq!(read(b"", Some(b"sung"), &[vec![1, 0], vec![2]]), 3);
     assert!(requested(&[9, 0, 0, 0, 0]).is_err());
 }

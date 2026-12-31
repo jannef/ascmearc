@@ -17,7 +17,7 @@
 use super::super::{Refused, Sounds, TextHash};
 use super::file::PerformanceFile;
 use super::seams::{self, Link, SeamForm};
-use super::{MusicLimits, MusicPiece, Orchestra, Pieces, Prepacked, cues, voices};
+use super::{MusicLimits, MusicPiece, Orchestra, Pieces, Prepacked, SceneOf, cues, voices};
 use ascmearc_music::{PackedPiece, Playback, PlaybackLimits, Refusal, pack_sung};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
@@ -245,6 +245,20 @@ fn load_packed<'a>(
             return Err(no_piece(who, id));
         }
     }
+    for piece in &table.pieces {
+        cues::voices(&performers, piece).map_err(blame(CUES))?;
+        let shared = performers
+            .iter()
+            .any(|p| p.piece == piece.id && !p.voices.is_empty());
+        if let Some(cue) = (cue_list.iter()).find(|cue| shared && cue.piece == piece.id) {
+            let place = cues::name(cue.place);
+            let why = format!(
+                "`{}` is a troupe's: the place `{place}` cannot play it",
+                piece.id
+            );
+            return Err(Refused::new(CUES, why));
+        }
+    }
     // The audio side may come to hold them all: a level names any, and none is let go in a run.
     let total: usize = table.pieces.iter().map(|p| p.timed_size).sum();
     let most = u64::from(limits.music_kib) * 1024;
@@ -342,6 +356,7 @@ fn programme(
         timed_size: two(|scene| scene.timed_size),
         peak: two(|scene| scene.peak as usize) as u32,
         length: (0, made.iter().map(|scene| scene.length.0).sum()),
+        scenes: made.into_iter().flat_map(|scene| scene.scenes).collect(),
     })
 }
 
@@ -410,13 +425,18 @@ fn pack_piece(
             ),
         ));
     }
+    let length = (read.length()).map_err(|e| Refused::new(path, format!("its length: {e}")))?;
     Ok(MusicPiece {
         id: id.to_string(),
         packed: Arc::from(packed),
         sung: sung.map(Arc::from),
         timed_size: size,
         peak,
-        length: (read.length()).map_err(|e| Refused::new(path, format!("its length: {e}")))?,
+        length,
+        scenes: vec![SceneOf {
+            voices: score.channels.iter().map(|c| c.id.clone()).collect(),
+            length: length.0 + length.1,
+        }],
     })
 }
 

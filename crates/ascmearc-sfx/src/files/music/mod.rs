@@ -62,6 +62,17 @@ pub struct MusicPiece {
     pub peak: u32,
     /// Milliseconds before its loop, and of one time round it (`PackedPiece::length`).
     pub length: (u64, u64),
+    /// Its scenes: one, but of a programme.
+    pub scenes: Vec<SceneOf>,
+}
+
+/// What the loader knows of a scene of a [`MusicPiece`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneOf {
+    /// The `V:` id of each channel, in the channels' order.
+    pub voices: Vec<String>,
+    /// Milliseconds from its beginning to the next one's.
+    pub length: u64,
 }
 
 /// A piece packed ahead of its load ([`prepack`]): by ascmearc-assets' build script, with its
@@ -127,6 +138,29 @@ impl Pieces {
     pub fn performed_by(&self, creature: &str) -> Option<usize> {
         let performer = self.performers.iter().find(|p| p.creature == creature)?;
         self.pieces.iter().position(|p| p.id == performer.piece)
+    }
+
+    /// The troupe that performs `piece`, in the order of its parts; empty where one plays it alone.
+    pub fn troupe(&self, piece: &MusicPiece) -> Vec<&Performer> {
+        let all = self.performers.iter();
+        all.filter(|p| p.piece == piece.id && !p.voices.is_empty())
+            .collect()
+    }
+
+    /// Whose each voice of `piece` is, a troupe's part to every channel of every scene
+    /// ([`ascmearc_music::Reel::part`]); no scene where nobody shares it.
+    pub fn shares(&self, piece: &MusicPiece) -> Vec<Vec<u8>> {
+        let troupe = self.troupe(piece);
+        if troupe.is_empty() {
+            return Vec::new();
+        }
+        let whose = |voice| troupe.iter().position(|p| p.voices.contains(voice));
+        (piece.scenes.iter())
+            .map(|scene| {
+                let voices = scene.voices.iter();
+                voices.map(|v| whose(v).unwrap_or(0) as u8).collect()
+            })
+            .collect()
     }
 
     /// Warns ([`Pieces::warnings`]: the game logs it, `cargo xtask music --check` fails on it)

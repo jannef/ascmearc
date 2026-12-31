@@ -15,9 +15,12 @@
 //!
 //! **A programme** is one piece whose bytes are its scenes ([`Reel`]). Its first is timed when the piece is built, and
 //! each later one while the one before it sounds, by the thread that renders ([`Scenes`]).
+//!
+//! **A troupe's piece** is a stream for each of its performers, with their voices alone, rendered as one ([`Together`]):
+//! so each can be placed where they stand.
 
 use super::playing::Playing;
-use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker};
+use crate::frontend::{Buffer, BufferMaker, Mark, Step, Stream, StreamMaker, Together};
 use ascmearc_music::scenes::{Make, Timed};
 use ascmearc_music::{Band, Cast, MusicStream, Quality, Reel, Scenes, Workshop};
 use ascmearc_sfx::files::Sounds;
@@ -101,6 +104,9 @@ struct Piece {
     /// Whether networks sing or play some of it; and then the piece on its patches, where it may be needed.
     sung: bool,
     relief: Option<Packing>,
+    /// Whose each voice is, if a troupe plays it: a stream each, side by side ([`Together`]).
+    shares: Vec<Vec<u8>>,
+    parts: u8,
 }
 
 impl Piece {
@@ -229,10 +235,12 @@ impl StreamMaker for MusicMaker {
             .or(patches)
             .ok_or("a piece with nothing in it")?;
         let held = Piece {
+            parts: request.parts(),
             quality: request.quality,
             plays: Packing::new(plays),
             sung: request.sung.is_some(),
             relief: patches.filter(|_| request.sung.is_some()).map(Packing::new),
+            shares: request.shares,
         };
         self.pieces.insert(piece, held);
         Ok(())
@@ -301,11 +309,23 @@ impl StreamMaker for MusicMaker {
             let tell = move |held| tracing::warn!("music piece {piece}: {held}");
             (cast.watched(tell), workshop)
         });
-        let instead = (Arc::clone(&self.instead), patched);
-        match self.band.as_ref().filter(|_| threads > 1) {
-            Some(band) => stream((reel, relief), mark, cast, instead, band.limited(threads)),
-            None => stream((reel, relief), mark, cast, instead, InTurn(1)),
+        let band = self.band.as_ref().filter(|_| threads > 1);
+        let one = |reels| {
+            let instead = (Arc::clone(&self.instead), patched);
+            match band {
+                Some(band) => stream(reels, mark, cast.clone(), instead, band.limited(threads)),
+                None => stream(reels, mark, cast.clone(), instead, InTurn(1)),
+            }
+        };
+        if held.parts == 0 {
+            return one((reel, relief));
         }
+        let part = |part| {
+            let of = |reel: &Reel| reel.part(&held.shares, part);
+            one((of(&reel), relief.as_ref().map(of)))
+        };
+        let parts = (0..held.parts).map(part).collect::<Option<Vec<_>>>()?;
+        Some(Box::new(Together::new(parts)?))
     }
 
     fn forget(&mut self, piece: u32) {

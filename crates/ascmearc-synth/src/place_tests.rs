@@ -55,6 +55,7 @@ fn a_neutral_placer_touches_no_sample() {
 #[test]
 fn the_balance_is_the_pan_law_and_glides() {
     let mut placer = Placer::new(RATE);
+    placer.process(&mut [0.0; 2]);
     placer.pan(-1.0);
     // The first frame has moved a step only.
     let mut first = sine(440.0, 0, 1);
@@ -69,6 +70,7 @@ fn the_balance_is_the_pan_law_and_glides() {
     assert!((l / plain - 2.0).abs() < 0.01, "{l} against {plain}");
     // Settled within the glide.
     let mut placer = Placer::new(RATE);
+    placer.process(&mut [0.0; 2]);
     placer.pan(1.0);
     let mut out = sine(440.0, 0, (2.0 * GLIDE * f64::from(RATE)) as usize + 1);
     placer.process(&mut out);
@@ -160,4 +162,34 @@ fn with_a_halls_rears_only_the_front_is_placed_and_neutral_touches_nothing() {
         );
         assert_eq!([c, d], [wide[4 * n + 2], wide[4 * n + 3]], "{n}");
     }
+}
+
+#[test]
+fn the_level_is_a_gain_on_both_ears_beside_the_balance_and_glides() {
+    let mut placer = Placer::new(RATE);
+    placer.level(0.5);
+    // There at once before the first frame, and gone to after it.
+    let mut first = [1.0; 2];
+    placer.process(&mut first);
+    assert_eq!(first, [0.5; 2]);
+    placer.level(0.0);
+    let mut next = [1.0; 2];
+    placer.process(&mut next);
+    assert!(next[0] > 0.49 && next[0] < 0.5, "{next:?}");
+    placer.level(0.5);
+    let plain = power(&sine(440.0, RATE as usize / 2, 4800))[0];
+    let [l, r] = power(&settled(&mut placer, 440.0, 4800));
+    assert!(
+        (l / plain - 0.25).abs() < 1e-3 && l == r,
+        "{l} {r} against {plain}"
+    );
+    placer.pan(1.0);
+    let [l, r] = power(&settled(&mut placer, 440.0, 4800));
+    assert!(l < 1e-12 && (r / plain - 0.5).abs() < 1e-3, "{l} {r}");
+    placer.level(0.0);
+    assert_eq!(power(&settled(&mut placer, 440.0, 4800)), [0.0; 2]);
+    placer.pan(0.0);
+    placer.level(f64::NAN);
+    settled(&mut placer, 440.0, 4800);
+    assert!(placer.neutral());
 }

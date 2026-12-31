@@ -369,11 +369,10 @@ list, the clock, and what was left (its module docs are the rules).
 
 ## A piece placed in the world
 
-The tavern's organist (#2457, the owner's rules): a performer plays a piece on a loop **on its
-own clock from the level's start**, whether or not anyone hears it, and the music sounds when the
-player **hears the performer through the perception system**, from the instrument, nearer
-louder and muffled through walls and doors by the effects' own law, the Music row still
-scaling it.
+The tavern's organist (#2457, the owner's rules): a performer plays a piece on a loop **on its own clock from the
+level's start**, whether or not anyone hears it. The player joins it where it has got to, on **hearing the
+performer through the perception system**: from the instrument, nearer louder and muffled through walls and doors
+by the effects' own law, the Music row still scaling it.
 
 - **The cue**: core knows no piece. A creature type that `performs` names its instrument and
   loudness in its own file; the client finds the piece by the performer's type in `cues.toml`,
@@ -383,9 +382,10 @@ scaling it.
   `noise::propagate` and heard at the stage `noise::steady` gives it, with no draw
   (`PerceptionView::played`). It is no noise anyone else hears: it wakes no one, gives no message,
   stops no rest, and changes no state hash.
-- **The clock** is the client's, from the first frame it shows the level in this run; nothing of
-  the run's time, since a turn is no fixed time. The player joins the performance where it has
-  got to.
+- **A troupe** (the star boys, #4632): one cue shares a piece's voices out among several performers.
+  Its parts keep one beat (`ascmearc_engine::Together`), each is heard from its performer's cell, and one who isn't
+  heard is silent. It begins at a scene the client draws by chance: no turn, state, or replay knows it.
+- **The clock** is the client's, from the first frame it shows the level in this run: a turn is no fixed time.
 - **Played** in slot 1 on the music bus beside a place's cue in slot 0, placed by the effects'
   law: pan, distance, and muffle as a heard sound's, the pan and muffle being the stream's own
   controls, never the mixer's. A stream never placed is untouched, the same bits. The death

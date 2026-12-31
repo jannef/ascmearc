@@ -374,6 +374,38 @@ siegfried_horn_call medium 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 siegfried_horn_call high 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 siegfried_horn_call max 48000 1440000 b93c6f0c5a3465c1 -24.00LUFS 0.18566403
 
+# star_boys_farewell
+star_boys_farewell low 44100 1084251 eb3c932a4fbf647d -23.37LUFS 0.25351566
+star_boys_farewell low 48000 1180137 923ab67633f7d3e0 -23.36LUFS 0.24930151
+star_boys_farewell low 96000 2360275 d54a9830bbb48328 -23.36LUFS 0.25448602
+star_boys_farewell medium 48000 1440000 0ddcca8a9e2bc0ba -23.22LUFS 0.26980585
+star_boys_farewell high 48000 1440000 8d05a1532c81f5d0 -23.21LUFS 0.26747
+star_boys_farewell max 48000 1440000 d2236f1d48abca67 -23.23LUFS 0.26137218
+
+# star_boys_greeting
+star_boys_greeting low 44100 1631700 c79cd28ed67360a7 -22.78LUFS 0.25848114
+star_boys_greeting low 48000 1776000 d1e74e092ae7c13b -22.78LUFS 0.2637888
+star_boys_greeting low 96000 3552000 5fe25583adca6a4f -22.77LUFS 0.26502034
+star_boys_greeting medium 48000 1440000 c5788c85f22abd2d -22.60LUFS 0.26884195
+star_boys_greeting high 48000 1440000 e3ad168c6458357f -22.59LUFS 0.27007693
+star_boys_greeting max 48000 1440000 72c40aae95dd362e -22.59LUFS 0.27451625
+
+# star_boys_herod
+star_boys_herod low 44100 1300950 037c13b64f84048f -25.26LUFS 0.2271656
+star_boys_herod low 48000 1416000 af76cb38f3f6472f -25.24LUFS 0.23685598
+star_boys_herod low 96000 2832000 49daff183bd35606 -25.22LUFS 0.23672433
+star_boys_herod medium 48000 1440000 66b5e4b1820c0a84 -24.85LUFS 0.23458812
+star_boys_herod high 48000 1440000 6d608a9c12ea0250 -24.84LUFS 0.23730788
+star_boys_herod max 48000 1440000 58ce8b103189421e -24.88LUFS 0.24114248
+
+# star_boys_star
+star_boys_star low 44100 1860862 cfae4929557f6239 -22.90LUFS 0.24808049
+star_boys_star low 48000 2025428 12f41bb8fc693e38 -22.90LUFS 0.25176042
+star_boys_star low 96000 4050857 74d3660becd420b6 -22.90LUFS 0.24498771
+star_boys_star medium 48000 1440000 cbdaef2e67fa095d -22.77LUFS 0.24928182
+star_boys_star high 48000 1440000 1513bf490bc7da6f -22.78LUFS 0.24948601
+star_boys_star max 48000 1440000 7f7f317c5649032d -22.76LUFS 0.25200725
+
 # tavern_set
 tavern_set low 44100 15018515 be9f92f9cddbcbc2 -23.90LUFS 0.1722679
 tavern_set low 48000 16346683 83436fd4acd0e94d -23.90LUFS 0.169951

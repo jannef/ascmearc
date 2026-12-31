@@ -697,6 +697,25 @@ modern edition was consulted.
 **Performance.** `wagner_death.toml`: each voice's patch, looped from bar 16 with
 3 s of rest; its header reads each of the score's performance notes.
 
+## The star boys
+
+`star_boys_greeting.abc`, `star_boys_herod.abc`, `star_boys_star.abc`, `star_boys_farewell.abc`: songs of
+*Tiernapojat*, the Finnish Christmas play of Herod and the three wise men, as the boys of Oulu sang it from house to
+house. The four boys on Holtwīc's green perform them in this order, round and round (`cues.toml` says who sings and
+plays what).
+
+| What | Source |
+|---|---|
+| The words | **Ours**, in Old English, after Samuli Paulaharju (1875-1944), "Oulun 'tiernapojista'", *Kotiseutu* 1910, no. 8-9, pp. 109-114, on [Finnish Wikisource](https://fi.wikisource.org/wiki/Oulun_%E2%80%9Etiernapojista%E2%80%9D) |
+| The tunes | Traditional, handed down by singing, their makers unknown. **Read from the melody line of a booklet of 2004** that the project's owner gave, not from an old print as the rule above asks: none of the Oulu tunes from before 1929 has been found. The booklet's piano part was not used |
+| The accompaniment, tempos, and loudness | **Ours** |
+
+Old English has sounds that the singers never learned: `crates/ascmearc-neural/src/speech.rs` lends each the
+nearest one they know.
+
+**The parts.** The king from the south is here the King of the Sunlands (Old English
+*Sigelhearwena cyning*), a boy with a crown; nothing in the words mocks him.
+
 ## `tavern_set.abc`
 
 The tavern's set: what the organist of Godgifu's Gæsthūs plays on a portative organ, three

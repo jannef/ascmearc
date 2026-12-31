@@ -1,6 +1,6 @@
 //! The music the player hears played in the world (docs/dev/music.md "A piece placed in
 //! the world"): a performer (a creature type that `performs`,
-//! [`crate::content::Performs`]) plays while it stands beside its instrument going about its
+//! [`Performs`]) plays while it stands beside its instrument, or sings where it stands, going about its
 //! routine, and the player hears it as they hear any noise ([`crate::noise`]): its `loudness` at
 //! the instrument, carried by [`noise::propagate`] round corners and through doors, at the stage
 //! the hearing check's terms give it with the middle roll of the dice ([`noise::steady`]: a
@@ -11,13 +11,13 @@
 //! and it is no news (no message, no rest stopped). A performer who is gone (killed, or on
 //! another level), who has left his routine (fighting, fleeing, looking for a noise), who cannot
 //! act (asleep, flat-footed, held where he stands: [`crate::status::Effects::helpless`]),
-//! or who no longer stands beside an instrument plays nothing.
+//! or who no longer stands beside the instrument it needs plays nothing.
 //!
 //! The piece's place in time is not here: the performance runs on its own clock, the client's
 //! (`crates/ascmearc/src/audio/music.rs`).
 
 use super::{Seeing, Sight, Viewing};
-use crate::content::CreatureId;
+use crate::content::{CreatureId, Performs};
 use crate::geom::{Dir, Pos};
 use crate::noise::{self, Volume};
 use crate::world::Actor;
@@ -28,26 +28,30 @@ use serde::Serialize;
 pub struct Played {
     /// The performer's type: what the client finds the piece by, never named to the player.
     pub creature: CreatureId,
-    /// The instrument's cell: where the music comes from.
+    /// The instrument's cell, or the singer's: where the music comes from.
     pub at: Pos,
     /// The stage the player hears it at ([`noise::steady`]).
     pub volume: Volume,
-    /// Whether the player sees the instrument's cell.
+    /// Whether the player sees that cell.
     pub seen: bool,
 }
 
-/// The instrument beside `actor` (its own cell, then the eight around it in their order), if
-/// the performer on the player's level is playing: going about its routine, and able to act.
-fn instrument(v: &Viewing, actor: &Actor, terrain: crate::content::TerrainId) -> Option<Pos> {
+/// Where the music of `actor` comes from, if the performer on the player's level is playing (going
+/// about its routine, and able to act): the instrument beside it (its own cell, then the eight around
+/// it in their order), or a singer's own cell.
+fn source(v: &Viewing, actor: &Actor, performs: &Performs) -> Option<Pos> {
     if actor.hp <= 0 || !actor.mind.is_calm() || actor.effects.helpless(v.content) {
         return None;
     }
+    let Some(terrain) = performs.instrument else {
+        return Some(actor.pos);
+    };
     std::iter::once(actor.pos)
         .chain(Dir::ALL.into_iter().map(|d| actor.pos.step(d)))
-        .find(|&p| v.level.terrain.get(p) == Some(&terrain))
+        .find(|&p| v.level.terrain.get(p) == Some(&terrain.id()))
 }
 
-/// The performances the player hears this turn, the loudest first (then by the instrument's
+/// The performances the player hears this turn, the loudest first (then by the
 /// cell): none for a player who hears nothing.
 pub(super) fn played(v: &Viewing, seeing: &Seeing) -> Vec<Played> {
     let (state, content, viewer) = (v.state, v.content, v.viewer);
@@ -62,7 +66,7 @@ pub(super) fn played(v: &Viewing, seeing: &Seeing) -> Vec<Played> {
         let Some(performs) = content.creature(actor.creature).performs else {
             continue;
         };
-        let Some(at) = instrument(v, actor, performs.instrument) else {
+        let Some(at) = source(v, actor, &performs) else {
             continue;
         };
         // Out of its reach, it is not searched at all.

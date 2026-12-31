@@ -18,7 +18,7 @@
 use crate::tunes::{TOLD, depth};
 use ascmearc_audio::turns::{Fill, READY_WAIT, Short, Sink, turn};
 use ascmearc_audio::{STREAMS, wire};
-use ascmearc_engine::{Mark, Stream, StreamCommand};
+use ascmearc_engine::{Mark, Stream, StreamCommand, Together};
 use ascmearc_music::{MusicStream, Quality, Reel, Scenes};
 use ascmearc_sfx::music::MONO;
 use ascmearc_synth::InTurn;
@@ -109,26 +109,27 @@ impl Sink for Road {
     }
 }
 
-/// What `command` sets mono to, if that is what it does: a control of what is rendered, unlike a
-/// performer's place, which the worklet lays on.
-fn mono(command: &StreamCommand) -> Option<f32> {
+/// What `command` sets, and to what, if it is a control of what is rendered: mono, and a part's of a piece that
+/// several share. A performer's place alone the worklet lays on.
+fn rendered(command: &StreamCommand) -> Option<(u16, f32)> {
     match *command {
-        StreamCommand::Set {
-            control: MONO,
-            value,
-            ..
-        } => Some(value),
+        StreamCommand::Set { control, value, .. } if control == MONO || control > 0xff => {
+            Some((control, value))
+        }
         _ => None,
     }
 }
 
+/// Whose each voice of each scene is, and how many share them (0: nobody does).
+type Shares = (Vec<Vec<u8>>, u8);
+
 /// How far a loaded piece is.
 #[derive(Debug)]
 enum Piece {
-    /// Not built yet: its packed bytes, and the quality asked for.
-    Packed(Arc<[u8]>, Quality),
+    /// Not built yet: its packed bytes, the quality asked for, and whose its voices are.
+    Packed(Arc<[u8]>, Quality, Shares),
     /// Its first scene is; a piece that is no programme is one.
-    Built(Reel),
+    Built(Reel, Shares),
     /// It could not be built at this rate.
     Failed,
 }
@@ -151,8 +152,8 @@ pub struct Streams {
     rate: u32,
     pieces: BTreeMap<u32, Piece>,
     slots: [Slot; STREAMS],
-    building: Option<(u32, Reel)>,
-    fills: Vec<Fill<Tune, Road>>,
+    building: Option<(u32, Reel, Shares)>,
+    fills: Vec<Fill<Together<Tune>, Road>>,
     /// The last stream's number.
     tune: u32,
     short: Short,
@@ -188,7 +189,9 @@ impl Streams {
         match ascmearc_music::requested(bytes) {
             Ok(request) => {
                 self.forget(piece);
-                let packed = Piece::Packed(Arc::from(request.packed), request.quality);
+                let parts = request.parts();
+                let packed = Arc::from(request.packed);
+                let packed = Piece::Packed(packed, request.quality, (request.shares, parts));
                 self.pieces.insert(piece, packed);
             }
             Err(error) => self.lines.push_back(format!("piece {piece}: {error}")),
@@ -197,7 +200,7 @@ impl Streams {
 
     fn forget(&mut self, piece: u32) {
         self.pieces.remove(&piece);
-        if self.building.as_ref().is_some_and(|(p, _)| *p == piece) {
+        if self.building.as_ref().is_some_and(|(p, ..)| *p == piece) {
             self.building = None;
         }
     }
@@ -245,15 +248,15 @@ impl Streams {
         }
     }
 
-    /// A command that waits for nothing: mono is the stream's, the rest the worklet's.
+    /// A command that waits for nothing: what is rendered is the stream's, the rest the worklet's.
     fn pass(&mut self, slot: usize, command: &StreamCommand) {
-        let Some(value) = mono(command) else {
+        let Some((control, value)) = rendered(command) else {
             return self.send(command);
         };
         let playing = self.slots[slot].playing;
         let mut fills = self.fills.iter_mut();
         if let Some(fill) = fills.find(|fill| Some(fill.sink.tune) == playing) {
-            fill.stream.set(MONO, value);
+            fill.stream.set(control, value);
         }
     }
 
@@ -294,9 +297,9 @@ impl Streams {
         let &StreamCommand::Play { piece, at, .. } = play else {
             return Ok(None);
         };
-        let reel = match self.pieces.get(&piece) {
+        let (reel, (shares, parts)) = match self.pieces.get(&piece) {
             Some(Piece::Packed(..)) => return Ok(None),
-            Some(Piece::Built(reel)) => reel.clone(),
+            Some(Piece::Built(reel, shares)) => (reel, shares),
             Some(Piece::Failed) | None => {
                 return Err(format!("piece {piece} is not there to play: not played"));
             }
@@ -304,14 +307,18 @@ impl Streams {
         // Words no mark has are the start.
         let at = at.and_then(|mark| ascmearc_sfx::music::scene_mark(mark.0));
         let make = |timed, mark| MusicStream::with_crew(timed, mark, InTurn(1));
-        let begin = |at| Scenes::new(reel.clone(), at, Box::new(make));
+        let begin = |at| {
+            let part = |part| Scenes::new(reel.part(shares, part), at, Box::new(make)).map(Tune);
+            (0..(*parts).max(1)).map(part).collect::<Result<_, _>>()
+        };
         let stream = at.and_then(|mark| begin(Some(mark)).ok());
         let stream = stream.map_or_else(|| begin(None), Ok);
         let stream = stream.map_err(|e| format!("piece {piece}: {e}"))?;
-        let mut stream = Tune(stream);
+        let stream = Together::new(stream);
+        let mut stream = stream.ok_or_else(|| format!("piece {piece} has no part"))?;
         for command in self.slots[slot].waiting.iter().skip(1) {
-            if let Some(value) = mono(command) {
-                stream.set(MONO, value);
+            if let Some((control, value)) = rendered(command) {
+                stream.set(control, value);
             }
         }
         self.tune = self.tune.wrapping_add(1);
@@ -454,13 +461,13 @@ impl Streams {
     }
 
     fn building(&mut self) -> bool {
-        let Some((piece, reel)) = &mut self.building else {
+        let Some((piece, reel, _)) = &mut self.building else {
             let Some(piece) = self.to_build() else {
                 return false;
             };
-            if let Some(Piece::Packed(packed, quality)) = self.pieces.get(&piece) {
+            if let Some(Piece::Packed(packed, quality, shares)) = self.pieces.get(&piece) {
                 match Reel::new(packed, self.rate, *quality) {
-                    Ok(reel) => self.building = Some((piece, reel)),
+                    Ok(reel) => self.building = Some((piece, reel, shares.clone())),
                     Err(error) => self.failed(piece, &error.to_string()),
                 }
             }
@@ -470,7 +477,8 @@ impl Streams {
         match reel.step(0) {
             Ok(false) => {}
             Ok(true) => {
-                let built = self.building.take().map(|(_, reel)| Piece::Built(reel));
+                let built = self.building.take();
+                let built = built.map(|(_, reel, shares)| Piece::Built(reel, shares));
                 self.pieces.extend(built.map(|built| (piece, built)));
             }
             Err(error) => {

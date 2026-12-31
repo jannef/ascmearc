@@ -1,7 +1,8 @@
 //! The stream: a timed score, its cursor, and a player, together, what a program's audio
 //! callback or mixer wraps. [`MusicStream::render`] is the cursor's block, and its setters take
-//! mono ([`MusicStream::set_mono`]) and a piece placed in a scene, its balance and muffle
-//! ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]: `ascmearc_synth::place`), which a
+//! mono ([`MusicStream::set_mono`]) and a piece placed in a scene, its balance, muffle, and level
+//! ([`MusicStream::set_pan`], [`MusicStream::set_muffle`], [`MusicStream::set_level`]:
+//! `ascmearc_synth::place`), which a
 //! stream never placed leaves untouched, bit for bit.
 //!
 //! - **It says when it has ended**: a looped piece never does; one with no loop once its last
@@ -331,6 +332,12 @@ impl<B: AsRef<[u8]>, C: Crew<TimedScore<B>>> MusicStream<B, C> {
     /// that is not finite), where every stream starts, is none.
     pub fn set_muffle(&mut self, corner: f64) {
         self.placer.muffle(corner);
+    }
+
+    /// The stream's loudness, from the next block: a gain from 0 to 1, 1 where every stream starts, 0 silence. A hall's rears
+    /// keep theirs.
+    pub fn set_level(&mut self, level: f64) {
+        self.placer.level(level);
     }
 
     /// The place in the piece that the stream has got to, whoever plays it: with networks or without, a stream made

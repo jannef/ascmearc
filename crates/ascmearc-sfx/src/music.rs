@@ -16,8 +16,11 @@ pub const PAN: u16 = 1;
 /// The control that muffles the stream ([`MusicStream::set_muffle`]).
 pub const MUFFLE: u16 = 2;
 
+/// The control that makes the stream quieter: a gain from 0 to 1 ([`MusicStream::set_level`]).
+pub const LEVEL: u16 = 3;
+
 /// Control `control` of `stream` set to `value`, from its next block: [`MONO`], [`PAN`],
-/// [`MUFFLE`]. Others do nothing.
+/// [`MUFFLE`], [`LEVEL`]. Others do nothing.
 pub fn set<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
     stream: &mut MusicStream<B, C>,
     control: u16,
@@ -27,6 +30,7 @@ pub fn set<B: AsRef<[u8]>, C: Crew<TimedScore<B>>>(
         MONO => stream.set_mono(value != 0.0),
         PAN => stream.set_pan(f64::from(value)),
         MUFFLE => stream.set_muffle(f64::from(value)),
+        LEVEL => stream.set_level(f64::from(value)),
         _ => {}
     }
 }
@@ -37,6 +41,7 @@ pub fn set_scenes<C: Crew<Timed>>(stream: &mut Scenes<C>, control: u16, value: f
         MONO => stream.set_mono(value != 0.0),
         PAN => stream.set_pan(f64::from(value)),
         MUFFLE => stream.set_muffle(f64::from(value)),
+        LEVEL => stream.set_level(f64::from(value)),
         _ => {}
     }
 }

@@ -133,20 +133,32 @@ impl Quality {
 }
 
 /// A request to time a piece, as one buffer, for a program that hands it to another thread or module, which
-/// reads it back with [`requested`]: the quality, the packed piece (empty: none), and the one with its
-/// networks, if there is one ([`Playback::by_patches`](crate::Playback::by_patches)).
-pub fn request(quality: Quality, packed: &[u8], sung: Option<&[u8]>) -> Vec<u8> {
+/// reads it back with [`requested`]: the quality, the packed piece (empty: none), the one with its
+/// networks, if there is one ([`Playback::by_patches`](crate::Playback::by_patches)), and whose each voice of each
+/// scene is, if several share it ([`Reel::part`](crate::Reel::part)).
+pub fn request(
+    quality: Quality,
+    packed: &[u8],
+    sung: Option<&[u8]>,
+    shares: &[Vec<u8>],
+) -> Vec<u8> {
     let sung = sung.unwrap_or_default();
-    let mut bytes = Vec::with_capacity(5 + packed.len() + sung.len());
+    let shares = match shares {
+        [] => Vec::new(),
+        shares => crate::bind(&shares.iter().map(Vec::as_slice).collect::<Vec<_>>()),
+    };
+    let mut bytes = Vec::with_capacity(9 + packed.len() + shares.len() + sung.len());
     bytes.push(quality.byte());
-    bytes.extend_from_slice(&(packed.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(packed);
+    for part in [packed, &shares] {
+        bytes.extend_from_slice(&(part.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(part);
+    }
     bytes.extend_from_slice(sung);
     bytes
 }
 
 /// What a [`request`] asks for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request<'a> {
     /// The quality.
     pub quality: Quality,
@@ -154,6 +166,16 @@ pub struct Request<'a> {
     pub packed: &'a [u8],
     /// The piece with its networks.
     pub sung: Option<&'a [u8]>,
+    /// Whose each voice is, to every channel of every scene; no scene where nobody shares it.
+    pub shares: Vec<Vec<u8>>,
+}
+
+impl Request<'_> {
+    /// How many share it: 0 for a piece that is played whole.
+    pub fn parts(&self) -> u8 {
+        let last = self.shares.iter().flatten().max();
+        last.map_or(0, |&last| last.saturating_add(1))
+    }
 }
 
 /// Reads a [`request`].
@@ -162,10 +184,21 @@ pub fn requested(bytes: &[u8]) -> Result<Request<'_>, Error> {
     let (&first, rest) = bytes.split_first().ok_or_else(short)?;
     let quality =
         Quality::from_byte(first).ok_or_else(|| Error::damaged(format!("a quality of {first}")))?;
-    let (length, rest) = rest.split_first_chunk().ok_or_else(short)?;
-    let packed = rest.split_at_checked(u32::from_le_bytes(*length) as usize);
-    let (packed, sung) = packed.ok_or_else(short)?;
+    fn part(rest: &[u8]) -> Option<(&[u8], &[u8])> {
+        let (length, rest) = rest.split_first_chunk()?;
+        rest.split_at_checked(u32::from_le_bytes(*length) as usize)
+    }
+    let (packed, rest) = part(rest).ok_or_else(short)?;
+    let (shares, sung) = part(rest).ok_or_else(short)?;
+    let shares = match shares {
+        [] => Vec::new(),
+        shares => crate::unbind(shares)?
+            .into_iter()
+            .map(<[u8]>::to_vec)
+            .collect(),
+    };
     Ok(Request {
+        shares,
         quality,
         packed,
         sung: Some(sung).filter(|sung| !sung.is_empty()),
@@ -339,7 +372,6 @@ struct Layout {
 pub struct TimedScore<B: AsRef<[u8]>> {
     bytes: B,
     layout: Layout,
-    #[cfg(feature = "watched")]
     muted: alloc::sync::Arc<alloc::collections::BTreeSet<u16>>,
 }
 
@@ -434,7 +466,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
         let timed = TimedScore {
             bytes,
             layout,
-            #[cfg(feature = "watched")]
             muted: Default::default(),
         };
         timed.check()?;
@@ -780,7 +811,6 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     }
 
     /// The same piece without these voices, by their channels: the others sound as they do with them, to the bit.
-    #[cfg(feature = "watched")]
     #[must_use]
     pub fn without(mut self, muted: alloc::collections::BTreeSet<u16>) -> Self {
         self.muted = alloc::sync::Arc::new(muted);
@@ -788,11 +818,8 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
     }
 
     /// Whether a voice is left out.
-    pub(crate) fn mutes(&self, _channel: u16) -> bool {
-        #[cfg(feature = "watched")]
-        return self.muted.contains(&_channel);
-        #[cfg(not(feature = "watched"))]
-        false
+    pub(crate) fn mutes(&self, channel: u16) -> bool {
+        self.muted.contains(&channel)
     }
 
     /// Each patch's level, in dB.
@@ -883,7 +910,6 @@ impl TimedScore<Vec<u8>> {
         TimedScore {
             bytes: alloc::sync::Arc::from(self.bytes),
             layout: self.layout,
-            #[cfg(feature = "watched")]
             muted: self.muted,
         }
     }
@@ -1458,7 +1484,6 @@ impl Work {
         Ok(TimedScore {
             bytes: self.bytes,
             layout,
-            #[cfg(feature = "watched")]
             muted: Default::default(),
         })
     }

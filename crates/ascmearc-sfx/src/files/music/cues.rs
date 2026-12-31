@@ -5,7 +5,8 @@
 //! A cue may name a **performer** instead of a place (docs/dev/music.md "A piece placed
 //! in the world"): a creature type that makes music (its `performs`, which says at what
 //! instrument and how loud). The client plays the piece where the player hears it perform. A
-//! creature type has one cue at most, and one with none is silent.
+//! creature type has one cue at most, and one with none is silent. A **troupe** performs one piece
+//! together: its cue names each performer's voices, each voice one performer's ([`voices`]).
 //!
 //! ```toml
 //! [[cue]]
@@ -17,7 +18,9 @@
 //! piece = "tavern_set"
 //! ```
 
+use super::MusicPiece;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// Where music is played.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -43,6 +46,8 @@ pub struct Cue {
 pub struct Performer {
     /// The creature type's id, as written.
     pub creature: String,
+    /// In a troupe, the voices of the piece that are this one's; empty for one who plays it alone.
+    pub voices: Vec<String>,
     /// The piece's id, the files' stem.
     pub piece: String,
 }
@@ -60,6 +65,7 @@ struct CuesFile {
 struct CueForm {
     place: Option<Place>,
     performer: Option<String>,
+    performers: Option<BTreeMap<String, Vec<String>>>,
     piece: String,
 }
 
@@ -73,27 +79,67 @@ pub(super) fn read(text: &str) -> Result<(Vec<Cue>, Vec<Performer>), String> {
     let mut performers: Vec<Performer> = Vec::new();
     for form in file.cue {
         let piece = form.piece;
-        match (form.place, form.performer) {
-            (Some(place), None) => {
+        let together = form.performers.is_some();
+        let alone = |creature| BTreeMap::from([(creature, Vec::new())]);
+        match (form.place, form.performer.map(alone), form.performers) {
+            (Some(place), None, None) => {
                 if cues.iter().any(|cue| cue.place == place) {
                     return Err(format!("the place `{}` has two cues", name(place)));
                 }
                 cues.push(Cue { place, piece });
             }
-            (None, Some(creature)) => {
-                if performers.iter().any(|p| p.creature == creature) {
-                    return Err(format!("the performer `{creature}` has two cues"));
+            (None, Some(who), None) | (None, None, Some(who)) => {
+                if together && who.values().any(Vec::is_empty) {
+                    return Err(format!("each of the `performers` of `{piece}` has a voice"));
                 }
-                performers.push(Performer { creature, piece });
+                for (creature, voices) in who {
+                    if performers.iter().any(|p| p.creature == creature) {
+                        return Err(format!("the performer `{creature}` has two cues"));
+                    }
+                    performers.push(Performer {
+                        creature,
+                        voices,
+                        piece: piece.clone(),
+                    });
+                }
             }
             _ => {
                 return Err(format!(
-                    "a cue of `{piece}` names a `place` or a `performer`, and not both"
+                    "a cue of `{piece}` names a `place`, a `performer`, or `performers`, and one of them"
                 ));
             }
         }
     }
     Ok((cues, performers))
+}
+
+/// The first fault in how a troupe shares out the voices of `piece`, which `performers` play: each voice is one
+/// performer's, and no one else plays the piece.
+pub(super) fn voices(performers: &[Performer], piece: &MusicPiece) -> Result<(), String> {
+    let id = &piece.id;
+    let mine = || performers.iter().filter(|p| p.piece == *id);
+    if mine().all(|p| p.voices.is_empty()) {
+        return Ok(());
+    }
+    if let Some(p) = mine().find(|p| p.voices.is_empty()) {
+        return Err(format!("`{}` has no voice of `{id}`", p.creature));
+    }
+    let all = || piece.scenes.iter().flat_map(|scene| &scene.voices);
+    if let Some(none) = mine()
+        .flat_map(|p| &p.voices)
+        .find(|v| !all().any(|a| a == *v))
+    {
+        return Err(format!("`{id}` has no voice `{none}`"));
+    }
+    for voice in all() {
+        let whose = mine().flat_map(|p| &p.voices).filter(|v| *v == voice);
+        match whose.count() {
+            1 => {}
+            0 => return Err(format!("the voice `{voice}` of `{id}` is nobody's")),
+            _ => return Err(format!("the voice `{voice}` of `{id}` is named twice")),
+        }
+    }
+    Ok(())
 }
 
 /// A place's name in the file.

@@ -28,6 +28,55 @@ mutter = [
     { text = "Sadetta illaks.", of = "85f7cf" },
 ]
 
+# The star boys on the green.
+[ascmearc.star_herod]
+greet = { text = "Mä oon kuningas Herodes! Ja sä seisot mun Jerusalemissa.", of = "46bbf3" }
+greet_evil = [
+    { text = "Susta tulis parempi Herodes ku musta. Älä tuu lähemmäks.", of = "e67608" },
+]
+lines = [
+    { text = "Kruunu on paperia. Älä sä vaan mee kertoo kellekään.", of = "31cf7a" },
+    { text = "Puumiekka, hopeeks maalattu. Kyl se silti kirvelee.", of = "039cc1" },
+    { text = "Mutsi sanoo et mä huudan liian kovaa. Kuninkaan pitää huutaa.", of = "63f94b" },
+    { text = "Jonkun pitää olla se paha. Mä vedin lyhimmän korren.", of = "00d268" },
+]
+
+[ascmearc.star_king]
+greet = { text = "Mä oon Päivänmaiden kuningas, tullu pitkän matkan. No, kaalamolta.", of = "3ea1ac" }
+greet_evil = [
+    { text = "Herodeksen eteen mä polvistun, ku se on näytelmässä. Sun eteen en.", of = "01d16f" },
+]
+lines = [
+    { text = "Joka kerta mun pitää polvistuu sille. Kato nyt näitä mun polvii.", of = "945bc2" },
+    { text = "Mummi leikkas kruunun. Kuus sakaraa, ja joka ikinen suora.", of = "749f9f" },
+    { text = "Päivänmailla ei oo ikinä kylmä, sanotaan. Sen mä haluisin nähdä.", of = "fbe48f" },
+    { text = "Mul on paras laulu, ja se kyl tietää sen.", of = "6e93e1" },
+]
+
+[ascmearc.star_knight]
+greet = { text = "Seis! Kuka siellä? Mä oon Herodeksen oma nihti. Hauska tavata.", of = "f4c01e" }
+greet_evil = [
+    { text = "Mul on miekka. Se on puuta, mut on mul se.", of = "283cdc" },
+]
+lines = [
+    { text = "Mä juoksen Betlehemiin ja takas. Eli kahdesti kaivon ympäri.", of = "962046" },
+    { text = "Kypärä valuu koko ajan silmille. Ei täältä näe mitään.", of = "9a4c89" },
+    { text = "Me tehtiin sanat vanhoista sanoista. Muori autto.", of = "5cadf7" },
+    { text = "En mä oikeesti vauvoille mitään tee. Se on vaan näytelmä.", of = "1c605a" },
+]
+
+[ascmearc.star_bearer]
+greet = { text = "Varo tähtee! Siinä on oikee kynttilä sisällä.", of = "4c1d97" }
+greet_evil = [
+    { text = "Tähti ei tykkää susta. Se lepatti, näitsä?", of = "aa96eb" },
+]
+lines = [
+    { text = "Mä käännän kampee ja tähti pyörii. Siinä se koko temppu.", of = "faaffc" },
+    { text = "Saatiin kerran voudilta lantti. Yks, neljään pekkaan.", of = "19972e" },
+    { text = "Mul on vähän sanoja. Mut ei kukaan Herodesta katokaan.", of = "1f677e" },
+    { text = "Oli joulu tai ei, me lauletaan. Väki tykkää, ja se voittaa lannan luomisen.", of = "06e1da" },
+]
+
 # Gammer Wynflæd, the wise-woman.
 [ascmearc.wynflaed]
 greet = { text = "Tuu sisään, kultaseni, ja pistä ovi kii vedolta. Metsä kuuntelee.", of = "d7b79e" }

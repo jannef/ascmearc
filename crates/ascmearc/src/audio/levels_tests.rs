@@ -444,9 +444,12 @@ fn a_run_loads_its_places_piece_and_what_is_heard_over_it_or_stops_the_sound_sto
     let organ = content.2.all().iter().position(|p| p.id == *organ);
     sound.placed = Some(super::music::Placed {
         piece: organ.expect("a piece") as u32,
-        offset: (3, 1),
-        volume: Volume::Loud,
-        seen: true,
+        troupe: false,
+        spots: vec![Some(super::music::Spot {
+            offset: (3, 1),
+            volume: Volume::Loud,
+            seen: true,
+        })],
         since: 0.0,
     });
     let over = mix.levels.crossfade as f32;
@@ -565,9 +568,12 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
     // A performance heard now goes under it.
     sound.placed = Some(super::music::Placed {
         piece: horn,
-        offset: (3, 1),
-        volume: Volume::Loud,
-        seen: true,
+        troupe: false,
+        spots: vec![Some(super::music::Spot {
+            offset: (3, 1),
+            volume: Volume::Loud,
+            seen: true,
+        })],
         since: 0.0,
     });
     assert!(turn(&mut sound, &mut run, "", "").is_empty());

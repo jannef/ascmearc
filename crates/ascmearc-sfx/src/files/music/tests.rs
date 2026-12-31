@@ -410,7 +410,7 @@ fn a_performers_cue_names_a_creature_and_a_piece() {
         ),
         (
             format!("{whole}place = \"title\"\n"),
-            "names a `place` or a `performer`, and not both",
+            "names a `place`, a `performer`, or `performers`, and one of them",
         ),
         (
             whole.replace("\"t\"", "\"u\""),
@@ -430,6 +430,56 @@ fn a_performers_cue_names_a_creature_and_a_piece() {
     pieces.check_performers(|_| false);
     assert_eq!(pieces.warnings().len(), 1);
     assert!(pieces.warnings()[0].starts_with("music/cues.toml: `organist`"));
+}
+
+#[test]
+fn a_troupes_cue_gives_each_voice_to_one_performer() {
+    let whole = "[[cue]]\nperformers = { king = [\"A\"], knight = [\"B\"] }\npiece = \"t\"\n";
+    let mut files = files(SCORE, PERFORMANCE);
+    insert(&mut files, "music/cues.toml", whole);
+    let pieces = loaded(&files).expect("loads");
+    let piece = pieces.get("t").expect("the piece");
+    assert_eq!(pieces.performed_by("knight"), Some(0));
+    assert_eq!(pieces.shares(piece), [[0, 1]]);
+    for (from, to, says) in [
+        ("[\"B\"]", "[\"C\"]", "`t` has no voice `C`"),
+        (
+            "[\"B\"]",
+            "[\"A\", \"B\"]",
+            "the voice `A` of `t` is named twice",
+        ),
+        (", knight = [\"B\"]", "", "the voice `B` of `t` is nobody's"),
+        (
+            "[\"B\"]",
+            "[]",
+            "each of the `performers` of `t` has a voice",
+        ),
+        (
+            "piece",
+            "performer = \"organist\"\npiece",
+            "and one of them",
+        ),
+        (
+            "[[cue]]",
+            "[[cue]]\nplace = \"title\"\npiece = \"t\"\n[[cue]]",
+            "the place `title` cannot play it",
+        ),
+        (
+            "[[cue]]",
+            "[[cue]]\nperformer = \"organist\"\npiece = \"t\"\n[[cue]]",
+            "`organist` has no voice of `t`",
+        ),
+        (
+            "[[cue]]",
+            "[[cue]]\nperformer = \"king\"\npiece = \"t\"\n[[cue]]",
+            "the performer `king` has two cues",
+        ),
+    ] {
+        insert(&mut files, "music/cues.toml", &whole.replace(from, to));
+        let (file, message) = refusal(&files);
+        assert_eq!(file, "music/cues.toml", "{to}");
+        assert!(message.contains(says), "{message}");
+    }
 }
 
 /// The quality tiers of the shipped pieces (docs/dev/music.md "Section players"): each costs more
