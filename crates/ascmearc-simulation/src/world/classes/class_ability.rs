@@ -209,7 +209,7 @@ impl World {
             return Spent::Nothing;
         }
         let back = i32::from(hands.heal_per_mana).saturating_mul(spent);
-        let gained = self.heal_by_magic(player, back, events);
+        let gained = self.heal_by_magic((player, player), back, events);
         // What would heal past the maximum becomes a shield for Lay on hands' own time.
         let until = self.state.time + Duration::seconds(u64::from(hands.shield_seconds));
         if !self.healing_wounds(player) {

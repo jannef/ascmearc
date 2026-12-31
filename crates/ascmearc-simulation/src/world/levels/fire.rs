@@ -443,7 +443,7 @@ impl World {
         let pos = actor.pos;
         let rolled = rules.harm.roll(&mut draw!(self, "fire/burn/{}", actor.key));
         let damage = Damage::new(rolled, Some(rules.damage_type.id()));
-        let taken = self.resisted(id, damage);
+        let taken = self.taken_or_absorbed(id, damage, events);
         let verb = content.damage_verb(Some(rules.damage_type.id()), false);
         let fire = (self.state.current().terrain_at(pos)).map_or_else(
             || fight::word("fire"),

@@ -188,7 +188,7 @@ fn what_a_panoply_wears_and_wields_works_for_it() {
     assert!(more > life);
     let burnt = |affixes: &[(&str, u8)]| {
         let (w, id) = dressed(&[("chain_mail", affixes)]);
-        w.resisted(id, Damage::new(20, Some(fire)))
+        w.resistances_of(id).meets(Damage::new(20, Some(fire))).harm
     };
     assert_eq!(burnt(&[]), 20);
     assert!(burnt(&[("of_the_salamander", 9)]) < 20);

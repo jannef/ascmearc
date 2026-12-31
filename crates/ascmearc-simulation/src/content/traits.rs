@@ -12,7 +12,7 @@
 use super::campaign::ours;
 use super::creature::CreatureId;
 use super::table::{Ref, Table};
-use super::{Content, ContentError, ContentFiles, load_table};
+use super::{Content, ContentError, ContentFiles, DamageTypeDef, DamageTypeId, load_table};
 use serde::Deserialize;
 
 /// The prefix of a kill quest's `target` that names a trait (`trait:goblin`).
@@ -169,6 +169,8 @@ pub struct TraitDef {
     pub means: Option<String>,
     /// The traits its file says every bearer also has.
     pub implies: Vec<TraitId>,
+    /// The kinds of damage that heal every bearer instead of harming it.
+    pub absorbs: Vec<DamageTypeId>,
     /// It and everything it implies, however far.
     pub closure: TraitSet,
 }
@@ -195,6 +197,8 @@ struct TraitSpec {
     means: Option<String>,
     #[serde(default, deserialize_with = "Ref::<TraitDef>::ids")]
     implies: Vec<TraitId>,
+    #[serde(default, deserialize_with = "Ref::<DamageTypeDef>::ids")]
+    absorbs: Vec<DamageTypeId>,
 }
 
 /// A trait's id alone, for the first pass that gives the traits their places.
@@ -247,6 +251,7 @@ impl Traits {
                 id: spec.id,
                 means: spec.means,
                 implies: spec.implies,
+                absorbs: spec.absorbs,
                 closure: TraitSet::NONE,
             });
         }
@@ -309,6 +314,14 @@ impl Content {
     /// The trait with id `id`, if one is declared.
     pub fn trait_id(&self, id: &str) -> Option<TraitId> {
         self.traits.id(id)
+    }
+
+    /// The kinds of damage one of `traits` absorbs.
+    pub fn absorbed_by(&self, traits: TraitSet) -> impl Iterator<Item = DamageTypeId> + '_ {
+        (self.traits().iter().enumerate())
+            .filter(|(_, def)| !def.absorbs.is_empty())
+            .filter(move |&(place, _)| traits.has(TraitId(place as u8)))
+            .flat_map(|(_, def)| def.absorbs.iter().copied())
     }
 
     /// Trait `t`'s id, as data writes it.

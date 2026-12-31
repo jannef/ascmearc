@@ -256,6 +256,7 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
         strike: Strike::Hit { critical: false },
         damage: 2,
         kind: None,
+        ..Blow::missed(None)
     };
     let rng = draws(&w);
     w.ambushed((player, player), false, hit);

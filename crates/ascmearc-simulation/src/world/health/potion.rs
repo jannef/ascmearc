@@ -149,7 +149,7 @@ impl World {
             Draught::Heal { dice, cures } => {
                 let points = dice.roll(&mut draw!(self, "potion/heal/{key}")).max(0);
                 // A heal by magic (`magic_heal.rs`): bleeding stops too.
-                let healed = self.heal_by_magic(by, points, events) > 0;
+                let healed = self.heal_by_magic((by, by), points, events) > 0;
                 if own && !self.healing_wounds(by) {
                     self.say(if healed {
                         msg::health::WOUNDS_CLOSE_YOU

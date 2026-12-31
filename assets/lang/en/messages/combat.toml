@@ -61,6 +61,8 @@ comes_away_rusted = "{what:The} comes away rusted."
 comes_away_scorched = "{what:The} comes away scorched."
 # `verb`: how the creature dies ("dies", "splinters").
 dies = "{who:The} {verb:bare}."
+# A blow or a spell that heals its target instead ("The skeleton absorbs your touch.").
+absorbs = "{target:The} absorb{target:s} {weapon:the}."
 does_no_harm = "{weapon:The} {weapon:does} {target:the} no harm."
 dodges = "{target:The} dodge{target:s} {weapon:the}."
 driven_back = "{who:The} {who:is} driven back."

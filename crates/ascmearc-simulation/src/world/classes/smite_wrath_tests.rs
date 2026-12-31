@@ -13,6 +13,7 @@ const HIT: Blow = Blow {
     strike: Strike::Hit { critical: false },
     damage: 10,
     kind: None,
+    ..Blow::missed(None)
 };
 
 /// A foe beside the player, in their sight, with `hp` hit points, that fights back for nothing;

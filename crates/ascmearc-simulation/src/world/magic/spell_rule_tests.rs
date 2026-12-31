@@ -124,8 +124,23 @@ fn a_leech_gives_back_nothing_past_the_maximum() {
 }
 
 #[test]
-fn a_leech_on_the_undead_gives_nothing() {
-    assert_eq!(leeched("zombie", 1), (0, 0), "immune");
+fn a_leech_on_the_undead_gives_nothing_but_to_them() {
+    let (taken, back) = leeched("zombie", 1);
+    assert!(taken < 0, "it absorbs the harm: {taken}");
+    assert_eq!(back, 0);
+}
+
+#[test]
+fn an_undead_leecher_is_healed_by_what_it_drains() {
+    let mut w = hall(1);
+    let content = w.content.clone();
+    for (caster, after) in [("zombie", 50), ("kobold", 50)] {
+        let id = stander(&mut w, Pos::new(6, 3), caster);
+        w.state.actors.get_mut(&id).expect("there").hp = 40;
+        w.leech(id, content.spell(spell_id("leech")), 20, &mut Vec::new());
+        assert_eq!(hp(&w, id), after, "{caster}");
+        w.state.actors.remove(&id);
+    }
 }
 
 #[test]

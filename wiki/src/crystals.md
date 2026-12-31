@@ -43,8 +43,8 @@ A stronger creature leaves more crystals, and a very strong one may leave a
 [rare material](#rare-materials) too (how many and how often is under [The numbers](#the-numbers)).
 A creature with no corpse (a spirit, a fire elemental), an animated thing, a summoned creature,
 a creature of no colour, and a [keeper of Grundlēas](food.md#corpses) die as they would from any
-other spell. The undead take no
-[necrotic](spell-types.md) harm, so Soulglass does nothing to them.
+other spell. The undead
+[absorb necrotic harm](damage-types.md#what-the-undead-absorb), so Soulglass only heals them.
 
 ## Consuming a crystal
 

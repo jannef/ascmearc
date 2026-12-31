@@ -157,6 +157,7 @@ fn clotting_stanches_a_big_hit_and_bleeding_stops_sooner() {
         strike: Strike::Hit { critical: false },
         damage: w.state.player().max_hp() / 2,
         kind: content.damage_type_id("slashing"),
+        ..Blow::missed(None)
     };
     w.wounded(w.state.player, &blow, None, &mut Vec::new());
     assert!(!w.state.player().effects.has(status(&w, "bleeding")));
@@ -262,6 +263,7 @@ fn a_staggering_blow_staggers_on_a_confirmed_critical_in_melee() {
         strike: Strike::Hit { critical },
         damage: 1,
         kind: None,
+        ..Blow::missed(None)
     };
     w.after_blow(
         player,

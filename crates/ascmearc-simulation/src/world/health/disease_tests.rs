@@ -493,6 +493,7 @@ const BITE: Blow = Blow {
     strike: Strike::Hit { critical: false },
     damage: 1,
     kind: None,
+    ..Blow::missed(None)
 };
 
 /// The biter beside the player (Toughness 10), its bite carrying fever (12) at 100 %.

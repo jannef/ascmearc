@@ -59,6 +59,20 @@ fn a_heal_rebounds_on_the_nearest_hostile() {
     );
 }
 
+/// Healing magic sears the undead however it comes.
+#[test]
+fn a_heal_that_rebounds_on_an_undead_sears_it() {
+    let mut w = alone();
+    let foe = kobold_at(&mut w, (2, 0), 1000);
+    let skeleton = w.content().creature_id("skeleton").expect("a skeleton");
+    w.edit_actor(foe).expect("there").creature = skeleton;
+    w.state.actors.get_mut(&foe).expect("there").hp = 500;
+    let lines = backfire(&mut w, "cure_wounds", "backlash");
+    assert!(w.state.actors[&foe].hp < 500, "{lines:?}");
+    let sears = "The light of mending sears the skeleton.";
+    assert!(lines.iter().any(|l| l == sears), "{lines:?}");
+}
+
 #[test]
 fn a_heal_with_no_hostile_in_sight_and_a_cleanse_harm_the_caster() {
     for (spell, id) in [("cure_wounds", "rebound"), ("remove_disease", "backlash")] {

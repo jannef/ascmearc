@@ -360,7 +360,7 @@ impl World {
         );
         let mut rng = draw!(self, "weapon_ability/harm/{}/{}", me.key, them.key);
         let amount: i32 = rolls.iter().map(|d| d.roll(&mut rng).max(0)).sum();
-        let amount = self.resisted(target, Damage { amount, kind });
+        let amount = self.taken_or_absorbed(target, Damage { amount, kind }, events);
         let end = if seen_them {
             End::Seen(names.1)
         } else {
@@ -538,7 +538,7 @@ impl World {
             world.trigger(on, events);
         };
         match blow.strike {
-            Strike::Hit { .. } | Strike::Soaked | Strike::Resisted => {
+            Strike::Hit { .. } | Strike::Soaked | Strike::Resisted | Strike::Absorbed => {
                 raise(self, Trigger::Hit);
                 if blow.strike == (Strike::Hit { critical: true }) {
                     raise(self, Trigger::Critical);

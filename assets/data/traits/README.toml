@@ -12,6 +12,8 @@
 #            has none and the wiki lists it by its creatures; that is the whole difference
 #   implies  the traits every bearer also has: `undead` implies `lifeless`. Followed however
 #            far, and closed once at load; a circle is a load error
+#   absorbs  the damage types (../damage_types.toml) that heal every bearer by what they would have
+#            done, instead of harming it: `undead` absorbs necrotic (default none)
 #
 # The rules ask for some traits by name (`Trait` in
 # crates/ascmearc-simulation/src/content/traits.rs, each with the rule's reading of it): their files

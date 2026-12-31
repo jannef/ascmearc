@@ -204,12 +204,12 @@ impl World {
             done |= self.forget_one(found_once(&mut found));
         }
         if let Some(burn) = effect.burn {
-            let taken = self.harm_taken(burn);
+            let taken = self.harm_taken(burn, events);
             self.hurt(me, taken, Harm::Spared, events);
             done = true;
         }
         if let Some(smite) = effect.smite {
-            let taken = self.harm_taken(smite);
+            let taken = self.harm_taken(smite, events);
             if taken > 0 && !self.hurt(me, taken, Harm::Place, events) {
                 self.wounded(me, &Blow::plain(taken, smite.kind), None, events);
             }
@@ -294,7 +294,7 @@ impl World {
             Amount::Half => self.state.player().max_hp() / 2,
         };
         let player = self.state.player;
-        self.heal_by_magic(player, roll, events);
+        self.heal_by_magic((player, player), roll, events);
     }
 
     /// Mana back: `mana`'s roll, or half the maximum, never past it.
@@ -387,12 +387,12 @@ impl World {
     }
 
     /// What of `harm`'s roll reaches the player, less what they resist.
-    fn harm_taken(&mut self, harm: Harmful) -> i32 {
+    fn harm_taken(&mut self, harm: Harmful, events: &mut Vec<Event>) -> i32 {
         let roll = harm
             .damage
             .roll(&mut draw!(self, "outcome/harm/player"))
             .max(0);
-        self.resisted(self.state.player, Damage::new(roll, harm.kind))
+        self.taken_or_absorbed(self.state.player, Damage::new(roll, harm.kind), events)
     }
 
     /// The most valuable stack the player carries (worn and wielded things too; the first of
@@ -516,7 +516,7 @@ impl World {
         let Some(to) = self.state.actors.get(&target).map(|a| a.pos) else {
             return;
         };
-        let taken = self.resisted(target, damage);
+        let taken = self.taken_or_absorbed(target, damage, events);
         let verb = self.content.damage_verb(damage.kind, false);
         if target == self.state.player {
             self.say(match taken {

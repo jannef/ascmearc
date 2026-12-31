@@ -31,7 +31,7 @@ use crate::action::{AttackKind, Event, SpellCast, SpellShape};
 use crate::combat::{Blow, Strike};
 use crate::content::{Bolt, Burst, BurstIce, DamageTypeId, EffectShape, TrapId, TrapNoise};
 use crate::content::{SpellData, data_line};
-use crate::damage::Damage;
+use crate::damage::{Damage, Met};
 use crate::dice::Roll;
 use crate::fov::radius2;
 use crate::geom::Pos;
@@ -556,15 +556,16 @@ impl World {
         } else {
             damage
         };
-        let taken = if strike.is_hit() && !self.untouched(target) {
-            self.resisted(target, damage)
+        let met = if strike.is_hit() && !self.untouched(target) {
+            self.resistances_of(target).meets(damage)
         } else {
-            0
+            Met::default()
         };
+        let taken = met.harm;
         let mut blow = Blow::plain(taken, damage.kind);
         blow.strike = strike;
         if strike.is_hit() && damage.amount > 0 && taken <= 0 {
-            blow.strike = Strike::Resisted;
+            blow.strike = Strike::harmless(met);
         }
         events.push(Event::Attacked {
             attacker: by,
@@ -578,6 +579,7 @@ impl World {
             natural: None,
             caught: None,
         });
+        self.absorbed(target, met.heals, events);
         // Whoever the player's spell reaches minds it, once the blow is dealt: a kill is
         // minded as one (`provoke.rs`).
         let provokes = by == self.state.player && target != by;

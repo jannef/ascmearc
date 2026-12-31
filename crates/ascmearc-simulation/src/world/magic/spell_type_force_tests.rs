@@ -393,31 +393,10 @@ fn zombied() -> (World, ActorId) {
 }
 
 #[test]
-fn necrotic_harms_no_undead() {
-    let (mut w, id) = zombied();
-    let from = Pos::new(1, pos(&w, id).y);
-    strike(&mut w, id, from, "necrotic", 50, HIT);
-    assert_eq!(w.state.actors[&id].hp, 2);
-}
-
-#[test]
-fn immunity_to_necrotic_is_the_undeads_among_what_reads_immunities() {
-    let w = hall();
-    let content = w.content();
-    let necrotic = kind(&w, "necrotic").expect("necrotic");
-    let immune = |creature: &str| {
-        let creature = content.creature(content.creature_id(creature).expect(creature));
-        creature.immune_kinds.contains(&necrotic)
-    };
-    assert!(immune("zombie") && !immune("kobold"));
-}
-
-#[test]
-fn the_dump_shows_an_undeads_immunity() {
-    let (w, id) = zombied();
-    assert_eq!(w.resistances_of(id).get(kind(&w, "necrotic")), 100);
+fn the_dump_shows_what_an_undead_absorbs() {
+    let (w, _) = zombied();
     let rows = dump::layer_rows(&w, Layer::Actors).join("\n");
-    assert!(rows.contains(" necrotic 100"), "{rows}");
+    assert!(rows.contains(" necrotic absorbs"), "{rows}");
 }
 
 #[test]

@@ -86,15 +86,10 @@ impl World {
         let amount = dice
             .roll(&mut draw!(self, "smite/wrath/{}", them.key))
             .max(0);
-        let amount = self.resisted(
-            target,
-            Damage {
-                amount,
-                kind: blow.kind,
-            },
-        );
+        let met = (self.resistances_of(target)).meets(Damage::new(amount, blow.kind));
         Blow {
-            damage: blow.damage + amount,
+            damage: blow.damage + met.harm,
+            heals: blow.heals + met.heals,
             ..blow
         }
     }

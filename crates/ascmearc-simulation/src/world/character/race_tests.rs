@@ -175,8 +175,11 @@ fn a_races_resistances_shrink_what_the_player_takes_and_are_told_in_words() {
         amount: 10,
         kind: Some(poison),
     };
-    assert_eq!(human.resisted(human.state.player, harm), 10);
-    assert_eq!(hardy.resisted(hardy.state.player, harm), 5);
+    assert_eq!(
+        human.resistances_of(human.state.player).meets(harm).harm,
+        10
+    );
+    assert_eq!(hardy.resistances_of(hardy.state.player).meets(harm).harm, 5);
     let words = hardy.perception().own_resistances();
     assert_eq!(words, [(poison, crate::damage::ResistanceWord::Resistant)]);
     assert!(human.perception().own_resistances().is_empty());

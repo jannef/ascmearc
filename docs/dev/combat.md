@@ -18,7 +18,7 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 - `World::dies`: the one way an actor dies. After the player's death nothing more is applied.
 - **Every damage path goes through one of two doors**: a blow rolled against Defence goes
   through `combat::strike` (the soak and the resistances happen inside it), and everything
-  else through `World::resisted`.
+  else through `World::taken_or_absorbed`.
 - `World::strike`: whoever strikes in melee as their action (`Plan::Strike`), the player or a
   creature: its price, and which of its own ways it strikes (a burst, a sweep, a plain attack).
 - `World::shoot`: whoever shoots as their action (`Plan::Shoot`, at a cell); `World::throw_at`:
@@ -73,8 +73,9 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 ### Damage types
 
 - Resistances add up from every source, uncapped either way; the one reader (`Resistances::get`)
-  says immune at a total of 100 or more. A creature type's `immune` and a spell type's
-  `immune_tags` stand apart: nothing lowers them.
+  says immune at a total of 100 or more. A creature type's `immune` stands apart: nothing
+  lowers it. So does what a trait `absorbs` (the undead, necrotic): every way of harm meets a
+  target through `Resistances::meets`, which says what it takes and what heals it.
 - Untyped on purpose: starving and choking, a disease's hit points, and every status tick.
   The poisoned status is a typed dose (immune: refused; else resisted on the severity).
 - A weapon's or a trap's damage type has no rule beyond resistance and protection. A burst
@@ -206,7 +207,7 @@ cleave it runs while the cleaves kill, and without either a kill is one step.
 ## Adding one
 
 - **A damage source**: a `Harm` variant through `World::hurt`, never a direct `hp -=`. Typed
-  harm calls `World::resisted` (or builds a profile with kinds) and names its `damage_type` in
+  harm calls `World::taken_or_absorbed` (or builds a profile with kinds) and names its `damage_type` in
   data.
 - **A damage type**: a `[[type]]` at the end of `assets/data/damage_types.toml`.
 - **An extra blow**: of an attack's own, a `Hand` in `World::hand_blow`; any other, a `Cue` (or

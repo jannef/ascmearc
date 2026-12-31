@@ -151,6 +151,7 @@ fn an_attack_spell_that_hits_trains_dexterity() {
         strike: Strike::Hit { critical: false },
         damage: 3,
         kind: None,
+        ..Blow::missed(None)
     };
     let got = earned(&mut w, |w| {
         w.train_fight((player, other), AttackKind::Spell, &hit)

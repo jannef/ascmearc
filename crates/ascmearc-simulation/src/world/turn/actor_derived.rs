@@ -143,7 +143,7 @@ pub struct Derived {
     stats: Stats,
     max_hp: i32,
     max_mana: i32,
-    traits: TraitSet,
+    pub(super) traits: TraitSet,
 }
 
 /// Always equal: it follows from the inputs, which an actor's equality compares.

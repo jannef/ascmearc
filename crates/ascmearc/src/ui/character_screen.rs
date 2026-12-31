@@ -40,32 +40,27 @@ use ascmearc_simulation::time::GameTime;
 /// Width of the stat name column: the longest name and a space.
 const NAME_W: i32 = 14;
 
-/// The player's resistances as rows: one per word, in the order
-/// immune, resistant, vulnerable, each listing its kinds in damage type order ("fire, cold":
+/// The player's resistances as rows: one per word, in the order of
+/// [`ResistanceWord::LISTED`], each listing its kinds in damage type order ("fire, cold":
 /// `damage_type:<id>`, joined by `resistance_kinds`); none at 0.
 fn resistance_rows(view: &PerceptionView<'_>) -> Vec<(ResistanceWord, String)> {
     let content = view.content();
     let own = view.own_resistances();
-    [
-        ResistanceWord::Immune,
-        ResistanceWord::Resistant,
-        ResistanceWord::Vulnerable,
-    ]
-    .into_iter()
-    .filter_map(|resistance| {
-        let kinds: Vec<Arg> = (own.iter())
-            .filter(|(_, w)| *w == resistance)
-            .map(|(k, _)| content.damage_type_phrase(*k).into())
-            .collect();
-        let listed = kinds.into_iter().rev().reduce(|rest, first| {
-            Arg::text(ui_with(
-                T::RESISTANCE_KINDS,
-                &[("first", first), ("rest", rest)],
-            ))
-        })?;
-        Some((resistance, word(listed, "bare")))
-    })
-    .collect()
+    (ResistanceWord::LISTED.into_iter())
+        .filter_map(|resistance| {
+            let kinds: Vec<Arg> = (own.iter())
+                .filter(|(_, w)| *w == resistance)
+                .map(|(k, _)| content.damage_type_phrase(*k).into())
+                .collect();
+            let listed = kinds.into_iter().rev().reduce(|rest, first| {
+                Arg::text(ui_with(
+                    T::RESISTANCE_KINDS,
+                    &[("first", first), ("rest", rest)],
+                ))
+            })?;
+            Some((resistance, word(listed, "bare")))
+        })
+        .collect()
 }
 
 /// Width of the identity's label column and a gap: the values line up with the stat names.

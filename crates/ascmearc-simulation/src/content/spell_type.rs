@@ -5,7 +5,7 @@
 
 use super::spell::BurstIce;
 use super::table::Ref;
-use super::{Content, DamageTypeId, LightId, LightPreset, StatusDef, StatusId};
+use super::{LightId, LightPreset, StatusDef, StatusId};
 use crate::ice;
 use serde::Deserialize;
 
@@ -31,8 +31,6 @@ pub(super) struct TypeSpec {
     #[serde(default)]
     doors: bool,
     bite: Option<TypeBite>,
-    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
-    immune_tags: Vec<String>,
     #[serde(default)]
     corrodes: bool,
     flash: Option<Ref<LightPreset>>,
@@ -109,34 +107,12 @@ pub struct SpellType {
     pub doors: bool,
     /// More harm against a target low on hit points.
     pub bite: Option<TypeBite>,
-    /// The creature tags immune to the type (`Content::load` lays it on their `resist`).
-    pub immune_tags: Vec<String>,
     /// Whether it eats the gear of those it harms: a piece the player wears takes acid's item
     /// damage (`world/combat/corrode.rs`).
     pub corrodes: bool,
     /// The light every cell it reaches (and its caster's) gives until the player's next action
     /// (`world/magic/flash.rs`).
     pub flash: Option<LightId>,
-}
-
-/// Every creature type of a tag a type's `immune_tags` names is immune to that type: among its
-/// `immune_kinds`, so all that reads them knows (the blow, the status's dose, the Knowledge skill,
-/// the description, the wiki) and no creature file need say it. Once the creature types are in.
-pub(super) fn lay_immunities(content: &mut Content) {
-    let rules: Vec<(DamageTypeId, Vec<String>)> = (content.spell_rules.types.iter())
-        .filter(|(_, rule)| !rule.immune_tags.is_empty())
-        .map(|(&kind, rule)| (kind, rule.immune_tags.clone()))
-        .collect();
-    for (kind, tags) in rules {
-        let tags: Vec<_> = tags.iter().filter_map(|t| content.traits.id(t)).collect();
-        for def in content.every_creature_mut() {
-            let immune = tags.iter().any(|&t| def.traits.has(t));
-            if immune && !def.immune_kinds.contains(&kind) {
-                def.immune_kinds.push(kind);
-                def.immune_kinds.sort();
-            }
-        }
-    }
 }
 
 /// Checks one `[types]` entry of `data/spells.toml`.
@@ -170,7 +146,6 @@ pub(super) fn resolve(spec: TypeSpec) -> Result<SpellType, String> {
         shatter: spec.shatter,
         doors: spec.doors,
         bite,
-        immune_tags: spec.immune_tags,
         corrodes: spec.corrodes,
         flash: spec.flash.map(Ref::id),
     })
@@ -208,10 +183,6 @@ mod tests {
             ("cold = { flash = \"nope\" }", "unknown light `nope`"),
             ("cold = { heat = true, frost = 100 }", "not both"),
             ("cold = { frost = 1001 }", "`frost`"),
-            (
-                "cold = { immune_tags = [\"Not A Tag\"] }",
-                "unknown trait `Not A Tag`",
-            ),
             ("nether = { douses = true }", "unknown damage type `nether`"),
         ] {
             let read = |text: &str| SpellRules::read(text, &builtin());

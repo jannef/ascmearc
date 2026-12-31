@@ -287,6 +287,7 @@ fn blow(w: &mut World, critical: bool, damage: i32) {
         strike: Strike::Hit { critical },
         damage,
         kind: None,
+        ..Blow::missed(None)
     };
     w.after_blow(
         player,
@@ -367,6 +368,7 @@ const NIP: Blow = Blow {
     strike: Strike::Hit { critical: false },
     damage: 1,
     kind: None,
+    ..Blow::missed(None)
 };
 
 /// Actor 1 of `w` lands a bite of `kind` on the player, its own `on_hit` carried by a bite.

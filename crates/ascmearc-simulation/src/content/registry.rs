@@ -307,6 +307,7 @@ content! {
             let dungeons = files.parsed("dungeons")?;
             content.name_dungeons(&dungeons)?;
             content.campaigns = campaign::parse(files)?;
+            content.damage_types = files.one("data/damage_types.toml", damage_type::parse)?;
             content.traits = Traits::load(files)?;
             content.load_plurals(files)?;
             content.load_english(files)?;
@@ -366,7 +367,6 @@ content! {
                     format!("weapon skill `{}` has a skill's id (data/skills/)", def.id),
                 ));
             }
-            content.damage_types = files.one("data/damage_types.toml", damage_type::parse)?;
             content.scroll_labels =
                 files.one("data/scroll_labels.toml", ScrollLabelDef::parse)?.into();
             content.wand_labels = files.one("data/wand_labels.toml", ScrollLabelDef::parse)?.into();
@@ -497,7 +497,6 @@ content! {
             content.time_map_steps();
             content.mimics = mimic::Mimics::parse(files, &content)?;
             content.load_creatures(files, creatures)?;
-            spell_type::lay_immunities(&mut content);
             // A status's form is a creature type that may take it.
             content.check_forms()?;
             content.load_gems(files)?;

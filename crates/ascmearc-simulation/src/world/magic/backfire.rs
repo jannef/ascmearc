@@ -20,8 +20,9 @@
 //!   summon with no room, a damage spell or hex with nothing to roll or lay): the **fallback
 //!   harm**, force dice by the spell's difficulty (`data/miscast.toml`'s `backfire`, and
 //!   `backfire_full` when `full`: Fireball's 4d6 and 6d6), through
-//!   [`World::resisted`] and [`World::hurt`]. Backfire entries are never protected (the loader's
-//!   whitelist), so it may kill, and the miscast puts the death down to the spell.
+//!   [`World::taken_or_absorbed`] and [`World::hurt`]. Backfire entries are never
+//!   protected (the loader's whitelist), so it may kill, and the miscast puts the death down to the
+//!   spell.
 //!
 //! Draws, on the gameplay stream: the heal's roll; a summon's count, then one draw per creature;
 //! the fallback harm's dice. Picking the nearest hostile draws nothing.
@@ -129,14 +130,14 @@ impl World {
         if caster == player {
             let who = self.called_phrase(them);
             self.say(Msg::new(msg::magic::HEALING_FLOWS_INTO).role("who", who));
+        } else if self.healing_wounds(on) {
+            // Told as it wounds.
         } else if on == player {
-            if !self.healing_wounds(on) {
-                self.say(msg::magic::WOUNDS_CLOSE);
-            }
+            self.say(msg::magic::WOUNDS_CLOSE);
         } else if let Some(who) = self.seen_phrase(them) {
             self.say(Msg::new(msg::magic::LOOKS_BETTER).role("who", who));
         }
-        self.heal_by_magic(on, back, events);
+        self.heal_by_magic((caster, on), back, events);
     }
 
     /// `caster`'s summon `cast` backfires (module docs): its creatures come beside it hostile.
@@ -235,7 +236,7 @@ impl World {
         let mut rng = draw!(self, "backfire/harm/{}", self.state.actors.key(caster));
         let amount = dice.roll(&mut rng).max(1);
         let force = self.content.damage_type_id("force");
-        let amount = self.resisted(caster, Damage::new(amount, force));
+        let amount = self.taken_or_absorbed(caster, Damage::new(amount, force), events);
         if amount > 0 {
             self.hurt(caster, amount, Harm::Place, events);
         }

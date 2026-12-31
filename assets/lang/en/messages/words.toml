@@ -107,6 +107,8 @@ rarity_magic = "magic"
 rarity_normal = "normal"
 rarity_rare = "rare"
 rarity_unique = "unique"
+# What heals it, as a word and as a row of the character screen ("Absorbs necrotic").
+resistance_absorbs = "absorbs"
 resistance_immune = "immune"
 # A row of the character screen, before the kinds ("Immune to poison").
 resistance_immune_to = "immune to"

@@ -63,6 +63,7 @@ getting_hungry = { text = "Sinulle tulee nälkä.", of = "779ca2" }
 # `what`: the stat's word ("voima").
 gift_passes = { text = "Sinuun siirtyy hiukan sen {what:bare}.", of = "a4e4da" }
 hard_time_getting_down = { text = "Saat vaivoin kaiken alas.", of = "97a5e3" }
+healing_sears = { text = "Parantava valo korventaa {who:par}.", of = "a829e4" }
 healing_wounds_you = { text = "Parannus repii sinua sisältä.", of = "4ee310" }
 is_status = { text = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 it_is = { text = "Se on {what:counted_nom}.", of = "843fc2" }

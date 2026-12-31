@@ -583,7 +583,7 @@ impl World {
             damage /= 2;
         }
         let kind = freeze.and_then(|f| f.kind);
-        let taken = self.resisted(id, crate::damage::Damage::new(damage, kind));
+        let taken = self.taken_or_absorbed(id, crate::damage::Damage::new(damage, kind), events);
         self.hurt(id, taken, Harm::Spared, events);
         self.quench(id, events);
         if id == self.state.player {

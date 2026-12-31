@@ -155,6 +155,7 @@ fn blows_given_and_taken_train_strength_dexterity_toughness_and_willpower() {
         strike: Strike::Hit { critical },
         damage,
         kind: None,
+        ..Blow::missed(None)
     };
     w.train_fight((player, other), AttackKind::Melee, &hit(3, false));
     w.train_fight((player, other), AttackKind::Ranged, &hit(3, false));
@@ -165,12 +166,14 @@ fn blows_given_and_taken_train_strength_dexterity_toughness_and_willpower() {
             strike: Strike::Soaked,
             damage: 0,
             kind: None,
+            ..Blow::missed(None)
         },
     );
     let missed = Blow {
         strike: Strike::Missed { by: None },
         damage: 0,
         kind: None,
+        ..Blow::missed(None)
     };
     w.train_fight((player, other), AttackKind::Melee, &missed);
     let m = marks(&w);
@@ -390,6 +393,7 @@ fn a_critical_up_close_a_shield_block_and_a_parry_train_their_stats() {
         strike,
         damage: 0,
         kind: None,
+        ..Blow::missed(None)
     };
     let critical = Blow {
         damage: 4,

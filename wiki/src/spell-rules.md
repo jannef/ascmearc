@@ -10,8 +10,9 @@ Some [spells](magic.md#the-spells) do something no other spell does. None of the
     [sears every undead](#healing-harms-the-undead) within it, yours or not. It does nothing to
     anyone else, and it is not cast when no one there is hurt and no undead is there.
 - **Leech** gives you back half the [hit points](hit-points.md#hit-points) it takes, rounded down,
-  never past your maximum. The undead are immune to [necrotic](spell-types.md) harm, so they give
-  nothing.
+  never past your maximum. The undead [absorb necrotic harm](damage-types.md#what-the-undead-absorb), so
+  they give nothing and are healed instead. An undead that casts it is healed by its share as
+  anyone is.
 - **Rebuke** reaches only the undead, yours and others'. The living in it are not touched. It is
   fire, so it [burns](status-effects.md#burning) as fire does and leaves a fire at its centre.
 - **Bramble** only catches those standing where things grow: grass, marsh, reeds, flowers, bushes,
@@ -55,9 +56,11 @@ skeleton." Grave feast is not a healing spell: it drains a corpse, so this does 
   [value](learning-spells.md#how-well-you-know-a-spell) in the spell. It is fire, so creatures that resist fire take less, and it may leave one
   [burning](status-effects.md#burning).
 - Scrolls and wands of these spells do the same, and so does the second cast of the bargain
-  [Echo](altars-forges-springs.md#bargains) when it turns on an undead.
+  [Echo](altars-forges-springs.md#bargains) when it turns on an undead. So does a heal that a
+  [miscast](miscasts.md) turns on an undead foe, with no roll to hit.
 - The living are healed as before, friend or foe.
-- Creatures that heal never heal an undead, and undead creatures cast no healing spells.
+- Creatures that heal never heal an undead, and undead creatures cast no healing spells. A
+  creature that knows a [necrotic](spell-types.md) spell may heal a hurt undead friend with that.
 
 ## Zones
 

@@ -61,6 +61,7 @@ const HIT: Blow = Blow {
     strike: Strike::Hit { critical: false },
     damage: 1,
     kind: None,
+    ..Blow::missed(None)
 };
 
 #[test]

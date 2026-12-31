@@ -38,23 +38,27 @@ fn wield(w: &mut World, id: &str) {
     wear(w, w.state.player, stack);
 }
 
+/// What the player takes of `harm`.
+fn taken(w: &World, harm: Damage) -> i32 {
+    w.resistances_of(w.state.player).meets(harm).harm
+}
+
 #[test]
 fn elemental_ward_takes_its_share_off_the_chosen_element_only() {
     let mut w = world();
-    let me = w.state.player;
     let content = w.content().clone();
     let kind = |id: &str| content.damage_type_id(id);
     let fire = Damage::new(10, kind("fire"));
     let cold = Damage::new(10, kind("cold"));
     let slash = Damage::new(10, kind("slashing"));
-    assert_eq!(w.resisted(me, fire), 10);
+    assert_eq!(taken(&w, fire), 10);
     give(&mut w, "elemental_ward", Some("fire"));
-    assert_eq!(w.resisted(me, fire), 8, "25 %, rounded half up");
-    assert_eq!(w.resisted(me, cold), 10, "another element is untouched");
-    assert_eq!(w.resisted(me, slash), 10, "a physical kind is untouched");
-    // Every element gets its own ward, and the gear's share adds to it under the cap.
+    assert_eq!(taken(&w, fire), 8, "25 %, rounded half up");
+    assert_eq!(taken(&w, cold), 10, "another element is untouched");
+    assert_eq!(taken(&w, slash), 10, "a physical kind is untouched");
+    // Every element gets its own ward, and the gear's share adds to it.
     give(&mut w, "elemental_ward", Some("cold"));
-    assert_eq!(w.resisted(me, cold), 8);
+    assert_eq!(taken(&w, cold), 8);
 }
 
 #[test]
@@ -67,7 +71,7 @@ fn a_ward_against_poison_shrinks_poisons_damage_and_its_doses() {
     let poison = Damage::new(6, content.damage_type_id("poison"));
     let poisoned = content.status_id("poisoned").expect("poisoned");
     give(&mut w, "elemental_ward", Some("poison"));
-    assert_eq!(w.resisted(me, poison), 5, "25 %, rounded half up");
+    assert_eq!(taken(&w, poison), 5, "25 %, rounded half up");
     let mut events = Vec::new();
     w.afflict(me, poisoned, 4, None, &mut events);
     let severity = w.state.player().effects.get(poisoned).map(|e| e.severity);
