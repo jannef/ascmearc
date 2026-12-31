@@ -467,6 +467,8 @@ pub struct WorldState {
     pub(crate) marks: Vec<ActorId>,
     /// Those that walk after the player where nothing is simulated (`world/creatures/pursuer.rs`).
     pub(crate) away: Vec<creatures::pursuer::Away>,
+    /// Those out of their season, until it comes again (`world/people/season.rs`).
+    pub(crate) off_season: Vec<Actor>,
 }
 
 impl WorldState {
@@ -987,6 +989,7 @@ impl World {
             lost: Vec::new(),
             marks: Vec::new(),
             away: Vec::new(),
+            off_season: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),
@@ -1154,6 +1157,7 @@ impl World {
         world.restock_shops();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
         // snapshot shows remembered, as a load of this state remembers it.
+        world.keep_seasons(None);
         world.look_round();
         world
             .perception

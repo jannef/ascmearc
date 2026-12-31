@@ -1,9 +1,10 @@
 # Fyrdelf, "the fire delving" (the fields: data/dungeons.toml): the
 # duergar's mine under the hills of Ascdūn, below the volcano, the deepest of the Ascmearc's
-# first dungeons. Its way in on the overworld is hidden until a quest reveals it. A worked mine
-# all the way down (the `mines` generator): four levels of galleries, then eight of the deep
-# workings, hotter, more open, and with more lava the deeper they go (the generator's parameters
-# rise from its first floor to its last), and the fire drake's hoard at the bottom.
+# first dungeons. It is hidden on the overworld until a quest reveals it or the player comes upon its
+# mouth. A worked mine all the way down (the `mines` generator): the first gallery on the land, four
+# levels of galleries under it, then eight of the deep workings, hotter, more open, and with more
+# lava the deeper they go (the generator's parameters rise from its first floor to its last), and
+# the fire drake's hoard at the bottom.
 
 [[dungeon]]
 id = "fyrdelf"
@@ -88,6 +89,12 @@ shops = { chance = 100, kinds = ["general_store"], keeper = "duergar_trader", na
     "Bardek", "Drekmar", "Gorvin", "Holgrak", "Murgrim", "Skorvald",
     "Baldra", "Dregga", "Gunnra", "Hulda", "Krella", "Orna",
 ] }
+
+# The first gallery, driven into the hillside: as large as the land has room for, with rock round it.
+# The traders keep below.
+[dungeon.entrance]
+size = [90, 36]
+shops = { chance = 0 }
 
 # The galleries: each has its foreman's cabin.
 [[dungeon.levels]]

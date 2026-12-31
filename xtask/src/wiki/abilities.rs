@@ -2,14 +2,14 @@
 //! registry (`ascmearc_simulation::ability`).
 
 use super::util::stat_name;
-use super::util::{Term, anchored, at_normal_pace, link, percent_of, word};
+use super::util::{Term, anchored, at_normal_pace, link, percent_of, up_to_cap, word};
 use ascmearc_simulation::ability::{Ability, Aim};
 use ascmearc_simulation::check;
 use ascmearc_simulation::content::{
     ActionKind, BASE_TURN, ClassActive, Content, Offer, SECTIONS, SignActive, SongCost, SongOn,
     TalentDef, TalentEffect, price,
 };
-use ascmearc_simulation::skills::{Effect, MAX_VALUE};
+use ascmearc_simulation::skills::Effect;
 use ascmearc_simulation::stats::Stat;
 use ascmearc_simulation::talent::{MagicEffect, StealthEffect};
 use std::fmt::Write as _;
@@ -490,8 +490,8 @@ pub(super) fn songs(content: &Content) -> String {
     out
 }
 
-/// The Music values the song tables show.
-const MUSIC_VALUES: [u16; 6] = [0, 50, 100, 150, 200, MAX_VALUE];
+/// The Music values the song tables show ([`up_to_cap`]).
+const MUSIC_VALUES: [u16; 5] = [0, 50, 100, 150, 200];
 
 /// What Music adds to every song (`skills/`'s `song_degrees` and `song_craft`), by value.
 pub(super) fn song_music(content: &Content) -> String {
@@ -507,7 +507,7 @@ pub(super) fn song_music(content: &Content) -> String {
         "| [Music](skills.md#skill-music) | Degrees added to every song | Added to the hearers' \
          difficulty |\n|---:|:---:|:---:|\n",
     );
-    for value in MUSIC_VALUES {
+    for value in up_to_cap(content, &MUSIC_VALUES) {
         let _ = writeln!(
             out,
             "| {value} | +{} | +{} |",
@@ -530,7 +530,7 @@ pub(super) fn song_odds(content: &Content) -> String {
             .find(|b| b.effect == Effect::SongCraft)
             .map_or(0, |b| b.at(value))
     };
-    let values: Vec<u16> = (MUSIC_VALUES.into_iter())
+    let values: Vec<u16> = (up_to_cap(content, &MUSIC_VALUES).into_iter())
         .filter(|v| v % 100 != 50)
         .collect();
     let mut songs: Vec<(&str, Stat, i32)> = (content.songs().iter())

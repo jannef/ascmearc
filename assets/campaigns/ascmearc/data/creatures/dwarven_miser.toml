@@ -20,4 +20,4 @@ footsteps = 55
 ears = 0
 weight = 64000
 stats = { strength = 15, dexterity = 12, toughness = 17, intelligence = 12, willpower = 14, presence = 7 }
-skills = { mining = 150, appraise = 80 }
+skills = { mining = 100, appraise = 80 }

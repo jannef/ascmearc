@@ -26,7 +26,7 @@ ears = -2
 weight = 60000
 stats = { strength = 21, dexterity = 18, toughness = 25, intelligence = 27, willpower = 32, presence = 27 }
 base_hp = 41
-skills = { concentration = 109, spellcraft = 114 }
+skills = { concentration = 100, spellcraft = 100 }
 natural = { defence = 2, protection = 1, name = "hide" }
 resist = { fire = 50, cold = 50 }
 on_eat = { message = "Bitter as a bad dream.", vomit = 70, harm = "1d4", skills = { decipher_script = { gives = 10, up_to = 75 } } }

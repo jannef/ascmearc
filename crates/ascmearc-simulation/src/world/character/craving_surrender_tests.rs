@@ -34,6 +34,7 @@ fn surrender(w: &mut World) {
         talents: 1,
         rolls: 0,
         free: 0,
+        passed: false,
     });
     w.apply(&Action::Talent {
         id: SURRENDER.into(),

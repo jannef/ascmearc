@@ -33,7 +33,7 @@ fn skill(w: &World, name: &str) -> WeaponSkillId {
 }
 
 /// Sets the player's value in weapon skill or style `name`.
-fn set_rank(w: &mut World, name: &str, value: u16) {
+fn set_rank(w: &mut World, name: &str, value: u8) {
     let id = skill(w, name);
     w.player_mut().weapon_skills.raise(id, value);
 }

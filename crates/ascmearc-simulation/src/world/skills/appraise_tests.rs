@@ -42,12 +42,12 @@ fn negotiation_moves_prices_and_appraise_no_longer_does() {
     let content = BUILTIN.clone();
     let shops = content.shops();
     let base = crate::world::people::shop::favour(&content, shops, w.state.player());
-    w.edit_player().skills.add(skill("appraise"), 100);
+    w.edit_player().add_skill(skill("appraise"), 100);
     assert_eq!(
         crate::world::people::shop::favour(&content, shops, w.state.player()),
         base
     );
-    w.edit_player().skills.add(skill("negotiation"), 100);
+    w.edit_player().add_skill(skill("negotiation"), 100);
     assert!(crate::world::people::shop::favour(&content, shops, w.state.player()) > base);
 }
 
@@ -86,7 +86,7 @@ fn the_checks_come_on_the_hour_however_the_time_is_cut() {
     // Less than an hour from a time past the hour crosses no hour: nothing is checked.
     let mut w = world("merchant");
     carry_sword(&mut w);
-    w.edit_player().skills.add(skill("appraise"), 999);
+    w.edit_player().add_skill(skill("appraise"), 999);
     let start = crate::time::GameTime::from_seconds(10 * HOUR + 1);
     let hash = w.state_hash();
     w.appraise_hours(start, HOUR - 2);
@@ -99,7 +99,7 @@ fn the_checks_come_on_the_hour_however_the_time_is_cut() {
 fn appraiser(told: bool) -> (World, usize) {
     let mut w = world("merchant");
     crate::test_support::alone(&mut w);
-    w.edit_player().skills.add(skill("appraise"), 200);
+    w.edit_player().add_skill(skill("appraise"), 200);
     let item = carry_sword(&mut w);
     let chance = (w.state.player().skill_effect(&BUILTIN, Effect::Identify)).clamp(0, 100);
     let chance = chance.unsigned_abs();
@@ -196,12 +196,12 @@ fn an_alchemist_tells_potions_and_only_potions() {
     let (sword, flask) = (carry_sword(&mut w), carry_flask(&mut w));
     let object = w.state.player().inventory[flask].object;
     let before = w.lore().describe(&w.state.player().inventory[flask]);
-    w.edit_player().skills.add(skill("alchemy"), 200);
+    w.edit_player().add_skill(skill("alchemy"), 100);
     assert_eq!(
         w.state
             .player()
             .skill_effect(&BUILTIN, Effect::IdentifyPotion),
-        40
+        25
     );
     let now = w.state.time;
     w.appraise_hours(now, 200 * HOUR);

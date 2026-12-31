@@ -31,6 +31,7 @@ alignment = 15
 reveals = { location = "fennmynster" }
 offer = "The chalice came to us from Fennmynster, our mother house, before the water took it. I know where it stood: our books still have the way. Go there for me. Go down into it, three levels, and tell me whether anything of it is left."
 accept = "Here, let me show you on your map. The roads stop at Fennhām; past it, keep to the high ground."
+known = "You have found it already, child? Then I need not show you the way."
 reminder = "Fennmynster, three levels down. It lies in Micelfenn, east of Fennhām."
 done = "Then the crypt is there still, under the water. Here: roots for the fevers you will have caught. Keep them."
 where = "The minster lies in Micelfenn, east of Fennhām."

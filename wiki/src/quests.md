@@ -149,9 +149,10 @@ the pool. Whether you are a Beast-friend counts as the quest is given, not after
 
 A kill quest drawn from a pool of creatures counts only the kills made after you were given it.
 
-Some quests lead to a place nobody has found on their own. The person marks a
+Some quests lead to a place you may not have found. The person marks a
 [hidden location](overworld.md#hidden-locations) on your map, and the quest log says where it
-lies.
+lies. If you had found it already, they mark nothing, and what you did there counts: a named monster
+you killed, or a floor you reached.
 
 When something you do moves a quest along, the message line says so: "Quest updated: 2 / 5 giant
 rats." When it is done: "Quest updated: 5 / 5 giant rats. Return to Reeve Leofric."

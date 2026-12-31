@@ -61,7 +61,7 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     let files = ContentFiles::builtin();
     let own = "campaigns/ascmearc/data/dungeons/heretogaburg.toml";
     let cave = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
-    let deep = "campaigns/ascmearc/data/dungeons/deopgang.toml";
+    let deep = "campaigns/ascmearc/data/dungeons/wulfeshol.toml";
     let other = "campaigns/ascmearc/data/dungeons/other.toml";
     let most = CHUNK - 2 * (MARGIN + CRAG);
     let wide = format!("[dungeon.entrance]\nsize = [{}, 40]", most + 1);
@@ -99,21 +99,17 @@ fn a_climbing_castle_or_an_entrance_off_the_land_or_too_wide_for_it_is_refused()
     }
 }
 
-/// A hidden entrance is hidden on the map alone: its square holds it from the start.
+/// A hidden location's entrance stands in its square as an open one's does.
 #[test]
-fn a_hidden_location_that_leads_to_an_entrance_holds_it() {
-    let map = CONTENT.overworld_of("ascmearc").expect("a map");
-    let entrances = (map.hidden.iter()).filter_map(|(at, h)| Some((at, h.to.as_deref()?)));
-    let mut held = 0;
-    for (at, to) in entrances.filter(|(_, to)| CONTENT.is_entrance(to)) {
-        let holds = CONTENT.placed_at("ascmearc", Chunk::new(at.x, at.y));
-        assert!(
-            matches!(holds, Some(Placed::Floor(id)) if id == to),
-            "{to}: {holds:?}"
-        );
-        held += 1;
-    }
-    assert!(held > 0, "no hidden entrance");
+fn a_hidden_location_s_square_holds_its_entrance() {
+    let content = builtin();
+    let (at, hidden) = (content.hidden_location("ascmearc", "banfeld")).expect("hidden");
+    let holds = content.placed_at("ascmearc", Chunk::new(at.x, at.y));
+    assert_eq!(hidden.to.as_deref(), Some("banfeld:0"));
+    assert!(
+        matches!(holds, Some(super::Placed::Floor("banfeld:0"))),
+        "{holds:?}"
+    );
 }
 
 #[test]

@@ -65,7 +65,7 @@ const KITS: [Kit; 4] = [
     },
     Kit {
         level: 25,
-        skill: 130,
+        skill: 100,
         stats: 6,
         arms: [
             "long_sword:mithril",
@@ -80,7 +80,7 @@ const KITS: [Kit; 4] = [
     },
     Kit {
         level: 40,
-        skill: 160,
+        skill: 100,
         stats: 10,
         arms: [
             "long_sword:adamantium",
@@ -96,7 +96,7 @@ const KITS: [Kit; 4] = [
     },
     Kit {
         level: 60,
-        skill: 200,
+        skill: 100,
         stats: 14,
         arms: [
             "long_sword:adamantium",
@@ -117,7 +117,7 @@ const KITS: [Kit; 4] = [
 pub(super) fn kit(level: u8) -> Kit {
     let kit = KITS.iter().rfind(|k| k.level <= level).unwrap_or(&KITS[0]);
     let skill = i32::from(kit.skill) + 3 * (i32::from(level) - i32::from(kit.level));
-    let skill = skill.clamp(0, 200) as u8;
+    let skill = skill.clamp(0, 100) as u8;
     Kit {
         level,
         skill,
@@ -276,7 +276,7 @@ pub(super) fn armed(
         if wizard {
             let craft = c.skill_id("spellcraft").expect("spellcraft");
             let spell = c.spell_id(kit.spell).expect("the spell");
-            me.edit(&c).skills.add(craft, i32::from(kit.skill));
+            me.edit(&c).add_skill(craft, i32::from(kit.skill));
             me.spells.insert(spell, trained);
         }
         let mut edit = me.edit(&c);

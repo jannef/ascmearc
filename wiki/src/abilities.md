@@ -114,7 +114,7 @@ the skill's name ("Long blades: Vital strike").
   [howl](hearing.md), heard across the floor; it wakes sleepers and draws the curious.
   - Every hostile that hears you, sees you, and has a [mind](creature-bodies.md#minds-and-eyes) (not the mindless undead, constructs,
     vermin, or animated things) rolls 2d12 plus its Willpower modifier against 10 + your Strength modifier + your
-    [Intimidate](skills.md#skill-intimidate) bonus (+8 at 100, +12 at 200). If it falls short, it is [frightened](status-list.md#status-frightened) three degrees and
+    [Intimidate](skills.md#skill-intimidate) bonus (+8 at 100). If it falls short, it is [frightened](status-list.md#status-frightened) three degrees and
     runs from you for about three turns.
   - There is no level cut: a troll checks as a kobold does, only with more nerve. For example, a
     creature of Willpower 10 against a berserker of Strength 15 (+2), untrained in Intimidate,

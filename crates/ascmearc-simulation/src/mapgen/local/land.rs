@@ -34,8 +34,18 @@ pub(super) enum Claim {
     Clear,
     /// Laid for good: water, roads, ruins.
     Fixed,
+    /// A placed level's cells and the rock round it (`placed.rs`): laid for good, and no way is
+    /// ever cut through it.
+    Rock,
     /// On the rim, not laid by a course: only the field passes write it.
     Rim,
+}
+
+impl Claim {
+    /// Laid for good: no pass that lays or grows anything changes it.
+    pub fn is_for_good(self) -> bool {
+        matches!(self, Claim::Fixed | Claim::Rock)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -153,7 +163,7 @@ impl<'a> Land<'a> {
             .filter(|p| self.on_edge(*p))
             .collect::<Vec<_>>()
         {
-            if self.claim(p) != Claim::Fixed {
+            if !self.claim(p).is_for_good() {
                 self.claim.set(p, Claim::Rim);
             }
         }
@@ -247,7 +257,7 @@ impl<'a> Land<'a> {
 
     /// Whether ground cover (grass, flowers) may go on `p`; on the rim, only from a field.
     pub fn may_cover(&self, p: Pos) -> bool {
-        self.claim(p) != Claim::Fixed
+        !self.claim(p).is_for_good()
     }
 
     /// Whether a field may put an obstacle on `p`: a free cell, or a rim cell no course laid.
@@ -257,7 +267,7 @@ impl<'a> Land<'a> {
 
     /// Laid for good, by a course or the fields: no later step clears it.
     pub fn is_laid(&self, p: Pos) -> bool {
-        matches!(self.claim(p), Claim::Fixed | Claim::Rim)
+        self.claim(p).is_for_good() || self.claim(p) == Claim::Rim
     }
 
     /// Every cell, row by row.

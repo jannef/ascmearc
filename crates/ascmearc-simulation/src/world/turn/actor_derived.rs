@@ -19,7 +19,7 @@ use super::actor_rare::Rare;
 use crate::content::{Content, CreatureId, People, TraitId, TraitSet};
 use crate::hunger::Satiation;
 use crate::inventory::Inventory;
-use crate::skills::Skills;
+use crate::skills::{SkillId, Skills};
 use crate::stats::{StatDamage, Stats};
 use crate::status::Effects;
 use crate::talent::Talents;
@@ -200,6 +200,13 @@ impl DerefMut for Edit<'_> {
 }
 
 impl Edit<'_> {
+    /// Trains it in skill `id` (at 0 if untrained) and adds `by` to the value, within the cap
+    /// ([`crate::skills::Skills::add`]).
+    pub fn add_skill(&mut self, id: SkillId, by: i32) {
+        let rules = self.content.skill_rolls();
+        self.actor.inputs.unlock().skills.add(id, by, rules);
+    }
+
     /// Its rare inputs to change: the block is made if it holds none (and dropped again if the
     /// change leaves it empty).
     pub fn rare(&mut self) -> &mut RareInputs {

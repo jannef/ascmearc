@@ -14,7 +14,6 @@ use super::table::{Ref, Table};
 use super::{Content, ContentError, CreatureDef, CreatureRarity, SpellData, TraitDef};
 use crate::color::Rgb;
 use crate::dice::Dice;
-use crate::skills::MAX_VALUE;
 use crate::stats::Stat;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -248,7 +247,7 @@ impl Content {
         }
         spec.gaze = rank.gaze.or(spec.gaze);
         for value in spec.skills.values_mut() {
-            *value = grown((*value).into(), per_level.skill).min(MAX_VALUE.into()) as u16;
+            *value = (self.skill_rolls()).held(grown((*value).into(), per_level.skill));
         }
         if spec.mana > 0 {
             spec.mana = grown(spec.mana.into(), per_level.mana) as u16;

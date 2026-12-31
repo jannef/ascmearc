@@ -371,7 +371,7 @@ impl World {
                 continue;
             };
             let by = i32::from(after) - i32::from(before.unwrap_or(0));
-            self.player_mut().edit(&content).skills.add(id, by);
+            self.player_mut().edit(&content).add_skill(id, by);
             let key = data_line::skill_gift(name, before.is_none());
             self.say(crate::lang::data_line(Arg::said(key)));
         }

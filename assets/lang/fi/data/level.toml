@@ -82,7 +82,7 @@ opens = { text = "Ysella laulaa yhden pitkän sävelen. Kallio hänen vierellä�
 note = { text = "Paljaaseen kallioon hakatut portaat vievät alas. Kulunutta tekstiä ovenpalkissa: mitkään portaat eivät vie kahdesti samaan paikkaan.", of = "5c8ed4" }
 
 [ascmearc.legend.D]
-note = { text = "Vuoren juureen hakatut pienet, siistit portaat vievät alas. Ovenpalkkiin on upotettu jalokivi, liian korkealle, jotta siihen ulottuisi.", of = "c8c50e" }
+note = { text = "Vuoren juureen on hakattu pieni, siisti oviaukko. Ovenpalkkiin on upotettu jalokivi, liian korkealle, jotta siihen ulottuisi.", of = "251363" }
 
 [ascmearc.legend.K]
 note = { text = "Ascmearcin herttuoiden linna. Yksikään lippu ei ole liehunut sen yllä miesmuistiin.", of = "903e10" }

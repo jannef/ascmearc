@@ -1190,6 +1190,9 @@ fn quest_speech(content: &mut Content) -> Result<(), ContentError> {
         if let Some((_, early)) = &def.min_level {
             add("early".into(), early, &[]);
         }
+        if let Some(known) = &def.known {
+            add("known".into(), known, &[]);
+        }
         if let Some(says) = def.on_accept.as_ref().and_then(|o| o.says.as_ref()) {
             add("on_accept.says".into(), says, &[]);
         }

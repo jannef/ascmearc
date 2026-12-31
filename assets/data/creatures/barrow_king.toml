@@ -26,7 +26,7 @@ ears = -2
 weight = 55000
 stats = { strength = 25, dexterity = 20, toughness = 29, intelligence = 31, willpower = 35, presence = 31 }
 base_hp = 52
-skills = { concentration = 136, spellcraft = 141 }
+skills = { concentration = 100, spellcraft = 100 }
 natural = { defence = 3, protection = 4, name = "dead flesh" }
 immune = ["poison"]
 weapon_skills = { long_blades = 70, duelist = 10 }

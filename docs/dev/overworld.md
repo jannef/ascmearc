@@ -34,8 +34,8 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   would say of a floor (danger, population, loot) is the dungeon's to say, and the arrival line too,
   unless the map has its own: the dungeon's is then said on the floor below. The player
   arrives in it at the first step into it, by `>` or on foot (`World::cave_step`).
-- **A hidden entrance is hidden on the map alone** (the owner): it stands from the start, and coming
-  to its square finds it.
+- **A hidden entrance is hidden on the map alone** (the owner): it stands from the start, and the
+  sight of its mouth, or of a drawn one's paving, finds it (`World::find_mouths`).
 - The way to the ducal ring uses no passage and no portal, so nothing that shuts one closes it.
 - **While the player is on a storey, the land under it is held**: loaded and frozen
   (`World::hold_land`), so its air shows the land as it stood.
@@ -98,7 +98,7 @@ each said in a comment; none runs every turn.
   as it would be alone, then laid in (`Terrain::laid_in`), its edge as breakable as any wall. A cell
   of a place's own map is found in the run by `surface::level_at` and `Placement::cell` alone (a
   crypt lies turned). Nothing breaks the shaft of a stair that passes it,
-  nor the column under an endless branch's entrance (Grundlēas).
+  nor the column under an endless branch's entrance (Dēaþwīc).
 - A rock chunk's record is a dungeon's (no sky, the underground's temperature) while the land
   beside it keeps the surface's, cell by cell. The pass's record is the surface's.
 - A hand-made level placed on the surface is its square: stamped centred, its layers moved in
@@ -164,7 +164,8 @@ the world fields. **A new land is a table there**; the loader refuses a land wit
   across the rows, so the four squares at a corner read it alike.
 - **The rim rule**: the courses (river and lake bands, streams, the road) are laid first, then
   the whole rim is sealed and only field passes write it, from world fields and hashes of the
-  world cell. A retry never changes an edge.
+  world cell. A retry never changes an edge. The rock round an entrance (`placed::crag`) is laid
+  first of all, over the rim too on a mountain's side, off that side's ports.
 - **The bands are one world function**: a lake's or river's water at a cell depends on the world
   alone, never on the square asking, so water runs on across a chunk line as one body and deep
   meets deep. A river's **course** is drawn from the map alone.
@@ -197,6 +198,9 @@ sets its ports by hand (`cli.md`); the `forest` scenario captures one.
 - Coming there another way reveals: leaving a way up's first floor to the map
   (`World::reveal_way_out`), or coming to a place in the world, from the next
   chunk or from the map (`World::mark_way_into`), reveals the hidden location that leads to it or to its dungeon.
+- **A dungeon's entrance is hidden on the map alone** (the owner): it stands in its square, and a
+  player who knows of it may go in. The sight of its mouth reveals it (`World::find_mouths`); until
+  then its square goes by the land's name and `>` lands as on any.
 - A named place (a legend's `name` and `note`) is kept by its legend key; the author keeps it off
   a hidden cell, which it would give away.
 - A rumoured route marks the map's memory from the terrain grid alone, so hidden locations stay

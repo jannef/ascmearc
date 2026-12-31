@@ -20,6 +20,7 @@ alignment = 20
 reveals = { location = "aelfham" }
 offer = "It's Ælfrun, my dear, Osgar's girl. Went for kindling at the wood's edge three days gone, and never came home. They found her basket in a ring of toadstools. The dark ones have her, under their hill. Bring her back to us, before she forgets she ever had a home."
 accept = "Here, I'll show you where the mound is. Keep iron about you, and eat nothing they offer. She'll be at the very bottom of it."
+known = "You've found the mound already, have you, my dear? Then keep iron about you, and eat nothing they offer. She'll be at the very bottom of it."
 reminder = "Ælfrun's under the hill still, my dear, at the bottom of Ælfhām. Bring her home to Holtwīc."
 done = "Bless you, bless you. Home, and herself still. Take these, my own brewing, and mind you thank nobody for them in the wood. There's one more I'd send you to, my dear, up in the wood: a learned man in a tower. Ask me of him."
 where = "Ælfhām lies in the holly wood, south of Holtwīc over the ford."

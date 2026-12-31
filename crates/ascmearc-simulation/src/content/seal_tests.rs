@@ -112,7 +112,7 @@ fn a_floor_with_walls_is_built_of_them_alone() {
     }
 }
 
-const GRUNDLEAS: &str = "campaigns/ascmearc/data/dungeons/grundleas.toml";
+const DEATHWIC: &str = "campaigns/ascmearc/data/dungeons/deathwic.toml";
 
 #[test]
 fn seals_are_refused_without_what_holds_the_puzzle() {
@@ -140,7 +140,7 @@ fn seals_are_refused_without_what_holds_the_puzzle() {
             "a floor of rooms only",
         ),
     ] {
-        refused_edits(GRUNDLEAS, branches, &[(row, to, wants)]);
+        refused_edits(DEATHWIC, branches, &[(row, to, wants)]);
     }
 }
 

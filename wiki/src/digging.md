@@ -25,8 +25,8 @@ and it takes many turns. The harder the wall, the longer it takes. A better tool
 you do ([Burden](burden.md)). The [Tunneler](talents-exploring.md#talent-tunneler) talent does half again as
 much work a turn (see [Talents](talents.md)). [Magic](magic-items.md) that digs faster, on a
 pick-axe, gloves, or body armour, adds its percent of work a turn on top (see
-[Magic items](magic-items.md)). So does the [Mining](skills.md#skill-mining) skill: 25 % more at 100, 40 % more at
-200. Every wall you dig through trains it. The rock holds nothing to take: you dig to get through.
+[Magic items](magic-items.md)). So does the [Mining](skills.md#skill-mining) skill: 25 % more at
+100. Every wall you dig through trains it. The rock holds nothing to take: you dig to get through.
 
 A pick-axe can itself be magic. Magic ones turn up rarely in the [loot](magic-items.md#finding-them)
 of the more dangerous places (from [item level](affixes.md#base-items) 3) and in [shops](shops.md). Its
@@ -75,8 +75,8 @@ dig; [creatures](creatures.md) do not.
   tunnel through, from one dungeon into another if both lie at the same depth. Coming through into
   a place counts as arriving there.
 - **The [edge](terrain.md#walls) of a place outside the world** never breaks, whatever it is made
-  of: Grundlēas, the Pits, and Meyn Bew. No pick bites the walls of a
-  [wizard's tower](ascmearc.md#drȳtorr) or the rock under Grundlēas's entrance either.
+  of: Dēaþwīc, the Pits, and Meyn Bew. No pick bites the walls of a
+  [wizard's tower](ascmearc.md#drȳtorr) or the rock under Dēaþwīc's entrance either.
 - **Solid rock** deep in the ground shows as a stone wall once you dig next to it, so a tunnel you
   dig is walled like any corridor.
 

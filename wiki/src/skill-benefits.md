@@ -11,25 +11,25 @@ The passive skills help you more the higher they are:
   every step.
 - **[Stealth](skills.md#skill-stealth)** gives your Quiet, which makes your [footsteps](hearing.md#what-makes-noise), and the [doors](doors.md) you open and close, harder to [hear](hearing.md#the-hearing-check).
   They are as loud as ever, and so are your attacks. It also gives your Hide, which helps you stay [unnoticed](skill-uses.md#being-noticed) by a [creature](creatures.md).
-  Both are +12 at 15, +16 at 100, +20 at 200. Talents add to both: see
+  Both are +12 at 15 and +16 at 100. Talents add to both: see
   [Hide, Quiet, Notice, Listen](skill-uses.md#hide-quiet-notice-listen).
-- **[Listen](skills.md#skill-listen)** adds to your Listen on every [hearing check](hearing.md#the-hearing-check): +8 at 100, +12 at 200.
+- **[Listen](skills.md#skill-listen)** adds to your Listen on every [hearing check](hearing.md#the-hearing-check): +8 at 100.
 - **[Balance](skills.md#skill-balance)** takes away some of the slowdown of a heavy load (see [Burden](burden.md)). A [burdened](burden.md#burden-levels) master
   is slowed by a tenth, not a quarter. It also saves part of the time rough ground adds to a step
-  ([bush](terrain.md#terrain-bush), [reeds](terrain.md#terrain-reeds), [rubble](terrain.md#terrain-rubble), ice): 60 % of the extra at 100, all of it at 200. Water and marsh
+  ([bush](terrain.md#terrain-bush), [reeds](terrain.md#terrain-reeds), [rubble](terrain.md#terrain-rubble), ice): 60 % of the extra at 100. Water and marsh
   are Swim's, not Balance's. And it saves part of the extra time a [staggered](status-list.md#status-staggered) action costs: half at
-  100, three quarters at 200.
-- **[Music](skills.md#skill-music)** lets you sing the [songs](abilities.md#songs), and makes them last longer: a degree more at 50, at 100, and every 100 after. It
+  100.
+- **[Music](skills.md#skill-music)** lets you sing the [songs](abilities.md#songs), and makes them last longer: a degree more at 50, and another at 100. It
   also makes them harder for those they are sung against to shake off: +4 to their difficulty at
-  100, +8 at 200. Its two rows in the table below are its ladders. Every song trains it.
-- **[Athletics](skills.md#skill-athletics)** makes you quicker in everything you do: a twentieth at 100 and a tenth at 200. It
+  100. Its two rows in the table below are its ladders. Every song trains it.
+- **[Athletics](skills.md#skill-athletics)** makes you quicker in everything you do: a twentieth at 100. It
   adds to the quickness of [talents](talents.md) such as [Brisk](horoscope.md#talent-fleet-footed) and [Quick](talents-body.md#talent-quick). Your load slows you on top of it.
   It also helps you kick doors in. Besides kicks, it trains now and
   then when you act under a load that slows you, on journeys on the [overworld](overworld.md#travel), and when you
   climb out of a [pit](traps.md#trap-pit).
 - **[Escape artist](skills.md#skill-escape-artist)** slips bonds without being asked. When being [Held](status-list.md#status-held), [Webbed](status-list.md#status-webbed), or [Pinned](status-list.md#status-pinned) stops
   what you try, the better of your [Strength](stats.md#stat-strength) and [Dexterity](stats.md#stat-dexterity) plus the skill is checked as part of the
-  attempt (see [Slipping bonds](held.md#slipping-bonds)): +8 at 100, +12 at 200. Untrained, the struggle is of
+  attempt (see [Slipping bonds](held.md#slipping-bonds)): +8 at 100. Untrained, the struggle is of
   Strength alone. It also shortens the climb out of a pit: half from 50, none from 100. And it lets you
   [wriggle past](npcs.md#getting-past) someone who will not make way. Every such check and climb, and half the wriggles,
   train it.
@@ -37,7 +37,7 @@ The passive skills help you more the higher they are:
   land or in a dungeon. It also lets you forage in the wild, finding food more often the higher
   it is (see [Foraging](skill-uses.md#foraging)).
 - **[Swim](skills.md#skill-swim)** makes you quicker through [water](terrain.md#water) and [marsh](terrain.md#terrain-marsh): of what wading adds to a step, 60 % is
-  saved at 100 and all of it at 200. The [Swimmer](talents-exploring.md#talent-swimmer) talent saves all of it at once. When you
+  saved at 100. The [Swimmer](talents-exploring.md#talent-swimmer) talent saves all of it. When you
   [plunge through the ice](temperature.md#falling-in), you make a check on your [Toughness](stats.md#stat-toughness) plus the table's points against 11; if you
   make it, you lose half the hit points. In [deep water](terrain.md#deep-water) the table's points are added to every turn's check,
   and anyone not trained in Swim at all finds that check much harder.
@@ -49,20 +49,20 @@ The passive skills help you more the higher they are:
   - Every hour of game time ([resting](resting.md#how-resting-works) too), if you carry anything you do not fully know, you have
     a small chance to learn one of those things, picked at random. That covers an [unidentified](magic-items.md#unidentified-items)
     [magic item](magic-items.md), a [scroll](scrolls.md#unknown-scrolls) of a kind you have not identified, or a [wand](wands-and-rods.md#wands) whose charges you do not
-    know. The chance is 2 % an hour at 0, 12 % at 100, 20 % at 200 (see the table below; items of
+    know. The chance is 2 % an hour at 0 and 12 % at 100 (see the table below; items of
     Appraisal raise it). Only those trained in Appraise get it at all. Each thing learned this way
     trains it.
   - Appraise also has an eye for food. An hour at a time, a trained eye may tell how fresh a corpse
     or food is, in words (*fresh*, *old*, or *rotten*), in the eat list and when you look at it (see
-    [Food](food.md#food-spoils)). Survival gives the same eye, and with both the chances add up. Appraise gives 25 % at 0,
-    60 % at 100, and 80 % at 200. Survival gives 15 %, 35 %, and 50 %. Rotten food is easier to
+    [Food](food.md#food-spoils)). Survival gives the same eye, and with both the chances add up. Appraise gives 25 % at 0
+    and 60 % at 100. Survival gives 15 % and 35 %. Rotten food is easier to
     tell, 25 points more, and no chance is above 95 %. Eating food whose freshness you could tell
     trains Appraise now and then.
 - **[Alchemy](skills.md#skill-alchemy)** looks the same way, each hour, at its own things: it tells a [potion or flask](potions.md) whose kind you do not know ("You recognise your fizzy
   scarlet potion: a flask of fire."). It gives 5 % an hour
-  at 0, 25 % at 100, and 40 % at 200, trained only, besides Appraise's own chance. It does not train by it.
+  at 0 and 25 % at 100, trained only, besides Appraise's own chance. It does not train by it.
 - **[Mining](skills.md#skill-mining)** lets you [dig](digging.md) at all: untrained, you cannot. It
-  makes digging quicker: each turn does 25 % more work at 100 and 40 % more at 200, on top of
+  makes digging quicker: each turn does 25 % more work at 100, on top of
   what talents and a Delving tool add. [Alberich](npcs.md#alberich) in Fyrdelf teaches it for
   gold.
 - **[Herbalism](skills.md#skill-herbalism)** may find a herb besides on a forage that finds something (see
@@ -80,9 +80,8 @@ The passive skills help you more the higher they are:
 - **[Steal](skills.md#skill-steal)** lets you steal at all. The higher it is, the likelier your hand goes unnoticed (see
   [Stealing](skill-uses.md#stealing)).
 - **[Bluff](skills.md#skill-bluff)** lets you feint as you attack (see [Feinting](skill-uses.md#feinting)): it adds
-  3 to your feint roll at 100 and 5 at 200. It also lets you [talk your way past](encounters.md#talking-past) some
-  parties met on the overworld: the [Willpower](stats.md#stat-willpower) check their leader makes is 8 harder at 100
-  and 12 at 200 (at most 20).
+  3 to your feint roll at 100. It also lets you [talk your way past](encounters.md#talking-past) some
+  parties met on the overworld: the [Willpower](stats.md#stat-willpower) check their leader makes is 8 harder at 100.
 - **[Heal](skills.md#skill-heal)** lets you bind your [bleeding](status-effects.md#bleeding) and tend your [poisons](status-effects.md#poisoned) and [diseases](diseases.md#how-a-disease-goes) at all. The higher it is,
   the more often a try works (see [Treating yourself](skill-uses.md#treating-yourself)).
 - **[Knowledge](skills.md#skill-knowledge)** is knowing your enemy.
@@ -97,25 +96,23 @@ The passive skills help you more the higher they are:
   - A creature's level is in its table.
 - **[Intimidate](skills.md#skill-intimidate)** lets you threaten one foe ([Intimidate](abilities.md#ability-intimidate) in the abilities menu; see
   [Intimidating](skill-uses.md#intimidating)). It makes your threats and your [War cry](abilities.md#ability-war-cry) harder to stand
-  against: the Willpower check they ask is 8 harder at 100 and 12 at 200 (at most 20). A threat
+  against: the Willpower check they ask is 8 harder at 100. A threat
   also frightens longer the more the skill adds. Every threat and every cry trains it, whatever
   comes of it.
 - **[Spellcraft](skills.md#skill-spellcraft)** steadies your casting. Every spell you cast with
   your own [mana](mana.md) makes a check after it goes off, and a failed one is a
-  [miscast](miscasts.md). The skill adds to that check (+14 at 100, +22 at 200, +23 at 255) and makes a
-  miscast milder (10 off the [miscast table](miscasts.md#the-miscast-table)'s total at 100, 20 at
-  200). Untrained, you still cast, with nothing added.
+  [miscast](miscasts.md). The skill adds to that check (+14 at 100) and makes a
+  miscast milder (10 off the [miscast table](miscasts.md#the-miscast-table)'s total at 100). Untrained, you still cast, with nothing added.
 
 ## The numbers
 
 [Skill focus](talents-mind.md#talent-skill-focus) makes one skill you are trained in count 25 higher in the table below, the way a
-magic item's bonus does. It works past 100 too, where a skill itself [grows](skills.md#why-a-high-skill-grows-slowly)
-slowly. It stacks with [Master of none](class-bard.md#talent-master-of-none) and any magic item. Your Skills screen still shows the value
-you trained. On most skills the +25 is worth 2 points of what the skill gives below 100, and 1
-past it. On Stealth's quiet, it is 15 % less noise below 100 and 7 % past it.
+magic item's bonus does. But no skill counts for more than 100, whatever adds to it. So at 90 the
+bonus gives you 10, and at 100 nothing. It stacks with [Master of none](class-bard.md#talent-master-of-none) and any magic item. Your Skills screen still shows the value
+you trained. On most skills the +25 is worth 2 points of what the skill gives.
 
 The table has one row for each thing a skill gives, the skill named on its first row. The columns
-are the skill's value, from 0 to 200. Between two columns the benefit grows a little at a time,
+are the skill's value, from 0 to 100. Between two columns the benefit grows a little at a time,
 never down. "—" means it gives nothing yet at that value.
 
 {{#include generated/skill-benefits.md}}
@@ -125,8 +122,7 @@ never down. "—" means it gives nothing yet at that value.
 ### Dodging step by step
 
 Dodging's three gains each have their own steps, so the table above skips most of them. Here is
-every step up to 200, in order. "Now" is the whole gain at that value. Past 200, Dodge keeps rising
-by 1 every 25 points, the trap check by 1 every 50, and a fall softens by 1 more every 50.
+every step, in order. "Now" is the whole gain at that value.
 
 {{#include generated/skill-dodging.md}}
 

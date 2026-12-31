@@ -20,4 +20,4 @@ footsteps = 30
 ears = 1
 weight = 37000
 stats = { strength = 10, dexterity = 18, toughness = 12, intelligence = 15, willpower = 14, presence = 11 }
-skills = { jewelcraft = 180, appraise = 120 }
+skills = { jewelcraft = 100, appraise = 100 }

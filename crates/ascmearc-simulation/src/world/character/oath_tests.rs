@@ -111,6 +111,7 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
         talents: 0,
         rolls: 0,
         free: 1,
+        passed: false,
     });
     run(&mut w, "talent:hardy");
     assert!(
@@ -134,6 +135,7 @@ fn the_free_pick_is_spent_on_sworn_foe_alone_and_first() {
         talents: 1,
         rolls: 0,
         free: 1,
+        passed: false,
     });
     run(&mut w, "talent:sworn_foe:goblin");
     let due = w.due().expect("the ordinary pick is left");

@@ -32,6 +32,11 @@ use std::ops::RangeInclusive;
 
 /// The temperature underground where neither the level nor its dungeon branch gives one, in °C.
 pub const UNDERGROUND: i8 = 10;
+
+/// The temperature of a place underground, or in the rock of the land, that gives `own`.
+pub fn underground(own: Option<Temperature>) -> Temperature {
+    own.unwrap_or(Temperature::degrees(UNDERGROUND.into()))
+}
 /// The coldest and warmest a level or a dungeon branch may be, in °C.
 pub const LEVEL_TEMPERATURES: RangeInclusive<i8> = -40..=40;
 /// The coldest moment of the day under the open sky, in seconds since midnight; the warmest is

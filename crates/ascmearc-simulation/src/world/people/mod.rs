@@ -16,6 +16,7 @@ mod quest_done;
 mod quest_roll;
 mod restock;
 pub(in crate::world) mod rumour;
+pub(in crate::world) mod season;
 mod service;
 pub(in crate::world) mod shop;
 pub(in crate::world) mod shoplift;
@@ -42,6 +43,7 @@ cfg_if! {
         mod quest_tests;
         mod restock_tests;
         mod rumour_tests;
+        mod season_tests;
         mod service_haggle_tests;
         mod service_tests;
         mod shop_tests;

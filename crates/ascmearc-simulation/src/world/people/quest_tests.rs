@@ -844,6 +844,10 @@ fn quest_files_are_validated() {
         "`early` is for a quest with a `min_level`",
     );
     bad(
+        &quest("type = \"bring\"\ntarget = \"apple\"\nknown = \"Ah.\""),
+        "`known` is for a quest that `reveals`",
+    );
+    bad(
         &quest("type = \"bring\"\ntarget = \"apple\"\nrequires = \"later\""),
         "no quest `later` before this one",
     );

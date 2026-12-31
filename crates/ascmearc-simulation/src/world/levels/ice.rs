@@ -67,6 +67,12 @@ pub(in crate::world) enum Footing {
 /// its place keeps, none the weather's, and what the special rooms add to it.
 pub(crate) type Air = (Option<i32>, i32);
 
+/// The air of every cell, where `airs` ([`LevelState::airs`]) is one: mostly it is, and only a warm
+/// or cold room or a cave makes each cell asked.
+pub(super) fn one(airs: &BTreeSet<Air>) -> Option<Air> {
+    airs.first().copied().filter(|_| airs.len() == 1)
+}
+
 impl LevelState {
     /// The ice at `p`, if any: ground truth, **for developer tools only** (the player sees what
     /// it looks like: thin ice, ice, thick ice).
@@ -126,7 +132,7 @@ impl LevelState {
 
     /// Every air there may be in place `place` ([`LevelState::advance_ice`]), whose record has
     /// `fixed` and `pervading`.
-    fn airs(
+    pub(super) fn airs(
         &self,
         content: &Content,
         place: Option<Chunk>,
@@ -184,12 +190,8 @@ impl LevelState {
         // there is, and each thickness there is on each water in its air; each with its ice now
         // and the last tick it formed from none.
         let airs = self.airs(content, place, of_record);
-        // Mostly there is one, every cell's; only a warm or cold room or a cave makes each cell
-        // asked.
-        let air = |p: Pos| match airs.first() {
-            Some(&air) if airs.len() == 1 => air,
-            _ => self.air_at(content, p),
-        };
+        let same = one(&airs);
+        let air = |p: Pos| same.unwrap_or_else(|| self.air_at(content, p));
         let mut groups: BTreeMap<(TerrainId, u32, Air), (u32, Option<u64>)> = BTreeMap::new();
         for (i, t) in content.terrain_defs().iter().enumerate() {
             if t.freeze.is_some() {

@@ -38,6 +38,7 @@ use crate::content::{
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::light::Area;
 use crate::object::add_to_pile;
 use crate::rng::Rng;
 use ascmearc_floors::search::{band, walks};
@@ -175,18 +176,25 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let passable = |p: Pos| ways.passable(p);
     let mut near = Grid::new(w, h, false);
     let stairs = template.stairs.iter().map(|s| s.pos);
-    // Before an entrance's mouth the player may turn back to the map: beyond the reach of that.
-    let away = match content.is_entrance(&template.id) {
-        true => AWAY + content.tuning().quick_leave.reach as u32,
-        false => AWAY,
-    };
-    let stairs = stairs.map(|p| (p, AWAY));
-    for (stair, away) in stairs.chain(template.player_start.map(|p| (p, away))) {
-        for p in band(&walks(w, h, [stair], passable), 0, away - 1) {
+    let away = AWAY as i32 - 1;
+    for from in stairs.chain(template.player_start) {
+        for p in band(&walks(w, h, [from], passable), 0, away as u32) {
             near[p] = true;
         }
     }
+    for p in (before_mouth(template, content, away).into_iter()).flat_map(Area::cells) {
+        near[p] = true;
+    }
     near
+}
+
+/// The cells from where one before an entrance's mouth would be kept from turning back to the map
+/// (`world/levels/quick_leave.rs`), and `more` round them: straight through the rock too, as the
+/// incorporeal come. Nobody is made there, awake or asleep.
+pub(super) fn before_mouth(template: &LevelTemplate, content: &Content, more: i32) -> Option<Area> {
+    let mouth = (template.player_start).filter(|_| content.is_entrance(&template.id))?;
+    let (w, h) = (template.terrain.width(), template.terrain.height());
+    Area::around([mouth], more + content.tuning().quick_leave.reach, w, h)
 }
 
 /// What no draw of a monster pool carries (none was placed: nothing at the danger, a hidden trap

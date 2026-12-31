@@ -126,6 +126,11 @@ rise_presence = "You feel more confident."
 rise_strength = "You feel stronger."
 rise_toughness = "You feel tougher."
 rise_willpower = "You feel more resolute."
+# The level's skill rolls, when all the player has stands at the cap: the message, and a line of
+# the level-up screen.
+rolls_passed_over = "Your skills can improve no further: the skill rolls pass unused."
+# `skill`: the skill, lower case.
+skill_at_cap = "Your {skill:bare} can improve no further."
 # `skill`: the skill, lower case.
 skill_improves = "Your {skill:bare} improves."
 skill_rolls_to_spend = "You have skill rolls to spend."

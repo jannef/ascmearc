@@ -1,8 +1,8 @@
 # Skills, ADOM-like: what a character or creature has trained in. The Skills screen lists them
 # under the headings of [[group]] below. Adding a skill is one file in skills/ and its place there.
 #
-# An actor is trained in some skills, each with a value (0 to 255; 100 is a master, and the last
-# points before it, and all past it, come slowly). A skill it is not trained in does not exist for it: it is never shown and
+# An actor is trained in some skills, each with a value (0 to `most` of [rolls] below, 100: a master;
+# the last points before it come slowly). A skill it is not trained in does not exist for it: it is never shown and
 # gives nothing (not the same as a value of 0). Races and classes train characters in skills
 # (`skills` in races.toml and classes/, as dice, rolled when the character is made; a skill
 # both train sums the two); creature types may list theirs (`skills` in creatures.toml). Skills
@@ -46,6 +46,9 @@ marks = [0, 5, 12, 25, 50, 100, 150, 200, 255]
 #                     so every 31 points halve the marks at the best (6) and every 21 at the
 #                     worst (-4)
 #           taught    the affinity a skill a template trains gives (talents/README.toml `trains`)
+#           most      the cap: the value no skill, weapon skill, style, or spell passes, a player's or
+#                     a creature's, whatever raises it; what stands there takes no roll. The curves
+#                     and steps of the data go on past it, up to 255, unused: raise this and they count
 [rolls]
 base = 2
 intelligence_from = 14
@@ -54,13 +57,13 @@ spend = 50
 halving = 25
 affinity = 1
 taught = 1
+most = 100
 
 # Whoever rises and chooses nothing (a creature) spends its rolls on what its calling practises,
 # then its spells, its weapon skills (its natural attack's if it has none), and its other skills,
-# each time on the one it knows best, up to the value `most`. It earns no marks: each roll is taken to be of `marks`, and adds the average of the die they set.
+# each time on the one it knows best, up to the cap. It earns no marks: each roll is taken to be of `marks`, and adds the average of the die they set.
 [rolls.creature]
 marks = 25
-most = 100
 
 # [[group]]  the headings the Skills screen and the level-up rolls list the skills under, in this
 #           order: every skill stands in exactly one. For looks only: a parent changes nothing

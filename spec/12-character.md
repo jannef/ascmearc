@@ -120,7 +120,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Skills
 
-- ADOM-like. A skill is trained (it has a value, 0 to 255, 100 a master) or untrained (it does not exist for that actor: not shown, no marks, nothing given). Trained at 0 is not untrained.
+- ADOM-like. A skill is trained (it has a value, 0 to 100, a master: the cap, one number in the data, for every skill, weapon skill, style, and spell, a creature's too, and for what items and talents add; what stands at it is offered no roll, and rolls nothing can take are passed over) or untrained (it does not exist for that actor: not shown, no marks, nothing given). Trained at 0 is not untrained.
 - Items and talents add to what a skill gives, never to its trained value. Concentration gives nothing untrained, whatever raises it.
 - Race and class train skills by dice at creation. Some class skills come only by chance, never re-rolled. Humans add one more class skill.
 - Marks: a meaningful use of a trained skill may earn a mark, from the training stream. Marks are a silent reservoir of 0 to 255, one scale for every skill; they raise nothing by themselves: no skill rolls by itself (the owner, #3358). Full marks stay full until a roll drains them.
@@ -200,7 +200,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Weapon skills
 
-- ADOM-like categories of weapons. A weapon skill has a value 0 to 255 on the regular skills' scale (100 a master), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
+- ADOM-like categories of weapons. A weapon skill has a value on the regular skills' scale, with their cap (100, a master), and each benefit is a curve over value, straight between its points (a benefit that rises by 1 still steps at the ten). A value comes only from the skill's own rolls, starting values, and talents: no skill raises another.
 - A weapon skill or style not held does not exist for its owner (not listed, nothing given); its first mark adds it at value 1, which gives nothing yet.
 - Only the player trains. Every hit on someone trains its skill; a miss teaches a weapon skill and a fighting style nothing. Marks shrink against weaker foes and as the value rises; nothing rolls for marks. Bonuses to marks (the stance) round to the nearest mark.
 - Growth is the skills' rolls: a level's roll may be spent on a weapon skill or style held; nothing rolls by itself (#3358). A use's marks count onto the skills' one scale at the skill's worth, one percent at every value (a share below one mark is a chance of one), and the ladder reads them as a regular skill's, by the affinity for it.

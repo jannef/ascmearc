@@ -122,7 +122,7 @@ impl World {
             Rolled::Stat(stat, by) => self.player_mut().edit(content).stats.gift(stat, by),
             Rolled::Gold(by) => self.story_gold(content, by),
             Rolled::Item(stack, keep) => self.story_item(content, stack, keep),
-            Rolled::Skill(id, by) => self.player_mut().edit(content).skills.add(id, by),
+            Rolled::Skill(id, by) => self.player_mut().edit(content).add_skill(id, by),
             Rolled::WeaponMarks(to, count) => {
                 let id = match to {
                     Marks::Skill(id) => Some(id),

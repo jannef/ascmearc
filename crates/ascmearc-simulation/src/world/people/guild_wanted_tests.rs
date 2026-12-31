@@ -86,6 +86,21 @@ fn each_criminal_drawn_has_their_lair_and_no_other_revealed() {
     }
 }
 
+/// The lairs found first, Wat says that he marks none.
+#[test]
+fn a_lair_found_already_is_not_marked() {
+    let mut w = town(None);
+    for (.., lair, _) in WANTED {
+        act(&mut w, &format!("reveal:{lair}"));
+    }
+    beside_wat(&mut w);
+    act(&mut w, "ask:S:quest-guild_wanted");
+    let said = |part: &str| texts(&w).iter().filter(|t| t.contains(part)).count();
+    assert_eq!(said("Saves me the ink"), 1);
+    assert_eq!(said("mark it on yer map"), 0);
+    assert_eq!(said("Wat One-Eye marks"), 0);
+}
+
 #[test]
 fn each_criminal_drawn_is_named_in_the_log() {
     for (criminal, name, ..) in WANTED {
@@ -155,6 +170,25 @@ fn black_wystan_killed_sends_the_player_back_to_wat() {
         .find(|q| q.id == "guild_wanted")
         .expect("logged");
     assert!(line.status.contains("Return to Wat One-Eye"), "{line:?}");
+}
+
+/// Bānfeld stands on the land before Wat names it: Osrick killed there first, the wanted is done
+/// as it is given.
+#[test]
+fn osrick_killed_before_wat_names_him_is_paid_for_as_he_is_named() {
+    let mut w = town(Some(wanted("osrick").state.seed));
+    act(&mut w, "travel:banfeld:4");
+    let osrick = CONTENT.creature_id("osrick").expect("Osrick");
+    let id = (w.state.actors.values())
+        .find(|a| a.creature == osrick)
+        .map(|a| a.id);
+    super::slain::slain(&mut w, id.expect("Osrick keeps his lair"));
+    act(&mut w, "levelup:auto travel:ceaptun");
+    beside_wat(&mut w);
+    act(&mut w, "ask:S:quest-guild_wanted");
+    assert_eq!(variant(&w), "osrick");
+    act(&mut w, "ask:S:quest-guild_wanted");
+    assert!(texts(&w).contains(&"Quest complete: Wanted.".to_string()));
 }
 
 /// [`wystan_killed`] (the level the kill brought spent first), back to Wat and the wanted

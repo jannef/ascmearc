@@ -86,6 +86,8 @@
 #   min_level  the character level you must have reached for it to be given (1 to 100;
 #              optional, with `early`): before then it is still a topic, but asked about it the
 #              giver says `early` (a reply) and gives nothing
+#   known      what the giver says in place of `accept` where the player has found all that it
+#              `reveals` as it is given (optional)
 #   alignment  how far completing it moves your alignment (alignment.toml; -1000 to 1000,
 #              default 0): helping quests good, dark ones evil. A giver offers it whatever
 #              the player's alignment, scorn or not; only `requires_alignment` limits that

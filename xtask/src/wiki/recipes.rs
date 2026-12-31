@@ -23,12 +23,12 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 ];
 
 /// The skill values the recipe tables give the odds of a made item at.
-const ODDS_AT: [u16; 3] = [50, 100, 200];
+const ODDS_AT: [u16; 2] = [50, 100];
 
 /// Woodcraft's recipes, by the skill each is listed from and its name, in two tables. The first:
 /// what it makes and how many, what it uses up, and what it needs (a knife, a launcher). The
 /// second: the skill it is listed from, the time, the difficulty, and the chance a batch comes out
-/// whole at three skill values with an average stat (modifier 0).
+/// whole at two skill values with an average stat (modifier 0).
 pub(super) fn recipes_woodcraft(content: &Content) -> String {
     let Some(skill) = content.skill_id("woodcraft") else {
         return String::new();
@@ -237,10 +237,9 @@ fn made_chance(content: &Content, edge: i32) -> f64 {
 const CUT_GEM: (&str, &str) = ("ruby", "large");
 
 /// The whole bonuses the cutting odds have a row for, and who reaches each.
-const CUT_BONUSES: [(i32, &str); 4] = [
+const CUT_BONUSES: [(i32, &str); 3] = [
     (4, "an apprentice"),
     (8, "Jewelcraft 100"),
-    (12, "Jewelcraft 200"),
     (16, "a master with a steady hand"),
 ];
 

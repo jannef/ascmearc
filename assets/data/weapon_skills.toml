@@ -3,7 +3,7 @@
 # Complete Fighter's Handbook: how the weapons are held and used, skills with the same values,
 # marks, and benefits (at the end).
 #
-# Values go from 0 to 255, the regular skills' scale: 100 is a master. A skill or style the player
+# Values go from 0 to 100, a master, the regular skills' cap (skills.toml `most`). A skill or style the player
 # does not hold does not exist for them (not listed, gives nothing); its first mark adds it at value
 # 1, which gives nothing yet. Each benefit below is a curve over value: 11 numbers are the points at
 # value 0, 10, ..., 100 (what were ranks), or a list of [value, amount] pairs from value 0 puts a

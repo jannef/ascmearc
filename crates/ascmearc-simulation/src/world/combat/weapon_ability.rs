@@ -128,7 +128,8 @@ impl Actor {
         let def = content.weapon_skills().skill(skill);
         let talents = self.talent_mods(content);
         let (_, by) = talents.offence.weapon_benefit(&def.id, def.role, value);
-        let raised = i32::from(TalentMods::raised(value, by)) + talents.offence.ability_value;
+        let raised = i32::from(TalentMods::raised(value, by, content.skill_rolls()))
+            + talents.offence.ability_value;
         u16::try_from(raised.max(0)).unwrap_or(u16::MAX)
     }
 
@@ -645,6 +646,7 @@ impl World {
                 .refuse(Msg::new(msg::combat::NO_WEAPON_SKILL).role("skill", Arg::id(skill)));
         };
         let before = self.state.player().weapon_abilities(&content);
+        let value = content.skill_rolls().held(value.into());
         self.player_mut().weapon_skills.raise(id, value);
         self.ranks_news(id, &before);
         self.say_news();
