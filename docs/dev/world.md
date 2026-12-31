@@ -86,9 +86,10 @@ Rules:
 ## Temperature and ice
 
 Chokepoints:
-- `WorldState::temperature_at` is the one place a cell's temperature is decided (its place's,
-  `WorldState::temperature_of` a record's, plus a room's warmth, today only the hearth's); `weather::blend` is
-  the one place the hour-long weather transition is decided.
+- `WorldState::temperature_at` is the one place a cell's temperature is decided
+  (`LevelState::air_at`: its cave's or its record's, else the weather's, plus a room's warmth,
+  today only the hearth's); `weather::blend` is the one place the hour-long weather transition is
+  decided.
 - `World::tread`: every step onto ice (player and creatures alike). `World::fall_in` is the one
   place of a plunge, walked or by a burst; the plunge never takes the last hit point.
 - `World::frost` and `World::shock` are the hooks traps and spell types call on ice.

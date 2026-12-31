@@ -46,7 +46,8 @@ use crate::temperature::{self, Temperature};
 use crate::time::GameTime;
 use crate::world::combat::fight::Harm;
 use crate::world::items::stacks_arg;
-use crate::world::{Actor, ActorId, ChunkRecord, LevelState, Spent, World, WorldState};
+use crate::world::turn::level::Cave;
+use crate::world::{Actor, ActorId, LevelState, Spent, World, WorldState};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 
@@ -61,6 +62,10 @@ pub(in crate::world) enum Footing {
     /// breaking the ice ahead of it while wading.
     Broke { plunge: bool },
 }
+
+/// The air a cell's ice is under ([`LevelState::air_at`]), in tenths of a degree: the temperature
+/// its place keeps, none the weather's, and what the special rooms add to it.
+pub(crate) type Air = (Option<i32>, i32);
 
 impl LevelState {
     /// The ice at `p`, if any: ground truth, **for developer tools only** (the player sees what
@@ -108,6 +113,38 @@ impl LevelState {
         self.effects_at(content, p).warmth()
     }
 
+    /// The air at `p`: the temperature its place keeps whatever the weather, a cave's in the land
+    /// or its record's, and what the special rooms there add ([`LevelState::warmth_at`]).
+    pub(crate) fn air_at(&self, content: &Content, p: Pos) -> Air {
+        let cave = self.caves.iter().find(|cave| cave.area.contains(p));
+        let fixed = (cave.map(|cave| cave.temperature)).or(self.record_at(p).temperature);
+        (
+            fixed.map(Temperature::tenths),
+            self.warmth_at(content, p).tenths(),
+        )
+    }
+
+    /// Every air there may be in place `place` ([`LevelState::advance_ice`]), whose record has
+    /// `fixed` and `pervading`.
+    fn airs(
+        &self,
+        content: &Content,
+        place: Option<Chunk>,
+        (fixed, pervading): (Option<Temperature>, Option<RoomEffectId>),
+    ) -> BTreeSet<Air> {
+        let here = |cave: &&Cave| place.is_none_or(|c| Chunk::of(cave.landing) == c);
+        let caves = (self.caves.iter().filter(here)).map(|cave| cave.temperature);
+        let fixed: Vec<_> = std::iter::once(fixed).chain(caves.map(Some)).collect();
+        let warmths = self.warmths(content, pervading);
+        (fixed.into_iter())
+            .flat_map(|t| {
+                warmths
+                    .iter()
+                    .map(move |&w| (t.map(Temperature::tenths), w))
+            })
+            .collect()
+    }
+
     /// Every warmth the special rooms give somewhere on the level, in tenths of a degree: that of
     /// the effect `pervading` its place (outside every room) and each room's.
     fn warmths(&self, content: &Content, pervading: Option<RoomEffectId>) -> BTreeSet<i32> {
@@ -123,11 +160,10 @@ impl LevelState {
     /// Brings the ice of a place up to `to`, tick by tick from where its record left it
     /// ([`crate::ice`]): `place` `None`, the level's own record and every cell of it (a dense
     /// level); `Some(c)`, chunk `c`'s record and its cells (`docs/design/continuous-world.md`
-    /// §3.2). The air is the record's fixed temperature, else what `outdoors` gives for each
-    /// tick's moment, and at each cell what its special room adds to it
-    /// ([`LevelState::warmth_at`]). Cells that start alike (the same water, thickness, and
-    /// warmth) stay alike, so it works through the groups there are (and each kind of open water
-    /// at each warmth), not the cells.
+    /// §3.2). The air is each cell's ([`LevelState::air_at`]), what `outdoors` gives for each
+    /// tick's moment where none is fixed. Cells that start alike (the same water, thickness, and
+    /// air) stay alike, so it works through the groups there are (and each kind of open water in
+    /// each air), not the cells.
     pub(crate) fn advance_ice(
         &mut self,
         (content, lights): (&Content, &mut LightCache),
@@ -141,22 +177,23 @@ impl LevelState {
             return;
         }
         record.ice_until = ice::tick_floor(to);
-        let (fixed, pervading) = (record.temperature, record.pervading);
+        let of_record = (record.temperature, record.pervading);
         let within = |p: Pos| place.is_none_or(|c| Chunk::of(p) == c);
         let freeze = |water: TerrainId| content.terrain(water).freeze;
-        // Groups by (water, thickness, warmth in tenths): open water of every kind that freezes
-        // at every warmth there is, and each thickness there is on each water at its warmth;
-        // each with its ice now and the last tick it formed from none.
-        let warmths = self.warmths(content, pervading);
-        // Mostly there is one, every cell's; only a warm or cold room makes each cell asked.
-        let warmth = |p: Pos| match warmths.first() {
-            Some(&w) if warmths.len() == 1 => w,
-            _ => self.warmth_at(content, p).tenths(),
+        // Groups by (water, thickness, air): open water of every kind that freezes in every air
+        // there is, and each thickness there is on each water in its air; each with its ice now
+        // and the last tick it formed from none.
+        let airs = self.airs(content, place, of_record);
+        // Mostly there is one, every cell's; only a warm or cold room or a cave makes each cell
+        // asked.
+        let air = |p: Pos| match airs.first() {
+            Some(&air) if airs.len() == 1 => air,
+            _ => self.air_at(content, p),
         };
-        let mut groups: BTreeMap<(TerrainId, u32, i32), (u32, Option<u64>)> = BTreeMap::new();
+        let mut groups: BTreeMap<(TerrainId, u32, Air), (u32, Option<u64>)> = BTreeMap::new();
         for (i, t) in content.terrain_defs().iter().enumerate() {
             if t.freeze.is_some() {
-                for &w in &warmths {
+                for &w in &airs {
                     groups.insert((TerrainId(i as u16), 0, w), (0, None));
                 }
             }
@@ -168,45 +205,48 @@ impl LevelState {
             }
             None => (Bound::Unbounded, Bound::Unbounded),
         };
-        let iced: Vec<(Pos, Ice, i32)> = (self.ice.range(columns))
+        let iced: Vec<(Pos, Ice, Air)> = (self.ice.range(columns))
             .filter(|(p, _)| within(**p))
-            .map(|(p, i)| (*p, *i, warmth(*p)))
+            .map(|(p, i)| (*p, *i, air(*p)))
             .collect();
         for &(_, ice, w) in &iced {
             groups
                 .entry((ice.water, ice.um, w))
                 .or_insert((ice.um, None));
         }
-        let warmed = |t: Temperature, w: i32| Temperature::from_tenths(t.tenths() + w);
-        // Underground the air keeps one temperature: nothing to do if no ice would change in it.
-        if let Some(t) = fixed {
-            let still = |&(water, um, w): &(TerrainId, u32, i32)| {
-                freeze(water).is_none_or(|f| ice::tick(um, warmed(t, w), &f) == um)
-            };
-            if groups.keys().all(still) {
-                return;
-            }
+        // Underground the air keeps its temperature: nothing to do if no ice would change in it.
+        let still = |&(water, um, (fixed, w)): &(TerrainId, u32, Air)| {
+            fixed.is_some_and(|t| {
+                let t = Temperature::from_tenths(t + w);
+                freeze(water).is_none_or(|f| ice::tick(um, t, &f) == um)
+            })
+        };
+        if groups.keys().all(still) {
+            return;
         }
         for k in ticks {
             let moment = GameTime::from_seconds(ice::tick_moment(k));
-            let t = fixed.unwrap_or_else(|| outdoors(moment));
-            for (&(water, _, w), (um, formed)) in groups.iter_mut() {
+            let mut open = None;
+            for (&(water, _, (fixed, w)), (um, formed)) in groups.iter_mut() {
                 if let Some(f) = freeze(water) {
                     let was = *um;
-                    *um = ice::tick(*um, warmed(t, w), &f);
+                    let t = fixed
+                        .unwrap_or_else(|| *open.get_or_insert_with(|| outdoors(moment).tenths()));
+                    let t = Temperature::from_tenths(t + w);
+                    *um = ice::tick(*um, t, &f);
                     if was == 0 && *um > 0 {
                         *formed = Some(k);
                     }
                 }
             }
         }
-        // Open water that froze: every cell of the place, at that warmth, without ice when this
+        // Open water that froze: every cell of the place, in that air, without ice when this
         // began.
-        let froze: BTreeSet<(TerrainId, i32)> = (groups.iter())
+        let froze: BTreeSet<(TerrainId, Air)> = (groups.iter())
             .filter(|&(&(_, from, _), &(um, _))| from == 0 && um > 0)
             .map(|(&(water, _, w), _)| (water, w))
             .collect();
-        let open: Vec<(Pos, TerrainId, i32)> = if froze.is_empty() {
+        let open: Vec<(Pos, TerrainId, Air)> = if froze.is_empty() {
             Vec::new()
         } else {
             let mut froze_water = vec![false; content.terrain_defs().len()];
@@ -226,7 +266,7 @@ impl LevelState {
             };
             (water.into_iter())
                 .filter(|(p, _)| !self.ice.contains_key(p))
-                .map(|(p, t)| (p, t, warmth(p)))
+                .map(|(p, t)| (p, t, air(p)))
                 .filter(|(_, t, w)| froze.contains(&(*t, *w)))
                 .collect()
         };
@@ -280,10 +320,11 @@ impl LevelState {
 }
 
 impl WorldState {
-    /// The temperature at `p` on `level` at `time`: the place's there (the record at `p`,
-    /// [`LevelState::record_at`]; [`WorldState::temperature_of`]) and what the special rooms
-    /// there add (a hot room's warmth, a cold room's chill). The one place a cell's temperature
-    /// is decided: every reader that wants the temperature at a place asks it.
+    /// The temperature at `p` on `level` at `time`: the place's there, fixed underground
+    /// ([`LevelState::air_at`]), else the weather's under the open sky (the dev override included
+    /// while it lasts), and what the special rooms there add (a hot room's warmth, a cold room's
+    /// chill). The one place a cell's temperature is decided: every reader that wants the
+    /// temperature at a place asks it.
     pub(crate) fn temperature_at(
         &self,
         level: &LevelState,
@@ -291,23 +332,12 @@ impl WorldState {
         time: GameTime,
         p: Pos,
     ) -> Temperature {
-        let air = self.temperature_of(level.record_at(p), content, time);
-        Temperature::from_tenths(air.tenths() + level.warmth_at(content, p).tenths())
-    }
-
-    /// The temperature in the place of `record` at `time`, outside any special room: fixed
-    /// underground, else the weather's under the open sky (the dev override included while it
-    /// lasts).
-    pub(crate) fn temperature_of(
-        &self,
-        record: &ChunkRecord,
-        content: &Content,
-        time: GameTime,
-    ) -> Temperature {
-        record.temperature.unwrap_or_else(|| {
-            let over = self.weather_over(content, &record.id);
-            temperature::outdoors(self.seed, time, self.climate(content), over.as_ref())
-        })
+        let (fixed, warmth) = level.air_at(content, p);
+        let air = fixed.unwrap_or_else(|| {
+            let over = self.weather_over(content, &level.record_at(p).id);
+            temperature::outdoors(self.seed, time, self.climate(content), over.as_ref()).tenths()
+        });
+        Temperature::from_tenths(air + warmth)
     }
 
     /// Brings the ice on the current level up to the clock: on a chunked level, each loaded
@@ -369,8 +399,8 @@ fn pre_roll(
     // A level just made is one place, whatever cell is asked.
     let any = Pos::new(0, 0);
     let place = level.record_at(any);
-    let warmths = level.warmths(content, place.pervading);
-    if place.temperature.is_some() && warmths.iter().all(|&w| w == 0) {
+    let airs = level.airs(content, None, (place.temperature, place.pervading));
+    if airs.iter().all(|&(fixed, w)| fixed.is_some() && w == 0) {
         return;
     }
     let since = now.seconds().saturating_sub(ice::PRE_ROLL.as_seconds());
